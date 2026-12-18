@@ -49,7 +49,7 @@ import { usePlotStageActions } from "./usePlotStageActions";
 import { shapeToolBlock, useShapeDraw } from "./useShapeDraw";
 import { useShapeEdit } from "./useShapeEdit";
 import { useStageContextMenu } from "./useStageContextMenu";
-import { useStageMultiY } from "./useMultiY"; import { useExtraCat } from "./useExtraCat"; import { useTopPlan } from "./useTopAff";
+import { useStageMultiY } from "./useMultiY"; import { useExtraCat } from "./useExtraCat"; import { useTopPlan } from "./useTopAff"; import { categoryXTrace } from "../../lib/categoryXTrace";
 export type PlotStageProps = { activeDataset?: Dataset | null; rowSelection?: { datasetId: string; rows: number[] } | null; onRowsSelected?: (rows: number[]) => void };
 export default function PlotStage({ activeDataset, rowSelection, onRowsSelected }: PlotStageProps = {}) {
   const liveActive = useActiveDataset(), focusedDocument = useApp((s) => s.plotWindows.find((w) => w.id === s.focusedWindowId)?.document);
@@ -193,7 +193,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     xLim, topPlan: useTopPlan(),
   });
   const { payload: displayPayload, axes: yAxesShown } = useStageMultiY(useFitPreviewPayload(shownPayload, active?.id ?? null), plotted, { yScale, yFmt, groupKey, y2Keys, hiddenChannels, active, multiPanel: multiPanelShowing(composition, stackMode, plotted.length), picks: focusedBindings?.encoding });
-  useLogAxisNotice(displayPayload, plotted, { xScale, yScale, y2Scale, y2Keys });
+  useLogAxisNotice(displayPayload, plotted, { xScale, yScale, y2Scale, y2Keys }); const catTrace = categoryXTrace(defaultTrace, active?.data, xKey); // a repeated text category X: symbols only
 
   // Right-click state (menu position + the gesture-cancel-then-open handler)
   // lives in useStageContextMenu — kept PlotStage at its line-ceiling pin
@@ -296,7 +296,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
         // A publication template sets its own line width; the "screen" default
         // defers to the user's Preferences default line width.
         baseLineWidth={canvasLineWidth(plotTemplate, defaultLineWidth)}
-        defaultTrace={defaultTrace}
+        defaultTrace={catTrace}
         steppedPaths={STEPPED_PATHS}
         steppedPathsPre={STEPPED_PATHS_PRE}
         steppedPathsMid={STEPPED_MID_PATHS}
@@ -383,7 +383,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
         colorByColumns={colorByColumns}
         isDarkBg={isDarkBg}
         inkColor={inkColor}
-        defaultTrace={defaultTrace}
+        defaultTrace={catTrace}
         actions={{ resetView, smartScale, savePng, copyData, copyFigure, copyFigureSvg, snapshot }}
         readout={readout}
         measurement={measurement}

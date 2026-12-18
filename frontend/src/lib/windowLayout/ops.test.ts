@@ -163,7 +163,8 @@ describe("close / reopen", () => {
     expect([l.placements[P1]!.slot, l.placements[ST]!.slot, l.placements.analysis!.slot, l.placements[CF]!.slot]).toEqual(["centre", "bottom", "right", "right"]);
     expect(stackOf(l, "right")).toEqual(["analysis", CF]); // after the windows already in the column
     expect(defaultSlotOf(CF)).toBe("right");
-    expect(defaultSlotOf("tool:peaks")).toBe("bottom");
+    expect(defaultSlotOf("tool:peaks")).toBe("right"); // owner 2026-12-17: every catalog tool docks right
+    expect(defaultSlotOf(ST)).toBe("bottom"); // a tool outside the layout catalog keeps the bottom
   });
 
   it("closing a closed or unknown window is a no-op", () => {

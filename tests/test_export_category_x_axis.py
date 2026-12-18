@@ -157,3 +157,15 @@ def test_an_unrecovered_text_x_titles_nothing_not_row() -> None:
         metadata={**md, "x_column_name": "A", "x_column_long": "Month"},
     )
     assert build_series(named).x_label == "Month"
+
+
+@pytest.mark.parametrize("n", [2, 3, 8])
+def test_a_category_x_keeps_half_a_step_of_room_at_both_ends(
+    monkeypatch: pytest.MonkeyPatch, n: int
+) -> None:
+    """Owner decision 2026-12-17: points never sit on the frame (screen twin:
+    ``lib/categoryXRange.ts``)."""
+    cats = [f"g{i}" for i in range(n)]
+    ax = _axes(monkeypatch, _body({"x_category_labels": cats}, n=n))
+    lo, hi = ax.get_xlim()
+    assert lo == pytest.approx(0.5) and hi == pytest.approx(n + 0.5)  # positions 1..n

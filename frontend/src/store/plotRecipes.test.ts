@@ -1196,10 +1196,10 @@ describe("built-in plot recipes (P2.1)", () => {
   const xrr = BUILTIN_PLOT_RECIPES.find((r) => r.technique === "reflectometry")!;
   const mh = BUILTIN_PLOT_RECIPES.find((r) => r.technique === "magnetometry.mvsh")!;
 
-  it("covers exactly the three named techniques, every id marked built-in", () => {
-    expect(BUILTIN_PLOT_RECIPES).toHaveLength(3);
+  it("covers the three named techniques plus Generic X-Y, every id marked built-in", () => {
+    expect(BUILTIN_PLOT_RECIPES).toHaveLength(4);
     expect(BUILTIN_PLOT_RECIPES.map((r) => r.technique).sort()).toEqual(
-      ["magnetometry.mvsh", "reflectometry", "xrd.powder"].sort(),
+      ["generic", "magnetometry.mvsh", "reflectometry", "xrd.powder"].sort(),
     );
     for (const r of BUILTIN_PLOT_RECIPES) expect(isBuiltinPlotRecipeId(r.id)).toBe(true);
     expect(isBuiltinPlotRecipeId("pr-not-a-builtin")).toBe(false);

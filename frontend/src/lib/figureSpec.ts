@@ -55,7 +55,7 @@ import { pageViewOverrides } from "./figureViewOverrides";
 import type { ErrorBinding } from "./errorRoles";
 import type { Dataset, DataStruct, DefaultTrace } from "./types";
 import { axisTitleLookWire, axisTitleWire, textFontsWire } from "./exportAxisTitles";
-import { withDefaultTrace } from "./exportDefaultTrace";
+import { withDefaultTrace } from "./exportDefaultTrace"; import { categoryXTrace } from "./categoryXTrace";
 import { withCanvasLineWidth } from "./exportLineWidth";
 import { canvasLineWidth } from "./plotTemplates";
 import { curveOffsetWire } from "./curveOffsets";
@@ -425,7 +425,7 @@ function buildFigureSpecForView(
   // Item 24: per-point texts, read from the sheet's rows (lazy: the marks chunk the canvas loaded to draw them).
   const texted = marks()?.withSpecTexts(spec, st, data, textSrc, extras.liveDataset, encoding !== null, !!facetYKeys && (encoding !== null || groupCol !== null), Boolean(o.greyExcluded) && !!extras.liveDataset && dropped.size > 0) ?? spec;
   const traced = withOriginFigure(withCanvasLineWidth(
-    withDefaultTrace(texted, o.defaultTrace, st.seriesStyles),
+    withDefaultTrace(texted, categoryXTrace(o.defaultTrace, data, st.xKey), st.seriesStyles),
     extras.publicationSeriesStyles === null ? undefined : canvasLineWidth(st.plotTemplate, o.defaultLineWidth),
   ), st.seriesStyles, plotted, st.annotations, st.shapes, st.pageSetup); // an imported Origin page at its own sizes (F-530)
   const joined = withSkipRows(traced, st, data, extras.liveDataset, channelRoles); // "every n-th row": the line joins the kept points (lib/figureCurveRows.ts)

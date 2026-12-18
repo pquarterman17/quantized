@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { captureRecipe, type PlotRecipe } from "../lib/plotRecipe";
+import { BUILTIN_PLOT_RECIPES } from "../lib/builtinPlotRecipes";
 import { sanitizePageDocument } from "../lib/pageDocument";
 import { defaultPlotView } from "../lib/plotview";
 import { resolvedRecipeView } from "../lib/plotRecipeView";
@@ -406,5 +407,20 @@ describe("commitBatchFigureArtifacts", () => {
     const state = useApp.getState();
     expect(state.pages.map((page) => page.id)).toEqual(["page-1", "page-2"]);
     expect(state.pageDocSeed?.id).toBe("page-1");
+  });
+});
+
+describe("Generic X-Y built-in (owner decision 2026-12-17)", () => {
+  const generic = BUILTIN_PLOT_RECIPES.find((r) => r.id === "builtin:generic-xy")!;
+  it("is ready for plain CSVs of any column names, with no per-file review", () => {
+    for (const labels of [["H (Oe)", "M (emu)"], ["x", "y1", "y2", "y3"], ["T", "R"]]) {
+      const row = preflightBatchFigure(generic, dataset("plain", labels, "generic"), {});
+      expect(row.status).toBe("ready");
+      expect(row.resolved).not.toBeNull();
+    }
+  });
+  it("leaves the technique recipes refusing a generic file", () => {
+    const xrd = BUILTIN_PLOT_RECIPES.find((r) => r.technique === "xrd.powder")!;
+    expect(preflightBatchFigure(xrd, dataset("plain", ["H", "M"], "generic"), {}).status).toBe("blocked");
   });
 });

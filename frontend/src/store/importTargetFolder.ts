@@ -26,7 +26,8 @@ export function resolveImportTargetFolderId(get: SliceGet): string | undefined {
   return undefined;
 }
 
-/** Longest prefix shared by every string, trimmed of trailing separators. */
+/** Longest prefix shared by every string, trimmed of trailing separators (and of
+ *  a number the names only share the start of). */
 export function longestCommonPrefix(names: readonly string[]): string {
   if (names.length === 0) return "";
   let prefix = names[0];
@@ -35,6 +36,11 @@ export function longestCommonPrefix(names: readonly string[]): string {
     while (i < prefix.length && i < name.length && prefix[i] === name[i]) i++;
     prefix = prefix.slice(0, i);
     if (!prefix) break;
+  }
+  // A prefix that stops MID-NUMBER (sample_000 ... sample_019 share "sample_0")
+  // names no real group: drop the partial digits so the suggestion is "sample".
+  if (/\d$/.test(prefix) && names.every((n) => /\d/.test(n[prefix.length] ?? ""))) {
+    prefix = prefix.replace(/\d+$/, "");
   }
   return prefix.replace(/[-_ .]+$/, "");
 }
@@ -46,7 +52,7 @@ export interface BatchFolderOffer {
 
 /** After a batch of >=2 PLAIN files (one dataset per file — an Origin
  *  project already organizes itself via planOriginImport, so it never
- *  qualifies) shares an obvious common filename-stem prefix (>=3 chars),
+ *  qualifies) shares an obvious common filename-stem prefix (>=2 chars),
  *  offer — never create without the click — a folder under the import's
  *  target holding the batch. Mutually exclusive with the batch-overlay
  *  offer (PLOT_WORKFLOW_PLAN item 4): the caller only checks this when the
@@ -74,7 +80,7 @@ export function batchFolderOffer(
   if (datasets.length !== createdIds.length) return null; // liveness: one was deleted mid-import
   const stems = datasets.map((d) => d.name.replace(/\.[^.]+$/, ""));
   const prefix = longestCommonPrefix(stems);
-  if (prefix.length < 3) return null;
+  if (prefix.length < 2) return null;
   return { prefix, ids: datasets.map((d) => d.id) };
 }
 

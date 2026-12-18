@@ -68,6 +68,8 @@ export interface BlockOpsApi {
   copyDisplayed?: () => void;
   /** Copy as an HTML table (plain-text fallback) for Word / PowerPoint. */
   copyTable?: () => void;
+  /** Copy as tab-separated TEXT whose first line is the column headers (a text editor or terminal has no table flavour to carry them). */
+  copyWithHeaders?: () => void;
   /** Paste with leading and trailing spaces stripped from every cell. */
   pasteTrimmed?: () => void;
   clearBlock: () => void;
@@ -195,6 +197,17 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     if (!sel) return;
     void copyText(tableToPlain(null, sel.grid)).then((ok) =>
       src.setStatus(ok ? `copied ${sel.block.length}×${cols.length} block as displayed` : "clipboard unavailable"),
+    );
+  }
+
+  function copyWithHeaders() {
+    const block = viewRows();
+    if (block.length === 0 || cols.length === 0 || !ds) {
+      src.setStatus("select rows and columns first");
+      return;
+    }
+    void copyText(tableToPlain(cols.map((c) => headerOf(ds, c)), displayGrid(block))).then((ok) =>
+      src.setStatus(ok ? `copied ${block.length}×${cols.length} block with column headers` : "clipboard unavailable"),
     );
   }
 
@@ -393,6 +406,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     pasteBlock: () => pasteBlock(),
     copyDisplayed,
     copyTable,
+    copyWithHeaders,
     pasteTrimmed: () => pasteBlock(true),
     clearBlock,
     fillDown,

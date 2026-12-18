@@ -109,3 +109,16 @@ describe("Paste with trimmed spaces", () => {
     expect(trimmed[0][0]).toBe(9);
   });
 });
+
+describe("Copy with column headers", () => {
+  it("puts the header line first at full precision, for a text editor that has no table flavour", () => {
+    ops([0, 1], [0, 1]).current.copyWithHeaders!();
+    expect(copyText).toHaveBeenLastCalledWith("M (emu)\tT (K)\n0.123456\t1\n0.5\t2");
+  });
+
+  it("says what to do with no selection", () => {
+    ops([], []).current.copyWithHeaders!();
+    expect(copyText).not.toHaveBeenCalled();
+    expect(setStatus).toHaveBeenLastCalledWith("select rows and columns first");
+  });
+});

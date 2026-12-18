@@ -44,7 +44,11 @@ from quantized.calc.clock_ticks import CLOCK_MODE, ClockLocator, clock_label
 from quantized.calc.date_label_axis import fitted_labels
 from quantized.calc.date_tick_text import date_tick_texts
 from quantized.calc.date_ticks import DateLocator
-from quantized.calc.figure_category_ticks import CategoryFormatter, apply_category_axis
+from quantized.calc.figure_category_ticks import (
+    CategoryFormatter,
+    apply_category_axis,
+    pad_category_limits,
+)
 from quantized.calc.figure_tick_hint import HintLocator
 from quantized.calc.number_pattern import ParsedPattern, parse_number_pattern, tick_number_text
 from quantized.calc.number_pattern import decimals_for_increment as _decimals_for_increment  # noqa: F401 (re-exported)
@@ -326,6 +330,7 @@ def apply_tick_formats(
     panels) -- MAIN #24."""
     if x_fmt and x_fmt.get("mode") == CATEGORY_MODE:  # a text X: labels at their positions
         apply_category_axis(ax, x_fmt)
+        pad_category_limits(ax)
         x_fmt = None
     if y_fmt and y_fmt.get("mode") == CATEGORY_MODE:  # a picked or text Y: its levels
         apply_category_axis(ax, y_fmt, "y")

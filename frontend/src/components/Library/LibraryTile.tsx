@@ -45,6 +45,7 @@ import { libraryTileSummary } from "../../lib/libraryTileSummary";
 import TilePreview, { KIND_LABEL } from "./TilePreview";
 import { useTileDragDrop, type TileDragDropContext } from "./useTileDragDrop";
 import { isDeleteKey } from "../../lib/deleteKey";
+import { MiddleEllipsis } from "../primitives/MiddleEllipsis";
 
 interface Props {
   node: LibraryNode;
@@ -143,7 +144,7 @@ export default function LibraryTile({
       )}
       <TilePreview node={node} page={layers != null} />
       <div className="qzk-library-tile-copy">
-        <strong title={node.name}>{node.name}</strong>
+        <strong title={node.name} aria-label={node.name}><MiddleEllipsis text={node.name} /></strong>
         <span>{KIND_LABEL[node.kind]} · {layers != null ? `${layers} layers` : summary.primary}</span>
         {summary.secondary && <span>{summary.secondary}</span>}
         {summary.warning && <em>{summary.warning}</em>}

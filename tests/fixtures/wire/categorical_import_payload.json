@@ -16,7 +16,7 @@
     ],
     "delimiter": ",",
     "notes": [
-      "The first column ('Sample') holds text, so rows are numbered 1..N for the X axis and that column is kept as a category."
+      "The first column ('Sample') holds text, so it is used as the X axis (as categories); the worksheet rows are numbered 1..N."
     ],
     "parser_name": "import_csv",
     "source": "categorical_import.csv",

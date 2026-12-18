@@ -321,7 +321,7 @@ describe("RecipeManagerPanel — built-in recipes", () => {
     const copy = useApp.getState().plotRecipes[0];
     expect(copy.name).toBe(xrd.name); // no project recipe existed yet to dedupe against
     expect(copy.id).not.toBe(xrd.id); // fresh id -- never the built-in's own
-    expect(BUILTIN_PLOT_RECIPES).toHaveLength(3); // the source list itself is untouched
+    expect(BUILTIN_PLOT_RECIPES).toHaveLength(4); // the source list itself is untouched
     // FINDING 7 (code-review): flagged out of automatic suggestion, and
     // confirmed with a status line -- neither existed before this round.
     expect(copy.noAutoSuggest).toBe(true);

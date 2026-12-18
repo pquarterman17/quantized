@@ -33,12 +33,12 @@ export default function LegendRowMenu({ menu, plotted, onClose, onRename, move }
     { label: "Move to a new legend", run: () => { const id = addMoreLegend([menu.channel]); if (id) openFigureDialog({ kind: "legend", id }); }, disabled: !!newLegendRefusal(), title: newLegendRefusal() ?? "Takes this curve out of the first legend into a legend of its own" },
     { separator: true },
     { label: "Rename…", run: () => onRename(menu.channel) },
-    { label: isHidden ? "Show" : "Hide", run: () => toggleHidden(menu.channel), disabled: !isHidden && visibleCount <= 1 },
+    { label: isHidden ? "Show" : "Hide", run: () => toggleHidden(menu.channel), disabled: !isHidden && visibleCount <= 1, title: !isHidden && visibleCount <= 1 ? "It is the only visible curve." : undefined },
     { separator: true },
     { label: onY2 ? "Move to left Y axis" : "Move to right Y axis", run: () => toggleY2(menu.channel) },
     { separator: true },
-    { label: "Move earlier (draw under)", run: () => move(menu.i, -1), disabled: menu.i === 0 },
-    { label: "Move later (draw over)", run: () => move(menu.i, 1), disabled: menu.i === plotted.length - 1 },
+    { label: "Move earlier (draw under)", run: () => move(menu.i, -1), disabled: menu.i === 0, title: menu.i === 0 ? "Already drawn first (lowest)." : undefined },
+    { label: "Move later (draw over)", run: () => move(menu.i, 1), disabled: menu.i === plotted.length - 1, title: menu.i === plotted.length - 1 ? "Already drawn last (on top)." : undefined },
   ];
   return <ContextMenu x={menu.x} y={menu.y} help={{ label: "plot series", query: "plot" }} onClose={onClose} items={items} />;
 }

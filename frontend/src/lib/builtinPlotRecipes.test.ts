@@ -41,7 +41,7 @@ const readIo = (name: string): string => readFileSync(join(REPO_ROOT, "src/quant
 
 describe("BUILTIN_PLOT_RECIPES", () => {
   it("every entry is a well-formed PlotRecipe on the current schema version", () => {
-    for (const r of BUILTIN_PLOT_RECIPES) {
+    for (const r of BUILTIN_PLOT_RECIPES.filter((x) => x.id !== "builtin:generic-xy")) {
       expect(r.schemaVersion).toBe(PLOT_RECIPE_SCHEMA_VERSION);
       expect(r.id).toMatch(/^builtin:/);
       expect(r.name.trim()).not.toBe("");
@@ -59,6 +59,14 @@ describe("BUILTIN_PLOT_RECIPES", () => {
       expect(r.mapping.facetId).toBeNull();
       expect(r.mapping.errors).toEqual([]);
     }
+  });
+
+  it("Generic X-Y (owner decision 2026-12-17) is a technique-free, signature-free recipe that plots each file's own default channels", () => {
+    const g = BUILTIN_PLOT_RECIPES.find((r) => r.id === "builtin:generic-xy")!;
+    expect(g.technique).toBe("generic");
+    expect(g.signature).toEqual([]);
+    expect(g.mapping).toMatchObject({ xId: null, yIds: [], yAuto: true });
+    expect(g.schemaVersion).toBe(PLOT_RECIPE_SCHEMA_VERSION);
   });
 
   it("ids are unique", () => {

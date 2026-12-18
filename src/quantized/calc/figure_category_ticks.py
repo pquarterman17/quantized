@@ -12,7 +12,13 @@ from typing import Any
 
 from matplotlib.ticker import Formatter, Locator
 
-__all__ = ["CategoryFormatter", "CategoryLocator", "apply_category_axis", "category_step"]
+__all__ = [
+    "CategoryFormatter",
+    "CategoryLocator",
+    "apply_category_axis",
+    "category_step",
+    "pad_category_limits",
+]
 
 #: Average glyph width as a fraction of the font size (matches the screen's
 #: ``categoricalXAxis`` estimate), plus the gap kept between labels, in points.
@@ -150,3 +156,20 @@ def apply_category_axis(ax: Any, fmt: Mapping[str, Any], which: str = "x") -> No
     axis.set_major_formatter(CategoryFormatter(labels, base))
     axis.set_major_locator(CategoryLocator(labels, base, font_pt, which == "y"))
     axis.get_majorticklocs()  # decide now whether the names turn: bands measure what is drawn
+
+
+CATEGORY_PAD = 0.5
+
+
+def pad_category_limits(ax: Any) -> None:
+    """Half a category step of room at both ends of a category X axis, so no marker
+    sits on or is clipped by the frame (the screen's twin is
+    ``frontend/src/lib/categoryXRange.ts``). Skipped where bars or boxes (patches)
+    already set their own margins. A typed X range is applied later and wins."""
+    if ax.patches:
+        return
+    lo, hi = (float(v) for v in ax.dataLim.intervalx)
+    if not (lo <= hi) or lo in (float("inf"), float("-inf")) or hi in (float("inf"), float("-inf")):
+        return
+    pair = (lo - CATEGORY_PAD, hi + CATEGORY_PAD)
+    ax.set_xlim(*(pair[::-1] if ax.xaxis_inverted() else pair))

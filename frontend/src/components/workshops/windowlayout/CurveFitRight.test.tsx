@@ -80,11 +80,12 @@ describe("OG15: Curve Fit docks right, after Style", () => {
     checkInvariants(L());
   });
 
-  it("every other tool still opens at the bottom", async () => {
+  it("every other analysis tool (Peaks, ...) opens docked right too (owner decision 2026-12-17)", async () => {
     render(<><LayoutHost /><Workshop id="peaks" /></>);
     await mounted("peaks");
-    expect(stackOf(L(), "bottom")).toEqual(["tool:peaks"]);
-    expect(stackOf(L(), "right")).toEqual(["style"]);
+    expect(stackOf(L(), "bottom")).toEqual([]);
+    expect(stackOf(L(), "right")).toEqual(["style", "tool:peaks"]);
+    expect(L().placements["tool:peaks"]!.share).toBeCloseTo(CURVEFIT_SHARE, 9);
   });
 
   it("a saved Curve Fit placement keeps its slot: no migration", async () => {
@@ -96,15 +97,14 @@ describe("OG15: Curve Fit docks right, after Style", () => {
     expect(stackOf(L(), "right")).toEqual(["style"]);
   });
 
-  it("Dock all sends an open Curve Fit to the right stack after Style, other tools to the bottom", async () => {
+  it("Dock all sends every open analysis tool to the right stack after Style", async () => {
     seed(dock(dock(base(), "tool:peaks", "left"), CF, "left"));
     render(<><LayoutHost /><Workshop id="curvefit" /><Workshop id="peaks" /></>);
     await mounted("curvefit");
     await mounted("peaks");
     act(() => void cmd("layout-dock-all")!.run());
-    expect(stackOf(L(), "right")).toEqual(["style", CF]);
-    expect(stackOf(L(), "bottom")).toEqual(["tool:peaks"]);
-    expect(L().placements[CF]!.share).toBeCloseTo(CURVEFIT_SHARE, 9);
+    expect(stackOf(L(), "right")).toEqual(["style", CF, "tool:peaks"]);
+    expect(stackOf(L(), "bottom")).toEqual([]);
     checkInvariants(L());
   });
 
