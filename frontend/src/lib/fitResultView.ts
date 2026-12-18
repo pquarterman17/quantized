@@ -62,6 +62,14 @@ export function fitResultView(i: FitResultInput): FitResultView {
   if (undetermined.length > 0) {
     notes.push(`Singular covariance: ${undetermined.join(", ")} could not be estimated (the data does not determine ${undetermined.length === 1 ? "it" : "them"}).`);
   }
+  // A pseudo-Voigt's mixing fraction is a share between a Lorentzian and a Gaussian: outside 0..1 the peak is not physical.
+  if (/^PsdVoigt[12]$/.test(i.model)) {
+    const k = i.names.indexOf("mu");
+    const mu = params[k];
+    if (k >= 0 && i.fixed?.[k] !== true && fin(mu) && (mu < 0 || mu > 1)) {
+      notes.push(`mu = ${sigFigs(mu, 3)} is outside 0 to 1: it is the Lorentzian share of the peak, so the shape is not physical here (the data may be pure ${mu < 0 ? "Gaussian" : "Lorentzian"}, or the range holds more than one peak).`);
+    }
+  }
   const illNote = illDeterminedMessage(i.names, ill);
   if (illNote) notes.push(illNote);
   const statRows = [

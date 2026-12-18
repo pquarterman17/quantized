@@ -54,3 +54,17 @@ describe("the result table says so, and never prints -0.0", () => {
     expect(fmtValueErr(-0.0004, 0.5)).toBe("0.0000 ± 0.5000".replace("0.0000", "0.0").replace("0.5000", "0.5"));
   });
 });
+
+describe("the pseudo-Voigt mixing fraction", () => {
+  const mk = (mu: number) => fitResultView({
+    model: "PsdVoigt1", names: ["y0", "xc", "A", "w", "mu"], xUnit: "", yUnit: "",
+    result: { params: [1, 33, 70, 0.75, mu], errors: [0.1, 0.01, 1, 0.03, 0.1], R2: 0.97, nPoints: 30, nFree: 5 },
+  }).notes.join(" ");
+  it("warns when it leaves 0 to 1", () => {
+    expect(mk(-0.12)).toMatch(/mu = -0\.12 is outside 0 to 1/);
+    expect(mk(1.06)).toMatch(/outside 0 to 1/);
+  });
+  it("says nothing inside", () => {
+    expect(mk(0.4)).toBe("");
+  });
+});
