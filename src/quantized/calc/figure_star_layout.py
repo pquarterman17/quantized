@@ -38,6 +38,7 @@ STAR_HIT = 10  # a star on another star is worse than a star on a line
 OVERHANG = 0.75  # share of its width a star may stand past its bracket's end (no place inside)
 _FINE = 12.0  # the overhang search slides in steps of this fraction of the width
 _TOP = 0.6  # a lift is this share of the box's height
+INK_SHARE = 0.6  # the share of a star's box its glyph fills (an asterisk sits in the top of it)
 
 
 def star_width(text: str, font: float) -> float:
@@ -165,6 +166,17 @@ def layout_stars(
             tight = _search(s, bar, near, placed, frame, gap, pad / 3.0)
             if tight is not None and not tight[0][0]:
                 best = tight
+        used_h = h
+        if best is not None and not best[0][0] and best[0][1]:
+            # nested brackets: the star's INK (an asterisk fills about the top 60 % of its box)
+            # between two bars, at the bar, beats a free place only reached by lifting past a bar
+            low = dict(s, h=h * INK_SHARE)
+            snug = _search(low, bar, near, placed, frame, gap / 2.0, pad * 0.2)
+            if snug is None or snug[0][0]:  # no room beside its neighbour: slide past the end
+                snug = _search(low, bar, near, placed, frame, gap / 2.0, pad * 0.2,
+                               reach=OVERHANG * w, fine=True)
+            if snug is not None and not snug[0][0] and snug[0][1] < best[0][1]:
+                best, used_h = snug, h * INK_SHARE
         if best is not None and best[0][0]:
             best = _overhang(s, bar, near, placed, frame, gap, pad) or best
         outer = "over" if s["anchor"] == "bc" or float(s["y"]) - bar > gap else "under"
@@ -177,7 +189,7 @@ def layout_stars(
             out.append(None)
             continue
         cx, anchor, yy = best[1]
-        bottom = yy if anchor == "bc" else yy - h
-        placed.append((cx - w / 2, bottom, cx + w / 2, bottom + h))
+        bottom = yy if anchor == "bc" else yy - used_h
+        placed.append((cx - w / 2, bottom, cx + w / 2, bottom + used_h))
         out.append(best[1])
     return out

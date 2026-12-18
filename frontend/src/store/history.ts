@@ -120,6 +120,7 @@ const y2Patch = ({ y2Lim, yN }: ViewSnapshot, s: { yAxes: ExtraYAxis[] }) => ({
 export interface ViewHistoryEntry {
   before: ViewSnapshot;
   after: ViewSnapshot;
+  steps?: { xStep: number | null; yStep: number | null }; // the tick steps before the change: Back brings them back
 }
 
 
@@ -450,7 +451,7 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
         const open = (lim: HalfLim | null, live: HalfLim | null) => (lim && !fixedLim(lim) ? lim : live);
         before = { ...before, xLim: open(s.xLim, before.xLim), yLim: open(s.yLim, before.yLim) };
         return {
-          viewHistory: [...s.viewHistory, { before, after }].slice(-depth()),
+          viewHistory: [...s.viewHistory, { before, after, steps: { xStep: s.xStep, yStep: s.yStep } }].slice(-depth()),
           viewFuture: [],
           xLim: after.xLim,
           yLim: after.yLim,
@@ -469,8 +470,7 @@ export function createHistorySlice(set: SliceSet, get: SliceGet): HistorySlice {
           viewFuture: [...s.viewFuture, entry].slice(-depth()),
           xLim: entry.before.xLim,
           yLim: entry.before.yLim,
-          xStep: null,
-          yStep: null,
+          xStep: entry.steps?.xStep ?? null, yStep: entry.steps?.yStep ?? null,
           ...y2Patch(entry.before, s),
           status: "Back to previous plot view",
         };
