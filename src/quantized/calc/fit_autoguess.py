@@ -104,8 +104,17 @@ def auto_guess(model_name: str, x: ArrayLike, y: ArrayLike) -> list[float]:
     elif model_name in ("Gaussian", "Lorentzian", "Pseudo-Voigt"):
         pk = int(np.argmax(yv))
         p0[0], p0[1] = yv[pk], xv[pk]
-        hm_idx = np.flatnonzero(yv >= yv[pk] / 2)
-        fwhm = (xv[hm_idx[-1]] - xv[hm_idx[0]]) if hm_idx.size >= 2 else x_range / 10
+        # The half-maximum run AROUND the peak: MATLAB took the first to the last sample at or above
+        # half height anywhere, so a second peak above half the tallest stretched the width to span
+        # both (sigma 3.5 for two 0.2-wide peaks) and the fit left the peak. Identical on a peak
+        # whose half-height samples are contiguous, the only case the golden data holds.
+        half = yv[pk] / 2
+        lo_i, hi_i = pk, pk
+        while lo_i > 0 and yv[lo_i - 1] >= half:
+            lo_i -= 1
+        while hi_i < n - 1 and yv[hi_i + 1] >= half:
+            hi_i += 1
+        fwhm = (xv[hi_i] - xv[lo_i]) if hi_i > lo_i else x_range / 10
         p0[2] = fwhm / 2.355 if model_name == "Gaussian" else fwhm / 2
         if model_name == "Pseudo-Voigt":
             p0[3] = 0.5
