@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 
 from quantized.datastruct import DataStruct
-from quantized.io._delimited_layout import _to_float
+from quantized.io._delimited_layout import _is_numeric_like, _looks_like_units_row, _to_float
 from quantized.io.base import NO_COLUMN, parse_col_header, read_head, read_text, resolve_column
 from quantized.io.qd_companions import channel_units, with_companions
 
@@ -330,8 +330,19 @@ def import_ppms(
         col_units.append(unit)
     n_cols = len(col_names)
 
+    # A units row directly under the header ("Oe<TAB>emu") is units, not data.
+    data_from = header_idx + 1
+    nxt = next((i for i in range(data_from, len(lines)) if lines[i].strip()), -1)
+    if nxt >= 0:
+        cells = [c.strip() for c in lines[nxt].split(delim)][first_col:]
+        if not any(_is_numeric_like(c) for c in cells) and _looks_like_units_row(cells, n_cols):
+            for k in range(min(n_cols, len(cells))):
+                if not col_units[k]:
+                    col_units[k] = cells[k].strip("()[]{} ")
+            data_from = nxt + 1
+
     rows: list[list[float]] = []
-    for ln in lines[header_idx + 1 :]:
+    for ln in lines[data_from:]:
         if not ln.strip():
             continue
         parts = ln.split(delim)
