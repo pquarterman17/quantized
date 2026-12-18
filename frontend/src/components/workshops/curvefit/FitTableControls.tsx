@@ -9,21 +9,13 @@
 
 import { useState } from "react";
 
-import { fitTableAt } from "../../../lib/fitLabelPlace";
-import { fitLabelBoxes, fitLabelCorners } from "../../../store/fitAnnotationActions";
-import { DEFAULT_WANT, fitTableLayer, fitToCaps, TABLE_LIMIT, type FitTableWant } from "../../../lib/fitTableLayer";
-import { rememberFitTable } from "../../../store/fitTableLinks";
-import { addLayer, layersOf, nextLayerId, patchLayer } from "../../../store/graphLayerEdit";
+import { DEFAULT_WANT, fitToCaps, TABLE_LIMIT, type FitTableWant } from "../../../lib/fitTableLayer";
+import { addFitTableLayer, lastFitTable } from "../../../store/fitTableAdd";
+import { layersOf, patchLayer } from "../../../store/graphLayerEdit";
+import { beginFitTableDrag, endFitTableDrag } from "../../Stage/fitTableDrag";
 import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
-
-// The table this control last added, per fit source: which graph window and
-// layer, and the exact rows it wrote. "Update table" finds it again after the
-// panel re-renders or reopens, acts only on that window's layer (a duplicated
-// window's copy shares the layer id but is not it), and refuses when the rows
-// no longer equal what was written (the user edited the table).
-const lastLayer = new Map<string, { windowId: string; layerId: string; rows: string }>();
 
 interface Props {
   /** Identifies what the table is of (kind + dataset), for "Update table". */
@@ -36,8 +28,6 @@ interface Props {
   data?: { x: readonly number[]; y: readonly number[] };
 }
 
-const TABLE_SIZE = [0.32, 0.22] as const;
-
 const LABEL: Record<keyof FitTableWant, string> = { r2: "R²", chiSqRed: "χ² (reduced)", chiSq: "χ² (sum of squares)", n: "Point count" };
 
 export default function FitTableControls({ sourceKey, build, stats = ["r2", "chiSqRed", "chiSq", "n"], data }: Props) {
@@ -46,7 +36,7 @@ export default function FitTableControls({ sourceKey, build, stats = ["r2", "chi
   const focusedWindowId = useApp((s) => s.focusedWindowId);
   const [want, setWant] = useState<FitTableWant>(DEFAULT_WANT);
   // A layer deleted since is no longer found.
-  const prior = lastLayer.get(sourceKey);
+  const prior = lastFitTable.get(sourceKey);
   const existing = prior !== undefined && prior.windowId === (focusedWindowId ?? "") && layers.some((l) => l.id === prior.layerId && l.kind === "table");
 
   const cells = () => {
@@ -55,12 +45,7 @@ export default function FitTableControls({ sourceKey, build, stats = ["r2", "chi
   };
   const add = () => {
     const { rows, note } = cells();
-    const id = nextLayerId();
-    if (addLayer(fitTableLayer(id, rows, data ? fitTableAt(data.x, data.y, [TABLE_SIZE[0], Math.min(0.45, Math.max(TABLE_SIZE[1], 0.055 * rows.length))], fitLabelCorners(), fitLabelBoxes()) : null))) {
-      lastLayer.set(sourceKey, { windowId: focusedWindowId ?? "", layerId: id, rows: JSON.stringify(fitToCaps(rows).rows) });
-      rememberFitTable(sourceKey, focusedWindowId ?? "", id); // the fit label then prints the equation and R² only
-      setStatus(`added a results table to the graph${note} (Undo removes). It is a snapshot: a new fit needs Update table.`);
-    }
+    addFitTableLayer({ sourceKey, rows, note, data });
   };
   const update = () => {
     if (!prior) return;
@@ -71,13 +56,27 @@ export default function FitTableControls({ sourceKey, build, stats = ["r2", "chi
       return;
     }
     const { rows, note } = cells();
-    lastLayer.set(sourceKey, { ...prior, rows: JSON.stringify(rows) });
+    lastFitTable.set(sourceKey, { ...prior, rows: JSON.stringify(rows) });
     patchLayer(prior.layerId, { rows }, "update fit results table", prior.windowId);
     setStatus(`updated the results table on the graph${note}`);
   };
 
   return (
-    <details style={{ marginTop: 10 }}>
+    <>
+    <div
+      draggable
+      role="button"
+      tabIndex={0}
+      data-testid="fit-table-grip"
+      className="qzk-fit-table-grip"
+      title="Drag this onto a graph to put the results table where you drop it (the button below adds it at the default spot)"
+      onDragStart={(e) => beginFitTableDrag(e, { sourceKey, make: cells, data })}
+      onDragEnd={endFitTableDrag}
+      style={{ marginTop: 10, cursor: "grab", display: "inline-flex", alignItems: "center", gap: 6, padding: "2px 8px", border: "1px dashed var(--border)", borderRadius: 4, color: "var(--text-dim)", fontSize: "var(--font-size-sm)", userSelect: "none" }}
+    >
+      <span aria-hidden>⠿</span>Drag the results table onto a graph
+    </div>
+    <details style={{ marginTop: 6 }}>
       <summary className="qzk-field-lbl">Results table on graph</summary>
       <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 4 }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -95,5 +94,6 @@ export default function FitTableControls({ sourceKey, build, stats = ["r2", "chi
         </div>
       </div>
     </details>
+    </>
   );
 }

@@ -13,3 +13,4 @@ export { lassoPlugin, pickPlugin } from "./uplotLasso";
 // ...and the toolbar's optional button captions (Preferences ▸ Plot), which ride this chunk's loader.
 export { syncToolbarLabels } from "./plotToolbarLabels";
 export { gesturePlugins } from "./uplotGestureTools";
+export { rangeHandlesFor } from "./uplotRangeHandles";

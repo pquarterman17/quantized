@@ -14,6 +14,7 @@ import { Button } from "../../primitives";
 import type { Dataset } from "../../../lib/types";
 import { useRangeReplayBlock } from "../../../store/rangeReplayBlock";
 import { useApp } from "../../../store/useApp";
+import { useRangeDrag } from "../../../store/rangeDragLive";
 import { lastEdgeMove, undoRangeEdgeMove, useRangeEdgeUndo } from "../../../store/rangeEdgeMove";
 import { columnName } from "./plotXGuard";
 import { useAnalysisRange, type RangeOptions } from "./useAnalysisRange";
@@ -101,6 +102,17 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
       document.removeEventListener("focusin", inside);
     };
   }, [toolId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A drag of the plot's range handles shows in the boxes as it goes, and they go back to the stored range when it ends (Esc leaves it as it was).
+  const live = useRangeDrag((state) => (state.live?.toolId === toolId ? state.live : null));
+  useEffect(() => {
+    if (live) {
+      setXLo(text(Number(live.lo.toPrecision(6))));
+      setXHi(text(Number(live.hi.toPrecision(6))));
+    } else {
+      setXLo(text(r.range?.lo));
+      setXHi(text(r.range?.hi));
+    }
+  }, [!live, live?.lo, live?.hi]); // eslint-disable-line react-hooks/exhaustive-deps
   // A change from outside the boxes (a drag, an offer, a template, Whole data) shows in them.
   useEffect(() => {
     setXLo(text(r.range?.lo));
@@ -139,7 +151,7 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
   const rowsAllowed = !xOnly || rowsOnly;
   const shown = rowsOnly ? "rows" : mode;
   const pending = (shown === "x" ? [xLo, xHi] : [rowFrom, rowTo]).some((v) => v.trim() !== "");
-  const unapplied = pending && (shown === "x"
+  const unapplied = !live && pending && (shown === "x"
     ? !(r.range && String(r.range.lo) === xLo.trim() && String(r.range.hi) === xHi.trim())
     : !(r.rowRange && String(r.rowRange.from + 1) === rowFrom.trim() && String(r.rowRange.to + 1) === rowTo.trim()));
 

@@ -13,6 +13,7 @@ import { maxOf, minOf } from "../../../lib/arrayExtent";
 import { analysisData } from "../../../lib/rowstate";
 import type { CalcResult, Dataset, FitModel, FitWeighting, WeightMode } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
+import { useRangeDrag } from "../../../store/rangeDragLive";
 import { useEffectiveErrKeys } from "../../../store/useEffectiveErrKeys";
 import { fitChannelOf, selectedFitData } from "../../../lib/fitselection";
 import { ownXKey } from "../../../lib/perSeriesX";
@@ -263,7 +264,8 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
       fitInputsChanged(xy, fitData, weightingNow(active, xy, weightingOf(weightMode, errKeys, manualKey, scaleErrors, xy.yKey))),
     [xy, fitData, active, weightMode, errKeys, manualKey, scaleErrors],
   );
-  const resultStale = dataStale || settingsStale;
+  const rangeDragged = useRangeDrag((s) => s.live?.toolId === "curvefit"); // the fit range is being dragged on the plot: the fit is out of date already
+  const resultStale = dataStale || settingsStale || (rangeDragged && !!fitData);
   const plotId = useApp((s) => s.activeId);
   // Back on a worksheet fitted earlier: its curve is drawn again (never a
   // curve the data has since moved away from).

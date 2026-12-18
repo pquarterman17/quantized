@@ -2,10 +2,10 @@
 // (screen only; see that store), and tracks which tool window is focused so only
 // its lines are drawn.
 
-import { RANGE_EDGE_PREFIX } from "../../../lib/uplotRegionShades";
+import { RANGE_EDGE_PREFIX } from "../../../lib/rangeEdgeIds";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { useRangeEdges } from "../../../store/rangeEdges";
-import { moveRangeEdge } from "../../../store/rangeEdgeMove";
+import { moveRange, moveRangeEdge } from "../../../store/rangeEdgeMove";
 
 /** Show `toolId`'s range ends (X values) on `datasetId`'s plot; null takes its lines off (the range was cleared).
  *  `fromRows`: the ends are the X span of a ROW range, drawn but not draggable (ids `rows-lo` / `rows-hi`).
@@ -15,7 +15,7 @@ export function setRangeEdges(toolId: string, datasetId: string, ends: readonly 
     const { [toolId]: _gone, ...rest } = state.byTool;
     const lines = ends?.map((value, i) => ({ id: `${RANGE_EDGE_PREFIX}${fromRows ? "rows-" : ""}${i ? "hi" : "lo"}`, axis: "x" as const, value }));
     const byTool = lines ? { ...rest, [toolId]: { datasetId, noun, lines } } : rest;
-    return { byTool, focused: state.focused ?? toolId, moveEdge: moveRangeEdge };
+    return { byTool, focused: state.focused ?? toolId, moveEdge: moveRangeEdge, moveRange };
   });
 }
 
