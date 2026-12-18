@@ -155,6 +155,18 @@ export default function StatsChooserPanel() {
                   typeof v === "number" ? fmtNum(v) : v,
                 ])}
               />
+              {c.posthoc && c.posthoc.length > 0 && (
+                <div style={{ marginTop: 10, overflowX: "auto" }}>
+                  <div className="qzk-field-lbl">Tukey HSD (all pairs)</div>
+                  <DataTable
+                    columns={["A", "B", "diff", "p", "CI low", "CI high", "sig."]}
+                    rows={c.posthoc.map((pr) => [pr.a, pr.b, fmtNum(pr.diff), fmtNum(pr.p), fmtNum(pr.ciLow), fmtNum(pr.ciHigh), pr.significant ? "yes" : "no"])}
+                  />
+                </div>
+              )}
+              {c.posthocError && (
+                <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--danger)" }}>Tukey HSD did not run: {c.posthocError}</div>
+              )}
               <div style={{ marginTop: 8 }}>
                 <Button size="sm" disabled={c.busy || c.stale} title={c.stale ? "Out of date: ask which test again" : undefined} onClick={() => void c.toReport()}>
                   → Report
