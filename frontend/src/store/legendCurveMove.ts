@@ -6,7 +6,8 @@
 // refused (a dependency cycle, a too-large overlay) nothing was taken from the source. The two steps each record an undo
 // entry; they are folded into the first, whose snapshot is the state before either.
 
-import { applyCellEdit, channelAt, normalizedCells } from "../lib/panelChannelCells";
+import { applyCellEdit, cellKeys, channelAt, normalizedCells } from "../lib/panelChannelCells";
+import { PANEL_STYLE_KEYS, type PanelStyle } from "../lib/panelViews";
 import { sameBinding } from "../lib/layerContents";
 import { drawnCurves } from "../lib/plotSelectedTogetherRun";
 import type { LinkedCurve } from "../lib/types";
@@ -52,8 +53,10 @@ function carryLook(look: { style: SeriesStyle | undefined; color: string }): voi
   s.setSeriesStyle(at, { ...look.style, color });
 }
 
-/** A panel window's new cell for `curve` (its sheet and channel), right after cell `after` (or last): one undo entry. */
-function addPanelCell(windowId: string, curve: LinkedCurve, after: number | null): boolean {
+/** A panel window's new cell for `curve` (its sheet and channel), right after cell `after` (or last): one undo entry. The cell
+ *  draws the curve as the source did (its colour and style, as for a plot window's graph); a fresh cell holds only that curve, so
+ *  no colour in it can clash. Returns false when it could not be added. */
+function addPanelCell(windowId: string, curve: LinkedCurve, after: number | null, look: { style: SeriesStyle | undefined; color: string }): boolean {
   const s = useApp.getState();
   const panel = s.plotWindows.find((w) => w.id === windowId)?.panel;
   if (!panel || !s.datasets.some((d) => d.id === curve.datasetId)) return false;
@@ -66,7 +69,13 @@ function addPanelCell(windowId: string, curve: LinkedCurve, after: number | null
   origin.splice(at, 0, null);
   s.recordHistory("add curve to panel");
   useApp.setState((st) => ({
-    plotWindows: st.plotWindows.map((w) => (w.id === windowId && w.panel ? { ...w, panel: applyCellEdit(w.panel, normalizedCells(ids, channels, origin)) } : w)),
+    plotWindows: st.plotWindows.map((w) => {
+      if (w.id !== windowId || !w.panel) return w;
+      const edited = applyCellEdit(w.panel, normalizedCells(ids, channels, origin));
+      const own = Object.fromEntries(PANEL_STYLE_KEYS.flatMap((k) => (look.style?.[k] !== undefined ? [[k, look.style[k]]] : []))) as PanelStyle;
+      const key = cellKeys(ids)[at];
+      return { ...w, panel: { ...edited, cellViews: { ...edited.cellViews, [key]: { ...edited.cellViews?.[key], seriesStyles: { [curve.yKey]: { ...own, color: look.color } } } } } };
+    }),
   }));
   return true;
 }
@@ -103,7 +112,7 @@ export async function moveOrCopyCurve(sourceWindowId: string, channel: number, t
   const lastSeq = s.history.at(-1)?.seq ?? -1;
   const look = lookOf(channel, src.curves.indexOf(src.curve));
   if (toPanel) {
-    if (!addPanelCell(targetWindowId, src.curve, cellIndex)) return false;
+    if (!addPanelCell(targetWindowId, src.curve, cellIndex, look)) return false;
   } else {
     s.focusWindow(targetWindowId); // the graph to add to is the target's (as for a Library drop on a window)
     if (!appendCurvesTo(target.datasetId!, [src.curve])) {
