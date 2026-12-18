@@ -25,7 +25,7 @@ import {
 } from "../../../store/fitAnnotationActions";
 import { getFitAnnotationLink, setFitAnnotationLink, useFitAnnotationLink } from "../../../store/fitAnnotationLinks";
 import { useApp } from "../../../store/useApp";
-import { buildFitAnnotationText, OUT_OF_DATE_SUFFIX } from "./fitAnnotationText";
+import { buildFitAnnotationText, LABEL_WRAPS, OUT_OF_DATE_SUFFIX } from "./fitAnnotationText";
 
 export interface FitAnnotationState {
   opts: FitAnnotationOptions;
@@ -55,7 +55,7 @@ export function useFitAnnotation(fitId: string, input: FitResultInput, stale: bo
   const [local, setLocal] = useState<FitAnnotationOptions>(() => getFitAnnotationLink(fitId)?.opts ?? DEFAULT_FIT_ANNOTATION);
   const opts = link?.opts ?? local;
   const annotation = useApp((s) => (link ? s.annotations.find((a) => a.id === link.annotationId) : undefined));
-  const built = buildFitAnnotationText(input, opts); // cheap; effects key on built.text
+  const built = buildFitAnnotationText(input, opts, link?.lineMax); // cheap; effects key on built.text; a placed label keeps its wrap
   const edited = !!link && !!annotation && !link.written.includes(annotation.text);
 
   const setOpts = useCallback((patch: Partial<FitAnnotationOptions>) => {
@@ -73,8 +73,11 @@ export function useFitAnnotation(fitId: string, input: FitResultInput, stale: bo
   }, [link, annotation, edited, stale, built.text, fitId]);
 
   const add = useCallback(() => {
-    if (!stale) addFitAnnotation(fitId, built.text, opts, data);
-  }, [stale, built.text, opts, fitId, data]);
+    if (stale) return;
+    // The label is wrapped narrower when no corner holds it clear of the data (lib/fitLabelWrap.ts).
+    const wraps = [...new Set(LABEL_WRAPS)].map((lineMax) => ({ lineMax, text: buildFitAnnotationText(input, opts, lineMax).text }));
+    addFitAnnotation(fitId, wraps.filter((w, k) => wraps.findIndex((o) => o.text === w.text) === k), opts, data);
+  }, [stale, input, opts, fitId, data]);
   const remove = useCallback(() => removeFitAnnotation(fitId), [fitId]);
   const replaceEdit = useCallback(() => {
     if (!stale) replaceFitAnnotationText(fitId, built.text);

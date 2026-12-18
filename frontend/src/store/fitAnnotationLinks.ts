@@ -16,6 +16,8 @@ export interface FitAnnotationLink {
   written: string[];
   /** The last up-to-date text (the out-of-date marker is appended to this). */
   fresh: string;
+  /** The wrap (characters per line, 0 = one term per line) the text was placed with; unset = the default. */
+  lineMax?: number;
 }
 
 const MAX_WRITTEN = 24;
