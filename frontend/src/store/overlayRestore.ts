@@ -24,6 +24,7 @@
 
 import { asRestore } from "./autosaveTrigger";
 import { fitDrawBinding, fitDrawRefusal } from "../lib/fitDrawBinding";
+import { fitOverlayName } from "../lib/fitOverlayStyle";
 import { snapshotView } from "../lib/plotview";
 import { evaluateSavedFit } from "../lib/savedFitCurve";
 import { useApp } from "./useApp";
@@ -63,6 +64,6 @@ export async function restoreSavedFitOverlay(): Promise<"drawn" | "refused" | "n
     return "none"; // something else happened meanwhile: never overwrite it
   }
   if (typeof y === "string") return say(`its model could not be evaluated (${y})`);
-  asRestore(() => now.setFitOverlay({ datasetId: dataset.id, binding, y })); // not an edit (review 3 R2)
+  asRestore(() => now.setFitOverlay({ datasetId: dataset.id, binding, y, curveFit: true, ...(fitOverlayName(spec.model) ? { name: fitOverlayName(spec.model) } : {}) })); // not an edit (review 3 R2)
   return "drawn";
 }

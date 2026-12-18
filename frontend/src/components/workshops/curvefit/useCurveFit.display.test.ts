@@ -58,6 +58,6 @@ describe("useCurveFit display curve", () => {
     const { result } = renderHook(() => useCurveFit());
     await act(async () => result.current.run("fit"));
     expect(vi.mocked(fitModel).mock.calls[0]![0]).not.toHaveProperty("display_points");
-    expect(useApp.getState().fitOverlay).toEqual({ datasetId: "d1", binding: { yKey: 0, xKey: null }, y: [1, 3, 5, 7], curveFit: true });
+    expect(useApp.getState().fitOverlay).toEqual({ datasetId: "d1", binding: { yKey: 0, xKey: null }, y: [1, 3, 5, 7], curveFit: true, name: "fit: Linear" });
   });
 });

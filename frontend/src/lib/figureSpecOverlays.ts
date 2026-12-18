@@ -225,7 +225,7 @@ function appendOverlays(
     if (!o || o.y.length < n) return []; // placement already dropped another dataset's
     const edges = (o.band ?? []).every((e) => e.y.length >= n) ? (o.band ?? []) : [];
     return [
-      { label, legend: label, y: o.y, points, band: 0, fit: label === FIT_SERIES_LABEL && !!o.curveFit, aff: affFor(o) },
+      { label, legend: label === FIT_SERIES_LABEL && o.name ? o.name : label, y: o.y, points, band: 0, fit: label === FIT_SERIES_LABEL && !!o.curveFit, aff: affFor(o) },
       ...edges.map((e, k) => ({
         label: e.label, legend: e.legend ?? e.label, y: e.y, points: false, band: k + 1, fit: false, aff: affFor(o),
       })),

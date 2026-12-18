@@ -47,7 +47,7 @@ describe("reopening a project redraws its fit", () => {
   it("a .dwk / autosave open redraws the focused window's saved fit from its parameters (no re-fit)", async () => {
     useApp.getState().loadWorkspace({ datasets: [DECAY], plotWindows: [window(DECAY)], focusedWindowId: "pw1" });
     await vi.waitFor(() => expect(useApp.getState().fitOverlay).not.toBeNull());
-    expect(useApp.getState().fitOverlay).toEqual({ datasetId: "decay", binding: { yKey: 0, xKey: null }, y: CURVE });
+    expect(useApp.getState().fitOverlay).toEqual({ datasetId: "decay", binding: { yKey: 0, xKey: null }, y: CURVE, curveFit: true, name: "fit: ExpDec1" });
     expect(mocks.fitBands).toHaveBeenCalledWith(expect.objectContaining({ model: "ExpDec1", params: [0.5, 10, 1.25], covar: null, x: [0, 1, 2, 3] }));
     expect(mocks.fitModel).not.toHaveBeenCalled();
   });
