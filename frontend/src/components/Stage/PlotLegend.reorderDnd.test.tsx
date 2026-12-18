@@ -3,7 +3,9 @@ import { createEvent, fireEvent, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import PlotLegend from "./PlotLegend";
-import { endLegendDrag, moveInOrder } from "../../lib/legendDrag";
+import { endLegendDrag } from "../../lib/legendDrag";
+import { moveInOrder } from "../../lib/legendReorder";
+import { armLegendDragTargets } from "./legendDragTargets";
 import type { PlotSeriesSpec } from "../../lib/plotdata";
 import type { DataStruct } from "../../lib/types";
 import { useApp } from "../../store/useApp";
@@ -13,6 +15,7 @@ const DATA: DataStruct = { time: [0, 1], values: [[1, 2, 3], [2, 3, 4]], labels:
 
 beforeEach(() => {
   endLegendDrag();
+  armLegendDragTargets();
   useApp.setState({
     datasets: [{ id: "d1", name: "run", data: DATA }], activeId: "d1", hiddenChannels: [], seriesLabels: {}, y2Keys: null,
     legendPos: "ne", legendXY: null, legendSize: null, legendFrameXY: null, legendStatic: false, legendTitle: null,
@@ -45,7 +48,7 @@ describe("moveInOrder", () => {
 });
 
 describe("PlotLegend row reorder drag", () => {
-  it("shows an insertion line and reorders in ONE undo step on a drop between rows", () => {
+  it("shows an insertion line and reorders in ONE undo step on a drop between rows", async () => {
     const items = rows();
     fireEvent.dragStart(items[0], { dataTransfer: dt() });
     rect(items[2]);
@@ -53,7 +56,9 @@ describe("PlotLegend row reorder drag", () => {
     expect(items[2]).toHaveAttribute("data-qz-row-drop");
     expect(items[2].style.boxShadow).toContain("-2px");
     drag("drop", items[2], 119);
+    expect(items[2]).toHaveAttribute("data-qz-row-drop"); // still marked while the drop bubbles (AxisDropZones stands aside)
     expect(useApp.getState().seriesOrder).toEqual([1, 2, 0]);
+    await new Promise((r) => setTimeout(r, 5));
     expect(items[2]).not.toHaveAttribute("data-qz-row-drop");
     useApp.getState().undo();
     expect(useApp.getState().seriesOrder).toBeNull();

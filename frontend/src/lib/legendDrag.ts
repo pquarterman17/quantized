@@ -8,15 +8,15 @@ export interface LegendDragState {
   channel: number;
   /** The plot window the row belongs to (absent for a drag that has no window of its own). */
   windowId?: string;
+  /** The legend's curves in draw order (the full permutation a reorder rewrites), and whether its rows list them reversed (waterfall). */
+  plotted?: number[];
+  flip?: boolean;
 }
 
 let current: LegendDragState | null = null;
-const listeners = new Set<() => void>();
 
 const clear = () => {
-  if (!current) return;
   current = null;
-  listeners.forEach((l) => l());
 };
 
 export const legendDrag = (): LegendDragState | null => current;
@@ -24,21 +24,6 @@ export const legendDrag = (): LegendDragState | null => current;
 export function beginLegendDrag(state: LegendDragState): void {
   current = state;
   document.addEventListener("dragend", clear, { once: true });
-  if (state.windowId) void import("../components/windows/legendMoveDrop").then((m) => m.armMoveDrop()); // another window can take the curve
-  listeners.forEach((l) => l());
+  void import("../components/Stage/legendDragTargets").then((m) => m.armLegendDragTargets()); // a row, or another window, can take the curve
 }
 export const endLegendDrag = clear;
-
-/** Subscribe to begin/end of a legend drag (for the "Move"/"Copy" feedback). */
-export function onLegendDragChange(l: () => void): () => void {
-  listeners.add(l);
-  return () => void listeners.delete(l);
-}
-
-/** `order` with `channel` moved next to `target` (before it, or after it). null = nothing would change. */
-export function moveInOrder(order: number[], channel: number, target: number, after: boolean): number[] | null {
-  if (channel === target || !order.includes(channel) || !order.includes(target)) return null;
-  const rest = order.filter((c) => c !== channel);
-  rest.splice(rest.indexOf(target) + (after ? 1 : 0), 0, channel);
-  return rest.every((c, k) => c === order[k]) ? null : rest;
-}

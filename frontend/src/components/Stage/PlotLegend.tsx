@@ -21,7 +21,6 @@ import { loadMarks, marks, marksPending, useMarksVersion } from "../../lib/marks
 import { legendRowStyle } from "./legendRowStyle";
 import { SERIES_VARS, type SeriesCycle } from "../../lib/seriesStyleCycle";
 import { useLegendBox } from "./useLegendBox";
-import { useLegendRowReorder } from "./useLegendRowReorder";
 import { beginLegendDrag, endLegendDrag } from "../../lib/legendDrag";
 import { editLegendRow, RICH_ROW_TITLE } from "../../store/inPlaceLegend";
 import { withUnit } from "../../lib/uplotOpts";
@@ -125,7 +124,6 @@ export default function PlotLegend(props: PlotLegendProps) {
   const titleId = useId();
   const tool = useApp((s) => s.plotTool);
   const legendBox = useLegendBox(tool);
-  const reorder = useLegendRowReorder(plotted, active?.id, up === 1);
   const [menu, setMenu] = useState<{ x: number; y: number; channel: number; i: number } | null>(null);
 
   // Colorbar chip (MAIN #14): one row per colour-mapped series, a minimal
@@ -236,12 +234,10 @@ export default function PlotLegend(props: PlotLegendProps) {
         const labelId = `${titleId}-r${i}`;
         const richRow = isChannel && !!lm?.legendRowRich(look, channel, text); // spans: only the popup edits those
         const draggable = live && !!active;
-        const rowDnd = draggable ? reorder.rowProps(channel) : null;
         return (
           <div
             className="it"
             key={s.label}
-            {...rowDnd}
             data-channel={interactive ? channel : undefined}
             draggable={draggable}
             onDragStart={
@@ -252,7 +248,7 @@ export default function PlotLegend(props: PlotLegendProps) {
                       encodeChannelDrag({ datasetId: active!.id, channel }),
                     );
                     e.dataTransfer.effectAllowed = "copyMove"; // an axis band copies the channel's role; another plot window moves (Ctrl: copies) the curve
-                    beginLegendDrag({ datasetId: active!.id, channel, windowId: useApp.getState().focusedWindowId ?? undefined });
+                    beginLegendDrag({ datasetId: active!.id, channel, windowId: useApp.getState().focusedWindowId ?? undefined, plotted, flip: up === 1 });
                   }
                 : undefined
             }
@@ -278,7 +274,6 @@ export default function PlotLegend(props: PlotLegendProps) {
                 : undefined
             }
             style={{
-              ...rowDnd?.style,
               opacity: isHidden || offLog?.off[i] ? 0.5 : 1,
               textDecoration: isHidden ? "line-through" : "none",
             }}
