@@ -58,13 +58,14 @@ export { deleteIsUndoable };
  *  that into `ok: false` styled it as a refusal, which the code comment
  *  claiming otherwise did not prevent. */
 export type ActionResult =
-  /** `ref` is where the row ENDED UP. For the four name-keyed kinds the id is
+  /** `quiet`: the store already said it in the status bar ("applied plot recipe …"), so the panel shows no second line.
+   *  `ref` is where the row ENDED UP. For the four name-keyed kinds the id is
    *  the name, so a rename moves the row to a new identity and the caller
    *  cannot derive it from the input ref -- the panel needs it to put keyboard
    *  focus back on the row it just renamed. Set by every operation that lands
    *  a row (rename, import — the panel focuses the imported row through it);
    *  absent for the ones that do not (export, copy, delete). */
-  | { readonly ok: true; readonly message: string; readonly ref?: RecipeRef }
+  | { readonly ok: true; readonly message: string; readonly ref?: RecipeRef; readonly quiet?: true }
   | { readonly ok: false; readonly pending?: false; readonly reason: string }
   | { readonly ok: false; readonly pending: true; readonly reason: string };
 
@@ -117,7 +118,7 @@ export async function applyOrOpen(ref: RecipeRef): Promise<ActionResult> {
     // (`applyQuickPlotTemplate` sets it before each early return), so echoing
     // it names the channel that failed to resolve rather than talking over it.
     return useApp.getState().applyQuickPlotTemplate(ref.id, datasetId)
-      ? { ok: true, message: "applied" }
+      ? { ok: true, message: "applied", quiet: true }
       : { ok: false, reason: useApp.getState().status };
   }
 
@@ -135,7 +136,7 @@ export async function applyOrOpen(ref: RecipeRef): Promise<ActionResult> {
   // recipe to confirm.
   const pendingBefore = useApp.getState().pendingRecipeApplication;
   const applied = await plotOps.applyRecipeToDataset(recipe, datasetId);
-  if (applied) return { ok: true, message: "applied" };
+  if (applied) return { ok: true, message: "applied", quiet: true };
 
   const after = useApp.getState();
   if (after.pendingRecipeApplication && after.pendingRecipeApplication !== pendingBefore) {
