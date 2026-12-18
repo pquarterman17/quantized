@@ -9,20 +9,24 @@ import type { Dataset } from "./types";
 export function splitPanel(panel: PanelCells, datasets: readonly Dataset[]): PanelCells {
   const out: string[] = [];
   const channels: (number | null)[] = [];
+  const origin: (number | null)[] = [];
   panel.datasetIds.forEach((id, i) => {
     const held = channelAt(panel, i);
     const chs = held === null ? plotted(datasets.find((d) => d.id === id)) : [held];
-    for (const ch of held === null && chs.length >= 2 ? chs : [held]) {
+    // the cell's override goes to the FIRST channel cell it splits into
+    (held === null && chs.length >= 2 ? chs : [held]).forEach((ch, k) => {
       out.push(id);
       channels.push(ch);
-    }
+      origin.push(k === 0 ? i : null);
+    });
   });
-  return normalizedCells(out, channels);
+  return normalizedCells(out, channels, origin);
 }
 
 /** The panel with the option turned OFF: the cells of one sheet bound to a channel become ONE cell at the first one's place. */
 export function mergePanel(panel: PanelCells): PanelCells {
   const out: string[] = [];
+  const origin: number[] = [];
   const seenSplit = new Set<string>();
   panel.datasetIds.forEach((id, i) => {
     if (channelAt(panel, i) !== null) {
@@ -30,8 +34,9 @@ export function mergePanel(panel: PanelCells): PanelCells {
       seenSplit.add(id);
     }
     out.push(id);
+    origin.push(i); // the merged cell keeps the FIRST channel cell's override
   });
-  return { datasetIds: out };
+  return { datasetIds: out, origin };
 }
 
 /** Whether any cell is bound to a channel (the option reads "on"). */

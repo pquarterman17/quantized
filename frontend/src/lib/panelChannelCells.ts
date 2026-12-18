@@ -7,6 +7,8 @@
 // A window nobody split has no `cellChannels` (omitted when all null). Pure: no store, no React.
 
 import { defaultDenseChannels } from "./plotdata";
+import type { PlotWindow } from "./plotview";
+import type { PanelViews } from "./panelViews";
 import type { Dataset } from "./types";
 
 /** The stored key of cell `n` of sheet `datasetId` (`PlotWindow.panel.cellViews`). */
@@ -26,11 +28,15 @@ export interface PanelCells {
   datasetIds: string[];
   /** Parallel to `datasetIds`; absent when no cell is bound to one channel. */
   cellChannels?: (number | null)[];
+  /** Set by an edit (split, merge, remove, move): which cell of the OLD panel each new cell continues, so its view override
+   *  (`panel.cellViews`) follows it (`applyCellEdit`); null = a new cell with none. Never stored. */
+  origin?: (number | null)[];
 }
 
 /** `cells` with `cellChannels` omitted when every entry is null (a window nobody split). */
-export function normalizedCells(datasetIds: string[], channels: readonly (number | null)[]): PanelCells {
-  return channels.some((c) => c !== null) ? { datasetIds, cellChannels: [...channels] } : { datasetIds };
+export function normalizedCells(datasetIds: string[], channels: readonly (number | null)[], origin?: (number | null)[]): PanelCells {
+  const cells: PanelCells = channels.some((c) => c !== null) ? { datasetIds, cellChannels: [...channels] } : { datasetIds };
+  return origin ? { ...cells, origin } : cells;
 }
 
 /** The channel of cell `i`, or null. */
@@ -65,7 +71,7 @@ export const panelCellCount = (ids: readonly string[], datasets: readonly Datase
 
 /** The panel holding cells `order` (indices of `panel`'s cells, in the new order), each with its channel. */
 const select = (panel: PanelCells, order: readonly number[]): PanelCells =>
-  normalizedCells(order.map((i) => panel.datasetIds[i]), order.map((i) => channelAt(panel, i)));
+  normalizedCells(order.map((i) => panel.datasetIds[i]), order.map((i) => channelAt(panel, i)), [...order]);
 const indices = (panel: PanelCells): number[] => panel.datasetIds.map((_, i) => i);
 
 /** The panel without cell `index` only. */
@@ -97,4 +103,26 @@ export function sanitizePanelCells(rawIds: unknown, rawChannels: unknown, dsIds:
     channels.push(typeof c === "number" && Number.isInteger(c) && c >= 0 ? c : null);
   });
   return normalizedCells(out, channels);
+}
+
+type StoredPanel = NonNullable<PlotWindow["panel"]>;
+
+/** `panel` with the cells of an edit applied: ids and channels replaced, and each cell's view override (`cellViews`, keyed by the
+ *  sheet's occurrence number) re-keyed to where its cell now stands, so an override stays with its cell through a move, a remove,
+ *  a split and a merge. A cell with no origin (a new one) has none; a removed cell's is dropped. An old file's keys read unchanged. */
+export function applyCellEdit(panel: StoredPanel, cells: PanelCells): StoredPanel {
+  const { cellChannels: _c, cellViews, ...rest } = panel;
+  void _c;
+  const { datasetIds, cellChannels, origin } = cells;
+  const next: PanelViews = {};
+  if (cellViews) {
+    const before = cellKeys(panel.datasetIds);
+    const after = cellKeys(datasetIds);
+    datasetIds.forEach((_, j) => {
+      const from = origin ? origin[j] : j;
+      const held = from === null || from === undefined ? undefined : cellViews[before[from]];
+      if (held) next[after[j]] = held;
+    });
+  }
+  return { ...rest, datasetIds, ...(cellChannels ? { cellChannels } : {}), ...(Object.keys(next).length ? { cellViews: next } : {}) };
 }

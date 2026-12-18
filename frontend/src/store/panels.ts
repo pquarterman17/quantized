@@ -33,7 +33,7 @@ import {
   type PanelLayout,
   type PlotWindow,
 } from "../lib/plotview";
-import { channelAt, initialPanelCells, moveCell, removeCell, withoutSheets, type PanelCells } from "../lib/panelChannelCells";
+import { applyCellEdit, channelAt, initialPanelCells, moveCell, removeCell, withoutSheets, type PanelCells } from "../lib/panelChannelCells";
 import { panelWindowTitle } from "../lib/panelWindowModel";
 import { newWindowGeometry } from "../lib/plotWindows";
 import type { AppState } from "./useApp";
@@ -132,11 +132,6 @@ const sameCells = (a: PanelCells, b: PanelCells): boolean =>
 
 function setPanelCells(set: SliceSet, windowId: string, cells: PanelCells): void {
   set((s) => ({
-    plotWindows: s.plotWindows.map((w) => {
-      if (w.id !== windowId || !w.panel) return w;
-      const { cellChannels: _old, ...rest } = w.panel;
-      void _old;
-      return { ...w, panel: { ...rest, ...cells } };
-    }),
+    plotWindows: s.plotWindows.map((w) => (w.id === windowId && w.panel ? { ...w, panel: applyCellEdit(w.panel, cells) } : w)),
   }));
 }

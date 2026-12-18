@@ -2,6 +2,7 @@
 // (on) or back as one cell per sheet (off). One setting on the window's record (`PlotWindow.panel.cellChannels`), one undo step.
 // Imported by the window's lazy control only.
 
+import { applyCellEdit } from "../lib/panelChannelCells";
 import { isChannelSplit, mergePanel, splitPanel } from "../lib/panelChannelOption";
 import { useApp } from "./useApp";
 
@@ -14,11 +15,6 @@ export function setPanelChannelSplit(winId: string, on: boolean): void {
   if (on && !isChannelSplit(next)) return; // nothing plots several channels: nothing to split
   s.recordHistory("panel per channel");
   useApp.setState((st) => ({
-    plotWindows: st.plotWindows.map((w) => {
-      if (w.id !== winId || !w.panel) return w;
-      const { cellChannels: _old, ...rest } = w.panel;
-      void _old;
-      return { ...w, panel: { ...rest, ...next } };
-    }),
+    plotWindows: st.plotWindows.map((w) => (w.id === winId && w.panel ? { ...w, panel: applyCellEdit(w.panel, next) } : w)),
   }));
 }
