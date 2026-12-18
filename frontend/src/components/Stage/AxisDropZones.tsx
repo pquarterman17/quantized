@@ -17,6 +17,7 @@ import { useRef, useState } from "react";
 import { COLUMN_DND } from "../Library/dnd";
 import { CHANNEL_DND, decodeChannelDrag, resolveAxisZone, type AxisZone } from "../../lib/dragaxis";
 import { dropOntoGraph, isLibraryDrag } from "./graphDrop";
+import { useDragEndReset } from "./useDragEndReset";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { turnedOf } from "../../lib/uplotOrient";
 import { useApp } from "../../store/useApp";
@@ -53,6 +54,8 @@ export default function AxisDropZones({ className, style, onContextMenu, onAxisD
   const isColumn = (e: React.DragEvent): boolean => !!activeId && e.dataTransfer.types.includes(COLUMN_DND);
   const isChannelDrag = (e: React.DragEvent): boolean => e.dataTransfer.types.includes(CHANNEL_DND) || isColumn(e);
   const [adding, setAdding] = useState(false);
+  // Esc, a drop elsewhere or leaving the window ends the drag without our own dragleave/drop: clear the bands and the add tint.
+  useDragEndReset(depth > 0 || adding || zone !== null, () => (setDepth(0), setZone(null), setAdding(false)));
   const isGraphDrop = (e: React.DragEvent): boolean => !!activeId && isLibraryDrag([...e.dataTransfer.types]);
 
   const zoneAt = (e: React.DragEvent): AxisZone | null => {

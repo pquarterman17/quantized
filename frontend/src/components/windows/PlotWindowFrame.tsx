@@ -29,6 +29,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { type PlotWindow } from "../../lib/plotview";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import { useApp } from "../../store/useApp";
+import { useDragEndReset } from "../Stage/useDragEndReset";
 import { useWindowsStore } from "../../store/hooks/useWindowsStore";
 import { isFileDrag } from "../../lib/fileDrop";
 import { dropOntoGraph, isLibraryDrag } from "../Stage/graphDrop";
@@ -84,6 +85,7 @@ export default function PlotWindowFrame({
   // "add" (gap audit 3 N1): over a graph's PLOT BODY, a dropped dataset or
   // book joins the graph as linked curves instead of replacing it.
   const [dropping, setDropping] = useState<false | "rebind" | "add">(false);
+  useDragEndReset(dropping !== false, () => setDropping(false)); // Esc / a drop elsewhere: no dragleave of ours
 
   // Item 10: double-click the title TEXT (not the bar) to rename inline —
   // null = not editing (DatasetRow/FolderRow's own inline-rename pattern).
