@@ -73,7 +73,8 @@ export function commitRecomputedFit(
   /** The starts this re-fit used when it guessed the automatic ones again: recorded as the fit's `p0`. */
   starts?: readonly number[],
 ): void {
-  const updatedSpec = stampRecompute(withReadProvenance(starts ? { ...spec, p0: [...starts] } : spec, binding), result);
+  // `nPoints` describes the fit that produced the shown curve: the rows THIS re-fit used (an exclusion made since changes it).
+  const updatedSpec = { ...stampRecompute(withReadProvenance(starts ? { ...spec, p0: [...starts] } : spec, binding), result), nPoints: pairs.x.length };
   if (get().datasets.find((item) => item.id === dataset.id) !== dataset) {
     throw new Error("source or fit changed while recalculating");
   }
