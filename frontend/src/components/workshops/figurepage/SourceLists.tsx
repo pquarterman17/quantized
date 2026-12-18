@@ -2,6 +2,7 @@
 // only, split out of FigurePageView.tsx to keep it under the component ceiling.
 
 import type { PanelSource } from "../../../lib/figurepageActions";
+import { DATASET_DND } from "../../Library/dnd";
 import { PANEL_SOURCE_MIME } from "./SlotGrid";
 
 const SOURCE_GLYPH: Record<PanelSource["kind"], string> = { figure: "◇ ", figdoc: "▣ ", window: "□ ", block: "▦ " };
@@ -53,9 +54,9 @@ export function SourceList({
 }
 
 /** UX8-C: the Library's datasets as page sources (4 datasets used to offer
- *  1 source, its one open window). Click-only, no drag: a pick first binds
- *  the dataset to a plot window (useFigurePage's `assignDataset`), which a
- *  raw slot drop could not do. */
+ *  1 source, its one open window). Click or drag onto a slot (DATASET_DND):
+ *  either way the dataset is first bound to a plot window (useFigurePage's
+ *  `assignDataset` / `assignDatasetTo`), which a raw PanelSource drop could not do. */
 export function DatasetSourceList({ sources, onPick }: { sources: { id: string; name: string }[]; onPick: (id: string) => void }) {
   return (
     <>
@@ -68,8 +69,13 @@ export function DatasetSourceList({ sources, onPick }: { sources: { id: string; 
             <button
               key={d.id}
               type="button"
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData(DATASET_DND, d.id);
+                e.dataTransfer.effectAllowed = "copy";
+              }}
               onClick={() => onPick(d.id)}
-              title="Click to assign (opens a plot window for it if none shows it)"
+              title="Drag onto a slot, or click to assign (opens a plot window for it if none shows it)"
               style={{ ...SOURCE_ROW, color: "inherit", textAlign: "left", font: "inherit", fontSize: 12 }}
             >
               {"\u2261 "}

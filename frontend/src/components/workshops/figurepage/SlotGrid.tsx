@@ -45,6 +45,7 @@ import { coveredSlots, gridNeighborIndex, type GridDirection, type PageSlot, typ
 import ContextMenu from "../../overlays/ContextMenu";
 import { buildPanelMenuItems, primaryPanelAction, type PanelMenuActions } from "./panelMenu";
 import { isDeleteKey } from "../../../lib/deleteKey";
+import { DATASET_DND } from "../../Library/dnd";
 
 export const PANEL_SOURCE_MIME = "application/x-qz-panel-source";
 export const PANEL_SLOT_MIME = "application/x-qz-panel-slot";
@@ -59,6 +60,10 @@ interface SlotGridProps {
   onSelect: (i: number) => void;
   onClear: (i: number) => void;
   onDropSource: (i: number, source: PanelSource) => void;
+  /** A Library dataset (DATASET_DND) dropped on slot `i`: the page opens/finds its plot window first. */
+  onDropDataset?: (i: number, datasetId: string) => void;
+  /** The slot a dropped dataset is still being bound for (shown as "Opening..."). */
+  pendingSlot?: number | null;
   /** F3.5 manual rearrangement — see the module header. */
   onMoveSlot: (from: number, to: number) => void;
   /** F3.4 panel-editing actions, one callback per slot index — see
@@ -119,6 +124,8 @@ export default function SlotGrid({
   onSelect,
   onClear,
   onDropSource,
+  onDropDataset,
+  pendingSlot,
   onMoveSlot,
   onEdit,
   onSaveAsFigure,
@@ -239,11 +246,17 @@ export default function SlotGrid({
             // simply inert (draggable=false above).
             onDragStart={(e) => slot.source && e.dataTransfer.setData(PANEL_SLOT_MIME, String(i))}
             onDragOver={(e) => e.preventDefault()}
+            data-pending={pendingSlot === i ? "true" : undefined}
             onDrop={(e) => {
               e.preventDefault();
               const fromSlot = parseSlotIndex(e);
               if (fromSlot !== null) {
                 onMoveSlot(fromSlot, i);
+                return;
+              }
+              const dsId = e.dataTransfer.getData(DATASET_DND);
+              if (dsId && onDropDataset) {
+                onDropDataset(i, dsId);
                 return;
               }
               const src = parseSource(e);
@@ -291,7 +304,9 @@ export default function SlotGrid({
                 </span>
               )}
             </div>
-            {slot.source ? (
+            {pendingSlot === i ? (
+              <span role="status" style={{ fontSize: 12, color: "var(--text-faint)" }}>Opening the plot window...</span>
+            ) : slot.source ? (
               isMissing ? (
                 <span
                   role="status"
