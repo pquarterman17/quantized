@@ -164,10 +164,30 @@ def test_a_legend_that_is_not_proven_reads_no_labels(legend: str) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ["$(vline.x1, x)", "N = %(1Y,@LD1)", "Back\\slash", "Cl 2p\\-(1\\2)", "Tab\there ok\x01"],
+    [
+        "$(vline.x1, x)",
+        "N = %(1Y,@LD1)",
+        "Back\\slash",
+        "A\\\\2B",  # a doubled backslash: not measured
+        "A\\-(1\\)B",  # a backslash before the closing bracket: not measured
+        "Tab\there ok\x01",
+    ],
 )
 def test_a_text_that_is_not_proven_gives_no_annotation(text: str) -> None:
     assert _notes(_obj("Text", text)) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "shown"),
+    [  # Origin (COM, XPS_in_situ Cl_2p): a backslash and a digit are drawn as typed (F-1518)
+        ("\\b(Cl 2p\\-(1\\2))  \\b(199.68 eV)", "Cl 2p\u2081\\\u2082  199.68 eV"),
+        ("A\\2B", "A\\2B"),
+        ("A\\+(1\\2)B", "A\u00b9\\\u00b2B"),
+        ("\\b(Br 3d\\-(3/2))", "Br 3d\u2083/\u2082"),  # the slash form was always read
+    ],
+)
+def test_a_backslash_and_a_digit_are_a_proven_literal(text: str, shown: str) -> None:
+    assert _notes(_obj("Text", text)) == [shown]  # the note is read, and as Origin draws it
 
 
 def test_an_escape_the_sanitiser_has_no_rule_for_keeps_its_text_in_a_note_only() -> None:

@@ -86,7 +86,7 @@ from quantized.io.origin_project.opju_text_marks import (
     page_candidate,
 )
 from quantized.io.origin_project.opju_text_records import record_at, text_look, text_records
-from quantized.io.origin_project.origin_richtext import clean_richtext, latex_runs
+from quantized.io.origin_project.origin_richtext import clean_richtext, digit_escapes, latex_runs
 
 __all__ = ["layer_text", "with_framed_text"]
 
@@ -161,13 +161,16 @@ def _plain(text: str, known_escapes: bool = True) -> bool:
         return False
     pattern = _ESCAPE if known_escapes else _ANY_ESCAPE
     runs = latex_runs(text)  # a read \q(LaTeX) run accounts for its own backslashes (F-310)
-    accounted = {m.start() for m in pattern.finditer(text)} | {i for i, _ in runs}
+    literal = digit_escapes(text)  # `\2` is a backslash and a digit, drawn as typed (F-1518)
+    accounted = {m.start() for m in pattern.finditer(text)} | {i for i, _ in runs} | set(literal)
     if text.count("\\") != len(accounted) + sum(inner for _, inner in runs):
         return False
     if any(not c.isascii() for run in _SYMBOL_RUN.findall(text) for c in run):
         return False
     shown = clean_richtext(text)
-    bad = "\\" in shown or any(unicodedata.category(c).startswith("C") for c in shown)
+    bad = shown.count("\\") != len(literal) or any(
+        unicodedata.category(c).startswith("C") for c in shown
+    )
     return not bad
 
 
