@@ -14,6 +14,7 @@ import {
 } from "../../lib/plotObjectLayout";
 import { effectiveChannels } from "../../lib/plotdata";
 import type { Annotation, Shape } from "../../lib/types";
+import { openFigureDialog } from "../../store/figureDialogs";
 import { nextPlotObjectId } from "../../store/idSeq";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import { IconButton } from "../primitives/IconButton";
@@ -21,8 +22,12 @@ import { Button } from "../primitives";
 import Card from "../primitives/Card";
 import { duplicateAnnotation } from "../Stage/annotationShapeActions";
 
-function openSeriesProperties(channel: number): void {
+function openSeriesProperties(channel: number, boxLabel?: string): void {
   const row = document.getElementById(`series-style-${channel}`) as HTMLDetailsElement | null;
+  if (!row && boxLabel !== undefined) {
+    openFigureDialog({ kind: "statBox", label: boxLabel }); // a box plot has no series row: the gear opens the box's own look
+    return;
+  }
   if (row) {
     row.open = true;
     row.scrollIntoView({ block: "nearest" });
@@ -34,6 +39,7 @@ export default function PlotObjectsCard() {
   const [sharedColor, setSharedColor] = useState("#2563eb");
   const [sharedOpacity, setSharedOpacity] = useState(1);
   const active = useActiveDataset();
+  const statBox = useApp((s) => s.statMode && s.statPicks?.mode === "box");
   const xKey = useApp((s) => s.xKey);
   const yKeys = useApp((s) => s.yKeys);
   const y2Keys = useApp((s) => s.y2Keys);
@@ -225,7 +231,7 @@ export default function PlotObjectsCard() {
           <IconButton aria-label={`Move ${curveName(channel)} up`} title="Move up" disabled={i === 0} onClick={() => moveCurve(channel, -1)}>↑</IconButton>
           <IconButton aria-label={`Move ${curveName(channel)} down`} title="Move down" disabled={i === channels.length - 1} onClick={() => moveCurve(channel, 1)}>↓</IconButton>
           <Button size="sm" aria-label={`${curveName(channel)} on ${y2Keys?.includes(channel) ? "Y2" : "Y"} axis`} title="Toggle the curve between the Y and Y2 axes" onClick={() => toggleCurveAxis(channel)}>{y2Keys?.includes(channel) ? "Y2" : "Y"}</Button>
-          <IconButton aria-label={`${curveName(channel)} properties`} title="Properties" onClick={() => openSeriesProperties(channel)}>⚙</IconButton>
+          <IconButton aria-label={`${curveName(channel)} properties`} title="Properties" onClick={() => openSeriesProperties(channel, statBox ? active.data.labels[channel] : undefined)}>⚙</IconButton>
         </div>
       ))}
 
