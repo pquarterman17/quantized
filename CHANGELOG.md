@@ -6,6 +6,47 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-18
+
+This release covers PRs #1817-#1834 since v0.54.0. Fitting now says when the data cannot determine a parameter and keeps its results readable on the figure; overlays keep their error bars; multi-panel figures gain shared axes and a page legend; analysis tools get room on small screens; and a batch of line, scatter and general usability fixes. Workspace files are unchanged: this build reads and writes `.dwk` versions up to 13, like v0.54.0. Two new optional page keys (`sharedAxes`, `pageLegend`) are written only when switched on; a release that does not know them draws the page with per-panel axes and legends.
+
+### Added
+
+- **Undetermined fit parameters are flagged.** A parameter the data cannot pin down (error far larger than its value) reads "(undetermined)" in the fit panel, status bar, graph label, results table and copied results, with a plain note suggesting a model with fewer parameters; strongly correlated pairs say they cannot be separated (#1833).
+- **Overlays keep error bars.** "Overlay in one plot" carries each source curve's Y error bars, and they move with their curve when curves are added, removed or reordered. A pairing that cannot be proven draws no bars and says so (#1831).
+- **Shared axes and a page legend for multi-panel figures.** Two page options, off by default: with linked axes, inner panels drop repeated tick numbers and titles; one legend below the page replaces per-panel legends (#1832).
+- **Generic X-Y batch recipe.** Twenty plain CSVs become twenty figures in one click (#1834).
+- "Bind as X error" for a column named after the X axis (such as `dq` beside `q`) (#1831); worksheet "Copy as > With column headers" (#1834); dropping a saved `.dwk` on the window opens it as a workspace (#1830).
+- Origin pages: layers with two or three boxes per subgroup draw at Origin's box width (#1823); box Gap and Overlap set the drawn box width (#1819).
+
+### Changed
+
+- Every analysis tool, the Peak analyzer included, opens docked on the right with the larger share of the column; a tool opened beside other panels gets usable room at 1280x720. Saved layouts are unchanged (#1830, #1834).
+- A CSV whose columns are all text takes its first row as the header when it clearly differs from the rows below (#1834).
+- A repeated text category on X plots as symbols only, and category X axes keep half a step of room at both ends (#1834).
+- Fit results on the graph wrap and sit in the emptiest corner of the data; a new results table is placed clear of the data, sizes its rows from its text, and in export moves only if it would sit on text; the export legend avoids labels and tables (#1829, #1833).
+- The prediction band is drawn dotted so it differs from the dashed confidence band (#1833).
+- Long similar file names in the library keep their distinguishing end visible (#1834).
+- Panel letters of a multi-panel page keep one common position (#1832).
+
+### Fixed
+
+- A fit with five or more parameters put on the graph no longer shrinks the exported plot to a sliver (#1829).
+- Pseudo-Voigt auto-guess no longer starts the mixing fraction at 0 and stalls the fit (#1829).
+- Peak analyzer: publishing to the peak table with a baseline keeps the fit result (#1822).
+- The recommended one-way ANOVA runs the Tukey post-hoc it promises (#1822).
+- Ctrl+Z right after a curve fit undoes the fit, not the import before it (#1822).
+- A mistyped variable in a user equation is named before and after the fit (#1833).
+- Multi-panel grids keep every panel's Y title (#1832).
+- Area normalisation of data with X running high to low is positive; dataset math results carry their operands' units (#1832).
+- Zoom insets export on one opaque panel with their tick labels inside; masking points no longer draws ghost points at error values (#1831).
+- XPS_in_situ Cl_2p shows all its peak labels: a backslash followed by a digit is drawn as typed, as Origin does (#1825).
+- TEA Graph13 no longer crashes the workspace view; bar labels with no room outside a bar are written inside its end on small exports (#1827).
+- Statistics exports at 3.5 in shrink lines and markers, keep significance stars outside their brackets and inside the frame, and fit long legends to the page (#1821, #1824, #1826, #1827).
+- Back after zoom restores a page's typed tick steps (#1826).
+- The docked Data window keeps its grid rows at 1280x720; dialog action buttons stay in view (#1830, #1834).
+- Import notes no longer call parsed dates "missing" (#1830).
+
 ## [0.54.0] - 2026-12-17
 
 This release covers PRs #1799-#1815 since v0.53.0. Imported Origin pages draw fill bands between curves of different workbooks, bars shaded by lightness, header bands and automatic whisker caps of Statistics pages, typed tick names and Pareto bar labels, and hide legends Origin does not show. Overlays warn before they grow too large to autosave. Workspace files are unchanged: this build reads and writes `.dwk` versions up to 13, like v0.53.0; two new optional saved keys (`dist2Extra.headerBand`, `dist2Extra.paretoBarValue`) are dropped by older releases, which draw the plainer page.
