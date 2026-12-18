@@ -199,6 +199,16 @@ export const useToasts = /* @__PURE__ */ create<ToastsState>((set) => ({
   },
 }));
 
+/** The family of the failure toast for file `name`. */
+export const importFailureFamily = (name: string): string => `import-failure:${name}`;
+
+/** Take down the toasts of one `family` (a failure toast whose file has since imported). */
+export function dropToastFamily(family: string): void {
+  if (useToasts.getState().toasts.some((t) => t.family === family)) {
+    useToasts.setState((s) => ({ toasts: s.toasts.filter((t) => t.family !== family) }));
+  }
+}
+
 /** The newest `MAX` toasts; a grouped toast pushed out hands its count to
  *  the oldest kept member of its group (`ToastGroup.count`). */
 function capped(all: Toast[]): Toast[] {

@@ -54,7 +54,7 @@ import { notifyParserNotes, parserNotes, parserNotesSummary } from "./importNote
 import { resolveImportTargetFolderId } from "./importTargetFolder";
 import { beginOp, endOp, updateOp, type OpId } from "./pendingOps";
 import { withFirstPlot } from "./firstPlotNotice";
-import { toast } from "./toasts";
+import { dropToastFamily, importFailureFamily, toast } from "./toasts";
 import { nextDatasetId, nextFolderId } from "./idSeq";
 import type { AppState } from "./useApp";
 import { nextWorkbookId } from "./workbookIds";
@@ -429,6 +429,7 @@ async function runImport<T>(
           createdIds.push(...adoptingNotes(get, addFromPayload(set, get, loaded.data, loaded.origin, targetFolderId, historyToken, openFirst)));
         }
         added += 1;
+        dropToastFamily(importFailureFamily(describe(item))); // an earlier failure of this very file is stale now
       } catch (e) {
         // A rejection that lands after cancel() was called is the abort,
         // regardless of what the fetch layer happened to throw for it —

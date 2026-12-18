@@ -10,7 +10,7 @@
 
 import { create } from "zustand";
 
-import { toast, TOAST_ACTION_TTL } from "../store/toasts";
+import { importFailureFamily, toast, TOAST_ACTION_TTL } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { connectionHint, failureKind, isBinaryName, wizardCanRead } from "./importFailureHint";
 
@@ -95,7 +95,7 @@ export function toastImportFailure(
   const landed = batch && batch.total > 1
     ? ` Imported ${batch.added} of ${batch.total} files${failed > 1 ? ` — ${failed} failed — Details lists each one` : ""}.`
     : "";
-  toast(importFailureHeadline(name, technical) + landed, "danger", { actions, ttlMs: TOAST_ACTION_TTL * 2, group: { ...FAILURE_GROUP, count: failed } });
+  toast(importFailureHeadline(name, technical) + landed, "danger", { actions, ttlMs: TOAST_ACTION_TTL * 2, group: { ...FAILURE_GROUP, count: failed }, ...(failed <= 1 ? { replaces: importFailureFamily(name) } : {}) });
 }
 
 /** Three failures fold into one toast (Toaster.tsx), not a tall column. */
