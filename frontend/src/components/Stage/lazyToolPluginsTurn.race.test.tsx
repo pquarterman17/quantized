@@ -51,8 +51,8 @@ const plugin = (): uPlot.Plugin => ({ hooks: { draw: drawHook } });
 
 describe("tool plugins landing after the first build (forces the race)", () => {
   it("names the tools that need the chunk, and a drawn integral / FWHM result", () => {
-    for (const tool of ["pan", "cursor", "measure", "stats", "integ", "fwhm"]) expect(needsToolPlugins(tool)).toBe(true);
-    for (const tool of ["pointer", "zoom", "region", "select", "qfit"]) expect(needsToolPlugins(tool)).toBe(false);
+    for (const tool of ["pointer", "pan", "cursor", "measure", "stats", "integ", "fwhm"]) expect(needsToolPlugins(tool)).toBe(true);
+    for (const tool of ["zoom", "region", "select", "qfit"]) expect(needsToolPlugins(tool)).toBe(false);
     expect(needsToolPlugins("zoom", true)).toBe(true);
   });
 
