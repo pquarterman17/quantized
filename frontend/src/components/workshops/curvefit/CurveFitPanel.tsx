@@ -43,7 +43,7 @@ import FitConvergenceWarning from "./FitConvergenceWarning";
 import ModelScanSection from "./ModelScanSection";
 import FitParamsSection from "./FitParamsSection";
 import WeightingSection from "./WeightingSection";
-import { curveFitStatus, isLinearFamily } from "./curveFitStatus";
+import { baselineVariantOf, curveFitStatus, isLinearFamily, offsetShare } from "./curveFitStatus";
 import { useLineFitNote } from "./lineFitStatus";
 import FitRangeNote from "./FitRangeNote";
 import FitRangeSection from "./FitRangeSection";
@@ -256,7 +256,7 @@ export default function CurveFitPanel() {
     <CurveFitModelPicker groups={modelGroups} custom={customOptions} value={modelName} onChange={setModelName}
       globalMode={globalMode} onGlobalMode={() => setGlobalMode((v) => !v)} />
   );
-  const fitCtx = { linear: isLinearFamily(registryModel?.category), peak: isSinglePeakModel(registryModel?.category), weights: fitData?.weights };
+  const fitCtx = { linear: isLinearFamily(registryModel?.category), peak: isSinglePeakModel(registryModel?.category), weights: fitData?.weights, baseline: baselineVariantOf(modelName, models.map((m) => m.name)), offset: offsetShare(fitData?.y) };
   const rangeBar = <FitRangeSection active={active} modelName={globalMode || isCustom ? undefined : modelName} result={globalMode || isCustom ? null : result} />;
 
   if (globalMode) {

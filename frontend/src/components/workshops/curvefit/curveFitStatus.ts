@@ -15,7 +15,7 @@
 //    oversampled scan) fails it under the correct model -- 2000 points of
 //    AR(0.3) noise read p ~ 1e-19 at R² 0.998.
 
-import { illDetermined, illDeterminedMessage } from "../../../lib/fitIllDetermined";
+import { dataSpan, illDetermined, illDeterminedMessage } from "../../../lib/fitIllDetermined";
 import { normCdf } from "../../../lib/axisScales";
 import { curveSourceOf, fullFitResult } from "../../../lib/fitCurve";
 import { fmtR2, sigFigs } from "../../../lib/fitValueFormat";
@@ -36,6 +36,33 @@ export interface FitContext {
   /** Parameter names and the fitted y span: with them the status line also says which parameters the data does not determine. */
   names?: readonly string[];
   yspan?: number | null;
+  /** The model with a baseline term that the chosen baseline-free peak model is a case of ("GaussAmp" for "Gaussian"), when the registry has it. */
+  baseline?: string | null;
+  /** How far the fitted Y sits off zero, in spans of the Y (`offsetShare`): a baseline-free peak cannot follow an offset. */
+  offset?: number | null;
+}
+
+/** Baseline-free peak models and the registry model that adds the baseline `y0` (names are the registry's). */
+const BASELINE_VARIANT: Readonly<Record<string, string>> = { Gaussian: "GaussAmp", Lorentzian: "Lorentz", "Pseudo-Voigt": "PsdVoigt1" };
+
+/** The variant of `modelName` with a baseline, only if the registry (`names`) lists it. */
+export const baselineVariantOf = (modelName: string, names: readonly string[]): string | null => {
+  const v = BASELINE_VARIANT[modelName];
+  return v && names.includes(v) ? v : null;
+};
+
+/** |lowest y| as a share of the y span: how far the data sits off zero. */
+export function offsetShare(y: readonly number[] | undefined | null): number | null {
+  const span = dataSpan(y);
+  if (span === null || !y) return null;
+  let lo = Infinity;
+  for (const v of y) if (Number.isFinite(v)) lo = Math.min(lo, v);
+  return Math.abs(lo) / span;
+}
+
+/** A poor baseline-free peak fit on data that sits on an offset names the model with a baseline. */
+function baselineHint(ctx?: FitContext): string {
+  return ctx?.baseline && (ctx.offset ?? 0) >= 0.1 ? ` — or ${ctx.baseline}, which adds a baseline (y0)` : "";
 }
 
 export interface FitStatusInput {
@@ -88,7 +115,7 @@ export function curveFitStatus(i: FitStatusInput): { text: string; tone: FitStat
   const stats = `R² ${fmtR2(r.R2)} · χ²/dof ${sigFigs(r.chiSqRed, 3)}`;
   if (i.stale) return { text: `Inputs changed — refit (${stats})`, tone: "warn" };
   const poor = poorFit(r, i.context);
-  if (poor) return { text: `Fitted — poor fit (${poor}); try a range${secondPeak(r, i.context)}`, tone: "warn" };
+  if (poor) return { text: `Fitted — poor fit (${poor}); try a range${baselineHint(i.context)}${secondPeak(r, i.context)}`, tone: "warn" };
   return { text: stats, tone: "ok" };
 }
 
@@ -178,7 +205,7 @@ export function fittedStatus(model: string, dataset: string, r: CalcResult, ctx?
   const poor = poorFit(r, ctx);
   const ill = ctx?.names ? illDeterminedMessage(ctx.names, illDetermined(Array.isArray(r.params) ? r.params : [], Array.isArray(r.errors) ? r.errors : [], r.covar, undefined, ctx.yspan ?? null)) : null;
   if (ill && !poor) return [`fitted ${model} to ${dataset} — ${ill}`, "warn"];
-  return poor ? [`fitted ${model} to ${dataset} — poor fit (${poor}); try a range${secondPeak(r, ctx)}`, "warn"] : [`fitted ${model} to ${dataset}`, "ok"];
+  return poor ? [`fitted ${model} to ${dataset} — poor fit (${poor}); try a range${baselineHint(ctx)}${secondPeak(r, ctx)}`, "warn"] : [`fitted ${model} to ${dataset}`, "ok"];
 }
 
 /** The model family `FitContext.linear` means: the registry's Linear

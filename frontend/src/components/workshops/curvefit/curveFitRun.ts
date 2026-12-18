@@ -25,7 +25,7 @@ import { rememberCurveFitOverlay } from "../../../store/curveFitOverlay";
 import { recordRecentModel } from "../../../lib/fitModelPicker";
 import { Refusal as FitRefusal } from "../workbench/refusal";
 import { parseFitStarts } from "./fitStarts";
-import { fittedStatus, isLinearFamily, statusResult } from "./curveFitStatus";
+import { baselineVariantOf, fittedStatus, isLinearFamily, offsetShare, statusResult } from "./curveFitStatus";
 import { isSinglePeakModel } from "./fitRange";
 import { fitRangeRecord, fitRangeRefusal } from "../../../lib/analysisRangeRule";
 import { fittedWeighting, retainFitted, type Fitted } from "../../../store/curveFitSession";
@@ -81,6 +81,8 @@ export interface FitRunArgs {
   activeId: string;
   modelName: string;
   model: FitModel | undefined;
+  /** Every registry model name: the baseline variant a poor-fit hint names must be listed. */
+  modelNames?: readonly string[];
   paramRows: FitParamRow[];
   weightingFor: (yKey: number) => FitWeighting;
   /** The fit is complete and recorded: show it (before the status line is written). */
@@ -188,7 +190,7 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   publishFitAnalysisResult(ds.id);
   // Say so: the status line otherwise kept its previous message (after a
   // template, "press Fit to run it" — with the fit already done).
-  useApp.getState().setStatus(...fittedStatus(modelName, ds.name, await statusResult(r, pairs.y), { linear: isLinearFamily(model?.category), peak: isSinglePeakModel(model?.category), weights: done.fitData?.weights, names: model?.paramNames, yspan: dataSpan(pairs.y) })); // warn when poor (UX8-D)
+  useApp.getState().setStatus(...fittedStatus(modelName, ds.name, await statusResult(r, pairs.y), { linear: isLinearFamily(model?.category), peak: isSinglePeakModel(model?.category), weights: done.fitData?.weights, names: model?.paramNames, yspan: dataSpan(pairs.y), baseline: baselineVariantOf(modelName, a.modelNames ?? []), offset: offsetShare(pairs.y) })); // warn when poor (UX8-D)
   retainFitted(done, useApp.getState().datasets.find((d) => d.id === ds.id) ?? null);
   // yFit aligns to the pruned analysis x; expanded back to the full row count
   // (null at dropped rows) it stays in register with the full-length plot x,
