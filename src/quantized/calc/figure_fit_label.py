@@ -23,6 +23,7 @@ from quantized.calc.figure_point_hits import ink_samples
 __all__ = ["mark_fit_label", "place_fit_label", "place_marked_fit_labels"]
 
 _MARK = "_qz_fit_label"
+_MIN_LABEL_PT = 6.0  # a generated label is scaled with the figure no further than this
 _SEP = ";  "  # between the terms of one line of a generated label (fitAnnotationText.ts)
 _INSET = 0.03  # of the axes
 _GRID = 12
@@ -72,19 +73,25 @@ def _box(anchor: str, x: float, y: float, w: float, h: float) -> tuple[float, fl
     return left, bottom, left + w, bottom + h
 
 
-def mark_fit_label(note: Any, base_pt: float) -> None:
-    """Remember that ``note`` is a generated fit label (its own size ``base_pt``): it is placed once
-    the figure's layout is final."""
-    setattr(note, _MARK, float(base_pt))
+def mark_fit_label(note: Any, base_pt: float, ref_width_in: float) -> None:
+    """Remember that ``note`` is a generated fit label (its own size ``base_pt``, on a page
+    ``ref_width_in`` wide): it is placed once the figure's layout is final."""
+    setattr(note, _MARK, (float(base_pt), float(ref_width_in)))
 
 
 def place_marked_fit_labels(ax: Any) -> None:
     """Place every marked note of ``ax`` (see :func:`place_fit_label`); each is placed once."""
     for note in list(ax.texts):
-        base = getattr(note, _MARK, None)
-        if base is not None:
+        mark = getattr(note, _MARK, None)
+        if mark is not None:
             delattr(note, _MARK)
-            place_fit_label(ax.figure, ax, note, float(base))
+            base_pt, ref_in = mark
+            # The generated label scales with the page, as a figure's text does when it is made
+            # smaller (never above its own size, never below 6 pt): at 3.5 in it no longer reaches
+            # the peak.
+            scale = min(1.0, ax.figure.get_figwidth() / ref_in) if ref_in > 0 else 1.0
+            size = max(_MIN_LABEL_PT, base_pt * scale) if scale < 1 else base_pt
+            place_fit_label(ax.figure, ax, note, size)
 
 
 def place_fit_label(fig: Any, ax: Any, note: Any, base_pt: float) -> None:

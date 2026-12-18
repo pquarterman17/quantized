@@ -34,11 +34,13 @@ def apply_annotations(
     annotations: Sequence[Mapping[str, Any]],
     font_size: float,
     fit_labels: Collection[int] = (),
+    ref_width_in: float = 6.0,
 ) -> None:
     """Draw every note of ``annotations`` on ``ax``; ``font_size`` (points) is a note's own size.
 
     ``fit_labels`` lists the notes (by index) that are generated fit labels still where the screen
-    put them: each is set again for this figure's size (``calc.figure_fit_label``)."""
+    put them: each is set again for this figure's size (``calc.figure_fit_label``); ``ref_width_in``
+    is the page width its own font size is meant for."""
     for i, raw_ann in enumerate(annotations):
         ann = with_look(raw_ann)  # the editor's nested look, as the flat keys
         # MAIN #18: a per-annotation `size` (points on the wire: the view->
@@ -121,7 +123,7 @@ def apply_annotations(
         if generated and _anchored_inside(ax, x, y):
             # A generated fit label still where the screen put it: set again for THIS figure's size,
             # once the layout is final (``apply_layers`` -> ``place_marked_fit_labels``).
-            mark_fit_label(note, fontsize)
+            mark_fit_label(note, fontsize, ref_width_in)
         if run_lines:
             attach_note_runs(note, run_lines, frame)  # the overlay draws the runs and the frame
 

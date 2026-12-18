@@ -94,3 +94,23 @@ def test_a_dragged_label_keeps_its_place_even_if_listed_with_a_size() -> None:
     fig = _render(3.5, [sized], [0])
     (note,) = [t for t in fig.axes[0].texts if isinstance(t, Annotation)]
     assert note.xy == pytest.approx((-4.7, 9.98))
+
+
+def _size(width: float | None, marked: bool) -> float:
+    fig = _render(width, [NOTE], [0] if marked else [])
+    (note,) = [t for t in fig.axes[0].texts if isinstance(t, Annotation)]
+    return float(note.get_fontsize())
+
+
+def test_a_generated_label_scales_with_the_page_down_to_six_points() -> None:
+    full = _size(None, marked=True)
+    small = _size(3.5, marked=True)
+    assert full == pytest.approx(_size(None, marked=False))  # the default page keeps its size
+    assert small < full
+    assert small >= 6.0 - 1e-6
+    assert _size(3.5, marked=False) >= small  # an unmarked note is not scaled by this rule
+
+
+def test_at_3p5_inches_the_label_stays_off_the_peak() -> None:
+    fig = _render(3.5, [NOTE], [0])
+    assert _covered(fig) <= 30.0

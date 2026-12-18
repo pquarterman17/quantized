@@ -262,6 +262,7 @@ def _apply_overrides(
     apply_annotations(
         fig, ax, ov.get("annotations", []), float(ov.get("font_size", st.font_size)),
         ov.get("fit_labels") or (),
+        st.fig_width_in,
     )
 
     margins = ov.get("margins")
