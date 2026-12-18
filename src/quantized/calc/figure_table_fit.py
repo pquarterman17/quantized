@@ -20,6 +20,7 @@ from quantized.calc.figure_ink_hits import marker_hits
 from quantized.calc.figure_legend_fit import curve_hits
 from quantized.calc.figure_note_hits import note_hits
 from quantized.calc.figure_point_hits import point_hits
+from quantized.calc.figure_table_place import auto_spot, scene_of
 
 __all__ = ["drop_printed_rows", "on_text", "table_box"]
 
@@ -130,19 +131,53 @@ def drop_printed_rows(host: Any, cells: Sequence[Sequence[str]]) -> list[list[st
     return keep if len(keep) >= 2 else [list(r) for r in cells]
 
 
+def _auto_box(
+    host: Any, cells: Sequence[Sequence[str]], at: Sequence[float], size: float, header: bool,
+) -> tuple[float, float, float, float, float]:
+    """An app-placed table: the requested place when nothing is under it (data, curve, bands,
+    legend, text); else the emptiest place, the text shrinking toward :data:`_MIN_PT` until a
+    place is clear, and the least-covered place when none is."""
+    left, top, width, height = (float(v) for v in at)
+    host.get_xlim()  # settle the lazy autoscale: the curves' pixels are final from here
+    host.get_ylim()
+    scene = scene_of(host)
+    use = size
+    best: tuple[tuple[int, int], float, tuple[float, float, float, float, float]] | None = None
+    while True:
+        need_w, need_h = _need(host, cells, use, header)
+        while use - 0.5 >= _MIN_PT and (need_w > _MAX_SHARE[0] or need_h > _MAX_SHARE[1]):
+            use -= 0.5
+            need_w, need_h = _need(host, cells, use, header)
+        w, h = max(width, min(need_w, 1.0)), max(height, min(need_h, 1.0))
+        want = (max(min(left, 1.0 - w), 0.0), 1.0 - min(top, 1.0 - h) - h)
+        lx, by, cost = auto_spot(host, (w, h), want, scene=scene)
+        if best is None or cost < best[0]:
+            best = (cost, use, (lx, by, w, h, use))
+        if cost == (0, 0):
+            return lx, by, w, h, use
+        if use - 0.5 < _MIN_PT:
+            return best[2]
+        use -= 0.5
+        width, height = min(width, need_w), min(height, need_h)
+
+
 def table_box(
     host: Any, cells: Sequence[Sequence[str]], at: Sequence[float], size: float, header: bool,
+    auto: bool = False,
 ) -> tuple[float, float, float, float, float]:
     """``at`` grown to fit ``cells``: (left, bottom, width, height, font size), axes fractions.
 
     The text shrinks (down to :data:`_MIN_PT`) before the box takes more than :data:`_MAX_SHARE`
     of the axes, so a table on a small figure stays a table and not a wall. It stays at the
     requested place unless it would sit on text (a note, another table) there; only then is it
-    moved, to the place covering least data, at the largest text that has one."""
+    moved, to the place covering least data, at the largest text that has one. An ``auto`` table
+    (placed by the app, not moved by the user) also keeps off the data (``_auto_box``)."""
     left, top, width, height = (float(v) for v in at)
     axes_px = host.get_window_extent(host.figure.canvas.get_renderer())
     if axes_px.width <= 0 or axes_px.height <= 0:
         return left, 1.0 - top - height, width, height, size
+    if auto:
+        return _auto_box(host, cells, at, size, header)
     host.get_xlim()  # settle the lazy autoscale: the curves' pixels are final from here
     host.get_ylim()
     use = size
