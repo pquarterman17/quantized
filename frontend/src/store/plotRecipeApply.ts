@@ -69,6 +69,7 @@ import type {
   ResolveRecipeOptions,
 } from "../lib/plotRecipeMatch";
 import { resolvedRecipeView } from "../lib/plotRecipeView";
+import { hiddenRangeNote } from "../lib/recipeRangeNote";
 import type { PendingPlotRecipeApplication } from "./pendingRecipeApplication";
 import { dedupeWindowTitle, snapshotView, type PlotView } from "../lib/plotview";
 import { techniqueOf } from "../lib/techniqueDefaults";
@@ -88,8 +89,11 @@ export type ResolveRecipeFn = (recipe: PlotRecipe, dataset: Dataset, opts?: Reso
 /** The resolve inputs every apply/confirm/rebind path shares (F4.4 SPATIAL):
  *  the live dataset list a named panel may bind to, and the pending entry's
  *  explicit rebinds, if any. */
-export function resolveOptionsFor(get: SliceGet, pending?: Pick<PendingPlotRecipeApplication, "panelBindings">): ResolveRecipeOptions {
-  return { datasets: get().datasets, panelBindings: pending?.panelBindings };
+export function resolveOptionsFor(get: SliceGet, pending?: Pick<PendingPlotRecipeApplication, "panelBindings">, targetId?: string): ResolveRecipeOptions {
+  const { datasets, selectedIds } = get();
+  // A panel-window recipe opens over the SELECTION, in selection order, when the target is part of it.
+  const chosen = targetId !== undefined && selectedIds.includes(targetId) ? selectedIds.flatMap((id) => datasets.filter((d) => d.id === id)) : [];
+  return { datasets, panelBindings: pending?.panelBindings, ...(chosen.length > 0 ? { windowDatasets: chosen } : {}) };
 }
 
 /** The target's map views with the recipe's captured map view applied. The recipe
@@ -186,7 +190,7 @@ export async function applyResolvedRecipe(
     // The declared FigureDocument write chokepoint -- never a raw
     // `{ ...w, document }` here (architecture.test.ts's F1 guard).
     plotWindows: current.plotWindows.map((w) => (w.id === windowId ? withPlotWindowDocument(w, document) : w)),
-    status: `applied plot recipe "${recipe.name}"`,
+    status: appliedStatus(recipe.name, dataset, seedView),
   }));
   // F4.4: `document.bindings.facetKey` above is a real, live facet arrangement
   // waiting to be rendered, not just inert metadata (`facetKey` is now a
@@ -217,6 +221,12 @@ export async function applyResolvedRecipe(
   // losing the dataset is not a use.
   await recordApplied(get, recipe);
   return true;
+}
+
+/** The apply status; a fixed axis range that hides most of the target's data stays applied but is named. */
+function appliedStatus(name: string, dataset: Dataset, view: PlotView): string {
+  const note = hiddenRangeNote(dataset, view);
+  return `applied plot recipe "${name}"${note ? ` (note: ${note}; reset the axis to autoscale)` : ""}`;
 }
 
 /** P3.5 "recently used". Every plot-recipe apply funnels through
@@ -314,7 +324,7 @@ export async function resolveApplyOrStage(
     set({ status: `Plot Recipe "${recipe.name}" unavailable: dataset not found` });
     return false;
   }
-  const resolution = resolveRecipe(recipe, dataset, resolveOptionsFor(get));
+  const resolution = resolveRecipe(recipe, dataset, resolveOptionsFor(get, undefined, datasetId));
   if ("refused" in resolution) {
     set({ status: `Plot Recipe "${recipe.name}" unavailable: ${resolution.refused}` });
     return false;
@@ -350,7 +360,7 @@ export function rebindPendingPanel(
     ...pending.panelBindings,
     [panel]: { ...prev, ...binding, ...(prev?.channels || binding.channels ? { channels: { ...prev?.channels, ...binding.channels } } : {}) },
   };
-  const resolution = resolveRecipe(pending.recipe, dataset, resolveOptionsFor(get, { panelBindings }));
+  const resolution = resolveRecipe(pending.recipe, dataset, resolveOptionsFor(get, { panelBindings }, pending.datasetId));
   if ("refused" in resolution) {
     set({ pendingRecipeApplication: null, status: `Plot Recipe "${pending.recipe.name}" unavailable: ${resolution.refused}` });
     return;
@@ -406,7 +416,8 @@ export async function resolvedCandidates(get: SliceGet, dataset: Dataset): Promi
   const seen = new Set<string>();
   const pool: PlotRecipe[] = [];
   for (const recipe of [...get().plotRecipes, ...hydratedGlobalRecipes()]) {
-    if (recipe.technique !== technique || recipe.noAutoSuggest || seen.has(recipe.id)) continue;
+    // a panel-window recipe is built from a selection, never offered for one freshly imported sheet
+    if (recipe.technique !== technique || recipe.noAutoSuggest || recipe.panelWindow || seen.has(recipe.id)) continue;
     seen.add(recipe.id);
     pool.push(recipe);
   }

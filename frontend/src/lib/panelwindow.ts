@@ -73,12 +73,40 @@ function defaultXQuantity(ds: Dataset): string {
   return `${String(m.x_column_long || m.x_column_name || "x")}\0${String(m.x_column_unit ?? "")}`;
 }
 
+/** A cell's X extent (its default X is the `time` column), or null when it has no finite X. */
+function xExtent(ds: Dataset): [number, number] | null {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const v of ds.data.time) {
+    if (Number.isFinite(v)) {
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+  }
+  return lo <= hi ? [lo, hi] : null;
+}
+
+/** The smallest share of the cells' combined X extent every cell must itself span for them to share one X range. */
+const MIN_SHARED_SPAN = 0.5;
+
 /** UX8-C: whether a composite window's cells may share one X range (its
  *  private sync group). Only when every cell plots the same X quantity and
  *  unit: a grid of M(T), XRD, Raman and M(H) drew all four on the field
- *  range, three of them as vertical spikes. */
+ *  range, three of them as vertical spikes. Same quantity is not enough: one
+ *  range adopted from the first cell hid most of a longer scan (Qz to 0.17
+ *  drawn on 0.005-0.03), so cells whose X extents differ by more than a factor
+ *  of two (each spanning under half of the combined extent) keep their own. */
 export function panelsShareX(datasets: readonly Dataset[]): boolean {
-  return new Set(datasets.map(defaultXQuantity)).size <= 1;
+  if (new Set(datasets.map(defaultXQuantity)).size > 1) return false;
+  const extents = datasets.flatMap((d) => {
+    const e = xExtent(d);
+    return e ? [e] : [];
+  });
+  if (extents.length < 2) return true;
+  const lo = Math.min(...extents.map((e) => e[0]));
+  const hi = Math.max(...extents.map((e) => e[1]));
+  if (!(hi > lo)) return true;
+  return extents.every((e) => (e[1] - e[0]) / (hi - lo) >= MIN_SHARED_SPAN);
 }
 
 // ── Drag-to-rearrange cells within a composite window (MAIN_PLAN #19
