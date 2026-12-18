@@ -49,6 +49,7 @@ from quantized.calc.global_multi_model import (
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._errors import CALC_ERRORS
 from quantized.routes._global_members import resolve_member
+from quantized.routes._global_scale import absolute_sigma
 from quantized.routes._global_stalled import (
     fit_members,
     flag_compare,
@@ -115,6 +116,10 @@ class GlobalFitRequest(BaseModel):
     # Parameter errors: "jtj" (Origin / scipy, default) or "hessian" (MATLAB).
     covariance: Literal["jtj", "hessian"] = "jtj"
     max_iter: int = Field(default=20000, ge=1, le=200_000)
+    # Origin's "Scale Error with sqrt(Reduced Chi-Sqr)" for a series weighted by
+    # ``dy``: off = absolute 1-sigma errors (scipy absolute_sigma=True). Ignored
+    # when no series has ``dy`` (an unweighted fit is always scaled).
+    scale_errors: bool = True
 
 
 @dataclass
@@ -134,6 +139,7 @@ class _Problem:
     model: str | None = None  # the registry name (None: equation or per-dataset models)
     typed_start: bool = False  # the caller supplied p0 (not derived from the data)
     specs: list[Any] | None = None  # per-dataset model specs (dataset_models requests)
+    scale_errors: bool = True
 
 
 def _bounds(v: list[float | None] | None, fill: float, n: int, side: str) -> list[float] | None:
@@ -214,6 +220,7 @@ def _prepare(req: GlobalFitRequest) -> _Problem:
         max_iter=req.max_iter,
         model=req.model,
         typed_start=typed,
+        scale_errors=req.scale_errors,
     )
 
 
@@ -246,6 +253,7 @@ def _prepare_multi(req: GlobalFitRequest) -> _Problem:
         series=[(s.x, s.y) for s in req.datasets], constraints=constraints,
         p0=[], lower=None, upper=None, weights=weights, fixed=None,
         covariance=req.covariance, max_iter=req.max_iter, specs=list(req.dataset_models),
+        scale_errors=req.scale_errors,
     )
 
 
@@ -258,6 +266,7 @@ def _solve(
         fit = fit_members(prob, prob.members, progress, abort_check)
         # A typed start stands, but a fit that stalled on it is not presented as converged.
         fit = flag_members(prob, fit, progress, abort_check)
+        absolute_sigma(fit, prob.weights is not None, prob.scale_errors)
         return to_jsonable({**fit, **joint_statistics(fit, prob.weights)})  # type: ignore[no-any-return]
 
     def run(start: Any) -> dict[str, Any]:
@@ -271,6 +280,7 @@ def _solve(
     # A typed start stands, but a fit that stalled on it is not presented as
     # converged (calc.fit_start_fallback, the same predicate as /fit).
     result = flag_single(prob, run, run(prob.p0))
+    absolute_sigma(result, prob.weights is not None, prob.scale_errors)
     out: dict[str, Any] = to_jsonable({**result, **joint_statistics(result, prob.weights)})
     out["paramNames"] = prob.names
     return out

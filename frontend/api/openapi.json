@@ -13090,6 +13090,11 @@
             ],
             "title": "P0"
           },
+          "scale_errors": {
+            "default": true,
+            "title": "Scale Errors",
+            "type": "boolean"
+          },
           "upper": {
             "anyOf": [
               {
