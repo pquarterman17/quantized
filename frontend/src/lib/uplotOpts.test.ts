@@ -1246,7 +1246,9 @@ describe("buildOpts y2 axis state (Origin double-Y apply, 13.2 #6)", () => {
   it("inherits yScale and autoscales when y2 state is absent (legacy behaviour)", () => {
     const opts = buildOpts(dual, { ...base, yScale: "log", tool: "zoom" });
     expect(opts.scales?.y2?.distr).toBe(3);
-    expect(opts.scales?.y2?.range).toBeUndefined();
+    // A log y2 carries the empty-range guard (emptyLogRange); a linear one stays uPlot's own autoscale.
+    expect(opts.scales?.y2?.range).toBeTypeOf("function");
+    expect(buildOpts(dual, { ...base, yScale: "linear", tool: "zoom" }).scales?.y2?.range).toBeUndefined();
   });
 
   it("formats an automatic log y2 as decades even when the primary y axis is linear", () => {
