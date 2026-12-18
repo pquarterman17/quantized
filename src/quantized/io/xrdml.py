@@ -45,6 +45,7 @@ from quantized.calc.qspace import compute_qspace
 from quantized.datastruct import DataStruct
 from quantized.io._map_schema import map_datastruct
 from quantized.io._safe_xml import parse_untrusted_xml
+from quantized.io._xrdml_kind import is_reflectivity_scan
 from quantized.io._xrdml_scan import (
     _apply_intensity,
     _build_2d_cloud,
@@ -307,6 +308,9 @@ def import_xrdml(filepath: str | Path, *, intensity: str = "cps") -> DataStruct:
         cloud_axis, mesh_kind = cloud
         return _build_2d_cloud(collected, cloud_axis, mesh_kind, path, intensity,
                                counting_time, wavelength, intensity_tag, att)
+    tt_max = max(max(s.tt_range) for s in collected)
+    if is_reflectivity_scan(root, tt_max):
+        att = {**att, "scan_kind": "reflectivity"}
     return _build_1d(collected, path, intensity, counting_time, wavelength, intensity_tag, att)
 
 
