@@ -65,7 +65,8 @@ def test_pseudo_voigt_guess_keeps_the_mixing_fraction_off_the_vertex() -> None:
 
     x = np.linspace(31.8, 34.6, 40)
     rng = np.random.default_rng(5)
-    y = 8 + 70 * np.exp(-4 * np.log(2) * ((x - 33.2) / 0.75) ** 2) / 0.75 + rng.normal(0, 1.0, x.size)
+    peak = 70 * np.exp(-4 * np.log(2) * ((x - 33.2) / 0.75) ** 2) / 0.75
+    y = 8 + peak + rng.normal(0, 1.0, x.size)
     for model in ("PsdVoigt1", "PsdVoigt2"):
         p0 = auto_guess(model, x, y)
         assert 0.05 <= p0[-1] <= 0.95

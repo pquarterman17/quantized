@@ -113,8 +113,8 @@ def _psd_voigt(x: FloatArray, y: FloatArray, two_widths: bool) -> list[float] | 
     theta, (y0, a_l, a_g) = out
     area = float(a_l + a_g)
     mu = float(a_l / area) if area != 0 else 0.5
-    # The linear split lands on a vertex (0 or 1) whenever the peak is nearly pure Gauss or Lorentz. A start of
-    # ~1e-15 freezes under Nelder-Mead's 5 % relative first step (the fit then "never moved"), so keep it inside.
+    # The linear split lands on a vertex (0 or 1) when the peak is nearly pure Gauss or Lorentz. A start
+    # of ~1e-15 freezes under Nelder-Mead's 5 % relative first step (the fit "never moved"): keep it inside.
     mu = min(max(mu, _MU_MIN), 1.0 - _MU_MIN)
     ws = [math.exp(theta[1])] + ([math.exp(theta[2])] if two_widths else [])
     return [float(y0), float(theta[0]), area, *ws, mu]
