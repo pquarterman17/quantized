@@ -12,17 +12,19 @@
 // macro step.
 
 import { assembleLinkedCurves, linkedGraphMask, linkedGraphYTitle, linkedRowSources } from "../lib/linkedCurves";
+import { linkedErrorBindings, mergeLinkedErrorRoles } from "../lib/linkedCurvesErrors";
 import { excludedSet, mergeExcluded, rowStateIdentity } from "../lib/rowstate";
 import type { Dataset, DataStruct, LinkedCurve } from "../lib/types";
+import { reconcileLinkedErrorViews } from "./linkedErrorViews";
 import { heldGraphMasks, migrateLegacyMask } from "./linkedGraphLegacyMask";
 import { toast } from "./toasts";
 import { useApp } from "./useApp";
 
 /** A source's identity for change detection: rows, exclusions, filter, its
- *  type overrides (they decide which filter rows apply) and its name (the
- *  legend follows it). */
+ *  type overrides (they decide which filter rows apply), its name (the
+ *  legend follows it) and its error pairings (the graph carries them). */
 type SourceStamp = readonly unknown[] | null;
-const stampOf = (d: Dataset | undefined): SourceStamp => (d ? [...rowStateIdentity(d), d.channelTypes, d.name] : null);
+const stampOf = (d: Dataset | undefined): SourceStamp => (d ? [...rowStateIdentity(d), d.channelTypes, d.name, d.errorRoles, d.columnDesignations] : null);
 
 /** `cyclic`: assembled while on a graph <-> graph cycle (fail closed: empty
  *  curves) -- in step as long as the curve list is unchanged and it is still
@@ -45,7 +47,10 @@ const sameMask = (a: unknown, b: unknown): boolean => a === b || maskKey(a) === 
 
 /** The graph with its mask set to the projection of its sources' dropped
  *  rows (lib/linkedCurves.linkedGraphMask) -- the only mask a graph keeps. */
-function withMask(d: Dataset, curves: readonly LinkedCurve[], datasets: readonly Dataset[]): Dataset {
+function withMask(graph: Dataset, curves: readonly LinkedCurve[], datasets: readonly Dataset[]): Dataset {
+  // The graph's error block is bound by its curves' sources (lib/linkedCurvesErrors.ts), re-derived on every build.
+  const roles = mergeLinkedErrorRoles(graph.errorRoles, curves.length, linkedErrorBindings(curves, new Map(datasets.map((x) => [x.id, x]))));
+  const d = roles === graph.errorRoles ? graph : { ...graph, errorRoles: roles };
   const held = heldGraphMasks.get(d.id);
   const projected = linkedGraphMask(curves, datasets);
   const mask = held?.size ? [...new Set([...(projected ?? []), ...held])].sort((a, b) => a - b) : projected;
@@ -192,7 +197,7 @@ export let rebuildPasses = 0;
 function sync(datasets: readonly Dataset[], prev?: readonly Dataset[]): void {
   if (!datasets.some((d) => d.linkedCurves)) return;
   const next = relinkedDatasets(datasets);
-  if (!next) return;
+  if (!next) return reconcileLinkedErrorViews();
   rebuildPasses++;
   // The active graph's Y title is the auto quantity title unless the user typed
   // one: keep it following the sources' quantities.
@@ -204,6 +209,7 @@ function sync(datasets: readonly Dataset[], prev?: readonly Dataset[]): void {
       ? linkedGraphYTitle(now.linkedCurves, next)
       : null;
   useApp.setState({ datasets: next, ...(retitle !== null && retitle !== s.yAxisLabel ? { yAxisLabel: retitle } : {}) });
+  reconcileLinkedErrorViews();
 }
 
 /** Rebuild now whatever the watcher has queued (a no-op when nothing is). The

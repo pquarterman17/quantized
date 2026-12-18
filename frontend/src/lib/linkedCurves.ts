@@ -26,6 +26,7 @@
 
 import { effectiveDesignations } from "./columnmeta";
 import { errorRoleViewDefaults } from "./errorbars";
+import { curveErrorCols } from "./linkedCurvesErrors";
 import { hasFiniteValue } from "./ownXSeries";
 import { curveX } from "./perSeriesX";
 import { droppedRows } from "./rowstate";
@@ -86,13 +87,17 @@ export function assembleLinkedCurves(
   previous?: DataStruct,
 ): DataStruct {
   const byId = new Map(datasets.map((d) => [d.id, d]));
-  const blocks: { ds: Dataset; xKey: number | null; start: number; cols: { col: number; yKey: number }[] }[] = [];
+  const blocks: { ds: Dataset; xKey: number | null; start: number; cols: { col: number; yKey: number; errKey: number | null }[] }[] = [];
   const blockOf = new Map<string, number>();
   let total = 0;
+  // Each curve carries the proven symmetric Y error of its source curve in a column after the curves (lib/linkedCurvesErrors.ts).
+  const errCols = curveErrorCols(curves, byId);
+  const withErrors = errCols.some((e) => e !== null);
+  const width = curves.length * (withErrors ? 2 : 1);
   const curveBlock = curves.map((c, col) => {
     const ds = byId.get(c.datasetId);
-    const width = ds?.data.labels.length ?? 0;
-    if (!ds || c.yKey < 0 || c.yKey >= width || (c.xKey !== null && (c.xKey < 0 || c.xKey >= width))) return -1;
+    const srcWidth = ds?.data.labels.length ?? 0;
+    if (!ds || c.yKey < 0 || c.yKey >= srcWidth || (c.xKey !== null && (c.xKey < 0 || c.xKey >= srcWidth))) return -1;
     const key = `${c.datasetId}#${c.xKey}`;
     let bi = blockOf.get(key);
     if (bi === undefined) {
@@ -101,21 +106,24 @@ export function assembleLinkedCurves(
       blocks.push({ ds, xKey: c.xKey, start: total, cols: [] });
       total += ds.data.time.length;
     }
-    blocks[bi].cols.push({ col, yKey: c.yKey });
+    blocks[bi].cols.push({ col, yKey: c.yKey, errKey: errCols[col] });
     return bi;
   });
   // One row per block row (never per curve); each block writes only its own
   // curves' cells, reading each source row once.
   const time = new Array<number>(total).fill(NaN);
   const values = new Array<number[]>(total);
-  const blank = new Array<number>(curves.length).fill(NaN);
+  const blank = new Array<number>(width).fill(NaN);
   for (const b of blocks) {
     const src = b.ds.data;
     for (let r = 0; r < src.time.length; r++) {
       const srcRow = src.values[r];
       const row = blank.slice();
       time[b.start + r] = b.xKey === null ? src.time[r] : (srcRow?.[b.xKey] ?? NaN);
-      for (const { col, yKey } of b.cols) row[col] = srcRow?.[yKey] ?? NaN;
+      for (const { col, yKey, errKey } of b.cols) {
+        row[col] = srcRow?.[yKey] ?? NaN;
+        if (errKey !== null) row[curves.length + col] = srcRow?.[errKey] ?? NaN;
+      }
       values[b.start + r] = row;
     }
   }
@@ -129,8 +137,10 @@ export function assembleLinkedCurves(
   // QUANTITY is the column's Comment in the worksheet.
   const src = (i: number) => (curveBlock[i] < 0 ? undefined : byId.get(curves[i].datasetId)!.data);
   const names = curves.map((_, i) => `c${i}`);
+  const labels = curveLabels(curves, byId);
   const declared = previous?.metadata?.error_roles;
   const units = curves.map((c, i) => src(i)?.units[c.yKey]);
+  const unitCells = units.map((u) => u ?? "");
   // Every curve the user put in the graph is drawn: the "this column is too sparse to co-plot"
   // default (plotdata.defaultDenseChannels, 10 % of the densest) is for a wide instrument table
   // and would silently drop a 10-point dataset overlaid on a 1000-point one.
@@ -138,16 +148,19 @@ export function assembleLinkedCurves(
   return {
     time,
     values,
-    labels: curveLabels(curves, byId),
-    units: units.map((u) => u ?? ""),
+    labels: withErrors ? [...labels, ...labels.map((l) => `${l} error`)] : labels,
+    units: withErrors ? [...unitCells, ...unitCells] : unitCells,
     metadata: {
       source_format: "linked-graph",
       ...(drawn.length > 0 ? { default_value_channels: drawn } : {}),
       x_column_name: xName || "x",
       x_column_long: xName,
       x_column_unit: xUnit,
-      origin_column_names: names,
-      column_comments: Object.fromEntries(curves.map((c, i) => [names[i], src(i)?.labels[c.yKey] ?? "(missing)"])),
+      origin_column_names: withErrors ? [...names, ...names.map((n) => `${n}e`)] : names,
+      column_comments: {
+        ...Object.fromEntries(curves.map((c, i) => [names[i], src(i)?.labels[c.yKey] ?? "(missing)"])),
+        ...(withErrors ? Object.fromEntries(curves.map((_, i) => [`${names[i]}e`, `error of ${labels[i]}`])) : {}),
+      },
       ...(oneSharedUnit(units) ? { legend_unit_on_axis: true } : {}),
       ...(declared !== undefined ? { error_roles: declared } : {}),
     },
