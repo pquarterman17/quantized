@@ -178,6 +178,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       id: "quick-convert",
       group: "File",
       label: "Quick convert…",
+      keywords: "batch many files folder convert csv excel bulk",
       run: () => import("./quickConvertCommand").then((m) => m.runQuickConvert()),
     },
     {

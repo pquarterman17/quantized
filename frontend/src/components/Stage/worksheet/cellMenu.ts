@@ -28,14 +28,15 @@ export function cellBlockItems({ ops, readOnlyReason }: CellMenuControls, isMac 
   };
   // Options beside the defaults (the plain Copy / Paste above are unchanged).
   const copyAs: ContextMenuItem[] = [];
-  const { copyDisplayed, copyTable, pasteTrimmed } = ops;
-  if (copyDisplayed || copyTable) {
+  const { copyDisplayed, copyTable, copyWithHeaders, pasteTrimmed } = ops;
+  if (copyDisplayed || copyTable || copyWithHeaders) {
     copyAs.push({
       label: "Copy as",
       disabled: !ops.hasBlock,
       title: ops.hasBlock ? undefined : NO_SELECTION,
       submenu: [
         ...(copyDisplayed ? [item("Displayed (rounded, as shown)", copyDisplayed, true, false)] : []),
+        ...(copyWithHeaders ? [item("With column headers (tab-separated text)", copyWithHeaders, true, false)] : []),
         ...(copyTable ? [item("Table (for Word / PowerPoint)", copyTable, true, false)] : []),
       ],
     });
