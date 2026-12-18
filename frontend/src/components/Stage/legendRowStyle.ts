@@ -4,6 +4,7 @@
 // look different depending on which window has focus.
 
 import { resolveDrawColor } from "../../lib/contrastColor";
+import { PART_GREY } from "../../lib/fitPartsOverlay";
 import { isFitSeries } from "../../lib/fitOverlayStyle";
 import type { PlotSeriesSpec } from "../../lib/plotdata";
 import { resolveSeriesStyle, type SeriesCycle } from "../../lib/seriesStyleCycle";
@@ -21,6 +22,8 @@ const FIT_SAMPLE: SeriesStyle = { width: 1.2, line: "dashed" };
 /** The initial-guess preview's legend sample: the dotted line `uplotSeries` draws. */
 const PREVIEW_SAMPLE: SeriesStyle = { width: 1.2, line: "dotted" };
 /** The canvas' selected-row companion: line-free 7px accent-filled circles. */
+const PART_PEAK_SAMPLE: SeriesStyle = { width: 1 };
+const PART_BASE_SAMPLE: SeriesStyle = { width: 1, line: "dotted" };
 const SELECTED_SAMPLE: SeriesStyle = { width: 0, marker: true, markerShape: "circle", markerSize: 7 };
 
 /** Row `i`'s swatch colour and sample style. Keep the CSS token for default
@@ -38,10 +41,12 @@ export function legendRowStyle(
   isDarkBg: boolean,
   inkColor: string | undefined,
 ): { swatch: string; sample: SeriesStyle | undefined } {
-  const ci = i - (s.band ?? 0);
+  const ci = i - (s.band ?? 0) - (s.part?.back ?? 0); // a band edge / peak curve takes its fit curve's colour
   // The colour the plotted line uses: through `resolveSeriesStyle`, so a subgroup size colours the swatch too.
   const override = resolveSeriesStyle(styleList?.[ci], ci, seriesCycle ?? null)?.color;
-  const swatch = s.selected
+  const swatch = s.part?.base
+    ? PART_GREY
+    : s.selected
     ? "var(--accent)"
     : s.muted
       ? `var(${isDarkBg ? "--ink-dim-on-dark" : "--ink-dim-on-light"})`
@@ -50,7 +55,9 @@ export function legendRowStyle(
         : override
           ? `var(${override})`
           : `var(--series-${(ci % 8) + 1})`;
-  const sample = s.selected
+  const sample = s.part
+    ? s.part.base ? PART_BASE_SAMPLE : PART_PEAK_SAMPLE
+    : s.selected
     ? SELECTED_SAMPLE
     : s.muted
       ? EXCLUDED_SAMPLE

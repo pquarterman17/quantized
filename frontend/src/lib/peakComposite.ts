@@ -23,7 +23,7 @@ export function isCompositeModel(model: string): boolean {
   return (COMPOSITE_MODELS as readonly string[]).includes(model);
 }
 
-function profile(model: string, p: CompositePeak, x: number): number {
+export function profile(model: string, p: CompositePeak, x: number): number {
   const fw = p.fwhm !== 0 ? p.fwhm : EPS;
   const u = (x - p.center) / fw;
   const lor = p.height / (1 + 4 * u * u);

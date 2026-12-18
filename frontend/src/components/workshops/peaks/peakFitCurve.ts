@@ -3,6 +3,7 @@
 // does, as its dashed named curve. Split out of usePeaks.ts (module ceiling).
 
 import { compositeCurve, isCompositeModel } from "../../../lib/peakComposite";
+import { peakComponents, peakParts } from "../../../lib/peakComponents";
 import { droppedRows } from "../../../lib/rowstate";
 import type { Dataset, FitOverlay, MultiFitResult } from "../../../lib/types";
 import { showPeakFitCurve } from "../../../store/peakFitCurve";
@@ -17,8 +18,10 @@ export function togetherOverlay(ds: Dataset, res: MultiFitResult, used: Used): F
   const dropped = droppedRows(ds);
   const y = compositeCurve(res.model, res.peaks, res.bgCoeffs, used.fullX, range).map((v, i) => (dropped.has(i) ? null : v));
   const n = res.peaks.length;
+  // The components always ride along; the plot shows them only while "Show peak components" is on (store/peakFitCurve).
+  const parts = peakParts(peakComponents(res.model, res.peaks, res.bgCoeffs, used.fullX, range), (i) => !dropped.has(i));
   return {
-    datasetId: ds.id, binding: peakBinding(used), y, curveFit: true,
+    datasetId: ds.id, binding: peakBinding(used), y, curveFit: true, parts,
     name: `fit: ${res.model}, ${n} peak${n === 1 ? "" : "s"}`,
   };
 }

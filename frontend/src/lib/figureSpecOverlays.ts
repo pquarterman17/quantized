@@ -56,6 +56,7 @@ import { overlayLayout, placeOverlay, type OverlayLayout } from "./overlayPlacem
 import { ownRowsOn } from "./figureCurveRows";
 import { windowOverlayInputs } from "./figureRowRange";
 import { FIT_SERIES_LABEL, specCanCarryOverlays } from "./overlaySpecShape";
+import { PART_GREY, PART_PX } from "./fitPartsOverlay";
 import { fitLineWidth, traceWithFit } from "./fitOverlayStyle";
 import { defaultMarkerSize } from "./markerDensity";
 import { perSeriesXDataset } from "./perSeriesX";
@@ -221,13 +222,18 @@ function appendOverlays(
   if (offsetsApply && curveXOn({ ...view, topAff: view.xFmt ? topXPlan({ exchangeXY: false, ...view, xFmt: view.xFmt }).aff : null }, layout.shown)) return spec; // a curve with an X part: the canvas draws no analysis curves either
   const affFor = (o: { binding?: OverlayBinding | null }): [number, number] =>
     offsetsApply ? overlayAffine(o.binding, view, layout.shown, []) : [1, 0];
-  const present = candidates.flatMap(([label, o, points]) => {
+  type Present = { label: string; legend: string; y: (number | null)[]; points: boolean; band: number; fit: boolean; aff: [number, number]; part?: { back: number; base: boolean } };
+  const present = candidates.flatMap<Present>(([label, o, points]) => {
     if (!o || o.y.length < n) return []; // placement already dropped another dataset's
     const edges = (o.band ?? []).every((e) => e.y.length >= n) ? (o.band ?? []) : [];
     return [
       { label, legend: label === FIT_SERIES_LABEL && o.name ? o.name : label, y: o.y, points, band: 0, fit: label === FIT_SERIES_LABEL && !!o.curveFit, aff: affFor(o) },
       ...edges.map((e, k) => ({
         label: e.label, legend: e.legend ?? e.label, y: e.y, points: false, band: k + 1, fit: false, aff: affFor(o),
+      })),
+      ...(label === FIT_SERIES_LABEL && (o.parts ?? []).every((e) => e.y.length >= n) ? o.parts ?? [] : []).map((e, k) => ({
+        label: e.label, legend: e.legend ?? e.label, y: e.y, points: false, band: 0, fit: false, aff: affFor(o),
+        part: { back: edges.length + 1 + k, base: !!e.base }, // a peak fit's component curves (lib/fitPartsOverlay.ts)
       })),
     ];
   });
@@ -249,12 +255,13 @@ function appendOverlays(
   const canvasSeries = effectiveChannels(ds.data, view.yKeys, view.xKey, ds.channelRoles, view.seriesOrder).length;
   const before = canvasSeries * (grey.screen && droppedRows(screenDs).size > hiddenOnPlot(screenDs).size ? 2 : 1);
   const lineKeys = present.map((_p, i) => width + i);
-  const base: ExportSeriesStyle[] = present.map(({ legend, points, band }, i) => {
-    // A band edge takes its curve's colour (the canvas does the same), though
+  const base: ExportSeriesStyle[] = present.map(({ legend, points, band, part }, i) => {
+    // A band edge or a peak curve takes its curve's colour (the canvas does the same), though
     // it still occupies its own display position for whatever follows it.
-    const color = resolveToHex(seriesColor(before + i - band));
+    const color = part?.base ? PART_GREY : resolveToHex(seriesColor(before + i - band - (part?.back ?? 0)));
     return {
       ...(color ? { color } : {}),
+      ...(part ? { line: part.base ? ("dotted" as const) : ("solid" as const), width: PART_PX } : {}),
       // "" = no legend entry (a band's upper edge): matplotlib drops it.
       legend,
       ...(points ? { line: "none" as const, marker: true, marker_size: PEAK_MARKER_PX } : {}),
@@ -270,7 +277,7 @@ function appendOverlays(
   const fitWidth = fitLineWidth(canvasLineWidth(view.plotTemplate, sources.defaultLineWidth));
   const styles = widened.map((st, i) =>
     present[i].fit ? { ...base[i], line: "dashed" as const, width: fitWidth }
-      : present[i].points || present[i].band ? base[i] : st);
+      : present[i].points || present[i].band || present[i].part ? base[i] : st);
   // ... and while it is shown, data without a style of its own gets markers, as on the canvas.
   const own = spec.series_styles ?? keys.map(() => null);
   const dataStyles = traceWithFit(sources.defaultTrace, present.some((o) => o.fit), spec.dataset.values.length) !== sources.defaultTrace

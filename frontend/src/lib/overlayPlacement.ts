@@ -89,6 +89,7 @@ interface Placeable {
   binding?: OverlayBinding | null;
   y: (number | null)[];
   band?: { label: string; y: (number | null)[]; legend?: string }[];
+  parts?: { label: string; y: (number | null)[]; legend?: string; base?: true }[];
 }
 
 const code = (x: number | null | undefined) => (x === undefined ? "u" : x === null ? "t" : String(x));
@@ -148,6 +149,7 @@ function place<T extends Placeable>(o: T, layout: OverlayLayout): T | null {
   };
   // One edge of the wrong length drops the whole band, as withFitOverlay does.
   const band = o.band?.every((e) => e.y.length === n) ? o.band.map((e) => ({ ...e, y: spread(e.y) })) : undefined;
-  const { band: _band, ...rest } = o;
-  return { ...rest, y: spread(o.y), ...(band ? { band } : {}) } as T;
+  const parts = o.parts?.every((e) => e.y.length === n) ? o.parts.map((e) => ({ ...e, y: spread(e.y) })) : undefined; // likewise the peak fit's components
+  const { band: _band, parts: _parts, ...rest } = o;
+  return { ...rest, y: spread(o.y), ...(band ? { band } : {}), ...(parts ? { parts } : {}) } as T;
 }

@@ -102,3 +102,17 @@ describe("UX9-I: the fit's own look is part of the section", () => {
     expect(fitFromDocument(saved, DS)?.curveFit).toBeUndefined();
   });
 });
+
+describe("a peak fit's component curves in the saved section", () => {
+  const PARTS = [{ label: "peak 1", y: [5, 6, 7], legend: "peak components" }, { label: "fit baseline", y: [1, 1, 1], legend: "fit baseline", base: true as const }];
+  it("round-trips with the fit, and a malformed part drops the components, never the fit", () => {
+    const out = captureFit({ ...FIT, band: undefined, parts: PARTS }, DS)!;
+    expect(out.fit!.parts).toEqual(PARTS);
+    expect(fitFromDocument(sanitizeFigureOverlays(JSON.parse(JSON.stringify(out))), DS)!.parts).toEqual(PARTS);
+    const bad = JSON.parse(JSON.stringify(out));
+    bad.fit.parts[1].y = [1];
+    const back = fitFromDocument(sanitizeFigureOverlays(bad), DS)!;
+    expect(back.y).toEqual([5.1, 6, 6.9]);
+    expect(back.parts).toBeUndefined();
+  });
+});

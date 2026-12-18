@@ -97,6 +97,29 @@ describe("withAnalysisOverlays", () => {
     expect(styles[6]).toMatchObject({ legend: "peaks", color: resolveToHex(seriesColor(6)) });
   });
 
+  it("exports a peak fit's components with the composite: thin solid peaks in its colour, a dotted grey baseline, two legend rows", () => {
+    const parts = [
+      { label: "peak 1", y: [1.5, 4, 1.8, 1], legend: "peak components" },
+      { label: "peak 2", y: [1.2, 2, 1.1, 1], legend: "" },
+      { label: "baseline", y: [1, 1, 1, 1], legend: "fit baseline", base: true as const },
+    ];
+    const view: TestView = { ...VIEW, peakOverlay: null, fitOverlay: { datasetId: "d1", binding: SINGLE_X, y: [1.1, 4.9, 2.1, 0.9], parts } };
+    const out = overlay(flat(), DS, view);
+    expect(out.dataset.labels).toEqual(["Intensity", "fit", "peak 1", "peak 2", "baseline"]);
+    expect(out.analysis_overlays).toEqual([false, true, true, true, true]);
+    expect(col(out, 3)).toEqual([1.2, 2, 1.1, 1]);
+    const styles = out.series_styles ?? [];
+    const fitColor = resolveToHex(seriesColor(1));
+    expect(styles[2]).toEqual({ color: fitColor, legend: "peak components", line: "solid", width: 1 });
+    expect(styles[3]).toEqual({ color: fitColor, legend: "", line: "solid", width: 1 });
+    expect(styles[4]).toEqual({ color: "#7f7f7f", legend: "fit baseline", line: "dotted", width: 1 });
+  });
+
+  it("drops parts that do not span the worksheet, keeping the curve", () => {
+    const view: TestView = { ...VIEW, peakOverlay: null, fitOverlay: { datasetId: "d1", binding: SINGLE_X, y: [1.1, 4.9, 2.1, 0.9], parts: [{ label: "peak 1", y: [1, 2], legend: "x" }] } };
+    expect(overlay(flat(), DS, view).dataset.labels).toEqual(["Intensity", "fit"]);
+  });
+
   it("drops a band whose edges do not span the worksheet, keeping the curve", () => {
     const view: TestView = { ...VIEW, peakOverlay: null, fitOverlay: { datasetId: "d1", binding: SINGLE_X, y: [1.1, 4.9, 2.1, 0.9], band: [{ label: "lo", y: [1] }, { label: "hi", y: [2] }] } };
     expect(overlay(flat(), DS, view).dataset.labels).toEqual(["Intensity", "fit"]);
