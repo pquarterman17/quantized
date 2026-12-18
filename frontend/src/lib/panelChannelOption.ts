@@ -43,5 +43,14 @@ export function mergePanel(panel: PanelCells): PanelCells {
 export const isChannelSplit = (panel: { cellChannels?: readonly (number | null)[] } | undefined): boolean =>
   !!panel?.cellChannels?.some((c) => c !== null);
 
+/** The option as the layout really is: "on" (every sheet that plots several channels has them in cells of their own), "off"
+ *  (no cell is bound to a channel) or "mixed" (some cell is bound while a cell still overlays several channels of its sheet, as
+ *  after a curve is dropped into a window of merged sheets). The box shows "mixed" as indeterminate, never as ticked. */
+export function channelSplitState(panel: PanelCells | undefined, datasets: readonly Dataset[]): "on" | "off" | "mixed" {
+  if (!isChannelSplit(panel)) return "off";
+  const overlaying = panel!.datasetIds.some((id, i) => channelAt(panel!, i) === null && plotted(datasets.find((d) => d.id === id)).length >= 2);
+  return overlaying ? "mixed" : "on";
+}
+
 /** Whether any of `datasets` plots several channels (the option has something to split). */
 export const canSplitChannels = (datasets: readonly Dataset[]): boolean => datasets.some((d) => plotted(d).length >= 2);

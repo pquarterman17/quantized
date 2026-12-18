@@ -124,4 +124,28 @@ describe("moveOrCopyCurve", () => {
     app().undo();
     expect(app().plotWindows.find((w) => w.id === pw)!.panel!.cellViews).toBeUndefined();
   });
+
+  it("dropped on a merged cell of the curve's own sheet, nothing is added or taken: the cell already draws it", async () => {
+    const pw = app().createPanelWindow(["d1", "d2"], "row"); // two sheets, one cell each: d1's cell draws A, B and C
+    app().focusWindow(w1);
+    const before = app().history.length;
+    const cells = app().plotWindows.find((w) => w.id === pw)!.panel!.datasetIds.length;
+    expect(await moveOrCopyCurve(w1, 1, pw, false, 0)).toBe(false);
+    expect(app().history.length).toBe(before);
+    expect(app().plotWindows.find((w) => w.id === pw)!.panel!.datasetIds).toHaveLength(cells);
+    expect(drawnIn(w1)).toEqual(["d1:0", "d1:1", "d1:2"]); // and the source kept its curve
+  });
+
+  it("the box reflects the layout: a bound cell beside a merged multi-channel cell is mixed, not on", async () => {
+    const { channelSplitState } = await import("../lib/panelChannelOption");
+    const pw = app().createPanelWindow(["d1", "d2"], "row");
+    const panel = () => app().plotWindows.find((w) => w.id === pw)!.panel!;
+    expect(channelSplitState(panel(), app().datasets)).toBe("off");
+    app().focusWindow(w2);
+    expect(await moveOrCopyCurve(w2, 1, pw, true, 0)).toBe(true); // d2:Y as a bound cell beside d1's merged A, B, C cell
+    expect(channelSplitState(panel(), app().datasets)).toBe("mixed");
+    const { setPanelChannelSplit } = await import("./panelChannelSplit");
+    setPanelChannelSplit(pw, true);
+    expect(channelSplitState(panel(), app().datasets)).toBe("on");
+  });
 });

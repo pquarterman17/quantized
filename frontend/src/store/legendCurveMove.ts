@@ -6,7 +6,7 @@
 // refused (a dependency cycle, a too-large overlay) nothing was taken from the source. The two steps each record an undo
 // entry; they are folded into the first, whose snapshot is the state before either.
 
-import { applyCellEdit, cellKeys, channelAt, normalizedCells } from "../lib/panelChannelCells";
+import { applyCellEdit, cellKeys, channelAt, normalizedCells, plotted } from "../lib/panelChannelCells";
 import { PANEL_STYLE_KEYS, type PanelStyle } from "../lib/panelViews";
 import { sameBinding } from "../lib/layerContents";
 import { drawnCurves } from "../lib/plotSelectedTogetherRun";
@@ -14,6 +14,7 @@ import type { LinkedCurve } from "../lib/types";
 import { SERIES_VARS } from "../lib/seriesStyleCycle";
 import type { SeriesStyle } from "../lib/types";
 import { appendCurvesTo, applyLayerContents, layerCurvesOf } from "./layerContentsApply";
+import { foldHistory } from "./foldHistory";
 import { toast } from "./toasts";
 import { useApp } from "./useApp";
 
@@ -25,14 +26,6 @@ function curveOf(windowId: string, channel: number): { graphId: string; curves: 
   if (!win || !ds || s.focusedWindowId !== windowId) return null;
   const curves = ds.linkedCurves ? [...ds.linkedCurves] : drawnCurves(ds);
   return { graphId: ds.id, curves, curve: ds.linkedCurves ? curves[channel] : curves.find((c) => c.yKey === channel) };
-}
-
-/** Fold every history entry pushed after `lastSeq` into the first of them. */
-function foldHistory(lastSeq: number): void {
-  useApp.setState((s) => {
-    const first = s.history.findIndex((e) => e.seq > lastSeq);
-    return first < 0 ? {} : { history: s.history.slice(0, first + 1) };
-  });
 }
 
 /** The colour the curve draws in now (an explicit override, else its palette slot), and its whole style. */
@@ -108,6 +101,16 @@ export async function moveOrCopyCurve(sourceWindowId: string, channel: number, t
   if (!copy && src.curves.length < 2) {
     toast("can't move the only curve of a graph: copy it instead, or add another curve first", "danger");
     return false;
+  }
+  if (toPanel && cellIndex !== null) {
+    // A cell draws one sheet. Dropped on a cell that already draws this very curve (its sheet's own plotted channels), there
+    // is nothing to add: say so, and take nothing from the source.
+    const panel = target.panel!;
+    const sheet = s.datasets.find((d) => d.id === panel.datasetIds[cellIndex]);
+    if (sheet && sheet.id === src.curve.datasetId && channelAt(panel, cellIndex) === null && plotted(sheet).includes(src.curve.yKey)) {
+      toast("that curve is already drawn in this panel", "info");
+      return false;
+    }
   }
   const lastSeq = s.history.at(-1)?.seq ?? -1;
   const look = lookOf(channel, src.curves.indexOf(src.curve));

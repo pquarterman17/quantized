@@ -1143,6 +1143,14 @@ body {
 :is(.qzk-stage, .qzk-bg-stage) > .qzk-legend.auto { max-width: calc(var(--qz-frame-width, 100%) - 16px); max-height: calc(var(--qz-frame-height, 100%) - 16px); }
 .qzk-legend-toggle { overflow-wrap: anywhere; }
 .qzk-stage[data-narrow-frame] > .qzk-legend .it .qz-icon-btn { display: none; }
+.qzk-legend .qzk-legend-toggle:not(:has(.qzk-legend-label)) { flex: 0 0 auto; } /* the swatch keeps its width: a row that is too narrow clips the TEXT (ellipsis + title), it never lets the swatch shrink under the letters */
+.qzk-legend .qzk-legend-toggle:has(.qzk-legend-label) { overflow: hidden; } /* the background window's legend holds swatch AND label in one toggle: the label ellipsizes inside it */
+.qzk-legend:not(.out) .qzk-legend-label { min-width: 0; }
+/* A tiny frame (placeLegend, under TINY_FRAME px: a docked tile with a second axis): a compact legend, text at a floor size,
+   wide enough to keep a few letters beside the swatch even when that spills a little past the frame. */
+:is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend { padding: 3px 6px; --lg-sw: 12px; }
+:is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend .it { font-size: min(var(--lg-fs, var(--qz-legend-px, 15px)), 11px); gap: 4px; }
+:is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend.auto { max-width: max(calc(var(--qz-frame-width, 100%) - 16px), 84px); }
 .qzk-legend.out { top: var(--qz-frame-top, 72px); right: 8px; max-height: var(--qz-frame-height, 70%); max-width: min(260px, 40%); } /* the plot keeps 60% of a narrow stage */
 :is(.qzk-stage, .qzk-bg-stage):has(> .qzk-legend.out) { --qz-plot-right: calc(var(--qz-out-w, 200px) + 16px); }
 .qzk-legend.out .qzk-legend-content { gap: var(--lg-gap, 1px); }
@@ -1179,6 +1187,7 @@ body {
 .qzk-spatial-panel { overflow: visible; }
 .qzk-spatial-legend-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .qzk-spatial-legend { pointer-events: none; max-width: calc(100% - 16px); }
+.qzk-panel-cell-body .qzk-spatial-legend { background: color-mix(in srgb, var(--glass) 78%, transparent); } /* a panel window's cell legend sits over its own curves and error bars: a see-through face let them cross the text */
 /* The legend of a panel of an imported page: padding, row gap, swatch and the gap after it follow its text size (--lg-fs, set per panel), as the export's legend box does (matplotlib: borderpad and spacings in font-size units); at 15px they are the 6px 10px, 4px, 24px and 7px of any legend. */
 .qzk-legend.qzk-spatial-legend { padding: calc(var(--lg-fs, 15px) * 0.4) calc(var(--lg-fs, 15px) * 0.6667); gap: calc(var(--lg-fs, 15px) * 0.2667); }
 .qzk-spatial-legend .qzk-legend-content, .qzk-spatial-legend .qzk-legend-col { gap: var(--lg-gap, calc(var(--lg-fs, 15px) * 0.2667)); }

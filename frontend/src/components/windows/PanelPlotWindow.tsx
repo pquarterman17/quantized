@@ -26,7 +26,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { cellKeys, channelAt } from "../../lib/panelChannelCells";
-import { canSplitChannels, isChannelSplit } from "../../lib/panelChannelOption";
+import { canSplitChannels, channelSplitState, isChannelSplit } from "../../lib/panelChannelOption";
 import { resolvedCells } from "../../lib/panelCells";
 import { displayGridShape, gridTracks } from "../../lib/panelGridFit";
 import { panelsShareX, panelSyncKey } from "../../lib/panelwindow";
@@ -83,7 +83,7 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
   const option = isChannelSplit(win.panel) || canSplitChannels(resolved); // the window's "One panel per channel" setting, when there is something to split
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
-      {option && <PanelChannelToggle windowId={win.id} on={isChannelSplit(win.panel)} />}
+      {option && <PanelChannelToggle windowId={win.id} state={channelSplitState(win.panel, resolved)} />}
     <div
       className="qzk-panel-grid"
       ref={setGrid}

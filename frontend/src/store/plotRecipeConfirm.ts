@@ -42,7 +42,7 @@ export async function confirmStagedRecipe(
   partial: boolean,
 ): Promise<boolean> {
   const { applyResolvedRecipe, resolveOptionsFor, resolveRecipe } = libs;
-  const resolution = resolveRecipe(pending.recipe, dataset, resolveOptionsFor(get, pending));
+  const resolution = resolveRecipe(pending.recipe, dataset, resolveOptionsFor(get, pending, pending.datasetId));
   if ("refused" in resolution) {
     set({ pendingRecipeApplication: null, status: `Plot Recipe "${pending.recipe.name}" unavailable: ${resolution.refused}` });
     return false;

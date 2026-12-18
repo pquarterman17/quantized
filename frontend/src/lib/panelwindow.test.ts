@@ -252,3 +252,18 @@ describe("panelsShareX", () => {
     expect(panelsShareX([withX("Field", "Oe")])).toBe(true);
   });
 });
+
+describe("panelsShareX: extents", () => {
+  const scan = (hi: number): Dataset => ({
+    id: String(hi),
+    name: String(hi),
+    data: { time: [0.005, hi / 2, hi], values: [[1], [1], [1]], labels: ["y"], units: [""], metadata: { x_column_name: "Qz", x_column_unit: "1/A" } },
+  });
+  it("keeps the window's X shared when the scans cover the same range", () => {
+    expect(panelsShareX([scan(0.03), scan(0.03)])).toBe(true);
+    expect(panelsShareX([scan(0.03), scan(0.05)])).toBe(true);
+  });
+  it("does not share one range across a scan that runs five times further (it would hide most of it)", () => {
+    expect(panelsShareX([scan(0.03), scan(0.17)])).toBe(false);
+  });
+});
