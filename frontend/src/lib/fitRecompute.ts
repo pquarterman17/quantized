@@ -8,7 +8,8 @@ import { restoreGapRows, type FinitePairs } from "./api/finitePairs";
 import { refreshFitAnalysisResults } from "./fitAnalysisResultLive";
 import { announceFitRecomputed } from "./fitRecomputeEvents";
 import { activeRowIndices, droppedRows, expandToFull } from "./rowstate";
-import type { CalcResult, Dataset, FitSpec, OverlayBinding } from "./types";
+import { fitOverlayName } from "./fitOverlayStyle";
+import type { CalcResult, Dataset, FitOverlay, FitSpec, OverlayBinding } from "./types";
 import type { AppState } from "../store/useApp";
 export { refreshFitAnalysisResults } from "./fitAnalysisResultLive";
 
@@ -29,6 +30,13 @@ export function fitOverlayValues(
   return kept.length === dataset.data.time.length
     ? aligned
     : expandToFull(aligned, kept, dataset.data.time.length);
+}
+
+/** The look the redrawn curve keeps: a Curve Fit curve stays the dashed, named line it was (a refit
+ *  must not turn it into a plain solid one), named after the model that was refit. */
+function refitLook(was: AppState["fitOverlay"], model: string | undefined): Pick<FitOverlay, "curveFit" | "name"> {
+  const name = was?.curveFit ? fitOverlayName(model) : undefined;
+  return { ...(was?.curveFit ? { curveFit: true as const } : {}), ...(name ? { name } : {}) };
 }
 
 /** Commit a validated background refit and keep its visible/catalog views in
@@ -52,7 +60,7 @@ export function recomputedFitPatch(
     staleFits: state.staleFits.filter((id) => id !== dataset.id),
     datasets: state.datasets.map((item) => item.id === dataset.id && item.fitSpec === previousSpec ? updatedDataset : item),
     analysisResults: refreshFitAnalysisResults(state.analysisResults, updatedDataset, false),
-    ...(overlayVisible ? { fitOverlay: overlayY ? { datasetId: dataset.id, binding, y: overlayY } : null } : {}),
+    ...(overlayVisible ? { fitOverlay: overlayY ? { datasetId: dataset.id, binding, y: overlayY, ...refitLook(state.fitOverlay, updatedSpec.model) } : null } : {}),
   };
 }
 

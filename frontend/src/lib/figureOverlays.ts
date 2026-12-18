@@ -40,6 +40,7 @@
 import { dataFingerprint } from "./dataFingerprint";
 import type { FitBandEdges } from "./fitBandOverlay";
 import type { BaselineOverlay, FitCurveSource, FitOverlay, OverlayBinding } from "./fitTypes";
+import { fitOverlayName } from "./fitOverlayStyle";
 import { droppedRows } from "./rowstate";
 import type { Dataset } from "./types";
 
@@ -173,9 +174,11 @@ export function fitFromDocument(section: unknown, ds: Dataset | undefined): FitO
   if (!overlays?.fit || !ds || ds.pending || overlays.rows !== overlayRowsKey(ds)) return null;
   if (!curveFits(overlays.fit, ds.data.time.length)) return null;
   const { full: _saved, ...curve } = structuredClone(overlays.fit);
-  if (!overlays.fit.full) return { datasetId: ds.id, ...curve };
+  const name = curve.curveFit ? fitOverlayName(ds.fitSpec?.model) : undefined;
+  const named = { datasetId: ds.id, ...curve, ...(name ? { name } : {}) };
+  if (!overlays.fit.full) return named;
   const display = restoredDisplay(overlays.fit, ds);
-  return display ? { datasetId: ds.id, ...curve, ...display } : null;
+  return display ? { ...named, ...display } : null;
 }
 
 // ---- untrusted input (.dwk / clipboard / recipe) -----------------------------

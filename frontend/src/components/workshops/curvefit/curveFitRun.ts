@@ -29,6 +29,7 @@ import { baselineVariantOf, fittedStatus, isLinearFamily, offsetShare, statusRes
 import { isSinglePeakModel } from "./fitRange";
 import { fitRangeRecord, fitRangeRefusal } from "../../../lib/analysisRangeRule";
 import { watchFitHistory } from "../../../store/curveFitRemove";
+import { fitOverlayName } from "../../../lib/fitOverlayStyle";
 import { weightSummary as summarizeWeight } from "./fitWeightSummary";
 import { fittedWeighting, retainFitted, type Fitted } from "../../../store/curveFitSession";
 
@@ -206,7 +207,7 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   // whether excluded rows are hidden or greyed.
   const column = fitOverlayColumn(r, pairs, kept, n);
   if (column) {
-    const overlay: FitOverlay = { datasetId: ds.id, binding: { yKey: localXy.yKey, xKey: fitXKey }, ...column, curveFit: true };
+    const overlay: FitOverlay = { datasetId: ds.id, binding: { yKey: localXy.yKey, xKey: fitXKey }, ...column, curveFit: true, ...(fitOverlayName(modelName) ? { name: fitOverlayName(modelName) } : {}) };
     rememberCurveFitOverlay(overlay);
     useApp.getState().setFitOverlay(overlay);
     retainFitted(done, useApp.getState().datasets.find((d) => d.id === ds.id) ?? null, overlay);

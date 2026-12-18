@@ -438,6 +438,11 @@ describe("defaultDenseChannels / primaryChannel (NaN-sparse default selection)",
 });
 
 describe("withFitOverlay", () => {
+  it("names a Curve Fit curve in the legend", () => {
+    const b = { data: [[1, 2, 3], [10, 20, 30]], series: [{ label: "y", unit: "" }], xLabel: "x", xUnit: "" } as never;
+    const p = withFitOverlay(b, { datasetId: "d1", binding: SINGLE_X, y: [11, 21, 31], curveFit: true, name: "fit: ExpDec1" }, "d1");
+    expect(p.series[1]).toMatchObject({ label: "fit", legend: "fit: ExpDec1", fit: true });
+  });
   const base: PlotPayload = {
     data: [
       [0, 1, 2],
