@@ -12771,6 +12771,11 @@ export interface components {
         };
         /** FitPeakRequest */
         FitPeakRequest: {
+            /**
+             * Bounded
+             * @default false
+             */
+            bounded?: boolean;
             /** Dataset */
             dataset?: {
                 [key: string]: unknown;
