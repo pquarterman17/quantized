@@ -13,9 +13,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from quantized.calc.figure_star_layout import INK_SHARE
 from quantized.calc.figure_star_place import GAP_PT, PAD_PT, SIZE_EM
 
-__all__ = ["grow_for_stars"]
+__all__ = ["fit_star_room", "grow_for_stars", "grow_height_for_nested"]
 
 _PASSES = 6
 _SPARE_PT = 1.0  # a little more than the least, so a rounding does not leave it a hair short
@@ -71,3 +72,64 @@ def grow_for_stars(ax: Any) -> bool:
                     hi + (high + _SPARE_PT if high > 0 else 0.0) * per_pt * 1.5)
         moved = True
     return moved
+
+
+MAX_GROWTH = 3.0  # the plot area never grows past this many times its height
+
+
+def _nested_growth(ax: Any) -> float:
+    """How many times taller the plot area must be for every nested pair's stars to fit between
+    their bars (1.0: they all fit). A star's own bar, and the nearest bar over it whose span also
+    holds the star's x, are ``gap`` points apart in the drawing; the star needs its box, a gap on
+    each side and its pad."""
+    k = float(72.0 / ax.figure.dpi)
+    lines = [ln for ln in ax.lines if ln.get_gid() == "page-bracket" and ln.get_visible()]
+    grow = 1.0
+    for text in ax.texts:
+        if text.get_gid() != "page-star" or text.get_va() != "bottom":
+            continue
+        x, v = text.xy
+        found = []  # (bar in points, span) of every bracket over the star's x
+        for ln in lines:
+            xs, ys = ln.get_xdata(), ln.get_ydata()
+            lo, hi = min(xs[0], xs[2]), max(xs[0], xs[2])
+            if lo <= x <= hi:
+                bar = float(ax.transData.transform((x, float(ys[1])))[1]) * k
+                found.append((bar, lo, hi))
+        at = float(ax.transData.transform((x, v))[1]) * k
+        if len(found) < 2:
+            continue
+        own_bar, o_lo, o_hi = min(found, key=lambda f: abs(f[0] - at))
+        # nested: a bracket over this one whose span holds the whole of it (a staggered pair that
+        # only overlaps is left to the layout)
+        over = [b for b, lo, hi in found if b > own_bar + 0.5 and lo <= o_lo and hi >= o_hi]
+        own = own_bar
+        if not over or at >= min(over):
+            continue  # nothing above it to fit under, or it is written over the outer bar already
+        room = min(over) - own
+        # what the layout's snug search (``figure_star_layout``) asks: the glyph's ink, half a gap
+        # each side, a small pad; a little over, so a rounding does not leave it a hair short
+        need = 1.1 * (INK_SHARE * SIZE_EM * float(text.get_fontsize()) + GAP_PT + 0.4 * PAD_PT)
+        if room > 0 and need > room:
+            grow = max(grow, need / room)
+    return min(grow, MAX_GROWTH)
+
+
+def grow_height_for_nested(fig: Any, ax: Any, relayout: Any) -> bool:
+    """Make the figure taller, just enough, so nested brackets have room for their stars between
+    their bars; ``relayout()`` runs the layout again at the new size. The axes' limits and the data
+    are untouched. True when the figure grew."""
+    grow = _nested_growth(ax)
+    if grow <= 1.0:
+        return False
+    plot_in = float(ax.get_position().height) * float(fig.get_figheight())
+    width, height = fig.get_size_inches()
+    fig.set_size_inches(width, height + (grow - 1.0) * plot_in * 1.05)
+    relayout()
+    return True
+
+
+def fit_star_room(fig: Any, ax: Any, relayout: Any) -> None:
+    """After the layout: the figure taller for nested brackets, then the Y limits for the rest."""
+    grow_height_for_nested(fig, ax, relayout)
+    grow_for_stars(ax)
