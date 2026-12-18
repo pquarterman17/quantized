@@ -17,14 +17,21 @@ import pytest
 from quantized.io.origin_project.opju_box_spacing import (
     box_fraction,
     box_spacing,
+    size_of_record,
     spacing_of_record,
+    subgroup_size,
     width_type,
 )
+from quantized.io.origin_project.opju_curve_token import CURVE_TOKEN
+from quantized.io.origin_project.opju_style_record import opju_style_record
 
 
-def _rec(width: int = 50, gap: int = 20, overlap: int = 20, ptype: int = 206) -> bytes:
+def _rec(
+    width: int = 50, gap: int = 20, overlap: int = 20, ptype: int = 206, size: int = 0
+) -> bytes:
     r = bytearray(519)
     r[76] = ptype
+    r[503] = size
     r[20] = width
     struct.pack_into("<i", r, 278, -500 * overlap)
     struct.pack_into("<H", r, 282, 50 * (100 - gap))
@@ -86,10 +93,19 @@ def test_the_drawn_fraction_follows_the_proven_cases_only(monkeypatch: pytest.Mo
 
     one = {"box_width": 80, "gap": 20, "overlap": 20}
     monkeypatch.setattr(mod, "box_spacing", lambda page: [one, one, one])
+    monkeypatch.setattr(mod, "subgroup_size", lambda page: 0)
     assert box_fraction(b"", _chunks(3), _block()) == pytest.approx(0.64)  # one box per category
     assert box_fraction(b"", _chunks(3, col=3), _block()) == pytest.approx(0.512)  # x (1 - overlap)
     assert box_fraction(b"", _chunks(3, col=3, size=273), _block()) == pytest.approx(0.512)
-    assert box_fraction(b"", _chunks(3, col=0, size=273), _block()) is None  # a SubgroupSize hides
+    got = box_fraction(b"", _chunks(3, col=0, size=273), _block())
+    assert got == pytest.approx(0.64)  # a 273-byte chunk: the size is read, 0
+    monkeypatch.setattr(mod, "subgroup_size", lambda page: 3)
+    got = box_fraction(b"", _chunks(3, size=273), _block())
+    assert got == pytest.approx(0.512)  # x (1 - overlap)
+    assert box_fraction(b"", _chunks(3, col=3), _block()) is None  # a size AND a column label
+    monkeypatch.setattr(mod, "subgroup_size", lambda page: None)
+    assert box_fraction(b"", _chunks(3), _block()) is None  # a size that is not proven
+    monkeypatch.setattr(mod, "subgroup_size", lambda page: 0)
     assert box_fraction(b"", _chunks(3), _block(10)) is None  # n-scaled boxes
     assert box_fraction(b"", _chunks(3), None) is None
     assert box_fraction(b"", _chunks(3, col=10), _block()) is None
@@ -100,6 +116,15 @@ def test_the_drawn_fraction_follows_the_proven_cases_only(monkeypatch: pytest.Mo
     tiny = {"box_width": 10, "gap": 60, "overlap": 0}
     monkeypatch.setattr(mod, "box_spacing", lambda page: [tiny])
     assert box_fraction(b"", _chunks(1), _block()) is None  # 4 percent: below the app's floor
+
+
+def test_the_subgroup_size_is_byte_503_of_a_box_record() -> None:
+    cases = {0: 0, 2: 2, 3: 3, 5: 5, 4: None, 1: None, 9: None}
+    for raw, want in cases.items():
+        assert size_of_record(_rec(size=raw)) == want, raw
+    assert size_of_record(_rec(ptype=1, size=2)) is None  # not a box record
+    assert size_of_record(b"\x00" * 100) is None
+    assert subgroup_size(b"") is None
 
 
 _DEGREE = (
@@ -213,9 +238,53 @@ def test_realdata_the_pipeline_draws_the_box_share_where_proven(corpus_dir: Path
     looks = {str(f["name"]): f.get("box_look") or {} for f in figs}
     assert "box_frac" not in looks.get("Graph7", {})  # type 10: the boxes scale by their n
     assert "box_frac" not in looks["Graph124"]  # a layer with no box drawn
+    # SubgroupSize 3, BoxWidth 80, Gap 20, Overlap 20: 0.8 x 0.8 x 0.8 (F-1510)
+    assert looks["Graph82"].get("box_frac") == pytest.approx(0.512)
     sigs = sorted((corpus_dir / "origin" / "public").glob("*/Fig2/Significance_boxplot.opju"))
     for sig in sigs[:1]:
         primary, books = read_origin_project_all(sig)
         figs, _ = origin_figures_and_fidelity(sig.read_bytes(), ".opju", books, primary)
         fracs = {(f.get("box_look") or {}).get("box_frac") for f in figs} - {None}
         assert fracs == {0.512}  # BoxWidth 80, Gap 20, Overlap 20, SubgroupColLabel 3
+
+
+@pytest.mark.realdata
+def test_realdata_subgroup_size_judge_over_the_owner_corpus(corpus_dir: Path) -> None:
+    """Byte 503 of each layer's first box record against COM's ``Subgrouping/SubgroupSize``."""
+    from quantized.io.origin_project.opju_page_titles import page_span
+
+    root = Path(os.environ.get("QZ_ORIGIN_SPECIMENS_W35") or Path.home() / "origin_specimens_w35")
+    oracle = root / "box_settings_oracle" / "box_settings.json"
+    if not oracle.is_file():
+        pytest.skip("box_settings.json is local only")
+    data = json.loads(oracle.read_text(encoding="utf-8"))
+    seen: dict[int, int] = {}
+    wrong = 0
+    for rel, row in data.items():
+        path = corpus_dir / "origin" / rel
+        if rel == "_meta" or row.get("status") != "ok" or not path.is_file():
+            continue
+        raw = path.read_bytes()
+        for page in row["pages"]:
+            span = page_span(raw, page["name"])
+            sizes = [
+                size_of_record(r)
+                for m in CURVE_TOKEN.finditer(raw[span[0] : span[1]] if span else b"")
+                if (r := opju_style_record(raw[span[0] : span[1]], m.start() + 3)) is not None
+                and r[76] == 206
+            ]
+            plots = [pl for lay in page["layers"] for pl in lay["plots"]]
+            if len(sizes) != len(plots):
+                continue
+            i = 0
+            for layer in page["layers"]:
+                first, i = sizes[i], i + len(layer["plots"])
+                tree = layer["plots"][0]["tree"]
+                leaf = [v for k, v in tree.items() if k.endswith("SubgroupSize")]
+                if not leaf or first is None:
+                    continue
+                want = int(float(leaf[0]))
+                wrong += first != want
+                seen[want] = seen.get(want, 0) + 1
+    assert wrong == 0
+    assert seen.get(2, 0) >= 2 and seen.get(3, 0) >= 1  # Graph10, Graph10A, Graph82

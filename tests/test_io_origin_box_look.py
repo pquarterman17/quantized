@@ -235,6 +235,7 @@ def test_boxplot_pubmed_is_one_teal_with_red_star_means_and_a_title() -> None:
         "widths": {"edge": 1.5},  # F-887: the border, in Origin points; the lines are automatic
         # F-935: Origin's automatic outlier symbol, a filled 5 pt diamond in the (black) border
         "outlier_mark": {"shape": "diamond", "edge": "#000000", "fill": "#000000", "size": 5.0},
+        "box_frac": 0.64,  # F-1510: SubgroupSize 0, BoxWidth 80, Gap 20 (Origin's export: 0.641)
     }
     assert fig["plot_title"] == "Box-plot of performance on PubMed"
     assert "mean_shape" not in fig["stat_box"]  # the look rides apart from stat_box

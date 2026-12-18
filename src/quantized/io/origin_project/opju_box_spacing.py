@@ -31,7 +31,11 @@ nothing. With ``SubgroupColLabel`` 3 the box also shrinks by (1 - Overlap/100) (
 0 / 20 / 40: 296 / 238 / 180 px; Origin's own Graph124 export 443 / 355 / 267). A nonzero type
 scales each box by its own n (Graph7: 508 / 352 / 271 / 260 px at Gap 0). A 273-byte chunk with
 ``SubgroupColLabel`` 0 may carry a ``SubgroupSize`` (2, 3: three corpus layers) that is invisible in
-the chunk. Those read nothing and the app keeps its fixed width.
+the chunk: it is byte 503 of the layer's FIRST box curve record (F-1510; specimens size 2 / 3 / 5
+each move that byte only, 55 corpus layers equal to COM, 0 wrong). A sized subgroup (2, 3, 5) is
+drawn like ``SubgroupColLabel`` 3, BoxWidth x (1 - Gap) x (1 - Overlap) of the slot (specimens at
+Overlap 0 / 20 / 50, Gap 5 / 20, BoxWidth 50 / 80 / 100; Origin's export of ``Graph82`` 219 px for
+218.5 predicted); a size that is not 0, 2, 3 or 5 reads nothing.
 
 Pure library: bytes in, values out.
 """
@@ -44,11 +48,20 @@ from typing import TypedDict
 from quantized.io.origin_project.opju_curve_token import CURVE_TOKEN
 from quantized.io.origin_project.opju_style_record import opju_style_record
 
-__all__ = ["BoxSpacing", "box_fraction", "box_spacing", "spacing_of_record", "width_type"]
+__all__ = [
+    "BoxSpacing",
+    "box_fraction",
+    "box_spacing",
+    "size_of_record",
+    "spacing_of_record",
+    "subgroup_size",
+    "width_type",
+]
 
 BOX_PLOT_TYPE = 206
 _PLOT_TYPE_AT, _WIDTH_AT, _OVERLAP_AT, _GAP_AT = 76, 20, 278, 282
 _TYPE_AT, _BLOCK_SIZE, _COL_LABEL_AT = 329, 546, 122
+_SIZE_AT, _SIZES = 503, (2, 3, 5)  # SubgroupSize place, and the sizes a specimen proved
 _CHUNKS = (273, 625)  # the two sizes whose byte 122 is SubgroupColLabel (judged, opju_stat_labels)
 
 
@@ -90,24 +103,40 @@ def width_type(block: bytes | None) -> int | None:
     return block[_TYPE_AT] if block is not None and len(block) == _BLOCK_SIZE else None
 
 
+def size_of_record(rec: bytes) -> int | None:
+    """``SubgroupSize`` of one 519-byte box curve record: 0 or a proven 2 / 3 / 5, else ``None``."""
+    if len(rec) < _SIZE_AT + 1 or rec[_PLOT_TYPE_AT] != BOX_PLOT_TYPE:
+        return None
+    size = rec[_SIZE_AT]
+    return size if size == 0 or size in _SIZES else None
+
+
+def subgroup_size(page: bytes) -> int | None:
+    """The size of the page's FIRST box curve record (F-1510), ``None`` without one."""
+    for m in CURVE_TOKEN.finditer(page):
+        rec = opju_style_record(page, m.start() + 3)
+        if rec is not None and rec[_PLOT_TYPE_AT] == BOX_PLOT_TYPE:
+            return size_of_record(rec)
+    return None
+
+
 def box_fraction(page: bytes, chunks: list[bytes], block: bytes | None) -> float | None:
-    """The drawn box as a share of the category pitch for a single-layer page, or ``None`` where it
-    is not proven (module docstring): every plot must have a 625-byte chunk with the same
-    ``SubgroupColLabel`` (0 or 3), the type must be 0 and the first box record must read."""
+    """The drawn box as a share of the slot (category pitch / boxes of a cluster) for a single-layer
+    page, or ``None`` where it is not proven (module docstring): every plot must have a 273 or
+    625-byte chunk with the same ``SubgroupColLabel`` (0 or 3), the type must be 0, the first box
+    record must read, and a sized subgroup (``SubgroupSize`` 2 / 3 / 5) needs column label 0."""
     if not chunks or any(len(c) not in _CHUNKS for c in chunks):
         return None
     col = chunks[0][_COL_LABEL_AT]
     if col not in (0, 3) or any(c[_COL_LABEL_AT] != col for c in chunks):
         return None
-    if col == 0 and any(len(c) != 625 for c in chunks):
-        return None  # the 273-byte pages with a SubgroupSize (2, 3) look like size 0: unproven
-    if width_type(block) != 0:
+    if width_type(block) != 0 or (size := subgroup_size(page)) is None or (size and col != 0):
         return None
     records = box_spacing(page)
     first = records[0] if len(records) == len(chunks) else None
     if first is None:
         return None
     frac = first["box_width"] / 100 * (1 - first["gap"] / 100)
-    if col == 3:
+    if col == 3 or size:
         frac *= 1 - first["overlap"] / 100
     return round(frac, 6) if frac >= 0.05 else None
