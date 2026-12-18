@@ -76,6 +76,7 @@ beforeEach(() => {
   created.length = 0;
   vi.stubGlobal("ResizeObserver", MockResizeObserver);
   useApp.setState({
+    plotTool: "zoom", // these tests count decoration plugins: the Pointer tool also carries the hover tip (lib/uplotHoverTools)
     datasets: [{ id: "d1", name: "ds1", data: DATA }],
     activeId: "d1",
     xKey: null,

@@ -783,7 +783,6 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const t = toolPlugins();
   if (t && !xAscending) plugins.push(t.unsortedCursorPlugin());
   if (t && tool === "pan") plugins.push(t.panPlugin());
-  if (t && (tool === "pointer" || tool === "cursor")) plugins.push(t.hoverPlugin(tool, payload.yShift, payload)); // the hover tip / the snapped guides
   if (t && tool === "cursor") plugins.push(t.readoutPlugin(onReadout, payload.yShift, payload.blockRows, payload.xStep, readoutStacks(payload.series, args.seriesStyles), payload));
   if (t && tool === "measure" && args.onMeasure) {
     plugins.push(t.measurePlugin(args.onMeasure, cssVar("--accent") || "#8b5cf6"));
@@ -1094,6 +1093,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
 
   // The same colour read a live repaint uses (seriesColorsFor), so the two agree.
   const { series: seriesArr, bands } = buildSeriesDefs(payload, args, labels, xAscending, seriesColorsFor(args.bg));
+
+  if (t && (tool === "pointer" || tool === "cursor")) plugins.push(t.hoverPlugin(tool, payload.yShift, payload)); // last: the hover tip / the snapped Data cursor guides
 
   return {
     width,
