@@ -32,7 +32,7 @@ export default function LegendRowMenu({ menu, plotted, onClose, onRename, move }
   const sourceWindow = useApp((s) => s.focusedWindowId);
   const windows = useApp((s) => s.plotWindows);
   const datasets = useApp((s) => s.datasets);
-  const others = windows.filter((w) => w.kind === "plot" && !!w.datasetId && w.id !== sourceWindow);
+  const others = windows.filter((w) => (w.kind === "panel" || (w.kind === "plot" && !!w.datasetId)) && w.id !== sourceWindow);
   const toWindow = (copy: boolean): ContextMenuItem[] =>
     others.map((w) => ({
       label: displayedWindowTitle(w, datasets),

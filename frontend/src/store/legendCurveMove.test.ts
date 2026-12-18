@@ -64,4 +64,22 @@ describe("moveOrCopyCurve", () => {
     expect(await moveOrCopyCurve(w1, 1, w2, false)).toBe(false);
     expect(app().history.length).toBe(before);
   });
+
+  it("onto a panel window's cell, the curve becomes a new panel cell right after it; a move also leaves the source; one undo step", async () => {
+    const pw = app().createPanelWindow(["d2"], "grid");
+    app().focusWindow(w1);
+    const panel = () => app().plotWindows.find((w) => w.id === pw)!.panel!;
+    const cellsBefore = panel().datasetIds.length;
+    const before = app().history.length;
+    expect(await moveOrCopyCurve(w1, 1, pw, false, 0)).toBe(true);
+    expect(app().history.length).toBe(before + 1);
+    expect(panel().datasetIds[1]).toBe("d1");
+    expect(panel().cellChannels?.[1]).toBe(1);
+    expect(panel().datasetIds).toHaveLength(cellsBefore + 1);
+    expect(drawnIn(w1)).toEqual(["d1:0", "d1:2"]);
+    app().focusWindow(w1);
+    app().undo();
+    expect(panel().datasetIds).toHaveLength(cellsBefore);
+    expect(drawnIn(w1)).toEqual(["d1:0", "d1:1", "d1:2"]);
+  });
 });

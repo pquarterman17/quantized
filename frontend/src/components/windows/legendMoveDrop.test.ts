@@ -35,7 +35,7 @@ describe("legendMoveDrop", () => {
     ev("dragover", document.getElementById("b2")!, { ctrlKey: true });
     expect(document.querySelector(".qz-surface-hint")?.textContent).toBe("Copy to Other");
     ev("drop", document.getElementById("b2")!, { ctrlKey: true });
-    await vi.waitFor(() => expect(moveOrCopyCurve).toHaveBeenCalledWith("w1", 3, "w2", true));
+    await vi.waitFor(() => expect(moveOrCopyCurve).toHaveBeenCalledWith("w1", 3, "w2", true, null));
     expect(document.querySelector(".qz-surface-hint")).toBeNull();
   });
 
@@ -49,5 +49,17 @@ describe("legendMoveDrop", () => {
 
   it("ignores a drag that is not a legend-row drag", () => {
     expect(ev("dragover", document.getElementById("b2")!).defaultPrevented).toBe(false);
+  });
+});
+
+describe("legendMoveDrop on a panel window", () => {
+  it("names the cell under the pointer and passes its index", async () => {
+    document.body.innerHTML = `<div data-qz-window="w3"><div class="qzk-panel-cell"><i data-cell-key="cell:d2#0"></i><b id="hd"></b></div><div class="qzk-panel-cell"><i data-cell-key="cell:d2#1"></i><b id="hd2"></b></div></div>`;
+    useApp.setState({ plotWindows: [{ id: "w3", kind: "panel", datasetId: null, title: "P", panel: { datasetIds: ["d2", "d2"], layout: "grid" } } as never] });
+    beginLegendDrag({ datasetId: "d1", channel: 3, windowId: "w1" });
+    ev("dragover", document.getElementById("hd2")!);
+    expect(document.querySelector(".qz-surface-hint")?.textContent).toBe("Move to P (new panel after 2)");
+    ev("drop", document.getElementById("hd2")!);
+    await vi.waitFor(() => expect(moveOrCopyCurve).toHaveBeenCalledWith("w1", 3, "w3", false, 1));
   });
 });
