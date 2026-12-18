@@ -84,11 +84,19 @@ function withFactorRow(a: FitAxis, width: number): FitAxis {
 /** What a right (Y2) axis takes beside the left one: its numbers and title. A cell with one gives the main axes what is left, and drops its own first. */
 const Y2_BAND_PX = 56;
 
-/** The drops of the left and bottom axes, and of the Y2 axis: Y2 gives its numbers and title up first, and the others are judged against what it leaves. */
+/** The numbers of a Y axis (px): a curve is never drawn without its scale, so they stay however narrow the cell is. */
+const Y_NUMBERS_PX = 44;
+
+/** The drops of the bottom, left and Y2 axes. A Y or Y2 axis gives up its title, never its numbers (a curve without a scale is no figure);
+ *  Y2 gives its title up first, and the others are judged against what it leaves. */
 function cellStep(w: number, h: number, fontSize: number | undefined, titles: CellTitles | undefined, y2: boolean): readonly [{ x: number; y: number }, number] {
-  const d2 = y2 ? cellDrops(w - 2 * Y2_BAND_PX, h, fontSize, titles).y : 0;
-  return [cellDrops(y2 && !(d2 & DROP_TICKS) ? w - Y2_BAND_PX : w, h, fontSize, titles), d2];
+  const d2 = y2 ? cellDrops(w - 2 * Y2_BAND_PX, h, fontSize, titles).y & ~DROP_TICKS : 0;
+  const d = cellDrops(y2 ? w - (d2 & DROP_TITLE ? Y_NUMBERS_PX : Y2_BAND_PX) : w, h, fontSize, titles);
+  return [{ x: d.x, y: d.y & ~DROP_TICKS }, d2];
 }
+
+/** Whether the plot frame of a cell `width` px wide (its Y numbers, and Y2's, taken off) is too narrow to read: the cell says so in its header. */
+export const cellNarrow = (width: number, y2: boolean): boolean => width - Y_NUMBERS_PX * (y2 ? 2 : 1) - SIDE_PAD_PX < MIN_FRAME_PX;
 
 /** `opts` with what a cell of this size cannot hold left out; the very same object when everything fits. */
 export function withCellFit<O extends { axes?: unknown[] }>(on: boolean, width: number, height: number, fontSize: number | undefined, opts: O): O {

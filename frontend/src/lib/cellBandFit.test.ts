@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { setTitleMeasurer } from "./axisTitleFit";
 
-import { cellDrops, cellFitStepped, cellTitleEm, withCellFit } from "./cellBandFit";
+import { cellDrops, cellFitStepped, cellNarrow, cellTitleEm, withCellFit } from "./cellBandFit";
 import { DROP_TICKS, DROP_TITLE } from "./panelBandScale";
 import { measuredYAxisSize } from "./uplotAxisSize";
 
@@ -25,14 +25,14 @@ describe("cell band fit", () => {
     expect(cellDrops(400, 70, 16).x & DROP_TICKS).toBe(DROP_TICKS);
   });
 
-  it("applies the drops to the built axes: no title, no numbers, a dropped band takes almost no room", () => {
+  it("applies the drops to the built axes: the X axis loses title and numbers, a Y axis its title only (a curve keeps its scale)", () => {
     const o = withCellFit(true, 60, 70, 16, { axes: axes() });
     const [x, y] = o.axes as { label?: string; size: unknown; values?: unknown }[];
     expect(x.label).toBeUndefined();
     expect(y.label).toBeUndefined();
     expect(x.size).toBe(4);
-    expect(y.size).toBe(4);
-    expect(typeof y.values).toBe("function");
+    expect(y.size).not.toBe(4); // NEG: the numbers stay
+    expect(y.values).toBeUndefined(); // untouched: uPlot draws its own
   });
 
   it("a title is kept at 400 px when it wraps (3 lines at 70 %), left out only past that; without the option nothing changes", () => {
@@ -131,11 +131,14 @@ describe("a cell's X axis keeps its numbers and gives the factor its own row", (
 });
 
 describe("a cell with a right (Y2) axis", () => {
-  it("drops its title (and numbers) in a narrow cell, so the frame survives", () => {
+  it("drops its title (never its numbers) in a narrow cell; the cell says it is narrow", () => {
     const axes = () => [{ label: "t" }, { label: "|Z| (Ohm)" }, { label: "Phase (deg)" }] as never[];
     const o = withCellFit(true, 146, 224, 16, { axes: axes() });
     const [, , y2] = o.axes as { label?: string; size?: number }[];
     expect(y2.label).toBeUndefined(); // the narrow cell's Y2 gives its title up first
+    expect((o.axes as { size?: unknown }[])[2].size).not.toBe(4); // but keeps its numbers
+    expect(cellNarrow(130, true)).toBe(true);
+    expect(cellNarrow(400, true)).toBe(false);
     expect(cellFitStepped(true, 146, 224, 400, 224, 16, undefined, true)).toBe(true);
   });
 });

@@ -45,7 +45,7 @@ import {
   encodePanelCellDrag,
   PANEL_CELL_DND,
 } from "../../lib/panelwindow";
-import { cellFitStepped, cellTitleEm, withCellFit } from "../../lib/cellBandFit";
+import { cellFitStepped, cellNarrow, cellTitleEm, withCellFit } from "../../lib/cellBandFit";
 import { cellPlotView } from "../../lib/panelCells";
 import { cellBaseView } from "../../lib/panelCellView";
 import { defaultPlotView } from "../../lib/plotview";
@@ -90,6 +90,7 @@ const CELL_VIEW = defaultPlotView();
 // so a fresh `[]` per render rebuilt every cell's plot on each re-render
 // (a drag highlight, a store write).
 const NONE: never[] = [];
+const NARROW_HINT = "Narrow: widen the window or tick One panel per channel";
 
 function isPanelCellDrag(dt: DataTransfer | null): boolean {
   return !!dt && Array.from(dt.types).includes(PANEL_CELL_DND);
@@ -214,6 +215,7 @@ export default function PanelCell({ dataset, channel = null, syncKey, windowId, 
         <span className="qzk-panel-cell-title" title={cellTitle}>
           {cellTitle}
         </span>
+        {cellNarrow(box.w, !!view.y2Keys?.length) && <span className="qzk-panel-cell-hint" title={NARROW_HINT}>{NARROW_HINT}</span>}
         {exportPage && <PanelLegendSelect windowId={windowId} value={legendMode ?? "none"} />}
         {exportPage && (
           <button
