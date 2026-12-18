@@ -64,6 +64,7 @@ BRIEF_ORDER = (
     "box_cap",  # whisker cap length, automatic and explicit, against box width (F-1452)
     "box_cap2",  # what sets the automatic cap: page, layer, width, style, type, count (F-1485)
     "box_gap",  # box Gap / Overlap: saved bytes and drawn box width (F-1500)
+    "box_subsize",  # box SubgroupSize 2 / 3: saved bytes and drawn width (F-1510)
 )
 FAMILIES = variant_specimens.ALL_FAMILIES
 
