@@ -1830,7 +1830,8 @@ describe("buildOpts fill under/between curves (MAIN #13)", () => {
     const opts = buildOpts(banded, { ...base, yScale: "linear", tool: "zoom", plotted: [0] });
     const fitStroke = opts.series[2]!.stroke as string;
     expect(opts.series[3]!.stroke).toBe(`color-mix(in oklab, ${fitStroke} 60%, transparent)`);
-    expect(opts.series[3]!.dash).toEqual([4, 4]);
+    expect(opts.series[3]!.dash).toBeUndefined(); // the confidence band: solid edges; the prediction band: dotted
+    expect(opts.series[5]!.dash).toEqual([1, 3]);
     expect(opts.series[6]!.points?.show).toBe(false);
     expect(opts.bands).toEqual([
       { series: [4, 3], fill: `color-mix(in oklab, ${fitStroke} 20%, transparent)` },
