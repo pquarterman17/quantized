@@ -102,3 +102,25 @@ describe("UX9-I: the fit's own look is part of the section", () => {
     expect(fitFromDocument(saved, DS)?.curveFit).toBeUndefined();
   });
 });
+
+describe("a peak fit's component curves in the saved section", () => {
+  const PARTS = [{ label: "peak 1", y: [5, 6, 7], legend: "peak components", part: "peak" as const }, { label: "fit baseline", y: [1, 1, 1], legend: "fit baseline", part: "base" as const }];
+  it("round-trips with the fit, and a malformed component refuses the section (as a malformed band edge does)", () => {
+    const out = captureFit({ ...FIT, band: PARTS }, DS)!;
+    expect(out.fit!.band).toEqual(PARTS);
+    expect(fitFromDocument(sanitizeFigureOverlays(JSON.parse(JSON.stringify(out))), DS)!.band).toEqual(PARTS);
+    const bad = JSON.parse(JSON.stringify(out));
+    bad.fit.band[1].y = [1];
+    const back = fitFromDocument(sanitizeFigureOverlays(bad), DS);
+    expect(back).toBeNull();
+  });
+});
+
+describe("a saved joint peak fit keeps its legend name", () => {
+  it("is named from the sheet's peak table, as on the plot (no fit recipe on the sheet)", () => {
+    const ds = { ...DS, peakTable: { provenance: { method: "simultaneous", model: "Gaussian" }, peaks: [{}, {}] } } as unknown as Dataset;
+    const section = captureFit({ ...FIT, band: undefined, curveFit: true }, ds)!;
+    expect(fitFromDocument(section, ds)!.name).toBe("fit: Gaussian, 2 peaks");
+    expect(fitFromDocument(section, DS)!.name).toBeUndefined();
+  });
+});

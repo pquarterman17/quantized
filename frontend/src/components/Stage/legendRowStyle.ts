@@ -4,6 +4,7 @@
 // look different depending on which window has focus.
 
 import { resolveDrawColor } from "../../lib/contrastColor";
+import { translucent } from "../../lib/uplotFill";
 import { isFitSeries } from "../../lib/fitOverlayStyle";
 import type { PlotSeriesSpec } from "../../lib/plotdata";
 import { resolveSeriesStyle, type SeriesCycle } from "../../lib/seriesStyleCycle";
@@ -38,19 +39,22 @@ export function legendRowStyle(
   isDarkBg: boolean,
   inkColor: string | undefined,
 ): { swatch: string; sample: SeriesStyle | undefined } {
-  const ci = i - (s.band ?? 0);
+  const ci = i - (s.band || s.part || 0); // a band edge / peak curve takes its fit curve's colour
   // The colour the plotted line uses: through `resolveSeriesStyle`, so a subgroup size colours the swatch too.
   const override = resolveSeriesStyle(styleList?.[ci], ci, seriesCycle ?? null)?.color;
-  const swatch = s.selected
+  const full = s.selected
     ? "var(--accent)"
-    : s.muted
+    : s.muted || s.partBase
       ? `var(${isDarkBg ? "--ink-dim-on-dark" : "--ink-dim-on-light"})`
       : override && !override.startsWith("--")
         ? resolveDrawColor(override, isDarkBg, inkColor)
         : override
           ? `var(${override})`
           : `var(--series-${(ci % 8) + 1})`;
-  const sample = s.selected
+  const swatch = s.part && !s.partBase ? translucent(full, 60) : full; // a peak is drawn at 60 % (uplotSeries)
+  const sample = s.partBase
+    ? PREVIEW_SAMPLE
+    : s.selected
     ? SELECTED_SAMPLE
     : s.muted
       ? EXCLUDED_SAMPLE

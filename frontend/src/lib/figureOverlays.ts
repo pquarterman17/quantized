@@ -41,6 +41,7 @@ import { dataFingerprint } from "./dataFingerprint";
 import type { FitBandEdges } from "./fitBandOverlay";
 import type { BaselineOverlay, FitCurveSource, FitOverlay, OverlayBinding } from "./fitTypes";
 import { fitOverlayName } from "./fitOverlayStyle";
+import { peakFitName } from "./peakComposite";
 import { droppedRows } from "./rowstate";
 import type { Dataset } from "./types";
 
@@ -174,7 +175,8 @@ export function fitFromDocument(section: unknown, ds: Dataset | undefined): FitO
   if (!overlays?.fit || !ds || ds.pending || overlays.rows !== overlayRowsKey(ds)) return null;
   if (!curveFits(overlays.fit, ds.data.time.length)) return null;
   const { full: _saved, ...curve } = structuredClone(overlays.fit);
-  const name = curve.curveFit ? fitOverlayName(ds.fitSpec?.model) : undefined;
+  const table = ds.peakTable; // a joint peak fit has no fit recipe: its name comes from its peak table (components/workshops/peaks/peakFitCurve)
+  const name = curve.curveFit ? (ds.fitSpec ? fitOverlayName(ds.fitSpec.model) : table?.provenance.method === "simultaneous" ? peakFitName(table.provenance.model, table.peaks.length) : undefined) : undefined;
   const named = { datasetId: ds.id, ...curve, ...(name ? { name } : {}) };
   if (!overlays.fit.full) return named;
   const display = restoredDisplay(overlays.fit, ds);
@@ -217,7 +219,7 @@ function sanitizeCurve(value: unknown): FigureOverlayCurve | null {
     for (const edge of value.band) {
       const ey = isObject(edge) ? cells(edge.y) : null;
       if (!isObject(edge) || typeof edge.label !== "string" || !ey || ey.length !== y.length) return null;
-      band.push({ label: edge.label, y: ey, ...(typeof edge.legend === "string" ? { legend: edge.legend } : {}) });
+      band.push({ label: edge.label, y: ey, ...(typeof edge.legend === "string" ? { legend: edge.legend } : {}), ...(edge.part === "peak" || edge.part === "base" ? { part: edge.part } : {}) });
     }
     if (band.length) curve.band = band;
   }

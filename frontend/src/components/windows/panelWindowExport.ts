@@ -3,7 +3,7 @@
 // screen draws (`panelCells.cellPlotView`: the default view with the cell's own settings over it) through the same figure-document
 // adapter every plot window exports through, so a range, scale, step, title, tick format, grid or curve look set on a cell reaches the
 // file as it is on the screen. The screen's cell draws a legend only as the window's "Legend" setting says (none by default) and its header (the
-// sheet's name) stands above the plot: the file carries the same legends and the name as the panel's title. An axis the user gave no range is
+// sheet's name, and "· channel" on a cell split to one Y channel) stands above the plot: the file carries the same legends and the name as the panel's title. An axis the user gave no range is
 // exported at the range the screen draws. An overlay window is one merged set of axes, not panels, and is refused.
 // Lazy: the window's Export button imports it on first click.
 
@@ -19,6 +19,7 @@ import { createFigureDocument } from "../../lib/figureDocument";
 import { buildFigureSpecFromDocument, type ExcludedRowsGhoster } from "../../lib/figureSpec";
 import { resolvedCells, cellPlotView, cellChannelList } from "../../lib/panelCells";
 import { cellBaseView } from "../../lib/panelCellView";
+import { cellTitleText } from "../../lib/panelChannelCells";
 import { withPageGreyscale } from "../../lib/pageGreyscale";
 import { panelGridShape } from "../../lib/panelwindow";
 import { beginOp, endOp } from "../../store/pendingOps";
@@ -60,12 +61,12 @@ export function panelWindowExportRefusal(layout: string | undefined, cells: numb
 /** The page request of the cells `sheets` (each already resolved), the grid `rows` x `cols`, built from each cell's resolved view. */
 export function buildPanelWindowPage(
   win: { id: string; panel?: { layout: string } },
-  views: readonly { sheet: Dataset; view: ReturnType<typeof cellPlotView>; row: number; col: number; legend?: boolean }[],
+  views: readonly { sheet: Dataset; view: ReturnType<typeof cellPlotView>; row: number; col: number; legend?: boolean; channel?: number | null }[],
   grid: { rows: number; cols: number },
   opts: { defaultTrace?: DefaultTrace; greyscale?: boolean },
   greyExcluded?: ExcludedRowsGhoster,
 ): FigurePageSpec {
-  const panels = views.map(({ sheet, view, row, col, legend }, k) => {
+  const panels = views.map(({ sheet, view, row, col, legend, channel }, k) => {
     const document = createFigureDocument({ id: `cell-${win.id}-${k}`, name: sheet.name, datasetId: sheet.id, view });
     const spec = pagePanelSpec(buildFigureSpecFromDocument(document, sheet, sheet.name, { greyExcluded, defaultTrace: opts.defaultTrace }));
     // the screen's cell draws a legend only where the window's "Legend" setting says so, and its header is the sheet's name
@@ -73,7 +74,7 @@ export function buildPanelWindowPage(
     // as on the screen: the plot's background as a see-through face (LEGEND_FACE_ALPHA) unless the user set one
     const own = spec.text_fonts?.legend;
     if (legend) figure.text_fonts = { ...spec.text_fonts, legend: { ...own, bg: own?.bg ?? "axes", bg_alpha: own?.bg_alpha ?? LEGEND_FACE_ALPHA, ...(own?.bg === undefined && own?.bg_alpha === undefined ? { bg_auto: true } : {}) } };
-    return { figure, row, col, label: "", title: sheet.name };
+    return { figure, row, col, label: "", title: cellTitleText(sheet, channel ?? null) };
   });
   return withPageGreyscale({ rows: grid.rows, cols: grid.cols, panels, label_format: "none" }, opts.greyscale);
 }
@@ -109,7 +110,7 @@ export async function runExportPanelWindowCommand(s: StoreGet, winId: string): P
     const wrapped = shownGrid(win.id);
     const grid = wrapped ?? panelGridShape(win.panel?.layout ?? "grid", resolved.panels.length);
     const channels = cellChannelList(win, st.datasets); // a cell split to one Y channel exports that channel only
-    const views = resolved.shown.map((p, k) => ({ sheet: sheets[k] as Dataset, view: withDrawnRange(cellPlotView(p, cellBaseView(sheets[k] as Dataset, channels[k])), drawnRange(resolved.keys[k])), row: wrapped ? Math.floor(k / wrapped.cols) : p.row, col: wrapped ? k % wrapped.cols : p.col, legend: win.panel?.legend === "all" || (win.panel?.legend === "first" && k === 0) }));
+    const views = resolved.shown.map((p, k) => ({ sheet: sheets[k] as Dataset, view: withDrawnRange(cellPlotView(p, cellBaseView(sheets[k] as Dataset, channels[k])), drawnRange(resolved.keys[k])), row: wrapped ? Math.floor(k / wrapped.cols) : p.row, col: wrapped ? k % wrapped.cols : p.col, legend: win.panel?.legend === "all" || (win.panel?.legend === "first" && k === 0), channel: channels[k] }));
     const live = s();
     const build = (grey?: ExcludedRowsGhoster): FigurePageSpec | null => buildPanelWindowPage(win, views, grid, { defaultTrace: live.defaultTrace, greyscale: params.greyscale as boolean }, grey);
     const picked = await chooseExcludedRows(build, pageExcludedChoiceMatters, live.excludedDisplay);

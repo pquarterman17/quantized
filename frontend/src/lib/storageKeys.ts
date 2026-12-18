@@ -49,6 +49,7 @@ export const KNOWN_STORAGE_KEYS: readonly string[] = [
   "qz.menuRecents", // command ids last used from each menu (lib/menuRecents.ts)
   "qz.numberPrefs", // reserved: PREFS_AUDIT lane 3, numbers / locale (lib/locale.ts)
   "qz.paletteUsage",
+  "qz.peak-components.v1", // the Peaks "Show peak components" option (store/peakComponentsPref.ts)
   "qz.peakRecipes",
   "qz.plotPerfPrefs",
   "qz.plotRecipes",
