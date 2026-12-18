@@ -25,7 +25,7 @@ import type { LegendPos } from "./plotview";
 import type { PlotMark } from "./plotspec";
 import type { SignatureErrorRole } from "./quickPlotTemplates";
 import { isTextFacetEntry, resolveTextFacet } from "./plotRecipeTextFacet";
-import { isBuiltinPlotRecipeId } from "./builtinPlotRecipes";
+import { isBuiltinPlotRecipeId } from "./builtinRecipeId";
 import { techniqueOf } from "./techniqueDefaults";
 import type { AxisFormat, AxisScale, Dataset, RefLine, SeriesStyle } from "./types";
 import type { CompositionKind } from "./composition";
@@ -310,7 +310,7 @@ export function resolveRecipe(recipe: PlotRecipe, dataset: Dataset, opts: Resolv
     const missing = recipe.signature.filter((e) => !resolvedByEntry.has(e.id));
     if (missing.length > 0) {
       const named = missing.map((e) => `"${fieldName(e)}"${e.aliases?.length ? ` (or ${e.aliases.join(", ")})` : ""}`).join("; ");
-      return { refused: `this plain file has no column ${named}, which the ${recipe.technique} recipe needs -- rename the column, or use Generic X-Y` };
+      return { refused: `no column ${named} for the ${recipe.technique} recipe` };
     }
   }
 

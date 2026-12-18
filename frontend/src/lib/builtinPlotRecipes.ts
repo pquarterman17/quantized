@@ -84,6 +84,7 @@
 // ordinary `{mode:"auto"}` range already renders symmetric about zero for
 // real data, without this module inventing a new range policy to force it.
 
+import { BUILTIN_ID_PREFIX } from "./builtinRecipeId";
 import { defaultRecipeVisual } from "./plotRecipeIO";
 import type { PlotRecipe, RecipeVisual } from "./plotRecipeSchema";
 import { PLOT_RECIPE_SCHEMA_VERSION } from "./plotRecipeSchema";
@@ -91,7 +92,6 @@ import { PLOT_RECIPE_SCHEMA_VERSION } from "./plotRecipeSchema";
 const BUILTIN_APP_VERSION = "builtin";
 // Fixed, not `Date.now()` -- see the module doc.
 const BUILTIN_TIMESTAMP = "2026-09-28T00:00:00.000Z";
-const BUILTIN_ID_PREFIX = "builtin:";
 
 // FINDING 8 (code-review): built ON `lib/plotRecipeIO.ts`'s own
 // `defaultRecipeVisual()` -- never a second, hand-duplicated copy of that
@@ -202,10 +202,4 @@ export const BUILTIN_PLOT_RECIPES: readonly PlotRecipe[] = [
   }),
 ];
 
-/** Is `id` one of the fixed built-in Plot Recipe ids? A pure string check
- *  (never looks the id up in `BUILTIN_PLOT_RECIPES`) so a caller can guard a
- *  read-only affordance (no Rename/Delete) for one it hasn't loaded -- see
- *  the module doc's READ-ONLY note. */
-export function isBuiltinPlotRecipeId(id: string): boolean {
-  return id.startsWith(BUILTIN_ID_PREFIX);
-}
+export { isBuiltinPlotRecipeId } from "./builtinRecipeId"; // the READ-ONLY marker check (module doc), kept apart for the matcher
