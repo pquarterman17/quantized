@@ -188,7 +188,7 @@ export default function PanelCell({ dataset, channel = null, syncKey, windowId, 
       className={`qzk-panel-cell${dragging ? " dragging" : ""}${dragOver ? " drop-target" : ""}`}
     >
       <div
-        className="qzk-panel-cell-hd"
+        className={`qzk-panel-cell-hd${exportPage ? " has-tools" : ""}`}
         title="Drag to reorder panels"
         draggable
         onDragStart={(e) => {

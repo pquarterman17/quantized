@@ -1520,8 +1520,8 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
    grid layouts tile PanelCell in a CSS grid (panelGridShape picks rows/cols);
    overlay is a single full-bleed viewport. Each cell needs its own stacking
    context + finite size for PlotViewport's absolutely-positioned inner div. */
-.qzk-panel-grid { flex: 1; min-height: 0; display: grid; gap: 4px; padding: 4px; }
-.qzk-panel-cell { position: relative; min-width: 60px; min-height: 60px; display: flex; flex-direction: column; background: var(--axes-bg); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); overflow: hidden; }
+.qzk-panel-grid { flex: 1; min-height: 0; display: grid; gap: 4px; padding: 4px; overflow: auto; } /* tracks keep a readable cell size (lib/panelGridFit.ts); the body scrolls when they cannot */
+.qzk-panel-cell { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--axes-bg); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); overflow: hidden; }
 .qzk-panel-overlay { position: relative; flex: 1; min-height: 0; }
 .qzk-panel-empty { flex: 1; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--text-faint); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); }
 
@@ -1537,6 +1537,10 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-panel-cell-export, .qzk-panel-cell-remove { flex-shrink: 0; width: 16px; height: 16px; display: grid; place-items: center; padding: 0; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-faint); font-size: 13px; line-height: 1; cursor: default; }
 .qzk-panel-cell-export:hover, .qzk-panel-cell-remove:hover { background: var(--surface-3); color: var(--text); }
 .qzk-panel-cell-body { position: relative; flex: 1; min-height: 0; }
+/* the first cell's header also holds the window's legend and export controls: in a narrow cell they take a second line under the name, never its room */
+.qzk-panel-cell-hd.has-tools { flex-wrap: wrap; height: auto; min-height: 22px; padding-top: 2px; padding-bottom: 2px; row-gap: 2px; }
+.qzk-panel-cell-hd.has-tools .qzk-panel-cell-title { flex: 1 1 72px; }
+.qzk-panel-cell-hd.has-tools .qzk-panel-cell-legend { flex: 1 1 60px; }
 .qzk-panel-cell-legend { flex: 0 1 auto; min-width: 24px; text-overflow: ellipsis; height: 18px; max-width: 120px; font-size: var(--type-nano); padding: 0 2px; }
 /* Dragged cell dims; the hovered drop target gets an accent border (same
    inset box-shadow idiom as `.qzk-ds.drop-above/-below`) without perturbing
