@@ -45,7 +45,7 @@ export default function PresetBar<S extends object>({ adapter, ...opts }: { adap
   return (
     <section aria-label={`${adapter.label} presets`} style={{ marginBottom: 10, paddingBottom: 8, borderBottom: "1px solid var(--border)" }}>
       <label className="qzk-field-lbl">Presets</label>
-      <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>{sourceText(bar.source, bar.edited)}</div>
+      <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>{sourceText(bar.source, bar.edited, opts.startedFrom)}</div>
       {listing.unreadable && <div className="qzk-helptext" role="alert" style={{ marginTop: 4, color: "var(--warn)" }}>{listing.unreadable}</div>}
       <div style={row}>
         <select className="qz-select" aria-label="Preset" value={bar.selected} onChange={(e) => bar.setSelected(e.target.value)}>

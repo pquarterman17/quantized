@@ -113,6 +113,10 @@
 .qzk-wl-data-float { height: 420px; }
 .qzk-wl-data-switch { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--border-soft); font-size: var(--font-size-sm); color: var(--text-dim); }
 .qzk-wl-data-grid { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+/* A docked Data window is short (it shares the dock with Style) and its bars (formula, selection name, filter) are tall: the bars keep their size and the SHEET scrolls, so the grid always keeps room for a few rows instead of being squeezed to none. */
+.qzk-wl-data-grid > .qzk-sheet { overflow-y: auto; }
+.qzk-wl-data-grid > .qzk-sheet > * { flex-shrink: 0; }
+.qzk-wl-data-grid > .qzk-sheet > .qzk-grid { flex: 1 0 150px; }
 
 
 /* Tool windows (P4): the tool's own header and body nodes, adopted by a docked frame or a floating one. */
