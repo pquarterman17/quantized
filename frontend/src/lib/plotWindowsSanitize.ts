@@ -1,10 +1,10 @@
 // The persisted plot-window list sanitizer, moved verbatim out of lib/plotWindows.ts (bundle diet
 // slice 40): only the workspace restore calls it, and that runs from a lazy chunk, so the sanitizer
 // and the snapshot / panel sanitizers it pulls in ship with it. Importers name this module directly.
-import { sanitizePanelDatasetIds, sanitizePanelLayout } from "./panelWindowModel";
+import { sanitizePanelLayout } from "./panelWindowModel";
 import { sanitizePanelViews } from "./panelViewsSanitize";
 import { sanitizeFrozenBundle } from "./plotsnapshotSanitize";
-import { sanitizeCellChannels } from "./panelChannelCells";
+import { sanitizePanelCells } from "./panelChannelCells";
 import { DEFAULT_HEIGHT, DEFAULT_WIDTH, MAX_LINK_GROUP } from "./plotWindows";
 import { num, sanitizePlotView, strOrDefault, type PlotBg, type PlotWindow, type WindowKind, type WinState } from "./plotview";
 
@@ -12,11 +12,6 @@ import { num, sanitizePlotView, strOrDefault, type PlotBg, type PlotWindow, type
 const cellViewsOf = (v: unknown): { cellViews?: import("./panelViews").PanelViews } => {
   const views = sanitizePanelViews(v);
   return views ? { cellViews: views } : {};
-};
-
-const cellChannelsOf = (v: unknown): { cellChannels?: Record<string, number> } => {
-  const held = sanitizeCellChannels(v);
-  return held ? { cellChannels: held } : {};
 };
 
 /** A saved link group, or null: only groups 1..MAX_LINK_GROUP exist. */
@@ -90,7 +85,7 @@ export function sanitizePlotWindows(
         : null;
     const panel =
       kind === "panel"
-        ? { datasetIds: sanitizePanelDatasetIds(rawPanel?.datasetIds, dsIds), layout: sanitizePanelLayout(rawPanel?.layout), ...cellViewsOf(rawPanel?.cellViews), ...cellChannelsOf(rawPanel?.cellChannels), ...(rawPanel?.legend === "first" || rawPanel?.legend === "all" ? { legend: rawPanel.legend as "first" | "all" } : {}) }
+        ? { ...sanitizePanelCells(rawPanel?.datasetIds, rawPanel?.cellChannels, dsIds), layout: sanitizePanelLayout(rawPanel?.layout), ...cellViewsOf(rawPanel?.cellViews), ...(rawPanel?.legend === "first" || rawPanel?.legend === "all" ? { legend: rawPanel.legend as "first" | "all" } : {}) }
         : null;
     const g = (typeof o.geometry === "object" && o.geometry !== null ? o.geometry : {}) as Record<
       string,

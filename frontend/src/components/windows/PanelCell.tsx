@@ -108,7 +108,7 @@ export default function PanelCell({ dataset, channel = null, syncKey, windowId, 
   const defaultLineWidth = useApp((s) => s.defaultLineWidth);
   const excludedDisplay = useApp((s) => s.excludedDisplay);
   const reorderPanelDatasets = useApp((s) => s.reorderPanelDatasets);
-  const removeFromPanel = useApp((s) => s.removeFromPanel);
+  const removePanelCell = useApp((s) => s.removePanelCell);
   const cellTitle = channel === null ? dataset.name : `${dataset.name} · ${dataset.data.labels[channel] ?? `ch ${channel + 1}`}`;
   const plotRef = useRef<uPlot | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -230,10 +230,10 @@ export default function PanelCell({ dataset, channel = null, syncKey, windowId, 
           type="button"
           className="qzk-panel-cell-remove"
           title="Remove from panel"
-          aria-label={`Remove ${dataset.name} from panel`}
+          aria-label={`Remove ${cellTitle} from panel`}
           onClick={(e) => {
             e.stopPropagation();
-            removeFromPanel(windowId, dataset.id);
+            removePanelCell(windowId, index);
           }}
         >
           {"×"}

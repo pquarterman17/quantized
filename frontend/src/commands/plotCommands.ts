@@ -318,7 +318,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
         const ids = s().selectedIds;
         // one panel per plotted Y channel, so a single two-channel dataset is enough for a row/column/grid
         if (panelCellCount(ids, s().datasets, layout) < 2) {
-          toast("Select a dataset with 2 or more channels, or 2 or more datasets, first.", "info");
+          toast("Select 2 or more datasets, or one with 2 or more channels.", "info");
           return;
         }
         s().focusWindow(s().createPanelWindow(ids, layout));

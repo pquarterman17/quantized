@@ -1,10 +1,13 @@
-// F10: "Panel: grid" over a dataset with several plotted channels is one panel per Y channel, through the real store.
+// F10: one panel per Y channel, through the real store actions: a window made from ONE dataset is split by default; several datasets
+// stay one cell each until the window's "One panel per channel" option is turned on (and back off); removing and reordering move a
+// cell WITH its channel; every action is one undo step and redoes; a project file keeps the split.
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { cellKeys, panelCellCount, sanitizeCellChannels } from "../lib/panelChannelCells";
 import { cellChannelList, resolvedCells } from "../lib/panelCells";
+import { panelCellCount, sanitizePanelCells } from "../lib/panelChannelCells";
 import type { Dataset } from "../lib/types";
 import { parseWorkspace, serializeWorkspace } from "../lib/workspace";
+import { setPanelChannelSplit } from "./panelChannelSplit";
 import { useApp } from "./useApp";
 
 const two = (id: string): Dataset => ({
@@ -15,63 +18,134 @@ const one = (id: string): Dataset => ({
   id, name: `${id}.csv`,
   data: { time: [1, 2, 3], values: [[1], [2], [3]], labels: ["v"], units: [""], metadata: {} },
 });
-const win = (id: string) => useApp.getState().plotWindows.find((w) => w.id === id)!;
+const st = () => useApp.getState();
+const win = (id: string) => st().plotWindows.find((w) => w.id === id)!;
+const chans = (id: string) => cellChannelList(win(id), st().datasets);
+const ids = (id: string) => win(id).panel?.datasetIds;
 
 beforeEach(() => {
   useApp.setState(useApp.getInitialState(), true);
   useApp.setState({ datasets: [two("dy"), one("s"), two("dz")], activeId: "dy", history: [], future: [], status: "" });
 });
 
-describe("one panel per Y channel", () => {
-  it("lists a two-channel dataset once per channel, each cell drawing one channel", () => {
-    const id = useApp.getState().createPanelWindow(["dy"], "grid");
-    expect(win(id).panel?.datasetIds).toEqual(["dy", "dy"]);
-    const cells = resolvedCells(win(id), useApp.getState().datasets);
-    expect(cells.panels.map((p) => p.yKeys)).toEqual([[0], [1]]);
-    expect(cellChannelList(win(id), useApp.getState().datasets)).toEqual([0, 1]);
+describe("the default", () => {
+  it("one two-channel dataset: one panel per channel, each cell drawing one", () => {
+    const id = st().createPanelWindow(["dy"], "grid");
+    expect(ids(id)).toEqual(["dy", "dy"]);
+    expect(resolvedCells(win(id), st().datasets).panels.map((p) => p.yKeys)).toEqual([[0], [1]]);
+    expect(chans(id)).toEqual([0, 1]);
   });
 
-  it("leaves one-channel datasets as one cell and splits only the multi-channel ones", () => {
-    const id = useApp.getState().createPanelWindow(["s", "dy"], "row");
-    expect(win(id).panel?.datasetIds).toEqual(["s", "dy", "dy"]);
-    expect(cellChannelList(win(id), useApp.getState().datasets)).toEqual([null, 0, 1]);
-  });
-
-  it("keeps an overlay one entry per dataset (it draws every channel on shared axes)", () => {
-    const id = useApp.getState().createPanelWindow(["dy"], "overlay");
-    expect(win(id).panel?.datasetIds).toEqual(["dy"]);
+  it("several datasets keep ONE cell each (the default did not change)", () => {
+    const id = st().createPanelWindow(["dy", "s", "dz"], "grid");
+    expect(ids(id)).toEqual(["dy", "s", "dz"]);
     expect(win(id).panel?.cellChannels).toBeUndefined();
+    expect(resolvedCells(win(id), st().datasets).panels).toHaveLength(3);
   });
 
-  it("counts the cells the commands gate on", () => {
-    const ds = useApp.getState().datasets;
+  it("an overlay is never split, and the gate counts the cells a new window starts with", () => {
+    expect(ids(st().createPanelWindow(["dy"], "overlay"))).toEqual(["dy"]);
+    const ds = st().datasets;
     expect(panelCellCount(["dy"], ds, "grid")).toBe(2);
     expect(panelCellCount(["s"], ds, "grid")).toBe(1);
-    expect(panelCellCount(["dy"], ds, "overlay")).toBe(1);
+    expect(panelCellCount(["dy", "s"], ds, "grid")).toBe(2);
   });
+});
 
-  it("removing a sheet drops all its cells and their channels; others keep theirs", () => {
-    const id = useApp.getState().createPanelWindow(["dy", "dz"], "grid");
-    useApp.getState().removeFromPanel(id, "dy");
-    expect(win(id).panel?.datasetIds).toEqual(["dz", "dz"]);
-    expect(Object.keys(win(id).panel?.cellChannels ?? {})).toEqual(cellKeys(["dz", "dz"]));
-    useApp.getState().removeFromPanel(id, "dz");
+describe("the One panel per channel option", () => {
+  it("turns on and back off, one undo step each, and redoes", () => {
+    const id = st().createPanelWindow(["s", "dy"], "row");
+    expect(ids(id)).toEqual(["s", "dy"]);
+    setPanelChannelSplit(id, true);
+    expect(ids(id)).toEqual(["s", "dy", "dy"]);
+    expect(chans(id)).toEqual([null, 0, 1]);
+    setPanelChannelSplit(id, false);
+    expect(ids(id)).toEqual(["s", "dy"]);
     expect(win(id).panel?.cellChannels).toBeUndefined();
+    st().undo();
+    expect(ids(id)).toEqual(["s", "dy", "dy"]);
+    expect(chans(id)).toEqual([null, 0, 1]);
+    st().undo();
+    expect(ids(id)).toEqual(["s", "dy"]);
+    st().redo();
+    expect(chans(id)).toEqual([null, 0, 1]);
+    st().redo();
+    expect(ids(id)).toEqual(["s", "dy"]);
   });
 
-  it("reordering sheets keeps each channel with its cell", () => {
-    const id = useApp.getState().createPanelWindow(["dy", "s"], "grid"); // dy#0 dy#1 s
-    useApp.getState().reorderPanelDatasets(id, 2, 0); // s dy dy
-    expect(win(id).panel?.datasetIds).toEqual(["s", "dy", "dy"]);
-    expect(cellChannelList(win(id), useApp.getState().datasets)).toEqual([null, 0, 1]);
+  it("does nothing when no dataset plots several channels, or for an overlay", () => {
+    const id = st().createPanelWindow(["s", "s"], "grid");
+    const before = st().history.length;
+    setPanelChannelSplit(id, true);
+    expect(st().history.length).toBe(before);
+    const over = st().createPanelWindow(["dy", "dz"], "overlay");
+    setPanelChannelSplit(over, true);
+    expect(ids(over)).toEqual(["dy", "dz"]);
+  });
+});
+
+describe("removing and reordering channel cells", () => {
+  it("removing one channel cell removes only that cell; undo and redo restore and repeat it", () => {
+    const id = st().createPanelWindow(["dy", "dz"], "grid");
+    setPanelChannelSplit(id, true); // dy0 dy1 dz0 dz1
+    st().removePanelCell(id, 1);
+    expect(ids(id)).toEqual(["dy", "dz", "dz"]);
+    expect(chans(id)).toEqual([0, 0, 1]);
+    st().undo();
+    expect(ids(id)).toEqual(["dy", "dy", "dz", "dz"]);
+    expect(chans(id)).toEqual([0, 1, 0, 1]);
+    st().redo();
+    expect(chans(id)).toEqual([0, 0, 1]);
   });
 
-  it("survives a project file, and a hand-edited bad value is dropped", () => {
-    const id = useApp.getState().createPanelWindow(["dy"], "grid");
-    const back = parseWorkspace(serializeWorkspace(useApp.getState()));
-    expect(back).not.toBeNull();
-    expect(sanitizeCellChannels({ "cell:dy#0": 0, "cell:dy#1": -1, "cell:dy#2": 1.5, bad: 1, "cell:x#0": "2" })).toEqual({ "cell:dy#0": 0 });
-    expect(sanitizeCellChannels("nope")).toBeUndefined();
-    expect(win(id).panel?.cellChannels).toEqual({ "cell:dy#0": 0, "cell:dy#1": 1 });
+  it("the sheet's own remove still takes every cell of it", () => {
+    const id = st().createPanelWindow(["dy", "dz"], "grid");
+    setPanelChannelSplit(id, true);
+    st().removeFromPanel(id, "dy");
+    expect(ids(id)).toEqual(["dz", "dz"]);
+    expect(chans(id)).toEqual([0, 1]);
+  });
+
+  it("channel cells of ONE sheet reorder among themselves, each channel moving with its cell; undo and redo", () => {
+    const id = st().createPanelWindow(["dy"], "grid"); // dy[A] dy[B]
+    st().reorderPanelDatasets(id, 1, 0);
+    expect(ids(id)).toEqual(["dy", "dy"]);
+    expect(chans(id)).toEqual([1, 0]);
+    expect(resolvedCells(win(id), st().datasets).panels.map((p) => p.yKeys)).toEqual([[1], [0]]);
+    st().undo();
+    expect(chans(id)).toEqual([0, 1]);
+    st().redo();
+    expect(chans(id)).toEqual([1, 0]);
+  });
+
+  it("a channel cell moved across other sheets keeps its channel", () => {
+    const id = st().createPanelWindow(["dy", "s"], "grid");
+    setPanelChannelSplit(id, true); // dy0 dy1 s
+    st().reorderPanelDatasets(id, 0, 2); // dy1 s dy0
+    expect(ids(id)).toEqual(["dy", "s", "dy"]);
+    expect(chans(id)).toEqual([1, null, 0]);
+  });
+
+  it("removing a dataset from the workspace drops its cells and keeps the others' channels", () => {
+    const id = st().createPanelWindow(["dy", "s"], "grid");
+    setPanelChannelSplit(id, true); // dy0 dy1 s
+    st().removeDataset("dy");
+    expect(ids(id)).toEqual(["s"]);
+    const other = st().createPanelWindow(["dz", "s"], "grid");
+    setPanelChannelSplit(other, true); // dz0 dz1 s
+    st().removeDataset("s");
+    expect(ids(other)).toEqual(["dz", "dz"]);
+    expect(chans(other)).toEqual([0, 1]);
+  });
+});
+
+describe("saved form", () => {
+  it("survives a project file; a stale sheet takes its channel with it; bad values are dropped", () => {
+    const id = st().createPanelWindow(["dy"], "grid");
+    const back = parseWorkspace(serializeWorkspace(st()), { width: 1000, height: 700 });
+    expect(back.plotWindows!.find((w) => w.id === id)?.panel?.cellChannels).toEqual([0, 1]);
+    const live = new Set(["dy", "dz"]);
+    expect(sanitizePanelCells(["dy", "gone", "dz", "dz"], [0, 5, -1, 1.5], live)).toEqual({ datasetIds: ["dy", "dz", "dz"], cellChannels: [0, null, null] });
+    expect(sanitizePanelCells(["dy"], "nope", live)).toEqual({ datasetIds: ["dy"] });
   });
 });

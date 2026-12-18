@@ -26,7 +26,7 @@ import type { PageSetup } from "./pagesetup";
 import type { PanelFit } from "./panelFit";
 import type { PanelLayout } from "./panelWindowModel";
 import type { RecipeMapView, RecipePanel, RecipePanels, RecipePanelWindow } from "./plotRecipeSchema";
-import { cellKeys } from "./panelChannelCells";
+import { channelAt } from "./panelChannelCells";
 import type { PlotView } from "./plotview";
 import { normalizeLabel } from "./quickPlotTemplates";
 import type { Dataset } from "./types";
@@ -219,15 +219,14 @@ function bindDataset(
  *  cell is null, every other cell its dataset's name. Undefined when the
  *  source is not one of the window's cells. */
 export function capturePanelWindow(
-  panel: { datasetIds: readonly string[]; layout: PanelLayout; cellChannels?: Record<string, number> } | undefined,
+  panel: { datasetIds: readonly string[]; layout: PanelLayout; cellChannels?: (number | null)[] } | undefined,
   sourceDatasetId: string,
   datasets: readonly Dataset[],
 ): RecipePanelWindow | undefined {
   if (!panel?.datasetIds.includes(sourceDatasetId)) return undefined;
   // a sheet split one panel per channel is ONE entry: applying the recipe splits it again
-  const keys = cellKeys(panel.datasetIds);
-  const splitBefore = (i: number): boolean => panel.cellChannels?.[keys[i]] !== undefined
-    && panel.datasetIds.slice(0, i).some((id, j) => id === panel.datasetIds[i] && panel.cellChannels?.[keys[j]] !== undefined);
+  const splitBefore = (i: number): boolean => channelAt(panel, i) !== null
+    && panel.datasetIds.slice(0, i).some((id, j) => id === panel.datasetIds[i] && channelAt(panel, j) !== null);
   const names = panel.datasetIds.flatMap((id, i) => {
     if (splitBefore(i)) return [];
     if (id === sourceDatasetId) return [null];

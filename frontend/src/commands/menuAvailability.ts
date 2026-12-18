@@ -29,7 +29,7 @@ interface Rule {
 
 const noActive: Rule = { off: (s) => !s().activeId, why: NEEDS_DATASET };
 // a row/column/grid panel is one cell per plotted Y channel: one dataset with 2+ channels is enough
-const fewCells: Rule = { off: (s) => panelCellCount(s().selectedIds, s().datasets, "grid") < 2, why: "Select a dataset with 2 or more channels, or 2 or more datasets, first" };
+const fewCells: Rule = { off: (s) => panelCellCount(s().selectedIds, s().datasets, "grid") < 2, why: NEEDS_TWO_SELECTED };
 const fewSelected: Rule = { off: (s) => s().selectedIds.length < 2, why: NEEDS_TWO_SELECTED };
 const fewDatasets: Rule = { off: (s) => s().datasets.length < 2, why: NEEDS_TWO_DATASETS };
 // Same condition, same words as "noActive" (UX menus audit N2): one phrase for "nothing to act on".

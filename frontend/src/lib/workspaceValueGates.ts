@@ -225,6 +225,14 @@ export const PAGE_LEGEND = "PageDocument.layout.pageLegend";
 export const pageLegendOn = (pages: unknown): boolean =>
   Array.isArray(pages) && pages.some((p: Obj) => isObj(p?.layout) && (p.layout as Obj).pageLegend === true);
 
+/** A composite panel window with ONE PANEL PER CHANNEL (`plotWindows[].panel.cellChannels`, a list parallel to `datasetIds` holding a channel number for each
+ *  cell split off a sheet, lib/panelChannelCells.ts). A release that predates the key drops it and draws every repeated cell of the sheet with ALL its channels
+ *  on one axis: a different picture, no word said. So such a file is v13 (`NEW_SINCE_V050`). A window with no bound cell never writes the key. */
+export const PANEL_CHANNEL_CELLS = "PlotWindow.panel.cellChannels";
+
+export const panelChannelCellsOn = (w: unknown): boolean =>
+  isObj(w) && isObj(w.panel) && Array.isArray(w.panel.cellChannels) && w.panel.cellChannels.some((c) => typeof c === "number");
+
 /** Add every Figure Page gate that `pages` trips to `found` (one call from the reader, which sits at its size ceiling). */
 export function addPageGates(pages: unknown, found: Set<string>): void {
   if (pageBlocksOn(pages)) found.add(PAGE_BLOCK);

@@ -1,16 +1,15 @@
-// One panel per Y channel (F10). "Panel: grid" / "side by side" / "stacked" over a dataset that plots
-// several channels (`dy.csv`: x, A, B of very different scale) used to draw them all on ONE axis in the
-// dataset's one cell. A panel window now lists a sheet once per channel it plots, and `panel.cellChannels`
-// names the channel each cell draws, keyed by the cell's own key (`cell:<sheet>#<n>`, n = which occurrence
-// of the sheet: the same key `PlotWindow.panel.cellViews` uses). Keys follow occurrence order, so a reorder
-// that moves the sheet's cells keeps each channel with its cell; removing a sheet drops every cell of it.
-// A sheet with one plotted channel (and every window made before this) has no entry: the cell draws what
-// the dataset's default view draws, as before. Pure: no store, no React.
+// One panel per Y channel (F10). A panel window holds one cell per entry of `panel.datasetIds`. A sheet that plots several
+// channels (`dy.csv`: x, A, B of very different scale) is by default ONE cell drawing them all on one axis; with the window's
+// "One panel per channel" option the sheet is listed once per channel and `panel.cellChannels[i]` (parallel to `datasetIds`,
+// same length) names the channel cell `i` draws, or null for "the sheet's default curves". The channel is stored WITH the cell
+// (by index), so removing or reordering a cell moves its channel with it. A window made from ONE dataset is split by default
+// (it was impossible before); a window of several datasets stays one cell per dataset until the option is turned on.
+// A window nobody split has no `cellChannels` (omitted when all null). Pure: no store, no React.
 
 import { defaultDenseChannels } from "./plotdata";
 import type { Dataset } from "./types";
 
-/** The stored key of cell `n` of sheet `datasetId` (`PlotWindow.panel.cellViews` / `cellChannels`). */
+/** The stored key of cell `n` of sheet `datasetId` (`PlotWindow.panel.cellViews`). */
 export const cellKey = (datasetId: string, n: number): string => `cell:${datasetId}#${n}`;
 
 /** The stored key of every cell of `ids`, by index: the n-th occurrence of a sheet is its `#n`. */
@@ -23,61 +22,79 @@ export function cellKeys(ids: readonly string[]): string[] {
   });
 }
 
-/** `ids` with each sheet repeated once per plotted channel (when it has several), and the channel of each repeated cell.
- *  An overlay keeps one entry per sheet: it draws every channel on shared axes by design. */
-export function expandChannelCells(
-  ids: readonly string[],
-  datasets: readonly Dataset[],
-  layout: string,
-): { datasetIds: string[]; cellChannels?: Record<string, number> } {
-  if (layout === "overlay") return { datasetIds: [...ids] };
+export interface PanelCells {
+  datasetIds: string[];
+  /** Parallel to `datasetIds`; absent when no cell is bound to one channel. */
+  cellChannels?: (number | null)[];
+}
+
+/** `cells` with `cellChannels` omitted when every entry is null (a window nobody split). */
+export function normalizedCells(datasetIds: string[], channels: readonly (number | null)[]): PanelCells {
+  return channels.some((c) => c !== null) ? { datasetIds, cellChannels: [...channels] } : { datasetIds };
+}
+
+/** The channel of cell `i`, or null. */
+export const channelAt = (panel: { cellChannels?: readonly (number | null)[] } | undefined, i: number): number | null =>
+  panel?.cellChannels?.[i] ?? null;
+
+export const plotted = (ds: Dataset | undefined): number[] => (ds ? defaultDenseChannels(ds.data, null) : []);
+
+/** The window's cells for `ids`: each sheet with several plotted channels listed once per channel. */
+export function splitChannelCells(ids: readonly string[], datasets: readonly Dataset[]): PanelCells {
   const out: string[] = [];
-  const channelOf: Record<string, number> = {};
-  const seen = new Map<string, number>();
+  const channels: (number | null)[] = [];
   for (const id of ids) {
-    const ds = datasets.find((d) => d.id === id);
-    const channels = ds ? defaultDenseChannels(ds.data, null) : [];
-    const split = channels.length >= 2;
-    for (const ch of split ? channels : [null]) {
-      const n = seen.get(id) ?? 0;
-      seen.set(id, n + 1);
+    const chs = plotted(datasets.find((d) => d.id === id));
+    for (const ch of chs.length >= 2 ? chs : [null]) {
       out.push(id);
-      if (ch !== null) channelOf[cellKey(id, n)] = ch;
+      channels.push(ch);
     }
   }
-  return Object.keys(channelOf).length ? { datasetIds: out, cellChannels: channelOf } : { datasetIds: out };
+  return normalizedCells(out, channels);
 }
 
-/** How many cells a window made from `ids` in `layout` would hold (the commands' "at least 2" gate). */
+/** A new window's cells: split by channel only when it is made from ONE dataset (a row/column/grid of one dataset was
+ *  impossible before); several datasets stay one cell each. An overlay is never split (it draws every channel on shared axes). */
+export function initialPanelCells(ids: readonly string[], datasets: readonly Dataset[], layout: string): PanelCells {
+  return layout !== "overlay" && ids.length === 1 ? splitChannelCells(ids, datasets) : { datasetIds: [...ids] };
+}
+
+/** How many cells a window made from `ids` in `layout` starts with (the commands' "at least 2" gate). */
 export const panelCellCount = (ids: readonly string[], datasets: readonly Dataset[], layout: string): number =>
-  expandChannelCells(ids, datasets, layout).datasetIds.length;
+  initialPanelCells(ids, datasets, layout).datasetIds.length;
 
-/** `cellChannels` without the cells of sheets no longer in `ids`; undefined when none are left. */
-export function pruneCellChannels(
-  cellChannels: Record<string, number> | undefined,
-  ids: readonly string[],
-): Record<string, number> | undefined {
-  if (!cellChannels) return undefined;
-  const live = new Set(cellKeys(ids));
-  const kept = Object.fromEntries(Object.entries(cellChannels).filter(([k]) => live.has(k)));
-  return Object.keys(kept).length ? kept : undefined;
+/** The panel holding cells `order` (indices of `panel`'s cells, in the new order), each with its channel. */
+const select = (panel: PanelCells, order: readonly number[]): PanelCells =>
+  normalizedCells(order.map((i) => panel.datasetIds[i]), order.map((i) => channelAt(panel, i)));
+const indices = (panel: PanelCells): number[] => panel.datasetIds.map((_, i) => i);
+
+/** The panel without cell `index` only. */
+export const removeCell = (panel: PanelCells, index: number): PanelCells => select(panel, indices(panel).filter((i) => i !== index));
+
+/** The panel without the cells of the sheets in `ids` (a removed sheet takes every cell of itself). */
+export const withoutSheets = (panel: PanelCells, ids: ReadonlySet<string>): PanelCells =>
+  select(panel, indices(panel).filter((i) => !ids.has(panel.datasetIds[i])));
+
+/** Cell `from` moved to slot `to` (a reorder-insert), its channel with it. Out of range or a self-drop: unchanged. */
+export function moveCell(panel: PanelCells, from: number, to: number): PanelCells {
+  const order = indices(panel);
+  if (from === to || !(from in order) || !(to in order)) return panel;
+  order.splice(to, 0, ...order.splice(from, 1));
+  return select(panel, order);
 }
 
-/** A persisted `cellChannels` (the .dwk boundary): only `cell:` keys holding a non-negative integer. */
-export function sanitizeCellChannels(v: unknown): Record<string, number> | undefined {
-  if (typeof v !== "object" || v === null || Array.isArray(v)) return undefined;
-  const kept = Object.fromEntries(
-    Object.entries(v).filter(([k, n]) => k.startsWith("cell:") && typeof n === "number" && Number.isInteger(n) && n >= 0),
-  ) as Record<string, number>;
-  return Object.keys(kept).length ? kept : undefined;
-}
-
-/** `panel` listing `datasetIds` instead, with `cellChannels` pruned to the cells that are left. */
-export function withPrunedChannels<P extends { cellChannels?: Record<string, number> }>(
-  panel: P,
-  datasetIds: string[],
-): P & { datasetIds: string[] } {
-  const { cellChannels, ...rest } = panel;
-  const kept = pruneCellChannels(cellChannels, datasetIds);
-  return { ...(rest as P), datasetIds, ...(kept ? { cellChannels: kept } : {}) };
+/** A persisted panel's cells (the .dwk boundary): ids that name a live dataset, each with its channel if it is a
+ *  non-negative integer; a stale id takes its channel with it. */
+export function sanitizePanelCells(rawIds: unknown, rawChannels: unknown, dsIds: ReadonlySet<string>): PanelCells {
+  const ids = Array.isArray(rawIds) ? rawIds : [];
+  const chans = Array.isArray(rawChannels) ? rawChannels : [];
+  const out: string[] = [];
+  const channels: (number | null)[] = [];
+  ids.forEach((id, i) => {
+    if (typeof id !== "string" || !dsIds.has(id)) return;
+    const c = chans[i];
+    out.push(id);
+    channels.push(typeof c === "number" && Number.isInteger(c) && c >= 0 ? c : null);
+  });
+  return normalizedCells(out, channels);
 }

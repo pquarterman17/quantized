@@ -25,12 +25,14 @@
 
 import { useMemo } from "react";
 
-import { cellKeys } from "../../lib/panelChannelCells";
+import { cellKeys, channelAt } from "../../lib/panelChannelCells";
+import { canSplitChannels, isChannelSplit } from "../../lib/panelChannelOption";
 import { resolvedCells } from "../../lib/panelCells";
 import { panelGridShape, panelsShareX, panelSyncKey } from "../../lib/panelwindow";
 import type { PanelLayout, PlotWindow } from "../../lib/plotview";
 import type { Dataset } from "../../lib/types";
 import PanelCell from "./PanelCell";
+import PanelChannelToggle from "./PanelChannelToggle";
 import PanelOverlayWindow from "./PanelOverlayWindow";
 
 export interface PanelPlotWindowProps {
@@ -68,16 +70,19 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
 
   const { rows, cols } = panelGridShape(layout, resolved.length);
   const syncKey = panelsShareX(resolved) ? panelSyncKey(win.id) : undefined;
+  const option = isChannelSplit(win.panel) || canSplitChannels(resolved); // the window's "One panel per channel" setting, when there is something to split
   return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
+      {option && <PanelChannelToggle windowId={win.id} on={isChannelSplit(win.panel)} />}
     <div
       className="qzk-panel-grid"
-      style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }}
+      style={{ flex: 1, minHeight: 0, gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }}
     >
       {slots.map(({ ds, i }, k) => (
         <PanelCell
           key={keys[i]}
           dataset={ds}
-          channel={win.panel?.cellChannels?.[keys[i]] ?? null}
+          channel={channelAt(win.panel, i)}
           syncKey={syncKey}
           windowId={win.id}
           index={i}
@@ -87,6 +92,7 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
           cell={cells.shown[k] ? { panel: cells.shown[k], key: cells.keys[k], edited: cells.shown[k] !== cells.panels[k] } : undefined}
         />
       ))}
+    </div>
     </div>
   );
 }

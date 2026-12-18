@@ -126,7 +126,7 @@ export interface CaptureRecipeOptions {
   mapView?: MapViewState;
   /** The composite panel window (`PlotWindow.panel`) the recipe is saved
    *  from, if any -- captured by dataset NAME (v3 `panelWindow`, additive). */
-  panelWindow?: { datasetIds: readonly string[]; layout: PanelLayout; cellChannels?: Record<string, number> };
+  panelWindow?: { datasetIds: readonly string[]; layout: PanelLayout; cellChannels?: (number | null)[] };
 }
 
 /** The transformation recipe a derived dataset came from -- `runTemplate.ts`

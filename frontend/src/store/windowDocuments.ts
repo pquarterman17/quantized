@@ -9,7 +9,7 @@ import {
 import { errKeysFromBindings, type ErrorBinding } from "../lib/errorRoles";
 import type { PlotView, PlotWindow } from "../lib/plotview";
 import type { OriginFigureEntry } from "../lib/originFigures";
-import { withPrunedChannels } from "../lib/panelChannelCells";
+import { withoutSheets } from "../lib/panelChannelCells";
 import { reboundWindowTitle } from "../lib/plotWindows";
 import type { Dataset } from "../lib/types";
 import { snapshotView } from "../lib/plotview";
@@ -386,7 +386,7 @@ export function pruneWindowDatasetRefs(
 
     const datasetId = datasetRemoved ? null : window.datasetId;
     const panel = panelChanged && window.panel
-      ? withPrunedChannels(window.panel, window.panel.datasetIds.filter((id) => !removed.has(id)))
+      ? { ...window.panel, ...withoutSheets(window.panel, removed) }
       : window.panel;
     return { ...window, datasetId, ...(panel ? { panel } : {}) };
   });
