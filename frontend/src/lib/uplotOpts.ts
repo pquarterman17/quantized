@@ -36,6 +36,7 @@ import { decimalsForIncrement, pow10 } from "./ticks";
 import { zeroOffAxes } from "./barZeroOff";
 import { ERROR_CAP_HALF_PX, errorRange, errorReach, fullYExtents, withXBarRows } from "./uplotErrorRange";
 import { marks } from "./marksLoader";
+import { categoryPadRange } from "./categoryXRange";
 import { fixedXScale, fixedYScale, fullXExtents, scannedXRange, xIsAscending, xSortedFast } from "./uplotXRange";
 export { xIsAscending }; // its home moved to ./uplotXRange; PlotViewport and the tests still import it from here
 import { dateTickTexts } from "./dateTickText";
@@ -960,7 +961,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     x: {
       time: isDateMode(xFmt?.mode),
       dir: args.xReversed ? -1 : 1, ...scaleDistrProps(xScale),
-      ...(xLim ? fixedXScale(xLim, !!args.xReversed) : loopX ? { range: scannedXRange(loopX) } : errorRange(reach, "x", isPositiveOnlyScale(xScale))),
+      ...(xLim ? fixedXScale(xLim, !!args.xReversed) : payload.xCategories && !reach?.some((e) => e.on === "x") ? { range: categoryPadRange() } : loopX ? { range: scannedXRange(loopX) } : errorRange(reach, "x", isPositiveOnlyScale(xScale))),
     },
     y: {
       time: isDateMode(yDate?.mode),
