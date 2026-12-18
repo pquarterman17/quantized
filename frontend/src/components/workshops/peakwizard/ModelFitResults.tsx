@@ -49,7 +49,7 @@ export default function ModelFitResults({ r }: { r: PeakModelFitResponse }) {
     <div style={{ marginTop: 8 }}>
       <StatusDot
         tone={r.success && r.warnings.length === 0 ? "ok" : "warn"}
-        label={<span>{r.success ? "converged" : "did not converge"} · {r.message}</span>}
+        label={<span>{r.success ? "converged" : "did not converge"} · {r.message.replace(/`/g, "")}</span>}
       />
       {r.warnings.length > 0 && (
         <ul
