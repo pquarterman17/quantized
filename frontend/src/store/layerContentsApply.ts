@@ -19,6 +19,7 @@ import { remapDatasetChannels, type ColumnShift } from "../lib/channelRemap";
 import { remapMetaErrorRoles } from "../lib/worksheetColumnOps";
 import { layerRowsChanged, layerRowsProblems, layerShifts, sameBinding, type LayerRow } from "../lib/layerContents";
 import { assembleLinkedCurves, curvesForDatasets, linkedGraphReaches, linkedGraphYTitle } from "../lib/linkedCurves";
+import { curveCountAfter, withErrorShifts } from "../lib/linkedCurvesErrors";
 import { is2DMap } from "../lib/mapdata";
 import { confirmLargeOverlay } from "../lib/overlayRowWarning";
 import { primaryChannel } from "../lib/plotdataExtras";
@@ -90,17 +91,25 @@ function applyToGraph(target: Dataset, old: readonly LinkedCurve[], rows: readon
   const autoTitle = s0.activeId === id && s0.yAxisLabel === linkedGraphYTitle(old, s0.datasets);
   let cur: AppState = s0;
   let out: Partial<AppState> = {};
-  for (const shift of layerShifts(old.length, rows)) {
-    const ds = cur.datasets.find((d) => d.id === id);
-    if (!ds?.linkedCurves) break;
-    const linkedCurves = shiftCurves(ds.linkedCurves, shift);
-    // No reassembly per shift (one Apply stays O(rows x curves)): the data is
-    // rebuilt once below; only its column-indexed error pairings move now.
-    const next: Dataset = { ...ds, ...remapDatasetChannels(ds, shift), linkedCurves, data: shiftMeta(ds.data, shift) };
-    const datasets = cur.datasets.map((d) => (d.id === id ? next : d));
-    const patch = { datasets, ...columnRemovalRefsPatch(cur, id, shift, datasets) };
-    out = { ...out, ...patch };
-    cur = { ...cur, ...patch };
+  // A graph carrying its curves' error bars has an error column per curve after the curves (lib/linkedCurvesErrors.ts):
+  // a curve shift is then two column shifts, the curve's and its error's, so every reference follows both.
+  let n = old.length;
+  const block = target.data.labels.length === 2 * n && n > 0;
+  for (const curveShift of layerShifts(old.length, rows)) {
+    for (const [k, shift] of (block ? withErrorShifts(curveShift, n) : [curveShift]).entries()) {
+      const ds = cur.datasets.find((d) => d.id === id);
+      if (!ds?.linkedCurves) break;
+      // Only the curve's own shift edits the curve list; its error shift moves columns alone.
+      const linkedCurves = k === 0 ? shiftCurves(ds.linkedCurves, shift) : ds.linkedCurves;
+      // No reassembly per shift (one Apply stays O(rows x curves)): the data is
+      // rebuilt once below; only its column-indexed error pairings move now.
+      const next: Dataset = { ...ds, ...remapDatasetChannels(ds, shift), linkedCurves, data: shiftMeta(ds.data, shift) };
+      const datasets = cur.datasets.map((d) => (d.id === id ? next : d));
+      const patch = { datasets, ...columnRemovalRefsPatch(cur, id, shift, datasets) };
+      out = { ...out, ...patch };
+      cur = { ...cur, ...patch };
+    }
+    n = curveCountAfter(n, curveShift);
   }
   // The draft's bindings (re-bound and added curves), assembled from the live sources.
   const curves = rows.map((r) => r.curve);

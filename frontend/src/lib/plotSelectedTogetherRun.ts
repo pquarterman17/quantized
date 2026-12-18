@@ -21,6 +21,7 @@ import { noteAssembled, watchLinkedCurves } from "../store/linkedCurvesSync";
 import { toast } from "../store/toasts";
 import { nextDatasetId, useApp } from "../store/useApp";
 import { assembleLinkedCurves, curvesForDatasets, linkedGraphReaches, linkedGraphYTitle } from "./linkedCurves";
+import { curveErrorCols, hasUncarriedError } from "./linkedCurvesErrors";
 import { is2DMap } from "./mapdata";
 import { confirmLargeOverlay } from "./overlayRowWarning";
 import { curveX } from "./perSeriesX";
@@ -37,6 +38,19 @@ function mapSkipNote(maps: Dataset[]): string {
   if (maps.length === 0) return "";
   const noun = maps.length === 1 ? "map dataset" : "map datasets";
   return ` — skipped ${maps.length} ${noun} (${maps.map((d) => d.name).join(", ")}): maps don't overlay`;
+}
+
+/** What the overlay did with its sources' error bars: the proven symmetric Y errors are carried (lib/linkedCurvesErrors.ts);
+ *  X and asymmetric errors are not, and the toast says so rather than drawing a plot that looks complete. "" when none apply. */
+function errorNote(curves: readonly LinkedCurve[], sources: readonly Dataset[]): string {
+  const byId = new Map(sources.map((d) => [d.id, d]));
+  const carried = curveErrorCols(curves, byId).filter((e) => e !== null).length;
+  const skipped = [...new Set(curves.flatMap((c) => { const ds = byId.get(c.datasetId); return ds && hasUncarriedError(ds, c.yKey) ? [ds.name] : []; }))];
+  const parts = [
+    ...(carried > 0 ? [`error bars carried for ${carried} curve${carried === 1 ? "" : "s"}`] : []),
+    ...(skipped.length > 0 ? [`X or asymmetric error bars of ${skipped.join(", ")} are not carried`] : []),
+  ];
+  return parts.length > 0 ? `; ${parts.join("; ")}` : "";
 }
 
 /** The next free Origin-style graph name: Graph1, Graph2, ... (unique in the Library). */
@@ -101,7 +115,7 @@ export async function plotSelectedTogether(ids: readonly string[]): Promise<void
     return;
   }
   landGraph(curves);
-  toast(`plotted ${curves.length === plottable.length ? `${curves.length} datasets` : `${curves.length} curves from ${plottable.length} datasets`} together — the graph follows its sources${mapSkipNote(maps)}`, "ok");
+  toast(`plotted ${curves.length === plottable.length ? `${curves.length} datasets` : `${curves.length} curves from ${plottable.length} datasets`} together — the graph follows its sources${errorNote(curves, plottable)}${mapSkipNote(maps)}`, "ok");
 }
 
 /** The curves a plain dataset's FOCUSED graph draws now, each against the X
