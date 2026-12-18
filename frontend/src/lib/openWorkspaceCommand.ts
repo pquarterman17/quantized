@@ -76,20 +76,7 @@ export function openWorkspaceCommand(
   const label = verb === "open" ? "Opening workspace…" : "Appending workspace…";
   const viaPicker = () =>
     openFilePicker((files) => {
-      const file = files[0];
-      if (!file) return;
-      // The parse entry point (and its Worker) loads once a file is picked
-      // (bundle diet slice 30); a chunk that will not load lands in the same
-      // "<verb> failed: …" status a parse failure does, and nothing is opened.
-      const viewport = currentViewport();
-      const op = beginOp(label); // busy from the pick; openWorkspaceRun takes it over (Cancel) or endOp below
-      void import("./openWorkspaceRun")
-        .then((run) => run.openPickedFile(op, label, verb, s().setStatus, file, viewport))
-        .then((ws) => ws && dispatch({ ...ws, fileName: file.name }))
-        .catch((e: unknown) => {
-          endOp(op); // no-op once openWorkspaceRun ended it
-          s().setStatus(`${verb} failed: ${e instanceof Error ? e.message : "error"}`, "danger");
-        });
+      if (files[0]) openWorkspaceFile(s, verb, dispatch, files[0]);
     }, ".dwk,.json");
 
   return () => {
@@ -114,4 +101,25 @@ export function openWorkspaceCommand(
         s().setStatus(`${verb} failed: ${e instanceof Error ? e.message : "error"}`, "danger"),
       );
   };
+}
+
+/** Parse one already-chosen workspace file (picked, or dropped on the window) and hand it to `dispatch`.
+ *  The parse entry point (and its Worker) loads once a file is chosen (bundle diet slice 30); a chunk that
+ *  will not load lands in the same "<verb> failed: …" status a parse failure does, and nothing is opened. */
+export function openWorkspaceFile(
+  s: StoreGet,
+  verb: string,
+  dispatch: (ws: LoadedWorkspace, native?: ProjectIdentity) => void | Promise<void>,
+  file: File,
+): void {
+  const label = verb === "open" ? "Opening workspace…" : "Appending workspace…";
+  const viewport = currentViewport();
+  const op = beginOp(label); // busy from the pick; openWorkspaceRun takes it over (Cancel) or endOp below
+  void import("./openWorkspaceRun")
+    .then((run) => run.openPickedFile(op, label, verb, s().setStatus, file, viewport))
+    .then((ws) => ws && dispatch({ ...ws, fileName: file.name }))
+    .catch((e: unknown) => {
+      endOp(op); // no-op once openWorkspaceRun ended it
+      s().setStatus(`${verb} failed: ${e instanceof Error ? e.message : "error"}`, "danger");
+    });
 }
