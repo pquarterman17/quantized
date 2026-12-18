@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { toastImportFailure } from "../lib/importFailureToast";
-import { dropToastFamily, importFailureFamily, useToasts } from "./toasts";
+import { dropImportFailureToast } from "./importFailureFamily";
+import { useToasts } from "./toasts";
 
 beforeEach(() => useToasts.setState({ toasts: [] }));
 
@@ -11,7 +12,7 @@ describe("stale import failure toast", () => {
     toastImportFailure("a.csv", "a.csv: file empty or only comments", undefined, { added: 0, failed: 1, total: 1 });
     toastImportFailure("b.csv", "b.csv: file empty or only comments", undefined, { added: 0, failed: 1, total: 1 });
     expect(useToasts.getState().toasts).toHaveLength(2);
-    dropToastFamily(importFailureFamily("a.csv"));
+    dropImportFailureToast("a.csv");
     const left = useToasts.getState().toasts;
     expect(left).toHaveLength(1);
     expect(left[0].msg).toContain("b.csv");

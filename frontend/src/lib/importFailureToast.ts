@@ -10,7 +10,8 @@
 
 import { create } from "zustand";
 
-import { importFailureFamily, toast, TOAST_ACTION_TTL } from "../store/toasts";
+import { importFailureFamily } from "../store/importFailureFamily";
+import { toast, TOAST_ACTION_TTL } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { connectionHint, failureKind, isBinaryName, wizardCanRead } from "./importFailureHint";
 
