@@ -90,7 +90,7 @@ export default function PeakFitControls({ disabled, fitting, opts, onOpts, onFit
           <span style={label}>Constrain centers</span>
         </Checkbox>
       </div>
-      <div style={{ ...row, justifyContent: "flex-start" }} title="Also draw each fitted peak (on the baseline) and the baseline under the joint fit's curve, on the plot and in an export. The fit itself is unchanged.">
+      <div style={{ ...row, justifyContent: "flex-start" }} title="Also draw each fitted peak and the baseline under the joint fit, on the plot and in exports, without changing the fit.">
         <Checkbox checked={showParts} onChange={setShowParts}>
           <span style={label}>Show peak components</span>
         </Checkbox>
