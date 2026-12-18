@@ -153,6 +153,9 @@ def install_star_placer(ax: Any) -> None:
             for (text, x, v, anchor, a, y, cx, _s, _w, _o), got in zip(recs, laid, strict=True):
                 if got is not None:
                     cx, a, y = got
+                lo_x, hi_x = left + _w / 2 + PAD_PT, right - _w / 2 - PAD_PT
+                if lo_x <= hi_x:
+                    cx = min(max(cx, lo_x), hi_x)  # the box stays inside the frame, off its ticks
                 nx = x
                 if cx != across(x):
                     nx = float(ax.transData.inverted().transform((cx / k, 0.0))[0])

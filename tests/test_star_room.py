@@ -42,3 +42,19 @@ def test_a_log_axis_is_left_alone() -> None:
     ax.set_yscale("log")
     ax.set_ylim(0.1, 10)
     assert grow_for_stars(ax) is False
+
+
+def test_a_star_near_the_frame_edge_is_clamped_inside_it() -> None:
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    from quantized.calc.figure_star_place import install_star_placer
+
+    fig, ax = _axes(5.0, "bottom")
+    FigureCanvasAgg(fig)
+    ax.texts[0].xy = (2.99, 5.0)  # at the right edge of the frame, under its bracket's span
+    ax.texts[0].xyann = (2.99, 5.0)
+    ax.set_xlim(0, 3.0)
+    install_star_placer(ax)
+    fig.canvas.draw()
+    box = ax.texts[0].get_window_extent(fig.canvas.get_renderer())
+    assert box.x1 <= ax.bbox.x1 + 1.0
