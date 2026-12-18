@@ -87,6 +87,7 @@ from quantized.routes import (
     parsers,
     peaks,
     peaks_batch,
+    peaks_xrd,
     picture_grey,
     plot,
     prefs,
@@ -313,6 +314,7 @@ def create_app(
     application.include_router(magnetometry.router)
     application.include_router(peaks.router)
     application.include_router(peaks_batch.router)
+    application.include_router(peaks_xrd.router)
     application.include_router(convert_quick.router)
     application.include_router(reductions.router)
     application.include_router(reflectivity.router)
