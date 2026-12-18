@@ -66,7 +66,7 @@ describe("Stats chooser — ANOVA post-hoc", () => {
     expect(tukeyMock).toHaveBeenCalledWith([[10, 11, 12, 13], [12, 13, 12, 14], [20, 21, 22, 23]]);
     expect(screen.getAllByRole("row").some((r) => /ctrl.*high.*yes/.test(r.textContent ?? ""))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
-    await waitFor(() => expect(emitMock).toHaveBeenCalled());
+    await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     const records = emitMock.mock.calls[0][0].records as { test: string }[];
     expect(records.map((r) => r.test)).toEqual([
       REC.recommendation, "Tukey HSD: ctrl − low", "Tukey HSD: ctrl − high", "Tukey HSD: low − high",
@@ -87,7 +87,7 @@ describe("Stats chooser — ANOVA post-hoc", () => {
     fireEvent.click(screen.getByText("high"));
     fireEvent.click(screen.getByRole("button", { name: "Which test?" }));
     fireEvent.click(await screen.findByRole("button", { name: /Run Kruskal/ }));
-    await waitFor(() => expect(runTestMock).toHaveBeenCalled());
+    await screen.findByText("fStat");
     expect(tukeyMock).not.toHaveBeenCalled();
   });
 });
