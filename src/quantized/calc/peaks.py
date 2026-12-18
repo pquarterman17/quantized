@@ -16,7 +16,13 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from .baseline import estimate_background
-from .peak_noise import estimate_noise, matched_filter_keep, noise_floor, noise_floor_offset
+from .peak_noise import (
+    estimate_noise,
+    matched_filter_keep,
+    noise_floor,
+    noise_floor_offset,
+    poisson_noise_scale,
+)
 from .peak_prominence import compute_prominence
 from .processing import _matlab_gradient
 
@@ -30,10 +36,16 @@ def _matlab_round(x: float) -> int:
 
 
 def _estimate_fwhm(
-    x: NDArray[np.float64], residual: NDArray[np.float64], idx: int, n: int
+    x: NDArray[np.float64], residual: NDArray[np.float64], idx: int, n: int, base: float = 0.0
 ) -> tuple[float, int]:
-    """FWHM via half-max crossings (linearly interpolated) + points above half."""
-    half_max = residual[idx] / 2.0
+    """FWHM via half-max crossings (linearly interpolated) + points above half.
+
+    ``base`` is the level the half is measured from (0 = MATLAB's: half of the
+    residual). A peak on the flank of a taller one never falls to half of its
+    residual before the neighbour's flank rises again, so callers that resolve
+    neighbours pass its prominence base: the half-PROMINENCE width.
+    """
+    half_max = base + (residual[idx] - base) / 2.0
 
     l_idx = 0
     for j in range(idx - 1, -1, -1):
@@ -88,6 +100,8 @@ def find_peaks_robust(
     bg_poly_degree: int = 4,
     bg_iterative: bool = False,
     strict_prominence: bool = False,
+    resolve_neighbours: bool = False,
+    noise_model: str = "constant",
 ) -> tuple[list[dict[str, Any]], NDArray[np.float64]]:
     """Detect peaks robustly. Port of utilities.findPeaksRobust.
 
@@ -107,6 +121,21 @@ def find_peaks_robust(
     escape hatch; XRD callers enable the stricter behaviour because a slowly
     varying diffraction background can otherwise produce dozens of weak,
     locally-prominent false peaks.
+
+    ``resolve_neighbours`` keeps weak peaks beside strong ones. The default
+    minimum separation (0.5 % of the x span, ~0.43 deg on a 5-90 deg scan) is
+    wider than two resolved reflections 0.3 deg apart, so it is replaced by
+    half the median detected FWHM: the resolution limit of THIS pattern
+    (maxima that close are one peak with a noisy top; farther apart the
+    prominence and matched-filter tests above separate them). And each width
+    is measured at half the peak's PROMINENCE rather than half its height
+    above the background, so a peak on a neighbour's flank is not as wide as
+    the gap to the neighbour. An explicit ``min_separation`` still wins.
+
+    ``noise_model="poisson"`` scales every noise threshold by
+    ``poisson_noise_scale`` (counting noise grows as sqrt of the signal), so
+    the falling low-angle background and the tops of strong peaks stop
+    producing noise "peaks". ``"constant"`` is the MATLAB-compatible default.
     """
     xv = np.asarray(x, dtype=float).ravel()
     yv = np.asarray(y, dtype=float).ravel()
@@ -135,7 +164,11 @@ def find_peaks_robust(
     if noisy:
         bg = bg + noise_floor_offset(yv - bg, global_noise)
     residual = yv - bg
-    local_noise = global_noise * np.ones(n)
+    dx = float(np.median(np.diff(xv)))
+    min_width_pts = max(4, _matlab_round(min_width_deg / max(dx, _EPS)))
+    poisson = noise_model == "poisson" and noisy
+    scale = poisson_noise_scale(yv, 40 * min_width_pts) if poisson else np.ones(n)
+    local_noise = global_noise * scale
 
     is_max = np.zeros(n, dtype=bool)
     is_max[1:-1] = (residual[1:-1] >= residual[:-2]) & (residual[1:-1] > residual[2:])
@@ -145,11 +178,11 @@ def find_peaks_robust(
         return [], bg
 
     prom = compute_prominence(residual, max_idx)
-    abs_prom_thresh = max(min_prom * float(residual.max()), 4 * global_noise)
+    abs_prom_thresh = np.maximum(min_prom * float(residual.max()), 4 * local_noise[max_idx])
     rel_prom_ratio = prom / np.maximum(residual[max_idx], _EPS)
     keep = prom >= abs_prom_thresh
     if not strict_prominence:
-        keep |= (rel_prom_ratio >= 0.15) & (prom >= 4 * global_noise)
+        keep |= (rel_prom_ratio >= 0.15) & (prom >= 4 * local_noise[max_idx])
     max_idx, prom = max_idx[keep], prom[keep]
     if max_idx.size == 0:
         return [], bg
@@ -162,17 +195,18 @@ def find_peaks_robust(
     if max_idx.size == 0:
         return [], bg
 
-    dx = float(np.median(np.diff(xv)))
-    min_width_pts = max(4, _matlab_round(min_width_deg / max(dx, _EPS)))
     pk_fwhm = np.zeros(max_idx.size)
     valid = np.ones(max_idx.size, dtype=bool)
     for k in range(max_idx.size):
-        fw, n_above = _estimate_fwhm(xv, residual, int(max_idx[k]), n)
+        base = float(residual[max_idx[k]] - prom[k]) if resolve_neighbours else 0.0
+        fw, n_above = _estimate_fwhm(xv, residual, int(max_idx[k]), n, base)
         pk_fwhm[k] = fw
         if fw < min_width_deg or fw > max_width_deg or n_above < min_width_pts:
             valid[k] = False
     if noisy:
-        valid &= matched_filter_keep(residual, max_idx, global_noise, min_width_pts, snr_thr)
+        valid &= matched_filter_keep(
+            residual, max_idx, global_noise, min_width_pts, snr_thr, scale if poisson else None
+        )
     max_idx, prom, pk_fwhm = max_idx[valid], prom[valid], pk_fwhm[valid]
     if max_idx.size == 0:
         return [], bg
@@ -181,7 +215,12 @@ def find_peaks_robust(
     pk_h = residual[max_idx]
     pk_bg = bg[max_idx]
     pk_snr = pk_h / np.maximum(local_noise[max_idx], _EPS)
-    min_sep = min_separation if min_separation > 0 else x_span * 0.005
+    if min_separation > 0:
+        min_sep = min_separation
+    elif resolve_neighbours:
+        min_sep = max(0.5 * float(np.median(pk_fwhm)), 2.0 * dx)
+    else:
+        min_sep = x_span * 0.005
 
     # Greedy minimum-separation suppression, strongest peak first.
     order = np.argsort(-pk_h, kind="stable")

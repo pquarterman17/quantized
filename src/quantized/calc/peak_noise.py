@@ -19,10 +19,17 @@ import math
 
 import numpy as np
 from numpy.typing import NDArray
+from scipy.ndimage import median_filter
 
 from .peak_prominence import compute_prominence
 
-__all__ = ["estimate_noise", "matched_filter_keep", "noise_floor", "noise_floor_offset"]
+__all__ = [
+    "estimate_noise",
+    "matched_filter_keep",
+    "noise_floor",
+    "noise_floor_offset",
+    "poisson_noise_scale",
+]
 
 
 def noise_floor(y: NDArray[np.float64]) -> float:
@@ -107,12 +114,36 @@ def noise_floor_offset(residual: NDArray[np.float64], sigma: float) -> float:
     return m
 
 
+def poisson_noise_scale(y: NDArray[np.float64], width: int) -> NDArray[np.float64]:
+    """Per-sample noise multiplier for COUNT data: ``max(1, sqrt(level / ref))``.
+
+    Counting noise grows with the signal (sigma ~ sqrt(counts)), so one global
+    sigma -- measured where most samples are, on the quiet baseline -- is too
+    small on a steeply falling low-angle background, and noise bumps there pass
+    thresholds meant for the quiet stretch. ``level`` is a running MEDIAN of
+    ``y`` over ``width`` samples (callers pass ~ 40 peak widths): it follows
+    the background and broad humps, but ignores a peak, so a candidate is not
+    judged against noise made of its own signal. ``ref`` is the median of
+    ``level``. The scale never goes below 1: a quiet stretch is not made more
+    sensitive than the global estimate allows.
+    """
+    w = max(3, int(width) | 1)
+    if w >= y.size:
+        return np.ones_like(y)
+    level = median_filter(np.maximum(y, 0.0), size=w, mode="nearest")
+    ref = float(np.median(level))
+    if not ref > 0:
+        return np.ones_like(y)
+    return np.asarray(np.maximum(1.0, np.sqrt(level / ref)), dtype=float)
+
+
 def matched_filter_keep(
     residual: NDArray[np.float64],
     max_idx: NDArray[np.intp],
     sigma: float,
     min_width_pts: int,
     snr_thr: float,
+    scale: NDArray[np.float64] | None = None,
 ) -> NDArray[np.bool_]:
     """Which candidates survive a matched (moving-average) filter.
 
@@ -128,6 +159,9 @@ def matched_filter_keep(
     not reduce correlated noise, and the white-noise figure let its slow
     wiggles through. On the audit pattern real peaks score >100 there and
     noise maxima <= 1.1.
+
+    ``scale`` (per sample, ``poisson_noise_scale``) multiplies the threshold at
+    each candidate for count data whose noise grows with the signal.
 
     Two candidates that share one smoothed maximum are one peak (the taller
     stands for it). The smoothed maximum may be a PLATEAU: integer counts tie, and the mean
@@ -168,7 +202,8 @@ def matched_filter_keep(
         # two raw maxima, and only the taller of them stands for it.
         best: dict[int, int] = {}
         for k, top, pr in zip(cand, tops, prom, strict=True):
-            if pr < thresh:
+            local = 1.0 if scale is None else float(scale[max_idx[k]])
+            if pr < thresh * local:
                 continue
             rival = best.get(top)
             if rival is None or residual[max_idx[k]] > residual[max_idx[rival]]:
