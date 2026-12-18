@@ -14,10 +14,10 @@ export default function LearningModal({ title, onClose, children, footer, wide }
   useDialogFocus(ref, true);
   return (
     <div className="qz-overlay-backdrop" onMouseDown={onClose}>
-      <div className="qzk-glass qz-dialog" role="dialog" aria-labelledby={titleId} ref={ref} tabIndex={-1} style={{ width: wide ? 640 : 460, maxWidth: "94vw" }} onMouseDown={(e) => e.stopPropagation()}>
+      <div className="qzk-glass qz-dialog qzk-learning-modal" role="dialog" aria-labelledby={titleId} ref={ref} tabIndex={-1} style={{ width: wide ? 860 : 460, maxWidth: "94vw" }} onMouseDown={(e) => e.stopPropagation()}>
         <h2 id={titleId}>{title}</h2>
         {children}
-        <div className="qz-btn-row">
+        <div className="qz-btn-row qzk-learning-actions">
           {footer}
           <Button variant="primary" onClick={onClose}>Close</Button>
         </div>

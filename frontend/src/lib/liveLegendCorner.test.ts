@@ -31,6 +31,14 @@ describe("withLiveLegendCorner", () => {
     expect(withLiveLegendCorner(spec("auto")).overrides).toEqual({ legend: { show: true, loc: "lower right" }, grid: true });
   });
 
+  it("pins an auto legend the screen put at the top or bottom centre", () => {
+    stage("nc", "auto");
+    expect(withLiveLegendCorner(spec("auto")).overrides?.legend?.loc).toBe("upper center");
+    document.body.replaceChildren();
+    stage("sc", "auto");
+    expect(withLiveLegendCorner(spec("auto")).overrides?.legend?.loc).toBe("lower center");
+  });
+
   it("leaves an outside column, a fixed corner and a stage without a corner alone", () => {
     stage("se", "out");
     expect(withLiveLegendCorner(spec("auto")).overrides?.legend?.loc).toBe("auto");

@@ -938,11 +938,11 @@ body {
 .qzk-tool-hud { /* UX11-C N9: inside the plot frame's top-left (the --qz-frame-* vars, as the readout and result chips use), never in the axis gutter where the y-axis x10^n label sits; never above 72px, the floating toolbar's tallest row (UX10 P2-12). Without frame vars: the old stage corner. */ top: max(72px, calc(var(--qz-frame-top, 64px) + 8px)); pointer-events: none; left: calc(var(--qz-frame-left, 4px) + 8px); max-width: calc(100% - var(--qz-frame-left, 4px) - 16px); padding: 5px 10px; display: flex; align-items: center; gap: 7px; font-size: var(--font-size-sm); white-space: nowrap; }
 /* The armed-tool strip sits at the frame's BOTTOM corner, on the side away from the cursor readout, and never past the frame's middle:
    at the top-left it landed on the legend (its default corner) and on the plot's own labels. */
-.qzk-tool-hud.qzk-tool-hud-strip { top: auto; bottom: calc(100% - var(--qz-frame-top, 0px) - var(--qz-frame-height, 100%) + 8px); max-width: calc(var(--qz-frame-width, 100%) * 0.5 - 16px); }
+.qzk-tool-hud.qzk-tool-hud-strip { top: auto; bottom: calc(100% - var(--qz-frame-top, 0px) - var(--qz-frame-height, 100%) + 8px); max-width: calc(var(--qz-frame-width, 100%) * 0.8 - 16px); }
 .qzk-stage[data-rc$="w"] > .qzk-tool-hud-strip { left: auto; right: calc(100% - var(--qz-frame-left, 0px) - var(--qz-frame-width, 100%) + 8px); }
 /* A narrow stage cut the HUD off at its edge (Esc cancels and all): only the hint gives way. */
 .qzk-tool-hud > * { flex-shrink: 0; }
-.qzk-tool-hud .hint { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.qzk-tool-hud .hint { flex-shrink: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; } /* a hint wraps, never cut to "Drag a box to z..." in a 570 px frame */
 .qzk-tool-hud .g { color: var(--accent); font-size: 14px; }
 .qzk-tool-hud .name { color: var(--text); font-weight: var(--weight-semibold); }
 .qzk-tool-hud .sep,
@@ -1134,6 +1134,7 @@ body {
 .qzk-legend.auto { top: calc(var(--qz-frame-top, 72px) + 8px); right: calc(100% - var(--qz-frame-left, 0px) - var(--qz-frame-width, 100%) + 8px); }
 :is(.qzk-stage, .qzk-bg-stage)[data-lc$="w"] > .qzk-legend.auto { left: calc(var(--qz-frame-left, 0px) + 8px); right: auto; }
 :is(.qzk-stage, .qzk-bg-stage)[data-lc^="s"] > .qzk-legend.auto { top: auto; bottom: calc(100% - var(--qz-frame-top, 0px) - var(--qz-frame-height, 100%) + 8px); }
+:is(.qzk-stage, .qzk-bg-stage)[data-lc$="c"] > .qzk-legend.auto { left: calc(var(--qz-frame-left, 0px) + var(--qz-frame-width, 100%) / 2); right: auto; transform: translateX(-50%); } /* top / bottom centre: the corners were all crossed by a curve (lib/legendCenterPlace) */
 /* Chrome audit round 4: in a narrow frame the auto legend grew left past the
    frame over the y ticks and title (and off the stage). It now stays inside
    the frame: labels wrap, and the rows scroll once it is full. Any other
@@ -1388,7 +1389,7 @@ body {
 /* ... and the input-review action row's button wraps inside a narrow dock instead of clipping. */
 .qzk-analysis-input-review-actions > span { flex: 1 1 12em; min-width: 0; }
 .qzk-analysis-input-review-actions .qz-btn { max-width: 100%; white-space: normal; height: auto; min-height: var(--row-h); }
-.qz-cf-status { flex: 1 0 100%; min-width: 0; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+.qz-cf-status { flex: 1 1 9em; min-width: 0; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
 .qz-cf-panel select { max-width: 100%; }
 .qz-cf-tabs { display: flex; gap: 2px; margin: 0 calc(-1 * var(--pad-lg)); padding: 0 var(--pad); }
 .qz-cf-panel { display: flex; flex-direction: column; gap: var(--pad); }
@@ -1849,3 +1850,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 @keyframes qzk-stage-busy-in { to { opacity: 1; } }
 @keyframes qzk-stage-busy-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .qzk-stage-busy i { animation: none; border-top-color: var(--border-soft); border-right-color: var(--accent); } }
+
+/* Learning dialogs (Sample gallery, tips): taller on a laptop screen and the Close row stays in view while the body scrolls (1280x720 cut the gallery cards and Close off). */
+.qzk-learning-modal { top: 5vh; max-height: 90vh; }
+.qzk-learning-actions { position: sticky; bottom: calc(-1 * var(--pad-lg)); z-index: 2; margin-bottom: calc(-1 * var(--pad-lg)); padding-bottom: var(--pad-lg); background: var(--surface-1); }
