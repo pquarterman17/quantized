@@ -5,6 +5,7 @@
 
 import { fitTableAt } from "../lib/fitLabelPlace";
 import { fitToCaps, fitTableLayer } from "../lib/fitTableLayer";
+import { tableSizeFor } from "../lib/fitTableSize";
 import { fitLabelBoxes, fitLabelCorners } from "./fitAnnotationActions";
 import { rememberFitTable } from "./fitTableLinks";
 import { addLayer, nextLayerId } from "./graphLayerEdit";
@@ -13,9 +14,6 @@ import { useApp } from "./useApp";
 /** The table last added per fit source: which graph window and layer, and the exact rows written. "Update table" acts
  *  only on that window's layer and refuses when the rows no longer equal what was written (the user edited it). */
 export const lastFitTable = new Map<string, { windowId: string; layerId: string; rows: string }>();
-
-/** Share of the plot frame a table takes: its width, and a height that grows with its rows. */
-export const tableSize = (rows: number): [number, number] => [0.32, Math.min(0.45, Math.max(0.22, 0.055 * rows))];
 
 export interface FitTableAdd {
   sourceKey: string;
@@ -26,11 +24,13 @@ export interface FitTableAdd {
   data?: { x: readonly number[]; y: readonly number[] };
   /** Where a drag left it: the table's top-left corner as shares of the plot frame (kept inside it). */
   drop?: { x: number; y: number };
+  /** The plot frame's size in px (the button and the drop both measure it): the table is sized to its text in it. */
+  area?: { w: number; h: number } | null;
 }
 
-export function addFitTableLayer({ sourceKey, rows, note, data, drop }: FitTableAdd): boolean {
+export function addFitTableLayer({ sourceKey, rows, note, data, drop, area }: FitTableAdd): boolean {
   const id = nextLayerId();
-  const [w, h] = tableSize(rows.length);
+  const [w, h] = tableSizeFor(rows, area);
   const at = drop
     ? [Math.min(Math.max(0, drop.x), 1 - w), Math.min(Math.max(0, drop.y), 1 - h), w, h] as [number, number, number, number]
     : data ? fitTableAt(data.x, data.y, [w, h], fitLabelCorners(), fitLabelBoxes()) : null;

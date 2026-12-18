@@ -12,7 +12,7 @@ import { useState } from "react";
 import { DEFAULT_WANT, fitToCaps, TABLE_LIMIT, type FitTableWant } from "../../../lib/fitTableLayer";
 import { addFitTableLayer, lastFitTable } from "../../../store/fitTableAdd";
 import { layersOf, patchLayer } from "../../../store/graphLayerEdit";
-import { beginFitTableDrag, endFitTableDrag } from "../../Stage/fitTableDrag";
+import { beginFitTableDrag, endFitTableDrag, focusedPlotArea } from "../../Stage/fitTableDrag";
 import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
@@ -45,7 +45,7 @@ export default function FitTableControls({ sourceKey, build, stats = ["r2", "chi
   };
   const add = () => {
     const { rows, note } = cells();
-    addFitTableLayer({ sourceKey, rows, note, data });
+    addFitTableLayer({ sourceKey, rows, note, data, area: focusedPlotArea() });
   };
   const update = () => {
     if (!prior) return;
