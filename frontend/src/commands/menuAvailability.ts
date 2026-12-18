@@ -14,6 +14,7 @@
 
 import { AUX_VIEW_HAS_OWN_EXPORT, AUX_VIEW_IS_NOT_XY, auxFigureViewShown } from "../lib/auxFigureView";
 import type { StoreGet } from "../lib/exportActive";
+import { panelCellCount } from "../lib/panelChannelCells";
 import { NEEDS_DATASET } from "../lib/menuReasons";
 import type { Action } from "../store/commands";
 
@@ -27,6 +28,8 @@ interface Rule {
 }
 
 const noActive: Rule = { off: (s) => !s().activeId, why: NEEDS_DATASET };
+// a row/column/grid panel is one cell per plotted Y channel: one dataset with 2+ channels is enough
+const fewCells: Rule = { off: (s) => panelCellCount(s().selectedIds, s().datasets, "grid") < 2, why: "Select a dataset with 2 or more channels, or 2 or more datasets, first" };
 const fewSelected: Rule = { off: (s) => s().selectedIds.length < 2, why: NEEDS_TWO_SELECTED };
 const fewDatasets: Rule = { off: (s) => s().datasets.length < 2, why: NEEDS_TWO_DATASETS };
 // Same condition, same words as "noActive" (UX menus audit N2): one phrase for "nothing to act on".
@@ -65,9 +68,9 @@ const RULES: Record<string, Rule> = {
   "recalc-now": noDatasets,
   merge: fewSelected,
   "plot-selected-together": fewSelected,
-  "panel-row": fewSelected,
-  "panel-column": fewSelected,
-  "panel-grid": fewSelected,
+  "panel-row": fewCells,
+  "panel-column": fewCells,
+  "panel-grid": fewCells,
   "panel-overlay": fewSelected,
   "dataset-math": fewDatasets,
   "join-by-key": fewDatasets,

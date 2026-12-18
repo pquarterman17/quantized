@@ -15,6 +15,7 @@ import { TURNED_TOOL_NOTE, turnedOf } from "../lib/uplotOrient";
 import type { Action } from "../store/commands";
 import { openFigureDialog, useFigureDialog } from "../store/figureDialogs";
 import { toast } from "../store/toasts";
+import { panelCellCount } from "../lib/panelChannelCells";
 import { useApp } from "../store/useApp";
 import { onLoadFailure, runLazy } from "./fileCommands";
 import { sigBracketAction } from "./sigBracketAction";
@@ -315,8 +316,9 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       label,
       run: () => {
         const ids = s().selectedIds;
-        if (ids.length < 2) {
-          toast("Select at least 2 datasets first.", "info");
+        // one panel per plotted Y channel, so a single two-channel dataset is enough for a row/column/grid
+        if (panelCellCount(ids, s().datasets, layout) < 2) {
+          toast("Select a dataset with 2 or more channels, or 2 or more datasets, first.", "info");
           return;
         }
         s().focusWindow(s().createPanelWindow(ids, layout));

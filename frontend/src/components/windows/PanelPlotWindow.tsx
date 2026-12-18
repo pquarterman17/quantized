@@ -25,6 +25,7 @@
 
 import { useMemo } from "react";
 
+import { cellKeys } from "../../lib/panelChannelCells";
 import { resolvedCells } from "../../lib/panelCells";
 import { panelGridShape, panelsShareX, panelSyncKey } from "../../lib/panelwindow";
 import type { PanelLayout, PlotWindow } from "../../lib/plotview";
@@ -48,9 +49,12 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
   const ids = win.panel?.datasetIds ?? [];
   // Preserve the picked order; a stale id (dataset removed) is dropped —
   // never renders a broken cell.
-  const resolved = ids
-    .map((id) => datasets.find((d) => d.id === id))
-    .filter((d): d is Dataset => d != null);
+  const slots = ids.flatMap((id, i) => {
+    const ds = datasets.find((d) => d.id === id);
+    return ds ? [{ ds, i }] : [];
+  });
+  const resolved = slots.map((s) => s.ds);
+  const keys = cellKeys(ids); // a sheet may stand for several cells, one per Y channel (lib/panelChannelCells.ts)
 
   if (resolved.length === 0) {
     return (
@@ -69,13 +73,14 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
       className="qzk-panel-grid"
       style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }}
     >
-      {resolved.map((ds, k) => (
+      {slots.map(({ ds, i }, k) => (
         <PanelCell
-          key={ds.id}
+          key={keys[i]}
           dataset={ds}
+          channel={win.panel?.cellChannels?.[keys[i]] ?? null}
           syncKey={syncKey}
           windowId={win.id}
-          index={ids.indexOf(ds.id)}
+          index={i}
           exportPage={k === 0}
           legend={win.panel?.legend === "all" || (win.panel?.legend === "first" && k === 0)}
           legendMode={win.panel?.legend}

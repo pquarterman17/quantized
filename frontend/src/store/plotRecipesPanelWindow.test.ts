@@ -60,6 +60,9 @@ const panelWindows = () => useApp.getState().plotWindows.filter((w) => w.kind ==
 
 beforeEach(() => resetStore([dataset("d1")]));
 
+// the fixtures' sheets plot 2 channels, so a window lists each once per channel (lib/panelChannelCells.ts): compare the sheets
+const sheetsOf = (p: { datasetIds: string[]; layout: string } | undefined) => ({ datasetIds: [...new Set(p?.datasetIds)], layout: p?.layout });
+
 describe("saveAsPlotRecipe from a composite panel window", () => {
   it("captures the window's datasets by name (the source as null) and its layout", async () => {
     await saveTrio();
@@ -100,7 +103,7 @@ describe("applying a captured composite panel window", () => {
 
     const wins = panelWindows();
     expect(wins).toHaveLength(1);
-    expect(wins[0].panel).toEqual({ datasetIds: ["d4", "d2", "d3"], layout: "row" });
+    expect(sheetsOf(wins[0].panel)).toEqual({ datasetIds: ["d4", "d2", "d3"], layout: "row" });
     expect(useApp.getState().status).toContain('applied plot recipe "Trio"');
     expect(useApp.getState().editableFigures).toHaveLength(0); // no stray single-plot figure
   });
@@ -132,6 +135,6 @@ describe("applying a captured composite panel window", () => {
 
     expect(await useApp.getState().confirmPendingRecipeApplicationPartial()).toBe(true);
     expect(useApp.getState().pendingRecipeApplication).toBeNull();
-    expect(panelWindows()[0].panel).toEqual({ datasetIds: ["d4", "d2", "d9"], layout: "row" });
+    expect(sheetsOf(panelWindows()[0].panel)).toEqual({ datasetIds: ["d4", "d2", "d9"], layout: "row" });
   });
 });

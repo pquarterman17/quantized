@@ -33,6 +33,7 @@ import {
   type PanelLayout,
   type PlotWindow,
 } from "../lib/plotview";
+import { expandChannelCells, withPrunedChannels } from "../lib/panelChannelCells";
 import { panelWindowTitle, reorderPanelDatasetIds, removePanelDatasetId } from "../lib/panelWindowModel";
 import { newWindowGeometry } from "../lib/plotWindows";
 import type { AppState } from "./useApp";
@@ -82,6 +83,7 @@ export function createPanelsSlice(set: SliceSet, get: SliceGet): PanelsSlice {
           panelWindowTitle(layout, names),
           s.plotWindows.map((w) => displayedWindowTitle(w, s.datasets)),
         );
+        const cells = expandChannelCells(datasetIds, s.datasets, layout); // one panel per Y channel (F10)
         const win: PlotWindow = {
           id,
           kind: "panel",
@@ -94,7 +96,7 @@ export function createPanelsSlice(set: SliceSet, get: SliceGet): PanelsSlice {
           bg: "theme",
           linkGroup: null, // cross-WINDOW link groups (item 13) are XY-plot-only
           pinned: false, // never a passive-retarget candidate anyway (kind-guarded)
-          panel: { datasetIds: [...datasetIds], layout },
+          panel: { ...cells, layout },
         };
         return { plotWindows: [...s.plotWindows, win] };
       });
@@ -112,15 +114,16 @@ export function createPanelsSlice(set: SliceSet, get: SliceGet): PanelsSlice {
       const old = get().plotWindows.find((w) => w.id === windowId)?.panel?.datasetIds;
       if (!old?.includes(datasetId)) return;
       get().recordHistory("remove from panel");
-      setPanelIds(set, windowId, removePanelDatasetId(old, datasetId));
+      setPanelIds(set, windowId, removePanelDatasetId(old, datasetId), true);
     },
   };
 }
 
-function setPanelIds(set: SliceSet, windowId: string, datasetIds: string[]): void {
+function setPanelIds(set: SliceSet, windowId: string, datasetIds: string[], prune = false): void {
   set((s) => ({
-    plotWindows: s.plotWindows.map((w) =>
-      w.id === windowId && w.panel ? { ...w, panel: { ...w.panel, datasetIds } } : w,
-    ),
+    plotWindows: s.plotWindows.map((w) => {
+      if (w.id !== windowId || !w.panel) return w;
+      return { ...w, panel: prune ? withPrunedChannels(w.panel, datasetIds) : { ...w.panel, datasetIds } };
+    }),
   }));
 }

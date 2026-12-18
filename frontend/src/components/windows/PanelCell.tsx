@@ -65,6 +65,8 @@ import { usePlotPayload } from "../Stage/usePlotPayload";
 
 export interface PanelCellProps {
   dataset: Dataset;
+  /** The one Y channel this cell draws (a sheet split one panel per channel); null: the sheet's default curves. */
+  channel?: number | null;
   syncKey?: string;
   /** The composite window this cell lives in (drag payload + store target). */
   windowId: string;
@@ -92,7 +94,7 @@ function isPanelCellDrag(dt: DataTransfer | null): boolean {
   return !!dt && Array.from(dt.types).includes(PANEL_CELL_DND);
 }
 
-export default function PanelCell({ dataset, syncKey, windowId, index, cell, exportPage, legend, legendMode }: PanelCellProps) {
+export default function PanelCell({ dataset, channel = null, syncKey, windowId, index, cell, exportPage, legend, legendMode }: PanelCellProps) {
   // what the cell overrides over the default view; an untouched cell reads exactly the default view
   const view = useMemo(() => (cell?.edited ? cellPlotView(cell.panel) : CELL_VIEW), [cell?.edited, cell?.panel]);
   const fontSize = resolveTemplate(view.plotTemplate).fontSize;
@@ -107,6 +109,7 @@ export default function PanelCell({ dataset, syncKey, windowId, index, cell, exp
   const excludedDisplay = useApp((s) => s.excludedDisplay);
   const reorderPanelDatasets = useApp((s) => s.reorderPanelDatasets);
   const removeFromPanel = useApp((s) => s.removeFromPanel);
+  const cellTitle = channel === null ? dataset.name : `${dataset.name} · ${dataset.data.labels[channel] ?? `ch ${channel + 1}`}`;
   const plotRef = useRef<uPlot | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState({ w: 999, h: 999 }); // the body's size: the legend is sized with it, as a page panel's is
@@ -133,7 +136,7 @@ export default function PanelCell({ dataset, syncKey, windowId, index, cell, exp
     yScale: view.yScale,
     xScale: view.xScale,
     xKey: CELL_VIEW.xKey,
-    yKeys: CELL_VIEW.yKeys,
+    yKeys: channel === null ? CELL_VIEW.yKeys : [channel],
     groupKey: CELL_VIEW.groupKey,
     y2Keys: CELL_VIEW.y2Keys,
     seriesOrder: CELL_VIEW.seriesOrder,
@@ -205,8 +208,8 @@ export default function PanelCell({ dataset, syncKey, windowId, index, cell, exp
           reorderPanelDatasets(windowId, payload.fromIndex, index);
         }}
       >
-        <span className="qzk-panel-cell-title" title={dataset.name}>
-          {dataset.name}
+        <span className="qzk-panel-cell-title" title={cellTitle}>
+          {cellTitle}
         </span>
         {exportPage && <PanelLegendSelect windowId={windowId} value={legendMode ?? "none"} />}
         {exportPage && (

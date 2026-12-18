@@ -10,6 +10,7 @@
 import { defaultPlotView, type PlotView, type PlotWindow } from "./plotview";
 import { defaultDenseChannels } from "./plotdata";
 import { panelGridShape } from "./panelwindow";
+import { cellKeys } from "./panelChannelCells";
 import type { SpatialPanel } from "./multipanel";
 import { panelRangeKey } from "./panelKey";
 import { resolveSpatialViews, type PanelViews } from "./panelViews";
@@ -18,18 +19,7 @@ import type { Dataset, SeriesStyle } from "./types";
 
 const PREFIX = "wcell:";
 
-/** The stored key of cell `n` of sheet `datasetId` (`PlotWindow.panel.cellViews`). */
-export const cellKey = (datasetId: string, n: number): string => `cell:${datasetId}#${n}`;
-
-/** The stored key of every cell of `ids`, by index: the n-th occurrence of a sheet is its `#n`. */
-export function cellKeys(ids: readonly string[]): string[] {
-  const seen = new Map<string, number>();
-  return ids.map((id) => {
-    const n = seen.get(id) ?? 0;
-    seen.set(id, n + 1);
-    return cellKey(id, n);
-  });
-}
+export { cellKey, cellKeys } from "./panelChannelCells";
 
 /** The key a scoped popup carries for cell `key` of window `winId`; it is the panel key of the cell's panel (`panelRangeKey`). */
 export const cellPanelKey = (winId: string, key: string): string => `fig:${PREFIX}${winId}:${key.slice(5)}@${key.slice(5, key.lastIndexOf("#"))}`;
@@ -43,6 +33,16 @@ export function parseCellPanelKey(panelKey: string): { winId: string; cell: stri
   return colon < 1 || at < 0 ? null : { winId: rest.slice(0, colon), cell: `cell:${rest.slice(colon + 1)}` };
 }
 
+/** The one Y channel cell `key` draws (lib/panelChannelCells.ts), or null: it draws the sheet's default curves. */
+export const channelOf = (win: Pick<PlotWindow, "panel">, key: string): number | null => win.panel?.cellChannels?.[key] ?? null;
+
+/** The channel of each live cell of the window, in cell order (null: the sheet's default curves). */
+export function cellChannelList(win: Pick<PlotWindow, "panel">, datasets: readonly Dataset[]): (number | null)[] {
+  const ids = win.panel?.datasetIds ?? [];
+  const keys = cellKeys(ids);
+  return ids.flatMap((id, i) => (datasets.some((d) => d.id === id) ? [channelOf(win, keys[i])] : []));
+}
+
 /** The panel window's cells as panels of a page: row and column from its layout, the sheet's default curves, no range of its own. */
 export function cellPanels(win: Pick<PlotWindow, "id" | "panel">, datasets: readonly Dataset[]): SpatialPanel[] {
   const ids = win.panel?.datasetIds ?? [];
@@ -53,7 +53,7 @@ export function cellPanels(win: Pick<PlotWindow, "id" | "panel">, datasets: read
     const ds = datasets.find((d) => d.id === ids[i])!;
     return {
       sourceFigureIds: [`${PREFIX}${win.id}:${keys[i].slice(5)}`],
-      datasetId: ds.id, xKey: null, yKeys: defaultDenseChannels(ds.data, null),
+      datasetId: ds.id, xKey: null, yKeys: channelOf(win, keys[i]) === null ? defaultDenseChannels(ds.data, null) : [channelOf(win, keys[i])!],
       xLim: [NaN, NaN], yLim: [NaN, NaN], xLog: false, yLog: false,
       row: Math.floor(k / cols), col: k % cols,
     };
