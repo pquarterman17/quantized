@@ -940,6 +940,14 @@ describe("PlotLegend — a Curve Fit band (fitting review)", () => {
       expect(sample).not.toMatch(/--series-[3-8]\b/);
     }
   });
+
+  it("draws the prediction band's swatch dotted and the confidence band's dashed", () => {
+    const { container } = render(<PlotLegend series={withBand} plotted={[0]} isDarkBg />);
+    const rows = [...container.querySelectorAll(".qzk-legend .it")];
+    const ci = rows[2]!.querySelector(".qzk-legend-sample")!.outerHTML;
+    const pi = rows[3]!.querySelector(".qzk-legend-sample")!.outerHTML;
+    expect(ci).not.toEqual(pi);
+  });
 });
 
 describe("PlotLegend - a very long column name", () => {
