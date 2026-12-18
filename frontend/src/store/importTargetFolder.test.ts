@@ -54,8 +54,13 @@ describe("longestCommonPrefix", () => {
     expect(longestCommonPrefix(["scan_1", "scan_2"])).toBe("scan");
   });
 
-  it("does not trim a trailing digit — only separators", () => {
-    expect(longestCommonPrefix(["scan001", "scan002"])).toBe("scan00");
+  it("drops a number the names only share the START of (scan001/scan002 -> scan)", () => {
+    expect(longestCommonPrefix(["scan001", "scan002"])).toBe("scan");
+    expect(longestCommonPrefix(["sample_000_T100K", "sample_019_T290K"])).toBe("sample");
+  });
+
+  it("keeps a complete trailing number (run1a/run1b share all of 'run1')", () => {
+    expect(longestCommonPrefix(["run1a", "run1b"])).toBe("run1");
   });
 
   it("returns empty for no shared prefix", () => {
@@ -95,7 +100,7 @@ describe("batchFolderOffer", () => {
     expect(batchFolderOffer(useApp.getState, ["d1"], 1)).toBeNull();
   });
 
-  it("does not qualify when the prefix is under 3 chars", () => {
+  it("does not qualify when the prefix is under 2 chars", () => {
     useApp.setState({ datasets: [ds("d1", "a1.dat"), ds("d2", "a2.dat")] });
     expect(batchFolderOffer(useApp.getState, ["d1", "d2"], 2)).toBeNull();
   });

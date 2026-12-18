@@ -95,7 +95,7 @@ describe("batchOverlayOffer — generic files with one column shape", () => {
     const toasts = useToasts.getState().toasts;
     expect(toasts).toHaveLength(1);
     expect(toasts[0].action?.label).toBe("Overlay");
-    expect(toasts[0].actions?.map((a) => a.label)).toEqual(['Create folder "MH_0"']);
+    expect(toasts[0].actions?.map((a) => a.label)).toEqual(['Create folder "MH"']);
   });
 
   it("the toast does not call the files 'generic'", async () => {

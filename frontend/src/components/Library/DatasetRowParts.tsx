@@ -28,6 +28,8 @@ import RecomputedMark from "./RecomputedMark";
 import { isOriginBookDataset } from "../../lib/grouping";
 import { innerTabIndex, type TreeItemProps } from "../../lib/libraryTreeNav";
 import type { Dataset } from "../../lib/types";
+import { splitNameTail } from "../../lib/nameTail";
+import { MiddleEllipsis } from "../primitives/MiddleEllipsis";
 import { useApp } from "../../store/useApp";
 
 interface ControlsProps {
@@ -164,7 +166,7 @@ export function DatasetRowName({ dataset: d, compactOriginName = false, openHint
   // outranks name-from-content and `title` in accname computation, so only
   // set it (to the full stored name) when the visible text is actually
   // shortened — the common case needs no override.
-  const nameAriaLabel = displayName !== d.name ? d.name : undefined;
+  const nameAriaLabel = displayName !== d.name || splitNameTail(displayName).tail ? d.name : undefined;
   return (
     <>
       {!compactOriginName && <OriginSheetChip dataset={d} />}
@@ -177,7 +179,7 @@ export function DatasetRowName({ dataset: d, compactOriginName = false, openHint
           onStart();
         }}
       >
-        {displayName}
+        <MiddleEllipsis text={displayName} />
       </span>
     </>
   );
