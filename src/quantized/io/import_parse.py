@@ -40,6 +40,7 @@ from quantized.io._delimiter_vote import (
     vote_lines,
 )
 from quantized.io._origin_ascii_header import origin_ascii_rows
+from quantized.io._text_header import first_row_is_text_header
 from quantized.io._text_lines import normalize_pipe_line
 from quantized.io.delimited import _extract_units, _split_lines
 
@@ -230,6 +231,9 @@ def _guess_layout(
 
     header_line: int | None = None
     units_line: int | None = None
+    all_text = data_start == section == 0 and not any(scores)
+    if all_text and first_row_is_text_header(tokens, len(tokens)):
+        data_start, header_line = 1, 0  # an all-text table: the word row on top is its header
     data_rows = [t for t in tokens[data_start:] if any(c.strip() for c in t)]
     n_cols = _effective_ncols(data_rows)
     origin = origin_ascii_rows(scored, data_start, n_cols)

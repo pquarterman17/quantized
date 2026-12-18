@@ -26,6 +26,7 @@ from quantized.io import _single_column as sc
 from quantized.io import _time_of_day as tod
 from quantized.io._blank_columns import blank_column_names, blank_columns_note
 from quantized.io._column_marker import MARKER, apply_marker, find_marker
+from quantized.io._comma_reject import reject_comma_numbers
 from quantized.io._comment_header import comment_header
 from quantized.io._data_section import _split_lines as _split_lines  # re-export
 from quantized.io._data_section import strip_sep_hint
@@ -45,6 +46,7 @@ from quantized.io._origin_ascii_header import (
     origin_ascii_rows,
 )
 from quantized.io._space_header import regroup_space_header
+from quantized.io._text_header import text_x_note
 from quantized.io._text_lines import is_markdown_rule, normalize_pipe_line
 from quantized.io.base import read_text, resolve_column
 
@@ -236,7 +238,7 @@ def import_csv(
             evidence=dc_found,
         )
     elif delim != ",":  # with a comma delimiter, "1,5" is already two cells
-        layout.reject_comma_numbers(path.name, col_headers, matrix, data_tokens)
+        reject_comma_numbers(path.name, col_headers, matrix, data_tokens)
     # Comma cells read or left blank, and rows the layout skipped (`qn`).
     args = ((header_row, data_start, units_row), delim, text, comma_path, comma_cols)
     comma_notes = qn.import_notes(col_headers, matrix, data_tokens, lazy_tokens, *args)
@@ -452,10 +454,7 @@ def import_csv(
         notes.extend(ck.dropped_text_notes(shown_all, matrix, data_tokens, data_idx))
     if time_promoted:
         if time_idx in categorical_idx:
-            notes.append(
-                f"The first column ('{col_headers[time_idx]}') holds text, so rows are numbered "
-                "1..N for the X axis and that column is kept as a category."
-            )
+            notes.append(text_x_note(col_headers[time_idx]))
         else:
             # D6: the column was blank (not merely non-numeric text), so it
             # was dropped as padding rather than promoted -- see the
