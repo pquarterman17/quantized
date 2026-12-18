@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MIN_COLUMN_WINDOW_PX } from "../lib/windowLayout/columnFit";
+import { DATA_SHARE } from "../lib/windowLayout/shares";
 import { dock, emptyLayout, float, stackOf } from "../lib/windowLayout/ops";
 import { parseWorkspace, serializeWorkspace } from "../lib/workspace";
 import { windowLayoutForSave } from "../lib/workspaceWindowLayout";
@@ -95,11 +96,12 @@ describe("U1: a window opening into the right column keeps a usable height", () 
     checkInvariants(L());
   });
 
-  it("without a measured desk nothing changes (the shares of the default open)", () => {
+  it("Data opening into the right column beside Style takes most of it (a 3-row grid at 1280x720 was unusable)", () => {
     document.body.innerHTML = "";
     wideDesk();
     reopenRef("data");
-    expect(L().placements.data!.share).toBeCloseTo(0.5, 6);
+    expect(L().placements.data!.share).toBeCloseTo(DATA_SHARE, 6);
+    expect(L().placements.data!.share).toBeGreaterThan(L().placements.style!.share);
   });
 });
 
