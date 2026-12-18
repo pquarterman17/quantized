@@ -66,7 +66,7 @@ export default function GraphLayerDialog({ id, draft: fresh, onClose }: { id: st
           {errors.map((p) => <li key={p}>{p}</li>)}
         </ul>
       )}
-      <div style={{ display: "flex", gap: 8 }}>
+      <div className="qzk-win-actions" style={{ display: "flex", gap: 8 }}>
         {!isNew && <button type="button" className="qz-btn" onClick={() => { removeLayer(id); onClose(); }}>Delete layer</button>}
         <span style={{ flex: 1 }} />
         <button type="button" className="qz-btn" onClick={onClose}>Cancel</button>
