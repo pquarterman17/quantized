@@ -41,6 +41,7 @@ from typing import Any, overload
 import numpy as np
 
 from quantized.io._delimited_layout import _MISSING_TOKENS, _is_numeric_like, _to_float
+from quantized.io._us_grouped import is_us_grouped
 
 __all__ = [
     "DECIMAL_CHOICES",
@@ -145,7 +146,7 @@ class _CommaAwareRows(Sequence[Sequence[str]]):
 
     @staticmethod
     def _mapped(row: Sequence[str]) -> list[str]:
-        return ["0" if _COMMA_RE.match(c.strip()) else c for c in row]
+        return ["0" if _COMMA_RE.match(c.strip()) or is_us_grouped(c.strip()) else c for c in row]
 
     @overload
     def __getitem__(self, index: int) -> list[str]: ...

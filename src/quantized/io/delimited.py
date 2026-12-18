@@ -48,6 +48,7 @@ from quantized.io._origin_ascii_header import (
 from quantized.io._space_header import regroup_space_header
 from quantized.io._text_header import text_x_note
 from quantized.io._text_lines import is_markdown_rule, normalize_pipe_line
+from quantized.io._us_grouped import ungroup_us_columns
 from quantized.io.base import read_text, resolve_column
 
 __all__ = ["import_csv"]
@@ -230,16 +231,16 @@ def import_csv(
         # built lazily -- assign it directly rather than wrapping it, since
         # it is already a `Sequence[Sequence[str]]`.
         data_tokens = data_tokens_list
+    auto_us = comma_path and decimal == "auto"  # `_us_grouped`
+    us_notes = ungroup_us_columns(col_headers, matrix, data_tokens) if auto_us else []
     comma_cols: list[int] = []
-    dc_found: list[dc.FileEvidence] = []  # ambiguous columns settled by the file
+    dc_found: list[dc.FileEvidence] = []
     if comma_path:
         comma_cols = dc.resolve_decimal_columns(
             path.name, col_headers, matrix, data_tokens, decimal=decimal, delim=delim,
-            evidence=dc_found,
-        )
+            evidence=dc_found)
     elif delim != ",":  # with a comma delimiter, "1,5" is already two cells
         reject_comma_numbers(path.name, col_headers, matrix, data_tokens)
-    # Comma cells read or left blank, and rows the layout skipped (`qn`).
     args = ((header_row, data_start, units_row), delim, text, comma_path, comma_cols)
     comma_notes = qn.import_notes(col_headers, matrix, data_tokens, lazy_tokens, *args)
     neg = isinstance(time_column, int) and time_column < 0
@@ -448,7 +449,7 @@ def import_csv(
         metadata.update(decimal_meta)
         notes.append(decimal_note)
     shown_all = [_extract_units(h)[1] or h for h in col_headers]
-    notes.extend([*(e.note(shown_all) for e in dc_found), *comma_notes])
+    notes.extend([*(e.note(shown_all) for e in dc_found), *us_notes, *comma_notes])
     if data_columns is None:  # text cells in a column judged numeric (X too): never silent
         x_num = [] if time_idx < 0 or time_promoted or time_is_datetime or clock else [time_idx]
         notes.extend(ck.dropped_text_notes(shown_all, matrix, data_tokens, [*x_num, *data_idx]))
