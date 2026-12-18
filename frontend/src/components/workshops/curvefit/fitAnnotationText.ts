@@ -92,21 +92,37 @@ function escapeDollars(text: string): string {
 const visibleLen = (s: string): number => s.replace(/\\[a-zA-Z]+/g, "x").replace(/[${}^_\\]/g, "").length;
 /** Widest line of a result label, in characters: a longer one runs off a small figure. */
 const LINE_MAX = 70;
+/** The wraps "Add to graph" tries, widest first (0 = one term per line): see lib/fitLabelWrap.ts. */
+export const LABEL_WRAPS: readonly number[] = [LINE_MAX, 50, 36, 0];
+
+/** "y = y0 + A·exp(-x)" over two lines ("y = y0 +" / "A·exp(-x)") when `text` is an equation with a top-level " + ". */
+function splitEquation(text: string): string {
+  if (!text.startsWith("y = ")) return text;
+  let depth = 0;
+  for (let i = 0; i < text.length - 3; i++) {
+    if (text[i] === "(") depth++;
+    else if (text[i] === ")") depth--;
+    else if (depth === 0 && i > 4 && text.startsWith(" + ", i)) return `${text.slice(0, i + 2)}\n${text.slice(i + 3)}`;
+  }
+  return text;
+}
 
 /** The parts joined with "; ", broken into lines no wider than LINE_MAX (a
  *  part is never split). A fit with few parameters stays one line. */
-function packLines(parts: string[]): string {
+function packLines(parts: string[], lineMax: number, tex: boolean): string {
+  // One term per line, and a plain-text equation over two lines (at its first top-level "+"): the narrowest label.
+  if (lineMax <= 0) return (tex ? parts : parts.map((p, k) => (k === 0 ? splitEquation(p) : p))).join("\n");
   const lines: string[] = [];
   let cur = "";
   for (const p of parts) {
-    if (cur !== "" && visibleLen(cur) + SEP.length + visibleLen(p) > LINE_MAX) { lines.push(cur); cur = p; }
+    if (cur !== "" && visibleLen(cur) + SEP.length + visibleLen(p) > lineMax) { lines.push(cur); cur = p; }
     else cur = cur === "" ? p : `${cur}${SEP}${p}`;
   }
   if (cur !== "") lines.push(cur);
   return lines.join("\n");
 }
 
-function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: string[]): string | null {
+function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: string[], lineMax: number, compact: boolean): string | null {
   const params = Array.isArray(i.result.params) ? (i.result.params as unknown[]) : [];
   const errors = Array.isArray(i.result.errors) ? (i.result.errors as unknown[]) : [];
   const parts: string[] = [];
@@ -126,7 +142,7 @@ function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: 
       }
     }
   }
-  for (let k = 0; k < params.length; k++) {
+  for (let k = 0; !compact && k < params.length; k++) { // compact: the results table prints the parameters
     const v = params[k];
     if (!fin(v)) continue;
     const name = i.names[k] ?? `p${k}`;
@@ -146,24 +162,24 @@ function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: 
     const s = r2Text(i.result.R2, o.digits);
     if (s !== null) parts.push(tex ? math(r2Tex(s)) : `R² = ${s}`);
   }
-  if (o.n && fin(i.result.nPoints)) parts.push(tex ? math(`N=${i.result.nPoints}`) : `N = ${i.result.nPoints}`);
-  return packLines(parts);
+  if (o.n && !compact && fin(i.result.nPoints)) parts.push(tex ? math(`N=${i.result.nPoints}`) : `N = ${i.result.nPoints}`);
+  return packLines(parts, lineMax, tex);
 }
 
-/** The annotation text for a fit result. Never throws; a latex request that the
+/** The annotation text for a fit result. `compact` (a results table is on the graph) keeps only the equation and R². Never throws; a latex request that the
  *  screen parser rejects returns the plain text and says why in `note`. */
-export function buildFitAnnotationText(input: FitResultInput, opts: FitAnnotationOptions): FitAnnotationText {
+export function buildFitAnnotationText(input: FitResultInput, opts: FitAnnotationOptions, lineMax: number = LINE_MAX, compact = false): FitAnnotationText {
   const escape = escapeDollars;
   if (opts.format === "latex") {
     const notes: string[] = [];
-    const t = build(input, opts, true, notes);
+    const t = build(input, opts, true, notes, lineMax, compact);
     if (t !== null && parseRichText(t).ok) return { text: t, note: notes.join(" ") || null };
     const plainNotes: string[] = [];
-    const plain = build(input, { ...opts, format: "plain" }, false, plainNotes) ?? "";
+    const plain = build(input, { ...opts, format: "plain" }, false, plainNotes, lineMax, compact) ?? "";
     return { text: escape(plain), note: ["LaTeX is not available for these parameter names or units; plain text is used.", ...plainNotes].join(" ") };
   }
   const notes: string[] = [];
-  const text = build(input, opts, false, notes) ?? "";
+  const text = build(input, opts, false, notes, lineMax, compact) ?? "";
   return { text: escape(text), note: notes.join(" ") || null };
 }
 

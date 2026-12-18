@@ -158,7 +158,7 @@ export function announceRetainedFit(kept: RetainedFit, present: boolean, replace
 export function replaceRetainedFit(fitted: Fitted, dataset: Dataset, overlay: FitOverlay | null): void {
   const kept = records.get(fitted.datasetId);
   if (!kept) return;
-  const next = { ...kept, fitted, dataset, overlay };
+  const next = { ...kept, fitted, dataset, overlay, removed: false };
   records.set(fitted.datasetId, next);
   announceRetainedFit(next, true, kept.fitted);
 }

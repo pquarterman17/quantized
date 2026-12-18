@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { curveFitStatus, fittedStatus, isLinearFamily, poorFit, runsTestP, type FitStatusInput } from "./curveFitStatus";
+import { baselineVariantOf, curveFitStatus, fittedStatus, offsetShare, isLinearFamily, poorFit, runsTestP, type FitStatusInput } from "./curveFitStatus";
 
 const base: FitStatusInput = { hasData: true, busy: false, error: null, result: null, guessOnly: false, stale: false, byLevels: 0 };
 const fit = { params: [1, 2], R2: 0.99871, chiSqRed: 1.0234, exitFlag: 1 };
@@ -137,5 +137,25 @@ describe("a converged but poor fit reads warn (UX8-D)", () => {
       "warn",
     ]);
     expect(fittedStatus("Linear", "run.dat", fit)).toEqual(["fitted Linear to run.dat", "ok"]);
+  });
+});
+
+describe("a poor baseline-free peak fit on offset data names the baseline model", () => {
+  const poor = { ...fit, R2: 0.187, residuals: normals(400, 7) };
+  const names = ["Gaussian", "GaussAmp", "Linear"];
+
+  it("only for a model with a registered baseline variant, and only when the data sits off zero", () => {
+    expect(baselineVariantOf("Gaussian", names)).toBe("GaussAmp");
+    expect(baselineVariantOf("Gaussian", ["Gaussian"])).toBeNull(); // not listed: no hint
+    expect(baselineVariantOf("Linear", names)).toBeNull();
+    expect(offsetShare([2, 10, 2])).toBeCloseTo(0.25);
+    expect(offsetShare([0, 10, 0])).toBe(0);
+    const ctx = { baseline: "GaussAmp", offset: 0.25 };
+    expect(curveFitStatus({ ...base, result: poor, context: ctx }).text).toBe(
+      "Fitted — poor fit (R² 0.19); try a range — or GaussAmp, which adds a baseline (y0)",
+    );
+    expect(fittedStatus("Gaussian", "d", poor, ctx)[0]).toContain("or GaussAmp");
+    expect(curveFitStatus({ ...base, result: poor, context: { ...ctx, offset: 0.02 } }).text).not.toContain("GaussAmp");
+    expect(curveFitStatus({ ...base, result: poor, context: { offset: 0.25 } }).text).not.toContain("baseline");
   });
 });

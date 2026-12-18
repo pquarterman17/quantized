@@ -16,6 +16,10 @@ export interface FitAnnotationLink {
   written: string[];
   /** The last up-to-date text (the out-of-date marker is appended to this). */
   fresh: string;
+  /** The wrap (characters per line, 0 = one term per line) the text was placed with; unset = the default. */
+  lineMax?: number;
+  /** Where the label was put (data coordinates): while the annotation is still there it is a generated, unmoved label, and the export may set it again for its size. */
+  placed?: { x: number; y: number };
 }
 
 const MAX_WRITTEN = 24;

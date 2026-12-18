@@ -11,8 +11,11 @@ import type { SeriesStyle } from "../../lib/types";
 
 /** The canvas' excluded companion: line-free 5px hollow circles. */
 const EXCLUDED_SAMPLE: SeriesStyle = { width: 0, marker: true, markerShape: "circle", markerSize: 5 };
-/** A fit band's legend sample: the dashed edge `uplotSeries` draws. */
+/** A fit band's legend sample: the edge `uplotSeries` draws, dashed for the
+ *  confidence band and dotted for the prediction band (edges 3 and 4, as the
+ *  export draws them), so the two swatches are told apart. */
 const BAND_SAMPLE: SeriesStyle = { width: 1, line: "dashed" };
+const PREDICTION_BAND_SAMPLE: SeriesStyle = { width: 1, line: "dotted" };
 /** A fit curve's legend sample: the thinner dashed line `uplotSeries` draws. */
 const FIT_SAMPLE: SeriesStyle = { width: 1.2, line: "dashed" };
 /** The initial-guess preview's legend sample: the dotted line `uplotSeries` draws. */
@@ -52,7 +55,9 @@ export function legendRowStyle(
     : s.muted
       ? EXCLUDED_SAMPLE
       : s.band
-        ? BAND_SAMPLE
+        ? s.band >= 3
+          ? PREDICTION_BAND_SAMPLE
+          : BAND_SAMPLE
         : s.preview && !styleList?.[i]
           ? PREVIEW_SAMPLE
           : isFitSeries(s) && !styleList?.[i]

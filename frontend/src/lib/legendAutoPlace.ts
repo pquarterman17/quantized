@@ -18,6 +18,7 @@
 import type uPlot from "uplot";
 
 import { centerCounts, pickCenter } from "./legendCenterPlace";
+import { frameObstacles, withObstacles, type Box } from "./legendObstacles";
 import { noteBoxes } from "./uplotAnnotations";
 import { barBoxes } from "./uplotBars";
 
@@ -79,6 +80,14 @@ export function notePoints(u: uPlot): [number, number][] {
     for (let x = 0; x <= w; x += 4) for (let y = 0; y <= h; y += 4) out.push([x0 + x, y0 + y]);
   }
   return out;
+}
+
+/** The notes' boxes in frame px (the same conversion as `notePoints`), for `lib/legendObstacles`. */
+export function noteFrameBoxes(u: uPlot): Box[] {
+  const boxes = noteBoxes.get(u);
+  if (!boxes?.length) return [];
+  const k = u.bbox.width / (u.over.getBoundingClientRect().width || 1);
+  return boxes.map((b) => ({ x0: (b.left - u.bbox.left) / k, y0: (b.top - u.bbox.top) / k, x1: (b.left - u.bbox.left + b.width) / k, y1: (b.top - u.bbox.top + b.height) / k }));
 }
 
 /** A grid of points over every bar the shown bar series drew (CSS px inside the frame): a bar covers its whole column,
@@ -206,11 +215,13 @@ export function placeLegend(u: uPlot, stage: HTMLElement): void {
   if (box) {
     const lw = box.offsetWidth + INSET;
     const lh = box.offsetHeight + INSET;
-    const counts = cornerCounts(pts, r.width, r.height, lw, lh);
+    // A note, a fit label or a graph layer (the results table) is text the legend never sits on (lib/legendObstacles).
+    const obstacles = frameObstacles(stage, u.over, noteFrameBoxes(u));
+    const counts = withObstacles(cornerCounts(pts, r.width, r.height, lw, lh), obstacles, r.width, r.height, lw, lh);
     const corner = pickCorner(counts, stickyCorner(u, stage, r.width, r.height));
     const cfresh = pickCorner(counts);
     // Every corner crossed by a curve: the middle of the top or bottom edge, when it is clear (lib/legendCenterPlace).
-    const mid = centerCounts(pts, r.width, r.height, lw, lh);
+    const mid = withObstacles(centerCounts(pts, r.width, r.height, lw, lh), obstacles, r.width, r.height, lw, lh);
     const lc: string = pickCenter(mid, counts[corner]) ?? corner;
     if (stage.dataset.lc !== lc) stage.dataset.lc = lc;
     const fresh: string = pickCenter(mid, counts[cfresh]) ?? cfresh;

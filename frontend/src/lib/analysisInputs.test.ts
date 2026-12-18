@@ -149,6 +149,15 @@ describe("resolveAnalysisInputs — row policy", () => {
     expect(analysisRowPolicyNote(inputs)).toMatch(/Only the selected rows are used\. Limited to the X range\.$/);
   });
 
+  it("names a selected column that is the Y error column as the error, not a second response", () => {
+    const d = sheet("e", { data: { ...sheet("e").data, labels: ["y", "y_err"], units: ["V", ""] } });
+    const inputs = ok(resolveAnalysisInputs({ datasets: [d], activeId: "e", xKey: null, yKeys: [0, 1], policy: ROW_POLICY.fullWorksheet }));
+    expect(analysisInputSummary(inputs)).toBe("Input: e.csv · X: T (s) · Y: y (V) · error: y_err · 6 of 6 rows");
+    // Two real responses stay two responses.
+    const two = ok(resolveAnalysisInputs({ datasets: [a], activeId: "a", xKey: null, yKeys: [0, 1], policy: ROW_POLICY.fullWorksheet }));
+    expect(analysisInputSummary(two)).toContain("Y: v (V), w ·");
+  });
+
   it("full worksheet: every row, and the note says how many would otherwise drop", () => {
     const inputs = ok(resolveAnalysisInputs({ datasets: [a], activeId: "a", xKey: null, yKeys: [0, 1], policy: ROW_POLICY.fullWorksheet }));
     expect(inputs.data).toBe(a.data);

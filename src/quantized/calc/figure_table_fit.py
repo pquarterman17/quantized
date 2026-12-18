@@ -19,6 +19,7 @@ from matplotlib.transforms import Bbox
 from quantized.calc.figure_ink_hits import marker_hits
 from quantized.calc.figure_legend_fit import curve_hits
 from quantized.calc.figure_note_hits import note_hits
+from quantized.calc.figure_point_hits import point_hits
 
 __all__ = ["drop_printed_rows", "on_text", "table_box"]
 
@@ -61,31 +62,40 @@ def _need(
 _TEXT = 1000  # one text hit outweighs any amount of data covered: text on text is never allowed
 
 
-def _hits(host: Any, box: tuple[float, float, float, float]) -> int:
-    """Cost of the axes-fraction box (left, bottom, w, h): :data:`_TEXT` per note or table it
-    would sit on, plus one per curve or symbol series it would cover."""
+def _bbox(host: Any, box: tuple[float, float, float, float]) -> Bbox:
     ax = host.get_window_extent(host.figure.canvas.get_renderer())
     left, bottom, w, h = box
-    bb = Bbox.from_extents(
+    return Bbox.from_extents(
         ax.x0 + left * ax.width, ax.y0 + bottom * ax.height,
         ax.x0 + (left + w) * ax.width, ax.y0 + (bottom + h) * ax.height,
     )
-    fig = host.figure
+
+
+def _hits(host: Any, box: tuple[float, float, float, float]) -> int:
+    """Cost of the axes-fraction box (left, bottom, w, h): :data:`_TEXT` per note or table it
+    would sit on, plus one per curve or symbol series it would cover."""
+    bb, fig = _bbox(host, box), host.figure
     return _TEXT * note_hits(fig, bb) + curve_hits(fig, bb) + marker_hits(fig, bb)
+
+
+def _points(host: Any, box: tuple[float, float, float, float]) -> int:
+    """How many data points the box would cover: the tie-break between places of equal cost."""
+    return point_hits(host.figure, _bbox(host, box))
 
 
 def _free_spot(
     host: Any, start: tuple[float, float, float, float],
-) -> tuple[float, float, int]:
-    """(left, bottom, cost) of the place for a box of the size of ``start`` that costs least:
-    the requested place when it is clear, else the cheapest place on a grid over the axes
-    (nearest to the request among equals)."""
+) -> tuple[float, float, int, int]:
+    """(left, bottom, cost, points) of the place for a box of the size of ``start`` that costs
+    least: the requested place when it is clear, else the cheapest place on a grid over the axes
+    (fewest data points among equals, then nearest to the request)."""
     left, bottom, w, h = start
     first = _hits(host, start)
     if first == 0:
-        return left, bottom, 0
+        return left, bottom, 0, 0
     n = 16
-    best: tuple[int, float, float, float] = (first, 0.0, left, bottom)
+    key0 = (first, _points(host, start), 0.0)
+    best: tuple[tuple[int, int, float], float, float] = (key0, left, bottom)
     for i in range(n + 1):
         for j in range(n + 1):
             cl = 0.01 + (1.0 - w - 0.02) * i / n
@@ -93,10 +103,12 @@ def _free_spot(
             if cl < 0 or cb < 0:
                 continue
             k = _hits(host, (cl, cb, w, h))
-            d = (cl - left) ** 2 + (cb - bottom) ** 2
-            if (k, d) < (best[0], best[1] if best[0] == k else d + 1):
-                best = (k, d, cl, cb)
-    return best[2], best[3], best[0]
+            if k > best[0][0]:
+                continue
+            key = (k, _points(host, (cl, cb, w, h)), (cl - left) ** 2 + (cb - bottom) ** 2)
+            if key < best[0]:
+                best = (key, cl, cb)
+    return best[1], best[2], best[0][0], best[0][1]
 
 
 def on_text(host: Any, box: Sequence[float]) -> bool:
@@ -144,14 +156,14 @@ def table_box(
         # Clear of text where the screen put it: it stays there (the screen's hint already
         # chose a place clear of the data, and a place the user dragged it to is theirs).
         return lf, bt, w, h, use
-    best: tuple[float, float, float, float, float, int] | None = None
+    best: tuple[float, float, float, float, float, tuple[int, int]] | None = None
     while True:
         w, h = max(width, min(need_w, 1.0)), max(height, min(need_h, 1.0))
         lf = max(min(left, 1.0 - w), 0.0)
         bt = 1.0 - min(top, 1.0 - h) - h
-        lx, by, cost = _free_spot(host, (lf, bt, w, h))
-        if best is None or cost < best[5]:
-            best = (lx, by, w, h, use, cost)
+        lx, by, cost, pts = _free_spot(host, (lf, bt, w, h))
+        if best is None or (cost, pts) < best[5]:
+            best = (lx, by, w, h, use, (cost, pts))
         if cost == 0:
             return lx, by, w, h, use
         if use - 0.5 < _MIN_PT:

@@ -201,7 +201,7 @@ export default function CurveFitResults(p: Props) {
             </>
           )}
           {/* Outside the stale guard: an out-of-date fit marks its graph text. */}
-          <FitAnnotationSection key={`${active.id}:${fitData.yKey}:${modelName}`} fitId={`${active.id}:${fitData.yKey}:${modelName}`} input={resultInput(active, modelName, names, result, fitData)} stale={p.stale} data={fitData} />
+          <FitAnnotationSection key={`${active.id}:${fitData.yKey}:${modelName}`} fitId={`${active.id}:${fitData.yKey}:${modelName}`} input={resultInput(active, modelName, names, result, fitData)} stale={p.stale} data={fitData} tableKey={`single:${active.id}`} />
           <FitTableControls data={fitData} sourceKey={`single:${active.id}`} stats={["r2", "chiSqRed", "chiSq", "n"]} build={(want) => singleFitTable(names, result, want, fitData.fixed, new Set(illDetermined(Array.isArray(result.params) ? result.params : [], Array.isArray(result.errors) ? result.errors : [], result.covar, fitData.fixed, dataSpan(fitData.y)).undetermined))} />
           <FitDiagnosticsSection result={result} fitData={fitData} />
         </>

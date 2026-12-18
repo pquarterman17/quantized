@@ -246,6 +246,17 @@ describe("useEquationFit fitting", () => {
     expect(result.current.busy).toBe(false);
   });
 
+  it("a landed fit replaces the previous fit's status line", async () => {
+    vi.mocked(fitEquation).mockResolvedValue({ params: [2, 1], yFit: [10, 20, 30, 40], R2: 0.999 });
+    useApp.getState().setStatus("fitted Linear to d — poor fit (R² 0.011); try a range", "warn");
+    const { result } = await validated();
+    await act(async () => {
+      await result.current.fit();
+    });
+    expect(useApp.getState().status).not.toContain("Linear");
+    expect(useApp.getState().status).toMatch(/^fitted /);
+  });
+
   it("clear drops the result and the overlay", async () => {
     vi.mocked(fitEquation).mockResolvedValue({ params: [2, 1], yFit: [10, 20, 30, 40] });
     const { result } = await validated();

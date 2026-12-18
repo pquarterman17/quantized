@@ -53,6 +53,9 @@ export interface FigureOverrides {
    *  derived from the window's `pageSetup` (`lib/pageGeometry.marginFractions`). */
   page_pad?: { left?: number; right?: number; top?: number; bottom?: number };
   grid?: boolean;
+  /** Which of `annotations` (by index) are Curve Fit labels still where the screen put them: the export sets them again for its own
+   *  size (`calc/figure_fit_label.py`). Wire only, never persisted: a dragged label or a user's text is not listed. */
+  fit_labels?: number[];
   /** `size` (MAIN #18 — export parity for the pointer tool's font-size
    *  resize): a per-annotation override, falling back to `font_size` (or
    *  the style preset's own font size) on the backend when absent. `anchor`

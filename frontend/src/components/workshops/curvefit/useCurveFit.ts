@@ -317,7 +317,7 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
       setError(null);
       try {
         return await fitOnce({
-          activeId: active.id, modelName, model, paramRows, weightingFor, setWeightNote,
+          activeId: active.id, modelName, model, modelNames: models.map((m) => m.name), paramRows, weightingFor, setWeightNote,
           onFitted: (done) => { runKeys.current.set(done, launchKey); setFitted(done); record?.(); },
         });
       } finally {

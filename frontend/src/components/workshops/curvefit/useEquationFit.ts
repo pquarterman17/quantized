@@ -34,6 +34,8 @@ import { codePointSpanToUtf16, type TextSpan } from "../../../lib/equationSpan";
 import { activeRowIndices, droppedRows, expandToFull } from "../../../lib/rowstate";
 import type { CalcResult, Dataset, FitOverlay } from "../../../lib/types";
 import { unusedVariableMessage } from "./equationUnusedVariable";
+import { dataSpan } from "../../../lib/fitIllDetermined";
+import { fittedStatus, statusResult } from "./curveFitStatus";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { toast } from "../../../store/toasts";
 import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
@@ -351,6 +353,10 @@ export function useEquationFit(
     if (summary && !summary.usesX) {
       // A mistyped variable fits "successfully" (R² ~ 0): say it with the result, not only before it.
       useApp.getState().setStatus(unusedVariableMessage(summary.variable, rows.map((q) => q.name)), "warn");
+    } else {
+      // The status line still read the PREVIOUS fit ("fitted Linear ... poor fit") after this one landed.
+      const names = rows.map((q) => q.name);
+      useApp.getState().setStatus(...fittedStatus(modelName || "custom equation", ds.name, await statusResult(r, pairs.y), { names, yspan: dataSpan(pairs.y) }));
     }
     return { result: r, held: fixed, units };
   }
