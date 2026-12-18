@@ -33,14 +33,19 @@ import { useApp } from "../../store/useApp";
 import { useWindowsStore } from "../../store/hooks/useWindowsStore";
 import { forceHydrate, pruneHydration, useWindowHydration } from "../../store/windowHydration";
 import { plotWindowDatasetId, plotWindowView } from "../../store/windowDocuments";
+import type { Dataset } from "../../lib/types";
 import { lazyRegion } from "../../lib/lazyRegion";
 import { DATASET_DND } from "../Library/dnd";
 import PlotStage, { type PlotStageProps } from "../Stage/PlotStage";
-import { MapWindow, WorksheetWindow } from "./DocumentWindow";
 // E-c1 bundle pass: a fresh session has exactly one (focused) window, so the
 // unfocused-window renderer — which drags in the whole alt-modes cluster
 // (BackgroundAltModes -> useStatStage/StatStageCanvas/statRender) — loads on
 // demand, the same way DocumentWindow's Map/Worksheet content already does.
+// Bundle diet (pass 46): the worksheet / map document-window shells (a null-binding
+// empty state around the already-lazy WorksheetPane / MapStage) load with the first
+// such window, one chunk, never on a default first paint.
+const WorksheetWindow = lazyRegion<{ dataset: Dataset | null; windowId: string }>(() => import("./DocumentWindow").then((m) => ({ default: m.WorksheetWindow })), "Window");
+const MapWindow = lazyRegion<{ dataset: Dataset | null; windowId?: string }>(() => import("./DocumentWindow").then((m) => ({ default: m.MapWindow })), "Window");
 const BackgroundPlotWindow = lazyRegion(() => import("./BackgroundPlotWindow"), "Window");
 // plans/BUNDLE_HEADROOM.md slice 3, the same reasoning one line up: a `panel`
 // window exists only after the user composes one, so its renderer and the two
