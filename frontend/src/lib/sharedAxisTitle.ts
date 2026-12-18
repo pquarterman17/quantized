@@ -13,7 +13,7 @@ const MAX_NAMES = 3;
  *  groups are joined with " / " ("Resistance (ohm) / Voltage (V)"). Every
  *  series sharing one quantity and unit keeps the plain "Moment (emu)".
  *  Never reads a legend rename. Undefined for no series. `source`: also drop a per-sheet "Book7: " prefix (overlay graphs). */
-export function sharedAxisTitle(series: readonly { label: string; unit?: string; axisLabel?: string }[], source = false): string | undefined {
+export function sharedAxisTitle(series: readonly { label: string; unit?: string; axisLabel?: string }[], source = false, maxGroups = Infinity): string | undefined {
   const groups = new Map<string, string[]>();
   for (const s of series) groups.set(s.unit ?? "", [...(groups.get(s.unit ?? "") ?? []), s.axisLabel ?? s.label]);
   const parts = [...groups].map(([unit, all]) => {
@@ -25,7 +25,24 @@ export function sharedAxisTitle(series: readonly { label: string; unit?: string;
     const quantity = shown.length > MAX_NAMES ? `${shown.slice(0, MAX_NAMES).join(", ")}, …` : shown.join(", ");
     return unit ? `${quantity} (${displayUnit(unit)})`.trim() : quantity;
   });
-  return parts.filter(Boolean).join(" / ") || undefined;
+  const kept = parts.filter(Boolean);
+  // `maxGroups` (an overlay of several sheets): past it the unit groups end in "…" rather than listing every one
+  return (kept.length > maxGroups ? [...kept.slice(0, maxGroups), "…"] : kept).join(" / ") || undefined;
+}
+
+/** The ONE X title of a graph that overlays sheets with different X columns: `[name, unit]` of each. The same quantity and unit twice
+ *  reads once; one shared unit gives one title with it ("Temperature, T" in K), at most two names then "…"; otherwise (units differ)
+ *  each "name (unit)" joined with " / ", duplicates dropped, at most two then "…". Fails closed to the longer, true form. */
+export function overlayXTitle(pairs: readonly (readonly [string, string])[]): [string, string] {
+  const seen = new Map<string, readonly [string, string]>();
+  for (const [n, u] of pairs) seen.set(`${n}\0${u}`, [n, u]);
+  const all = [...seen.values()];
+  if (all.length <= 1) return all[0] ? [all[0][0], all[0][1]] : ["", ""];
+  const units = new Set(all.map(([, u]) => u));
+  const names = [...new Set(all.map(([n]) => n))];
+  const cap = (xs: string[]) => (xs.length > 2 ? [...xs.slice(0, 2), "…"] : xs);
+  if (units.size === 1) return [cap(names).join(", "), all[0][1]];
+  return [cap(all.map(([n, u]) => (u ? `${n} (${u})` : n))).join(" / "), ""];
 }
 
 const SHEET = /^(.+?): (?=.)/;

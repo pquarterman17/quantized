@@ -3,6 +3,7 @@
 // rule (`lib/panelBandScale.ts`: tick labels, then the title, are dropped when a band does not fit), judged here against the cell's own
 // size, since a cell has neighbours only through the window's grid and its bands are measured, not planned. Pure.
 
+import { autoPlainValues, autoTickValues } from "./autoTickValues";
 import { titleEm } from "./axisTitleFit";
 import { FIGURE_FAMILY } from "./figureFont";
 import { fitTickPx, SCREEN_TICK_PX } from "./plotTemplates";
@@ -63,6 +64,8 @@ export function withCellFit<O extends { axes?: unknown[] }>(on: boolean, width: 
   const [ax, ay] = (opts.axes ?? []) as { label?: string; _qzFull?: string }[];
   const len = (a?: { label?: string; _qzFull?: string }): number => a?._qzFull?.length ?? a?.label?.length ?? 0; // a wrapped title counts whole
   const text = (a?: { label?: string; _qzFull?: string }): string | undefined => a?._qzFull ?? a?.label;
+  // A cell has no room for a "×10ⁿ" beside its tick numbers (it stood in the row of the X title and ran into it): its auto ticks read in full.
+  if (on) opts.axes = opts.axes?.map((a) => ((a as { values?: unknown }).values === autoTickValues ? { ...(a as object), values: autoPlainValues } : a));
   const d = on ? cellDrops(width, height, fontSize, { x: len(ax), y: len(ay), xEm: cellTitleEm(text(ax)), yEm: cellTitleEm(text(ay)) }) : { x: 0, y: 0 };
   if (!opts.axes || (!d.x && !d.y)) return opts;
   opts.axes = opts.axes.map((a, i) => {
