@@ -88,7 +88,7 @@ function applyToGraph(target: Dataset, old: readonly LinkedCurve[], rows: readon
   if (resolvePendingEdit(useApp.getState, target, "editing layer contents", () => applyToGraph(target, old, rows, quiet))) return;
   const s0 = useApp.getState();
   s0.recordHistory("edit layer contents");
-  const autoTitle = s0.activeId === id && s0.yAxisLabel === linkedGraphYTitle(old, s0.datasets);
+  const autoTitle = s0.activeId === id && s0.yAxisLabel === linkedGraphYTitle(old, s0.datasets, s0.y2Keys);
   let cur: AppState = s0;
   let out: Partial<AppState> = {};
   // A graph carrying its curves' error bars has an error column per curve after the curves (lib/linkedCurvesErrors.ts):
@@ -131,7 +131,7 @@ function applyToGraph(target: Dataset, old: readonly LinkedCurve[], rows: readon
     datasets,
     plotWindows,
     ...(cur.activeId === id ? { yKeys: withAdded(cur.yKeys), ...forgetColumns(cur, rebound) } : {}),
-    ...(autoTitle ? { yAxisLabel: linkedGraphYTitle(curves, datasets) } : {}),
+    ...(autoTitle ? { yAxisLabel: linkedGraphYTitle(curves, datasets, cur.y2Keys) } : {}),
   });
   watchLinkedCurves();
   if (!quiet) toast(`updated “${target.name}”: ${curves.length} curve${curves.length === 1 ? "" : "s"} — Undo restores the previous layer`, "ok");

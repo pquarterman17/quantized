@@ -68,8 +68,11 @@ describe("assembleLinkedCurves", () => {
     expect(out.units).toEqual(["emu", "emu"]);
     expect(out.metadata.legend_unit_on_axis).toBe(true);
     expect(linkedGraphYTitle([curve("a"), curve("b")], [a, b])).toBe("Moment (emu)");
-    // Mixed units keep each column's own unit (and the legend shows it).
+    // The right-hand curves are that axis' to name: the left title lists the others only.
     const c = named("c", "RT.csv", "ohm");
+    expect(linkedGraphYTitle([curve("a"), curve("c")], [a, c], [1])).toBe("Moment (emu)");
+    expect(linkedGraphYTitle([curve("a"), curve("c")], [a, c], [0, 1])).toBe("");
+    // Mixed units keep each column's own unit (and the legend shows it).
     const mixed = assembleLinkedCurves([curve("a"), curve("c")], [a, c]);
     expect(mixed.units).toEqual(["emu", "ohm"]);
     expect(mixed.metadata.legend_unit_on_axis).toBeUndefined();

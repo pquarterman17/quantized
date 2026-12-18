@@ -153,8 +153,8 @@ export function appendCurve(targetId: string, curve: LinkedCurve): void {
       datasets: st.datasets.map((d) => (d.id === targetId ? next : d)),
       ...(st.activeId === targetId && st.yKeys ? { yKeys: [...st.yKeys, curves.length - 1] } : {}),
       // The auto quantity title follows the new curve; a title the user typed stays.
-      ...(st.activeId === targetId && st.yAxisLabel === linkedGraphYTitle(target.linkedCurves ?? [], st.datasets)
-        ? { yAxisLabel: linkedGraphYTitle(curves, st.datasets) }
+      ...(st.activeId === targetId && st.yAxisLabel === linkedGraphYTitle(target.linkedCurves ?? [], st.datasets, st.y2Keys)
+        ? { yAxisLabel: linkedGraphYTitle(curves, st.datasets, st.y2Keys) }
         : {}),
     }));
     watchLinkedCurves();

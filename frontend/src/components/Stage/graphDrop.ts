@@ -8,7 +8,7 @@ import { COLUMN_DND, DATASET_DND, WORKBOOK_DND } from "../Library/dnd";
 import type { AxisZone } from "../../lib/dragaxis";
 import { importDroppedFiles } from "../../lib/fileDrop";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
-import { importNow } from "../../store/importNow";
+import { importNow, stateNow } from "../../store/importNow";
 
 /** Is this drag something a graph drop adds: a Library dataset or book, or worksheet column(s)? */
 export function isLibraryDrag(types: readonly string[]): boolean {
@@ -22,6 +22,7 @@ export function isLibraryDrag(types: readonly string[]): boolean {
  *  drop taken). The work loads on drop. */
 export function dropOntoGraph(targetId: string, dt: DataTransfer, zone: AxisZone | null = null, onWindow?: { id: string; e: DragEvent }): void {
   const dropped = {
+    before: onWindow && stateNow(), // the windows and focus as they were: an import re-points them (store/columnGraphDrop)
     book: dt.getData(WORKBOOK_DND),
     dataset: dt.getData(DATASET_DND),
     columns: dt.getData(COLUMN_DND),
