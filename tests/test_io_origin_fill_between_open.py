@@ -44,6 +44,8 @@ def test_heatbudget_fills_its_first_curve_to_the_fifth_in_two_colours() -> None:
         "below": "#FF0000",
         "alpha": 0.5,
         "offset": 4,
+        # the band names its partner plot (F-1430, #1808): the fifth curve, Book1 column F
+        "partner": {"book": "Book1", "y": "F"},
     }
     assert all("fillBetween" not in c for c in curves[1:])
     # no data coordinate in the key: it must not stop a date page converting

@@ -346,6 +346,15 @@ def _parse_core(text: str, settings: ImportSettings) -> _Parsed:
         notes += dc.stray_comma_notes(names, matrix, data_tokens, separator_choice=False)
     # Text cells read as NaN in a numeric column are named, as direct import does.
     numeric = [k for k in range(n_cols) if roles[k] in ("x", "y", "error")]
+    # A date X column is read as dates by `parse_import`, so its text cells are
+    # not "read as missing": say it was read as dates instead of a false NaN note.
+    for k in [k for k in numeric if roles[k] == "x" and time_formats[k] == "text"]:
+        if _date_epochs(matrix, data_tokens, k) is not None:
+            numeric.remove(k)
+            time_notes.append(
+                f"Column '{names[k]}' was read as dates (UTC epoch seconds); "
+                "a date with slashes is read month first."
+            )
     notes += ck.dropped_text_notes(names, matrix, data_tokens, numeric) + time_notes
     return _Parsed(
         lines, delim, names, units, roles, matrix, ds, data_tokens, tokens, comma_cols, notes,
@@ -440,7 +449,12 @@ def _datetime_x(p: _Parsed, col: int) -> np.ndarray | None:
     The wizard read a date X column with ``float()`` alone, so a file that
     direct import showed against dates came through the wizard as an
     all-NaN X (worksheet audit #7)."""
-    n_rows = p.matrix.shape[0]
-    if np.count_nonzero(np.isfinite(p.matrix[:, col])) / max(n_rows, 1) >= 0.1:
+    return _date_epochs(p.matrix, p.data_tokens, col)
+
+
+def _date_epochs(matrix: np.ndarray, data_tokens: list[list[str]], col: int) -> np.ndarray | None:
+    """`_datetime_x`'s rule on a bare matrix + tokens (usable before `_Parsed`)."""
+    n_rows = matrix.shape[0]
+    if np.count_nonzero(np.isfinite(matrix[:, col])) / max(n_rows, 1) >= 0.1:
         return None
-    return date_column_epochs([r[col] if col < len(r) else None for r in p.data_tokens])
+    return date_column_epochs([r[col] if col < len(r) else None for r in data_tokens])

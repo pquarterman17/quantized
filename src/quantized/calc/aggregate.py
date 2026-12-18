@@ -14,6 +14,7 @@ from scipy.interpolate import PchipInterpolator
 
 from ..datastruct import DataStruct
 from .resample import _interp_column, _sanitize_xy
+from .transform_units import unit_product, unit_quotient
 
 __all__ = ["confidence_band", "dataset_algebra"]
 
@@ -104,6 +105,23 @@ def _safe_unit(ds: DataStruct, ch: int) -> str:
     return ds.units[ch] if ch < len(ds.units) else ""
 
 
+def _product_unit(a: str, b: str) -> str:
+    """``V`` x ``V`` is ``V²`` (the MATLAB port's rule); unlike units multiply (``V*s``), and a
+    unitless factor leaves the other's unit (it used to read ``²``)."""
+    a, b = a.strip(), b.strip()
+    if a and a == b:
+        return f"{a}²"
+    return unit_product(a, b)
+
+
+def _quotient_unit(a: str, b: str) -> str:
+    """Like units divide to a plain ``ratio``; unlike ones keep their quotient (``V/s``)."""
+    a, b = a.strip(), b.strip()
+    if a == b:
+        return "ratio"
+    return unit_quotient(a, b) if b else a
+
+
 def dataset_algebra(
     ds_a: DataStruct,
     ds_b: DataStruct,
@@ -132,18 +150,18 @@ def dataset_algebra(
     yb = _interp_column(xb, vb[:, ch_b], xa, interp_method, False)
 
     la, lb = _safe_label(ds_a, ch_a), _safe_label(ds_b, ch_b)
-    unit_a = _safe_unit(ds_a, ch_a)
+    unit_a, unit_b = _safe_unit(ds_a, ch_a), _safe_unit(ds_b, ch_b)
     if operation == "A+B":
         y_result, label, unit = ya + yb, f"{la} + {lb}", unit_a
     elif operation == "A-B":
         y_result, label, unit = ya - yb, f"{la} - {lb}", unit_a
     elif operation == "A*B":
-        y_result, label, unit = ya * yb, f"{la} × {lb}", f"{unit_a}²"
+        y_result, label, unit = ya * yb, f"{la} × {lb}", _product_unit(unit_a, unit_b)
     elif operation == "A/B":
         with np.errstate(divide="ignore", invalid="ignore"):
             y_result = ya / yb
         y_result[yb == 0] = np.nan
-        label, unit = f"{la} / {lb}", "ratio"
+        label, unit = f"{la} / {lb}", _quotient_unit(unit_a, unit_b)
     else:  # (A-B)/(A+B)
         denom = ya + yb
         with np.errstate(divide="ignore", invalid="ignore"):

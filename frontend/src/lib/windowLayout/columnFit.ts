@@ -25,6 +25,18 @@ export const SQUEEZE_FLOOR_PX = 120;
 /** The slots whose stack runs top to bottom (the others run across, so a height means nothing). */
 const isColumn = (slot: Slot | null): slot is "left" | "right" => slot === "left" || slot === "right";
 
+/** What a TOOL (Curve fit, Peak analyzer...) the user opens into a column is given: its results table and
+ *  parameter list need far more than a search list does, and the windows beside it (Style, Data, Analysis)
+ *  keep a title bar and a row or two until the user drags a splitter. Session only: shares are not
+ *  re-applied on load, so a saved layout is untouched. */
+export const TOOL_OPEN_PX = 340;
+export const TOOL_OPEN_FLOOR_PX = 64;
+
+export interface ToolRoom {
+  px: number;
+  floorPx: number;
+}
+
 export interface ColumnFit {
   layout: WindowLayoutV1;
   /** False when even the others at their floors cannot leave `ref` its minimum. */
@@ -32,7 +44,7 @@ export interface ColumnFit {
 }
 
 /** `next` is `prev` after `ref` opened or docked into a left/right column `lengthPx` long. */
-export function fitMinHeight(prev: WindowLayoutV1, next: WindowLayoutV1, ref: WindowRef, lengthPx: number): ColumnFit {
+export function fitMinHeight(prev: WindowLayoutV1, next: WindowLayoutV1, ref: WindowRef, lengthPx: number, toolRoom?: ToolRoom): ColumnFit {
   const slot = next.placements[ref]?.slot ?? null;
   const same = { layout: next, fits: true };
   if (!isColumn(slot) || !(lengthPx > 0) || !Number.isFinite(lengthPx)) return same;
@@ -46,13 +58,14 @@ export function fitMinHeight(prev: WindowLayoutV1, next: WindowLayoutV1, ref: Wi
     return p?.open && p.slot === slot ? p.share * lengthPx : px(r);
   };
   const floorsAt = (cap: number) => others.map((r) => Math.min(cap, had(r)));
-  let floors = floorsAt(MIN_COLUMN_WINDOW_PX);
-  if (lengthPx - floors.reduce((a, b) => a + b, 0) < MIN_COLUMN_WINDOW_PX) floors = floorsAt(SQUEEZE_FLOOR_PX);
+  const wanted = toolRoom?.px ?? MIN_COLUMN_WINDOW_PX;
+  let floors = toolRoom ? floorsAt(toolRoom.floorPx) : floorsAt(MIN_COLUMN_WINDOW_PX);
+  if (!toolRoom && lengthPx - floors.reduce((a, b) => a + b, 0) < MIN_COLUMN_WINDOW_PX) floors = floorsAt(SQUEEZE_FLOOR_PX);
   const room = lengthPx - floors.reduce((a, b) => a + b, 0); // the most `ref` can have, every other at its floor
   const own = px(ref);
-  if (own >= MIN_COLUMN_WINDOW_PX - 0.5 && others.every((r, i) => px(r) >= floors[i] - 0.5)) return same;
+  if (own >= wanted - 0.5 && others.every((r, i) => px(r) >= floors[i] - 0.5)) return same;
 
-  const mine = Math.max(0, Math.min(Math.max(MIN_COLUMN_WINDOW_PX, own), room));
+  const mine = Math.max(0, Math.min(Math.max(wanted, own), room));
   // Spread the rest over the others in proportion to what they have, pinning any that would fall under its floor.
   const target = others.map(px);
   const pinned = new Set<number>();

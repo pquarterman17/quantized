@@ -9,9 +9,12 @@ import { firstPlot, type FirstPlotHint, type OmitReason } from "../lib/firstPlot
 import { monitorWhy } from "../lib/firstPlotMonitorWhy";
 import { ensureMapGate } from "../lib/mapdata";
 import { textAxisFallbackChannel } from "../lib/modeling";
+import { confirmErrorBindings } from "../lib/errorRoleConfirm";
+import { figureSeedErrorBindings } from "../lib/errorRoles";
 import { defaultDenseChannels } from "../lib/plotdata";
 import { techniqueOf, techniqueViewDefaults } from "../lib/techniqueDefaults";
 import type { Dataset } from "../lib/types";
+import { xErrorCandidate } from "../lib/xErrorCandidate";
 import { TOAST_ACTION_TTL, toast, type ToastAction } from "./toasts";
 import type { AppState } from "./useApp";
 import { bookErrorLayer } from "./windowDefaults";
@@ -129,6 +132,22 @@ export async function presentFirstPlot(get: () => AppState, lead: string, id: st
           if (oneUnit) get().setY2Keys(left);
         },
       });
+      // A left-off column named like the X axis's error ("dq" beside "q") is offered, never bound on its own.
+      const xErr = xErrorCandidate(ds, left);
+      if (xErr !== null) {
+        actions.push({
+          label: "Bind as X error",
+          onClick: () => {
+            const cur = get().datasets.find((x) => x.id === id);
+            if (!cur) return;
+            const roles = cur.errorRoles ?? figureSeedErrorBindings(cur);
+            if (roles.some((r) => r.channel === xErr)) return;
+            const added = { channel: xErr, target: -1, axis: "x" as const, side: "both" as const };
+            get().setErrorRoles(id, [...roles, added]);
+            confirmErrorBindings(id, [added]);
+          },
+        });
+      }
     }
   }
   return finish(lead, notes, actions);

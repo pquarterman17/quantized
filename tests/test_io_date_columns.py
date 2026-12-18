@@ -57,3 +57,13 @@ def test_a_numeric_x_is_not_a_date() -> None:
     text = "T;R\n1;2\n2;3\n3;4\n"
     ds = parse_import(text, guess_settings(text))
     assert "time_is_datetime" not in ds.metadata
+
+
+@pytest.mark.parametrize("layout", list(_LAYOUTS))
+def test_a_date_x_is_not_reported_as_text_read_as_missing(layout: str) -> None:
+    """The wizard/paste path read the date X correctly but still said its
+    cells 'were read as missing (NaN)'; it now says it read dates."""
+    text = _text(layout)
+    notes = parse_import(text, guess_settings(text)).metadata.get("notes", [])
+    assert not any("read as missing" in n for n in notes)
+    assert any("read as dates" in n for n in notes)

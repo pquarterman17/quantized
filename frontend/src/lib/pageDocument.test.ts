@@ -10,6 +10,7 @@ import { createFigureDocument } from "./figureDocument";
 import { defaultPlotView } from "./plotview";
 import {
   PAGE_DOCUMENT_SCHEMA,
+  sanitizeLayout,
   PAGE_DOCUMENT_VERSION,
   emptyPagePanels,
   sanitizePageDocument,
@@ -545,5 +546,17 @@ describe("pinned panels and link groups (v13 gated, additive in the document)", 
     const p = page({ rect: [0.1, 0.1, 0.4, 0.4] }).panels[0];
     expect(p.rect).toEqual([0.1, 0.1, 0.4, 0.4]);
     expect(p.pinned).toBeUndefined();
+  });
+});
+
+describe("optional page options", () => {
+  it("keeps sharedAxes and pageLegend only as a literal true; absent stays absent", () => {
+    const on = sanitizeLayout({ sharedAxes: true, pageLegend: true });
+    expect(on.sharedAxes).toBe(true);
+    expect(on.pageLegend).toBe(true);
+    const off = sanitizeLayout({ sharedAxes: false, pageLegend: "yes" });
+    expect("sharedAxes" in off).toBe(false);
+    expect("pageLegend" in off).toBe(false);
+    expect(Object.keys(sanitizeLayout({})).sort()).toEqual(["alignLabels", "colGap", "linkX", "linkY", "resizeMode", "rowGap"]);
   });
 });

@@ -12,6 +12,11 @@ export const ANALYSIS_SHARE = 0.65;
 /** What it keeps when another window then opens beside it. */
 export const ANALYSIS_MIN_SHARE = 0.5;
 
+/** The Data window's share of the right column when it opens there beside Style (G1, pass 42). Its bars
+ *  (formula, selection name, filter) are about 270 px tall, so an equal split of a 1280x720 window left the
+ *  grid no rows at all; Style's own body scrolls. Not applied beside Analysis, which has its own rule. */
+export const DATA_SHARE = 0.62;
+
 /** OG15: Curve Fit's share of the right column when it docks there beside Style (and Data / Analysis).
  *  It is the taller form (model picker, parameter table, results), while Style is a short control
  *  list, so it takes 0.6 and the others keep 0.4 between them: about 380 px of a 640 px column for

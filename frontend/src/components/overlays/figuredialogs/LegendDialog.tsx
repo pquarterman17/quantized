@@ -47,8 +47,10 @@ function FirstLegendDialog({ onClose }: { onClose: () => void }) {
     () => (active ? [...new Set(v.polarMode ? polarChannels(v.yKeys, active.data.labels.length) : effectiveChannels(active.data, v.yKeys, v.xKey, active.channelRoles, v.seriesOrder))] : []),
     [active, v.yKeys, v.xKey, v.seriesOrder, v.polarMode],
   );
-  // The legend row's own default text: "label (unit)", as PlotLegend draws it.
-  const own = (ch: number) => withUnit(active?.data.labels[ch] ?? `Series ${ch + 1}`, active?.data.units[ch]);
+  // The legend row's own default text: "label (unit)", as PlotLegend draws it -- or the bare label on a graph whose curves share
+  // one unit that the Y title carries (`legend_unit_on_axis`, lib/legendUnitOnAxis.ts), so the row reads as the legend does.
+  const sharedUnit = active?.data.metadata?.legend_unit_on_axis === true && new Set(channels.map((c) => active.data.units[c] ?? "")).size === 1 && !!active.data.units[channels[0] ?? 0];
+  const own = (ch: number) => (sharedUnit ? (active?.data.labels[ch] ?? `Series ${ch + 1}`) : withUnit(active?.data.labels[ch] ?? `Series ${ch + 1}`, active?.data.units[ch]));
   const [draft, setDraft] = useState<LegendDraft>(() => draftFromView(v, channels));
   const [tab, setTab] = useState<(typeof LEGEND_TABS)[number]>("Box");
   const free = !!v.legendXY || !!v.legendFrameXY;

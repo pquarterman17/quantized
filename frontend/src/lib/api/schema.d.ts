@@ -12251,6 +12251,11 @@ export interface components {
              */
             link_y?: boolean;
             origin_page?: components["schemas"]["OriginPageSpec"] | null;
+            /**
+             * Page Legend
+             * @default false
+             */
+            page_legend?: boolean;
             /** Panels */
             panels: components["schemas"]["PagePanelSpec"][];
             /**
@@ -12262,6 +12267,11 @@ export interface components {
             row_gap?: number | null;
             /** Rows */
             rows: number;
+            /**
+             * Shared Axes
+             * @default false
+             */
+            shared_axes?: boolean;
             /**
              * Stack
              * @default false

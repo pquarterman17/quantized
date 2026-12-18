@@ -10452,6 +10452,11 @@
               }
             ]
           },
+          "page_legend": {
+            "default": false,
+            "title": "Page Legend",
+            "type": "boolean"
+          },
           "panels": {
             "items": {
               "$ref": "#/components/schemas/PagePanelSpec"
@@ -10478,6 +10483,11 @@
           "rows": {
             "title": "Rows",
             "type": "integer"
+          },
+          "shared_axes": {
+            "default": false,
+            "title": "Shared Axes",
+            "type": "boolean"
           },
           "stack": {
             "default": false,

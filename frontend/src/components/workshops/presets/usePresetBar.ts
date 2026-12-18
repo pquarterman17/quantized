@@ -26,6 +26,8 @@ export type PresetSource =
 export interface PresetOptions {
   /** The panel started from a reopened result: it outranks a preset or last used. */
   fromResult: boolean;
+  /** What `fromResult` started from, when it is not a reopened result (a palette quick entry such as Smooth…). */
+  startedFrom?: string;
   /** True while the tool is running: the Revert slot is cleared (a run ends the draft). */
   running: boolean;
 }
@@ -40,9 +42,9 @@ const canon = (o: object): string => canonicalJson(o);
 /** `canon` without the fields an Apply could not carry over (the panel cannot hold them, so they never differ by an edit). */
 const canonWithout = (o: object, skip: readonly string[]): string => canon(Object.fromEntries(Object.entries(o).filter(([k]) => !skip.includes(k))));
 
-export function sourceText(s: PresetSource, edited: boolean): string {
+export function sourceText(s: PresetSource, edited: boolean, startedFrom = "the reopened result"): string {
   const base =
-    s.kind === "defaults" ? "Defaults" : s.kind === "result" ? "the reopened result" : s.kind === "preset" ? `Preset '${s.name}'` : s.kind === "last-used" ? "Last used" : "Your own settings (reverted)";
+    s.kind === "defaults" ? "Defaults" : s.kind === "result" ? startedFrom : s.kind === "preset" ? `Preset '${s.name}'` : s.kind === "last-used" ? "Last used" : "Your own settings (reverted)";
   return `Settings: ${base}${edited ? " (edited)" : ""}`;
 }
 
@@ -109,7 +111,7 @@ export function usePresetBar<S extends object>(adapter: PresetAdapter<S>, opts: 
   useEffect(() => {
     if (!isLivePending(handoff, adapter.workshop)) return;
     usePendingPreset.getState().clear();
-    if (opts.fromResult) return say("The reopened result's settings were kept; the preset from the Library was not applied");
+    if (opts.fromResult) return say(`${opts.startedFrom ? "The chosen operation" : "The reopened result"}'s settings were kept; the preset from the Library was not applied`);
     const e = listing.entries.find((x) => x.id === handoff.id);
     if (!e) return say("That preset no longer exists", true);
     if (e.state !== "ok") return say(`Cannot apply preset '${e.name}': ${e.reason}`, true);

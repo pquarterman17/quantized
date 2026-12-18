@@ -242,7 +242,6 @@ def import_csv(
     # Comma cells read or left blank, and rows the layout skipped (`qn`).
     args = ((header_row, data_start, units_row), delim, text, comma_path, comma_cols)
     comma_notes = qn.import_notes(col_headers, matrix, data_tokens, lazy_tokens, *args)
-
     neg = isinstance(time_column, int) and time_column < 0
     time_idx = -1 if neg else resolve_column(time_column, col_headers)
     single = sc.is_single_column(time_idx, n_cols, time_column, data_columns)
@@ -450,8 +449,9 @@ def import_csv(
         notes.append(decimal_note)
     shown_all = [_extract_units(h)[1] or h for h in col_headers]
     notes.extend([*(e.note(shown_all) for e in dc_found), *comma_notes])
-    if data_columns is None:  # text cells in a column judged numeric: never silent
-        notes.extend(ck.dropped_text_notes(shown_all, matrix, data_tokens, data_idx))
+    if data_columns is None:  # text cells in a column judged numeric (X too): never silent
+        x_num = [] if time_idx < 0 or time_promoted or time_is_datetime or clock else [time_idx]
+        notes.extend(ck.dropped_text_notes(shown_all, matrix, data_tokens, [*x_num, *data_idx]))
     if time_promoted:
         if time_idx in categorical_idx:
             notes.append(text_x_note(col_headers[time_idx]))

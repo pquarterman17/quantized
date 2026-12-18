@@ -277,7 +277,7 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
             {plural(health.count)}
           </>
         ) : (
-          "Nothing autosaved yet"
+          "Nothing autosaved yet this session"
         )}
       </div>
     </div>

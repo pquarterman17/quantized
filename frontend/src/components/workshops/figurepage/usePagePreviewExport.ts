@@ -160,6 +160,8 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
         link_x: layout.linkX,
         link_y: layout.linkY,
         align_labels: layout.alignLabels,
+        ...(layout.sharedAxes ? { shared_axes: true } : {}),
+        ...(layout.pageLegend ? { page_legend: true } : {}),
         resize_mode: layout.resizeMode,
         ...(size ? { width_in: size[0], height_in: size[1] } : {}),
       },
