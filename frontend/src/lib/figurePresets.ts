@@ -60,6 +60,19 @@ export function presetLabel(id: string): string {
   return size ? `${name} · ${formatSizeCm(size[0], size[1])}` : name;
 }
 
+/** A figure within this of its preset's size (cm) still counts as that size (a rendered size is rounded to pixels). */
+const SIZE_TOL_CM = 0.15;
+
+/** `presetLabel(id)` for a picker whose figure is `sizeCm` (width, height) on the page: "Custom (3.5 × 2.5 cm) · Default" once the
+ *  size is no longer the preset's (Snap to, a typed width), so the dropdown never states a size the figure does not have.
+ *  `sizeCm` null (not known, or blank = the preset's own size) keeps the plain label. */
+export function presetLabelAt(id: string, sizeCm: readonly [number, number] | null | undefined): string {
+  const own = FIGURE_STYLE_SIZE_CM[id];
+  if (!sizeCm || !own || !NAMES[id]) return presetLabel(id);
+  if (Math.abs(sizeCm[0] - own[0]) <= SIZE_TOL_CM && Math.abs(sizeCm[1] - own[1]) <= SIZE_TOL_CM) return presetLabel(id);
+  return `Custom (${formatSizeCm(sizeCm[0], sizeCm[1])}) · ${NAMES[id]}`;
+}
+
 /** Labels for `ids`, keyed by id — for a ParamDialog select's `optionLabels`. */
 export function presetLabels(ids: readonly string[] = PRESET_ORDER): Record<string, string> {
   return Object.fromEntries(ids.map((id) => [id, presetLabel(id)]));
