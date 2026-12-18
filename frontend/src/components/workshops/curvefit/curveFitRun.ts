@@ -179,6 +179,9 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
     kind: "fit",
     params: fitStepParams(modelName, saved),
   });
+  // One undo step per fit: without it Ctrl+Z after a fit stepped past the fit to the
+  // previous edit (an import, a sort) and the fit only went with that.
+  useApp.getState().recordHistory(`fit ${modelName} to ${ds.name}`);
   useApp.getState().setFitSpec(ds.id, saved, bound.rowIdentities);
   recordRecentModel(modelName); // the picker's Recent group: models a fit RAN with (lib/fitModelPicker)
   publishFitAnalysisResult(ds.id);

@@ -7,7 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { reportEmit, statsRecommend, statsRunTest } from "../../../lib/api";
+import { reportEmit, statsRecommend, statsRunTest, statsTukey } from "../../../lib/api";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
 import type { AnalysisInputs } from "../../../lib/analysisInputs";
 import { resolvedSubsetKey } from "../../../lib/analysisSubset";
@@ -38,6 +38,17 @@ export interface ChooserColumn {
   label: string;
 }
 
+/** One Tukey HSD row, named by the groups' labels. */
+export interface PosthocPair {
+  a: string;
+  b: string;
+  diff: number;
+  p: number;
+  ciLow: number;
+  ciHigh: number;
+  significant: boolean;
+}
+
 export interface StatsChooserState {
   active: Dataset | null;
   /** What is analysed, under the shared input contract. */
@@ -65,6 +76,10 @@ export interface StatsChooserState {
   error: string | null;
   rec: Recommendation | null;
   testResult: CalcResult | null;
+  /** Tukey HSD all-pairs for a recommended one-way ANOVA over 3+ groups (the recommendation promises it). */
+  posthoc: PosthocPair[] | null;
+  /** Why the promised post-hoc did not run, or null. */
+  posthocError: string | null;
   /** The shown recommendation / result was computed for rows or data that have since changed. */
   stale: boolean;
   recommend: () => Promise<void>;
@@ -112,6 +127,8 @@ export function useStatsChooser(): StatsChooserState {
   const [error, setError] = useState<string | null>(null);
   const [rec, setRec] = useState<Recommendation | null>(null);
   const [testResult, setTestResult] = useState<CalcResult | null>(null);
+  const [posthoc, setPosthoc] = useState<PosthocPair[] | null>(null);
+  const [posthocError, setPosthocError] = useState<string | null>(null);
   const [queuedRecommendation, setQueuedRecommendation] = useState<{ key: string; id: string; lineage: string | null } | null>(null);
   // Lane WB7: a change to the picks still DROPS the answer (invalidate); a change
   // to the SOURCE rows / data after it landed marks it out of date and withholds
@@ -148,6 +165,8 @@ export function useStatsChooser(): StatsChooserState {
     setBusy(false);
     setRec(null);
     setTestResult(null);
+    setPosthoc(null);
+    setPosthocError(null);
     setError(null);
   };
 
@@ -183,6 +202,8 @@ export function useStatsChooser(): StatsChooserState {
       setBusy(false);
       setRec(null);
       setTestResult(null);
+    setPosthoc(null);
+    setPosthocError(null);
       setError("No groups remain in the selected data; check the columns, filters, and excluded rows.");
       return;
     }
@@ -191,6 +212,8 @@ export function useStatsChooser(): StatsChooserState {
     setBusy(true);
     setError(null);
     setTestResult(null);
+    setPosthoc(null);
+    setPosthocError(null);
     stamp.record(null);
     try {
       const r = await statsRecommend({
@@ -252,11 +275,30 @@ export function useStatsChooser(): StatsChooserState {
     try {
       const result = await statsRunTest(req.path, req.body);
       if (request !== seq.current) return;
+      let pairs: PosthocPair[] | null = null;
+      let pairsError: string | null = null;
+      // "one-way ANOVA (+ Tukey HSD post-hoc)": the label promises the pairs, so run them.
+      if (rec.endpoint === "/api/stats/anova" && groups.length > 2) {
+        try {
+          const t = (await statsTukey(groups.map((g) => g.values))) as { pairs?: { i: number; j: number; diff: number; p: number; ciLow: number; ciHigh: number; significant: boolean }[] };
+          pairs = (t.pairs ?? []).map((pr) => ({
+            a: groups[pr.i]?.label ?? String(pr.i), b: groups[pr.j]?.label ?? String(pr.j),
+            diff: pr.diff, p: pr.p, ciLow: pr.ciLow, ciHigh: pr.ciHigh, significant: pr.significant,
+          }));
+        } catch (e) {
+          pairsError = e instanceof Error ? e.message : "Tukey HSD failed";
+        }
+        if (request !== seq.current) return;
+      }
       stamp.record(launchKey);
       setTestResult(result);
+      setPosthoc(pairs);
+      setPosthocError(pairsError);
     } catch (e) {
       if (request !== seq.current) return;
       setTestResult(null);
+    setPosthoc(null);
+    setPosthocError(null);
       setError(e instanceof Error ? e.message : "test failed");
     } finally {
       if (request === seq.current) setBusy(false);
@@ -270,7 +312,10 @@ export function useStatsChooser(): StatsChooserState {
     try {
       const { report } = await reportEmit({
         kind: "stats_table",
-        records: [reportRecord(rec.recommendation, testResult)],
+        records: [
+          reportRecord(rec.recommendation, testResult),
+          ...(posthoc ?? []).map((pr) => ({ test: `Tukey HSD: ${pr.a} − ${pr.b}`, diff: pr.diff, p: pr.p, ciLow: pr.ciLow, ciHigh: pr.ciHigh, significant: pr.significant })),
+        ],
         title: `${rec.recommendation} — ${active.name}`,
         caption: rec.reasons.join("; "),
         source_refs: [{ kind: "dataset", id: active.id, name: active.name }],
@@ -321,6 +366,8 @@ export function useStatsChooser(): StatsChooserState {
     error,
     rec,
     testResult,
+    posthoc,
+    posthocError,
     stale,
     recommend,
     runRecommended,
