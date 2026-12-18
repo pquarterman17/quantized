@@ -78,7 +78,7 @@ describe("EquationModelPanel — before-run summary + hold (P2.7)", () => {
       constants: [],
     });
     typeEquation("a");
-    expect(await screen.findByText(/x is not used/)).toBeInTheDocument();
+    expect(await screen.findByText(/does not use x, so the model is a constant/)).toBeInTheDocument();
   });
 
   it("disables Fit and says why when every parameter is held", async () => {

@@ -55,7 +55,7 @@ export default function FitTableControls({ sourceKey, build, stats = ["r2", "chi
   const add = () => {
     const { rows, note } = cells();
     const id = nextLayerId();
-    if (addLayer(fitTableLayer(id, rows, data ? fitTableAt(data.x, data.y, TABLE_SIZE, fitLabelCorners()) : null))) {
+    if (addLayer(fitTableLayer(id, rows, data ? fitTableAt(data.x, data.y, [TABLE_SIZE[0], Math.min(0.45, Math.max(TABLE_SIZE[1], 0.055 * rows.length))], fitLabelCorners()) : null))) {
       lastLayer.set(sourceKey, { windowId: focusedWindowId ?? "", layerId: id, rows: JSON.stringify(fitToCaps(rows).rows) });
       setStatus(`added a results table to the graph${note} (Undo removes). It is a snapshot: a new fit needs Update table.`);
     }

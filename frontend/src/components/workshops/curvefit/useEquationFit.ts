@@ -33,6 +33,7 @@ import {
 import { codePointSpanToUtf16, type TextSpan } from "../../../lib/equationSpan";
 import { activeRowIndices, droppedRows, expandToFull } from "../../../lib/rowstate";
 import type { CalcResult, Dataset, FitOverlay } from "../../../lib/types";
+import { unusedVariableMessage } from "./equationUnusedVariable";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { toast } from "../../../store/toasts";
 import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
@@ -346,6 +347,10 @@ export function useEquationFit(
       const overlay: FitOverlay = { datasetId: ds.id, binding: { yKey: d.yKey, xKey: d.xKey }, y, curveFit: true };
       ownOverlay.current = overlay;
       setFitOverlay(overlay);
+    }
+    if (summary && !summary.usesX) {
+      // A mistyped variable fits "successfully" (R² ~ 0): say it with the result, not only before it.
+      useApp.getState().setStatus(unusedVariableMessage(summary.variable, rows.map((q) => q.name)), "warn");
     }
     return { result: r, held: fixed, units };
   }

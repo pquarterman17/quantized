@@ -8,6 +8,7 @@
 
 import type { ReactNode } from "react";
 
+import { unusedVariableMessage } from "./equationUnusedVariable";
 import type { EquationParamRow } from "../../../lib/equationRows";
 import type { EquationSummary as Summary } from "./useEquationFit";
 
@@ -41,7 +42,7 @@ export default function EquationSummary({ summary, rows, runProblem }: Props) {
           `${summary.variable} (independent)`
         ) : (
           <span style={{ color: "var(--warn)" }}>
-            {summary.variable} is not used — the model is a constant
+            {unusedVariableMessage(summary.variable, rows.map((r) => r.name))}
           </span>
         )}
       </Line>
