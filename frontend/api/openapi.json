@@ -11943,6 +11943,11 @@
       },
       "FitPeakRequest": {
         "properties": {
+          "bounded": {
+            "default": false,
+            "title": "Bounded",
+            "type": "boolean"
+          },
           "dataset": {
             "anyOf": [
               {
