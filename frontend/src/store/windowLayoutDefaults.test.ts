@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MIN_COLUMN_WINDOW_PX } from "../lib/windowLayout/columnFit";
+import { MIN_COLUMN_WINDOW_PX, TOOL_OPEN_FLOOR_PX, TOOL_OPEN_PX } from "../lib/windowLayout/columnFit";
 import { DATA_SHARE } from "../lib/windowLayout/shares";
 import { dock, emptyLayout, float, stackOf } from "../lib/windowLayout/ops";
 import { parseWorkspace, serializeWorkspace } from "../lib/workspace";
@@ -72,16 +72,18 @@ describe("U1: a window opening into the right column keeps a usable height", () 
     expect(L().placements.analysis!.slot).toBe("right");
   });
 
-  it("a fourth window the column cannot fit floats instead of opening under its minimum", () => {
+  it("a fourth window the column cannot fit even with the others squeezed floats instead of opening under its minimum", () => {
     deskHeight = 574;
     wideDesk();
     reopenRef("data");
     reopenRef("analysis");
     s().setWindowLayout({ ...L(), placements: { ...L().placements, "tool:curvefit": { slot: "right", order: 3, share: 1, lastSlot: "right", open: false } } });
+    deskHeight = 400; // three title-bar-sized neighbours (64 px each) still leave a tool under its minimum
+    mountDesk();
     reopenRef("tool:curvefit");
     expect(L().placements["tool:curvefit"]).toMatchObject({ open: true, slot: null });
     expect([...stackOf(L(), "right")].sort()).toEqual(["analysis", "data", "style"]);
-    for (const r of ["style", "data", "analysis"] as const) expect(px(r), r).toBeGreaterThan(100);
+    for (const r of ["style", "data", "analysis"] as const) expect(px(r), r).toBeGreaterThan(50);
   });
 
   it("an explicit Dock right keeps the user's choice and still hands the window what is left", () => {
@@ -163,5 +165,20 @@ describe("U2: collapsing the Library gives its width to the stage", () => {
     s().toggleLeft();
     expect(s().leftCollapsed).toBe(false);
     expect(L()).toBe(before);
+  });
+});
+
+describe("G1: a tool the user opens gets usable room", () => {
+  it("Curve Fit opening beside Style, Data and Analysis on a 720-class desk gets TOOL_OPEN_PX, the others a title bar and more", () => {
+    deskHeight = 595;
+    wideDesk();
+    reopenRef("data");
+    reopenRef("analysis");
+    s().setWindowLayout({ ...L(), placements: { ...L().placements, "tool:curvefit": { slot: "right", order: 3, share: 1, lastSlot: "right", open: false } } });
+    reopenRef("tool:curvefit");
+    expect(L().placements["tool:curvefit"]).toMatchObject({ open: true, slot: "right" });
+    expect(px("tool:curvefit")).toBeGreaterThanOrEqual(TOOL_OPEN_PX - 2);
+    for (const r of ["style", "data", "analysis"] as const) expect(px(r), r).toBeGreaterThanOrEqual(TOOL_OPEN_FLOOR_PX - 2);
+    checkInvariants(L());
   });
 });
