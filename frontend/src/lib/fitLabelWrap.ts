@@ -71,10 +71,19 @@ interface Spot { u0: number; v1: number; corner: LabelCorner; right: boolean; to
  *  `avoid` corners (taken by another label) are skipped. */
 export function fitLabelPlaceWrapped(
   x: readonly number[], y: readonly number[], texts: readonly string[], avoid: readonly LabelCorner[] = [],
+  /** Tables on the graph, as axes fractions [left, top, width, height] (y down): a label never sits on one. */
+  tables: readonly (readonly [number, number, number, number])[] = [],
 ): { index: number; place: LabelPlace } | null {
   const occ = occupancy(x, y);
   if (!occ || texts.length === 0) return null;
   const { cells, x0, y0, sx, sy } = occ;
+  // The axes pad the data box by 5 % each way: a table's rect in the data box's unit coordinates (y up).
+  for (const [l, t, w, h] of tables) {
+    const u0 = (l - 0.05) / 0.9, u1 = (l + w - 0.05) / 0.9, v1 = 1 - (t - 0.05) / 0.9, v0 = 1 - (t + h - 0.05) / 0.9;
+    for (let r = Math.max(0, Math.floor(v0 * G)); r <= Math.min(G - 1, Math.floor(v1 * G)); r++) {
+      for (let c = Math.max(0, Math.floor(u0 * G)); c <= Math.min(G - 1, Math.floor(u1 * G)); c++) cells[r * G + c]! += 1e6;
+    }
+  }
   const covered = (u0: number, v0: number, w: number, h: number): number => {
     let sum = 0;
     for (let r = Math.max(0, Math.floor(v0 * G)); r <= Math.min(G - 1, Math.floor((v0 + h) * G)); r++) {

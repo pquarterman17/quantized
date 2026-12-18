@@ -12,6 +12,7 @@ import { useState } from "react";
 import { fitTableAt } from "../../../lib/fitLabelPlace";
 import { fitLabelBoxes, fitLabelCorners } from "../../../store/fitAnnotationActions";
 import { DEFAULT_WANT, fitTableLayer, fitToCaps, TABLE_LIMIT, type FitTableWant } from "../../../lib/fitTableLayer";
+import { rememberFitTable } from "../../../store/fitTableLinks";
 import { addLayer, layersOf, nextLayerId, patchLayer } from "../../../store/graphLayerEdit";
 import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives";
@@ -57,6 +58,7 @@ export default function FitTableControls({ sourceKey, build, stats = ["r2", "chi
     const id = nextLayerId();
     if (addLayer(fitTableLayer(id, rows, data ? fitTableAt(data.x, data.y, [TABLE_SIZE[0], Math.min(0.45, Math.max(TABLE_SIZE[1], 0.055 * rows.length))], fitLabelCorners(), fitLabelBoxes()) : null))) {
       lastLayer.set(sourceKey, { windowId: focusedWindowId ?? "", layerId: id, rows: JSON.stringify(fitToCaps(rows).rows) });
+      rememberFitTable(sourceKey, focusedWindowId ?? "", id); // the fit label then prints the equation and R² only
       setStatus(`added a results table to the graph${note} (Undo removes). It is a snapshot: a new fit needs Update table.`);
     }
   };

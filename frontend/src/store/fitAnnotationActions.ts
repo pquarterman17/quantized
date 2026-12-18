@@ -5,6 +5,7 @@ import { fitLabelPlaceWrapped, labelShare } from "../lib/fitLabelWrap";
 import type { LabelCorner } from "../lib/fitLabelPlace";
 import type { FitAnnotationOptions } from "../lib/fitAnnotationOptions";
 import { clearFitAnnotationLink, fitAnnotationLinkIds, getFitAnnotationLink, setFitAnnotationLink } from "./fitAnnotationLinks";
+import { tableBoxes } from "./fitTableLinks";
 import { useApp } from "./useApp";
 
 /** Top-left of the page, as canvas fractions (x right, y down). */
@@ -22,7 +23,7 @@ export function addFitAnnotation(fitId: string, wraps: readonly { lineMax: numbe
     const s = useApp.getState();
     // Where the label covers no data: the widest wrap with a free spot (data coordinates: the same spot on screen and in the
     // export), else the least covered one; no data = the page's top left at the default wrap.
-    const placed = data ? fitLabelPlaceWrapped(data.x, data.y, wraps.map((w) => w.text), fitLabelCorners()) : null;
+    const placed = data ? fitLabelPlaceWrapped(data.x, data.y, wraps.map((w) => w.text), fitLabelCorners(), tableBoxes()) : null;
     const { text, lineMax } = wraps[placed?.index ?? 0]!;
     const place = placed?.place ?? null;
     const id = s.addAnnotation(place?.x ?? PAGE_X, place?.y ?? PAGE_Y, text, token);

@@ -109,7 +109,7 @@ function packLines(parts: string[], lineMax: number): string {
   return lines.join("\n");
 }
 
-function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: string[], lineMax: number): string | null {
+function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: string[], lineMax: number, compact: boolean): string | null {
   const params = Array.isArray(i.result.params) ? (i.result.params as unknown[]) : [];
   const errors = Array.isArray(i.result.errors) ? (i.result.errors as unknown[]) : [];
   const parts: string[] = [];
@@ -129,7 +129,7 @@ function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: 
       }
     }
   }
-  for (let k = 0; k < params.length; k++) {
+  for (let k = 0; !compact && k < params.length; k++) { // compact: the results table prints the parameters
     const v = params[k];
     if (!fin(v)) continue;
     const name = i.names[k] ?? `p${k}`;
@@ -149,24 +149,24 @@ function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: 
     const s = r2Text(i.result.R2, o.digits);
     if (s !== null) parts.push(tex ? math(r2Tex(s)) : `R² = ${s}`);
   }
-  if (o.n && fin(i.result.nPoints)) parts.push(tex ? math(`N=${i.result.nPoints}`) : `N = ${i.result.nPoints}`);
+  if (o.n && !compact && fin(i.result.nPoints)) parts.push(tex ? math(`N=${i.result.nPoints}`) : `N = ${i.result.nPoints}`);
   return packLines(parts, lineMax);
 }
 
-/** The annotation text for a fit result. Never throws; a latex request that the
+/** The annotation text for a fit result. `compact` (a results table is on the graph) keeps only the equation and R². Never throws; a latex request that the
  *  screen parser rejects returns the plain text and says why in `note`. */
-export function buildFitAnnotationText(input: FitResultInput, opts: FitAnnotationOptions, lineMax: number = LINE_MAX): FitAnnotationText {
+export function buildFitAnnotationText(input: FitResultInput, opts: FitAnnotationOptions, lineMax: number = LINE_MAX, compact = false): FitAnnotationText {
   const escape = escapeDollars;
   if (opts.format === "latex") {
     const notes: string[] = [];
-    const t = build(input, opts, true, notes, lineMax);
+    const t = build(input, opts, true, notes, lineMax, compact);
     if (t !== null && parseRichText(t).ok) return { text: t, note: notes.join(" ") || null };
     const plainNotes: string[] = [];
-    const plain = build(input, { ...opts, format: "plain" }, false, plainNotes, lineMax) ?? "";
+    const plain = build(input, { ...opts, format: "plain" }, false, plainNotes, lineMax, compact) ?? "";
     return { text: escape(plain), note: ["LaTeX is not available for these parameter names or units; plain text is used.", ...plainNotes].join(" ") };
   }
   const notes: string[] = [];
-  const text = build(input, opts, false, notes, lineMax) ?? "";
+  const text = build(input, opts, false, notes, lineMax, compact) ?? "";
   return { text: escape(text), note: notes.join(" ") || null };
 }
 

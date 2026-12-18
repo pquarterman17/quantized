@@ -53,6 +53,17 @@ describe("fitLabelPlaceWrapped", () => {
     expect(top).toBeLessThanOrEqual(0.68);
   });
 
+  it("never sits on a table", () => {
+    // A table over the whole right half of the axes: the label must land left of it or clear of it.
+    const table = [0.5, 0.05, 0.45, 0.9] as const;
+    const placed = fitLabelPlaceWrapped(xs, ys, [TERMS[0]!], [], [table])!;
+    const x0 = Math.min(...xs), sx = Math.max(...xs) - x0;
+    const u = (placed.place.x - x0) / sx;
+    const { w } = labelShare(TERMS[0]!);
+    const right = placed.place.corner === "tr" || placed.place.corner === "br" ? u : u + w;
+    expect(0.05 + 0.9 * right).toBeLessThanOrEqual(0.5 + 1e-9);
+  });
+
   it("returns null without a finite data box", () => {
     expect(fitLabelPlaceWrapped([1], [1], [WIDE])).toBeNull();
   });

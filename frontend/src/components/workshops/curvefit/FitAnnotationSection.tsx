@@ -16,12 +16,14 @@ interface Props {
   stale: boolean;
   /** The fitted points: the label goes over their least crowded corner. */
   data?: { x: readonly number[]; y: readonly number[] };
+  /** The results-table source of this fit ("single:<dataset>"): while its table is on the graph the label prints only the equation and R². */
+  tableKey?: string;
 }
 
 const DIGITS = [0, 2, 3, 4, 5, 6];
 
-export default function FitAnnotationSection({ fitId, input, stale, data }: Props) {
-  const a = useFitAnnotation(fitId, input, stale, data);
+export default function FitAnnotationSection({ fitId, input, stale, data, tableKey }: Props) {
+  const a = useFitAnnotation(fitId, input, stale, data, tableKey);
   const { opts, setOpts } = a;
   return (
     <details style={{ marginTop: 10 }}>

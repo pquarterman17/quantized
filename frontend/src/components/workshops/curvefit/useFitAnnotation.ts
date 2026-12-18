@@ -24,6 +24,7 @@ import {
   writeAnnotationText,
 } from "../../../store/fitAnnotationActions";
 import { getFitAnnotationLink, setFitAnnotationLink, useFitAnnotationLink } from "../../../store/fitAnnotationLinks";
+import { useFitTableShown } from "../../../store/fitTableLinks";
 import { useApp } from "../../../store/useApp";
 import { buildFitAnnotationText, LABEL_WRAPS, OUT_OF_DATE_SUFFIX } from "./fitAnnotationText";
 
@@ -50,12 +51,14 @@ export function useFitAnnotationGuard(datasetId: string | null, hasResult: boole
   }, [datasetId, hasResult]);
 }
 
-export function useFitAnnotation(fitId: string, input: FitResultInput, stale: boolean, data?: { x: readonly number[]; y: readonly number[] }): FitAnnotationState {
+export function useFitAnnotation(fitId: string, input: FitResultInput, stale: boolean, data?: { x: readonly number[]; y: readonly number[] }, tableKey?: string): FitAnnotationState {
+  // A results table on the graph prints the parameters: the label then keeps the equation and R² only.
+  const compact = useFitTableShown(tableKey);
   const link = useFitAnnotationLink(fitId);
   const [local, setLocal] = useState<FitAnnotationOptions>(() => getFitAnnotationLink(fitId)?.opts ?? DEFAULT_FIT_ANNOTATION);
   const opts = link?.opts ?? local;
   const annotation = useApp((s) => (link ? s.annotations.find((a) => a.id === link.annotationId) : undefined));
-  const built = buildFitAnnotationText(input, opts, link?.lineMax); // cheap; effects key on built.text; a placed label keeps its wrap
+  const built = buildFitAnnotationText(input, opts, link?.lineMax, compact); // cheap; effects key on built.text; a placed label keeps its wrap
   const edited = !!link && !!annotation && !link.written.includes(annotation.text);
 
   const setOpts = useCallback((patch: Partial<FitAnnotationOptions>) => {
@@ -75,9 +78,9 @@ export function useFitAnnotation(fitId: string, input: FitResultInput, stale: bo
   const add = useCallback(() => {
     if (stale) return;
     // The label is wrapped narrower when no corner holds it clear of the data (lib/fitLabelWrap.ts).
-    const wraps = [...new Set(LABEL_WRAPS)].map((lineMax) => ({ lineMax, text: buildFitAnnotationText(input, opts, lineMax).text }));
+    const wraps = [...new Set(LABEL_WRAPS)].map((lineMax) => ({ lineMax, text: buildFitAnnotationText(input, opts, lineMax, compact).text }));
     addFitAnnotation(fitId, wraps.filter((w, k) => wraps.findIndex((o) => o.text === w.text) === k), opts, data);
-  }, [stale, input, opts, fitId, data]);
+  }, [stale, input, opts, fitId, data, compact]);
   const remove = useCallback(() => removeFitAnnotation(fitId), [fitId]);
   const replaceEdit = useCallback(() => {
     if (!stale) replaceFitAnnotationText(fitId, built.text);
