@@ -52,11 +52,14 @@ import type { ColumnTime } from "../../../lib/columnTime";
 import HiddenColumnsMarker from "./HiddenColumnsMarker";
 import type { TextColumnLayout } from "./textColumns";
 import type { ColumnAria } from "../../../lib/worksheetColumnView";
+import { columnDragSource, columnReorderTarget } from "./columnDrag";
 
 /** The `col` the corner "#" cell reports through `onHeaderContext` (-1 is the X column). */
 export const CORNER_COL = -2;
 
 export interface GridHeaderProps extends LabelHeaderProps {
+  /** The sheet's id: with it a value-column header drags (onto a plot to add a curve, between headers to reorder). */
+  datasetId?: string;
   data: DataStruct;
   xName: string;
   xUnit: string;
@@ -128,6 +131,7 @@ export const CHIP_MIN_WIDTH = 96;
 const NO_FROZEN: number[] = [];
 const FROZEN_EDGE = "2px 0 0 var(--accent)"; // where the pinned columns end
 export default function GridHeader({
+  datasetId,
   data,
   xName,
   xUnit,
@@ -268,6 +272,7 @@ export default function GridHeader({
             ...(aligns[c] ? { textAlign: aligns[c] } : {}),
             ...selStyle(selectedCols.has(c)),
           }}
+          {...(datasetId ? columnDragSource(datasetId, c, selectedCols, data.labels) : {})}
           onClick={(e) => onHeaderClick(c, e)}
           onContextMenu={onHeaderContext ? (e) => onHeaderContext(c, e) : undefined}
           onDoubleClick={onHeaderDoubleClick && ((e) => onHeaderDoubleClick(c, e))}
@@ -324,7 +329,7 @@ Mirror: ${mirrors[c].detail}` : "")}
   };
 
   return (
-    <div className="qzk-grid-row qzk-grid-header" role="row" style={{ position: "sticky", top: 0, zIndex: 3 }}>
+    <div className="qzk-grid-row qzk-grid-header" role="row" style={{ position: "sticky", top: 0, zIndex: 3 }} {...(datasetId ? columnReorderTarget(datasetId, baseCount) : {})}>
       <div
         role="columnheader"
         className="qzk-grid-headcell qzk-grid-rownum"
