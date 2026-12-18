@@ -292,7 +292,7 @@ export default function CurveFitPanel() {
 
   const status = curveFitStatus({
     hasData: active != null, busy, guessing: runKind === "guess", error, result, guessOnly, stale: resultStale, byLevels: byActive ? byLevels.length : 0, byBusy, context: fitCtx,
-    lineFit,
+    lineFit, saved: active?.fitSpec,
   });
   const header = (
     <CurveFitHeader

@@ -83,6 +83,8 @@ export interface FitStatusInput {
   context?: FitContext;
   /** A finished line fit on errors in x and y (York / ODR), made in the Advanced tab. */
   lineFit?: { method: string; stale: boolean } | null;
+  /** The dataset's saved fit (a reopened project, a revisited worksheet) when this window holds no result of its own. */
+  saved?: { model: string; params?: number[]; R2?: number; chiSqRed?: number } | null;
 }
 
 /** "Failed — <the reason>" beside Fit (u4): the first line of the error, so the
@@ -110,6 +112,11 @@ export function curveFitStatus(i: FitStatusInput): { text: string; tone: FitStat
   if (!r && i.lineFit) {
     const { method, stale } = i.lineFit;
     return stale ? { text: `${method} line fit is out of date — refit`, tone: "warn" } : { text: `${method} line fit done — see Advanced`, tone: "ok" };
+  }
+  if (!r && i.saved?.params?.length) {
+    const s = i.saved;
+    const stats = [s.R2 !== undefined ? `R² ${fmtR2(s.R2)}` : "", s.chiSqRed !== undefined ? `χ²/dof ${sigFigs(s.chiSqRed, 3)}` : ""].filter(Boolean).join(" · ");
+    return { text: `Saved ${s.model} fit${stats ? ` (${stats})` : ""} — press Fit to refresh`, tone: "ok" };
   }
   if (!r) return { text: "Not fitted yet", tone: "dim" };
   if (i.guessOnly) return { text: "Start values guessed — press Fit", tone: "dim" };
