@@ -13,6 +13,8 @@ import { legendPosToLoc } from "./figureOverrides";
 
 const CORNERS = ["ne", "nw", "se", "sw"] as const;
 type Corner = (typeof CORNERS)[number];
+/** The edge-centre spots the screen may pick when every corner is crossed (lib/legendCenterPlace). */
+const CENTER_LOC: Record<string, string> = { nc: "upper center", sc: "lower center" };
 
 /** `spec` with an "auto" legend pinned to the corner the focused Stage draws
  *  its in-frame auto legend in; `spec` itself when there is none to read. */
@@ -28,6 +30,7 @@ export function withLiveLegendCorner(spec: FigureSpec, root: ParentNode = docume
     el.querySelector(":scope > .qzk-legend.auto"),
   );
   const lc = stage?.dataset.lcFresh ?? stage?.dataset.lc;
-  if (!stage || !CORNERS.includes(lc as Corner)) return spec;
-  return { ...spec, overrides: { ...spec.overrides, legend: { ...legend, loc: legendPosToLoc(lc as Corner) } } };
+  const loc = lc && CENTER_LOC[lc] ? CENTER_LOC[lc] : CORNERS.includes(lc as Corner) ? legendPosToLoc(lc as Corner) : null;
+  if (!stage || !loc) return spec;
+  return { ...spec, overrides: { ...spec.overrides, legend: { ...legend, loc } } };
 }

@@ -102,7 +102,7 @@ function TabulatePanelBody() {
             levelLabel={t.levelLabel}
           />
 
-          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+          <div className="qzk-win-actions" style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <Button
               variant="primary"
               size="sm"

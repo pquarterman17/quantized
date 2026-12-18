@@ -17,6 +17,7 @@
 
 import type uPlot from "uplot";
 
+import { centerCounts, pickCenter } from "./legendCenterPlace";
 import { noteBoxes } from "./uplotAnnotations";
 import { barBoxes } from "./uplotBars";
 
@@ -206,12 +207,17 @@ export function placeLegend(u: uPlot, stage: HTMLElement): void {
     const lw = box.offsetWidth + INSET;
     const lh = box.offsetHeight + INSET;
     const counts = cornerCounts(pts, r.width, r.height, lw, lh);
-    const lc = pickCorner(counts, stickyCorner(u, stage, r.width, r.height));
+    const corner = pickCorner(counts, stickyCorner(u, stage, r.width, r.height));
+    const cfresh = pickCorner(counts);
+    // Every corner crossed by a curve: the middle of the top or bottom edge, when it is clear (lib/legendCenterPlace).
+    const mid = centerCounts(pts, r.width, r.height, lw, lh);
+    const lc: string = pickCenter(mid, counts[corner]) ?? corner;
     if (stage.dataset.lc !== lc) stage.dataset.lc = lc;
-    const fresh = pickCorner(counts);
+    const fresh: string = pickCenter(mid, counts[cfresh]) ?? cfresh;
     if (stage.dataset.lcFresh !== fresh) stage.dataset.lcFresh = fresh;
     const held = box.classList.contains("auto") ? lc : CORNERS.find((k) => box.classList.contains(k));
-    if (held) {
+    if (held?.[1] === "c") blocked.push(held[0] + "e", held[0] + "w"); // an edge-centre legend takes both corners of its edge
+    else if (held) {
       const wide = lw + w + INSET > r.width;
       const tall = lh + h + INSET > r.height;
       const v = held[0] === "n" ? "s" : "n";
