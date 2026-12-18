@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
 import PlotObjectsCard from "./PlotObjectsCard";
 
@@ -177,5 +178,13 @@ describe("PlotObjectsCard", () => {
       expect(screen.getByRole("checkbox", { name: "Select annotation peak" })).toBeChecked();
       expect(screen.getByRole("checkbox", { name: "Select line shape" })).toBeChecked();
     });
+  });
+
+  it("a box plot's curve gear opens that box's Box look dialog (it has no series row)", () => {
+    useApp.setState({ statMode: true, statPicks: { mode: "box" } });
+    render(<PlotObjectsCard />);
+    fireEvent.click(screen.getByText("Plot objects"));
+    fireEvent.click(screen.getByRole("button", { name: "A properties" }));
+    expect(useFigureDialog.getState().open).toEqual({ kind: "statBox", label: "A" });
   });
 });

@@ -113,6 +113,7 @@ export default function LayerContentsDialog({ onClose }: { onClose: () => void }
       <ol style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 6 }}>
         {rows.map((r, i) => {
           const name = `Curve ${i + 1}`;
+          const who = `${name} (${rowText(r.curve, byId)})`; // the buttons name the data, not only its position (F-1414)
           return (
             <li key={`${r.from ?? "new"}-${i}`}>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -120,10 +121,10 @@ export default function LayerContentsDialog({ onClose }: { onClose: () => void }
                   {rowText(r.curve, byId)}
                   {r.from === null && <span className="qzk-ds-meta"> (new)</span>}
                 </span>
-                <button type="button" className="qz-btn" style={iconBtn} aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                <button type="button" className="qz-btn" style={iconBtn} aria-label={`Move ${name} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>↓</button>
-                <button type="button" className="qz-btn" aria-pressed={editing === i} aria-label={`Change data of ${name}`} onClick={() => setEditing(editing === i ? null : i)}>Data…</button>
-                <button type="button" className="qz-btn" style={iconBtn} aria-label={`Remove ${name}`} onClick={() => { setRows((rs) => rs.filter((_, k) => k !== i)); setEditing(null); }}>✕</button>
+                <button type="button" className="qz-btn" style={iconBtn} aria-label={`Move ${who} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+                <button type="button" className="qz-btn" style={iconBtn} aria-label={`Move ${who} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>↓</button>
+                <button type="button" className="qz-btn" aria-pressed={editing === i} aria-label={`Change data of ${who}`} onClick={() => setEditing(editing === i ? null : i)}>Data…</button>
+                <button type="button" className="qz-btn" style={iconBtn} aria-label={`Remove ${who}`} onClick={() => { setRows((rs) => rs.filter((_, k) => k !== i)); setEditing(null); }}>✕</button>
               </div>
               {editing === i && (
                 <CurveSourcePicker
