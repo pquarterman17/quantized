@@ -241,12 +241,16 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
 
   // Interactive-legend visibility, aligned 1:1 with the display series (overlays
   // — index ≥ plotted.length — are never hidden).
-  const hidden = useMemo(
-    () =>
-      displayPayload?.series.map((_, i) => i < plotted.length && (p.hiddenChannels.includes(plotted[i]) || leftOut.includes(plotted[i]))) ??
-      undefined,
-    [displayPayload, plotted, p.hiddenChannels, leftOut],
-  );
+  const hidden = useMemo(() => {
+    const off = (ch: number): boolean => p.hiddenChannels.includes(ch) || leftOut.includes(ch);
+    return displayPayload?.series.map((s, i) => {
+      if (i < plotted.length) return off(plotted[i]);
+      // A masked point's grey "(excluded)" companion (lib/plotMask.ts) follows its own curve: the ghost of an error column or
+      // a hidden channel is not drawn either (it would plot the error values as points on the data).
+      const base = i - plotted.length;
+      return s.muted === true && base < plotted.length && s.label.endsWith(" (excluded)") && off(plotted[base]);
+    }) ?? undefined;
+  }, [displayPayload, plotted, p.hiddenChannels, leftOut]);
 
   // Fetch series whenever the request's inputs change: the dataset's `data`,
   // the channels (roles folded in), the scales, the x channel's modeling type,
