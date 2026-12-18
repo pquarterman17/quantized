@@ -4077,6 +4077,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/peaks/find-xrd": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find Xrd
+         * @description Find reflections in a powder pattern; returns peaks, background, rejected.
+         */
+        post: operations["find_xrd_api_peaks_find_xrd_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/peaks/fit": {
         parameters: {
             query?: never;
@@ -12626,6 +12646,113 @@ export interface components {
             /** Y */
             y?: number | null;
         };
+        /** FindXrdPeaksRequest */
+        FindXrdPeaksRequest: {
+            /**
+             * Bg Iterative
+             * @default false
+             */
+            bg_iterative?: boolean;
+            /**
+             * Bg Method
+             * @default snip
+             * @enum {string}
+             */
+            bg_method?: "snip" | "polynomial";
+            /**
+             * Bg Poly Degree
+             * @default 4
+             */
+            bg_poly_degree?: number;
+            /** Dataset */
+            dataset?: {
+                [key: string]: unknown;
+            } | null;
+            /** Dataset Handle */
+            dataset_handle?: string | null;
+            /** Display Points */
+            display_points?: number | null;
+            /**
+             * Finder
+             * @default residual
+             * @enum {string}
+             */
+            finder?: "residual" | "derivative1" | "derivative2";
+            /** Ka1 A */
+            ka1_a?: number | null;
+            /** Ka2 A */
+            ka2_a?: number | null;
+            /** Ka2 Ratio */
+            ka2_ratio?: number | null;
+            /**
+             * Max Peaks
+             * @default 50
+             */
+            max_peaks?: number;
+            /**
+             * Max Width Deg
+             * @default 10
+             */
+            max_width_deg?: number;
+            /**
+             * Max Window Deg
+             * @default 2
+             */
+            max_window_deg?: number;
+            /**
+             * Min Prominence
+             * @default 0.02
+             */
+            min_prominence?: number;
+            /**
+             * Min Separation
+             * @default 0
+             */
+            min_separation?: number;
+            /**
+             * Min Width Deg
+             * @default 0.01
+             */
+            min_width_deg?: number;
+            /**
+             * Return Background
+             * @default true
+             */
+            return_background?: boolean;
+            /** Rows */
+            rows?: [
+                number,
+                number
+            ][] | null;
+            /**
+             * Sensitivity
+             * @default medium
+             */
+            sensitivity?: string;
+            /**
+             * Smooth Window
+             * @default 0
+             */
+            smooth_window?: number;
+            /**
+             * Snr Threshold
+             * @default 5
+             */
+            snr_threshold?: number;
+            /**
+             * Strict Prominence
+             * @default false
+             */
+            strict_prominence?: boolean;
+            /** X */
+            x?: number[] | null;
+            /** X Channel */
+            x_channel?: number | null;
+            /** Y */
+            y?: number[] | null;
+            /** Y Channel */
+            y_channel?: number | null;
+        };
         /**
          * FisherExactRequest
          * @description Request for Fisher's exact test on a 2x2 contingency table.
@@ -12738,6 +12865,12 @@ export interface components {
              * @default 10
              */
             deadline_s?: number;
+            /** Ka1 A */
+            ka1_a?: number | null;
+            /** Ka2 A */
+            ka2_a?: number | null;
+            /** Ka2 Ratio */
+            ka2_ratio?: number | null;
             /**
              * Link Mode
              * @default None
@@ -12784,6 +12917,12 @@ export interface components {
             dataset_handle?: string | null;
             /** Find Result Id */
             find_result_id?: string | null;
+            /** Ka1 A */
+            ka1_a?: number | null;
+            /** Ka2 A */
+            ka2_a?: number | null;
+            /** Ka2 Ratio */
+            ka2_ratio?: number | null;
             /**
              * Model
              * @default Lorentzian
@@ -12798,6 +12937,11 @@ export interface components {
             seed_center: number;
             /** Seed Fwhm */
             seed_fwhm?: number | null;
+            /**
+             * Sloped
+             * @default false
+             */
+            sloped?: boolean;
             /** Snip Bg */
             snip_bg?: number[] | null;
             /** X */
@@ -28537,6 +28681,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["FindPeaksRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_xrd_api_peaks_find_xrd_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindXrdPeaksRequest"];
             };
         };
         responses: {

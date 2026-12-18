@@ -11553,6 +11553,245 @@
         "title": "FindXYRequest",
         "type": "object"
       },
+      "FindXrdPeaksRequest": {
+        "properties": {
+          "bg_iterative": {
+            "default": false,
+            "title": "Bg Iterative",
+            "type": "boolean"
+          },
+          "bg_method": {
+            "default": "snip",
+            "enum": [
+              "snip",
+              "polynomial"
+            ],
+            "title": "Bg Method",
+            "type": "string"
+          },
+          "bg_poly_degree": {
+            "default": 4,
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Bg Poly Degree",
+            "type": "integer"
+          },
+          "dataset": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset"
+          },
+          "dataset_handle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Handle"
+          },
+          "display_points": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 16.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Points"
+          },
+          "finder": {
+            "default": "residual",
+            "enum": [
+              "residual",
+              "derivative1",
+              "derivative2"
+            ],
+            "title": "Finder",
+            "type": "string"
+          },
+          "ka1_a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ka1 A"
+          },
+          "ka2_a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ka2 A"
+          },
+          "ka2_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ka2 Ratio"
+          },
+          "max_peaks": {
+            "default": 50,
+            "title": "Max Peaks",
+            "type": "integer"
+          },
+          "max_width_deg": {
+            "default": 10.0,
+            "title": "Max Width Deg",
+            "type": "number"
+          },
+          "max_window_deg": {
+            "default": 2.0,
+            "title": "Max Window Deg",
+            "type": "number"
+          },
+          "min_prominence": {
+            "default": 0.02,
+            "title": "Min Prominence",
+            "type": "number"
+          },
+          "min_separation": {
+            "default": 0.0,
+            "title": "Min Separation",
+            "type": "number"
+          },
+          "min_width_deg": {
+            "default": 0.01,
+            "title": "Min Width Deg",
+            "type": "number"
+          },
+          "return_background": {
+            "default": true,
+            "title": "Return Background",
+            "type": "boolean"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "sensitivity": {
+            "default": "medium",
+            "title": "Sensitivity",
+            "type": "string"
+          },
+          "smooth_window": {
+            "default": 0,
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Smooth Window",
+            "type": "integer"
+          },
+          "snr_threshold": {
+            "default": 5.0,
+            "title": "Snr Threshold",
+            "type": "number"
+          },
+          "strict_prominence": {
+            "default": false,
+            "title": "Strict Prominence",
+            "type": "boolean"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "x_channel": {
+            "anyOf": [
+              {
+                "minimum": -1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Channel"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          },
+          "y_channel": {
+            "anyOf": [
+              {
+                "minimum": -1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Channel"
+          }
+        },
+        "title": "FindXrdPeaksRequest",
+        "type": "object"
+      },
       "FisherExactRequest": {
         "description": "Request for Fisher's exact test on a 2x2 contingency table.",
         "properties": {
@@ -11836,6 +12075,39 @@
             "title": "Deadline S",
             "type": "number"
           },
+          "ka1_a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ka1 A"
+          },
+          "ka2_a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ka2 A"
+          },
+          "ka2_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ka2 Ratio"
+          },
           "link_mode": {
             "default": "None",
             "title": "Link Mode",
@@ -11982,6 +12254,39 @@
             ],
             "title": "Find Result Id"
           },
+          "ka1_a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ka1 A"
+          },
+          "ka2_a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ka2 A"
+          },
+          "ka2_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ka2 Ratio"
+          },
           "model": {
             "default": "Lorentzian",
             "title": "Model",
@@ -12025,6 +12330,11 @@
               }
             ],
             "title": "Seed Fwhm"
+          },
+          "sloped": {
+            "default": false,
+            "title": "Sloped",
+            "type": "boolean"
           },
           "snip_bg": {
             "anyOf": [
@@ -45046,6 +45356,50 @@
           }
         },
         "summary": "Find",
+        "tags": [
+          "peaks"
+        ]
+      }
+    },
+    "/api/peaks/find-xrd": {
+      "post": {
+        "description": "Find reflections in a powder pattern; returns peaks, background, rejected.",
+        "operationId": "find_xrd_api_peaks_find_xrd_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindXrdPeaksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Find Xrd Api Peaks Find Xrd Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Find Xrd",
         "tags": [
           "peaks"
         ]
