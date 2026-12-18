@@ -32,6 +32,7 @@ from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_qq import QQ_KINDS, draw_qq, qq_options_apply
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_rug import draw_rug
+from quantized.calc.figure_star_room import grow_for_stars
 from quantized.calc.figure_stat_colors import check_aligned, color_boxes, color_violins
 from quantized.calc.figure_stat_comparisons import draw_comparisons
 from quantized.calc.figure_stat_dots import flier_props
@@ -255,6 +256,7 @@ def render_statplot_figure(
         style_figure(fig, text_fonts)  # before the layout: a big title takes room from the plot
         lift_title(ax)
         fig.tight_layout(rect=rect[0])  # None = the default layout
+        grow_for_stars(ax)  # room for the page stars outside their brackets (figure_star_room)
         return savefig_bytes(fig, fmt, dpi=resolved_dpi, svg_text_as_paths=svg_text_as_paths)
 
 

@@ -12,6 +12,8 @@ cap, on another bracket's bar, or on each other. One rule, in one length unit wi
   (or down) by a share of its height;
 * a place is free when the box, grown by ``pad``, meets no obstacle (a whisker, a cap, a box, a
   bracket's arm or bar: all rectangles), no star placed before it, and stays inside the frame;
+* a star that would land inside its bracket (on the side Origin did not write it) first tries the
+  outside again with the overhang below, so it stays outside whenever any free place there exists;
 * when no place inside the span is free, the centre may pass an end of the bracket by up to
   :data:`OVERHANG` of the box's width (the box still touches the bracket's end): the nearest free
   place of that wider reach, at the bar's side and lift order as above;
@@ -65,6 +67,7 @@ def _search(
     pad: float,
     reach: float = 0.0,
     fine: bool = False,
+    only: str | None = None,
 ) -> _Best | None:
     """The cheapest place of one star at ``pad``: (fewest things met, nearest side/lift, slide).
     Its centre stays within ``reach`` of the bracket's span (0: inside it)."""
@@ -78,6 +81,8 @@ def _search(
     offsets = sorted(slides, key=lambda d: (abs(d), -d))
     best: _Best | None = None
     for si, side in enumerate(sides):
+        if only is not None and side != only:
+            continue
         for lift in range(LIFTS[side] + 1):
             if side == "over":
                 bottom = bar + gap + lift * _TOP * h
@@ -109,6 +114,7 @@ def _overhang(
     frame: Rect,
     gap: float,
     pad: float,
+    only: str | None = None,
 ) -> _Best | None:
     """No free place inside the span: the nearest free place that has the star's centre past an end
     of its bracket by at most :data:`OVERHANG` of its width (its box still touches the bracket's
@@ -119,7 +125,7 @@ def _overhang(
     slack = 2.0 * pad / 3.0  # the box's side room has no glyph: it may pass the frame this far
     wide = (frame[0] - slack, frame[1], frame[2] + slack, frame[3])
     for p in (pad, pad / 3.0, 0.0):
-        found = _search(s, bar, near, placed, wide, gap, p, reach, fine=True)
+        found = _search(s, bar, near, placed, wide, gap, p, reach, fine=True, only=only)
         if found is not None and not found[0][0]:
             return found
     return None
@@ -161,6 +167,12 @@ def layout_stars(
                 best = tight
         if best is not None and best[0][0]:
             best = _overhang(s, bar, near, placed, frame, gap, pad) or best
+        outer = "over" if s["anchor"] == "bc" or float(s["y"]) - bar > gap else "under"
+        if best is not None and ("over" if best[1][1] == "bc" else "under") != outer:
+            # Origin's side is outside its bracket: a star that fell inside it (no room beside its
+            # neighbour or the arm's cap) stands past the bracket's end on the outside instead
+            wide = _overhang(s, bar, near, placed, frame, gap, pad, only=outer)
+            best = wide or best
         if best is None:
             out.append(None)
             continue

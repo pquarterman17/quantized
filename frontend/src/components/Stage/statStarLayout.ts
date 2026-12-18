@@ -32,7 +32,7 @@ const hits = (b: StarRect, rects: readonly StarRect[], pad: number): number => r
 type Best = { cost: [number, number, number]; at: { cx: number; anchor: "tc" | "bc"; y: number } };
 
 /** The cheapest place of one star at `pad`: fewest things met, then nearest side and lift, then smallest slide. */
-function search(s: LayoutStar, bar: number, near: readonly StarRect[], placed: readonly StarRect[], frame: StarRect, gap: number, pad: number, reach = 0, fine = false): Best | null {
+function search(s: LayoutStar, bar: number, near: readonly StarRect[], placed: readonly StarRect[], frame: StarRect, gap: number, pad: number, reach = 0, fine = false, only?: "over" | "under"): Best | null {
   const { w, h } = s;
   const [left, floor, right, ceil] = frame;
   const sides = s.anchor === "bc" || s.y - bar > gap ? (["over", "under"] as const) : (["under", "over"] as const);
@@ -41,6 +41,7 @@ function search(s: LayoutStar, bar: number, near: readonly StarRect[], placed: r
   const offsets = [0, ...Array.from({ length: n }, (_, k) => [(k + 1) * step, -(k + 1) * step]).flat()].sort((a, b) => Math.abs(a) - Math.abs(b) || b - a);
   let best: Best | null = null;
   sides.forEach((side, si) => {
+    if (only && side !== only) return;
     for (let lift = 0; lift <= LIFTS[side]; lift++) {
       const bottom = side === "over" ? bar + gap + lift * LIFT_SHARE * h : bar - gap - lift * LIFT_SHARE * h - h;
       if (bottom < floor || bottom + h > ceil) continue;
@@ -63,11 +64,11 @@ function search(s: LayoutStar, bar: number, near: readonly StarRect[], placed: r
 
 /** No free place inside the span: the nearest free place with the centre past an end of the bracket by at most OVERHANG of the width (the box still
  *  touches the bracket's end), at `pad`, a third of it and none (the frame's sides given 2/3 of `pad` of slack); null when that is no free place either. */
-function overhang(s: LayoutStar, bar: number, near: readonly StarRect[], placed: readonly StarRect[], frame: StarRect, gap: number, pad: number): Best | null {
+function overhang(s: LayoutStar, bar: number, near: readonly StarRect[], placed: readonly StarRect[], frame: StarRect, gap: number, pad: number, only?: "over" | "under"): Best | null {
   const slack = (2 * pad) / 3; // the box's side room is glyph-free: it may stand this far past the frame
   const wide: StarRect = [frame[0] - slack, frame[1], frame[2] + slack, frame[3]];
   for (const p of [pad, pad / 3, 0]) {
-    const found = search(s, bar, near, placed, wide, gap, p, OVERHANG * s.w, true);
+    const found = search(s, bar, near, placed, wide, gap, p, OVERHANG * s.w, true, only);
     if (found && !found.cost[0]) return found;
   }
   return null;
@@ -87,6 +88,8 @@ export function layoutStars(stars: readonly LayoutStar[], obstacles: readonly St
       if (tight && !tight.cost[0]) best = tight;
     }
     if (best && best.cost[0]) best = overhang(s, bar, near, placed, frame, gap, pad) ?? best;
+    const outer = s.anchor === "bc" || s.y - bar > gap ? "over" : "under"; // Origin's side: a star that fell inside its bracket tries the outside with the overhang
+    if (best && (best.at.anchor === "bc" ? "over" : "under") !== outer) best = overhang(s, bar, near, placed, frame, gap, pad, outer) ?? best;
     if (!best) return null;
     const at = best.at;
     const bot = at.anchor === "bc" ? at.y : at.y - h;
