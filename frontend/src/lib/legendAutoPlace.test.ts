@@ -3,7 +3,7 @@
 import type uPlot from "uplot";
 import { describe, expect, it } from "vitest";
 
-import { chipDodge, cornerCounts, drawnPoints, NARROW_FRAME, pickChipCorner, pickCorner, pickReadoutCorner, placeLegend } from "./legendAutoPlace";
+import { chipDodge, cornerCounts, drawnPoints, NARROW_FRAME, TINY_FRAME, pickChipCorner, pickCorner, pickReadoutCorner, placeLegend } from "./legendAutoPlace";
 
 /** A 400×300 frame whose scales map data 0..100 straight onto it (y up). */
 function fakePlot(series: (number | null)[][], xs: number[], show: boolean[] = series.map(() => true)): uPlot {
@@ -102,6 +102,16 @@ describe("placeLegend", () => {
     expect(stage.hasAttribute("data-narrow-frame")).toBe(true);
     placeLegend(plot, stage);
     expect(stage.hasAttribute("data-narrow-frame")).toBe(false);
+  });
+
+  it("flags a tiny frame, where shell.css draws the compact legend", () => {
+    const stage = stageWith("auto", 120, 60);
+    const plot = fakePlot([[1, 2]], [0, 1]);
+    const tiny = { ...plot, over: { getBoundingClientRect: () => ({ width: TINY_FRAME - 1, height: 300 }) } };
+    placeLegend(tiny as uPlot, stage);
+    expect(stage.hasAttribute("data-tiny-frame")).toBe(true);
+    placeLegend(plot, stage);
+    expect(stage.hasAttribute("data-tiny-frame")).toBe(false);
   });
 
   // Chrome audit round 4: the readout sat at the STAGE's bottom right, i.e. on

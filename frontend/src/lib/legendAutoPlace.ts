@@ -33,6 +33,8 @@ const BUDGET = 6000;
 /** A frame narrower than this (CSS px) gets `data-narrow-frame` on the stage,
  *  and shell.css drops the legend's ▲▼ buttons (its row menu keeps them). */
 export const NARROW_FRAME = 320;
+/** Under this frame width the stage also gets `data-tiny-frame`: shell.css then draws a compact legend (small swatch, text floor) so labels never clip to nothing. */
+export const TINY_FRAME = 160;
 
 /** Drawn points (CSS px inside the frame) of every shown series, sampled to
  *  `BUDGET`, with long segments filled in so a sparse line crossing a corner
@@ -199,6 +201,7 @@ function stickyCorner(u: uPlot, stage: HTMLElement, w: number, h: number): strin
 export function placeLegend(u: uPlot, stage: HTMLElement): void {
   const r = u.over.getBoundingClientRect();
   stage.toggleAttribute("data-narrow-frame", r.width < NARROW_FRAME);
+  stage.toggleAttribute("data-tiny-frame", r.width < TINY_FRAME);
   const pts = drawnPoints(u);
   pts.push(...notePoints(u), ...barPoints(u));
   const out = stage.querySelector<HTMLElement>(":scope > .qzk-legend.out");
