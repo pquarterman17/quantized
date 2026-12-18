@@ -15,6 +15,7 @@
 //    oversampled scan) fails it under the correct model -- 2000 points of
 //    AR(0.3) noise read p ~ 1e-19 at R² 0.998.
 
+import { illDetermined, illDeterminedMessage } from "../../../lib/fitIllDetermined";
 import { normCdf } from "../../../lib/axisScales";
 import { curveSourceOf, fullFitResult } from "../../../lib/fitCurve";
 import { fmtR2, sigFigs } from "../../../lib/fitValueFormat";
@@ -32,6 +33,9 @@ export interface FitContext {
   peak?: boolean;
   /** A direct-weighted fit's weights, one per residual. */
   weights?: readonly (number | null)[] | null;
+  /** Parameter names and the fitted y span: with them the status line also says which parameters the data does not determine. */
+  names?: readonly string[];
+  yspan?: number | null;
 }
 
 export interface FitStatusInput {
@@ -172,6 +176,8 @@ export async function statusResult(r: CalcResult, y: readonly number[]): Promise
 /** The app status line after a fit lands: warn-tone when the fit is poor. */
 export function fittedStatus(model: string, dataset: string, r: CalcResult, ctx?: FitContext): [string, "ok" | "warn"] {
   const poor = poorFit(r, ctx);
+  const ill = ctx?.names ? illDeterminedMessage(ctx.names, illDetermined(Array.isArray(r.params) ? r.params : [], Array.isArray(r.errors) ? r.errors : [], r.covar, undefined, ctx.yspan ?? null)) : null;
+  if (ill && !poor) return [`fitted ${model} to ${dataset} — ${ill}`, "warn"];
   return poor ? [`fitted ${model} to ${dataset} — poor fit (${poor}); try a range${secondPeak(r, ctx)}`, "warn"] : [`fitted ${model} to ${dataset}`, "ok"];
 }
 
