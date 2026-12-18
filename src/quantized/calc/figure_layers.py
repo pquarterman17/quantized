@@ -43,7 +43,7 @@ import numpy as np
 from matplotlib.ticker import FixedLocator, NullLocator
 
 from quantized.calc.figure_note_hits import LAYER_MARK
-from quantized.calc.figure_table_fit import table_box
+from quantized.calc.figure_table_fit import drop_printed_rows, on_text, table_box
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["apply_layers", "validate_layers"]
@@ -248,6 +248,10 @@ def _draw_table(host: Any, spec: Mapping[str, Any]) -> Any:
     cells = [[_literal(c) for c in r] + [""] * (width - len(r)) for r in rows]
     header = bool(spec.get("header", True))
     *box, size = table_box(host, cells, spec["at"], _TEXT_SIZE, header)
+    if on_text(host, box):
+        # No place free of text even at the smallest size: drop the rows a note prints.
+        cells = drop_printed_rows(host, cells)
+        *box, size = table_box(host, cells, spec["at"], _TEXT_SIZE, header)
     table = host.table(cellText=cells, cellLoc="center", bbox=box)
     table.auto_set_font_size(False)
     table.set_fontsize(size)

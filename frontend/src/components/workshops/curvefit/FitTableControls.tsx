@@ -85,7 +85,7 @@ export default function FitTableControls({ sourceKey, build, stats = ["r2", "chi
         </div>
         <div className="qzk-helptext" style={{ color: "var(--text-faint)", whiteSpace: "normal" }}>
           Parameters ± errors go in a table on the current graph (move or resize it there). It is a snapshot of this fit:
-          re-running the fit does not change it, so press Update table afterwards.
+          re-running the fit does not change it, so press Update table afterwards. It never sits on text; in an export with no clear room it leaves out the R² or χ² rows the fit label already prints.
         </div>
         <div style={{ display: "flex", gap: 6 }}>
           <Button size="sm" onClick={add}>Add results table to graph</Button>

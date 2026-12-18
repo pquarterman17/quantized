@@ -101,21 +101,23 @@ export function fitTableAt(
     const top = c === true || c === "tr";
     return [right ? 0.36 : 0.02, top ? 0.02 : 0.68, right ? 0.98 : 0.64, top ? 0.32 : 0.98] as const;
   });
-  const clear = (l: number, t: number): boolean =>
-    !pts.some(([u, v]) => u >= l - 0.01 && u <= l + w + 0.01 && v >= t - 0.01 && v <= t + h + 0.01)
-    && !taken.some(([a, b, c, d]) => l < c && l + w > a && t < d && t + h > b);
+  const onText = (l: number, t: number): boolean => taken.some(([a, b, c, d]) => l < c && l + w > a && t < d && t + h > b);
+  const covered = (l: number, t: number): number =>
+    pts.filter(([u, v]) => u >= l - 0.01 && u <= l + w + 0.01 && v >= t - 0.01 && v <= t + h + 0.01).length;
   const right = corner.corner === "tr" || corner.corner === "br";
   const top = corner.corner === true || corner.corner === "tr";
   const want: [number, number] = [right ? 1 - w - 0.02 : 0.02, top ? 0.02 : 1 - h - 0.02];
+  // Text on text is never allowed; among the spots clear of text, the one covering least data, nearest the corner.
   let best: [number, number] | null = null;
-  let bestD = Infinity;
+  let bestKey: [number, number] = [Infinity, Infinity];
   const n = 24;
   for (let i = 0; i <= n; i++) {
     for (let j = 0; j <= n; j++) {
       const l = 0.02 + (1 - w - 0.04) * i / n;
       const t = 0.02 + (1 - h - 0.04) * j / n;
-      const d = (l - want[0]) ** 2 + (t - want[1]) ** 2;
-      if (d < bestD && clear(l, t)) { best = [l, t]; bestD = d; }
+      if (onText(l, t)) continue;
+      const key: [number, number] = [covered(l, t), (l - want[0]) ** 2 + (t - want[1]) ** 2];
+      if (key[0] < bestKey[0] || (key[0] === bestKey[0] && key[1] < bestKey[1])) { best = [l, t]; bestKey = key; }
     }
   }
   const at = best ?? want;

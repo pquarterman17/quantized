@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-__all__ = ["table_box"]
+__all__ = ["drop_printed_rows", "on_text", "table_box"]
 
 _MIN_PT = 5.0  # smallest text a table shrinks to before it is allowed to cover the plot
 _MAX_SHARE = (0.6, 0.45)  # of the axes (width, height) a table may take while it can still shrink
@@ -52,8 +52,12 @@ def _need(
     return (sum(col_w) + ncol * _PAD_H * px) / axes_px.width, rows_h / axes_px.height
 
 
+_TEXT = 1000  # one text hit outweighs any amount of data covered: text on text is never allowed
+
+
 def _hits(host: Any, box: tuple[float, float, float, float]) -> int:
-    """Curves, symbols, notes and tables the axes-fraction box (left, bottom, w, h) would cover."""
+    """Cost of the axes-fraction box (left, bottom, w, h): :data:`_TEXT` per note or table it
+    would sit on, plus one per curve or symbol series it would cover."""
     from matplotlib.transforms import Bbox
 
     from quantized.calc.figure_ink_hits import marker_hits
@@ -67,15 +71,15 @@ def _hits(host: Any, box: tuple[float, float, float, float]) -> int:
         ax.x0 + (left + w) * ax.width, ax.y0 + (bottom + h) * ax.height,
     )
     fig = host.figure
-    return curve_hits(fig, bb) + marker_hits(fig, bb) + note_hits(fig, bb)
+    return _TEXT * note_hits(fig, bb) + curve_hits(fig, bb) + marker_hits(fig, bb)
 
 
 def _free_spot(
     host: Any, start: tuple[float, float, float, float],
 ) -> tuple[float, float, int]:
-    """(left, bottom, hits) of the place for a box of the size of ``start`` that covers least:
-    the requested place when it is clear, else the nearest clear place on a grid over the axes,
-    else the place covering fewest things (hits > 0: the plot is too small for the table)."""
+    """(left, bottom, cost) of the place for a box of the size of ``start`` that costs least:
+    the requested place when it is clear, else the cheapest place on a grid over the axes
+    (nearest to the request among equals)."""
     left, bottom, w, h = start
     first = _hits(host, start)
     if first == 0:
@@ -95,15 +99,34 @@ def _free_spot(
     return best[2], best[3], best[0]
 
 
+def on_text(host: Any, box: Sequence[float]) -> bool:
+    """Whether the axes-fraction box (left, bottom, w, h) lies on a note or another table."""
+    return _hits(host, (box[0], box[1], box[2], box[3])) >= _TEXT
+
+
+def _printed_elsewhere(host: Any) -> set[str]:
+    """Statistics a note on the plot already prints ("R²", "χ²"): a table row of one is optional."""
+    text = " ".join(t.get_text() for t in host.texts)
+    return {k for k in ("R²", "χ²") if k in text}
+
+
+def drop_printed_rows(host: Any, cells: Sequence[Sequence[str]]) -> list[list[str]]:
+    """``cells`` without the R² and reduced χ² rows a note already prints."""
+    have = _printed_elsewhere(host)
+    keep = [list(r) for i, r in enumerate(cells)
+            if i == 0 or not any(k in str(r[0]) and k in have for k in ("R²", "χ²"))]
+    return keep if len(keep) >= 2 else [list(r) for r in cells]
+
+
 def table_box(
     host: Any, cells: Sequence[Sequence[str]], at: Sequence[float], size: float, header: bool,
 ) -> tuple[float, float, float, float, float]:
     """``at`` grown to fit ``cells``: (left, bottom, width, height, font size), axes fractions.
 
     The text shrinks (down to :data:`_MIN_PT`) before the box takes more than :data:`_MAX_SHARE`
-    of the axes, so a table on a small figure stays a table and not a wall. A table must not hide
-    data: when the requested place would cover a curve, a symbol or a note, the nearest clear
-    place inside the axes is used, at the largest text that has one."""
+    of the axes, so a table on a small figure stays a table and not a wall. A table never sits
+    on text (a note, another table); it covers as little data as it can: the requested place
+    when clear, else the cheapest place inside the axes, at the largest text that has one."""
     left, top, width, height = (float(v) for v in at)
     axes_px = host.get_window_extent(host.figure.canvas.get_renderer())
     if axes_px.width <= 0 or axes_px.height <= 0:
@@ -115,18 +138,18 @@ def table_box(
     while use - 0.5 >= _MIN_PT and (need_w > _MAX_SHARE[0] or need_h > _MAX_SHARE[1]):
         use -= 0.5
         need_w, need_h = _need(host, cells, use, header)
-    least: tuple[float, float, float, float, float, int] | None = None
+    best: tuple[float, float, float, float, float, int] | None = None
     while True:
         w, h = max(width, min(need_w, 1.0)), max(height, min(need_h, 1.0))
         lf = max(min(left, 1.0 - w), 0.0)
         bt = 1.0 - min(top, 1.0 - h) - h
-        lx, by, hits = _free_spot(host, (lf, bt, w, h))
-        if least is None or hits < least[5]:
-            least = (lx, by, w, h, use, hits)
-        if hits == 0:
+        lx, by, cost = _free_spot(host, (lf, bt, w, h))
+        if best is None or cost < best[5]:
+            best = (lx, by, w, h, use, cost)
+        if cost == 0:
             return lx, by, w, h, use
         if use - 0.5 < _MIN_PT:
-            return least[:5]
+            return best[:5]
         use -= 0.5  # no clear place at this size: a smaller table may have one
         need_w, need_h = _need(host, cells, use, header)
         width, height = min(width, need_w), min(height, need_h)
