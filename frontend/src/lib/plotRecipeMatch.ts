@@ -24,6 +24,7 @@ import { inferErrorBindings, type ErrorBinding } from "./errorRoles";
 import type { LegendPos } from "./plotview";
 import type { PlotMark } from "./plotspec";
 import type { SignatureErrorRole } from "./quickPlotTemplates";
+import { matchesTimeAxis } from "./plotRecipeTimeAxis";
 import { isTextFacetEntry, resolveTextFacet } from "./plotRecipeTextFacet";
 import { isBuiltinPlotRecipeId } from "./builtinRecipeId";
 import { techniqueOf } from "./techniqueDefaults";
@@ -221,6 +222,7 @@ export function resolveRecipe(recipe: PlotRecipe, dataset: Dataset, opts: Resolv
   const unmatched: string[] = [];
   const warnings: string[] = [];
   const resolvedByEntry = new Map<string, number>();
+  const timeAxisIds = new Set<string>(); // X entries bound to the dataset's time axis (`xKey: null`)
   // A `yAuto` recipe's Y entries only key per-series STYLES -- the applied
   // view keeps the target's own default channel set -- so a Y entry with no
   // counterpart is a dropped style, not an unbound field.
@@ -242,6 +244,17 @@ export function resolveRecipe(recipe: PlotRecipe, dataset: Dataset, opts: Resolv
     }
     const match = findChannel(labels, entry);
     if (match.kind === "none") {
+      // XRD and most instrument files keep X in the time axis, not in `labels`: it is a candidate for an X entry.
+      const time = matchesTimeAxis(dataset.data, entry);
+      if (time.match) {
+        timeAxisIds.add(entry.id);
+        continue;
+      }
+      if (time.unitChanged !== null) {
+        warnings.push(`${fieldName(entry)}: unit changed (saved "${entry.unit}", now "${time.unitChanged || "(none)"}")`);
+        reportMiss(entry);
+        continue;
+      }
       if (generic && entry.position !== undefined) positional.push(entry);
       else reportMiss(entry);
       continue;
@@ -307,7 +320,7 @@ export function resolveRecipe(recipe: PlotRecipe, dataset: Dataset, opts: Resolv
   }
 
   if (plainFile) {
-    const missing = recipe.signature.filter((e) => !resolvedByEntry.has(e.id));
+    const missing = recipe.signature.filter((e) => !resolvedByEntry.has(e.id) && !timeAxisIds.has(e.id));
     if (missing.length > 0) {
       const named = missing.map((e) => `"${fieldName(e)}"${e.aliases?.length ? ` (or ${e.aliases.join(", ")})` : ""}`).join("; ");
       return { refused: `no column ${named} for the ${recipe.technique} recipe` };
@@ -355,6 +368,7 @@ export function resolveRecipe(recipe: PlotRecipe, dataset: Dataset, opts: Resolv
   const signatureIds = new Set(recipe.signature.map((e) => e.id));
   function resolveId(id: string | null, role: RecipeChannelRole): number | null {
     if (id === null) return null;
+    if (timeAxisIds.has(id)) return null; // the time axis IS the default X
     if (!signatureIds.has(id)) {
       unmatched.push(`${ROLE_LABEL[role]} (unknown saved channel)`);
       return null;
