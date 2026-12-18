@@ -150,9 +150,21 @@ function oneYRecipe(opts: OneYRecipeOptions): PlotRecipe {
   };
 }
 
+/** Owner decision 2026-12-17: "Generic X-Y", the recipe for plain CSVs (no technique): the dataset's own first
+ *  X (numeric or text) against every numeric Y column, drawn in the app's default trace and style. It carries no
+ *  signature and no style of its own (`yAuto` keeps each target's default channel set), so 20 plain files
+ *  batch-plot in one click. New option: the three technique recipes are unchanged. */
+const GENERIC_XY: PlotRecipe = {
+  ...oneYRecipe({ id: "generic-xy", name: "Generic X-Y", description: "", technique: "generic", yLabel: "", yAliases: [], visual: {} }),
+  description: "The first column as X against every numeric column as Y, in the default line or scatter style -- for plain CSV/text files with no instrument technique.",
+  signature: [],
+  mapping: { xId: null, yIds: [], y2Ids: [], groupId: null, facetId: null, errors: [], yAuto: true },
+};
+
 /** The fixed built-in Plot Recipe set. Order is the order the Recipe
  *  Manager panel's "Built-in" group renders them in. */
 export const BUILTIN_PLOT_RECIPES: readonly PlotRecipe[] = [
+  GENERIC_XY,
   oneYRecipe({
     id: "xrd-theta-2theta",
     name: "XRD θ–2θ",
