@@ -70,6 +70,11 @@ export default function WeightingSection(p: Props) {
           </Checkbox>
         </div>
       )}
+      {p.weightMode === "none" && p.hasYErr && (
+        <div className="qzk-helptext" style={{ marginTop: 6 }}>
+          This plot has a Y error column, but the fit ignores it (equal weights). Choose "Y error column" to weight by it.
+        </div>
+      )}
       {p.weightNote && (
         <div className="qzk-helptext" style={{ marginTop: 6, color: "var(--warn)" }}>
           {p.weightNote}

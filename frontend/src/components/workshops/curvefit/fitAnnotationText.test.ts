@@ -127,3 +127,16 @@ describe("user text cannot open a math region", () => {
     });
   }
 });
+
+describe("long results break into lines", () => {
+  const long = input("Bi-exponential Decay", ["A₁", "τ₁", "A₂", "τ₂", "C"]);
+  it("no line is wider than a small figure holds, in plain text", () => {
+    const { text } = buildFitAnnotationText(long, DEFAULT_FIT_ANNOTATION);
+    const lines = text.split("\n");
+    expect(lines.length).toBeGreaterThan(1);
+    for (const l of lines) expect(l.length).toBeLessThanOrEqual(75);
+  });
+  it("a short result stays one line", () => {
+    expect(buildFitAnnotationText(input("Linear", ["m", "b"]), DEFAULT_FIT_ANNOTATION).text).not.toContain("\n");
+  });
+});

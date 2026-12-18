@@ -89,6 +89,9 @@ def _voigt(x: FloatArray, y: FloatArray) -> list[float] | None:
     return None if r is None else [r[2], r[0], r[3], float(r[1][0]), float(r[1][1])]
 
 
+_MU_MIN = 0.05  # closest a guessed mixing fraction gets to a pure Gauss or Lorentz
+
+
 def _psd_voigt(x: FloatArray, y: FloatArray, two_widths: bool) -> list[float] | None:
     """Pseudo-Voigt: mu enters linearly once split into Lorentz/Gauss areas."""
     est = peak_estimate(x, y)
@@ -110,6 +113,10 @@ def _psd_voigt(x: FloatArray, y: FloatArray, two_widths: bool) -> list[float] | 
     theta, (y0, a_l, a_g) = out
     area = float(a_l + a_g)
     mu = float(a_l / area) if area != 0 else 0.5
+    # The linear split lands on a vertex (0 or 1) for a nearly pure Gauss or Lorentz peak.
+    # A start of ~1e-15 freezes under Nelder-Mead's 5 % relative first step (the fit
+    # "never moved"): keep it inside.
+    mu = min(max(mu, _MU_MIN), 1.0 - _MU_MIN)
     ws = [math.exp(theta[1])] + ([math.exp(theta[2])] if two_widths else [])
     return [float(y0), float(theta[0]), area, *ws, mu]
 
