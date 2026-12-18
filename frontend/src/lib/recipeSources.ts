@@ -125,6 +125,21 @@ function describe(
   };
 }
 
+/** What a plot recipe draws, counted one way for every kind: its Y channels (X, group, facet and error columns are
+ *  not channels), or its panels when it rebuilds a panel arrangement. Shape only, never a column name. */
+export function plotSummary(r: PlotRecipe): string {
+  const win = r.panelWindow;
+  if (win) {
+    // "One panel per channel" is how a window of one sheet opens by default; `split` records a deviation from that.
+    const split = win.split ?? (win.layout !== "overlay" && win.datasets.length === 1);
+    if (split) return "one panel per channel";
+    return win.layout === "overlay" ? "overlaid datasets" : plural(win.datasets.length, "panel");
+  }
+  if (r.panels?.panels.length) return plural(r.panels.panels.length, "panel");
+  const ys = r.signature.filter((e) => e.role === "y" || e.role === "y2").length;
+  return ys > 0 ? plural(ys, "channel") : "default channels";
+}
+
 function plotDescriptors(
   list: readonly PlotRecipe[],
   scope: RecipeScope,
@@ -137,7 +152,7 @@ function plotDescriptors(
       createdAt: r.createdAt,
       modifiedAt: r.modifiedAt,
       schemaVersion: r.schemaVersion,
-      summary: plural(r.signature.length, "channel"),
+      summary: plotSummary(r),
     }, index),
   );
 }

@@ -1,8 +1,8 @@
 // Q6 (c): a plot recipe saved from a COMPOSITE panel window (the Library's
 // "Panel: side by side / stacked / grid" quick picks, `kind: "panel"`)
 // captures the window by NAME -- the datasets' names + the layout -- and
-// applying it opens a new composite window, with a missing dataset named
-// for the apply dialog's existing rebind picker. Real `useApp` store end to
+// applying it opens a NEW composite window over the datasets the user has
+// selected (in selection order), never the sheets the recipe came from. Real `useApp` store end to
 // end, the same style plotRecipesSpatial.test.ts uses.
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -91,18 +91,37 @@ describe("saveAsPlotRecipe from a composite panel window", () => {
 });
 
 describe("applying a captured composite panel window", () => {
-  it("round-trips: opens a new panel window with the target in the source's slot and siblings by name", async () => {
+  it("opens a new panel window over the SELECTION in its order, never the recipe's own sheets", async () => {
     const id = await saveTrio();
     const saved = useApp.getState().plotRecipes;
-    useApp.setState({ datasets: [dataset("d1"), dataset("d2"), dataset("d3"), dataset("d4")], plotWindows: [], plotRecipes: saved });
+    useApp.setState({ datasets: [dataset("d1"), dataset("d2"), dataset("d3"), dataset("d4"), dataset("d5")], plotWindows: [], plotRecipes: saved, selectedIds: ["d5", "d4"] });
 
     expect(await useApp.getState().applyPlotRecipe(id, "d4")).toBe(true);
 
     const wins = panelWindows();
     expect(wins).toHaveLength(1);
-    expect(wins[0].panel).toEqual({ datasetIds: ["d4", "d2", "d3"], layout: "row" });
+    expect(wins[0].panel).toEqual({ datasetIds: ["d5", "d4"], layout: "row" });
     expect(useApp.getState().status).toContain('applied plot recipe "Trio"');
     expect(useApp.getState().editableFigures).toHaveLength(0); // no stray single-plot figure
+  });
+
+  it("with only the target selected the window holds the target alone (d2 and d3 stay out)", async () => {
+    const id = await saveTrio();
+    const saved = useApp.getState().plotRecipes;
+    useApp.setState({ datasets: [dataset("d1"), dataset("d2"), dataset("d3"), dataset("d4")], plotWindows: [], plotRecipes: saved, selectedIds: [] });
+    expect(await useApp.getState().applyPlotRecipe(id, "d4")).toBe(true);
+    expect(panelWindows()[0].panel?.datasetIds).toEqual(["d4"]); // the recipe's window was not split, so neither is this one
+  });
+
+  it("applying twice makes two windows and leaves the first alone", async () => {
+    const id = await saveTrio();
+    const saved = useApp.getState().plotRecipes;
+    useApp.setState({ datasets: [dataset("d1"), dataset("d2"), dataset("d4")], plotWindows: [], plotRecipes: saved, selectedIds: ["d4", "d2"] });
+    await useApp.getState().applyPlotRecipe(id, "d4");
+    const first = panelWindows()[0];
+    await useApp.getState().applyPlotRecipe(id, "d4");
+    expect(panelWindows()).toHaveLength(2);
+    expect(panelWindows().find((w) => w.id === first.id)).toEqual(first);
   });
 
   it("installs the recorded map view on the target, as a plot-window recipe does", async () => {
@@ -114,25 +133,6 @@ describe("applying a captured composite panel window", () => {
 
     expect(await useApp.getState().applyPlotRecipe(id, "d4")).toBe(true);
     expect(useApp.getState().mapViews.d4).toMatchObject({ colormap: "magma", logZ: true, colorLimits: [1, 100] });
-  });
-
-  it("stages a missing dataset as a panel issue; a rebind fills it before the confirm", async () => {
-    const id = await saveTrio();
-    const saved = useApp.getState().plotRecipes;
-    useApp.setState({ datasets: [dataset("d2"), dataset("d4"), dataset("d9")], plotWindows: [], plotRecipes: saved }); // d3 gone
-
-    expect(await useApp.getState().applyPlotRecipe(id, "d4")).toBe(false);
-    const pending = useApp.getState().pendingRecipeApplication;
-    expect(pending?.resolution.unmatched).toEqual(['Panel 3 dataset ("d3.xy")']);
-    expect(pending?.resolution.panelIssues).toEqual([{ panel: 2, kind: "dataset", name: "d3.xy" }]);
-    expect(panelWindows()).toHaveLength(0); // zero mutation while staged
-
-    await useApp.getState().rebindPendingRecipePanel(2, { datasetId: "d9" });
-    expect(useApp.getState().pendingRecipeApplication?.resolution.unmatched).toEqual([]);
-
-    expect(await useApp.getState().confirmPendingRecipeApplicationPartial()).toBe(true);
-    expect(useApp.getState().pendingRecipeApplication).toBeNull();
-    expect(panelWindows()[0].panel).toEqual({ datasetIds: ["d4", "d2", "d9"], layout: "row" });
   });
 });
 
@@ -156,10 +156,10 @@ describe("the window's 'One panel per channel' option in a recipe", () => {
     expect(recipe.panelWindow).toEqual({ datasets: [null, "d2.xy"], layout: "row", split: true });
     expect(sanitizeRecipes([recipe])[0].panelWindow?.split).toBe(true);
     const saved = useApp.getState().plotRecipes;
-    useApp.setState({ datasets: [multi("d1"), multi("d2"), multi("d4")], plotWindows: [], plotRecipes: saved });
+    useApp.setState({ datasets: [multi("d1"), multi("d2"), multi("d4"), multi("d5")], plotWindows: [], plotRecipes: saved, selectedIds: ["d4", "d5"] });
     expect(await useApp.getState().applyPlotRecipe(id, "d4")).toBe(true);
     const p = cellsOf(panelWindows()[0]);
-    expect(p.datasetIds).toEqual(["d4", "d4", "d4", "d2", "d2", "d2"]);
+    expect(p.datasetIds).toEqual(["d4", "d4", "d4", "d5", "d5", "d5"]);
     expect(p.cellChannels).toEqual([0, 1, 2, 0, 1, 2]);
   });
 
