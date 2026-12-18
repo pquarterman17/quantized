@@ -17,7 +17,7 @@ export default function LegendBoxTab({ draft, set, layoutOff, extra = false }: {
   const num = (id: string, label: string, key: "frameWidth" | "bgOpacity" | "swatch" | "gap", hint: string, off?: string | null, presets?: "line") => (
     <div style={row}>
       <label className="qzk-field-lbl" style={lbl} htmlFor={id}>{label}</label>
-      <SizeCombo presets={presets} label={label} onPick={(v) => set(key, v)}><input id={id} type="text" className="qz-input" style={{ width: 64 }} value={draft[key]} disabled={!!off} title={off ?? undefined} onChange={(e) => set(key, e.target.value)} /></SizeCombo>
+      <SizeCombo presets={presets} label={label} onPick={(v) => set(key, v)}><input id={id} type="text" className="qz-input" style={{ width: 64 }} value={draft[key]} placeholder="auto" disabled={!!off} title={off ?? undefined} onChange={(e) => set(key, e.target.value)} /></SizeCombo>
       <span className="qzk-helptext">{off ?? hint}</span>
     </div>
   );
