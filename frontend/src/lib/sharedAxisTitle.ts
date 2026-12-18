@@ -8,23 +8,11 @@ const MAX_NAMES = 3;
 /** Longest "a, b, c, d" list of four or more names an axis title carries. */
 const MAX_LIST_CHARS = 32;
 
-/** One unit group's quantity text. Up to `MAX_NAMES` names, or any count that fits `MAX_LIST_CHARS`: all of them, joined.
- *  Longer lists never truncate (an ellipsis printed in an export reads as a defect and cannot be hovered): the stem the
- *  names share when they have one ("Sample" for "Sample A", "Sample B", ...), else "N channels" (mirrors
- *  figure_labels.quantity_text). */
-export function quantityText(shown: readonly string[]): string {
-  const list = shown.join(", ");
-  if (shown.length <= MAX_NAMES || list.length <= MAX_LIST_CHARS) return list;
-  let stem = shown[0];
-  for (const n of shown) while (!n.startsWith(stem)) stem = stem.slice(0, -1);
-  stem = stem.replace(/[\s_\-:.0-9]+$/, "");
-  return stem.length >= 3 ? stem : `${shown.length} channels`;
-}
 
 /** A JOINT title over the series' DATA labels and units (origin gap audit 2
  *  #11: a mixed-unit axis used to get no title, a shared unit only "(unit)").
  *  Series are grouped by unit in first-appearance order; each group names its
- *  distinct quantities ("R1, R2 (ohm)"; past three that do not fit, "Sample (emu)" or "7 channels (emu)"), and
+ *  distinct quantities ("R1, R2 (ohm)"; past three that do not fit, "7 channels (emu)"), and
  *  groups are joined with " / " ("Resistance (ohm) / Voltage (V)"). Every
  *  series sharing one quantity and unit keeps the plain "Moment (emu)".
  *  Never reads a legend rename. Undefined for no series. `source`: also drop a per-sheet "Book7: " prefix (overlay graphs). */
@@ -37,7 +25,10 @@ export function sharedAxisTitle(series: readonly { label: string; unit?: string;
     const m = all.map((n) => /^(.+?): (.+)$/.exec(n));
     const bare = source && all.length > 1 && m.every(Boolean) && new Set(m.map((x) => x![1])).size === all.length;
     const shown = [...new Set(bare ? m.map((x) => x![2]) : all)].filter(Boolean);
-    const quantity = quantityText(shown);
+    // at most `MAX_NAMES` names, or any count whose list fits `MAX_LIST_CHARS`: all joined; else "N channels" -- never an ellipsis
+    // (printed in an export it reads as a defect). Mirrors figure_labels.quantity_text.
+    const list = shown.join(", ");
+    const quantity = shown.length <= MAX_NAMES || list.length <= MAX_LIST_CHARS ? list : `${shown.length} channels`;
     return unit ? `${quantity} (${displayUnit(unit)})`.trim() : quantity;
   });
   const kept = parts.filter(Boolean);
