@@ -80,6 +80,12 @@ export default function GraphLayerBox({
   useEffect(() => {
     let raf = 0;
     let last: number[] = [];
+    // An auto legend never sits on a layer (lib/legendObstacles): tell it when this one lands, moves or goes.
+    const relegend = () => {
+      const u = plotRef?.current;
+      const stage = u?.root?.closest(".qzk-stage");
+      if (u && stage instanceof HTMLElement) void import("../../lib/legendAutoPlace").then((m) => m.placeLegend(u, stage)).catch(() => undefined);
+    };
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const box = boxRef.current;
@@ -101,9 +107,13 @@ export default function GraphLayerBox({
       if (last.length && next[0] === last[0] && next[1] === last[1] && Math.abs(next[2] - last[2]) <= 1 && Math.abs(next[3] - last[3]) <= 1) return;
       last = next;
       Object.assign(box.style, { left: `${next[0]}px`, top: `${next[1]}px`, width: `${next[2]}px`, height: `${next[3]}px` });
+      relegend();
     };
     tick();
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      queueMicrotask(relegend);
+    };
   }, [plotRef]);
 
   const start = (mode: "move" | "size") => (e: ReactPointerEvent<HTMLElement>) => {
