@@ -42,7 +42,7 @@ def is_us_grouped(cell: str) -> bool:
 def _column_value(cells: Sequence[str]) -> list[float] | None:
     """The column's values when it is a provable US-grouped column, else None."""
     values: list[float] = []
-    grouped = proof = point_plain = False
+    grouped = proof = False
     for cell in cells:
         if not cell or cell.lower() in _MISSING_TOKENS:
             values.append(np.nan)
@@ -53,11 +53,10 @@ def _column_value(cells: Sequence[str]) -> list[float] | None:
             proof = proof or bool(m["frac"]) or m["num"].count(",") >= 2
             values.append(float(m["sign"] + m["num"].replace(",", "")))
         elif "," not in cell and _is_numeric_like(cell):
-            point_plain = point_plain or "." in cell
             values.append(float(cell))
         else:
             return None
-    if not grouped or not (proof or point_plain):
+    if not grouped or not proof:
         return None
     return values
 

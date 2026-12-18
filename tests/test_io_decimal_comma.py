@@ -377,8 +377,9 @@ def test_thousands_grouped_integer_is_not_called_a_decimal_comma() -> None:
 
 
 def test_us_thousands_with_decimals_is_never_a_silent_nan() -> None:
+    # since the US-grouping reader (`_us_grouped`) the cell is READ, and the note says so
     (note,) = _notes(["950.5", "1,234.5", "870.25"])
-    assert "'1,234.5'" in note and "thousands separators" in note and "left blank (NaN)" in note
+    assert "thousands separators" in note and "read as numbers" in note
 
 
 def test_true_decimal_comma_cell_keeps_its_wording() -> None:

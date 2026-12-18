@@ -28,9 +28,9 @@ def test_multiple_groups_prove_grouping(tmp_path):
     assert ds.values[:, 0].tolist() == [1234567.0, 12345.0, 5.0]
 
 
-def test_point_decimal_beside_grouped_proves_us(tmp_path):
+def test_point_decimal_beside_bare_grouped_stays_ambiguous(tmp_path):
     ds = _read(tmp_path, "x\ty\n1\t1,000\n2\t2.5\n3\t3,000\n")
-    assert ds.values[:, 0].tolist() == [1000.0, 2.5, 3000.0]
+    assert not any("thousands separators; read" in n for n in ds.metadata.get("notes", []))
 
 
 def test_bare_thousands_in_semicolon_file_stays_ambiguous(tmp_path):
