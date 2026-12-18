@@ -1,0 +1,16 @@
+{
+  "public:TaisePu_FedPB/Results/FedPB.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.box_frac None -> 0.64",
+      "reason": "F-1510: BoxplotCiteseer / Cora / PubMed hold 273-byte plot chunks, whose SubgroupSize used to hide; it is byte 503 of the first box curve record, 0 here (COM read-back 0, BoxWidth 80, Gap 20, SubgroupColLabel 0). A size-0 column-label-0 box draws BoxWidth x (1 - Gap) = 0.64 of its slot: Origin's own export of the three pages measures 207 px incl. a 7 px stroke on a 312.2 px pitch (200 / 312.2 = 0.641); the app drew 0.6"
+    }
+  ],
+  "public:zihaonian_MCM/paper_chart/Degree of impact of single stock commission changes on final returns.opju": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "box_look.box_frac None -> 0.512",
+      "reason": "F-1510: Graph82 has SubgroupSize 3 (byte 503 of the first box curve record, COM read-back 3), BoxWidth 80, Gap 20, Overlap 20: a sized subgroup draws BoxWidth x (1 - Gap) x (1 - Overlap) = 0.512 of its slot (specimens box_subsize: size 2 / 3 / 5, Overlap 0 / 20 / 50, Gap 5 / 20, BoxWidth 50 / 80 / 100 all within 1 px of the rule); Origin's own export of the page: the box fill measures 212 px and its two 3.5 px edges make 219 px, against 0.512 x 426.7 px (the 1280 px cluster pitch over 3 boxes) = 218.5 px predicted; the app drew 0.6"
+    }
+  ]
+}
