@@ -1862,4 +1862,4 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 /* The Curve Fit results table dragged over a graph (components/Stage/fitTableDrag): the drop adds the table, not curves. */
 html[data-qz-drag="fit-table"] .qzk-plotwin.dropping-add .qzk-plotwin-body::after { content: "+ Put the results table here"; }
 html[data-qz-drag="fit-table"] .qzk-graph-drop-add { font-size: 0; }
-html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the results table here"; font-size: var(--font-size-md, 13px); }
+html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the results table here"; font-size: 13px; }
