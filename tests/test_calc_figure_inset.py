@@ -224,3 +224,18 @@ def test_the_hitmap_preview_renders_with_an_inset() -> None:
 def test_malformed_inset_is_rejected(bad: Any) -> None:
     with pytest.raises(ValueError, match="inset"):
         _validate_overrides({"inset": bad})
+
+
+def test_inset_tick_labels_are_backed_by_the_plot_face() -> None:
+    """The labels hang outside the inset over the main plot: a backing keeps the
+    zoom outline, connectors and curves from striking through them."""
+    fig = _render({"x": [40.0, 48.0], "y": [0.0, 120.0], "at": AT})
+    main, ins = _main_and_inset(fig)
+    fig.canvas.draw()
+    for axis in (ins.xaxis, ins.yaxis):
+        labels = [t.label1 for t in axis.get_major_ticks() if t.label1.get_visible()]
+        assert labels
+        for label in labels:
+            patch = label.get_bbox_patch()
+            assert patch is not None
+            assert patch.get_facecolor() == main.patch.get_facecolor()

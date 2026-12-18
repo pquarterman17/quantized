@@ -148,6 +148,35 @@ def _copy_line(ins: Any, ln: Line2D) -> None:
     )
 
 
+def _back_tick_labels(ins: Any, host: Any) -> None:
+    """Give the inset's tick labels a backing of the plot's own face colour.
+
+    The inset's plot area sits at ``at`` but its tick labels hang OUTSIDE it, over
+    the main axes (the screen draws them inside an opaque panel). Unbacked, a label
+    struck through by the zoom outline, a connector line or the main curve is
+    unreadable at journal widths. The backing is the host axes' face colour, so a
+    transparent export keeps a transparent backing."""
+    face = host.patch.get_facecolor()
+    box = {"facecolor": face, "edgecolor": "none", "pad": 0.6}
+
+    def wrap(axis: Any) -> None:
+        draw = axis.draw
+
+        def backed(renderer: Any, *args: Any, **kwargs: Any) -> Any:
+            # Ticks are (re)created while the axis updates for this draw, so the
+            # backing is set on the settled list just before the labels paint.
+            axis._update_ticks()
+            for tick in axis.get_major_ticks():
+                for label in (tick.label1, tick.label2):
+                    label.set_bbox(box)
+            return draw(renderer, *args, **kwargs)
+
+        axis.draw = backed
+
+    wrap(ins.xaxis)
+    wrap(ins.yaxis)
+
+
 def _clip01(v: float) -> float:
     return min(1.0, max(0.0, float(v)))
 
@@ -265,6 +294,8 @@ def apply_inset(
             ins2.set_ylim(*y2)
         ins2.tick_params(labelsize="small")
         ins2.grid(False)  # the screen hides the y2 grid so the two never overlap
+        _back_tick_labels(ins2, host)
+    _back_tick_labels(ins, host)
     if ov.get("grid", grid_alpha > 0):
         ins.grid(True, which="major", alpha=grid_alpha or 0.3)
     else:
