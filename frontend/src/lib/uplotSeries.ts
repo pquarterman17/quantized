@@ -10,7 +10,6 @@ import type uPlot from "uplot";
 import { resolveDrawColor } from "./contrastColor";
 import { defaultMarkerSize } from "./markerDensity";
 import { FIT_DASH, fitLineWidth, isFitSeries, traceWithFit } from "./fitOverlayStyle";
-import { PART_GREY, PART_PX } from "./fitPartsOverlay";
 import { lineStyleSpec } from "./lineStyleSanitize";
 import { logGaps } from "./logGaps";
 import { seriesPoints, seriesTrace } from "./markers";
@@ -178,8 +177,8 @@ export function buildSeriesDefs(
       }
       // A joint peak fit's peak (thin, its composite's colour) or baseline (dotted grey), lib/fitPartsOverlay.ts.
       if (s.part) {
-        strokes[i] = s.part.base ? PART_GREY : strokes[i - s.part.back]!;
-        return { label, scale, stroke: strokes[i], width: PART_PX, ...(s.part.base ? { dash: [1, 3] } : {}), points: { show: false }, show };
+        strokes[i] = s.part.base ? inkDimColor : strokes[i - s.part.back]!;
+        return { label, scale, stroke: strokes[i], width: 1, dash: s.part.base ? [1, 3] : undefined, points: { show: false }, show };
       }
       // Peak markers: points only, no connecting line.
       if (s.kind === "points") {

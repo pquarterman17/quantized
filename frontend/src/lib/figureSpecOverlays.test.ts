@@ -99,11 +99,11 @@ describe("withAnalysisOverlays", () => {
 
   it("exports a peak fit's components with the composite: thin solid peaks in its colour, a dotted grey baseline, two legend rows", () => {
     const parts = [
-      { label: "peak 1", y: [1.5, 4, 1.8, 1], legend: "peak components" },
-      { label: "peak 2", y: [1.2, 2, 1.1, 1], legend: "" },
-      { label: "baseline", y: [1, 1, 1, 1], legend: "fit baseline", base: true as const },
+      { label: "peak 1", y: [1.5, 4, 1.8, 1], legend: "peak components", part: "peak" as const },
+      { label: "peak 2", y: [1.2, 2, 1.1, 1], legend: "", part: "peak" as const },
+      { label: "baseline", y: [1, 1, 1, 1], legend: "fit baseline", part: "base" as const },
     ];
-    const view: TestView = { ...VIEW, peakOverlay: null, fitOverlay: { datasetId: "d1", binding: SINGLE_X, y: [1.1, 4.9, 2.1, 0.9], parts } };
+    const view: TestView = { ...VIEW, peakOverlay: null, fitOverlay: { datasetId: "d1", binding: SINGLE_X, y: [1.1, 4.9, 2.1, 0.9], band: parts } };
     const out = overlay(flat(), DS, view);
     expect(out.dataset.labels).toEqual(["Intensity", "fit", "peak 1", "peak 2", "baseline"]);
     expect(out.analysis_overlays).toEqual([false, true, true, true, true]);
@@ -112,11 +112,11 @@ describe("withAnalysisOverlays", () => {
     const fitColor = resolveToHex(seriesColor(1));
     expect(styles[2]).toEqual({ color: fitColor, legend: "peak components", line: "solid", width: 1 });
     expect(styles[3]).toEqual({ color: fitColor, legend: "", line: "solid", width: 1 });
-    expect(styles[4]).toEqual({ color: "#7f7f7f", legend: "fit baseline", line: "dotted", width: 1 });
+    expect(styles[4]).toEqual({ color: "#5a5a60", legend: "fit baseline", line: "dotted", width: 1 });
   });
 
-  it("drops parts that do not span the worksheet, keeping the curve", () => {
-    const view: TestView = { ...VIEW, peakOverlay: null, fitOverlay: { datasetId: "d1", binding: SINGLE_X, y: [1.1, 4.9, 2.1, 0.9], parts: [{ label: "peak 1", y: [1, 2], legend: "x" }] } };
+  it("drops components that do not span the worksheet, keeping the curve", () => {
+    const view: TestView = { ...VIEW, peakOverlay: null, fitOverlay: { datasetId: "d1", binding: SINGLE_X, y: [1.1, 4.9, 2.1, 0.9], band: [{ label: "peak 1", y: [1, 2], legend: "x", part: "peak" as const }] } };
     expect(overlay(flat(), DS, view).dataset.labels).toEqual(["Intensity", "fit"]);
   });
 

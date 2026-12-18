@@ -28,9 +28,9 @@ let drawn: { overlay: FitOverlay; full: FitOverlay; signature: string } | null =
 let watching = false;
 
 const shown = (full: FitOverlay): FitOverlay => {
-  if (usePeakComponentsPref.getState().show || !full.parts) return full;
-  const { parts: _parts, ...plain } = full;
-  return plain;
+  if (usePeakComponentsPref.getState().show || !full.band) return full;
+  const { band: _band, ...plain } = full;
+  return plain; // a joint fit's band holds nothing but its components
 };
 
 const describes = (id: string): boolean => {
@@ -57,7 +57,7 @@ function watch(): void {
   });
 }
 
-/** Draw `overlay` (carrying its `parts`; they are shown only while the option is on) as the fit of
+/** Draw `overlay` (its `band` holds the components; they are shown only while the option is on) as the fit of
  *  `datasetId`'s CURRENT peak table. A no-op when that table is not the simultaneous fit. */
 export function showPeakFitCurve(full: FitOverlay): void {
   const overlay = shown(full);

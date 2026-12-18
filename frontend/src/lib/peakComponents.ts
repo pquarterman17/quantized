@@ -1,8 +1,15 @@
 // The simultaneous peak fit split into its parts: each fitted peak's own profile and the polynomial
 // baseline, from the same `profile` / `polyAt` as the composite (lib/peakComposite.ts), so
-// sum(peaks) + baseline = compositeCurve to rounding. Pure lib.
+// sum(peaks) + baseline = compositeCurve to rounding.
+//
+// DRAWING (`FitOverlay.band` entries with `part`, lib/fitBandOverlay.ts; one rule for the canvas, the legend and
+// the vector export): a peak is a thin SOLID line in its composite's colour (the composite itself is dashed), the
+// baseline dotted grey. The legend stays short: ONE row "peak components" (on the first peak, the rest carry ""
+// = no row) and one "fit baseline" (not "peaks" / "baseline": the peak markers and a baseline preview own
+// those names), however many peaks were fit. A peak is drawn ON the baseline (profile + baseline), so it sits on
+// the data it describes instead of at the foot of the plot. Pure lib.
 
-import type { FitPart } from "./fitPartsOverlay";
+import type { FitBandEdges } from "./fitBandOverlay";
 import { polyAt, profile, type CompositePeak } from "./peakComposite";
 
 export interface PeakComponents {
@@ -28,11 +35,11 @@ export function peakComponents(
 }
 
 /** The overlay's parts: one per peak, drawn on the baseline, then the baseline. `keep` marks rows to blank (dropped rows). */
-export function peakParts(c: PeakComponents, keep: (row: number) => boolean): FitPart[] {
+export function peakParts(c: PeakComponents, keep: (row: number) => boolean): FitBandEdges {
   const mask = (y: (number | null)[]) => y.map((v, i) => (keep(i) ? v : null));
   const onBase = (y: (number | null)[]) => y.map((v, i) => (v === null || c.baseline[i] == null ? null : v + c.baseline[i]!));
   return [
-    ...c.peaks.map((y, k): FitPart => ({ label: `peak ${k + 1}`, y: mask(onBase(y)), legend: k === 0 ? "peak components" : "" })),
-    { label: "fit baseline", y: mask(c.baseline), legend: "fit baseline", base: true },
+    ...c.peaks.map((y, k) => ({ label: `peak ${k + 1}`, y: mask(onBase(y)), legend: k === 0 ? "peak components" : "", part: "peak" as const })),
+    { label: "fit baseline", y: mask(c.baseline), legend: "fit baseline", part: "base" as const },
   ];
 }

@@ -6,7 +6,6 @@
 // band field took lib/types.ts past its pin again.
 
 import type { FitBandEdges } from "./fitBandOverlay";
-import type { FitPart } from "./fitPartsOverlay";
 
 /** Fit weighting mode (Sol GUI audit — weighting connected to error columns):
  *  - `none`    — unweighted least squares (default)
@@ -145,8 +144,6 @@ export interface FitOverlay {
   y: (number | null)[];
   /** Curve Fit's shaded band around this curve (./fitBandOverlay.ts). */
   band?: FitBandEdges;
-  /** The Peaks workshop's per-peak curves and baseline under the joint fit (./fitPartsOverlay.ts): drawn with, and removed with, this curve. */
-  parts?: FitPart[];
   /** Drawn by the Curve Fit panel: only then is the curve a thinner dashed line
    *  and unstyled Line data gains markers (lib/fitOverlayStyle.ts). Quick Fit,
    *  the peak envelope, reflectivity, ... leave it unset and keep the plain look. */

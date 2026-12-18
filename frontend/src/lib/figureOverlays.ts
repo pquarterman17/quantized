@@ -39,7 +39,6 @@
 
 import { dataFingerprint } from "./dataFingerprint";
 import type { FitBandEdges } from "./fitBandOverlay";
-import type { FitPart } from "./fitPartsOverlay";
 import type { BaselineOverlay, FitCurveSource, FitOverlay, OverlayBinding } from "./fitTypes";
 import { fitOverlayName } from "./fitOverlayStyle";
 import { droppedRows } from "./rowstate";
@@ -51,8 +50,6 @@ export interface FigureOverlayCurve {
   binding: OverlayBinding;
   y: (number | null)[];
   band?: FitBandEdges;
-  /** A joint peak fit's component curves (lib/fitPartsOverlay.ts), saved only while "Show peak components" was on. Fit only. */
-  parts?: FitPart[];
   /** The fit's own look (`FitOverlay.curveFit`, lib/fitOverlayStyle): a Curve
    *  Fit curve stays a dashed line over marked data after a reopen, whatever
    *  panel is open. Fit only; absent (a pre-UX9 file, Quick Fit) = plain. */
@@ -93,8 +90,8 @@ export function overlayRowsKey(ds: Pick<Dataset, "data" | "excludedRows" | "filt
   return `${dataFingerprint(ds.data)}.${(h >>> 0).toString(16).padStart(8, "0")}`;
 }
 
-function curveFits(curve: { y: readonly unknown[]; band?: FitBandEdges; parts?: readonly { y: readonly unknown[] }[] }, n: number): boolean {
-  return curve.y.length === n && (curve.band ?? []).every((edge) => edge.y.length === n) && (curve.parts ?? []).every((p) => p.y.length === n);
+function curveFits(curve: { y: readonly unknown[]; band?: FitBandEdges }, n: number): boolean {
+  return curve.y.length === n && (curve.band ?? []).every((edge) => edge.y.length === n);
 }
 
 /** A gap is null: the canvas fills gap rows with NaN, which JSON cannot carry
@@ -152,10 +149,9 @@ export function captureFit(
 ): FigureOverlays | undefined {
   if (!fit || !ds || fit.datasetId !== ds.id || !fit.binding || !curveFits(fit, ds.data.time.length)) return undefined;
   const band = fit.band?.length ? { band: fit.band.map((e) => ({ ...e, y: e.y.map(cell) })) } : {};
-  const parts = fit.parts?.length ? { parts: fit.parts.map((p) => ({ ...p, y: p.y.map(cell) })) } : {};
   const look = fit.curveFit ? { curveFit: true as const } : {};
   const full = fit.full ? { full: savedSource(fit.full, fit.y) } : {};
-  const out: FigureOverlays = { rows: rows ?? overlayRowsKey(ds), fit: structuredClone({ binding: fit.binding, y: fit.y.map(cell), ...band, ...parts, ...look, ...full }) };
+  const out: FigureOverlays = { rows: rows ?? overlayRowsKey(ds), fit: structuredClone({ binding: fit.binding, y: fit.y.map(cell), ...band, ...look, ...full }) };
   if (background?.fitOf === fit && background.binding && curveFits(background, ds.data.time.length)) {
     out.background = structuredClone({ binding: background.binding, y: background.y.map(cell) });
   }
@@ -221,18 +217,9 @@ function sanitizeCurve(value: unknown): FigureOverlayCurve | null {
     for (const edge of value.band) {
       const ey = isObject(edge) ? cells(edge.y) : null;
       if (!isObject(edge) || typeof edge.label !== "string" || !ey || ey.length !== y.length) return null;
-      band.push({ label: edge.label, y: ey, ...(typeof edge.legend === "string" ? { legend: edge.legend } : {}) });
+      band.push({ label: edge.label, y: ey, ...(typeof edge.legend === "string" ? { legend: edge.legend } : {}), ...(edge.part === "peak" || edge.part === "base" ? { part: edge.part } : {}) });
     }
     if (band.length) curve.band = band;
-  }
-  if (Array.isArray(value.parts)) {
-    const parts: FitPart[] = [];
-    for (const p of value.parts) {
-      const py = isObject(p) ? cells(p.y) : null;
-      if (!isObject(p) || typeof p.label !== "string" || !py || py.length !== y.length) { parts.length = 0; break; } // a bad part drops the components, never the fit
-      parts.push({ label: p.label, y: py, ...(typeof p.legend === "string" ? { legend: p.legend } : {}), ...(p.base === true ? { base: true as const } : {}) });
-    }
-    if (parts.length) curve.parts = parts;
   }
   return curve;
 }

@@ -10,7 +10,6 @@ import { catLevels } from "./catLevels";
 import { withHostedY } from "./hostedOwnY";
 import { originCategoryX } from "./categoricalTicks";
 import { isCategorical } from "./modeling";
-import { fitParts } from "./fitPartsOverlay";
 import { peakOverlayEmpty } from "./peakOverlayEmpty";
 import { isChannelIndex, mapColumn } from "./plotColumnOps";
 import { maskExcludedPayload } from "./plotMask";
@@ -35,8 +34,8 @@ export interface PlotSeriesSpec {
   /** Edge of a fit band (FitOverlay.band): the curve is `band` series back;
    *  an odd value is a lower edge, shaded up to the next series. */
   band?: number;
-  /** A joint peak fit's peak / baseline curve (FitOverlay.parts): `back` series back is the fit curve it belongs to (lib/fitPartsOverlay.ts). */
-  part?: { back: number; base?: true };
+  /** A joint peak fit's peak / baseline curve (a `part` entry of FitOverlay.band, lib/fitBandOverlay.ts): `back` series back is its fit curve. */
+  part?: { back: number; base?: boolean };
   /** Legend text when it is not the label ("" = no legend row); a fit band's
    *  one entry (lib/fitBandOverlay.ts). */
   legend?: string;
@@ -431,14 +430,13 @@ export function withFitOverlay(
   if (y === null) return payload;
   const aligned = overlay.band?.map((e) => alignOverlayY(e.y, y.length, payload.decimated)) ?? [];
   const edges = aligned.includes(null) ? [] : aligned; // one unalignable edge drops the band
-  const parts = fitParts(overlay.parts, y.length, edges.length, payload.decimated);
   return {
     ...payload,
-    data: [...payload.data, y, ...edges, ...parts.data] as uPlot.AlignedData,
+    data: [...payload.data, y, ...edges] as uPlot.AlignedData,
     series: [...payload.series, { label: "fit", unit: "", overlay: true, ...(overlay.curveFit ? { fit: true } : {}), ...(overlay.name ? { legend: overlay.name } : {}) }, ...edges.map((_, k) => {
       const e = overlay.band![k]!;
-      return { label: e.label, unit: "", band: k + 1, ...(e.legend !== undefined ? { legend: e.legend } : {}) };
-    }), ...parts.series],
+      return { label: e.label, unit: "", ...(e.part ? { overlay: true, part: { back: k + 1, base: e.part === "base" } } : { band: k + 1 }), ...(e.legend !== undefined ? { legend: e.legend } : {}) };
+    })],
   };
 }
 

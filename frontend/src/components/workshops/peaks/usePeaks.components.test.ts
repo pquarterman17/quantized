@@ -43,7 +43,7 @@ beforeEach(() => {
   vi.mocked(fitMultiPeak).mockResolvedValue(FIT);
 });
 
-const parts = () => useApp.getState().fitOverlay?.parts;
+const parts = () => useApp.getState().fitOverlay?.band;
 
 describe("Fit all together: Show peak components", () => {
   it("is off by default: the composite alone", async () => {
@@ -60,9 +60,9 @@ describe("Fit all together: Show peak components", () => {
     await waitFor(() => expect(result.current.peaks).toHaveLength(2));
     await act(async () => result.current.fitTogether(OPTS));
     const o = useApp.getState().fitOverlay!;
-    expect(o.parts!.map((p) => p.label)).toEqual(["peak 1", "peak 2", "fit baseline"]);
+    expect(o.band!.map((p) => p.label)).toEqual(["peak 1", "peak 2", "fit baseline"]);
     // composite = baseline + the two profiles; each drawn peak = baseline + its profile
-    const [p1, p2, base] = o.parts!.map((p) => p.y);
+    const [p1, p2, base] = o.band!.map((p) => p.y);
     expect(p1![2]! + p2![2]! - base![2]!).toBeCloseTo(o.y[2]!, 9);
   });
 

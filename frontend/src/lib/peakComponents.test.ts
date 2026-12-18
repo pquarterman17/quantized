@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { fitParts } from "./fitPartsOverlay";
 import { compositeCurve, COMPOSITE_MODELS } from "./peakComposite";
 import { peakComponents, peakParts } from "./peakComponents";
 
@@ -34,22 +33,8 @@ describe("peakComponents", () => {
     const parts = peakParts(c, (i) => i !== 2);
     expect(parts.map((p) => p.label)).toEqual(["peak 1", "peak 2", "peak 3", "fit baseline"]);
     expect(parts.map((p) => p.legend)).toEqual(["peak components", "", "", "fit baseline"]);
-    expect(parts[3]!.base).toBe(true);
+    expect(parts.map((p) => p.part)).toEqual(["peak", "peak", "peak", "base"]);
     expect(parts[0]!.y[1]).toBeCloseTo(c.peaks[0]![1]! + c.baseline[1]!, 12);
     expect(parts.every((p) => p.y[2] === null)).toBe(true); // a dropped row
-  });
-});
-
-describe("fitParts", () => {
-  const parts = [{ label: "peak 1", y: [1, 2, 3], legend: "peak components" }, { label: "b", y: [1, 1, 1], legend: "fit baseline", base: true as const }];
-  it("places its series after the fit curve and its edges", () => {
-    const out = fitParts(parts, 3, 2);
-    expect(out.series.map((s) => s.part)).toEqual([{ back: 3 }, { back: 4, base: true }]);
-    expect(out.series.every((s) => s.overlay)).toBe(true);
-  });
-  it("truncates a longer column, drops all on a shorter one or a decimated payload", () => {
-    expect(fitParts(parts, 2, 0).data).toEqual([[1, 2], [1, 1]]);
-    expect(fitParts(parts, 4, 0).data).toEqual([]);
-    expect(fitParts(parts, 3, 0, true).series).toEqual([]);
   });
 });
