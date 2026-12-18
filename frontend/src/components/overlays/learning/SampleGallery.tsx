@@ -23,7 +23,7 @@ export default function SampleGallery({ onClose }: { onClose: () => void }) {
   return (
     <LearningModal title="Sample gallery" onClose={onClose} wide>
       <p className="qzk-helptext">Each sample opens as a new worksheet with its graph. Edit and export them like your own data; Edit ▸ Undo removes the sample.</p>
-      <ul aria-label="Samples" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+      <ul aria-label="Samples" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 8 }}>
         {SAMPLES.map((s) => (
           <li key={s.id} className="qzk-sample-card" style={{ padding: 10, display: "flex", flexDirection: "column", gap: 4 }}>
             <SampleThumb sample={s} />
