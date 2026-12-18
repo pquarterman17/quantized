@@ -42,6 +42,16 @@ describe("legendMoveDrop", () => {
     expect(document.querySelector(".qz-surface-hint")).toBeNull();
   });
 
+  it("a row dragged from an UNFOCUSED window focuses that window (the source graph) before the curve moves", async () => {
+    const focusWindow = vi.fn();
+    useApp.setState({ focusedWindowId: "w2", focusWindow } as never);
+    beginLegendDrag({ datasetId: "d1", channel: 3, windowId: "w1" });
+    ev("drop", document.getElementById("b2")!);
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    expect(focusWindow).toHaveBeenCalledWith("w1");
+    expect(focusWindow.mock.invocationCallOrder[0]).toBeLessThan(moveOrCopyCurve.mock.invocationCallOrder[0]);
+  });
+
   it("leaves the source window to the axis bands (no feedback, no drop)", () => {
     beginLegendDrag({ datasetId: "d1", channel: 3, windowId: "w1" });
     const over = ev("dragover", document.getElementById("b1")!);

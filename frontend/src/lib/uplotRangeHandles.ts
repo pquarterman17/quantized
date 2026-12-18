@@ -31,6 +31,14 @@ export function pickRangeHandle(pxLo: number, pxHi: number, px: number, py: numb
   return py >= 0 && py <= BAR_H && px > Math.min(pxLo, pxHi) && px < Math.max(pxLo, pxHi) ? "move" : null;
 }
 
+/** The legend boxes over this plot, in canvas px (what the draw hook paints in). */
+function legendRects(u: uPlot): { x: number; y: number; w: number; h: number }[] {
+  const over = u.over.getBoundingClientRect();
+  const k = u.over.offsetWidth > 0 ? u.bbox.width / u.over.offsetWidth : 1;
+  const boxes = u.root.closest(".qzk-stage")?.querySelectorAll(":scope > .qzk-legend") ?? [];
+  return [...boxes].map((el) => el.getBoundingClientRect()).map((r) => ({ x: u.bbox.left + (r.left - over.left) * k, y: u.bbox.top + (r.top - over.top) * k, w: r.width * k, h: r.height * k }));
+}
+
 export function rangeHandlesPlugin(lo: number, hi: number, accent: string, opts?: { interactive?: boolean }): uPlot.Plugin {
   let live: { lo: number; hi: number } | null = null; // the drag's range while it goes
   const range = () => live ?? { lo, hi };
@@ -118,6 +126,15 @@ export function rangeHandlesPlugin(lo: number, hi: number, accent: string, opts?
         ctx.fillStyle = accent;
         ctx.globalAlpha = 0.07;
         ctx.fillRect(Math.min(a, b), top, Math.abs(b - a), height);
+        // The grip bar and tabs are left out where a legend stands: its glass is translucent, so a tab drawn under it
+        // shows through the legend's text. The edges stay grabbable below it (an edge is hit at any height).
+        const covered = legendRects(u);
+        if (covered.length > 0) {
+          ctx.beginPath();
+          ctx.rect(0, 0, u.ctx.canvas.width, u.ctx.canvas.height);
+          for (const c of covered) ctx.rect(c.x, c.y, c.w, c.h);
+          ctx.clip("evenodd");
+        }
         ctx.globalAlpha = 0.22;
         ctx.fillRect(Math.min(a, b), top, Math.abs(b - a), BAR_H * k);
         ctx.globalAlpha = 1;

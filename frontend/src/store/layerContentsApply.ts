@@ -177,7 +177,7 @@ function applyToPlain(target: Dataset, old: readonly LinkedCurve[], rows: readon
     if (!quiet) toast(`updated “${target.name}”: ${keys.length} curve${keys.length === 1 ? "" : "s"}`, "ok");
     return;
   }
-  const graph = landGraph(rows.map((r) => r.curve), true);
+  const graph = landGraph(rows.map((r) => r.curve), true, rows.map((r) => (r.from !== null && sameBinding(r.curve, old[r.from]) ? old[r.from].yKey : null)));
   // The kept curves keep their styles: re-keyed onto the graph's columns.
   const styles = Object.fromEntries(
     rows.flatMap((r, i) => {
