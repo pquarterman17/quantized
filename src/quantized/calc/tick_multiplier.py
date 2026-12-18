@@ -113,10 +113,11 @@ class AutoTickFormatter(ScalarFormatter):
         axis = getattr(self, "axis", None)
         if axis is None or getattr(axis, "axis_name", "") != "x":
             return
-        if not hasattr(axis, "_qz_pad0"):
-            axis._qz_pad0 = float(axis.labelpad)
-        size = float(axis.get_offset_text().get_fontsize())
-        axis.labelpad = axis._qz_pad0 + (size * 1.2 if self._exp is not None else 0.0)
+        taken = float(getattr(axis, "_qz_title_step", 0.0))  # added to the pad so far
+        want = 0.0 if self._exp is None else float(axis.get_offset_text().get_fontsize()) * 1.2
+        if want != taken:  # a step, not an absolute pad: whatever else sets the pad keeps its say
+            axis.labelpad = float(axis.labelpad) + want - taken
+            axis._qz_title_step = want
 
     def __call__(self, x: float, pos: int | None = None) -> str:
         if self._exp is None:
