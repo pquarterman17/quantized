@@ -4,6 +4,7 @@
 // Loaded lazily on the first legend drag; the drop's work (store/legendCurveMove) loads on the drop.
 
 import { legendDrag } from "../lib/legendDrag";
+import { onLoadFailure, runLazy } from "../lib/runLazy";
 import { cellKeys } from "../lib/panelChannelCells";
 import { displayedWindowTitle } from "../lib/plotWindows";
 import type { WindowRef } from "../lib/windowLayout/types";
@@ -86,7 +87,7 @@ export function armMoveDrop(): void {
       e.preventDefault();
       e.stopPropagation(); // never also a canvas drop or the frame's own
       const [from, channel, copy] = [d.windowId, d.channel, isCopy(e)];
-      void import("./legendCurveMove").then((m) => m.moveOrCopyCurve(from, channel, t.id, copy, t.cell));
+      void runLazy("Loading curve move…", () => import("./legendCurveMove")).then((m) => m.moveOrCopyCurve(from, channel, t.id, copy, t.cell), onLoadFailure);
     },
     true,
   );

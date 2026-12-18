@@ -5,6 +5,7 @@ import { openFigureDialog } from "../../store/figureDialogs";
 import { addMoreLegend, newLegendRefusal } from "../../store/moreLegends";
 import { displayedWindowTitle } from "../../lib/plotWindows";
 import { useApp } from "../../store/useApp";
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
 
 export interface LegendRowMenuTarget { x: number; y: number; channel: number; i: number }
 
@@ -36,7 +37,7 @@ export default function LegendRowMenu({ menu, plotted, onClose, onRename, move }
   const toWindow = (copy: boolean): ContextMenuItem[] =>
     others.map((w) => ({
       label: displayedWindowTitle(w, datasets),
-      run: () => { if (sourceWindow) void import("../../store/legendCurveMove").then((m) => m.moveOrCopyCurve(sourceWindow, menu.channel, w.id, copy)); },
+      run: () => { if (sourceWindow) void runLazy("Loading curve move…", () => import("../../store/legendCurveMove")).then((m) => m.moveOrCopyCurve(sourceWindow, menu.channel, w.id, copy), onLoadFailure); },
     }));
   const onY2 = (y2Keys ?? []).includes(menu.channel);
   const items: ContextMenuItem[] = [

@@ -2,6 +2,8 @@
 // starts on a legend row is also remembered here (set on dragstart, cleared on dragend): the drop targets that
 // must decide early (is this a reorder, a re-axis, a move to another plot?) ask `legendDrag()`.
 
+import { onLoadFailure, runLazy } from "./runLazy";
+
 /** What a legend-row drag carries besides its CHANNEL_DND payload. */
 export interface LegendDragState {
   datasetId: string;
@@ -24,6 +26,6 @@ export const legendDrag = (): LegendDragState | null => current;
 export function beginLegendDrag(state: LegendDragState): void {
   current = state;
   document.addEventListener("dragend", clear, { once: true });
-  void import("../store/legendDragTargets").then((m) => m.armLegendDragTargets()); // a row, or another window, can take the curve
+  void runLazy("Loading curve drop targets…", () => import("../store/legendDragTargets")).then((m) => m.armLegendDragTargets(), onLoadFailure); // a row, or another window, can take the curve
 }
 export const endLegendDrag = clear;
