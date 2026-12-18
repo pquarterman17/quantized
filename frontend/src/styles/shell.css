@@ -1388,7 +1388,7 @@ body {
 /* ... and the input-review action row's button wraps inside a narrow dock instead of clipping. */
 .qzk-analysis-input-review-actions > span { flex: 1 1 12em; min-width: 0; }
 .qzk-analysis-input-review-actions .qz-btn { max-width: 100%; white-space: normal; height: auto; min-height: var(--row-h); }
-.qz-cf-status { flex: 1 0 100%; min-width: 0; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+.qz-cf-status { flex: 1 1 9em; min-width: 0; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
 .qz-cf-panel select { max-width: 100%; }
 .qz-cf-tabs { display: flex; gap: 2px; margin: 0 calc(-1 * var(--pad-lg)); padding: 0 var(--pad); }
 .qz-cf-panel { display: flex; flex-direction: column; gap: var(--pad); }
