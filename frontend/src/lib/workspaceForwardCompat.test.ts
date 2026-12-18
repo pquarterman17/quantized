@@ -47,7 +47,7 @@ import {
 } from "./workspaceForwardCompat";
 import { featuresV046Rc3WouldDrop, featuresV049WouldDrop, featuresV050WouldDrop } from "./workspaceForwardCompatV11";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS } from "./workspaceMetadataGate";
-import { PAGE_BLOCK, PAGE_FREE_PLACEMENT, PAGE_LINK_GROUP, PAGE_PINNED, POLAR_RADIANS, STACK_SIGNED } from "./workspaceValueGates";
+import { PAGE_BLOCK, PAGE_FREE_PLACEMENT, PAGE_LEGEND, PAGE_LINK_GROUP, PAGE_PINNED, PAGE_SHARED_AXES, POLAR_RADIANS, STACK_SIGNED } from "./workspaceValueGates";
 import { createPageDocument } from "./pageDocumentActions";
 
 const NEW_V045_SIZE = 67; // the frozen v9 rung (v0.46.0-rc2 reads it)
@@ -121,6 +121,14 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   // A panel pinned to its own rectangle on a GRID page (no `layout.placement`), and a panel in a link group.
   [PAGE_PINNED]: (ws) => {
     ws.pages = [createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null, pinned: true, rect: [0.1, 0.1, 0.5, 0.5] }] })];
+  },
+  [PAGE_SHARED_AXES]: (ws) => {
+    const page = createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null }] });
+    ws.pages = [{ ...page, layout: { ...page.layout, linkY: true, sharedAxes: true } }];
+  },
+  [PAGE_LEGEND]: (ws) => {
+    const page = createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null }] });
+    ws.pages = [{ ...page, layout: { ...page.layout, pageLegend: true } }];
   },
   [PAGE_LINK_GROUP]: (ws) => {
     ws.pages = [createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null, linkX: "A" }, { figureId: null, label: null, title: null, linkY: "B" }] })];
@@ -791,7 +799,7 @@ describe("forward compatibility with v0.34.0", () => {
     expect(featuresV034WouldDrop(page({ rect: [0.1, 0.1, 0.5, 0.5] }))).toEqual([]); // a stale rect alone: not gated, the page stays a grid
     expect(featuresV034WouldDrop(page({ pinned: false }))).toEqual([]);
     expect(featuresV049WouldDrop(page({ pinned: true, linkX: "A" }))).toEqual([]); // v0.49.0's own set is frozen without them
-    expect([...NEW_SINCE_V050].sort()).toEqual(["PageDocument.panels.linkGroup", "PageDocument.panels.pinned", "SeriesStyle.stackSigned", "StatPicks.histSide", "StatPicks.pairedMore"]);
+    expect([...NEW_SINCE_V050].sort()).toEqual(["PageDocument.layout.pageLegend", "PageDocument.layout.sharedAxes", "PageDocument.panels.linkGroup", "PageDocument.panels.pinned", "SeriesStyle.stackSigned", "StatPicks.histSide", "StatPicks.pairedMore"]);
     for (const f of NEW_SINCE_V050) expect(NEW_SINCE_V049.has(f) || NEW_SINCE_V046RC3.has(f) || NEW_SINCE_V046.has(f)).toBe(false);
   });
 
@@ -802,7 +810,7 @@ describe("forward compatibility with v0.34.0", () => {
       FEATURES[name]!(ws);
       expect(version(serializeWorkspace(ws)), name).toBe(13);
       expect(READER_V050_ACCEPTS(serializeWorkspace(ws)), name).toBe(false);
-      expect(parseWorkspace(serializeWorkspace(ws), VIEWPORT).pages[0].panels.some((q) => q.pinned || q.linkX || q.linkY)).toBe(true); // this build keeps them
+      expect(parseWorkspace(serializeWorkspace(ws), VIEWPORT).pages[0].panels.some((q) => q.pinned || q.linkX || q.linkY) || !!(parseWorkspace(serializeWorkspace(ws), VIEWPORT).pages[0].layout.sharedAxes || parseWorkspace(serializeWorkspace(ws), VIEWPORT).pages[0].layout.pageLegend)).toBe(true); // this build keeps them
     }
     const free = load();
     FEATURES[PAGE_FREE_PLACEMENT]!(free);

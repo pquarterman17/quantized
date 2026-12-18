@@ -80,6 +80,9 @@ export interface FigurePageSpec {
   link_x?: boolean;
   link_y?: boolean;
   align_labels?: boolean;
+  /** Optional page options (off when omitted): calc.figure_page_shared. */
+  shared_axes?: boolean;
+  page_legend?: boolean;
   resize_mode?: string; // constrained | tight | none
   /** SVG only: glyphs as outlines (see FigureSpec.svg_text_as_paths). The
    *  PAGE's flag applies; a panel figure's own flag is unused here. */

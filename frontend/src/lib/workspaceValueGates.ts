@@ -210,6 +210,31 @@ export const PAGE_FREE_PLACEMENT = "PageDocument.layout.placement";
 export const pageFreePlacementOn = (pages: unknown): boolean =>
   Array.isArray(pages) && pages.some((p: Obj) => isObj(p?.layout) && (p.layout as Obj).placement === "free");
 
+/** A Figure Page with SHARED AXES (`pages[].layout.sharedAxes`, written only as `true`): a linked grid shows tick numbers and titles on its
+ *  outer panels only. A release that predates the key drops it and draws every panel with its own numbers and titles: a different figure, no
+ *  word said. So such a file is v13 (`NEW_SINCE_V050`). */
+export const PAGE_SHARED_AXES = "PageDocument.layout.sharedAxes";
+
+export const pageSharedAxesOn = (pages: unknown): boolean =>
+  Array.isArray(pages) && pages.some((p: Obj) => isObj(p?.layout) && (p.layout as Obj).sharedAxes === true);
+
+/** A Figure Page with ONE PAGE LEGEND (`pages[].layout.pageLegend`, written only as `true`). A release that predates the key drops it and
+ *  draws each panel's own legend instead. So such a file is v13 (`NEW_SINCE_V050`). */
+export const PAGE_LEGEND = "PageDocument.layout.pageLegend";
+
+export const pageLegendOn = (pages: unknown): boolean =>
+  Array.isArray(pages) && pages.some((p: Obj) => isObj(p?.layout) && (p.layout as Obj).pageLegend === true);
+
+/** Add every Figure Page gate that `pages` trips to `found` (one call from the reader, which sits at its size ceiling). */
+export function addPageGates(pages: unknown, found: Set<string>): void {
+  if (pageBlocksOn(pages)) found.add(PAGE_BLOCK);
+  if (pageFreePlacementOn(pages)) found.add(PAGE_FREE_PLACEMENT);
+  if (pagePinnedOn(pages)) found.add(PAGE_PINNED);
+  if (pageLinkGroupOn(pages)) found.add(PAGE_LINK_GROUP);
+  if (pageSharedAxesOn(pages)) found.add(PAGE_SHARED_AXES);
+  if (pageLegendOn(pages)) found.add(PAGE_LEGEND);
+}
+
 /** A BAR stack that keeps its negatives apart from its positives (`SeriesStyle.stackSigned`, lib/uplotStack.ts `stackSignedOf`). A release that predates the
  *  key keeps it and ignores it: it stacks every value on ONE running total, so a stack of MIXED signs overlaps and cancels where this build draws it apart:
  *  a different picture, no word said. All-positive data reads the same there, so the flag alone gates nothing: the file is v13 (`NEW_SINCE_V050`; v0.50.0 reads
