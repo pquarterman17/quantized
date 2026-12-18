@@ -1,5 +1,6 @@
 import type { PeakTable } from "../../../lib/peakTable";
 import type { Dataset, MultiFitResult, Peak } from "../../../lib/types";
+import type { PeakReview } from "../../../lib/peakFitReview";
 import type { PeakFindParams } from "./peakFindParams";
 
 export interface PeakFitOptions {
@@ -20,6 +21,8 @@ export interface PeaksState {
   busy: boolean;
   error: string | null;
   fitResult: MultiFitResult | null;
+  /** Quality flags for the shown fit; null once it was edited or re-fit. */
+  review?: PeakReview | null;
   peakTable: PeakTable | null;
   toggleExcluded: (peakId: string, excluded: boolean) => void;
   editFittedPeak: (peakId: string, patch: { center: number; fwhm: number; height: number; area: number }) => Promise<void>;

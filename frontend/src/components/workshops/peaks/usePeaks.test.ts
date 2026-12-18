@@ -352,11 +352,17 @@ describe("usePeaks fitEach", () => {
     });
 
     expect(fitPeak).toHaveBeenCalledTimes(2);
-    // window derives from the seed FWHM (±3·FWHM around center)
+    // window derives from the seed FWHM (±3·FWHM around center), cut at the midpoint to the
+    // neighbour (centre 3) so a fit cannot walk onto it, and the fit is bounded to it
     const firstCall = vi.mocked(fitPeak).mock.calls[0][0];
     expect(firstCall.x_lo).toBeCloseTo(1 - 2.4);
-    expect(firstCall.x_hi).toBeCloseTo(1 + 2.4);
+    expect(firstCall.x_hi).toBeCloseTo(2);
+    expect(firstCall.bounded).toBe(true);
     expect(result.current.fitResult?.peaks).toHaveLength(1); // only the success
+    // ...and the rejected peak is not dropped silently: it is kept with a reason
+    expect(result.current.review?.skipped).toHaveLength(1);
+    expect(result.current.review?.skipped[0].center).toBeCloseTo(3);
+    expect(result.current.review?.needReview).toBeGreaterThanOrEqual(1);
     expect(result.current.fitResult?.R2).toBeNull(); // independent fits → no global R²
   });
 });

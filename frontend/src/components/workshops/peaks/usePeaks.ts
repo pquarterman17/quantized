@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { findPeaks, fitMultiPeak, fitPeak, type PeakSeed } from "../../../lib/api/peaks";
+import { findPeaks, fitMultiPeak, type PeakSeed } from "../../../lib/api/peaks";
 import { postBySource } from "../../../lib/fitSource";
 import { placeLabels, renderLabelTemplate, DEFAULT_LABEL_TEMPLATE } from "../../../lib/peakLabels";
 import { DEFAULT_REFERENCE_TOLERANCE, usesReferenceTokens } from "../../../lib/peakPhaseMatch";
@@ -27,6 +27,10 @@ import type { Dataset, FittedPeak, MultiFitResult, Peak } from "../../../lib/typ
 import { peakBinding, peakInputs, peakTableMatchesInputs, type PeakInputs } from "./peakInputs";
 import { labelFailureMessage, nextLabelGroupId, rejectIfHistoryBatchRunning } from "./peakLabelGuards";
 import { showTogetherCurve } from "./peakFitCurve";
+import { runFitEach } from "./peakFitEach";
+import { togetherReview } from "./peakFitTogetherReview";
+import { fitFingerprint, type PeakReview } from "../../../lib/peakFitReview";
+import { fmtNum } from "../../../lib/format";
 import { usePeakManualEdits } from "./usePeakManualEdits";
 import { finiteRange } from "./peakRanges";
 import { limOr } from "../../../lib/axisLimFields";
@@ -54,6 +58,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fitResult, setFitResult] = useState<MultiFitResult | null>(null);
+  const [review, setReview] = useState<PeakReview | null>(null);
   const [fitting, setFitting] = useState(false);
   const [fitError, setFitError] = useState<string | null>(null);
   // Fit-run sequence: a dataset/data/find change below (or a newer fit) bumps
@@ -92,6 +97,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
     clearDetectedPeaks();
     setError(null);
     setFitResult(null);
+    setReview(null);
     setFitError(null);
     setFitting(false);
     if (!activeId) {
@@ -195,6 +201,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
           "/api/peaks/fit-multi", multiBody, multiSource, multiSource && rows ? rows() : [], () => fitMultiPeak(multiBody));
         if (stale()) return;
         setFitResult(res);
+        setReview(togetherReview(res, peaks));
         setFitFind(findKey);
         // P2.1: the fit becomes this dataset's durable peak table (survives a panel close, a switch, a `.dwk` reopen).
         publishFitResult(ds.id, res, "simultaneous", {
@@ -243,30 +250,22 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         // x/y by dataset handle when the server holds it (lib/fitSource, P4 phase 3).
         const source = yKeyUsed === null || !rows ? undefined : { data: ds.data, xKey: xKeyUsed, yKey: yKeyUsed };
         const fitRows = source && rows ? rows() : [];
-        const fitted: FittedPeak[] = [];
-        for (let i = 0; i < peaks.length; i++) {
-          if (cancelled || stale()) break;
-          updateOp(opId, label(i));
-          const p = peaks[i];
-          const half = (Number.isFinite(p.fwhm) && p.fwhm > 0 ? p.fwhm : 1) * 3;
-          const body = {
-            x, y, x_lo: p.center - half, x_hi: p.center + half,
-            seed_center: p.center, seed_fwhm: p.fwhm, model: opts.model,
-          };
-          const r = await postBySource("/api/peaks/fit", body, source, fitRows, () => fitPeak(body));
-          if (r.success) {
-            fitted.push({
-              center: r.center, fwhm: r.fwhm, height: r.height, bg: r.bg,
-              eta: r.eta, area: r.area, status: "fitted", model: r.model,
-            });
-          }
-        }
+        const run = await runFitEach({
+          peaks, model: opts.model, x, y, source, fitRows,
+          next: (i) => {
+            if (cancelled || stale()) return false;
+            updateOp(opId, label(i));
+            return true;
+          },
+        });
+        const { fitted } = run;
         if (stale()) return;
         const result: MultiFitResult = {
           peaks: fitted, bgCoeffs: [], R2: null, rmse: null,
           nPeaks: fitted.length, model: opts.model,
         };
         setFitResult(result);
+        setReview({ fingerprint: fitFingerprint(fitted), ...run.review });
         setFitFind(findKey);
         // P2.1, same as fitTogether — but only when something was fit: a cancel with zero peaks must not replace a good saved table.
         if (fitted.length > 0) publishFitResult(ds.id, result, "independent", {
@@ -275,7 +274,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         if (fitted.length > 0) overlayFitted(ds, fitted, { fullX, xKeyUsed, yKeyUsed, fallback });
         // A deliberate cancel with zero completed peaks isn't a failure to report.
         if (fitted.length === 0 && !cancelled) {
-          setFitError("No peaks could be fit individually.");
+          setFitError(`No peaks could be fit individually: ${run.review.skipped.map((k) => `${fmtNum(k.center)} (${k.reason})`).join("; ")}.`);
         }
       } catch (e: unknown) {
         if (!stale()) setFitError(e instanceof Error ? e.message : "per-peak fit failed");
@@ -491,7 +490,8 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
   });
 
   return {
-    active, peaks, busy, error, fitResult, peakTable: activeTable, toggleExcluded,
+    active, peaks, busy, error, fitResult, review: review?.fingerprint === fitFingerprint(fitResult?.peaks) ? review : null,
+    peakTable: activeTable, toggleExcluded,
     editFittedPeak, removeFittedPeaks, addDetectedPeakAt, removeDetectedPeaks,
     fitting, fitError, fitOutOfDate, fitTogether, fitEach, labelPeaks,
   };
