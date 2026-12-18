@@ -27,9 +27,10 @@ describe("error column axis from the name", () => {
     ]);
   });
 
-  it("a bare dx / dy is a displacement, not an error, unless asked for", () => {
+  it("a bare dx / dy is a displacement unless it follows a value column alone, or the delta flag asks for it", () => {
     for (const n of ["dx", "dy", "DX", "d_x"]) {
-      expect(inferErrorBindingsFromLabels(["y", n])).toEqual([]);
+      expect(inferErrorBindingsFromLabels([n])).toEqual([]); // x, dy: nothing before it
+      expect(inferErrorBindingsFromLabels(["y", n])).toHaveLength(1); // y, dy: the Y column's uncertainty (lib/errorAxisUncertainty.ts)
     }
     expect(inferErrorBindingsFromLabels(["y", "dx"], true)).toEqual([{ channel: 1, target: -1, axis: "x", side: "both" }]);
     expect(inferErrorBindingsFromLabels(["x", "y", "z", "dx", "dy", "dz"])).toEqual([]);

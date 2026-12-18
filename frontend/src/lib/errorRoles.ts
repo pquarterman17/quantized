@@ -20,6 +20,7 @@
 import type { DataStruct, Dataset } from "./types";
 import { classifyErrorLabel, classifyErrorLabelInLabels, type ErrorSide } from "./errorLabelClassify";
 import { flatNorm } from "./errorLabelCandidates";
+import { axisUncertaintyBindings } from "./errorAxisUncertainty";
 import { compareUnits } from "./errorUnitEvidence";
 
 export type { ErrorSide };
@@ -104,6 +105,9 @@ export function inferErrorBindingsFromLabels(labels: readonly string[], delta = 
       side: info.side,
     });
   }
+  // `sy` / `dy` / `sx` / `dx` straight after a value column (lib/errorAxisUncertainty.ts).
+  const extra = axisUncertaintyBindings(labels, isError);
+  if (extra.length) return [...bindings, ...extra.map((b) => ({ ...b, side: "both" as const }))].sort((a, b) => a.channel - b.channel);
   return bindings;
 }
 
