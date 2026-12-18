@@ -297,3 +297,19 @@ def test_a_label_over_a_neighbouring_panels_tick_numbers_is_measured_clear_of_th
     clear_labels_of_titles(fig)
     box = _label_box(fig, lab)
     assert not any(_box_touch(box, n) for n in tick_number_boxes(fig, renderer)), box
+
+
+def test_a_grid_page_keeps_the_y_title_of_every_column_under_constrained_layout() -> None:
+    """The title pass measured the layout before the engine had placed the frames, so on a plain
+    two-column grid it saw column 1's title "cross" column 0 and dropped it (found by exporting a
+    1x2 page of different datasets: only the first panel had a Y title)."""
+    x = np.linspace(0, 1, 5)
+    panels = [
+        fp.PagePanel(x=x, series=[("s", x)], row=0, col=c, y_label=f"quantity {c} (unit)")
+        for c in (0, 1)
+    ]
+    svg = fp.render_figure_page(
+        panels, rows=1, cols=2, fmt="svg", dpi=100, svg_text_as_paths=False
+    ).decode()
+    assert "quantity 0 (unit)" in svg
+    assert "quantity 1 (unit)" in svg
