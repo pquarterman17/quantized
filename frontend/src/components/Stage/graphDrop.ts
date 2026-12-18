@@ -8,7 +8,7 @@ import { COLUMN_DND, DATASET_DND, FIT_TABLE_DND, WORKBOOK_DND } from "../Library
 import type { AxisZone } from "../../lib/dragaxis";
 import { importDroppedFiles } from "../../lib/fileDrop";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
-import { importNow } from "../../store/importNow";
+import { importNow, stateNow } from "../../store/importNow";
 
 /** Is this drag something a graph drop adds: a Library dataset or book, worksheet column(s), or the Curve Fit results table? */
 export function isLibraryDrag(types: readonly string[]): boolean {
@@ -27,6 +27,7 @@ export const setFitTableDrop = (drop: (() => void) | null): void => void (fitTab
 export function dropOntoGraph(targetId: string, dt: DataTransfer, zone: AxisZone | null = null, onWindow?: { id: string; e: DragEvent }): void {
   if (dt.types.includes(FIT_TABLE_DND)) return void fitTableDrop?.();
   const dropped = {
+    before: onWindow && stateNow(), // the windows and focus as they were: an import re-points them (store/columnGraphDrop)
     book: dt.getData(WORKBOOK_DND),
     dataset: dt.getData(DATASET_DND),
     columns: dt.getData(COLUMN_DND),

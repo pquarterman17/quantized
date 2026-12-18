@@ -205,8 +205,8 @@ function sync(datasets: readonly Dataset[], prev?: readonly Dataset[]): void {
   const was = prev?.find((d) => d.id === s.activeId);
   const now = next.find((d) => d.id === s.activeId);
   const retitle =
-    was?.linkedCurves && now?.linkedCurves && s.yAxisLabel === linkedGraphYTitle(was.linkedCurves, prev!)
-      ? linkedGraphYTitle(now.linkedCurves, next)
+    was?.linkedCurves && now?.linkedCurves && s.yAxisLabel === linkedGraphYTitle(was.linkedCurves, prev!, s.y2Keys)
+      ? linkedGraphYTitle(now.linkedCurves, next, s.y2Keys)
       : null;
   useApp.setState({ datasets: next, ...(retitle !== null && retitle !== s.yAxisLabel ? { yAxisLabel: retitle } : {}) });
   reconcileLinkedErrorViews();

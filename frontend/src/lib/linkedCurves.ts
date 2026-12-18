@@ -216,10 +216,13 @@ export function linkedGraphReaches(datasets: readonly Dataset[], fromId: string,
 
 /** The graph's Y title over its sources' QUANTITIES ("Moment (emu)"; mixed:
  *  "R (ohm) / V (V)"). Its columns are named by curve (which dataset), so the
- *  auto title would otherwise list dataset names instead of what is plotted. */
-export function linkedGraphYTitle(curves: readonly LinkedCurve[], datasets: readonly Dataset[]): string {
+ *  auto title would otherwise list dataset names instead of what is plotted.
+ *  `y2Keys`: the curves on the right axis (a graph's curve i is its column i);
+ *  they are that axis' to name, never this left title's. */
+export function linkedGraphYTitle(curves: readonly LinkedCurve[], datasets: readonly Dataset[], y2Keys?: readonly number[] | null): string {
   const byId = new Map(datasets.map((d) => [d.id, d.data]));
-  const series = curves.flatMap((c) => {
+  const series = curves.flatMap((c, i) => {
+    if (y2Keys?.includes(i)) return [];
     const src = byId.get(c.datasetId);
     const label = src?.labels[c.yKey];
     return src && label !== undefined ? [{ label, unit: src.units[c.yKey] ?? "" }] : [];
