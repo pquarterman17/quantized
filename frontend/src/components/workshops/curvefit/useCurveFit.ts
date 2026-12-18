@@ -342,7 +342,7 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
     if (!refitPending) return;
     setRefitPending(false);
     void run("fit");
-  }); // eslint-disable-line react-hooks/exhaustive-deps -- runs once the new weighting has rendered
+  }, [refitPending]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once the new weighting has rendered
   const weighByErr = () => { setWeightChoice("yerr"); setRefitPending(true); };
 
   async function run(kind: "guess" | "fit"): Promise<void> {
