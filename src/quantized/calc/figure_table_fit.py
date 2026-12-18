@@ -14,6 +14,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from matplotlib.transforms import Bbox
+
+from quantized.calc.figure_ink_hits import marker_hits
+from quantized.calc.figure_legend_fit import curve_hits
+from quantized.calc.figure_note_hits import note_hits
+
 __all__ = ["drop_printed_rows", "on_text", "table_box"]
 
 _MIN_PT = 5.0  # smallest text a table shrinks to before it is allowed to cover the plot
@@ -58,12 +64,6 @@ _TEXT = 1000  # one text hit outweighs any amount of data covered: text on text 
 def _hits(host: Any, box: tuple[float, float, float, float]) -> int:
     """Cost of the axes-fraction box (left, bottom, w, h): :data:`_TEXT` per note or table it
     would sit on, plus one per curve or symbol series it would cover."""
-    from matplotlib.transforms import Bbox
-
-    from quantized.calc.figure_ink_hits import marker_hits
-    from quantized.calc.figure_legend_fit import curve_hits
-    from quantized.calc.figure_note_hits import note_hits
-
     ax = host.get_window_extent(host.figure.canvas.get_renderer())
     left, bottom, w, h = box
     bb = Bbox.from_extents(
@@ -124,9 +124,9 @@ def table_box(
     """``at`` grown to fit ``cells``: (left, bottom, width, height, font size), axes fractions.
 
     The text shrinks (down to :data:`_MIN_PT`) before the box takes more than :data:`_MAX_SHARE`
-    of the axes, so a table on a small figure stays a table and not a wall. A table never sits
-    on text (a note, another table); it covers as little data as it can: the requested place
-    when clear, else the cheapest place inside the axes, at the largest text that has one."""
+    of the axes, so a table on a small figure stays a table and not a wall. It stays at the
+    requested place unless it would sit on text (a note, another table) there; only then is it
+    moved, to the place covering least data, at the largest text that has one."""
     left, top, width, height = (float(v) for v in at)
     axes_px = host.get_window_extent(host.figure.canvas.get_renderer())
     if axes_px.width <= 0 or axes_px.height <= 0:
@@ -138,6 +138,12 @@ def table_box(
     while use - 0.5 >= _MIN_PT and (need_w > _MAX_SHARE[0] or need_h > _MAX_SHARE[1]):
         use -= 0.5
         need_w, need_h = _need(host, cells, use, header)
+    w, h = max(width, min(need_w, 1.0)), max(height, min(need_h, 1.0))
+    lf, bt = max(min(left, 1.0 - w), 0.0), 1.0 - min(top, 1.0 - h) - h
+    if _hits(host, (lf, bt, w, h)) < _TEXT:
+        # Clear of text where the screen put it: it stays there (the screen's hint already
+        # chose a place clear of the data, and a place the user dragged it to is theirs).
+        return lf, bt, w, h, use
     best: tuple[float, float, float, float, float, int] | None = None
     while True:
         w, h = max(width, min(need_w, 1.0)), max(height, min(need_h, 1.0))
