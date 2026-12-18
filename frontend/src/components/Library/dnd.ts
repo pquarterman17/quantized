@@ -28,6 +28,9 @@ export const FOLDER_DND = "application/x-qz-folder";
  *  during dragover" reason. */
 export const WORKBOOK_DND = "application/x-qz-workbook";
 
+/** dataTransfer type for the Curve Fit results table's drag handle (dropped on a graph: the table is added there). */
+export const FIT_TABLE_DND = "application/x-qz-fit-table";
+
 /** dataTransfer type for worksheet column header(s) dragged out of a sheet
  *  (payload `{ datasetId, cols }`): onto a plot to add curves, onto another
  *  header to reorder. */

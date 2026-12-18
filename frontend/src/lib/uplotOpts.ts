@@ -842,13 +842,11 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   if (decorMod && refLines && refLines.length > 0) {
     // Dragging in the non-gesture tools (pointer/zoom/cursor); pan/measure/
     // region own the pointer-drag, so reference lines stay static there.
-    plugins.push(
-      decorMod.refLinePlugin(refLines, inkDimColor, {
-        onMove: args.onRefLineMove,
-        interactive: tool === "pointer" || tool === "zoom" || tool === "cursor",
-        font: canvasFont,
-      }),
-    );
+    const interactive = tool === "pointer" || tool === "zoom" || tool === "cursor";
+    plugins.push(decorMod.refLinePlugin(refLines, inkDimColor, { onMove: args.onRefLineMove, interactive, font: canvasFont }));
+    // The range tools' two edge lines get grip handles and a move bar once the tool-dock chunk is in (they then drag there).
+    const handles = interactive ? toolPlugins()?.rangeHandlesFor(refLines, accentColor) : undefined;
+    if (handles) plugins.push(handles);
   }
   // Shapes (MAIN #27) register BETWEEN refLines and annotations: they draw
   // above series/ref-lines but below annotation TEXT (spec's z-order) since

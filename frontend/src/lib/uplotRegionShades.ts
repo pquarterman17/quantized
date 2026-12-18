@@ -17,6 +17,8 @@
 
 import type uPlot from "uplot";
 
+import { RANGE_EDGE_HI, RANGE_EDGE_LO, RANGE_EDGE_PREFIX } from "./rangeEdgeIds";
+import { useRangeDrag } from "../store/rangeDragLive";
 import { pickRefLine, type RefLineHit } from "./refLineHit";
 import { readShadeOpacity } from "./objectLookRead";
 import { shadeBox } from "./regionShadeHit";
@@ -122,14 +124,15 @@ function drawRefLabel(ctx: CanvasRenderingContext2D, ln: RefLine, at: number, bb
 /** A line of the second Y axis has a place only on a plot that has one (a plot without it draws none, as the export does). */
 const onThisPlot = (u: uPlot, ln: Pick<RefLine, "axis">): boolean => ln.axis !== "y2" || u.scales.y2 != null;
 
-/** Id prefix of the screen-only range edge lines every range tool draws (store/rangeEdges): never picked for a drag. */
-export const RANGE_EDGE_PREFIX = "__fit-range-";
-/** The two edges of an X range are draggable (`lo` / `hi`); the ends of a ROW range (`rows-lo` / `rows-hi`) have no X
- *  position of their own, so they are drawn but never picked, and hovering one says why. */
-export const RANGE_EDGE_LO = `${RANGE_EDGE_PREFIX}lo`;
-export const RANGE_EDGE_HI = `${RANGE_EDGE_PREFIX}hi`;
+/** The range edge lines every range tool draws (lib/rangeEdgeIds): a ROW range's ends are drawn but never picked, and hovering one says why. */
+export { RANGE_EDGE_PREFIX, RANGE_EDGE_LO, RANGE_EDGE_HI };
 export const ROW_EDGE_HINT = "These ends are rows, which have no X position of their own: they cannot be dragged. Type X values to drag the edges.";
-const draggable = (ln: RefLine): boolean => !ln.stick && (!ln.id.startsWith(RANGE_EDGE_PREFIX) || ln.id === RANGE_EDGE_LO || ln.id === RANGE_EDGE_HI);
+const draggable = (ln: RefLine): boolean => !ln.stick && (!ln.id.startsWith(RANGE_EDGE_PREFIX) || (!useRangeDrag.getState().handled && (ln.id === RANGE_EDGE_LO || ln.id === RANGE_EDGE_HI)));
+/** The range handles' live position (store/rangeDragLive) for one of the two X edge lines, else the line's own value. */
+const liveEdge = (id: string, value: number): number => {
+  const live = useRangeDrag.getState().live;
+  return live && id === RANGE_EDGE_LO ? live.lo : live && id === RANGE_EDGE_HI ? live.hi : value;
+};
 
 /** Draw dashed reference lines at fixed X/Y values, clipped to the plot area.
  *  When `opts.interactive` and `opts.onMove` are given, lines become draggable:
@@ -139,7 +142,7 @@ const draggable = (ln: RefLine): boolean => !ln.stick && (!ln.id.startsWith(RANG
 export function refLinePlugin(
   lines: RefLine[],
   color: string,
-  opts?: { onMove?: (id: string, value: number) => void; interactive?: boolean; font?: string },
+  opts?: { onMove?: (id: string, value: number) => void; interactive?: boolean; font?: string},
 ): uPlot.Plugin {
   // Live override for the line being dragged (null = nothing dragging).
   let dragId: string | null = null;
@@ -172,12 +175,12 @@ export function refLinePlugin(
                 return pickRefLine(cands, { x: pointerOff(u, rect, at, "x"), y: pointerOff(u, rect, at, "y") });
               };
 
-              const hit = (clientX: number, clientY: number) => pick(clientX, clientY, draggable);
+              const hit = (clientX: number, clientY: number) => pick(clientX, clientY, (ln) => draggable(ln));
               over.addEventListener(MOVE, (e: MouseEvent) => {
                 if (dragId) return; // cursor managed during drag
                 const h = hit(e.clientX, e.clientY);
                 over.style.cursor = h ? (scaleVertical(u, h.axis) ? "ns-resize" : "ew-resize") : "";
-                const rows = h ? null : pick(e.clientX, e.clientY, (ln) => ln.id.startsWith(RANGE_EDGE_PREFIX) && !draggable(ln));
+                const rows = h ? null : pick(e.clientX, e.clientY, (ln) => ln.id.startsWith(RANGE_EDGE_PREFIX) && !draggable(ln) && ln.id !== RANGE_EDGE_LO && ln.id !== RANGE_EDGE_HI);
                 const tip = rows ? ROW_EDGE_HINT : "";
                 if (over.title !== tip) over.title = tip;
               });
@@ -239,7 +242,7 @@ export function refLinePlugin(
         let labelRow = 0;
         for (const ln of lines) {
           // Use the live drag value for the line under the cursor.
-          const value = ln.id === dragId ? dragValue : ln.value;
+          const value = ln.id === dragId ? dragValue : liveEdge(ln.id, ln.value);
           if (!Number.isFinite(value) || !onThisPlot(u, ln)) continue;
           ctx.beginPath();
           if (ln.axis === "x") {

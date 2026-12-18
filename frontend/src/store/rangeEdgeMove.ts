@@ -13,7 +13,8 @@ import { create } from "zustand";
 import type { AnalysisRangeSelection } from "../lib/analysisSelection";
 import type { RowRange } from "../lib/rowRange";
 import { fitRangeShapeRefusal } from "../lib/analysisRangeRule";
-import { RANGE_EDGE_HI, RANGE_EDGE_LO, ROW_EDGE_HINT, RANGE_EDGE_PREFIX } from "../lib/uplotRegionShades";
+import { RANGE_EDGE_HI, RANGE_EDGE_LO, RANGE_EDGE_PREFIX } from "../lib/rangeEdgeIds";
+import { ROW_EDGE_HINT } from "../lib/uplotRegionShades";
 import { selectionItemForTool, useAnalysisSelection } from "./analysisSelection";
 import { useRangeEdges } from "./rangeEdges";
 import { useApp } from "./useApp";
@@ -60,18 +61,36 @@ export function moveRangeEdge(id: string, value: number): boolean {
     status(`${noun} not moved: ${ROW_EDGE_HINT}`, "warn");
     return true;
   }
-  const edge = id === RANGE_EDGE_LO ? "From" : "To";
-  const moved = Number(value.toPrecision(6)); // what a person would have typed
-  const lo = id === RANGE_EDGE_LO ? moved : range.lo;
-  const hi = id === RANGE_EDGE_HI ? moved : range.hi;
-  const why = Number.isFinite(moved) ? fitRangeShapeRefusal({ range: { lo, hi } }, 0, noun.toLowerCase()) : `The ${noun.toLowerCase()} needs two numbers (From and To).`;
+  const lo = id === RANGE_EDGE_LO ? Number(value.toPrecision(6)) : range.lo; // what a person would have typed
+  const hi = id === RANGE_EDGE_HI ? Number(value.toPrecision(6)) : range.hi;
+  commitRange(focused, entry, item!, lo, hi, id === RANGE_EDGE_LO ? "From" : "To");
+  return true;
+}
+
+/** A drag of the range handles (the edges together, or the whole range moved) ended at `lo`..`hi`: the same write and
+ *  refusals as one edge, one step of the tool's own undo. True when there was a range to move. */
+export function moveRange(lo: number, hi: number): boolean {
+  const { focused, byTool } = useRangeEdges.getState();
+  const entry = focused ? byTool[focused] : undefined;
+  if (!focused || !entry) return false;
+  const item = selectionItemForTool(focused, entry.datasetId);
+  if (!item?.range || item.rowRange) return false;
+  const [a, b] = [Number(lo.toPrecision(6)), Number(hi.toPrecision(6))];
+  commitRange(focused, entry, item, a, b, a !== item.range.lo && b === item.range.hi ? "From" : b !== item.range.hi && a === item.range.lo ? "To" : null);
+  return true;
+}
+
+function commitRange(focused: string, entry: { noun: string; datasetId: string }, item: NonNullable<ReturnType<typeof selectionItemForTool>>, lo: number, hi: number, edge: "From" | "To" | null): void {
+  const { noun, datasetId } = entry;
+  const range = item.range!;
+  const status = useApp.getState().setStatus;
+  const why = Number.isFinite(lo) && Number.isFinite(hi) ? fitRangeShapeRefusal({ range: { lo, hi } }, 0, noun.toLowerCase()) : `The ${noun.toLowerCase()} needs two numbers (From and To).`;
   if (why) {
     status(`${noun} not moved: ${why}`, "danger");
-    return true;
+    return;
   }
-  if (lo === range.lo && hi === range.hi) return true;
-  useRangeEdgeUndo.setState((s) => ({ byTool: { ...s.byTool, [focused]: [...(s.byTool[focused] ?? []), { datasetId, before: { range, rowRange: item?.rowRange ?? null }, after: { lo, hi } }].slice(-20) } }));
+  if (lo === range.lo && hi === range.hi) return;
+  useRangeEdgeUndo.setState((s) => ({ byTool: { ...s.byTool, [focused]: [...(s.byTool[focused] ?? []), { datasetId, before: { range, rowRange: item.rowRange ?? null }, after: { lo, hi } }].slice(-20) } }));
   writeRangeX(focused, datasetId, lo, hi, "dragged");
-  status(`${noun}: ${edge} moved to ${fmt(moved)} (was ${fmt(id === RANGE_EDGE_LO ? range.lo : range.hi)})`);
-  return true;
+  status(edge ? `${noun}: ${edge} moved to ${fmt(edge === "From" ? lo : hi)} (was ${fmt(edge === "From" ? range.lo : range.hi)})` : `${noun} moved to ${fmt(lo)} - ${fmt(hi)} (was ${fmt(range.lo)} - ${fmt(range.hi)})`);
 }
