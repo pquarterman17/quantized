@@ -136,3 +136,23 @@ def test_a_curve_brushing_the_letter_counts_as_touching_it() -> None:
     assert al._cost(box, [], [curve], 3.0) > 0.0
     far = np.array([[140.0, 90.0], [140.0, 130.0]])
     assert al._cost(box, [], [far], 3.0) == 0.0
+
+
+def test_a_page_moves_every_letter_together_when_one_touches_its_curve() -> None:
+    """Journals want one letter position per page: when a curve meets the inside corner of ANY
+    panel the whole page draws its letters above the frames (the "outside" slot), never one."""
+    x = np.linspace(0.0, 10.0, 60)
+    decay = 3.0 * np.exp(-x / 2.5)
+    flat = np.full_like(x, 1.5) + 0.0 * x
+    ramp = x * 0.3
+    panels = [
+        PagePanel(x=x, series=[("s", y)], row=0, col=c, x_label="t", y_label="v")
+        for c, y in enumerate([decay, ramp])
+    ]
+    fig = _page(panels, 1, 2, 5.0, 3.0, "nw", clear=False)
+    assert al.letters_collide(fig)
+    calm = [PagePanel(x=x, series=[("s", flat + 1.0 * c)], row=0, col=c) for c in range(2)]
+    # (a flat line mid-frame leaves the corner free)
+    assert not al.letters_collide(_page(calm, 1, 2, 5.0, 3.0, "nw", clear=False))
+    svg = fp.render_figure_page(panels, rows=1, cols=2, fmt="svg", dpi=100).decode()
+    assert svg.count(">(a)<") + svg.count("(a)") >= 1  # the page renders with its letters

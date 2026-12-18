@@ -61,6 +61,7 @@ from quantized.calc import figure_page_scale as fps
 from quantized.calc.figure import style_rc
 from quantized.calc.figure_note_frame import keep_notes_in_frame
 from quantized.calc.figure_page_auto_labels import clear_auto_labels
+from quantized.calc.figure_page_auto_labels import letters_collide
 from quantized.calc.figure_page_build import _build_page_figure
 from quantized.calc.figure_page_ink import ink_page_labels, page_ink_rc
 from quantized.calc.figure_page_labels import clear_labels_of_titles
@@ -335,6 +336,9 @@ def render_figure_page(
     }
     with render_scope(rc):
         fig = build()
+        if label_pos in ("nw", "ne") and not free_placement and not mixed:
+            if letters_collide(fig):  # one common position for every letter: above the frames
+                fig = build(label_pos="outside")
         if stack:  # x on the bottom panel only, as the canvas stack draws it
             for ax in fig.axes:
                 spec = ax.get_subplotspec()
