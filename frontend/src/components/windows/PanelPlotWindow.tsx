@@ -49,9 +49,13 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
   // the grid's own size: cells that would be too narrow wrap into more rows (display only, lib/panelGridFit.ts)
   const [grid, setGrid] = useState<HTMLDivElement | null>(null); // (the grid is not there while the window is empty or an overlay)
   const [room, setRoom] = useState(0);
+  const [roomH, setRoomH] = useState(0);
   useEffect(() => {
     if (!grid) return;
-    const ro = new ResizeObserver(() => setRoom(grid.clientWidth));
+    const ro = new ResizeObserver(() => {
+      setRoom(grid.clientWidth);
+      setRoomH(grid.clientHeight);
+    });
     ro.observe(grid);
     return () => ro.disconnect();
   }, [grid]);
@@ -78,7 +82,7 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
     return <PanelOverlayWindow datasets={resolved} />;
   }
 
-  const shape = displayGridShape(layout, resolved.length, room);
+  const shape = displayGridShape(layout, resolved.length, room, roomH);
   const syncKey = panelsShareX(resolved) ? panelSyncKey(win.id) : undefined;
   const option = isChannelSplit(win.panel) || canSplitChannels(resolved); // the window's "One panel per channel" setting, when there is something to split
   return (
