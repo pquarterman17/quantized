@@ -31,10 +31,14 @@ const isColumn = (slot: Slot | null): slot is "left" | "right" => slot === "left
  *  re-applied on load, so a saved layout is untouched. */
 export const TOOL_OPEN_PX = 340;
 export const TOOL_OPEN_FLOOR_PX = 64;
+/** ...and, on a tall desk, this share of the column (a 1600x900 desk gave Curve fit 470 px under Style: its Results table was cut off). */
+export const TOOL_OPEN_SHARE = 0.7;
 
 export interface ToolRoom {
   px: number;
   floorPx: number;
+  /** The least share of the column the tool is given when that is more than `px`. */
+  share?: number;
 }
 
 export interface ColumnFit {
@@ -58,7 +62,7 @@ export function fitMinHeight(prev: WindowLayoutV1, next: WindowLayoutV1, ref: Wi
     return p?.open && p.slot === slot ? p.share * lengthPx : px(r);
   };
   const floorsAt = (cap: number) => others.map((r) => Math.min(cap, had(r)));
-  const wanted = toolRoom?.px ?? MIN_COLUMN_WINDOW_PX;
+  const wanted = toolRoom ? Math.max(toolRoom.px, (toolRoom.share ?? 0) * lengthPx) : MIN_COLUMN_WINDOW_PX;
   let floors = toolRoom ? floorsAt(toolRoom.floorPx) : floorsAt(MIN_COLUMN_WINDOW_PX);
   if (!toolRoom && lengthPx - floors.reduce((a, b) => a + b, 0) < MIN_COLUMN_WINDOW_PX) floors = floorsAt(SQUEEZE_FLOOR_PX);
   const room = lengthPx - floors.reduce((a, b) => a + b, 0); // the most `ref` can have, every other at its floor

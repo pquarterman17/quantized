@@ -99,12 +99,30 @@ function logSpan(ds: DataStruct, xKey: number | null, chs: readonly number[]): n
       vals.push(v);
     }
   }
+  return decadesOf(vals);
+}
+
+function decadesOf(vals: readonly number[]): number {
   if (vals.length === 0) return 0;
   const sorted = Float64Array.from(vals).sort();
   const n = sorted.length - 1;
   // Difference of logs, not log of the ratio: 1e300 / 1e-300 overflows to Infinity ("spans Infinity decades").
   const decades = Math.log10(sorted[Math.ceil(0.99 * n)]) - Math.log10(sorted[Math.floor(0.01 * n)]);
   return decades > 3 ? Math.round(decades * 10) / 10 : 0;
+}
+
+/** Decades the X column spans when every finite value is positive and they cover more than three (1st-99th
+ *  percentile, the Y rule above), else 0. A linear 1..1e6 ramp has 99% of its points in the top two decades,
+ *  so only a log-spaced sweep qualifies. The import toast OFFERS "Log X"; it is never applied on its own. */
+export function xLogSpan(ds: DataStruct, xKey: number | null): number {
+  const vals: number[] = [];
+  for (let r = 0; r < ds.values.length; r++) {
+    const v = xKey == null ? ds.time[r] : ds.values[r][xKey];
+    if (!Number.isFinite(v)) continue;
+    if (v <= 0) return 0;
+    vals.push(v);
+  }
+  return decadesOf(vals);
 }
 
 /** The first plot of `ds` against `xKey`; `skip` = channels already hidden

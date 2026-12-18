@@ -7,6 +7,7 @@
 // (lib/axisExtrasHook.ts) and skips them while it is still loading.
 
 export { measurePlugin, panPlugin, readoutPlugin, statsPlugin, unsortedCursorPlugin } from "./uplotPointerTools";
+export { hoverPlugin } from "./uplotHoverTools";
 export { fwhmPlugin, integratePlugin } from "./uplotRegionTools";
 export { lassoPlugin, pickPlugin } from "./uplotLasso";
 // ...and the toolbar's optional button captions (Preferences ▸ Plot), which ride this chunk's loader.
