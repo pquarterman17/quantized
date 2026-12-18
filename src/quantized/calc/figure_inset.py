@@ -41,6 +41,7 @@ from typing import Any
 import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
+from matplotlib.transforms import IdentityTransform
 
 from quantized.calc.figure_autoscale import log_auto_range
 from quantized.calc.figure_scale import apply_axis_scale
@@ -156,8 +157,6 @@ def _back_tick_labels(ins: Any, host: Any, twin_ins: Any | None = None) -> None:
     tight box (tick labels included, plus the twin's) in the host's face colour, so
     no curve, grid line or zoom outline shows through or touches them; a
     transparent export keeps a transparent panel."""
-    from matplotlib.transforms import IdentityTransform
-
     face = host.patch.get_facecolor()
     draw = ins.draw
 
