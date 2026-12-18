@@ -2,7 +2,7 @@
 // past the fit to the previous edit (an import, a sort): the scientist who
 // wanted the fit gone lost the data instead, and the fit only left with it.
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -56,5 +56,35 @@ describe("Curve Fit — undo", () => {
     expect(useApp.getState().fitOverlay).toBeNull();
     act(() => useApp.getState().redo());
     expect(useApp.getState().datasets[0]!.fitSpec?.model).toBe("Linear");
+  });
+  // The plot and the panel must agree: Undo took the curve away but the panel kept the old R² and parameters.
+  it("Undo clears the panel's result with the curve, and Redo brings the result back", async () => {
+    render(<CurveFitPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Fit" }));
+    await screen.findByText("0.98000");
+    expect(useApp.getState().fitOverlay).not.toBeNull();
+    act(() => useApp.getState().undo());
+    await waitFor(() => expect(screen.queryByText("0.98000")).toBeNull());
+    expect(screen.getByText("Not fitted yet")).toBeTruthy();
+    expect(useApp.getState().fitOverlay).toBeNull();
+    act(() => useApp.getState().redo());
+    await screen.findByText("0.98000");
+    expect(useApp.getState().fitOverlay).not.toBeNull();
+    expect(screen.queryByText("Not fitted yet")).toBeNull();
+  });
+
+  it("Undo of a second fit clears the panel's result rather than keeping the replaced fit's numbers", async () => {
+    render(<CurveFitPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Fit" }));
+    await screen.findByText("0.98000");
+    vi.mocked(fitModel).mockResolvedValue({
+      params: [2.5, 0.5], errors: [0.1, 0.2], R2: 0.91, RMSE: 0.5, chiSqRed: 0.3, nPoints: 5, nFree: 2,
+      yFit: [0.5, 3, 5.5, 8, 10.5], residuals: [0, 0, 0, 0, 0],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+    await screen.findByText("0.91000");
+    act(() => useApp.getState().undo());
+    await waitFor(() => expect(screen.queryByText("0.91000")).toBeNull());
+    expect(useApp.getState().fitOverlay).toBeNull();
   });
 });

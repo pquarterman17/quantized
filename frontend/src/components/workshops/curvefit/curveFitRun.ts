@@ -28,6 +28,7 @@ import { parseFitStarts } from "./fitStarts";
 import { baselineVariantOf, fittedStatus, isLinearFamily, offsetShare, statusResult } from "./curveFitStatus";
 import { isSinglePeakModel } from "./fitRange";
 import { fitRangeRecord, fitRangeRefusal } from "../../../lib/analysisRangeRule";
+import { watchFitHistory } from "../../../store/curveFitRemove";
 import { fittedWeighting, retainFitted, type Fitted } from "../../../store/curveFitSession";
 
 /** The fit cannot run on these inputs (as opposed to the backend failing). */
@@ -191,6 +192,7 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   // Say so: the status line otherwise kept its previous message (after a
   // template, "press Fit to run it" — with the fit already done).
   useApp.getState().setStatus(...fittedStatus(modelName, ds.name, await statusResult(r, pairs.y), { linear: isLinearFamily(model?.category), peak: isSinglePeakModel(model?.category), weights: done.fitData?.weights, names: model?.paramNames, yspan: dataSpan(pairs.y), baseline: baselineVariantOf(modelName, a.modelNames ?? []), offset: offsetShare(pairs.y) })); // warn when poor (UX8-D)
+  watchFitHistory(); // an Undo of this fit drops the panel's result with the curve, a Redo brings both back
   retainFitted(done, useApp.getState().datasets.find((d) => d.id === ds.id) ?? null);
   // yFit aligns to the pruned analysis x; expanded back to the full row count
   // (null at dropped rows) it stays in register with the full-length plot x,

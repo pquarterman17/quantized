@@ -19,8 +19,13 @@ import { announceRetainedFit, restoreFitted, retainedFit, retainedFits } from ".
 
 let watching = false;
 
-/** Follow undo/redo of a removal: installed once, on the first removal. */
-function watch(): void {
+/** True when the store change is an Undo or a Redo (the history slice moved one step either way). */
+const navigated = (s: { history: readonly unknown[]; future: readonly unknown[]; status: string }, prev: typeof s): boolean =>
+  (s.history.length < prev.history.length && s.future.length > prev.future.length) ||
+  (s.history.length > prev.history.length && s.future.length < prev.future.length && s.status.startsWith("Redid "));
+
+/** Follow undo/redo of a removal AND of a fit: installed once, on the first removal or retained fit. */
+export function watchFitHistory(): void {
   if (watching) return;
   watching = true;
   useApp.subscribe((s, prev) => {
@@ -36,10 +41,15 @@ function watch(): void {
           s.setFitOverlay(kept.overlay);
         }
         announceRetainedFit(kept, true);
-      } else if (!kept.removed && !present && s.datasets.some((d) => d.id === id && !d.fitSpec)) {
-        // Redo of the removal (the history restore already cleared the curve).
+      } else if (!kept.removed && !present && s.datasets.some((d) => d.id === id && (!d.fitSpec || navigated(s, prev)))) {
+        // Redo of the removal, or Undo of the fit itself (it, or the fit it replaced, is no longer the worksheet's
+        // saved fit): the panel's result and the curve go together, and a Redo of the fit (the branch above) brings both back.
         kept.removed = true;
         if (isCurveFitOverlay(prev.fitOverlay) && prev.fitOverlay?.datasetId === id) kept.overlay = prev.fitOverlay;
+        if (isCurveFitOverlay(s.fitOverlay) && s.fitOverlay?.datasetId === id) {
+          s.setFitOverlay(null);
+          rememberCurveFitOverlay(null);
+        }
         announceRetainedFit(kept, false);
       }
     }
@@ -56,7 +66,7 @@ export function removeCurveFit(datasetId: string | null): void {
   if (kept) {
     kept.removed = true;
     if (cleared) kept.overlay = cleared;
-    watch();
+    watchFitHistory();
   }
   if (cleared) s.setFitOverlay(null);
   if (cleared) rememberCurveFitOverlay(null);
