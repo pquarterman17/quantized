@@ -9,7 +9,7 @@ import { useEffect, useId, useState } from "react";
 
 import { exportDpiFor } from "../../../lib/exportPrefs";
 import { FIGURE_FORMATS, RASTER_FORMATS } from "./figureOutputConstants";
-import { presetOptions } from "../../../lib/figurePresets";
+import { presetLabelAt, presetOptions } from "../../../lib/figurePresets";
 import { NumberField } from "../../primitives/NumberField";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
 import { Button, Select } from "../../primitives";
@@ -71,7 +71,7 @@ export default function FigureOutputControls({
       <label className="qzk-field-lbl" htmlFor={`${id}-preset`}>Preset</label>
       <Select
         id={`${id}-preset`}
-        options={presetOptions(style)}
+        options={presetOptions(style).map((o) => (o.value === style ? { ...o, label: presetLabelAt(style, sizeCm && [sizeCm.widthCm, sizeCm.heightCm]) } : o))}
         value={style}
         onChange={(e) => setStyle(e.target.value, dpiTyped)}
       />

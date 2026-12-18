@@ -93,6 +93,8 @@ export default function PeakTable({ ariaLabel, columns, rows, selected, onSelect
   const onRowClick = (index: number) => (e: MouseEvent<HTMLTableRowElement>) => onSelect?.(index, modsFrom(e));
 
   return (
+    // A wide table scrolls sideways inside its window (docked in a narrow column it was clipped on the right).
+    <div style={{ overflowX: "auto", maxWidth: "100%" }}>
     <table className="qz-table" aria-label={ariaLabel} data-inert={interactive ? undefined : true}>
       <thead>
         <tr>
@@ -135,5 +137,6 @@ export default function PeakTable({ ariaLabel, columns, rows, selected, onSelect
         })}
       </tbody>
     </table>
+    </div>
   );
 }
