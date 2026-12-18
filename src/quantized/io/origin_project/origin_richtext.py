@@ -20,6 +20,9 @@ Handled escapes:
                          its backslashes dropped, as before (F-310)
   ``\\b(...)`` ``\\i(...)`` ``\\u(...)`` ``\\f:Font(...)`` ``\\c<n>(...)``
                          bold/italic/underline/font/colour → keep inner text
+  ``\\<digit>``          a backslash and a digit that open no run (``\\2``, or ``1\\2`` inside a
+                         ``\\-( )`` subscript) are drawn as typed, backslash included (F-1518,
+                         Origin COM: ``Cl 2p\\-(1\\2)`` shows a subscript ``1\\2``)
 
 Left untouched: ``%(...)`` data-reference substitutions (e.g. a legend's
 auto-label ``%(2)`` means "dataset 2's name" — a reference, not display text)
@@ -103,6 +106,16 @@ def latex_runs(s: str) -> list[tuple[int, int]]:
     return runs
 
 
+# A backslash and an ASCII digit that open no ``\\<digits>(`` run: drawn as typed (F-1518).
+_DIGIT_ESCAPE = re.compile(r"\\[0-9](?![0-9]*\()")
+
+
+def digit_escapes(s: str) -> list[int]:
+    """The offsets of the literal ``\\<digit>`` pairs of ``s`` (module docstring, F-1518): the frame
+    readers count them as accounted-for backslashes, and the rendered text keeps them."""
+    return [m.start() for m in _DIGIT_ESCAPE.finditer(s)]
+
+
 def _apply_run(control: str, inner: str) -> str:
     """Render a ``\\<control>(inner)`` run's already-decoded inner text."""
     if control == "g":
@@ -123,6 +136,10 @@ def _render(s: str, cut: bool = False) -> str:
         if c != "\\":
             out.append(c)
             i += 1
+            continue
+        if _DIGIT_ESCAPE.match(s, i):  # a backslash and a digit, drawn as typed (F-1518)
+            out.append(s[i : i + 2])
+            i += 2
             continue
         # \(NNN) / \(xHHHH) — a character-code escape (atomic: its own parens).
         if i + 1 < n and s[i + 1] == "(":

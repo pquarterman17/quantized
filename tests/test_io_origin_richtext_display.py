@@ -54,3 +54,22 @@ def test_a_cut_run_keeps_its_text_not_its_code(raw: str, shown: str) -> None:
 def test_a_plain_text_is_what_it_was() -> None:
     assert display_richtext("Intensity (arb. units)") == "Intensity (arb. units)"
     assert display_richtext(_t("2@g(q @(40))degrees)")) == "2θ (degrees)"
+
+
+@pytest.mark.parametrize(
+    ("raw", "shown"),
+    [  # Origin (COM, a copy of XPS_in_situ, F-1518): the pair is drawn as typed, backslash included
+        (_t("A@2B"), "A@2B"),
+        (_t("Cl 2p@-(1@2)"), "Cl 2p\u2081@\u2082"),
+        (_t("A@+(1@2)B"), "A\u00b9@\u00b2B"),
+        (_t("@b(1@2)"), "1@2"),
+        (_t("A@-(1@2@3)B"), "A\u2081@\u2082@\u2083B"),
+        (_t("A@-(12)B"), "A\u2081\u2082B"),
+        (_t("@p64(x)"), "x"),  # a code run with digits stays a run
+    ],
+)
+def test_a_backslash_and_a_digit_are_drawn_as_typed(raw: str, shown: str) -> None:
+    from quantized.io.origin_project.origin_richtext import digit_escapes
+
+    assert clean_richtext(raw) == shown.replace("@", BS)
+    assert (digit_escapes(raw) != []) == ("@" in shown)
