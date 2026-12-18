@@ -314,6 +314,8 @@ export default function FigurePageView() {
             onSelect={p.setSelected}
             onClear={p.clear}
             onDropSource={p.assign}
+            onDropDataset={(i, id) => void p.assignDatasetTo(i, id)}
+            pendingSlot={p.pendingSlot}
             onMoveSlot={p.moveSlot}
             onEdit={p.editSlot}
             onSaveAsFigure={p.saveSlotAsFigure}

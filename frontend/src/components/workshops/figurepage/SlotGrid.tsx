@@ -45,6 +45,7 @@ import { coveredSlots, gridNeighborIndex, type GridDirection, type PageSlot, typ
 import ContextMenu from "../../overlays/ContextMenu";
 import { buildPanelMenuItems, primaryPanelAction, type PanelMenuActions } from "./panelMenu";
 import { isDeleteKey } from "../../../lib/deleteKey";
+import { DATASET_DND } from "../../Library/dnd";
 
 export const PANEL_SOURCE_MIME = "application/x-qz-panel-source";
 export const PANEL_SLOT_MIME = "application/x-qz-panel-slot";
@@ -59,6 +60,10 @@ interface SlotGridProps {
   onSelect: (i: number) => void;
   onClear: (i: number) => void;
   onDropSource: (i: number, source: PanelSource) => void;
+  /** A Library dataset (DATASET_DND) dropped on slot `i`: the page opens/finds its plot window first. */
+  onDropDataset?: (i: number, datasetId: string) => void;
+  /** The slot a dropped dataset is still being bound for (shown as "Opening..."). */
+  pendingSlot?: number | null;
   /** F3.5 manual rearrangement — see the module header. */
   onMoveSlot: (from: number, to: number) => void;
   /** F3.4 panel-editing actions, one callback per slot index — see
@@ -119,6 +124,8 @@ export default function SlotGrid({
   onSelect,
   onClear,
   onDropSource,
+  onDropDataset,
+  pendingSlot,
   onMoveSlot,
   onEdit,
   onSaveAsFigure,
@@ -127,6 +134,7 @@ export default function SlotGrid({
   outOfDate,
 }: SlotGridProps) {
   const [menu, setMenu] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [over, setOver] = useState<number | null>(null); // the slot a drag is over (highlighted like the other drop targets)
 
   const actionsFor = (i: number): PanelMenuActions => ({
     onEdit: () => onEdit(i),
@@ -238,12 +246,24 @@ export default function SlotGrid({
             // has nothing to offer PANEL_SLOT_MIME, so its own drag is
             // simply inert (draggable=false above).
             onDragStart={(e) => slot.source && e.dataTransfer.setData(PANEL_SLOT_MIME, String(i))}
-            onDragOver={(e) => e.preventDefault()}
+            onDragOver={(e) => {
+              e.preventDefault();
+              const t = e.dataTransfer.types;
+              if (over !== i && (t.includes(DATASET_DND) || t.includes(PANEL_SOURCE_MIME) || t.includes(PANEL_SLOT_MIME))) setOver(i);
+            }}
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver((o) => (o === i ? null : o)); }}
+            data-pending={pendingSlot === i ? "true" : undefined}
             onDrop={(e) => {
               e.preventDefault();
+              setOver(null);
               const fromSlot = parseSlotIndex(e);
               if (fromSlot !== null) {
                 onMoveSlot(fromSlot, i);
+                return;
+              }
+              const dsId = e.dataTransfer.getData(DATASET_DND);
+              if (dsId && onDropDataset) {
+                onDropDataset(i, dsId);
                 return;
               }
               const src = parseSource(e);
@@ -251,8 +271,9 @@ export default function SlotGrid({
             }}
             style={{
               border: `1px ${slot.source ? "solid" : "dashed"} ${
-                isMissing ? "var(--danger)" : isSel ? "var(--accent)" : "var(--border)"
+                isMissing ? "var(--danger)" : isSel || over === i ? "var(--accent)" : "var(--border)"
               }`,
+              boxShadow: over === i ? "inset 0 0 0 1px var(--accent)" : undefined,
               gridRow: `${Math.floor(i / cols) + 1} / span ${slot.span?.rows ?? 1}`,
               gridColumn: `${(i % cols) + 1} / span ${slot.span?.cols ?? 1}`,
               borderRadius: 4,
@@ -291,7 +312,9 @@ export default function SlotGrid({
                 </span>
               )}
             </div>
-            {slot.source ? (
+            {pendingSlot === i ? (
+              <span role="status" style={{ fontSize: 12, color: "var(--text-faint)" }}>Opening the plot window...</span>
+            ) : slot.source ? (
               isMissing ? (
                 <span
                   role="status"
