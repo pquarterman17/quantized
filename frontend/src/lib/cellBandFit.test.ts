@@ -113,3 +113,13 @@ describe("a tight Y band", () => {
     expect(size({ ctx }, ["0.00", "2.00"])).toBe(30 + 17);
   });
 });
+
+describe("a cell's auto ticks read in full", () => {
+  it("swaps the ×10ⁿ formatter for the plain one, so the factor never stands at the X title", async () => {
+    const { autoPlainValues, autoTickValues } = await import("./autoTickValues");
+    const o = withCellFit(true, 400, 300, 16, { axes: [{ values: autoTickValues }, { values: autoTickValues }] as never[] });
+    expect((o.axes as { values: unknown }[]).map((a) => a.values)).toEqual([autoPlainValues, autoPlainValues]);
+    const off = withCellFit(false, 400, 300, 16, { axes: [{ values: autoTickValues }] as never[] });
+    expect((off.axes as { values: unknown }[])[0].values).toBe(autoTickValues); // NEG: not a cell
+  });
+});
