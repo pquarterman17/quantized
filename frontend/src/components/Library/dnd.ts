@@ -27,3 +27,8 @@ export const FOLDER_DND = "application/x-qz-folder";
  *  DATASET_DND for the same "identify the drag kind from `types` alone
  *  during dragover" reason. */
 export const WORKBOOK_DND = "application/x-qz-workbook";
+
+/** dataTransfer type for worksheet column header(s) dragged out of a sheet
+ *  (payload `{ datasetId, cols }`): onto a plot to add curves, onto another
+ *  header to reorder. */
+export const COLUMN_DND = "application/x-qz-columns";

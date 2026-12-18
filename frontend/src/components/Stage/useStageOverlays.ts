@@ -3,9 +3,8 @@
 // cohesive group when the colour gradient added a line there (gap audit 4),
 // plus the Curve Fit's initial-guess preview, folded onto the drawn payload.
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { previewShifted, withFitPreview } from "../../lib/fitPreviewCurve";
 import { useFitPreviewCurve } from "../../lib/fitPreviewSlot";
 import type { PlotPayload } from "../../lib/plotdata";
 import { useRangeEdges } from "../../store/rangeEdges";
@@ -29,9 +28,22 @@ export function useStageOverlays() {
 export function useFitPreviewPayload(payload: PlotPayload | null, datasetId: string | null): PlotPayload | null {
   const curve = useFitPreviewCurve();
   const xKey = useApp((s) => s.xKey);
-  const shifted = useApp((s) => previewShifted(s.waterfall, s.seriesStyles));
-  return useMemo(() => withFitPreview(payload, curve, { datasetId, xKey, shifted }), [payload, curve, datasetId, xKey, shifted]);
+  const waterfall = useApp((s) => s.waterfall);
+  const styles = useApp((s) => s.seriesStyles);
+  // The composer is a chunk of its own (bundle diet, pass 46): nothing is drawn until a preview
+  // is up, and the Curve Fit panel that sets one has loaded the same module already.
+  const [mod, setMod] = useState(fitPreviewMod);
+  useEffect(() => {
+    if (curve && !mod) void loadFitPreview().then(setMod, () => {});
+  }, [curve, mod]);
+  return useMemo(
+    () => (mod && curve ? mod.withFitPreview(payload, curve, { datasetId, xKey, shifted: mod.previewShifted(waterfall, styles) }) : payload),
+    [mod, payload, curve, datasetId, xKey, waterfall, styles],
+  );
 }
+
+let fitPreviewMod: typeof import("../../lib/fitPreviewCurve") | undefined;
+const loadFitPreview = () => import("../../lib/fitPreviewCurve").then((m) => (fitPreviewMod = m));
 
 /** The reference lines the plot draws: the user's own, plus the two range edge lines of the FOCUSED
  *  analysis window while it is open on this dataset (store/rangeEdges). Screen only, never in the store. */

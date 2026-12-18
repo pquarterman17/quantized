@@ -62,7 +62,9 @@ describe("WindowFileDrop", () => {
   it("imports once when a closer handler (the Library) already imported the drop", () => {
     render(<WindowFileDrop />);
     const lib = document.body.appendChild(document.createElement("aside"));
-    lib.addEventListener("drop", (e) => importDroppedFiles(e as never, importFiles));
+    lib.addEventListener("drop", (e) => {
+      void importDroppedFiles(e as never, importFiles);
+    });
     drag("drop", lib, { files: [file("a.dat")] });
     expect(importFiles).toHaveBeenCalledTimes(1);
   });

@@ -30,8 +30,9 @@ import { type PlotWindow } from "../../lib/plotview";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import { useApp } from "../../store/useApp";
 import { useWindowsStore } from "../../store/hooks/useWindowsStore";
+import { isFileDrag } from "../../lib/fileDrop";
 import { dropOntoGraph, isLibraryDrag } from "../Stage/graphDrop";
-import { DATASET_DND } from "../Library/dnd";
+import { COLUMN_DND, DATASET_DND } from "../Library/dnd";
 import { Badge } from "../primitives";
 import FirstPlotSummary from "./FirstPlotSummary";
 import WindowTitleButtons from "./WindowTitleButtons";
@@ -128,13 +129,13 @@ export default function PlotWindowFrame({
     if (win.kind === "snapshot" || win.kind === "panel") return null;
     const types = e.dataTransfer.types;
     const onBody = win.kind === "plot" && !!win.datasetId && !!(e.target as Element).closest?.(".qzk-plotwin-body");
-    if (onBody && isLibraryDrag(types)) return "add";
+    if (onBody && (isLibraryDrag(types) || types.includes(COLUMN_DND) || isFileDrag(e.dataTransfer))) return "add";
     return types.includes(DATASET_DND) ? "rebind" : null;
   };
-  const addDroppedCurves = (dt: DataTransfer) => {
+  const addDroppedCurves = (e: React.DragEvent) => {
     if (!win.datasetId) return;
     if (!focused) focusWindow(win.id); // the graph to add to is this window's
-    dropOntoGraph(win.datasetId, dt);
+    dropOntoGraph(win.datasetId, e.dataTransfer, null, { id: win.id, e: e.nativeEvent }); // files, worksheet columns, Library data
   };
 
   const maximized = win.winState === "maximized";
@@ -169,7 +170,8 @@ export default function PlotWindowFrame({
   // the moment a dataset drag starts, not only the one the pointer happens
   // to be over (`dropping`, above).
   const isDropCandidate =
-    (activeDrag?.kind === "dataset" || activeDrag?.datasetId != null) && win.kind !== "snapshot" && win.kind !== "panel" && !dropping;
+    ((activeDrag?.kind === "dataset" || activeDrag?.datasetId != null) && win.kind !== "snapshot" && win.kind !== "panel" && !dropping) ||
+    (activeDrag?.kind === "column" && win.kind === "plot" && !!win.datasetId && !dropping); // worksheet columns add curves to a graph
 
   return (
     <div
@@ -195,9 +197,9 @@ export default function PlotWindowFrame({
         const mode = dropMode(e);
         if (!mode) return;
         e.preventDefault();
-        e.stopPropagation(); // a frame drop must never ALSO create a canvas window
+        if (!isFileDrag(e.dataTransfer)) e.stopPropagation(); // a frame drop must never ALSO create a canvas window (a file drop is marked taken instead, so the window-wide handler still hides its overlay)
         setDropping(false);
-        if (mode === "add") return addDroppedCurves(e.dataTransfer);
+        if (mode === "add") return addDroppedCurves(e);
         const droppedId = e.dataTransfer.getData(DATASET_DND);
         // The explicit gesture — rebinds even a pinned window (item 14).
         if (droppedId) rebindWindow(win.id, droppedId);
@@ -282,6 +284,7 @@ export default function PlotWindowFrame({
       </div>
       <div
         className="qzk-plotwin-body"
+        data-graph-drop={win.kind === "plot" && win.datasetId ? "" : undefined} // files dropped here join the graph: no "Drop to import" overlay
         style={win.bg !== "theme" ? { background: axesBg } : undefined}
       >
         {children}

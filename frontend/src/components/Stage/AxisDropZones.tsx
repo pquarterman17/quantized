@@ -14,6 +14,7 @@
 
 import { useRef, useState } from "react";
 
+import { COLUMN_DND } from "../Library/dnd";
 import { CHANNEL_DND, decodeChannelDrag, resolveAxisZone, type AxisZone } from "../../lib/dragaxis";
 import { dropOntoGraph, isLibraryDrag } from "./graphDrop";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
@@ -46,9 +47,11 @@ export default function AxisDropZones({ className, style, onContextMenu, onAxisD
   const hasY2 = useApp((s) => (s.y2Keys?.length ?? 0) > 0); // #6: Y2's band opens its dialog only when drawn
   const turned = useApp(turnedOf); // the bands name the axis they sit on
 
-  const isChannelDrag = (e: React.DragEvent): boolean => e.dataTransfer.types.includes(CHANNEL_DND);
   // Gap audit 3 N1: a Library dataset / book dropped on the graph adds curves.
   const activeId = useApp((s) => s.activeId);
+  // Worksheet column header(s): the same bands (bottom = X, left = Y, right = Y2), the plot body adds Y.
+  const isColumn = (e: React.DragEvent): boolean => !!activeId && e.dataTransfer.types.includes(COLUMN_DND);
+  const isChannelDrag = (e: React.DragEvent): boolean => e.dataTransfer.types.includes(CHANNEL_DND) || isColumn(e);
   const [adding, setAdding] = useState(false);
   const isGraphDrop = (e: React.DragEvent): boolean => !!activeId && isLibraryDrag([...e.dataTransfer.types]);
 
@@ -98,7 +101,12 @@ export default function AxisDropZones({ className, style, onContextMenu, onAxisD
         }
         if (!isChannelDrag(e)) return;
         e.preventDefault(); // required every dragover to keep the drop legal
-        setZone(zoneAt(e));
+        const z = zoneAt(e);
+        if (isColumn(e)) {
+          e.stopPropagation(); // this stage is the target, not the window around it
+          if (adding !== (z === null)) setAdding(z === null); // the middle adds as Y: say so
+        }
+        setZone(z);
       }}
       onDragLeave={(e) => {
         if (adding && !ref.current?.contains(e.relatedTarget as Node | null)) setAdding(false);
@@ -117,7 +125,12 @@ export default function AxisDropZones({ className, style, onContextMenu, onAxisD
         const landedZone = zoneAt(e);
         setDepth(0);
         setZone(null);
-        if (!landedZone || (e.target as Element).closest?.("[data-qz-row-drop]")) return; // dead interior, or a legend-row reorder (useLegendRowReorder): cancel
+        setAdding(false);
+        if (isColumn(e)) {
+          e.stopPropagation(); // never also rebind the window or open a new one
+          return dropOntoGraph(activeId!, e.dataTransfer, landedZone);
+        }
+        if (!landedZone || (e.target as Element).closest?.("[data-qz-row-drop]")) return; // dead interior, or a legend-row reorder (store/legendDragTargets): cancel
         const payload = decodeChannelDrag(e.dataTransfer.getData(CHANNEL_DND));
         if (payload) onAxisDrop(landedZone, payload.datasetId, payload.channel);
       }}

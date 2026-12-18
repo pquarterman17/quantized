@@ -59,7 +59,7 @@ export function layerCurvesOf(s: AppState, targetId: string): LinkedCurve[] {
 
 /** Apply `rows` to the graph `targetId` shows. Returns true when it changed
  *  something; a draft with problems is refused (toast) and changes nothing. */
-export function applyLayerContents(targetId: string, rows: readonly LayerRow[], drafted?: readonly LinkedCurve[]): boolean {
+export function applyLayerContents(targetId: string, rows: readonly LayerRow[], drafted?: readonly LinkedCurve[], quiet = false): boolean {
   flushLinkedCurves(); // a mask just set on the graph reaches its sources first
   const s = useApp.getState();
   const target = s.datasets.find((d) => d.id === targetId);
@@ -77,15 +77,15 @@ export function applyLayerContents(targetId: string, rows: readonly LayerRow[], 
     toast(`can't change “${target.name}”: ${problems[0]}`, "danger");
     return false;
   }
-  if (target.linkedCurves) applyToGraph(target, old, rows);
-  else applyToPlain(target, old, rows);
+  if (target.linkedCurves) applyToGraph(target, old, rows, quiet);
+  else applyToPlain(target, old, rows, quiet);
   return true;
 }
 
-function applyToGraph(target: Dataset, old: readonly LinkedCurve[], rows: readonly LayerRow[]): void {
+function applyToGraph(target: Dataset, old: readonly LinkedCurve[], rows: readonly LayerRow[], quiet = false): void {
   const id = target.id;
   // A live graph is assembled, never a pending book; the guard keeps the rule uniform.
-  if (resolvePendingEdit(useApp.getState, target, "editing layer contents", () => applyToGraph(target, old, rows))) return;
+  if (resolvePendingEdit(useApp.getState, target, "editing layer contents", () => applyToGraph(target, old, rows, quiet))) return;
   const s0 = useApp.getState();
   s0.recordHistory("edit layer contents");
   const autoTitle = s0.activeId === id && s0.yAxisLabel === linkedGraphYTitle(old, s0.datasets);
@@ -134,7 +134,7 @@ function applyToGraph(target: Dataset, old: readonly LinkedCurve[], rows: readon
     ...(autoTitle ? { yAxisLabel: linkedGraphYTitle(curves, datasets) } : {}),
   });
   watchLinkedCurves();
-  toast(`updated “${target.name}”: ${curves.length} curve${curves.length === 1 ? "" : "s"} — Undo restores the previous layer`, "ok");
+  if (!quiet) toast(`updated “${target.name}”: ${curves.length} curve${curves.length === 1 ? "" : "s"} — Undo restores the previous layer`, "ok");
 }
 
 /** `data` with its column-indexed error pairings moved by one shift. */
@@ -165,7 +165,7 @@ function forgetColumns(v: Pick<AppState, "seriesLabels" | "errKeys">, cols: Set<
   return { seriesLabels, errKeys };
 }
 
-function applyToPlain(target: Dataset, old: readonly LinkedCurve[], rows: readonly LayerRow[]): void {
+function applyToPlain(target: Dataset, old: readonly LinkedCurve[], rows: readonly LayerRow[], quiet = false): void {
   const s = useApp.getState();
   const ownOnly = rows.every((r) => r.from !== null && sameBinding(r.curve, old[r.from]));
   if (ownOnly) {
@@ -174,7 +174,7 @@ function applyToPlain(target: Dataset, old: readonly LinkedCurve[], rows: readon
     const keys = rows.map((r) => r.curve.yKey);
     const hidden = s.hiddenChannels.filter((c) => !keys.includes(c));
     useApp.setState({ yKeys: [...keys, ...hidden], seriesOrder: [...keys, ...hidden] });
-    toast(`updated “${target.name}”: ${keys.length} curve${keys.length === 1 ? "" : "s"}`, "ok");
+    if (!quiet) toast(`updated “${target.name}”: ${keys.length} curve${keys.length === 1 ? "" : "s"}`, "ok");
     return;
   }
   const graph = landGraph(rows.map((r) => r.curve));
@@ -186,13 +186,13 @@ function applyToPlain(target: Dataset, old: readonly LinkedCurve[], rows: readon
     }),
   );
   if (Object.keys(styles).length > 0) useApp.setState({ seriesStyles: styles });
-  toast(`made a live graph “${graph.name}” with ${rows.length} curves`, "ok");
+  if (!quiet) toast(`made a live graph “${graph.name}” with ${rows.length} curves`, "ok");
 }
 
 /** Drag a dataset (or a book: every sheet in it) from the Library onto a
  *  graph: its Y columns — the designated Y columns, each on its own X, else
  *  its primary channel — join the graph as linked curves (one undo step). */
-export async function addDatasetsToGraph(targetId: string, ids: readonly string[]): Promise<boolean> {
+export async function addDatasetsToGraph(targetId: string, ids: readonly string[], maxCurves = Infinity): Promise<boolean> {
   let sources: Dataset[];
   try {
     sources = await useApp.getState().resolveDatasets([...ids]);
@@ -202,7 +202,9 @@ export async function addDatasetsToGraph(targetId: string, ids: readonly string[
   }
   const target = useApp.getState().datasets.find((d) => d.id === targetId);
   const usable = sources.filter((d) => !is2DMap(d.data) && d.id !== targetId);
-  const curves = curvesForDatasets(usable, (d) => primaryChannel(d.data));
+  const all = curvesForDatasets(usable, (d) => primaryChannel(d.data));
+  const curves = all.slice(0, maxCurves); // a many-sheet file: the first sheets' curves, said in a toast
+  if (curves.length < all.length) toast(`added the first ${curves.length} of ${all.length} curves — add the rest from Layer Contents`, "info");
   if (!target || curves.length === 0) {
     toast(target ? "nothing to plot from the dropped data (a map, or the graph itself)" : "that graph is gone", "danger");
     return false;
@@ -232,8 +234,8 @@ export function addDroppedToGraph(targetId: string, dropped: { book: string; dat
 }
 
 /** Append `curves` to the graph `targetId` shows (one undo step). */
-export function appendCurvesTo(targetId: string, curves: readonly LinkedCurve[]): boolean {
+export function appendCurvesTo(targetId: string, curves: readonly LinkedCurve[], quiet = false): boolean {
   const s = useApp.getState();
   const old = layerCurvesOf(s, targetId);
-  return applyLayerContents(targetId, [...old.map((curve, from) => ({ curve, from })), ...curves.map((curve) => ({ curve, from: null }))]);
+  return applyLayerContents(targetId, [...old.map((curve, from) => ({ curve, from })), ...curves.map((curve) => ({ curve, from: null }))], undefined, quiet);
 }
