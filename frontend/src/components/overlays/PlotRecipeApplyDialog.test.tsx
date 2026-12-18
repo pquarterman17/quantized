@@ -185,24 +185,21 @@ describe("PlotRecipeApplyDialog — spatial panel rebind", () => {
 // Q6 (c): a recipe captured from a COMPOSITE panel window goes through the
 // same rebind picker when one of its datasets is missing, and "Apply" opens
 // the composite window.
-describe("PlotRecipeApplyDialog — composite panel window rebind", () => {
-  it("picks a stand-in for a missing dataset and applies a new panel window", async () => {
+describe("PlotRecipeApplyDialog — composite panel window over the selection", () => {
+  it("needs no rebind for a missing source dataset: it applies a new panel window over the selection", async () => {
     reset();
     const d1 = dataset(["2theta", "Intensity", "Ierr"]);
     const d2 = dataset(["2theta", "Intensity", "Ierr"], "d2");
     useApp.setState({ datasets: [d1, d2] });
     const win = useApp.getState().createPanelWindow(["d1", "d2"], "grid");
     const recipeId = await useApp.getState().saveAsPlotRecipe("Pair", "d1", win);
-    // d2 is gone; d9 is available as a stand-in.
-    useApp.setState({ plotWindows: [], datasets: [d1, dataset(["2theta", "Intensity", "Ierr"], "d9")] });
-    await useApp.getState().applyPlotRecipe(recipeId!, "d1");
+    // d2 is gone; the user selected d1 and d9, so those fill the new window.
+    useApp.setState({ plotWindows: [], datasets: [d1, dataset(["2theta", "Intensity", "Ierr"], "d9")], selectedIds: ["d1", "d9"] });
+    expect(await useApp.getState().applyPlotRecipe(recipeId!, "d1")).toBe(true);
     render(<PlotRecipeApplyDialog />);
 
-    fireEvent.change(screen.getByRole("combobox", { name: 'Panel 2 dataset ("d2.xy")' }), { target: { value: "d9" } });
-    await waitFor(() => expect(useApp.getState().pendingRecipeApplication?.resolution.unmatched).toEqual([]));
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-    await waitFor(() => expect(useApp.getState().pendingRecipeApplication).toBeNull());
-
+    expect(useApp.getState().pendingRecipeApplication).toBeNull();
+    expect(screen.queryByRole("combobox", { name: /Panel 2 dataset/ })).toBeNull();
     const panel = useApp.getState().plotWindows.find((w) => w.kind === "panel")?.panel;
     expect(panel).toEqual({ datasetIds: ["d1", "d9"], layout: "grid" });
   });
