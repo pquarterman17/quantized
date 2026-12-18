@@ -1,5 +1,5 @@
-"""``sy`` / ``dy`` / ``sx`` / ``dx`` read as uncertainties only straight after a value column (mirrors
-frontend/src/lib/errorAxisUncertainty.test.ts)."""
+"""``sy`` / ``dy`` / ``sx`` / ``dx`` read as uncertainties only straight after a value
+column (mirrors frontend/src/lib/errorAxisUncertainty.test.ts)."""
 
 from __future__ import annotations
 
@@ -29,5 +29,7 @@ def _b(labels: list[str]) -> list[tuple[int, int, str]]:
         (["M", "sigma_y"], [(1, 0, "y")]),
     ],
 )
-def test_short_uncertainty_spellings(labels: list[str], expected: list[tuple[int, int, str]]) -> None:
+def test_short_uncertainty_spellings(
+    labels: list[str], expected: list[tuple[int, int, str]]
+) -> None:
     assert _b(labels) == expected
