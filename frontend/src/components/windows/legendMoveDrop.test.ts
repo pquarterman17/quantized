@@ -54,7 +54,7 @@ describe("legendMoveDrop", () => {
 
 describe("legendMoveDrop on a panel window", () => {
   it("names the cell under the pointer and passes its index", async () => {
-    document.body.innerHTML = `<div data-qz-window="w3"><div class="qzk-panel-cell"><i data-cell-key="cell:d2#0"></i><b id="hd"></b></div><div class="qzk-panel-cell"><i data-cell-key="cell:d2#1"></i><b id="hd2"></b></div></div>`;
+    document.body.innerHTML = `<div data-qz-window="w3"><div class="qzk-panel-cell"><i data-cell-key="fig:wcell:w3:cell:d2#0@d2"></i><b id="hd"></b></div><div class="qzk-panel-cell"><i data-cell-key="fig:wcell:w3:cell:d2#1@d2"></i><b id="hd2"></b></div></div>`;
     useApp.setState({ plotWindows: [{ id: "w3", kind: "panel", datasetId: null, title: "P", panel: { datasetIds: ["d2", "d2"], layout: "grid" } } as never] });
     beginLegendDrag({ datasetId: "d1", channel: 3, windowId: "w1" });
     ev("dragover", document.getElementById("hd2")!);

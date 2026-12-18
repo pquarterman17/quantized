@@ -6,6 +6,8 @@
 import { legendDrag } from "../../lib/legendDrag";
 import { cellKeys } from "../../lib/panelChannelCells";
 import { displayedWindowTitle } from "../../lib/plotWindows";
+import type { WindowRef } from "../../lib/windowLayout/types";
+import { plotIdOf } from "../../store/windowLayoutActions";
 import { useApp } from "../../store/useApp";
 
 let armed = false;
@@ -43,15 +45,16 @@ function show(frame: HTMLElement, text: string, x: number, y: number): void {
 /** The plot window a legend drag over `e` would drop on, or null (nothing live, the same window, not a plot). */
 function targetOf(e: DragEvent): { frame: HTMLElement; id: string; title: string; cell: number | null } | null {
   const d = legendDrag();
-  const frame = (e.target as Element | null)?.closest?.<HTMLElement>("[data-qz-window]");
-  const id = frame?.dataset.qzWindow;
+  // a floating window's frame carries its id; a docked one (the layout's frame) carries its layout ref
+  const frame = (e.target as Element | null)?.closest?.<HTMLElement>("[data-qz-window],[data-wl-window]");
+  const id = frame?.dataset.qzWindow ?? (frame?.dataset.wlWindow ? plotIdOf(frame.dataset.wlWindow as WindowRef) : null);
   if (!d?.windowId || !frame || !id || id === d.windowId) return null;
   const s = useApp.getState();
   const win = s.plotWindows.find((w) => w.id === id);
   if (!win) return null;
   if (win.kind === "panel" && win.panel) { // a panel window takes the curve as a new cell after the one under the pointer
     const key = (e.target as Element).closest?.(".qzk-panel-cell")?.querySelector<HTMLElement>("[data-cell-key]")?.dataset.cellKey;
-    const cell = key ? cellKeys(win.panel.datasetIds).indexOf(key) : -1;
+    const cell = key ? cellKeys(win.panel.datasetIds).findIndex((k) => key.includes(`:${k}@`)) : -1; // the body's key is `fig:wcell:<window>:<cell key>@<sheet>`
     return { frame, id, title: `${displayedWindowTitle(win, s.datasets)} (new panel${cell >= 0 ? ` after ${cell + 1}` : ""})`, cell: cell >= 0 ? cell : null };
   }
   return win.kind === "plot" && win.datasetId ? { frame, id, title: displayedWindowTitle(win, s.datasets), cell: null } : null;

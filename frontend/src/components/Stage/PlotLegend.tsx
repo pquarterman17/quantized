@@ -248,7 +248,7 @@ export default function PlotLegend(props: PlotLegendProps) {
                       encodeChannelDrag({ datasetId: active!.id, channel }),
                     );
                     e.dataTransfer.effectAllowed = "copyMove"; // an axis band copies the channel's role; another plot window moves (Ctrl: copies) the curve
-                    beginLegendDrag({ datasetId: active!.id, channel, windowId: useApp.getState().focusedWindowId ?? undefined, plotted, flip: up === 1 });
+                    beginLegendDrag({ datasetId: active!.id, channel, plotted, flip: up === 1 });
                   }
                 : undefined
             }

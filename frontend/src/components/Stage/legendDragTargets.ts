@@ -31,6 +31,8 @@ function rowAt(e: DragEvent): { row: HTMLElement; channel: number; below: boolea
 }
 
 export function armLegendDragTargets(): void {
+  const d = legendDrag();
+  if (d) d.windowId ??= useApp.getState().focusedWindowId ?? undefined; // the window whose legend this row is in: the focused one
   armMoveDrop();
   if (armed) return;
   armed = true;
