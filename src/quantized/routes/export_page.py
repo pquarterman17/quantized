@@ -191,6 +191,9 @@ class FigurePageRequest(BaseModel):
     link_x: bool = False
     link_y: bool = False
     align_labels: bool = False
+    # Optional page options (off = today's page): see calc.figure_page_shared.
+    shared_axes: bool = False
+    page_legend: bool = False
     resize_mode: str = "constrained"  # constrained | tight | none
     svg_text_as_paths: bool = Field(default=False, description=SVG_TEXT_AS_PATHS_DOC)
     # The Stage's per-channel stack (one column, x on the bottom panel only).
@@ -355,6 +358,8 @@ def export_figure_page(req: FigurePageRequest) -> Response:
             link_x=req.link_x,
             link_y=req.link_y,
             align_labels=req.align_labels,
+            shared_axes=req.shared_axes,
+            page_legend=req.page_legend,
             resize_mode=req.resize_mode,
             svg_text_as_paths=req.svg_text_as_paths,
             stack=req.stack,
