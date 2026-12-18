@@ -58,6 +58,7 @@
 
 import { spatialComposition } from "../lib/composition";
 import { createFigureDocument } from "../lib/figureDocument";
+import { splitChannelCells } from "../lib/panelChannelCells";
 import { mapViewFor, type MapViewMap } from "../lib/mapView";
 import type { RecipeMapView } from "../lib/plotRecipeSchema";
 import type { PlotRecipe } from "../lib/plotRecipe";
@@ -147,9 +148,15 @@ export async function applyResolvedRecipe(
     // Q6: a composite panel window opens a new composite window, exactly as
     // the Library quick pick does (`focusWindow` only raises a panel window).
     // The captured map view lands on the TARGET dataset, as below.
-    const { datasetIds, layout } = resolved.panelWindow;
+    const { datasetIds, layout, split } = resolved.panelWindow;
     const { map } = resolved;
-    get().focusWindow(state.createPanelWindow(datasetIds, layout));
+    const windowId = state.createPanelWindow(datasetIds, layout);
+    if (split !== undefined && layout !== "overlay") {
+      // The recipe's own "One panel per channel" choice (the window's cells, in the gesture's one history entry).
+      const cells = split ? splitChannelCells(datasetIds, get().datasets) : { datasetIds };
+      set((s) => ({ plotWindows: s.plotWindows.map((w) => (w.id === windowId && w.panel ? { ...w, panel: { ...cells, layout: w.panel.layout } } : w)) }));
+    }
+    get().focusWindow(windowId);
     set((s) => ({
       status: `applied plot recipe "${recipe.name}"`,
       ...(map ? { mapViews: withRecipeMap(s.mapViews, dataset.id, map) } : {}),

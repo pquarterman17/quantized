@@ -135,3 +135,46 @@ describe("applying a captured composite panel window", () => {
     expect(panelWindows()[0].panel).toEqual({ datasetIds: ["d4", "d2", "d9"], layout: "row" });
   });
 });
+
+describe("the window's 'One panel per channel' option in a recipe", () => {
+  const multi = (id: string): Dataset => ({ ...dataset(id), name: `${id}.xy`, data: { ...dataset(id).data, values: [[1, 2, 3], [4, 5, 6]], time: [0, 1], labels: ["x", "A", "B"], units: ["", "", ""] } });
+  const cellsOf = (w: { panel?: { datasetIds: string[]; cellChannels?: (number | null)[] } }) => w.panel!;
+
+  async function saveSplitPair(): Promise<string> {
+    resetStore([multi("d1"), multi("d2")]);
+    const win = useApp.getState().createPanelWindow(["d1", "d2"], "row");
+    expect(cellsOf(panelWindows()[0]).cellChannels).toBeUndefined(); // two sheets: one cell each
+    const { setPanelChannelSplit } = await import("./panelChannelSplit");
+    setPanelChannelSplit(win, true);
+    expect(cellsOf(panelWindows()[0]).datasetIds).toHaveLength(6);
+    return (await useApp.getState().saveAsPlotRecipe("Split pair", "d1", win))!;
+  }
+
+  it("a split several-sheet window is captured with the option and applies split again", async () => {
+    const id = await saveSplitPair();
+    const [recipe] = useApp.getState().plotRecipes;
+    expect(recipe.panelWindow).toEqual({ datasets: [null, "d2.xy"], layout: "row", split: true });
+    expect(sanitizeRecipes([recipe])[0].panelWindow?.split).toBe(true);
+    const saved = useApp.getState().plotRecipes;
+    useApp.setState({ datasets: [multi("d1"), multi("d2"), multi("d4")], plotWindows: [], plotRecipes: saved });
+    expect(await useApp.getState().applyPlotRecipe(id, "d4")).toBe(true);
+    const p = cellsOf(panelWindows()[0]);
+    expect(p.datasetIds).toEqual(["d4", "d4", "d4", "d2", "d2", "d2"]);
+    expect(p.cellChannels).toEqual([0, 1, 2, 0, 1, 2]);
+  });
+
+  it("a single-sheet window the user merged comes back merged; one left split records nothing", async () => {
+    resetStore([multi("d1")]);
+    const win = useApp.getState().createPanelWindow(["d1"], "row");
+    expect(cellsOf(panelWindows()[0]).datasetIds).toHaveLength(3); // a one-dataset window opens split
+    await useApp.getState().saveAsPlotRecipe("Default", "d1", win);
+    expect(useApp.getState().plotRecipes[0].panelWindow?.split).toBeUndefined();
+    const { setPanelChannelSplit } = await import("./panelChannelSplit");
+    setPanelChannelSplit(win, false);
+    const id = (await useApp.getState().saveAsPlotRecipe("Merged", "d1", win))!;
+    expect(useApp.getState().plotRecipes.find((r) => r.id === id)?.panelWindow?.split).toBe(false);
+    useApp.setState({ plotWindows: [] });
+    await useApp.getState().applyPlotRecipe(id, "d1");
+    expect(cellsOf(panelWindows()[0]).datasetIds).toEqual(["d1"]);
+  });
+});
