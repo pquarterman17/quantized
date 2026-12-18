@@ -23,6 +23,7 @@ import { sortWorksheetRows } from "../../../store/sortRows";
 import { deleteColumns, insertColumn, moveColumn } from "../../../store/worksheetColumns";
 import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
 import { CORNER_COL } from "./GridHeader";
+import { addToGraphItems } from "./addToGraphMenu";
 import { labelRowItems } from "./labelRowsMenu";
 import type { WorksheetView } from "./useWorksheetView";
 import type { ScvTarget } from "../../../lib/setColumnValues";
@@ -180,6 +181,7 @@ function columnItems(
               ),
           }),
     }),
+    ...addToGraphItems(ds, targets),
     ...(readOnly ? [] : complexPairItems(ds, col, view)),
     ...(readOnly || targets.every((c) => c < 0)
       ? []

@@ -101,7 +101,7 @@ export interface LibrarySelection {
  *  resting drop-candidate highlight now reacts to for worksheet placement —
  *  a plain "dataset" drag no longer marks any folder as a candidate. */
 export interface ActiveDrag {
-  kind: "dataset" | "folder" | "workbook";
+  kind: "dataset" | "folder" | "workbook" | "column"; // "column": worksheet column header(s), `id` = the sheet
   id: string;
   /** A workbook drag from a collapsed single-sheet row (collapsedSheetOf) ALSO
    *  carries its sheet's DATASET_DND payload, so plot windows still light up. */

@@ -13,13 +13,15 @@ export const isFileDrag = (dt: DataTransfer | null | undefined): boolean => !!dt
 
 const taken = new WeakSet<Event>();
 
-/** Import the files carried by a drop event once; later callers see it taken. */
-export function importDroppedFiles(e: Event & { dataTransfer: DataTransfer | null }, importFiles: (f: File[]) => unknown): void {
-  if (taken.has(e)) return;
+/** Import the files carried by a drop event once; later callers see it taken.
+ *  Returns what `importFiles` resolves to (the new dataset ids, for a caller
+ *  that places them -- a drop onto a graph), else undefined. */
+export function importDroppedFiles<T>(e: Event & { dataTransfer: DataTransfer | null }, importFiles: (f: File[]) => T): T | undefined {
+  if (taken.has(e)) return undefined;
   taken.add(e);
   const files = Array.from(e.dataTransfer?.files ?? []);
   if (files.some((f) => /\.dwk$/i.test(f.name))) return void runLazy("Opening workspace…", () => import("./dropWorkspace")).then((m) => m.openDroppedWorkspace(files), onLoadFailure);
-  if (files.length) void importFiles(files);
+  return files.length ? importFiles(files) : undefined;
 }
 
 /** A drop-target element's props + "a file is over me" state (Library column). */
@@ -41,7 +43,7 @@ export function useFileDropTarget(importFiles: (f: File[]) => unknown) {
       onDrop: (e: ReactDragEvent) => {
         e.preventDefault();
         setDragging(false);
-        importDroppedFiles(e.nativeEvent, importFiles);
+        void importDroppedFiles(e.nativeEvent, importFiles);
       },
     },
   };

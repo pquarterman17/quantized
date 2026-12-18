@@ -2,7 +2,7 @@
 // shared model expressions, drawn only for its own dataset and X channel, a
 // dotted line that is never a fit.
 
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { useFitPreviewPayload } from "../components/Stage/useStageOverlays";
@@ -77,11 +77,13 @@ describe("withFitPreview", () => {
 });
 
 describe("useFitPreviewPayload (the Stage's read)", () => {
-  it("follows the slot and the plotted X, and is gone once the slot clears", () => {
+  it("follows the slot and the plotted X, and is gone once the slot clears", async () => {
     const p = payload();
     const { result } = renderHook(() => useFitPreviewPayload(p, "d"));
     expect(result.current).toBe(p);
     act(() => setFitPreview(curve()));
+    // The composer loads on the first preview (a chunk of its own).
+    await waitFor(() => expect(result.current).not.toBe(p));
     expect(result.current!.series.at(-1)!.label).toBe("initial guess");
     act(() => useApp.setState({ xKey: 2 }));
     expect(result.current).toBe(p);

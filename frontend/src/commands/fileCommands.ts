@@ -8,7 +8,6 @@ import { exportConsolidated, exportHdf5, exportOrigin, exportXrdCsv, originComSt
 import { makeDemoDataset } from "../lib/demo";
 import { hasDesktopShell } from "../lib/desktopBridge";
 import type { StoreGet } from "../lib/exportActive";
-import { loadGraphTemplates, saveGraphTemplate } from "../lib/figuredoc";
 import { chooseImportSources, runImportEntry } from "../lib/importEntry";
 import { rejectIfImportRunning } from "../lib/importRunningGuard";
 import { openFilePicker } from "../lib/openFilePicker";
@@ -120,8 +119,9 @@ export function buildFileCommands(s: StoreGet): Action[] {
       run: () =>
         openFilePicker((files) => {
           if (files.length === 0) return;
-          void runLazy("Loading template import…", () => import("../lib/originTemplate"))
-            .then((m) => m.importOriginTemplateFiles(files, { load: loadGraphTemplates, save: saveGraphTemplate }), onLoadFailure);
+          // The template store (lib/figuredoc) loads with the importer, not at startup.
+          void runLazy("Loading template import…", () => Promise.all([import("../lib/originTemplate"), import("../lib/figuredoc")]))
+            .then(([m, store]) => m.importOriginTemplateFiles(files, { load: store.loadGraphTemplates, save: store.saveGraphTemplate }), onLoadFailure);
         }, ".otp,.otpu"),
     },
     {
