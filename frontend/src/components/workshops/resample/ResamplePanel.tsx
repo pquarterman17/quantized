@@ -202,15 +202,11 @@ function ResampleWorkshop() {
 
           <WorkbenchProgress progress={r.progress} label="Resample batch progress" onStop={r.stop} stopLabel="Stop" />
 
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={!r.canCreate}
-            onClick={() => void r.create()}
-            style={{ marginTop: 12, width: "100%" }}
-          >
-            {r.busy ? "Creating…" : `Create ${n > 1 ? `${n} resampled datasets` : "resampled dataset"}`}
-          </Button>
+          <div className="qzk-win-actions" style={{ marginTop: 12 }}>
+            <Button variant="primary" size="sm" disabled={!r.canCreate} onClick={() => void r.create()} style={{ width: "100%" }}>
+              {r.busy ? "Creating…" : `Create ${n > 1 ? `${n} resampled datasets` : "resampled dataset"}`}
+            </Button>
+          </div>
           <WorkbenchMessage error={r.error} />
         </>
       )}

@@ -195,7 +195,6 @@ export function buildDataCommands(s: StoreGet): Action[] {
       group: "Data",
       section: "Rows & summary",
       label: "Data filter…",
-      keywords: "crop trim mask range select rows exclude hide remove points",
       run: () => s().setDataFilterOpen(true),
     },
     // ── Data ──

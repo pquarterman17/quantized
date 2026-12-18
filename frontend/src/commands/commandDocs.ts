@@ -53,7 +53,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   },
   "quick-convert": {
     description: "Convert data files to CSV, Excel, HDF5 and more, without loading them into the workspace.",
-    keywords: "convert converter export csv xlsx hdf5 nexus mat json npz batch files",
+    keywords: "convert converter export csv xlsx hdf5 nexus mat json npz batch many bulk folder files",
   },
   "open-workspace": { description: "Replace the current session with a previously saved Quantized workspace." },
   "open-workspace-safe": {
@@ -189,7 +189,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   },
   "data-filter": {
     description: "Filter worksheet rows interactively using conditions on one or more columns.",
-    keywords: "jmp local data filter rows condition level range Data filter live per-column row filter",
+    keywords: "jmp local data filter rows condition level range Data filter live per-column row filter crop trim mask exclude hide remove points",
   },
   merge: {
     description: "Append the selected datasets' rows into one new dataset, by column position or name, with a live preview.",
@@ -263,7 +263,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   },
   "plot-setup": {
     description: "Choose which column is X, Y, Y error, X error and Label for the current plot, and list every plot with its columns and rows.",
-    keywords: "plot setup role grid x y error label columns designation plot list range origin",
+    keywords: "plot setup role grid x y error label columns designation plot list range origin axis labels titles choose pick select",
   },
   "layer-contents": {
     description: "List the current graph's curves: add from any dataset, remove, reorder, or re-bind a curve to another X/Y.",

@@ -90,15 +90,11 @@ function ReshapeWorkshop() {
               </Checkbox>
             </div>
           )}
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={!r.canCreate}
-            onClick={() => void r.create()}
-            style={{ marginTop: 12, width: "100%" }}
-          >
-            {r.busy ? "Creating…" : "Create"}
-          </Button>
+          <div className="qzk-win-actions" style={{ marginTop: 12 }}>
+            <Button variant="primary" size="sm" disabled={!r.canCreate} onClick={() => void r.create()} style={{ width: "100%" }}>
+              {r.busy ? "Creating…" : "Create"}
+            </Button>
+          </div>
           {r.commitError && (
             <div className="qzk-ds-meta" role="alert" style={{ marginTop: 8, color: "var(--danger)" }}>
               {r.commitError}

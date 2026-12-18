@@ -254,7 +254,7 @@ export default function FigurePageView() {
             <SlotSpanFields index={selIdx} span={sel.span} status={slotBlockStatus(sel)} block={slotBlock(sel)} blocks={p.blocks} />
           )}
 
-          <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+          <div className="qzk-win-actions" style={{ display: "flex", gap: 6, marginTop: 6 }}>
             <Button variant="primary" onClick={() => void p.exportNow()}>
               Export {p.fmt.toUpperCase()}
             </Button>
