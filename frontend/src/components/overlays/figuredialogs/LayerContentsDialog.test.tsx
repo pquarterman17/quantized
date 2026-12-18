@@ -45,13 +45,13 @@ describe("Layer Contents dialog (N1)", () => {
 
   it("removes, reorders and adds, then Apply commits one undo step", () => {
     openFromCommand();
-    fireEvent.click(screen.getByRole("button", { name: "Move Curve 1 down" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Move Curve 1 \(Sa\) down$/ }));
     fireEvent.change(screen.getByLabelText("New curve dataset"), { target: { value: "c" } });
     // A new curve starts on the picked dataset's main channel, ready to add.
     expect((screen.getByLabelText("New curve Y") as HTMLSelectElement).value).toBe("0");
     fireEvent.change(screen.getByLabelText("New curve Y"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Add curve" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove Curve 2" })); // Sa, now second
+    fireEvent.click(screen.getByRole("button", { name: /^Remove Curve 2 \(/ })); // Sa, now second
     expect(curveIds()).toEqual(["a0", "b0"]); // nothing before Apply
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(curveIds()).toEqual(["b0", "c1"]);
@@ -61,7 +61,7 @@ describe("Layer Contents dialog (N1)", () => {
 
   it("re-binding to another dataset clears Y and holds Apply until one is picked", () => {
     openFromCommand();
-    fireEvent.click(screen.getByRole("button", { name: "Change data of Curve 1" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Change data of Curve 1 \(/ }));
     fireEvent.change(screen.getByLabelText("Curve 1 dataset"), { target: { value: "c" } });
     expect((screen.getByLabelText("Curve 1 Y") as HTMLSelectElement).value).toBe("-1");
     const apply = screen.getByRole("button", { name: "Apply" });
@@ -75,7 +75,7 @@ describe("Layer Contents dialog (N1)", () => {
 
   it("Cancel leaves the graph untouched", () => {
     openFromCommand();
-    fireEvent.click(screen.getByRole("button", { name: "Remove Curve 1" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Remove Curve 1 \(/ }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(curveIds()).toEqual(["a0", "b0"]);
     expect(useApp.getState().history).toHaveLength(0);
