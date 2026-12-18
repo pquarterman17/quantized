@@ -13092,6 +13092,11 @@ export interface components {
             model?: string | null;
             /** P0 */
             p0?: (number | null)[][] | (number | null)[] | null;
+            /**
+             * Scale Errors
+             * @default true
+             */
+            scale_errors?: boolean;
             /** Upper */
             upper?: (number | null)[] | null;
         };

@@ -5,7 +5,7 @@
 // Export dialog, Page setup and the Publication preview's Canvas group, which
 // all write the same `PageSetup` width / height / unit.
 
-import { fromInches } from "./pageGeometry";
+import { fromInches, toInches } from "./pageGeometry";
 import { DEFAULT_PAGE_HEIGHT_IN, DEFAULT_PAGE_WIDTH_IN, type PageUnit } from "./pagesetup";
 
 export const GOLDEN = (1 + Math.sqrt(5)) / 2;
@@ -107,4 +107,25 @@ export function resolveSnap(
 /** The other side after `side` is edited to `value` with the aspect locked at `ratio` (width / height). */
 export function lockedCounterpart(side: "width" | "height", value: number, ratio: number): number {
   return r3(side === "width" ? value / ratio : value * ratio);
+}
+
+/** The length fields of a page dialog: the page's sides and (Page setup) its margins. */
+const LENGTH_KEYS = ["width", "height", "mleft", "mright", "mtop", "mbottom"] as const;
+
+/** Changing the Unit select converts the typed lengths to it (the same physical page), it does not relabel them:
+ *  6 x 4 in becomes 15.24 x 10.16 cm. A blank or unreadable field stays as it is; zero is a real margin and converts to 0. */
+export function unitChangePatch(
+  values: Record<string, number | string | boolean>,
+  from: PageUnit,
+  to: PageUnit,
+): Record<string, number | string | boolean> {
+  if (from === to) return {};
+  const out: Record<string, number | string | boolean> = {};
+  for (const key of LENGTH_KEYS) {
+    const v = values[key];
+    if (v === undefined || v === "" || typeof v === "boolean") continue;
+    const n = Number(v);
+    if (Number.isFinite(n) && n >= 0) out[key] = r3(fromInches(toInches(n, from), to));
+  }
+  return out;
 }

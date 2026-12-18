@@ -12,11 +12,11 @@ import type { SeriesStyle } from "../../lib/types";
 
 /** The canvas' excluded companion: line-free 5px hollow circles. */
 const EXCLUDED_SAMPLE: SeriesStyle = { width: 0, marker: true, markerShape: "circle", markerSize: 5 };
-/** A fit band's legend sample: the edge `uplotSeries` draws, dashed for the
- *  confidence band and dotted for the prediction band (edges 3 and 4, as the
- *  export draws them), so the two swatches are told apart. */
-const BAND_SAMPLE: SeriesStyle = { width: 1, line: "dashed" };
-const PREDICTION_BAND_SAMPLE: SeriesStyle = { width: 1, line: "dotted" };
+/** A fit band's legend sample, as the export's legend draws it (`calc.figure_bar_look.area_swatch`): the confidence
+ *  band a light filled box with a solid edge, the prediction band (edges 3 and 4) a dotted outline over a fainter
+ *  fill, so the two swatches are told apart. Fills are the canvas' band shades (`uplotSeries`: 20 % and 10 %). */
+const BAND_SAMPLE: SeriesStyle = { width: 1, fill: "under", fillAlpha: 0.2 };
+const PREDICTION_BAND_SAMPLE: SeriesStyle = { width: 1, line: "dotted", fill: "under", fillAlpha: 0.1 };
 /** A fit curve's legend sample: the thinner dashed line `uplotSeries` draws. */
 const FIT_SAMPLE: SeriesStyle = { width: 1.2, line: "dashed" };
 /** The initial-guess preview's legend sample: the dotted line `uplotSeries` draws. */

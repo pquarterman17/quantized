@@ -76,6 +76,9 @@ export function fitLabelPlace(
   };
 }
 
+/** Clearance (axes fraction) a table keeps from a data point: the symbols, error bars and band edges are wider than the point itself. */
+const MARGIN = 0.04;
+
 /** The default `at` ([left, top, width, height], fractions of the AXES box, as
  *  a table layer is placed) of a results table of `size` over the data. A table
  *  must not hide data: the nearest spot to a corner that covers no data point
@@ -114,7 +117,7 @@ export function fitTableAt(
       });
   const onText = (l: number, t: number): boolean => taken.some(([a, b, c, d]) => l < c && l + w > a && t < d && t + h > b);
   const covered = (l: number, t: number): number =>
-    pts.filter(([u, v]) => u >= l - 0.01 && u <= l + w + 0.01 && v >= t - 0.01 && v <= t + h + 0.01).length;
+    pts.filter(([u, v]) => u >= l - MARGIN && u <= l + w + MARGIN && v >= t - MARGIN && v <= t + h + MARGIN).length;
   const right = corner.corner === "tr" || corner.corner === "br";
   const top = corner.corner === true || corner.corner === "tr";
   const want: [number, number] = [right ? 1 - w - 0.02 : 0.02, top ? 0.02 : 1 - h - 0.02];

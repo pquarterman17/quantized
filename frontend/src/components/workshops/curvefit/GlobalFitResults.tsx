@@ -18,7 +18,7 @@ export default function GlobalFitResults({ s }: { s: GlobalFitState }) {
 
   return (
     <div style={{ marginTop: 10 }}>
-      {s.stale && <OutOfDateNote block>the series, shared parameters, start / bound table or data changed after this fit. Fit again to plot, report or export it.</OutOfDateNote>}
+      {s.stale && <OutOfDateNote block>the series, shared parameters, start / bound table, weighting or data changed after this fit. Fit again to plot, report or export it.</OutOfDateNote>}
       <FitConvergenceWarning result={{ exitFlag: fit.exitFlag, warnings: fit.warnings }} />
       <div style={{ maxHeight: 220, overflowY: "auto", marginTop: 6 }}>
         <table className="qz-table" aria-label="Global fit parameters">
@@ -79,6 +79,7 @@ export default function GlobalFitResults({ s }: { s: GlobalFitState }) {
       <div className="qzk-ds-meta" style={{ marginTop: 4, color: "var(--text-faint)" }}>
         reduced χ² {fmt(fit.chiSqRed)} · {fit.nFree} free parameters · {fit.nTotal} points
       </div>
+      <div className="qzk-ds-meta" style={{ color: "var(--text-faint)" }} data-testid="global-result-weighting">{s.result.weighting}</div>
       {fit.AIC !== undefined && (
         <div className="qzk-ds-meta" style={{ color: "var(--text-faint)" }} title="Joint fit over every series (calc.fit_metrics)">
           joint fit: χ² {fmt(fit.chiSqTotal)} · AIC {fmt(fit.AIC)} · BIC {fmt(fit.BIC)}

@@ -68,7 +68,7 @@ export function BarSwatch({ style, color, lenEm }: SwatchProps): ReactElement | 
     kids.push(h("defs", { key: "d" }, h("pattern", { id: pid, patternUnits: "userSpaceOnUse", width: g, height: g }, inner)));
     kids.push(h("rect", { key: "p", ...box, fill: `url(#${pid})`, stroke: "none" }));
   }
-  if (edge !== "none" && w > 0) kids.push(h("rect", { key: "e", ...box, fill: "none", stroke: edge, strokeWidth: Math.min(2.5, w) }));
+  if (edge !== "none" && w > 0) kids.push(h("rect", { key: "e", ...box, fill: "none", stroke: edge, strokeWidth: Math.min(2.5, w), strokeDasharray: !bars && style.line === "dotted" ? "1.5 2" : undefined }));
   return h("svg", { className: "ln qzk-legend-sample", viewBox: `0 0 ${wide} 12`, "aria-hidden": true, "data-bar": "true", "data-line": "false", "data-marker": "none" }, ...kids);
 }
 

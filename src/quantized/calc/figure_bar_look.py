@@ -183,6 +183,7 @@ def area_swatch(handle: Any) -> Any:
         facecolor=faces[0] if len(faces) else "none",
         edgecolor=handle.get_color() if drawn else "none",
         linewidth=min(2.0, handle.get_linewidth()) if drawn else 0.0,
+        linestyle=handle.get_linestyle() if drawn and handle.get_linestyle() == ":" else "-",
         label=handle.get_label(),
     )
     if area.get_hatch():

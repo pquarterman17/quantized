@@ -124,12 +124,12 @@ describe("CurveFitPanel — Global fit mode", () => {
     expect(globalFitJob).not.toHaveBeenCalled();
   });
 
-  it("keeps the unweighted note above the Fit button and scrolls the results into view (acceptance 14, C4)", async () => {
+  it("keeps the weighting note above the Fit button and scrolls the results into view (acceptance 14, C4)", async () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
     render(<CurveFitPanel />);
     fireEvent.click(await screen.findByRole("button", { name: "Global fit" }));
-    const note = await screen.findByText(/Global fits run unweighted/);
+    const note = await screen.findByText(/Unweighted: no series has an error column/);
     const fit = screen.getByRole("button", { name: "Fit globally" });
     expect(note.compareDocumentPosition(fit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(scroll).not.toHaveBeenCalled();
@@ -156,7 +156,7 @@ describe("CurveFitPanel — Global fit mode", () => {
     });
     render(<CurveFitPanel />);
     fireEvent.click(await screen.findByRole("button", { name: "Global fit" }));
-    await screen.findByText(/Global fits run unweighted/);
+    await screen.findByText(/Unweighted: no series has an error column/);
     watcher.observe(document.body, { childList: true, subtree: true });
     fireEvent.click(screen.getByRole("button", { name: "Fit globally" }));
     await screen.findByRole("table", { name: "Global fit parameters" });

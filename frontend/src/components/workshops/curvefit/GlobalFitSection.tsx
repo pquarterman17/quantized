@@ -10,6 +10,7 @@ import { WorkbenchMessage, WorkbenchProgress } from "../workbench/WorkbenchParts
 import { NumberField } from "../../primitives/NumberField";
 import DatasetCompareResult from "./DatasetCompareResult";
 import GlobalFitResults from "./GlobalFitResults";
+import GlobalWeightingRow from "./GlobalWeightingRow";
 import FitRangeOverrides from "./FitRangeOverrides";
 import { fitRangeText } from "../../../lib/analysisRangeRule";
 import { useApp } from "../../../store/useApp";
@@ -128,9 +129,7 @@ export default function GlobalFitSection({ model, catalog = [] }: { model: Globa
         </div>
       ))}
 
-      <div className="qzk-helptext" style={{ marginTop: 10, color: "var(--text-faint)" }}>
-        Global fits run unweighted over each series' included rows.
-      </div>
+      <GlobalWeightingRow w={s.weighting} weighted={s.weighting.preview.startsWith("Weighted")} />
       <div style={{ display: "flex", gap: 8, marginTop: 4, alignItems: "center" }}>
         <Button
           variant="primary"
