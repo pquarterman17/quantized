@@ -34,6 +34,13 @@ describe("the page of a panel window", () => {
     expect(p.label_format).toBe("none");
   });
 
+  it("titles a cell split to one Y channel as the screen header does: the sheet's name, then the channel", () => {
+    const two = { ...sheets[0]!, data: { ...sheets[0]!.data, values: sheets[0]!.data.values.map((r) => [r[0]!, r[0]!]), labels: ["V", "I"], units: ["", ""] } };
+    const views = [0, 1].map((c) => ({ sheet: two, view: cellPlotView(resolvedCells(win, sheets).shown[0]!), row: 0, col: c, channel: c }));
+    expect(buildPanelWindowPage(win, views, { rows: 1, cols: 2 }, {}).panels.map((x) => x.title)).toEqual(["a.csv · V", "a.csv · I"]);
+    expect(buildPanelWindowPage(win, [{ ...views[0]!, channel: null }], { rows: 1, cols: 1 }, {}).panels[0]!.title).toBe("a.csv");
+  });
+
   it("carries a cell's own range, scale, title, grid and curve look, and leaves the others as the default view", () => {
     const [a, b] = page().panels.map((x) => x.figure);
     expect(b.overrides).toMatchObject({ x_lim: [2, 3], grid: false });
