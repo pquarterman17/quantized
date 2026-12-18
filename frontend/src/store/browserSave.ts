@@ -11,6 +11,7 @@ import {
   checkHandle,
   defaultSaveName,
   hasSaveHandle,
+  noteDownloaded,
   saveAsPicked,
   saveInPlace,
   type BrowserSave,
@@ -94,7 +95,9 @@ export async function quickSave(
   }
 }
 
-/** The download fallback, named after the opened / saved file. */
-export function browserDownload(content: string, projectName: string | null): void {
-  saveBlob(new Blob([content], { type: "application/json" }), defaultSaveName(projectName));
+/** The download fallback, named after the opened / saved file; the workspace is then known by that name. */
+export function browserDownload(content: string, projectName: string | null, docEpoch?: number): void {
+  const name = defaultSaveName(projectName);
+  saveBlob(new Blob([content], { type: "application/json" }), name);
+  noteDownloaded(name, docEpoch);
 }

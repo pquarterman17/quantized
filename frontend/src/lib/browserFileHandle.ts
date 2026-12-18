@@ -93,6 +93,15 @@ export function commitOpened(name?: string): void {
   shown(name ?? null);
 }
 
+/** A Save As that could only DOWNLOAD (no picker in this browser): the file has a name but no handle to overwrite, so the title bar
+ *  shows it and the next Save As suggests it. `epoch` is the document the content was serialized under; a different one (an Open
+ *  while it serialized) is not named by it. */
+export function noteDownloaded(name: string, epoch?: number): void {
+  if (epoch !== undefined && epoch !== liveEpoch()) return;
+  openedName = { name, epoch: liveEpoch() };
+  shown(name);
+}
+
 /** Forget the kept file and the opened name (a new document has none). */
 export function resetBrowserFile(): void {
   held = null;

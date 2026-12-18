@@ -267,7 +267,8 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
   const browser = await import("./browserSave");
   const name = projectSaveName(get());
   if (!hasDesktopShell() && (await browser.browserSaveAs(content, name, browserReport(get), state.docEpoch))) return; // desktop (a failed native write): plain download, never the browser picker
-  browser.browserDownload(content, name);
+  browser.browserDownload(content, name, state.docEpoch);
+  if (!hasDesktopShell()) get().markProjectClean(); // the downloaded file IS this workspace (a failed native write is not)
   const msg = savedMsg(all.length);
   get().setStatus(msg);
   toast(msg, "ok");
