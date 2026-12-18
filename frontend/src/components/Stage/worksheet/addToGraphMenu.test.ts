@@ -1,3 +1,4 @@
+import { waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { defaultPlotView, type PlotWindow } from "../../../lib/plotview";
@@ -19,8 +20,7 @@ describe("Add to graph (column header menu)", () => {
     const sub = (items[0] as { submenu: { label: string; run: () => void }[] }).submenu;
     expect(sub.map((i) => i.label)).toEqual(["Sa"]);
     sub[0].run();
-    await new Promise((r) => setTimeout(r, 200));
-    expect(useApp.getState().datasets.find((d) => d.linkedCurves)?.linkedCurves?.map((c) => [c.datasetId, c.yKey])).toEqual([["a", 0], ["b", 1]]);
+    await waitFor(() => expect(useApp.getState().datasets.find((d) => d.linkedCurves)?.linkedCurves?.map((c) => [c.datasetId, c.yKey])).toEqual([["a", 0], ["b", 1]]), { timeout: 5000 });
   });
   it("is disabled with no graph open, and absent for the X column alone", () => {
     expect(addToGraphItems(sheet("b"), [-1])).toEqual([]);

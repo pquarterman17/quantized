@@ -1,5 +1,5 @@
 // Dragging worksheet column header(s): the drag SOURCE (a plot window or the
-// stage takes the drop: components/Stage/columnGraphDrop.ts) and the header row
+// stage takes the drop: store/columnGraphDrop.ts) and the header row
 // as a reorder TARGET (drop between two headers -> store/worksheetColumns).
 //
 // Native HTML5 drag: the browser's own few-pixel threshold keeps a plain click
@@ -9,7 +9,7 @@
 import { COLUMN_DND } from "../../Library/dnd";
 import { reorderPerm, type DropSide } from "../../../lib/columnReorder";
 import { moveColumn, reorderColumns } from "../../../store/worksheetColumns";
-import { useApp } from "../../../store/useApp";
+import { columnDragStatus, publishColumnDrag } from "../../../store/columnDragState";
 
 interface Live { datasetId: string; cols: number[] }
 let live: Live | null = null;
@@ -43,11 +43,11 @@ export function columnDragSource(datasetId: string, col: number, selected: Reado
       document.body.append(ghost);
       e.dataTransfer.setDragImage(ghost, 8, 10);
       setTimeout(() => ghost.remove());
-      useApp.getState().setActiveDrag({ kind: "column", id: datasetId });
+      publishColumnDrag(datasetId);
       const end = (): void => {
         live = null;
         mark(null);
-        useApp.getState().setActiveDrag(null);
+        publishColumnDrag(null);
         document.removeEventListener("dragend", end, true);
         document.removeEventListener("drop", later, true);
       };
@@ -90,7 +90,7 @@ export function columnReorderTarget(datasetId: string, baseCount: number) {
       e.stopPropagation();
       const moved = live.cols.filter((c) => c < baseCount);
       const perm = reorderPerm(baseCount, moved, at.col, at.side);
-      if (!perm) return void useApp.getState().setStatus("columns are already in that order");
+      if (!perm) return void columnDragStatus("columns are already in that order");
       if (moved.length === 1) moveColumn(datasetId, moved[0], perm.indexOf(moved[0]));
       else reorderColumns(datasetId, perm, "move columns");
     },

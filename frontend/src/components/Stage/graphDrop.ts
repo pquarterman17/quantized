@@ -8,7 +8,7 @@ import { COLUMN_DND, DATASET_DND, WORKBOOK_DND } from "../Library/dnd";
 import type { AxisZone } from "../../lib/dragaxis";
 import { importDroppedFiles } from "../../lib/fileDrop";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
-import { useApp } from "../../store/useApp";
+import { importNow } from "../../store/importNow";
 
 /** Is this drag something a graph drop adds: a Library dataset or book, or worksheet column(s)? */
 export function isLibraryDrag(types: readonly string[]): boolean {
@@ -25,10 +25,10 @@ export function dropOntoGraph(targetId: string, dt: DataTransfer, zone: AxisZone
     book: dt.getData(WORKBOOK_DND),
     dataset: dt.getData(DATASET_DND),
     columns: dt.getData(COLUMN_DND),
-    imported: onWindow && dt.types.includes("Files") ? importDroppedFiles(onWindow.e, (f) => useApp.getState().importFiles(f)) : undefined,
+    imported: onWindow && dt.types.includes("Files") ? importDroppedFiles(onWindow.e, importNow) : undefined,
     zone,
     windowId: onWindow?.id,
   };
   if (!dropped.book && !dropped.dataset && !dropped.columns && !dropped.imported) return;
-  void runLazy("Adding curves…", () => import("./columnGraphDrop")).then((m) => m.dropOnto(targetId, dropped), onLoadFailure);
+  void runLazy("Adding curves…", () => import("../../store/columnGraphDrop")).then((m) => m.dropOnto(targetId, dropped), onLoadFailure);
 }
