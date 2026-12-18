@@ -26,6 +26,7 @@ import { rowStateIdentity } from "../../../lib/rowstate";
 import type { Dataset, FittedPeak, MultiFitResult, Peak } from "../../../lib/types";
 import { peakBinding, peakInputs, peakTableMatchesInputs, type PeakInputs } from "./peakInputs";
 import { labelFailureMessage, nextLabelGroupId, rejectIfHistoryBatchRunning } from "./peakLabelGuards";
+import { showTogetherCurve } from "./peakFitCurve";
 import { usePeakManualEdits } from "./usePeakManualEdits";
 import { finiteRange } from "./peakRanges";
 import { limOr } from "../../../lib/axisLimFields";
@@ -195,12 +196,12 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         if (stale()) return;
         setFitResult(res);
         setFitFind(findKey);
-        // P2.1: the fit becomes this dataset's durable peak table (survives a
-        // panel close, a dataset switch, and a `.dwk` save/reopen).
+        // P2.1: the fit becomes this dataset's durable peak table (survives a panel close, a switch, a `.dwk` reopen).
         publishFitResult(ds.id, res, "simultaneous", {
           ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...inputs.record,
         });
         overlayFitted(ds, res.peaks, { fullX, xKeyUsed, yKeyUsed, fallback });
+        showTogetherCurve(ds, res, { x, fullX, xKeyUsed, yKeyUsed, fallback });
       } catch (e: unknown) {
         if (!stale()) setFitError(e instanceof Error ? e.message : "simultaneous fit failed");
       } finally {
@@ -267,9 +268,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         };
         setFitResult(result);
         setFitFind(findKey);
-        // P2.1, same as fitTogether — but only when something was actually fit:
-        // a cancel that produced zero peaks must not replace a good saved table
-        // with an empty one.
+        // P2.1, same as fitTogether — but only when something was fit: a cancel with zero peaks must not replace a good saved table.
         if (fitted.length > 0) publishFitResult(ds.id, result, "independent", {
           ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...inputs.record,
         });

@@ -109,9 +109,7 @@ export default function CurveFitPanel() {
     setManualKey,
     scaleErrors,
     setScaleErrors,
-    hasYErr,
-    weightNote,
-    weighByErr,
+    hasYErr, weightNote, weighByErr,
     // Renamed on destructure: `paramRows` below is the RESULTS table (fitted
     // value + error per parameter). This is the INPUT table.
     paramRows: paramInputs,
