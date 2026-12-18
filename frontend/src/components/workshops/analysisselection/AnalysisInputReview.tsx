@@ -8,6 +8,8 @@ import { seedAnalysisSelection, useAnalysisSelection, toolSelectionOf } from "..
 import { rowRangeLabel } from "../../../lib/rowRange";
 import { showOnPlot } from "../../../lib/toolTarget";
 import { useApp } from "../../../store/useApp";
+import { useRangeDrag } from "../../../store/rangeDragLive";
+import { withLiveRange } from "../../../store/withLiveRange";
 import { Button } from "../../primitives";
 import NamedRangeInput from "../namedranges/NamedRangeInput";
 import RowRangeFields from "./RowRangeFields";
@@ -33,7 +35,10 @@ const keyValue = (key: number | null): string => key === null ? "-1" : String(ke
 export default function AnalysisInputReview({ toolId, singleY = false, allowFactor = false, supportsBatch = false, heading = "Input", policy = ROW_POLICY.selection }: Props) {
   const stored = useAnalysisSelection((state) => toolSelectionOf(state, toolId));
   // A batch reads the worksheet's row window on EVERY worksheet (lib/batchRowWindow): the cards show the rows it will read.
-  const selection = useMemo(() => (stored && supportsBatch ? shareBatchRowWindow(stored) : stored), [stored, supportsBatch]);
+  const shared = useMemo(() => (stored && supportsBatch ? shareBatchRowWindow(stored) : stored), [stored, supportsBatch]);
+  // A range handle dragged on the plot moves the range in this header and the cards as it goes (written on release).
+  const live = useRangeDrag((state) => (state.live?.toolId === toolId ? state.live : null));
+  const selection = useMemo(() => (shared && live ? { ...shared, items: shared.items.map((item, i) => (i === 0 ? withLiveRange(item, live) : item)) } : shared), [shared, live]);
   const datasets = useApp((state) => state.datasets);
   const activeId = useApp((state) => state.activeId);
   const setXKey = useApp((state) => state.setXKey);
