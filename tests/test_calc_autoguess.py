@@ -75,8 +75,8 @@ def test_pseudo_voigt_guess_keeps_the_mixing_fraction_off_the_vertex() -> None:
 
 
 @pytest.mark.parametrize("model", ["Gaussian", "Lorentzian"])
-def test_peak_guess_width_is_the_tallest_peaks_own_not_the_span_to_a_second_peak(model: str) -> None:
-    """Two peaks, the second above half the first: the width guess is the tallest peak's half-height run.
+def test_peak_guess_width_is_the_tallest_peaks_own_run(model: str) -> None:
+    """Two peaks, the second above half the first: the guess is the tallest peak's own width.
 
     The old first-to-last-sample-above-half rule spanned both peaks (sigma ~3.5 here), a start from
     which the fit wandered off to a broad hump (A=118, mu=52, sigma=33, R^2=0.001) instead of the
@@ -84,7 +84,8 @@ def test_peak_guess_width_is_the_tallest_peaks_own_not_the_span_to_a_second_peak
     start was the defect.
     """
     x = np.linspace(33.0, 47.0, 281)
-    y = 800 * np.exp(-((x - 36) ** 2) / (2 * 0.19**2)) + 460 * np.exp(-((x - 44) ** 2) / (2 * 0.4**2)) + 55
+    y = 800 * np.exp(-((x - 36) ** 2) / (2 * 0.19**2)) + 55
+    y += 460 * np.exp(-((x - 44) ** 2) / (2 * 0.4**2))
     p = auto_guess(model, x, y)
     assert p[1] == pytest.approx(36.0, abs=0.05)
     width = p[2] * (2.355 if model == "Gaussian" else 2)  # back to FWHM
