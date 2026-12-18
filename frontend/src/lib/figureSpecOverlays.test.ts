@@ -110,8 +110,8 @@ describe("withAnalysisOverlays", () => {
     expect(col(out, 3)).toEqual([1.2, 2, 1.1, 1]);
     const styles = out.series_styles ?? [];
     const fitColor = resolveToHex(seriesColor(1));
-    expect(styles[2]).toEqual({ color: fitColor, legend: "peak components", line: "solid", width: 1 });
-    expect(styles[3]).toEqual({ color: fitColor, legend: "", line: "solid", width: 1 });
+    expect(styles[2]).toEqual({ color: fitColor, legend: "peak components", line: "solid", width: 1, line_alpha: 0.6, fill: { vs: 4 } });
+    expect(styles[3]).toEqual({ color: fitColor, legend: "", line: "solid", width: 1, line_alpha: 0.6, fill: { vs: 4 } });
     expect(styles[4]).toEqual({ color: "#5a5a60", legend: "fit baseline", line: "dotted", width: 1 });
   });
 

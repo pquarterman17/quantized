@@ -115,3 +115,12 @@ describe("a peak fit's component curves in the saved section", () => {
     expect(back).toBeNull();
   });
 });
+
+describe("a saved joint peak fit keeps its legend name", () => {
+  it("is named from the sheet's peak table, as on the plot (no fit recipe on the sheet)", () => {
+    const ds = { ...DS, peakTable: { provenance: { method: "simultaneous", model: "Gaussian" }, peaks: [{}, {}] } } as unknown as Dataset;
+    const section = captureFit({ ...FIT, band: undefined, curveFit: true }, ds)!;
+    expect(fitFromDocument(section, ds)!.name).toBe("fit: Gaussian, 2 peaks");
+    expect(fitFromDocument(section, DS)!.name).toBeUndefined();
+  });
+});

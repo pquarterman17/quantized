@@ -2,7 +2,7 @@
 // background) evaluated over the plotted X and handed to the shared `fitOverlay` slot the way Curve Fit
 // does, as its dashed named curve. Split out of usePeaks.ts (module ceiling).
 
-import { compositeCurve, isCompositeModel } from "../../../lib/peakComposite";
+import { compositeCurve, isCompositeModel, peakFitName } from "../../../lib/peakComposite";
 import { peakComponents, peakParts } from "../../../lib/peakComponents";
 import { droppedRows } from "../../../lib/rowstate";
 import type { Dataset, FitOverlay, MultiFitResult } from "../../../lib/types";
@@ -22,7 +22,7 @@ export function togetherOverlay(ds: Dataset, res: MultiFitResult, used: Used): F
   const parts = peakParts(peakComponents(res.model, res.peaks, res.bgCoeffs, used.fullX, range), (i) => !dropped.has(i));
   return {
     datasetId: ds.id, binding: peakBinding(used), y, curveFit: true, band: parts,
-    name: `fit: ${res.model}, ${n} peak${n === 1 ? "" : "s"}`,
+    name: peakFitName(res.model, n),
   };
 }
 

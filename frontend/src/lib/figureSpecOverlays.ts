@@ -111,7 +111,7 @@ function sameX(spec: FigureSpec, target: Dataset, rows: readonly number[]): bool
   });
 }
 
-/** A peak fit's baseline: the canvas' dim ink (`--ink-dim-on-light`) as a hex, and its components' line width (the canvas' 1 px). */
+/** A peak fit's baseline: the canvas' dim ink (`--ink-dim-on-light`) as a hex, and its components' line width (the canvas' 1 px; a peak at 60 % opacity, as the canvas' band edges). */
 const PART_GREY = "#5a5a60";
 const PART_PX = 1;
 /** Peak markers' size on the canvas (`uplotSeries`: `points.size: 8`). */
@@ -254,13 +254,14 @@ function appendOverlays(
   const canvasSeries = effectiveChannels(ds.data, view.yKeys, view.xKey, ds.channelRoles, view.seriesOrder).length;
   const before = canvasSeries * (grey.screen && droppedRows(screenDs).size > hiddenOnPlot(screenDs).size ? 2 : 1);
   const lineKeys = present.map((_p, i) => width + i);
+  const baseAt = present.findIndex((o) => o.part?.base); // a peak is shaded down to its fit's baseline, as the canvas does
   const base: ExportSeriesStyle[] = present.map(({ legend, points, band, part }, i) => {
     // A band edge or a peak curve takes its curve's colour (the canvas does the same), though
     // it still occupies its own display position for whatever follows it.
     const color = part?.base ? PART_GREY : resolveToHex(seriesColor(before + i - band - (part?.back ?? 0)));
     return {
       ...(color ? { color } : {}),
-      ...(part ? { line: part.base ? ("dotted" as const) : ("solid" as const), width: PART_PX } : {}),
+      ...(part ? { line: part.base ? ("dotted" as const) : ("solid" as const), width: PART_PX, ...(part.base ? {} : { line_alpha: 0.6, ...(baseAt >= 0 ? { fill: { vs: width + baseAt } } : {}) }) } : {}),
       // "" = no legend entry (a band's upper edge): matplotlib drops it.
       legend,
       ...(points ? { line: "none" as const, marker: true, marker_size: PEAK_MARKER_PX } : {}),

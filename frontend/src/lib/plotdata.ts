@@ -34,8 +34,10 @@ export interface PlotSeriesSpec {
   /** Edge of a fit band (FitOverlay.band): the curve is `band` series back;
    *  an odd value is a lower edge, shaded up to the next series. */
   band?: number;
-  /** A joint peak fit's peak / baseline curve (a `part` entry of FitOverlay.band, lib/fitBandOverlay.ts): `back` series back is its fit curve. */
-  part?: { back: number; base?: boolean };
+  /** A joint peak fit's peak / baseline curve (a `part` entry of FitOverlay.band, lib/fitBandOverlay.ts): `part` series back is its fit curve. */
+  part?: number;
+  /** ... and this one is the fit's fitted baseline, not a peak. */
+  partBase?: boolean;
   /** Legend text when it is not the label ("" = no legend row); a fit band's
    *  one entry (lib/fitBandOverlay.ts). */
   legend?: string;
@@ -435,7 +437,7 @@ export function withFitOverlay(
     data: [...payload.data, y, ...edges] as uPlot.AlignedData,
     series: [...payload.series, { label: "fit", unit: "", overlay: true, ...(overlay.curveFit ? { fit: true } : {}), ...(overlay.name ? { legend: overlay.name } : {}) }, ...edges.map((_, k) => {
       const e = overlay.band![k]!;
-      return { label: e.label, unit: "", ...(e.part ? { overlay: true, part: { back: k + 1, base: e.part === "base" } } : { band: k + 1 }), ...(e.legend !== undefined ? { legend: e.legend } : {}) };
+      return { label: e.label, unit: "", ...(e.part ? { overlay: true, part: k + 1, partBase: e.part === "base" } : { band: k + 1 }), legend: e.legend }; // (undefined = the label, as an absent key)
     })],
   };
 }

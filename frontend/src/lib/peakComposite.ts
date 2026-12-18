@@ -40,6 +40,9 @@ export function profile(model: string, p: CompositePeak, x: number): number {
   }
 }
 
+/** The joint fit's legend entry ("fit: Lorentzian, 2 peaks"), on the plot and in every export. */
+export const peakFitName = (model: string, n: number): string => `fit: ${model}, ${n} peak${n === 1 ? "" : "s"}`;
+
 /** The background polynomial (`bgCoeffs` = [c0, c1, ...], lowest order first) at `x`. */
 export function polyAt(bgCoeffs: readonly number[], x: number): number {
   let y = 0;

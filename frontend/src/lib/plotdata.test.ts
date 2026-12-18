@@ -1299,8 +1299,8 @@ describe("withFitOverlay: a peak fit's components", () => {
     const parts = [{ label: "peak 1", y: [1, 2, 3], legend: "peak components", part: "peak" as const }, { label: "b", y: [0, 0, 0], legend: "fit baseline", part: "base" as const }];
     const p = withFitOverlay(base, { datasetId: "d1", binding: SINGLE_X, y: [5, 6, 7], band: parts }, "d1");
     expect(p.data).toHaveLength(5);
-    expect(p.series.slice(2).map((s) => [s.label, s.part, s.legend])).toEqual([
-      ["peak 1", { back: 1, base: false }, "peak components"], ["b", { back: 2, base: true }, "fit baseline"],
+    expect(p.series.slice(2).map((s) => [s.label, s.part, s.partBase, s.legend])).toEqual([
+      ["peak 1", 1, false, "peak components"], ["b", 2, true, "fit baseline"],
     ]);
     expect(withFitOverlay(base, { datasetId: "d1", binding: SINGLE_X, y: [5, 6, 7] }, "d1").data).toHaveLength(3);
   });
