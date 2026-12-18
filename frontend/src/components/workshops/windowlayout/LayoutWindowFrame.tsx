@@ -19,6 +19,8 @@ import { dragFromPointerDown } from "./layoutDrag";
 import LayoutWindowContent from "./LayoutWindowContent";
 import { useDockedGraphDrop } from "./useDockedGraphDrop";
 import FirstPlotSummary from "../../windows/FirstPlotSummary";
+import { deferFocusOnLegendPress } from "../../windows/legendPressFocus";
+import { AxisZoneBands } from "../../Stage/AxisZoneBands";
 import ToolTitle from "./ToolTitle";
 
 
@@ -43,7 +45,7 @@ export default function LayoutWindowFrame({ refId, slot, title }: { refId: Windo
       role="region"
       aria-labelledby={titleId}
       data-wl-window={refId}
-      onPointerDownCapture={() => focusRef(refId)}
+      onPointerDownCapture={(e) => { if (focused || !deferFocusOnLegendPress(e, () => focusRef(refId))) focusRef(refId); }}
     >
       <div
         className="qzk-wl-title"
@@ -82,6 +84,7 @@ export default function LayoutWindowFrame({ refId, slot, title }: { refId: Windo
       </div>
       <div className="qzk-wl-body" data-graph-drop={isPlot && plotWin?.datasetId ? "" : undefined} {...drop.props}>
         <LayoutWindowContent refId={refId} />
+        {drop.bands && <AxisZoneBands zone={drop.bands.zone} turned={drop.turned} />}
         {drop.adding && <div className="qzk-graph-drop-add" aria-hidden="true">+ Add as curves</div>}
       </div>
     </section>

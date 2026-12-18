@@ -1,12 +1,13 @@
 // The shared range section, through two tool windows and a tool with no X role
 // (range-core, owner decisions 2, 5 and 7).
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { Dataset } from "../../../lib/types";
 import { seedAnalysisSelection, toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
 import { useRangeEdges } from "../../../store/rangeEdges";
+import { setRangeLive } from "../../../store/rangeDragLive";
 import { useApp } from "../../../store/useApp";
 import AnalysisRangeSection from "./AnalysisRangeSection";
 import { resetRangeEdges } from "./rangeEdgeLines";
@@ -83,5 +84,22 @@ describe("a tool with no X role", () => {
     expect(win("beta").getByText(/Beta range: rows 3 – 9/)).toBeTruthy();
     expect(useAnalysisSelection.getState().selection!.items[0]!.rowRange).toEqual({ from: 2, to: 8 });
     expect(useRangeEdges.getState().byTool.beta).toBeUndefined(); // no X role, so no edge lines
+  });
+});
+
+describe("a range handle dragged on the plot", () => {
+  it("moves the section's title with it, without writing the range or moving the edge lines, and the stored range returns after", () => {
+    render(<Windows />);
+    click("alpha", /Alpha range/);
+    typeIn("alpha", "X from", "5");
+    typeIn("alpha", "X to", "10");
+    const lines = useRangeEdges.getState().byTool.alpha!.lines;
+    act(() => setRangeLive({ toolId: "alpha", lo: 6, hi: 12 }));
+    expect(win("alpha").getByText(/Alpha range: X 6 – 12 \(typed\)/)).toBeTruthy();
+    expect(win("beta").queryByText(/X 6 – 12/)).toBeNull();
+    expect(toolSelectionOf(useAnalysisSelection.getState(), "alpha")!.items[0].range).toMatchObject({ lo: 5, hi: 10 }); // written on release only
+    expect(useRangeEdges.getState().byTool.alpha!.lines).toBe(lines); // nothing on the plot rebuilds per move
+    act(() => setRangeLive(null));
+    expect(win("alpha").getByText(/Alpha range: X 5 – 10 \(typed\)/)).toBeTruthy();
   });
 });

@@ -74,6 +74,24 @@ describe("dragging the fit results table onto a graph", () => {
     expect(useApp.getState().layers).toHaveLength(1);
   });
 
+  it("the dropped table and the button's are the same size in px: sized to the text, not to a share of a big plot", () => {
+    const x = Array.from({ length: 20 }, (_, i) => i);
+    render(<FitTableControls sourceKey="single:d1" build={build} data={{ x, y: x.map((v) => v * v) }} />);
+    const grip = screen.getByTestId("fit-table-grip");
+    const transfer = dt();
+    fireEvent.dragStart(grip, { dataTransfer: transfer });
+    document.dispatchEvent(new MouseEvent("dragover", { clientX: 150, clientY: 80 }));
+    act(() => dropOntoGraph("d1", transfer));
+    fireEvent.dragEnd(grip);
+    fireEvent.click(screen.getByRole("button", { name: "Add results table to graph" }));
+    const [dropped, button] = useApp.getState().layers;
+    expect(dropped.at[2] * 400).toBeCloseTo(button.at[2] * 400, 5);
+    expect(dropped.at[3] * 300).toBeCloseTo(button.at[3] * 300, 5);
+    expect(dropped.at[2] * 400).toBeLessThanOrEqual(0.6 * 400);
+    expect(dropped.at[3] * 300).toBeCloseTo(5 * 18, 5); // five rows, one text row tall each
+    expect(dropped.at[0]).toBeCloseTo(50 / 400, 5); // anchored at the drop point
+  });
+
   it("the button still adds the table by itself", () => {
     render(<FitTableControls sourceKey="single:d1" build={build} />);
     vi.spyOn(console, "error").mockImplementation(() => {});

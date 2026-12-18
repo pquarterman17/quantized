@@ -24,6 +24,8 @@ import { armRegionPick, regionPickOwner, releaseRegionPick } from "../../../lib/
 import type { Dataset } from "../../../lib/types";
 import { rowRangeOn, toolSelectionOf, useAnalysisSelection, worksheetSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
+import { useRangeDrag } from "../../../store/rangeDragLive";
+import { withLiveRange } from "../../../store/withLiveRange";
 import { finiteExtent, zoomedRange } from "../curvefit/fitRange";
 import { focusRangeTool, releaseRangeTool, setRangeEdges } from "./rangeEdgeLines";
 import { writeRangeX } from "../../../store/rangeXWrite";
@@ -145,7 +147,9 @@ export function useAnalysisRange(toolId: string, active: Dataset | null, { noun 
   }, [toolId, id, ends?.at[0], ends?.at[1], ends?.fromRows, noun]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => releaseRangeTool(toolId), [toolId]);
 
-  const text = fitRangeText(item);
+  // While a range handle is dragged on the plot the title follows it (the range itself is written on release).
+  const live = useRangeDrag((s) => (s.live?.toolId === toolId ? s.live : null));
+  const text = fitRangeText(item && withLiveRange(item, live));
   const how = range && !rowRange ? ` (${SOURCE_LABEL[range.source]})` : "";
   const picks = item?.rowIds ? `${item.rowIds.length} selected row${item.rowIds.length === 1 ? "" : "s"}` : null;
   const label = `${noun}: ${[text ? `${text}${how}` : null, picks].filter(Boolean).join(" · ") || "all data"}`;

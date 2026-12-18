@@ -19,6 +19,12 @@ let current: FitTableDrag | null = null;
 let point: { x: number; y: number } | null = null;
 const track = (e: DragEvent) => { point = { x: e.clientX, y: e.clientY }; };
 
+/** The focused graph's plot frame in px (what the button's table is sized against), or null when none is on screen. */
+export function focusedPlotArea(): { w: number; h: number } | null {
+  const r = document.querySelector<HTMLElement>(".qzk-wl-frame.focused .u-over, .qzk-plotwin.focused .u-over, .qzk-stage .u-over")?.getBoundingClientRect();
+  return r && r.width > 0 && r.height > 0 ? { w: r.width, h: r.height } : null;
+}
+
 /** Begin a drag of the table (a handle's `onDragStart`). */
 export function beginFitTableDrag(e: { dataTransfer: DataTransfer }, drag: FitTableDrag): void {
   current = drag;
@@ -48,5 +54,5 @@ function dropFitTable(): void {
   const r = over?.getBoundingClientRect();
   const drop = point && r && r.width > 0 && r.height > 0 ? { x: (point.x - r.left) / r.width, y: (point.y - r.top) / r.height } : undefined;
   const { rows, note } = drag.make();
-  addFitTableLayer({ sourceKey: drag.sourceKey, rows, note, data: drag.data, drop });
+  addFitTableLayer({ sourceKey: drag.sourceKey, rows, note, data: drag.data, drop, area: r && { w: r.width, h: r.height } });
 }

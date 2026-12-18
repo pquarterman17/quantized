@@ -372,7 +372,7 @@ function BackgroundXYWindow({
           dataset={dataset} view={view} series={displayPayload.series} styleList={styleList} labels={legendLabels}
           seriesCycle={seriesCycle} plotted={plotted} hidden={hidden} colorByColumns={colorByColumns}
           isDarkBg={isDarkBg} inkColor={inkColor} defaultTrace={defaultTrace}
-          staggeredRows={waterfallStaggeredRows(displayPayload)}
+          staggeredRows={waterfallStaggeredRows(displayPayload)} windowId={windowId}
         />
       )}
       {view.layers?.length > 0 && displayPayload && <GraphLayers plotRef={plotRef} view={view} windowId={windowId} bg={bg} />}

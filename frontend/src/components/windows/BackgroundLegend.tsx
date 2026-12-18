@@ -23,6 +23,8 @@ import { lazyRegion } from "../../lib/lazyRegion";
 import ColorScaleChip from "../Stage/ColorScaleChip";
 import LegendSample from "../Stage/LegendSample";
 import { loadMarks, marks, marksPending, useMarksVersion } from "../../lib/marksLoader";
+import { CHANNEL_DND, encodeChannelDrag } from "../../lib/dragaxis";
+import { beginLegendDrag, endLegendDrag } from "../../lib/legendDrag";
 import { legendRowStyle } from "../Stage/legendRowStyle";
 import { legendBoxStyle } from "../Stage/useLegendBox";
 
@@ -46,11 +48,13 @@ export interface BackgroundLegendProps {
   noMore?: boolean;
   /** A polar plot: an auto legend stands beside the circle (`PlotLegend`'s `polar`). */
   polar?: boolean;
+  /** The window this legend is in: its rows start a drag from here (onto another window, which takes the curve) without the window being focused first. */
+  windowId?: string;
 }
 
 export default function BackgroundLegend({
   dataset, view, series, styleList, labels, seriesCycle, plotted, hidden, colorByColumns,
-  isDarkBg, inkColor, defaultTrace, staggeredRows, noMore, polar,
+  isDarkBg, inkColor, defaultTrace, staggeredRows, noMore, polar, windowId,
 }: BackgroundLegendProps) {
   const nonCurves = useMemo(() => legendNonCurves(dataset, view.errKeys), [dataset, view.errKeys]);
   // The box look and rows, as the live legend reads them (through the marks chunk a view with a look loads).
@@ -95,10 +99,19 @@ export default function BackgroundLegend({
           if (text === "") return null;
           const { swatch, sample } = legendRowStyle(s, i, styleList, seriesCycle, isDarkBg, inkColor);
           const isHidden = hidden?.[i] ?? false;
+          const channel = i < plotted.length ? plotted[i] : -1;
+          const draggable = !!windowId && channel >= 0 && !view.legendStatic && !polar;
           return (
             <div
               className="it"
               key={s.label}
+              draggable={draggable}
+              onDragStart={draggable ? (e) => {
+                e.dataTransfer.setData(CHANNEL_DND, encodeChannelDrag({ datasetId: dataset.id, channel }));
+                e.dataTransfer.effectAllowed = "copyMove";
+                beginLegendDrag({ datasetId: dataset.id, channel, windowId, plotted, flip: false });
+              } : undefined}
+              onDragEnd={draggable ? endLegendDrag : undefined}
               style={{ opacity: isHidden ? 0.4 : 1, textDecoration: isHidden ? "line-through" : "none" }}
             >
               <span className="qzk-legend-toggle">
