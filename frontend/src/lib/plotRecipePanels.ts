@@ -66,6 +66,8 @@ export interface ResolvePanelsOptions {
   /** Every dataset a named panel may bind to. Defaults to the target alone,
    *  so a recipe resolved without a list still rebuilds its own panels. */
   datasets?: readonly Dataset[];
+  /** The datasets a recipe saved from a composite panel WINDOW opens its new window over, in order (the selection). */
+  windowDatasets?: readonly Dataset[];
   panelBindings?: Readonly<Record<number, RecipePanelBinding>>;
 }
 
@@ -242,21 +244,19 @@ export function capturePanelWindow(
   return { datasets: names, layout: panel.layout, ...(split !== opensSplit ? { split } : {}) };
 }
 
-/** Rebind a captured composite window's cells (the same tiers a spatial
- *  panel's dataset gets, keyed by cell index). A missing cell is dropped and
- *  named; null when no cell resolved. */
+/** The composite window a captured one opens for `target`: the cells are the datasets the USER chose (`opts.windowDatasets`,
+ *  the selection in its order; the target alone when none), never the sheets the recipe was saved from. A recipe is a
+ *  layout and a split rule, not a dataset list: pulling its source sheets back in mixed other data into the new window.
+ *  The split is always stated, from what the recipe recorded or how its own window opened (`split` is only written when it
+ *  differs from that), so a different number of sheets cannot change it. Nothing here can fail to bind. */
 export function resolvePanelWindow(
   recipe: RecipePanelWindow,
   target: Dataset,
   opts: ResolvePanelsOptions = {},
 ): { window: ResolvedPanelWindow | null; unmatched: string[]; issues: RecipePanelIssue[] } {
-  const unmatched: string[] = [];
-  const issues: RecipePanelIssue[] = [];
-  const datasetIds = recipe.datasets.flatMap((name, i) => {
-    const ds = bindDataset(name, i, target, opts, unmatched, issues);
-    return ds ? [ds.id] : [];
-  });
-  return { window: datasetIds.length > 0 ? { datasetIds, layout: recipe.layout, ...(recipe.split !== undefined ? { split: recipe.split } : {}) } : null, unmatched, issues };
+  const chosen = opts.windowDatasets?.length ? opts.windowDatasets : [target];
+  const split = recipe.split ?? (recipe.layout !== "overlay" && recipe.datasets.length === 1);
+  return { window: { datasetIds: chosen.map((d) => d.id), layout: recipe.layout, split }, unmatched: [], issues: [] };
 }
 
 /** Rebuild `recipe`'s panels against `target` (the recipe's own dataset) and

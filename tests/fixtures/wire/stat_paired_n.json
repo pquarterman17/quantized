@@ -47,7 +47,7 @@
    "type": "paired",
    "ci": true
   },
-  "y_label": "t0, t1, t2, …",
+  "y_label": "t0, t1, t2, t3",
   "filename": "paired_t0_t1_t2_t3",
   "palette": [
    "#4e79a7",

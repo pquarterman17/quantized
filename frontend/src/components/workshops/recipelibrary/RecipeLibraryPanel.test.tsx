@@ -22,7 +22,7 @@ const plot = {
   createdAt: "2026-08-01T00:00:00.000Z",
   modifiedAt: "2026-08-01T00:00:00.000Z",
   schemaVersion: 1,
-  signature: [{ id: "x" }, { id: "y" }],
+  signature: [{ id: "x", role: "x" }, { id: "y", role: "y" }, { id: "y1", role: "y" }],
   mapping: {},
   visual: {},
 } as unknown as PlotRecipe;
@@ -362,6 +362,30 @@ describe("row actions (P3.5 slice 3)", () => {
     render(<RecipeLibraryPanel />);
     expect(screen.getByRole("button", { name: "Apply: XRD publication" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Open in/ })).not.toBeInTheDocument();
+  });
+
+  it("lets a success receipt go after a few seconds, and keeps a refusal", async () => {
+    saveTemplate({
+      version: 1, name: "Loop fit",
+      steps: [makeStep("expression", "smooth", "qz.smooth(5)", { window: 5 })],
+      outputs: [],
+    });
+    useApp.setState({ plotRecipes: [plot], activeId: null });
+    render(<RecipeLibraryPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Apply: XRD publication" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Not done"));
+    vi.useFakeTimers();
+    try {
+      act(() => { vi.advanceTimersByTime(60_000); });
+      expect(screen.getByRole("status")).toHaveTextContent("Not done"); // a refusal stays until acted on
+      fireEvent.click(screen.getByRole("button", { name: "Open in Pipeline: Loop fit" }));
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      expect(screen.getByRole("status")).toHaveTextContent(/opened/i);
+      act(() => { vi.advanceTimersByTime(7_000); });
+      expect(screen.getByRole("status", { hidden: true })).toBeEmptyDOMElement();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reports a refusal on the status line instead of doing nothing", async () => {

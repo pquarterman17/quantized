@@ -21,12 +21,23 @@ describe("planTitle", () => {
     expect(p?.lines.length).toBeGreaterThan(1);
     expect(p?.lines.every((l) => l.length <= 30)).toBe(true);
   });
-  it("shrinks (to 70 % at most) only when wrapping into 3 lines is not enough", () => {
+  it("shrinks only when wrapping into 3 lines is not enough", () => {
     const p = planTitle("a_very_long_unbreakable_title_word", 20, chars, false);
-    expect(p?.scale).toBeGreaterThanOrEqual(0.7);
+    expect(p?.scale).toBeGreaterThanOrEqual(0.55);
     expect(p?.scale).toBeLessThan(1);
+    expect(p?.lines.every((l) => l.length * (p?.scale ?? 1) <= 20)).toBe(true); // nothing is left to run past the axis
   });
-  it("never shrinks a title whose size the user set", () => expect(planTitle("a_very_long_unbreakable_title_word", 20, chars, true)?.scale).toBe(1));
+  it("a word longer than a narrow tile goes smaller to the floor, then is broken: never clipped", () => {
+    const p = planTitle("Temperature (K) / Time (s)", 5, chars, false);
+    expect(p?.scale).toBe(0.55);
+    expect(p?.lines.join("").replace(/\s/g, "")).toBe("Temperature(K)/Time(s)"); // every word kept
+    expect(p?.lines.every((l) => l.length * 0.55 <= 5)).toBe(true);
+  });
+  it("never shrinks a title whose size the user set, but still breaks a word that cannot fit", () => {
+    const p = planTitle("a_very_long_unbreakable_title_word", 20, chars, true);
+    expect(p?.scale).toBe(1);
+    expect(p?.lines.every((l) => l.length <= 20)).toBe(true);
+  });
 });
 
 describe("planAxisTitles", () => {

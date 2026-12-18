@@ -1512,14 +1512,20 @@ describe("useFigurePage — dataset dropped on a slot", () => {
     const { result } = renderHook(() => useFigurePage());
     act(() => result.current.setGrid(1, 3));
     let done: Promise<void> = Promise.resolve();
-    act(() => { done = result.current.assignDatasetTo(2, "d1"); });
+    const windowsBefore = useApp.getState().plotWindows.length;
+    act(() => { done = result.current.assignDatasetTo(2, "d2"); });
     expect(result.current.pendingSlot).toBe(2);
     await act(async () => { await done; });
     expect(result.current.pendingSlot).toBeNull();
     expect(result.current.slots[0].source).toBeNull();
     expect(result.current.slots[2].source).toMatchObject({ kind: "window" });
+    expect(useApp.getState().plotWindows).toHaveLength(windowsBefore + 1); // the drop had to open d1's window
     act(() => useApp.getState().undo());
     expect(result.current.slots[2].source).toBeNull();
+    expect(useApp.getState().plotWindows).toHaveLength(windowsBefore); // ONE step: the window it opened goes with the slot
+    act(() => useApp.getState().redo());
+    expect(result.current.slots[2].source).toMatchObject({ kind: "window" });
+    expect(useApp.getState().plotWindows).toHaveLength(windowsBefore + 1);
   });
 
   it("says so, and leaves the slot as it was, when the dataset cannot be placed", async () => {

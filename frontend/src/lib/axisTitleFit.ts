@@ -59,7 +59,32 @@ export function planTitle(text: string, room: number, measure: Measure, sized: b
       if (lines.length <= MAX_TITLE_LINES && lines.every((l) => m(l) <= room)) return best;
     }
   }
-  return best;
+  return best && squeezeToRoom(best, room, measure, sized);
+}
+
+/** Smallest fraction of its size a title shrinks to before a word is broken. */
+export const FLOOR_SCALE = 0.55;
+
+/** A plan with a line still wider than `room` (a single word longer than a narrow tile's axis): smaller, to `FLOOR_SCALE`, (never a title whose size the user set), and
+ *  only then the word is broken across lines. A title is never left to run past the axis and be clipped by the frame. */
+function squeezeToRoom(plan: TitlePlan, room: number, measure: Measure, sized: boolean): TitlePlan {
+  const widest = (p: TitlePlan): number => Math.max(...p.lines.map((l) => measure(l) * p.scale));
+  if (widest(plan) <= room) return plan;
+  const scale = sized ? plan.scale : Math.max(FLOOR_SCALE, Math.min(plan.scale, (plan.scale * room) / widest(plan)));
+  const m: Measure = (s) => measure(s) * scale;
+  const lines = plan.lines.flatMap((line) => {
+    const out: string[] = [];
+    let cur = "";
+    for (const ch of line) {
+      if (cur && m(cur + ch) > room) {
+        out.push(cur);
+        cur = "";
+      }
+      cur += ch;
+    }
+    return [...out, cur];
+  });
+  return { lines, scale };
 }
 
 interface Planned { _qzLines?: string[]; _qzFull?: string; _qzRoom?: number }
