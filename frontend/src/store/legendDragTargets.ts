@@ -4,10 +4,10 @@
 // the event has finished bubbling, which AxisDropZones reads to stand aside. The ▲/▼ buttons stay the keyboard path.
 // One undo step: `setSeriesOrder` is one. Document-level so the eager bundle holds only the drag's state (lib/legendDrag).
 
-import { armMoveDrop } from "../windows/legendMoveDrop";
-import { legendDrag } from "../../lib/legendDrag";
-import { moveInOrder } from "../../lib/legendReorder";
-import { useApp } from "../../store/useApp";
+import { armMoveDrop } from "./legendMoveDrop";
+import { legendDrag } from "../lib/legendDrag";
+import { moveInOrder } from "../lib/legendReorder";
+import { useApp } from "./useApp";
 
 let armed = false;
 let marked: HTMLElement | null = null;

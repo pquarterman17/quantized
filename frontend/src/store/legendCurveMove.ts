@@ -1,5 +1,5 @@
 // Move (or, with copy, copy) one curve of the focused plot window onto another plot window's graph, as ONE undo step.
-// The drop is `components/windows/legendMoveDrop.ts`; the context menu's "Move to / Copy to" calls the same function.
+// The drop is `store/legendMoveDrop.ts`; the context menu's "Move to / Copy to" calls the same function.
 //
 // The add reuses `appendCurvesTo` (Layer Contents' own path, so a plain dataset's window becomes a live graph exactly as
 // "Add curve" always did); the removal is `applyLayerContents` with the curve left out. The add runs FIRST: if it is

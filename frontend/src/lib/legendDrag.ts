@@ -24,6 +24,6 @@ export const legendDrag = (): LegendDragState | null => current;
 export function beginLegendDrag(state: LegendDragState): void {
   current = state;
   document.addEventListener("dragend", clear, { once: true });
-  void import("../components/Stage/legendDragTargets").then((m) => m.armLegendDragTargets()); // a row, or another window, can take the curve
+  void import("../store/legendDragTargets").then((m) => m.armLegendDragTargets()); // a row, or another window, can take the curve
 }
 export const endLegendDrag = clear;

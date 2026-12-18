@@ -3,12 +3,12 @@
 // finds the window under the pointer by its frame's `data-qz-window`. The same window is left to AxisDropZones (re-axis).
 // Loaded lazily on the first legend drag; the drop's work (store/legendCurveMove) loads on the drop.
 
-import { legendDrag } from "../../lib/legendDrag";
-import { cellKeys } from "../../lib/panelChannelCells";
-import { displayedWindowTitle } from "../../lib/plotWindows";
-import type { WindowRef } from "../../lib/windowLayout/types";
-import { plotIdOf } from "../../store/windowLayoutActions";
-import { useApp } from "../../store/useApp";
+import { legendDrag } from "../lib/legendDrag";
+import { cellKeys } from "../lib/panelChannelCells";
+import { displayedWindowTitle } from "../lib/plotWindows";
+import type { WindowRef } from "../lib/windowLayout/types";
+import { plotIdOf } from "./windowLayoutActions";
+import { useApp } from "./useApp";
 
 let armed = false;
 let hint: HTMLDivElement | null = null;
@@ -86,7 +86,7 @@ export function armMoveDrop(): void {
       e.preventDefault();
       e.stopPropagation(); // never also a canvas drop or the frame's own
       const [from, channel, copy] = [d.windowId, d.channel, isCopy(e)];
-      void import("../../store/legendCurveMove").then((m) => m.moveOrCopyCurve(from, channel, t.id, copy, t.cell));
+      void import("./legendCurveMove").then((m) => m.moveOrCopyCurve(from, channel, t.id, copy, t.cell));
     },
     true,
   );

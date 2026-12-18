@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import PlotLegend from "./PlotLegend";
 import { endLegendDrag } from "../../lib/legendDrag";
 import { moveInOrder } from "../../lib/legendReorder";
-import { armLegendDragTargets } from "./legendDragTargets";
+import { armLegendDragTargets } from "../../store/legendDragTargets";
 import type { PlotSeriesSpec } from "../../lib/plotdata";
 import type { DataStruct } from "../../lib/types";
 import { useApp } from "../../store/useApp";

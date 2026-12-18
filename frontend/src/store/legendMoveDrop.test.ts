@@ -1,12 +1,13 @@
 // A legend row dragged over another plot window: "Move to"/"Copy to" feedback by Ctrl/Cmd, and the drop moves the curve.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { beginLegendDrag, endLegendDrag } from "../../lib/legendDrag";
-import { useApp } from "../../store/useApp";
+import { beginLegendDrag, endLegendDrag } from "../lib/legendDrag";
+import { useApp } from "./useApp";
 import { armMoveDrop } from "./legendMoveDrop";
 
-const moveOrCopyCurve = vi.fn().mockResolvedValue(true);
-vi.mock("../../store/legendCurveMove", () => ({ moveOrCopyCurve: (...a: unknown[]) => moveOrCopyCurve(...a) as Promise<boolean> }));
+const calls: unknown[][] = [];
+const moveOrCopyCurve = vi.fn(async (...a: unknown[]) => { calls.push(a); return true; });
+vi.mock("./legendCurveMove", () => ({ moveOrCopyCurve: (...a: unknown[]) => moveOrCopyCurve(...a) as Promise<boolean> }));
 
 function ev(type: string, target: Element, extra: Record<string, unknown> = {}): Event {
   const e = new Event(type, { bubbles: true, cancelable: true });
@@ -22,6 +23,7 @@ beforeEach(() => {
     plotWindows: [{ id: "w2", kind: "plot", datasetId: "d2", title: "Other" } as never],
   });
   moveOrCopyCurve.mockClear();
+  calls.length = 0;
   armMoveDrop();
 });
 afterEach(() => endLegendDrag());
@@ -35,7 +37,8 @@ describe("legendMoveDrop", () => {
     ev("dragover", document.getElementById("b2")!, { ctrlKey: true });
     expect(document.querySelector(".qz-surface-hint")?.textContent).toBe("Copy to Other");
     ev("drop", document.getElementById("b2")!, { ctrlKey: true });
-    await vi.waitFor(() => expect(moveOrCopyCurve).toHaveBeenCalledWith("w1", 3, "w2", true, null));
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]).toEqual(["w1", 3, "w2", true, null]);
     expect(document.querySelector(".qz-surface-hint")).toBeNull();
   });
 
@@ -60,6 +63,7 @@ describe("legendMoveDrop on a panel window", () => {
     ev("dragover", document.getElementById("hd2")!);
     expect(document.querySelector(".qz-surface-hint")?.textContent).toBe("Move to P (new panel after 2)");
     ev("drop", document.getElementById("hd2")!);
-    await vi.waitFor(() => expect(moveOrCopyCurve).toHaveBeenCalledWith("w1", 3, "w3", false, 1));
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]).toEqual(["w1", 3, "w3", false, 1]);
   });
 });
