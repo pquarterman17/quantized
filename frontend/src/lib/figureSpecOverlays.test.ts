@@ -72,7 +72,7 @@ function flat(over: Partial<FigureSpec> = {}): FigureSpec {
 const col = (spec: FigureSpec, k: number) => spec.dataset.values.map((r) => r[k]);
 
 describe("withAnalysisOverlays", () => {
-  it("exports the Curve Fit band with its curve: dashed edges, each low edge filled to its high edge", () => {
+  it("exports the Curve Fit band with its curve: dashed confidence edges, dotted prediction edges, each low edge filled to its high edge", () => {
     const band = [
       { label: "95% CI low", y: [1, 4.7, 2, 0.8], legend: "95% confidence band" },
       { label: "95% CI high", y: [1.2, 5.1, 2.2, 1], legend: "" },
@@ -92,8 +92,8 @@ describe("withAnalysisOverlays", () => {
     // One legend entry per band (its lower edge); the upper edge has none.
     expect(styles[2]).toEqual({ color: fitColor, legend: "95% confidence band", line: "dashed", width: 1, fill: { vs: 3 } });
     expect(styles[3]).toEqual({ color: fitColor, legend: "", line: "dashed", width: 1 });
-    expect(styles[4]).toEqual({ color: fitColor, legend: "95% prediction band", line: "dashed", width: 1, fill: { vs: 5 } });
-    expect(styles[5]).toEqual({ color: fitColor, legend: "", line: "dashed", width: 1 });
+    expect(styles[4]).toEqual({ color: fitColor, legend: "95% prediction band", line: "dotted", width: 1, fill: { vs: 5 } });
+    expect(styles[5]).toEqual({ color: fitColor, legend: "", line: "dotted", width: 1 });
     // The peaks keep the palette slot of their canvas display position (after the edges).
     expect(styles[6]).toMatchObject({ legend: "peaks", color: resolveToHex(seriesColor(6)) });
   });

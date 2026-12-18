@@ -258,7 +258,7 @@ function appendOverlays(
       // "" = no legend entry (a band's upper edge): matplotlib drops it.
       legend,
       ...(points ? { line: "none" as const, marker: true, marker_size: PEAK_MARKER_PX } : {}),
-      ...(band ? { line: "dashed" as const, width: BAND_EDGE_PX, ...(band % 2 ? { fill: { vs: width + i + 1 } } : {}) } : {}),
+      ...(band ? { line: (band >= 3 ? "dotted" : "dashed") as "dashed" | "dotted", width: BAND_EDGE_PX, ...(band % 2 ? { fill: { vs: width + i + 1 } } : {}) } : {}),
     };
   });
   // The two LINES take the canvas' default trace and line width, as an
