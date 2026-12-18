@@ -108,15 +108,15 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
       ...(a.corner ? { corner: /^(tc|bc|cc|tr|bl|br)$/.test(a.corner as string) ? a.corner : (true as const) } : {}),
     }));
   // Curve Fit's generated labels that nobody moved or restyled: the export places them for its own size.
-  const generated = new Map<string, { x: number; y: number }>();
+  const generated: Record<string, { x: number; y: number }> = {};
   for (const id of fitAnnotationLinkIds()) {
     const link = getFitAnnotationLink(id);
-    if (link?.placed) generated.set(link.annotationId, link.placed);
+    if (link?.placed) generated[link.annotationId] = link.placed;
   }
   const fitLabels = st.annotations
     .filter((a) => Number.isFinite(a.x) && Number.isFinite(a.y))
     .flatMap((a, i) => {
-      const p = generated.get(a.id);
+      const p = generated[a.id];
       return p && p.x === a.x && p.y === a.y && a.corner && !a.size ? [i] : [];
     });
   // MAIN #27: drawn shapes, wire-shaped (no `id` — the render request needs no
