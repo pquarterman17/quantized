@@ -30,7 +30,7 @@ import { curveErrorCols } from "./linkedCurvesErrors";
 import { hasFiniteValue } from "./ownXSeries";
 import { curveX } from "./perSeriesX";
 import { droppedRows } from "./rowstate";
-import { sharedAxisTitle } from "./sharedAxisTitle";
+import { overlayXTitle, sharedAxisTitle } from "./sharedAxisTitle";
 import type { Dataset, DataStruct, LinkedCurve } from "./types";
 
 /** The display name (and unit) of a source's X column. */
@@ -130,8 +130,7 @@ export function assembleLinkedCurves(
   // One X axis: name every distinct X quantity ("2-Theta (deg)"; "T (K) / H (Oe)").
   const xs = new Map(blocks.map((b) => xQuantity(b.ds, b.xKey)).map(([n, u]) => [`${n}\0${u}`, [n, u] as const]));
   const pairs = [...xs.values()];
-  const [xName, xUnit] =
-    pairs.length === 1 ? pairs[0] : [pairs.map(([n, u]) => (u ? `${n} (${u})` : n)).join(" / "), ""];
+  const [xName, xUnit] = overlayXTitle(pairs);
   // A column is named by its curve label (which dataset; unique, so the
   // backend's DataStruct never renames a repeat to "Value (2)"); the source
   // QUANTITY is the column's Comment in the worksheet.
@@ -225,7 +224,7 @@ export function linkedGraphYTitle(curves: readonly LinkedCurve[], datasets: read
     const label = src?.labels[c.yKey];
     return src && label !== undefined ? [{ label, unit: src.units[c.yKey] ?? "" }] : [];
   });
-  return sharedAxisTitle(series) ?? "";
+  return sharedAxisTitle(series, false, 2) ?? ""; // unit groups past two end in "…"
 }
 
 /** One curve per dataset (its default X against `yKey`), labelled by dataset name. */

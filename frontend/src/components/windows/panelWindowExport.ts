@@ -18,6 +18,7 @@ import { chooseExcludedRows, pageExcludedChoiceMatters } from "../../lib/exclude
 import { createFigureDocument } from "../../lib/figureDocument";
 import { buildFigureSpecFromDocument, type ExcludedRowsGhoster } from "../../lib/figureSpec";
 import { resolvedCells, cellPlotView, cellChannelList } from "../../lib/panelCells";
+import { cellBaseView } from "../../lib/panelCellView";
 import { withPageGreyscale } from "../../lib/pageGreyscale";
 import { panelGridShape } from "../../lib/panelwindow";
 import { beginOp, endOp } from "../../store/pendingOps";
@@ -99,7 +100,7 @@ export async function runExportPanelWindowCommand(s: StoreGet, winId: string): P
     }
     const grid = panelGridShape(win.panel?.layout ?? "grid", resolved.panels.length);
     const channels = cellChannelList(win, st.datasets); // a cell split to one Y channel exports that channel only
-    const views = resolved.shown.map((p, k) => ({ sheet: sheets[k] as Dataset, view: { ...withDrawnRange(cellPlotView(p), drawnRange(resolved.keys[k])), ...(channels[k] === null ? {} : { yKeys: [channels[k] as number] }) }, row: p.row, col: p.col, legend: win.panel?.legend === "all" || (win.panel?.legend === "first" && k === 0) }));
+    const views = resolved.shown.map((p, k) => ({ sheet: sheets[k] as Dataset, view: withDrawnRange(cellPlotView(p, cellBaseView(sheets[k] as Dataset, channels[k])), drawnRange(resolved.keys[k])), row: p.row, col: p.col, legend: win.panel?.legend === "all" || (win.panel?.legend === "first" && k === 0) }));
     const live = s();
     const build = (grey?: ExcludedRowsGhoster): FigurePageSpec | null => buildPanelWindowPage(win, views, grid, { defaultTrace: live.defaultTrace, greyscale: params.greyscale as boolean }, grey);
     const picked = await chooseExcludedRows(build, pageExcludedChoiceMatters, live.excludedDisplay);
