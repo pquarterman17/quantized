@@ -39,6 +39,8 @@ export function pageSizeFields(ps: PageSetup | null, hint?: string): ParamField[
       ...(ps ? {} : { placeholder: String(DEFAULT_PAGE_HEIGHT_IN) }),
     },
     { key: "unit", label: "Unit", type: "select", default: ps?.unit ?? "in", options: [...PAGE_UNITS] },
+    // "Snap to" ratios / standard sizes + Lock aspect: rewrites width / height above (UI only, no value)
+    { key: "snap", label: "Snap to", type: "snap", default: "" },
   ];
 }
 

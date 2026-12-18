@@ -65,7 +65,7 @@ describe("Sample gallery", () => {
     expect(useLearningDialogs.getState().open).toBeNull();
   });
 
-  it("lays the six cards out in two columns: none is absolutely positioned, and each Open is clickable", async () => {
+  it("lays the cards out in an auto-fill grid: none is absolutely positioned, and each Open is clickable", async () => {
     // jsdom loads no stylesheet, so give it the app's own: .qzk-glass { position: absolute } is what piled the cards up.
     const sheet = document.createElement("style");
     sheet.textContent = shellCss;
@@ -78,7 +78,7 @@ describe("Sample gallery", () => {
       expect(shellCss.length).toBeGreaterThan(1000);
       expect(cards).toHaveLength(6);
       for (const c of cards) expect(getComputedStyle(c).position).not.toBe("absolute");
-      expect(getComputedStyle(list).gridTemplateColumns).toBe("1fr 1fr");
+      expect(getComputedStyle(list).gridTemplateColumns).toBe("repeat(auto-fill, minmax(230px, 1fr))");
       for (const s of SAMPLES) {
         if (!screen.queryByRole("dialog", { name: "Sample gallery" })) act(() => command("sample-gallery").run());
         const before = useApp.getState().datasets.length;

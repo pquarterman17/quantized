@@ -93,6 +93,7 @@ export default function SeriesSymbolErrorControls({ channel, style, setSeriesSty
           <span className="qzk-field-lbl" style={{ margin: 0 }}>Symbol</span>
           <ColorWell label="edge" series={series} value={style.markerEdge} onChange={(c) => setSeriesStyle(channel, { markerEdge: c }, c && `marker-edge:${channel}`)} />
           <ColorWell label="fill" series={series} value={style.markerFillColor} onChange={(c) => setSeriesStyle(channel, { markerFillColor: c }, c && `marker-face:${channel}`)} />
+          <span className="qzk-ds-meta">opacity</span>
           <NumberField
             value={style.markerAlpha != null ? String(Math.round(style.markerAlpha * 100)) : ""} width={44} placeholder="100" unit="%"
             aria-label="Symbol fill opacity" title="Symbol fill opacity (the edge stays opaque)"
@@ -102,7 +103,7 @@ export default function SeriesSymbolErrorControls({ channel, style, setSeriesSty
               else if (Number.isFinite(n) && n >= 0 && n <= 100) setSeriesStyle(channel, { markerAlpha: n / 100 });
             }}
           />
-          <span className="qzk-ds-meta">every</span>
+          <span className="qzk-ds-meta">every Nth</span>
           <NumberField
             value={style.markerEvery != null ? String(style.markerEvery) : ""} width={44} placeholder="1" unit="pts"
             aria-label="Symbol every N points" title="Draw a symbol on every Nth point (1 = every point)"

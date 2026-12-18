@@ -63,7 +63,7 @@ export default function SeriesLineStyleControls({ channel, style, setSeriesStyle
         </span>
       )}
       <span style={grp}>
-      <span className="qzk-ds-meta">double</span>
+      <span className="qzk-ds-meta">double line</span>
       <NumberField
         value={style.doubleLine != null ? String(style.doubleLine) : ""} width={44} placeholder="0" unit="pt"
         aria-label="Double line separation" title="Draw two parallel strokes this far apart (0 = a single line)"

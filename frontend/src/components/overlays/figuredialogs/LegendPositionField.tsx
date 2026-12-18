@@ -9,7 +9,7 @@ import { Select } from "../../primitives";
 
 export default function LegendPositionField({ value, onChange }: { value: LegendPos; onChange: (pos: LegendPos) => void }) {
   return (
-    <label className="qzk-field-lbl">
+    <label className="qzk-field-lbl" style={{ display: "flex", alignItems: "center", gap: 8, margin: 0 }}>
       Legend position
       <Select options={LEGEND_POS_OPTIONS} aria-label="Legend position" value={value} onChange={(e) => onChange(e.target.value as LegendPos)} />
     </label>
