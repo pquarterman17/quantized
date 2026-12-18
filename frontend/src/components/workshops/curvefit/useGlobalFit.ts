@@ -7,8 +7,8 @@
 // overlay whenever that member's dataset is the one on the plot, so every
 // dataset shows its own curve on its own plot.
 //
-// Fits run unweighted over the analysis rows (exclusions/filters applied, gap
-// rows dropped). An untouched start column is not sent: the route auto-guesses
+// Fits run over the analysis rows (exclusions/filters applied, gap rows dropped),
+// each series weighted by its own bound Y uncertainty (./globalWeighting). An untouched start column is not sent: the route auto-guesses
 // per dataset, which suits per-dataset amplitudes far better than one shared
 // start. Bounds are always sent — the table shows what the fit will use.
 //
@@ -63,7 +63,9 @@ import {
   type GlobalSource,
 } from "./globalFitData";
 import { takeBackOverlay } from "./fitOverlayOwnership";
-import { extendedOverlay, useExtendCurve } from "./useExtendFitCurve";
+import { useExtendedGlobalOverlays } from "./useExtendedGlobalOverlays";
+import { planGlobalWeighting } from "./globalWeighting";
+import { useGlobalWeighting, type GlobalWeightingState } from "./useGlobalWeighting";
 import { collapsedRangeRefusal, holdWire } from "./globalHold";
 import { isMultiModel, memberSpec, modelOfMember, unionModel } from "./globalMemberModels";
 import { wholeSheetRowsRefusal } from "../../../lib/curveRowsGate";
@@ -76,6 +78,8 @@ export interface GlobalFitRun {
   members: GlobalMember[];
   /** Each member's fitted curve, bound to the Y/X it was fitted on. */
   overlays: FitOverlay[];
+  /** How this fit was weighted (the line the panel shows with it). */
+  weighting: string;
 }
 
 export interface GlobalFitState {
@@ -120,6 +124,8 @@ export interface GlobalFitState {
   /** Member whose curve is on the plot (null: none of them is plotted). */
   shownIndex: number | null;
   show: (i: number) => void;
+  /** The Weighting choice (default: each series' bound Y uncertainty) and the line for the current picks. */
+  weighting: GlobalWeightingState;
   reporting: boolean;
   toReport: () => Promise<void>;
 }
@@ -192,6 +198,8 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
     [baseModel, candidates, pickKey, memberModels, catalog], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const multi = isMultiModel(modelList);
+  const pickedMembers = useMemo(() => candidates.filter((m) => pickedKeys.includes(memberKey(m))), [candidates, pickKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const weighting = useGlobalWeighting(pickedKeys, pickedMembers);
   const model = useMemo(() => (baseModel && multi ? unionModel(modelList) : baseModel), [baseModel, multi, modelList]);
   const assignKey = pickedKeys.map((k) => memberModels[k] ?? "").join(","); // the picks, not the candidates: "Show" can move the active dataset
 
@@ -226,7 +234,7 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
   // and the X channel only where it defines the members: with datasets, "Show"
   // activates another dataset, which must not count as an edit.
   const ticks = model ? model.paramNames.map((_, j) => (shared[j] ? 1 : 0)).join("") : "";
-  const freshKey = `${source}|${pickedKeys.join(",")}|${ticks}|${JSON.stringify(rows)}|${modelKey}|${assignKey}|${source === "channels" ? xKey : ""}|${dataKey}|${JSON.stringify([sharedX, sharedRows, overrides])}`;
+  const freshKey = `${source}|${pickedKeys.join(",")}|${ticks}|${JSON.stringify(rows)}|${modelKey}|${assignKey}|${source === "channels" ? xKey : ""}|${dataKey}|${JSON.stringify([sharedX, sharedRows, overrides])}|${weighting.key}`;
   const stamp = useRunStamp(freshKey);
   const stale = result !== null && stamp.stale;
   useEffect(() => setComparison(null), [freshKey]);
@@ -241,27 +249,8 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
     return i < 0 ? null : i;
   }, [result, shown, activeId]);
 
-  // "Extend the curve across all the data" (the Fit range section): each series' curve evaluated on every
-  // analysis row of its worksheet, from its own model and fitted parameters.
-  const extendOn = useExtendCurve((s) => s.on);
-  const [extended, setExtended] = useState<{ of: GlobalFitRun; overlays: FitOverlay[] } | null>(null);
-  useEffect(() => {
-    if (!extendOn || !result || stale) return setExtended(null);
-    let live = true;
-    void (async () => {
-      const out: FitOverlay[] = [];
-      for (const [i, own] of result.overlays.entries()) {
-        const m = modelList[i];
-        const ds = datasets.find((d) => d.id === result.members[i]?.datasetId);
-        const idx = m?.paramNames.map((n) => result.fit.paramNames.indexOf(n)) ?? [];
-        const params = idx.map((j) => result.fit.params[i]?.[j]);
-        const ok = m && ds && params.length > 0 && params.every((v) => typeof v === "number" && Number.isFinite(v));
-        out.push((ok ? await extendedOverlay(ds, own, m.equation ? { equation: m.equation } : { model: m.name }, params as number[]) : null) ?? own);
-      }
-      if (live) setExtended({ of: result, overlays: out });
-    })();
-    return () => { live = false; };
-  }, [extendOn, result, stale]); // eslint-disable-line react-hooks/exhaustive-deps
+  // "Extend the curve across all the data" (the Fit range section): see ./useExtendedGlobalOverlays.
+  const extended = useExtendedGlobalOverlays(result, stale, modelList, datasets);
 
   useEffect(() => {
     // An out-of-date fit's curve is not drawn (and one already drawn is taken back).
@@ -319,6 +308,10 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
       // then take the key this run is asked with (not what it ends up under).
       if (hadPending) await afterCommit();
       const launchKey = stamp.launchKey();
+      const plan = planGlobalWeighting(weighting.choice, weighting.scaleErrors, data.map(({ ds, d }, i) => ({
+        label: members[i]!.label, ds, yKey: members[i]!.yKey, errKey: weighting.errKeyOf(members[i]!),
+        keep: d.pairs.keep.map((j) => d.analysisRows?.[j] ?? j),
+      })));
       const base = rowsFromModel(model as FitModel);
       const edited = rows.map((r, i) => r.start !== base[i]?.start);
       const startsEdited = edited.some(Boolean);
@@ -326,7 +319,8 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
         ...(multi
           ? { dataset_models: modelList.map((m) => memberSpec(m, model, parsed, edited, startsEdited)) }
           : model.equation ? { equation: model.equation } : { model: model.name }),
-        datasets: data.map(({ d }) => ({ x: d.x, y: d.y })),
+        datasets: data.map(({ d }, i) => ({ x: d.x, y: d.y, ...(plan.dy ? { dy: plan.dy[i] } : {}) })),
+        ...(plan.dy && !weighting.scaleErrors ? { scale_errors: false } : {}),
         // Compare tests the ticked parameters; none ticked tests them all.
         constraints: shareConstraints(
           model.paramNames,
@@ -357,7 +351,7 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
       }));
       setShown(null);
       stamp.record(launchKey);
-      setResult({ fit, members, overlays });
+      setResult({ fit, members, overlays, weighting: plan.text });
     } catch (e) {
       if (mode === "compare") setComparison(null);
       if (!(e instanceof JobCancelledError)) setFailure(failureOf(e, "global fit failed"));
@@ -456,6 +450,7 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
     stale,
     shownIndex,
     show,
+    weighting,
     reporting,
     toReport,
   };

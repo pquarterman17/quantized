@@ -41,7 +41,7 @@ export type LayerWire =
       notice?: string;
     }
   | { kind: "image"; at: LayerAt; src: string }
-  | { kind: "table"; at: LayerAt; rows: string[][]; header: boolean };
+  | { kind: "table"; at: LayerAt; rows: string[][]; header: boolean; auto?: true };
 
 /** A curve slot's colour: the theme's series palette, as a hex the export
  *  can read. The screen draws with the same value. */
@@ -66,7 +66,7 @@ export function layersWire(
 ): LayerWire[] | undefined {
   const out = sanitizeLayers(layers).map((l): LayerWire => {
     if (l.kind === "image") return { kind: "image", at: [...l.at], src: l.raster ?? l.src };
-    if (l.kind === "table") return { kind: "table", at: [...l.at], rows: l.rows.map((r) => [...r]), header: l.header };
+    if (l.kind === "table") return { kind: "table", at: [...l.at], rows: l.rows.map((r) => [...r]), header: l.header, ...(l.auto ? { auto: true as const } : {}) };
     const curves = resolveInsetCurves(l, datasets);
     const axes = resolveInsetAxes(l, curves);
     const notice = insetNotice(l, curves);

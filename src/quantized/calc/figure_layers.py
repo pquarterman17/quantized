@@ -248,11 +248,11 @@ def _draw_table(host: Any, spec: Mapping[str, Any]) -> Any:
     width = max(1, *(len(r) for r in rows))
     cells = [[_literal(c) for c in r] + [""] * (width - len(r)) for r in rows]
     header = bool(spec.get("header", True))
-    *box, size = table_box(host, cells, spec["at"], _TEXT_SIZE, header)
+    *box, size = table_box(host, cells, spec["at"], _TEXT_SIZE, header, bool(spec.get("auto")))
     if on_text(host, box):
         # No place free of text even at the smallest size: drop the rows a note prints.
         cells = drop_printed_rows(host, cells)
-        *box, size = table_box(host, cells, spec["at"], _TEXT_SIZE, header)
+        *box, size = table_box(host, cells, spec["at"], _TEXT_SIZE, header, bool(spec.get("auto")))
     table = host.table(cellText=cells, cellLoc="center", bbox=box)
     table.auto_set_font_size(False)
     table.set_fontsize(size)

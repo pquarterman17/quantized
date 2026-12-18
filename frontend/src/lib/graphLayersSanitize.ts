@@ -50,6 +50,8 @@ export interface TableLayer extends LayerBase {
   rows: string[][];
   /** The first row is a header (bold). */
   header: boolean;
+  /** The app chose this place (a fit's results table), not the user: the export may move it off the data. Any move or resize clears it. */
+  auto?: true;
 }
 export type GraphLayer = InsetLayer | ImageLayer | TableLayer;
 export type LayerKind = GraphLayer["kind"];
@@ -143,7 +145,7 @@ export function sanitizeLayer(v: unknown): GraphLayer | null {
         (Array.isArray(r) ? r : []).slice(0, MAX_TABLE_COLS).map((c) => (typeof c === "string" ? c : finite(c) ? String(c) : "")),
       )
     : [];
-  return { id: o.id, kind, at, rows: rows.length ? rows : [[""]], header: o.header !== false };
+  return { id: o.id, kind, at, rows: rows.length ? rows : [[""]], header: o.header !== false, ...(o.auto === true ? { auto: true as const } : {}) };
 }
 
 /** A persisted layer list, validated; ids unique (a repeat is dropped). */

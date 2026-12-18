@@ -85,7 +85,7 @@ function marker(shape: MarkerShape, color: string, radius: number, filled = fals
 export default function LegendSample({ color, style, defaultTrace = "Line", filled, lenEm }: LegendSampleProps) {
   useMarksVersion(); // a swatch of a newer dash kind redraws when the marks chunk lands
   // A plain bar curve asks for the chunk too: its swatch is a box (the export's), which only the chunk draws. The canvas does not wait for it.
-  useEffect(() => { if (style?.bars && !marks()) void loadMarks(); }, [style?.bars]);
+  useEffect(() => { if ((style?.bars || (style?.fill && style.fill !== "none")) && !marks()) void loadMarks(); }, [style?.bars, style?.fill]); // an area / a fit band's box too
   const bar = marks()?.barSwatch(style, color, lenEm); // wave 50: a bar / an area with a look: box, border, pattern
   if (bar) return bar;
   const coloured = style?.colorBy != null && marks()?.colorSwatch(style, lenEm); // wave 53: a coloured curve with a chosen size or shape

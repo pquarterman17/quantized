@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { singleFitTable } from "../../../lib/fitTableLayer";
 import { layersWire } from "../../../lib/graphLayersWire";
+import { patchLayer } from "../../../store/graphLayerEdit";
 import { useApp } from "../../../store/useApp";
 import FitTableControls from "./FitTableControls";
 
@@ -33,10 +34,21 @@ describe("FitTableControls", () => {
     expect(layer!.kind === "table" && layer!.rows[1]).toEqual(["A", "2.00 ± 0.10"]);
     expect(layer!.kind === "table" && layer!.rows[2]).toEqual(["tau", "0.500 ± 0.010"]);
     expect(layersWire(useApp.getState().layers, [])).toEqual([
-      { kind: "table", at: layer!.at, rows: layer!.kind === "table" ? layer!.rows : [], header: true },
+      { kind: "table", at: layer!.at, rows: layer!.kind === "table" ? layer!.rows : [], header: true, auto: true },
     ]);
     useApp.getState().undo();
     expect(useApp.getState().layers).toEqual([]);
+  });
+
+  it("is app-placed (auto) until the user moves it; a text update keeps that, a move clears it", () => {
+    mount(0.5);
+    fireEvent.click(screen.getByText("Results table on graph"));
+    fireEvent.click(screen.getByRole("button", { name: "Add results table to graph" }));
+    const id = useApp.getState().layers[0]!.id;
+    patchLayer(id, { rows: [["a"]] } as never, "edit rows");
+    expect(layersWire(useApp.getState().layers, [])![0]).toMatchObject({ auto: true });
+    patchLayer(id, { at: [0.1, 0.1, 0.3, 0.3] }, "move");
+    expect(layersWire(useApp.getState().layers, [])![0]).not.toHaveProperty("auto");
   });
 
   it("honours the chosen statistics", () => {

@@ -21,7 +21,7 @@
 // plotted channel's when unbound), as `Stage/usePlotPayloadLogOffsets` does,
 // and are never waterfall-shifted.
 // The Curve Fit's confidence/prediction band (`FitOverlay.band`) rides with its
-// curve: each edge is one more column right after the fit, dashed in the fit's
+// curve: each edge is one more column right after the fit, solid (confidence) or dotted (prediction) in the fit's
 // own colour, and every LOWER edge is filled up to its upper edge (`fill:
 // {vs}`, the renderer's `fill_between`) — what `uplotSeries` shades on screen.
 // Without it the canvas showed a shaded band and the SVG/PDF a bare curve.
@@ -258,7 +258,7 @@ function appendOverlays(
       // "" = no legend entry (a band's upper edge): matplotlib drops it.
       legend,
       ...(points ? { line: "none" as const, marker: true, marker_size: PEAK_MARKER_PX } : {}),
-      ...(band ? { line: (band >= 3 ? "dotted" : "dashed") as "dashed" | "dotted", width: BAND_EDGE_PX, ...(band % 2 ? { fill: { vs: width + i + 1 } } : {}) } : {}),
+      ...(band ? { line: (band >= 3 ? "dotted" : "solid") as "solid" | "dotted", width: BAND_EDGE_PX, ...(band % 2 ? { fill: { vs: width + i + 1 }, fill_alpha: band > 2 ? 0.1 : 0.2 } : {}) } : {}),
     };
   });
   // The two LINES take the canvas' default trace and line width, as an

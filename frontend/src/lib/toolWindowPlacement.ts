@@ -2,7 +2,7 @@
 // with no saved position and no x of their own) first opens (acceptance 5, u11).
 // They used to open at a fixed top-left corner, over the layout toolbar and the
 // plot's own toolbar. Now: beside the focused plot when there is room (right of
-// it, else left of it), and otherwise inside it, but always BELOW the plot toolbar.
+// it, else left of it), and otherwise inside it, but BELOW the plot toolbar unless that leaves under 400 px of window (then higher, so the body is not clipped).
 // A saved or explicit position still wins (the caller only asks when it has none).
 //
 // `placeBesidePlot` is pure; `placeNewToolWindow` reads the live boxes once.
@@ -30,6 +30,11 @@ export interface PlacementInput {
 }
 
 const GAP = 8;
+/** The status bar a floating window's bottom edge stays above (lib/toolwindow.ts STATUS_BAR_HEIGHT). */
+const STATUS_BAR = 24;
+/** The least height a window opened INSIDE a low plot keeps: its body is then at least this tall (scrolling the rest),
+ *  instead of a sliver under the plot's toolbar with its text cut off. */
+const MIN_ROOM = 400;
 
 /** The top-left of a new tool window of `width`. */
 export function placeBesidePlot(i: PlacementInput): { x: number; y: number } {
@@ -45,7 +50,9 @@ export function placeBesidePlot(i: PlacementInput): { x: number; y: number } {
   // No room beside it: inside the plot, against its right edge, under the toolbar.
   const below = Math.max(top, (toolbar?.bottom ?? top) + GAP);
   const x = Math.max(i.libraryRight + GAP, Math.min(plot.right - width - GAP, viewport.width - width - GAP));
-  return { x: Math.round(x), y: Math.round(below) };
+  // A plot low on the screen leaves little room under its toolbar: open higher (over that toolbar) rather than clipped.
+  const roomy = Math.max(i.deskTop + GAP, viewport.height - STATUS_BAR - MIN_ROOM);
+  return { x: Math.round(x), y: Math.round(Math.min(below, roomy)) };
 }
 
 const boxOf = (el: Element | null | undefined): Box | null => {

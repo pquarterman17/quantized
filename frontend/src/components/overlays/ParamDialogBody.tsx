@@ -11,14 +11,21 @@
 
 import { useId, useRef, useState } from "react";
 
-import { lockedCounterpart, positiveDim } from "../../lib/pageSnap";
-import type { PageUnit } from "../../lib/pagesetup";
+import { lockedCounterpart, positiveDim, unitChangePatch } from "../../lib/pageSnap";
+import { PAGE_UNITS, type PageUnit } from "../../lib/pagesetup";
 import { coerceParams, type ParamField, type ParamValues } from "../../lib/params";
 import { useParamDialog } from "../../store/paramDialog";
 import { PageSnapControl, usePageSnap } from "./PageSnapControl";
 import { ParamFieldRow } from "./ParamFields";
 import { useDialogFocus } from "./useDialogFocus";
 import { Button } from "../primitives";
+
+/** A page dialog's Unit select converts the typed lengths to the new unit (the same page), it does not relabel them. */
+function unitEdit(key: string, v: number | string | boolean, values: ParamValues, fields: ParamField[]): ParamValues {
+  const known = (u: unknown): u is PageUnit => PAGE_UNITS.includes(u as PageUnit);
+  if (key !== "unit" || !fields.some((f) => f.type === "snap") || !known(v)) return {};
+  return unitChangePatch(values, known(values.unit) ? values.unit : "in", v);
+}
 
 /** With "Lock aspect" on, typing the page width (or height) also sets the other side. */
 function lockedEdit(key: string, v: number | string | boolean, lock: number | null, fields: ParamField[]): ParamValues {
@@ -124,7 +131,7 @@ export default function ParamDialog() {
             field={f.labelsFor ? { ...f, optionLabels: { ...f.optionLabels, ...f.labelsFor(values) } } : f}
             value={values[f.key]}
             autoFocus={focusKey !== null && fields.some((g) => g.key === focusKey) ? f.key === focusKey : i === 0}
-            onChange={(v) => setValues({ ...values, [f.key]: v, ...lockedEdit(f.key, v, snap.lock, fields) })}
+            onChange={(v) => setValues({ ...values, ...unitEdit(f.key, v, values, fields), [f.key]: v, ...lockedEdit(f.key, v, snap.lock, fields) })}
           />
         ))}
         {fields.map((f) => f.preview && (

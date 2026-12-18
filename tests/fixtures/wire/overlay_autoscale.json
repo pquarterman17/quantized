@@ -316,16 +316,17 @@
           {
             "color": "#8b5cf6",
             "legend": "95% confidence band",
-            "line": "dashed",
+            "line": "solid",
             "width": 1,
             "fill": {
               "vs": 3
-            }
+            },
+            "fill_alpha": 0.2
           },
           {
             "color": "#8b5cf6",
             "legend": "",
-            "line": "dashed",
+            "line": "solid",
             "width": 1
           }
         ],

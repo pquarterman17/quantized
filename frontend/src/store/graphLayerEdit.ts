@@ -33,7 +33,14 @@ export const layerNoun = (l: Pick<GraphLayer, "kind">): string => NOUN[l.kind];
 
 /** Merge `patch` into layer `id`. */
 export function patchLayer(id: string, patch: Partial<GraphLayer>, history: string, windowId?: string): void {
-  editLayers((ls) => ls.map((l) => (l.id === id ? ({ ...l, ...patch } as GraphLayer) : l)), history, windowId);
+  // Moving or resizing a layer is the user's placement: an app-placed table (`auto`) is theirs from then on.
+  const mine = "at" in patch && !("auto" in patch);
+  editLayers((ls) => ls.map((l) => {
+    if (l.id !== id) return l;
+    const next = { ...l, ...patch } as GraphLayer;
+    if (mine && next.kind === "table") delete next.auto;
+    return next;
+  }), history, windowId);
 }
 
 export function removeLayer(id: string, windowId?: string): void {

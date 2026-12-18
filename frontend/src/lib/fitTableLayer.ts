@@ -132,5 +132,5 @@ export function batchFitTable(
 
 /** The table layer for `rows` (header row bold, the table's default spot). */
 export function fitTableLayer(id: string, rows: string[][], at?: readonly [number, number, number, number] | null): TableLayer {
-  return { id, kind: "table", at: at ? [...at] : [...DEFAULT_LAYER_AT.table], rows: fitToCaps(rows).rows, header: true };
+  return { id, kind: "table", at: at ? [...at] : [...DEFAULT_LAYER_AT.table], rows: fitToCaps(rows).rows, header: true, auto: true }; // placed by the app: the export keeps it off the data until the user moves it
 }
