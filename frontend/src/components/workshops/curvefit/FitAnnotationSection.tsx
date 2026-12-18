@@ -14,12 +14,14 @@ interface Props {
   input: FitResultInput;
   /** The fit's inputs changed after it ran: the annotation is marked out of date. */
   stale: boolean;
+  /** The fitted points: the label goes over their least crowded corner. */
+  data?: { x: readonly number[]; y: readonly number[] };
 }
 
 const DIGITS = [0, 2, 3, 4, 5, 6];
 
-export default function FitAnnotationSection({ fitId, input, stale }: Props) {
-  const a = useFitAnnotation(fitId, input, stale);
+export default function FitAnnotationSection({ fitId, input, stale, data }: Props) {
+  const a = useFitAnnotation(fitId, input, stale, data);
   const { opts, setOpts } = a;
   return (
     <details style={{ marginTop: 10 }}>
@@ -61,7 +63,7 @@ export default function FitAnnotationSection({ fitId, input, stale }: Props) {
             <Button
               size="sm"
               disabled={stale}
-              title={stale ? "Out of date: press Fit to refit the current data and settings first" : "Add the fit result to the graph as a text annotation (one line; Undo removes)"}
+              title={stale ? "Out of date: press Fit to refit the current data and settings first" : "Add the fit result to the graph as a text annotation (Undo removes)"}
               onClick={a.add}
             >
               Add to graph
@@ -71,7 +73,7 @@ export default function FitAnnotationSection({ fitId, input, stale }: Props) {
           {a.onGraph && <Button size="sm" variant="ghost" onClick={a.remove}>Remove from graph</Button>}
         </div>
         <div className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
-          One line, page-anchored top left. Drag, resize or edit it like any annotation; it follows re-fits while this panel is open.
+          A text box over the data's emptiest corner. Drag, resize or edit it like any annotation; it follows re-fits while this panel is open.
         </div>
       </div>
     </details>

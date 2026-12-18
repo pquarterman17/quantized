@@ -13,10 +13,10 @@ const DS: Dataset = {
   data: { time: [0, 1], values: [[1, 2], [3, 4]], labels: ["moment", "w"], units: ["emu", ""], metadata: {} },
 };
 
-function setup(weightMode: WeightMode, scaleErrors = true) {
+function setup(weightMode: WeightMode, scaleErrors = true, hasYErr = false) {
   const props = {
     active: DS, weightMode, setWeightMode: vi.fn(), manualKey: null, setManualKey: vi.fn(),
-    scaleErrors, setScaleErrors: vi.fn(), hasYErr: false, weightNote: null,
+    scaleErrors, setScaleErrors: vi.fn(), hasYErr, weightNote: null,
   };
   render(<WeightingSection {...props} />);
   return props;
@@ -47,5 +47,14 @@ describe("WeightingSection", () => {
     expect(box).toBeChecked();
     fireEvent.click(box);
     expect(props.setScaleErrors).toHaveBeenCalledWith(false);
+  });
+
+  it("says an unweighted fit ignores the plot's Y error column", () => {
+    setup("none", true, true);
+    expect(screen.getByText(/ignores it \(equal weights\)/)).toBeInTheDocument();
+  });
+  it("says nothing when there is no error column or the fit is weighted", () => {
+    setup("none");
+    expect(screen.queryByText(/ignores it/)).toBeNull();
   });
 });

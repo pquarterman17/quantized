@@ -31,3 +31,20 @@ def test_page_anchored_fit_annotation_renders_in_vector_export(fmt: str) -> None
     assert len(out) > 1000
     if fmt == "svg":
         assert out.lstrip().startswith(b"<?xml") or b"<svg" in out
+
+
+def test_a_long_page_note_does_not_squeeze_the_axes() -> None:
+    """tight_layout counted a page note's text, so a long fit line shrank the plot to a sliver."""
+    x = np.linspace(0, 10, 20)
+    long_text = "y = A·exp(-x/τ) + C;  " + ";  ".join(f"p{i} = {i}.00 ± 0.10" for i in range(12))
+    ann = {"x": 0.05, "y": 0.1, "text": long_text, "anchor": "page", "dot": False}
+
+    def axes_width(overrides: dict) -> float:
+        import re
+
+        svg = render_figure(x, [("y", x)], fmt="svg", overrides=overrides).decode()
+        box = re.search(r'<g id="patch_2">\s*<path d="M ([\d.]+) [\d.]+\s*L ([\d.]+)', svg)
+        assert box
+        return float(box.group(2)) - float(box.group(1))
+
+    assert axes_width({"annotations": [ann]}) == pytest.approx(axes_width({}), rel=1e-6)

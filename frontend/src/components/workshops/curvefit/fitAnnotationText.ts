@@ -1,7 +1,8 @@
-// The Curve Fit result as ONE line of graph-annotation text (pure).
+// The Curve Fit result as graph-annotation text (pure).
 //
-// Plot annotations are single-line on the canvas, so the equation, parameters
-// with their uncertainty, R² and N are joined with "; ". Two formats:
+// The equation, parameters with their uncertainty, R² and N are joined with
+// "; " and broken into lines of at most LINE_MAX characters (the note is a text
+// box, so line breaks are kept on screen and in the export). Two formats:
 //   * "plain": Unicode text ("(5.4 ± 1.4)×10⁻¹³");
 //   * "latex": strict mathtext segments (`$A=1.2\pm0.1$`), the subset
 //     lib/richtext.ts renders on screen and matplotlib renders in the vector
@@ -86,6 +87,24 @@ function escapeDollars(text: string): string {
   return text.split("$").join("\\$");
 }
 
+/** Visible width of a part: LaTeX markup (`$`, `\\pm`, braces) takes no room. */
+const visibleLen = (s: string): number => s.replace(/\\[a-zA-Z]+/g, "x").replace(/[${}^_\\]/g, "").length;
+/** Widest line of a result label, in characters: a longer one runs off a small figure. */
+const LINE_MAX = 70;
+
+/** The parts joined with "; ", broken into lines no wider than LINE_MAX (a
+ *  part is never split). A fit with few parameters stays one line. */
+function packLines(parts: string[]): string {
+  const lines: string[] = [];
+  let cur = "";
+  for (const p of parts) {
+    if (cur !== "" && visibleLen(cur) + SEP.length + visibleLen(p) > LINE_MAX) { lines.push(cur); cur = p; }
+    else cur = cur === "" ? p : `${cur}${SEP}${p}`;
+  }
+  if (cur !== "") lines.push(cur);
+  return lines.join("\n");
+}
+
 function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: string[]): string | null {
   const params = Array.isArray(i.result.params) ? (i.result.params as unknown[]) : [];
   const errors = Array.isArray(i.result.errors) ? (i.result.errors as unknown[]) : [];
@@ -123,7 +142,7 @@ function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: 
     if (s !== null) parts.push(tex ? math(r2Tex(s)) : `R² = ${s}`);
   }
   if (o.n && fin(i.result.nPoints)) parts.push(tex ? math(`N=${i.result.nPoints}`) : `N = ${i.result.nPoints}`);
-  return parts.join(SEP);
+  return packLines(parts);
 }
 
 /** The annotation text for a fit result. Never throws; a latex request that the
