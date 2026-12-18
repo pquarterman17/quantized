@@ -1504,3 +1504,30 @@ describe("useFigurePage — datasets as page sources", () => {
     expect(result.current.slots[0].source).toMatchObject({ id: "w1" });
   });
 });
+
+// Owner DnD (2026-12-18): a Library row dropped ON a slot.
+describe("useFigurePage — dataset dropped on a slot", () => {
+  it("binds that slot (not the next free one) to the dataset's window, pending meanwhile, in one undo step", async () => {
+    useApp.setState({ datasets: [{ id: "d1", name: "scan.dat", data: DATA }, { id: "d2", name: "other.dat", data: DATA }] });
+    const { result } = renderHook(() => useFigurePage());
+    act(() => result.current.setGrid(1, 3));
+    let done: Promise<void> = Promise.resolve();
+    act(() => { done = result.current.assignDatasetTo(2, "d1"); });
+    expect(result.current.pendingSlot).toBe(2);
+    await act(async () => { await done; });
+    expect(result.current.pendingSlot).toBeNull();
+    expect(result.current.slots[0].source).toBeNull();
+    expect(result.current.slots[2].source).toMatchObject({ kind: "window" });
+    act(() => useApp.getState().undo());
+    expect(result.current.slots[2].source).toBeNull();
+  });
+
+  it("says so, and leaves the slot as it was, when the dataset cannot be placed", async () => {
+    useApp.setState({ datasets: [{ id: "d1", name: "scan.dat", data: DATA }] });
+    const { result } = renderHook(() => useFigurePage());
+    await act(async () => { await result.current.assignDatasetTo(0, "gone"); });
+    expect(result.current.slots[0].source).toBeNull();
+    expect(result.current.pendingSlot).toBeNull();
+    expect(useApp.getState().status).toMatch(/could not place/);
+  });
+});

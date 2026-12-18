@@ -21,6 +21,7 @@ import { loadMarks, marks, marksPending, useMarksVersion } from "../../lib/marks
 import { legendRowStyle } from "./legendRowStyle";
 import { SERIES_VARS, type SeriesCycle } from "../../lib/seriesStyleCycle";
 import { useLegendBox } from "./useLegendBox";
+import { beginLegendDrag, endLegendDrag } from "../../lib/legendDrag";
 import { editLegendRow, RICH_ROW_TITLE } from "../../store/inPlaceLegend";
 import { withUnit } from "../../lib/uplotOpts";
 import { waterfallLegendOrder } from "../../lib/waterfallOffset";
@@ -246,10 +247,12 @@ export default function PlotLegend(props: PlotLegendProps) {
                       CHANNEL_DND,
                       encodeChannelDrag({ datasetId: active!.id, channel }),
                     );
-                    e.dataTransfer.effectAllowed = "copy";
+                    e.dataTransfer.effectAllowed = "copyMove"; // an axis band copies the channel's role; another plot window moves (Ctrl: copies) the curve
+                    beginLegendDrag({ datasetId: active!.id, channel, plotted, flip: up === 1 });
                   }
                 : undefined
             }
+            onDragEnd={draggable ? endLegendDrag : undefined}
             onClick={onClick}
             onDoubleClick={isChannel ? (e) => onRowDoubleClick(e, channel, i, text, richRow) : undefined} // a static (imported) legend too: the label types in place
             onContextMenu={
@@ -266,8 +269,8 @@ export default function PlotLegend(props: PlotLegendProps) {
                 ? "Double-click: swatch edits, label renames"
                 : interactive
                 ? tool === "pointer"
-                  ? "Click to select · click the swatch (or Alt+click) to hide/show · double-click: swatch edits, label renames · drag onto an axis band · right-click for more"
-                  : "Click to hide/show · double-click: swatch edits, label renames · drag onto an axis band · right-click for more"
+                  ? "Click to select · click the swatch (or Alt+click) to hide/show · double-click: swatch edits, label renames · drag onto an axis band, or between rows to reorder · right-click for more"
+                  : "Click to hide/show · double-click: swatch edits, label renames · drag onto an axis band, or between rows to reorder · right-click for more"
                 : undefined
             }
             style={{

@@ -1859,3 +1859,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 /* Learning dialogs (Sample gallery, tips): taller on a laptop screen and the Close row stays in view while the body scrolls (1280x720 cut the gallery cards and Close off). */
 .qzk-learning-modal { top: 5vh; max-height: 90vh; }
 .qzk-learning-actions { position: sticky; bottom: calc(-1 * var(--pad-lg)); z-index: 2; margin-bottom: calc(-1 * var(--pad-lg)); padding-bottom: var(--pad-lg); background: var(--surface-1); }
+/* The Curve Fit results table dragged over a graph (components/Stage/fitTableDrag): the drop adds the table, not curves. */
+html[data-qz-drag="fit-table"] .qzk-plotwin.dropping-add .qzk-plotwin-body::after { content: "+ Put the results table here"; }
+html[data-qz-drag="fit-table"] .qzk-graph-drop-add { font-size: 0; }
+html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the results table here"; font-size: 13px; }
