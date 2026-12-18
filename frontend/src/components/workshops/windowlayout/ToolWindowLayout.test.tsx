@@ -110,10 +110,10 @@ const mounted = async (id: string) => {
 const live = () => screen.getByTestId("wl-live").textContent;
 
 describe("tools open as layout windows", () => {
-  it("opens docked at the bottom with the tool's body inside, and never claims the side column", async () => {
+  it("opens docked right (owner 2026-12-17) with the tool's body inside, and never claims the dock column", async () => {
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
-    expect(L().placements["tool:peaks"]).toMatchObject({ open: true, slot: "bottom" });
+    expect(L().placements["tool:peaks"]).toMatchObject({ open: true, slot: "right" });
     expect(within(frame("Curve Fit")).getByRole("button", { name: "count 0" })).toBeTruthy();
     expect(toolDockSnapshot().owner).toBeNull();
     checkInvariants(L());
@@ -153,22 +153,22 @@ describe("tools open as layout windows", () => {
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
     fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "count 0" }));
-    fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Dock right" }));
-    expect(L().placements["tool:peaks"]!.slot).toBe("right");
+    fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Dock bottom" }));
+    expect(L().placements["tool:peaks"]!.slot).toBe("bottom");
     expect(within(frame("Curve Fit")).getByRole("button", { name: "count 1" })).toBeTruthy();
   });
 
   it("Close closes the tool itself; reopening the tool puts its window back where it was", async () => {
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
-    fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Dock right" }));
+    fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Dock bottom" }));
     fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Close Curve Fit" }));
     expect(screen.getByRole("button", { name: "reopen peaks" })).toBeTruthy();
     expect(isToolMounted("peaks")).toBe(false);
-    expect(L().placements["tool:peaks"]).toMatchObject({ open: false, slot: "right" });
+    expect(L().placements["tool:peaks"]).toMatchObject({ open: false, slot: "bottom" });
     fireEvent.click(screen.getByRole("button", { name: "reopen peaks" }));
     await mounted("peaks");
-    expect(L().placements["tool:peaks"]).toMatchObject({ open: true, slot: "right" });
+    expect(L().placements["tool:peaks"]).toMatchObject({ open: true, slot: "bottom" });
   });
 
   it("Close from the window's own ✕ gives focus back to what opened the tool", async () => {
@@ -248,7 +248,7 @@ describe("tools open as layout windows", () => {
   it("Escape in a FLOATING tool never closes it either, and closing it says its display name", async () => {
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
-    fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Dock bottom" }));
+    fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Dock right" }));
     await expect.poll(() => document.querySelector('[data-tool-window="peaks"]')).not.toBeNull();
     const float = document.querySelector('[data-tool-window="peaks"]') as HTMLElement;
     const btn = within(float).getByRole("button", { name: "count 0" });
@@ -264,7 +264,7 @@ describe("tools open as layout windows", () => {
   it("floats in the classic frame at its own rect, with the dock buttons and its body", async () => {
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
-    fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Dock bottom" }));
+    fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Dock right" }));
     expect(L().placements["tool:peaks"]!.slot).toBeNull();
     await expect.poll(() => document.querySelector('[data-tool-window="peaks"]')).not.toBeNull();
     const float = document.querySelector('[data-tool-window="peaks"]') as HTMLElement;

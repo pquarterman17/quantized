@@ -2,6 +2,7 @@
 // Parsing is the trust boundary for a saved layout: anything that is not one
 // of the five shapes is refused (null), never guessed at.
 
+import { LAYOUT_TOOL_IDS } from "./toolCatalog";
 import type { SingletonRef, Slot, WindowKind, WindowRef } from "./types";
 
 export const SINGLETON_REFS: readonly SingletonRef[] = ["data", "analysis", "style"];
@@ -44,10 +45,10 @@ export function kindOf(ref: WindowRef): WindowKind {
  *  plot after testing, so this is the one place to flip: empty the set to send Curve Fit back to the
  *  bottom (or change `defaultSlotOf`'s tool branch). Dock all, Reset layout and the first open of a
  *  tool all read it through `defaultSlotOf` / `isRightDockedTool`. */
-const RIGHT_DOCKED_TOOLS: ReadonlySet<string> = new Set(["curvefit"]);
-
-/** Does this tool dock on the right by default (OG15)? */
-export const isRightDockedTool = (ref: WindowRef): boolean => kindOf(ref) === "tool" && RIGHT_DOCKED_TOOLS.has(ref.slice("tool:".length));
+/** Owner decision 2026-12-17: EVERY analysis tool in the layout catalog, but not the Origin migration review (Peak analyzer, Baseline, Signal processing, ...)
+ *  opens docked on the right like Curve Fit, with the same larger share; none opens at the bottom.
+ *  Saved layouts are untouched (a restored placement wins over this default). */
+export const isRightDockedTool = (ref: WindowRef): boolean => kindOf(ref) === "tool" && ref !== "tool:origin-review" && LAYOUT_TOOL_IDS.has(ref.slice("tool:".length));
 
 /** Where a window that was never placed docks: plots in the centre, Data /
  *  Analysis / Style on the right, tools at the bottom (plan P4), except the

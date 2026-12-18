@@ -144,9 +144,9 @@ describe("Window ▸ Reset layout", () => {
     });
     await expect.poll(() => s().windowLayout?.placements.style?.slot).toBe("right");
     checkInvariants(L());
-    expect(stackOf(L(), "right")).toEqual(["data", "style"]);
+    expect(stackOf(L(), "right")).toEqual(["data", "style", "tool:peaks"]);
     expect(L().placements.data!.open).toBe(true);
-    expect(stackOf(L(), "bottom")).toEqual(["tool:peaks"]);
+    expect(stackOf(L(), "bottom")).toEqual([]);
     expect(L().edges).toEqual({ left: 0, right: 0, bottom: 0 });
     expect(L().centre).toBe("row");
     expect(s().status).toBe(RESET_LAYOUT_DONE);
@@ -156,7 +156,7 @@ describe("Window ▸ Reset layout", () => {
     expect(JSON.parse(localStorage.getItem(WINDOW_LAYOUT_TEMPLATE_KEY)!).wide.edges).toEqual({ left: 0, right: 0, bottom: 0 });
   });
 
-  it("with no tool open, the reset forgets the template's old tool place: a tool then opens at the default bottom", async () => {
+  it("with no tool open, the reset forgets the template's old tool place: a tool then opens at the default right", async () => {
     localStorage.setItem(WINDOW_LAYOUT_TEMPLATE_KEY, JSON.stringify(TEMPLATE));
     const { rerender } = render(<LayoutHost />);
     act(() => void cmd("layout-reset")!.run());
@@ -169,7 +169,7 @@ describe("Window ▸ Reset layout", () => {
     expect(JSON.parse(localStorage.getItem(WINDOW_LAYOUT_TEMPLATE_KEY)!).wide.kinds.tool).toBeUndefined();
     rerender(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
-    expect(L().placements["tool:peaks"]).toMatchObject({ slot: "bottom", open: true });
+    expect(L().placements["tool:peaks"]).toMatchObject({ slot: "right", open: true });
   });
 
   it("a workspace replaced while the question is open is not reset (the user confirmed the old desk)", async () => {
