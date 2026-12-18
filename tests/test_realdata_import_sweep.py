@@ -31,6 +31,12 @@ EXPECTED_REFUSALS = {
 
 # Technique by corpus folder prefix; refl1d/ncnr exports mix reflectivity
 # (reflectometry) with SLD profiles (generic), so those are not pinned.
+# Files whose technique is decided by their own fields, not their folder: a lab
+# XRR scan the XRDML file marks as reflectivity is reflectometry (#1841, F9).
+TECHNIQUE_BY_FILE = {
+    "panalytical/xrd/epytaxy_xrr.xrdml": ("reflectometry",),
+}
+
 TECHNIQUE_BY_PREFIX = {
     "quantum-design/": ("magnetometry.mvsh", "magnetometry.mvst"),
     "panalytical/xrd/": ("xrd.powder", "xrd.rsm", "generic"),
@@ -73,6 +79,10 @@ def test_every_corpus_data_file_imports(corpus_dir: Path) -> None:
         if np.isnan(ds.time).all():
             failures.append(f"{rel}: x axis is all NaN")
         technique = ds.metadata.get("technique")
+        if rel in TECHNIQUE_BY_FILE:
+            if technique not in TECHNIQUE_BY_FILE[rel]:
+                failures.append(f"{rel}: technique {technique!r} not in {TECHNIQUE_BY_FILE[rel]}")
+            continue
         for prefix, allowed in TECHNIQUE_BY_PREFIX.items():
             if rel.startswith(prefix) and technique not in allowed:
                 failures.append(f"{rel}: technique {technique!r} not in {allowed}")
