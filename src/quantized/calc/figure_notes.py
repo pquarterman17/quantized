@@ -19,7 +19,7 @@ from quantized.calc.figure_logguard import off_log
 from quantized.calc.figure_note_frame import mark_corner_note
 from quantized.calc.figure_note_look import frame_bbox, note_look_kwargs, with_look
 from quantized.calc.figure_note_text import corner_kwargs, corner_text, is_corner
-from quantized.calc.figure_page_note import keep_on_page
+from quantized.calc.figure_page_note import fit_note_to_figure, keep_on_page
 from quantized.calc.figure_rich_notes import attach_note_runs, note_run_lines
 
 __all__ = ["apply_annotations"]
@@ -104,8 +104,19 @@ def apply_annotations(
             # fit-result line must not make tight_layout squeeze the plot to make room for it.
             note.set_in_layout(False)
             keep_on_page(fig, note, x, y)
+        elif corner and not run_lines and _anchored_inside(ax, x, y):
+            # A long text box on a small page. A box Origin anchored outside the frame stays
+            # where Origin put it (figure_note_frame leaves it alone too).
+            own = bool(size) or "origin_old_pt" in ann or bool(ann.get("look"))
+            fit_note_to_figure(fig, note, own_size=own)
         if run_lines:
             attach_note_runs(note, run_lines, frame)  # the overlay draws the runs and the frame
+
+
+def _anchored_inside(ax: Any, x: float, y: float) -> bool:
+    """Whether the data point (x, y) lies inside the axes frame."""
+    fx, fy = ax.transAxes.inverted().transform(ax.transData.transform((x, y)))
+    return bool(0.0 <= fx <= 1.0 and 0.0 <= fy <= 1.0)
 
 
 def _anchor_dot(fig: Any, ax: Any, i: int, x: float, y: float, *, page: bool) -> None:

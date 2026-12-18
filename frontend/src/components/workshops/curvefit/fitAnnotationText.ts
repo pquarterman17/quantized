@@ -15,6 +15,7 @@ import type { FitResultInput } from "../../../lib/fitResultView";
 import { paramUnit } from "../../../lib/fitParamUnits";
 import { fmtR2, roundToError, sigFigs, timesTen } from "../../../lib/fitValueFormat";
 import type { FitAnnotationOptions } from "../../../lib/fitAnnotationOptions";
+import { illDetermined, illDeterminedMessage } from "../../../lib/fitIllDetermined";
 import { parseRichText } from "../../../lib/richtext";
 import { FIT_MODEL_EXPRS } from "../../../lib/derivedFitModels";
 import { equationPlain, equationTex, latexName } from "./fitEquationText";
@@ -110,6 +111,9 @@ function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: 
   const errors = Array.isArray(i.result.errors) ? (i.result.errors as unknown[]) : [];
   const parts: string[] = [];
   const math = (s: string) => `$${s}$`;
+  const ill = illDetermined(params, errors, i.result.covar, i.fixed, i.yspan ?? null);
+  const bad = new Set(ill.undetermined);
+  if (bad.size > 0) notes.push(`${illDeterminedMessage(i.names, ill)} The graph text marks them "undetermined".`);
   if (o.equation) {
     if (!tex) parts.push(equationPlain(i.model, i.names));
     else {
@@ -128,14 +132,15 @@ function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: 
     const name = i.names[k] ?? `p${k}`;
     const held = i.fixed?.[k] === true;
     const pair = pairOf(v, held ? null : errors[k], o.digits);
+    const und = bad.has(k);
     const unit = o.units ? paramUnit(i.model, name, i.xUnit, i.yUnit) : null;
     if (!tex) {
-      parts.push(`${name} = ${plainValue(pair)}${held ? " (fixed)" : ""}${unit ? ` ${unit}` : ""}`);
+      parts.push(`${name} = ${plainValue(pair)}${held ? " (fixed)" : ""}${und ? " (undetermined)" : ""}${unit ? ` ${unit}` : ""}`);
       continue;
     }
     const nm = latexName(name);
     if (nm === null) return null;
-    parts.push(math(`${nm}=${texValue(pair)}${held ? "\\ (\\mathrm{fixed})" : ""}${unit ? `\\ \\mathrm{${unit}}` : ""}`));
+    parts.push(math(`${nm}=${texValue(pair)}${held ? "\\ (\\mathrm{fixed})" : ""}${und ? "\\ (\\mathrm{undetermined})" : ""}${unit ? `\\ \\mathrm{${unit}}` : ""}`));
   }
   if (o.r2) {
     const s = r2Text(i.result.R2, o.digits);
@@ -152,11 +157,14 @@ export function buildFitAnnotationText(input: FitResultInput, opts: FitAnnotatio
   if (opts.format === "latex") {
     const notes: string[] = [];
     const t = build(input, opts, true, notes);
-    if (t !== null && parseRichText(t).ok) return { text: t, note: notes[0] ?? null };
-    const plain = build(input, { ...opts, format: "plain" }, false, []) ?? "";
-    return { text: escape(plain), note: "LaTeX is not available for these parameter names or units; plain text is used." };
+    if (t !== null && parseRichText(t).ok) return { text: t, note: notes.join(" ") || null };
+    const plainNotes: string[] = [];
+    const plain = build(input, { ...opts, format: "plain" }, false, plainNotes) ?? "";
+    return { text: escape(plain), note: ["LaTeX is not available for these parameter names or units; plain text is used.", ...plainNotes].join(" ") };
   }
-  return { text: escape(build(input, opts, false, []) ?? ""), note: null };
+  const notes: string[] = [];
+  const text = build(input, opts, false, notes) ?? "";
+  return { text: escape(text), note: notes.join(" ") || null };
 }
 
 /** Marker appended to a withheld (out-of-date) annotation. */

@@ -173,7 +173,7 @@ export function buildSeriesDefs(
       // Fit band edge: faint dashes in its curve's colour (shaded below).
       if (s.band) {
         strokes[i] = strokes[i - s.band]!;
-        return { label, scale, stroke: translucent(strokes[i], 60), width: 1, dash: [4, 4], points: { show: false }, show };
+        return { label, scale, stroke: translucent(strokes[i], 60), width: 1, dash: s.band >= 3 ? [1, 3] : [4, 4], points: { show: false }, show }; // the prediction band's edges (3, 4) are dotted: told apart from the confidence band's dashes
       }
       // Peak markers: points only, no connecting line.
       if (s.kind === "points") {

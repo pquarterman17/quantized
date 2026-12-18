@@ -6,6 +6,7 @@
 // failing is any other Error. The panel shows them through WorkbenchMessage
 // as a refusal and an error respectively.
 
+import { dataSpan } from "../../../lib/fitIllDetermined";
 import { dropGapRows } from "../../../lib/api/finitePairs";
 import { fitModel } from "../../../lib/api";
 import { autoGuessFor, displayFit, fitOverlayColumn, fitRowsOf } from "../../../lib/fitCurve";
@@ -187,7 +188,7 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   publishFitAnalysisResult(ds.id);
   // Say so: the status line otherwise kept its previous message (after a
   // template, "press Fit to run it" — with the fit already done).
-  useApp.getState().setStatus(...fittedStatus(modelName, ds.name, await statusResult(r, pairs.y), { linear: isLinearFamily(model?.category), peak: isSinglePeakModel(model?.category), weights: done.fitData?.weights })); // warn when poor (UX8-D)
+  useApp.getState().setStatus(...fittedStatus(modelName, ds.name, await statusResult(r, pairs.y), { linear: isLinearFamily(model?.category), peak: isSinglePeakModel(model?.category), weights: done.fitData?.weights, names: model?.paramNames, yspan: dataSpan(pairs.y) })); // warn when poor (UX8-D)
   retainFitted(done, useApp.getState().datasets.find((d) => d.id === ds.id) ?? null);
   // yFit aligns to the pruned analysis x; expanded back to the full row count
   // (null at dropped rows) it stays in register with the full-length plot x,

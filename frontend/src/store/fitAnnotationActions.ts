@@ -1,7 +1,7 @@
 // The store-side steps of Curve Fit's "Result on graph" annotation (kept out of
 // the React hook so components make no imperative store calls for it).
 
-import { fitLabelPlace } from "../lib/fitLabelPlace";
+import { fitLabelPlace, type LabelCorner } from "../lib/fitLabelPlace";
 import type { FitAnnotationOptions } from "../lib/fitAnnotationOptions";
 import { clearFitAnnotationLink, fitAnnotationLinkIds, getFitAnnotationLink, setFitAnnotationLink } from "./fitAnnotationLinks";
 import { useApp } from "./useApp";
@@ -60,4 +60,16 @@ export function replaceFitAnnotationText(fitId: string, text: string): void {
   useApp.getState().recordHistory("replace fit annotation text");
   writeAnnotationText(cur.annotationId, text);
   setFitAnnotationLink(fitId, { ...cur, fresh: text, written: [...cur.written, text] });
+}
+
+/** Corners of the data box that fit-result labels already occupy (a label's whole top or bottom half). */
+export function fitLabelCorners(): LabelCorner[] {
+  const notes = useApp.getState().annotations;
+  const out: LabelCorner[] = [];
+  for (const id of fitAnnotationLinkIds()) {
+    const c = notes.find((n) => n.id === getFitAnnotationLink(id)?.annotationId)?.corner;
+    if (c === true || c === "tr") out.push(true, "tr");
+    else if (c === "bl" || c === "br") out.push("bl", "br");
+  }
+  return out;
 }

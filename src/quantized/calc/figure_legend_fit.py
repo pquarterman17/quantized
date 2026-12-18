@@ -36,9 +36,9 @@ from matplotlib.legend import Legend
 from matplotlib.path import Path
 from matplotlib.transforms import Bbox
 
-from quantized.calc.figure_bar_label_hits import bar_label_hits
 from quantized.calc.figure_ink_hits import marker_hits, tick_hits
 from quantized.calc.figure_legend_face import set_face
+from quantized.calc.figure_note_hits import obstacle_hits
 from quantized.calc.figure_title_fit import FLOOR, MIN_PT, single_frame
 
 __all__ = ["READING_FACE_ALPHA", "curve_hits", "fit_legends"]
@@ -161,7 +161,7 @@ def _clear_corner(run: _Run, ai: int) -> bool:
     for loc in _CORNERS:
         run.do(_loc_op(ai, loc))
         bb, frame, page = run.box(ai)
-        hits = curve_hits(run.fig, bb) + marker_hits(run.fig, bb) + bar_label_hits(run.fig, bb)
+        hits = curve_hits(run.fig, bb) + marker_hits(run.fig, bb) + obstacle_hits(run.fig, bb)
         if not _outside(bb, frame, page) and hits < 1:
             return True
     run.do(_loc_op(ai, "best"))
@@ -298,7 +298,7 @@ def _fit_one(run: _Run, ai: int) -> int:
     bb, frame, page = run.box(ai)
     wide = _outside(bb, frame, page) and len(leg.get_texts()) <= _MAX_ENTRIES
     covered = curve_hits(fig, bb) + marker_hits(fig, bb) >= 1  # a symbol is text-on-data too
-    labelled = bar_label_hits(fig, bb) >= 1  # an Origin bar label is an obstacle like a curve
+    labelled = obstacle_hits(fig, bb) >= 1  # an Origin bar label is an obstacle like a curve
     if not (wide or covered or labelled):
         return 0
     size = (
@@ -352,7 +352,7 @@ def _outside_for_labels(run: _Run, ai: int, leg: Legend) -> bool:
         else float(leg.prop.get_size_in_points())
     )
     saved = (size, int(getattr(leg, "_ncols", 1)), leg._loc, leg._bbox_to_anchor)  # type: ignore[attr-defined]
-    if _below(run, ai, size, rend) and bar_label_hits(run.fig, run.box(ai)[0]) < 1:
+    if _below(run, ai, size, rend) and obstacle_hits(run.fig, run.box(ai)[0]) < 1:
         return True
     run.do(_restore_op(ai, *saved))
     return False
@@ -368,7 +368,7 @@ def _face_placed(run: _Run, ai: int, leg: Legend) -> int:
     if getattr(leg, "_qz_own_face", False):
         return 0
     covered = curve_hits(run.fig, run.box(ai)[0]) + marker_hits(run.fig, run.box(ai)[0]) >= 1
-    if bar_label_hits(run.fig, run.box(ai)[0]) >= 1 and not covered and _outside_for_labels(
+    if obstacle_hits(run.fig, run.box(ai)[0]) >= 1 and not covered and _outside_for_labels(
         run, ai, leg
     ):
         return 1  # an Origin bar label is an obstacle: the legend goes below the plot

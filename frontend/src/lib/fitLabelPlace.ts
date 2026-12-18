@@ -36,7 +36,9 @@ const CORNERS: { corner: LabelCorner; right: boolean; top: boolean }[] = [
 
 /** The default spot for `text` over data (`x`, `y`), or null when the data has
  *  no finite box (the caller keeps its page placement). */
-export function fitLabelPlace(x: readonly number[], y: readonly number[], text: string): LabelPlace | null {
+export function fitLabelPlace(
+  x: readonly number[], y: readonly number[], text: string, avoid: readonly LabelCorner[] = [],
+): LabelPlace | null {
   const px: number[] = [];
   const py: number[] = [];
   const n = Math.min(x.length, y.length);
@@ -54,6 +56,7 @@ export function fitLabelPlace(x: readonly number[], y: readonly number[], text: 
   let best = CORNERS[0]!;
   let bestCount = Infinity;
   for (const c of CORNERS) {
+    if (avoid.includes(c.corner)) continue;
     // The label's box, in unit coordinates of the data box (y up).
     const bx0 = c.right ? 1 - INSET - w : INSET;
     const bx1 = bx0 + w;
@@ -71,4 +74,52 @@ export function fitLabelPlace(x: readonly number[], y: readonly number[], text: 
     y: best.top ? y1 - INSET * sy : y0 + INSET * sy,
     corner: best.corner,
   };
+}
+
+/** The default `at` ([left, top, width, height], fractions of the AXES box, as
+ *  a table layer is placed) of a results table of `size` over the data. A table
+ *  must not hide data: the nearest spot to a corner that covers no data point
+ *  and none of the fit labels in `avoid` (each taking its own side of the
+ *  plot); when the plot has no such spot, the emptiest corner. */
+export function fitTableAt(
+  x: readonly number[], y: readonly number[], size: readonly [number, number], avoid: readonly LabelCorner[],
+): [number, number, number, number] | null {
+  const [w, h] = size;
+  const text = "x".repeat(Math.round((w - 0.03) / 0.0105)) + "\n".repeat(Math.round((h - 0.05) / 0.062));
+  const corner = fitLabelPlace(x, y, text, avoid);
+  if (!corner) return null;
+  const px: number[] = [];
+  const py: number[] = [];
+  for (let i = 0; i < Math.min(x.length, y.length); i++) if (Number.isFinite(x[i]) && Number.isFinite(y[i])) { px.push(x[i]!); py.push(y[i]!); }
+  const x0 = Math.min(...px), y0 = Math.min(...py);
+  const sx = Math.max(...px) - x0, sy = Math.max(...py) - y0;
+  // Data in axes fractions (the axes pad the data box a little: 5 % each way), y down.
+  const pts = px.map((v, i) => [0.05 + 0.9 * (v - x0) / sx, 0.05 + 0.9 * (1 - (py[i]! - y0) / sy)] as const);
+  // A fit label takes about 0.62 of the width and 0.3 of the height at its corner.
+  const taken = avoid.map((c) => {
+    const right = c === "tr" || c === "br";
+    const top = c === true || c === "tr";
+    return [right ? 0.36 : 0.02, top ? 0.02 : 0.68, right ? 0.98 : 0.64, top ? 0.32 : 0.98] as const;
+  });
+  const onText = (l: number, t: number): boolean => taken.some(([a, b, c, d]) => l < c && l + w > a && t < d && t + h > b);
+  const covered = (l: number, t: number): number =>
+    pts.filter(([u, v]) => u >= l - 0.01 && u <= l + w + 0.01 && v >= t - 0.01 && v <= t + h + 0.01).length;
+  const right = corner.corner === "tr" || corner.corner === "br";
+  const top = corner.corner === true || corner.corner === "tr";
+  const want: [number, number] = [right ? 1 - w - 0.02 : 0.02, top ? 0.02 : 1 - h - 0.02];
+  // Text on text is never allowed; among the spots clear of text, the one covering least data, nearest the corner.
+  let best: [number, number] | null = null;
+  let bestKey: [number, number] = [Infinity, Infinity];
+  const n = 24;
+  for (let i = 0; i <= n; i++) {
+    for (let j = 0; j <= n; j++) {
+      const l = 0.02 + (1 - w - 0.04) * i / n;
+      const t = 0.02 + (1 - h - 0.04) * j / n;
+      if (onText(l, t)) continue;
+      const key: [number, number] = [covered(l, t), (l - want[0]) ** 2 + (t - want[1]) ** 2];
+      if (key[0] < bestKey[0] || (key[0] === bestKey[0] && key[1] < bestKey[1])) { best = [l, t]; bestKey = key; }
+    }
+  }
+  const at = best ?? want;
+  return [at[0], at[1], w, h];
 }

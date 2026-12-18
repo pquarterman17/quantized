@@ -3,6 +3,7 @@
 // Excel; `fitResultMarkdown`), so what is copied is exactly what is shown.
 // Number rules live in lib/fitValueFormat.ts, shared with the graph table layer.
 
+import { illDetermined, illDeterminedMessage } from "./fitIllDetermined";
 import { paramUnit } from "./fitParamUnits";
 import { fmtLimits, fmtR2, fmtValueErr, isExactFit, limitParts, roundToError, sigFigs } from "./fitValueFormat";
 import type { CalcResult } from "./types";
@@ -15,6 +16,8 @@ export interface FitResultInput {
   fixed?: readonly boolean[] | undefined;
   xUnit: string;
   yUnit: string;
+  /** Span of the fitted y values: what "an error far larger than the data" is measured against. */
+  yspan?: number | null | undefined;
 }
 
 export interface FitResultView {
@@ -41,6 +44,7 @@ export function fitResultView(i: FitResultInput): FitResultView {
   const dof = fitDof(i.result);
   const exact = isExactFit(i.result.R2);
   const undetermined: string[] = [];
+  const ill = illDetermined(params, errors, i.result.covar, i.fixed, i.yspan ?? null);
   const paramRows = params.map((v, k) => {
     const name = i.names[k] ?? `p${k}`;
     const e = errors[k];
@@ -50,13 +54,24 @@ export function fitResultView(i: FitResultInput): FitResultView {
     const unit = paramUnit(i.model, name, i.xUnit, i.yUnit) ?? "—";
     if (held) return [name, `${sigFigs(v, 4)} (fixed)`, "—", unit];
     if (!usable) return [name, `${sigFigs(v, 4)} (no error)`, "—", unit];
-    return [name, fmtValueErr(v, e), exact ? "—" : fmtLimits(v, e, dof), unit];
+    const flag = ill.undetermined.includes(k) ? " (undetermined)" : "";
+    return [name, `${fmtValueErr(v, e)}${flag}`, exact ? "—" : fmtLimits(v, e, dof), unit];
   });
   const notes: string[] = [];
   if (exact) notes.push("Exact fit (R² = 1 to machine precision): the data has no scatter about the model, so the standard errors are not meaningful.");
   if (undetermined.length > 0) {
     notes.push(`Singular covariance: ${undetermined.join(", ")} could not be estimated (the data does not determine ${undetermined.length === 1 ? "it" : "them"}).`);
   }
+  // A pseudo-Voigt's mixing fraction is a share between a Lorentzian and a Gaussian: outside 0..1 the peak is not physical.
+  if (/^PsdVoigt[12]$/.test(i.model)) {
+    const k = i.names.indexOf("mu");
+    const mu = params[k];
+    if (k >= 0 && i.fixed?.[k] !== true && fin(mu) && (mu < 0 || mu > 1)) {
+      notes.push(`mu = ${sigFigs(mu, 3)} is outside 0 to 1: it is the Lorentzian share of the peak, so the shape is not physical here (the data may be pure ${mu < 0 ? "Gaussian" : "Lorentzian"}, or the range holds more than one peak).`);
+    }
+  }
+  const illNote = illDeterminedMessage(i.names, ill);
+  if (illNote) notes.push(illNote);
   const statRows = [
     ["N", sigFigs(i.result.nPoints, 6)],
     ["dof", dof > 0 ? String(dof) : "—"],
@@ -102,7 +117,7 @@ export function fitResultTsv(i: FitResultInput): string {
     const unit = view.paramRows[k]![3]!;
     rows.push([view.paramRows[k]![0]!, val, err, lim ? lim.lo + tail : "", lim ? lim.hi + tail : "", unit === "—" ? "" : unit]);
   });
-  return [...rows, [], ...view.statRows].map((r) => r.join("\t")).join("\n");
+  return [...rows, [], ...view.statRows, ...(view.notes.length ? [[], ...view.notes.map((n) => ["Note", n])] : [])].map((r) => r.join("\t")).join("\n");
 }
 
 /** Markdown: the displayed parameter table, then the statistics table. */

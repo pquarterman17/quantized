@@ -140,3 +140,20 @@ describe("long results break into lines", () => {
     expect(buildFitAnnotationText(input("Linear", ["m", "b"]), DEFAULT_FIT_ANNOTATION).text).not.toContain("\n");
   });
 });
+
+describe("an ill-determined fit is marked on the graph text", () => {
+  const bad = {
+    model: "Bi-exponential Decay", names: ["A₁", "τ₁", "A₂"], xUnit: "s", yUnit: "V", yspan: 3,
+    result: { params: [3.07, 2.4, -1e-3], errors: [0.19, 0.22, 1.6e9], R2: 0.991, nPoints: 60, nFree: 3 },
+  };
+  it("plain text names the parameter and says why", () => {
+    const { text, note } = buildFitAnnotationText(bad, opt({ equation: false }));
+    expect(text).toContain("(undetermined)");
+    expect(text).not.toContain("-0.0");
+    expect(note).toMatch(/A₂ is not determined/);
+  });
+  it("LaTeX does too", () => {
+    const { text } = buildFitAnnotationText(bad, opt({ format: "latex", equation: false }));
+    expect(text).toContain("undetermined");
+  });
+});

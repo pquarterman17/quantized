@@ -43,9 +43,11 @@ export function roundToError(v: number, e: number): Rounded | null {
   const dec = pdgDigits(n3) - 1 - lead;
   // The value would need more than 10 significant figures: an exact fit.
   if (dec > MAX_DECIMALS || dec + Math.max(0, Math.floor(Math.log10(Math.abs(ve) || 1)) + 1) > MAX_SIG) return null;
-  if (dec >= 0) return { dec, mag, value: ve.toFixed(dec), error: ee.toFixed(dec) };
+  // A value that rounds to zero prints "0.0", never "-0.0".
+  const unsigned = (t: string): string => (Number(t) === 0 ? t.replace("-", "") : t);
+  if (dec >= 0) return { dec, mag, value: unsigned(ve.toFixed(dec)), error: ee.toFixed(dec) };
   const unit = 10 ** -dec;
-  return { dec, mag, value: String(Math.round(ve / unit) * unit), error: String(Math.round(ee / unit) * unit) };
+  return { dec, mag, value: unsigned(String(Math.round(ve / unit) * unit)), error: String(Math.round(ee / unit) * unit) };
 }
 
 const SUP: Record<string, string> = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
