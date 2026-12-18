@@ -111,4 +111,17 @@ describe("moveOrCopyCurve", () => {
     expect(app().seriesStyles[1]?.color).toBe("--series-2");
     expect(app().seriesStyles[2]?.color).toBe("--series-3");
   });
+
+  it("onto a panel window's cell, the new cell draws the curve in the colour and style it had, not the palette default", async () => {
+    const pw = app().createPanelWindow(["d2"], "grid");
+    app().focusWindow(w1);
+    app().setSeriesStyle(2, { color: "#ff0000", width: 3 });
+    expect(await moveOrCopyCurve(w1, 2, pw, true, 0)).toBe(true);
+    const win = app().plotWindows.find((w) => w.id === pw)!;
+    const key = Object.keys(win.panel!.cellViews!).find((k) => k.startsWith("cell:d1#"))!;
+    expect(win.panel!.cellViews![key].seriesStyles?.[2]).toMatchObject({ color: "#ff0000", width: 3 });
+    app().focusWindow(w1);
+    app().undo();
+    expect(app().plotWindows.find((w) => w.id === pw)!.panel!.cellViews).toBeUndefined();
+  });
 });

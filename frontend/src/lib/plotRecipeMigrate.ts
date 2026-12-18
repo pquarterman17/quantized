@@ -222,11 +222,11 @@ export function sanitizePanels(v: unknown): RecipePanels | null {
  *  recorded (undefined), never a guessed window. */
 export function sanitizePanelWindow(v: unknown): RecipePanelWindow | undefined {
   if (typeof v !== "object" || v === null) return undefined;
-  const { datasets, layout } = v as Raw;
+  const { datasets, layout, split } = v as Raw;
   if (!Array.isArray(datasets) || !(PANEL_LAYOUTS as readonly unknown[]).includes(layout)) return undefined;
   if (!datasets.every((d) => d === null || (typeof d === "string" && d !== ""))) return undefined;
   if (datasets.filter((d) => d === null).length !== 1) return undefined;
-  return { datasets: [...(datasets as (string | null)[])], layout: layout as PanelLayout };
+  return { datasets: [...(datasets as (string | null)[])], layout: layout as PanelLayout, ...(typeof split === "boolean" ? { split } : {}) };
 }
 
 /** An unknown colormap or a non-boolean scale is not a view (both are the

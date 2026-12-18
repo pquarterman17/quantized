@@ -265,6 +265,9 @@ export interface RecipePanels {
 export interface RecipePanelWindow {
   datasets: (string | null)[];
   layout: PanelLayout;
+  /** Additive (no version bump): the window's "One panel per channel" setting, recorded only when it differs from how a new
+   *  window of these sheets opens (split only when made from ONE dataset). Absent = that default (every older recipe). */
+  split?: boolean;
 }
 
 /** v3: the source dataset's durable 2-D map view decisions

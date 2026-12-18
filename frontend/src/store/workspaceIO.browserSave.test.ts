@@ -472,3 +472,25 @@ describe("browser Save with no File System Access API (download fallback)", () =
     expect(saveBlob).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("the title bar's name after a browser Save As", () => {
+  const shown = () => useApp.getState().browserFileName;
+  it("a picked file names the workspace", async () => {
+    installPicker([new FakeFile(), "run7.dwk"]);
+    await useApp.getState().saveWorkspaceToFile();
+    expect(shown()).toBe("run7.dwk");
+  });
+  it("the download fallback names it too, and the next Save As suggests that name", async () => {
+    await useApp.getState().saveWorkspaceToFile();
+    expect(shown()).toBe("first.dwk");
+    expect(defaultSaveName(null)).toBe("first.dwk");
+    expect(useApp.getState().projectDirty).toBe(false);
+  });
+  it("a cancelled picker changes nothing", async () => {
+    win.showSaveFilePicker = vi.fn().mockRejectedValue(Object.assign(new Error("x"), { name: "AbortError" }));
+    useApp.setState({ projectDirty: true });
+    await useApp.getState().saveWorkspaceToFile();
+    expect(shown()).toBeNull();
+    expect(useApp.getState().projectDirty).toBe(true);
+  });
+});

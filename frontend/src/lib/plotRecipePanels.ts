@@ -58,6 +58,8 @@ export interface ResolvedRecipePanels {
 export interface ResolvedPanelWindow {
   datasetIds: string[];
   layout: PanelLayout;
+  /** The recipe's "One panel per channel" setting; undefined = as a new window of these sheets opens. */
+  split?: boolean;
 }
 
 export interface ResolvePanelsOptions {
@@ -233,7 +235,11 @@ export function capturePanelWindow(
     const ds = datasets.find((d) => d.id === id);
     return ds ? [ds.name] : [];
   });
-  return { datasets: names, layout: panel.layout };
+  // recorded only when it differs from how a new window of these sheets opens (one sheet: split; several: not), so a
+  // recipe of an untouched window is the one it always was
+  const split = !!panel.cellChannels?.some((c) => c !== null);
+  const opensSplit = panel.layout !== "overlay" && names.length === 1;
+  return { datasets: names, layout: panel.layout, ...(split !== opensSplit ? { split } : {}) };
 }
 
 /** Rebind a captured composite window's cells (the same tiers a spatial
@@ -250,7 +256,7 @@ export function resolvePanelWindow(
     const ds = bindDataset(name, i, target, opts, unmatched, issues);
     return ds ? [ds.id] : [];
   });
-  return { window: datasetIds.length > 0 ? { datasetIds, layout: recipe.layout } : null, unmatched, issues };
+  return { window: datasetIds.length > 0 ? { datasetIds, layout: recipe.layout, ...(recipe.split !== undefined ? { split: recipe.split } : {}) } : null, unmatched, issues };
 }
 
 /** Rebuild `recipe`'s panels against `target` (the recipe's own dataset) and
