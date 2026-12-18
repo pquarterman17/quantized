@@ -95,10 +95,23 @@ const LINE_MAX = 70;
 /** The wraps "Add to graph" tries, widest first (0 = one term per line): see lib/fitLabelWrap.ts. */
 export const LABEL_WRAPS: readonly number[] = [LINE_MAX, 50, 36, 0];
 
+/** "y = y0 + A·exp(-x)" over two lines ("y = y0 +" / "A·exp(-x)") when `text` is an equation with a top-level " + ". */
+function splitEquation(text: string): string {
+  if (!text.startsWith("y = ")) return text;
+  let depth = 0;
+  for (let i = 0; i < text.length - 3; i++) {
+    if (text[i] === "(") depth++;
+    else if (text[i] === ")") depth--;
+    else if (depth === 0 && i > 4 && text.startsWith(" + ", i)) return `${text.slice(0, i + 2)}\n${text.slice(i + 3)}`;
+  }
+  return text;
+}
+
 /** The parts joined with "; ", broken into lines no wider than LINE_MAX (a
  *  part is never split). A fit with few parameters stays one line. */
-function packLines(parts: string[], lineMax: number): string {
-  if (lineMax <= 0) return parts.join("\n"); // one term per line
+function packLines(parts: string[], lineMax: number, tex: boolean): string {
+  // One term per line, and a plain-text equation over two lines (at its first top-level "+"): the narrowest label.
+  if (lineMax <= 0) return (tex ? parts : parts.map((p, k) => (k === 0 ? splitEquation(p) : p))).join("\n");
   const lines: string[] = [];
   let cur = "";
   for (const p of parts) {
@@ -150,7 +163,7 @@ function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: 
     if (s !== null) parts.push(tex ? math(r2Tex(s)) : `R² = ${s}`);
   }
   if (o.n && !compact && fin(i.result.nPoints)) parts.push(tex ? math(`N=${i.result.nPoints}`) : `N = ${i.result.nPoints}`);
-  return packLines(parts, lineMax);
+  return packLines(parts, lineMax, tex);
 }
 
 /** The annotation text for a fit result. `compact` (a results table is on the graph) keeps only the equation and R². Never throws; a latex request that the

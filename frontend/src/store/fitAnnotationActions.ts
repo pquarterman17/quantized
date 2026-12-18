@@ -67,13 +67,18 @@ export function replaceFitAnnotationText(fitId: string, text: string): void {
   setFitAnnotationLink(fitId, { ...cur, fresh: text, written: [...cur.written, text] });
 }
 
+/** What a fit label keeps once a results table is on the graph (the equation and R²): the table being
+ *  placed now will shrink the label to this, so it is the room the label takes from then on. */
+const afterTable = (text: string): string =>
+  text.split("\n").filter((l) => !l.includes(" ± ") && !/^N = /.test(l)).join("\n") || text;
+
 /** The corner and the share of the plot of each fit-result label on the graph (a narrow label takes little room). */
 export function fitLabelBoxes(): { x: number; y: number; corner: LabelCorner; w: number; h: number }[] {
   const notes = useApp.getState().annotations;
   const out: { x: number; y: number; corner: LabelCorner; w: number; h: number }[] = [];
   for (const id of fitAnnotationLinkIds()) {
     const n = notes.find((a) => a.id === getFitAnnotationLink(id)?.annotationId);
-    if (n && n.corner !== undefined && n.anchor !== "page") out.push({ x: n.x, y: n.y, corner: n.corner as LabelCorner, ...labelShare(n.text) });
+    if (n && n.corner !== undefined && n.anchor !== "page") out.push({ x: n.x, y: n.y, corner: n.corner as LabelCorner, ...labelShare(afterTable(n.text)) });
   }
   return out;
 }

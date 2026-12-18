@@ -7,7 +7,7 @@ const ys = xs.map((x) => 2 + 8 * Math.exp(-((x - 0.4) ** 2) / (2 * 1.1 ** 2)));
 const EQ = "y = y0 + A·exp(-((x − xc)^2)/(2·w^2))";
 const TERMS = ["y0 = 1.92 ± 0.06", "xc = 0.381 ± 0.019", "w = 1.125 ± 0.022", "A = 8.02 ± 0.13", "R² = 0.98632"];
 const WIDE = `${EQ};  ${TERMS[0]}\n${TERMS[1]};  ${TERMS[2]};  ${TERMS[3]}\n${TERMS[4]}`;
-const NARROW = [EQ, ...TERMS].join("\n");
+const NARROW = ["y = y0 +", "A·exp(-((x − xc)^2)/(2·w^2))", ...TERMS].join("\n");
 
 /** Whether any data point (or the line between neighbours) lies in the label's box. */
 function hitsData(place: { x: number; y: number; corner: unknown }, text: string): boolean {

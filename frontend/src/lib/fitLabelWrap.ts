@@ -15,8 +15,8 @@ import type { LabelCorner, LabelPlace } from "./fitLabelPlace";
 const G = 48;
 const INSET = 0.03;
 /** Width share per character and height share per line of a note (measured on the exports). */
-const CHAR_W = 0.0088;
-const LINE_H = 0.062;
+const CHAR_W = 0.012;
+const LINE_H = 0.068;
 
 /** The share of the data box a note of `text` covers. */
 export function labelShare(text: string): { w: number; h: number } {

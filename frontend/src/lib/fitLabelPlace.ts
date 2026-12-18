@@ -104,7 +104,8 @@ export function fitTableAt(
         const u1 = (bx - x0) / sx, v1 = (by - y0) / sy;
         const left = c === "tr" || c === "br" ? u1 - bw : u1;
         const top = c === "br" || c === "bl" ? v1 + bh : v1;
-        return [0.05 + 0.9 * left, 0.05 + 0.9 * (1 - top), 0.05 + 0.9 * (left + bw), 0.05 + 0.9 * (1 - top + bh)] as const;
+        // +0.05 below: the export sets the note in a larger font than the estimate, and a table on it is moved there.
+        return [0.05 + 0.9 * left, 0.05 + 0.9 * (1 - top), 0.05 + 0.9 * (left + bw) + 0.03, 0.05 + 0.9 * (1 - top + bh) + 0.05] as const;
       })
     : avoid.map((c) => {
         const right = c === "tr" || c === "br";
