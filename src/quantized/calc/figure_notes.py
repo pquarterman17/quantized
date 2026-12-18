@@ -8,12 +8,13 @@ corner and its look. Pure layer: mutates the given axes.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 import matplotlib as mpl
 from matplotlib.lines import Line2D
 
+from quantized.calc.figure_fit_label import mark_fit_label
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_logguard import off_log
 from quantized.calc.figure_note_frame import mark_corner_note
@@ -28,9 +29,16 @@ _HEX_COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
 def apply_annotations(
-    fig: Any, ax: Any, annotations: Sequence[Mapping[str, Any]], font_size: float
+    fig: Any,
+    ax: Any,
+    annotations: Sequence[Mapping[str, Any]],
+    font_size: float,
+    fit_labels: Collection[int] = (),
 ) -> None:
-    """Draw every note of ``annotations`` on ``ax``; ``font_size`` (points) is a note's own size."""
+    """Draw every note of ``annotations`` on ``ax``; ``font_size`` (points) is a note's own size.
+
+    ``fit_labels`` lists the notes (by index) that are generated fit labels still where the screen
+    put them: each is set again for this figure's size (``calc.figure_fit_label``)."""
     for i, raw_ann in enumerate(annotations):
         ann = with_look(raw_ann)  # the editor's nested look, as the flat keys
         # MAIN #18: a per-annotation `size` (points on the wire: the view->
@@ -109,6 +117,11 @@ def apply_annotations(
             # where Origin put it (figure_note_frame leaves it alone too).
             own = bool(size) or "origin_old_pt" in ann or bool(ann.get("look"))
             fit_note_to_figure(fig, note, own_size=own)
+        generated = i in fit_labels and corner and not run_lines and not size
+        if generated and _anchored_inside(ax, x, y):
+            # A generated fit label still where the screen put it: set again for THIS figure's size,
+            # once the layout is final (``apply_layers`` -> ``place_marked_fit_labels``).
+            mark_fit_label(note, fontsize)
         if run_lines:
             attach_note_runs(note, run_lines, frame)  # the overlay draws the runs and the frame
 

@@ -259,7 +259,10 @@ def _apply_overrides(
     _apply_region_shades(ax, ov.get("region_shades"))
     _apply_ref_lines(ax, ov.get("ref_lines"))
 
-    apply_annotations(fig, ax, ov.get("annotations", []), float(ov.get("font_size", st.font_size)))
+    apply_annotations(
+        fig, ax, ov.get("annotations", []), float(ov.get("font_size", st.font_size)),
+        ov.get("fit_labels") or (),
+    )
 
     margins = ov.get("margins")
     if margins is not None:

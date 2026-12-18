@@ -28,7 +28,7 @@ export function addFitAnnotation(fitId: string, wraps: readonly { lineMax: numbe
     const place = placed?.place ?? null;
     const id = s.addAnnotation(place?.x ?? PAGE_X, place?.y ?? PAGE_Y, text, token);
     s.updateAnnotation(id, place ? { dot: false, corner: place.corner } : { anchor: "page", dot: false, corner: true }, token);
-    setFitAnnotationLink(fitId, { annotationId: id, opts, written: [text], fresh: text, lineMax });
+    setFitAnnotationLink(fitId, { annotationId: id, opts, written: [text], fresh: text, lineMax, ...(place ? { placed: { x: place.x, y: place.y } } : {}) });
     return Promise.resolve();
   });
 }

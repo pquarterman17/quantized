@@ -42,6 +42,7 @@ from typing import Any
 import numpy as np
 from matplotlib.ticker import FixedLocator, NullLocator
 
+from quantized.calc.figure_fit_label import place_marked_fit_labels
 from quantized.calc.figure_note_hits import LAYER_MARK
 from quantized.calc.figure_table_fit import drop_printed_rows, on_text, table_box
 from quantized.heavy_import import heavy_imports
@@ -265,6 +266,7 @@ def apply_layers(host: Any, ov: Mapping[str, Any]) -> list[Any]:
     """Draw ``ov["layers"]`` (see the module doc) over ``host``, in order
     (a later layer on top); returns the artists drawn. ``host`` is the main
     axes -- a dual-Y figure's twin, so no y2 curve draws over a layer."""
+    place_marked_fit_labels(host)  # the layout is final: a generated fit label is set for this size
     out: list[Any] = []
     # Over the legend too (Origin: a later layer is above layer 1 and its
     # legend), as the screen mounts the layers after the legend.
