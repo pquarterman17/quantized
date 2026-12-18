@@ -6,7 +6,7 @@
 // (it was impossible before); a window of several datasets stays one cell per dataset until the option is turned on.
 // A window nobody split has no `cellChannels` (omitted when all null). Pure: no store, no React.
 
-import { defaultDenseChannels } from "./plotdata";
+import { cellCurves } from "./panelCellBase";
 import type { PlotWindow } from "./plotview";
 import type { PanelViews } from "./panelViews";
 import type { Dataset } from "./types";
@@ -43,7 +43,7 @@ export function normalizedCells(datasetIds: string[], channels: readonly (number
 export const channelAt = (panel: { cellChannels?: readonly (number | null)[] } | undefined, i: number): number | null =>
   panel?.cellChannels?.[i] ?? null;
 
-export const plotted = (ds: Dataset | undefined): number[] => (ds ? defaultDenseChannels(ds.data, null) : []);
+export const plotted = (ds: Dataset | undefined): number[] => cellCurves(ds);
 
 /** The window's cells for `ids`: each sheet with several plotted channels listed once per channel. */
 export function splitChannelCells(ids: readonly string[], datasets: readonly Dataset[]): PanelCells {

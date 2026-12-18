@@ -47,6 +47,7 @@ import {
 } from "../../lib/panelwindow";
 import { cellFitStepped, cellTitleEm, withCellFit } from "../../lib/cellBandFit";
 import { cellPlotView } from "../../lib/panelCells";
+import { cellBaseView } from "../../lib/panelCellBase";
 import { defaultPlotView } from "../../lib/plotview";
 import type { SpatialPanel } from "../../lib/multipanel";
 import { frameRect } from "../../lib/uplotFrameVars";
@@ -96,7 +97,9 @@ function isPanelCellDrag(dt: DataTransfer | null): boolean {
 
 export default function PanelCell({ dataset, channel = null, syncKey, windowId, index, cell, exportPage, legend, legendMode }: PanelCellProps) {
   // what the cell overrides over the default view; an untouched cell reads exactly the default view
-  const view = useMemo(() => (cell?.edited ? cellPlotView(cell.panel) : CELL_VIEW), [cell?.edited, cell?.panel]);
+  // the sheet's own default view (error bindings, held-back columns, Y1/Y2 split), the cell's one channel when split
+  const base = useMemo(() => cellBaseView(dataset, channel), [dataset, channel]);
+  const view = useMemo(() => (cell?.edited ? cellPlotView(cell.panel, base) : base), [cell?.edited, cell?.panel, base]);
   const fontSize = resolveTemplate(view.plotTemplate).fontSize;
   const fit = useMemo(() => ({
     opts: (w: number, h: number, o: uPlot.Options) => withCellFit(true, w, h, fontSize, o),
@@ -135,15 +138,15 @@ export default function PanelCell({ dataset, channel = null, syncKey, windowId, 
     active: dataset,
     yScale: view.yScale,
     xScale: view.xScale,
-    xKey: CELL_VIEW.xKey,
-    yKeys: channel === null ? CELL_VIEW.yKeys : [channel],
+    xKey: view.xKey,
+    yKeys: view.yKeys,
     groupKey: CELL_VIEW.groupKey,
-    y2Keys: CELL_VIEW.y2Keys,
+    y2Keys: view.y2Keys,
     seriesOrder: CELL_VIEW.seriesOrder,
     seriesStyles: view.seriesStyles,
     seriesLabels: view.seriesLabels,
-    errKeys: CELL_VIEW.errKeys,
-    hiddenChannels: CELL_VIEW.hiddenChannels,
+    errKeys: view.errKeys,
+    hiddenChannels: view.hiddenChannels,
     waterfall: CELL_VIEW.waterfall,
     excludedDisplay,
     fitOverlay: null,

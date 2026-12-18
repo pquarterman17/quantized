@@ -8,7 +8,7 @@
 // export builds its request from, so the two cannot disagree. Pure: no store, no React.
 
 import { defaultPlotView, type PlotView, type PlotWindow } from "./plotview";
-import { defaultDenseChannels } from "./plotdata";
+import { cellBaseView, cellCurves } from "./panelCellBase";
 import { panelGridShape } from "./panelwindow";
 import { cellKeys, channelAt } from "./panelChannelCells";
 import type { SpatialPanel } from "./multipanel";
@@ -49,7 +49,7 @@ export function cellPanels(win: Pick<PlotWindow, "id" | "panel">, datasets: read
     const ds = datasets.find((d) => d.id === ids[i])!;
     return {
       sourceFigureIds: [`${PREFIX}${win.id}:${keys[i].slice(5)}`],
-      datasetId: ds.id, xKey: null, yKeys: channelAt(win.panel, i) === null ? defaultDenseChannels(ds.data, null) : [channelAt(win.panel, i)!],
+      datasetId: ds.id, xKey: cellBaseView(ds).xKey, yKeys: channelAt(win.panel, i) === null ? cellCurves(ds) : [channelAt(win.panel, i)!],
       xLim: [NaN, NaN], yLim: [NaN, NaN], xLog: false, yLog: false,
       row: Math.floor(k / cols), col: k % cols,
     };
