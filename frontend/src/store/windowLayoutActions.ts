@@ -16,7 +16,7 @@ import { markNotRemembered } from "../lib/windowLayout/template";
 import { pinData, unpinData } from "../lib/windowLayout/dataSource";
 import { close, dock, dockAll, float, floatAll, focusWindow, plotBesideData, reopen, stackOf, tileAll, toggleDock } from "../lib/windowLayout/ops";
 import { clearPin, setPin } from "../lib/windowLayout/pins";
-import { ANALYSIS_MIN_SHARE, ANALYSIS_SHARE, giveShare, withToolShare } from "../lib/windowLayout/shares";
+import { ANALYSIS_MIN_SHARE, ANALYSIS_SHARE, DATA_SHARE, giveShare, withToolShare } from "../lib/windowLayout/shares";
 import { kindOf } from "../lib/windowLayout/refs";
 import type { Slot, WindowLayoutV1, WindowRef } from "../lib/windowLayout/types";
 import { cascadeGeometry } from "../lib/plotWindows";
@@ -184,6 +184,8 @@ function placeReopened(l: WindowLayoutV1, ref: WindowRef): WindowLayoutV1 {
   if (slotIsHidden(l, slot)) return float(l, ref);
   // Analysis is the tallest content: it takes most of a shared slot when it opens into one (UX pass 3, M4).
   if (ref === "analysis") return giveShare(next, ref, ANALYSIS_SHARE);
+  const analysisBeside = next.placements.analysis?.open === true && next.placements.analysis.slot === slot;
+  if (ref === "data" && slot === "right" && !analysisBeside) return giveShare(next, ref, DATA_SHARE);
   if (kindOf(ref) === "tool") return withToolShare(next, ref); // OG15: Curve Fit's larger share of the right column
   // ...and keeps at least half of it when another window opens beside it (Data from the Inspect step).
   // (Only when it had that much before: a share the user dragged smaller is theirs.)

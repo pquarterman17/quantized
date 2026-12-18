@@ -159,6 +159,22 @@ export default function FigurePageView() {
           <Checkbox checked={p.layout.alignLabels} onChange={(v) => p.setLayout({ alignLabels: v })}>
             Align labels
           </Checkbox>
+          <Checkbox
+            checked={!!p.layout.sharedAxes}
+            disabled={free || !(p.layout.linkX || p.layout.linkY)}
+            title="With Link X / Link Y on, only the outer panels keep their tick numbers and axis titles"
+            onChange={(v) => p.setLayout({ sharedAxes: v ? true : undefined })}
+          >
+            Shared axes
+          </Checkbox>
+          <Checkbox
+            checked={!!p.layout.pageLegend}
+            disabled={free || p.layout.resizeMode !== "constrained"}
+            title="One legend below the page, in place of each panel's own (grid placement, constrained resize)"
+            onChange={(v) => p.setLayout({ pageLegend: v ? true : undefined })}
+          >
+            Page legend
+          </Checkbox>
           <label className="qzk-field-lbl" htmlFor={fid("resize")}>Resize mode</label>
           <Select
             id={fid("resize")}

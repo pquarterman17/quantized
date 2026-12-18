@@ -23,7 +23,7 @@ from typing import Any
 
 import numpy as np
 
-__all__ = ["clear_auto_labels", "hold_auto_label"]
+__all__ = ["clear_auto_labels", "hold_auto_label", "letters_collide"]
 
 _GAP_PT = 2.0  # clear space kept around a letter, points
 _PAD_FRAC = (0.03, 0.04)  # the letter's own inset from the frame corner (as ``_place_label``)
@@ -139,7 +139,29 @@ def _cost(box: Box, obstacles: list[Box], curves: list[Any], gap: float) -> floa
     """How badly a letter's ``box`` is placed: the area it shares with every obstacle, plus its own
     area when a curve of its panel passes through it. Zero = free."""
     area = sum(_area(box, o) for o in obstacles if _hits(box, o, gap))
-    return area + ((box[2] - box[0]) * (box[3] - box[1]) if _crosses(box, curves) else 0.0)
+    # a drawn line is as wide as its stroke: a curve passing within the gap brushes the letter
+    reach = 2.0 * gap  # stroke width and marker radius
+    wide = (box[0] - reach, box[1] - reach, box[2] + reach, box[3] + reach)
+    return area + ((box[2] - box[0]) * (box[3] - box[1]) if _crosses(wide, curves) else 0.0)
+
+
+def letters_collide(fig: Any) -> bool:
+    """Whether any held auto letter touches a legend, number, title, mark or its own curves.
+
+    A grid page keeps every letter at ONE position (journals expect it): when this is true the
+    caller redraws all letters outside the frames instead of moving only the touching ones."""
+    held = fig.__dict__.get("_qz_auto_labels")
+    if not held:
+        return False
+    fig.canvas.draw()  # the engine places the frames first
+    renderer = fig.canvas.get_renderer()
+    gap = _GAP_PT * fig.dpi / 72.0
+    obstacles = _obstacles(fig, renderer)
+    return any(
+        _cost(_box(t.get_window_extent(renderer)), obstacles, _curves(ax), gap) > 0.0
+        for ax, t in held
+        if t.get_visible()
+    )
 
 
 def clear_auto_labels(fig: Any) -> None:

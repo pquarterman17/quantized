@@ -60,12 +60,13 @@ from quantized.calc import figure_page_place as fpq
 from quantized.calc import figure_page_scale as fps
 from quantized.calc.figure import style_rc
 from quantized.calc.figure_note_frame import keep_notes_in_frame
-from quantized.calc.figure_page_auto_labels import clear_auto_labels
+from quantized.calc.figure_page_auto_labels import clear_auto_labels, letters_collide
 from quantized.calc.figure_page_build import _build_page_figure
 from quantized.calc.figure_page_ink import ink_page_labels, page_ink_rc
 from quantized.calc.figure_page_labels import clear_labels_of_titles
 from quantized.calc.figure_page_note_page import keep_notes_on_page
 from quantized.calc.figure_page_panel_labels import _LABEL_TEMPLATES, panel_label
+from quantized.calc.figure_page_shared import SHARED_GAP, add_page_legend, share_inner_axes
 from quantized.calc.figure_page_stat import fit_stat_labels
 from quantized.calc.figure_page_title_clear import keep_y_titles_off_frames
 from quantized.calc.figure_page_validate import _validate_page, _validate_page_rects
@@ -207,6 +208,8 @@ def render_figure_page(
     link_y: bool = False,
     align_labels: bool = False,
     resize_mode: str = "constrained",
+    shared_axes: bool = False,  # hide the inner panels' repeated numbers and titles when linked
+    page_legend: bool = False,  # one legend below the page in place of each panel's own
     svg_text_as_paths: bool = False,  # glyphs as outlines -- see savefig_bytes
     stack: bool = False,
     origin_page: Mapping[str, Any] | None = None,  # Origin's page scale, figure_page_scale
@@ -308,7 +311,14 @@ def render_figure_page(
     text = next((p.origin_text for p in ordered if p.origin_text), None) if f is not None else None
     if f is not None:
         st_page, page_ov = fps.scaled_style(st, text, f)
-    build = partial(
+    if shared_axes and not free_placement and resize_mode != "tight":  # tighter gaps
+        if link_y and col_gap is None:
+            col_gap = SHARED_GAP
+        if link_x and row_gap is None:
+            row_gap = SHARED_GAP
+    if page_legend and (free_placement or resize_mode != "constrained"):
+        raise ValueError("the page legend needs grid placement and the constrained resize mode")
+    raw_build = partial(
         _build_page_figure,
         ordered,
         layer_rank={id(p): k for k, p in enumerate(panels)},  # later layers paint above
@@ -328,6 +338,14 @@ def render_figure_page(
         align_labels=align_labels,
         resize_mode=resize_mode,
     )
+    def build(**over: Any) -> Any:
+        fig = raw_build(**over)
+        if shared_axes and not free_placement and (link_x or link_y):
+            share_inner_axes(fig, rows, cols, link_x, link_y)
+        if page_legend:
+            add_page_legend(fig)
+        return fig
+
     rc = {
         **style_rc(st_page, page_ov),
         **fps.page_rc(st, text, f or 1.0, origin=f is not None),
@@ -335,6 +353,9 @@ def render_figure_page(
     }
     with render_scope(rc):
         fig = build()
+        if label_pos in ("nw", "ne") and not free_placement and not mixed:
+            if letters_collide(fig):  # one common position for every letter: above the frames
+                fig = build(label_pos="outside")
         if stack:  # x on the bottom panel only, as the canvas stack draws it
             for ax in fig.axes:
                 spec = ax.get_subplotspec()

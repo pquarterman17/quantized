@@ -50,7 +50,7 @@ import { presentBatchOutcome } from "./importBatchOffers";
 import { createErrorRolesActions, seedErrorRoles, type ErrorRolesActions } from "./importErrorRoles";
 import type { StructurePreset } from "./crystalStructures";
 import { loadPath, loadUpload, pathBasename, presentStructures, type ImportLoad, type ImportOrigin } from "./importLoaders";
-import { notifyParserNotes, parserNotes, parserNotesSummary } from "./importNotes";
+import { dropImportFailureToast, notifyParserNotes, parserNotes, parserNotesSummary } from "./importNotes";
 import { resolveImportTargetFolderId } from "./importTargetFolder";
 import { beginOp, endOp, updateOp, type OpId } from "./pendingOps";
 import { withFirstPlot } from "./firstPlotNotice";
@@ -428,7 +428,7 @@ async function runImport<T>(
           noted.push({ name: describe(item), notes: parserNotes(loaded.data) });
           createdIds.push(...adoptingNotes(get, addFromPayload(set, get, loaded.data, loaded.origin, targetFolderId, historyToken, openFirst)));
         }
-        added += 1;
+        added += 1; dropImportFailureToast(describe(item)); // an earlier failure of this very file is stale now
       } catch (e) {
         // A rejection that lands after cancel() was called is the abort,
         // regardless of what the fetch layer happened to throw for it —

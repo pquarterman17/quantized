@@ -428,6 +428,23 @@ def test_area_normalization_rejects_zero_or_non_finite_integral() -> None:
             apply_corrections(data, {"normMethod": "Area (integral=1)"})
 
 
+
+def test_area_normalization_is_positive_when_x_runs_downhill() -> None:
+    """A scan stored high-to-low (2-theta, wavelength) used to come back sign-flipped: the
+    trapezoid over a falling X is negative, and the area is what the user means."""
+    x = np.array([3.0, 2.0, 1.0, 0.0])
+    y = np.array([[1.0], [2.0], [3.0], [4.0]])
+    up = apply_corrections(
+        DataStruct.create(x[::-1], y[::-1], labels=["s"], units=["V"]),
+        {"normMethod": "Area (integral=1)"},
+    )
+    down = apply_corrections(
+        DataStruct.create(x, y, labels=["s"], units=["V"]), {"normMethod": "Area (integral=1)"}
+    )
+    assert np.all(np.asarray(down.values) > 0)
+    np.testing.assert_allclose(np.asarray(down.values)[::-1], np.asarray(up.values))
+
+
 @pytest.mark.parametrize(
     ("x_unit", "y_unit", "order", "expected"),
     [

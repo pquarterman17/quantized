@@ -27,7 +27,7 @@ export default function ToolHud({ tool }: Props) {
   if (!def) return null;
   const key = keyForTool(tool);
   return (
-    <div className="qzk-glass qzk-tool-hud" role="status">
+    <div className="qzk-glass qzk-tool-hud qzk-tool-hud-strip" role="status">
       <span className="g"><ToolbarIcon glyph={def.glyph} /></span>
       <span className="name">{def.name}</span>
       <span className="sep">—</span>

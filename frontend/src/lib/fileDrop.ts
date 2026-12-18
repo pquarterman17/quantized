@@ -6,6 +6,8 @@
 
 import { useState, type DragEvent as ReactDragEvent } from "react";
 
+import { onLoadFailure, runLazy } from "./runLazy";
+
 /** The drag carries OS files (dataset / channel / panel drags never do). */
 export const isFileDrag = (dt: DataTransfer | null | undefined): boolean => !!dt && Array.from(dt.types).includes("Files");
 
@@ -16,6 +18,7 @@ export function importDroppedFiles(e: Event & { dataTransfer: DataTransfer | nul
   if (taken.has(e)) return;
   taken.add(e);
   const files = Array.from(e.dataTransfer?.files ?? []);
+  if (files.some((f) => /\.dwk$/i.test(f.name))) return void runLazy("Opening workspace…", () => import("./dropWorkspace")).then((m) => m.openDroppedWorkspace(files), onLoadFailure);
   if (files.length) void importFiles(files);
 }
 
