@@ -22,7 +22,7 @@ const plot = {
   createdAt: "2026-08-01T00:00:00.000Z",
   modifiedAt: "2026-08-01T00:00:00.000Z",
   schemaVersion: 1,
-  signature: [{ id: "x" }, { id: "y" }],
+  signature: [{ id: "x", role: "x" }, { id: "y", role: "y" }, { id: "y1", role: "y" }],
   mapping: {},
   visual: {},
 } as unknown as PlotRecipe;

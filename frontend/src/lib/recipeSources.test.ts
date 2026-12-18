@@ -27,7 +27,7 @@ const plot = (id: string, name: string): PlotRecipe =>
     schemaVersion: 1,
     provenance: { sourceDatasetLabel: COLLABORATOR_COLUMN, appVersion: "0.23.2" },
     technique: "xrd.powder",
-    signature: [{ id: "c0" }, { id: "c1" }],
+    signature: [{ id: "x0", role: "x" }, { id: "c0", role: "y" }, { id: "c1", role: "y" }],
     mapping: {},
     visual: {},
   }) as unknown as PlotRecipe;
