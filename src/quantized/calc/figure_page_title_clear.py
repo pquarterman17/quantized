@@ -33,6 +33,11 @@ def keep_y_titles_off_frames(fig: Any) -> None:
     axes = [a for a in fig.axes if a.get_visible()]
     if len(axes) < 2:
         return
+    if fig.get_layout_engine() is not None:
+        # "constrained"/"tight" place the frames only when the figure is drawn; measured before
+        # that, the second column's title still sits on the initial grid and "crosses" its
+        # neighbour, so every Y title beyond the first column was dropped from a normal page.
+        fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     for ax in axes:
         title = ax.yaxis.label

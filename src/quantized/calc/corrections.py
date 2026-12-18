@@ -402,6 +402,8 @@ def apply_corrections(
         normalized_unit = _unit_quotient("", x_unit_of(data))
         for k in signal_numeric:
             area = float(np.trapezoid(values[:, k], time))
+            if len(time) > 1 and time[-1] < time[0]:
+                area = -area  # X running down (2-theta, wavelength): the area is still positive
             if not np.isfinite(area) or area == 0:
                 raise ValueError(
                     f"cannot normalize channel {labels[k]!r} by area: "

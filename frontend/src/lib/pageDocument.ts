@@ -96,6 +96,11 @@ export interface PageLayoutSettings {
    *  gaps and the resize mode do not apply. ADDITIVE like `greyscale`: absent === "grid", and only a literal "free"
    *  survives a load, so a grid page's document stays byte-identical. */
   placement?: PagePlacement;
+  /** Hide the repeated tick numbers and axis titles of a linked grid's inner panels (calc.figure_page_shared). ADDITIVE and
+   *  written only as `true` (gated at v13: PAGE_SHARED_AXES): absent === off, so a page without it stays byte-identical. */
+  sharedAxes?: true;
+  /** One legend below the page in place of each panel's own. Written only as `true` (gated at v13: PAGE_LEGEND). */
+  pageLegend?: true;
 }
 
 export const DEFAULT_LAYOUT: PageLayoutSettings = {
@@ -270,6 +275,8 @@ export function sanitizeLayout(value: unknown): PageLayoutSettings {
     alignLabels: typeof o.alignLabels === "boolean" ? o.alignLabels : DEFAULT_LAYOUT.alignLabels,
     resizeMode,
     ...(o.placement === "free" ? { placement: "free" as const } : {}),
+    ...(o.sharedAxes === true ? { sharedAxes: true as const } : {}),
+    ...(o.pageLegend === true ? { pageLegend: true as const } : {}),
   };
 }
 

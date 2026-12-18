@@ -449,6 +449,8 @@ export async function buildPageSpecFromDocument(
       link_x: pageDoc.layout.linkX,
       link_y: pageDoc.layout.linkY,
       align_labels: pageDoc.layout.alignLabels,
+      ...(pageDoc.layout.sharedAxes ? { shared_axes: true } : {}),
+      ...(pageDoc.layout.pageLegend ? { page_legend: true } : {}),
       resize_mode: pageDoc.layout.resizeMode,
       ...(size ? { width_in: size[0], height_in: size[1] } : {}),
     },
