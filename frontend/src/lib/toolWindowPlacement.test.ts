@@ -31,6 +31,14 @@ describe("placeBesidePlot (u11)", () => {
     expect(p.x + 560).toBeLessThanOrEqual(VIEW.width - 8);
   });
 
+  it("a wide window over a plot in the lower half of a short screen opens higher, keeping 400 px of body", () => {
+    const view = { width: 1280, height: 720 };
+    const plot = { left: 747, top: 400, right: 1270, bottom: 695 };
+    const p = placeBesidePlot(base({ width: 840, viewport: view, plot, toolbar: { left: 775, top: 436, right: 1250, bottom: 470 }, deskTop: 100, libraryRight: 210 }));
+    expect(p.y).toBe(720 - 24 - 400);
+    expect(p.y).toBeGreaterThanOrEqual(108);
+  });
+
   it("never opens above the desk top, nor over the toolbar, whatever the plot", () => {
     for (const width of [300, 340, 440, 560, 700]) {
       const p = placeBesidePlot(base({ width }));
