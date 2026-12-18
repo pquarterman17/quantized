@@ -5,5 +5,5 @@ import PresetBar from "../presets/PresetBar";
 import { createSignalAdapter, type SignalPanelHandle } from "./presetAdapter";
 
 export default function SignalPresetBar({ panel, fromResult, running }: { panel: SignalPanelHandle; fromResult: boolean; running: boolean }) {
-  return <PresetBar adapter={createSignalAdapter(panel)} fromResult={fromResult} running={running} />;
+  return <PresetBar adapter={createSignalAdapter(panel)} fromResult={fromResult} startedFrom="the chosen operation" running={running} />;
 }
