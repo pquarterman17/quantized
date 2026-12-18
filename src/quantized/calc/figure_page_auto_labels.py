@@ -139,7 +139,9 @@ def _cost(box: Box, obstacles: list[Box], curves: list[Any], gap: float) -> floa
     """How badly a letter's ``box`` is placed: the area it shares with every obstacle, plus its own
     area when a curve of its panel passes through it. Zero = free."""
     area = sum(_area(box, o) for o in obstacles if _hits(box, o, gap))
-    return area + ((box[2] - box[0]) * (box[3] - box[1]) if _crosses(box, curves) else 0.0)
+    # a drawn line is as wide as its stroke: a curve passing within the gap brushes the letter
+    wide = (box[0] - gap, box[1] - gap, box[2] + gap, box[3] + gap)
+    return area + ((box[2] - box[0]) * (box[3] - box[1]) if _crosses(wide, curves) else 0.0)
 
 
 def clear_auto_labels(fig: Any) -> None:

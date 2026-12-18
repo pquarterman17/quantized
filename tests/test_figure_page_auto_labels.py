@@ -126,3 +126,13 @@ def test_a_letter_that_touches_nothing_is_not_moved() -> None:
         assert text.get_position() == before
         unmoved += 1
     assert unmoved > 0
+
+
+def test_a_curve_brushing_the_letter_counts_as_touching_it() -> None:
+    """A stroke is wider than its centre line: a curve one pixel off the letter's box still
+    touches it (a decaying curve ran against the "(a)" at the frame's corner)."""
+    box = (100.0, 100.0, 120.0, 115.0)
+    curve = np.array([[121.0, 90.0], [121.0, 130.0]])  # 1 px right of the box, vertical
+    assert al._cost(box, [], [curve], 3.0) > 0.0
+    far = np.array([[140.0, 90.0], [140.0, 130.0]])
+    assert al._cost(box, [], [far], 3.0) == 0.0
