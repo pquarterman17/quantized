@@ -113,8 +113,11 @@ def _refine_xrdml(ds: DataStruct) -> str:
     """``xrd.rsm`` for a 2-D area-detector map (``metadata['is2D']``, set by
     every ``_build_2d*``/``_build_pole`` path in ``io/xrdml.py`` /
     ``io/_xrdml_scan.py`` and by ``io/bruker_brml_map.py``), else
-    ``xrd.powder`` for the 1-D line-scan case."""
-    return XRD_RSM if bool(ds.metadata.get("is2D")) else XRD_POWDER
+    ``reflectometry`` for a 1-D scan the file marks as reflectivity
+    (``io/_xrdml_kind``), else ``xrd.powder`` for the 1-D line-scan case."""
+    if bool(ds.metadata.get("is2D")):
+        return XRD_RSM
+    return REFLECTOMETRY if ds.metadata.get("scan_kind") == "reflectivity" else XRD_POWDER
 
 
 def _refine_refl1d(ds: DataStruct) -> str:

@@ -118,9 +118,9 @@ describe("isBuiltinPlotRecipeId", () => {
 describe("reflectometry recipe resolves against real parser shapes (findings 1+2)", () => {
   const xrr = BUILTIN_PLOT_RECIPES.find((r) => r.technique === "reflectometry")!;
 
-  it("is named/described honestly -- no longer claims to be an XRR recipe, and points lab XRR at the XRD recipe", () => {
+  it("is named/described honestly -- not an XRR-by-name recipe; lab X-ray scans only when the file marks them as reflectivity", () => {
     expect(xrr.name).not.toMatch(/XRR/i);
-    expect(xrr.description).toMatch(/xrd\.powder/);
+    expect(xrr.description).toMatch(/marks as reflectivity/);
     expect(xrr.description.toLowerCase()).toContain("lab");
   });
 

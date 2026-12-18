@@ -12,6 +12,7 @@
 import type { ContextAction, DatasetActionTarget } from "./contextActions";
 import { is2DMap } from "./mapdata";
 import { multiSelected } from "./multiSelected";
+import { panelCellCount } from "./panelChannelCells";
 import { plotInNewWindow } from "./plotInNewWindow";
 import { plotSelectedTogether } from "./plotSelectedTogether";
 import { datasetSourceRowsActions } from "./sourceRowsAction";
@@ -187,7 +188,8 @@ export const datasetMultiSelectActions: ContextAction<DatasetActionTarget>[] = [
     ([key, label, layout]): ContextAction<DatasetActionTarget> => ({
       id: `dataset.${key}`,
       label,
-      hidden: (t) => !multiSelected(t),
+      // a row/column/grid is one cell per plotted channel: a single dataset with 2+ channels is enough
+      hidden: (t) => !(layout === "overlay" ? multiSelected(t) : t.selected && panelCellCount(t.selectedIds, useApp.getState().datasets, layout) > 1),
       run: (t) => {
         const s = useApp.getState();
         s.focusWindow(s.createPanelWindow([...t.selectedIds], layout));

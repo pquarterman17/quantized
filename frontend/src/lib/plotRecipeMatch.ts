@@ -25,6 +25,7 @@ import type { LegendPos } from "./plotview";
 import type { PlotMark } from "./plotspec";
 import type { SignatureErrorRole } from "./quickPlotTemplates";
 import { isTextFacetEntry, resolveTextFacet } from "./plotRecipeTextFacet";
+import { isBuiltinPlotRecipeId } from "./builtinRecipeId";
 import { techniqueOf } from "./techniqueDefaults";
 import type { AxisFormat, AxisScale, Dataset, RefLine, SeriesStyle } from "./types";
 import type { CompositionKind } from "./composition";
@@ -199,10 +200,16 @@ export function resolveRecipe(recipe: PlotRecipe, dataset: Dataset, opts: Resolv
   // alias first and, failing that, by column position (see `positional`
   // below). A technique-scoped recipe keeps its technique gate unchanged.
   const generic = recipe.technique === "generic";
+  // A BUILT-IN technique recipe also reads a plain CSV (technique "generic") -- but only when every column it names is
+  // found by label/alias (checked after the signature loop below); any other technique mismatch is refused outright.
+  let plainFile = false;
   if (!generic) {
     const currentTechnique = techniqueOf(dataset);
     if (currentTechnique !== recipe.technique) {
-      return { refused: `saved for ${recipe.technique}, not ${currentTechnique}` };
+      if (currentTechnique !== "generic" || !isBuiltinPlotRecipeId(recipe.id)) {
+        return { refused: `saved for ${recipe.technique}, not ${currentTechnique}` };
+      }
+      plainFile = true;
     }
   }
 
@@ -297,6 +304,14 @@ export function resolveRecipe(recipe: PlotRecipe, dataset: Dataset, opts: Resolv
     claimed.add(idx);
     resolvedByEntry.set(entry.id, idx);
     warnings.push(`${fieldName(entry)}: matched by column position ${idx + 1} ("${labels[idx]}")`);
+  }
+
+  if (plainFile) {
+    const missing = recipe.signature.filter((e) => !resolvedByEntry.has(e.id));
+    if (missing.length > 0) {
+      const named = missing.map((e) => `"${fieldName(e)}"${e.aliases?.length ? ` (or ${e.aliases.join(", ")})` : ""}`).join("; ");
+      return { refused: `no column ${named} for the ${recipe.technique} recipe` };
+    }
   }
 
   // Cross-entry collision check: TWO DIFFERENT signature entries can each

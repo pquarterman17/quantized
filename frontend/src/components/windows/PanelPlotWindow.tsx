@@ -25,11 +25,14 @@
 
 import { useMemo } from "react";
 
+import { cellKeys, channelAt } from "../../lib/panelChannelCells";
+import { canSplitChannels, isChannelSplit } from "../../lib/panelChannelOption";
 import { resolvedCells } from "../../lib/panelCells";
 import { panelGridShape, panelsShareX, panelSyncKey } from "../../lib/panelwindow";
 import type { PanelLayout, PlotWindow } from "../../lib/plotview";
 import type { Dataset } from "../../lib/types";
 import PanelCell from "./PanelCell";
+import PanelChannelToggle from "./PanelChannelToggle";
 import PanelOverlayWindow from "./PanelOverlayWindow";
 
 export interface PanelPlotWindowProps {
@@ -48,9 +51,12 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
   const ids = win.panel?.datasetIds ?? [];
   // Preserve the picked order; a stale id (dataset removed) is dropped —
   // never renders a broken cell.
-  const resolved = ids
-    .map((id) => datasets.find((d) => d.id === id))
-    .filter((d): d is Dataset => d != null);
+  const slots = ids.flatMap((id, i) => {
+    const ds = datasets.find((d) => d.id === id);
+    return ds ? [{ ds, i }] : [];
+  });
+  const resolved = slots.map((s) => s.ds);
+  const keys = cellKeys(ids); // a sheet may stand for several cells, one per Y channel (lib/panelChannelCells.ts)
 
   if (resolved.length === 0) {
     return (
@@ -64,24 +70,29 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
 
   const { rows, cols } = panelGridShape(layout, resolved.length);
   const syncKey = panelsShareX(resolved) ? panelSyncKey(win.id) : undefined;
+  const option = isChannelSplit(win.panel) || canSplitChannels(resolved); // the window's "One panel per channel" setting, when there is something to split
   return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
+      {option && <PanelChannelToggle windowId={win.id} on={isChannelSplit(win.panel)} />}
     <div
       className="qzk-panel-grid"
-      style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }}
+      style={{ flex: 1, minHeight: 0, gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }}
     >
-      {resolved.map((ds, k) => (
+      {slots.map(({ ds, i }, k) => (
         <PanelCell
-          key={ds.id}
+          key={keys[i]}
           dataset={ds}
+          channel={channelAt(win.panel, i)}
           syncKey={syncKey}
           windowId={win.id}
-          index={ids.indexOf(ds.id)}
+          index={i}
           exportPage={k === 0}
           legend={win.panel?.legend === "all" || (win.panel?.legend === "first" && k === 0)}
           legendMode={win.panel?.legend}
           cell={cells.shown[k] ? { panel: cells.shown[k], key: cells.keys[k], edited: cells.shown[k] !== cells.panels[k] } : undefined}
         />
       ))}
+    </div>
     </div>
   );
 }

@@ -47,7 +47,7 @@ import {
 } from "./workspaceForwardCompat";
 import { featuresV046Rc3WouldDrop, featuresV049WouldDrop, featuresV050WouldDrop } from "./workspaceForwardCompatV11";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS } from "./workspaceMetadataGate";
-import { PAGE_BLOCK, PAGE_FREE_PLACEMENT, PAGE_LEGEND, PAGE_LINK_GROUP, PAGE_PINNED, PAGE_SHARED_AXES, POLAR_RADIANS, STACK_SIGNED } from "./workspaceValueGates";
+import { PAGE_BLOCK, PAGE_FREE_PLACEMENT, PAGE_LEGEND, PAGE_LINK_GROUP, PAGE_PINNED, PAGE_SHARED_AXES, PANEL_CHANNEL_CELLS, POLAR_RADIANS, STACK_SIGNED } from "./workspaceValueGates";
 import { createPageDocument } from "./pageDocumentActions";
 
 const NEW_V045_SIZE = 67; // the frozen v9 rung (v0.46.0-rc2 reads it)
@@ -129,6 +129,10 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
   [PAGE_LEGEND]: (ws) => {
     const page = createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null }] });
     ws.pages = [{ ...page, layout: { ...page.layout, pageLegend: true } }];
+  },
+  // A panel window with one panel per channel: the sheet listed once per channel, each cell bound to one (lib/panelChannelCells.ts).
+  [PANEL_CHANNEL_CELLS]: (ws) => {
+    ws.plotWindows = [...ws.plotWindows!, { ...plotWindow(ws), id: "pw-split", kind: "panel", datasetId: null, panel: { datasetIds: ["c", "c"], cellChannels: [0, 1], layout: "grid" } } as never];
   },
   [PAGE_LINK_GROUP]: (ws) => {
     ws.pages = [createPageDocument({ id: "p1", name: "Page", rows: 1, cols: 2, panels: [{ figureId: null, label: null, title: null, linkX: "A" }, { figureId: null, label: null, title: null, linkY: "B" }] })];
@@ -799,13 +803,13 @@ describe("forward compatibility with v0.34.0", () => {
     expect(featuresV034WouldDrop(page({ rect: [0.1, 0.1, 0.5, 0.5] }))).toEqual([]); // a stale rect alone: not gated, the page stays a grid
     expect(featuresV034WouldDrop(page({ pinned: false }))).toEqual([]);
     expect(featuresV049WouldDrop(page({ pinned: true, linkX: "A" }))).toEqual([]); // v0.49.0's own set is frozen without them
-    expect([...NEW_SINCE_V050].sort()).toEqual(["PageDocument.layout.pageLegend", "PageDocument.layout.sharedAxes", "PageDocument.panels.linkGroup", "PageDocument.panels.pinned", "SeriesStyle.stackSigned", "StatPicks.histSide", "StatPicks.pairedMore"]);
+    expect([...NEW_SINCE_V050].sort()).toEqual(["PageDocument.layout.pageLegend", "PageDocument.layout.sharedAxes", "PageDocument.panels.linkGroup", "PageDocument.panels.pinned", "PlotWindow.panel.cellChannels", "SeriesStyle.stackSigned", "StatPicks.histSide", "StatPicks.pairedMore"]);
     for (const f of NEW_SINCE_V050) expect(NEW_SINCE_V049.has(f) || NEW_SINCE_V046RC3.has(f) || NEW_SINCE_V046.has(f)).toBe(false);
   });
 
   it("a v13 file is refused by the v0.50.0 reader (versions 1-12); a v12-only or plain file still opens there; a pinned page is v13 through the real sanitizer", () => {
     const READER_V050_ACCEPTS = (text: string): boolean => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(version(text));
-    for (const name of [...NEW_SINCE_V050].filter((n) => !n.startsWith("StatPicks.") && n !== STACK_SIGNED)) {
+    for (const name of [...NEW_SINCE_V050].filter((n) => !n.startsWith("StatPicks.") && n !== STACK_SIGNED && n !== PANEL_CHANNEL_CELLS)) {
       const ws = load();
       FEATURES[name]!(ws);
       expect(version(serializeWorkspace(ws)), name).toBe(13);
@@ -817,6 +821,25 @@ describe("forward compatibility with v0.34.0", () => {
     expect(version(serializeWorkspace(free))).toBe(12); // a free page alone (no pinned key) is still the v12 rung
     expect(READER_V050_ACCEPTS(serializeWorkspace(free))).toBe(true);
     expect(READER_V050_ACCEPTS(serializeWorkspace(load()))).toBe(true);
+  });
+
+  it("v13 gates a panel window split one panel per channel, and only then: an unsplit panel window keeps its version", () => {
+    const READER_V050_ACCEPTS = (text: string): boolean => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(version(text));
+    const split = load();
+    FEATURES[PANEL_CHANNEL_CELLS]!(split);
+    const text = serializeWorkspace(split);
+    expect(version(text)).toBe(13);
+    expect(READER_V050_ACCEPTS(text)).toBe(false);
+    expect(featuresV050WouldDrop(JSON.parse(text))).toEqual([PANEL_CHANNEL_CELLS]);
+    const back = parseWorkspace(text, VIEWPORT).plotWindows!.find((w) => w.id === "pw-split")!;
+    expect(back.panel?.cellChannels).toEqual([0, 1]); // this build keeps it
+    const plain = load();
+    plain.plotWindows = [...plain.plotWindows!, { ...plotWindow(plain), id: "pw-plain", kind: "panel", datasetId: null, panel: { datasetIds: ["c", "c"], layout: "grid" } } as never];
+    expect(featuresV050WouldDrop(JSON.parse(serializeWorkspace(plain)))).toEqual([]);
+    expect(version(serializeWorkspace(plain))).toBeLessThan(13);
+    const allNull = load();
+    allNull.plotWindows = [...allNull.plotWindows!, { ...plotWindow(allNull), id: "pw-null", kind: "panel", datasetId: null, panel: { datasetIds: ["c"], cellChannels: [null], layout: "grid" } } as never];
+    expect(featuresV050WouldDrop(JSON.parse(serializeWorkspace(allNull)))).toEqual([]); // no cell bound to a channel: nothing to lose
   });
 
   it("v13 gates the side-by-side histogram pick, and only when it is on: histSide false or a stacked histogram stays below v13 (v0.50.0 reads v12)", () => {

@@ -42,6 +42,7 @@ from quantized.io._delimiter_vote import (
 from quantized.io._origin_ascii_header import origin_ascii_rows
 from quantized.io._text_header import first_row_is_text_header
 from quantized.io._text_lines import normalize_pipe_line
+from quantized.io._us_grouped import ungroup_us_columns
 from quantized.io.delimited import _extract_units, _split_lines
 
 if TYPE_CHECKING:  # ImportSettings lives in import_preview, which imports THIS
@@ -337,10 +338,12 @@ def _parse_core(text: str, settings: ImportSettings) -> _Parsed:
     notes: list[str] = []
     found: list[dc.FileEvidence] = []
     if dc.uses_decimal_path(decimal, delim, "," in text):
+        if decimal == "auto":  # provable US thousands grouping (`_us_grouped`)
+            notes = ungroup_us_columns(names, matrix, data_tokens)
         comma_cols = dc.resolve_decimal_columns(
             "this file", names, matrix, data_tokens, decimal=decimal, delim=delim, evidence=found
         )
-        notes = dc.stray_comma_notes(names, matrix, data_tokens, converted=comma_cols)
+        notes += dc.stray_comma_notes(names, matrix, data_tokens, converted=comma_cols)
     elif delim == "," and '"' in text:  # quoted grouped numbers (`_quoted_numbers`)
         notes = qn.ungroup_columns(names, matrix, data_tokens)
         notes += dc.stray_comma_notes(names, matrix, data_tokens, separator_choice=False)

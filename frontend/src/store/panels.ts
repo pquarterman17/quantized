@@ -33,7 +33,8 @@ import {
   type PanelLayout,
   type PlotWindow,
 } from "../lib/plotview";
-import { panelWindowTitle, reorderPanelDatasetIds, removePanelDatasetId } from "../lib/panelWindowModel";
+import { applyCellEdit, channelAt, initialPanelCells, moveCell, removeCell, withoutSheets, type PanelCells } from "../lib/panelChannelCells";
+import { panelWindowTitle } from "../lib/panelWindowModel";
 import { newWindowGeometry } from "../lib/plotWindows";
 import type { AppState } from "./useApp";
 import { maxZ, nextWindowId } from "./windows";
@@ -67,6 +68,8 @@ export interface PanelsSlice {
    *  empty panel (PanelPlotWindow's placeholder), same as dataset-removal
    *  pruning. A missing window/id is a no-op. */
   removeFromPanel: (windowId: string, datasetId: string) => void;
+  /** Drop ONE cell (by index) of a panel window: the header's ✕ chip. Other cells of the same sheet stay. */
+  removePanelCell: (windowId: string, index: number) => void;
 }
 
 export function createPanelsSlice(set: SliceSet, get: SliceGet): PanelsSlice {
@@ -82,6 +85,7 @@ export function createPanelsSlice(set: SliceSet, get: SliceGet): PanelsSlice {
           panelWindowTitle(layout, names),
           s.plotWindows.map((w) => displayedWindowTitle(w, s.datasets)),
         );
+        const cells = initialPanelCells(datasetIds, s.datasets, layout); // one dataset: one panel per Y channel (F10)
         const win: PlotWindow = {
           id,
           kind: "panel",
@@ -94,33 +98,40 @@ export function createPanelsSlice(set: SliceSet, get: SliceGet): PanelsSlice {
           bg: "theme",
           linkGroup: null, // cross-WINDOW link groups (item 13) are XY-plot-only
           pinned: false, // never a passive-retarget candidate anyway (kind-guarded)
-          panel: { datasetIds: [...datasetIds], layout },
+          panel: { ...cells, layout },
         };
         return { plotWindows: [...s.plotWindows, win] };
       });
       return id;
     },
     reorderPanelDatasets: (windowId, fromIndex, toIndex) => {
-      const old = get().plotWindows.find((w) => w.id === windowId)?.panel?.datasetIds;
-      if (!old) return;
-      const datasetIds = reorderPanelDatasetIds(old, fromIndex, toIndex);
-      if (datasetIds.every((id, i) => id === old[i])) return;
+      const panel = get().plotWindows.find((w) => w.id === windowId)?.panel;
+      if (!panel) return;
+      const next = moveCell(panel, fromIndex, toIndex); // a cell moves with its channel
+      if (next === panel || sameCells(next, panel)) return;
       get().recordHistory("reorder panel");
-      setPanelIds(set, windowId, datasetIds);
+      setPanelCells(set, windowId, next);
     },
     removeFromPanel: (windowId, datasetId) => {
-      const old = get().plotWindows.find((w) => w.id === windowId)?.panel?.datasetIds;
-      if (!old?.includes(datasetId)) return;
+      const panel = get().plotWindows.find((w) => w.id === windowId)?.panel;
+      if (!panel?.datasetIds.includes(datasetId)) return;
       get().recordHistory("remove from panel");
-      setPanelIds(set, windowId, removePanelDatasetId(old, datasetId));
+      setPanelCells(set, windowId, withoutSheets(panel, new Set([datasetId])));
+    },
+    removePanelCell: (windowId, index) => {
+      const panel = get().plotWindows.find((w) => w.id === windowId)?.panel;
+      if (!panel || index < 0 || index >= panel.datasetIds.length) return;
+      get().recordHistory("remove panel");
+      setPanelCells(set, windowId, removeCell(panel, index));
     },
   };
 }
 
-function setPanelIds(set: SliceSet, windowId: string, datasetIds: string[]): void {
+const sameCells = (a: PanelCells, b: PanelCells): boolean =>
+  a.datasetIds.length === b.datasetIds.length && a.datasetIds.every((id, i) => id === b.datasetIds[i] && channelAt(a, i) === channelAt(b, i));
+
+function setPanelCells(set: SliceSet, windowId: string, cells: PanelCells): void {
   set((s) => ({
-    plotWindows: s.plotWindows.map((w) =>
-      w.id === windowId && w.panel ? { ...w, panel: { ...w.panel, datasetIds } } : w,
-    ),
+    plotWindows: s.plotWindows.map((w) => (w.id === windowId && w.panel ? { ...w, panel: applyCellEdit(w.panel, cells) } : w)),
   }));
 }

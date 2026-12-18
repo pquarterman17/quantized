@@ -46,11 +46,10 @@
 // every XRD parser (`io/bruker_raw.py`, `io/bruker_brml.py`, `io/rigaku.py`,
 // `io/xrdml.py`) emits a single `"Intensity"` values column against a
 // 2theta `.time` axis, and `io/technique.py` stamps ALL of them
-// `"xrd.powder"` -- including a LAB X-ray XRR scan, which arrives through
-// these same parsers and gets the same "Intensity" vs 2theta shape (there is
-// no separate lab-XRR technique tag; the XRD θ–2θ recipe above already
-// covers it). The "reflectometry" tag below is for NCNR reductus/refl1d
-// output specifically (`io/ncnr.py`, `io/refl1d.py`): `import_ncnr_dat`
+// `"xrd.powder"` -- except a LAB X-ray XRR scan the file itself marks as
+// reflectivity (`io/_xrdml_kind.py`), which is tagged `"reflectometry"` and
+// keeps the same "Intensity" vs 2theta shape. The "reflectometry" tag below
+// is for NCNR reductus/refl1d output and those scans (`io/ncnr.py`, `io/refl1d.py`): `import_ncnr_dat`
 // (`.datA`-`.datD`) and `import_refl1d_dat` (`.dat`) emit `"R"`;
 // `import_ncnr_refl` (`.refl`) emits `"Intensity"` (its measured-value
 // column is named that, not "R" -- verified against
@@ -85,6 +84,7 @@
 // ordinary `{mode:"auto"}` range already renders symmetric about zero for
 // real data, without this module inventing a new range policy to force it.
 
+import { BUILTIN_ID_PREFIX } from "./builtinRecipeId";
 import { defaultRecipeVisual } from "./plotRecipeIO";
 import type { PlotRecipe, RecipeVisual } from "./plotRecipeSchema";
 import { PLOT_RECIPE_SCHEMA_VERSION } from "./plotRecipeSchema";
@@ -92,7 +92,6 @@ import { PLOT_RECIPE_SCHEMA_VERSION } from "./plotRecipeSchema";
 const BUILTIN_APP_VERSION = "builtin";
 // Fixed, not `Date.now()` -- see the module doc.
 const BUILTIN_TIMESTAMP = "2026-09-28T00:00:00.000Z";
-const BUILTIN_ID_PREFIX = "builtin:";
 
 // FINDING 8 (code-review): built ON `lib/plotRecipeIO.ts`'s own
 // `defaultRecipeVisual()` -- never a second, hand-duplicated copy of that
@@ -180,8 +179,8 @@ export const BUILTIN_PLOT_RECIPES: readonly PlotRecipe[] = [
     description:
       "Log-scale reflectivity vs. the momentum-transfer Q axis -- for NCNR " +
       "reductus/refl1d neutron reflectometry (.refl/.pnr/.datA-D, tagged " +
-      "\"reflectometry\"). Lab X-ray XRR is tagged \"xrd.powder\" (counts vs " +
-      "2theta, not R vs Q) -- use the XRD θ–2θ recipe above for that instead.",
+      "\"reflectometry\"), and for a lab X-ray scan the file marks as reflectivity " +
+      "(counts vs 2theta, not R vs Q).",
     technique: "reflectometry",
     yLabel: "R",
     yAliases: ["reflectivity", "refl", "Intensity", "Rpp", "Rmm", "Rpm", "Rmp"],
@@ -203,10 +202,4 @@ export const BUILTIN_PLOT_RECIPES: readonly PlotRecipe[] = [
   }),
 ];
 
-/** Is `id` one of the fixed built-in Plot Recipe ids? A pure string check
- *  (never looks the id up in `BUILTIN_PLOT_RECIPES`) so a caller can guard a
- *  read-only affordance (no Rename/Delete) for one it hasn't loaded -- see
- *  the module doc's READ-ONLY note. */
-export function isBuiltinPlotRecipeId(id: string): boolean {
-  return id.startsWith(BUILTIN_ID_PREFIX);
-}
+export { isBuiltinPlotRecipeId } from "./builtinRecipeId"; // the READ-ONLY marker check (module doc), kept apart for the matcher
