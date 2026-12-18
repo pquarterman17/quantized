@@ -111,6 +111,7 @@ export default function CurveFitPanel() {
     setScaleErrors,
     hasYErr,
     weightNote,
+    weighByErr,
     // Renamed on destructure: `paramRows` below is the RESULTS table (fitted
     // value + error per parameter). This is the INPUT table.
     paramRows: paramInputs,
@@ -256,7 +257,7 @@ export default function CurveFitPanel() {
     <CurveFitModelPicker groups={modelGroups} custom={customOptions} value={modelName} onChange={setModelName}
       globalMode={globalMode} onGlobalMode={() => setGlobalMode((v) => !v)} />
   );
-  const fitCtx = { linear: isLinearFamily(registryModel?.category), peak: isSinglePeakModel(registryModel?.category), weights: fitData?.weights, baseline: baselineVariantOf(modelName, models.map((m) => m.name)), offset: offsetShare(fitData?.y) };
+  const fitCtx = { linear: isLinearFamily(registryModel?.category), peak: isSinglePeakModel(registryModel?.category), weights: fitData?.weights, baseline: baselineVariantOf(modelName, models.map((m) => m.name)), offset: offsetShare(fitData?.y), weighting: fitData?.weightSummary };
   const rangeBar = <FitRangeSection active={active} modelName={globalMode || isCustom ? undefined : modelName} result={globalMode || isCustom ? null : result} />;
 
   if (globalMode) {
@@ -363,7 +364,7 @@ export default function CurveFitPanel() {
             modelName={modelName}
             paramNames={paramNames}
             result={result}
-            fitData={fitData}
+            fitData={fitData} onWeightByErr={weighByErr}
             guessOnly={guessOnly}
             stale={resultStale}
             xRange={xRange}

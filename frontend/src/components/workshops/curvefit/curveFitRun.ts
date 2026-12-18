@@ -29,6 +29,7 @@ import { baselineVariantOf, fittedStatus, isLinearFamily, offsetShare, statusRes
 import { isSinglePeakModel } from "./fitRange";
 import { fitRangeRecord, fitRangeRefusal } from "../../../lib/analysisRangeRule";
 import { watchFitHistory } from "../../../store/curveFitRemove";
+import { weightSummary as summarizeWeight } from "./fitWeightSummary";
 import { fittedWeighting, retainFitted, type Fitted } from "../../../store/curveFitSession";
 
 /** The fit cannot run on these inputs (as opposed to the backend failing). */
@@ -86,6 +87,8 @@ export interface FitRunArgs {
   modelNames?: readonly string[];
   paramRows: FitParamRow[];
   weightingFor: (yKey: number) => FitWeighting;
+  /** The Y uncertainty column bound to a channel (the plot's error bars), if any. */
+  boundErrKey?: (yKey: number) => number | undefined;
   /** The fit is complete and recorded: show it (before the status line is written). */
   onFitted: (done: Fitted) => void;
   setWeightNote: (note: string | null) => void;
@@ -134,9 +137,13 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   if (useApp.getState().datasets.find((dataset) => dataset.id === ds.id) !== ds) {
     throw new FitRefusal("worksheet changed while fitting; run the fit again");
   }
+  const labelOf = (k: number) => ds.data.labels[k];
+  const boundKey = a.boundErrKey?.(localXy.yKey);
+  const weightSummary = summarizeWeight(finiteDy ? weight : null, boundKey != null ? labelOf(boundKey) ?? null : null, labelOf);
   const done: Fitted = {
     result: r,
     fitData: {
+      ...(weightSummary ? { weightSummary } : {}),
       x: pairs.x, y: pairs.y, xKey: fitXKey, yKey: localXy.yKey, ...fittedWeighting(weight.mode, finiteDy),
       weightMode: finiteDy ? weight.mode : "none", scaleErrors: weight.scaleErrors !== false,
       ...(custom && parsed.fixed.some(Boolean) ? { fixed: parsed.fixed } : {}),
@@ -191,7 +198,7 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   publishFitAnalysisResult(ds.id);
   // Say so: the status line otherwise kept its previous message (after a
   // template, "press Fit to run it" — with the fit already done).
-  useApp.getState().setStatus(...fittedStatus(modelName, ds.name, await statusResult(r, pairs.y), { linear: isLinearFamily(model?.category), peak: isSinglePeakModel(model?.category), weights: done.fitData?.weights, names: model?.paramNames, yspan: dataSpan(pairs.y), baseline: baselineVariantOf(modelName, a.modelNames ?? []), offset: offsetShare(pairs.y) })); // warn when poor (UX8-D)
+  useApp.getState().setStatus(...fittedStatus(modelName, ds.name, await statusResult(r, pairs.y), { linear: isLinearFamily(model?.category), peak: isSinglePeakModel(model?.category), weights: done.fitData?.weights, names: model?.paramNames, yspan: dataSpan(pairs.y), baseline: baselineVariantOf(modelName, a.modelNames ?? []), offset: offsetShare(pairs.y), weighting: weightSummary })); // warn when poor (UX8-D)
   watchFitHistory(); // an Undo of this fit drops the panel's result with the curve, a Redo brings both back
   retainFitted(done, useApp.getState().datasets.find((d) => d.id === ds.id) ?? null);
   // yFit aligns to the pruned analysis x; expanded back to the full row count

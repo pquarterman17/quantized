@@ -27,6 +27,8 @@ export interface FittedData {
    *  its error-scaling switch; absent on a fit recorded before these. */
   weightMode?: string;
   scaleErrors?: boolean;
+  /** One sentence on the weighting ("Weighted by Err" / "Unweighted: the bound uncertainty Err was not used ..."). */
+  weightSummary?: string;
   /** Which parameters the fit HELD (the table's fixed flags), when any were; a
    *  held parameter has no error, and a results table says "(fixed)" for it. */
   fixed?: boolean[];

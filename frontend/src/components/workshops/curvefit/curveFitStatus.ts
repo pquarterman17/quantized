@@ -40,6 +40,8 @@ export interface FitContext {
   baseline?: string | null;
   /** How far the fitted Y sits off zero, in spans of the Y (`offsetShare`): a baseline-free peak cannot follow an offset. */
   offset?: number | null;
+  /** One sentence on the weighting (./fitWeightSummary), appended to the status line. */
+  weighting?: string | null;
 }
 
 /** Baseline-free peak models and the registry model that adds the baseline `y0` (names are the registry's). */
@@ -204,8 +206,10 @@ export async function statusResult(r: CalcResult, y: readonly number[]): Promise
 export function fittedStatus(model: string, dataset: string, r: CalcResult, ctx?: FitContext): [string, "ok" | "warn"] {
   const poor = poorFit(r, ctx);
   const ill = ctx?.names ? illDeterminedMessage(ctx.names, illDetermined(Array.isArray(r.params) ? r.params : [], Array.isArray(r.errors) ? r.errors : [], r.covar, undefined, ctx.yspan ?? null)) : null;
-  if (ill && !poor) return [`fitted ${model} to ${dataset} — ${ill}`, "warn"];
-  return poor ? [`fitted ${model} to ${dataset} — poor fit (${poor}); try a range${baselineHint(ctx)}${secondPeak(r, ctx)}`, "warn"] : [`fitted ${model} to ${dataset}`, "ok"];
+  const w = ctx?.weighting ? ` — ${ctx.weighting}` : "";
+  const unused = !!ctx?.weighting?.startsWith("Unweighted");
+  if (ill && !poor) return [`fitted ${model} to ${dataset} — ${ill}${w}`, "warn"];
+  return poor ? [`fitted ${model} to ${dataset} — poor fit (${poor}); try a range${baselineHint(ctx)}${secondPeak(r, ctx)}${w}`, "warn"] : [`fitted ${model} to ${dataset}${w}`, unused ? "warn" : "ok"];
 }
 
 /** The model family `FitContext.linear` means: the registry's Linear

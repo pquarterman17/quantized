@@ -38,6 +38,8 @@ interface Props {
   paramNames: readonly string[];
   result: CalcResult | null;
   fitData: FittedData | null;
+  /** Use the bound Y uncertainty as weights and refit. */
+  onWeightByErr?: () => void;
   guessOnly: boolean;
   /** The fit's input data changed after this fit ran (and no re-fit has landed). */
   stale: boolean;
@@ -134,6 +136,16 @@ export default function CurveFitResults(p: Props) {
       {/* One line per value and per CI (UX-F); the CI folds under the value
           when the dock is narrower than that (UX8-D, ./FitParamTable). */}
       {shown && shown.rows.length > 0 && <FitParamTable columns={shown.columns} rows={shown.rows} />}
+      {done && fitData?.weightSummary && (
+        <div className="qzk-ds-meta" role="status" style={{ marginTop: 6, ...(fitData.weightSummary.startsWith("Unweighted") ? { color: "var(--warn)" } : {}) }}>
+          {fitData.weightSummary}
+          {fitData.weightSummary.startsWith("Unweighted") && p.onWeightByErr && (
+            <Button size="sm" variant="ghost" style={{ marginLeft: 6 }} onClick={p.onWeightByErr}>
+              Use {fitData.weightSummary.match(/uncertainty (.+) was not/)?.[1] ?? "it"} as weights and refit
+            </Button>
+          )}
+        </div>
+      )}
       {view?.notes.map((n) => (
         <div key={n} className="qzk-ds-meta" role="status" style={{ marginTop: 6, color: "var(--warn)" }}>{n}</div>
       ))}
