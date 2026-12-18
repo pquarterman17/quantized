@@ -148,6 +148,8 @@ export interface FitOverlay {
    *  and unstyled Line data gains markers (lib/fitOverlayStyle.ts). Quick Fit,
    *  the peak envelope, reflectivity, ... leave it unset and keep the plain look. */
   curveFit?: true;
+  /** The legend entry ("fit: ExpDec1"); absent = "fit". Not saved: a reopened curve is named from its dataset's fit (`fitOverlayName`). */
+  name?: string;
   /** A DISPLAY curve (P4 phase 2, lib/fitCurve.ts): `y` holds the fit only
    *  at its display rows (undefined = drawn across, null = a gap) and the
    *  full-resolution curve is fetched from here (`fullFitOverlay`). */

@@ -66,7 +66,7 @@ test.describe("Curve Fit workflow (fitting audit)", () => {
 
     await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Exponential Decay" }) // the label adds a hint naming its twin, ExpDec1;
     await panel.getByRole("button", { name: "Fit", exact: true }).click();
-    await expect(panel.getByText("reduced χ²")).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByRole("cell", { name: "reduced χ²", exact: true })).toBeVisible({ timeout: 15_000 });
     // Key results are above the fold: the parameter table is in view.
     await expect(panel.getByRole("cell", { name: "τ" })).toBeInViewport();
     // Docked beside the graph, not over it: the window takes the side column
@@ -89,7 +89,7 @@ test.describe("Curve Fit workflow (fitting audit)", () => {
     expect(after.overlayFor).not.toBeNull();
     expect(after.fitModel).toBe("Exponential Decay");
     await runPaletteCommand(page, "Curve fit…");
-    await expect(curveFit(page).getByText("reduced χ²")).toBeVisible();
+    await expect(curveFit(page).getByRole("cell", { name: "reduced χ²", exact: true })).toBeVisible();
   });
 
   // Integration review (layout is the point — jsdom has none): the report's
@@ -104,7 +104,7 @@ test.describe("Curve Fit workflow (fitting audit)", () => {
     const panel = curveFit(page);
     await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Exponential Decay" }) // the label adds a hint naming its twin, ExpDec1;
     await panel.getByRole("button", { name: "Fit", exact: true }).click();
-    await expect(panel.getByText("reduced χ²")).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByRole("cell", { name: "reduced χ²", exact: true })).toBeVisible({ timeout: 15_000 });
 
     // Fit report: every cell of a table is one line tall (a wrapped p-value
     // made its row taller than its neighbours).
@@ -139,7 +139,7 @@ test.describe("Curve Fit workflow (fitting audit)", () => {
     const after = await snapshot(page);
     expect(after.overlayFor).toBe(before.overlayFor);
     expect(after.hiddenChannels).toEqual(before.hiddenChannels);
-    await expect(panel.getByText("reduced χ²")).toBeVisible();
+    await expect(panel.getByRole("cell", { name: "reduced χ²", exact: true })).toBeVisible();
     await expect(page.locator(".qzk-statusbar")).toContainText("fit results");
   });
 

@@ -40,6 +40,8 @@ export interface FitContext {
   baseline?: string | null;
   /** How far the fitted Y sits off zero, in spans of the Y (`offsetShare`): a baseline-free peak cannot follow an offset. */
   offset?: number | null;
+  /** One sentence on the weighting (./fitWeightSummary), appended to the status line. */
+  weighting?: string | null;
 }
 
 /** Baseline-free peak models and the registry model that adds the baseline `y0` (names are the registry's). */
@@ -81,6 +83,8 @@ export interface FitStatusInput {
   context?: FitContext;
   /** A finished line fit on errors in x and y (York / ODR), made in the Advanced tab. */
   lineFit?: { method: string; stale: boolean } | null;
+  /** The dataset's saved fit (a reopened project, a revisited worksheet) when this window holds no result of its own. */
+  saved?: { model: string; params?: number[]; R2?: number; chiSqRed?: number } | null;
 }
 
 /** "Failed — <the reason>" beside Fit (u4): the first line of the error, so the
@@ -108,6 +112,11 @@ export function curveFitStatus(i: FitStatusInput): { text: string; tone: FitStat
   if (!r && i.lineFit) {
     const { method, stale } = i.lineFit;
     return stale ? { text: `${method} line fit is out of date — refit`, tone: "warn" } : { text: `${method} line fit done — see Advanced`, tone: "ok" };
+  }
+  if (!r && i.saved?.params?.length) {
+    const s = i.saved;
+    const stats = [s.R2 !== undefined ? `R² ${fmtR2(s.R2)}` : "", s.chiSqRed !== undefined ? `χ²/dof ${sigFigs(s.chiSqRed, 3)}` : ""].filter(Boolean).join(" · ");
+    return { text: `Saved ${s.model} fit${stats ? ` (${stats})` : ""} — press Fit to refresh`, tone: "ok" };
   }
   if (!r) return { text: "Not fitted yet", tone: "dim" };
   if (i.guessOnly) return { text: "Start values guessed — press Fit", tone: "dim" };
@@ -204,8 +213,10 @@ export async function statusResult(r: CalcResult, y: readonly number[]): Promise
 export function fittedStatus(model: string, dataset: string, r: CalcResult, ctx?: FitContext): [string, "ok" | "warn"] {
   const poor = poorFit(r, ctx);
   const ill = ctx?.names ? illDeterminedMessage(ctx.names, illDetermined(Array.isArray(r.params) ? r.params : [], Array.isArray(r.errors) ? r.errors : [], r.covar, undefined, ctx.yspan ?? null)) : null;
-  if (ill && !poor) return [`fitted ${model} to ${dataset} — ${ill}`, "warn"];
-  return poor ? [`fitted ${model} to ${dataset} — poor fit (${poor}); try a range${baselineHint(ctx)}${secondPeak(r, ctx)}`, "warn"] : [`fitted ${model} to ${dataset}`, "ok"];
+  const w = ctx?.weighting ? ` — ${ctx.weighting}` : "";
+  const unused = !!ctx?.weighting?.startsWith("Unweighted");
+  if (ill && !poor) return [`fitted ${model} to ${dataset} — ${ill}${w}`, "warn"];
+  return poor ? [`fitted ${model} to ${dataset} — poor fit (${poor}); try a range${baselineHint(ctx)}${secondPeak(r, ctx)}${w}`, "warn"] : [`fitted ${model} to ${dataset}${w}`, unused ? "warn" : "ok"];
 }
 
 /** The model family `FitContext.linear` means: the registry's Linear

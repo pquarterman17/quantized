@@ -75,7 +75,7 @@ test("a fitted figure keeps its fit: export title, window switch, autosave reloa
   const panel = page.locator(".qzk-win").filter({ has: page.getByText("Curve fit", { exact: true }) });
   await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Exponential Decay" });
   await panel.getByRole("button", { name: "Fit", exact: true }).click();
-  await expect(panel.getByText("reduced χ²")).toBeVisible({ timeout: 15_000 });
+  await expect(panel.getByRole("cell", { name: "reduced χ²", exact: true })).toBeVisible({ timeout: 15_000 });
   await panel.getByText("Bands", { exact: true }).click();
   await expect.poll(async () => (await snap(page)).band).toBeGreaterThan(0);
   const fitted = await snap(page);

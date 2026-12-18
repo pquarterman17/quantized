@@ -249,6 +249,25 @@ describe("CurveFitPanel — a background re-fit", () => {
     expect(useApp.getState().fitOverlay?.y).toEqual(REFIT.yFit);
   });
 
+  it("records the rows the re-fit used, not the first fit's count", async () => {
+    await fitOnce();
+    const { commitRecomputedFit } = await import("../../../lib/fitRecompute");
+    const ds = useApp.getState().datasets[0]!;
+    expect(ds.fitSpec?.nPoints).toBe(5);
+    const pairs = { x: [0, 1, 2], y: [1, 3, 6], keep: [0, 1, 2], n: 3, complete: true };
+    act(() => commitRecomputedFit(useApp.setState, useApp.getState, ds, ds.fitSpec!, pairs, { yKey: 0, xKey: null }, { ...REFIT, nPoints: 3, yFit: [0.5, 3.5, 6.5] }));
+    expect(useApp.getState().datasets[0]!.fitSpec?.nPoints).toBe(3);
+  });
+
+  it("keeps one look and name for the fit curve across a refit", async () => {
+    await fitOnce();
+    const first = useApp.getState().fitOverlay!;
+    expect(first.curveFit).toBe(true);
+    expect(first.name).toBe("fit: Linear");
+    await refitAfterEdit();
+    expect(useApp.getState().fitOverlay).toMatchObject({ curveFit: true, name: "fit: Linear" });
+  });
+
   it("is what a reopened panel shows", async () => {
     const unmount = await fitOnce();
     unmount();

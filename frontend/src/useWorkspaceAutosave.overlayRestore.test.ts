@@ -75,7 +75,9 @@ describe("opening a fitted project leaves it clean", () => {
 
   it("a 0.34-era project: its fit redrawn from the saved parameters, still clean", async () => {
     open(window());
-    await vi.waitFor(() => expect(useApp.getState().fitOverlay).toEqual(FIT));
+    // The redraw is a Curve Fit curve like a live one (dashed look, named after the saved model); the point of
+    // this test is that drawing it is not an edit (`projectDirty` below).
+    await vi.waitFor(() => expect(useApp.getState().fitOverlay).toEqual({ ...FIT, curveFit: true, name: "fit: ExpDec1" }));
     await settle(20);
     expect(mocks.fitBands).toHaveBeenCalled();
     expect(useApp.getState().projectDirty).toBe(false);
