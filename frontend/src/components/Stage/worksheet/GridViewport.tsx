@@ -332,6 +332,7 @@ export default function GridViewport({
       tabIndex={cursor ? 0 : undefined}
     >
       <GridHeader
+        datasetId={datasetId}
         data={data}
         xName={xName}
         xUnit={xUnit}

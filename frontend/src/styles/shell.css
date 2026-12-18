@@ -1306,6 +1306,10 @@ body {
 .qzk-col-resize { position: absolute; top: 0; right: 0; bottom: 0; width: 7px; cursor: col-resize; z-index: 5; touch-action: none; }
 .qzk-col-resize::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 2px; background: transparent; }
 .qzk-col-resize:hover::after, .qzk-col-resize:active::after { background: var(--accent); }
+/* Dragging column headers: the insertion edge of the header under the pointer (components/Stage/worksheet/columnDrag.ts). */
+.qzk-grid-headcell[data-drop]::before { content: ""; position: absolute; top: 0; bottom: 0; width: 3px; background: var(--accent); z-index: 6; pointer-events: none; }
+.qzk-grid-headcell[data-drop="before"]::before { left: 0; }
+.qzk-grid-headcell[data-drop="after"]::before { right: 0; }
 .qzk-col-hidden { position: absolute; top: 0; bottom: 0; right: 7px; z-index: 6; width: 4px; padding: 0; background: var(--accent); border: 0; opacity: 0.8; cursor: default; }
 
 /* sheet tab strip (components/Stage/worksheet/SheetTabs) — Origin's own

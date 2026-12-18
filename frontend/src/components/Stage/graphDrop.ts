@@ -4,20 +4,31 @@
 // maximized window that has no frame) and a framed window's plot body
 // (components/windows/PlotWindowFrame.tsx). The work loads on drop.
 
-import { DATASET_DND, WORKBOOK_DND } from "../Library/dnd";
+import { COLUMN_DND, DATASET_DND, WORKBOOK_DND } from "../Library/dnd";
+import type { AxisZone } from "../../lib/dragaxis";
+import { importDroppedFiles } from "../../lib/fileDrop";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
+import { useApp } from "../../store/useApp";
 
-/** Is this drag a Library dataset or book (what a graph drop adds)? */
+/** Is this drag something a graph drop adds: a Library dataset or book, or worksheet column(s)? */
 export function isLibraryDrag(types: readonly string[]): boolean {
   return types.includes(DATASET_DND) || types.includes(WORKBOOK_DND);
 }
 
-/** Add what `dt` carries to the graph showing `targetId`. */
-export function dropOntoGraph(targetId: string, dt: DataTransfer): void {
-  const dropped = { book: dt.getData(WORKBOOK_DND), dataset: dt.getData(DATASET_DND) };
-  if (!dropped.book && !dropped.dataset) return;
-  void runLazy("Adding curves…", () => import("../../store/layerContentsApply")).then(
-    (m) => m.addDroppedToGraph(targetId, dropped),
-    onLoadFailure,
-  );
+/** Add what `dt` carries to the graph showing `targetId`: a Library book or
+ *  dataset, worksheet column(s) (`zone`: the stage's edge band they landed on,
+ *  null = the plot body: add as Y), or -- `onWindow`, the plot window they were
+ *  dropped on -- OS files (imported once; the window-wide handler then sees the
+ *  drop taken). The work loads on drop. */
+export function dropOntoGraph(targetId: string, dt: DataTransfer, zone: AxisZone | null = null, onWindow?: { id: string; e: DragEvent }): void {
+  const dropped = {
+    book: dt.getData(WORKBOOK_DND),
+    dataset: dt.getData(DATASET_DND),
+    columns: dt.getData(COLUMN_DND),
+    imported: onWindow && dt.types.includes("Files") ? importDroppedFiles(onWindow.e, (f) => useApp.getState().importFiles(f)) : undefined,
+    zone,
+    windowId: onWindow?.id,
+  };
+  if (!dropped.book && !dropped.dataset && !dropped.columns && !dropped.imported) return;
+  void runLazy("Adding curves…", () => import("./columnGraphDrop")).then((m) => m.dropOnto(targetId, dropped), onLoadFailure);
 }

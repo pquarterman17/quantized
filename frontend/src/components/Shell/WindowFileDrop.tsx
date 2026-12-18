@@ -46,7 +46,7 @@ export default function WindowFileDrop() {
       e.preventDefault();
       depth++;
       arm();
-      setCount(Math.max(1, e.dataTransfer?.items.length ?? 1));
+      setCount((e.target as Element).closest?.("[data-graph-drop]") ? 0 : Math.max(1, e.dataTransfer?.items.length ?? 1));
     };
     const over = (e: DragEvent): void => {
       if (!isFileDrag(e.dataTransfer) && !isForeignLinkDrag(e.dataTransfer)) return;
@@ -66,7 +66,7 @@ export default function WindowFileDrop() {
       if (!isFileDrag(e.dataTransfer)) return;
       e.preventDefault();
       hide();
-      importDroppedFiles(e, importFiles);
+      void importDroppedFiles(e, importFiles);
     };
     const on: [string, (e: DragEvent) => void][] = [["dragenter", enter], ["dragover", over], ["dragleave", leave], ["drop", drop], ["dragend", hide]];
     for (const [t, f] of on) document.addEventListener(t, f as EventListener);
