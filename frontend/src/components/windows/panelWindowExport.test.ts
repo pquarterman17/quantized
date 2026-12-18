@@ -69,14 +69,6 @@ describe("the page of a panel window", () => {
     expect(withDrawnRange(own, { x: null, y: null }).yLim).toBeNull();
   });
 
-  it("a range that would take a ×10ⁿ factor reads in full (the factor ran into the X title); a plain one is left alone", () => {
-    const own = cellPlotView(resolvedCells(win, sheets).shown[0]);
-    expect(withDrawnRange(own, { x: [10, 1e6], y: null }).xFmt).toMatchObject({ mode: "fixed", digits: 0 });
-    expect(withDrawnRange(own, { x: [0, 1e-5], y: null }).xFmt).toMatchObject({ mode: "fixed", digits: 6 });
-    expect(withDrawnRange(own, { x: [1, 9], y: null }).xFmt).toEqual(own.xFmt);
-    expect(withDrawnRange({ ...own, xScale: "log" }, { x: [10, 1e6], y: null }).xFmt).toEqual(own.xFmt); // NEG: a log axis has no factor
-  });
-
   it("refuses an overlay window and an empty one, with the reason", () => {
     expect(panelWindowExportRefusal("overlay", 3)).toMatch(/overlay/);
     expect(panelWindowExportRefusal("grid", 0)).toMatch(/no datasets/);

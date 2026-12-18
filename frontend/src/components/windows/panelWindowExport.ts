@@ -18,8 +18,7 @@ import { chooseExcludedRows, pageExcludedChoiceMatters } from "../../lib/exclude
 import { createFigureDocument } from "../../lib/figureDocument";
 import { buildFigureSpecFromDocument, type ExcludedRowsGhoster } from "../../lib/figureSpec";
 import { resolvedCells, cellPlotView, cellChannelList } from "../../lib/panelCells";
-import { cellBaseView } from "../../lib/panelCellBase";
-import { autoMultiplierAllowed, autoTickExponent } from "../../lib/autoTickValues";
+import { cellBaseView } from "../../lib/panelCellView";
 import { withPageGreyscale } from "../../lib/pageGreyscale";
 import { panelGridShape } from "../../lib/panelwindow";
 import { beginOp, endOp } from "../../store/pendingOps";
@@ -41,15 +40,7 @@ export function drawnRange(key: string): { x: [number, number] | null; y: [numbe
 
 /** The cell's view with the range the screen draws on each axis the user gave no range for (a range typed wins on both). */
 export function withDrawnRange(view: ReturnType<typeof cellPlotView>, drawn: ReturnType<typeof drawnRange>): ReturnType<typeof cellPlotView> {
-  const xLim = view.xLim ?? drawn.x, yLim = view.yLim ?? drawn.y;
-  return { ...view, xLim, yLim, xFmt: inFull(view.xFmt, view.xScale, xLim), yFmt: inFull(view.yFmt, view.yScale, yLim) };
-}
-
-/** A cell's auto ticks read in full, as the screen's cell draws them (lib/cellBandFit.ts): the "×10ⁿ" the export would put at the axis end
- *  stands where the X title is (matplotlib's offset text) and runs into it on a narrow cell. */
-function inFull(fmt: ReturnType<typeof cellPlotView>["xFmt"], scale: string, lim: readonly (number | null)[] | null): ReturnType<typeof cellPlotView>["xFmt"] {
-  const n = lim && scale === "linear" && autoMultiplierAllowed(fmt) ? autoTickExponent(lim) : null;
-  return n === null ? fmt : { ...fmt, mode: "fixed", digits: n >= 4 ? 0 : Math.min(8, 1 - n) };
+  return { ...view, xLim: view.xLim ?? drawn.x, yLim: view.yLim ?? drawn.y };
 }
 
 /** Why a window cannot be exported as a page, or null. */

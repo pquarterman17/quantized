@@ -34,15 +34,10 @@ export function sharedAxisTitle(series: readonly { label: string; unit?: string;
  *  reads once; one shared unit gives one title with it ("Temperature, T" in K), at most two names then "…"; otherwise (units differ)
  *  each "name (unit)" joined with " / ", duplicates dropped, at most two then "…". Fails closed to the longer, true form. */
 export function overlayXTitle(pairs: readonly (readonly [string, string])[]): [string, string] {
-  const seen = new Map<string, readonly [string, string]>();
-  for (const [n, u] of pairs) seen.set(`${n}\0${u}`, [n, u]);
-  const all = [...seen.values()];
-  if (all.length <= 1) return all[0] ? [all[0][0], all[0][1]] : ["", ""];
-  const units = new Set(all.map(([, u]) => u));
-  const names = [...new Set(all.map(([n]) => n))];
+  const all = [...new Map(pairs.map(([n, u]) => [`${n}\0${u}`, [n, u] as const])).values()];
   const cap = (xs: string[]) => (xs.length > 2 ? [...xs.slice(0, 2), "…"] : xs);
-  if (units.size === 1) return [cap(names).join(", "), all[0][1]];
-  return [cap(all.map(([n, u]) => (u ? `${n} (${u})` : n))).join(" / "), ""];
+  if (new Set(all.map((p) => p[1])).size > 1) return [cap(all.map(([n, u]) => (u ? `${n} (${u})` : n))).join(" / "), ""];
+  return [cap([...new Set(all.map((p) => p[0]))]).join(", "), all[0]?.[1] ?? ""];
 }
 
 const SHEET = /^(.+?): (?=.)/;

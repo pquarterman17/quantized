@@ -114,12 +114,28 @@ describe("a tight Y band", () => {
   });
 });
 
-describe("a cell's auto ticks read in full", () => {
-  it("swaps the ×10ⁿ formatter for the plain one, so the factor never stands at the X title", async () => {
-    const { autoPlainValues, autoTickValues } = await import("./autoTickValues");
-    const o = withCellFit(true, 400, 300, 16, { axes: [{ values: autoTickValues }, { values: autoTickValues }] as never[] });
-    expect((o.axes as { values: unknown }[]).map((a) => a.values)).toEqual([autoPlainValues, autoPlainValues]);
-    const off = withCellFit(false, 400, 300, 16, { axes: [{ values: autoTickValues }] as never[] });
-    expect((off.axes as { values: unknown }[])[0].values).toBe(autoTickValues); // NEG: not a cell
+describe("a cell's X axis keeps its numbers and gives the factor its own row", () => {
+  it("a frame of 40 px or more is asked for ticks close enough to show two", () => {
+    const o = withCellFit(true, 100, 300, 16, { axes: [{ size: 34, space: () => 80 }] as never[] });
+    const ax = (o.axes as { space: (...r: unknown[]) => number }[])[0];
+    expect(ax.space({}, 0, 10, 1e6, 47)).toBeLessThan(23.5); // 47 px, 1e6 wide: a 5e5 step, so two ticks
+    expect(ax.space({}, 0, 10, 1e6, 300)).toBe(80); // roomy: the axis' own spacing
+    expect(ax.space({}, 0, 10, 1e6, 30)).toBe(80); // NEG: under 40 px nothing is thinned
+  });
+  it("the axis band grows by one row while a factor is drawn (so the title is below it)", async () => {
+    const { autoTickValues } = await import("./autoTickValues");
+    const o = withCellFit(true, 100, 300, 16, { axes: [{ values: autoTickValues, size: 34 }] as never[] });
+    const size = (o.axes as { size: (...r: unknown[]) => number }[])[0].size;
+    expect(size({}, [], 0, 0)).toBe(34); // no factor recorded for this plot
+  });
+});
+
+describe("a cell with a right (Y2) axis", () => {
+  it("drops its title (and numbers) in a narrow cell, so the frame survives", () => {
+    const axes = () => [{ label: "t" }, { label: "|Z| (Ohm)" }, { label: "Phase (deg)" }] as never[];
+    const o = withCellFit(true, 146, 224, 16, { axes: axes() });
+    const [, , y2] = o.axes as { label?: string; size?: number }[];
+    expect(y2.label).toBeUndefined(); // the narrow cell's Y2 gives its title up first
+    expect(cellFitStepped(true, 146, 224, 400, 224, 16, undefined, true)).toBe(true);
   });
 });

@@ -47,7 +47,7 @@ import {
 } from "../../lib/panelwindow";
 import { cellFitStepped, cellTitleEm, withCellFit } from "../../lib/cellBandFit";
 import { cellPlotView } from "../../lib/panelCells";
-import { cellBaseView } from "../../lib/panelCellBase";
+import { cellBaseView } from "../../lib/panelCellView";
 import { defaultPlotView } from "../../lib/plotview";
 import type { SpatialPanel } from "../../lib/multipanel";
 import { frameRect } from "../../lib/uplotFrameVars";
@@ -103,8 +103,8 @@ export default function PanelCell({ dataset, channel = null, syncKey, windowId, 
   const fontSize = resolveTemplate(view.plotTemplate).fontSize;
   const fit = useMemo(() => ({
     opts: (w: number, h: number, o: uPlot.Options) => withCellFit(true, w, h, fontSize, o),
-    stepped: (w: number, h: number, w0: number, h0: number) => cellFitStepped(true, w, h, w0, h0, fontSize, { x: view.xAxisLabel.length || 8, y: view.yAxisLabel.length || 8, xEm: cellTitleEm(view.xAxisLabel), yEm: cellTitleEm(view.yAxisLabel) }),
-  }), [fontSize, view.xAxisLabel, view.yAxisLabel]);
+    stepped: (w: number, h: number, w0: number, h0: number) => cellFitStepped(true, w, h, w0, h0, fontSize, { x: view.xAxisLabel.length || 8, y: view.yAxisLabel.length || 8, xEm: cellTitleEm(view.xAxisLabel), yEm: cellTitleEm(view.yAxisLabel) }, !!view.y2Keys?.length),
+  }), [fontSize, view.xAxisLabel, view.yAxisLabel, view.y2Keys]);
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
   const defaultTrace = useApp((s) => s.defaultTrace);

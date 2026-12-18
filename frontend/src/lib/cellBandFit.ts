@@ -3,8 +3,8 @@
 // rule (`lib/panelBandScale.ts`: tick labels, then the title, are dropped when a band does not fit), judged here against the cell's own
 // size, since a cell has neighbours only through the window's grid and its bands are measured, not planned. Pure.
 
-import { autoPlainValues, autoTickValues } from "./autoTickValues";
-import { titleEm } from "./axisTitleFit";
+import { hasAutoFactor } from "./autoTickValues";
+import { planAxisTitles, titleEm } from "./axisTitleFit";
 import { FIGURE_FAMILY } from "./figureFont";
 import { fitTickPx, SCREEN_TICK_PX } from "./plotTemplates";
 
@@ -59,17 +59,49 @@ export function cellDrops(width: number, height: number, fontSize: number | unde
   return { x: holds(titles.x, titles.xEm, alongX) ? x : x | DROP_TITLE, y: holds(titles.y, titles.yEm, alongY) ? y : y | DROP_TITLE };
 }
 
+type FitAxis = { values?: unknown; size?: unknown; space?: unknown };
+/** The row under the tick numbers that the "×10ⁿ" factor stands in, at the axis' right end (lib/axisDivideLabel.ts), px: the X title is one band lower. */
+const FACTOR_ROW_PX = 16;
+/** A cell's X axis: room for the factor's row (so it never shares the title's), and ticks close enough that a frame of at least this wide shows two. */
+const TWO_TICKS_PX = 40;
+function withFactorRow(a: FitAxis, width: number): FitAxis {
+  const out: FitAxis = { ...a };
+  if (typeof a.values === "function" && typeof a.size !== "undefined") {
+    const base = a.size;
+    out.size = (u: uPlot, values: unknown, i: number, cycle: number): number =>
+      (typeof base === "function" ? (base as (...r: unknown[]) => number)(u, values, i, cycle) : Number(base)) + (hasAutoFactor(u, i) ? FACTOR_ROW_PX : 0);
+  }
+  const space = a.space;
+  if (width >= TWO_TICKS_PX + 20) {
+    out.space = (u: uPlot, i: number, lo: number, hi: number, dim: number): number => {
+      const own = typeof space === "function" ? (space as (...r: unknown[]) => number)(u, i, lo, hi, dim) : Number(space ?? 50);
+      return dim >= TWO_TICKS_PX ? Math.min(own, dim / 2.2) : own; // a frame this narrow still gets two numbers: thin them, not drop them
+    };
+  }
+  return out;
+}
+
+/** What a right (Y2) axis takes beside the left one: its numbers and title. A cell with one gives the main axes what is left, and drops its own first. */
+const Y2_BAND_PX = 56;
+
+/** The drops of the left and bottom axes, and of the Y2 axis: Y2 gives its numbers and title up first, and the others are judged against what it leaves. */
+function cellStep(w: number, h: number, fontSize: number | undefined, titles: CellTitles | undefined, y2: boolean): readonly [{ x: number; y: number }, number] {
+  const d2 = y2 ? cellDrops(w - 2 * Y2_BAND_PX, h, fontSize, titles).y : 0;
+  return [cellDrops(y2 && !(d2 & DROP_TICKS) ? w - Y2_BAND_PX : w, h, fontSize, titles), d2];
+}
+
 /** `opts` with what a cell of this size cannot hold left out; the very same object when everything fits. */
 export function withCellFit<O extends { axes?: unknown[] }>(on: boolean, width: number, height: number, fontSize: number | undefined, opts: O): O {
   const [ax, ay] = (opts.axes ?? []) as { label?: string; _qzFull?: string }[];
   const len = (a?: { label?: string; _qzFull?: string }): number => a?._qzFull?.length ?? a?.label?.length ?? 0; // a wrapped title counts whole
   const text = (a?: { label?: string; _qzFull?: string }): string | undefined => a?._qzFull ?? a?.label;
-  // A cell has no room for a "×10ⁿ" beside its tick numbers (it stood in the row of the X title and ran into it): its auto ticks read in full.
-  if (on) opts.axes = opts.axes?.map((a) => ((a as { values?: unknown }).values === autoTickValues ? { ...(a as object), values: autoPlainValues } : a));
-  const d = on ? cellDrops(width, height, fontSize, { x: len(ax), y: len(ay), xEm: cellTitleEm(text(ax)), yEm: cellTitleEm(text(ay)) }) : { x: 0, y: 0 };
-  if (!opts.axes || (!d.x && !d.y)) return opts;
+  if (on) opts.axes = opts.axes?.map((a, i) => (i === 0 ? withFactorRow(a as FitAxis, width) : a));
+  const y2 = (opts.axes?.length ?? 0) > 2;
+  const titles = { x: len(ax), y: len(ay), xEm: cellTitleEm(text(ax)), yEm: cellTitleEm(text(ay)) };
+  const [d, d2] = on ? cellStep(width, height, fontSize, titles, y2) : [{ x: 0, y: 0 }, 0];
+  if (!opts.axes || (!d.x && !d.y && !d2)) return opts;
   opts.axes = opts.axes.map((a, i) => {
-    const drop = i === 0 ? d.x : i === 1 ? d.y : 0;
+    const drop = i === 0 ? d.x : i === 1 ? d.y : i === 2 ? d2 : 0;
     if (!drop) return a;
     const out = { ...(a as Record<string, unknown>) };
     if (drop & DROP_TITLE) {
@@ -82,13 +114,15 @@ export function withCellFit<O extends { axes?: unknown[] }>(on: boolean, width: 
     }
     return out;
   });
+  // the titles were wrapped against the bands of a Y2 axis this cell has since dropped (a negative room left the X title whole, and clipped)
+  if (y2) planAxisTitles(opts.axes as uPlot.Axis[], width, height, []);
   return opts;
 }
 
 /** Whether a resize from `a` to `b` changes what the cell drops (the plot is then rebuilt). */
-export const cellFitStepped = (on: boolean, w: number, h: number, w0: number, h0: number, fontSize: number | undefined, titles?: CellTitles): boolean => {
+export const cellFitStepped = (on: boolean, w: number, h: number, w0: number, h0: number, fontSize: number | undefined, titles?: CellTitles, y2 = false): boolean => {
   if (!on) return false;
-  const a = cellDrops(w, h, fontSize, titles);
-  const b = cellDrops(w0, h0, fontSize, titles);
-  return a.x !== b.x || a.y !== b.y;
+  const [a, a2] = cellStep(w, h, fontSize, titles, y2);
+  const [b, b2] = cellStep(w0, h0, fontSize, titles, y2);
+  return a.x !== b.x || a.y !== b.y || a2 !== b2;
 };

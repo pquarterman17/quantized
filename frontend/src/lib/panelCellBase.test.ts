@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 
 import { datasetViewDefaults } from "../store/windowDefaults";
-import { cellBaseView, cellCurves } from "./panelCellBase";
+import { cellCurves } from "./panelCellBase";
+import { cellBaseView } from "./panelCellView";
 import { cellPanels, resolvedCells } from "./panelCells";
 import { initialPanelCells, splitChannelCells } from "./panelChannelCells";
 import type { Dataset } from "./types";
