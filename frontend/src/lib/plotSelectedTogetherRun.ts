@@ -61,13 +61,15 @@ function nextGraphName(datasets: readonly Dataset[]): string {
   return `Graph${n}`;
 }
 
-/** Add the live graph over `curves` as a new Library dataset and plot it. */
-export function landGraph(curves: LinkedCurve[]): Dataset {
+/** Add the live graph over `curves` as a new Library dataset and plot it.
+ *  `keepTyped`: the graph replaces a plain dataset's window, so a Y title the user typed there ("" = auto) carries over. */
+export function landGraph(curves: LinkedCurve[], keepTyped = false): Dataset {
   const datasets = useApp.getState().datasets;
+  const typed = keepTyped ? useApp.getState().yAxisLabel : "";
   const graph = noteAssembled({ id: nextDatasetId(), name: nextGraphName(datasets), data: assembleLinkedCurves(curves, datasets), linkedCurves: curves }, datasets);
   useApp.getState().addDataset(graph);
   // Titled by what is plotted, not by which datasets (the curve labels).
-  useApp.setState({ yAxisLabel: linkedGraphYTitle(curves, datasets) });
+  useApp.setState({ yAxisLabel: typed !== "" ? typed : linkedGraphYTitle(curves, datasets) });
   watchLinkedCurves();
   return graph;
 }
@@ -162,7 +164,7 @@ export function appendCurve(targetId: string, curve: LinkedCurve): void {
     return;
   }
   const own = drawnCurves(target);
-  const graph = landGraph([...own, curve]);
+  const graph = landGraph([...own, curve], true);
   // The drawn curves keep their styles: re-key them onto the graph's columns.
   const styles = Object.fromEntries(own.flatMap((c, i) => (s.seriesStyles[c.yKey] ? [[i, s.seriesStyles[c.yKey]]] : [])));
   if (Object.keys(styles).length > 0) useApp.setState({ seriesStyles: styles });
