@@ -661,6 +661,10 @@ function scaleDistrProps(
 }
 
 /** Whether a plot built `a` px wide and now `b` px wide draws its fitted Screen text at another size (it is built again). */
+/** A title is wrapped / shrunk to its axis at BUILD time (`planAxisTitles`), so a frame that gets narrower after the build (a window docked
+ *  beside another) would clip it: re-plan on each 64 px step of a size while either is small. */
+export const titleStepped = (a: number, b: number): boolean => Math.min(a, b) < 420 && a >> 6 !== b >> 6;
+
 export const fontStepped = (px: number | undefined, a: number, b: number): boolean => fitTickPx(px ?? 12, a) !== fitTickPx(px ?? 12, b);
 
 export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Options { // orientArgs: uplotOrient
