@@ -150,7 +150,7 @@ describe("buildOpts", () => {
     expect((zoom.cursor as { y?: unknown }).y).toBeUndefined();
   });
 
-  it("adds one plugin for pan and cursor, none for zoom or pointer (no annotations/refLines)", async () => {
+  it("adds one plugin for pan, two for cursor (readout + hover snap) and one for pointer (hover tip), none for zoom (no annotations/refLines)", async () => {
     // The tool plugins are a lazy chunk (bundle diet slice 27): before it
     // lands, pan and cursor build without theirs; the viewport rebuilds then.
     expect(toolPlugins()).toBeNull();
@@ -158,17 +158,17 @@ describe("buildOpts", () => {
     expect(buildOpts(payload, { ...base, yScale: "linear", tool: "cursor" }).plugins).toHaveLength(0);
     await loadToolPlugins();
     expect(buildOpts(payload, { ...base, yScale: "linear", tool: "zoom" }).plugins).toHaveLength(0);
-    // Pointer without an axisLabelEdit bridge stays plugin-free (the axis-title
+    // Pointer without an axisLabelEdit bridge carries only the hover tip (the axis-title
     // drag plugin is only pushed when that bridge is wired — see PlotStage).
-    expect(buildOpts(payload, { ...base, yScale: "linear", tool: "pointer" }).plugins).toHaveLength(0);
+    expect(buildOpts(payload, { ...base, yScale: "linear", tool: "pointer" }).plugins).toHaveLength(1);
     expect(buildOpts(payload, { ...base, yScale: "linear", tool: "pan" }).plugins).toHaveLength(1);
-    expect(buildOpts(payload, { ...base, yScale: "linear", tool: "cursor" }).plugins).toHaveLength(1);
+    expect(buildOpts(payload, { ...base, yScale: "linear", tool: "cursor" }).plugins).toHaveLength(2);
   });
 
   it("adds the axis-title drag plugin in pointer mode once the edit bridge is wired", () => {
     const edit = { offsets: {}, styles: {}, interactive: true, onMove: () => {}, onReset: () => {}, onContextMenu: () => {} };
     const opts = buildOpts(payload, { ...base, yScale: "linear", tool: "pointer", axisLabelEdit: edit });
-    expect(opts.plugins).toHaveLength(1);
+    expect(opts.plugins).toHaveLength(2); // + the hover tip
   });
 
   it("blanks uPlot's own y title once it has a drag offset — even in a non-pointer tool", () => {
@@ -1246,7 +1246,9 @@ describe("buildOpts y2 axis state (Origin double-Y apply, 13.2 #6)", () => {
   it("inherits yScale and autoscales when y2 state is absent (legacy behaviour)", () => {
     const opts = buildOpts(dual, { ...base, yScale: "log", tool: "zoom" });
     expect(opts.scales?.y2?.distr).toBe(3);
-    expect(opts.scales?.y2?.range).toBeUndefined();
+    // A log y2 carries the empty-range guard (emptyLogRange); a linear one stays uPlot's own autoscale.
+    expect(opts.scales?.y2?.range).toBeTypeOf("function");
+    expect(buildOpts(dual, { ...base, yScale: "linear", tool: "zoom" }).scales?.y2?.range).toBeUndefined();
   });
 
   it("formats an automatic log y2 as decades even when the primary y axis is linear", () => {

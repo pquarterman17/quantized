@@ -25,11 +25,11 @@ import type { FigureSpec } from "./api/figures";
 import type { FigureRenderOpts } from "./figureSpec";
 import { buildStageFigureSpec } from "./figureSpecStage";
 import { overlayDropTracker } from "./overlayDropNotice";
-import { PRESET_ORDER, presetLabels } from "./figurePresets";
+import { PRESET_ORDER, presetLabelAt, presetLabels } from "./figurePresets";
 import { chooseExcludedRows } from "./excludedRowsChoice";
 import { excludedChoiceMatters } from "./excludedRowsExport";
 import { defaultPageSetup } from "./pageGeometry";
-import { pageSetupFromFields, pageSizeFields } from "./pageSizeFields";
+import { pageSetupFromFields, pageSizeCm, pageSizeFields } from "./pageSizeFields";
 import { confirmScreenOnlyExport } from "./screenOnlyExport";
 import { stackExportView, stackPageRequest } from "./stackPageExport";
 import { exportStatFigure } from "./statFigureCommands";
@@ -69,6 +69,8 @@ const OUTPUT_FIELDS: ParamField[] = [
     default: "default",
     options: [...PRESET_ORDER],
     optionLabels: presetLabels(),
+    // the page fields below can change the size the preset names: the chosen row then reads "Custom (w × h cm)"
+    labelsFor: (v) => ({ [String(v.style)]: presetLabelAt(String(v.style), pageSizeCm(v)) }),
     hint: "Publication preset: sets font, size, line width, grid",
   },
   {
