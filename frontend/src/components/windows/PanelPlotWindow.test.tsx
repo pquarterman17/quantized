@@ -11,6 +11,7 @@
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MIN_CELL_H, MIN_CELL_W } from "../../lib/panelGridFit";
 import { defaultPlotView, type PlotWindow } from "../../lib/plotview";
 import type { DataStruct, Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
@@ -95,24 +96,45 @@ describe("PanelPlotWindow — row/column/grid layouts render N viewports", () =>
     await waitFor(() => expect(created.length).toBe(3));
     expect(container.querySelectorAll(".qzk-panel-cell")).toHaveLength(3);
     const grid = container.querySelector(".qzk-panel-grid") as HTMLElement;
-    expect(grid.style.gridTemplateColumns).toBe("repeat(2, 1fr)"); // sqrt-balanced for n=3
-    expect(grid.style.gridTemplateRows).toBe("repeat(2, 1fr)");
+    expect(grid.style.gridTemplateColumns).toBe(`repeat(2, minmax(${MIN_CELL_W}px, 1fr))`); // sqrt-balanced for n=3
+    expect(grid.style.gridTemplateRows).toBe(`repeat(2, minmax(${MIN_CELL_H}px, 1fr))`);
   });
 
   it("row: forces a single row (1xN)", async () => {
     const { container } = render(<PanelPlotWindow win={win({ panel: { datasetIds: ["a", "b"], layout: "row" } })} datasets={[A, B, C]} />);
     await waitFor(() => expect(created.length).toBe(2));
     const grid = container.querySelector(".qzk-panel-grid") as HTMLElement;
-    expect(grid.style.gridTemplateColumns).toBe("repeat(2, 1fr)");
-    expect(grid.style.gridTemplateRows).toBe("repeat(1, 1fr)");
+    expect(grid.style.gridTemplateColumns).toBe(`repeat(2, minmax(${MIN_CELL_W}px, 1fr))`);
+    expect(grid.style.gridTemplateRows).toBe(`repeat(1, minmax(${MIN_CELL_H}px, 1fr))`);
   });
 
   it("column: forces a single column (Nx1)", async () => {
     const { container } = render(<PanelPlotWindow win={win({ panel: { datasetIds: ["a", "b"], layout: "column" } })} datasets={[A, B, C]} />);
     await waitFor(() => expect(created.length).toBe(2));
     const grid = container.querySelector(".qzk-panel-grid") as HTMLElement;
-    expect(grid.style.gridTemplateColumns).toBe("repeat(1, 1fr)");
-    expect(grid.style.gridTemplateRows).toBe("repeat(2, 1fr)");
+    expect(grid.style.gridTemplateColumns).toBe(`repeat(1, minmax(${MIN_CELL_W}px, 1fr))`);
+    expect(grid.style.gridTemplateRows).toBe(`repeat(2, minmax(${MIN_CELL_H}px, 1fr))`);
+  });
+
+  it("row: wraps into more rows when the window is too narrow, the saved layout untouched", async () => {
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(260);
+    vi.stubGlobal("ResizeObserver", class { // reports the window's size as soon as it is observed
+      constructor(private cb: () => void) {}
+      observe(): void { this.cb(); }
+      disconnect(): void {}
+    });
+    try {
+      const w = win({ panel: { datasetIds: ["a", "b", "c"], layout: "row" } });
+      const { container } = render(<PanelPlotWindow win={w} datasets={[A, B, C]} />);
+      const grid = container.querySelector(".qzk-panel-grid") as HTMLElement;
+      await waitFor(() => expect(grid.dataset.wrapped).toBe("true"));
+      expect(grid.style.gridTemplateColumns).toBe(`repeat(2, minmax(${MIN_CELL_W}px, 1fr))`);
+      expect(grid.style.gridTemplateRows).toBe(`repeat(2, minmax(${MIN_CELL_H}px, 1fr))`);
+      expect(w.panel?.layout).toBe("row");
+    } finally {
+      width.mockRestore();
+      vi.stubGlobal("ResizeObserver", MockResizeObserver);
+    }
   });
 
   it("skips a dataset id that no longer resolves (removed since the window opened)", async () => {

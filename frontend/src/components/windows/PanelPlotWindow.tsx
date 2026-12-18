@@ -23,12 +23,13 @@
 // a stale id sits between two live cells mid-render (see the file-header
 // comment above on why a stale id can transiently survive one render).
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { cellKeys, channelAt } from "../../lib/panelChannelCells";
 import { canSplitChannels, isChannelSplit } from "../../lib/panelChannelOption";
 import { resolvedCells } from "../../lib/panelCells";
-import { panelGridShape, panelsShareX, panelSyncKey } from "../../lib/panelwindow";
+import { displayGridShape, gridTracks } from "../../lib/panelGridFit";
+import { panelsShareX, panelSyncKey } from "../../lib/panelwindow";
 import type { PanelLayout, PlotWindow } from "../../lib/plotview";
 import type { Dataset } from "../../lib/types";
 import PanelCell from "./PanelCell";
@@ -45,6 +46,15 @@ function PanelEmptyState({ text }: { text: string }) {
 }
 
 export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps) {
+  // the grid's own size: cells that would be too narrow wrap into more rows (display only, lib/panelGridFit.ts)
+  const [grid, setGrid] = useState<HTMLDivElement | null>(null); // (the grid is not there while the window is empty or an overlay)
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    if (!grid) return;
+    const ro = new ResizeObserver(() => setRoom(grid.clientWidth));
+    ro.observe(grid);
+    return () => ro.disconnect();
+  }, [grid]);
   // each cell with its own settings over the default view (an untouched window: the cells' defaults, nothing else)
   const cells = useMemo(() => resolvedCells(win, datasets), [win.id, win.panel, datasets]); // eslint-disable-line react-hooks/exhaustive-deps -- a window that only moves keeps its cells
   const layout: PanelLayout = win.panel?.layout ?? "grid";
@@ -68,7 +78,7 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
     return <PanelOverlayWindow datasets={resolved} />;
   }
 
-  const { rows, cols } = panelGridShape(layout, resolved.length);
+  const shape = displayGridShape(layout, resolved.length, room);
   const syncKey = panelsShareX(resolved) ? panelSyncKey(win.id) : undefined;
   const option = isChannelSplit(win.panel) || canSplitChannels(resolved); // the window's "One panel per channel" setting, when there is something to split
   return (
@@ -76,7 +86,12 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
       {option && <PanelChannelToggle windowId={win.id} on={isChannelSplit(win.panel)} />}
     <div
       className="qzk-panel-grid"
-      style={{ flex: 1, minHeight: 0, gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }}
+      ref={setGrid}
+      data-panel-window={win.id}
+      data-wrapped={shape.wrapped || undefined}
+      data-rows={shape.rows}
+      data-cols={shape.cols}
+      style={{ flex: 1, minHeight: 0, ...gridTracks(shape) }}
     >
       {slots.map(({ ds, i }, k) => (
         <PanelCell

@@ -43,6 +43,14 @@ export function withDrawnRange(view: ReturnType<typeof cellPlotView>, drawn: Ret
   return { ...view, xLim: view.xLim ?? drawn.x, yLim: view.yLim ?? drawn.y };
 }
 
+/** The grid the screen shows window `winId`'s cells in when it wrapped them to fit (lib/panelGridFit.ts), else null: the page is laid out as the
+ *  screen shows it, not as a six-column strip the window had no room for. */
+export function shownGrid(winId: string): { rows: number; cols: number } | null {
+  const el = [...document.querySelectorAll<HTMLElement>("[data-panel-window]")].find((e) => e.dataset.panelWindow === winId);
+  const rows = Number(el?.dataset.rows), cols = Number(el?.dataset.cols);
+  return el?.dataset.wrapped && rows >= 1 && cols >= 1 ? { rows, cols } : null;
+}
+
 /** Why a window cannot be exported as a page, or null. */
 export function panelWindowExportRefusal(layout: string | undefined, cells: number): string | null {
   if (layout === "overlay") return "an overlay window draws every dataset on one set of axes, not as panels: export it from a plot window";
@@ -98,9 +106,10 @@ export async function runExportPanelWindowCommand(s: StoreGet, winId: string): P
       toast(msg, "danger");
       return;
     }
-    const grid = panelGridShape(win.panel?.layout ?? "grid", resolved.panels.length);
+    const wrapped = shownGrid(win.id);
+    const grid = wrapped ?? panelGridShape(win.panel?.layout ?? "grid", resolved.panels.length);
     const channels = cellChannelList(win, st.datasets); // a cell split to one Y channel exports that channel only
-    const views = resolved.shown.map((p, k) => ({ sheet: sheets[k] as Dataset, view: withDrawnRange(cellPlotView(p, cellBaseView(sheets[k] as Dataset, channels[k])), drawnRange(resolved.keys[k])), row: p.row, col: p.col, legend: win.panel?.legend === "all" || (win.panel?.legend === "first" && k === 0) }));
+    const views = resolved.shown.map((p, k) => ({ sheet: sheets[k] as Dataset, view: withDrawnRange(cellPlotView(p, cellBaseView(sheets[k] as Dataset, channels[k])), drawnRange(resolved.keys[k])), row: wrapped ? Math.floor(k / wrapped.cols) : p.row, col: wrapped ? k % wrapped.cols : p.col, legend: win.panel?.legend === "all" || (win.panel?.legend === "first" && k === 0) }));
     const live = s();
     const build = (grey?: ExcludedRowsGhoster): FigurePageSpec | null => buildPanelWindowPage(win, views, grid, { defaultTrace: live.defaultTrace, greyscale: params.greyscale as boolean }, grey);
     const picked = await chooseExcludedRows(build, pageExcludedChoiceMatters, live.excludedDisplay);
