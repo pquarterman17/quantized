@@ -17,7 +17,7 @@ import DetectedPeakActions from "./DetectedPeakActions";
 import PeakTable from "./PeakTable";
 import PeakValueCell from "./PeakValueCell";
 import PeakFitSummary from "./PeakFitSummary";
-import PeakReviewNote, { ReviewCell } from "./PeakReviewNote";
+import PeakReviewNote, { REVIEW_HEADER, ReviewCell } from "./PeakReviewNote";
 import PeakTableExport from "./PeakTableExport";
 import { dCells, dHeader, peakDContext } from "./peakWindowExport";
 import { usePeakReport } from "./usePeakReport";
@@ -177,6 +177,7 @@ export default function PeaksPanel() {
     const errOf = measured ? entry : undefined;
     return [
       i + 1,
+      ...(flags ? [<ReviewCell key="r" flags={flags[i]} />] : []),
       <PeakValueCell key="c" value={p.center} field="center" entry={errOf} />,
       ...dCell(p.center),
       <PeakValueCell key="h" value={p.height} field="height" entry={errOf} />,
@@ -205,7 +206,6 @@ export default function PeaksPanel() {
           onChange={(e) => toggleExcluded(entry.id, !e.target.checked)}
         />
       ) : null,
-      ...(flags ? [<ReviewCell key="r" flags={flags[i]} />] : []),
     ];
   });
   const excludedCount = entries?.filter((p) => p.excluded).length ?? 0;
@@ -339,7 +339,7 @@ export default function PeaksPanel() {
           {review && <PeakReviewNote review={review} />}
           <PeakTable
             ariaLabel="fitted peaks"
-            columns={["#", "center", ...dCol, "height", "FWHM", "area", "incl.", ...(flags ? ["review"] : [])]}
+            columns={["#", ...(flags ? [REVIEW_HEADER] : []), "center", ...dCol, "height", "FWHM", "area", "incl."]}
             flagged={flagged}
             rows={fitRows}
             selected={fittedSelection.selected}
