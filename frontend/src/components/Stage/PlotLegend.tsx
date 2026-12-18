@@ -4,7 +4,6 @@
 // baseline — index ≥ plotted.length) are display-only: not toggleable, not
 // renameable. Extracted from PlotStage to keep that component lean.
 
-import { LOG_OFF_NOTE, LOG_OFF_TITLE } from "../../lib/logOffSeries";
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { CHANNEL_DND, encodeChannelDrag } from "../../lib/dragaxis";
@@ -30,7 +29,7 @@ const LegendResizeHandles = lazyRegion(() => import("./LegendResizeHandles"), "L
 const MoreLegends = lazyRegion(() => import("./MoreLegends"), "More legends"); // the legends after the first: only a plot that holds one loads it
 const LegendRowMenu = lazyRegion(() => import("./LegendRowMenu"), "Legend row menu"); // the right-click menu: its items load on the first right-click
 
-interface PlotLegendProps {
+export interface PlotLegendProps {
   series: PlotSeriesSpec[];
   /** Per-display-series style overrides (for the swatch color), 1:1 with series. */
   styleList?: (SeriesStyle | undefined)[];
@@ -47,8 +46,8 @@ interface PlotLegendProps {
   plotted: number[];
   /** Per-display-series visibility (true = hidden), 1:1 with series. */
   hidden?: boolean[];
-  /** Series a log axis has nothing to draw for (`lib/logOffSeries`), 1:1 with series: the row says so. */
-  offLog?: boolean[] | null;
+  /** Series a log axis has nothing to draw for (lazy `lib/logOffSeries`), 1:1 with series: the row says so, in `note`. */
+  offLog?: { off: boolean[]; note: string; title: string } | null;
   /** Colour-mapped-scatter specs (MAIN #14) — drives the colorbar chip below
    *  the series list (min/max labels + a colormap gradient strip) whenever at
    *  least one series is colour-mapped. */
@@ -272,7 +271,7 @@ export default function PlotLegend(props: PlotLegendProps) {
                 : undefined
             }
             style={{
-              opacity: isHidden || offLog?.[i] ? 0.5 : 1,
+              opacity: isHidden || offLog?.off[i] ? 0.5 : 1,
               textDecoration: isHidden ? "line-through" : "none",
             }}
           >
@@ -306,7 +305,7 @@ export default function PlotLegend(props: PlotLegendProps) {
             {/* Rich-text rename support (GOTO #5): `$...$` renders as math. */}
             <span className="qzk-legend-label" id={labelId} title={richRow ? RICH_ROW_TITLE : text}>
               {(isChannel && lm?.legendRowRich(look, channel, text)) || <RichText text={text} />}
-              {offLog?.[i] && <span className="qzk-legend-off" title={LOG_OFF_TITLE} style={{ opacity: 0.6, fontStyle: "italic", marginLeft: 6 }}>({LOG_OFF_NOTE})</span>}
+              {offLog?.off[i] && <span className="qzk-legend-off" title={offLog.title} style={{ opacity: 0.6, fontStyle: "italic", marginLeft: 6 }}>({offLog.note})</span>}
             </span>
             {live && plotted.length > 1 && (
               <span className="qzk-legend-reorder" style={{ marginLeft: 6, display: "inline-flex", gap: 2 }}>
