@@ -3,13 +3,16 @@
 // `tests/fixtures/wire/shared_axis_title.json`.
 import { displayUnit } from "./unitDisplay";
 
-/** More distinct names than this in one unit group end in "…". */
+/** More distinct names than this are listed only while they fit `MAX_LIST_CHARS`. */
 const MAX_NAMES = 3;
+/** Longest "a, b, c, d" list of four or more names an axis title carries. */
+const MAX_LIST_CHARS = 32;
+
 
 /** A JOINT title over the series' DATA labels and units (origin gap audit 2
  *  #11: a mixed-unit axis used to get no title, a shared unit only "(unit)").
  *  Series are grouped by unit in first-appearance order; each group names its
- *  distinct quantities ("R1, R2 (ohm)"; past three, "a, b, c, … (emu)"), and
+ *  distinct quantities ("R1, R2 (ohm)"; past three that do not fit, "7 channels (emu)"), and
  *  groups are joined with " / " ("Resistance (ohm) / Voltage (V)"). Every
  *  series sharing one quantity and unit keeps the plain "Moment (emu)".
  *  Never reads a legend rename. Undefined for no series. `source`: also drop a per-sheet "Book7: " prefix (overlay graphs). */
@@ -22,7 +25,10 @@ export function sharedAxisTitle(series: readonly { label: string; unit?: string;
     const m = all.map((n) => /^(.+?): (.+)$/.exec(n));
     const bare = source && all.length > 1 && m.every(Boolean) && new Set(m.map((x) => x![1])).size === all.length;
     const shown = [...new Set(bare ? m.map((x) => x![2]) : all)].filter(Boolean);
-    const quantity = shown.length > MAX_NAMES ? `${shown.slice(0, MAX_NAMES).join(", ")}, …` : shown.join(", ");
+    // at most `MAX_NAMES` names, or any count whose list fits `MAX_LIST_CHARS`: all joined; else "N channels" -- never an ellipsis
+    // (printed in an export it reads as a defect). Mirrors figure_labels.quantity_text.
+    const list = shown.join(", ");
+    const quantity = shown.length <= MAX_NAMES || list.length <= MAX_LIST_CHARS ? list : `${shown.length} channels`;
     return unit ? `${quantity} (${displayUnit(unit)})`.trim() : quantity;
   });
   const kept = parts.filter(Boolean);

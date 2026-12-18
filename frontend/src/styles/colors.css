@@ -57,10 +57,10 @@
   --series-2: oklch(0.74 0.13 185);
   --series-3: oklch(0.78 0.14 75);
   --series-4: oklch(0.66 0.2 18);
-  --series-5: oklch(0.74 0.16 150);
+  --series-5: oklch(0.66 0.2 145);
   --series-6: oklch(0.68 0.15 250);
-  --series-7: oklch(0.72 0.16 12);
-  --series-8: oklch(0.8 0.1 95);
+  --series-7: oklch(0.62 0.2 325);
+  --series-8: oklch(0.66 0.14 105);
 
   /* floating tool-bars, menus, dialogs, banners */
   --glass: oklch(0.2 0.008 280 / 0.78);
@@ -122,10 +122,10 @@
   --series-2: oklch(0.58 0.12 185);
   --series-3: oklch(0.66 0.15 75);
   --series-4: oklch(0.58 0.2 18);
-  --series-5: oklch(0.6 0.15 150);
+  --series-5: oklch(0.66 0.2 140);
   --series-6: oklch(0.53 0.18 252);
-  --series-7: oklch(0.57 0.19 15);
-  --series-8: oklch(0.62 0.12 95);
+  --series-7: oklch(0.46 0.2 320);
+  --series-8: oklch(0.46 0.1 110);
 
   --glass: oklch(0.96 0.004 280 / 0.82);
   --glass-border: oklch(0.4 0.01 280 / 0.2);
@@ -157,18 +157,27 @@
   --accent-soft: oklch(0.74 0.13 185 / 0.2);
   --accent-text: oklch(0.84 0.1 185);
   --series-1: oklch(0.74 0.13 185);
+  /* the accent took over series-1, so the slot that held the same hue
+     hands over to the displaced violet — no two cycle slots may match */
+  --series-2: oklch(0.7 0.17 295);
 }
 [data-theme="dark"][data-accent="ocean"] {
   --accent: oklch(0.68 0.15 250);
   --accent-soft: oklch(0.68 0.15 250 / 0.2);
   --accent-text: oklch(0.82 0.11 250);
   --series-1: oklch(0.68 0.15 250);
+  /* the accent took over series-1, so the slot that held the same hue
+     hands over to the displaced violet — no two cycle slots may match */
+  --series-6: oklch(0.7 0.17 295);
 }
 [data-theme="dark"][data-accent="amber"] {
   --accent: oklch(0.78 0.14 75);
   --accent-soft: oklch(0.78 0.14 75 / 0.2);
   --accent-text: oklch(0.86 0.1 78);
   --series-1: oklch(0.78 0.14 75);
+  /* the accent took over series-1, so the slot that held the same hue
+     hands over to the displaced violet — no two cycle slots may match */
+  --series-3: oklch(0.7 0.17 295);
   /* accent IS amber, so move capture to a contrasting cyan */
   --capture: oklch(0.8 0.12 205);
   --capture-soft: oklch(0.8 0.12 205 / 0.18);
@@ -178,6 +187,9 @@
   --accent-soft: oklch(0.72 0.16 12 / 0.2);
   --accent-text: oklch(0.83 0.11 12);
   --series-1: oklch(0.72 0.16 12);
+  /* the accent took over series-1, so the slot that held the same hue
+     hands over to the displaced violet — no two cycle slots may match */
+  --series-4: oklch(0.7 0.17 295);
 }
 
 /* ── Per-window plot-background override tokens (owner request 2026-07-09,

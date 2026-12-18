@@ -43,6 +43,9 @@ function sortRows(rows: readonly RecipeDescriptor[]): RecipeDescriptor[] {
 }
 
 
+/** How long a success receipt stays in the panel's status line. */
+const RESULT_LIFETIME_MS = 6000;
+
 export default function RecipeLibraryPanel() {
   const close = useRecipeManager((s) => s.closeRecipeManager);
   const openPlotManager = useRecipeManager((s) => s.openRecipeManager);
@@ -156,6 +159,22 @@ export default function RecipeLibraryPanel() {
    *  "select a dataset first" sitting there after the user selected one, or
    *  "deleted — undo restores it" after they undid, is worse than silence. */
   const clearResult = (): void => setResult(null);
+
+  // A success line is a transient receipt ("imported 2 files", "applied"): it
+  // goes after a few seconds, and ANY outcome goes when the dataset it was
+  // about is no longer the active one. Refusals stay until acted on.
+  const activeId = activeDataset?.id;
+  const seenId = useRef(activeId);
+  useEffect(() => {
+    if (seenId.current === activeId) return; // mount / unrelated render: nothing to drop
+    seenId.current = activeId;
+    setResult(null);
+  }, [activeId]);
+  useEffect(() => {
+    if (result === null || !result.ok) return;
+    const t = window.setTimeout(() => setResult(null), RESULT_LIFETIME_MS);
+    return () => window.clearTimeout(t);
+  }, [result]);
 
   /** The toolbar's "Import recipe…" file-picker handler. Sniffs the kind
    *  from the file's own content (`recipeFile.ts`) rather than asking the

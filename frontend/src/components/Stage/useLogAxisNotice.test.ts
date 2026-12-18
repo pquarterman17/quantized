@@ -19,3 +19,15 @@ it("posts a status note when a log Y axis hides a point, and stays quiet on line
   renderHook(() => useLogAxisNotice(payload, [0], { xScale: "linear", yScale: "log", y2Scale: null, y2Keys: null }));
   await waitFor(() => expect(useApp.getState().status).toBe("1 non-positive point hidden on the log axis"));
 });
+
+it("takes the note back when the plot in front is linear, and leaves other messages alone", async () => {
+  await import("../../lib/logAxisNotice");
+  const log = { xScale: "linear", yScale: "log", y2Scale: null, y2Keys: null };
+  const { rerender } = renderHook(({ view }) => useLogAxisNotice(payload, [0], view), { initialProps: { view: log } });
+  await waitFor(() => expect(useApp.getState().status).toBe("1 non-positive point hidden on the log axis"));
+  rerender({ view: { ...log, yScale: "linear" } });
+  expect(useApp.getState().status).toBe("");
+  useApp.getState().setStatus("imported 2 files");
+  rerender({ view: { ...log, yScale: "linear", xScale: "linear" } });
+  expect(useApp.getState().status).toBe("imported 2 files");
+});
