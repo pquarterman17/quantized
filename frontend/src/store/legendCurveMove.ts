@@ -10,7 +10,9 @@ import { applyCellEdit, channelAt, normalizedCells } from "../lib/panelChannelCe
 import { sameBinding } from "../lib/layerContents";
 import { drawnCurves } from "../lib/plotSelectedTogetherRun";
 import type { LinkedCurve } from "../lib/types";
-import { appendCurvesTo, applyLayerContents } from "./layerContentsApply";
+import { SERIES_VARS } from "../lib/seriesStyleCycle";
+import type { SeriesStyle } from "../lib/types";
+import { appendCurvesTo, applyLayerContents, layerCurvesOf } from "./layerContentsApply";
 import { toast } from "./toasts";
 import { useApp } from "./useApp";
 
@@ -30,6 +32,24 @@ function foldHistory(lastSeq: number): void {
     const first = s.history.findIndex((e) => e.seq > lastSeq);
     return first < 0 ? {} : { history: s.history.slice(0, first + 1) };
   });
+}
+
+/** The colour the curve draws in now (an explicit override, else its palette slot), and its whole style. */
+function lookOf(channel: number, position: number): { style: SeriesStyle | undefined; color: string } {
+  const style = useApp.getState().seriesStyles[channel];
+  return { style, color: style?.color ?? SERIES_VARS[position % SERIES_VARS.length] };
+}
+
+/** Give the curve just added to the focused (target) graph the look it had in its source: its style and colour, unless a
+ *  curve already there draws that exact colour, in which case the next palette colour no curve there uses (as Origin does). */
+function carryLook(look: { style: SeriesStyle | undefined; color: string }): void {
+  const s = useApp.getState();
+  const curves = s.activeId ? layerCurvesOf(s, s.activeId) : [];
+  const at = curves.length - 1;
+  if (at < 0) return;
+  const used = new Set(curves.slice(0, -1).map((_c, j) => (s.seriesStyles[j]?.color ?? SERIES_VARS[j % SERIES_VARS.length]).toLowerCase()));
+  const color = used.has(look.color.toLowerCase()) ? (SERIES_VARS.find((v) => !used.has(v)) ?? look.color) : look.color;
+  s.setSeriesStyle(at, { ...look.style, color });
 }
 
 /** A panel window's new cell for `curve` (its sheet and channel), right after cell `after` (or last): one undo entry. */
@@ -55,6 +75,13 @@ function addPanelCell(windowId: string, curve: LinkedCurve, after: number | null
 function removeFromSource(sourceWindowId: string, channel: number, curve: LinkedCurve): boolean {
   useApp.getState().focusWindow(sourceWindowId);
   const again = curveOf(sourceWindowId, channel);
+  if (again) { // the curves left behind keep the colour they draw in now (a palette slot is by position, which the removal shifts)
+    const linked = !!useApp.getState().datasets.find((d) => d.id === again.graphId)?.linkedCurves;
+    again.curves.forEach((c, pos) => {
+      const ch = linked ? pos : c.yKey;
+      if (!sameBinding(c, curve) && !useApp.getState().seriesStyles[ch]?.color) useApp.getState().setSeriesStyle(ch, { color: SERIES_VARS[pos % SERIES_VARS.length] });
+    });
+  }
   const rows = again ? again.curves.filter((c) => !sameBinding(c, curve)).map((c) => ({ curve: c, from: again.curves.indexOf(c) })) : [];
   return !!again && rows.length === again.curves.length - 1 && applyLayerContents(again.graphId, rows);
 }
@@ -74,6 +101,7 @@ export async function moveOrCopyCurve(sourceWindowId: string, channel: number, t
     return false;
   }
   const lastSeq = s.history.at(-1)?.seq ?? -1;
+  const look = lookOf(channel, src.curves.indexOf(src.curve));
   if (toPanel) {
     if (!addPanelCell(targetWindowId, src.curve, cellIndex)) return false;
   } else {
@@ -82,6 +110,7 @@ export async function moveOrCopyCurve(sourceWindowId: string, channel: number, t
       useApp.getState().focusWindow(sourceWindowId);
       return false;
     }
+    carryLook(look);
   }
   const targetNow = useApp.getState().focusedWindowId ?? targetWindowId; // the add may have rebound the target window to a new live graph
   if (!copy) {

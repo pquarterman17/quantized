@@ -315,4 +315,19 @@ describe("SlotGrid dataset drop (DATASET_DND)", () => {
     expect(tiles[1]).toHaveTextContent("Opening the plot window");
     expect(tiles[0]).not.toHaveTextContent("Opening");
   });
+
+  it("highlights the slot a Library drag is over, and clears it on leave and on drop", () => {
+    const props = { ...baseProps([EMPTY_SLOT, EMPTY_SLOT], [{ status: "empty" }, { status: "empty" }]), onDropDataset: vi.fn() };
+    const { container } = render(<SlotGrid {...props} />);
+    const tiles = container.querySelectorAll<HTMLElement>("[data-slot-index]");
+    const dt = { types: ["application/x-qz-dataset"], getData: () => "d1" };
+    fireEvent.dragOver(tiles[1], { dataTransfer: dt });
+    expect(tiles[1].style.boxShadow).toContain("var(--accent)");
+    expect(tiles[0].style.boxShadow).toBe("");
+    fireEvent.dragLeave(tiles[1], { relatedTarget: document.body });
+    expect(tiles[1].style.boxShadow).toBe("");
+    fireEvent.dragOver(tiles[0], { dataTransfer: dt });
+    fireEvent.drop(tiles[0], { dataTransfer: dt });
+    expect(tiles[0].style.boxShadow).toBe("");
+  });
 });

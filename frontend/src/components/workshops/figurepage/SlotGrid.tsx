@@ -134,6 +134,7 @@ export default function SlotGrid({
   outOfDate,
 }: SlotGridProps) {
   const [menu, setMenu] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [over, setOver] = useState<number | null>(null); // the slot a drag is over (highlighted like the other drop targets)
 
   const actionsFor = (i: number): PanelMenuActions => ({
     onEdit: () => onEdit(i),
@@ -245,10 +246,16 @@ export default function SlotGrid({
             // has nothing to offer PANEL_SLOT_MIME, so its own drag is
             // simply inert (draggable=false above).
             onDragStart={(e) => slot.source && e.dataTransfer.setData(PANEL_SLOT_MIME, String(i))}
-            onDragOver={(e) => e.preventDefault()}
+            onDragOver={(e) => {
+              e.preventDefault();
+              const t = e.dataTransfer.types;
+              if (over !== i && (t.includes(DATASET_DND) || t.includes(PANEL_SOURCE_MIME) || t.includes(PANEL_SLOT_MIME))) setOver(i);
+            }}
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver((o) => (o === i ? null : o)); }}
             data-pending={pendingSlot === i ? "true" : undefined}
             onDrop={(e) => {
               e.preventDefault();
+              setOver(null);
               const fromSlot = parseSlotIndex(e);
               if (fromSlot !== null) {
                 onMoveSlot(fromSlot, i);
@@ -264,8 +271,9 @@ export default function SlotGrid({
             }}
             style={{
               border: `1px ${slot.source ? "solid" : "dashed"} ${
-                isMissing ? "var(--danger)" : isSel ? "var(--accent)" : "var(--border)"
+                isMissing ? "var(--danger)" : isSel || over === i ? "var(--accent)" : "var(--border)"
               }`,
+              boxShadow: over === i ? "inset 0 0 0 1px var(--accent)" : undefined,
               gridRow: `${Math.floor(i / cols) + 1} / span ${slot.span?.rows ?? 1}`,
               gridColumn: `${(i % cols) + 1} / span ${slot.span?.cols ?? 1}`,
               borderRadius: 4,

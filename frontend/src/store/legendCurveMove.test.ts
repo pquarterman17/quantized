@@ -82,4 +82,33 @@ describe("moveOrCopyCurve", () => {
     expect(panel().datasetIds).toHaveLength(cellsBefore);
     expect(drawnIn(w1)).toEqual(["d1:0", "d1:1", "d1:2"]);
   });
+
+  const styleOfAdded = (): { color?: string; width?: number } | undefined => {
+    const st = app();
+    const n = (st.datasets.find((d) => d.id === st.activeId)?.linkedCurves ?? []).length;
+    return st.seriesStyles[n - 1];
+  };
+
+  it("keeps the curve's colour and style, unless the target already draws that colour: then the next free palette colour", async () => {
+    app().focusWindow(w1);
+    app().setSeriesStyle(1, { width: 3 });
+    // B sits in palette slot 2 (--series-2); the target's own curves hold slots 1 and 2 -> taken, so the next free is --series-3
+    expect(await moveOrCopyCurve(w1, 1, w2, true)).toBe(true);
+    expect(styleOfAdded()).toMatchObject({ color: "--series-3", width: 3 });
+  });
+
+  it("keeps an explicit colour as it was when nothing in the target uses it", async () => {
+    app().focusWindow(w1);
+    app().setSeriesStyle(2, { color: "#ff0000" });
+    expect(await moveOrCopyCurve(w1, 2, w2, true)).toBe(true);
+    expect(styleOfAdded()?.color).toBe("#ff0000");
+  });
+
+  it("a move leaves the other curves of the source in the colours they had", async () => {
+    app().focusWindow(w1);
+    expect(await moveOrCopyCurve(w1, 0, w2, false)).toBe(true); // A leaves; B (slot 2) and C (slot 3) must not slide to slots 1 and 2
+    app().focusWindow(w1);
+    expect(app().seriesStyles[1]?.color).toBe("--series-2");
+    expect(app().seriesStyles[2]?.color).toBe("--series-3");
+  });
 });
