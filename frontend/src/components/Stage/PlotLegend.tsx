@@ -4,6 +4,7 @@
 // baseline — index ≥ plotted.length) are display-only: not toggleable, not
 // renameable. Extracted from PlotStage to keep that component lean.
 
+import { LOG_OFF_NOTE, LOG_OFF_TITLE } from "../../lib/logOffSeries";
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { CHANNEL_DND, encodeChannelDrag } from "../../lib/dragaxis";
@@ -46,6 +47,8 @@ interface PlotLegendProps {
   plotted: number[];
   /** Per-display-series visibility (true = hidden), 1:1 with series. */
   hidden?: boolean[];
+  /** Series a log axis has nothing to draw for (`lib/logOffSeries`), 1:1 with series: the row says so. */
+  offLog?: boolean[] | null;
   /** Colour-mapped-scatter specs (MAIN #14) — drives the colorbar chip below
    *  the series list (min/max labels + a colormap gradient strip) whenever at
    *  least one series is colour-mapped. */
@@ -79,6 +82,7 @@ export default function PlotLegend(props: PlotLegendProps) {
   seriesCycle,
   plotted,
   hidden,
+  offLog,
   colorByColumns,
   isDarkBg = true,
   inkColor,
@@ -268,7 +272,7 @@ export default function PlotLegend(props: PlotLegendProps) {
                 : undefined
             }
             style={{
-              opacity: isHidden ? 0.4 : 1,
+              opacity: isHidden || offLog?.[i] ? 0.5 : 1,
               textDecoration: isHidden ? "line-through" : "none",
             }}
           >
@@ -302,6 +306,7 @@ export default function PlotLegend(props: PlotLegendProps) {
             {/* Rich-text rename support (GOTO #5): `$...$` renders as math. */}
             <span className="qzk-legend-label" id={labelId} title={richRow ? RICH_ROW_TITLE : text}>
               {(isChannel && lm?.legendRowRich(look, channel, text)) || <RichText text={text} />}
+              {offLog?.[i] && <span className="qzk-legend-off" title={LOG_OFF_TITLE} style={{ opacity: 0.6, fontStyle: "italic", marginLeft: 6 }}>({LOG_OFF_NOTE})</span>}
             </span>
             {live && plotted.length > 1 && (
               <span className="qzk-legend-reorder" style={{ marginLeft: 6, display: "inline-flex", gap: 2 }}>

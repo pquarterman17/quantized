@@ -11,7 +11,7 @@
 // PlotStageMenus mounting SelectionMiniToolbar, which reads its own store
 // slice instead of taking it as a prop).
 
-import type { RefObject } from "react";
+import { useMemo, type RefObject } from "react";
 import type uPlot from "uplot";
 
 import { allYKeysStale } from "../../lib/channelIndex";
@@ -22,6 +22,7 @@ import type { Measurement } from "../../lib/measure";
 import type { FwhmResult } from "../../lib/peakwidth";
 import type { PlotPayload } from "../../lib/plotdata";
 import type { RegionStats } from "../../lib/regionStats";
+import { logOffSeries } from "../../lib/logOffSeries";
 import { waterfallStaggeredRows } from "../../lib/waterfallOffset";
 import type { SeriesCycle } from "../../lib/seriesStyleCycle";
 import type { Dataset, DefaultTrace, SeriesStyle } from "../../lib/types";
@@ -100,6 +101,11 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
   const staleY = useApp((s) => allYKeysStale(s.yKeys, p.active?.data.labels.length ?? 0)); // the same predicate effectiveChannels drops them by
   const pointRow = usePointLabelReadout(p.active, p.displayPayload, p.readout?.idx);
   const setStatus = useApp((s) => s.setStatus);
+  const xScale = useApp((s) => s.xScale);
+  const yScale = useApp((s) => s.yScale);
+  const y2Scale = useApp((s) => s.y2Scale);
+  const y2Keys = useApp((s) => s.y2Keys);
+  const offLog = useMemo(() => logOffSeries(p.displayPayload, p.plotted, { xScale, yScale, y2Scale, y2Keys }), [p.displayPayload, p.plotted, xScale, yScale, y2Scale, y2Keys]);
   const readoutsReady = useRegionLoaded(PlotReadouts, true, () => {
     // Reported once per mount (the hook's effect does not re-run on a fresh closure).
     const msg = "Could not load the plot readouts. Reload to try again.";
@@ -158,6 +164,7 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
           seriesCycle={p.seriesCycle}
           plotted={p.plotted}
           hidden={p.hidden}
+          offLog={offLog}
           colorByColumns={p.colorByColumns}
           isDarkBg={p.isDarkBg}
           inkColor={p.inkColor}
