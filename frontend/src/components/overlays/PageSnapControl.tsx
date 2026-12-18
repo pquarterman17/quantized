@@ -58,6 +58,7 @@ export function PageSnapControl({
       <select
         className="qz-select"
         aria-label="Snap to"
+        style={{ maxWidth: 150 }}
         value=""
         onChange={(e) => e.target.value && pick(e.target.value)}
       >
