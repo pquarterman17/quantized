@@ -186,6 +186,8 @@ class FitMultiPeakRequest(XYSource, KaLinesFields):
     # "counts": weight each point by 1/sqrt(counts) (Poisson). `count_scale` is counts per unit
     # of y (1 for raw counts, the time per point for cps); None = not known, the weights are
     # then relative (1/sqrt(y), floor 1) and the result says so.
+    # True: the background degree is chosen from the data and `bg_degree` is ignored.
+    bg_auto: bool = False
     weighting: Literal["none", "counts"] = "none"
     count_scale: float | None = Field(default=None, gt=0.0)
 
@@ -208,6 +210,7 @@ def fit_multi(req: FitMultiPeakRequest, response: Response) -> dict[str, Any]:
         constrain=req.constrain, link_mode=req.link_mode, polish=req.polish,
         deadline_s=req.deadline_s, ka2=req.spec(),
         sigma=counts_sigma(y, req.count_scale) if req.weighting == "counts" else None,
+        bg_auto=req.bg_auto,
     )
     out: dict[str, Any] = to_jsonable(result)
     out["weighting"] = {"kind": req.weighting, "scaleKnown": req.count_scale is not None}

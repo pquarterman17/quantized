@@ -116,6 +116,8 @@ export function fitMultiPeak(body: {
   constrain?: boolean;
   link_mode?: string;
   /** "counts": weight by 1/sqrt(counts); `count_scale` = counts per unit of y (omitted: unknown, relative weights). */
+  /** true: the background degree is chosen from the data (`bg_degree` is then ignored). */
+  bg_auto?: boolean;
   weighting?: "none" | "counts";
   count_scale?: number;
 } & Partial<KaLines>): Promise<MultiFitResult> {

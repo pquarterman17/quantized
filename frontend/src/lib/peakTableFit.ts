@@ -288,7 +288,7 @@ export function peakTableFromFit(
       datasetName: source.datasetName,
       method: source.method,
       model: result.model,
-      bgDegree: source.bgDegree,
+      bgDegree: result.bgDegree ?? source.bgDegree, // the degree the fit used, chosen or typed
       linkMode: source.linkMode,
       constrain: source.constrain,
       bgCoeffs: [...result.bgCoeffs],
@@ -306,6 +306,7 @@ export function peakTableFromFit(
         solver: result.solver,
         ...(typeof result.converged === "boolean" ? { converged: result.converged } : {}),
         noiseSigma: errOrNull(result.noiseSigma),
+        ...(result.bgAuto ? { bgAuto: true } : {}),
         ...(result.weighting?.kind === "counts" ? { weighting: result.weighting.scaleKnown ? "counts" as const : "counts-relative" as const } : {}),
       } : {}),
     },
@@ -359,6 +360,8 @@ export function peakTableToFitResult(table: PeakTable): MultiFitResult {
       solver: table.provenance.solver,
       ...(typeof table.provenance.converged === "boolean" ? { converged: table.provenance.converged } : {}),
       noiseSigma: table.provenance.noiseSigma ?? null,
+      bgDegree: table.provenance.bgDegree,
+      ...(table.provenance.bgAuto ? { bgAuto: true } : {}),
       ...(table.provenance.weighting ? { weighting: { kind: "counts" as const, scaleKnown: table.provenance.weighting === "counts" } } : {}),
     } : {}),
   };

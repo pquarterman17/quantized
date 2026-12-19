@@ -16,10 +16,12 @@ export function seedsFrom(peaks: Peak[]): PeakSeed[] {
 export function multiFitBody(
   x: number[], y: number[], peaks: Peak[], opts: PeakFitOptions, ka: KaLines | null,
   data: { units: string[]; metadata: Record<string, unknown> }, yKey: number | null, weighted: boolean,
+  bgAuto = false,
 ) {
   return {
     x, y, peaks: seedsFrom(peaks), model: opts.model,
     bg_degree: opts.bgDegree, constrain: opts.constrain, link_mode: opts.linkMode, ...ka,
+    ...(bgAuto ? { bg_auto: true } : {}),
     ...weightingFields(weighted, data.units[yKey ?? 0], y, data.metadata),
   };
 }
@@ -37,7 +39,9 @@ export function togetherReview(res: MultiFitResult, peaks: readonly Peak[], ka?:
   const paired = res.peaks.length === peaks.length;
   const seeds = res.peaks.map((_, i) => (paired ? { center: peaks[i].center, fwhm: peaks[i].fwhm } : null));
   const base = reviewFit(seeds, res.peaks, { allConverged: res.converged ?? null, ka });
-  const rows: PeakFlag[][] = base.rows.map((flags, i) => {
+  // "overlaps a neighbour: try Fit all together" advises what was just done, so it is not a finding here.
+  const rows: PeakFlag[][] = base.rows.map((all, i) => {
+    const flags = all.filter((f) => f.kind !== "overlap");
     const hit = res.peaks[i].atBound;
     const extra = Array.isArray(hit) ? hit.filter((h): h is string => typeof h === "string" && h in BOUND_TEXT) : [];
     return extra.length === 0 ? flags : [...flags, { kind: "bound", text: extra.map((h) => BOUND_TEXT[h]).join(", and ") }];

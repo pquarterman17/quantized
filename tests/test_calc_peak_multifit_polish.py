@@ -190,7 +190,7 @@ def test_polish_start_seed_path_is_reachable() -> None:
     np.testing.assert_allclose(pol.x, [10.0, 8.0, 1.5], rtol=1e-4)
 
 
-def test_second_start_skipped_when_the_seed_converges() -> None:
+def test_later_starts_skipped_when_the_projected_start_converges() -> None:
     x, y = _si_scan(0)
     seeds, _ = find_peaks_robust(x, y)
     # deadline_s=None: this asserts WHICH start won (the skip rule), not the
@@ -198,9 +198,9 @@ def test_second_start_skipped_when_the_seed_converges() -> None:
     # and polish, so on a starved box it cut the fit (converged False, or the
     # seed start run) -- a load-dependent outcome unrelated to the property.
     r = fit_multi_peak(x, y, seeds, polish=True, deadline_s=None)
-    # The detected seed is polished first; the Nelder-Mead start is only computed
-    # (a lazy start) when that did not converge.
-    assert r["polishStart"] == "seed" and r["converged"]
+    # The variable-projection optimum is polished first; the seed and the Nelder-Mead start are
+    # lazy: they are only computed when that did not converge.
+    assert r["polishStart"] == "vp" and r["converged"]
 
 
 def _many_peaks(n: int) -> tuple[np.ndarray, np.ndarray, list[dict[str, Any]]]:

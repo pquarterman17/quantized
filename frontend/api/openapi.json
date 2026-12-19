@@ -12135,6 +12135,11 @@
       },
       "FitMultiPeakRequest": {
         "properties": {
+          "bg_auto": {
+            "default": false,
+            "title": "Bg Auto",
+            "type": "boolean"
+          },
           "bg_degree": {
             "default": 1,
             "title": "Bg Degree",

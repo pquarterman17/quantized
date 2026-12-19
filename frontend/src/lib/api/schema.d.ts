@@ -12930,6 +12930,11 @@ export interface components {
         /** FitMultiPeakRequest */
         FitMultiPeakRequest: {
             /**
+             * Bg Auto
+             * @default false
+             */
+            bg_auto?: boolean;
+            /**
              * Bg Degree
              * @default 1
              */

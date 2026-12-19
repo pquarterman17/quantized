@@ -140,6 +140,9 @@ export interface MultiFitResult {
   /** How the fit was weighted (absent = unweighted): `scaleKnown` false means the counts per Y unit are
    *  unknown, so the 1/sqrt(counts) weights are relative. */
   weighting?: { kind: "none" | "counts"; scaleKnown: boolean };
+  /** The background degree the polished fit used, and whether the fit chose it from the data. */
+  bgDegree?: number;
+  bgAuto?: boolean;
 }
 
 /** Result of a single-peak window fit (/api/peaks/fit). */
@@ -330,6 +333,8 @@ export interface PeakTableProvenance {
   /** "counts" / "counts-relative" when the fit was weighted by 1/sqrt(counts) (relative: the counts per Y
    *  unit were unknown); absent = unweighted, as every older record. */
   weighting?: "counts" | "counts-relative";
+  /** The fit chose `bgDegree` from the data (absent = the degree was typed). */
+  bgAuto?: boolean;
 }
 
 /** A dataset's durable fitted-peak table. `version` is the record's own schema
@@ -402,6 +407,7 @@ function polishedProvenance(p: Record<string, unknown>): Partial<PeakTableProven
     ...(typeof p.converged === "boolean" ? { converged: p.converged } : {}),
     noiseSigma: num(p.noiseSigma),
     ...(p.weighting === "counts" || p.weighting === "counts-relative" ? { weighting: p.weighting } : {}),
+    ...(p.bgAuto === true ? { bgAuto: true } : {}),
   };
 }
 

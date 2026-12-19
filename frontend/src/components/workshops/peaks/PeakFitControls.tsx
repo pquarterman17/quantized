@@ -8,6 +8,7 @@ import { NumberField } from "../../primitives/NumberField";
 import { Button, Select } from "../../primitives";
 import { usePeakComponentsPref } from "../../../store/peakComponentsPref";
 import { usePeakWeightPref } from "../../../store/peakWeightPref";
+import { usePeakBgPref } from "../../../store/peakBgPref";
 import type { PeakFitOptions } from "./peakTypes";
 
 const MODEL_OPTIONS = [
@@ -42,6 +43,8 @@ export default function PeakFitControls({ disabled, fitting, opts, onOpts, onFit
   const setConstrain = (c: boolean) => onOpts({ ...opts, constrain: c });
   const showParts = usePeakComponentsPref((s) => s.show);
   const setShowParts = usePeakComponentsPref((s) => s.setShow);
+  const bgAuto = usePeakBgPref((s) => s.auto);
+  const setBgAuto = usePeakBgPref((s) => s.setAuto);
   const weighted = usePeakWeightPref((s) => s.on);
   const setWeighted = usePeakWeightPref((s) => s.setOn);
   const row: React.CSSProperties = {
@@ -66,10 +69,17 @@ export default function PeakFitControls({ disabled, fitting, opts, onOpts, onFit
           onChange={(e) => setModel(e.target.value)}
         />
       </div>
+      <div style={{ ...row, justifyContent: "flex-start" }} title="Fit all together tries background degrees 1 to 6 and keeps the lowest one that still cuts the misfit by at least 5 % per degree, then shows it; unticked, the degree typed below is used as typed.">
+        <Checkbox checked={bgAuto} onChange={setBgAuto}>
+          <span style={label}>Choose background degree from the data</span>
+        </Checkbox>
+      </div>
       <div style={row}>
         <span style={label}>Background degree</span>
         <NumberField
           value={bgDegree}
+          disabled={bgAuto}
+          title={bgAuto ? "Chosen from the data by Fit all together; untick the option above to type one." : "The polynomial degree of the background under the peaks."}
           width={56}
           type="number"
           min={0}

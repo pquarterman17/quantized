@@ -49,6 +49,11 @@ describe("togetherReview names the peaks the fit pushed onto a bound", () => {
   it("is clean when nothing is on a bound", () => {
     expect(togetherReview(fit([[], []]), det).needReview).toBe(0);
   });
+  it("does not tell a joint fit to try Fit all together (the overlap hint)", () => {
+    const close = [{ center: 28.9, fwhm: 0.3 }, { center: 29.0, fwhm: 0.3 }] as unknown as Peak[];
+    const r = togetherReview({ ...fit([[], []]), peaks: fit([[], []]).peaks.map((p, i) => ({ ...p, center: 28.9 + 0.1 * i })) }, close);
+    expect(r.rows.flat().some((f) => f.kind === "overlap")).toBe(false);
+  });
   it("flags only the peak that hit one, with the reason in words", () => {
     const r = togetherReview(fit([[], ["height"]]), det);
     expect(r.needReview).toBe(1);

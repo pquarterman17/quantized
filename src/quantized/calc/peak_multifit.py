@@ -32,6 +32,7 @@ from quantized.calc.peak_multifit_polish import (
     peak_sigmas,
     polish_fit,
 )
+from quantized.calc.peak_multifit_vp import vp_fit
 from quantized.calc.peak_noise import estimate_noise, noise_floor
 from quantized.calc.peakshapes import pseudo_voigt_area
 
@@ -207,6 +208,7 @@ def fit_multi_peak(
     deadline_s: float | None = DEADLINE_S,
     ka2: Ka2Spec | None = None,
     sigma: ArrayLike | None = None,
+    bg_auto: bool = False,
 ) -> dict[str, Any]:
     """Fit ``peaks`` + a polynomial background simultaneously. Port of
     ``peakAnalysis.onFitSimultaneous``.
@@ -250,6 +252,11 @@ def fit_multi_peak(
     fitted peak reports ``atBound``: the names of the parameters that ended on
     such a bound ("centre", "width", "height"), so a collapsed peak is named.
 
+    ``bg_auto`` (polish only): ``bg_degree`` is not used; the degree is chosen from the data
+    (``peak_multifit_bg``) and reported as ``bgDegree``. Each polished fit starts from the
+    variable-projection optimum (``peak_multifit_vp``), so a fit that cannot converge says so in
+    ``fitMessage`` rather than reporting its last point with uncertainties.
+
     ``sigma`` (one 1-sigma per point, aligned with ``x``) weights the fit by
     1/sigma (simplex objective, polish and the sandwich errors alike); the
     result then carries ``chi2Red``, the reduced chi-squared. Without it the fit
@@ -278,6 +285,14 @@ def fit_multi_peak(
         raise ValueError("need at least one peak to fit")
     x_span = float(np.max(xv) - np.min(xv))
     is_pv = model == "Pseudo-Voigt"
+    wt = None if sv is None else 1.0 / sv
+    if polish and bg_auto:  # degree from the data (peak_multifit_bg); a typed one is kept
+        from quantized.calc.peak_multifit_bg import auto_degree
+
+        bg_degree = auto_degree(
+            xv, yv, wt, peaks, model=model, link_mode=link_mode, constrain=constrain, ka2=ka2,
+            deadline_s=None if deadline_s is None else 0.4 * deadline_s,
+        )
     n_bg = bg_degree + 1
 
     p0, n_per_peak, center_indices, seed_centers = _build_composite_model(
@@ -286,8 +301,6 @@ def fit_multi_peak(
     p_free0, expand, free_center_idx = build_linked_packer(
         p0, n_peaks, n_per_peak, link_mode, center_indices
     )
-
-    wt = None if sv is None else 1.0 / sv
 
     def model_eval(pf: NDArray[np.float64]) -> NDArray[np.float64]:
         return _composite_eval(expand(pf), xv, n_peaks, n_per_peak, n_bg, model, ka2)
@@ -329,7 +342,7 @@ def fit_multi_peak(
                                  ("simplex", simplex_start)],
             expand, n_peaks, n_per_peak, seed_centers, center_bnd, model, t_end,
             seed_fwhm=np.array([float(pk["fwhm"]) for pk in peaks]), wt=wt,
-            seed_height=np.array([float(pk["height"]) for pk in peaks]),
+            seed_height=np.array([float(pk["height"]) for pk in peaks]), vp=(model, ka2),
         )
         hits = extra.pop("boundHits")
     else:
@@ -368,6 +381,8 @@ def fit_multi_peak(
         "params": [float(v) for v in p_fit],
         "nPeaks": n_peaks,
         "model": model,
+        "bgDegree": bg_degree,
+        "bgAuto": bool(polish and bg_auto),
         **({} if sv is None else {
             "chi2Red": float(np.sum(((yv - y_fit) / sv) ** 2)) / max(xv.size - n_free_full, 1)}),
         **extra,
@@ -410,9 +425,10 @@ def _polish(
     n_per_peak: int, seed_centers: NDArray[np.float64],
     center_bnd: NDArray[np.float64] | None, model: str, t_end: float | None = None,
     *, seed_fwhm: NDArray[np.float64] | None = None, wt: NDArray[np.float64] | None = None,
-    seed_height: NDArray[np.float64] | None = None,
+    seed_height: NDArray[np.float64] | None = None, vp: tuple[str, Ka2Spec | None] | None = None,
 ) -> tuple[NDArray[np.float64], list[dict[str, float | None]], dict[str, Any]]:
-    """Bounded LSQ polish of the simplex result (peak_multifit_polish)."""
+    """Bounded LSQ polish of the simplex result (peak_multifit_polish). With ``vp`` (model, ka2) the
+    first start is the variable-projection optimum (peak_multifit_vp), the others lazy."""
     n_free = int(np.asarray(starts[0][1]).size)
     emap = linear_map(expand, n_free)
     lo, hi = free_bounds(emap, n_peaks, n_per_peak, xv, seed_centers, center_bnd, seed_fwhm)
@@ -425,6 +441,20 @@ def _polish(
         return r if wt is None else r * wt
 
     noise = estimate_noise(yv)
+    if vp is not None and np.all(lo < hi):
+        seed = np.asarray(starts[0][1], dtype=float)
+
+        def vp_start() -> NDArray[np.float64]:
+            left = None if t_end is None else max(0.6 * (t_end - time.monotonic()), 0.05)
+            n_bg = emap.shape[0] - n_peaks * n_per_peak
+            return vp_fit(
+                lambda x, h, c, w, e: _shape(vp[0], x, h, c, w, e), xv, yv, wt, n_peaks=n_peaks,
+                n_per_peak=n_per_peak, n_bg=n_bg, emap=emap, p_free0=seed, lo=lo, hi=hi,
+                ka2=vp[1], deadline_s=left,
+            )[0]
+
+        lazy = [(nm, a if callable(a) else (lambda a=a: a)) for nm, a in starts]
+        starts = [("vp", vp_start), *lazy]
     if not np.all(lo < hi):  # a zero-span x: no box to search, keep the simplex
         pol = Polish(x=starts[0][1], converged=False, message="x has no span to bound a polish",
                      usable=[False] * n_free)

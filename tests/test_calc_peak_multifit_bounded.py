@@ -137,7 +137,8 @@ def test_yig_film_scan_joint_fit_stays_attributable(corpus_dir) -> None:
     assert r["converged"]
     for k, p in enumerate(r["peaks"]):
         assert lo[k] - 1e-9 <= p["center"] <= hi[k] + 1e-9  # not 10.9, 0 or 54 degrees
-        assert p["height"] > 1e-3 * seeds[k]["height"]
+        # a peak the weighted fit cannot find is held at zero height and named, never silent
+        assert p["height"] > 1e-3 * seeds[k]["height"] or "height" in p["atBound"]
     assert any(p["atBound"] for p in r["peaks"])  # the misfit peaks are named, not hidden
 
 

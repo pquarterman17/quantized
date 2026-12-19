@@ -58,6 +58,9 @@ export default function PeakFitSummary({ metrics, paired, peakTable, modelFit, e
       {edited > 0 && ` · ${edited} edited by hand`}
       {metrics?.rmse != null && ` · RMSE = ${fmtNum(metrics.rmse)}`}
       {excluded > 0 && ` · ${excluded} excluded`}
+      {metrics && "bgDegree" in metrics && typeof metrics.bgDegree === "number" && metrics.solver
+        ? ` · background degree ${metrics.bgDegree}${"bgAuto" in metrics && metrics.bgAuto ? " (chosen from the data)" : ""}`
+        : ""}
       {weightingText(metrics)}
       {status && (
         <div data-fit-status={status.tone} style={{ marginTop: 2 }}>

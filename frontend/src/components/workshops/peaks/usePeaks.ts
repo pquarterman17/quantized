@@ -33,6 +33,7 @@ import { fitLines, refusalFor } from "./peakSource";
 import { usePeakKa2Pref } from "../../../store/peakKa2Pref";
 import { usePeakXrdSearch } from "../../../store/peakXrdSearch";
 import { usePeakWeightPref } from "../../../store/peakWeightPref";
+import { usePeakBgPref } from "../../../store/peakBgPref";
 import { multiFitBody, togetherReview } from "./peakFitTogetherReview";
 import { fitFingerprint, type PeakReview } from "../../../lib/peakFitReview";
 import { fmtNum } from "../../../lib/format";
@@ -193,7 +194,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         if (inputs.refusal) throw new Error(inputs.refusal);
         const { x, y, fullX, xKeyUsed, yKeyUsed, fallback, rows } = inputs;
         const ka = fitLines(xrdInfo, ds.data.metadata, ka2On);
-        const multiBody = multiFitBody(x, y, peaks, opts, ka, ds.data, yKeyUsed, usePeakWeightPref.getState().on);
+        const multiBody = multiFitBody(x, y, peaks, opts, ka, ds.data, yKeyUsed, usePeakWeightPref.getState().on, usePeakBgPref.getState().auto);
         // x/y by dataset handle when the server holds the dataset (lib/fitSource).
         const multiSource = yKeyUsed === null || !rows ? undefined : { data: ds.data, xKey: xKeyUsed, yKey: yKeyUsed };
         const res = await postBySource<Awaited<ReturnType<typeof fitMultiPeak>>>(
