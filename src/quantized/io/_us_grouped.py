@@ -26,30 +26,53 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from quantized.io._cell_forms import unwrap
 from quantized.io._delimited_layout import _MISSING_TOKENS, _is_numeric_like
 from quantized.io._grouped_number import GROUPED as _GROUPED
 from quantized.io._grouped_number import is_us_grouped
 
 __all__ = ["is_us_grouped", "ungroup_us_columns"]
 
+
 def _column_value(cells: Sequence[str]) -> list[float] | None:
-    """The column's values when it is a provable US-grouped column, else None."""
+    """The column's values when it is a provable US-grouped column, else None.
+
+    A cell may carry the wrappers of a formatted sheet (``$1,000.5``, ``1,000.5%``,
+    ``(1,234)``, a Unicode minus: :mod:`quantized.io._cell_forms`). A percent column
+    is read only when EVERY non-blank cell is a percent (a bare ``7`` beside ``12%``
+    has no single meaning) and gives fractions (``12%`` is 0.12); one currency symbol
+    is dropped, two different ones are different units and refuse the column.
+    """
     values: list[float] = []
     grouped = proof = False
+    percents = plain = 0
+    symbols: set[str] = set()
     for cell in cells:
         if not cell or cell.lower() in _MISSING_TOKENS:
             values.append(np.nan)
             continue
-        m = _GROUPED.match(cell)
+        u = unwrap(cell)
+        if u.core[:1] in ("+", "-"):  # a second sign (--5) has no single meaning
+            return None
+        sign = -1.0 if u.negative else 1.0
+        m = _GROUPED.match(u.core)
         if m:
             grouped = True
             proof = proof or bool(m["frac"]) or m["num"].count(",") >= 2
-            values.append(float(m["sign"] + m["num"].replace(",", "")))
-        elif "," not in cell and _is_numeric_like(cell):
-            values.append(float(cell))
+            value = sign * float(m["num"].replace(",", ""))
+        elif "," not in u.core and u.core and _is_numeric_like(u.core):
+            value = sign * float(u.core)
         else:
             return None
-    if not grouped or not proof:
+        if u.symbol:
+            symbols.add(u.symbol)
+        if u.percent:
+            percents += 1
+            value /= 100.0
+        else:
+            plain += 1
+        values.append(value)
+    if not grouped or not proof or len(symbols) > 1 or (percents and plain):
         return None
     return values
 

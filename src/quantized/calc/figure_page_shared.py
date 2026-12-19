@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from matplotlib.colors import to_hex
+
 __all__ = ["SHARED_GAP", "add_page_legend", "share_inner_axes"]
 
 SHARED_GAP = 0.04  # grid spacing (fraction of a cell) between panels that no longer carry numbers
@@ -55,22 +57,69 @@ def share_inner_axes(fig: Any, rows: int, cols: int, link_x: bool, link_y: bool)
                 ax.set_ylabel("")
 
 
+def _look(handle: Any) -> Any:
+    """What a legend key looks like (colour, dash, marker, width), or a unique token when unreadable
+    (never equal to another key's, so it is never called a repeat)."""
+    line = handle.lines[0] if hasattr(handle, "lines") and handle.lines else handle  # errorbar
+    try:
+        if hasattr(line, "get_linestyle") and hasattr(line, "get_marker"):
+            return (
+                to_hex(line.get_color()), str(line.get_linestyle()), str(line.get_marker()),
+                round(float(line.get_linewidth()), 2),
+            )
+        return (to_hex(line.get_facecolor()), to_hex(line.get_edgecolor()), "patch")
+    except (TypeError, ValueError, AttributeError, IndexError):
+        return ("unreadable", id(handle))
+
+
+def _letter(fig: Any, ax: Any) -> str:
+    """The panel's drawn letter without its brackets ("(b)" -> "b"), or "" when it has none."""
+    return str(fig.__dict__.get("_qz_panel_letters", {}).get(ax, "")).strip().strip("()[].: ")
+
+
 def add_page_legend(fig: Any) -> bool:
-    """Replace every panel's legend with one page legend of the panels' labelled series (first
-    label wins). Returns whether a legend was drawn."""
-    handles: list[Any] = []
-    labels: list[str] = []
+    """Replace every panel's legend with one page legend. Returns whether one was drawn.
+
+    A row stands for one NAME with one LOOK: the same name and look from several panels is one row;
+    anything else is its own row. Two rows that share a look (two different curves in one colour) or
+    a name are told apart by the letters of the panels they come from ("signal (a)"). When
+    a letter cannot tell them apart (a panel without one, or both in the same panel) the panels keep
+    their own legends: an ambiguous shared key is worse than none. Curves are never recoloured.
+    """
+    rows: list[dict[str, Any]] = []
     for ax in fig.axes:
         h, lab = ax.get_legend_handles_labels()
         for handle, text in zip(h, lab, strict=True):
-            if text and not text.startswith("_") and text not in labels:
-                handles.append(handle)
-                labels.append(text)
-    if not handles:
+            if not text or text.startswith("_"):
+                continue
+            look = _look(handle)
+            row = next((r for r in rows if r["label"] == text and r["look"] == look), None)
+            if row is None:
+                rows.append({"label": text, "look": look, "handle": handle, "axes": [ax]})
+            elif ax not in row["axes"]:
+                row["axes"].append(ax)
+    if not rows:
         return False
+    texts: list[str] = []
+    for r in rows:
+        clash = [
+            o for o in rows if o is not r and (o["look"] == r["look"] or o["label"] == r["label"])
+        ]
+        if not clash:
+            texts.append(r["label"])
+            continue
+        letters = [_letter(fig, ax) for ax in r["axes"]]
+        if not all(letters) or any(
+            set(letters) & {_letter(fig, ax) for ax in o["axes"]} for o in clash
+        ):
+            return False  # per-panel legends stay
+        texts.append(f"{r['label']} ({', '.join(letters)})")
     for ax in fig.axes:
         legend = ax.get_legend()
         if legend is not None:
             legend.remove()
-    fig.legend(handles, labels, loc="outside lower center", ncol=min(len(labels), 4), frameon=False)
+    fig.legend(
+        [r["handle"] for r in rows], texts, loc="outside lower center",
+        ncol=min(len(rows), 4), frameon=False,
+    )
     return True

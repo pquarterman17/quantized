@@ -76,10 +76,12 @@ describe("parseCell", () => {
     }
   });
 
-  it("refuses a comma that is not a thousands group ('1,5' is 1.5 or 15)", () => {
-    expect(parseCell("1,5")).toBeNull();
-    expect(parseCell("1,5000")).toBeNull();
-    expect(parseCell("1.234,5")).toBeNull();
+  it("reads a comma that cannot be a thousands group as a decimal comma, and refuses what stays ambiguous", () => {
+    expect(parseCell("1,5")).toBe(1.5);
+    expect(parseCell("1,5000")).toBe(1.5);
+    expect(parseCell("1.234,5")).toBe(1234.5);
+    expect(parseCell("1,2,3")).toBeNull();
+    expect(parseCell("1,000,5")).toBeNull();
   });
 });
 
@@ -157,7 +159,7 @@ describe("pasteEdits", () => {
   });
 
   it("skips non-numeric text in a numeric column and counts it", () => {
-    const { edits, skippedCells } = pasteEdits([["control", "1,5", "2"]], [0], 0, bounds);
+    const { edits, skippedCells } = pasteEdits([["control", "1,2,3", "2"]], [0], 0, bounds);
     expect(edits).toEqual([{ row: 0, col: 2, value: 2 }]);
     expect(skippedCells).toBe(2);
   });

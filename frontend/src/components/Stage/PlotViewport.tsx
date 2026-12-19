@@ -9,6 +9,7 @@
 // actions (reset view, save PNG, copy data, …) over the same uPlot instance —
 // see `usePlotStageActions`.
 
+import { maskNonPositiveOnLog } from "../../lib/logMask";
 import { useEffect, useMemo, useRef, useState } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
@@ -230,15 +231,14 @@ export default function PlotViewport(props: PlotViewportProps) {
         seriesColumnCount: displayPayload.series.length,
         plottedCount: args.plotted?.length,
         xAscending,
-        // M1: reads through the ONE shared predicate (lib/plotDecimate.ts)
-        // every hasErrorBars/hasErrorSpans call site now uses — here it's
-        // the trivial "already-precise Map" case, see that helper's doc.
+        // M1: reads through the ONE shared predicate (lib/plotDecimate.ts) every hasErrorBars/hasErrorSpans
+        // call site uses — here the trivial "already-precise Map" case, see that helper's doc.
         hasErrorBars: hasErrorMapEntries(errorBars),
         hasErrorSpans: hasErrorMapEntries(errorSpans),
         defaultTrace: args.defaultTrace,
         hasColorByColumns: !!(colorByColumns && colorByColumns.size > 0) || blocksDecimation(args.seriesStyles ?? [], fullX.length),
       });
-    let plotData = displayPayload.data;
+    let plotData = maskNonPositiveOnLog(displayPayload.data, opts); // a value <= 0 on a log axis is a gap, never a segment to the floor (lib/logMask.ts)
     // The client decimator is a lazy chunk (lib/plotDecimateRows.ts): the first
     // dense offline plot draws raw rows, then rebuilds once it lands.
     const rows = decimateRowsRef.current;
@@ -254,7 +254,7 @@ export default function PlotViewport(props: PlotViewportProps) {
       // for a missing value (never `undefined` — see plotdata.ts), so the same
       // `as (number | null)[][]` narrowing plotdata.ts already uses throughout
       // (e.g. maskExcludedPayload) applies here too.
-      const fullData = displayPayload.data as (number | null)[][];
+      const fullData = plotData as (number | null)[][];
       const [x0, x1] = curLims.x ?? xExtent(fullX) ?? [0, 1];
       plotData = rows.buildDecimatedData(fullData, x0, x1, w) as uPlot.AlignedData;
       opts.plugins = [...(opts.plugins ?? []), rows.decimatePlugin(() => fullData)];

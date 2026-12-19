@@ -78,6 +78,16 @@ export function presetLabels(ids: readonly string[] = PRESET_ORDER): Record<stri
   return Object.fromEntries(ids.map((id) => [id, presetLabel(id)]));
 }
 
+/** The style picker of a PAGE of `rows` panel rows: a page is the preset's width and ONE preset height per row, so the size
+ *  it states is the page's own ("15.2 × 20.3 cm" for two rows), not the single-row size the preset names. */
+export function presetPageOptions(current: string, rows: number, ids: readonly string[] = PRESET_ORDER): { value: string; label: string }[] {
+  return presetOptions(current, ids).map((o) => {
+    const size = FIGURE_STYLE_SIZE_CM[o.value];
+    const name = NAMES[o.value];
+    return size && name && rows > 1 ? { ...o, label: `${name} · ${formatSizeCm(size[0], size[1] * rows)} (${rows} rows)` } : o;
+  });
+}
+
 /** A picker's options over `ids` (default: every preset); `current` is kept
  *  even when it is not listed, so a document carrying one still shows its
  *  own value. */
