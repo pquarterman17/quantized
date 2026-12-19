@@ -125,3 +125,14 @@ export function errorsNotCarriedNote(ds: Pick<Dataset, "data" | "errorRoles">, w
   if (!labels.length) return "";
   return `error column${labels.length > 1 ? "s" : ""} not carried (${labels.map((l) => `"${l}"`).join(", ")}): ${why}`;
 }
+
+/** The status wording for a SHIFT that keeps the source's bound error columns untouched ("" when it binds none for the
+ *  curve on `yKey` or an X error): the baseline's own uncertainty is not part of them. */
+export function errorsKeptNote(ds: Pick<Dataset, "data" | "errorRoles">, yKey: number, what: string): string {
+  const labels = figureSeedErrorBindings(ds)
+    .filter((b) => b.axis === "x" || b.target === yKey)
+    .map((b) => (b.channel >= 0 && b.channel < ds.data.labels.length ? ds.data.labels[b.channel] || `column ${b.channel + 1}` : ""))
+    .filter((l, i, all) => l && all.indexOf(l) === i);
+  if (!labels.length) return "";
+  return `error column${labels.length > 1 ? "s" : ""} ${labels.map((l) => `"${l}"`).join(", ")} kept unchanged (${what} not included)`;
+}

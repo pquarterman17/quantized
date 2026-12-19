@@ -27,6 +27,7 @@ import { baselineBinding, batchInput, inputToken, loadingBooks, type BaselineBin
 import { estimateBaseline, type Estimate } from "./baselineEstimate";
 import { expandToRows, sharedBatchSubset, useBaselineRange } from "./useBaselineRange";
 import { baselineBy, callBaseline } from "./baselineCall";
+import { batchNote, keptNote } from "./baselineErrors";
 import { bgSubName, commitBaselineBatch, subtractBaselineData, type BaselineBatchItem } from "./baselineBatch";
 
 /** The region box's own pick tag: "baseline" is the range section's drag (the tool id). */
@@ -302,7 +303,7 @@ export function useBaseline(): BaselineState {
       ...(fresh.fitRange ? { fitRange: fresh.fitRange } : {}),
       n: fresh.baseline.length, sum: fresh.baseline.reduce<number>((acc, b) => acc + (b ?? 0), 0),
     },
-    status: `subtracted ${method} baseline`,
+    status: `subtracted ${method} baseline${keptNote(active, fresh.binding.yKey)}`,
     output: (source) => ({ name: bgSubName(source.name), data: source.data }), // replaced by commitAsync
   } : null);
 
@@ -372,7 +373,7 @@ export function useBaseline(): BaselineState {
       const written = commitBaselineBatch(outputs, sources, method, useApp.getState);
       setBatchIds(written.ids);
       if (written.refused.length) setError(`${written.refused.length} output(s) not written: ${written.refused.join("; ")}`);
-      else setStatus(`subtracted ${method} baseline from ${outputs.length} datasets${written.ids.length < outputs.length ? ` (${outputs.length - written.ids.length} already added)` : ""}`);
+      else setStatus(`subtracted ${method} baseline from ${outputs.length} datasets${batchNote(sources, outputs)}${written.ids.length < outputs.length ? ` (${outputs.length - written.ids.length} already added)` : ""}`);
       if (written.ids.length > 0) rememberRun();
     } catch (e) {
       setError(e instanceof Error ? e.message : "baseline failed"); // nothing was written: the batch is all-or-nothing
@@ -401,7 +402,7 @@ export function useBaseline(): BaselineState {
       }
       if (!(await subtractInto())) return;
       setAnchors([]);
-      if (!commit.replacing) setStatus("subtracted selected-channel anchor baseline (new dataset)");
+      if (!commit.replacing) setStatus("subtracted selected-channel anchor baseline (new dataset)" + keptNote(ds, plotted.yKey));
       return;
     }
     // Preview-consistency guard (review 2026-07-11): anchors are picked on
@@ -427,7 +428,7 @@ export function useBaseline(): BaselineState {
       if (fresh) {
         if (!(await subtractInto())) return;
         setAnchors([]);
-        if (!commit.replacing) setStatus("subtracted anchor baseline (new dataset - prior corrections active)");
+        if (!commit.replacing) setStatus("subtracted anchor baseline (new dataset - prior corrections active)" + keptNote(ds, plotted?.yKey ?? 0));
       } else {
         setHint("prior corrections active: wait for the preview, then Apply again");
       }
