@@ -108,8 +108,12 @@ def solve_bounded(
     deadline_s: float | None,
     abort_check: Callable[[], bool] | None = None,
     on_evaluation: Callable[[int], None] | None = None,
+    jac: Callable[[NDArray[np.float64]], NDArray[np.float64]] | None = None,
 ) -> BoundedFit:
-    """Minimise ``sum(fun(x)**2)`` within ``bounds`` (TRF, ``x_scale="jac"``)."""
+    """Minimise ``sum(fun(x)**2)`` within ``bounds`` (TRF, ``x_scale="jac"``).
+
+    ``jac`` (optional) is an analytic Jacobian of ``fun``; it is deadline-checked like ``fun``.
+    Without it scipy differences ``fun`` (``2-point``)."""
     fit = BoundedFit(fun=fun, x=x0, success=True, message="no free parameters",
                      status="no_free", best_x=np.array(x0, dtype=float), abort=abort_check,
                      on_evaluation=on_evaluation)
@@ -118,8 +122,14 @@ def solve_bounded(
     fit.t_end = None if deadline_s is None else time.monotonic() + deadline_s
     try:
         with single_thread_blas():  # see the module doc and calc._blas_pin
-            sol = least_squares(fit.tracked, x0, bounds=bounds, method="trf",
-                                x_scale="jac", max_nfev=max_nfev)
+            def tracked_jac(v: NDArray[np.float64]) -> NDArray[np.float64]:
+                if fit.t_end is not None and time.monotonic() >= fit.t_end:
+                    raise _Deadline
+                assert jac is not None
+                return jac(v)
+
+            sol = least_squares(fit.tracked, x0, bounds=bounds, method="trf", x_scale="jac",
+                                max_nfev=max_nfev, jac="2-point" if jac is None else tracked_jac)
     except _Deadline:
         fit.x, fit.success, fit.status = fit.best_x, False, "deadline"
         fit.message = f"stopped at the {deadline_s:g} s time limit"

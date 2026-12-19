@@ -16,7 +16,7 @@
 import type uPlot from "uplot";
 
 import { divideFont, divideLabelSpot, reserveDivideBand, topAxisLift, type AxisSide } from "./axisDivideLabel";
-import { activeBreaks, applyAxisBreaks, drawBreakMarks, insideBreak, type AxisExtrasContext } from "./axisBreakExtras";
+import { activeBreaks, applyAxisBreaks, drawBreakMarks, insideBreak, xBreakRefusal, type AxisExtrasContext } from "./axisBreakExtras";
 import { readBreakLook } from "./axisBreakLook";
 import { drawLineCutNote, lineCutNote, reserveNoteBand } from "./axisBreakNote";
 import { xCutNote } from "./axisBreakNoteX";
@@ -152,7 +152,8 @@ export function applyAxisExtras(
     const look = applyAxisLook(axis, idx, { ...own, ...(cross ? { offset: undefined } : {}), ...(labels ? { rotate: undefined } : {}) }, scale, ink, ctx);
     if (labels) applyLabelsToAxis(axis, labels, idx, idx === 0);
     // A value drawn inside a Y break's elided stretch is named once, over the outer Y axis (`lib/axisBreakNote.ts`).
-    const note = breaks && ctx && idx < 3 && ctx.breakMarks !== false ? (idx ? lineCutNote(ctx.cutParts ?? [ctx], breaks, idx === 2 ? 1 : 0) : xCutNote(ctx, breaks)) : null;
+    const refused = !breaks && idx === 0 && fmt.breakLook?.one === true && fmt.breaks?.length ? xBreakRefusal(scale, ctx) : null; // asked for, not drawn: say why
+    const note = breaks && ctx && idx < 3 && ctx.breakMarks !== false ? (idx ? lineCutNote(ctx.cutParts ?? [ctx], breaks, idx === 2 ? 1 : 0) : xCutNote(ctx, breaks)) : refused ? `X break not drawn: ${refused}.` : null;
     extras.push({ idx, fmt, scale, breaks, marks: ctx?.breakMarks !== false, look, cross, pen, labels, special: cross ? [] : cleanLines(own.lines)?.special ?? [], note });
   });
   // Readable labels on a date axis (lib/dateLabelFit.ts): after every other extra has settled the labels.

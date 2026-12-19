@@ -112,8 +112,20 @@ export function xExtent(ctx: Pick<AxisExtrasContext, "payload" | "hidden">): [nu
   return [lo, hi];
 }
 
-/** The breaks axis `idx` (0 = x, 1 = y, 2 = y2) actually draws, or null: x only when it is `one` axis (an ascending,
- *  numeric, uncategorised x), none off a linear scale, none inherited by y2. */
+/** Why a broken X axis (`breakLook.one`) cannot be drawn on this plot, or null when it can: the canvas draws it for a
+ *  numeric, uncategorised x on a linear scale, bars not horizontal. (A loop or an x not in ascending order is drawn:
+ *  the break is a monotone map of x, so the points keep their order.) */
+export function xBreakRefusal(scale: string, ctx: AxisExtrasContext | undefined): string | null {
+  if (!ctx) return null;
+  if (scale !== "linear") return "x is not on a linear scale";
+  if (ctx.styles?.some((st) => st?.bars === "horizontal")) return "the bars are horizontal";
+  if (ctx.scales.x?.time) return "x is a date or time";
+  if ((ctx.payload as { xCategories?: unknown }).xCategories) return "x is categorical";
+  return null;
+}
+
+/** The breaks axis `idx` (0 = x, 1 = y, 2 = y2) actually draws, or null: x only when it is `one` axis and
+ *  `xBreakRefusal` finds no reason against it, none off a linear scale, none inherited by y2. */
 export function activeBreaks(
   idx: number,
   breaks: readonly AxisBreak[] | undefined,
@@ -122,7 +134,7 @@ export function activeBreaks(
   one = false,
 ): readonly AxisBreak[] | null {
   if (!ctx || !breaks?.length || scale !== "linear") return null;
-  if (idx === 0) return one && !ctx.styles?.some((st) => st?.bars === "horizontal") && !ctx.scan && !ctx.scales.x?.time && !(ctx.payload as { xCategories?: unknown }).xCategories ? breaks : null;
+  if (idx === 0) return one && !xBreakRefusal(scale, ctx) ? breaks : null;
   if (idx === 2 && !ctx.y2Own) return null;
   return breaks;
 }

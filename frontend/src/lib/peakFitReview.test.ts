@@ -27,6 +27,12 @@ describe("fitWindows", () => {
   it("falls back to 1 for a missing width", () => {
     expect(fitWindows([{ center: 0, fwhm: NaN }])).toEqual([[-3, 3]]);
   });
+  it("matches calc/peak_windows.fit_windows on the shared vector (tests/test_calc_peak_multifit_bounded.py)", () => {
+    // The joint fit's bounds are the Python copy of this rule; both assert the same numbers.
+    const w = fitWindows([{ center: 10, fwhm: 0.5 }, { center: 4, fwhm: 1 }, { center: 11, fwhm: NaN }]);
+    expect(w.map((r) => r[0])).toEqual([8.5, 1, 10.5]);
+    expect(w.map((r) => r[1])).toEqual([10.5, 7, 14]);
+  });
 });
 
 describe("reviewFit", () => {

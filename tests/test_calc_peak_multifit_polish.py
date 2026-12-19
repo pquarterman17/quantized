@@ -120,19 +120,19 @@ def test_shared_fwhm_and_pseudo_voigt_errors() -> None:
 
 
 def test_a_parameter_at_its_bound_gets_no_sigma() -> None:
-    """A constrained seed over a dip chases the background's shape to the edge
-    of its drift window: that centre is at a bound, so no covariance sigma is
-    reported for it (the other parameters keep theirs)."""
+    """A seed whose real peak lies outside its window is pinned to the window's
+    edge: that centre is at a bound, so no covariance sigma is reported for it
+    (the other parameters keep theirs), and the peak says which parameter hit."""
     x = np.linspace(0.0, 20.0, 400)
-    y = 2.0 + _lor(x, 10.0, 7.0, 1.0) - _lor(x, 1.0, 13.0, 2.0)
+    y = 2.0 + _lor(x, 10.0, 7.0, 1.0) + _lor(x, 6.0, 13.0, 1.0)
     y = y + np.random.default_rng(1).normal(0.0, 0.05, x.size)
     seeds = [{"center": 7.0, "fwhm": 1.0, "height": 9.0},
-             {"center": 13.0, "fwhm": 1.0, "height": 0.5}]
-    r = fit_multi_peak(x, y, seeds, constrain=True, polish=True)
-    ghost = r["peaks"][1]
-    assert ghost["center"] == pytest.approx(13.0 + 3.0, abs=1e-6)  # 3 x seed FWHM
-    assert ghost["centerErr"] is None
-    assert ghost["heightErr"] is not None
+             {"center": 11.8, "fwhm": 0.3, "height": 5.0}]  # window 11.8 +- 0.9
+    r = fit_multi_peak(x, y, seeds, polish=True)
+    pinned = r["peaks"][1]
+    assert pinned["center"] == pytest.approx(11.8 + 0.9, abs=1e-6)  # 3 x seed FWHM
+    assert pinned["centerErr"] is None
+    assert "centre" in pinned["atBound"] and r["peaks"][0]["atBound"] == []
     assert all(r["peaks"][0][k] is not None for k in ("centerErr", "fwhmErr", "heightErr"))
 
 
@@ -190,7 +190,7 @@ def test_polish_start_seed_path_is_reachable() -> None:
     np.testing.assert_allclose(pol.x, [10.0, 8.0, 1.5], rtol=1e-4)
 
 
-def test_second_start_skipped_when_first_is_within_noise() -> None:
+def test_later_starts_skipped_when_the_projected_start_converges() -> None:
     x, y = _si_scan(0)
     seeds, _ = find_peaks_robust(x, y)
     # deadline_s=None: this asserts WHICH start won (the skip rule), not the
@@ -198,7 +198,9 @@ def test_second_start_skipped_when_first_is_within_noise() -> None:
     # and polish, so on a starved box it cut the fit (converged False, or the
     # seed start run) -- a load-dependent outcome unrelated to the property.
     r = fit_multi_peak(x, y, seeds, polish=True, deadline_s=None)
-    assert r["polishStart"] == "simplex" and r["converged"]
+    # The variable-projection optimum is polished first; the seed and the Nelder-Mead start are
+    # lazy: they are only computed when that did not converge.
+    assert r["polishStart"] == "vp" and r["converged"]
 
 
 def _many_peaks(n: int) -> tuple[np.ndarray, np.ndarray, list[dict[str, Any]]]:

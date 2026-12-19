@@ -13,9 +13,11 @@ import {
   baselineRollingBall,
   baselineShirley,
 } from "../../../lib/api/baseline";
-import { findPeaks } from "../../../lib/api/peaks";
+import { findPeaks, findXrdPeaks, type FindXrdBody } from "../../../lib/api/peaks";
 import type { PeakRecipe } from "../../../lib/peakwizard";
 import type { Peak } from "../../../lib/types";
+import { DEFAULT_PEAK_FIND, findOverrides, type PeakFindParams } from "../peaks/peakFindParams";
+import { planFind, type XrdPrefs } from "../peaks/peakXrd";
 
 /** Anchor points at the given X positions, each at the trace's y at the
  *  nearest point (finite points only), sorted by x and de-duplicated. */
@@ -70,11 +72,39 @@ export async function recipeBaseline(
   }
 }
 
-/** The recipe's peak find over the (baseline-corrected) working trace. The
+/** What decides which search a scan gets: its metadata and the user's XRD choices (./findSource). */
+export interface FindSource {
+  metadata: Record<string, unknown> | undefined;
+  prefs: XrdPrefs;
+}
+
+/** The recipe's peak find over the (baseline-corrected) working trace. A powder XRD scan, as `planFind` rules it
+ *  for the Peaks workshop's Find peaks, goes to the XRD search with the settings that differ from the route's
+ *  defaults (the same `findOverrides` rule); anything else, and a call without a `source`, takes the plain find. The
  *  Advanced fields (lib/peakwizard's `PeakFindAdvanced`) go on the wire only
  *  when the recipe carries them — a recipe from before they existed sends
  *  exactly what it always did, and the route's defaults stay in charge. */
-export async function recipeFind(x: number[], y: number[], find: PeakRecipe["find"]): Promise<Peak[]> {
+export async function recipeFind(x: number[], y: number[], find: PeakRecipe["find"], source?: FindSource): Promise<Peak[]> {
+  return (await recipeFindAll(x, y, find, source)).peaks;
+}
+
+/** The peaks the model fit takes (at most `max_peaks`, the strongest) and, from the XRD search, the found peaks it
+ *  leaves out (`rest`): their flanks stay in the data, so the fit must know where they are (./peakFitWindowRule).
+ *  `setAside`: the XRD search refused features it saw (a hump, satellites), which are still in the data.
+ *  The search is asked for every peak it can find and the cap is applied here, strongest first. */
+export async function recipeFindAll(
+  x: number[], y: number[], find: PeakRecipe["find"], source?: FindSource,
+): Promise<{ peaks: Peak[]; rest: Peak[]; setAside: boolean }> {
+  if (source) {
+    const plan = planFind(source.metadata ?? {}, findOverrides({ ...DEFAULT_PEAK_FIND, ...find } as PeakFindParams), source.prefs);
+    if (plan.path === "/api/peaks/find-xrd") {
+      const extras = { ...plan.extras, max_peaks: Math.max(find.max_peaks, DEFAULT_PEAK_FIND.max_peaks) };
+      const { peaks: all, rejected } = await findXrdPeaks({ x, y, ...extras } as FindXrdBody);
+      const byStrength = [...all].sort((a, b) => b.prominence - a.prominence);
+      const byCentre = (a: Peak, b: Peak) => a.center - b.center;
+      return { peaks: byStrength.slice(0, find.max_peaks).sort(byCentre), rest: byStrength.slice(find.max_peaks).sort(byCentre), setAside: rejected.length > 0 };
+    }
+  }
   const { snr_threshold, min_prominence, max_peaks, ...advanced } = find;
   const res = await findPeaks({
     x,
@@ -84,5 +114,5 @@ export async function recipeFind(x: number[], y: number[], find: PeakRecipe["fin
     max_peaks,
     ...advanced,
   });
-  return res.peaks;
+  return { peaks: res.peaks, rest: [], setAside: false };
 }

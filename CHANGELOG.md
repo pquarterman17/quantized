@@ -6,6 +6,47 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.56.1] - 2026-12-19
+
+This release covers PRs #1868-#1873 since v0.56.0. It corrects a wrong slope in Deming fits, makes the joint peak fit converge on real powder scans, and keeps results that used to be lost on reopening or in corrections. **If you have Deming fits of data that decrease with x, run them again: versions up to 0.56.0 could report the wrong slope.** Workspace files are unchanged.
+
+### Added
+
+- **Results table beside the plot.** An automatically placed results table that finds no clear spot goes to the right of the plot, which narrows to make room, on screen and in export. A table you placed never moves (#1871).
+- **Choose background degree from the data** for Fit all together, on by default; a degree you type is kept (#1872).
+- **Weight by counting statistics** for Fit all together, off by default and recorded in the saved peak table (#1872).
+- Pasting cells reads percent (12% is 0.12), currency, accounting negatives, spaced and apostrophe groups, and decimal commas. A cell whose meaning is ambiguous is skipped and listed in a notice that stays until dismissed (#1873).
+
+### Changed
+
+- **Fit all together** keeps every peak inside its own window, names the peaks that need review and says what to change when it does not converge (#1872).
+- The Peak analyzer uses the XRD search of Find peaks on powder scans, keeps each peak in its window, and says when found peaks were left out of the fit. Limits you typed or saved in a recipe are unchanged (#1872).
+- Curve fit starts from the plotted curve, and the robust fit estimates its scale from its own residuals (#1870).
+- The XRD search finds more close weak neighbours and screens satellites by width (#1868).
+- ODE and convolution fits are drawn smooth, and a headerless pasted table with grouped numbers is read (#1869).
+- Page legend rows that share a colour or a name carry their panel letters (#1873).
+
+### Fixed
+
+- **Deming fit of decreasing data** returned the wrong slope (for example +0.5 for a true slope of -2). Vertical data now reports an undefined slope (#1870).
+- Units and Background corrections in Magnetometry keep the bound error columns: scaled with the units, unchanged by a background subtraction (#1873).
+- ODE, convolution, piecewise and global fits keep their name, parameters and smooth curve after saving and reopening (#1873).
+- Shrinking a Figure Page grid rearranges the panels instead of dropping one (#1873).
+- Editing the peak list while a peak search is still running keeps your edit (#1872).
+- An X axis break draws on screen for data whose x is not strictly increasing, and a note says why when a break cannot be drawn (#1872).
+- Export uses the screen's range for a log axis over such data (#1872).
+- On a log axis a zero or negative point is a gap on screen, as in export (#1873).
+- A peak table keeps its Kα doublet on reopen (#1868), and has no d-spacing column when the X-ray source is none (#1872).
+- A zero-length error bar draws no caps, on screen and in export (#1870, #1871).
+- Results table text is never clipped in export (#1871).
+
+### Known issues
+
+Both are in every earlier release and will be fixed next.
+
+- **Film thickness (FFT)** under XRD & reflectivity reads x as 2θ in degrees. On data already in Q (such as `.refl` files) its thickness is wrong.
+- **Reflectivity FFT** can report a single film as a superlattice, because the film's own harmonics look like repeats. The peak it ranks first can also change with the preprocessing option. Check a thickness against the fringe spacing (2π/ΔQ) before using it.
+
 ## [0.56.0] - 2026-12-19
 
 This release covers PRs #1836-#1866 since v0.55.0. Fit curves now draw smooth on screen and in export and follow the axis of the curve they fit; the XRD peak search was rebuilt and checked against every 1-D scan in the test corpus; drag and drop reaches worksheets, legends, fit ranges and the Figure Page; and a batch of panel, legend and plot fixes. Workspace files are unchanged: this build reads and writes `.dwk` versions up to 13, like v0.55.0. One new optional key (`panel.cellChannels`) is written only when a panel window splits a sheet per channel, an option that is off by default; v0.55.0 and earlier ignore the key and draw every channel of such a cell on one axis.

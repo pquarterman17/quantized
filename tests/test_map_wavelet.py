@@ -17,13 +17,18 @@ from quantized.datastruct import DataStruct  # noqa: E402
 from quantized.io._array_books import grid_map_datastruct  # noqa: E402
 
 client = TestClient(app, raise_server_exceptions=False)
-RNG = np.random.default_rng(22)
 NY, NX = 40, 52  # not powers of two: waverec2 pads, the result is trimmed back
 
 
 def _clean() -> np.ndarray:
     yy, xx = np.mgrid[0:NY, 0:NX]
     return np.exp(-((xx - 26) ** 2 + (yy - 20) ** 2) / 90.0) + 0.3 * np.sin(xx / 6.0)
+
+
+def _noise(seed: int = 22) -> np.ndarray:
+    """Planted noise, sigma 0.1. Seeded per call: a generator shared by the module
+    would make each test's data depend on which tests ran before it."""
+    return np.random.default_rng(seed).normal(0, 0.1, (NY, NX))
 
 
 def _map(z: np.ndarray) -> DataStruct:
@@ -40,7 +45,7 @@ def _grid(z: np.ndarray) -> map_ops.MapGrid:
 @pytest.mark.parametrize("wavelet", ["haar", "db4", "sym4", "bior2.2"])
 @pytest.mark.parametrize("mode", ["symmetric", "periodization", "zero"])
 def test_no_thresholding_round_trips_to_1e12(wavelet: str, mode: str) -> None:
-    z = _clean() + RNG.normal(0, 0.1, (NY, NX))
+    z = _clean() + _noise()
     out, info = map_wavelet.wavelet_map(_grid(z), "denoise", wavelet=wavelet, mode=mode, value=0.0)
     np.testing.assert_allclose(out.z, z, rtol=0, atol=1e-12)
     assert info["threshold_value"] == 0.0
@@ -49,7 +54,7 @@ def test_no_thresholding_round_trips_to_1e12(wavelet: str, mode: str) -> None:
 
 
 def test_denoise_equals_direct_pywavelets() -> None:
-    z = _clean() + RNG.normal(0, 0.1, (NY, NX))
+    z = _clean() + _noise()
     out, info = map_wavelet.wavelet_map(
         _grid(z), "denoise", wavelet="db4", level=2, threshold="soft"
     )
@@ -63,12 +68,26 @@ def test_denoise_equals_direct_pywavelets() -> None:
     # and it denoises: closer to the clean map than the noisy one is
     clean = _clean()
     assert np.sqrt(np.mean((out.z - clean) ** 2)) < np.sqrt(np.mean((z - clean) ** 2))
-    # sigma estimate recovers the planted noise
-    assert sigma == pytest.approx(0.1, rel=0.2)
+
+
+def test_the_noise_estimate_recovers_the_planted_noise() -> None:
+    # One 40x52 draw scatters by about 5 %, so average. "symmetric" mirrors the edges,
+    # which lowers the median on a map this small (about 0.082); "periodization" does not.
+    def mean_sigma(mode: str) -> float:
+        runs = (
+            map_wavelet.wavelet_map(
+                _grid(_clean() + _noise(seed)), "denoise", wavelet="db4", level=2, mode=mode
+            )[1]["sigma"]
+            for seed in range(60)
+        )
+        return float(np.mean(list(runs)))
+
+    assert mean_sigma("periodization") == pytest.approx(0.1, rel=0.05)
+    assert 0.07 < mean_sigma("symmetric") < 0.1
 
 
 def test_smooth_zeroes_the_chosen_levels_and_nothing_else() -> None:
-    z = _clean() + RNG.normal(0, 0.1, (NY, NX))
+    z = _clean() + _noise()
     out, info = map_wavelet.wavelet_map(_grid(z), "smooth", wavelet="haar", level=3, zero="1,2")
     c = pywt.wavedec2(z, "haar", mode="symmetric", level=3)
     ref = [c[0], c[1], tuple(np.zeros_like(b) for b in c[2]), tuple(np.zeros_like(b) for b in c[3])]
@@ -115,7 +134,7 @@ def test_blank_cells_are_refused() -> None:
 
 
 def _post(**kw):
-    body = {"dataset": _map(_clean() + RNG.normal(0, 0.1, (NY, NX))).to_dict(), "op": "wavelet2d"}
+    body = {"dataset": _map(_clean() + _noise()).to_dict(), "op": "wavelet2d"}
     return client.post("/api/map-ops/apply", json={**body, **kw})
 
 

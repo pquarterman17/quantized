@@ -12930,6 +12930,11 @@ export interface components {
         /** FitMultiPeakRequest */
         FitMultiPeakRequest: {
             /**
+             * Bg Auto
+             * @default false
+             */
+            bg_auto?: boolean;
+            /**
              * Bg Degree
              * @default 1
              */
@@ -12939,6 +12944,8 @@ export interface components {
              * @default false
              */
             constrain?: boolean;
+            /** Count Scale */
+            count_scale?: number | null;
             /** Dataset */
             dataset?: {
                 [key: string]: unknown;
@@ -12978,6 +12985,12 @@ export interface components {
                 number,
                 number
             ][] | null;
+            /**
+             * Weighting
+             * @default none
+             * @enum {string}
+             */
+            weighting?: "none" | "counts";
             /** X */
             x?: number[] | null;
             /** X Channel */
