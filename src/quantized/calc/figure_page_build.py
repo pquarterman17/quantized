@@ -34,8 +34,11 @@ if TYPE_CHECKING:
 __all__ = ["_build_page_figure"]
 
 
-def _held_label(fig: Any, ax: Any, text: Any) -> None:
-    """Remember a drawn auto letter so the finished page can clear it of legends and numbers."""
+def _held_label(fig: Any, ax: Any, text: Any, letter: str = "") -> None:
+    """Remember a drawn auto letter so the finished page can clear it of legends and numbers, and
+    the panel's letter (inside or outside the frame) for a page legend that must name panels."""
+    if letter:
+        fig.__dict__.setdefault("_qz_panel_letters", {})[ax] = letter
     if text is not None:
         hold_auto_label(fig, ax, text)
 
@@ -154,7 +157,7 @@ def _build_page_figure(
             if bands is not None:  # a mixed page's cell: the page's band scale, as a pinned panel's
                 fpm.scale_cell_axes(ax, bands, idx)
         axes.append(ax)
-        _held_label(fig, ax, _place_label(ax, safe_mathtext_label(text), label_pos, st))
+        _held_label(fig, ax, _place_label(ax, safe_mathtext_label(text), label_pos, st), text)
     mixed = any(p.page_rect is not None for p in ordered)
     framed = free_placement or fpm.bandable_mixed(ordered, mixed)
     fpb.remember_axes(fig, axes, ordered if framed else [])
@@ -167,7 +170,7 @@ def _build_page_figure(
         fig.canvas.draw()
         for throwaway, p, text in deferred:
             frame_ax = finish_grid_cell_fallback(fig, p, st, throwaway)
-            _held_label(fig, frame_ax, _place_label(frame_ax, text, label_pos, st))
+            _held_label(fig, frame_ax, _place_label(frame_ax, text, label_pos, st), text)
         if resize_mode == "tight":
             # Freeze positions: prevent tight_layout from re-running at the caller's final
             # savefig against a now-different axes set (the throwaway gone, the facet's real
