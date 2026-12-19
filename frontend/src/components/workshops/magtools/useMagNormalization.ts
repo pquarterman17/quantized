@@ -52,7 +52,7 @@ import { profileFromRecord } from "../../../lib/sampleProfileSeed";
 import { seedChoice, useReopenSeed } from "../resultcommit/useReopenSession";
 import { useReplaceLayoutBlock } from "../resultcommit/useReplaceLayoutBlock";
 import { magChannelsExtra } from "./magReopen";
-import { carryNote, sourceErrors, withCarriedErrors, type CarriedColumn } from "./magErrorCarry";
+import { carryNote, sourceErrors, withCarriedErrors, type CarriedColumn } from "../../../lib/derivedErrorCarry";
 import {
   FIELD_UNITS,
   requestView,

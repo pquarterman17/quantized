@@ -1,4 +1,4 @@
-// Carrying a source's bound error columns into a derived magnetometry dataset.
+// Carrying a source's bound error columns into a derived dataset (magnetometry tools, hysteresis background).
 //
 // The Units and Background tools write a NEW one-column worksheet for the
 // plotted moment. Before this module they wrote ONLY the moment, so the error
@@ -17,9 +17,9 @@
 // contradicts the value it describes, or its target is a different X axis than
 // the one the tool read) is DROPPED, never carried, and the tool says so.
 
-import { compareUnits } from "../../../lib/errorUnitEvidence";
-import { figureSeedErrorBindings, type ErrorBinding } from "../../../lib/errorRoles";
-import type { DataStruct, Dataset } from "../../../lib/types";
+import { compareUnits } from "./errorUnitEvidence";
+import { figureSeedErrorBindings, type ErrorBinding } from "./errorRoles";
+import type { DataStruct, Dataset } from "./types";
 
 export interface CarriedColumn {
   /** The binding as the OUTPUT will hold it (channel assigned by `withCarriedErrors`). */
