@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { carryRolesByLabel, transformErrorRule } from "./transformErrorRule";
 import type { DataStruct, Dataset } from "./types";
+import { joinWorksheets } from "./worksheetJoin";
 
 const src: Dataset = {
   id: "a", name: "a.csv",
@@ -50,5 +51,11 @@ describe("reshape error rules", () => {
   it("the source's own unbound error-named column stays unbound (the user's explicit choice)", () => {
     const unbound: Dataset = { ...src, data: { ...src.data, labels: ["A", "A err", "B err"], units: ["V", "V", "V"] } };
     expect(carryRolesByLabel(unbound, out(["A", "A err", "B err"], ["V", "V", "V"])).errorRoles).toEqual(src.errorRoles);
+  });
+
+  it("two files with the same column names each keep their own error column after a real Join", () => {
+    const joined = joinWorksheets(src.data, { ...src.data, values: src.data.values.map((r) => r.map((v) => v * 10)) }, -1, -1, "inner");
+    const roles = transformErrorRule("join", src, joined).errorRoles!;
+    expect(roles.map((b) => [joined.labels[b.channel], joined.labels[b.target]])).toEqual([["A err", "A"], ["Right: A err", "Right: A"]]);
   });
 });
