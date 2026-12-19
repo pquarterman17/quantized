@@ -42,3 +42,24 @@ describe("error bars on a log axis", () => {
     expect(ctx.stroke).toHaveBeenCalledTimes(3);
   });
 });
+
+describe("zero-length error bars", () => {
+  it("draw no cap tick on a point whose error is zero (symmetric)", () => {
+    const { u, ctx } = fake(1);
+    drawErrorBars(u, new Map([[1, [0, 0.5, 0]]]), "#000", 3);
+    expect(ctx.stroke).toHaveBeenCalledTimes(1);
+  });
+
+  it("draw nothing at all for an all-zero column", () => {
+    const { u, ctx } = fake(1);
+    drawErrorBars(u, new Map([[1, [0, 0, 0]]]), "#000", 3);
+    drawErrorSpans(u, new Map([[1, [{ axis: "y", plus: [0, 0, 0], minus: [0, 0, 0] }]]]), "#000", 3);
+    expect(ctx.stroke).not.toHaveBeenCalled();
+  });
+
+  it("keep a span that is zero on one side only", () => {
+    const { u, ctx } = fake(1);
+    drawErrorSpans(u, new Map([[1, [{ axis: "y", plus: [0, 0, 0], minus: [1, 1, 1] }]]]), "#000", 3);
+    expect(ctx.stroke).toHaveBeenCalledTimes(3);
+  });
+});

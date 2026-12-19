@@ -21,7 +21,9 @@ fitter (``calc.fitting.curve_fit`` is untouched):
   the tests use as the oracle.
 
 Provisional, owner to confirm: the automatic ``f_scale`` (normal-consistent
-MAD of the plain least-squares residuals), the outlier flag (robust weight
+MAD of the ROBUST residuals: it starts from the least-squares residuals, which
+outliers inflate about 15-fold, and is re-estimated from each robust fit until
+it settles, as statsmodels' RLM re-estimates its scale), the outlier flag (robust weight
 < 0.5) and the parameter errors of the nonlinear robust fit (Gauss-Newton
 ``inv(J'J)`` of scipy's loss-modified Jacobian times the robust residual
 variance; an approximation, not an exact sandwich estimator).
@@ -43,6 +45,8 @@ LOSSES = ("linear", "soft_l1", "huber", "cauchy")
 MAX_POLY_DEGREE = 8
 TUKEY_C = 4.685  # Holland & Welsch (1977): 95 % efficiency under normal errors
 _MAD_NORM = 0.6744897501960817  # Phi^-1(3/4), statsmodels' Gaussian.ppf(3/4)
+_SCALE_PASSES = 25  # cap on the automatic-scale refinement (it settles in 2-4 passes)
+_SCALE_RTOL = 1e-4
 
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
 
@@ -57,7 +61,11 @@ def _mad(r: NDArray[np.float64]) -> float:
 
 
 def auto_f_scale(resid: ArrayLike) -> float:
-    """Default ``f_scale``: normal-consistent MAD of the residuals (provisional)."""
+    """Starting ``f_scale``: normal-consistent MAD of the residuals (provisional).
+
+    ``robust_curve_fit`` refines it from the robust residuals; on least-squares
+    residuals alone it is inflated by outliers.
+    """
     s = _mad(np.asarray(resid, dtype=float).ravel())
     if not math.isfinite(s) or s <= 0.0:
         raise ValueError("residual scale is zero: the data fit exactly, give f_scale explicitly")
@@ -134,10 +142,31 @@ def robust_curve_fit(
 
     ls = least_squares(resid, start, bounds=(lb, ub), method="trf", x_scale="jac")
     f = auto_f_scale(ls.fun) if f_scale is None else float(f_scale)
-    sol = ls if loss == "linear" else least_squares(
-        resid, ls.x, bounds=(lb, ub), method="trf", loss=loss, f_scale=f, x_scale="jac",
-        max_nfev=2000 * max(m, 1),
-    )
+
+    def robust_solve(scale: float, x0: NDArray[np.float64]) -> Any:
+        return least_squares(
+            resid, x0, bounds=(lb, ub), method="trf", loss=loss, f_scale=scale, x_scale="jac",
+            max_nfev=2000 * max(m, 1),
+        )
+
+    if loss == "linear":
+        sol = ls
+    else:
+        sol = robust_solve(f, ls.x)
+        if f_scale is None:
+            # The least-squares residuals the first scale came from are dragged
+            # toward the outliers, so that scale is far too large (15x on the
+            # S6 line) and the loss barely discounts them. Re-estimate it from
+            # the robust residuals and refit until it settles, as statsmodels'
+            # RLM re-estimates its MAD scale every iteration (Huber's
+            # "Proposal 2" family). Each pass starts from the previous
+            # solution; a pass with no positive scale keeps the last good one.
+            for _ in range(_SCALE_PASSES):
+                f_new = _mad(np.asarray(sol.fun, dtype=float))
+                if not (math.isfinite(f_new) and f_new > 0.0) or abs(f_new - f) <= _SCALE_RTOL * f:
+                    break
+                f = f_new
+                sol = robust_solve(f, sol.x)
     p = np.asarray(sol.x, dtype=float)
     r_w = np.asarray(resid(p), dtype=float)  # weighted residuals
     rw = _rho_weights(loss, r_w, f)

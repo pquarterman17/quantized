@@ -170,3 +170,53 @@ def test_routes() -> None:
     assert client.post("/api/fitting/robust-fit", json={**tiny, "model": "nope"}).status_code == 422
     bis = {**tiny, "method": "bisquare"}
     assert client.post("/api/fitting/robust-fit", json=bis).status_code == 422
+
+
+def _linear(x: np.ndarray, p: np.ndarray) -> np.ndarray:
+    return np.asarray(p[0] * x + p[1], dtype=float)
+
+
+@pytest.mark.parametrize("loss", ["soft_l1", "huber", "cauchy"])
+def test_auto_scale_is_the_inlier_scale_not_the_outlier_inflated_one(loss: str) -> None:
+    # 4 gross outliers in 60 points (noise sigma 0.3). The scale taken from the
+    # plain least-squares residuals was about 1.2, four times the noise; refined
+    # from the robust residuals it lands on the noise (measured 0.28-0.35).
+    x, y = _line_with_outliers()
+    out = robust_curve_fit(x, y, _linear, [1.0, 0.0], loss=loss)
+    ls_res = _linear(x, out["lsParams"]) - y
+    ls_scale = float(np.median(np.abs(ls_res)) / 0.6744897501960817)
+    assert out["fScaleAuto"]
+    assert 0.2 < out["fScale"] < 0.45
+    assert out["fScale"] < ls_scale / 2.5
+    assert out["params"][0] == pytest.approx(0.7, abs=0.03)
+    assert out["params"][1] == pytest.approx(2.0, abs=0.2)
+    assert {5, 20, 41, 50} <= set(out["outliers"].tolist()) or loss == "huber"
+
+
+def test_auto_scale_is_a_fixed_point_of_the_robust_residuals() -> None:
+    x, y = _line_with_outliers()
+    out = robust_curve_fit(x, y, _linear, [1.0, 0.0], loss="soft_l1")
+    again = float(np.median(np.abs(out["residuals"])) / 0.6744897501960817)
+    assert out["fScale"] == pytest.approx(again, rel=1e-3)
+
+
+def test_auto_scale_on_clean_data_matches_the_noise() -> None:
+    rng = np.random.default_rng(5)
+    x = np.linspace(0, 10, 200)
+    y = 1.0 + 2.0 * x + 0.5 * rng.standard_normal(200)
+    out = robust_curve_fit(x, y, _linear, [1.0, 0.0], loss="soft_l1")
+    assert out["fScale"] == pytest.approx(0.5, rel=0.25)
+
+
+def test_a_given_scale_is_never_refined() -> None:
+    x, y = _line_with_outliers()
+    out = robust_curve_fit(x, y, _linear, [1.0, 0.0], loss="soft_l1", f_scale=1.0)
+    assert out["fScale"] == 1.0 and not out["fScaleAuto"]
+
+
+def test_bisquare_scale_is_robust_with_outliers() -> None:
+    # The IRLS path re-estimates its MAD scale from each iterate (statsmodels'
+    # RLM), so it never inherited the OLS inflation.
+    x, y = _line_with_outliers()
+    out = bisquare_irls(x, y)
+    assert 0.2 < out["scale"] < 0.45
