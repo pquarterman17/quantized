@@ -11,7 +11,8 @@ candidate with a stated reason:
 3. ``screen_ka2`` -- when the source's K-alpha1 / K-alpha2 lines are known, a
    candidate that is a taller peak's K-alpha2 copy is not a reflection;
 4. ``add_residual_peaks`` -- a weak peak on the flank of a strong one has no
-   valley of its own; it is found in the residual of a joint cluster fit.
+   valley of its own; it is found in the residual of a joint cluster fit, and its finds
+   go through the same satellite check as step 3.
 
 The removed candidates are returned too (``rejected``), each with its reason, so
 nothing leaves the list silently.
@@ -31,7 +32,7 @@ from .peak_noise import COUNT_FLOOR_REL, estimate_noise, poisson_noise_scale
 from .peak_rescue import rescue_broad
 from .peak_residual import add_residual_peaks
 from .peak_resolution import screen_narrow
-from .peak_satellites import screen_satellites
+from .peak_satellites import satellite_veto, screen_satellites
 from .peak_screen import screen_broad, screen_pedestal
 from .peak_xrd_drops import report_dropped
 from .peaks import find_peaks_robust
@@ -137,7 +138,9 @@ def find_xrd_peaks(
     rejected += too_narrow
     if peaks and bool(np.all(np.diff(xv) > 0)):
         peaks = add_residual_peaks(
-            xv, yv, bg, peaks, spec=ka2, sigma=_signal_sigma(yv, smooth), smooth_pts=smooth
+            xv, yv, bg, peaks, spec=ka2, sigma=_signal_sigma(yv, smooth), smooth_pts=smooth,
+            veto=satellite_veto(satellite_lines(l1), l1, dx) if l1 is not None else None,
+            rejected=rejected,
         )
     if peaks or dropped:
         base = estimate_noise(yv, COUNT_FLOOR_REL) * poisson_noise_scale(yv, _LEVEL_WIDTHS * smooth)
@@ -148,7 +151,7 @@ def find_xrd_peaks(
         rejected += bumps
     rejected += report_dropped(
         dropped, peaks, rejected, ka2=ka2, dx=dx, wavelength=l1,
-        lines=satellite_lines(l1) if l1 is not None else [],
+        lines=satellite_lines(l1) if l1 is not None else [], profile=(xv, yv - bg),
     )
     rejected.sort(key=lambda r: r["center"])
     return peaks, bg, rejected

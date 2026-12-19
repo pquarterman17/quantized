@@ -17,6 +17,7 @@ Poisson noise there.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -52,7 +53,10 @@ VALLEY_SIGMA = 3.0
 #: An added peak must be at least this fraction of the cluster's tallest fitted peak: the
 #: residual of a very strong peak (2e6 counts) carries profile misfit of a few tenths of
 #: a percent that is statistically "significant" yet is the peak's own wing, not a peak.
-MIN_REL_HEIGHT = 0.03
+#: 5 %: the weak neighbours this search exists for are 1:10 (10 %, a chi-square drop of
+#: 350-1500); a 4.7 % one 1.3 FWHM from La2NiO4_1's 32.8 deg peak drops it by only 119, the size of
+#: the asymmetry a symmetric profile leaves, so it stays unlisted.
+MIN_REL_HEIGHT = 0.05
 #: A cluster whose narrowest peak spans fewer scan steps than this is not searched: with
 #: under two samples per FWHM the profile is not resolved, and the "residual" of a fitted
 #: peak is the sampling of its own top, not a neighbour (a 0.014 deg line at 0.02 deg steps
@@ -157,6 +161,8 @@ def add_residual_peaks(
     x: NDArray[np.float64], y: NDArray[np.float64], bg: NDArray[np.float64],
     peaks: list[dict[str, Any]], *, spec: Ka2Spec | None, sigma: NDArray[np.float64],
     smooth_pts: int,
+    veto: Callable[[dict[str, Any], list[dict[str, Any]]], dict[str, Any] | None] | None = None,
+    rejected: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Return ``peaks`` plus the weak ones the residual search finds.
 
@@ -164,6 +170,11 @@ def add_residual_peaks(
     scale of the SIGNAL, not the background). Members of a cluster that gained
     a peak take their centre/FWHM/height from the joint fit; the others are
     returned untouched. The result is sorted by centre.
+
+    ``veto(candidate, listed)`` is asked about each peak the search would add: an entry
+    returned is the candidate's rejection (appended to ``rejected``) and the peak is not
+    listed. A satellite of a strong parent has no valley of its own either, so it is found
+    here as readily as a weak phase; the veto is the same physics the first-pass screen uses.
     """
     out = [dict(p) for p in peaks]
     if not peaks or x.size < 20:
@@ -200,11 +211,14 @@ def add_residual_peaks(
             smooth = np.convolve(np.pad(res, w // 2, mode="edge"), np.ones(w) / w, mode="valid")
             sm_sigma = ss / math.sqrt(w)
             score = smooth / sm_sigma
-            idx = int(np.argmax(score))
-            if not (1 <= idx < xs.size - 1) or score[idx] < MIN_SNR:
+            # the best-scoring MAXIMUM of the smoothed residual: beside a strong peak the
+            # noise sigma falls with distance, so the raw argmax of the score can sit on
+            # the slope of the very shoulder it should have found the top of
+            tops = np.flatnonzero((smooth[1:-1] >= smooth[:-2]) & (smooth[1:-1] >= smooth[2:])) + 1
+            tops = tops[score[tops] >= MIN_SNR]
+            if tops.size == 0:
                 break
-            if not (smooth[idx] >= smooth[idx - 1] and smooth[idx] >= smooth[idx + 1]):
-                break
+            idx = int(tops[np.argmax(score[tops])])
             c_new = float(xs[idx])
             fits = [(float(th[4 + 3 * i]), float(th[5 + 3 * i])) for i in range(k)]
             if any(abs(c_new - c) < VALLEY_SEPARATION_FWHM * 0.5 * (fw + fw_med) for c, fw in fits):
@@ -244,7 +258,12 @@ def add_residual_peaks(
                 out[i]["fwhm"] = float(th[5 + 3 * n_i])
                 out[i]["height"] = float(th[3 + 3 * n_i])
     for a in added_total:  # overlapping cluster windows can find one peak twice
-        if all(_apart(a, o) for o in out):
+        if not all(_apart(a, o) for o in out):
+            continue
+        gone = veto(a, out) if veto is not None else None
+        if gone is None:
             out.append(a)
+        elif rejected is not None:
+            rejected.append(gone)
     out.sort(key=lambda p: p["center"])
     return out
