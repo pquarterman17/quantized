@@ -13,6 +13,7 @@
 import { dropGapRows, restoreGapRows, type FinitePairs } from "../../../lib/api/finitePairs";
 import type { GlobalFitResult } from "../../../lib/api/globalFit";
 import type { FitRangeInput } from "../../../lib/analysisRangeRule";
+import { errorBoundChannels } from "../../../lib/fitChannels";
 import { selectedFitData } from "../../../lib/fitselection";
 import { ownXKey } from "../../../lib/perSeriesX";
 import type { RowRange } from "../../../lib/rowRange";
@@ -40,11 +41,12 @@ export function sharedRowWindow(window: RowRange | null, onActive: boolean): Row
 
 export const memberKey = (m: Pick<GlobalMember, "datasetId" | "yKey">): string => `${m.datasetId}:${m.yKey}`;
 
-/** Every value channel of `ds` except the plotted X and role-tagged columns. */
+/** Every value channel of `ds` except the plotted X, role-tagged columns and error columns. */
 export function channelMembers(ds: Dataset, xKey: number | null): GlobalMember[] {
+  const errorColumns = errorBoundChannels(ds); // an error column is not a curve (lib/fitChannels)
   return ds.data.labels
     .map((label, yKey) => ({ datasetId: ds.id, xKey, yKey, label }))
-    .filter((m) => m.yKey !== xKey && !ds.channelRoles?.[m.yKey]);
+    .filter((m) => m.yKey !== xKey && !ds.channelRoles?.[m.yKey] && !errorColumns.has(m.yKey));
 }
 
 /** The active dataset's X/primary-Y columns, matched by label in each dataset. */

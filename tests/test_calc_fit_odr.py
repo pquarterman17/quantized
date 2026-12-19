@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from typing import Any
 
@@ -84,3 +85,56 @@ def test_odr_size_mismatch_raises() -> None:
 def test_odr_nonpositive_lambda_raises() -> None:
     with pytest.raises(ValueError, match="lambda_ must be positive"):
         odr_fit([0.0, 1.0, 2.0], [0.0, 1.0, 2.0], lambda_=0.0)
+
+
+@pytest.mark.parametrize("true_slope", [-50.0, -2.0, -0.01, 0.01, 0.5, 3.0, 50.0])
+@pytest.mark.parametrize("lam", [0.25, 1.0, 4.0])
+def test_odr_matches_scipy_odr_for_either_sign(true_slope: float, lam: float) -> None:
+    # The sign of the slope must not change which Deming root is chosen.
+    from scipy import odr
+
+    rng = np.random.default_rng(7)
+    x = np.linspace(-3.0, 3.0, 25) + 0.05 * rng.standard_normal(25)
+    y = (
+        true_slope * np.linspace(-3.0, 3.0, 25)
+        + 1.0
+        + 0.05 * abs(true_slope) * rng.standard_normal(25)
+    )
+    r = odr_fit(x, y, lambda_=lam)
+    # scipy.odr weights are 1/sigma^2; lambda = var(y err)/var(x err).
+    out = odr.ODR(
+        odr.RealData(x, y, sx=1.0, sy=math.sqrt(lam)),
+        odr.Model(lambda b, v: b[0] * v + b[1]),
+        beta0=[float(np.polyfit(x, y, 1)[0]), 0.0],
+    ).run()
+    assert r["slope"] == pytest.approx(out.beta[0], rel=1e-5)
+    assert r["intercept"] == pytest.approx(out.beta[1], rel=1e-3, abs=1e-4)
+
+
+def test_odr_negating_y_negates_slope_and_intercept() -> None:
+    rng = np.random.default_rng(3)
+    x = np.linspace(0.0, 8.0, 30)
+    y = 1.7 * x + 2.0 + 0.3 * rng.standard_normal(30)
+    pos = odr_fit(x, y, lambda_=2.0)
+    neg = odr_fit(x, -y, lambda_=2.0)
+    assert neg["slope"] == pytest.approx(-pos["slope"], rel=1e-12)
+    assert neg["intercept"] == pytest.approx(-pos["intercept"], rel=1e-12)
+    assert neg["rss"] == pytest.approx(pos["rss"], rel=1e-12)
+
+
+def test_odr_decreasing_exact_line() -> None:
+    x = np.linspace(0.0, 5.0, 11)
+    r = odr_fit(x, -2.0 * x + 1.0)
+    assert r["slope"] == pytest.approx(-2.0, rel=1e-12)
+    assert r["intercept"] == pytest.approx(1.0, abs=1e-10)
+
+
+def test_odr_horizontal_and_vertical() -> None:
+    x = np.array([1.0, 2.0, 3.0, 4.0])
+    assert odr_fit(x, [5.0, 5.0, 5.0, 5.0])["slope"] == 0.0
+    # Tiny negative correlation on a flat cloud stays near zero, no cancellation blow-up.
+    y = 5.0 + 1e-9 * np.array([1.0, -1.0, 1.0, -2.0])
+    assert abs(odr_fit(x, y)["slope"]) < 1e-8
+    # Vertical data has no finite slope: fail closed rather than return a number.
+    with pytest.raises(ValueError, match="undefined"):
+        odr_fit([2.0, 2.0, 2.0, 2.0], [1.0, 2.0, 3.0, 4.0])
