@@ -39,6 +39,7 @@ import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { useReopenSeed } from "../resultcommit/useReopenSession";
 import { datasetInputsToken } from "../workbench/inputsKey";
+import { carryNote, sourceErrors, withCarriedErrors, type CarriedColumn } from "./magErrorCarry";
 import { resolveMagInputs } from "./magInputs";
 import { magChannelsExtra, reopenedMagTab } from "./magReopen";
 
@@ -337,7 +338,17 @@ export function useMagTools(): MagToolsState {
         fit = { kind: "mt", slope: res.slope, intercept: res.intercept };
         status = `subtracted high-T background (slope ${res.slope.toExponential(2)})`;
       }
-      const data: DataStruct = {
+      // Subtracting a fitted background shifts the moment and leaves each point's
+      // own error as measured; the fit's uncertainty is not propagated. A bound
+      // x error is untouched (x is unchanged).
+      const found = sourceErrors(ds, inputs.data, yKey, inputs.xKey);
+      const cols: CarriedColumn[] = found.carried.map((c) => ({
+        role: c.role, label: c.label, unit: c.unit, values: c.values.map((v) => Math.abs(v)),
+      }));
+      const note = carryNote(found, "kept unchanged (background fit uncertainty not included)");
+      if (found.dropped.length) warnings.push(`Error column dropped: ${found.dropped.join("; ")}.`);
+      if (note && !status.includes(note)) status = `${status}; ${note}`;
+      const base: DataStruct = {
         time: x, // the ORIGINAL x, gaps included — `corrected` is row-aligned to it
         values: corrected.map((v) => [v]),
         labels: [ds.data.labels[yKey] ?? "Moment"],
@@ -353,6 +364,7 @@ export function useMagTools(): MagToolsState {
           ownXKey(ds, request.xKey, yKey), // the X `time` was read from
         ),
       };
+      const { data, errorRoles } = withCarriedErrors(base, cols);
       const suffix = bgPath === "mh" ? "loop bg-sub" : "bg-sub";
       // One undo step with its Library result; the same correction of the same data
       // adds nothing; the output goes out of date when the source changes.
@@ -364,6 +376,7 @@ export function useMagTools(): MagToolsState {
         xKey: ownXKey(ds, request.xKey, yKey), // the X the data was read against (C9)
         name: `${stem()} (${suffix})`,
         data,
+        errorRoles,
         status,
       });
       if (outcome.kind === "refused") {

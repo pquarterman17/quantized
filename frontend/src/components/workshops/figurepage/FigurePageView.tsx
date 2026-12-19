@@ -43,7 +43,7 @@ import { PAGE_RESIZE_MODES } from "../../../lib/pageDocument";
 import { hasPinned, isPinned, pageSizeIn, slotRect } from "../../../lib/pageFreePlace";
 import { useApp } from "../../../store/useApp";
 import { FIGURE_FORMATS } from "../figurebuilder/useFigureBuilder";
-import { presetOptions } from "../../../lib/figurePresets";
+import { presetPageOptions } from "../../../lib/figurePresets";
 import SlotGrid from "./SlotGrid";
 import { DatasetSourceList, SourceList } from "./SourceLists";
 import { PageBlockSources, SlotSpanFields } from "./PageBlockSources";
@@ -207,7 +207,7 @@ export default function FigurePageView() {
           <label className="qzk-field-lbl" htmlFor={fid("style")}>Style</label>
           <Select
             id={fid("style")}
-            options={presetOptions(p.style)}
+            options={presetPageOptions(p.style, p.rows)}
             value={p.style}
             onChange={(e) => p.setStyle(e.target.value)}
           />

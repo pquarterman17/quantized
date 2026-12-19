@@ -82,3 +82,24 @@ def test_headerless_bare_grouped_paste_refuses_instead_of_guessing():
     with pytest.raises(ValueError, match="decimal or a thousands"):
         _paste("1,000\t1,000\n2,000\t2,500\n")
 
+
+
+def test_formatted_sheet_cells_are_read_with_their_wrappers(tmp_path):
+    """``$1,000.5``, ``1,000.5%``, ``(1,234.5)`` and a Unicode minus: one meaning each."""
+    rows = [
+        "x\tcash\tshare\tnet",
+        "1\t$1,000.5\t1,000.5%\t(1,234.5)",
+        "2\t$2,500.25\t50%\t\u22122,000.5",
+        "3\t$7\t2%\t3.5",
+    ]
+    ds = _read(tmp_path, "\n".join(rows) + "\n")
+    assert ds.values[:, 0].tolist() == [1000.5, 2500.25, 7.0]
+    assert ds.values[:, 1].tolist() == [10.005, 0.5, 0.02]  # a percent is a fraction
+    assert ds.values[:, 2].tolist() == [-1234.5, -2000.5, 3.5]
+
+
+def test_percent_beside_a_bare_number_and_mixed_currencies_stay_closed():
+    matrix = np.array([[np.nan], [np.nan], [np.nan]])
+    assert ungroup_us_columns(["p"], matrix.copy(), [["1,000.5%"], ["12%"], ["7"]]) == []
+    assert ungroup_us_columns(["c"], matrix.copy(), [["$1,000.5"], ["\u20ac2,500.25"], ["3"]]) == []
+    assert ungroup_us_columns(["s"], matrix.copy(), [["1,000.5"], ["--5"], ["3"]]) == []

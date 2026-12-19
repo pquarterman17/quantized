@@ -31,6 +31,8 @@ import {
 } from "../../../lib/clipboardGrid";
 import type { SeriesDirection, SeriesUnit } from "../../../lib/gridSeries";
 import { editRefusalNotice, isRederived } from "../../../lib/rederived";
+import { formsNote, skippedNotice, STICKY_MS } from "../../../lib/pasteNotice";
+import { toast } from "../../../store/toasts";
 import { mirrorBlockWhy, refuseMirrorEdit } from "../../../store/mirrorEditRefusal";
 import { looksAfter, notesAfter, notesAfterPaste } from "../../../store/cellNotesPaste";
 import { useApp } from "../../../store/useApp";
@@ -243,12 +245,10 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
           return;
         }
         const targets = pasteTargetRows(src.order, anchor);
-        const { edits, clippedCells, readOnlyCells, skippedCells, newLevels, firstRefusal } = pasteEdits(
-          grid,
-          targets,
-          cols[0],
-          bounds,
-        );
+        const result = pasteEdits(grid, targets, cols[0], bounds);
+        const { edits, clippedCells, readOnlyCells, skippedCells, newLevels, firstRefusal } = result;
+        const sticky = skippedNotice(result, (c) => (c < 0 ? "x" : ds?.data.labels[c] ?? `column ${c + 1}`));
+        if (sticky) toast(sticky, "danger", { ttlMs: STICKY_MS, replaces: "paste-skipped" });
         const skipped = skippedCells ? `skipped ${skippedCells} ${firstRefusal ? `it could not read (${firstRefusal})` : "non-numeric"}` : "";
         if (edits.length === 0) {
           src.setStatus(skipped ? `nothing pasted, ${skipped}` : "nothing pasted (outside the sheet or read-only columns)");
@@ -273,7 +273,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
           readOnlyCells ? `${readOnlyCells} on read-only columns` : "",
         ].filter(Boolean);
         const added = Object.values(newLevels).reduce((n, l) => n + l.length, 0);
-        const extra = [skipped, added ? `added ${added} level${added === 1 ? "" : "s"}` : ""].filter(Boolean);
+        const extra = [skipped, ...formsNote(result), added ? `added ${added} level${added === 1 ? "" : "s"}` : ""].filter(Boolean);
         src.setStatus(
           `pasted ${edits.length} cell${edits.length === 1 ? "" : "s"}` +
             extra.map((e) => `, ${e}`).join("") +

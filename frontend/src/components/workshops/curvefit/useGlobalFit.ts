@@ -37,6 +37,7 @@ import { reportEmit } from "../../../lib/api/report";
 import { boundsForWire, parseFitParams, rowsForModel, rowsFromModel, type FitParamRow } from "../../../lib/fitParams";
 import { fmtNum } from "../../../lib/format";
 import { cancelJob, JobCancelledError, pollJob } from "../../../lib/jobs";
+import { onLoadFailure, runLazy } from "../../../lib/runLazy";
 import { effectiveChannels } from "../../../lib/plotdata";
 import { fitChannelOf } from "../../../lib/fitselection";
 import { fitRangeRefusal, type FitRangeInput } from "../../../lib/analysisRangeRule";
@@ -63,6 +64,7 @@ import {
   type GlobalSource,
 } from "./globalFitData";
 import { denseGlobalOverlays } from "./globalDense";
+import { globalFitRecordInputs } from "./globalFitRecord";
 import { takeBackOverlay } from "./fitOverlayOwnership";
 import { useExtendedGlobalOverlays } from "./useExtendedGlobalOverlays";
 import { planGlobalWeighting } from "./globalWeighting";
@@ -351,6 +353,9 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
         curveFit: true,
       }));
       const overlays = await denseGlobalOverlays(plain, data.map(({ ds }) => ds.data), modelList, fit); // smooth curves (lib/fitDense.ts)
+      // Durable: each member's parameters and the recipe that redraws its curve smooth after a save and reopen.
+      const records = globalFitRecordInputs(plain, data.map(({ ds }) => ds), modelList, fit);
+      if (records.length) void runLazy("Saving the fit record", () => import("../../../store/fitCurveRecordStore")).then((m) => records.forEach((r) => m.publishFitCurveRecord(r))).catch(onLoadFailure);
       setShown(null);
       stamp.record(launchKey);
       setResult({ fit, members, overlays, weighting: plan.text });

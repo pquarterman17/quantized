@@ -161,6 +161,20 @@ describe("useFigurePage", () => {
     expect(result.current.slots[1].source?.id).toBe("w1");
   });
 
+  it("shrinking the columns reflows the panels instead of dropping one ", () => {
+    const { result } = renderHook(() => useFigurePage());
+    act(() => result.current.setGrid(2, 3));
+    ["a", "b", "c", "d"].forEach((id, i) => act(() => result.current.assign(i, { kind: "window", id, name: id })));
+    act(() => result.current.setGrid(2, 2));
+    expect([result.current.rows, result.current.cols]).toEqual([2, 2]);
+    expect(result.current.slots.map((s) => s.source?.id)).toEqual(["a", "b", "c", "d"]);
+    expect(useApp.getState().status).toMatch(/reflowed/);
+    // a grid too small for them grows the dimension the user did not touch
+    act(() => result.current.setGrid(1, 1));
+    expect([result.current.rows, result.current.cols]).toEqual([1, 4]);
+    expect(result.current.slots.map((s) => s.source?.id)).toEqual(["a", "b", "c", "d"]);
+  });
+
   // FIGURE_AUTHORING_WORKFLOW_PLAN F3.1: the hook maintains its grid geometry
   // and output settings as ONE PageDocument draft, and derives a full
   // persistable projection (`pageDocument`) — panels reference a canonical
