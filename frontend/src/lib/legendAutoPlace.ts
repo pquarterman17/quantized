@@ -225,7 +225,7 @@ export function placeLegend(u: uPlot, stage: HTMLElement): void {
     const cfresh = pickCorner(counts);
     // Every corner crossed by a curve or covered by the table: the middle of an edge, when it is clear (lib/legendCenterPlace).
     const mid = withObstacles(centerCounts(pts, r.width, r.height, lw, lh), obstacles, r.width, r.height, lw, lh);
-    const lc: string = pickCenter(mid, counts[corner]) ?? corner;
+    const lc: string = stage.dataset.lgPin ?? pickCenter(mid, counts[corner]) ?? corner; // a pin: where a results table's fit put it (Stage/tableLegendLive)
     if (stage.dataset.lc !== lc) stage.dataset.lc = lc;
     const fresh: string = pickCenter(mid, counts[cfresh]) ?? cfresh;
     if (stage.dataset.lcFresh !== fresh) stage.dataset.lcFresh = fresh;

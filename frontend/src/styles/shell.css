@@ -1151,7 +1151,7 @@ body {
 /* A tiny frame (placeLegend, under TINY_FRAME px: a docked tile with a second axis): a compact legend, text at a floor size,
    wide enough to keep a few letters beside the swatch even when that spills a little past the frame. */
 :is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend { padding: 3px 6px; --lg-sw: 12px; }
-:is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend .it { font-size: min(var(--lg-fs, var(--qz-legend-px, 15px)), 11px); gap: 4px; }
+:is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend .it { font-size: calc(min(var(--lg-fs, var(--qz-legend-px, 15px)), 11px) * var(--qz-lg-k, 1)); gap: 4px; }
 :is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend.auto { max-width: max(calc(var(--qz-frame-width, 100%) - 16px), 84px); }
 .qzk-legend.out { top: var(--qz-frame-top, 72px); right: calc(8px + var(--qz-table-room, 0px)); max-height: var(--qz-frame-height, 70%); max-width: min(260px, 40%); } /* the plot keeps 60% of a narrow stage */
 :is(.qzk-stage, .qzk-bg-stage):has(> .qzk-legend.out) { --qz-plot-right: calc(var(--qz-out-w, 200px) + 16px); }
@@ -1166,7 +1166,7 @@ body {
    (was 11px @ regular) to --font-size (13px @ regular / 12 compact / 14
    comfy) — still density-aware, no new preference. */
 .qzk-legend { font-family: var(--font-figure); } /* the legend is figure text: the export's own face */
-.qzk-legend .it { display: flex; align-items: center; gap: 7px; font-size: var(--lg-fs, var(--qz-legend-px, 15px)); color: var(--lg-color, var(--text-dim)); }
+.qzk-legend .it { display: flex; align-items: center; gap: 7px; font-size: calc(var(--lg-fs, var(--qz-legend-px, 15px)) * var(--qz-lg-k, 1)); color: var(--lg-color, var(--text-dim)); }
 .qzk-legend.fb .it { font-weight: 700; } /* PlotView.legendFont: --lg-fs is its size, fb / fi its bold and italic */
 .qzk-legend.fi .it { font-style: italic; }
 /* UX8-I: the reorder arrows are chrome inside the figure -- invisible at rest,
@@ -1878,3 +1878,8 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 html[data-qz-drag="fit-table"] .qzk-plotwin.dropping-add .qzk-plotwin-body::after { content: "+ Put the results table here"; }
 html[data-qz-drag="fit-table"] .qzk-graph-drop-add { font-size: 0; }
 html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the results table here"; font-size: 13px; }
+
+/* An auto legend that could not clear a results table in its first size (lib/tableLegendFit, set by Stage/tableLegendLive): two columns.
+   `--qz-lg-k` (its text share) is read by `.it` above; derived on the stage, never saved. */
+:is(.qzk-stage, .qzk-bg-stage)[data-lg-cols="2"] > .qzk-legend.auto .qzk-legend-content:not(:has(.qzk-legend-cols)) { display: block; column-count: 2; column-gap: 1.2em; }
+:is(.qzk-stage, .qzk-bg-stage)[data-lg-cols="2"] > .qzk-legend.auto .qzk-legend-content .it { break-inside: avoid; }
