@@ -14,6 +14,7 @@ import type uPlot from "uplot";
 import type { GraphLayer, LayerAt } from "../../lib/graphLayers";
 import { insetBoxRect, movedAt, resizedAt, type PxRect } from "../../lib/inset";
 import { autoTableAt } from "../../lib/tableAutoFit";
+import { clearOfLegend } from "../../lib/tableClearOfLegend";
 import { BESIDE_GAP } from "../../lib/tableBeside";
 import { besideFor, plottedPoints } from "./tableBesideLive";
 import { fitLabelBoxes, fitLabelCorners } from "../../store/fitAnnotationActions";
@@ -93,6 +94,7 @@ export default function GraphLayerBox({
     let raf = 0;
     let last: number[] = [];
     let fit: { key: string; at: LayerAt } | null = null; // an auto table's drawn box, kept while nothing it depends on changed
+    let clear: { key: string; at: LayerAt } | null = null; // ... and as moved off a legend the user placed
     // An auto legend never sits on a layer (lib/legendObstacles): tell it when this one lands, moves or goes.
     const relegend = () => {
       const u = plotRef?.current;
@@ -140,6 +142,15 @@ export default function GraphLayerBox({
         const key = `${Math.round(frame.width)}x${Math.round(frame.height)}|${layer.at.join(",")}|${layer.rows.length}|${plotRef?.current?.data?.[0]?.length ?? 0}`;
         if (fit?.key !== key) fit = { key, at: autoTableAt(layer.at, layer.rows, frame, plottedPoints(plotRef?.current)) };
         at = fit.at;
+        // A legend the user placed never moves: the table gives way to it (an auto legend moves off the table itself).
+        const lg = stage.querySelector<HTMLElement>(":scope > .qzk-legend:not(.out):not(.auto)");
+        if (lg) {
+          const lr = lg.getBoundingClientRect();
+          const box = { x0: lr.left - fr.left, y0: lr.top - fr.top, x1: lr.right - fr.left, y1: lr.bottom - fr.top };
+          const lkey = `${at.join(",")}|${[box.x0, box.y0, box.x1, box.y1].map(Math.round).join(",")}|${key}`;
+          if (clear?.key !== lkey) clear = { key: lkey, at: clearOfLegend(at, box, frame, plottedPoints(plotRef?.current)) };
+          at = clear.at;
+        }
       }
       const r = insetBoxRect(frame, at, g);
       // Whole pixels, and a move under one pixel is no move: the inset's plot
