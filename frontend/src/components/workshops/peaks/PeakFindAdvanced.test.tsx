@@ -5,14 +5,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { findPeaks } from "../../../lib/api/peaks";
+import { findPeaks, findXrdPeaks } from "../../../lib/api/peaks";
 import type { DataStruct, Peak } from "../../../lib/types";
 import { usePendingOps } from "../../../store/pendingOps";
 import { useApp } from "../../../store/useApp";
 import PeaksPanel from "./PeaksPanel";
 
 vi.mock("../../../lib/api", () => ({ fetchBookData: vi.fn(), reportEmit: vi.fn() }));
-vi.mock("../../../lib/api/peaks", () => ({ findPeaks: vi.fn(), fitMultiPeak: vi.fn(), fitPeak: vi.fn() }));
+vi.mock("../../../lib/api/peaks", () => ({ findPeaks: vi.fn(), findXrdPeaks: vi.fn(), fitMultiPeak: vi.fn(), fitPeak: vi.fn() }));
 vi.mock("../../overlays/ParamDialog", () => ({ askParams: vi.fn() }));
 
 const DATA: DataStruct = {
@@ -40,6 +40,7 @@ beforeEach(() => {
     peaksOpen: true,
   });
   vi.mocked(findPeaks).mockResolvedValue({ peaks: [peak(1), peak(3)], background: [] });
+  vi.mocked(findXrdPeaks).mockResolvedValue({ peaks: [peak(1), peak(3)], background: [], rejected: [] });
 });
 
 const detectedRows = () => screen.getByRole("table", { name: "detected peaks" }).querySelectorAll("tbody tr");
@@ -51,7 +52,7 @@ describe("PeaksPanel ▸ Advanced peak-find settings", () => {
     expect(Object.keys(vi.mocked(findPeaks).mock.calls[0]![0]).sort()).toEqual(["x", "y"]);
   });
 
-  it("enables the false-ripple guard automatically for a powder-XRD dataset", async () => {
+  it("a powder-XRD dataset goes to the XRD search (its false-ripple guard is built in)", async () => {
     useApp.setState((s) => ({
       datasets: s.datasets.map((d) => ({
         ...d,
@@ -60,7 +61,9 @@ describe("PeaksPanel ▸ Advanced peak-find settings", () => {
     }));
     render(<PeaksPanel />);
     await waitFor(() => expect(detectedRows()).toHaveLength(2));
-    expect(vi.mocked(findPeaks).mock.calls[0]![0]).toMatchObject({ strict_prominence: true });
+    expect(vi.mocked(findXrdPeaks).mock.calls[0]![0]).not.toHaveProperty("strict_prominence");
+    expect(Object.keys(vi.mocked(findXrdPeaks).mock.calls[0]![0]).sort()).toEqual(["x", "y"]);
+    expect(findPeaks).not.toHaveBeenCalled();
   });
 
   it("edited widths, window and background method go on the next find, and only they do", async () => {

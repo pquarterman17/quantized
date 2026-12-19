@@ -7,6 +7,26 @@
 import { postJSON } from "./http";
 import type { MultiFitResult, Peak, SinglePeakFit } from "../types";
 import type { components } from "./schema";
+import type { KaLines } from "../xrdWavelength";
+
+/** A candidate the XRD search removed, and why (nothing leaves the list silently). */
+export interface RejectedPeak {
+  center: number;
+  fwhm: number;
+  height: number;
+  kind: "broad" | "pedestal" | "ka2";
+  reason: string;
+  parentCenter?: number;
+}
+
+/** The /find settings the XRD search takes (no derivative finders) + the source lines. */
+export type FindXrdBody = Omit<Parameters<typeof findPeaks>[0], "finder" | "smooth_window" | "strict_prominence"> & Partial<KaLines>;
+
+/** Powder-XRD peak search: count-noise thresholds, hump and Kα2 screens, weak
+ *  neighbours (/api/peaks/find-xrd). `rejected` lists what was removed. */
+export function findXrdPeaks(body: FindXrdBody): Promise<{ peaks: Peak[]; background: (number | null)[]; rejected: RejectedPeak[] }> {
+  return postJSON("/api/peaks/find-xrd", body);
+}
 
 /** Robust peak detection -> peak list + estimated background. Omitted
  *  settings take the route defaults; the `_deg` fields are in x units, and
@@ -54,7 +74,9 @@ export function fitPeak(body: {
   model?: string;
   /** Keep the centre inside [x_lo, x_hi] and the width inside the window. */
   bounded?: boolean;
-}): Promise<SinglePeakFit> {
+  /** A linear background term (a window holding a neighbour's tail is not flat). */
+  sloped?: boolean;
+} & Partial<KaLines>): Promise<SinglePeakFit> {
   return postJSON("/api/peaks/fit", body);
 }
 
@@ -67,7 +89,7 @@ export function fitMultiPeak(body: {
   bg_degree?: number;
   constrain?: boolean;
   link_mode?: string;
-}): Promise<MultiFitResult> {
+} & Partial<KaLines>): Promise<MultiFitResult> {
   return postJSON("/api/peaks/fit-multi", body);
 }
 

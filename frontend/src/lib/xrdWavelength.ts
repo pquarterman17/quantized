@@ -37,10 +37,36 @@
 // back to the panel's own field, which the user can type, rather than to a
 // number this module cannot tell apart from a unit mistake.
 
+/** A source's Kα1 / Kα2 wavelengths (Å) and optional Kα2/Kα1 intensity ratio. */
+export interface KaLines {
+  ka1_a: number;
+  ka2_a: number;
+  ka2_ratio?: number;
+}
+
 const WAVELENGTH_KEYS = ["wavelength_a", "alpha1", "alpha_average"] as const;
 
 const MIN_A = 0.2;
 const MAX_A = 10;
+
+/** The source's two lines, for fitting each peak as a tied Kα1 + Kα2 doublet
+ *  (lib/api/peaks.ts `KaLines`). Kα1 is `wavelength_a` (XRDML) or `alpha1`
+ *  (Bruker); Kα2 is `alpha2`; `ka2_ratio` is the file's Kα2/Kα1 intensity ratio
+ *  (XRDML; absent means the backend's 0.5). Null unless BOTH lines are plausible
+ *  and Kα2 is the longer: a file that names one line has no doublet to fit. */
+export function kaLinesFromMetadata(metadata: Record<string, unknown> | undefined): KaLines | null {
+  if (!metadata) return null;
+  const num = (k: string): number => {
+    const raw = metadata[k];
+    const v = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : NaN;
+    return Number.isFinite(v) ? v : NaN;
+  };
+  const ka1 = [num("wavelength_a"), num("alpha1")].find((v) => v >= MIN_A && v <= MAX_A);
+  const ka2 = num("alpha2");
+  if (ka1 === undefined || !(ka2 > ka1 && ka2 <= 1.5 * ka1)) return null;
+  const ratio = num("ka2_ratio");
+  return { ka1_a: ka1, ka2_a: ka2, ...(ratio > 0 && ratio <= 1 ? { ka2_ratio: ratio } : {}) };
+}
 
 /** The wavelength in Å, or null when the metadata carries none that is
  *  plausible. Never throws — metadata is whatever the file happened to hold. */

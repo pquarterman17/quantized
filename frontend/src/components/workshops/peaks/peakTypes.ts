@@ -1,3 +1,4 @@
+import type { RejectedPeak } from "../../../lib/api/peaks";
 import type { PeakTable } from "../../../lib/peakTable";
 import type { Dataset, MultiFitResult, Peak } from "../../../lib/types";
 import type { PeakReview } from "../../../lib/peakFitReview";
@@ -18,6 +19,8 @@ export interface PeakFindRequest {
 export interface PeaksState {
   active: Dataset | null;
   peaks: Peak[];
+  /** Candidates the XRD search removed (hump, Kα2 copies), each with its reason. */
+  rejected: RejectedPeak[];
   busy: boolean;
   error: string | null;
   fitResult: MultiFitResult | null;

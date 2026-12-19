@@ -73,6 +73,7 @@ export function skipReason(code: string): string {
   switch (code) {
     case "center-drift": return "the fit left its window";
     case "fwhm-too-wide": return "the fitted width was implausibly wide";
+    case "no-peak": return "the fit found no peak in its window";
     case "window-too-narrow": return "too few points in the window";
     case "too-few-points": return "too few data points";
     case "fminsearch-error": return "the fit did not run";

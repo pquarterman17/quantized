@@ -4,6 +4,7 @@
 // reason, never dropped.
 
 import { fitPeak } from "../../../lib/api/peaks";
+import type { KaLines } from "../../../lib/xrdWavelength";
 import { postBySource, type FitSource, type Rows } from "../../../lib/fitSource";
 import {
   fitWindows, reviewFit, skipReason,
@@ -25,6 +26,8 @@ export async function runFitEach(args: {
   y: number[];
   source: FitSource | undefined;
   fitRows: Rows;
+  /** The source's Kα lines: each peak is then fitted as a tied Kα1 + Kα2 doublet. */
+  ka?: KaLines | null;
   /** Called before each peak with its 0-based index; return false to stop. */
   next: (i: number) => boolean;
 }): Promise<FitEachRun> {
@@ -39,7 +42,7 @@ export async function runFitEach(args: {
     const p = peaks[i];
     const body = {
       x, y, x_lo: windows[i][0], x_hi: windows[i][1],
-      seed_center: p.center, seed_fwhm: p.fwhm, model, bounded: true,
+      seed_center: p.center, seed_fwhm: p.fwhm, model, bounded: true, sloped: true, ...args.ka,
     };
     const r = await postBySource<EachFit>("/api/peaks/fit", body, source, fitRows, () => fitPeak(body));
     if (r.success) {

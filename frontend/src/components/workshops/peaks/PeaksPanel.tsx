@@ -13,6 +13,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useBatchWindowOpen } from "./useBatchWindowOpen";
 import PeakWindowButtons, { AlignPeaksWindow } from "./AlignPeaksLauncher";
 import PeakFitControls from "./PeakFitControls";
+import PeakXrdNotes from "./PeakXrdNotes";
 import DetectedPeakActions from "./DetectedPeakActions";
 import PeakTable from "./PeakTable";
 import PeakValueCell from "./PeakValueCell";
@@ -60,6 +61,7 @@ export default function PeaksPanel() {
   const {
     active,
     peaks,
+    rejected,
     busy,
     error,
     fitResult,
@@ -301,6 +303,7 @@ export default function PeaksPanel() {
           removePeaks={removeDetectedPeaks}
         />
       )}
+      {active && !busy && !error && <PeakXrdNotes metadata={active.data.metadata} rejected={rejected} />}
       {active && !hasFit && peaks.length > 0 && (
         <div style={{ marginTop: 6, display: "flex", gap: 6 }}>
           <PeakTableExport peaks={peaks} kind="detected" d={dCtx} datasetName={active.name} />

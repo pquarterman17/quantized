@@ -16,12 +16,14 @@ the same way MATLAB's ``utilities.splitPearsonVII`` ``error`` does.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import minimize
 
+from .peak_ka2 import Ka2Spec, doublet_eval
 from .peakshapes import AREA_G as _A_G
 from .peakshapes import AREA_L as _A_L
 from .peakshapes import split_pearson_vii, tch_pseudo_voigt
@@ -123,6 +125,8 @@ def fit_single_peak(
     model: str = "Lorentzian",
     snip_bg: ArrayLike | None = None,
     bounded: bool = False,
+    ka2: Ka2Spec | None = None,
+    sloped: bool = False,
 ) -> dict[str, Any]:
     """Fit one peak in ``[x_lo, x_hi]`` to ``model``. Port of fitSinglePeak.m.
 
@@ -130,6 +134,17 @@ def fit_single_peak(
     the centre to the window and each width to (0, window width], so the fit
     stays attributable to its own window; the result then also reports
     ``center_at_bound`` (the centre sits on a window edge) and ``converged``.
+
+    ``ka2`` (powder XRD) fits the peak as a tied K-alpha1 + K-alpha2 doublet
+    (``peak_ka2.doublet_eval``: the copy sits where Bragg's law puts it, at
+    ``ka2.ratio`` x the intensity, sharing the width); ``center``/``height``/
+    ``area`` are then the K-alpha1 line's and the result carries
+    ``doublet: True``.
+
+    ``sloped`` (bounded path only) adds a linear background term: a window that
+    holds the tail of a taller neighbour is not flat, and with a constant
+    background a weak peak on that tail is fitted as the slope (or vanishes).
+    ``bg`` is then the background at the fitted centre.
 
     ``model`` ∈ ``MODELS``. ``seed_center``/``seed_fwhm`` seed the initial guess
     (``seed_fwhm`` NaN → derived from the window). ``snip_bg`` (optional, aligned
@@ -191,14 +206,34 @@ def fit_single_peak(
     else:
         p0 = np.array([h0, seed_center, fw0, bg0], dtype=float)
 
+    def single(p: NDArray[np.float64], xx: NDArray[np.float64]) -> NDArray[np.float64]:
+        return _model_eval(model, p, xx)
+
+    core: Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]] = single
+    if ka2 is not None:
+        core = doublet_eval(single, 6 if is_spvii else 4 if is_tch else 3, ka2)
+    sloped = sloped and bounded
+    x_mid = 0.5 * (x_lo + x_hi)
+    n_core = p0.size
+    if sloped:
+        p0 = np.append(p0, 0.0)
+
+    def evaluate(p: NDArray[np.float64], xx: NDArray[np.float64]) -> NDArray[np.float64]:
+        if sloped:
+            return np.asarray(core(p[:-1], xx) + p[-1] * (xx - x_mid), dtype=float)
+        return core(p, xx)
+
     def objective(p: NDArray[np.float64]) -> float:
-        resid = _model_eval(model, p, x_fit) - y_fit
+        resid = evaluate(p, x_fit) - y_fit
         return float(np.sum(resid**2))
 
     bounds = None
     if bounded:
         dx_med = float(np.median(np.abs(np.diff(x_fit)))) if x_fit.size > 1 else 0.0
         bounds, steps = _param_box(model, x_lo, x_hi, dx_med, fw0, h0)
+        if sloped:
+            bounds.append((None, None))
+            steps.append(0.25 * max(abs(h0), 1e-12) / max(x_hi - x_lo, 1e-12))
         lo_arr = np.array([-np.inf if b[0] is None else b[0] for b in bounds])
         hi_arr = np.array([np.inf if b[1] is None else b[1] for b in bounds])
         p0 = np.clip(p0, lo_arr, hi_arr)
@@ -218,6 +253,8 @@ def fit_single_peak(
     except Exception:  # noqa: BLE001 — mirror MATLAB's blanket fminsearch try/catch
         return _result("fminsearch-error", model, window)
 
+    slope_fit = float(p_fit[-1]) if sloped else 0.0
+    p_fit = p_fit[:n_core]
     if is_spvii:
         fwhm_fit = abs(float(p_fit[2])) + abs(float(p_fit[3]))
         eta_fit = float("nan")
@@ -244,6 +281,11 @@ def fit_single_peak(
         return _result("center-drift", model, window)
     if not (fwhm_fit > 0 and fwhm_fit < x_span * 0.5):
         return _result("fwhm-too-wide", model, window)
+    bg_fit += slope_fit * (float(p_fit[1]) - x_mid)
+    if bounded and float(p_fit[0]) <= 1e-3 * float(np.max(y_fit) - np.min(y_fit)):
+        # A peak whose height ran to its lower bound is no peak: reporting
+        # it as a fit would put a zero-height row in the table.
+        return _result("no-peak", model, window)
 
     height = float(p_fit[0])
     if model == "Gaussian":
@@ -261,7 +303,7 @@ def fit_single_peak(
         "success": True, "reason": "", "center": float(p_fit[1]), "fwhm": fwhm_fit,
         "height": height, "bg": bg_fit, "eta": eta_fit, "area": area,
         "params": [float(v) for v in p_fit], "model": model, "window": window,
-        "converged": bool(res.success),
+        "converged": bool(res.success), "doublet": ka2 is not None,
         "center_at_bound": bool(
             bounded and min(p_fit[1] - x_lo, x_hi - p_fit[1]) <= _AT_BOUND_FRAC * (x_hi - x_lo)
         ),

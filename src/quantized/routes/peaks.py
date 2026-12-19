@@ -28,15 +28,15 @@ from quantized.calc.peak_model_fit import fit_peak_model
 from quantized.calc.peak_multifit import fit_multi_peak
 from quantized.calc.peaks import find_peaks_robust
 from quantized.routes._arrayresults import (
-    fingerprint,
-    lean_array_fields,
     require_fingerprint,
     resolve_result_or_409,
 )
 from quantized.routes._datasetrows import XYSource, source_xy
 from quantized.routes._errors import CALC_ERRORS, call_calc
+from quantized.routes._findresponse import find_response
+from quantized.routes._kalines import KaLinesFields
 from quantized.routes._offloop import OffloopJSONRoute
-from quantized.routes._payload import jsonify, to_jsonable
+from quantized.routes._payload import to_jsonable
 
 # Models accepted by the simultaneous fit (compositeEval branches).
 MULTI_MODELS = ("Lorentzian", "Gaussian", "Pseudo-Voigt", "Split Pearson VII", "TCH-pV")
@@ -104,18 +104,13 @@ def find(req: FindPeaksRequest, response: Response) -> dict[str, Any]:
         bg_iterative=req.bg_iterative,
         **extra,
     )
-    if req.return_background:
-        return {"peaks": to_jsonable(peaks), "background": jsonify(background)}
-    return {
-        "peaks": to_jsonable(peaks),
-        **lean_array_fields(
-            "background", "background", background, req.display_points,
-            digest=fingerprint(x, y),
-        ),
-    }
+    return find_response(
+        x, y, peaks, background, return_background=req.return_background,
+        display_points=req.display_points,
+    )
 
 
-class FitPeakRequest(XYSource):
+class FitPeakRequest(XYSource, KaLinesFields):
     # x/y, or a dataset handle + channels + rows (P4 phase 3): XYSource.
     x_lo: float
     x_hi: float
@@ -131,6 +126,8 @@ class FitPeakRequest(XYSource):
     # Confine the centre to [x_lo, x_hi] and each width to the window (the
     # "Fit each" path); off keeps the MATLAB-parity unbounded simplex.
     bounded: bool = False
+    # A linear background term (bounded fits): a window holding a neighbour's tail is not flat.
+    sloped: bool = False
 
 
 @router.post("/fit")
@@ -155,6 +152,8 @@ def fit(req: FitPeakRequest, response: Response) -> dict[str, Any]:
             model=req.model,
             snip_bg=snip_bg,
             bounded=req.bounded,
+            ka2=req.spec(),
+            sloped=req.sloped,
         )
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -169,7 +168,7 @@ class PeakSeed(BaseModel):
     eta: float | None = None
 
 
-class FitMultiPeakRequest(XYSource):
+class FitMultiPeakRequest(XYSource, KaLinesFields):
     # x/y, or a dataset handle + channels + rows: XYSource.
     peaks: list[PeakSeed]
     model: str = "Lorentzian"
@@ -201,7 +200,7 @@ def fit_multi(req: FitMultiPeakRequest, response: Response) -> dict[str, Any]:
         x, y, seeds,
         model=req.model, bg_degree=req.bg_degree,
         constrain=req.constrain, link_mode=req.link_mode, polish=req.polish,
-        deadline_s=req.deadline_s,
+        deadline_s=req.deadline_s, ka2=req.spec(),
     )
     out: dict[str, Any] = to_jsonable(result)
     return out

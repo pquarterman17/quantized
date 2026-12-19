@@ -104,6 +104,21 @@ def _wavelength(root: ET.Element) -> float:
     return _text_float(_find_first(root, "kAlpha1"))
 
 
+def _ka2_meta(root: ET.Element) -> dict[str, Any]:
+    """``<usedWavelength>`` K-alpha2 line (``alpha2``, A, the key
+    ``io/bruker_raw.py`` uses) and its intensity ratio to K-alpha1
+    (``ka2_ratio``); absent or implausible fields are omitted."""
+    out: dict[str, Any] = {}
+    for tag, key in (("kAlpha2", "alpha2"), ("ratioKAlpha2KAlpha1", "ka2_ratio")):
+        try:
+            v = _text_float(_find_first(root, tag))
+        except ValueError:
+            continue
+        if np.isfinite(v) and v > 0:
+            out[key] = v
+    return out
+
+
 def _axis_positions(
     dp: ET.Element, axis: str
 ) -> tuple[tuple[float, float] | None, NDArray[np.float64] | None]:
@@ -293,6 +308,7 @@ def import_xrdml(filepath: str | Path, *, intensity: str = "cps") -> DataStruct:
         "attenuator_activate_level": float(att_level) if np.isfinite(att_level) else None,
         "n_scans_att_corrected": n_att_corrected,
         **_tube_meta(root),
+        **_ka2_meta(root),
     }
     pole = _classify_pole(collected)
     if pole is not None:

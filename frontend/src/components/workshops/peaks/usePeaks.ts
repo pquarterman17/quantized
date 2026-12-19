@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { findPeaks, fitMultiPeak, type PeakSeed } from "../../../lib/api/peaks";
+import { findPeaks, findXrdPeaks, fitMultiPeak, type FindXrdBody, type RejectedPeak } from "../../../lib/api/peaks";
 import { postBySource } from "../../../lib/fitSource";
 import { placeLabels, renderLabelTemplate, DEFAULT_LABEL_TEMPLATE } from "../../../lib/peakLabels";
 import { DEFAULT_REFERENCE_TOLERANCE, usesReferenceTokens } from "../../../lib/peakPhaseMatch";
@@ -23,12 +23,14 @@ import { referenceForPeaks } from "./referenceLabels";
 import { peakTableMatchesData, peakTableToFitResult } from "../../../lib/peakTableFit";
 import { peakOverlayArray } from "../../../lib/plotdataExtras";
 import { rowStateIdentity } from "../../../lib/rowstate";
-import type { Dataset, FittedPeak, MultiFitResult, Peak } from "../../../lib/types";
+import type { Dataset, FittedPeak, MultiFitResult } from "../../../lib/types";
 import { peakBinding, peakInputs, peakTableMatchesInputs, type PeakInputs } from "./peakInputs";
 import { labelFailureMessage, nextLabelGroupId, rejectIfHistoryBatchRunning } from "./peakLabelGuards";
 import { showTogetherCurve } from "./peakFitCurve";
 import { runFitEach } from "./peakFitEach";
-import { togetherReview } from "./peakFitTogetherReview";
+import { kaFor, planFind } from "./peakXrd";
+import { usePeakKa2Pref } from "../../../store/peakKa2Pref";
+import { seedsFrom, togetherReview } from "./peakFitTogetherReview";
 import { fitFingerprint, type PeakReview } from "../../../lib/peakFitReview";
 import { fmtNum } from "../../../lib/format";
 import { usePeakManualEdits } from "./usePeakManualEdits";
@@ -46,10 +48,6 @@ import { usePeakAnalysisSelection } from "./usePeakAnalysisSelection";
 import type { PeakFindRequest, PeakFitOptions, PeaksState } from "./peakTypes";
 export type { PeakFindRequest, PeakFitOptions, PeaksState } from "./peakTypes";
 
-function seedsFrom(peaks: Peak[]): PeakSeed[] {
-  return peaks.map((p) => ({ center: p.center, fwhm: p.fwhm, height: p.height }));
-}
-
 export function usePeaks(find?: PeakFindRequest): PeaksState {
   const { active, activeId, selected, xKey, yKeys, seriesOrder } = usePeakAnalysisSelection();
   const setPeakOverlay = useApp((s) => s.setPeakOverlay);
@@ -59,6 +57,8 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
   const [error, setError] = useState<string | null>(null);
   const [fitResult, setFitResult] = useState<MultiFitResult | null>(null);
   const [review, setReview] = useState<PeakReview | null>(null);
+  const [rejected, setRejected] = useState<RejectedPeak[]>([]);
+  const ka2On = usePeakKa2Pref((s) => s.on);
   const [fitting, setFitting] = useState(false);
   const [fitError, setFitError] = useState<string | null>(null);
   // Fit-run sequence: a dataset/data/find change below (or a newer fit) bumps
@@ -97,7 +97,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
     clearDetectedPeaks();
     setError(null);
     setFitResult(null);
-    setReview(null);
+    setReview(null); setRejected([]);
     setFitError(null);
     setFitting(false);
     if (!activeId) {
@@ -133,16 +133,16 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         if (gapCount > 0) {
           toast(`${gapCount} of ${sourceCount} rows are gaps; they were excluded from peak analysis.`);
         }
-        const xrdDefaults = ds.data.metadata.technique === "xrd.powder"
-          ? { strict_prominence: true }
-          : {};
-        const findBody = { x, y, ...xrdDefaults, ...(JSON.parse(findExtras) as Partial<PeakFindParams>) };
+        const plan = planFind(ds.data.metadata, JSON.parse(findExtras) as Partial<PeakFindParams>, ka2On);
+        const findBody = { x, y, ...plan.extras };
         // x/y by dataset handle when the server holds it (lib/fitSource, P8). The lean
         // background stays off: curation and the saved table read it synchronously.
         const source = inputs.yKeyUsed === null || !inputs.rows ? undefined : { data: ds.data, xKey: inputs.xKeyUsed, yKey: inputs.yKeyUsed };
-        const res = await postBySource<Awaited<ReturnType<typeof findPeaks>>>(
-          "/api/peaks/find", findBody, source, source && inputs.rows ? inputs.rows() : [], () => findPeaks(findBody));
+        const res = await postBySource<Partial<Pick<Awaited<ReturnType<typeof findXrdPeaks>>, "rejected">> & Awaited<ReturnType<typeof findPeaks>>>(
+          plan.path, findBody, source, source && inputs.rows ? inputs.rows() : [],
+          () => (plan.path === "/api/peaks/find" ? findPeaks(findBody) : findXrdPeaks(findBody as FindXrdBody)));
         if (cancelled) return;
+        setRejected(res.rejected ?? []);
         setFoundPeaks(res.peaks, { x, y, fullX, background: res.background, binding: peakBinding(inputs) });
       } catch (e: unknown) {
         if (!cancelled) setError(e instanceof Error ? e.message : "peak find failed");
@@ -153,7 +153,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
     return () => {
       cancelled = true;
     };
-  }, [activeId, activeData, rowExclusions, rowFilter, activeRoles, clearDetectedPeaks, setPeakOverlay, setFoundPeaks, xKey, yKeys, seriesOrder, selected, findExtras, findSeq]);
+  }, [activeId, activeData, rowExclusions, rowFilter, activeRoles, clearDetectedPeaks, setPeakOverlay, setFoundPeaks, xKey, yKeys, seriesOrder, selected, findExtras, findSeq, ka2On]);
 
   // Draw fitted peak tops (height above the local background) as the overlay,
   // on the FULL plotted x so markers align with the full-length plot x.
@@ -194,6 +194,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         const multiBody = {
           x, y, peaks: seedsFrom(peaks), model: opts.model,
           bg_degree: opts.bgDegree, constrain: opts.constrain, link_mode: opts.linkMode,
+          ...kaFor(ds.data.metadata, ka2On),
         };
         // x/y by dataset handle when the server holds the dataset (lib/fitSource).
         const multiSource = yKeyUsed === null || !rows ? undefined : { data: ds.data, xKey: xKeyUsed, yKey: yKeyUsed };
@@ -215,7 +216,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         if (!stale()) setFitting(false);
       }
     },
-    [active, peaks, overlayFitted, findExtras],
+    [active, peaks, overlayFitted, findExtras, ka2On],
   );
 
   const fitEach = useCallback(
@@ -251,7 +252,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         const source = yKeyUsed === null || !rows ? undefined : { data: ds.data, xKey: xKeyUsed, yKey: yKeyUsed };
         const fitRows = source && rows ? rows() : [];
         const run = await runFitEach({
-          peaks, model: opts.model, x, y, source, fitRows,
+          peaks, model: opts.model, x, y, source, fitRows, ka: kaFor(ds.data.metadata, ka2On),
           next: (i) => {
             if (cancelled || stale()) return false;
             updateOp(opId, label(i));
@@ -283,7 +284,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         if (!stale()) setFitting(false);
       }
     },
-    [active, peaks, overlayFitted, findExtras],
+    [active, peaks, overlayFitted, findExtras, ka2On],
   );
 
   const labelPeaks = useCallback(async (selectedIndices?: ReadonlySet<number>) => {
@@ -490,9 +491,9 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
   });
 
   return {
-    active, peaks, busy, error, fitResult, review: review?.fingerprint === fitFingerprint(fitResult?.peaks) ? review : null,
-    peakTable: activeTable, toggleExcluded,
-    editFittedPeak, removeFittedPeaks, addDetectedPeakAt, removeDetectedPeaks,
+    active, peaks, rejected, busy, error, fitResult, review: review?.fingerprint === fitFingerprint(fitResult?.peaks) ? review : null,
+    peakTable: activeTable, toggleExcluded, editFittedPeak, removeFittedPeaks,
+    addDetectedPeakAt, removeDetectedPeaks,
     fitting, fitError, fitOutOfDate, fitTogether, fitEach, labelPeaks,
   };
 }
