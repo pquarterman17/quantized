@@ -4223,6 +4223,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/peaks/xray-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xray Sources
+         * @description The anode table (K-alpha1/2, K-beta, ratio) and the anode assumed by default.
+         */
+        get: operations["xray_sources_api_peaks_xray_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plot/map": {
         parameters: {
             query?: never;
@@ -12648,6 +12668,8 @@ export interface components {
         };
         /** FindXrdPeaksRequest */
         FindXrdPeaksRequest: {
+            /** Anode */
+            anode?: ("Cu" | "Co" | "Mo" | "Cr" | "Fe" | "Ag") | null;
             /**
              * Bg Iterative
              * @default false
@@ -12744,6 +12766,8 @@ export interface components {
              * @default false
              */
             strict_prominence?: boolean;
+            /** Wavelength A */
+            wavelength_a?: number | null;
             /** X */
             x?: number[] | null;
             /** X Channel */
@@ -28943,6 +28967,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    xray_sources_api_peaks_xray_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

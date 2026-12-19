@@ -14,13 +14,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .peak_ka2 import Ka2Spec
+
 __all__ = [
     "ANODES",
     "ASSUMED_ANODE",
     "HARMONIC_ORDER",
     "TUNGSTEN_LINES",
     "Anode",
+    "ResolvedSource",
     "anode_for_wavelength",
+    "resolve_source",
     "satellite_lines",
 ]
 
@@ -85,3 +89,48 @@ def satellite_lines(ka1: float) -> list[tuple[str, float]]:
     out.extend(TUNGSTEN_LINES)
     out.append(("λ/2", ka1 / HARMONIC_ORDER))
     return out
+
+
+@dataclass(frozen=True)
+class ResolvedSource:
+    """The source lines a search uses, and where they came from.
+
+    ``origin`` is ``"file"`` (declared by the data: always wins), ``"anode"`` (the
+    table entry the caller named: assumed or chosen) or ``"none"``. ``spec`` is the
+    K-alpha doublet when both lines are known, ``wavelength`` the K-alpha1 (or the
+    only declared) wavelength.
+    """
+
+    origin: str
+    anode: str | None
+    wavelength: float | None
+    spec: Ka2Spec | None
+
+
+_MIN_A, _MAX_A = 0.2, 10.0
+
+
+def resolve_source(
+    ka1_a: float | None = None,
+    ka2_a: float | None = None,
+    ka2_ratio: float | None = None,
+    wavelength_a: float | None = None,
+    anode: str | None = None,
+) -> ResolvedSource:
+    """Declared lines win; else the named anode's table entry; else nothing."""
+    spec = Ka2Spec.make(ka1_a, ka2_a, ka2_ratio) if ka1_a and ka2_a else None
+    if spec is not None:
+        a = anode_for_wavelength(spec.l1)
+        return ResolvedSource("file", a.name if a else None, spec.l1, spec)
+    declared = next(
+        (float(v) for v in (ka1_a, wavelength_a) if v and _MIN_A <= float(v) <= _MAX_A), None
+    )
+    if declared is not None:  # one declared line: a monochromated beam, no doublet
+        a = anode_for_wavelength(declared)
+        return ResolvedSource("file", a.name if a else None, declared, None)
+    named = ANODES.get(anode or "")
+    if named is not None:
+        return ResolvedSource(
+            "anode", named.name, named.ka1, Ka2Spec.make(named.ka1, named.ka2, named.ratio)
+        )
+    return ResolvedSource("none", None, None, None)
