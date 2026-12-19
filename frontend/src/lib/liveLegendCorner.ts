@@ -14,7 +14,7 @@ import { legendPosToLoc } from "./figureOverrides";
 const CORNERS = ["ne", "nw", "se", "sw"] as const;
 type Corner = (typeof CORNERS)[number];
 /** The edge-centre spots the screen may pick when every corner is crossed (lib/legendCenterPlace). */
-const CENTER_LOC: Record<string, string> = { nc: "upper center", sc: "lower center" };
+const CENTER_LOC: Record<string, string> = { nc: "upper center", sc: "lower center", er: "center right", el: "center left" };
 
 /** `spec` with an "auto" legend pinned to the corner the focused Stage draws
  *  its in-frame auto legend in; `spec` itself when there is none to read. */

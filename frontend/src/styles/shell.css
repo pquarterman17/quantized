@@ -1135,6 +1135,8 @@ body {
 :is(.qzk-stage, .qzk-bg-stage)[data-lc$="w"] > .qzk-legend.auto { left: calc(var(--qz-frame-left, 0px) + 8px); right: auto; }
 :is(.qzk-stage, .qzk-bg-stage)[data-lc^="s"] > .qzk-legend.auto { top: auto; bottom: calc(100% - var(--qz-frame-top, 0px) - var(--qz-frame-height, 100%) + 8px); }
 :is(.qzk-stage, .qzk-bg-stage)[data-lc$="c"] > .qzk-legend.auto { left: calc(var(--qz-frame-left, 0px) + var(--qz-frame-width, 100%) / 2); right: auto; transform: translateX(-50%); } /* top / bottom centre: the corners were all crossed by a curve (lib/legendCenterPlace) */
+:is(.qzk-stage, .qzk-bg-stage)[data-lc="er"] > .qzk-legend.auto { top: calc(var(--qz-frame-top, 0px) + var(--qz-frame-height, 100%) / 2); transform: translateY(-50%); } /* middle of the right edge: the table took the corner and the rest hold data (lib/legendCenterPlace) */
+:is(.qzk-stage, .qzk-bg-stage)[data-lc="el"] > .qzk-legend.auto { top: calc(var(--qz-frame-top, 0px) + var(--qz-frame-height, 100%) / 2); left: calc(var(--qz-frame-left, 0px) + 8px); right: auto; transform: translateY(-50%); }
 /* Chrome audit round 4: in a narrow frame the auto legend grew left past the
    frame over the y ticks and title (and off the stage). It now stays inside
    the frame: labels wrap, and the rows scroll once it is full. Any other
