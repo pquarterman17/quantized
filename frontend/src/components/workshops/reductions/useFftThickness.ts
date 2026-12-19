@@ -24,6 +24,7 @@ import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { useRunStamp } from "../workbench/useRunStamp";
 import { fftThicknessBody, gapProblem } from "./reductionRequests";
+import { type FftXAxis, fftXAxisOf } from "./xAxisKind";
 
 const FFT_THICKNESS_PRODUCER = { id: "fft-thickness", label: "FFT thickness", version: 2 } as const;
 
@@ -39,6 +40,13 @@ export interface FftThicknessState {
   setCol: (i: number) => void;
   wavelength: number;
   setWavelength: (v: number) => void;
+  /** What the x axis is for this run: the user's pick, else what the file says; null when neither (the run is refused with `axisProblem`). */
+  xAxis: FftXAxis | null;
+  /** The user's own declaration of the x axis; null = go by the file. */
+  xAxisChoice: FftXAxis | null;
+  setXAxisChoice: (a: FftXAxis | null) => void;
+  /** Why the x axis cannot be used, or null. */
+  axisProblem: string | null;
   /** null = auto (full range); passed through to the backend un-sliced. */
   twoThetaMin: number | null;
   twoThetaMax: number | null;
@@ -80,6 +88,7 @@ export function useFftThickness(): FftThicknessState {
   const [wavelength, setWavelength] = useState(seed?.wavelength ?? 1.5406);
   const [twoThetaMin, setTwoThetaMin] = useState<number | null>(seed ? seed.twoThetaMin : null);
   const [twoThetaMax, setTwoThetaMax] = useState<number | null>(seed ? seed.twoThetaMax : null);
+  const [xAxisChoice, setXAxisChoice] = useState<FftXAxis | null>(null);
   const [windowFn, setWindowFn] = useState<string>(seed?.windowFn ?? "hann");
   const [maxThicknessNm, setMaxThicknessNm] = useState(seed?.maxThicknessNm ?? 200);
   // The run as computed: the source and its analysis-view fingerprint, and the
@@ -94,10 +103,13 @@ export function useFftThickness(): FftThicknessState {
   const [error, setError] = useState<string | null>(null);
   // Lane WB6: the result is stamped with the key its run LAUNCHED with; any
   // setting or source-row change afterwards marks it out of date.
-  const runKey = JSON.stringify([datasetInputsToken(active), col, wavelength, twoThetaMin, twoThetaMax, windowFn, maxThicknessNm]);
+  const axisRead = active ? fftXAxisOf(active.data, xAxisChoice) : null;
+  const xAxis = axisRead && "kind" in axisRead ? axisRead.kind : null;
+  const axisProblem = axisRead && "problem" in axisRead ? axisRead.problem : null;
+  const runKey = JSON.stringify([datasetInputsToken(active), col, wavelength, xAxis, twoThetaMin, twoThetaMax, windowFn, maxThicknessNm]);
   const stamp = useRunStamp(runKey);
   const stale = computed !== null && stamp.stale;
-  const settingsKey = JSON.stringify([col, wavelength, twoThetaMin, twoThetaMax, windowFn, maxThicknessNm]);
+  const settingsKey = JSON.stringify([col, wavelength, xAxis, twoThetaMin, twoThetaMax, windowFn, maxThicknessNm]);
   const settingsRef = useLatestRef(settingsKey);
   // Bumped on a dataset switch, Clear and every run: an answer for a run the
   // user has left is dropped.
@@ -112,6 +124,7 @@ export function useFftThickness(): FftThicknessState {
     setComputed(null);
     setError(null);
     setCol(0);
+    setXAxisChoice(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset per dataset, not per render of the stamp
   }, [active?.id]);
 
@@ -141,12 +154,12 @@ export function useFftThickness(): FftThicknessState {
       const d = analysisData(ds) ?? ds.data;
       const gap = gapProblem(d, col);
       if (gap) throw new Error(gap);
-      const res = await fftThickness(fftThicknessBody(d, col, { wavelength, twoThetaMin, twoThetaMax, windowFn, maxThicknessNm }));
+      const res = await fftThickness(fftThicknessBody(d, col, { wavelength, twoThetaMin, twoThetaMax, windowFn, maxThicknessNm, xAxis: xAxisChoice }));
       if (id !== seq.current) return;
       stamp.record(launchKey);
       setComputed({
         res, sourceId: ds.id, sourceName: ds.name, computedOn: analysisDataFingerprint(ds),
-        inputs: { col, wavelength, twoThetaMin, twoThetaMax, windowFn, maxThicknessNm },
+        inputs: { col, wavelength, xAxis, twoThetaMin, twoThetaMax, windowFn, maxThicknessNm },
         pick: recordedPickExtra(ds.data.labels, [col]),
       });
       void import("./fftThicknessPresetAdapter")
@@ -200,6 +213,10 @@ export function useFftThickness(): FftThicknessState {
     setCol,
     wavelength,
     setWavelength,
+    xAxis,
+    xAxisChoice,
+    setXAxisChoice,
+    axisProblem,
     twoThetaMin,
     twoThetaMax,
     setTwoThetaMin,

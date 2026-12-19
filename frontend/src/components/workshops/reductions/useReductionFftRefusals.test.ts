@@ -17,7 +17,7 @@ vi.mock("../../../lib/api/reductions", () => ({ fftThickness: vi.fn(), reflectiv
 const gappy: DataStruct = {
   time: [10, 20, 30, 40],
   values: [[1], [Number.NaN], [3], [4]],
-  labels: ["Intensity"], units: ["cps"], metadata: {},
+  labels: ["Intensity"], units: ["cps"], metadata: { x_column_name: "2-Theta", x_column_unit: "deg" },
 };
 
 const realResolve = useApp.getState().resolveDataset;

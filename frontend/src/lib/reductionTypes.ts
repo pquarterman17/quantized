@@ -29,8 +29,15 @@ export interface WilliamsonHallResult {
 export interface FftThicknessResult {
   thickness_nm: number;
   uncertainty_nm: number | null; // null when the FFT peak's FWHM can't be bracketed
-  wavelength_a: number;
+  wavelength_a: number | null;
+  /** The scan range used, in the unit of `x_axis`. */
   two_theta_range: [number, number];
+  x_axis?: "two_theta_deg" | "q_inv_angstrom" | "q_inv_nm";
+  /** Why there is no uncertainty (empty when there is one). */
+  uncertainty_note?: string;
+  /** The thickness range the Q span and step can resolve: 2π/ΔQ_range and π/dQ. */
+  min_resolvable_nm?: number;
+  max_resolvable_nm?: number;
   fft_magnitude: number[];
   thickness_axis: number[];
   n_points: number;

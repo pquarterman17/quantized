@@ -1949,7 +1949,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -1964,7 +1963,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -1979,7 +1977,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -1994,7 +1991,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -9834,6 +9830,7 @@
         "type": "object"
       },
       "FFTThicknessRequest": {
+        "description": "``two_theta_deg`` holds the x values and ``two_theta_min/max`` the range,\nboth in the unit ``x_axis`` names (the field names predate Q axes).",
         "properties": {
           "intensity": {
             "items": {
@@ -9877,19 +9874,35 @@
             "title": "Two Theta Min"
           },
           "wavelength_a": {
-            "title": "Wavelength A",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wavelength A"
           },
           "window": {
             "default": "hann",
             "title": "Window",
             "type": "string"
+          },
+          "x_axis": {
+            "default": "two_theta_deg",
+            "enum": [
+              "two_theta_deg",
+              "q_inv_angstrom",
+              "q_inv_nm"
+            ],
+            "title": "X Axis",
+            "type": "string"
           }
         },
         "required": [
           "two_theta_deg",
-          "intensity",
-          "wavelength_a"
+          "intensity"
         ],
         "title": "FFTThicknessRequest",
         "type": "object"
@@ -25717,6 +25730,22 @@
             },
             "title": "X",
             "type": "array"
+          },
+          "x_axis": {
+            "anyOf": [
+              {
+                "enum": [
+                  "two_theta_deg",
+                  "q_inv_angstrom",
+                  "q_inv_nm"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Axis"
           },
           "x_max": {
             "anyOf": [

@@ -9289,34 +9289,22 @@ export interface components {
         };
         /** Body_convert_stage_api_convert_stage_post */
         Body_convert_stage_api_convert_stage_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_file_api_parsers_upload_post */
         Body_upload_file_api_parsers_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_structure_api_structures_upload_post */
         Body_upload_structure_api_structures_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_template_api_import_template_upload_post */
         Body_upload_template_api_import_template_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** BohrMagnetonRequest */
@@ -12026,7 +12014,11 @@ export interface components {
             /** Y */
             y: number;
         };
-        /** FFTThicknessRequest */
+        /**
+         * FFTThicknessRequest
+         * @description ``two_theta_deg`` holds the x values and ``two_theta_min/max`` the range,
+         *     both in the unit ``x_axis`` names (the field names predate Q axes).
+         */
         FFTThicknessRequest: {
             /** Intensity */
             intensity: number[];
@@ -12042,12 +12034,18 @@ export interface components {
             /** Two Theta Min */
             two_theta_min?: number | null;
             /** Wavelength A */
-            wavelength_a: number;
+            wavelength_a?: number | null;
             /**
              * Window
              * @default hann
              */
             window?: string;
+            /**
+             * X Axis
+             * @default two_theta_deg
+             * @enum {string}
+             */
+            x_axis?: "two_theta_deg" | "q_inv_angstrom" | "q_inv_nm";
         };
         /** FermiLevelRequest */
         FermiLevelRequest: {
@@ -18098,6 +18096,8 @@ export interface components {
             window?: string;
             /** X */
             x: number[];
+            /** X Axis */
+            x_axis?: ("two_theta_deg" | "q_inv_angstrom" | "q_inv_nm") | null;
             /** X Max */
             x_max?: number | null;
             /** X Min */

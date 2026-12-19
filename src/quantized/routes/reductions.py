@@ -55,9 +55,13 @@ def williamson_hall_route(req: WilliamsonHallRequest) -> dict[str, Any]:
 
 
 class FFTThicknessRequest(BaseModel):
+    """``two_theta_deg`` holds the x values and ``two_theta_min/max`` the range,
+    both in the unit ``x_axis`` names (the field names predate Q axes)."""
+
     two_theta_deg: list[float]
     intensity: list[float]
-    wavelength_a: float
+    wavelength_a: float | None = None  # required for a 2-theta axis, unused for Q
+    x_axis: Literal["two_theta_deg", "q_inv_angstrom", "q_inv_nm"] = "two_theta_deg"
     two_theta_min: float | None = None
     two_theta_max: float | None = None
     window: str = "hann"
@@ -71,6 +75,7 @@ def fft_thickness_route(req: FFTThicknessRequest) -> dict[str, Any]:
         req.two_theta_deg,
         req.intensity,
         req.wavelength_a,
+        x_axis=req.x_axis,
         two_theta_min=req.two_theta_min,
         two_theta_max=req.two_theta_max,
         window=req.window,
@@ -89,6 +94,8 @@ class ReflectivityFFTRequest(BaseModel):
     preprocess: str = "logR"
     max_thickness_nm: float = 500.0
     peak_prominence_threshold: float = 0.05
+    # Names the x axis (overrides is_neutron and refuses impossible values).
+    x_axis: Literal["two_theta_deg", "q_inv_angstrom", "q_inv_nm"] | None = None
 
 
 @router.post("/reflectivity-fft")
@@ -105,6 +112,7 @@ def reflectivity_fft_route(req: ReflectivityFFTRequest) -> dict[str, Any]:
         preprocess=req.preprocess,
         max_thickness_nm=req.max_thickness_nm,
         peak_prominence_threshold=req.peak_prominence_threshold,
+        x_axis=req.x_axis,
     )
 
 

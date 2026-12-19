@@ -233,14 +233,14 @@ describe("Pawley batch", () => {
 });
 
 describe("worksheet checks that fail closed (review round)", () => {
-  it("FFT thickness: a worksheet whose x is not 2θ in degrees is an error row", async () => {
-    setup([sheet("a", A), sheet("q", scan(["Intensity"], [[1], [2], [3], [4]], { x_column_name: "Qz", x_column_unit: "1/Ang" }))]);
+  it("FFT thickness: a worksheet whose x is neither 2θ in degrees nor Q is an error row", async () => {
+    setup([sheet("a", A), sheet("q", scan(["Intensity"], [[1], [2], [3], [4]], { x_column_name: "Temperature", x_column_unit: "K" }))]);
     render(<FftThicknessSection />);
     openBatch();
     run("FFT thickness");
     await finished();
     expect(savedRows().map((r) => r[1])).toEqual(["Completed", "Failed"]);
-    expect(savedRows()[1]!.at(-1)).toMatch(/not 2θ in degrees/);
+    expect(savedRows()[1]!.at(-1)).toMatch(/not recognised as 2θ in degrees or Q/);
     expect(fftThickness).toHaveBeenCalledTimes(1);
   });
 

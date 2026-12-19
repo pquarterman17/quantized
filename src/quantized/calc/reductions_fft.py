@@ -17,6 +17,8 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.interpolate import PchipInterpolator
 
+from quantized.calc.fft_axis import axis_to_q, check_thickness_limits
+
 __all__ = ["fft_thickness", "reflectivity_fft"]
 
 _FloatArray = NDArray[np.float64]
@@ -64,8 +66,9 @@ def _uniform_q_fft(
 def fft_thickness(
     two_theta_deg: Any,
     intensity: Any,
-    wavelength_a: float,
+    wavelength_a: float | None = None,
     *,
+    x_axis: str = "two_theta_deg",
     two_theta_min: float | None = None,
     two_theta_max: float | None = None,
     window: str = "hann",
@@ -73,16 +76,24 @@ def fft_thickness(
 ) -> dict[str, Any]:
     """Film thickness from Laue-fringe periodicity via FFT (XRD).
 
-    2-theta -> Q, pchip-resample to a uniform Q grid, mean-subtract, window,
+    The x axis is 2-theta in degrees (``x_axis="two_theta_deg"``, converted to
+    Q with the wavelength) or already Q (``"q_inv_angstrom"`` / ``"q_inv_nm"``,
+    no wavelength needed); any other axis is refused. ``two_theta_deg`` holds
+    the x values and ``two_theta_min/max`` the range, both in that axis's own
+    unit. Then pchip-resample to a uniform Q grid, mean-subtract, window,
     4x zero-padded FFT; the strongest peak in bins 4..(t <= max) is the
-    thickness, with the FFT-peak FWHM/2 as the uncertainty.
+    thickness, with the FFT-peak FWHM/2 as the uncertainty. A thickness below
+    the Q-range resolution (2 pi / Q range) or above what the Q step can
+    resolve (pi / dQ) is refused, not reported.
     """
-    if wavelength_a <= 0 or not math.isfinite(wavelength_a):
-        raise ValueError("wavelength_a must be positive and finite")
     x_all = np.asarray(two_theta_deg, dtype=float).ravel()
     y_all = np.asarray(intensity, dtype=float).ravel()
     if x_all.size != y_all.size:
         raise ValueError("two_theta and intensity must have the same length")
+    if x_axis == "two_theta_deg" and (
+        wavelength_a is None or wavelength_a <= 0 or not math.isfinite(wavelength_a)
+    ):
+        raise ValueError("wavelength_a must be positive and finite")
 
     lo = float(x_all.min()) if two_theta_min is None else float(two_theta_min)
     hi = float(x_all.max()) if two_theta_max is None else float(two_theta_max)
@@ -91,15 +102,15 @@ def fft_thickness(
     mask = (x_all >= lo) & (x_all <= hi)
     if int(mask.sum()) < 10:
         raise ValueError("too few data points in selected range (need >= 10)")
-    tt_sel = x_all[mask]
+    x_sel = x_all[mask]
     i_sel = y_all[mask]
 
-    q = np.asarray(
-        (4.0 * math.pi / wavelength_a) * np.sin(tt_sel / 2.0 * math.pi / 180.0), dtype=float
-    )
+    q = axis_to_q(x_sel, x_axis, wavelength_a)
     order = np.argsort(q, kind="stable")  # interp1 sorts sample points internally
     q_sorted = q[order]
     i_sorted = i_sel[order]
+    if np.any(np.diff(q_sorted) <= 0):
+        raise ValueError("the x axis has repeated values; remove duplicate points and run again")
 
     n_pts = q_sorted.size
     q_uniform = np.linspace(float(q_sorted[0]), float(q_sorted[-1]), n_pts)
@@ -119,6 +130,7 @@ def fft_thickness(
     peak_val = float(seg[peak_rel])
     peak_idx = peak_rel + search_min0
     t_nm = float(thickness_nm[peak_idx])
+    limits = check_thickness_limits(t_nm, q_sorted, "the strongest FFT peak, a thickness of")
 
     # Uncertainty from the FFT-peak FWHM (searched over the FULL half-spectrum
     # like MATLAB, not just the restricted range).
@@ -141,8 +153,15 @@ def fft_thickness(
     return {
         "thickness_nm": t_nm,
         "uncertainty_nm": uncertainty_nm,
+        "uncertainty_note": (
+            ""
+            if math.isfinite(uncertainty_nm)
+            else "no uncertainty: the FFT peak never falls below half its height on both sides"
+        ),
         "wavelength_a": wavelength_a,
+        "x_axis": x_axis,
         "two_theta_range": [lo, hi],
+        **limits,
         "fft_magnitude": f[:search_max].tolist(),
         "thickness_axis": thickness_nm[:search_max].tolist(),
         "n_points": int(mask.sum()),
@@ -164,8 +183,14 @@ def reflectivity_fft(
     preprocess: str = "logR",
     max_thickness_nm: float = 500.0,
     peak_prominence_threshold: float = 0.05,
+    x_axis: str | None = None,
 ) -> dict[str, Any]:
     """Film thickness(es) from Kiessig-fringe periodicity via FFT.
+
+    ``x_axis`` (``"two_theta_deg"``, ``"q_inv_angstrom"`` or ``"q_inv_nm"``)
+    names the x axis and overrides ``is_neutron``; it also refuses values that
+    cannot be that axis (2-theta outside 0-180 degrees, negative Q). Without
+    it the legacy ``is_neutron`` switch decides and nothing is checked.
 
     Supports neutron NR (``x`` already Q in 1/Angstrom) and XRR (``x`` in
     degrees 2-theta, converted with ``wavelength_a``). Preprocess modes
@@ -194,7 +219,10 @@ def reflectivity_fft(
     x_sel = x_all[mask]
     r_sel = r_all[mask]
 
-    if is_neutron:
+    if x_axis is not None:
+        is_neutron = x_axis != "two_theta_deg"
+        q = axis_to_q(x_sel, x_axis, wavelength_a)
+    elif is_neutron:
         q = np.asarray(x_sel, dtype=float)
     else:
         if wavelength_a is None or not math.isfinite(wavelength_a) or wavelength_a <= 0:

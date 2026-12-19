@@ -16,7 +16,7 @@ import { useFftThickness } from "./useFftThickness";
 
 vi.mock("../../../lib/api/reductions", () => ({ fftThickness: vi.fn() }));
 
-const scan: DataStruct = { time: [10, 20, 30, 40], values: [[1], [2], [3], [4]], labels: ["Intensity"], units: ["cps"], metadata: {} };
+const scan: DataStruct = { time: [10, 20, 30, 40], values: [[1], [2], [3], [4]], labels: ["Intensity"], units: ["cps"], metadata: { x_column_name: "2-Theta", x_column_unit: "deg" } };
 const RES: FftThicknessResult = {
   thickness_nm: 55.5, uncertainty_nm: null, wavelength_a: 1.5406, two_theta_range: [10, 40],
   fft_magnitude: [0, 1, 2], thickness_axis: [0, 10, 20], n_points: 4,
