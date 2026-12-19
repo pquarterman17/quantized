@@ -157,7 +157,7 @@ export default function GraphLayerBox({
         // The table never covers the legend (lib/tableLegendFit): the table gives way first, then an app-placed legend, then the table's text.
         const first = layersRef.current.find((l) => l.kind === "table" && l.auto);
         if (u && first?.id === layer.id) {
-          const plan = tableLegendPlan(stageEl, u, frame, at, plottedPoints(u), `${key}|${layer.id}`);
+          const plan = tableLegendPlan(stageEl, u, frame, at, plottedPoints(u), `${key}|${layer.id}`, layer.id);
           at = plan.at;
         }
         // The text shrinks with a box that is narrower than it needs (a tiny plot, or a share of it the legend left): never cut at the cell.

@@ -9,9 +9,11 @@ import type uPlot from "uplot";
 
 import type { LayerAt } from "../../lib/graphLayers";
 import { placeLegend } from "../../lib/legendAutoPlace";
+import { sayTableCoversLegend } from "../../store/tableLegendNote";
+import { forceBeside } from "./tableBesideLive";
 import type { TablePoints } from "../../lib/tableAutoFit";
 import { planTableAndLegend } from "../../lib/tableLegendFit";
-import { LEGEND_FLOOR_PX } from "../../lib/tableLegendRule";
+import { BESIDE_RELAXED_SHARE, LEGEND_FLOOR_PX } from "../../lib/tableLegendRule";
 
 interface State { key: string; at: LayerAt; k: number }
 const states = new WeakMap<HTMLElement, State>();
@@ -33,7 +35,7 @@ export function releaseLegendFit(stage: HTMLElement | null | undefined, u?: uPlo
 
 /** Where the stage's app-placed table stands and how big its text is, given the legend: `at` as asked when they do not meet. */
 export function tableLegendPlan(
-  stage: HTMLElement, u: uPlot, frame: { width: number; height: number }, at: LayerAt, points: TablePoints | null, key: string,
+  stage: HTMLElement, u: uPlot, frame: { width: number; height: number }, at: LayerAt, points: TablePoints | null, key: string, id: string,
 ): { at: LayerAt; k: number } {
   const lg = stage.querySelector<HTMLElement>(LEGEND);
   if (!lg) {
@@ -41,7 +43,11 @@ export function tableLegendPlan(
     return { at, k: 1 };
   }
   const auto = lg.classList.contains("auto");
-  const full = `${key}|${lg.className}|${lg.getAttribute("style") ?? ""}|${lg.textContent?.length ?? 0}`;
+  // A legend the user placed is read where it really stands now (it runs past the frame when it is taller than it): a move of it
+  // decides again. An auto legend's place is ours to set, so it is read from the natural state below.
+  const now = lg.getBoundingClientRect();
+  const stands = auto ? "" : [now.left, now.top, now.right, now.bottom].map(Math.round).join(",");
+  const full = `${key}|${lg.className}|${lg.getAttribute("style") ?? ""}|${lg.textContent?.length ?? 0}|${stands}`;
   const held = states.get(stage);
   if (held && held.key === full) return { at: held.at, k: held.k };
   // From the natural legend: nothing the last decision did survives into this one.
@@ -70,6 +76,11 @@ export function tableLegendPlan(
     stage.dataset.lgPin = plan.legend.spot;
   }
   if (auto) placeLegend(u, stage);
+  if (plan.covers) {
+    // Nothing inside the plot is clear: beside it, the plot narrower than usual, if that avoids the overlap; only then say so.
+    if (forceBeside(stage, id, BESIDE_RELAXED_SHARE)) return { at, k: 1 }; // decided again next frame, with this table beside
+    sayTableCoversLegend();
+  }
   states.set(stage, { key: full, at: plan.at, k: plan.k });
   return { at: plan.at, k: plan.k };
 }

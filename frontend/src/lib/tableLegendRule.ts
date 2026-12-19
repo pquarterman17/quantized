@@ -14,3 +14,7 @@ export const LEGEND_SPOTS = [
   ["upper right", "ne"], ["upper left", "nw"], ["lower right", "se"], ["lower left", "sw"],
   ["center right", "er"], ["center left", "el"], ["upper center", "nc"], ["lower center", "sc"],
 ] as const;
+/** The share of its width a plot keeps when a table beside it is the only way not to cover a legend (0.6 is the usual share, lib/tableBeside). */
+export const BESIDE_RELAXED_SHARE = 0.4;
+/** Said (status line here, a warning in the export) when the table still covers part of the legend. */
+export const COVERS_MESSAGE = "A results table and the legend cannot both fit inside the plot at this size: the table keeps the least-covered place and covers part of the legend. Enlarge the figure, or move or resize the table or the legend.";

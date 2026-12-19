@@ -35,15 +35,6 @@ const look = (page: Page): Promise<Look> =>
     };
   });
 
-/** A hand-placed legend never moves: when what it leaves of the frame cannot hold the table even at 0.8 of its size, they may meet (and the export says so). */
-const noRoom = (l: Look): boolean => {
-  const [fw, fh] = [l.frame.x1 - l.frame.x0, l.frame.y1 - l.frame.y0];
-  const [tw, th] = [(l.table!.x1 - l.table!.x0) * 0.8 + 8 + 0.04 * fw, (l.table!.y1 - l.table!.y0) * 0.8 + 8 + 0.04 * fh]; // its padding and the frame's margin too
-  const g = l.legend!;
-  const room = [g.x0 - l.frame.x0, l.frame.x1 - g.x1, g.y0 - l.frame.y0, l.frame.y1 - g.y1];
-  return !((room[0]! >= tw || room[1]! >= tw) && fh >= th) && !((room[2]! >= th || room[3]! >= th) && fw >= tw);
-};
-
 const apart = (a: Box, b: Box): boolean => a.x1 <= b.x0 || a.x0 >= b.x1 || a.y1 <= b.y0 || a.y0 >= b.y1;
 
 async function fitAndAddTable(page: Page): Promise<void> {
@@ -81,41 +72,56 @@ async function sizeStage(page: Page, inches: number | null): Promise<void> {
   await page.waitForTimeout(700);
 }
 
-// 9 curves put an AUTO legend outside the plot (nothing to clear), so there the legend is placed by hand in a corner: the user's, never moved.
-for (const [fixture, curves, handPlaced] of [["two-curves.csv", 2, false], ["nine-curves.csv", 9, true]] as const) {
-  test(`the table and the legend never overlap on screen, ${curves} curves at 2, 3.5 and 6 in, and normal returns with the room`, async ({ page }) => {
-    test.setTimeout(120_000);
+const COVERS = "covers part of the legend"; // the message the table gives when it must cover the legend (tests/fixtures/wire/table_legend_rule.json)
+/** The cases allowed to meet, by name `curves/inches/legend`: no size of the table and no narrowing of the plot leaves a clear place
+ *  next to a legend the user fixed. Each must show the message. Everything else must be clear. */
+const MAY_MEET = new Set<string>(
+  ["2/2/ne", "2/2/nw", "2/2/se", "2/2/sw", "9/2/ne", "9/2/nw", "9/2/se", "9/2/sw"], // 2 in: a 154 x 108 px frame holds neither the table at 0.8 text beside a fixed legend nor a plot at 40 % beside it
+);
+
+const LEGENDS = ["auto", "ne", "nw", "se", "sw"] as const; // an app-placed legend, and a user-placed one in each corner
+
+for (const [fixture, curves] of [["two-curves.csv", 2], ["nine-curves.csv", 9]] as const) {
+  test(`the table and the legend never intersect on screen: ${curves} curves, app- and user-placed legends, 2, 3.5 and 6 in`, async ({ page }) => {
+    test.setTimeout(240_000);
     await gotoApp(page);
     await dropFileOnto(page, page.locator(".qzk-library"), fixturePath(fixture));
     await waitForDatasetCount(page, 1);
     await fitAndAddTable(page);
     await page.getByRole("button", { name: "Close Curve fit" }).click();
 
-    if (handPlaced) await page.evaluate(() => (window as unknown as { __qz: { useApp: { setState: (p: object) => void } } }).__qz.useApp.setState({ legendPos: "ne" }));
-    const report: Record<string, Look> = {};
-    for (const inches of [6, 3.5, 2]) {
-      await sizeStage(page, inches);
-      const l = await look(page);
-      report[`${inches}in`] = l;
-      console.log("LOOK", curves, inches, JSON.stringify({ f: l.frame, t: l.table, g: l.legend, a: l.attrs, k: l.textK }));
-      expect(l.table, `${inches} in: the table shows`).not.toBeNull();
-      if (l.table && l.legend && !(l.table.x1 > l.frame.x1 + 1) && !(handPlaced && noRoom(l))) {
-        expect(apart(l.table, l.legend), `${inches} in, ${curves} curves: table ${JSON.stringify(l.table)} legend ${JSON.stringify(l.legend)}`).toBe(true);
+    const report: Record<string, Look & { intersects: boolean }> = {};
+    for (const legend of LEGENDS) {
+      await page.evaluate((pos) => (window as unknown as { __qz: { useApp: { setState: (p: object) => void } } }).__qz.useApp.setState({ legendPos: pos }), legend);
+      for (const inches of [6, 3.5, 2]) {
+        await page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { setStatus: (s: string) => void } } } }).__qz.useApp.getState().setStatus("-"));
+        await sizeStage(page, inches);
+        const l = await look(page);
+        const name = `${curves}/${inches}/${legend}`;
+        expect(l.table, `${name}: the table shows`).not.toBeNull();
+        expect(l.legend, `${name}: the legend shows`).not.toBeNull();
+        const intersects = !apart(l.table!, l.legend!);
+        report[name] = { ...l, intersects };
+        if (MAY_MEET.has(name)) {
+          expect(intersects, `${name} is listed as allowed to meet: it must actually meet, else delist it`).toBe(true);
+          await expect(page.locator(".qzk-statusbar")).toContainText(COVERS);
+        } else {
+          expect(intersects, `${name}: table ${JSON.stringify(l.table)} legend ${JSON.stringify(l.legend)}`).toBe(false);
+        }
+        await page.locator(".qzk-stage").screenshot({ path: `../.claude/shots/u10r4-${curves}curves-${legend}-${inches}in.png` });
       }
-      await page.locator(".qzk-stage").screenshot({ path: `../.claude/shots/u10r3-screen-${curves}curves-${inches}in.png` });
     }
 
-    // Nothing the fit did is saved: the layer is as it was added, and the legend's own look carries no shrink.
-    const saved = await page.evaluate(() => JSON.stringify((window as unknown as { __qz: { useApp: { getState: () => { layers: unknown[]; legendFont?: unknown; legendFrameXY?: unknown } } } }).__qz.useApp.getState().layers));
+    // Nothing the fit did is saved, and it all goes when the room is back.
+    const saved = await page.evaluate(() => JSON.stringify((window as unknown as { __qz: { useApp: { getState: () => { layers: unknown[] } } } }).__qz.useApp.getState().layers));
     expect(saved).not.toMatch(/lg-k|lgCols|lgPin|--qz-table-k/);
-
-    // The room is back: the legend and the table return to normal.
+    await page.evaluate(() => (window as unknown as { __qz: { useApp: { setState: (p: object) => void } } }).__qz.useApp.setState({ legendPos: "auto" }));
     await sizeStage(page, null);
     const back = await look(page);
     expect(back.attrs.k, "no legend shrink once the room is back").toBeUndefined();
     expect(back.attrs.cols).toBeUndefined();
     expect(back.attrs.pin).toBeUndefined();
     expect(back.textK === "" || back.textK === "1").toBe(true);
-    writeFileSync(`../.claude/shots/u10r3-screen-${curves}curves.json`, JSON.stringify(report, null, 1));
+    writeFileSync(`../.claude/shots/u10r4-${curves}curves.json`, JSON.stringify(report, null, 1));
   });
 }
