@@ -18087,6 +18087,12 @@ export interface components {
             preprocess?: string;
             /** Reflectivity */
             reflectivity: number[];
+            /**
+             * Superlattice Mode
+             * @default evidence
+             * @enum {string}
+             */
+            superlattice_mode?: "evidence" | "matlab";
             /** Wavelength A */
             wavelength_a?: number | null;
             /**

@@ -96,6 +96,9 @@ class ReflectivityFFTRequest(BaseModel):
     peak_prominence_threshold: float = 0.05
     # Names the x axis (overrides is_neutron and refuses impossible values).
     x_axis: Literal["two_theta_deg", "q_inv_angstrom", "q_inv_nm"] | None = None
+    # "evidence": claim a superlattice only on positive evidence. "matlab": the
+    # original harmonic heuristic (golden parity), which calls a single film a superlattice.
+    superlattice_mode: Literal["evidence", "matlab"] = "evidence"
 
 
 @router.post("/reflectivity-fft")
@@ -113,6 +116,7 @@ def reflectivity_fft_route(req: ReflectivityFFTRequest) -> dict[str, Any]:
         max_thickness_nm=req.max_thickness_nm,
         peak_prominence_threshold=req.peak_prominence_threshold,
         x_axis=req.x_axis,
+        superlattice_mode=req.superlattice_mode,
     )
 
 

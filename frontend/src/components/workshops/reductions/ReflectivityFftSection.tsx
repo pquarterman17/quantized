@@ -157,18 +157,33 @@ export default function ReflectivityFftSection() {
         <div style={{ marginTop: 12 }}>
           {stale && <OutOfDateNote block>the settings or rows changed after this result. Compute again.</OutOfDateNote>}
           <DataTable
-            columns={["thickness (nm)", "amplitude", "label"]}
+            columns={["thickness (nm)", "± (nm)", "amplitude", "label"]}
             rows={result.thicknesses_nm.map((t, i) => [
               fmt(t),
+              result.thickness_uncertainties_nm?.[i] == null ? "—" : fmt(result.thickness_uncertainties_nm[i]),
               fmt(result.amplitudes[i]),
               result.harmonic_labels[i] || "—",
             ])}
           />
           {sl?.detected && (
             <div className="qzk-ds-meta" style={{ marginTop: 8 }}>
-              Superlattice: Λ = {fmt(sl.bilayer_period_nm)} nm · {fmt(sl.n_repeats)} repeats · total{" "}
-              {fmt(sl.total_thickness_nm)} nm
-              {sl.suppressed_orders.length > 0 && ` · suppressed orders ${sl.suppressed_orders.join(", ")}`}
+              Superlattice: total {fmt(sl.total_thickness_nm)} nm
+              {sl.bilayer_period_nm != null && Number.isFinite(sl.bilayer_period_nm) && ` · Λ = ${fmt(sl.bilayer_period_nm)} nm`}
+              {sl.n_repeats != null && Number.isFinite(sl.n_repeats) && ` · ${fmt(sl.n_repeats)} repeats`}
+              {(sl.suppressed_orders?.length ?? 0) > 0 && ` · suppressed orders ${sl.suppressed_orders.join(", ")}`}
+            </div>
+          )}
+          {sl?.reason && (
+            <div className="qzk-ds-meta" style={{ marginTop: 8 }}>
+              {sl.detected ? "Why: " : sl.verdict === "matlab" ? "" : "No superlattice claimed: "}
+              {sl.reason}.
+            </div>
+          )}
+          {result.thickness_limits_nm && (
+            <div className="qzk-ds-meta" style={{ marginTop: 8 }}>
+              Resolvable thickness {fmt(result.thickness_limits_nm[0])} to {fmt(result.thickness_limits_nm[1])} nm (2π/Q range to π/dQ).
+              {(result.excluded_peaks?.length ?? 0) > 0 && ` Left out: ${result.excluded_peaks?.map((e) => `${fmt(e.thickness_nm)} nm`).join(", ")}.`}
+              {result.uncertainty_note ? ` ${result.uncertainty_note}` : ""}
             </div>
           )}
           <Button size="sm" style={{ marginTop: 8 }} onClick={toLibrary} disabled={!!addDisabledReason} title={addDisabledReason ?? undefined}>

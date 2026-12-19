@@ -128,7 +128,12 @@ def test_reflectivity_fft_neutron_golden(
 ) -> None:
     ref = load_golden("calc_reductions.json")[case]["output"]
     got = reflectivity_fft(
-        _kiessig_q(), _kiessig_signal(*components), is_neutron=True, x_min=0.01, x_max=0.12
+        _kiessig_q(),
+        _kiessig_signal(*components),
+        is_neutron=True,
+        x_min=0.01,
+        x_max=0.12,
+        superlattice_mode="matlab",  # the golden is MATLAB's own heuristic and peak list
     )
     compare_calc(got["thicknesses_nm"], ref["thicknesses_nm"])
     compare_calc(got["amplitudes"], ref["amplitudes"], atol=1e-8)
@@ -152,7 +157,9 @@ def test_reflectivity_fft_xrr_golden(
 ) -> None:
     ref = load_golden("calc_reductions.json")["refl_xrr_single"]["output"]
     tt, r = _xrr_signal()
-    got = reflectivity_fft(tt, r, wavelength_a=_LAM, x_min=0.5, x_max=6)
+    got = reflectivity_fft(
+        tt, r, wavelength_a=_LAM, x_min=0.5, x_max=6, superlattice_mode="matlab"
+    )
     compare_calc(got["thicknesses_nm"], ref["thicknesses_nm"])
     compare_calc(got["q_range"], ref["Q_range"])
     compare_calc(got["fft_magnitude"], ref["fft_magnitude"], atol=1e-8)
@@ -239,6 +246,7 @@ def test_reflectivity_fft_superlattice_detection() -> None:
         _kiessig_q(),
         _kiessig_signal((0.35, 300.0), (0.25, 600.0), (0.18, 900.0)),
         is_neutron=True,
+        superlattice_mode="matlab",
     )
     sl = r["superlattice"]
     assert sl["detected"]
@@ -257,7 +265,7 @@ def test_reflectivity_fft_suppressed_order_sublayers() -> None:
     r_flat = (
         1.0 + 0.35 * np.cos(q * 300.0) + 0.20 * np.cos(q * 900.0) + 0.15 * np.cos(q * 1200.0)
     )
-    r = reflectivity_fft(q, r_flat, is_neutron=True, preprocess="R")
+    r = reflectivity_fft(q, r_flat, is_neutron=True, preprocess="R", superlattice_mode="matlab")
     sl = r["superlattice"]
     assert sl["detected"]
     assert 2 in sl["suppressed_orders"]

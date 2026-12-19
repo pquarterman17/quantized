@@ -130,6 +130,27 @@ inventing one. Tests compare against `scipy.odr` for slopes of both signs and
 check that negating y negates slope and intercept. `odrFit.m` is not changed on
 the MATLAB side.
 
+**MATLAB bug #11 (a single film reported as a superlattice).** `peakTools.m`
+`doReflFFT` tries the five smallest FFT thickness peaks as a bilayer period and
+accepts the first with three peaks on integer harmonics. A single film's fringes
+are not pure cosines, so its FFT carries overtones at 2t, 3t, ... and satisfies
+that on its own: simulated films of 8 to 90 nm (Parratt, roughness 3-6 Å, Poisson
+noise, absorption) were reported as superlattices in 48 of 48 runs, with a
+"total thickness" averaging 6.8 times the truth. `calc.reductions_fft.reflectivity_fft`
+now defaults to `superlattice_mode="evidence"` (`calc.refl_fft_verdict`): a film's
+overtones fade with order, while a superlattice shows a total-thickness peak that
+stands above a comb of weaker peaks between it and a lower-order peak at 1/N of it
+(N >= 3). A superlattice is claimed only on that evidence, a film only when the
+peaks are one fundamental plus fading overtones, and otherwise nothing is claimed.
+The period and repeat count are no longer read off the FFT (the sublayer peak, the
+period and its multiples cannot be told apart; the MATLAB values were wrong by 40 %
+on average). Peaks below the Q-range resolution `2π/Q_range` or above `π/dQ` are
+dropped and listed, every peak carries its FFT half-width as an uncertainty
+(`thickness_uncertainties_nm`, null where a neighbouring peak prevents it), and
+`fft_thickness` refuses a thickness outside the same limits. The MATLAB behaviour
+stays reachable as `superlattice_mode="matlab"`, which the golden tests use; it
+is not the default anywhere. `peakTools.m` is not changed on the MATLAB side.
+
 ## Optimizer start-up and stopping (`calc.fit_simplex`)
 
 * A start exactly one unit inside a one-sided bound maps to ≈2e-16 in the

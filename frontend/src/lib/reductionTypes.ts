@@ -47,6 +47,10 @@ export interface FftThicknessResult {
  *  no bilayer periodicity was detected (`detected: false`, the common case). */
 export interface SuperlatticeResult {
   detected: boolean;
+  /** "superlattice" | "single_film" (consistent with one film) | "undetermined" | "matlab" (parity mode). */
+  verdict?: string;
+  /** Why the verdict was reached (or not). */
+  reason?: string;
   bilayer_period_nm: number | null;
   total_thickness_nm: number | null;
   n_repeats: number | null;
@@ -67,6 +71,14 @@ export interface ReflectivityFftResult {
   is_neutron: boolean;
   wavelength_a?: number;
   superlattice: SuperlatticeResult;
+  /** Per peak: half the FFT peak width (nm); null where a neighbouring peak prevents it. */
+  thickness_uncertainties_nm?: (number | null)[];
+  /** What the Q range and step can resolve: [2π/Q range, π/dQ] in nm. */
+  thickness_limits_nm?: [number, number];
+  /** Peaks outside those limits, left out of the list, with the reason. */
+  excluded_peaks?: { thickness_nm: number; reason: string }[];
+  uncertainty_note?: string;
+  warnings?: string[];
 }
 
 // RsmPeak/RsmAnalysisResponse/RsmStrainResponse moved here verbatim from

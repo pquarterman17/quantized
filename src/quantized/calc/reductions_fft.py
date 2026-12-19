@@ -18,6 +18,7 @@ from numpy.typing import NDArray
 from scipy.interpolate import PchipInterpolator
 
 from quantized.calc.fft_axis import axis_to_q, check_thickness_limits
+from quantized.calc.refl_fft_finish import finish_peaks
 
 __all__ = ["fft_thickness", "reflectivity_fft"]
 
@@ -184,6 +185,7 @@ def reflectivity_fft(
     max_thickness_nm: float = 500.0,
     peak_prominence_threshold: float = 0.05,
     x_axis: str | None = None,
+    superlattice_mode: str = "evidence",
 ) -> dict[str, Any]:
     """Film thickness(es) from Kiessig-fringe periodicity via FFT.
 
@@ -191,6 +193,12 @@ def reflectivity_fft(
     names the x axis and overrides ``is_neutron``; it also refuses values that
     cannot be that axis (2-theta outside 0-180 degrees, negative Q). Without
     it the legacy ``is_neutron`` switch decides and nothing is checked.
+
+    ``superlattice_mode="evidence"`` (default) claims a superlattice only when
+    a total-thickness peak rises above a comb of period peaks (a single film's
+    overtones fade), drops peaks outside 2*pi/Q_range .. pi/dQ and adds peak
+    uncertainties; ``"matlab"`` is the original harmonic heuristic and list
+    (golden parity), which reports a single film as a superlattice.
 
     Supports neutron NR (``x`` already Q in 1/Angstrom) and XRR (``x`` in
     degrees 2-theta, converted with ``wavelength_a``). Preprocess modes
@@ -243,6 +251,11 @@ def reflectivity_fft(
     order = np.argsort(q, kind="stable")
     q_sorted = q[order]
     r_sorted = r_proc[order]
+    if np.any(np.diff(q_sorted) <= 0):
+        raise ValueError(
+            "the x axis has repeated values (for example two polarization blocks stacked in "
+            "one worksheet); analyse one block at a time. Nothing was computed."
+        )
     n_pts = q_sorted.size
     q_uniform = np.linspace(float(q_sorted[0]), float(q_sorted[-1]), n_pts)
     r_uniform = np.asarray(PchipInterpolator(q_sorted, r_sorted)(q_uniform), dtype=float)
@@ -272,6 +285,7 @@ def reflectivity_fft(
 
     pk_amps = f_search[max_idx]
     pk_thick = t_search[max_idx]
+    pk_idx = np.asarray(max_idx, dtype=np.int64)
 
     # Prominence: height above the higher of the two flanking minima.
     prominences = np.empty(pk_amps.size, dtype=float)
@@ -283,15 +297,21 @@ def reflectivity_fft(
     keep = prominences > prom_thresh
     pk_amps = pk_amps[keep]
     pk_thick = pk_thick[keep]
+    pk_idx = pk_idx[keep]
 
     sort_ord = np.argsort(-pk_amps, kind="stable")
     pk_amps = pk_amps[sort_ord]
     pk_thick = pk_thick[sort_ord]
+    pk_idx = pk_idx[sort_ord]
     if pk_amps.size > 20:
         pk_amps = pk_amps[:20]
         pk_thick = pk_thick[:20]
+        pk_idx = pk_idx[:20]
 
-    superlattice, labels = _superlattice_analysis(pk_thick)
+    pk_thick, pk_amps, superlattice, labels, extra = finish_peaks(
+        superlattice_mode, pk_thick, pk_amps, pk_idx, f_search, t_search, q_sorted,
+        _superlattice_analysis,
+    )
 
     result: dict[str, Any] = {
         "thicknesses_nm": pk_thick.tolist(),
@@ -303,6 +323,7 @@ def reflectivity_fft(
         "thickness_axis": t_search.tolist(),
         "is_neutron": is_neutron,
         "superlattice": superlattice,
+        **extra,
     }
     if not is_neutron:
         result["wavelength_a"] = wavelength_a

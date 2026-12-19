@@ -25708,6 +25708,15 @@
             "title": "Reflectivity",
             "type": "array"
           },
+          "superlattice_mode": {
+            "default": "evidence",
+            "enum": [
+              "evidence",
+              "matlab"
+            ],
+            "title": "Superlattice Mode",
+            "type": "string"
+          },
           "wavelength_a": {
             "anyOf": [
               {
