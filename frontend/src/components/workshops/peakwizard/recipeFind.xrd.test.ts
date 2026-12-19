@@ -57,10 +57,11 @@ describe("recipeFind follows planFind", () => {
   it("hands back the peaks it left out, so the fit can keep their flanks out of the fitted ones", async () => {
     const peaks = Array.from({ length: 12 }, (_, i) => ({ center: i + 1, fwhm: 0.1, prominence: i === 5 ? 1 : 100 + i }));
     vi.mocked(findXrdPeaks).mockResolvedValueOnce({ peaks, background: [], rejected: [] } as never);
-    const { peaks: fit, rest } = await recipeFindAll([1], [2], { ...DEFAULT_RECIPE.find, max_peaks: 9 }, findSourceOf(ds(POWDER)));
+    const { peaks: fit, rest, xrd } = await recipeFindAll([1], [2], { ...DEFAULT_RECIPE.find, max_peaks: 9 }, findSourceOf(ds(POWDER)));
     expect(fit).toHaveLength(9);
+    expect(xrd).toBe(true);
     expect(rest.map((p) => p.prominence).sort((a, b) => a - b)).toEqual([1, 100, 101]);
-    expect((await recipeFindAll([1], [2], DEFAULT_RECIPE.find)).rest).toEqual([]); // the plain find reports none
+    expect(await recipeFindAll([1], [2], DEFAULT_RECIPE.find)).toMatchObject({ rest: [], xrd: false }); // the plain find reports none
   });
 
   it("takes the plain find for other data, for a powder search switched off, and without a source", async () => {

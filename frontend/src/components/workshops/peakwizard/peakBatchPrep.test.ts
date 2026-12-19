@@ -106,7 +106,7 @@ describe("prepareBatchItem", () => {
     const seg = batchSegment(B, CH, edited.range);
     const workingY = subtractBaseline(seg.y, seg.y.map(() => 3));
     const setup = buildSetup([{ center: 25, height: 10, bg: 0, fwhm: 1 }], edited.fit, edited.model, seg.x, workingY);
-    expect(out.item).toEqual(modelFitBody(setup, seg.x, workingY, undefined, [{ center: 25, fwhm: 1 }]));
+    expect(out.item).toEqual(modelFitBody(setup, seg.x, workingY));
     // The recipe's edit reached the table; the find ran on the corrected trace.
     expect(out.item.parameters.find((p) => p.name === "p0.eta")).toMatchObject({ value: 0.3, vary: false });
     expect(findMock.mock.calls[0][0].y).toEqual(workingY);

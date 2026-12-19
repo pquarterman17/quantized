@@ -103,6 +103,8 @@ export function usePeakCandidates(inp: Inputs) {
   const [candidates, setCandidates] = useState<CandidatePeak[]>([]);
   /** Peaks the search found beyond the model's cap: left out of the fit, but their data are not (./peakFitWindowRule). */
   const [cappedOut, setCappedOut] = useState<{ center: number; fwhm: number }[]>([]);
+  /** The XRD search made the list (./peakFitWindowRule `fitsWindowsOnly`). */
+  const [xrd, setXrd] = useState(false);
   const [findBusy, setFindBusy] = useState(false);
   const [findError, setFindError] = useState<string | null>(null);
   // Workbench shell vocabulary (../workbench): Find stays a button (plus the
@@ -160,9 +162,10 @@ export function usePeakCandidates(inp: Inputs) {
         toast(`${segment.gapCount} of ${segment.sourceCount} rows are gaps; they were excluded from peak analysis.`);
       }
       // Shared with the batch runner (./recipeSteps).
-      const { peaks: found, rest } = await recipeFindAll(segment.x, workingY, override ?? find, findSourceOf(active));
+      const { peaks: found, rest, xrd: byXrd } = await recipeFindAll(segment.x, workingY, override ?? find, findSourceOf(active));
       if (findSeq.current !== id || segmentRef.current !== segment) return;
       if (opts?.auto && listRef.current.length > 0) return;
+      setXrd(byXrd);
       setCappedOut(rest.map((p) => ({ center: p.center, fwhm: p.fwhm })));
       commit(found.map((p: Peak) => ({
         id: nextCandidateId++,
@@ -319,8 +322,10 @@ export function usePeakCandidates(inp: Inputs) {
     candidates,
     /** Found peaks that are not in the model: the ones past the cap and the ones unticked. */
     leftOut: [...cappedOut, ...candidates.filter((c) => !c.included)],
+    xrd,
     clearCandidates: () => {
       setCappedOut([]);
+      setXrd(false);
       setFoundKey(null);
       commit([]);
     },

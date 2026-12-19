@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { seedLimits, windowData, windowIndices } from "./peakFitWindowRule";
+import { fitsWindowsOnly, seedLimits, windowData, windowIndices } from "./peakFitWindowRule";
 
 describe("seedLimits", () => {
   it("is lib/peakFitReview's fitWindows: +-3 FWHM, cut at the midpoint to the neighbour; a width of 6 FWHM", () => {
@@ -10,6 +10,14 @@ describe("seedLimits", () => {
     expect(l.map((r) => r.centre[0])).toEqual([8.5, 1, 10.5]);
     expect(l.map((r) => r.centre[1])).toEqual([10.5, 7, 14]);
     expect(l.map((r) => r.widthMax)).toEqual([3, 6, 6]);
+  });
+});
+
+describe("fitsWindowsOnly", () => {
+  it("trims the data only when the trace is known to hold structure the model does not", () => {
+    expect(fitsWindowsOnly(0, false)).toBe(false); // every found peak fitted: every point in range counts
+    expect(fitsWindowsOnly(3, false)).toBe(true);
+    expect(fitsWindowsOnly(0, true)).toBe(true);
   });
 });
 
