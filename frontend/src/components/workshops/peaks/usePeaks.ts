@@ -206,7 +206,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         setFitFind(findKey);
         // P2.1: the fit becomes this dataset's durable peak table (survives a panel close, a switch, a `.dwk` reopen).
         publishFitResult(ds.id, res, "simultaneous", {
-          ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...inputs.record,
+          ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...inputs.record, ka2: ka,
         });
         overlayFitted(ds, res.peaks, { fullX, xKeyUsed, yKeyUsed, fallback });
         showTogetherCurve(ds, res, { x, fullX, xKeyUsed, yKeyUsed, fallback }, ka); // the doublet the fit used
@@ -270,7 +270,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         setFitFind(findKey);
         // P2.1, same as fitTogether — but only when something was fit: a cancel with zero peaks must not replace a good saved table.
         if (fitted.length > 0) publishFitResult(ds.id, result, "independent", {
-          ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...inputs.record,
+          ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...inputs.record, ka2: run.ka,
         });
         if (fitted.length > 0) overlayFitted(ds, fitted, { fullX, xKeyUsed, yKeyUsed, fallback });
         // A deliberate cancel with zero completed peaks isn't a failure to report.

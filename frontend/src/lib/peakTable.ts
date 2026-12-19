@@ -219,6 +219,22 @@ export const ERR_FIELDS = Object.keys(ERR_COLUMNS) as PeakErrField[];
 /** The optional numeric model-fit columns, in the order `parseEntry` reads them. */
 const MODEL_FIT_NUMS = ["areaErr", "etaErr", "fwhmG", "fwhmGErr", "fwhmL", "fwhmLErr"] as const;
 
+/** The doublet a fit used (`lib/peakComposite.ts`'s `Ka2`, in the names the request and the file use). */
+export interface Ka2Record {
+  ka1_a: number;
+  ka2_a: number;
+  ka2_ratio: number;
+}
+
+/** The record for the lines a fit used, or undefined when they are no doublet (the backend then fits none):
+ *  the same test and default ratio as `ka2Of` (`lib/peakComposite.ts`, not imported: this module is eager). */
+export function ka2Record(v: unknown): Ka2Record | undefined {
+  if (typeof v !== "object" || v === null) return undefined;
+  const { ka1_a: a, ka2_a: b, ka2_ratio: r } = v as Record<string, unknown>;
+  if (typeof a !== "number" || typeof b !== "number" || !(Number.isFinite(a) && Number.isFinite(b) && a > 0 && a < b && b < 1.5 * a)) return undefined;
+  return { ka1_a: a, ka2_a: b, ka2_ratio: typeof r === "number" && Number.isFinite(r) && r > 0 && r <= 1 ? r : 0.5 };
+}
+
 /** Where a `PeakTable` came from and what produced it. Enough to answer "which
  *  data, which model, which settings, when" without re-running anything. */
 export interface PeakTableProvenance {
@@ -266,6 +282,10 @@ export interface PeakTableProvenance {
   fitRange?: { x?: [number, number]; rows?: [number, number]; rowIds?: number[] };
   /** ISO-8601 instant the fit completed. */
   fittedAt: string;
+  /** The tied Kα1 + Kα2 doublet the fit used (wavelengths in Å, Kα2/Kα1 intensity ratio): what a reopened
+   *  project needs to draw the fit's Kα2 copies again. ABSENT when no doublet was used, so every other
+   *  record (and every file saved before this key) is byte-identical. Older releases drop it on open + save. */
+  ka2?: Ka2Record;
   // ── model-fit tables only ──────────────────────────────────────────────
   /** Absent = the Peaks workshop (legacy `fit_multi_peak` / `fit_peak`, no
    *  uncertainties). "model_fit" = the Peak analyzer's mixed-shape engine,
@@ -436,6 +456,7 @@ export function sanitizePeakTable(v: unknown): PeakTable | undefined {
         : {}),
       ...(parseFitRange(p.fitRange) ? { fitRange: parseFitRange(p.fitRange) } : {}),
       fittedAt: str(p.fittedAt),
+      ...(ka2Record(p.ka2) ? { ka2: ka2Record(p.ka2) } : {}),
       ...polishedProvenance(p),
       ...modelFitProvenance(p),
     },
@@ -454,6 +475,7 @@ export function serializePeakTable(table: PeakTable): PeakTable {
       bgCoeffs: [...table.provenance.bgCoeffs],
       ...(table.provenance.rowIds ? { rowIds: [...table.provenance.rowIds] } : {}),
       ...(table.provenance.fitRange ? { fitRange: { ...table.provenance.fitRange } } : {}),
+      ...(table.provenance.ka2 ? { ka2: { ...table.provenance.ka2 } } : {}),
       ...(table.provenance.warnings ? { warnings: [...table.provenance.warnings] } : {}),
     },
   };

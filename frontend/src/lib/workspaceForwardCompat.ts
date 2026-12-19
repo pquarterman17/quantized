@@ -58,6 +58,8 @@
 // reads `rowIds` but not `fitRange`, so it drops the range on open + save and still keeps the exact rows fitted; only the
 // range DISPLAY ("Edit / Re-fit" reopening on it) is lost, never the subset. Not gated. The Peak analyzer's published
 // model-fit table writes the same two provenance keys (`rowIds`, `fitRange`), so the same classification holds.
+// NESTED KEY `PeakTable.provenance.ka2` (the tied Kα1 + Kα2 doublet a Peaks fit used, `{ ka1_a, ka2_a, ka2_ratio }`; lib/peakTable.ts): SAFE-DROP, classified by hand and MEASURED by running `sanitizePeakTable` of `git show v0.45.0:`, `v0.55.0:` and `v0.56.0:frontend/src/lib/peakTable.ts` on a table carrying it: all three keep the table and drop the key (they build `provenance` key by key), so a re-save by any of them loses it. WRITTEN ONLY WHEN A DOUBLET WAS USED: a fit without one, and every file saved before the key, is byte-identical.
+// What an older release then draws: v0.56.0, the only release that redraws a joint fit on reopen (components/workshops/peaks/peakFitRestore.ts), draws it WITHOUT its Kα2 copies, the curve it drew from any saved table (this build is the one that draws them); v0.55.0 and earlier draw no joint-fit curve from a saved table. The table's numbers are untouched in every release, so no value is wrong, and a file re-saved by v0.56.0 opens here as one saved before the key. Not gated, so no new rung.
 //
 // NESTED KEYS `metadata.first_plot.why`, `.capped` and `.detail` (column -> "monitor" | "unit", a `capped` count, and the monitor columns' plain-language reason text: why the import's first plot left each column off;
 // lib/firstPlot.ts, shown by the plot's "How this was plotted" line, lib/firstPlotSummary.ts): SAFE-DROP. It rides inside the existing
