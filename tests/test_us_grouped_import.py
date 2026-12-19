@@ -61,3 +61,24 @@ def test_comma_delimited_unquoted_untouched(tmp_path):
     # comma delimiter: "1,000.5" is two cells, this module is never entered
     ds = _read(tmp_path, "x,y,z\n1,2,3\n4,5,6\n")
     assert ds.values.shape == (2, 2)
+
+
+# A headerless paste ties one comma and one tab per line, and the comma used to win the
+# vote: "1,000.5" split into 1 | 000.5 and the table imported as silently wrong numbers.
+def _paste(text: str):
+    from quantized.io.import_preview import guess_settings, parse_import
+
+    return parse_import(text, guess_settings(text))
+
+
+@pytest.mark.parametrize("delim", ["\t", ";"])
+def test_headerless_grouped_paste_keeps_its_tab_or_semicolon(delim):
+    ds = _paste(f"1,000.5{delim}7\n2,500.25{delim}8\n3,100.5{delim}9\n")
+    assert ds.values[:, 0].tolist() == [7.0, 8.0, 9.0]
+    assert ds.time.tolist() == [1000.5, 2500.25, 3100.5]
+
+
+def test_headerless_bare_grouped_paste_refuses_instead_of_guessing():
+    with pytest.raises(ValueError, match="decimal or a thousands"):
+        _paste("1,000\t1,000\n2,000\t2,500\n")
+

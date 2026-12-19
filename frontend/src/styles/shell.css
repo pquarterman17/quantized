@@ -1424,7 +1424,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-win-close:hover { background: var(--surface-3); color: var(--danger); }
 .qzk-win-collapse { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 3px; border: none; background: transparent; color: var(--text-faint); cursor: default; padding: 0; flex-shrink: 0; font-size: 10px; line-height: 1; }
 .qzk-win-collapse:hover { background: var(--surface-3); color: var(--text); }
-.qzk-win-body .qz-dialog-actions, .qzk-win-actions { position: sticky; bottom: 0; z-index: 2; padding: 6px 0 2px; background: var(--surface-1); } /* a window's primary actions stay in view when its body scrolls (a 1280x720 screen cut Export off) */
+.qzk-win-body .qz-dialog-actions, .qzk-win-actions { position: sticky; bottom: calc(-1 * var(--pad-lg)); z-index: 2; margin-bottom: calc(-1 * var(--pad-lg)); padding: 6px 0 var(--pad-lg); background: var(--surface-1); } /* a window's primary actions stay in view when its body scrolls (a 1280x720 screen cut Export off); it also covers the body's bottom padding, or the rows scrolling under it showed there */
 .qzk-win-body { overflow-y: auto; padding: var(--pad-lg); display: flex; flex-direction: column; gap: var(--pad); flex: 1; min-height: 0; }
 /* The body SCROLLS, so its children must never shrink to fit it. An
    `overflow: hidden` child (qzk-ds-meta: every workshop status/error line) has
@@ -1872,7 +1872,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 @media (prefers-reduced-motion: reduce) { .qzk-stage-busy i { animation: none; border-top-color: var(--border-soft); border-right-color: var(--accent); } }
 
 /* Learning dialogs (Sample gallery, tips): taller on a laptop screen and the Close row stays in view while the body scrolls (1280x720 cut the gallery cards and Close off). */
-.qzk-learning-modal { top: 5vh; max-height: 90vh; }
+.qz-dialog.qzk-learning-modal { top: 4vh; max-height: 92vh; } /* two classes: platform.css loads after and its .qz-dialog (top 18%, 70vh) used to win, cutting the gallery at 1280x720 */
 .qzk-learning-actions { position: sticky; bottom: calc(-1 * var(--pad-lg)); z-index: 2; margin-bottom: calc(-1 * var(--pad-lg)); padding-bottom: var(--pad-lg); background: var(--surface-1); }
 /* The Curve Fit results table dragged over a graph (components/Stage/fitTableDrag): the drop adds the table, not curves. */
 html[data-qz-drag="fit-table"] .qzk-plotwin.dropping-add .qzk-plotwin-body::after { content: "+ Put the results table here"; }

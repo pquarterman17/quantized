@@ -32,18 +32,26 @@ export function sharedAxisTitle(series: readonly { label: string; unit?: string;
     return unit ? `${quantity} (${displayUnit(unit)})`.trim() : quantity;
   });
   const kept = parts.filter(Boolean);
-  // `maxGroups` (an overlay of several sheets): past it the unit groups end in "…" rather than listing every one
-  return (kept.length > maxGroups ? [...kept.slice(0, maxGroups), "…"] : kept).join(" / ") || undefined;
+  // `maxGroups` (an overlay of several sheets): past it the rest are counted ("+2 more"), never ended in an ellipsis
+  return (kept.length > maxGroups ? [...kept.slice(0, maxGroups), `+${kept.length - maxGroups} more`] : kept).join(" / ") || undefined;
 }
 
 /** The ONE X title of a graph that overlays sheets with different X columns: `[name, unit]` of each. The same quantity and unit twice
- *  reads once; one shared unit gives one title with it ("Temperature, T" in K), at most two names then "…"; otherwise (units differ)
- *  each "name (unit)" joined with " / ", duplicates dropped, at most two then "…". Fails closed to the longer, true form. */
+ *  reads once; one shared unit gives one title with it ("Temperature, T" in K); otherwise (units differ) each "name (unit)" joined
+ *  with " / ", duplicates dropped. Names are listed while there are at most `MAX_NAMES` or the list fits `MAX_LIST_CHARS`, else
+ *  counted ("5 columns"); never an ellipsis. Mirrors `quantityText` of the Y title. */
 export function overlayXTitle(pairs: readonly (readonly [string, string])[]): [string, string] {
   const all = [...new Map(pairs.map(([n, u]) => [`${n}\0${u}`, [n, u] as const])).values()];
-  const cap = (xs: string[]) => (xs.length > 2 ? [...xs.slice(0, 2), "…"] : xs);
-  if (new Set(all.map((p) => p[1])).size > 1) return [cap(all.map(([n, u]) => (u ? `${n} (${u})` : n))).join(" / "), ""];
-  return [cap([...new Set(all.map((p) => p[0]))]).join(", "), all[0]?.[1] ?? ""];
+  const list = (xs: string[]) => {
+    const joined = xs.join(", ");
+    return xs.length <= MAX_NAMES || joined.length <= MAX_LIST_CHARS ? joined : `${xs.length} columns`;
+  };
+  if (new Set(all.map((p) => p[1])).size > 1) {
+    const each = all.map(([n, u]) => (u ? `${n} (${u})` : n));
+    const joined = each.join(" / ");
+    return [each.length <= MAX_NAMES || joined.length <= MAX_LIST_CHARS ? joined : `${each.length} columns`, ""];
+  }
+  return [list([...new Set(all.map((p) => p[0]))]), all[0]?.[1] ?? ""];
 }
 
 const SHEET = /^(.+?): (?=.)/;

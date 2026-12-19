@@ -89,8 +89,13 @@ def convolve_model(
     *,
     sigma: float | None = None,
     resolution: ArrayLike | None = None,
+    at: ArrayLike | None = None,
 ) -> F64:
-    """``(model * kernel)`` at ``x``; exactly one of ``sigma`` / ``resolution``."""
+    """``(model * kernel)`` at ``x``; exactly one of ``sigma`` / ``resolution``.
+
+    ``at``: read the curve at these positions instead of ``x``. Everything else (the step, the
+    kernel, the padded grid) still comes from ``x``, the fitted data, so a curve drawn on a
+    finer grid is the very curve the fit evaluated, not a re-discretisation of it."""
     xv = np.asarray(x, dtype=float).ravel()
     pv = np.asarray(p, dtype=float)
     if (sigma is None) == (resolution is None):
@@ -123,7 +128,10 @@ def convolve_model(
     # kernel is centred, so "same" mode alignment needs a shift of ic - size//2.
     full = fftconvolve(f, kernel, mode="full")
     conv = full[ic : ic + m]
-    return np.asarray(np.interp(xv, g, conv), dtype=float)
+    out = xv if at is None else np.asarray(at, dtype=float).ravel()
+    if not np.all(np.isfinite(out)):
+        raise ValueError("the positions to evaluate at must be finite")
+    return np.asarray(np.interp(out, g, conv), dtype=float)
 
 
 def convolution_fit(

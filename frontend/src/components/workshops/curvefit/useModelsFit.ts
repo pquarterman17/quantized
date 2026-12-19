@@ -12,10 +12,13 @@ import { useEffect, useRef, useState } from "react";
 
 import { restoreGapRows } from "../../../lib/api/finitePairs";
 import {
-  convolutionFit, odeFit, piecewiseFit,
+  convolutionFit, convolutionGrid, odeFit, odeGrid, piecewiseFit,
   type ConvolutionFitResult, type OdeFitResult, type PiecewiseFitResult,
 } from "../../../lib/api/fitModels";
+import type { DenseValues } from "../../../lib/fitDense";
+import { withDenseGrid } from "../../../lib/fitDenseModel";
 import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
+import { fullPlottedX } from "../../../lib/fitselectionActions";
 import { activeRowIndices, analysisData, droppedRows, expandToFull } from "../../../lib/rowstate";
 import type { FitModel, FitOverlay } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -126,6 +129,9 @@ export function useModelsFit(modelName: string, model: FitModel | undefined): Mo
       if (res) res = keep.map((i) => (res as number[])[i]);
       let out: ModelsRun;
       let yFit: (number | null)[];
+      // The fit's own solver on a finer grid (the smooth curve, lib/fitDense.ts); piecewise is already straight segments.
+      let onGrid: ((grid: number[]) => Promise<DenseValues | null>) | null = null;
+      const finite = (v: (number | null)[]): v is number[] => v.length > 0 && v.every((n) => n !== null && Number.isFinite(n));
       if (settings.mode === "piecewise") {
         const fixed = fixedList(settings.fixedBreaks);
         const result = await piecewiseFit(
@@ -146,6 +152,17 @@ export function useModelsFit(modelName: string, model: FitModel | undefined): Mo
           signal,
         );
         yFit = result.yFit;
+        // The model's own parameters (the fitted width is the last one) and the width / resolution the fit held.
+        const own = result.fitSigma ? result.params.slice(0, -1) : result.params;
+        if (finite(own) && (res !== null || (result.instrumentSigma ?? 0) > 0)) {
+          onGrid = async (grid) => {
+            const got = await convolutionGrid({
+              x: pairs.x, model: modelName, params: own, grid,
+              ...(res !== null ? { resolution: res } : { sigma: result.instrumentSigma as number }),
+            }, signal);
+            return { y: got.yFit };
+          };
+        }
         out = { kind: "convolution", result };
       } else {
         const result = await odeFit(
@@ -156,6 +173,16 @@ export function useModelsFit(modelName: string, model: FitModel | undefined): Mo
           signal,
         );
         yFit = result.yFit;
+        if (finite(result.params)) {
+          const params = result.params;
+          onGrid = async (grid) => {
+            const got = await odeGrid({
+              x: pairs.x, model: settings.odeModel, params, grid,
+              ...(settings.odeModel === "sequential" ? { observe: settings.observe } : {}),
+            }, signal);
+            return { y: got.yFit };
+          };
+        }
         out = { kind: "ode", result };
       }
       // The inputs changed (or the panel closed) while the request ran: its answer is not theirs.
@@ -163,10 +190,12 @@ export function useModelsFit(modelName: string, model: FitModel | undefined): Mo
       const n = ds.data.time.length;
       const kept = activeRowIndices(n, droppedRows(ds));
       const aligned = restoreGapRows(yFit.map((v) => v ?? Number.NaN), pairs);
-      const overlay: FitOverlay = {
+      const plain: FitOverlay = {
         datasetId: ds.id, binding: { yKey: d.yKey, xKey: d.xKey },
         y: kept.length === n ? aligned : expandToFull(aligned, kept, n), curveFit: true,
       };
+      const overlay = onGrid ? await withDenseGrid(plain, fullPlottedX(ds.data, d.xKey), onGrid) : plain;
+      if (signal.aborted) return null;
       ownOverlay.current = overlay;
       setFitOverlay(overlay);
       return out;

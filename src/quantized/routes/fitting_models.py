@@ -14,9 +14,9 @@ from numpy.typing import NDArray
 from pydantic import BaseModel, Field
 
 from quantized.calc.fit_autoguess import auto_guess
-from quantized.calc.fit_convolve import convolution_fit
+from quantized.calc.fit_convolve import convolution_fit, convolve_model
 from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
-from quantized.calc.fit_models_ode import ODE_MODELS, ode_fit
+from quantized.calc.fit_models_ode import ODE_MODELS, ode_fit, ode_model_curve
 from quantized.calc.fit_piecewise import MAX_BREAKPOINTS, piecewise_fit
 from quantized.calc.fitting import weights_from_dy
 from quantized.routes._errors import CALC_ERRORS, call_calc
@@ -118,3 +118,59 @@ def ode_fit_route(req: OdeFitRequest) -> dict[str, Any]:
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return to_jsonable(out)  # type: ignore[no-any-return]
+
+
+# -- The fitted curve on a finer grid (the smooth curve a plot / export draws) --------------
+# Each calls the SAME function the fit evaluated (``convolve_model`` / ``ode_model_curve``) at
+# the fitted parameters: no second copy of the model maths. ``x`` is the fitted data's own X:
+# the convolution's kernel and padded grid, and the ODE's start time, come from it.
+
+
+class _GridRequest(BaseModel):
+    x: list[float]
+    params: list[float]
+    grid: list[float] = Field(min_length=2, max_length=5000)
+
+
+class ConvolutionGridRequest(_GridRequest):
+    model: str
+    sigma: float | None = Field(default=None, gt=0)
+    resolution: list[float] | None = None
+
+
+@router.post("/convolution-grid")
+def convolution_grid_route(req: ConvolutionGridRequest) -> dict[str, Any]:
+    """The convolved model at ``params`` on ``grid`` (``params`` without the fitted sigma)."""
+    if req.model not in FIT_MODELS:
+        raise HTTPException(status_code=422, detail=f"unknown model: {req.model}")
+    name: str = req.model
+
+    def model_fcn(xx: NDArray[np.float64], pp: NDArray[np.float64]) -> NDArray[np.float64]:
+        return evaluate(name, xx, pp)
+
+    try:
+        y = convolve_model(
+            model_fcn, req.x, req.params, sigma=req.sigma, resolution=req.resolution, at=req.grid
+        )
+    except CALC_ERRORS as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return to_jsonable({"yFit": y})  # type: ignore[no-any-return]
+
+
+class OdeGridRequest(_GridRequest):
+    model: str
+    observe: str | None = None
+
+
+@router.post("/ode-grid")
+def ode_grid_route(req: OdeGridRequest) -> dict[str, Any]:
+    """The ODE model's observed state at ``params`` on ``grid``, started where the fit started
+    (the smallest fitted x)."""
+    try:
+        if not req.x or not np.all(np.isfinite(req.x)) or not np.all(np.isfinite(req.grid)):
+            raise ValueError("x and grid must be finite")
+        t0 = float(min(req.x))
+        y = ode_model_curve(req.model, [t0, *req.grid], req.params, req.observe)[1:]
+    except CALC_ERRORS as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return to_jsonable({"yFit": y})  # type: ignore[no-any-return]

@@ -37,7 +37,15 @@ export function polynomialModel(coefficients: readonly (number | null)[] | undef
  *  evaluated. `rowX`: the X column the overlay's rows are on (`fullPlottedX`). Any band / component entries the overlay
  *  already carries are dropped from the dense curve's edges: the caller that builds them gives them theirs. */
 export async function withDenseModel(overlay: FitOverlay, rowX: readonly (number | null)[], src: DenseModel): Promise<FitOverlay> {
-  const dense = await buildDense(rowX, overlay.y, undefined, (grid) => modelOnGrid(src, grid));
+  return withDenseGrid(overlay, rowX, (grid) => modelOnGrid(src, grid));
+}
+
+/** `withDenseModel` for a fit whose curve is not a registry model or an equation (ODE, convolution): `evaluate` answers the
+ *  fit's own solver on the grid. */
+export async function withDenseGrid(
+  overlay: FitOverlay, rowX: readonly (number | null)[], evaluate: (grid: number[]) => Promise<DenseValues | null>,
+): Promise<FitOverlay> {
+  const dense = await buildDense(rowX, overlay.y, undefined, evaluate);
   return dense && !overlay.band?.length ? { ...overlay, dense } : overlay;
 }
 
