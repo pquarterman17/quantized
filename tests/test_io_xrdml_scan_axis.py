@@ -57,6 +57,7 @@ def test_rocking_curve_x_is_omega(tmp_path: Path) -> None:
     assert ds.metadata["x_column_unit"] == "deg"
     assert ds.metadata["two_theta_deg"] == pytest.approx(33.9)
     assert ds.metadata["is2D"] is False
+    assert ds.metadata["scan_kind"] == "rocking"  # x is not a diffraction angle
     assert_allclose(ds.values[:, 0], [0.5, 2.0, 4.5, 2.0, 0.5])  # cps unchanged
 
 
@@ -78,6 +79,7 @@ def test_two_theta_scans_keep_two_theta_x(tmp_path: Path, axis: str) -> None:
     assert_allclose(ds.time, np.linspace(40.0, 42.0, 5))
     assert ds.metadata["x_column_name"] == "2-Theta"
     assert "two_theta_deg" not in ds.metadata
+    assert "scan_kind" not in ds.metadata
 
 
 def test_1d_carries_wavelength(tmp_path: Path) -> None:
