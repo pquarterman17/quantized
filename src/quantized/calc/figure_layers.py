@@ -270,7 +270,8 @@ def _draw_table(host: Any, spec: Mapping[str, Any], ov: Mapping[str, Any]) -> An
             table[0, j].set_text_props(fontweight="bold")
     # The layout is not final yet: beside the plot if no free place inside (app-placed), and every
     # table has its box sized from its text again then (calc.figure_table_beside / _refit).
-    from quantized.calc.figure_layout import page_pad_rect
+    with heavy_imports("quantized.calc.figure_layout"):
+        from quantized.calc.figure_layout import page_pad_rect
 
     rect = page_pad_rect(ov)
     start = size if clear else _TEXT_SIZE  # the size it was drawn at, or the one to try beside
