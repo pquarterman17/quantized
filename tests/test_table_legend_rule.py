@@ -22,3 +22,8 @@ def test_the_export_applies_the_shared_rule() -> None:
     assert shared["legendFloorPt"] == MIN_PT
     assert [round(s / MIN_PT, 6) for s in rule._TABLE_SMALLER] == shared["tableTextRatios"]
     assert [loc for loc, _ in shared["spots"]] == list(rule._LOCS)
+
+
+def test_the_overlap_message_is_the_shared_one() -> None:
+    shared = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    assert rule.COVERS == shared["coversMessage"]

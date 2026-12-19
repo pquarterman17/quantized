@@ -82,3 +82,45 @@ def test_the_page_panel_keeps_its_table_off_the_legend(monkeypatch: pytest.Monke
     assert (
         not _table(fig).get_window_extent(rend).padded(3).overlaps(legend.get_window_extent(rend))
     )
+
+
+# A legend the user placed in each corner, at 2, 3.5 and 6 in with 2 and 9 curves. Every case is
+# clear of the table except these, listed by name: at 2 in no table size (down to 4 pt) and no
+# narrowing of the plot (down to RELAXED_SHARE) leaves room next to the fixed legend. They must
+# carry the warning that says the table covers the legend.
+_MUST_OVERLAP = {
+    ("upper right", 2.0, 2),
+    ("upper left", 2.0, 2),
+    ("lower right", 2.0, 2),
+    ("lower left", 2.0, 2),
+    ("upper left", 2.0, 9),
+    ("lower left", 2.0, 9),
+}
+_COVERS_TEXT = "covers part of the legend"
+
+
+@pytest.mark.parametrize("loc", ["upper right", "upper left", "lower right", "lower left"])
+@pytest.mark.parametrize(("width", "n"), _CASES)
+def test_a_legend_in_each_corner_is_never_covered_unless_said(
+    monkeypatch: pytest.MonkeyPatch, loc: str, width: float, n: int
+) -> None:
+    fig, warns = _render(monkeypatch, n, width, _layer(), overrides_legend=loc)
+    table, legend, _axes, _page = _boxes(fig)
+    meets = bool(table.padded(2).overlaps(legend))
+    named = (loc, width, n) in _MUST_OVERLAP
+    assert named or not meets, (loc, width, n, table.bounds, legend.bounds)
+    if (loc, width, n) in _MUST_OVERLAP:
+        assert meets == any(_COVERS_TEXT in w for w in warns)
+    elif meets is False:
+        assert not any(_COVERS_TEXT in w for w in warns)
+
+
+def test_the_relaxed_share_is_the_shared_fixtures() -> None:
+    import json
+    from pathlib import Path
+
+    from quantized.calc.figure_table_beside import RELAXED_SHARE
+
+    path = Path(__file__).parent / "fixtures" / "wire" / "table_legend_rule.json"
+    shared = json.loads(path.read_text("utf-8"))
+    assert RELAXED_SHARE == shared["besideRelaxedShare"]

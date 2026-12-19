@@ -29,7 +29,7 @@ from quantized.calc.figure_table_place import _PAD_PX, scene_of
 from quantized.calc.figure_table_refit import refit_table
 from quantized.calc.figure_warnings import note_figure_warning
 
-__all__ = ["keep_clear_of_legend"]
+__all__ = ["COVERS", "keep_clear_of_legend"]
 
 _LOCS = (
     "upper right",
@@ -49,7 +49,7 @@ _SMALLER = (
     "table's text is a little smaller (4 to 4.5 pt) so neither covers the other. Enlarge the "
     "figure for larger text."
 )
-_COVERS = (
+COVERS = (
     "A results table and the legend cannot both fit inside the plot at this size: the table keeps "
     "the least-covered place and covers part of the legend. Enlarge the figure, or move or "
     "resize the table or the legend."
@@ -163,43 +163,39 @@ def _attempt(host: Any, table: Any, leg: Any, sc: Any) -> bool:
 
 
 def keep_clear_of_legend(
-    host: Any,
-    table: Any,
-    cells: Sequence[Sequence[str]],
-    header: bool,
-) -> None:
-    """Make the table's box (already the least-covered place) clear of the legend (module doc)."""
+    host: Any, table: Any, cells: Sequence[Sequence[str]], header: bool,
+) -> bool:
+    """Make the table's box (already the least-covered place) clear of the legend (module doc).
+    True when it is (or there is no legend); False when they still meet: the caller then tries
+    beside the plot, and only then says so (``COVERS``)."""
     leg = _legend_of(host)
     if leg is None:
-        return
+        return True
     sc = scene_of(host)
     shown = table.get_visible()
     table.set_visible(False)  # the table is not an obstacle to itself (figure_note_hits)
     try:
-        _keep_clear(host, table, cells, header, leg, sc)
+        return _keep_clear(host, table, cells, header, leg, sc)
     finally:
         table.set_visible(shown)
 
 
+def _clear(table: Any, sc: Any) -> bool:
+    return bool(sc.cost(tuple(float(v) for v in table._bbox))[0] == 0)
+
+
 def _keep_clear(
-    host: Any,
-    table: Any,
-    cells: Sequence[Sequence[str]],
-    header: bool,
-    leg: Any,
-    sc: Any,
-) -> None:
-    if sc.cost(tuple(float(v) for v in table._bbox))[0] == 0:
-        return
-    if not _is_auto(leg):
-        note_figure_warning(_COVERS)
-        return
-    if _attempt(host, table, leg, sc):
-        return
+    host: Any, table: Any, cells: Sequence[Sequence[str]], header: bool, leg: Any, sc: Any,
+) -> bool:
+    if _clear(table, sc):
+        return True
+    auto = _is_auto(leg)  # a legend the user placed never moves: only the table's text gives way
+    if auto and _attempt(host, table, leg, sc):
+        return True
     for size in _TABLE_SMALLER:  # the table's text below its floor: legible, and clear
         refit_table(host, table, cells, header, size, floor=size, spot=True)
-        if sc.cost(tuple(float(v) for v in table._bbox))[0] == 0 or _attempt(host, table, leg, sc):
+        if _clear(table, sc) or (auto and _attempt(host, table, leg, sc)):
             note_figure_warning(_SMALLER)
-            return
+            return True
     refit_table(host, table, cells, header, MIN_PT, floor=MIN_PT, spot=True)
-    note_figure_warning(_COVERS)
+    return False
