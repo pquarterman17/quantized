@@ -62,7 +62,8 @@ describe("PeaksPanel ▸ Advanced peak-find settings", () => {
     render(<PeaksPanel />);
     await waitFor(() => expect(detectedRows()).toHaveLength(2));
     expect(vi.mocked(findXrdPeaks).mock.calls[0]![0]).not.toHaveProperty("strict_prominence");
-    expect(Object.keys(vi.mocked(findXrdPeaks).mock.calls[0]![0]).sort()).toEqual(["x", "y"]);
+    // no wavelength in the data: the search assumes the default anode (Cu) and says so in its notes
+    expect(Object.keys(vi.mocked(findXrdPeaks).mock.calls[0]![0]).sort()).toEqual(["anode", "x", "y"]);
     expect(findPeaks).not.toHaveBeenCalled();
   });
 

@@ -59,7 +59,8 @@ describe("PeaksPanel on a Kα1+Kα2 powder pattern", () => {
     await screen.findByText("Finding peaks…");
     await waitFor(() => expect(screen.queryByText("Finding peaks…")).toBeNull());
     expect(findXrdPeaks).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(findXrdPeaks).mock.calls[1]![0]).not.toHaveProperty("ka2_a");
+    // the file's lines still go (the satellites need the wavelength); the doublet is off
+    expect(vi.mocked(findXrdPeaks).mock.calls[1]![0]).toMatchObject({ doublet: false });
     expect(findPeaks).not.toHaveBeenCalled();
   });
 });

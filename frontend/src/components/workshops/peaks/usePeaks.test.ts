@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { findPeaks, fitMultiPeak, fitPeak } from "../../../lib/api/peaks";
+import { findPeaks, findXrdPeaks, fitMultiPeak, fitPeak } from "../../../lib/api/peaks";
 import { fetchBookData } from "../../../lib/api";
 import { xrdMatch } from "../../../lib/api/reductions";
 import type { XrdMatchResult } from "../../../lib/xrdMatch";
@@ -21,6 +21,7 @@ vi.mock("../../../lib/api", () => ({
 vi.mock("../../../lib/api/reductions", () => ({ xrdMatch: vi.fn() }));
 vi.mock("../../../lib/api/peaks", () => ({
   findPeaks: vi.fn(),
+  findXrdPeaks: vi.fn(),
   fitMultiPeak: vi.fn(),
   fitPeak: vi.fn(),
 }));
@@ -1294,6 +1295,8 @@ describe("usePeaks durable peak table (PRIMARY_SOFTWARE_AUDIT_PLAN P2.1)", () =>
       yKeys: [],
     });
     vi.mocked(fitMultiPeak).mockResolvedValue(fitted(1.02));
+    // an x axis named 2-Theta (deg) takes the powder search by default
+    vi.mocked(findXrdPeaks).mockResolvedValue({ peaks: [pk(1, 5, 0.8), pk(3, 6, 0.9)], background: [], rejected: [] });
     const { result } = renderHook(() => usePeaks());
     await waitFor(() => expect(result.current.peaks).toHaveLength(2));
     await act(async () => {

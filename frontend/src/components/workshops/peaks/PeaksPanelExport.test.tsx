@@ -4,7 +4,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { findPeaks } from "../../../lib/api/peaks";
+import { findPeaks, findXrdPeaks } from "../../../lib/api/peaks";
 import { saveBlob } from "../../../lib/download";
 import type { DataStruct } from "../../../lib/types";
 import { usePendingOps } from "../../../store/pendingOps";
@@ -12,7 +12,7 @@ import { useApp } from "../../../store/useApp";
 import PeaksPanel from "./PeaksPanel";
 
 vi.mock("../../../lib/api", () => ({ fetchBookData: vi.fn(), reportEmit: vi.fn() }));
-vi.mock("../../../lib/api/peaks", () => ({ findPeaks: vi.fn(), fitMultiPeak: vi.fn(), fitPeak: vi.fn() }));
+vi.mock("../../../lib/api/peaks", () => ({ findPeaks: vi.fn(), findXrdPeaks: vi.fn(), fitMultiPeak: vi.fn(), fitPeak: vi.fn() }));
 vi.mock("../../../lib/download", () => ({ saveBlob: vi.fn() }));
 
 function scan(metadata: Record<string, unknown>): DataStruct {
@@ -30,13 +30,16 @@ function setup(metadata: Record<string, unknown>) {
 beforeEach(() => {
   vi.clearAllMocks();
   usePendingOps.setState({ ops: [] });
-  vi.mocked(findPeaks).mockResolvedValue({
+  const found = {
     peaks: [
       { center: 28.4421, height: 9, fwhm: 0.1, prominence: 8, localSNR: 30, area: null, bg: 1 },
       { center: 47.3023, height: 7, fwhm: 0.12, prominence: 6, localSNR: 20, area: null, bg: 1 },
     ],
     background: [],
-  });
+  };
+  vi.mocked(findPeaks).mockResolvedValue(found);
+  // a 2Theta (deg) axis takes the powder search by default
+  vi.mocked(findXrdPeaks).mockResolvedValue({ ...found, rejected: [] });
 });
 
 describe("PeaksPanel — Export CSV / Copy and the d column", () => {
@@ -63,7 +66,7 @@ describe("PeaksPanel — Export CSV / Copy and the d column", () => {
     setup({ x_column_long: "2Theta", x_column_unit: "deg" });
     const { unmount } = render(<PeaksPanel />);
     const table = await screen.findByRole("table", { name: "detected peaks" });
-    expect(within(table).getByText("d (Å, λ 1.5406)")).toBeInTheDocument();
+    expect(within(table).getByText("d (Å, assumed Cu Kα λ 1.5406)")).toBeInTheDocument();
     unmount();
 
     setup({ x_column_long: "Field", x_column_unit: "Oe" });

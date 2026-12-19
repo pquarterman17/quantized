@@ -4,7 +4,7 @@
 // workshop only. NOT re-exported by lib/api.ts; the peaks workshop imports
 // directly from this path.
 
-import { postJSON } from "./http";
+import { getJSON, postJSON } from "./http";
 import type { MultiFitResult, Peak, SinglePeakFit } from "../types";
 import type { components } from "./schema";
 import type { KaLines } from "../xrdWavelength";
@@ -14,17 +14,43 @@ export interface RejectedPeak {
   center: number;
   fwhm: number;
   height: number;
-  kind: "broad" | "pedestal" | "ka2";
+  kind: "broad" | "pedestal" | "ka2" | "satellite" | "dropped";
   reason: string;
   parentCenter?: number;
 }
 
-/** The /find settings the XRD search takes (no derivative finders) + the source lines. */
-export type FindXrdBody = Omit<Parameters<typeof findPeaks>[0], "finder" | "smooth_window" | "strict_prominence"> & Partial<KaLines>;
+/** What /find-xrd says about the source lines it used and whether the data carry a Kα2 at all. */
+export interface XrdSourceInfo {
+  source: {
+    origin: "file" | "anode" | "none"; anode: string | null; wavelength_a: number | null;
+    ka1_a: number | null; ka2_a: number | null; ka2_ratio: number | null; doublet: boolean;
+  };
+  ka2: { present: boolean | null; ratio: number | null; n: number } | null;
+}
 
-/** Powder-XRD peak search: count-noise thresholds, hump and Kα2 screens, weak
+/** One anode of the calc source table (`GET /api/peaks/xray-sources`). */
+export interface XraySource { name: string; ka1_a: number; ka2_a: number; kb_a: number; ka2_ratio: number }
+
+/** The one X-ray source table (the frontend keeps no copy) and the anode assumed by default. */
+export function getXraySources(): Promise<{ assumed: string; anodes: XraySource[] }> {
+  return getJSON("/api/peaks/xray-sources");
+}
+
+/** The /find settings the XRD search takes (no derivative finders) + the source lines. */
+export type FindXrdBody = Omit<Parameters<typeof findPeaks>[0], "finder" | "smooth_window" | "strict_prominence"> & Partial<KaLines> & {
+  /** One declared wavelength (a monochromated beam: no doublet). */
+  wavelength_a?: number;
+  /** The anode to assume when the data declare no lines (an entry of `getXraySources`). */
+  anode?: string;
+  /** false: the Kα doublet option is off (satellites are still screened). */
+  doublet?: boolean;
+};
+
+/** Powder-XRD peak search: count-noise thresholds, hump, Kα2 and satellite screens, weak
  *  neighbours (/api/peaks/find-xrd). `rejected` lists what was removed. */
-export function findXrdPeaks(body: FindXrdBody): Promise<{ peaks: Peak[]; background: (number | null)[]; rejected: RejectedPeak[] }> {
+export function findXrdPeaks(
+  body: FindXrdBody,
+): Promise<{ peaks: Peak[]; background: (number | null)[]; rejected: RejectedPeak[] } & Partial<XrdSourceInfo>> {
   return postJSON("/api/peaks/find-xrd", body);
 }
 
