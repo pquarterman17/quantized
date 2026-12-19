@@ -300,9 +300,13 @@ export function buildSeriesDefs(
     if (off) seriesArr[i + 1]!.auto = false;
   });
   const baseAt = payload.series.findIndex((q) => q.partBase); // a peak is shaded down to its fit's baseline (Origin's look)
+  const dense = payload.series.some((q) => q.dense) ? regionDecor()?.denseSeries(payload) : undefined; // smooth fit curves (lib/fitDense.ts): drawn by their own plugin
+  dense?.forEach((d, i) => Object.assign(seriesArr[i + 1]!, { paths: () => null, qzDense: d }));
   payload.series.forEach((s, i) => {
-    if (s.band && s.band % 2) bands.push({ series: [i + 2, i + 1], fill: translucent(strokes[i]!, s.band > 2 ? 10 : 20) });
-    if (s.part && !s.partBase && baseAt >= 0) bands.push({ series: [i + 1, baseAt + 1], fill: translucent(strokes[i]!, 20) });
+    const fill = s.band && s.band % 2 ? { color: translucent(strokes[i]!, s.band > 2 ? 10 : 20), to: i + 2 } : s.part && !s.partBase && baseAt >= 0 ? { color: translucent(strokes[i]!, 20), to: baseAt + 1 } : null;
+    const d = dense?.get(i);
+    if (d && fill) d.fill = fill;
+    else if (fill) bands.push({ series: [fill.to, i + 1], fill: fill.color });
   });
   return { series: seriesArr, bands };
 }

@@ -200,3 +200,10 @@ export function overlayBand(
   }
   return edges;
 }
+
+/** The band's edges on the curve's dense grid (the values `fitBandsFor` returned past the rows' own, from `offset`), in
+ *  `overlayBand`'s order. */
+export function denseBandEdges(band: BandsResult, offset: number, prediction: boolean): (number | null)[][] {
+  const col = (src: (number | null)[]) => src.slice(offset).map((v) => (v != null && Number.isFinite(v) ? v : null));
+  return [col(band.ciLo), col(band.ciHi), ...(prediction ? [col(band.piLo), col(band.piHi)] : [])];
+}

@@ -209,7 +209,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
           ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...inputs.record,
         });
         overlayFitted(ds, res.peaks, { fullX, xKeyUsed, yKeyUsed, fallback });
-        showTogetherCurve(ds, res, { x, fullX, xKeyUsed, yKeyUsed, fallback });
+        showTogetherCurve(ds, res, { x, fullX, xKeyUsed, yKeyUsed, fallback }, kaFor(ds.data.metadata, ka2On)); // the doublet the fit used
       } catch (e: unknown) {
         if (!stale()) setFitError(e instanceof Error ? e.message : "simultaneous fit failed");
       } finally {

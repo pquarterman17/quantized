@@ -12,7 +12,7 @@ import type { RecodeSpec } from "./recode";
 import type { FactorSpec } from "./metadataFactor";
 
 // Re-exported so every existing `from "./types"` import keeps working.
-export type { BaselineOverlay, FitOverlay, FitSpec, FitWeighting, OverlayBinding, PeakOverlay, WeightMode } from "./fitTypes";
+export type { BaselineOverlay, DenseFit, FitOverlay, FitSpec, FitWeighting, OverlayBinding, PeakOverlay, WeightMode } from "./fitTypes";
 export type { CorrectionParams } from "./correctionTypes";
 /** DataStruct as serialized by `datastruct_payload` / `DataStruct.to_dict`. */
 export interface DataStruct {

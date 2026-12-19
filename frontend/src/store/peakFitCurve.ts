@@ -29,8 +29,10 @@ let watching = false;
 
 const shown = (full: FitOverlay): FitOverlay => {
   if (usePeakComponentsPref.getState().show || !full.band) return full;
-  const { band: _band, ...plain } = full;
-  return plain; // a joint fit's band holds nothing but its components
+  const { band: _band, dense, ...plain } = full;
+  if (!dense) return plain;
+  const { edges: _edges, ...grid } = dense; // the grid loses its components' curves with them
+  return { ...plain, dense: grid }; // a joint fit's band holds nothing but its components
 };
 
 const describes = (id: string): boolean => {

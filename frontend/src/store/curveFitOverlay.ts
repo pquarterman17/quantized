@@ -28,11 +28,15 @@ export function ownCurveFitOverlay(datasetId: string): FitOverlay | null {
 }
 
 /** Swap the Curve Fit overlay `from` for the same curve with `band`
- *  (undefined removes it) — a no-op when `from` was replaced meanwhile. */
-export function setCurveFitOverlayBand(from: FitOverlay, band: FitOverlay["band"]): void {
+ *  (undefined removes it) — a no-op when `from` was replaced meanwhile.
+ *  `denseEdges`: the band's edges on the curve's dense grid (lib/fitDense.ts), one per entry of `band`; a band without them
+ *  leaves the curve drawn through its rows. */
+export function setCurveFitOverlayBand(from: FitOverlay, band: FitOverlay["band"], denseEdges?: (number | null)[][]): void {
   if (useApp.getState().fitOverlay !== from) return;
-  const { band: _old, ...rest } = from; // keeps `curveFit` (and the curve) as drawn
-  const next: FitOverlay = { ...rest, ...(band ? { band } : {}) };
+  const { band: _old, dense, ...rest } = from; // keeps `curveFit` (and the curve) as drawn
+  const { edges: _edges, ...grid } = dense ?? ({} as NonNullable<FitOverlay["dense"]>);
+  const edges = band && denseEdges?.length === band.length ? band.map((e, k) => ({ y: denseEdges[k]!, rowY: e.y })) : undefined;
+  const next: FitOverlay = { ...rest, ...(band ? { band } : {}), ...(dense ? { dense: { ...grid, ...(edges ? { edges } : {}) } } : {}) };
   own = next;
   useApp.getState().setFitOverlay(next);
 }

@@ -29,6 +29,7 @@
 import type { FigureDocument } from "../lib/figureDocument";
 import type { WindowPageRefs } from "../lib/workspaceWindowPages";
 import { figureDocumentToPlotView } from "../lib/figureDocument";
+import { rememberDense } from "../lib/fitDenseCache";
 import { backgroundFromDocument, captureFit, fitFromDocument, overlayRowsKey, sanitizeFigureOverlays } from "../lib/figureOverlays";
 import { overlayLayout, placeOverlay } from "../lib/overlayPlacement";
 import { perSeriesXDataset } from "../lib/perSeriesX";
@@ -221,11 +222,31 @@ export async function restoreOverlays(pages?: WindowPageRefs): Promise<"seeded" 
   const patch = handoff(target, s);
   if (patch.fitOverlay) {
     asRestore(() => useApp.setState(patch));
+    if (target) void smoothSeeded(patch.fitOverlay, target.id, key(target)).catch(() => undefined); // best effort: the rows stay on failure
     return "seeded";
   }
   const result = await (await import("./overlayRestore")).restoreSavedFitOverlay();
   if (result === "drawn" && focus && focus.windowId === target?.id) focus.shown = useApp.getState().fitOverlay;
   return result;
+}
+
+const key = (w: PlotWindow): string => (w.kind === "plot" && w.document?.overlays ? w.document.overlays.rows : "");
+
+/** A fit seeded from a saved figure comes back as rows only (the grid is never saved): draw it smooth again from the sheet's
+ *  saved fit, if that is the fit these rows show (lib/fitDenseModel.withCheckedDenseModel). The same curve, so not an edit;
+ *  nothing is written if the slot moved on meanwhile. */
+async function smoothSeeded(fit: FitOverlay, windowId: string, rowsKey: string): Promise<void> {
+  const ds = useApp.getState().datasets.find((d) => d.id === fit.datasetId);
+  const spec = ds?.fitSpec;
+  if (!ds || !fit.curveFit || !spec?.params?.length || fit.dense) return;
+  const { withCheckedDenseModel } = await import("../lib/fitDenseModel");
+  const x = fit.binding.xKey === null ? ds.data.time : ds.data.values.map((r) => r[fit.binding.xKey!]!);
+  const next = await withCheckedDenseModel(fit, x, { model: spec.model, params: spec.params });
+  if (next === fit || useApp.getState().fitOverlay !== fit) return;
+  rememberDense(next); // the figure documents' copies draw it smooth too (lib/fitDenseCache.ts)
+  claim(windowId, next, rowsKey);
+  if (focus?.shown === fit) focus.shown = next;
+  asRestore(() => useApp.setState({ fitOverlay: next }));
 }
 
 function dropUnreadable(): void {

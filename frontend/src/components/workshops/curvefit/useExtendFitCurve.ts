@@ -14,6 +14,7 @@ import { useEffect, useRef } from "react";
 import { create } from "zustand";
 
 import { fitBands } from "../../../lib/api/fitStats";
+import { withDenseModel } from "../../../lib/fitDenseModel";
 import { fitModelExpr } from "../../../lib/derivedFitModels";
 import { evaluatePreview } from "../../../lib/fitPreviewCurve";
 import { fullPlottedX } from "../../../lib/fitselectionActions";
@@ -53,9 +54,11 @@ export async function extendedOverlay(ds: Dataset, overlay: FitOverlay, spec: Cu
   const y = await evaluateCurve(spec, params, fullPlottedX(ds.data, overlay.binding.xKey));
   if (!y) return null;
   const dropped = droppedRows(ds);
-  const { full: _full, ...rest } = overlay;
+  const { full: _full, dense: _dense, ...rest } = overlay;
   void _full;
-  return { ...rest, y: y.map((v, i) => (dropped.has(i) ? null : v)) };
+  void _dense;
+  const next: FitOverlay = { ...rest, y: y.map((v, i) => (dropped.has(i) ? null : v)) };
+  return spec.model || spec.equation ? withDenseModel(next, fullPlottedX(ds.data, overlay.binding.xKey), { ...spec, params }) : next; // smooth over the extended span (lib/fitDense.ts)
 }
 
 /** Keeps the plot's Curve Fit overlay extended while the toggle is on (single-curve modes: library model, own equation). */
