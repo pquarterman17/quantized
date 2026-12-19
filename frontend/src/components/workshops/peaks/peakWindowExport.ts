@@ -25,11 +25,13 @@ export interface DContext { wavelength: number; assumed: boolean; anode?: string
 /** The d column's wavelength, or null when x is not 2θ in degrees or the scan has no d at its x (a rocking
  *  curve, a reflectivity scan, a map). `assumed` is the search's assumed anode (`source` of /find-xrd). */
 export function peakDContext(
-  ds: Dataset | null | undefined, xKey: number | null, assumed?: { wavelength_a: number | null; anode: string | null } | null,
+  ds: Dataset | null | undefined, xKey: number | null, assumed?: { wavelength_a: number | null; anode: string | null; origin?: "file" | "anode" | "none" } | null,
 ): DContext | null {
   if (!ds || !xAxisIsTwoThetaDegrees(xChannelIdentity(ds.data, xKey))) return null;
   if (NO_D_AT_X.has(scanKind(ds.data.metadata))) return null;
   const meta = wavelengthFromMetadata(ds.data.metadata);
+  // The search ran with no source at all (the anode picker says "none"): no wavelength, so no d.
+  if (meta == null && assumed?.origin === "none") return null;
   if (meta == null && assumed?.wavelength_a) return { wavelength: assumed.wavelength_a, assumed: true, anode: assumed.anode ?? undefined };
   return { wavelength: meta ?? CU_KA1_A, assumed: meta == null, anode: meta == null ? "Cu" : undefined };
 }
