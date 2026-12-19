@@ -65,10 +65,12 @@ from quantized.calc.figure_legend_order import (
 from quantized.calc.figure_marks import BREAK_MARKS_NOT_DRAWN, warn_marks_not_drawn
 from quantized.calc.figure_overlay_scale import tag_overlay
 from quantized.calc.figure_overrides import apply_axis_shape_overrides, legend_kwargs
+from quantized.calc.figure_panel_layers import draw_panel_layers
 from quantized.calc.figure_render import in_render_scope, new_figure, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
 from quantized.calc.figure_series_rug import draw_series_rug
 from quantized.calc.figure_symbols import apply_symbol_details
+from quantized.calc.figure_table_beside import mark_break_row
 from quantized.calc.figure_text_fonts import reserve_title_room, style_legend, style_title
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
 from quantized.calc.tick_multiplier import auto_multiplier_allowed, disable_auto_multiplier
@@ -338,6 +340,8 @@ def render_breaks_impl(
             legend_kw = preset_legend_kwargs(st)
         if legend_kw is not None:
             style_legend(draw_legend(axes[-1], ov, legend_kw, handles), fonts)
+    mark_break_row(fig, axes)  # a table beside the row narrows every segment in proportion
+    draw_panel_layers(axes, ov)  # layers on the segments they name (calc.figure_panel_layers)
     # Page setup margins (calc.figure_layout): a broken figure never laid
     # itself out, but a padded page must still fit every label inside it.
     apply_figure_layout(fig, ov, default_tight=False)

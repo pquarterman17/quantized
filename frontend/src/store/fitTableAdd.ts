@@ -7,6 +7,8 @@ import { fitTableAt } from "../lib/fitLabelPlace";
 import { fitToCaps, fitTableLayer } from "../lib/fitTableLayer";
 import { tableSizeFor } from "../lib/fitTableSize";
 import { fitLabelBoxes, fitLabelCorners } from "./fitAnnotationActions";
+import { rememberTableOwner } from "../lib/tableOwners";
+import { ownCurveFitOverlay } from "./curveFitOverlay";
 import { rememberFitTable } from "./fitTableLinks";
 import { addLayer, nextLayerId } from "./graphLayerEdit";
 import { useApp } from "./useApp";
@@ -28,6 +30,14 @@ export interface FitTableAdd {
   area?: { w: number; h: number } | null;
 }
 
+/** Which curve the results table of `sourceKey` was made for: the Curve Fit's curve showing now, for a single fit (`single:<dataset>`).
+ *  Recorded for the session only (lib/tableOwners); a global or batch table spans several curves and has no one. */
+export function noteTableOwner(sourceKey: string, layerId: string): void {
+  const datasetId = sourceKey.startsWith("single:") ? sourceKey.slice("single:".length) : "";
+  const curve = datasetId ? ownCurveFitOverlay(datasetId) : null;
+  rememberTableOwner(layerId, curve ? { datasetId, yKey: curve.binding.yKey } : null);
+}
+
 export function addFitTableLayer({ sourceKey, rows, note, data, drop, area }: FitTableAdd): boolean {
   const id = nextLayerId();
   const [w, h] = tableSizeFor(rows, area);
@@ -37,6 +47,7 @@ export function addFitTableLayer({ sourceKey, rows, note, data, drop, area }: Fi
   if (!addLayer(fitTableLayer(id, rows, at))) return false;
   const windowId = useApp.getState().focusedWindowId ?? "";
   lastFitTable.set(sourceKey, { windowId, layerId: id, rows: JSON.stringify(fitToCaps(rows).rows) });
+  noteTableOwner(sourceKey, id); // the panel that holds this curve owns the table in a stacked or paneled view (lib/layerPanels)
   rememberFitTable(sourceKey, windowId, id); // the fit label then prints the equation and R² only
   useApp.getState().setStatus(`added a results table to the graph${note} (Undo removes). It is a snapshot: a new fit needs Update table.`);
   return true;

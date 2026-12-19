@@ -17,6 +17,7 @@ import type { FigureSpec } from "../../../lib/api/figures";
 import { ghosterFor } from "../../../lib/excludedRowsExport";
 import type { FigureDocument } from "../../../lib/figureDocument";
 import { buildFigureSpecFromDocument, resolveFigureDocumentData } from "../../../lib/figureSpec";
+import { withPanelLayers } from "../../../lib/layerPanelsSpec";
 import type { LiveTickSteps } from "../../../lib/liveTickSteps";
 import { rowsSignature } from "../../../lib/figureCurveRows";
 import { withLiveTickHints } from "../../../lib/liveTickStepsSpec";
@@ -93,12 +94,12 @@ export function computeCanonicalReadiness(
     // caller's source for it. The preview must show the dashes that
     // window's Stage export will emit.
     const mode = excludedDisplay ?? "hide";
-    const built = withLiveTickHints(buildFigureSpecFromDocument(document, dataset, "preview", {
+    const built = withPanelLayers(withLiveTickHints(buildFigureSpecFromDocument(document, dataset, "preview", {
       autoSeriesStyles,
       greyExcluded: ghosterFor(mode),
       defaultTrace,
       defaultLineWidth,
-    }), tickHints);
+    }), tickHints), document.plot.view.layers).spec; // each layer on its own panel of a break row or facet grid (lib/layerPanels)
     // A frozen document renders its own snapshot and never prunes, so only a
     // live one has a masked wire dataset worth keeping stable.
     const spec = dataset && document.data.mode !== "frozen"

@@ -242,8 +242,12 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
       return;
     }
     const fmt = params.fmt as string;
+    // The plot's layers ride the panel each belongs to; what the page leaves out is said (lib/layerPanels).
+    const { withPageLayers } = await import("./layerPanelsSpec");
+    const layered = withPageLayers(spec, live.layers, live.datasets, panels!, !ordinal);
+    if (layered.note) toast(layered.note, "info");
     await exportFigurePage(
-      { ...spec, fmt, dpi: params.dpi as number, filename: opts.figure ? "origin_figure" : "origin_page" },
+      { ...layered.spec, fmt, dpi: params.dpi as number, filename: opts.figure ? "origin_figure" : "origin_page" },
       controller.signal,
     );
     if (controller.signal.aborted) {

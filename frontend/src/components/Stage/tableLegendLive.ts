@@ -37,7 +37,8 @@ export function releaseLegendFit(stage: HTMLElement | null | undefined, u?: uPlo
 export function tableLegendPlan(
   stage: HTMLElement, u: uPlot, frame: { width: number; height: number }, at: LayerAt, points: TablePoints | null, key: string, id: string,
 ): { at: LayerAt; k: number } {
-  const lg = stage.querySelector<HTMLElement>(LEGEND);
+  // A panel's own legend (an x-break row's, drawn inside its last panel) when the stage has none of its own.
+  const lg = stage.querySelector<HTMLElement>(LEGEND) ?? u.root?.parentElement?.querySelector<HTMLElement>(":scope > .qzk-legend") ?? null;
   if (!lg) {
     releaseLegendFit(stage);
     return { at, k: 1 };

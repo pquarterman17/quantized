@@ -68,6 +68,10 @@ def _finite(v: Any) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
+def _is_index(v: Any) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 0
+
+
 def _check_at(at: Any, i: int) -> None:
     if not (
         isinstance(at, (list, tuple))
@@ -143,6 +147,9 @@ def validate_layers(layers: Any) -> None:
         if not isinstance(spec, Mapping) or spec.get("kind") not in _KINDS:
             raise ValueError(f"layers[{i}].kind must be one of {', '.join(_KINDS)}")
         _check_at(spec.get("at"), i)
+        panel = spec.get("panel")  # the panel of a multi-panel figure (calc.figure_panel_layers)
+        if panel is not None and not _is_index(panel):
+            raise ValueError(f"layers[{i}].panel must be a panel index (an integer of 0 or more)")
         {"inset": _check_inset, "image": _check_image, "table": _check_table}[spec["kind"]](spec, i)
 
 

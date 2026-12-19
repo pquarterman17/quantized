@@ -67,7 +67,11 @@ export function plottedPoints(u: uPlot | null | undefined): TablePoints | null {
 }
 
 /** The beside column of `stage`'s auto tables now, or null. `labels` are the fit labels' obstacles (the focused plot only). */
-export function besideFor(stage: HTMLElement, u: uPlot, layers: readonly GraphLayer[], labels?: () => FitLabelObstacles): BesideLayout | null {
+export function besideFor(
+  stage: HTMLElement, u: uPlot, layers: readonly GraphLayer[], labels?: () => FitLabelObstacles,
+  /** `row`: the element holding every panel of a multi-panel view (they narrow together, so the share is the row's); `u` is one panel of it. */
+  row?: HTMLElement | null,
+): BesideLayout | null {
   const prev = states.get(stage);
   const host = u.root?.parentElement;
   const tables = layers.flatMap((l) => (l.kind === "table" && l.auto ? [{ id: l.id, rows: l.rows }] : []));
@@ -76,7 +80,9 @@ export function besideFor(stage: HTMLElement, u: uPlot, layers: readonly GraphLa
     return null;
   }
   const given = prev?.layout?.room ?? 0;
-  const w = Math.round((host.clientWidth + given) / STEP_PX);
+  const rowFull = row && row.clientWidth > 0 ? row.clientWidth + given : 0; // the row as wide as it was before it gave room
+  const frameFull = rowFull ? (host.clientWidth * rowFull) / row!.clientWidth : host.clientWidth + given; // the panel's width in it
+  const w = Math.round(frameFull / STEP_PX);
   const h = Math.round(u.over.clientHeight / STEP_PX);
   const ids = prev && prev.layers === layers ? prev.ids : tables.map((t) => `${t.id}:${t.rows.length}:${t.rows.flat().join("|")}`).join(";");
   const basis = `${w}x${h}|${u.data.length}|${u.data[0]?.length ?? 0}`;
@@ -84,12 +90,13 @@ export function besideFor(stage: HTMLElement, u: uPlot, layers: readonly GraphLa
   if (held && held.basis && held.basis !== basis) { forced.delete(stage); states.delete(stage); } // another size or data: ask again
   const asked = forced.get(stage);
   if (asked && !asked.basis) asked.basis = basis;
-  const key = `${ids}@${w}x${h}${asked && asked.ids.size > 0 ? `|${[...asked.ids].join(",")}` : ""}`;
+  const size = `${w}x${h}${rowFull ? `r${Math.round(rowFull / STEP_PX)}` : ""}`;
+  const key = `${ids}@${size}${asked && asked.ids.size > 0 ? `|${[...asked.ids].join(",")}` : ""}`;
   if (prev && prev.key === key) return prev.layout;
   // A zoomed plot keeps the decision it had for these tables; only a resize or an edit of them decides again.
-  if (prev && prev.ids === ids && !fullView(u) && prev.key.split("@")[1] === `${w}x${h}`) return prev.layout;
+  if (prev && prev.ids === ids && !fullView(u) && prev.key.split("@")[1] === size) return prev.layout;
   const area = { w: w * STEP_PX - GUTTER_PX, h: h * STEP_PX };
-  const layout = besideLayout(tables, area, plottedPoints(u), labels?.(), asked && asked.ids.size > 0 ? { ids: asked.ids, share: relaxedShare } : undefined);
+  const layout = besideLayout(tables, area, plottedPoints(u), labels?.(), asked && asked.ids.size > 0 ? { ids: asked.ids, share: relaxedShare } : undefined, rowFull ? rowFull - GUTTER_PX : undefined);
   states.set(stage, { key, layout, ids, layers });
   if (layout) stage.style.setProperty(ROOM_VAR, `${layout.room}px`);
   else stage.style.removeProperty(ROOM_VAR);

@@ -32,9 +32,12 @@ from quantized.calc.figure_table_legend import COVERS, keep_clear_of_legend
 from quantized.calc.figure_table_refit import refit_table
 from quantized.calc.figure_warnings import note_figure_warning
 
-__all__ = ["GAP_IN", "MIN_SHARE", "RELAXED_SHARE", "defer_beside", "place_beside_tables"]
+__all__ = [
+    "GAP_IN", "MIN_SHARE", "RELAXED_SHARE", "defer_beside", "mark_break_row", "place_beside_tables",
+]
 
 _ATTR = "_qz_beside_tables"
+_ROW_ATTR = "_qz_break_row"
 MIN_SHARE = 0.6  # of its width the plot keeps; the same number on the screen (lib/tableBeside.ts)
 RELAXED_SHARE = 0.4  # ... when the alternative is a table over the legend (shared fixture)
 GAP_IN = 0.12  # between the last decoration of the plot and the table, inches
@@ -56,12 +59,34 @@ def defer_beside(
     fig.__dict__.setdefault(_ATTR, []).append(entry)
 
 
+def mark_break_row(fig: Any, axes: Sequence[Any]) -> None:
+    """The ``axes`` are the segments of ONE x-break row: a table beside it is beside the row, and
+    every segment narrows in proportion (the row keeps its shape), not only the one it sits on."""
+    fig.__dict__[_ROW_ATTR] = tuple(axes)
+
+
+def _row(fig: Any, host: Any) -> tuple[Any, ...] | None:
+    row = fig.__dict__.get(_ROW_ATTR)
+    return row if row and host in row else None
+
+
+def _extent(fig: Any, host: Any) -> float:
+    """The width (figure fraction) the plot keeps a share of: the host's, or its whole row's."""
+    row = _row(fig, host)
+    if row is None:
+        return float(host.get_position().width)
+    return float(max(a.get_position().x1 for a in row) - min(a.get_position().x0 for a in row))
+
+
 def _bounds(ax: Any) -> tuple[float, ...]:
     return tuple(round(float(v), 4) for v in ax.get_position().bounds)
 
 
 def _single_plot(fig: Any, host: Any) -> bool:
-    """One plot (with its twins and colour bars) on the figure."""
+    """One plot (with its twins and colour bars) on the figure; an x-break row is one plot."""
+    row = _row(fig, host)
+    if row is not None:
+        return all(a in row for a in plot_axes(fig))
     plots = {_bounds(a) for a in plot_axes(fig)}
     return len(plots) <= 1 and host in fig.axes
 
@@ -80,7 +105,20 @@ def _right_edge(fig: Any, cell: Cell | None = None) -> float:
 
 def _narrow(fig: Any, host: Any, by: float, cell: Cell | None = None) -> None:
     """The plot (twins included) ``by`` narrower, keeping its left edge; colour bars shift left.
-    In a ``cell`` the whole column narrows and only its colour bars shift."""
+    In a ``cell`` the whole column narrows and only its colour bars shift. An x-break row narrows
+    in proportion: every segment (and the gaps between) scales about the row's left edge."""
+    row = _row(fig, host)
+    if row is not None and cell is None:
+        left = min(a.get_position().x0 for a in row)
+        k = (_extent(fig, host) - by) / _extent(fig, host)
+        for a in row:
+            x0, y0, w, h = a.get_position().bounds
+            a.set_position((left + (x0 - left) * k, y0, w * k, h))
+        for a in fig.axes:
+            if a.get_label() == "<colorbar>":
+                x0, y0, w, h = a.get_position().bounds
+                a.set_position((x0 - by, y0, w, h))
+        return
     if cell is not None:
         for a in cell.plots:
             x0, y0, w, h = a.get_position().bounds
@@ -106,12 +144,13 @@ def _fits(
     plot would keep less than :data:`MIN_SHARE` of its width or the column is taller than it."""
     width_in, height_in = (float(v) for v in fig.get_size_inches())
     pos = host.get_position()
+    extent = _extent(fig, host)
     dims = [need_inches(host, cells, size, header) for _, cells, header in items]
     col_w = max(w for w, _ in dims)
     col_h = sum(h for _, h in dims) + _STACK_IN * (len(dims) - 1)
     need = right + (GAP_IN + col_w + _EDGE_IN) / width_in - page_right
     dx = max(0.0, need)
-    if pos.width - dx < share * pos.width or col_h > pos.height * height_in:
+    if extent - dx < share * extent or col_h > pos.height * height_in:
         return None
     return dx, dims
 
@@ -160,7 +199,7 @@ def _place(
         return False
     dx, dims = found
     width_in, height_in = (float(v) for v in fig.get_size_inches())
-    pos0 = host.get_position()
+    extent0 = _extent(fig, host)
     if dx > 0:
         for _ in range(4):  # what hangs right of the plot moves with it: measure again
             _narrow(fig, host, dx, cell)
@@ -169,8 +208,8 @@ def _place(
             dx = max(0.0, moved + (GAP_IN + col_w + _EDGE_IN) / width_in - page_right)
             if dx < 1e-4:
                 break
-            if host.get_position().width - dx < share * pos0.width:
-                _narrow(fig, host, -(pos0.width - host.get_position().width), cell)  # give it back
+            if _extent(fig, host) - dx < share * extent0:
+                _narrow(fig, host, -(extent0 - _extent(fig, host)), cell)  # give it back
                 if fallback:
                     _fall_back(fig, host, waiting, cell)
                 return False

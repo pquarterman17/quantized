@@ -64,14 +64,15 @@
 
 import "uplot/dist/uPlot.min.css";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { Composition } from "../../lib/composition";
 import { breakPanelsOf, facetPanelsOf, spatialPanelsOf } from "../../lib/composition";
 import { plainTextStyles } from "../../lib/facetTextRefusal";
 import { usePublishDockClearance } from "./useDockClearance";
-import FacetRefusalNote, { facetGridRefusal, withNoteStrip, withTitleBand } from "./FacetRefusalNote";
+import FacetRefusalNote, { facetGridRefusal, NOTE_STRIP, withNoteStrip, withTitleBand } from "./FacetRefusalNote";
+import { LAYER_NOTE_STRIP } from "./layerNoteStrip";
 import { runExportSpatialPageCommand } from "../../lib/exportPageCommand";
 import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
 import { droppedRows } from "../../lib/rowstate";
@@ -109,6 +110,7 @@ const PanelFigureText = lazyRegion(() => import("./PanelFigureText"), "Panel tex
 const PageTextLayer = lazyRegion(() => import("./PageTextLayer"), "Page labels");
 const PanelArrangeLayer = lazyRegion(() => import("./PanelArrangeLayer"), "Arrange panels");
 const StatPanelCell = lazyRegion(() => import("./StatPanelCell"), "Statistics panel");
+const PanelLayers = lazyRegion(() => import("./PanelLayers"), "Layers");
 
 export interface MultiPanelStageProps {
   /** The effective arrangement to render — L4 (review round 3): derived
@@ -204,7 +206,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const spatial = spatialPanels && spatialWin ? { panels: spatialPanels, datasets, windows: spatialWin.windows } : null;
   const onPanelBox = usePanelBoxSelect({ composition: shown, view: rows, sheet: active, rowRange, xKey, hiddenChannels, split: !!encodedFacets || groupKey !== null, encoded: encodedFacets?.panels ?? null, spatial });
   const otherSheets = spatialPanels && rowRange ? spatialPanels.some((p, i) => p.datasetId !== active?.id && !spatialWin?.windows[i]?.own) : false;
-  const { hostRef, hostStyle, readout, tool, spatialLegends, statCells, pageText } = useMultiPanelStage({
+  const { hostRef, hostStyle, readout, tool, spatialLegends, statCells, pageText, plots } = useMultiPanelStage({
     active: stackActive,
     datasets: spatialSheets,
     composition: spatialWin?.composition ?? drawn,
@@ -250,10 +252,14 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const [typingLabel, setTypingLabel] = useState<string | null>(null); // the page label just added, open for typing across the layer rebuild
   const { inkColor, isDark: isDarkBg } = resolvePlotBg();
   const isBreak = !!breakPanelsOf(composition);
+  // The plot's layers on their panels (Stage/PanelLayers): the note of what the view leaves out reserves a strip under the panels.
+  const hasMarks = useApp((s) => s.layers.length + s.annotations.length + s.shapes.length + s.regionShades.length > 0);
+  const [layerNote, setLayerNote] = useState<string | null>(null);
+  const readPlots = useCallback(() => plots.current, [plots]);
 
   return (
     <div className="qzk-stage" onDoubleClick={spatialWin?.onDoubleClick}>
-      <div ref={hostRef} style={withTitleBand(withNoteStrip(hostStyle, textNote), (isBreak || facetGrid) && plotTitle.trim() ? titleBandPx(titleFont) : 0)} />
+      <div ref={hostRef} style={withTitleBand(layerNote ? { ...hostStyle, bottom: 8 + LAYER_NOTE_STRIP + (textNote ? NOTE_STRIP : 0) } : withNoteStrip(hostStyle, textNote), (isBreak || facetGrid) && plotTitle.trim() ? titleBandPx(titleFont) : 0)} />
       {((isBreak || facetGrid) && plotTitle.trim()) || (showLegend && (isBreak || facetGrid)) ? (
         <PanelFigureText hostRef={hostRef} composition={drawn} isDarkBg={isDarkBg} inkColor={inkColor} />
       ) : null}
@@ -273,6 +279,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
           )
         : null}
       <FacetRefusalNote note={textNote} />
+      {hasMarks && <PanelLayers plots={readPlots} composition={spatialWin?.composition ?? drawn} facetCount={encodedFacets?.panels.length} onNote={setLayerNote} />}
       {spatialWin && <PanelRowChips windows={spatialWin.windows} lifted={!!rowRange} panelSheet={(i) => datasets.find((d) => d.id === spatialPanels?.[i]?.datasetId)} />}
       <PlotRowRangeChip alt note={otherSheets ? "panels of other sheets draw every row" : undefined} />
       {statCells.map((c) => {

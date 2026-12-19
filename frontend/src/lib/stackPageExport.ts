@@ -31,6 +31,10 @@ import { lineWidthSeriesStyles } from "./exportLineWidth";
 import { buildExportStyles, toWireSeriesStyles } from "./exportStyles";
 import type { FigureOverrides } from "./figureOverrides";
 import { withSeriesLegends } from "./figureSpecSeries";
+import { sanitizeLayers, type GraphLayer } from "./graphLayers";
+import type { LayerWire } from "./graphLayersWire";
+import { leftOutNote } from "./layerPanels";
+import { panelLayers, unplacedMarks } from "./layerPanelsSpec";
 import { effectiveChannels } from "./plotdata";
 import { canvasLineWidth } from "./plotTemplates";
 import type { Dataset, DefaultTrace, SeriesStyle } from "./types";
@@ -38,6 +42,10 @@ import type { Dataset, DefaultTrace, SeriesStyle } from "./types";
 /** The view a stack panel is styled from — what `MultiPanelStage` hands the
  *  stack leg. `channels` is the canvas' plotted list (hidden ones removed). */
 export interface StackExportView {
+  /** The dataset the panels' channels belong to (a results table's owner is matched against it, lib/layerPanels). */
+  datasetId?: string;
+  /** The plot's graph layers, in the order of the request's `overrides.layers` (lib/layerPanelsSpec). */
+  layers?: readonly GraphLayer[];
   channels: readonly number[];
   seriesStyles: Record<number, SeriesStyle>;
   seriesLabels: Record<number, string>;
@@ -49,15 +57,15 @@ export interface StackExportView {
  *  stack `cell`). `margins` is a page-level decision and is refused there. */
 const PANEL_KEYS = ["font_size", "font_name", "title_size", "ticks", "spines", "x_lim", "x_reversed", "grid", "ref_lines"] as const;
 
-function panelOverrides(ov: FigureOverrides | null | undefined): FigureOverrides {
-  const out: FigureOverrides = { legend: { show: false } };
+function panelOverrides(ov: FigureOverrides | null | undefined, layers: readonly LayerWire[] = []): FigureOverrides {
+  const out: FigureOverrides = { legend: { show: false }, ...(layers.length ? { layers: [...layers] } : {}) };
   for (const k of PANEL_KEYS) if (ov?.[k] !== undefined) (out as Record<string, unknown>)[k] = ov[k];
   return out;
 }
 
 /** One channel's panel figure, cut from the flat spec. Its axis titles keep the flat plot's LOOK (`axis_label_styles`: family, colour, angle, size,
  *  show) as the stack canvas draws it (`lib/staticTitleEdit.ts`); a dragged offset is not drawn there, so none rides. */
-function panelFigure(flat: FigureSpec, i: number, ch: number, top: boolean, view: StackExportView): FigureSpec {
+function panelFigure(flat: FigureSpec, i: number, ch: number, top: boolean, view: StackExportView, layers: readonly LayerWire[]): FigureSpec {
   /* eslint-disable @typescript-eslint/no-unused-vars -- dropped: the stack canvas draws none of these */
   const {
     y2_keys, y2_label, y2_scale, y2_fmt, y2_step, y_axes, group_col, encoding, waterfall_offsets,
@@ -82,8 +90,16 @@ function panelFigure(flat: FigureSpec, i: number, ch: number, top: boolean, view
     title: top ? flat.title : "",
     ...(styles ? { series_styles: styles } : {}),
     ...(span ? { error_spans: [span] } : {}),
-    overrides: panelOverrides(overrides),
+    overrides: panelOverrides(overrides, layers),
   };
+}
+
+const viewPanels = (view: StackExportView) => ({ kind: "stack" as const, datasetId: view.datasetId ?? "", channels: view.channels });
+
+/** The sentence naming what the stack leaves out (layers with no panel, notes, shapes, shaded regions), or null. */
+export function stackLeftOutNote(flat: FigureSpec, view: StackExportView): string | null {
+  const { plan } = panelLayers(flat.overrides?.layers, view.layers ?? [], viewPanels(view));
+  return leftOutNote(plan ?? { placed: [], leftOut: [] }, unplacedMarks(flat.overrides));
 }
 
 /** The figure-page request for a stacked view, or null when `flat` is not a
@@ -94,10 +110,11 @@ export function stackPageRequest(flat: FigureSpec, view: StackExportView): Figur
   const at = view.channels.map((ch) => flat.y_keys?.indexOf(ch) ?? -1);
   if (at.some((i) => i < 0)) return null;
   const n = view.channels.length;
+  const { lists } = panelLayers(flat.overrides?.layers, view.layers ?? [], viewPanels(view));
   return {
     rows: n,
     cols: 1,
-    panels: view.channels.map((ch, r) => ({ figure: panelFigure(flat, at[r], ch, r === 0, view), row: r, col: 0, label: "" })),
+    panels: view.channels.map((ch, r) => ({ figure: panelFigure(flat, at[r], ch, r === 0, view, lists[r] ?? []), row: r, col: 0, label: "" })),
     fmt: flat.fmt,
     style: flat.style,
     dpi: flat.dpi,
@@ -117,6 +134,8 @@ export function stackPageRequest(flat: FigureSpec, view: StackExportView): Figur
 export function stackExportView(st: ReturnType<StoreGet>, ds: Dataset): StackExportView | null {
   if (!st.stackMode || st.polarMode || st.statMode || st.composition !== null || st.facetKey !== null) return null;
   return {
+    datasetId: ds.id,
+    layers: sanitizeLayers(st.layers),
     channels: effectiveChannels(ds.data, st.yKeys, st.xKey, ds.channelRoles, st.seriesOrder).filter((c) => !st.hiddenChannels.includes(c)),
     seriesStyles: st.seriesStyles,
     seriesLabels: st.seriesLabels,

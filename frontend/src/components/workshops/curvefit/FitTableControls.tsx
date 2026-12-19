@@ -10,7 +10,7 @@
 import { useState } from "react";
 
 import { DEFAULT_WANT, fitToCaps, TABLE_LIMIT, type FitTableWant } from "../../../lib/fitTableLayer";
-import { addFitTableLayer, lastFitTable } from "../../../store/fitTableAdd";
+import { addFitTableLayer, lastFitTable, noteTableOwner } from "../../../store/fitTableAdd";
 import { layersOf, patchLayer } from "../../../store/graphLayerEdit";
 import { beginFitTableDrag, endFitTableDrag, focusedPlotArea } from "../../Stage/fitTableDrag";
 import { useApp } from "../../../store/useApp";
@@ -58,6 +58,7 @@ export default function FitTableControls({ sourceKey, build, stats = ["r2", "chi
     const { rows, note } = cells();
     lastFitTable.set(sourceKey, { ...prior, rows: JSON.stringify(rows) });
     patchLayer(prior.layerId, { rows }, "update fit results table", prior.windowId);
+    noteTableOwner(sourceKey, prior.layerId); // the new fit may be of another channel
     setStatus(`updated the results table on the graph${note}`);
   };
 
