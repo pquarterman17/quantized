@@ -28,6 +28,7 @@ from typing import Any
 
 from quantized.calc.figure_table_cells import Cell, cell_of, plot_axes
 from quantized.calc.figure_table_fit import MIN_PT, need_inches
+from quantized.calc.figure_table_legend import keep_clear_of_legend
 from quantized.calc.figure_table_refit import refit_table
 from quantized.calc.figure_warnings import note_figure_warning
 
@@ -118,6 +119,7 @@ def _keep_inside(waiting: Sequence[Any]) -> None:
     sized from its whole text at the smallest size (never clipped; ``figure_table_refit``)."""
     for host, table, cells, header, _size, _pr, _beside in waiting:
         refit_table(host, table, cells, header, MIN_PT, floor=MIN_PT, spot=True)
+        keep_clear_of_legend(host, table, cells, header)
 
 
 def _place(fig: Any, host: Any, waiting: Sequence[Any], cell: Cell | None) -> None:
