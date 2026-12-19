@@ -37,7 +37,7 @@ export interface FitPreviewInput {
   model: FitModel | undefined;
   modelName: string;
   /** The fit's (x, y) as `selectedFitData` resolved them; null = nothing selected. */
-  xy: { x: number[]; y: number[]; xKey: number | null } | null;
+  xy: { x: number[]; y: number[]; xKey: number | null; yKey?: number } | null;
   /** The result of the last REAL fit (null when none, or only a guess). A new
    *  object landing clears the preview. */
   landed: object | null;
@@ -94,7 +94,7 @@ export function useFitPreview(enabled: boolean, rows: readonly FitParamRow[], in
   const onPlotAxis = !!xy && xy.xKey === plotXKey;
   const drawable = onPlotAxis && !shifted;
   const curve = useMemo<FitPreviewCurve | null>(
-    () => (enabled && entry && params && active && xy && !cleared && drawable ? { datasetId: active.id, xKey: xy.xKey, expr: entry.expr, params } : null),
+    () => (enabled && entry && params && active && xy && !cleared && drawable ? { datasetId: active.id, xKey: xy.xKey, yKey: xy.yKey, expr: entry.expr, params } : null),
     [enabled, entry, params, active, xy, cleared, drawable],
   );
   // Only an instance that has drawn a curve may touch the shared slot (one that never did must not clear another's).

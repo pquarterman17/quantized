@@ -10,7 +10,7 @@
 // the data it describes instead of at the foot of the plot. Pure lib.
 
 import type { FitBandEdges } from "./fitBandOverlay";
-import { polyAt, profile, type CompositePeak } from "./peakComposite";
+import { peakAt, polyAt, type CompositePeak, type Ka2 } from "./peakComposite";
 
 export interface PeakComponents {
   /** Each peak's profile alone (zero baseline), per `xs` entry. */
@@ -25,11 +25,12 @@ export function peakComponents(
   bgCoeffs: readonly number[],
   xs: readonly number[],
   range?: { lo: number; hi: number },
+  ka?: Ka2 | null,
 ): PeakComponents {
   const ok = (x: number) => Number.isFinite(x) && !(range && (x < range.lo || x > range.hi));
   const fin = (v: number): number | null => (Number.isFinite(v) ? v : null);
   return {
-    peaks: peaks.map((p) => xs.map((x) => (ok(x) ? fin(profile(model, p, x)) : null))),
+    peaks: peaks.map((p) => xs.map((x) => (ok(x) ? fin(peakAt(model, p, x, ka)) : null))),
     baseline: xs.map((x) => (ok(x) ? fin(polyAt(bgCoeffs, x)) : null)),
   };
 }

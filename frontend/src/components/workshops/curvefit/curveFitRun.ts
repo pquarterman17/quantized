@@ -16,7 +16,8 @@ import { publishFitAnalysisResult } from "../../../store/publishFitAnalysisResul
 import { useApp } from "../../../store/useApp";
 import { toast } from "../../../store/toasts";
 import { fitStepParams, selectedFitData, throwFitSelectionRefusal } from "../../../lib/fitselection";
-import { activeCorrectionNames, fitSpecFrom } from "../../../lib/fitselectionActions";
+import { withDenseModel } from "../../../lib/fitDenseModel";
+import { activeCorrectionNames, fitSpecFrom, fullPlottedX } from "../../../lib/fitselectionActions";
 import { bindFitRowIdentity } from "../../../lib/fitRowIdentity";
 import { autoStartRows, boundsForWire, rowsAreDefault, type FitParamRow } from "../../../lib/fitParams";
 import { dyForFit, weightRequestFields } from "../../../lib/fitweights";
@@ -207,7 +208,9 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   // whether excluded rows are hidden or greyed.
   const column = fitOverlayColumn(r, pairs, kept, n);
   if (column) {
-    const overlay: FitOverlay = { datasetId: ds.id, binding: { yKey: localXy.yKey, xKey: fitXKey }, ...column, curveFit: true, ...(fitOverlayName(modelName) ? { name: fitOverlayName(modelName) } : {}) };
+    const plain: FitOverlay = { datasetId: ds.id, binding: { yKey: localXy.yKey, xKey: fitXKey }, ...column, curveFit: true, ...(fitOverlayName(modelName) ? { name: fitOverlayName(modelName) } : {}) };
+    // The model again on a dense grid, drawn in place of the polyline through the rows (lib/fitDense.ts).
+    const overlay = await withDenseModel(plain, fullPlottedX(ds.data, fitXKey), { model: modelName, params: (r.params as number[] | undefined) ?? [] });
     rememberCurveFitOverlay(overlay);
     useApp.getState().setFitOverlay(overlay);
     retainFitted(done, useApp.getState().datasets.find((d) => d.id === ds.id) ?? null, overlay);

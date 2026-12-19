@@ -40,6 +40,7 @@ import {
   BAND_LEVELS,
   levelLabel,
   overlayBand,
+  denseBandEdges,
   overlayRows,
 } from "./fitBandData";
 
@@ -122,7 +123,7 @@ export function useFitBands(target: FitBandsTarget): FitBandsState {
         model,
         params,
         covar: (result.covar as number[][] | null | undefined) ?? null,
-        x: [...rows.x, ...plotRows.x],
+        x: [...rows.x, ...plotRows.x, ...(mine?.dense?.x ?? [])], // + the curve's dense grid (lib/fitDense.ts)
         ...bandFitStats(result, fitData.x),
         level,
       },
@@ -136,7 +137,7 @@ export function useFitBands(target: FitBandsTarget): FitBandsState {
         if (ctrl.signal.aborted) return;
         const n = rows.x.length;
         setBand({ ...b, yFit: b.yFit.slice(0, n), ciLo: b.ciLo.slice(0, n), ciHi: b.ciHi.slice(0, n), piLo: b.piLo.slice(0, n), piHi: b.piHi.slice(0, n) });
-        if (mine && !bandIsEmpty(b)) setCurveFitOverlayBand(mine, overlayBand(mine, plotRows.idx, b, n, prediction));
+        if (mine && !bandIsEmpty(b)) setCurveFitOverlayBand(mine, overlayBand(mine, plotRows.idx, b, n, prediction), denseBandEdges(b, n + plotRows.x.length, prediction));
       })
       .catch((e: unknown) => {
         if (!ctrl.signal.aborted) setError(e instanceof Error ? e.message : "band failed");

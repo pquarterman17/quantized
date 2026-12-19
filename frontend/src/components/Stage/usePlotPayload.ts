@@ -186,6 +186,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
             peakOverlay: scaledPeakOverlay,
             derivOverlay: scaledDerivOverlay,
             selection,
+            plotted,
           }), groupCol === null && !encoded ? p.active?.data : undefined), rowRange, data?.time.length ?? Infinity, curvesKey || undefined) // UX8-C: shared-unit legend; then the plot's row window (hidden rows draw and range nothing)
         : null,
     // `offsetsKey` stands in for `p.seriesStyles` (finding 8: this O(rows)

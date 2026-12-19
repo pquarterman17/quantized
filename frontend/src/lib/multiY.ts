@@ -111,8 +111,8 @@ export function resolveExtraYAxes(
 }
 
 /** `payload` with each extra-axis series re-tagged `axis: n - 1` (`plotted`
- *  is parallel to `payload.series`; overlays past it are left alone). */
-export function withExtraYAxes<P extends { series: { axis?: number }[] }>(
+ *  is parallel to `payload.series`; an overlay past it follows its `of` channel, else it is left alone). */
+export function withExtraYAxes<P extends { series: { axis?: number; of?: number }[] }>(
   payload: P,
   plotted: readonly number[],
   axes: readonly ResolvedExtraY[],
@@ -120,7 +120,8 @@ export function withExtraYAxes<P extends { series: { axis?: number }[] }>(
   if (axes.length === 0) return payload;
   const of = new Map<number, number>();
   for (const a of axes) for (const k of a.keys) of.set(k, a.n - 1);
-  return { ...payload, series: payload.series.map((s, i) => (of.has(plotted[i]) ? { ...s, axis: of.get(plotted[i]) } : s)) };
+  // An analysis overlay (`of`) rides the axis of the channel it follows (lib/overlayAxis.ts).
+  return { ...payload, series: payload.series.map((s, i) => { const ch = s.of ?? plotted[i]; return of.has(ch) ? { ...s, axis: of.get(ch) } : s; }) };
 }
 
 /** Why a view cannot draw Y3+ axes, or null -- the SAME gates the export

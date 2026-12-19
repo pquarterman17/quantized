@@ -10,12 +10,13 @@ import { catLevels } from "./catLevels";
 import { withHostedY } from "./hostedOwnY";
 import { originCategoryX } from "./categoricalTicks";
 import { isCategorical } from "./modeling";
-import { peakOverlayEmpty } from "./peakOverlayEmpty";
 import { isChannelIndex, mapColumn } from "./plotColumnOps";
 import { maskExcludedPayload } from "./plotMask";
 export { maskExcludedPayload } from "./plotMask"; // its home moved to ./plotMask (module-size pin)
 export { rowsInXRange } from "./plotColumnOps"; // its home moved to ./plotColumnOps (module-size pin)
-import type { BaselineOverlay, ChannelRole, DataStruct, Dataset, FitOverlay, ModelingType, PeakOverlay, PlotSeriesResponse } from "./types";
+import type { BaselineOverlay, ChannelRole, DataStruct, Dataset, DenseFit, FitOverlay, ModelingType, PeakOverlay, PlotSeriesResponse } from "./types";
+import { withBaselineOverlay, withDerivOverlay, withFitOverlay, withPeakOverlay } from "./plotOverlayAppend";
+export { withBaselineOverlay, withDerivOverlay, withFitOverlay, withPeakOverlay } from "./plotOverlayAppend"; // their home moved to ./plotOverlayAppend (module-size pin)
 import { waterfallApplies, waterfallStep } from "./waterfallOffset";
 
 export interface PlotSeriesSpec {
@@ -44,6 +45,8 @@ export interface PlotSeriesSpec {
   /** An analysis overlay (fit, baseline, peaks, dy/dx), not a data curve:
    *  it never names the Y axis (lib/sharedAxisTitle.ts's `drawnOnAxis`). */
   overlay?: boolean;
+  of?: number; // an analysis overlay follows this channel's Y axis (OverlayBinding.yKey; lib/overlayAxis.ts)
+  dense?: { of: DenseFit; edge: number }; // also on a dense grid (lib/fitDense.ts); `edge` -1 = the curve, k = the overlay's k-th band entry
   fit?: boolean; preview?: boolean; // fit: the Curve Fit panel's own curve (FitOverlay.curveFit, lib/fitOverlayStyle.ts); preview: its dotted initial guess (lib/fitPreviewCurve.ts), never a fit
 }
 
@@ -371,6 +374,8 @@ export interface DisplayCompose {
    *  usually-very-different scale never squashes the primary data). */
   derivOverlay: FitOverlay | null;
   selection: { datasetId: string; rows: number[] } | null;
+  /** The plotted channels, parallel to the base series: the overlays follow the axis of the curve they were computed on. */
+  plotted?: readonly number[];
 }
 
 /** Compose the drawn payload in the canonical layer order: waterfall offset →
@@ -380,123 +385,18 @@ export interface DisplayCompose {
 export function composeDisplayPayload(payload: PlotPayload, o: DisplayCompose): PlotPayload {
   const base = applyWaterfall(payload, o.waterfall);
   const masked = maskExcludedPayload(base, o.dropped, o.excludedDisplay, o.hidden);
-  const withFit = withFitOverlay(masked, o.fitOverlay, o.id);
-  const withBase = withBaselineOverlay(withFit, o.baselineOverlay, o.id);
-  const withPeaks = withPeakOverlay(withBase, o.peakOverlay, o.id);
+  const withFit = withFitOverlay(masked, o.fitOverlay, o.id, o.plotted);
+  const withBase = withBaselineOverlay(withFit, o.baselineOverlay, o.id, o.plotted);
+  const withPeaks = withPeakOverlay(withBase, o.peakOverlay, o.id, o.plotted);
   const withDeriv = withDerivOverlay(withPeaks, o.derivOverlay, o.id);
   const sel =
     o.selection && o.id && o.selection.datasetId === o.id ? new Set(o.selection.rows) : null;
   return sel ? highlightSelectedPayload(withDeriv, sel) : withDeriv;
 }
 
-/** Align an overlay y-column to the plotted payload length. The payload may have
- *  been shortened by dropTrailingEmptyRows (which only trims the TAIL), while a
- *  fit/baseline/peak overlay is built at the dataset's full row count — so a
- *  longer overlay is a prefix of the plotted rows and is truncated to align.
- *  Returns null only when the overlay is strictly SHORTER than the plotted x (a
- *  genuine mismatch that can't be aligned). Without this, an overlay on any
- *  dataset with trailing empty rows (e.g. a sparse Hc2 worksheet) silently
- *  vanishes because its full length != the trimmed payload length.
- *  NOTE: this can only handle a TAIL trim (the prefix survives). A FRONT trim
- *  (corrections' `x_min` mask) leaves a different set of rows, which lengths
- *  alone can't detect — so those overlays are invalidated at the source, when
- *  the row count changes, by store/corrections.ts's clearOverlaysFor.
- *  P3.4: `decimated` payloads are a SPARSE, reduced row set (server-side
- *  min/max bucketing), not a prefix — so the `y.length > target` truncation
- *  above would silently mis-slice a full-length overlay onto the wrong rows.
- *  `usePlotPayload.ts`'s fetch effect is the primary guard (it keeps
- *  requesting full resolution while any overlay/selection/exclusion
- *  companion is active for the fetched dataset); this is the last-resort
- *  guard in case that ever drifts — refuse to align rather than mis-render. */
-function alignOverlayY(
-  y: (number | null)[],
-  target: number,
-  decimated = false,
-): (number | null)[] | null {
-  if (y.length === target) return y;
-  if (decimated) return null;
-  if (y.length > target) return y.slice(0, target);
-  return null;
-}
-
-/** Append a fit curve as an extra series, but only when the overlay belongs to
- *  the active dataset and can align to the plotted x. Otherwise return the
- *  payload unchanged — a genuinely mismatched fit silently drops out. */
-export function withFitOverlay(
-  payload: PlotPayload,
-  overlay: FitOverlay | null,
-  activeId: string | null,
-): PlotPayload {
-  if (!overlay || overlay.datasetId !== activeId) return payload;
-  const y = alignOverlayY(overlay.y, payload.data[0].length, payload.decimated);
-  if (y === null) return payload;
-  const aligned = overlay.band?.map((e) => alignOverlayY(e.y, y.length, payload.decimated)) ?? [];
-  const edges = aligned.includes(null) ? [] : aligned; // one unalignable edge drops the band
-  return {
-    ...payload,
-    data: [...payload.data, y, ...edges] as uPlot.AlignedData,
-    series: [...payload.series, { label: "fit", unit: "", overlay: true, ...(overlay.curveFit ? { fit: true } : {}), ...(overlay.name ? { legend: overlay.name } : {}) }, ...edges.map((_, k) => {
-      const e = overlay.band![k]!;
-      return { label: e.label, unit: "", ...(e.part ? { overlay: true, part: k + 1, partBase: e.part === "base" } : { band: k + 1 }), legend: e.legend }; // (undefined = the label, as an absent key)
-    })],
-  };
-}
-
-/** Append the differentiate gadget's dy/dx curve (#34), same guards as
- *  withFitOverlay. Drawn on the secondary (right) Y axis — a derivative's
- *  scale is usually wildly different from the plotted data's, and sharing the
- *  primary axis would squash one or the other. */
-export function withDerivOverlay(
-  payload: PlotPayload,
-  overlay: FitOverlay | null,
-  activeId: string | null,
-): PlotPayload {
-  return appendOverlay(payload, overlay, activeId, { label: "dy/dx", unit: "", axis: 1, overlay: true });
-}
-
-/** `overlay` appended as ONE series `spec` when it belongs to `activeId` and
- *  aligns to the plotted x (alignOverlayY); else `payload` unchanged. The
- *  shared body of the single-column overlays (dy/dx, baseline, peaks). */
-function appendOverlay(
-  payload: PlotPayload,
-  overlay: { datasetId: string; y: (number | null)[] } | null,
-  activeId: string | null,
-  spec: PlotSeriesSpec,
-): PlotPayload {
-  const y = overlay && overlay.datasetId === activeId
-    ? alignOverlayY(overlay.y, payload.data[0].length, payload.decimated) : null;
-  if (y === null) return payload;
-  return {
-    ...payload,
-    data: [...payload.data, y] as uPlot.AlignedData,
-    series: [...payload.series, spec],
-  };
-}
-
 // `primaryChannel` (the Library thumbnail's channel) and `peakOverlayArray`
 // (the peak workshops' marker column) live in lib/plotdataExtras.ts: only
 // lazy modules call them (bundle diet slice 24). Not re-exported.
-
-/** Append an estimated baseline as an extra line series (same guards as
- *  withFitOverlay: must belong to the active dataset and align to the x). */
-export function withBaselineOverlay(
-  payload: PlotPayload,
-  overlay: BaselineOverlay | null,
-  activeId: string | null,
-): PlotPayload {
-  return appendOverlay(payload, overlay, activeId, { label: "baseline", unit: "", overlay: true });
-}
-
-/** Append peak markers as a points-only series (same guards as withFitOverlay). */
-export function withPeakOverlay(
-  payload: PlotPayload,
-  overlay: PeakOverlay | null,
-  activeId: string | null,
-): PlotPayload {
-  // No peaks yet (empty marker column): no series, so no legend row either.
-  const shown = overlay && !peakOverlayEmpty(overlay) ? overlay : null;
-  return appendOverlay(payload, shown, activeId, { label: "peaks", unit: "", kind: "points", overlay: true });
-}
 
 /** Vertically offset each series for a waterfall view: series s (1-indexed among
  *  the value columns) is shifted up by (s-1)·fraction·span, where span is the

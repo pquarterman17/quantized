@@ -192,7 +192,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
     // payload triggers a windowed re-fetch (see usePlotPayload's own doc).
     xLim, topPlan: useTopPlan(),
   });
-  const { payload: displayPayload, axes: yAxesShown } = useStageMultiY(useFitPreviewPayload(shownPayload, active?.id ?? null), plotted, { yScale, yFmt, groupKey, y2Keys, hiddenChannels, active, multiPanel: multiPanelShowing(composition, stackMode, plotted.length), picks: focusedBindings?.encoding });
+  const { payload: displayPayload, axes: yAxesShown } = useStageMultiY(useFitPreviewPayload(shownPayload, active?.id ?? null, plotted), plotted, { yScale, yFmt, groupKey, y2Keys, hiddenChannels, active, multiPanel: multiPanelShowing(composition, stackMode, plotted.length), picks: focusedBindings?.encoding });
   useLogAxisNotice(displayPayload, plotted, { xScale, yScale, y2Scale, y2Keys }); const catTrace = categoryXTrace(defaultTrace, active?.data, xKey); // a repeated text category X: symbols only
 
   // Right-click state (menu position + the gesture-cancel-then-open handler)

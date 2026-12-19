@@ -52,9 +52,12 @@ import { effectiveChannels } from "./plotdata";
 import type { PlotView } from "./plotview";
 import { droppedRows, hiddenOnPlot } from "./rowstate";
 import { seriesColor } from "./seriesStyleCycle";
+import { overlayAxisFields } from "./figureOverlayAxes";
 import { overlayLayout, placeOverlay, type OverlayLayout } from "./overlayPlacement";
 import { ownRowsOn } from "./figureCurveRows";
 import { windowOverlayInputs } from "./figureRowRange";
+import { denseRows, exportDenseCurves } from "./figureDenseRows";
+import type { DenseCurve } from "./fitDense";
 import { FIT_SERIES_LABEL, specCanCarryOverlays } from "./overlaySpecShape";
 import { fitLineWidth, traceWithFit } from "./fitOverlayStyle";
 import { defaultMarkerSize } from "./markerDensity";
@@ -224,14 +227,16 @@ function appendOverlays(
   if (offsetsApply && curveXOn({ ...view, topAff: view.xFmt ? topXPlan({ exchangeXY: false, ...view, xFmt: view.xFmt }).aff : null }, layout.shown)) return spec; // a curve with an X part: the canvas draws no analysis curves either
   const affFor = (o: { binding?: OverlayBinding | null }): [number, number] =>
     offsetsApply ? overlayAffine(o.binding, view, layout.shown, []) : [1, 0];
-  type Present = { label: string; legend: string; y: (number | null)[]; points: boolean; band: number; fit: boolean; aff: [number, number]; part?: { back: number; base: boolean } };
+  type Present = { of?: number; label: string; legend: string; y: (number | null)[]; points: boolean; band: number; fit: boolean; aff: [number, number]; part?: { back: number; base: boolean }; dense?: DenseCurve };
   const present = candidates.flatMap<Present>(([label, o, points]) => {
     if (!o || o.y.length < n) return []; // placement already dropped another dataset's
     const edges = (o.band ?? []).every((e) => e.y.length >= n) ? (o.band ?? []) : [];
+    // The fit's smooth curve (lib/fitDense.ts): its columns ride on appended grid rows (lib/figureDenseRows.ts), and only on a flat view.
+    const dn = label === FIT_SERIES_LABEL && target === ds ? exportDenseCurves(o, ds, view.xKey, edges.length) : null;
     return [
-      { label, legend: label === FIT_SERIES_LABEL && o.name ? o.name : label, y: o.y, points, band: 0, fit: label === FIT_SERIES_LABEL && !!o.curveFit, aff: affFor(o) },
+      { of: o.binding?.yKey, label, legend: label === FIT_SERIES_LABEL && o.name ? o.name : label, y: o.y, points, band: 0, fit: label === FIT_SERIES_LABEL && !!o.curveFit, aff: affFor(o), ...(dn && { dense: dn.get(-1) }) },
       ...edges.map((e, k) => ({
-        label: e.label, legend: e.legend ?? e.label, y: e.y, points: false, band: e.part ? 0 : k + 1, fit: false, aff: affFor(o),
+        of: o.binding?.yKey, label: e.label, legend: e.legend ?? e.label, y: e.y, points: false, band: e.part ? 0 : k + 1, fit: false, aff: affFor(o), ...(dn && { dense: dn.get(k) }),
         ...(e.part ? { part: { back: k + 1, base: e.part === "base" } } : {}), // a peak fit's component curve (lib/fitBandOverlay.ts)
       })),
     ];
@@ -241,13 +246,16 @@ function appendOverlays(
   if (!rows || (target !== ds && !sameX(spec, target, rows))) return spec; // a view: its X, row for row
 
   const width = spec.dataset.labels.length;
-  const values = spec.dataset.values.map((row, i) => [
+  const dataValues = spec.dataset.values.map((row, i) => [
     ...row.slice(0, width),
     ...present.map((o) => {
-      const v = rows[i] < 0 ? null : o.y[rows[i]];
+      const v = rows[i] < 0 || o.dense ? null : o.y[rows[i]]; // a smooth curve has no value on the data rows
       return v == null || !Number.isFinite(v) ? Number.NaN : v * o.aff[0] + o.aff[1];
     }),
   ]);
+  const head = present.find((o) => o.label === FIT_SERIES_LABEL && o.band === 0 && !o.part)?.dense;
+  const grid = head && denseRows(width, present.map((o) => o.dense), present.map((o) => o.aff), typeof view.xKey === "number" ? view.xKey : null, head);
+  const values = grid ? [...dataValues, ...grid.values] : dataValues;
   // The canvas colours each display series by its position: channels, then
   // their grey companions when any row is greyed, then the overlays. The channel
   // count is the canvas' plotted list (`usePlotPayload.fetchChannels`), hidden ones included.
@@ -288,11 +296,13 @@ function appendOverlays(
     ...spec,
     dataset: {
       ...spec.dataset,
+      ...(grid ? { time: [...spec.dataset.time, ...grid.time] } : {}),
       values,
       labels: [...spec.dataset.labels, ...present.map((o) => o.label)],
       units: [...spec.dataset.units, ...present.map(() => "")],
     },
     y_keys: [...keys, ...lineKeys],
+    ...overlayAxisFields(spec, lineKeys, present.map((o) => o.of)), // a right-axis curve's fit is drawn on that axis
     series_styles: [...dataStyles, ...styles],
     // Lane K: the overlays never feed the automatic Y title (the canvas titles
     // its axis from the plotted channels alone).

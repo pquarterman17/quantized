@@ -12,7 +12,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { dropGapRows, restoreGapRows } from "../../../lib/api/finitePairs";
 import { quantileFit, robustFit, type QuantileFitResult, type RobustFitResult } from "../../../lib/api/fitRobust";
+import { polynomialModel, withDenseModel, type DenseModel } from "../../../lib/fitDenseModel";
 import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
+import { fullPlottedX } from "../../../lib/fitselectionActions";
 import { activeRowIndices, droppedRows, expandToFull } from "../../../lib/rowstate";
 import type { FitModel, FitOverlay } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -114,10 +116,17 @@ export function useRobustFit(modelName: string, model: FitModel | undefined): Ro
       const n = ds.data.time.length;
       const kept = activeRowIndices(n, droppedRows(ds));
       const aligned = restoreGapRows(yFit.map((v) => v ?? Number.NaN), pairs);
-      const overlay: FitOverlay = {
+      const plain: FitOverlay = {
         datasetId: ds.id, binding: { yKey: d.yKey, xKey: d.xKey },
         y: kept.length === n ? aligned : expandToFull(aligned, kept, n), curveFit: true,
       };
+      // The model again on a dense grid (lib/fitDense.ts): a library model by name, a polynomial as its equation.
+      const params = out.kind === "robust" ? out.result.params : undefined; // a robust loss fit: the library model's parameters
+      const src: DenseModel | null = settings.mode === "loss"
+        ? (params?.length && params.every((v) => typeof v === "number" && Number.isFinite(v)) ? { model: modelName, params: params as number[] } : null)
+        : polynomialModel(out.result.coefficients);
+      const overlay = src ? await withDenseModel(plain, fullPlottedX(ds.data, d.xKey), src) : plain;
+      if (signal.aborted) return null;
       ownOverlay.current = overlay;
       setFitOverlay(overlay);
       return out;

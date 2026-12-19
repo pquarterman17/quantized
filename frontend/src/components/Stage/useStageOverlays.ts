@@ -25,7 +25,7 @@ export function useStageOverlays() {
  *  when one is up for this dataset and X channel (and no waterfall / decade offset
  *  shifts the drawn data). Display only: it is not in the store, so no save,
  *  undo or vector export sees it. */
-export function useFitPreviewPayload(payload: PlotPayload | null, datasetId: string | null): PlotPayload | null {
+export function useFitPreviewPayload(payload: PlotPayload | null, datasetId: string | null, channels?: readonly number[]): PlotPayload | null {
   const curve = useFitPreviewCurve();
   const xKey = useApp((s) => s.xKey);
   const waterfall = useApp((s) => s.waterfall);
@@ -37,8 +37,8 @@ export function useFitPreviewPayload(payload: PlotPayload | null, datasetId: str
     if (curve && !mod) void loadFitPreview().then(setMod, () => {});
   }, [curve, mod]);
   return useMemo(
-    () => (mod && curve ? mod.withFitPreview(payload, curve, { datasetId, xKey, shifted: mod.previewShifted(waterfall, styles) }) : payload),
-    [mod, payload, curve, datasetId, xKey, waterfall, styles],
+    () => (mod && curve ? mod.withFitPreview(payload, curve, { datasetId, xKey, shifted: mod.previewShifted(waterfall, styles), channels }) : payload),
+    [mod, payload, curve, datasetId, xKey, waterfall, styles, channels],
   );
 }
 
