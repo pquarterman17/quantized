@@ -57,3 +57,20 @@ def test_a_crowded_plot_shrinks_the_text_to_find_room() -> None:
     fig.canvas.draw()
     *_, size = table_box(ax, CELLS, (0.5, 0.3, 0.45, 0.4), 8.0, True, auto=True)
     assert 5.0 <= size <= 8.0
+
+
+def test_auto_table_stays_off_the_data_at_a_journal_single_column_width() -> None:
+    """3.4 in wide (APS single column), seven rows: the box shrinks and moves, never onto the decay."""
+    cells = [*CELLS, ["R²", "0.99912"], ["Reduced χ²", "1.04"], ["N", "41"]]
+    for fig_w, fig_h in ((3.4, 2.6), (3.5, 3.5)):
+        fig = Figure(figsize=(fig_w, fig_h))
+        FigureCanvasAgg(fig)
+        ax = fig.add_subplot()
+        t = np.linspace(0, 10, 41)
+        y = 3.2 * np.exp(-t / 2.5) + 0.15
+        ax.errorbar(t, y, yerr=0.15, fmt="o", ms=3)
+        ax.plot(t, y, "-")
+        fig.tight_layout()
+        fig.canvas.draw()
+        *box, _size = table_box(ax, cells, (0.55, 0.05, 0.4, 0.3), 8.0, True, auto=True)
+        assert box_cost(ax, (box[0], box[1], box[2], box[3])) == (0, 0)
