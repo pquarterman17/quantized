@@ -33,7 +33,6 @@ import {
   coveredSlots,
   emptySlots,
   filledCount,
-  fitSpans,
   fitGrid,
   moveSlot as swapSlots,
   patchSlot,
@@ -43,6 +42,7 @@ import {
   type PanelSource,
   type PanelSourceStatus,
 } from "../../../lib/figurepageActions";
+import { resizeGrid } from "../../../lib/figurepageReflow";
 import { sanitizeLayout, type PageDocument, type PageLayoutSettings } from "../../../lib/pageDocument";
 import { createPageDocument } from "../../../lib/pageDocumentActions";
 import { is2DMap } from "../../../lib/mapdata";
@@ -256,11 +256,19 @@ export function useFigurePage() {
   function setGrid(nextRows: number, nextCols: number): void {
     const r = Math.max(1, Math.min(PAGE_MAX_GRID, Math.round(nextRows)));
     const c = Math.max(1, Math.min(PAGE_MAX_GRID, Math.round(nextCols)));
+    // A resize that would drop a filled panel reflows the panels instead (lib/figurepageReflow.ts); the dimension the
+    // user did not touch may grow to hold them, and when nothing can the resize is refused, never a lost panel.
+    const resized = resizeGrid(slots, cols, r, c, r !== rows ? "cols" : "rows");
+    if (resized.refused) {
+      setStatus(`grid not changed: ${resized.refused}`, "danger");
+      return;
+    }
     // ONE step: the grid size and the slots it resizes change together
-    edit("grid", r !== rows ? "grid-rows" : "grid-cols", (d, s) => ({
-      draft: { ...d, rows: r, cols: c },
-      slots: fitSpans(resizeSlots(s, cols, r, c), r, c),
+    edit("grid", r !== rows ? "grid-rows" : "grid-cols", (d) => ({
+      draft: { ...d, rows: resized.rows, cols: resized.cols },
+      slots: resized.slots,
     }));
+    if (resized.note) setStatus(resized.note);
     setSelected(null);
     setGridTouched(true);
   }
