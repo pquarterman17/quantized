@@ -14,20 +14,29 @@ import { xAxisIsTwoThetaDegrees, xChannelIdentity } from "../../../lib/peakTable
 import type { Dataset } from "../../../lib/types";
 import { braggD, CU_KA1_A } from "../../../lib/xrdIndex";
 import { wavelengthFromMetadata } from "../../../lib/xrdWavelength";
+import { scanKind, type ScanKind } from "./peakSource";
 
-/** λ for the d column, and whether it was assumed (no wavelength in the file). */
-export interface DContext { wavelength: number; assumed: boolean }
+/** Scans whose x is not a Bragg angle of the reflections in it: no d column. */
+const NO_D_AT_X: ReadonlySet<ScanKind> = new Set(["rocking", "reflectivity", "map"]);
 
-/** The d column's wavelength, or null when x is not 2θ in degrees. */
-export function peakDContext(ds: Dataset | null | undefined, xKey: number | null): DContext | null {
+/** λ for the d column, and whether it was assumed (no wavelength in the file) and from which anode. */
+export interface DContext { wavelength: number; assumed: boolean; anode?: string }
+
+/** The d column's wavelength, or null when x is not 2θ in degrees or the scan has no d at its x (a rocking
+ *  curve, a reflectivity scan, a map). `assumed` is the search's assumed anode (`source` of /find-xrd). */
+export function peakDContext(
+  ds: Dataset | null | undefined, xKey: number | null, assumed?: { wavelength_a: number | null; anode: string | null } | null,
+): DContext | null {
   if (!ds || !xAxisIsTwoThetaDegrees(xChannelIdentity(ds.data, xKey))) return null;
+  if (NO_D_AT_X.has(scanKind(ds.data.metadata))) return null;
   const meta = wavelengthFromMetadata(ds.data.metadata);
-  return { wavelength: meta ?? CU_KA1_A, assumed: meta == null };
+  if (meta == null && assumed?.wavelength_a) return { wavelength: assumed.wavelength_a, assumed: true, anode: assumed.anode ?? undefined };
+  return { wavelength: meta ?? CU_KA1_A, assumed: meta == null, anode: meta == null ? "Cu" : undefined };
 }
 
-/** Header text of the d column (names the assumed λ so the number is honest). */
+/** Header text of the d column (names the assumed source and λ so the number is honest). */
 export function dHeader(ctx: DContext): string {
-  return ctx.assumed ? `d (Å, λ ${CU_KA1_A})` : "d (Å)";
+  return ctx.assumed ? `d (Å, assumed ${ctx.anode ?? "Cu"} Kα λ ${ctx.wavelength.toFixed(4)})` : "d (Å)";
 }
 
 /** The d cell(s) for one row: none without a context, else the formatted d. */
@@ -67,7 +76,7 @@ export function peakWindowTable(
     ["peak", () => ""],
     ["center", (p) => num(p.center)],
     ...errCol("center", "centerErr"),
-    ...(d ? [[d.assumed ? `d_A (lambda ${CU_KA1_A} assumed)` : "d_A", (p) => num(braggD(p.center, d.wavelength))] as Col] : []),
+    ...(d ? [[d.assumed ? `d_A (lambda ${d.wavelength.toFixed(4)} assumed ${d.anode ?? "Cu"} Ka)` : "d_A", (p) => num(braggD(p.center, d.wavelength))] as Col] : []),
     ["height", (p) => num(p.height)],
     ...errCol("height", "heightErr"),
     ["fwhm", (p) => num(p.fwhm)],

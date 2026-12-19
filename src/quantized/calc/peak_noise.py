@@ -24,16 +24,30 @@ from scipy.ndimage import median_filter
 from .peak_prominence import compute_prominence
 
 __all__ = [
+    "COUNT_FLOOR_REL",
+    "FLOOR_REL",
     "estimate_noise",
     "matched_filter_keep",
     "noise_floor",
     "noise_floor_offset",
     "poisson_noise_scale",
+    "rolling_noise",
+    "smoothed_excess_snr",
+    "BROAD_SCALE",
 ]
 
 
-def noise_floor(y: NDArray[np.float64]) -> float:
-    return float(np.max(y)) * 1e-6
+#: Noise below this fraction of the tallest sample is "no noise" (the MATLAB default).
+FLOOR_REL = 1e-6
+#: Count data (``noise_model`` poisson / measured): a scan spanning 7 decades (1e7
+#: counts over a 100-count baseline of sigma ~5) has real noise BELOW 1e-6 of its
+#: maximum, and the default floor then declares it noise-free and switches every
+#: noise filter off. Counting noise is never absent, so the floor sits 1000x lower.
+COUNT_FLOOR_REL = 1e-9
+
+
+def noise_floor(y: NDArray[np.float64], rel: float = FLOOR_REL) -> float:
+    return float(np.max(y)) * rel
 
 
 _LAGS = (1, 2, 4, 8, 16, 32)
@@ -47,7 +61,7 @@ def _lag_sigma(y: NDArray[np.float64], lag: int) -> float:
     return 1.4826 * float(np.median(np.abs(d2 - np.median(d2)))) / math.sqrt(6.0)
 
 
-def estimate_noise(y: NDArray[np.float64]) -> float:
+def estimate_noise(y: NDArray[np.float64], rel: float = FLOOR_REL) -> float:
     """Robust noise sigma: MAD of second differences / sqrt(6), over several
     lags, floored.
 
@@ -72,7 +86,7 @@ def estimate_noise(y: NDArray[np.float64]) -> float:
     only read the signal's own curvature), and the floor is returned exactly
     as before -- the MATLAB golden case is unchanged.
     """
-    floor = noise_floor(y)
+    floor = noise_floor(y, rel)
     sigma = _lag_sigma(y, 1) if y.size >= 3 else 0.0
     if sigma <= floor:
         return floor
@@ -135,6 +149,88 @@ def poisson_noise_scale(y: NDArray[np.float64], width: int) -> NDArray[np.float6
     if not ref > 0:
         return np.ones_like(y)
     return np.asarray(np.maximum(1.0, np.sqrt(level / ref)), dtype=float)
+
+
+def rolling_noise(y: NDArray[np.float64], window: int) -> NDArray[np.float64]:
+    """Per-sample noise sigma MEASURED over ``window`` samples around each one.
+
+    ``estimate_noise`` is one number for the whole scan, and ``poisson_noise_scale``
+    assumes the noise follows ``sqrt(counts)``. A detector that is saturated, or a
+    peak top recorded with a dead-time / attenuator correction, scatters by several
+    times that (6e4-count plateau: +-2e3 against sqrt = 245), and every noise
+    maximum on it then reads as a peak. This is the same MAD of second differences,
+    taken in blocks of half a window and interpolated, so it follows the data
+    wherever it is noisy; a locally linear trend cancels in the difference and a
+    few real peaks in the window do not move a median.
+    """
+    n = y.size
+    w = max(9, int(window))
+    if n < 3 or w >= n:
+        return np.full(n, estimate_noise(y) if n >= 3 else 0.0)
+    d2 = np.zeros(n)
+    d2[1:-1] = y[2:] - 2 * y[1:-1] + y[:-2]
+    step = max(1, w // 2)
+    centers = np.arange(0, n, step)
+    sig = np.empty(centers.size)
+    for k, c in enumerate(centers):
+        seg = d2[max(1, c - w // 2) : min(n - 1, c + w // 2 + 1)]
+        sig[k] = (
+            1.4826 * float(np.median(np.abs(seg - np.median(seg)))) / math.sqrt(6.0)
+            if seg.size >= 3 else 0.0
+        )
+    return np.asarray(np.interp(np.arange(n), centers, sig), dtype=float)
+
+
+_EXCESS_SCALES = (5, 15, 45)
+#: The scale a "broad weak peak" must win at: the 5-sample scale is a spike's.
+BROAD_SCALE = 15
+
+
+def smoothed_excess_snr(
+    residual: NDArray[np.float64], idx: NDArray[np.intp], sigma: NDArray[np.float64],
+) -> tuple[NDArray[np.float64], NDArray[np.int_]]:
+    """``(z, scale)``: how many sigma the AVERAGE of the data around each candidate stands
+    above its flanks.
+
+    A broad, weak peak on count data (Cu3Au (311), ~20 counts on 13, 17 samples wide) has
+    raw samples only 3-4 sigma above their neighbours, because every sample carries its own
+    counting noise, yet the mean of its 17 samples is 14 sigma/sqrt(17) up. The raw
+    prominence floor misjudges it; this is the evidence the data really carry: the mean over
+    ``w`` samples (w = 5, 15, 45; best scale; only where that mean peaks within ``w``
+    samples of the candidate) minus the LOWER of the two flank medians
+    (``w`` to ``3w`` away), over ``sigma / sqrt(w)``. ``sigma`` is per sample (Poisson-scaled
+    local noise), so a high-count peak top is judged against its own, larger, noise.
+    """
+    n = residual.size
+    means = {w: np.convolve(np.pad(residual, w // 2, mode="edge"), np.ones(w) / w, mode="valid")
+             for w in _EXCESS_SCALES}
+    out = np.zeros(idx.size)
+    scale_out = np.zeros(idx.size, dtype=int)
+    for k, i in enumerate(idx):
+        best = 0.0
+        for w in _EXCESS_SCALES:
+            h = w // 2
+            lo, hi = int(i) - h, int(i) + h + 1
+            if lo < 0 or hi > n:
+                continue
+            m = means[w]
+            lo3 = max(0, int(i) - 3 * w)
+            if abs(lo3 + int(np.argmax(m[lo3 : int(i) + 3 * w + 1])) - int(i)) > w:
+                continue  # a noise bump on the flank of a wider feature, not the feature's top
+            sides = []
+            for a, b in ((int(i) - 3 * w, int(i) - w), (int(i) + w, int(i) + 3 * w)):
+                a, b = max(a, 0), min(b, n)
+                if b - a >= w:
+                    sides.append(float(np.median(residual[a:b])))
+            if not sides:
+                continue
+            z = (float(np.mean(residual[lo:hi])) - min(sides)) / (
+                float(sigma[int(i)]) / math.sqrt(w)
+            )
+            if z > best:
+                best, scale_out[k] = z, w
+        out[k] = best
+    return out, scale_out
 
 
 def matched_filter_keep(

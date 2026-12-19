@@ -21,6 +21,7 @@ import PeakFitSummary from "./PeakFitSummary";
 import PeakReviewNote, { REVIEW_HEADER, ReviewCell } from "./PeakReviewNote";
 import PeakTableExport from "./PeakTableExport";
 import { dCells, dHeader, peakDContext } from "./peakWindowExport";
+import { noPeaksText } from "./peakSource";
 import { usePeakReport } from "./usePeakReport";
 import { usePeakSettings } from "./usePeakSettings";
 import { usePeakTableSelection } from "./peakSelection";
@@ -62,6 +63,7 @@ export default function PeaksPanel() {
     active,
     peaks,
     rejected,
+    xrdInfo,
     busy,
     error,
     fitResult,
@@ -125,7 +127,7 @@ export default function PeaksPanel() {
     }
   };
 
-  const dCtx = peakDContext(active, plotView.xKey); // d (Å) column: 2θ axes only
+  const dCtx = peakDContext(active, plotView.xKey, xrdInfo?.source); // d (Å) column: 2θ axes of a scan with a d at x
   const dCol = dCtx ? [dHeader(dCtx)] : [];
   const dCell = (c: number) => dCells(dCtx, c);
   const rows = peaks.map((p, i) => [
@@ -269,11 +271,7 @@ export default function PeaksPanel() {
       )}
       {active && busy && <div className="qzk-ds-meta">Finding peaks…</div>}
       {active && error && <div className="qzk-ds-meta qzk-msg" style={{ color: "var(--danger)" }}>{error}{connectionHint(error)}</div>}
-      {active && !busy && !error && peaks.length === 0 && (
-        <div className="qzk-ds-meta" style={faint}>
-          No peaks found.
-        </div>
-      )}
+      {active && !busy && !error && peaks.length === 0 && <div className="qzk-ds-meta" style={faint}>{noPeaksText(rejected.length)}</div>}
       {rows.length > 0 && (
         <PeakTable
           ariaLabel="detected peaks"
@@ -303,7 +301,7 @@ export default function PeaksPanel() {
           removePeaks={removeDetectedPeaks}
         />
       )}
-      {active && !busy && !error && <PeakXrdNotes metadata={active.data.metadata} rejected={rejected} />}
+      {active && !busy && !error && <PeakXrdNotes metadata={active.data.metadata} rejected={rejected} info={xrdInfo} datasetId={active.id} />}
       {active && !hasFit && peaks.length > 0 && (
         <div style={{ marginTop: 6, display: "flex", gap: 6 }}>
           <PeakTableExport peaks={peaks} kind="detected" d={dCtx} datasetName={active.name} />

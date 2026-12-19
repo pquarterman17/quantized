@@ -1,28 +1,42 @@
-// The Peaks workshop's "Fit Kα1/Kα2 doublets" option: when the file declares both source lines,
-// each peak is found and fitted as a tied Kα1 + Kα2 pair (Kα2 never counts as its own peak).
-// ON by default; only an explicit "0" turns it off. A device preference kept in localStorage,
-// NOT in the project (like store/peakComponentsPref.ts): a project saves no new key for it.
+// The Peaks workshop's X-ray source preferences: the "Fit Kα1/Kα2 doublets" option (ON by default;
+// each peak is found and fitted as a tied Kα1 + Kα2 pair, Kα2 never counts as its own peak) and the
+// anode ASSUMED when a pattern declares no wavelength (Cu by default; "off" assumes none). A device
+// preference kept in localStorage under ONE key (a JSON object; the legacy "0" / "1" values still
+// load), NOT in the project (like store/peakComponentsPref.ts): a project saves no new key for it.
 
 import { create } from "zustand";
 
 const KEY = "qz.peak-ka2.v1";
 
-function load(): boolean {
+/** The anode names of `GET /api/peaks/xray-sources`, or "off" (assume no source). */
+export const DEFAULT_ANODE = "Cu";
+
+interface Pref { on: boolean; anode: string }
+
+function load(): Pref {
   try {
-    return localStorage.getItem(KEY) !== "0";
+    const raw = localStorage.getItem(KEY);
+    if (raw === null || raw === "1") return { on: true, anode: DEFAULT_ANODE };
+    if (raw === "0") return { on: false, anode: DEFAULT_ANODE };
+    const p = JSON.parse(raw) as Partial<Pref>;
+    return { on: p.on !== false, anode: typeof p.anode === "string" && p.anode ? p.anode : DEFAULT_ANODE };
   } catch {
-    return true;
+    return { on: true, anode: DEFAULT_ANODE };
   }
 }
 
-export const usePeakKa2Pref = create<{ on: boolean; setOn: (on: boolean) => void }>((set) => ({
-  on: load(),
-  setOn: (on) => {
-    try {
-      localStorage.setItem(KEY, on ? "1" : "0");
-    } catch {
-      // A blocked preference store must never block the fit.
-    }
-    set({ on });
-  },
-}));
+function save(p: Pref): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(p));
+  } catch {
+    // A blocked preference store must never block the fit.
+  }
+}
+
+export const usePeakKa2Pref = create<Pref & { setOn: (on: boolean) => void; setAnode: (anode: string) => void }>(
+  (set, get) => ({
+    ...load(),
+    setOn: (on) => { save({ on, anode: get().anode }); set({ on }); },
+    setAnode: (anode) => { save({ on: get().on, anode }); set({ anode }); },
+  }),
+);

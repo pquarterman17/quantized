@@ -11555,6 +11555,25 @@
       },
       "FindXrdPeaksRequest": {
         "properties": {
+          "anode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Cu",
+                  "Co",
+                  "Mo",
+                  "Cr",
+                  "Fe",
+                  "Ag"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anode"
+          },
           "bg_iterative": {
             "default": false,
             "title": "Bg Iterative",
@@ -11611,6 +11630,11 @@
               }
             ],
             "title": "Display Points"
+          },
+          "doublet": {
+            "default": true,
+            "title": "Doublet",
+            "type": "boolean"
           },
           "finder": {
             "default": "residual",
@@ -11735,6 +11759,17 @@
             "default": false,
             "title": "Strict Prominence",
             "type": "boolean"
+          },
+          "wavelength_a": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wavelength A"
           },
           "x": {
             "anyOf": [
@@ -45660,6 +45695,30 @@
           }
         },
         "summary": "Model Fit Batch",
+        "tags": [
+          "peaks"
+        ]
+      }
+    },
+    "/api/peaks/xray-sources": {
+      "get": {
+        "description": "The anode table (K-alpha1/2, K-beta, ratio) and the anode assumed by default.",
+        "operationId": "xray_sources_api_peaks_xray_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Xray Sources Api Peaks Xray Sources Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Xray Sources",
         "tags": [
           "peaks"
         ]

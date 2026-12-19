@@ -397,6 +397,9 @@ def _build_1d(
     }
     if swept is not None:
         metadata["two_theta_deg"] = float(scans[0].tt_range[0])
+        # 2theta is parked: a rocking / phi / chi scan, not a 2theta pattern -- its x is
+        # not a diffraction angle (no K-alpha doublet, no d-spacing from x)
+        metadata["scan_kind"] = "rocking"
     metadata.update(att)
     return DataStruct.create(
         x, values, labels=["Intensity"], units=[unit], metadata=metadata

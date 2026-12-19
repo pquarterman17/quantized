@@ -56,5 +56,5 @@ export async function runFitEach(args: {
       skipped.push({ index: i, center: p.center, reason: skipReason(r.reason) });
     }
   }
-  return { fitted, review: reviewFit(seeds, fitted, { meta, skipped }) };
+  return { fitted, review: reviewFit(seeds, fitted, { meta, skipped, ka: args.ka }) };
 }

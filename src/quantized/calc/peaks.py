@@ -17,11 +17,14 @@ from numpy.typing import ArrayLike, NDArray
 
 from .baseline import estimate_background
 from .peak_noise import (
+    COUNT_FLOOR_REL,
+    FLOOR_REL,
     estimate_noise,
     matched_filter_keep,
     noise_floor,
     noise_floor_offset,
     poisson_noise_scale,
+    rolling_noise,
 )
 from .peak_prominence import compute_prominence
 from .processing import _matlab_gradient
@@ -122,6 +125,9 @@ def find_peaks_robust(
     strict_prominence: bool = False,
     resolve_neighbours: bool = False,
     noise_model: str = "constant",
+    noise_prominence_floor: float | None = None,
+    waive_count_snr: float | None = None,
+    dropped: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], NDArray[np.float64]]:
     """Detect peaks robustly. Port of utilities.findPeaksRobust.
 
@@ -156,6 +162,25 @@ def find_peaks_robust(
     ``poisson_noise_scale`` (counting noise grows as sqrt of the signal), so
     the falling low-angle background and the tops of strong peaks stop
     producing noise "peaks". ``"constant"`` is the MATLAB-compatible default.
+    ``"measured"`` is ``"poisson"`` with the noise floored at the scatter measured
+    around each sample (``rolling_noise``), for data noisier than counting
+    statistics (a saturated peak top).
+
+    ``noise_prominence_floor`` (sigma; XRD callers) caps the relative prominence
+    floor at that many local sigma: ``min_prominence`` is a fraction of the
+    TALLEST peak, so on a pattern with a 1e6-count substrate peak it hides every
+    real reflection under 2 % of it however far above the noise it stands. With
+    the cap a candidate needs ``min(relative floor, N sigma)`` of prominence
+    (never below the 4 sigma every candidate needs). ``waive_count_snr`` (sigma)
+    waives the "at least ``min_width_pts`` samples above half maximum" rule for
+    a candidate whose top AND both neighbouring samples are that many local sigma
+    up: three adjacent samples that far above the noise are not a noise spike, and
+    a sharp peak on a coarse step (a 1.6e5-count line, 1-2 samples above half) has
+    no more samples to give. ``None`` for either keeps the MATLAB behaviour.
+
+    ``dropped`` (an empty list) collects every candidate maximum a filter below
+    removed, as ``{"center", "height", "prominence", "snr", "reason"}`` -- the caller decides
+    which of them deserve to be shown; nothing is dropped silently.
     """
     xv = np.asarray(x, dtype=float).ravel()
     yv = np.asarray(y, dtype=float).ravel()
@@ -175,19 +200,24 @@ def find_peaks_robust(
         xv, yv, method=bg_method, max_window_deg=max(max_window_deg, x_span * 0.05),
         poly_degree=bg_poly_degree, iterative=bg_iterative,
     )
-    global_noise = estimate_noise(yv)
+    floor_rel = COUNT_FLOOR_REL if noise_model in ("poisson", "measured") else FLOOR_REL
+    global_noise = estimate_noise(yv, floor_rel)
     # With measurable noise (not on noise-free data such as the MATLAB golden
     # case), heights are measured from the centre of the noise band rather
     # than the lower envelope SNIP follows -- the returned background carries
     # the shift -- and candidates must survive a matched filter (peak_noise).
-    noisy = global_noise > noise_floor(yv)
+    noisy = global_noise > noise_floor(yv, floor_rel)
     if noisy:
         bg = bg + noise_floor_offset(yv - bg, global_noise)
     residual = yv - bg
     dx = float(np.median(np.diff(xv)))
     min_width_pts = max(4, _matlab_round(min_width_deg / max(dx, _EPS)))
-    poisson = noise_model == "poisson" and noisy
+    poisson = noise_model in ("poisson", "measured") and noisy
     scale = poisson_noise_scale(yv, 40 * min_width_pts) if poisson else np.ones(n)
+    if poisson and noise_model == "measured":
+        # ... and never below the scatter actually MEASURED around each sample
+        win = max(61, round(0.25 / max(dx, _EPS)))
+        scale = np.maximum(scale, rolling_noise(yv, win) / global_noise)
     local_noise = global_noise * scale
 
     is_max = np.zeros(n, dtype=bool)
@@ -197,12 +227,28 @@ def find_peaks_robust(
     if max_idx.size == 0:
         return [], bg
 
+    def note(idx: NDArray[np.intp], pr: NDArray[np.float64], why: str) -> None:
+        # "snr" is the candidate's PROMINENCE over its local noise: a noise maximum
+        # on a strong peak's flank is high above the background but not above its
+        # neighbourhood, and is not a candidate worth reporting
+        if dropped is None:
+            return
+        for i, q in zip(idx, pr, strict=True):
+            dropped.append({
+                "center": float(xv[i]), "height": float(residual[i]), "prominence": float(q),
+                "snr": float(q) / max(float(local_noise[i]), _EPS), "reason": why,
+            })
+
     prom = compute_prominence(residual, max_idx)
-    abs_prom_thresh = np.maximum(min_prom * float(residual.max()), 4 * local_noise[max_idx])
+    rel_floor = np.full(max_idx.size, min_prom * float(residual.max()))
+    if noise_prominence_floor is not None:
+        rel_floor = np.minimum(rel_floor, noise_prominence_floor * local_noise[max_idx])
+    abs_prom_thresh = np.maximum(rel_floor, 4 * local_noise[max_idx])
     rel_prom_ratio = prom / np.maximum(residual[max_idx], _EPS)
     keep = prom >= abs_prom_thresh
     if not strict_prominence:
         keep |= (rel_prom_ratio >= 0.15) & (prom >= 4 * local_noise[max_idx])
+    note(max_idx[~keep], prom[~keep], "prominence below the floor")
     max_idx, prom = max_idx[keep], prom[keep]
     if max_idx.size == 0:
         return [], bg
@@ -211,6 +257,7 @@ def find_peaks_robust(
     nbr_span = np.abs(xv[np.minimum(n - 1, max_idx + 1)] - xv[np.maximum(0, max_idx - 1)])
     slope_span = bg_grad[max_idx] * nbr_span
     keep_slope = slope_span <= residual[max_idx] * 0.3
+    note(max_idx[~keep_slope], prom[~keep_slope], "rides the background slope")
     max_idx, prom = max_idx[keep_slope], prom[keep_slope]
     if max_idx.size == 0:
         return [], bg
@@ -218,6 +265,7 @@ def find_peaks_robust(
     wres = np.convolve(np.pad(residual, 1, mode="edge"), np.ones(3) / 3.0, mode="valid")
     pk_fwhm = np.zeros(max_idx.size)
     valid = np.ones(max_idx.size, dtype=bool)
+    why = [""] * max_idx.size
     for k in range(max_idx.size):
         base = float(residual[max_idx[k]] - prom[k]) if resolve_neighbours else 0.0
         fw, n_above = _estimate_fwhm(xv, residual, int(max_idx[k]), n, base)
@@ -228,14 +276,31 @@ def find_peaks_robust(
             # not qualify, and the matched filter below still has to confirm it).
             n_above = _estimate_fwhm(xv, wres, int(max_idx[k]), n, base)[1]
         pk_fwhm[k] = fw
-        if fw < min_width_deg or fw > max_width_deg or n_above < min_width_pts:
+        need_pts = min_width_pts
+        i0 = int(max_idx[k])
+        if (
+            waive_count_snr is not None and poisson
+            and bool(np.all(residual[i0 - 1 : i0 + 2] >= waive_count_snr * local_noise[i0]))
+        ):
+            need_pts = 1  # the top and both neighbours are far above the noise: no spike
+        if fw < min_width_deg or fw > max_width_deg or n_above < need_pts:
             valid[k] = False
+            why[k] = f"width {fw:.3g} deg with {n_above} samples above half height"
     if resolve_neighbours:
-        valid &= _is_raw_bump(yv, max_idx, min_width_pts)
+        bump = _is_raw_bump(yv, max_idx, min_width_pts)
+        for j in np.flatnonzero(valid & ~bump):
+            why[j] = "a bend in a flank, not a bump of the data"
+        valid &= bump
     if noisy:
-        valid &= matched_filter_keep(
+        mf = matched_filter_keep(
             residual, max_idx, global_noise, min_width_pts, snr_thr, scale if poisson else None
         )
+        for j in np.flatnonzero(valid & ~mf):
+            why[j] = "did not stand out of the smoothed noise"
+        valid &= mf
+    if dropped is not None:
+        for j in np.flatnonzero(~valid):
+            note(max_idx[j : j + 1], prom[j : j + 1], why[j])
     max_idx, prom, pk_fwhm = max_idx[valid], prom[valid], pk_fwhm[valid]
     if max_idx.size == 0:
         return [], bg
@@ -263,6 +328,12 @@ def find_peaks_robust(
         for jj in range(ii + 1, cx.size):
             if keep2[jj] and abs(cx[ii] - cx[jj]) < min_sep:
                 keep2[jj] = False
+                if dropped is not None:
+                    dropped.append({
+                        "center": float(cx[jj]), "height": float(ch[jj]),
+                        "snr": float(csnr[jj]),
+                        "reason": f"within {min_sep:.3g} deg of the stronger peak at {cx[ii]:.3f}",
+                    })
     cx, ch, cbg, cfw, cprom, csnr = (
         cx[keep2], ch[keep2], cbg[keep2], cfw[keep2], cprom[keep2], csnr[keep2],
     )
