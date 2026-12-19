@@ -74,6 +74,8 @@ interface FigurePanelSpecLike {
   col: number;
   label?: string;
   title?: string;
+  link_x?: string;
+  link_y?: string;
 }
 
 interface FigurePageRequestBody {
@@ -285,8 +287,23 @@ test("build a 2×2 page from four saved figures, link then unlink axes, rearrang
   await linkYBox.check();
 
   const linkOnBody = await exportPageNow(page, win);
-  expect(linkOnBody.link_x, "Link X reached the export request").toBe(true);
-  expect(linkOnBody.link_y, "Link Y reached the export request").toBe(true);
+  // Link X joins only panels showing the same quantity: A1/A2 plot against Temperature (K), B1/B2 against Time (s), so the
+  // page-wide flag becomes two link groups (A1+A2, B1+B2) and no panel of one is linked to the other.
+  expect(linkOnBody.link_x, "Link X became per-quantity link groups").toBe(false);
+  const groups = linkOnBody.panels.map((p) => p.link_x);
+  expect(groups[0], "the two Temperature panels are linked").toBeTruthy();
+  expect(groups[0]).toBe(groups[1]);
+  expect(groups[2], "the two Time panels are linked").toBeTruthy();
+  expect(groups[2]).toBe(groups[3]);
+  expect(groups[0], "a Temperature panel and a Time panel are not").not.toBe(groups[2]);
+  // Y: A1/A2 plot Resistance (ohm) and are linked; B1/B2 plot unitless channels of different names, which name no
+  // common quantity, so they are left out rather than joined.
+  expect(linkOnBody.link_y, "Link Y became per-quantity link groups").toBe(false);
+  const yGroups = linkOnBody.panels.map((p) => p.link_y);
+  expect(yGroups[0]).toBeTruthy();
+  expect(yGroups[0]).toBe(yGroups[1]);
+  expect(yGroups[2]).toBeUndefined();
+  expect(yGroups[3]).toBeUndefined();
   expect(linkOnBody.panels).toHaveLength(4);
   expect(linkOnBody.panels.map((p) => [p.row, p.col])).toEqual([
     [0, 0],
