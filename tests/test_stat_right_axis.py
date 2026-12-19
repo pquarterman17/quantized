@@ -9,6 +9,7 @@ twin test (``components/Stage/statRightAxis.test.ts``).
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from fastapi.testclient import TestClient
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
+from _per_test_rng import per_test_rng
 from origin_corpus import has_project, origin_corpus_dir
 from quantized.app import app
 from quantized.calc.figure_stat_axes import _main_axes, _twin_axes
@@ -34,7 +36,7 @@ FIX = json.loads(
     (Path(__file__).parent / "fixtures" / "wire" / "stat_right_axis.json").read_text("utf-8")
 )
 STAT = "/api/export/statplot-figure"
-_RNG = np.random.default_rng(3)
+_RNG = per_test_rng(3)
 LEFT = _RNG.normal(0.03, 0.005, 40).tolist()
 R1 = _RNG.normal(0.4, 0.06, 40).tolist()
 R2 = _RNG.normal(0.55, 0.05, 40).tolist()
@@ -101,7 +103,10 @@ def test_a_malformed_request_is_refused_never_drawn_on_one_axis() -> None:
 def _body(kind: str, **more: object) -> dict:
     return {
         "kind": kind, "data": DATA, "labels": ["a", "b", "c"], "fmt": "png", "dpi": 60,
-        "y_domain": FIX["y_domain"], "box_layout": {"looks": [], "right": FIX["right"]}, **more,
+        "y_domain": FIX["y_domain"],
+        # a copy: the 422 test edits its body, and FIX is shared by every test
+        "box_layout": {"looks": [], "right": copy.deepcopy(FIX["right"])},
+        **more,
     }
 
 

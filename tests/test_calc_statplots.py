@@ -16,6 +16,7 @@ import pytest
 from matplotlib import cbook
 from scipy import stats as sps
 
+from _per_test_rng import per_test_rng
 from quantized.calc.statplots import (
     box_stats,
     deterministic_jitter,
@@ -25,7 +26,7 @@ from quantized.calc.statplots import (
     violin_kde,
 )
 
-_RNG = np.random.default_rng(20260703)
+_RNG = per_test_rng(20260703)
 _NORMAL = _RNG.normal(5.0, 2.0, size=200)
 _SKEW = np.array([1, 2, 2, 3, 3, 3, 4, 4, 5, 6, 8, 12, 20, 50], dtype=float)
 

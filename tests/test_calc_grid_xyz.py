@@ -11,12 +11,13 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
+from _per_test_rng import per_test_rng
 from quantized.calc import grid_xyz as gx
 from quantized.calc._kriging import ordinary_kriging
 from quantized.calc.interp2d import regrid2d
 
 Arr = NDArray[np.float64]
-RNG = np.random.default_rng(7)
+RNG = per_test_rng(7)
 N = 220
 X = RNG.uniform(1.0, 5.0, N)
 Y = RNG.uniform(1.0, 3.0, N)

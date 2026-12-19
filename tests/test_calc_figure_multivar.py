@@ -8,9 +8,9 @@ same convention as test_calc_figure_corner.py.
 
 from __future__ import annotations
 
-import numpy as np
 import pytest
 
+from _per_test_rng import per_test_rng
 from quantized.calc.figure_multivar import (
     render_correlation_heatmap_figure,
     render_pca_figure,
@@ -19,7 +19,7 @@ from quantized.calc.figure_multivar import (
 )
 
 _MAGIC = {"pdf": b"%PDF", "svg": b"<?xml", "png": b"\x89PNG"}
-_RNG = np.random.default_rng(7)
+_RNG = per_test_rng(7)
 
 
 # ── Correlation heatmap ──────────────────────────────────────────────────────

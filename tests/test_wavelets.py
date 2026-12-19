@@ -11,6 +11,8 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from _per_test_rng import per_test_rng
+
 pywt = pytest.importorskip("pywt")
 
 from quantized.app import app  # noqa: E402
@@ -21,7 +23,7 @@ from quantized.datastruct import DataStruct  # noqa: E402
 from quantized.recipe_params import sigop_params  # noqa: E402
 
 client = TestClient(app, raise_server_exceptions=False)
-RNG = np.random.default_rng(6)
+RNG = per_test_rng(6)
 
 
 def _ds(x, *cols, units=None, meta=None):
