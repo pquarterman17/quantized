@@ -16,6 +16,7 @@ import { statsDescriptive } from "../lib/api/statsDescriptive";
 import { centralDifference, sortByX } from "../lib/differentiate";
 import { fftColumnOf, fftOutputOf, fftRequestFor } from "../lib/gadgetFftColumn";
 import { xUnitOf } from "../lib/errorRoles";
+import { quickFitRecordInput } from "../lib/fitCurveRecordInputs";
 import { withDenseModel } from "../lib/fitDenseModel";
 import { fullPlottedX } from "../lib/fitselectionActions";
 import { gadgetCurve, selectRoiRows } from "../lib/quickfit";
@@ -108,6 +109,9 @@ export function createGadgetRun({ set, get, nextSeq, seq: currentSeq, dropQfitRe
           const overlay = params ? await withDenseModel(plain, fullPlottedX(active.data, curve.xKey), { model, params }) : plain;
           if (stale()) return;
           set({ fitOverlay: overlay });
+          // Durable: names the curve and redraws it smooth after a save and reopen (lib/fitCurveRecord.ts).
+          const record = quickFitRecordInput(active, overlay, model, r);
+          if (record) void import("./fitCurveRecordStore").then((m) => m.publishFitCurveRecord(record)).catch(() => undefined);
         }
       } catch (e) {
         if (stale()) return;

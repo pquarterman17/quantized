@@ -28,7 +28,8 @@ const rowXOf = (ds: Dataset, xKey: number | null): (number | null)[] =>
 export async function restoreRecordedCurve(fit: FitOverlay, ds: Dataset): Promise<FitOverlay | null> {
   const rec = readFitCurveRecord(useApp.getState().analysisResults, ds.id, fit.binding.yKey);
   if (!rec || rec.digest !== curveDigest(fit.y)) return null;
-  const named: FitOverlay = { ...fit, curveFit: true, name: fitOverlayName(rec.label) };
+  // The curve keeps the look it was saved with (Quick Fit's is the plain one, every other fit's is the curve-fit look).
+  const named: FitOverlay = { ...fit, name: fitOverlayName(rec.label) };
   const rowX = rowXOf(ds, fit.binding.xKey);
   const fitted: number[] = [];
   const fittedRows: number[] = [];
