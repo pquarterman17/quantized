@@ -22,22 +22,15 @@ Pure layer: strings in, floats out. No fastapi/pydantic imports.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 
 import numpy as np
 
 from quantized.io._delimited_layout import _MISSING_TOKENS, _is_numeric_like
+from quantized.io._grouped_number import GROUPED as _GROUPED
+from quantized.io._grouped_number import is_us_grouped
 
 __all__ = ["is_us_grouped", "ungroup_us_columns"]
-
-_GROUPED = re.compile(r"^(?P<sign>[+-]?)(?P<num>[1-9]\d{0,2}(?:,\d{3})+(?P<frac>\.\d+)?)$")
-
-
-def is_us_grouped(cell: str) -> bool:
-    """Whether ``cell`` is a US-grouped number (``1,000.5``, ``12,345``)."""
-    return _GROUPED.match(cell) is not None
-
 
 def _column_value(cells: Sequence[str]) -> list[float] | None:
     """The column's values when it is a provable US-grouped column, else None."""
