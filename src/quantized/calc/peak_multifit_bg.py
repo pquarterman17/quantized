@@ -27,6 +27,7 @@ from numpy.typing import NDArray
 
 from quantized.calc.peak_ka2 import Ka2Spec
 from quantized.calc.peak_multifit_vp import vp_fit
+from quantized.heavy_import import heavy_imports
 
 __all__ = ["MAX_AUTO_DEGREE", "MIN_GAIN", "choose_degree"]
 
@@ -120,8 +121,9 @@ def auto_degree(
     deadline_s: float | None,
 ) -> int:
     """The degree :func:`choose_degree` picks for this fit's own seeds, model, links and bounds."""
-    from quantized.calc.peak_multifit import _build_composite_model, _shape, build_linked_packer
-    from quantized.calc.peak_multifit_polish import free_bounds, linear_map
+    with heavy_imports("quantized.calc.peak_multifit", "quantized.calc.peak_multifit_polish"):
+        from quantized.calc.peak_multifit import _build_composite_model, _shape, build_linked_packer
+        from quantized.calc.peak_multifit_polish import free_bounds, linear_map
 
     n_peaks = len(peaks)
     seed_fwhm = np.array([float(pk["fwhm"]) for pk in peaks])

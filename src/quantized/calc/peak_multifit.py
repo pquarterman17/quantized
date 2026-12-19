@@ -35,6 +35,7 @@ from quantized.calc.peak_multifit_polish import (
 from quantized.calc.peak_multifit_vp import vp_fit
 from quantized.calc.peak_noise import estimate_noise, noise_floor
 from quantized.calc.peakshapes import pseudo_voigt_area
+from quantized.heavy_import import heavy_imports
 
 __all__ = ["build_linked_packer", "compute_peak_area", "fit_multi_peak"]
 
@@ -287,7 +288,8 @@ def fit_multi_peak(
     is_pv = model == "Pseudo-Voigt"
     wt = None if sv is None else 1.0 / sv
     if polish and bg_auto:  # degree from the data (peak_multifit_bg); a typed one is kept
-        from quantized.calc.peak_multifit_bg import auto_degree
+        with heavy_imports("quantized.calc.peak_multifit_bg"):
+            from quantized.calc.peak_multifit_bg import auto_degree
 
         bg_degree = auto_degree(
             xv, yv, wt, peaks, model=model, link_mode=link_mode, constrain=constrain, ka2=ka2,
