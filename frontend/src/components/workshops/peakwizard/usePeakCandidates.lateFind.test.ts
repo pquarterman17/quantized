@@ -6,10 +6,10 @@ import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Dataset, Peak } from "../../../lib/types";
-import { recipeFind } from "./recipeSteps";
+import { recipeFindAll } from "./recipeSteps";
 import { type CandidateSegment, usePeakCandidates } from "./usePeakCandidates";
 
-vi.mock("./recipeSteps", () => ({ recipeFind: vi.fn() }));
+vi.mock("./recipeSteps", () => ({ recipeFindAll: vi.fn() }));
 
 const X = [0, 1, 2, 3, 4, 5, 6];
 const Y = [0, 1, 5, 1, 0, 3, 0];
@@ -29,8 +29,8 @@ describe("usePeakCandidates: a hand edit during a running find", () => {
   let land: (p: Peak[]) => void;
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(recipeFind).mockResolvedValueOnce([peak(2), peak(5)]);
-    vi.mocked(recipeFind).mockImplementationOnce(() => new Promise((r) => { land = r; }));
+    vi.mocked(recipeFindAll).mockResolvedValueOnce({ peaks: [peak(2), peak(5)], rest: [] });
+    vi.mocked(recipeFindAll).mockImplementationOnce(() => new Promise((r) => { land = (p) => r({ peaks: p, rest: [] }); }));
   });
 
   async function findTwiceThen(edit: (r: ReturnType<typeof usePeakCandidates>) => void) {

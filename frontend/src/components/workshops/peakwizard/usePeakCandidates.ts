@@ -36,7 +36,7 @@ import type { Dataset, OverlayBinding, Peak } from "../../../lib/types";
 import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
 import { findSourceOf } from "./findSource";
-import { recipeFind } from "./recipeSteps";
+import { recipeFindAll } from "./recipeSteps";
 
 /** A peak candidate on step ②: detected or manually added, toggleable.
  *  `height`/`bg` match `Peak`/`FittedPeak` (lib/types.ts) — apex =
@@ -101,6 +101,8 @@ export function usePeakCandidates(inp: Inputs) {
   const setPeakOverlay = useApp((s) => s.setPeakOverlay);
   const setPeakWizardEdit = useApp((s) => s.setPeakWizardEdit);
   const [candidates, setCandidates] = useState<CandidatePeak[]>([]);
+  /** Peaks the search found beyond the model's cap: left out of the fit, but their data are not (./peakFitWindowRule). */
+  const [cappedOut, setCappedOut] = useState<{ center: number; fwhm: number }[]>([]);
   const [findBusy, setFindBusy] = useState(false);
   const [findError, setFindError] = useState<string | null>(null);
   // Workbench shell vocabulary (../workbench): Find stays a button (plus the
@@ -158,9 +160,10 @@ export function usePeakCandidates(inp: Inputs) {
         toast(`${segment.gapCount} of ${segment.sourceCount} rows are gaps; they were excluded from peak analysis.`);
       }
       // Shared with the batch runner (./recipeSteps).
-      const found = await recipeFind(segment.x, workingY, override ?? find, findSourceOf(active));
+      const { peaks: found, rest } = await recipeFindAll(segment.x, workingY, override ?? find, findSourceOf(active));
       if (findSeq.current !== id || segmentRef.current !== segment) return;
       if (opts?.auto && listRef.current.length > 0) return;
+      setCappedOut(rest.map((p) => ({ center: p.center, fwhm: p.fwhm })));
       commit(found.map((p: Peak) => ({
         id: nextCandidateId++,
         center: p.center, height: p.height, bg: p.bg, fwhm: p.fwhm, included: true, manual: false,
@@ -314,7 +317,10 @@ export function usePeakCandidates(inp: Inputs) {
 
   return {
     candidates,
+    /** Found peaks that are not in the model: the ones past the cap and the ones unticked. */
+    leftOut: [...cappedOut, ...candidates.filter((c) => !c.included)],
     clearCandidates: () => {
+      setCappedOut([]);
       setFoundKey(null);
       commit([]);
     },

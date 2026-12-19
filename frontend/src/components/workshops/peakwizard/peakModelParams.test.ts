@@ -46,11 +46,24 @@ describe("seedSetup — defaults a user who touches nothing fits with", () => {
     expect(s.shareVary).toEqual({});
   });
 
-  it("bounds centres to the window, heights at 0, widths at the window span", () => {
+  it("bounds each centre to its own window (+-3 FWHM, cut at the midpoint to the neighbour), heights at 0, widths at 6 FWHM", () => {
     const s = seedSetup(PEAKS, ["gaussian", "gaussian"], "linear", X, Y);
-    expect(byName(s.params, "p0.center")).toMatchObject({ value: 3, min: 0, max: 10 });
+    const c0 = byName(s.params, "p0.center"); // 3 +- 2.4, cut at (3 + 7) / 2
+    expect([c0.value, c0.min, c0.max]).toEqual([3, expect.closeTo(0.6, 10), 5]);
+    expect(byName(s.params, "p1.center")).toMatchObject({ value: 7, min: 5, max: 10 });
     expect(byName(s.params, "p0.height")).toMatchObject({ min: 0, max: null });
-    expect(byName(s.params, "p0.fwhm")).toMatchObject({ value: 0.8, min: null, max: 10 });
+    const w = byName(s.params, "p0.fwhm");
+    expect([w.value, w.min, w.max]).toEqual([0.8, null, expect.closeTo(4.8, 10)]);
+  });
+
+  it("never changes a limit the user typed or a recipe saved, and widens a default one to a typed start value", () => {
+    const seeded = seedSetup(PEAKS, ["gaussian", "gaussian"], "none", X, Y);
+    const typed = applyEdits(seeded, { params: { "p0.center": { min: 0, max: 10 }, "p0.fwhm": { max: 10 } }, shareVary: {} } as never);
+    expect(byName(typed.params, "p0.center")).toMatchObject({ min: 0, max: 10 });
+    expect(byName(typed.params, "p0.fwhm").max).toBe(10);
+    const moved = applyEdits(seeded, { params: { "p0.center": { value: 6.5 } }, shareVary: {} } as never);
+    const c = byName(moved.params, "p0.center");
+    expect([c.value, c.min, c.max]).toEqual([6.5, expect.closeTo(0.6, 10), 6.5]);
   });
 
   it("seeds the background through the window ends and heights ABOVE it", () => {
@@ -229,7 +242,7 @@ describe("startFromFit / modelFitBody", () => {
       { name: "p1.height", value: null },
     ]);
     expect(byName(out, "p0.center").value).toBe(3.1);
-    expect(byName(out, "p0.fwhm").value).toBe(10); // clamped to max
+    expect(byName(out, "p0.fwhm").value).toBeCloseTo(4.8, 10); // clamped to its max (6 FWHM)
     expect(byName(out, "p1.fwhm").value).toBe(1.2); // tied: untouched
     expect(byName(out, "p1.height").value).toBe(byName(s.params, "p1.height").value);
   });

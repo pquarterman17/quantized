@@ -121,7 +121,7 @@ describe("useModelFit — request", () => {
     expect(calls[0].url).toBe("/api/peaks/model-fit");
     const body = calls[0].body;
     const x = body.x as number[];
-    expect(x[0]).toBe(0.5); // range-cut working segment
+    expect(x[0]).toBeGreaterThanOrEqual(0.5); // inside the range-cut segment, and inside the peaks' windows (./peakFitWindowRule)
     expect((body.y as number[]).length).toBe(x.length);
     expect(body.shapes).toEqual(["gaussian", "voigt"]);
     expect(body.background).toBe("linear"); // recipe bgDegree 1

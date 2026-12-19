@@ -85,12 +85,23 @@ export interface FindSource {
  *  when the recipe carries them — a recipe from before they existed sends
  *  exactly what it always did, and the route's defaults stay in charge. */
 export async function recipeFind(x: number[], y: number[], find: PeakRecipe["find"], source?: FindSource): Promise<Peak[]> {
+  return (await recipeFindAll(x, y, find, source)).peaks;
+}
+
+/** The peaks the model fit takes (at most `max_peaks`, the strongest) and, from the XRD search, the found peaks it
+ *  leaves out (`rest`): their flanks stay in the data, so the fit must know where they are (./peakFitWindowRule).
+ *  The search is asked for every peak it can find and the cap is applied here, strongest first. */
+export async function recipeFindAll(
+  x: number[], y: number[], find: PeakRecipe["find"], source?: FindSource,
+): Promise<{ peaks: Peak[]; rest: Peak[] }> {
   if (source) {
     const plan = planFind(source.metadata ?? {}, findOverrides({ ...DEFAULT_PEAK_FIND, ...find } as PeakFindParams), source.prefs);
     if (plan.path === "/api/peaks/find-xrd") {
-      const peaks = (await findXrdPeaks({ x, y, ...plan.extras } as FindXrdBody)).peaks;
-      // The XRD search adds weak neighbours after its cap: the cap is the model fit's size limit, so the strongest stay.
-      return peaks.length <= find.max_peaks ? peaks : [...peaks].sort((a, b) => b.prominence - a.prominence).slice(0, find.max_peaks).sort((a, b) => a.center - b.center);
+      const extras = { ...plan.extras, max_peaks: Math.max(find.max_peaks, DEFAULT_PEAK_FIND.max_peaks) };
+      const all = (await findXrdPeaks({ x, y, ...extras } as FindXrdBody)).peaks;
+      const byStrength = [...all].sort((a, b) => b.prominence - a.prominence);
+      const byCentre = (a: Peak, b: Peak) => a.center - b.center;
+      return { peaks: byStrength.slice(0, find.max_peaks).sort(byCentre), rest: byStrength.slice(find.max_peaks).sort(byCentre) };
     }
   }
   const { snr_threshold, min_prominence, max_peaks, ...advanced } = find;
@@ -102,5 +113,5 @@ export async function recipeFind(x: number[], y: number[], find: PeakRecipe["fin
     max_peaks,
     ...advanced,
   });
-  return res.peaks;
+  return { peaks: res.peaks, rest: [] };
 }

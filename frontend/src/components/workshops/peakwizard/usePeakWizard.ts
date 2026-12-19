@@ -376,7 +376,7 @@ export function usePeakWizard(): PeakWizardState {
   const modelFit = useMemo(() => effectiveFit(recipe.fit, baselineOn), [baselineOn, recipe.fit]);
   const model = useModelFit({
     active, segment, workingY, yErr, baseline, baselineOn,
-    peaks: included, model: recipe.model, fit: modelFit, setFit,
+    peaks: included, leftOut: cands.leftOut, model: recipe.model, fit: modelFit, setFit,
     xKey: segX, recipeName: recipe.name, baselineMethod: recipe.baseline.method,
   });
   // Step ⑤ reads the ACTIVE engine's CURRENT fit only: a stale model result

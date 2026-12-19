@@ -11,7 +11,7 @@ import { usePeakKa2Pref } from "../../../store/peakKa2Pref";
 import { usePeakXrdSearch } from "../../../store/peakXrdSearch";
 import { planFind } from "../peaks/peakXrd";
 import { findSourceOf } from "./findSource";
-import { recipeFind } from "./recipeSteps";
+import { recipeFind, recipeFindAll } from "./recipeSteps";
 
 vi.mock("../../../lib/api/peaks", () => ({
   findPeaks: vi.fn(async () => ({ peaks: [{ center: 1 }], background: [] })),
@@ -39,9 +39,10 @@ describe("recipeFind follows planFind", () => {
     // the same extras the Peaks workshop would send for these settings (no strict flag: the search always is)
     const plan = planFind(POWDER, { snr_threshold: 3, min_prominence: 0.03, max_peaks: 9 }, src!.prefs);
     expect(plan.path).toBe("/api/peaks/find-xrd");
-    expect(body).toEqual({ x: [1, 2, 3], y: [4, 5, 6], ...plan.extras });
+    // asked for every peak it can find (the cap is applied here, strongest first, and the rest are kept)
+    expect(body).toEqual({ x: [1, 2, 3], y: [4, 5, 6], ...plan.extras, max_peaks: 50 });
     expect(body).not.toHaveProperty("strict_prominence");
-    expect(body).toMatchObject({ anode: "Cu", max_peaks: 9 }); // the cap is a model limit: always sent
+    expect(body).toMatchObject({ anode: "Cu", max_peaks: 50 });
   });
 
   it("keeps the strongest max_peaks when the search returns more (it adds weak neighbours after its cap)", async () => {
@@ -51,6 +52,15 @@ describe("recipeFind follows planFind", () => {
     expect(found).toHaveLength(9);
     expect(found.map((p) => p.center)).toEqual([...found.map((p) => p.center)].sort((a, b) => a - b)); // by position again
     expect(found.some((p) => p.prominence === 1)).toBe(false); // the weakest went
+  });
+
+  it("hands back the peaks it left out, so the fit can keep their flanks out of the fitted ones", async () => {
+    const peaks = Array.from({ length: 12 }, (_, i) => ({ center: i + 1, fwhm: 0.1, prominence: i === 5 ? 1 : 100 + i }));
+    vi.mocked(findXrdPeaks).mockResolvedValueOnce({ peaks, background: [], rejected: [] } as never);
+    const { peaks: fit, rest } = await recipeFindAll([1], [2], { ...DEFAULT_RECIPE.find, max_peaks: 9 }, findSourceOf(ds(POWDER)));
+    expect(fit).toHaveLength(9);
+    expect(rest.map((p) => p.prominence).sort((a, b) => a - b)).toEqual([1, 100, 101]);
+    expect((await recipeFindAll([1], [2], DEFAULT_RECIPE.find)).rest).toEqual([]); // the plain find reports none
   });
 
   it("takes the plain find for other data, for a powder search switched off, and without a source", async () => {

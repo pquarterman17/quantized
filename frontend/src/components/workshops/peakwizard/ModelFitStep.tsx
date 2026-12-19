@@ -23,7 +23,7 @@ export default function ModelFitStep({ w }: { w: PeakWizardState }) {
     <>
       <div className="qzk-ds-meta" style={{ ...faint, marginBottom: 6 }}>
         {n} peak(s) · {m.setup.background} background · {free} free
-        parameters (edit them in step 3)
+        parameters (edit them in step 3) · fitted over ±3 FWHM around each peak
       </div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         <Button
@@ -88,7 +88,7 @@ export default function ModelFitStep({ w }: { w: PeakWizardState }) {
       )}
       {r && (
         <>
-          <ModelFitResults r={r} />
+          <ModelFitResults r={r} review={m.review} peaksFitted={m.peaksFitted} />
           <ModelFitPreview r={r} />
         </>
       )}

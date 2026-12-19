@@ -42,7 +42,7 @@ describe("setupProblems", () => {
     const g = base(["gaussian", "gaussian"]);
     expect(setupProblems(patchParam(g, "p0.center", { min: 5, max: 4 }))).toContain("#1 center: min is greater than max");
     expect(setupProblems(patchParam(g, "p0.center", { min: 3, max: 3 }))[0]).toMatch(/min equals max/);
-    expect(setupProblems(patchParam(g, "p0.center", { min: 4 }))[0]).toMatch(/start value 3 is outside \[4, 10\]/);
+    expect(setupProblems(patchParam(g, "p0.center", { min: 4 }))[0]).toMatch(/start value 3 is outside \[4, 5\]/);
     expect(setupProblems(patchParam(g, "p0.fwhm", { value: 0 }))).toContain("#1 FWHM: a width must be positive");
     expect(setupProblems(patchParam(g, "p0.fwhm", { min: 0 }))).toContain("#1 FWHM: min must be positive for a width");
     // a FIXED parameter's start may sit outside bounds it does not use
