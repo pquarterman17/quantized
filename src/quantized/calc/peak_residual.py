@@ -53,6 +53,11 @@ VALLEY_SIGMA = 3.0
 #: residual of a very strong peak (2e6 counts) carries profile misfit of a few tenths of
 #: a percent that is statistically "significant" yet is the peak's own wing, not a peak.
 MIN_REL_HEIGHT = 0.03
+#: A cluster whose narrowest peak spans fewer scan steps than this is not searched: with
+#: under two samples per FWHM the profile is not resolved, and the "residual" of a fitted
+#: peak is the sampling of its own top, not a neighbour (a 0.014 deg line at 0.02 deg steps
+#: grew a phantom 8 % peak 0.12 deg away once the K-alpha2 copy was in the model).
+MIN_STEPS_PER_FWHM = 2.0
 #: At most this many peaks are added to one cluster.
 MAX_ADDED = 3
 _ETA0 = 0.6
@@ -163,6 +168,7 @@ def add_residual_peaks(
     out = [dict(p) for p in peaks]
     if not peaks or x.size < 20:
         return out
+    step = float(np.median(np.abs(np.diff(x))))
     r_all = y - bg
     w = max(3, int(smooth_pts) | 1)
     added_total: list[dict[str, Any]] = []
@@ -170,6 +176,8 @@ def add_residual_peaks(
         fws = [peaks[i]["fwhm"] for i in grp]
         fw_med = float(np.median(fws))
         fw_max = max(fws)
+        if min(fws) < MIN_STEPS_PER_FWHM * step:
+            continue
         lo_x = min(peaks[i]["center"] for i in grp) - WINDOW_FWHM * fw_max
         hi_x = max(peaks[i]["center"] for i in grp) + WINDOW_FWHM * fw_max
         if spec is not None:

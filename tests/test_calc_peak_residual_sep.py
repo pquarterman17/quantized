@@ -26,3 +26,15 @@ def test_a_neighbour_one_and_a_half_fwhm_away_is_listed():
 
 def test_a_shoulder_under_one_fwhm_without_a_valley_is_not_a_second_peak():
     assert len(_found(0.8)) == 1
+
+
+def test_an_undersampled_line_does_not_grow_a_phantom_neighbour():
+    # FWHM 0.014 deg at 0.02 deg steps (under one sample per FWHM) with its K-alpha2 copy:
+    # the residual of such a fit is the sampling of its own top, not a second peak
+    from _xrd_synth import CU
+
+    x, y = pattern(
+        [(22.5, 0.014, 1.5e5)], ka2=True, seed=6, x0=15.0, x1=30.0, dx=0.02, bg=(1.3, 0.0, 1.0)
+    )
+    peaks, _, _ = find_xrd_peaks(x, y, ka2=CU)
+    assert [round(p["center"], 1) for p in peaks] == [22.5]
