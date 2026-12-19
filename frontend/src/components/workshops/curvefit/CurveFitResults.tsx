@@ -139,7 +139,8 @@ export default function CurveFitResults(p: Props) {
       {done && fitData?.weightSummary && (
         <div className="qzk-ds-meta" role="status" style={{ marginTop: 6, ...(fitData.weightSummary.startsWith("Unweighted") ? { color: "var(--warn)" } : {}) }}>
           {fitData.weightSummary}
-          {fitData.weightSummary.startsWith("Unweighted") && p.onWeightByErr && (
+          {/* Offered only when the column was left out by choice: an unusable one ("cannot weight this fit") would refit unweighted again. */}
+          {fitData.weightSummary.startsWith("Unweighted") && /was not used/.test(fitData.weightSummary) && p.onWeightByErr && (
             <Button size="sm" variant="ghost" style={{ marginLeft: 6 }} onClick={p.onWeightByErr}>
               Use {fitData.weightSummary.match(/uncertainty (.+) was not/)?.[1] ?? "it"} as weights and refit
             </Button>

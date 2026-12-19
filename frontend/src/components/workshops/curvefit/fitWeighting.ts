@@ -22,6 +22,20 @@ export function weightingOf(
   return mode === "none" ? { mode: "none" } : { mode, ...scale };
 }
 
+/** Why the uncertainty column `weight` names cannot weight a fit of `xy` ("the error column has non-positive or invalid values"),
+ *  or null when it can (or the weighting reads no column). The fit's own rule (`dyForFit`, over the kept rows), so a default
+ *  weighting is never claimed that the fit would then refuse: the fit would run unweighted and record a different weighting. */
+export function weightUnusable(
+  ds: Dataset,
+  xy: { x: readonly number[]; y: readonly number[]; yKey: number; analysisRows?: number[] },
+  weight: FitWeighting,
+): string | null {
+  const pairs = dropGapRows(xy.x, xy.y);
+  const keep = pairs.keep.map((index) => xy.analysisRows?.[index] ?? index);
+  const { dy, issue } = dyForFit(ds, xy.yKey, weight, keep);
+  return dy ? null : (issue?.replace(/ — fitting unweighted$/, "") ?? null);
+}
+
 /** The weighting vector a fit of `xy` (the analysis rows) would use now, over
  *  the same kept rows as the fit (gap rows dropped), with its mode and scale
  *  flag; mode "none" when it would run unweighted. */

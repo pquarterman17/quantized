@@ -20,6 +20,8 @@ interface Props {
   setScaleErrors: (on: boolean) => void;
   /** Whether the primary fit channel has a designated error column. */
   hasYErr: boolean;
+  /** Why the designated Y error column cannot weight this fit (zeros, blanks); null when it can. */
+  yErrIssue?: string | null;
   weightNote: string | null;
 }
 
@@ -72,7 +74,9 @@ export default function WeightingSection(p: Props) {
       )}
       {p.weightMode === "none" && p.hasYErr && (
         <div className="qzk-helptext" style={{ marginTop: 6 }}>
-          This plot has a Y uncertainty column, but "None" fits with equal weights, so it will not be used. Choose "Y error column" to weight by it.
+          {p.yErrIssue
+            ? `This plot has a Y uncertainty column, but it cannot weight the fit: ${p.yErrIssue}. The fit uses equal weights.`
+            : 'This plot has a Y uncertainty column, but "None" fits with equal weights, so it will not be used. Choose "Y error column" to weight by it.'}
         </div>
       )}
       {p.weightNote && (

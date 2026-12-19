@@ -141,7 +141,12 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   }
   const labelOf = (k: number) => ds.data.labels[k];
   const boundKey = a.boundErrKey?.(localXy.yKey);
-  const weightSummary = summarizeWeight(finiteDy ? weight : null, boundKey != null ? labelOf(boundKey) ?? null : null, labelOf);
+  // A bound uncertainty the fit did not use is either a choice (it ran with None) or unusable (zeros, blanks): only the first
+  // can be switched on again, so the summary names the reason for the second instead of offering a refit that changes nothing.
+  const boundIssue = !finiteDy && boundKey != null
+    ? (issue ?? dyForFit(ds, localXy.yKey, { mode: "yerr", errKey: boundKey }, keep).issue ?? null)
+    : null;
+  const weightSummary = summarizeWeight(finiteDy ? weight : null, boundKey != null ? labelOf(boundKey) ?? null : null, labelOf, boundIssue);
   const done: Fitted = {
     result: r,
     fitData: {

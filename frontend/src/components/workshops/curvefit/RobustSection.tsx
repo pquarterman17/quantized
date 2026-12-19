@@ -23,7 +23,7 @@ const LOSSES: { value: RobustLoss; label: string }[] = [
 ];
 
 const HINT: Record<RobustMode, string> = {
-  loss: "Scale: residual size beyond which a point counts as an outlier. Blank = automatic (1.4826 x MAD of the least-squares residuals; provisional). Errors are approximate.",
+  loss: "Scale: residual size beyond which a point counts as an outlier. Blank = automatic (1.4826 x MAD of the robust residuals, refined from a least-squares start; provisional). Errors are approximate.",
   bisquare: "Tuning constant 4.685 (95% efficiency); scale from the median absolute residual. Errors: Huber H1 covariance.",
   quantile: "Fits the tau-quantile of y given x (0.5 = median). Errors: kernel sandwich (Powell); provisional.",
 };
