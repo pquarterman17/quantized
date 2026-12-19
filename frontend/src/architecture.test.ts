@@ -1022,7 +1022,8 @@ const TS_MODULE_PINS: Record<string, number> = {
   // to lib/waterfallOffset.ts, where the EXPORT wire's `waterfall_offsets` builder
   // reads it too — so the canvas and the exported figure resolve the same step
   // from one implementation. A ratchet, not a bump: 11 lines freed, 1 spent.
-  "/lib/plotdata.ts": 640,
+  // 640 -> 540 (p48 F10): the overlay appenders (withFitOverlay & co) moved to lib/plotOverlayAppend.ts to follow a fit's axis.
+  "/lib/plotdata.ts": 540,
   // Unchanged at 648 (BUG-009): its hand-rolled `pendingGuard` became a one-line
   // call to `store/pendingEdit.refusePendingEdit`, and dropping the duplicate paid
   // for the import exactly — net zero, so there is no ratchet to record here.

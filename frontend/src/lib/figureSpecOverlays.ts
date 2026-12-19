@@ -52,6 +52,7 @@ import { effectiveChannels } from "./plotdata";
 import type { PlotView } from "./plotview";
 import { droppedRows, hiddenOnPlot } from "./rowstate";
 import { seriesColor } from "./seriesStyleCycle";
+import { overlayAxisFields } from "./figureOverlayAxes";
 import { overlayLayout, placeOverlay, type OverlayLayout } from "./overlayPlacement";
 import { ownRowsOn } from "./figureCurveRows";
 import { windowOverlayInputs } from "./figureRowRange";
@@ -226,16 +227,16 @@ function appendOverlays(
   if (offsetsApply && curveXOn({ ...view, topAff: view.xFmt ? topXPlan({ exchangeXY: false, ...view, xFmt: view.xFmt }).aff : null }, layout.shown)) return spec; // a curve with an X part: the canvas draws no analysis curves either
   const affFor = (o: { binding?: OverlayBinding | null }): [number, number] =>
     offsetsApply ? overlayAffine(o.binding, view, layout.shown, []) : [1, 0];
-  type Present = { label: string; legend: string; y: (number | null)[]; points: boolean; band: number; fit: boolean; aff: [number, number]; part?: { back: number; base: boolean }; dense?: DenseCurve };
+  type Present = { of?: number; label: string; legend: string; y: (number | null)[]; points: boolean; band: number; fit: boolean; aff: [number, number]; part?: { back: number; base: boolean }; dense?: DenseCurve };
   const present = candidates.flatMap<Present>(([label, o, points]) => {
     if (!o || o.y.length < n) return []; // placement already dropped another dataset's
     const edges = (o.band ?? []).every((e) => e.y.length >= n) ? (o.band ?? []) : [];
     // The fit's smooth curve (lib/fitDense.ts): its columns ride on appended grid rows (lib/figureDenseRows.ts), and only on a flat view.
     const dn = label === FIT_SERIES_LABEL && target === ds ? exportDenseCurves(o, ds, view.xKey, edges.length) : null;
     return [
-      { label, legend: label === FIT_SERIES_LABEL && o.name ? o.name : label, y: o.y, points, band: 0, fit: label === FIT_SERIES_LABEL && !!o.curveFit, aff: affFor(o), ...(dn && { dense: dn.get(-1) }) },
+      { of: o.binding?.yKey, label, legend: label === FIT_SERIES_LABEL && o.name ? o.name : label, y: o.y, points, band: 0, fit: label === FIT_SERIES_LABEL && !!o.curveFit, aff: affFor(o), ...(dn && { dense: dn.get(-1) }) },
       ...edges.map((e, k) => ({
-        label: e.label, legend: e.legend ?? e.label, y: e.y, points: false, band: e.part ? 0 : k + 1, fit: false, aff: affFor(o), ...(dn && { dense: dn.get(k) }),
+        of: o.binding?.yKey, label: e.label, legend: e.legend ?? e.label, y: e.y, points: false, band: e.part ? 0 : k + 1, fit: false, aff: affFor(o), ...(dn && { dense: dn.get(k) }),
         ...(e.part ? { part: { back: k + 1, base: e.part === "base" } } : {}), // a peak fit's component curve (lib/fitBandOverlay.ts)
       })),
     ];
@@ -301,6 +302,7 @@ function appendOverlays(
       units: [...spec.dataset.units, ...present.map(() => "")],
     },
     y_keys: [...keys, ...lineKeys],
+    ...overlayAxisFields(spec, lineKeys, present.map((o) => o.of)), // a right-axis curve's fit is drawn on that axis
     series_styles: [...dataStyles, ...styles],
     // Lane K: the overlays never feed the automatic Y title (the canvas titles
     // its axis from the plotted channels alone).
