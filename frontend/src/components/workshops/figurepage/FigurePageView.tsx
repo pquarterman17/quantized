@@ -156,6 +156,11 @@ export default function FigurePageView() {
               Link Y
             </Checkbox>
           </div>
+          {(p.layout.linkX || p.layout.linkY) && p.linkNote && (
+            <div className="qzk-helptext" role="note" style={{ color: "var(--text-faint)" }}>
+              {p.linkNote}
+            </div>
+          )}
           <Checkbox checked={p.layout.alignLabels} onChange={(v) => p.setLayout({ alignLabels: v })}>
             Align labels
           </Checkbox>

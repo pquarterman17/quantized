@@ -42,7 +42,7 @@ const dataset = (id: string): Dataset => ({
     time: [0, 1, 2],
     values: [[1, 9], [2, 8], [3, 7]],
     labels: ["A", "B"],
-    units: ["u", "v"],
+    units: ["u", "u"], // one unit: Link Y joins only panels of the same unit (lib/pageLinkByQuantity.ts)
     metadata: { technique: "generic" },
   },
 });
