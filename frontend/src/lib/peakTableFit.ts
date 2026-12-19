@@ -17,8 +17,9 @@
 // path needs in ./peakTable instead. (The `.dwk` codec itself has since gone
 // lazy, lib/workspaceCodecLazy.ts; the split now keeps that chunk small.)
 
-import { ERR_COLUMNS, PEAK_TABLE_VERSION, type MultiFitResult, type PeakTable, type PeakTableEntry } from "./peakTable";
+import { ERR_COLUMNS, PEAK_TABLE_VERSION, ka2Record, type MultiFitResult, type PeakTable, type PeakTableEntry } from "./peakTable";
 import type { DataStruct } from "./types";
+import type { KaLines } from "./xrdWavelength";
 export { peakDataFingerprint, peakTableMatchesData } from "./peakTableFreshness";
 
 let _peakSeq = 0;
@@ -39,6 +40,8 @@ export interface PeakTableSource {
   linkMode: string;
   constrain: boolean;
   wavelengthA: number | null;
+  /** The Kα lines the fit tied as a doublet, or null / absent for none (recorded only when usable). */
+  ka2?: KaLines | null;
   /** The x channel the fit ran on — label/unit text only (see
    *  `PeakTableProvenance.xLabel`). Omitted = "unknown", recorded as `""`. */
   xLabel?: string;
@@ -298,6 +301,7 @@ export function peakTableFromFit(
       ...(source.rowIds ? { rowIds: [...source.rowIds] } : {}),
       ...(source.fitRange ? { fitRange: { ...source.fitRange } } : {}),
       fittedAt: (source.now ?? new Date()).toISOString(),
+      ...(ka2Record(source.ka2) ? { ka2: ka2Record(source.ka2) } : {}),
       ...(polished ? {
         solver: result.solver,
         ...(typeof result.converged === "boolean" ? { converged: result.converged } : {}),

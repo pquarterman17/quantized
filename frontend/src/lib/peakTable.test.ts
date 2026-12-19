@@ -533,3 +533,35 @@ describe("serializePeakTable", () => {
     expect(back).toEqual(t);
   });
 });
+
+describe("provenance.ka2 (the doublet a fit used)", () => {
+  const CU = { ka1_a: 1.540598, ka2_a: 1.544426, ka2_ratio: 0.5 };
+  const table = (ka2?: unknown): PeakTable => {
+    const t = peakTableFromFit(fitResult([30, 40]), { ...SOURCE, now: new Date("2026-12-19T00:00:00Z") }, null);
+    return ka2 === undefined ? t : { ...t, provenance: { ...t.provenance, ka2: ka2 as never } };
+  };
+
+  it("is written only when the lines are a usable doublet, and a table without it is unchanged", () => {
+    const plain = peakTableFromFit(fitResult([30]), { ...SOURCE, now: new Date(0) }, null).provenance;
+    for (const none of [undefined, null, { ka1_a: 1.54, ka2_a: 1.54 }, { ka1_a: 1.54, ka2_a: 2.5 }, { ka1_a: Number.NaN, ka2_a: 1.6 }]) {
+      const p = peakTableFromFit(fitResult([30]), { ...SOURCE, now: new Date(0), ka2: none as never }, null).provenance;
+      expect(JSON.stringify(p)).toBe(JSON.stringify(plain));
+    }
+    expect(peakTableFromFit(fitResult([30]), { ...SOURCE, ka2: CU }, null).provenance.ka2).toEqual(CU);
+    expect(peakTableFromFit(fitResult([30]), { ...SOURCE, ka2: { ka1_a: 1.5406, ka2_a: 1.5444 } }, null).provenance.ka2).toEqual({ ka1_a: 1.5406, ka2_a: 1.5444, ka2_ratio: 0.5 });
+  });
+
+  it("survives sanitize and serialize, as a copy", () => {
+    const saved = serializePeakTable(table(CU));
+    expect(saved.provenance.ka2).toEqual(CU);
+    expect(saved.provenance.ka2).not.toBe(table(CU).provenance.ka2);
+    expect(sanitizePeakTable(JSON.parse(JSON.stringify(saved)))!.provenance.ka2).toEqual(CU);
+  });
+
+  it("is dropped, not trusted, when the saved value is not a doublet; an old record has none", () => {
+    expect(sanitizePeakTable(JSON.parse(JSON.stringify(table({ ka1_a: "1.5", ka2_a: 1.6 }))))!.provenance).not.toHaveProperty("ka2");
+    expect(sanitizePeakTable(JSON.parse(JSON.stringify(table({ ka1_a: 1.6, ka2_a: 1.5 }))))!.provenance).not.toHaveProperty("ka2");
+    expect(sanitizePeakTable(JSON.parse(JSON.stringify(table())))!.provenance).not.toHaveProperty("ka2");
+    expect(sanitizePeakTable(JSON.parse(JSON.stringify(table({ ...CU, ka2_ratio: 7 }))))!.provenance.ka2!.ka2_ratio).toBe(0.5);
+  });
+});

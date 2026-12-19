@@ -17,6 +17,8 @@ type EachFit = SinglePeakFit & { converged?: boolean; center_at_bound?: boolean 
 export interface FitEachRun {
   fitted: FittedPeak[];
   review: Omit<PeakReview, "fingerprint">;
+  /** The Kα lines the fits were tied to (what the table records), or null for single-line fits. */
+  ka: KaLines | null;
 }
 
 export async function runFitEach(args: {
@@ -56,5 +58,5 @@ export async function runFitEach(args: {
       skipped.push({ index: i, center: p.center, reason: skipReason(r.reason) });
     }
   }
-  return { fitted, review: reviewFit(seeds, fitted, { meta, skipped, ka: args.ka }) };
+  return { fitted, review: reviewFit(seeds, fitted, { meta, skipped, ka: args.ka }), ka: args.ka ?? null };
 }

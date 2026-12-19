@@ -78,3 +78,27 @@ describe("Fit all together draws the model curve", () => {
     expect(useApp.getState().fitOverlay).toBeNull();
   });
 });
+
+describe("the doublet a fit used is recorded in its table", () => {
+  const withLines = () => useApp.setState({
+    datasets: [{ id: "d1", name: "x.dat", data: { ...DATA, metadata: { wavelength_a: 1.540598, alpha2: 1.544426 } } }],
+  });
+
+  it("Fit all together records the lines it tied, and Fit each does too", async () => {
+    withLines();
+    vi.mocked(fitPeak).mockResolvedValue({ success: true, reason: "", center: 2, fwhm: 1, height: 4, bg: 1, eta: null, area: 4, params: [], model: "Lorentzian", window: [0, 4] });
+    const { result } = renderHook(() => usePeaks());
+    await waitFor(() => expect(result.current.peaks).toHaveLength(2));
+    await act(async () => result.current.fitTogether(OPTS));
+    expect(useApp.getState().datasets[0]!.peakTable!.provenance.ka2).toEqual({ ka1_a: 1.540598, ka2_a: 1.544426, ka2_ratio: 0.5 });
+    await act(async () => result.current.fitEach(OPTS));
+    expect(useApp.getState().datasets[0]!.peakTable!.provenance.ka2).toEqual({ ka1_a: 1.540598, ka2_a: 1.544426, ka2_ratio: 0.5 });
+  });
+
+  it("records nothing when no doublet was used", async () => {
+    const { result } = renderHook(() => usePeaks());
+    await waitFor(() => expect(result.current.peaks).toHaveLength(2));
+    await act(async () => result.current.fitTogether(OPTS));
+    expect(useApp.getState().datasets[0]!.peakTable!.provenance).not.toHaveProperty("ka2");
+  });
+});

@@ -18,9 +18,13 @@ closed). Every removal is returned with its reason.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from typing import Any
 
-__all__ = ["SATELLITE_MAX_RATIO", "position_tolerance", "satellite_center", "screen_satellites"]
+__all__ = [
+    "SATELLITE_MAX_RATIO", "WIDTH_HI", "WIDTH_LO", "position_tolerance", "satellite_center",
+    "satellite_veto", "screen_satellites", "width_consistent",
+]
 
 #: A satellite is at most this fraction of its parent's height. Measured on the
 #: sweep: Cu K-beta of a filtered beam 0.17-0.25 %, W L-alpha 0.06-0.11 %, lambda/2
@@ -45,6 +49,19 @@ NATURAL_REL = 5e-4
 DISPLACEMENT_RAD = 4e-4
 
 
+#: A satellite is the SAME plane's diffraction of another line, so its profile is the parent's:
+#: instrumental width unchanged, sample broadening scaled by lambda_sat / lambda_parent. A
+#: candidate whose measured FWHM is below ``WIDTH_LO x (lambda_sat / lambda_parent) x`` the
+#: parent's is too sharp to be that copy (0.7 allows the ~30 % scatter of a width fitted to a
+#: faint bump); one above ``WIDTH_HI x`` the parent's is too broad (twice the parent, plus
+#: the natural width and the noise on a faint fit; measured copies span 0.77-1.73, the faint
+#: 0.3 % tungsten line 2.2). Position alone cannot tell: the tolerance grows with the parent's
+#: width, so a broad parent "explains" a sharp film peak up to a degree away (YIG_Py_S3:
+#: film peaks 0.28 and 0.43 deg wide, 0.45 and 0.7 deg from the Kbeta and W L-alpha1 positions
+#: of a 0.84 deg wide parent).
+WIDTH_LO = 0.7
+WIDTH_HI = 2.5
+
 #: An absorption edge is a step, not a line with a profile of its own: the residual it leaves
 #: is judged within half the parent's width only.
 EDGE_POS_FWHM = 0.5
@@ -67,6 +84,18 @@ def satellite_center(c_parent: float, l_parent: float, l_sat: float) -> float:
     if not 0.0 < s < 1.0:
         return float("nan")
     return 2.0 * math.degrees(math.asin(s))
+
+
+def width_consistent(
+    fwhm: float, parent_fwhm: float, l_sat: float, l_parent: float, *, edge: bool = False,
+) -> bool:
+    """Could a candidate of this FWHM be the parent's copy in line ``l_sat``?
+
+    An unmeasured width (NaN: a candidate that is not a fitted peak) and an absorption
+    edge (a step with no profile) pass: the screen then rests on position and height."""
+    if edge or not (math.isfinite(fwhm) and math.isfinite(parent_fwhm) and parent_fwhm > 0):
+        return True
+    return WIDTH_LO * l_sat / l_parent * parent_fwhm <= fwhm <= WIDTH_HI * parent_fwhm
 
 
 def screen_satellites(
@@ -98,7 +127,11 @@ def screen_satellites(
                 tol = position_tolerance(
                     float(a["center"]), sc, float(a["fwhm"]), dx, edge="edge" in label) if (
                     math.isfinite(sc)) else 0.0
-                if math.isfinite(sc) and abs(c - sc) <= tol:
+                if (
+                    math.isfinite(sc) and abs(c - sc) <= tol
+                    and width_consistent(float(p["fwhm"]), float(a["fwhm"]), lam, l_parent,
+                                         edge="edge" in label)
+                ):
                     hit = (a, label)
                     break
             if hit:
@@ -118,3 +151,19 @@ def screen_satellites(
     kept = [p for i, p in enumerate(peaks) if i not in gone]
     rejected.sort(key=lambda r: r["center"])
     return kept, rejected
+
+
+def satellite_veto(
+    lines: list[tuple[str, float]], l_parent: float, dx: float,
+) -> Callable[[dict[str, Any], list[dict[str, Any]]], dict[str, Any] | None]:
+    """A check for a late-found candidate: its ``kind="satellite"`` rejection entry
+    when ``parents`` explain it by position, width and height together, else ``None``."""
+
+    def veto(cand: dict[str, Any], parents: list[dict[str, Any]]) -> dict[str, Any] | None:
+        probe = {"center": cand["center"], "fwhm": cand["fwhm"], "height": cand["height"]}
+        for r in screen_satellites([*parents, probe], lines, l_parent, dx)[1]:
+            if r["center"] == probe["center"]:
+                return r
+        return None
+
+    return veto
