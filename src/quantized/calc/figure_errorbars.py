@@ -92,6 +92,20 @@ def _pair(span: Mapping[str, Any], n: int) -> NDArray[np.float64] | None:
     return np.vstack([np.nan_to_num(minus), np.nan_to_num(plus)])
 
 
+def _no_zero_bars(err: NDArray[np.float64] | None) -> NDArray[np.float64] | None:
+    """``err`` (the (2, N) ``[minus, plus]`` pair) with every point that is zero on BOTH sides made
+    NaN: matplotlib then draws neither its bar nor a cap tick on the point, as the canvas draws
+    nothing for a zero-length bar (``uplotErrorDraw``). A span zero on one side keeps its bar."""
+    if err is None:
+        return None
+    both = (err[0] == 0) & (err[1] == 0)
+    if not both.any():
+        return err
+    out = err.copy()
+    out[:, both] = np.nan
+    return out
+
+
 def band_quads(
     xv: NDArray[np.float64], yv: NDArray[np.float64], yerr: NDArray[np.float64]
 ) -> list[tuple[float, float, float, float, float, float]]:
@@ -231,8 +245,8 @@ def apply_error_bars(
         container = ax.errorbar(
             np.asarray(xv, dtype=float) + side[1] if side else xv,
             yv,
-            yerr=yerr,
-            xerr=xerr,
+            yerr=_no_zero_bars(yerr),
+            xerr=_no_zero_bars(xerr),
             fmt="none",
             ecolor=color,
             elinewidth=elinewidth,
