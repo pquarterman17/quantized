@@ -7,13 +7,14 @@
 // with the plot's own background (the export's axes face), so the curves
 // under them do not show through. Lazy: mounted only when a plot has layers.
 
-import { useMemo, type RefObject } from "react";
+import { useEffect, useMemo, type RefObject } from "react";
 import type uPlot from "uplot";
 
 import { sanitizeLayers } from "../../lib/graphLayers";
 import type { PlotBg, PlotView } from "../../lib/plotview";
 import { useApp } from "../../store/useApp";
 import GraphLayerBox from "./GraphLayerBox";
+import { releaseBeside } from "./tableBesideLive";
 
 export default function GraphLayers({
   plotRef,
@@ -32,10 +33,12 @@ export default function GraphLayers({
   const datasets = useApp((s) => s.datasets);
   const raw = view ? view.layers : live;
   const layers = useMemo(() => sanitizeLayers(raw), [raw]);
+  // The plot gives its width back when the layers go (a results table beside it was using it).
+  useEffect(() => () => releaseBeside(plotRef?.current?.root?.closest<HTMLElement>(".qzk-stage,.qzk-bg-stage")), [plotRef]);
   return (
     <>
       {layers.map((l) => (
-        <GraphLayerBox key={l.id} layer={l} datasets={datasets} plotRef={plotRef} windowId={windowId} bg={view ? bg : focusedBg} />
+        <GraphLayerBox key={l.id} layer={l} layers={layers} datasets={datasets} plotRef={plotRef} windowId={windowId} bg={view ? bg : focusedBg} />
       ))}
     </>
   );

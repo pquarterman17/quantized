@@ -39,18 +39,24 @@ class _Scene:
         fig = host.figure
         self.host, self.fig = host, fig
         self.axes = host.get_window_extent(fig.canvas.get_renderer())
-        self.ink: Any = ink_samples(fig, host)
+        # A table is drawn on the LAST twin of a Y2 / Y3 figure but covers the curves of every
+        # axes sharing the plot: the scene reads them all.
+        axes = list(host._twinned_axes.get_siblings(host))
+        rows = [r for r in (ink_samples(fig, a) for a in axes) if r.shape[0]]
+        self.ink: Any = np.vstack(rows) if rows else np.zeros((0, 3))
         # each band polygon already in display pixels
         self.bands: list[Any] = []
-        for c in host.collections:
-            if isinstance(c, PolyCollection) and c.get_visible():
-                tf: Any = c.get_transform()
-                self.bands += [tf.transform_path(p) for p in c.get_paths() if len(p) > 2]
-        legend = host.get_legend()
+        for a in axes:
+            for c in a.collections:
+                if isinstance(c, PolyCollection) and c.get_visible():
+                    tf: Any = c.get_transform()
+                    self.bands += [tf.transform_path(p) for p in c.get_paths() if len(p) > 2]
+        legend = next((lg for lg in (a.get_legend() for a in axes) if lg is not None), None)
         self.legend = legend.get_window_extent(fig.canvas.get_renderer()) if legend else None
         self.bars: list[Any] = [
             np.asarray(seg.get_transform().transform(np.vstack(seg.get_segments())))
-            for seg in host.collections
+            for a in axes
+            for seg in a.collections
             if type(seg).__name__ == "LineCollection" and seg.get_segments()
         ]
 
