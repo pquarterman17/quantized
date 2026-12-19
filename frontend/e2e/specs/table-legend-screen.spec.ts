@@ -4,73 +4,16 @@
 
 import { writeFileSync } from "node:fs";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
-import { runPaletteCommand } from "../utils/palette";
+import { apart, fitAndAddTable, look, sizeStage, type Look } from "../utils/stageLayout";
 
 test.beforeEach(async ({ page }) => {
   await classicLayout(page);
 });
-
-interface Box { x0: number; y0: number; x1: number; y1: number }
-interface Look { frame: Box; table: Box | null; legend: Box | null; attrs: Record<string, string | undefined>; textK: string }
-
-const look = (page: Page): Promise<Look> =>
-  page.evaluate(() => {
-    const rect = (el: Element | null | undefined): Box | null => {
-      const r = el?.getBoundingClientRect();
-      return r && r.width > 0 ? { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom } : null;
-    };
-    const stage = document.querySelector<HTMLElement>(".qzk-stage")!;
-    const table = document.querySelector<HTMLElement>("[data-layer-kind=table]");
-    return {
-      frame: rect(document.querySelector(".u-over"))!,
-      table: rect(table),
-      legend: rect(stage.querySelector(":scope > .qzk-legend")),
-      attrs: { k: stage.style.getPropertyValue("--qz-lg-k") || undefined, cols: stage.dataset.lgCols, pin: stage.dataset.lgPin, lc: stage.dataset.lc },
-      textK: table?.style.getPropertyValue("--qz-table-k") ?? "",
-    };
-  });
-
-const apart = (a: Box, b: Box): boolean => a.x1 <= b.x0 || a.x0 >= b.x1 || a.y1 <= b.y0 || a.y0 >= b.y1;
-
-async function fitAndAddTable(page: Page): Promise<void> {
-  await runPaletteCommand(page, "Curve fit…");
-  const panel = page.locator(".qzk-win").filter({ has: page.getByText("Curve fit", { exact: true }) });
-  await panel.getByRole("button", { name: "Fit", exact: true }).click();
-  await expect(panel.getByRole("cell", { name: "reduced χ²", exact: true })).toBeVisible({ timeout: 15_000 });
-  await panel.getByText("Results table on graph", { exact: true }).click();
-  await panel.getByRole("button", { name: "Add results table to graph" }).click();
-  await expect(page.locator("[data-layer-kind=table]")).toBeVisible();
-}
-
-/** Size the plot's stage so its FRAME is about `inches` x 0.8 wide at 96 px/in (the axes are about 80 % of a figure's width; a 0.7
- *  aspect), and let the plot settle; null gives the stage back its own size. */
-async function sizeStage(page: Page, inches: number | null): Promise<void> {
-  const reset = () => page.evaluate(() => {
-    const stage = document.querySelector<HTMLElement>(".qzk-stage")!;
-    for (const p of ["width", "height", "max-width", "max-height", "min-width", "min-height"]) stage.style.removeProperty(p);
-  });
-  await reset();
-  if (inches === null) return void (await page.waitForTimeout(1200));
-  const target = Math.round(inches * 96 * 0.8);
-  let width = target + 200;
-  let height = Math.round(target * 0.7) + 200;
-  for (let i = 0; i < 5; i++) {
-    await page.evaluate(([w, h]) => {
-      const stage = document.querySelector<HTMLElement>(".qzk-stage")!;
-      Object.assign(stage.style, { width: `${w}px`, height: `${h}px`, maxWidth: `${w}px`, maxHeight: `${h}px`, minWidth: "0", minHeight: "0" });
-    }, [width, height] as const);
-    await page.waitForTimeout(700);
-    const got = (await look(page)).frame;
-    width += target - (got.x1 - got.x0);
-    height += Math.round(target * 0.7) - (got.y1 - got.y0);
-  }
-  await page.waitForTimeout(700);
-}
 
 const COVERS = "covers part of the legend"; // the message the table gives when it must cover the legend (tests/fixtures/wire/table_legend_rule.json)
 /** The cases allowed to meet, by name `curves/inches/legend`: no size of the table and no narrowing of the plot leaves a clear place
