@@ -9,6 +9,7 @@
 // actions (reset view, save PNG, copy data, …) over the same uPlot instance —
 // see `usePlotStageActions`.
 
+import { maskNonPositiveOnLog } from "../../lib/logMask";
 import { useEffect, useMemo, useRef, useState } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
@@ -238,7 +239,9 @@ export default function PlotViewport(props: PlotViewportProps) {
         defaultTrace: args.defaultTrace,
         hasColorByColumns: !!(colorByColumns && colorByColumns.size > 0) || blocksDecimation(args.seriesStyles ?? [], fullX.length),
       });
-    let plotData = displayPayload.data;
+    // A value <= 0 on a log axis is a gap, never a segment to the axis floor (lib/logMask.ts).
+    const shownData = maskNonPositiveOnLog(displayPayload.data, opts);
+    let plotData = shownData;
     // The client decimator is a lazy chunk (lib/plotDecimateRows.ts): the first
     // dense offline plot draws raw rows, then rebuilds once it lands.
     const rows = decimateRowsRef.current;
@@ -254,7 +257,7 @@ export default function PlotViewport(props: PlotViewportProps) {
       // for a missing value (never `undefined` — see plotdata.ts), so the same
       // `as (number | null)[][]` narrowing plotdata.ts already uses throughout
       // (e.g. maskExcludedPayload) applies here too.
-      const fullData = displayPayload.data as (number | null)[][];
+      const fullData = shownData as (number | null)[][];
       const [x0, x1] = curLims.x ?? xExtent(fullX) ?? [0, 1];
       plotData = rows.buildDecimatedData(fullData, x0, x1, w) as uPlot.AlignedData;
       opts.plugins = [...(opts.plugins ?? []), rows.decimatePlugin(() => fullData)];
