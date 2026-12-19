@@ -19,7 +19,9 @@ import { parseClipboardGrid, pasteEdits, pasteTargetRows } from "../lib/clipboar
 import { categoricalLevels } from "../lib/categorical";
 import { sidecarRowCount } from "../lib/rowSidecars";
 import { mirrorBlockReason } from "../lib/mirrorColumn";
+import { formsNote, skippedNotice, STICKY_MS } from "../lib/pasteNotice";
 import { notesAfterPaste } from "./cellNotesPaste";
+import { toast } from "./toasts";
 import { refuseMirrorEdit } from "./mirrorEditRefusal";
 import { useApp } from "./useApp";
 import { insertColumn } from "./worksheetColumns";
@@ -119,7 +121,9 @@ export function pasteGrowing(
   // D16: an in-app paste replaces the pasted cells' notes, the same step the block paste takes.
   if (result.edits.length) notesAfterPaste(done, id, clipText, result.edits, targets, anchorCol, grid);
   mergeHistorySince(mark, "paste cells");
-  const skipped = result.skippedCells ? `, skipped ${result.skippedCells} non-numeric` : "";
+  const skipped = (result.skippedCells ? `, skipped ${result.skippedCells} non-numeric` : "") + formsNote(result).map((f) => `, ${f}`).join("");
+  const sticky = skippedNotice(result, (c) => (c < 0 ? "x" : now.data.labels[c] ?? `column ${c + 1}`));
+  if (sticky) toast(sticky, "danger", { ttlMs: STICKY_MS, replaces: "paste-skipped" });
   const grew = [needRows > 0 ? `${needRows} row${needRows === 1 ? "" : "s"}` : "", needCols > 0 ? `${needCols} column${needCols === 1 ? "" : "s"}` : ""]
     .filter(Boolean)
     .join(" and ");

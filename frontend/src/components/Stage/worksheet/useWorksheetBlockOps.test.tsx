@@ -165,13 +165,13 @@ describe("block ops follow the visible row order", () => {
     expect(copyText).toHaveBeenCalledWith("30\n40\n50");
   });
 
-  it("skips text in a numeric column instead of blanking cells", async () => {
+  it("skips text in a numeric column instead of blanking cells, and reads a lone decimal comma", async () => {
     clip("control\n1,5\n7");
     const { result } = renderHook(() => useWorksheetBlockOps(live([0], [0, 1, 2, 3, 4])));
     result.current.pasteBlock();
     await vi.waitFor(() => expect(statuses.at(-1)).toMatch(/^pasted/));
-    expect([cell(0), cell(1), cell(2)]).toEqual([50, 10, 7]);
-    expect(statuses.at(-1)).toBe("pasted 1 cell, skipped 2 non-numeric");
+    expect([cell(0), cell(1), cell(2)]).toEqual([50, 1.5, 7]); // "control" keeps the old 50; 1,5 has one meaning
+    expect(statuses.at(-1)).toBe("pasted 2 cells, skipped 1 non-numeric, read the comma as a decimal mark in 1 cell");
   });
 
   it("maps pasted labels to level codes in a categorical column", async () => {
