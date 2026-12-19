@@ -18047,6 +18047,16 @@ export interface components {
             /** Parameters */
             parameters: components["schemas"]["ReflFitParameter"][];
             /**
+             * Seed
+             * @default 0
+             */
+            seed?: number;
+            /**
+             * Starts
+             * @default 1
+             */
+            starts?: number;
+            /**
              * Weighting
              * @default dr
              * @enum {string}

@@ -102,6 +102,47 @@ export interface ReflFitResult {
   curves: ReflFitCurve[];
   sld_profiles: { spin: "+" | "-" | null; z: number[]; sld: (number | null)[] }[];
   warnings: string[];
+  /** Does the model describe the data (calc/refl_fit_verdict.py)? `success`
+   *  only says the optimiser stopped normally. Absent on a fit saved before it existed. */
+  verdict?: ReflFitVerdict;
+  /** Present when "try several starting points" ran (calc/refl_multistart.py). */
+  multistart?: ReflMultistart;
+}
+
+/** The judgement of one fit. `unchecked`: no real uncertainties (log weighting),
+ *  so no chi-squared exists to judge. `limit` is the reduced chi-squared above
+ *  which the status is `poor` (upper-tail probability `p_poor`, 1 %). */
+export interface ReflFitVerdict {
+  status: "good" | "poor" | "unchecked";
+  reduced_chi2: number | null;
+  dof: number;
+  p_value: number | null;
+  limit: number;
+  p_poor: number;
+  advise_multistart: boolean;
+  message: string;
+  advice: string | null;
+}
+
+/** One distinct minimum a multi-start run found. `equivalent`: the data cannot
+ *  reject it against the best (delta chi-squared within `equivalent_delta`). */
+export interface ReflMultistartSolution {
+  objective: number;
+  reduced: number;
+  delta_chi2: number;
+  hits: number;
+  equivalent: boolean;
+  parameters: Record<string, number>;
+}
+
+export interface ReflMultistart {
+  starts: number;
+  completed: number;
+  seed: number;
+  best_hits: number;
+  equivalent_delta: number;
+  ambiguous: boolean;
+  solutions: ReflMultistartSolution[];
 }
 
 /** Fit the layer model to one or more measured curves, as a job-queue run

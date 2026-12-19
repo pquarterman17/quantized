@@ -25610,6 +25610,20 @@
             "title": "Parameters",
             "type": "array"
           },
+          "seed": {
+            "default": 0,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "starts": {
+            "default": 1,
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Starts",
+            "type": "integer"
+          },
           "weighting": {
             "default": "dr",
             "enum": [
