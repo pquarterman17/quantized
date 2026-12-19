@@ -11,6 +11,7 @@
 // flags say plainly when a result still deserves a second look.
 
 import type { FittedPeak, Peak } from "./types";
+import type { KaLines } from "./xrdWavelength";
 
 /** A fit window is +- this many detected FWHM around the detected centre. */
 export const WINDOW_HALF_FWHM = 3;
@@ -27,6 +28,12 @@ export const MERGE_FWHM_FRAC = 0.5;
  *  overlapping tails, so an independent fit of either is contaminated by the
  *  other: the joint fit is the right tool. */
 export const OVERLAP_FWHM = 2;
+
+/** How far (deg 2θ) the Kα2 copy of a Kα1 reflection at `center` sits above it (Bragg's law), 0 if undefined. */
+export function ka2Shift(center: number, ka: KaLines): number {
+  const s = Math.sin((center * Math.PI) / 360) * (ka.ka2_a / ka.ka1_a);
+  return s > 0 && s < 1 ? (360 / Math.PI) * Math.asin(s) - center : 0;
+}
 
 export type PeakFlagKind = "moved" | "width" | "merged" | "bound" | "unconverged" | "overlap";
 
@@ -109,7 +116,11 @@ export function fitFingerprint(fitted: readonly FittedPeak[] | undefined): strin
 export function reviewFit(
   seeds: readonly (PeakSeed | null)[],
   fitted: readonly FittedPeak[],
-  opts: { meta?: readonly FitMeta[]; skipped?: readonly SkippedPeak[]; allConverged?: boolean | null } = {},
+  opts: {
+    meta?: readonly FitMeta[]; skipped?: readonly SkippedPeak[]; allConverged?: boolean | null;
+    /** The fits were tied Kα1 + Kα2 doublets: a detected width includes the unresolved Kα2. */
+    ka?: KaLines | null;
+  } = {},
 ): Omit<PeakReview, "fingerprint"> {
   const rows: PeakFlag[][] = fitted.map((f, i) => {
     const flags: PeakFlag[] = [];
@@ -119,8 +130,11 @@ export function reviewFit(
       if (shift > MOVED_FWHM_FRAC * seed.fwhm) {
         flags.push({ kind: "moved", text: `centre moved ${shift.toPrecision(2)} from the detected ${seed.center.toPrecision(5)}` });
       }
+      // A detected width includes the Kα2 copy the doublet fit models separately: it can exceed the
+      // single-line width by up to the doublet's separation, so the fitted width may fall that far short.
+      const merged = opts.ka ? Math.min(ka2Shift(seed.center, opts.ka), seed.fwhm) : 0;
       const ratio = f.fwhm / seed.fwhm;
-      if (!(ratio >= 1 / WIDTH_RATIO_MAX && ratio <= WIDTH_RATIO_MAX)) {
+      if (!(ratio >= (1 - merged / seed.fwhm) / WIDTH_RATIO_MAX && ratio <= WIDTH_RATIO_MAX)) {
         flags.push({ kind: "width", text: `width is ${ratio.toPrecision(2)}x the detected width` });
       }
     }

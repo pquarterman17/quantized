@@ -72,3 +72,18 @@ describe("reviewFit", () => {
     expect(reviewFit([null], [fit(10, 5)]).needReview).toBe(0);
   });
 });
+
+describe("a doublet fit's width against the detected width", () => {
+  const ka = { ka1_a: 1.540598, ka2_a: 1.544426 };
+  it("does not flag a width that fell short by the unresolved Kα2 the detection included", () => {
+    // 0.47x at 40 deg: the detected 0.21 deg width carries a ~0.11 deg Kα2 shoulder
+    const seed = [{ center: 40, fwhm: 0.21 }];
+    const f = [fit(40, 0.1)];
+    expect(reviewFit(seed, f).rows[0].map((x) => x.kind)).toEqual(["width"]);
+    expect(reviewFit(seed, f, { ka }).rows[0]).toEqual([]);
+  });
+  it("still flags a width that is far off, doublet or not", () => {
+    expect(reviewFit([{ center: 40, fwhm: 0.21 }], [fit(40, 0.02)], { ka }).rows[0].map((x) => x.kind)).toEqual(["width"]);
+    expect(reviewFit([{ center: 40, fwhm: 0.21 }], [fit(40, 0.9)], { ka }).rows[0].map((x) => x.kind)).toEqual(["width"]);
+  });
+});
