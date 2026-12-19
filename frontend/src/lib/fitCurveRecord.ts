@@ -22,6 +22,8 @@ export type CurveRecipe =
   | { kind: "piecewise" };
 
 export const FIT_CURVE_PRODUCER = { id: "fit-curve", label: "Model fit", version: 1 } as const;
+/** The record of a Quick Fit curve. Quick Fit is a live preview: its record is never a listed result (lib/unlistedFitRecords.ts). */
+export const QUICK_FIT_PRODUCER = { id: "quick-fit-curve", label: "Quick Fit curve", version: 1 } as const;
 export const fitCurveResultId = (datasetId: string, yKey: number): string => `analysis-fit-curve-${datasetId}-${yKey}`;
 
 /** A short digest of a curve's row values (10 significant digits; gaps count): equal curves hash equal. */
@@ -48,6 +50,8 @@ export interface FitCurveRecordInput {
   rows: readonly (number | null)[];
   warnings?: string[];
   now?: string;
+  /** Default `FIT_CURVE_PRODUCER`. */
+  producer?: typeof FIT_CURVE_PRODUCER | typeof QUICK_FIT_PRODUCER;
 }
 
 export function fitCurveResult(i: FitCurveRecordInput): AnalysisResult {
@@ -58,7 +62,7 @@ export function fitCurveResult(i: FitCurveRecordInput): AnalysisResult {
     version: 1,
     id: fitCurveResultId(i.dataset.id, i.yKey),
     name: `${i.label} · ${i.dataset.name}`,
-    producer: FIT_CURVE_PRODUCER,
+    producer: i.producer ?? FIT_CURVE_PRODUCER,
     sources: [{ datasetId: i.dataset.id, role: "input" }],
     outputs: [],
     parameters: { label: i.label, yKey: i.yKey, xKey: i.xKey, digest: curveDigest(i.rows), curve: i.recipe as unknown as AnalysisResultValue },
@@ -81,7 +85,7 @@ const nums = (v: unknown): v is number[] => Array.isArray(v) && v.length > 0 && 
 
 /** The record of the curve on (`datasetId`, `yKey`), read defensively (a file can say anything), or null. */
 export function readFitCurveRecord(results: readonly AnalysisResult[], datasetId: string, yKey: number): ReadRecord | null {
-  const r = results.find((x) => x.id === fitCurveResultId(datasetId, yKey) && x.producer.id === FIT_CURVE_PRODUCER.id);
+  const r = results.find((x) => x.id === fitCurveResultId(datasetId, yKey) && (x.producer.id === FIT_CURVE_PRODUCER.id || x.producer.id === QUICK_FIT_PRODUCER.id));
   const p = r?.parameters as Record<string, unknown> | undefined;
   const c = p?.curve as Record<string, unknown> | undefined;
   if (!p || !c || typeof p.digest !== "string" || typeof p.label !== "string") return null;

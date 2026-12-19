@@ -154,8 +154,7 @@ describe("quick-fit gadget (#33)", () => {
     expect(useApp.getState().macroSteps.at(-1)).toEqual(
       expect.objectContaining({ kind: "fit", params: { model: "Linear", p0: null, xKey: null, yKey: 0 } }),
     );
-    // The committed fit's own result. (The live preview also writes its fit-curve record, which has no settingsRef.)
-    expect(useApp.getState().analysisResults.filter((r) => r.settingsRef)).toEqual([
+    expect(useApp.getState().analysisResults).toEqual([
       expect.objectContaining({ settingsRef: { datasetId: "a", field: "fitSpec", fingerprint: expect.stringMatching(/^fitSpec:/) } }),
     ]);
   });

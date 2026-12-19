@@ -1,3 +1,4 @@
+import { takeUnlistedFitRecords } from "./unlistedFitRecords";
 import { migrateLegacySignalResults, sanitizeAnalysisResults, type AnalysisResult } from "./analysisResult";
 import { migrateFitAnalysisResults } from "./fitAnalysisResult";
 import { migratePeakAnalysisResults } from "./peakAnalysisResult";
@@ -22,7 +23,7 @@ export function workspaceAnalysisResults(
   const withFits = value !== undefined && version >= 3
     ? withPeaks
     : migrateFitAnalysisResults(datasets, withPeaks, createdAt);
-  return value !== undefined && version >= 4
+  return takeUnlistedFitRecords(value !== undefined && version >= 4
     ? withFits
-    : migrateReflectivityFitAnalysisResults(datasets, withFits);
+    : migrateReflectivityFitAnalysisResults(datasets, withFits));
 }

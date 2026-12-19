@@ -99,6 +99,9 @@ test("robust, ODR, York and Quick Fit curves reopen named and smooth", async ({ 
   });
   expect(quick).toBe(true);
   await expect.poll(async () => (await snap(page))?.finite ?? 0, { timeout: 15_000 }).toBeGreaterThan(2);
+  // A preview is not a result: no Quick Fit record in the Library's catalog, here or after the reopen below.
+  const listed = (page2: Page) => page2.evaluate(() => ((window as unknown as Qz).__qz.useApp.getState() as { analysisResults: { producer: { id: string } }[] }).analysisResults.filter((r) => r.producer.id.startsWith("quick-fit")).length);
+  expect(await listed(page)).toBe(0);
   const quickFit = await saveAndReopen(page, browser, 1, "quickfit");
   console.log("REOPENED quickFit", JSON.stringify(quickFit));
   expect.soft(quickFit?.name).toMatch(/Quick Fit/);

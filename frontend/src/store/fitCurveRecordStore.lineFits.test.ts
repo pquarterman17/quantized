@@ -8,6 +8,7 @@ import { fitBands } from "../lib/api/fitStats";
 import { readFitCurveRecord } from "../lib/fitCurveRecord";
 import { lineFitRecordInput, polynomialFitRecordInput, quickFitRecordInput, robustLossRecordInput } from "../lib/fitCurveRecordInputs";
 import type { Dataset, FitOverlay } from "../lib/types";
+import { holdFitRecord } from "../lib/unlistedFitRecords";
 import { publishFitCurveRecord, restoreRecordedCurve } from "./fitCurveRecordStore";
 import { useApp } from "./useApp";
 
@@ -51,7 +52,7 @@ describe("single-curve fit records", () => {
   it("Quick Fit: a curve that is not marked curveFit keeps its plain look and is still named and smoothed", async () => {
     const plain = overlay({ curveFit: undefined }, xs.map((x) => (x >= 3 && x <= 8 ? line(x) : null)));
     delete (plain as { curveFit?: unknown }).curveFit;
-    publishFitCurveRecord(quickFitRecordInput(ds, plain, "Linear", { params: [2, 0.5], paramNames: ["a", "b"], errors: [0.1, 0.02] })!);
+    holdFitRecord(quickFitRecordInput(ds, plain, "Linear", { params: [2, 0.5], paramNames: ["a", "b"], errors: [0.1, 0.02] })!);
     const got = await restoreRecordedCurve(plain, ds);
     expect(got?.name).toBe("fit: Quick Fit Linear");
     expect(got?.curveFit).toBeUndefined();

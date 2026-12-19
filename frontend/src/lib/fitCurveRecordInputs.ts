@@ -6,7 +6,7 @@
 // A fit whose parameters are not all finite writes nothing: there is nothing a reopened project could redraw.
 
 import type { QuantileFitResult, RobustFitResult } from "./api/fitRobust";
-import type { FitCurveRecordInput } from "./fitCurveRecord";
+import { QUICK_FIT_PRODUCER, type FitCurveRecordInput } from "./fitCurveRecord";
 import type { Dataset, FitOverlay } from "./types";
 
 type Num = number | null | undefined;
@@ -60,7 +60,7 @@ export function quickFitRecordInput(ds: Dataset, overlay: FitOverlay, model: str
   if (!finiteAll(params)) return null;
   const names = Array.isArray(result.paramNames) && result.paramNames.length === params.length ? (result.paramNames as string[]) : params.map((_, i) => `p${i + 1}`);
   return {
-    ...base(ds, overlay, `Quick Fit ${model}`), recipe: { kind: "model", model, params },
+    ...base(ds, overlay, `Quick Fit ${model}`), producer: QUICK_FIT_PRODUCER, recipe: { kind: "model", model, params },
     parameters: rows(names, params, Array.isArray(result.errors) ? (result.errors as Num[]) : []),
   };
 }
