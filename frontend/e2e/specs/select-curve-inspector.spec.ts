@@ -5,7 +5,7 @@
 // legend row click selects that curve WITHOUT hiding it (visibility is the
 // swatch toggle), and Esc clears. `linear-ramp.csv` is a monotonic diagonal.
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
@@ -15,6 +15,25 @@ import { gotoApp, waitForDatasetCount } from "../utils/harness";
 type Qz = {
   __qz: { useApp: { getState: () => { seriesStyles: Record<number, { color?: string }>; hiddenChannels: number[] } } };
 };
+
+/** Click ON the curve. The plot area's centre need not be on it (the autoscale pads Y), so hover there and click the curve
+ *  point the cursor marks at that X.
+ *
+ *  The plot is rebuilt ONCE when the figure font arrives (`useFigureFontEpoch`, by design: the canvas text takes the real
+ *  metrics). A rebuild between the hover and the click drops the cursor point (its box is null until the mouse moves again),
+ *  which failed this click now and then under load. So: wait for the font (state), then do hover + read + click as one step
+ *  that is retried until its outcome (the selection halo) is there; a click that fell on a plot being rebuilt selects nothing. */
+async function clickOnTheCurve(page: Page): Promise<void> {
+  await page.waitForFunction(() => document.fonts.check("12px Arimo"));
+  const over = page.locator(".qzk-stage .u-over");
+  await expect(async () => {
+    await over.hover();
+    const pt = await page.locator(".qzk-stage .u-cursor-pt").first().boundingBox();
+    expect(pt, "cursor point geometry").not.toBeNull();
+    await page.mouse.click(pt!.x + pt!.width / 2, pt!.y + pt!.height / 2);
+    await expect(page.locator(".qzk-selection-halo")).toHaveAttribute("data-selection", /^series:/, { timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+}
 
 test.describe("Click a curve, edit it through Edit… @core", () => {
   test("canvas click selects the curve, Edit… opens its popup, a swatch recolours it; a legend row selects without hiding", async ({ page }) => {
@@ -27,14 +46,8 @@ test.describe("Click a curve, edit it through Edit… @core", () => {
     const selection = page.getByRole("region", { name: "Selection" });
     await expect(selection.getByRole("status")).toHaveText("Nothing");
 
-    // Click 1: ON the curve. The plot area's centre need not be on it (the
-    // autoscale pads Y), so hover there and click the curve point the cursor
-    // marks at that X.
-    await over.hover();
-    const pt = await page.locator(".qzk-stage .u-cursor-pt").first().boundingBox();
-    if (!pt) throw new Error("cursor point geometry unavailable");
-    await page.mouse.click(pt.x + pt.width / 2, pt.y + pt.height / 2);
-    await expect(page.locator(".qzk-selection-halo")).toHaveAttribute("data-selection", /^series:/);
+    // Click 1: ON the curve.
+    await clickOnTheCurve(page);
     await expect(selection.getByRole("status")).toContainText("Curve:");
     // Item 50: the panel names the curve and offers Edit…; the Series style
     // card is not hoisted and no curve field is in the panel.
@@ -63,5 +76,23 @@ test.describe("Click a curve, edit it through Edit… @core", () => {
     await legendRow.locator(".qzk-legend-label").click();
     await expect(page.locator(".qzk-selection-halo")).toHaveAttribute("data-selection", /^series:/);
     expect(await page.evaluate(() => (window as unknown as Qz).__qz.useApp.getState().hiddenChannels)).toEqual([]);
+  });
+  test("a click on the curve survives the plot being rebuilt by the font arriving after the hover (forced)", async ({ page }) => {
+    // Hold the font file until the mouse is over the plot, then let it in: the rebuild lands between hover and click, the
+    // ordering a loaded machine produced by chance. Without the retry the cursor point has no box ("geometry unavailable").
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/*.woff2", async (route) => { await held; await route.continue(); });
+    await gotoApp(page);
+    await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("linear-ramp.csv"));
+    await waitForDatasetCount(page, 1);
+    const over = page.locator(".qzk-stage .u-over");
+    await expect(over).toBeVisible();
+    await over.hover();
+    await page.evaluate(() => { (window as unknown as { __over: Element | null }).__over = document.querySelector(".qzk-stage .u-over"); });
+    release();
+    await page.waitForFunction(() => document.querySelector(".qzk-stage .u-over") !== (window as unknown as { __over: Element | null }).__over);
+    await clickOnTheCurve(page);
+    await expect(page.getByRole("region", { name: "Selection" }).getByRole("status")).toContainText("Curve:");
   });
 });
