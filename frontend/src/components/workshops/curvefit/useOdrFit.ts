@@ -17,7 +17,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { dropGapRows, restoreGapRows } from "../../../lib/api/finitePairs";
 import { odrFit, yorkFit, type OdrResult, type YorkResult } from "../../../lib/api/fitStats";
+import { withDenseModel } from "../../../lib/fitDenseModel";
 import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
+import { fullPlottedX } from "../../../lib/fitselectionActions";
 import { activeRowIndices, analysisData, droppedRows, expandToFull } from "../../../lib/rowstate";
 import type { Dataset, FitOverlay } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -109,7 +111,10 @@ export function useOdrFit(): OdrFitState {
       const n = ds.data.time.length;
       const kept = activeRowIndices(n, droppedRows(ds));
       const aligned = restoreGapRows(pairs.x.map((x) => r.slope * x + r.intercept), pairs);
-      const overlay: FitOverlay = { datasetId: ds.id, binding: { yKey: d.yKey, xKey: d.xKey }, y: kept.length === n ? aligned : expandToFull(aligned, kept, n), curveFit: true };
+      const plain: FitOverlay = { datasetId: ds.id, binding: { yKey: d.yKey, xKey: d.xKey }, y: kept.length === n ? aligned : expandToFull(aligned, kept, n), curveFit: true };
+      // The line on a dense grid: straight on a linear X, a curve on a log one (lib/fitDense.ts).
+      const overlay = await withDenseModel(plain, fullPlottedX(ds.data, d.xKey), { model: "Linear", params: [r.slope, r.intercept] });
+      if (signal.aborted) return null;
       ownOverlay.current = overlay;
       setFitOverlay(overlay);
       return weighting === "york" ? { result: null, york: r as YorkResult, usedYErr: true } : { result: r as OdrResult, york: null, usedYErr: yErr != null };

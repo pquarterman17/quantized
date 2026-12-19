@@ -26,6 +26,13 @@ export async function modelOnGrid(src: DenseModel, grid: readonly number[]): Pro
   return Array.isArray(got.yFit) ? { y: got.yFit } : null;
 }
 
+/** A polynomial from its coefficients, lowest power first (the robust bisquare and quantile fits): as an equation, so the
+ *  backend's evaluator draws it (`c0 + c1*x + c2*x^2`). Null when it has no finite coefficient list. */
+export function polynomialModel(coefficients: readonly (number | null)[] | undefined): DenseModel | null {
+  if (!coefficients?.length || !coefficients.every((c) => typeof c === "number" && Number.isFinite(c))) return null;
+  return { equation: coefficients.map((_, k) => (k === 0 ? "c0" : k === 1 ? "c1*x" : `c${k}*x^${k}`)).join(" + "), params: coefficients as number[] };
+}
+
 /** `overlay` with its dense curve, or `overlay` itself when it keeps its rows (many rows, no span) or the model cannot be
  *  evaluated. `rowX`: the X column the overlay's rows are on (`fullPlottedX`). Any band / component entries the overlay
  *  already carries are dropped from the dense curve's edges: the caller that builds them gives them theirs. */
