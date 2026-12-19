@@ -36,6 +36,7 @@ import type { Dataset } from "../../../lib/types";
 import { segmentYErr } from "./modelFitWeights";
 import { setupProblems } from "./modelSetupChecks";
 import { buildSetup, modelFitBody } from "./peakModelParams";
+import { findSourceOf } from "./findSource";
 import { recipeBaseline, recipeFind } from "./recipeSteps";
 import { wholeSheetRowsRefusal } from "../../../lib/curveRowsGate";
 
@@ -199,7 +200,7 @@ export async function prepareBatchItem(
     const seg = batchSegment(ds, ch, recipeWindow(recipe)); // the fit range narrowed by the saved subset's X range
     const baseline = await recipeBaseline(seg.x, seg.y, recipe.baseline);
     const workingY = baseline ? subtractBaseline(seg.y, baseline) : seg.y;
-    const found = await recipeFind(seg.x, workingY, recipe.find);
+    const found = await recipeFind(seg.x, workingY, recipe.find, findSourceOf(ds));
     if (found.length === 0) {
       return { ok: false, error: `no peaks found (SNR threshold ${recipe.find.snr_threshold})` };
     }

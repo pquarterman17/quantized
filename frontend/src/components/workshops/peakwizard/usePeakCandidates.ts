@@ -35,6 +35,7 @@ import { isInsideToolWindow } from "../../../lib/toolwindow";
 import type { Dataset, OverlayBinding, Peak } from "../../../lib/types";
 import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
+import { findSourceOf } from "./findSource";
 import { recipeFind } from "./recipeSteps";
 
 /** A peak candidate on step ②: detected or manually added, toggleable.
@@ -153,7 +154,7 @@ export function usePeakCandidates(inp: Inputs) {
         toast(`${segment.gapCount} of ${segment.sourceCount} rows are gaps; they were excluded from peak analysis.`);
       }
       // Shared with the batch runner (./recipeSteps).
-      const found = await recipeFind(segment.x, workingY, override ?? find);
+      const found = await recipeFind(segment.x, workingY, override ?? find, findSourceOf(active));
       if (findSeq.current !== id || segmentRef.current !== segment) return;
       if (opts?.auto && listRef.current.length > 0) return;
       commit(found.map((p: Peak) => ({

@@ -94,7 +94,7 @@ export default function PeakFindAdvanced({ value, onApply, busy, defaults = DEFA
       <BufferedNumberField
         aria-label={s.label}
         type="number"
-        width={64}
+        width={Math.max(64, String(draft[s.key]).length * 8 + 40)} // a box too narrow for its digits clips 0.0003 to "0.000"
         min={s.min}
         step={s.int ? 1 : "any"}
         required
