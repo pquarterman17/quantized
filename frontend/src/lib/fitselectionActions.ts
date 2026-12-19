@@ -11,7 +11,7 @@
 // workshop hooks. (Slice 22 later moved `fitSpecFromStepParams` to
 // `lib/fitStepDecode.ts`: its only caller, the pipeline executor, is lazy.)
 
-import { effectiveChannels } from "./plotdata";
+import { fitCandidateChannels } from "./fitChannels";
 import type { FitSelection } from "./fitselection";
 import { fitRowXFingerprint } from "./fitRowFingerprint";
 import type { CalcResult, CorrectionParams, Dataset, DataStruct, FitSpec, FitWeighting } from "./types";
@@ -35,8 +35,7 @@ export function plottedYKey(
   yKeys: number[] | null,
   seriesOrder: number[] | null,
 ): number | null {
-  const channels = effectiveChannels(ds.data, yKeys, xKey, ds.channelRoles, seriesOrder);
-  return channels[0] ?? null;
+  return fitCandidateChannels(ds, xKey, yKeys, seriesOrder)[0] ?? null;
 }
 
 /** Min/max of the finite values, or null when nothing is finite. Pure. */

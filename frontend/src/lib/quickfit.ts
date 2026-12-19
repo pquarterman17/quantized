@@ -13,7 +13,7 @@
 import { analysisCurveRowsGate } from "./curveRowsGate";
 import type { CurveRowsInput } from "./curveRows";
 import { ownXKey } from "./perSeriesX";
-import { effectiveChannels } from "./plotdata";
+import { fitCandidateChannels } from "./fitChannels";
 import { activeRowIndices, analysisData, droppedRows } from "./rowstate";
 import type { CalcResult, Dataset, FitSpec, OverlayBinding } from "./types";
 
@@ -104,7 +104,7 @@ export function gadgetCurve(
   ds: Dataset,
   view: { xKey: number | null; yKeys: number[] | null; seriesOrder: number[] | null; hiddenChannels: readonly number[] },
 ): OverlayBinding | null {
-  const plotted = effectiveChannels(ds.data, view.yKeys, view.xKey, ds.channelRoles, view.seriesOrder);
+  const plotted = fitCandidateChannels(ds, view.xKey, view.yKeys, view.seriesOrder);
   const yKey = firstVisiblePlottedChannel(plotted, (c) => view.hiddenChannels.includes(c));
   return yKey === null ? null : { yKey, xKey: ownXKey(ds, view.xKey, yKey) };
 }

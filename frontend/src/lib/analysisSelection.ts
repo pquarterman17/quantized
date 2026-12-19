@@ -1,6 +1,6 @@
 import { liveActiveId, liveSelection } from "./commandTarget";
 import { errKeysFromBindings, type ErrorBinding } from "./errorRoles";
-import { effectiveChannels } from "./plotdata";
+import { fitCandidateChannels } from "./fitChannels";
 import { analysisView } from "./rowstate";
 import { sliceDataStruct } from "./datasetsplit";
 import { columnMetaList } from "./columnmeta";
@@ -157,11 +157,11 @@ function itemFor(dataset: Dataset, capture: AnalysisSelectionCapture, primary: b
     ? capture.xKey != null && liveColumn(capture.xKey, width) ? capture.xKey : null
     : designatedX >= 0 ? designatedX : null;
   const requestedY = primary ? capture.yKeys : null;
-  const yKeys = effectiveChannels(
-    dataset.data,
-    requestedY ? [...requestedY] : null,
+  // The fit's default Y is a curve, never an error column (lib/fitChannels): an explicit pick stands.
+  const yKeys = fitCandidateChannels(
+    dataset,
     xKey,
-    dataset.channelRoles,
+    requestedY ? [...requestedY] : null,
     primary && capture.seriesOrder ? [...capture.seriesOrder] : null,
   );
   const inferredErrors = errKeysFromBindings(dataset.errorRoles ?? []);

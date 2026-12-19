@@ -17,7 +17,7 @@ import { effectiveDesignations } from "./columnmeta";
 import { ownXKey } from "./perSeriesX";
 import { dropGapRows } from "./api/finitePairs";
 import { dyForFit } from "./fitweights";
-import { effectiveChannels } from "./plotdata";
+import { fitCandidateChannels } from "./fitChannels";
 import { analysisData } from "./rowstate";
 import { analysisSeries, resolveAnalysisInputs, ROW_POLICY, type AnalysisInputRefusal } from "./analysisInputs";
 import { fitRowXFingerprint } from "./fitRowFingerprint";
@@ -93,7 +93,7 @@ export function fitChannelOf(
   yKeys: number[] | null,
   seriesOrder: number[] | null,
 ): { yKey: number | undefined; xKey: number | null; refusal: string | null } {
-  const yKey = effectiveChannels(dataset.data, yKeys, xKey, dataset.channelRoles, seriesOrder)[0];
+  const yKey = fitCandidateChannels(dataset, xKey, yKeys, seriesOrder)[0];
   const refusal = yKey === undefined ? null : fitYRefusal(dataset, yKey);
   return { yKey, xKey: yKey === undefined || refusal ? xKey : ownXKey(dataset, xKey, yKey), refusal };
 }
