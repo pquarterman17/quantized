@@ -268,11 +268,14 @@ def _draw_table(host: Any, spec: Mapping[str, Any], ov: Mapping[str, Any]) -> An
     if header:
         for j in range(width):
             table[0, j].set_text_props(fontweight="bold")
-    if not clear:  # no free place inside the axes: beside the plot once the layout is final
-        from quantized.calc.figure_layout import page_pad_rect
+    # The layout is not final yet: beside the plot if no free place inside (app-placed), and every
+    # table has its box sized from its text again then (calc.figure_table_beside / _refit).
+    from quantized.calc.figure_layout import page_pad_rect
 
-        rect = page_pad_rect(ov)
-        defer_beside(host.figure, host, table, cells, header, _TEXT_SIZE, rect[2] if rect else 1.0)
+    rect = page_pad_rect(ov)
+    start = size if clear else _TEXT_SIZE  # the size it was drawn at, or the one to try beside
+    page_right = rect[2] if rect else 1.0
+    defer_beside(host.figure, host, table, cells, header, start, page_right, not clear)
     return table
 
 

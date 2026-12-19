@@ -23,6 +23,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from quantized.calc.figure_table_fit import MIN_PT, need_inches
+from quantized.calc.figure_table_refit import refit_table
 from quantized.calc.figure_warnings import note_figure_warning
 
 __all__ = ["GAP_IN", "MIN_SHARE", "defer_beside", "place_beside_tables"]
@@ -40,10 +41,12 @@ _NO_ROOM = (
 
 def defer_beside(
     fig: Any, host: Any, table: Any, cells: Sequence[Sequence[str]], header: bool, size: float,
-    page_right: float = 1.0,
+    page_right: float = 1.0, beside: bool = True,
 ) -> None:
-    """Remember an app-placed ``table`` that found no clear place inside the axes."""
-    fig.__dict__.setdefault(_ATTR, []).append((host, table, cells, header, size, page_right))
+    """Remember a ``table`` for the final layout: ``beside`` when it found no clear place inside
+    the axes (an app-placed one), else only to have its box sized from its text again."""
+    entry = (host, table, cells, header, size, page_right, beside)
+    fig.__dict__.setdefault(_ATTR, []).append(entry)
 
 
 def _bounds(ax: Any) -> tuple[float, ...]:
@@ -93,13 +96,27 @@ def _fits(
     return dx, dims
 
 
+def _keep_inside(waiting: Sequence[Any]) -> None:
+    """No room beside the plot: each table keeps the least-covered place inside the axes, its box
+    sized from its whole text at the smallest size (never clipped; ``figure_table_refit``)."""
+    for host, table, cells, header, _size, _pr, _beside in waiting:
+        refit_table(host, table, cells, header, MIN_PT, floor=MIN_PT, spot=True)
+
+
 def place_beside_tables(fig: Any) -> None:
     """Move the tables deferred by :func:`defer_beside` right of the plot (see the module doc)."""
-    waiting = fig.__dict__.pop(_ATTR, None)
+    entries = fig.__dict__.pop(_ATTR, None)
+    if not entries:
+        return
+    for host, table, cells, header, size, _pr, beside in entries:
+        if not beside:
+            refit_table(host, table, cells, header, size, grow_only=True)
+    waiting = [e for e in entries if e[6]]
     if not waiting:
         return
     host = waiting[0][0]
     if not _single_plot(fig, host):
+        _keep_inside(waiting)
         return
     page_right = min(w[5] for w in waiting)
     items = [(w[1], w[2], w[3]) for w in waiting]
@@ -112,6 +129,7 @@ def place_beside_tables(fig: Any) -> None:
             size -= 0.5
     if found is None:
         note_figure_warning(_NO_ROOM)
+        _keep_inside(waiting)
         return
     dx, dims = found
     width_in, height_in = (float(v) for v in fig.get_size_inches())
@@ -127,6 +145,7 @@ def place_beside_tables(fig: Any) -> None:
             if host.get_position().width - dx < MIN_SHARE * pos0.width:
                 _narrow(fig, host, -(pos0.width - host.get_position().width))  # give it back
                 note_figure_warning(_NO_ROOM)
+                _keep_inside(waiting)
                 return
     pos = host.get_position()
     x0 = _right_edge(fig) + GAP_IN / width_in
