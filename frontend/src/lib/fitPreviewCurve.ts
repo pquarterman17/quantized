@@ -14,6 +14,7 @@ import { anyCurveOffset } from "./curveOffsetSet";
 import { logOffsetDecades } from "./logOffset";
 import { waterfallApplies } from "./waterfallOffset";
 import type { FitPreviewCurve } from "./fitPreviewSlot";
+import { overlayAxis } from "./overlayAxis";
 import type { PlotPayload } from "./plotdata";
 import type { SeriesStyle } from "./seriesStyleTypes";
 
@@ -65,7 +66,7 @@ export const previewShifted = (waterfall: number, styles: Readonly<Record<number
 export function withFitPreview(
   payload: PlotPayload | null,
   curve: FitPreviewCurve | null,
-  plotted: { datasetId: string | null; xKey: number | null; shifted?: boolean },
+  plotted: { datasetId: string | null; xKey: number | null; shifted?: boolean; channels?: readonly number[] },
 ): PlotPayload | null {
   if (!payload || !curve || curve.datasetId !== plotted.datasetId || curve.xKey !== plotted.xKey || plotted.shifted) return payload;
   if (payload.xCategories || hasYCategories(payload)) return payload; // a category X has no numeric x to evaluate at; a category Y (Y1, Y2 or Y3+) holds positions, and the preview (the model in the fitted column's units, on no axis of its own) cannot be placed on it
@@ -74,6 +75,6 @@ export function withFitPreview(
   return {
     ...payload,
     data: [...payload.data, y] as uPlot.AlignedData,
-    series: [...payload.series, { label: FIT_PREVIEW_LABEL, unit: "", overlay: true, preview: true }],
+    series: [...payload.series, { label: FIT_PREVIEW_LABEL, unit: "", overlay: true, preview: true, ...overlayAxis(payload.series, plotted.channels, curve.yKey === undefined ? null : { yKey: curve.yKey, xKey: curve.xKey }) }],
   };
 }

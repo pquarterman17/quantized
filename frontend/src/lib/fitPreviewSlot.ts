@@ -25,6 +25,8 @@ export interface FitPreviewCurve {
    *  when the plot's X is that channel, so the curve is never laid on another
    *  axis' x values. */
   xKey: number | null;
+  /** The channel being fitted: the preview rides its Y axis (lib/overlayAxis.ts). */
+  yKey?: number;
   /** The model over `x` and `p0..pn` in the worksheet formula language
    *  (lib/derivedFitModels.ts). */
   expr: string;
