@@ -13,7 +13,10 @@ import type uPlot from "uplot";
 
 import type { GraphLayer, LayerAt } from "../../lib/graphLayers";
 import { insetBoxRect, movedAt, resizedAt, type PxRect } from "../../lib/inset";
-import { autoTableAt, type TablePoints } from "../../lib/tableAutoFit";
+import { autoTableAt } from "../../lib/tableAutoFit";
+import { BESIDE_GAP } from "../../lib/tableBeside";
+import { besideFor, plottedPoints } from "./tableBesideLive";
+import { fitLabelBoxes, fitLabelCorners } from "../../store/fitAnnotationActions";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { layerNoun, patchLayer, removeLayer } from "../../store/graphLayerEdit";
@@ -24,20 +27,6 @@ import InsetLayerPlot from "./InsetLayerPlot";
 import { isDeleteKey } from "../../lib/deleteKey";
 
 const NUDGE = 0.01;
-
-/** The plotted curves' points (data units), a sample, for keeping an app-placed table off them. */
-function plottedPoints(u: uPlot | null | undefined): TablePoints | null {
-  const x = u?.data?.[0];
-  if (!u || !x || x.length === 0) return null;
-  const step = Math.max(1, Math.ceil(x.length / 400));
-  const px: number[] = [];
-  const py: number[] = [];
-  for (let k = 1; k < u.data.length; k++) {
-    const y = u.data[k];
-    for (let i = 0; i < x.length; i += step) if (y?.[i] != null) { px.push(x[i] as number); py.push(y[i] as number); }
-  }
-  return px.length > 0 ? { x: px, y: py } : null;
-}
 
 function TableBody({ layer, ink, fill }: { layer: Extract<GraphLayer, { kind: "table" }>; ink: string; fill: string }) {
   const width = Math.max(1, ...layer.rows.map((r) => r.length));
@@ -63,8 +52,11 @@ export default function GraphLayerBox({
   plotRef,
   windowId,
   bg,
+  layers = [],
 }: {
   layer: GraphLayer;
+  /** Every layer of the plot: a beside-the-plot results table is decided for them together (tableBesideLive). */
+  layers?: readonly GraphLayer[];
   datasets: readonly Dataset[];
   plotRef?: RefObject<uPlot | null>;
   windowId?: string;
@@ -75,6 +67,11 @@ export default function GraphLayerBox({
   const boxRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLElement | null>(null);
   const atRef = useRef<LayerAt>(layer.at);
+  const besideRoomRef = useRef(0); // the width the plot gave up for this table's column (px)
+  const dragRoomRef = useRef(0); // ... as it was when the current drag began from beside the plot
+  const besideAtRef = useRef<LayerAt | null>(null); // where this auto table stands beside the plot, as frame fractions (null = inside)
+  const layersRef = useRef(layers);
+  layersRef.current = layers;
   const frameRef = useRef<PxRect | null>(null);
   const dragRef = useRef<{ x: number; y: number; at: LayerAt; mode: "move" | "size" } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -115,6 +112,30 @@ export default function GraphLayerBox({
       const br = box.getBoundingClientRect();
       const g = ar?.width ? { l: ar.left - br.left, t: ar.top - br.top, r: br.right - ar.right, b: br.bottom - ar.bottom } : { l: 0, t: 0, r: 0, b: 0 };
       let at = atRef.current;
+      // An auto table with no clear spot inside the plot stands BESIDE it: the plot host gave up the room (lib/tableBeside).
+      const u = plotRef?.current;
+      const stageEl = u?.root?.closest<HTMLElement>(".qzk-stage,.qzk-bg-stage") ?? stage;
+      const lay = u
+        ? besideFor(stageEl, u, layersRef.current, windowId ? undefined : () => ({ corners: fitLabelCorners(), boxes: fitLabelBoxes() }))
+        : null;
+      const bx = lay?.boxes.get(layer.id);
+      if (bx) {
+        // The column is the stage's right edge (8 px in), right of the plot, its right axes and an outside legend (shell.css moves that
+        // legend left by the same room).
+        const left = sr.width - BESIDE_GAP - bx.width;
+        const top = frame.top + bx.top;
+        besideRoomRef.current = lay?.room ?? 0;
+        besideAtRef.current = [(left - frame.left) / frame.width, (top - frame.top) / frame.height, bx.width / frame.width, bx.height / frame.height];
+        if (!dragRef.current) {
+          const next = [left, top, bx.width, Math.min(bx.height, Math.max(0, frame.height - bx.top))].map(Math.round);
+          if (next.some((v, i) => v !== last[i])) {
+            last = next;
+            Object.assign(box.style, { left: `${next[0]}px`, top: `${next[1]}px`, width: `${next[2]}px`, height: `${next[3]}px` });
+            relegend();
+          }
+          return;
+        }
+      } else besideAtRef.current = null;
       if (layer.kind === "table" && layer.auto && !dragRef.current) {
         const key = `${Math.round(frame.width)}x${Math.round(frame.height)}|${layer.at.join(",")}|${layer.rows.length}|${plotRef?.current?.data?.[0]?.length ?? 0}`;
         if (fit?.key !== key) fit = { key, at: autoTableAt(layer.at, layer.rows, frame, plottedPoints(plotRef?.current)) };
@@ -136,10 +157,13 @@ export default function GraphLayerBox({
       cancelAnimationFrame(raf);
       queueMicrotask(relegend);
     };
-  }, [plotRef, layer]);
+  }, [plotRef, layer, windowId]);
 
   const start = (mode: "move" | "size") => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0) return;
+    if (mode === "size" && besideAtRef.current) return; // a table beside the plot has no frame to resize in
+    dragRoomRef.current = besideAtRef.current ? besideRoomRef.current : 0;
+    if (besideAtRef.current) atRef.current = besideAtRef.current; // a drag starts from where it stands
     e.preventDefault();
     e.stopPropagation();
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -150,14 +174,26 @@ export default function GraphLayerBox({
     const d = dragRef.current;
     const frame = frameRef.current;
     if (!d || !frame) return;
-    atRef.current = (d.mode === "move" ? movedAt : resizedAt)(d.at, frame, e.clientX - d.x, e.clientY - d.y);
+    const [l, t, w, h] = d.at;
+    // From beside the plot the table may stay outside the frame's right edge until the pointer brings it in.
+    atRef.current = d.mode === "move" && l > 1 - w + 1e-6
+      ? [Math.min(Math.max(l + (e.clientX - d.x) / frame.width, 0), l), Math.min(Math.max(t + (e.clientY - d.y) / frame.height, 0), Math.max(0, 1 - h)), w, h]
+      : (d.mode === "move" ? movedAt : resizedAt)(d.at, frame, e.clientX - d.x, e.clientY - d.y);
   };
   const end = () => {
     const d = dragRef.current;
     if (!d) return;
     dragRef.current = null;
     setDragging(false);
-    if (atRef.current.some((v, i) => v !== d.at[i])) commit(atRef.current, `${d.mode === "move" ? "move" : "resize"} ${noun}`);
+    // Dropped back on or past the frame's edge it is the user's, inside the plot (the plot then takes its width back).
+    const frame = frameRef.current;
+    let dropped = frame ? movedAt(atRef.current, frame, 0, 0) : atRef.current;
+    if (frame && dragRoomRef.current > 0) {
+      // The plot is about to take its width back: keep the table's pixel size and place in it, not its share of the narrow frame.
+      const k = frame.width / (frame.width + dragRoomRef.current);
+      dropped = [dropped[0] * k, dropped[1], dropped[2] * k, dropped[3]];
+    }
+    if (atRef.current.some((v, i) => v !== d.at[i])) commit(dropped, `${d.mode === "move" ? "move" : "resize"} ${noun}`);
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget) return;
@@ -168,7 +204,7 @@ export default function GraphLayerBox({
     if (!d) return;
     e.preventDefault();
     e.stopPropagation();
-    const [l, t, w, h] = layer.at;
+    const [l, t, w, h] = besideAtRef.current ?? layer.at;
     const c = (v: number, hi: number) => Math.min(Math.max(v, 0), hi);
     commit([c(l + d[0], 1 - w), c(t + d[1], 1 - h), w, h], `move ${noun}`);
   };

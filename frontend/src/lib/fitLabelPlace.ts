@@ -89,6 +89,15 @@ export function fitTableAt(
   /** The real boxes (shares of the axes) of the fit labels in `avoid`, when known: a narrow label then takes only its own room. */
   boxes?: readonly { x: number; y: number; corner: LabelCorner; w: number; h: number }[],
 ): [number, number, number, number] | null {
+  return fitTableSpot(x, y, size, avoid, boxes)?.at ?? null;
+}
+
+/** `fitTableAt`, and whether its spot is CLEAR: no data point within `MARGIN` of it and no fit label under it. A plot with no clear spot is
+ *  the one whose results table goes beside it (lib/tableBeside; the export's counterpart is calc/figure_table_beside.py). */
+export function fitTableSpot(
+  x: readonly number[], y: readonly number[], size: readonly [number, number], avoid: readonly LabelCorner[],
+  boxes?: readonly { x: number; y: number; corner: LabelCorner; w: number; h: number }[],
+): { at: [number, number, number, number]; clear: boolean } | null {
   const [w, h] = size;
   const text = "x".repeat(Math.round((w - 0.03) / 0.0105)) + "\n".repeat(Math.round((h - 0.05) / 0.062));
   const corner = fitLabelPlace(x, y, text, avoid);
@@ -135,5 +144,5 @@ export function fitTableAt(
     }
   }
   const at = best ?? want;
-  return [at[0], at[1], w, h];
+  return { at: [at[0], at[1], w, h], clear: best !== null && bestKey[0] === 0 };
 }

@@ -1,0 +1,141 @@
+"""A results table BESIDE the plot (pure layer: matplotlib only).
+
+An app-placed table (its layer says ``auto``) first looks for a place inside the axes that
+covers nothing (``figure_table_fit.auto_table_box``). A plot with no such place, even at the
+smallest text, used to get the least-bad one: a table over data. The owner's rule instead: the
+plot narrows and the table sits to its right, the same on the screen
+(``frontend/src/lib/tableBeside.ts``) and in the file.
+
+The room is made LAST, once everything else is final (the layout, the legend fit): the table
+goes right of every decoration the axes draw (a Y2 or Y3 axis and its title, an outside legend,
+a colour bar, an offset or scale-factor text), the axes narrow by what the table needs, and the
+page keeps its size. The text starts at the size the table was asked for and shrinks to the
+floor until the plot keeps at least :data:`MIN_SHARE` of its width and the table fits the
+plot's height. When no size does, nothing moves: the table stays where
+``auto_table_box`` put it (the least-covered place) and a warning says so. Never clipped.
+
+A figure of several plots (a page, facets) is not rearranged: its tables keep their places.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+from quantized.calc.figure_table_fit import MIN_PT, need_inches
+from quantized.calc.figure_warnings import note_figure_warning
+
+__all__ = ["GAP_IN", "MIN_SHARE", "defer_beside", "place_beside_tables"]
+
+_ATTR = "_qz_beside_tables"
+MIN_SHARE = 0.6  # of its width the plot keeps; the same number on the screen (lib/tableBeside.ts)
+GAP_IN = 0.12  # between the last decoration of the plot and the table, inches
+_EDGE_IN = 0.1  # between the table and the page edge, inches
+_STACK_IN = 0.08  # between two tables of the column, inches
+_NO_ROOM = (
+    "A results table has no free place on the plot and the plot cannot narrow enough to hold it "
+    "beside; it covers part of the data. Enlarge the figure, or move or resize the table."
+)
+
+
+def defer_beside(
+    fig: Any, host: Any, table: Any, cells: Sequence[Sequence[str]], header: bool, size: float,
+    page_right: float = 1.0,
+) -> None:
+    """Remember an app-placed ``table`` that found no clear place inside the axes."""
+    fig.__dict__.setdefault(_ATTR, []).append((host, table, cells, header, size, page_right))
+
+
+def _bounds(ax: Any) -> tuple[float, ...]:
+    return tuple(round(float(v), 4) for v in ax.get_position().bounds)
+
+
+def _single_plot(fig: Any, host: Any) -> bool:
+    """One plot (with its twins and colour bars) on the figure."""
+    plots = {_bounds(a) for a in fig.axes if a.get_label() != "<colorbar>"}
+    return len(plots) <= 1 and host in fig.axes
+
+
+def _right_edge(fig: Any) -> float:
+    """The figure fraction right of everything the plot draws."""
+    renderer = fig.canvas.get_renderer()
+    inv = fig.transFigure.inverted()
+    edges = [a.get_tightbbox(renderer).transformed(inv).x1 for a in fig.axes]
+    edges += [lg.get_window_extent(renderer).transformed(inv).x1 for lg in fig.legends]
+    return float(max(edges))
+
+
+def _narrow(fig: Any, host: Any, by: float) -> None:
+    """The plot (twins included) ``by`` narrower, keeping its left edge; colour bars shift left."""
+    here = _bounds(host)
+    for a in fig.axes:
+        x0, y0, w, h = a.get_position().bounds
+        if a.get_label() == "<colorbar>":
+            a.set_position((x0 - by, y0, w, h))
+        elif _bounds(a) == here:
+            a.set_position((x0, y0, w - by, h))
+
+
+def _fits(
+    fig: Any, host: Any, items: list[Any], size: float, right: float, page_right: float,
+) -> tuple[float, list[tuple[float, float]]] | None:
+    """(how much the plot must narrow, each table's inches) at text ``size``, or None when the
+    plot would keep less than :data:`MIN_SHARE` of its width or the column is taller than it."""
+    width_in, height_in = (float(v) for v in fig.get_size_inches())
+    pos = host.get_position()
+    dims = [need_inches(host, cells, size, header) for _, cells, header in items]
+    col_w = max(w for w, _ in dims)
+    col_h = sum(h for _, h in dims) + _STACK_IN * (len(dims) - 1)
+    need = right + (GAP_IN + col_w + _EDGE_IN) / width_in - page_right
+    dx = max(0.0, need)
+    if pos.width - dx < MIN_SHARE * pos.width or col_h > pos.height * height_in:
+        return None
+    return dx, dims
+
+
+def place_beside_tables(fig: Any) -> None:
+    """Move the tables deferred by :func:`defer_beside` right of the plot (see the module doc)."""
+    waiting = fig.__dict__.pop(_ATTR, None)
+    if not waiting:
+        return
+    host = waiting[0][0]
+    if not _single_plot(fig, host):
+        return
+    page_right = min(w[5] for w in waiting)
+    items = [(w[1], w[2], w[3]) for w in waiting]
+    right = _right_edge(fig)
+    start = max(float(w[4]) for w in waiting)
+    size, found = start, None
+    while found is None and size >= MIN_PT:
+        found = _fits(fig, host, [(t, c, h) for t, c, h in items], size, right, page_right)
+        if found is None:
+            size -= 0.5
+    if found is None:
+        note_figure_warning(_NO_ROOM)
+        return
+    dx, dims = found
+    width_in, height_in = (float(v) for v in fig.get_size_inches())
+    pos0 = host.get_position()
+    if dx > 0:
+        for _ in range(4):  # what hangs right of the plot moves with it: measure again
+            _narrow(fig, host, dx)
+            moved = _right_edge(fig)
+            col_w = max(w for w, _ in dims)
+            dx = max(0.0, moved + (GAP_IN + col_w + _EDGE_IN) / width_in - page_right)
+            if dx < 1e-4:
+                break
+            if host.get_position().width - dx < MIN_SHARE * pos0.width:
+                _narrow(fig, host, -(pos0.width - host.get_position().width))  # give it back
+                note_figure_warning(_NO_ROOM)
+                return
+    pos = host.get_position()
+    x0 = _right_edge(fig) + GAP_IN / width_in
+    top = pos.y1
+    for (table, _cells, _header), (w_in, h_in) in zip(items, dims, strict=True):
+        wf, hf = w_in / width_in / pos.width, h_in / height_in / pos.height
+        bottom = (top - h_in / height_in - pos.y0) / pos.height
+        table._bbox = [(x0 - pos.x0) / pos.width, bottom, wf, hf]
+        table.set_fontsize(size)
+        table.set_clip_on(False)
+        table.set_clip_path(None)
+        top -= (h_in + _STACK_IN) / height_in

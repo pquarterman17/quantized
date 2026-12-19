@@ -20,11 +20,11 @@ from quantized.calc.figure_ink_hits import marker_hits
 from quantized.calc.figure_legend_fit import curve_hits
 from quantized.calc.figure_note_hits import note_hits
 from quantized.calc.figure_point_hits import point_hits
-from quantized.calc.figure_table_place import auto_spot, scene_of
+from quantized.calc.figure_table_place import BoxCost, auto_spot, scene_of
 
-__all__ = ["drop_printed_rows", "on_text", "table_box"]
+__all__ = ["MIN_PT", "auto_table_box", "drop_printed_rows", "need_inches", "on_text", "table_box"]
 
-_MIN_PT = 5.0  # smallest text a table shrinks to before it is allowed to cover the plot
+MIN_PT = 5.0  # smallest text a table shrinks to before it is allowed to cover the plot
 _MAX_SHARE = (0.6, 0.45)  # of the axes (width, height) a table may take while it can still shrink
 _PAD_V = 0.4  # of the font size, above and below the text together
 _PAD_H = 1.1  # of the font size, left and right together
@@ -131,21 +131,32 @@ def drop_printed_rows(host: Any, cells: Sequence[Sequence[str]]) -> list[list[st
     return keep if len(keep) >= 2 else [list(r) for r in cells]
 
 
+def need_inches(
+    host: Any, cells: Sequence[Sequence[str]], size: float, header: bool,
+) -> tuple[float, float]:
+    """The width and height, in inches, ``cells`` need at ``size`` points (the box a table
+    placed beside the plot takes; ``figure_table_beside``)."""
+    w, h = _need(host, cells, size, header)
+    px = host.get_window_extent(host.figure.canvas.get_renderer())
+    dpi = float(host.figure.dpi)
+    return w * px.width / dpi, h * px.height / dpi
+
+
 def _auto_box(
     host: Any, cells: Sequence[Sequence[str]], at: Sequence[float], size: float, header: bool,
-) -> tuple[float, float, float, float, float]:
+) -> tuple[float, float, float, float, float, BoxCost]:
     """An app-placed table: the requested place when nothing is under it (data, curve, bands,
-    legend, text); else the emptiest place, the text shrinking toward :data:`_MIN_PT` until a
+    legend, text); else the emptiest place, the text shrinking toward :data:`MIN_PT` until a
     place is clear, and the least-covered place when none is."""
     left, top, width, height = (float(v) for v in at)
     host.get_xlim()  # settle the lazy autoscale: the curves' pixels are final from here
     host.get_ylim()
     scene = scene_of(host)
     use = size
-    best: tuple[tuple[int, int], float, tuple[float, float, float, float, float]] | None = None
+    best: tuple[BoxCost, float, tuple[float, float, float, float, float]] | None = None
     while True:
         need_w, need_h = _need(host, cells, use, header)
-        while use - 0.5 >= _MIN_PT and (need_w > _MAX_SHARE[0] or need_h > _MAX_SHARE[1]):
+        while use - 0.5 >= MIN_PT and (need_w > _MAX_SHARE[0] or need_h > _MAX_SHARE[1]):
             use -= 0.5
             need_w, need_h = _need(host, cells, use, header)
         w, h = max(width, min(need_w, 1.0)), max(height, min(need_h, 1.0))
@@ -154,11 +165,25 @@ def _auto_box(
         if best is None or cost < best[0]:
             best = (cost, use, (lx, by, w, h, use))
         if cost == (0, 0):
-            return lx, by, w, h, use
-        if use - 0.5 < _MIN_PT:
-            return best[2]
+            return lx, by, w, h, use, cost
+        if use - 0.5 < MIN_PT:
+            return (*best[2], best[0])
         use -= 0.5
         width, height = min(width, need_w), min(height, need_h)
+
+
+def auto_table_box(
+    host: Any, cells: Sequence[Sequence[str]], at: Sequence[float], size: float, header: bool,
+) -> tuple[tuple[float, float, float, float, float], bool]:
+    """:func:`table_box` of an app-placed table, and whether its place is CLEAR (nothing under
+    it: no data, curve, band, legend or text). Not clear means the plot has no free spot at any
+    text size: the caller may put the table beside the plot instead."""
+    axes_px = host.get_window_extent(host.figure.canvas.get_renderer())
+    if axes_px.width <= 0 or axes_px.height <= 0:
+        left, top, width, height = (float(v) for v in at)
+        return (left, 1.0 - top - height, width, height, size), True
+    *box, cost = _auto_box(host, cells, at, size, header)
+    return (box[0], box[1], box[2], box[3], box[4]), cost == (0, 0)
 
 
 def table_box(
@@ -167,7 +192,7 @@ def table_box(
 ) -> tuple[float, float, float, float, float]:
     """``at`` grown to fit ``cells``: (left, bottom, width, height, font size), axes fractions.
 
-    The text shrinks (down to :data:`_MIN_PT`) before the box takes more than :data:`_MAX_SHARE`
+    The text shrinks (down to :data:`MIN_PT`) before the box takes more than :data:`_MAX_SHARE`
     of the axes, so a table on a small figure stays a table and not a wall. It stays at the
     requested place unless it would sit on text (a note, another table) there; only then is it
     moved, to the place covering least data, at the largest text that has one. An ``auto`` table
@@ -177,12 +202,12 @@ def table_box(
     if axes_px.width <= 0 or axes_px.height <= 0:
         return left, 1.0 - top - height, width, height, size
     if auto:
-        return _auto_box(host, cells, at, size, header)
+        return auto_table_box(host, cells, at, size, header)[0]
     host.get_xlim()  # settle the lazy autoscale: the curves' pixels are final from here
     host.get_ylim()
     use = size
     need_w, need_h = _need(host, cells, use, header)
-    while use - 0.5 >= _MIN_PT and (need_w > _MAX_SHARE[0] or need_h > _MAX_SHARE[1]):
+    while use - 0.5 >= MIN_PT and (need_w > _MAX_SHARE[0] or need_h > _MAX_SHARE[1]):
         use -= 0.5
         need_w, need_h = _need(host, cells, use, header)
     w, h = max(width, min(need_w, 1.0)), max(height, min(need_h, 1.0))
@@ -201,7 +226,7 @@ def table_box(
             best = (lx, by, w, h, use, (cost, pts))
         if cost == 0:
             return lx, by, w, h, use
-        if use - 0.5 < _MIN_PT:
+        if use - 0.5 < MIN_PT:
             return best[:5]
         use -= 0.5  # no clear place at this size: a smaller table may have one
         need_w, need_h = _need(host, cells, use, header)

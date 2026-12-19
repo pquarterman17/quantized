@@ -44,7 +44,8 @@ from matplotlib.ticker import FixedLocator, NullLocator
 
 from quantized.calc.figure_fit_label import place_marked_fit_labels
 from quantized.calc.figure_note_hits import LAYER_MARK
-from quantized.calc.figure_table_fit import drop_printed_rows, on_text, table_box
+from quantized.calc.figure_table_beside import defer_beside
+from quantized.calc.figure_table_fit import auto_table_box, drop_printed_rows, on_text, table_box
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["apply_layers", "validate_layers"]
@@ -243,22 +244,35 @@ def _draw_image(host: Any, spec: Mapping[str, Any]) -> Any:
     return ins
 
 
-def _draw_table(host: Any, spec: Mapping[str, Any]) -> Any:
+def _draw_table(host: Any, spec: Mapping[str, Any], ov: Mapping[str, Any]) -> Any:
     rows = [list(r) for r in spec["rows"]]
     width = max(1, *(len(r) for r in rows))
     cells = [[_literal(c) for c in r] + [""] * (width - len(r)) for r in rows]
     header = bool(spec.get("header", True))
-    *box, size = table_box(host, cells, spec["at"], _TEXT_SIZE, header, bool(spec.get("auto")))
+    auto = bool(spec.get("auto"))
+    clear = True
+    if auto:
+        (*box, size), clear = auto_table_box(host, cells, spec["at"], _TEXT_SIZE, header)
+    else:
+        *box, size = table_box(host, cells, spec["at"], _TEXT_SIZE, header)
     if on_text(host, box):
         # No place free of text even at the smallest size: drop the rows a note prints.
         cells = drop_printed_rows(host, cells)
-        *box, size = table_box(host, cells, spec["at"], _TEXT_SIZE, header, bool(spec.get("auto")))
+        if auto:
+            (*box, size), clear = auto_table_box(host, cells, spec["at"], _TEXT_SIZE, header)
+        else:
+            *box, size = table_box(host, cells, spec["at"], _TEXT_SIZE, header)
     table = host.table(cellText=cells, cellLoc="center", bbox=box)
     table.auto_set_font_size(False)
     table.set_fontsize(size)
     if header:
         for j in range(width):
             table[0, j].set_text_props(fontweight="bold")
+    if not clear:  # no free place inside the axes: beside the plot once the layout is final
+        from quantized.calc.figure_layout import page_pad_rect
+
+        rect = page_pad_rect(ov)
+        defer_beside(host.figure, host, table, cells, header, _TEXT_SIZE, rect[2] if rect else 1.0)
     return table
 
 
@@ -273,8 +287,10 @@ def apply_layers(host: Any, ov: Mapping[str, Any]) -> list[Any]:
     legend = host.get_legend()
     base = max(_ZORDER, legend.get_zorder() + 1 if legend is not None else 0)
     for i, spec in enumerate(ov.get("layers") or []):
-        draw = {"inset": _draw_inset, "image": _draw_image, "table": _draw_table}[spec["kind"]]
-        artist = draw(host, spec)
+        if spec["kind"] == "table":
+            artist = _draw_table(host, spec, ov)
+        else:
+            artist = {"inset": _draw_inset, "image": _draw_image}[spec["kind"]](host, spec)
         setattr(artist, LAYER_MARK, True)
         artist.set_zorder(base + i)  # stacked in list order, as the screen's boxes are
         out.append(artist)
