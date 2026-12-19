@@ -29,6 +29,7 @@ import { computeTransform, recordedProvenance, refsOf, transformStepText, type R
 import { rangedInput } from "../lib/signalRange";
 import { sigopXWindow } from "../lib/transformSigop";
 import { spectrogramXWindow } from "../lib/transformSpectrogram";
+import { transformErrorRule } from "../lib/transformErrorRule";
 import { transformProducer } from "../lib/transformProducer";
 import { stampWarnings } from "../lib/transformWarnings";
 import type { Dataset } from "../lib/types";
@@ -77,7 +78,10 @@ export async function commitTransformOutput(
   const data = stampWarnings(c.data, p.op, c.preview.warnings);
   const inputIsTarget = s().activeId === primary.id;
   const { label, code } = transformStepText(p, primary.name);
-  const { errorRoles, derivedFrom, ...patch } = c.datasetPatch ?? {};
+  const { errorRoles: patchRoles, derivedFrom, ...patch } = c.datasetPatch ?? {};
+  // Resample, Signal ops and Dataset math cannot carry the source's error: say so (lib/transformErrorRule.ts).
+  const errorRule = patchRoles ? { note: "" } : transformErrorRule(p.op, primary, data);
+  const errorRoles = patchRoles ?? errorRule.errorRoles;
   const warned = c.preview.warnings.length;
   const xWindow = p.op === "sigop" ? sigopXWindow(p) : p.op === "spectrogram" ? spectrogramXWindow(p) : undefined;
   // A signal op or Resample under a subset range read that subset: record those rows, not the whole analysis view.
@@ -97,7 +101,7 @@ export async function commitTransformOutput(
     ...(errorRoles ? { errorRoles } : {}),
     ...(derivedFrom ? { derivedFrom } : {}),
     patch,
-    status: `created ${c.name}${warned ? ` — ${warned} warning${warned === 1 ? "" : "s"} recorded in its metadata` : ""}`,
+    status: `created ${c.name}${warned ? ` — ${warned} warning${warned === 1 ? "" : "s"} recorded in its metadata` : ""}${errorRule.note ? `; ${errorRule.note}` : ""}`,
   });
   if (outcome.kind === "refused") throw new Error(outcome.reason);
   // "Repeat last action": this commit path (Resample, Average, Dataset math, joins, SIMS, sigop) re-runs itself.

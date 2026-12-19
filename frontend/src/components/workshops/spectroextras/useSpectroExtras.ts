@@ -16,6 +16,7 @@ import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { rowRangeKey } from "../../../lib/rangedView";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
 import { xUnitOf } from "../../../lib/transformResample";
+import { spectroErrorNote } from "./spectroErrors";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import { useActiveDataset } from "../../../store/useApp";
 import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
@@ -125,6 +126,8 @@ export function useSpectroExtras(): SpectroExtrasState {
       if (outcome.kind === "refused") { setError(outcome.reason); return; }
       notes.push(outcome.kind === "existing" ? `"${out.name}" is already added; nothing was duplicated.` : `Added "${out.name}".`);
     }
+    const lost = spectroErrorNote(active, tab);
+    if (lost) notes.push(`${lost}.`);
     setError(null);
     setDone(notes.join(" "));
   }

@@ -8,6 +8,7 @@
 import { useMemo, useState } from "react";
 
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
+import { errorNote } from "./mathExtrasErrors";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import type { Dataset } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -119,7 +120,7 @@ export function useMathExtras(): MathExtrasState {
           },
           name: out.output.name,
           data: out.output.data,
-          status: `created ${out.output.name}`,
+          status: `created ${out.output.name}${errorNote(out.output.sources[0], mode)}`,
         });
         if (o.kind === "refused") setError(o.reason);
       } catch (e) {
