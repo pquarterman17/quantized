@@ -6,6 +6,44 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-19
+
+This release covers PRs #1836-#1866 since v0.55.0. Fit curves now draw smooth on screen and in export and follow the axis of the curve they fit; the XRD peak search was rebuilt and checked against every 1-D scan in the test corpus; drag and drop reaches worksheets, legends, fit ranges and the Figure Page; and a batch of panel, legend and plot fixes. Workspace files are unchanged: this build reads and writes `.dwk` versions up to 13, like v0.55.0. One new optional key (`panel.cellChannels`) is written only when a panel window splits a sheet per channel, an option that is off by default; v0.55.0 and earlier ignore the key and draw every channel of such a cell on one axis.
+
+### Added
+
+- **Smooth fit curves.** Fitted models are drawn on a dense grid instead of joining the data points, on screen and in PNG/SVG/PDF export, for curve, equation, extended, global, peak, ODR, York and robust fits, including confidence and prediction bands and peak components (#1864, #1865).
+- **XRD peak search** for powder 2θ scans: Kα1/Kα2 doublets fitted as tied pairs (on by default when the file declares both lines, with the Kα2 share measured per pattern and a single-peak fallback when it is absent); a broad low-angle hump treated as background; Kβ, tungsten L and harmonic satellites screened by Bragg's law; every rejected candidate listed under "Not listed" with its reason (#1861, #1866).
+- **Assumed Cu Kα.** A 2θ scan that declares no wavelength is treated as Cu Kα and says so next to the option and in the d-spacing header; another anode (Co, Mo, Cr, Fe, Ag) or none can be picked (#1866).
+- **Show peak components**: an option to draw each fitted peak and the baseline under the joint fit, on the plot and in export (#1856).
+- **Drag and drop**: drag worksheet columns onto a graph, reorder columns, drop files onto a graph (#1846); drag legend rows to reorder, move or copy curves between windows, drop datasets on Figure Page slots (#1848); drag fit range handles and drop the results table on a graph (#1849); drop an error column on a graph to bind it as error bars (#1862).
+- **Snap to** dropdown in the export dialog for standard aspect ratios and journal sizes (#1839).
+- Curve fit weights by a bound Y uncertainty by default, global fit included; saved fits keep their own weighting (#1844, #1852).
+- Peak review flags mark fits whose centre, width or height look doubtful, with a summary of which peaks need review (#1859).
+- Panel windows can split a sheet into one cell per channel (off by default) (#1841, #1858).
+
+### Changed
+
+- A fit of a curve on the right (or a third) Y axis is drawn on that axis, on screen and in export, and moves with its curve when the curve changes axis (#1865).
+- The XRD search no longer drops strong real peaks: its height and width floors are relative to the noise and the scan step, so weak film peaks beside a strong substrate peak and very narrow high-resolution peaks are found (#1866).
+- Rocking curves get no Kα doublet and no d-spacing column; reflectivity and map scans get no d column; 2-D maps are refused by the peak search (#1866).
+- Fit-each keeps each peak in its own window and never drops one (#1859).
+- Series colours are more distinct; automatic axis titles no longer end in "…" (#1860).
+- Panel recipes build a new window over the selection, in selection order; a Figure Page drop is one undo step (#1858).
+- Narrow panel-window cells wrap into rows and scroll when short; the panel grid uses the window's height (#1854, #1862).
+- Legends in narrow plots keep the swatch and text apart; tiny frames get a compact legend; an unplaced legend goes to the emptiest spot, and a placed one never moves (#1857, #1862).
+- The fit label shows the equation and R² only when the results table is shown; the results table and legend stay off data and text (#1840, #1852).
+- Faster startup: the template store, document windows and fit preview load on demand (#1847).
+
+### Fixed
+
+- A plain graph that becomes live keeps its Y2, Y3, log scales and typed titles (#1855, #1853).
+- Files join the graph they are dropped on; docked tiles take drops; Esc clears drop highlights (#1851).
+- Imports handle thousands separators and units rows; XRR scans are typed as reflectometry (#1841).
+- Line and scatter usability at laptop sizes; pointer hover readout and log-axis hints (#1838, #1843).
+- Panel cells draw like the single plot, and factors and titles never collide (#1845).
+- Page units convert correctly; panel export titles name their channel (#1852, #1856).
+
 ## [0.55.0] - 2026-12-18
 
 This release covers PRs #1817-#1834 since v0.54.0. Fitting now says when the data cannot determine a parameter and keeps its results readable on the figure; overlays keep their error bars; multi-panel figures gain shared axes and a page legend; analysis tools get room on small screens; and a batch of line, scatter and general usability fixes. Workspace files are unchanged: this build reads and writes `.dwk` versions up to 13, like v0.54.0. Two new optional page keys (`sharedAxes`, `pageLegend`) are written only when switched on; a release that does not know them draws the page with per-panel axes and legends.
