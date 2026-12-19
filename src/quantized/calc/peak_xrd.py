@@ -26,7 +26,7 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.ndimage import median_filter
 
 from .peak_ka2 import Ka2Spec, screen_ka2
-from .peak_noise import estimate_noise
+from .peak_noise import estimate_noise, poisson_noise_scale
 from .peak_residual import add_residual_peaks
 from .peak_screen import screen_broad, screen_pedestal
 from .peaks import find_peaks_robust
@@ -82,7 +82,9 @@ def find_xrd_peaks(
     dx = float(np.median(np.abs(np.diff(xv))))
     smooth = max(_MIN_SMOOTH_PTS, round(float(opts.get("min_width_deg", 0.01)) / dx))
     if peaks and bool(np.all(np.diff(xv) > 0)):
-        peaks, humps = screen_pedestal(xv, yv - bg, _signal_sigma(yv, smooth), peaks, smooth)
+        # judged against the noise of the BASELINE: a candidate's own counts are not its noise
+        base_sigma = estimate_noise(yv) * poisson_noise_scale(yv, _LEVEL_WIDTHS * smooth)
+        peaks, humps = screen_pedestal(xv, yv - bg, base_sigma, peaks, smooth)
         rejected += humps
     if ka2 is not None:
         peaks, copies = screen_ka2(peaks, ka2, dx)

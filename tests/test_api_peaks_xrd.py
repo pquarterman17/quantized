@@ -21,10 +21,12 @@ def _body(**extra):
 def test_find_xrd_lists_reflections_and_reports_what_it_removed():
     plain = client.post("/api/peaks/find-xrd", json=_body()).json()
     out = client.post("/api/peaks/find-xrd", json=_body(**LINES)).json()
-    assert len(plain["peaks"]) > len(PEAKS) and plain["rejected"] == []  # no lines: copies stay
+    assert len(plain["peaks"]) > len(PEAKS)  # no lines: copies stay
+    assert not [r for r in plain["rejected"] if r["kind"] == "ka2"]
     assert sorted(round(p["center"]) for p in out["peaks"]) == [30, 60, 85]
-    assert {r["kind"] for r in out["rejected"]} == {"ka2"}
-    assert all("Kα2 copy of the peak at" in r["reason"] for r in out["rejected"])
+    assert "ka2" in {r["kind"] for r in out["rejected"]}
+    copies = [r for r in out["rejected"] if r["kind"] == "ka2"]
+    assert all("Kα2 copy of the peak at" in r["reason"] for r in copies)
     assert len(out["background"]) == len(_body()["x"])
 
 
@@ -35,7 +37,7 @@ def test_find_xrd_lean_mode_returns_a_result_handle():
 
 def test_an_implausible_line_pair_is_ignored_not_an_error():
     out = client.post("/api/peaks/find-xrd", json=_body(ka1_a=1.5444, ka2_a=1.5406)).json()
-    assert out["rejected"] == []
+    assert not [r for r in out["rejected"] if r["kind"] == "ka2"]
 
 
 def test_fit_with_lines_is_a_doublet_fit_at_the_ka1_centre():

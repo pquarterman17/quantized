@@ -46,7 +46,8 @@ def test_ka2_copies_are_not_listed_but_are_reported():
     found, _, rej = find_xrd_peaks(x, y, ka2=CU)
     assert len(with_copies) == 2 * len(peaks) - 1  # all but the unresolved 30 deg copy
     assert len(found) == len(peaks) and all(_hits(found, [c for c, _, _ in peaks]))
-    assert rej and all(r["kind"] == "ka2" for r in rej)
+    rej = [r for r in rej if r["kind"] == "ka2"]  # a noise bump may also be reported
+    assert rej
     for r in rej:
         assert r["center"] == pytest.approx(ka2_center(r["parentCenter"], CU), abs=0.05)
 
@@ -102,3 +103,30 @@ def test_default_detector_is_unchanged_without_the_xrd_options():
     b, bgb = find_peaks_robust(x, y, strict_prominence=True, resolve_neighbours=False,
                                noise_model="constant")
     assert repr(a) == repr(b) and np.array_equal(bga, bgb)  # repr: the area is NaN
+
+
+def test_a_marginal_peak_on_noisy_raw_counts_is_still_found():
+    # Cu3Au-like: raw counts, ~18 count background, a 5-sigma (311) at 85.8 deg. The count-noise
+    # threshold applies to the prominence and the matched filter, not to the single highest
+    # sample, and a noisy top is not cut to 2 samples above half by one noise dip.
+    hit = 0
+    for seed in range(10):
+        peaks = [(41.5, 0.12, 115.0), (48.3, 0.2, 40.0), (71.0, 0.2, 40.0), (85.8, 0.10, 22.0)]
+        x, y = pattern(peaks, ka2=False, scale=1.0, bg=(14.0, 40.0, 10.0), x0=22, x1=100,
+                       dx=0.02, seed=seed)
+        found, _, _ = find_xrd_peaks(x, y)
+        hit += any(abs(p["center"] - 85.8) < 0.1 for p in found)
+    assert hit >= 8
+
+
+def test_the_wing_of_a_very_strong_peak_is_not_a_second_peak():
+    # 2e6-count film peak: narrow core + broad wing, which a symmetric pseudo-Voigt cannot
+    # follow. The data fall monotonically on the flank, so neither the maximum search nor
+    # the residual search may list a 0.3 % "peak" there.
+    from _xrd_synth import _pv
+
+    x = np.arange(10, 60, 0.005)
+    lam = 20 + 1.8e6 * _pv(x, 41.2, 0.07, 0.5) + 0.35e6 * _pv(x, 41.2, 0.45, 1.0)
+    y = np.random.default_rng(1).poisson(lam).astype(float)
+    found, _, _ = find_xrd_peaks(x, y)
+    assert [round(p["center"], 1) for p in found] == [41.2]

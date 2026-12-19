@@ -42,6 +42,10 @@ WIDTH_BAND = (0.5, 2.5)
 #: profile, which a symmetric pseudo-Voigt cannot follow (real tops are narrow
 #: core + broad base, and asymmetric at low angle).
 MIN_SEPARATION_FWHM = 0.75
+#: An added peak must be at least this fraction of the cluster's tallest fitted peak: the
+#: residual of a very strong peak (2e6 counts) carries profile misfit of a few tenths of
+#: a percent that is statistically "significant" yet is the peak's own wing, not a peak.
+MIN_REL_HEIGHT = 0.03
 #: At most this many peaks are added to one cluster.
 MAX_ADDED = 3
 _ETA0 = 0.6
@@ -178,6 +182,7 @@ def add_residual_peaks(
                 chi2 - chi2b >= MIN_CHI2_DROP
                 and WIDTH_BAND[0] * fw_med <= fw_fit <= WIDTH_BAND[1] * fw_med
                 and h_new >= MIN_SNR * sig_here / math.sqrt(w)
+                and h_new >= MIN_REL_HEIGHT * max(float(th2[3 + 3 * i]) for i in range(k))
                 and all(abs(c_fit - c) >= MIN_SEPARATION_FWHM * 0.5 * (fw_fit + fw) for c, fw in
                         [(float(th2[4 + 3 * i]), float(th2[5 + 3 * i])) for i in range(k)])
             )

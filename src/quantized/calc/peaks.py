@@ -36,7 +36,8 @@ def _matlab_round(x: float) -> int:
 
 
 def _estimate_fwhm(
-    x: NDArray[np.float64], residual: NDArray[np.float64], idx: int, n: int, base: float = 0.0
+    x: NDArray[np.float64], residual: NDArray[np.float64], idx: int, n: int,
+    base: float = 0.0,
 ) -> tuple[float, int]:
     """FWHM via half-max crossings (linearly interpolated) + points above half.
 
@@ -82,6 +83,25 @@ def _estimate_fwhm(
         fw = abs(x[min(n - 1, idx + 1)] - x[max(0, idx - 1)])
     n_above = int(np.sum(residual[max(0, l_idx) : min(n, r_idx + 1)] >= half_max))
     return fw, n_above
+
+
+def _is_raw_bump(y: NDArray[np.float64], idx: NDArray[np.intp], width: int) -> NDArray[np.bool_]:
+    """Candidates that are a bump of the RAW data, not a bend in a flank.
+
+    On the tail of a very strong peak the residual over a smooth baseline can have a
+    maximum although the data fall monotonically (a 0.5 % "peak" on the 41.2 deg
+    flank of a 2e6-count film peak). A real peak, however small, is higher than the
+    data one peak width to each side, on a ``width``-point average.
+    """
+    w = max(3, int(width) | 1)
+    n = y.size
+    ys = np.convolve(np.pad(y, w // 2, mode="edge"), np.ones(w) / w, mode="valid")
+    out = np.zeros(idx.size, dtype=bool)
+    for k, i in enumerate(idx):
+        lo, hi = max(0, int(i) - w), min(n - 1, int(i) + w)
+        top = float(np.max(ys[max(0, int(i) - w // 2) : int(i) + w // 2 + 1]))
+        out[k] = top >= float(ys[lo]) and top >= float(ys[hi])
+    return out
 
 
 def find_peaks_robust(
@@ -172,7 +192,7 @@ def find_peaks_robust(
 
     is_max = np.zeros(n, dtype=bool)
     is_max[1:-1] = (residual[1:-1] >= residual[:-2]) & (residual[1:-1] > residual[2:])
-    is_max &= residual >= snr_thr * local_noise
+    is_max &= residual >= snr_thr * global_noise
     max_idx = np.flatnonzero(is_max)
     if max_idx.size == 0:
         return [], bg
@@ -195,14 +215,23 @@ def find_peaks_robust(
     if max_idx.size == 0:
         return [], bg
 
+    wres = np.convolve(np.pad(residual, 1, mode="edge"), np.ones(3) / 3.0, mode="valid")
     pk_fwhm = np.zeros(max_idx.size)
     valid = np.ones(max_idx.size, dtype=bool)
     for k in range(max_idx.size):
         base = float(residual[max_idx[k]] - prom[k]) if resolve_neighbours else 0.0
         fw, n_above = _estimate_fwhm(xv, residual, int(max_idx[k]), n, base)
+        if resolve_neighbours and n_above < min_width_pts and fw >= 0.5 * min_width_pts * dx:
+            # one noise dip at the half level can cut the count of a real, noisy top
+            # short; give a candidate whose half-width still spans half the minimum
+            # peak width the count on a 3-point average (a single-sample spike does
+            # not qualify, and the matched filter below still has to confirm it).
+            n_above = _estimate_fwhm(xv, wres, int(max_idx[k]), n, base)[1]
         pk_fwhm[k] = fw
         if fw < min_width_deg or fw > max_width_deg or n_above < min_width_pts:
             valid[k] = False
+    if resolve_neighbours:
+        valid &= _is_raw_bump(yv, max_idx, min_width_pts)
     if noisy:
         valid &= matched_filter_keep(
             residual, max_idx, global_noise, min_width_pts, snr_thr, scale if poisson else None
