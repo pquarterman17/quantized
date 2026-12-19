@@ -63,6 +63,7 @@ import {
   type GlobalSource,
 } from "./globalFitData";
 import { denseGlobalOverlays } from "./globalDense";
+import { globalFitRecordInputs } from "./globalFitRecord";
 import { takeBackOverlay } from "./fitOverlayOwnership";
 import { useExtendedGlobalOverlays } from "./useExtendedGlobalOverlays";
 import { planGlobalWeighting } from "./globalWeighting";
@@ -351,6 +352,9 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
         curveFit: true,
       }));
       const overlays = await denseGlobalOverlays(plain, data.map(({ ds }) => ds.data), modelList, fit); // smooth curves (lib/fitDense.ts)
+      // Durable: each member's parameters and the recipe that redraws its curve smooth after a save and reopen.
+      const records = globalFitRecordInputs(plain, data.map(({ ds }) => ds), modelList, fit);
+      if (records.length) void import("../../../store/fitCurveRecordStore").then((m) => records.forEach(m.publishFitCurveRecord));
       setShown(null);
       stamp.record(launchKey);
       setResult({ fit, members, overlays, weighting: plan.text });
