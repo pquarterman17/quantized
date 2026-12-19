@@ -26,15 +26,23 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.ndimage import median_filter
 
 from .peak_ka2 import Ka2Spec, screen_ka2
-from .peak_noise import estimate_noise, poisson_noise_scale
+from .peak_noise import COUNT_FLOOR_REL, estimate_noise, poisson_noise_scale
 from .peak_residual import add_residual_peaks
 from .peak_screen import screen_broad, screen_pedestal
+from .peak_xrd_drops import report_dropped
 from .peaks import find_peaks_robust
 
 __all__ = ["find_xrd_peaks"]
 
 _MIN_SMOOTH_PTS = 4
 _SIGNAL_SMOOTH = 9  # samples: the short window the count noise follows the signal over
+#: The relative prominence floor (2 % of the tallest peak) is capped at this many local
+#: sigma, and the "samples above half maximum" rule is waived for a candidate whose
+#: half height is this many sigma up (see ``find_peaks_robust``). 8 sigma: a noise
+#: maximum is a ~1e-15 event, so nothing real is traded for the weak-peak recall.
+_FLOOR_SIGMA = 8.0
+#: The narrowest FWHM kept is this many scan steps (below that it is a spike).
+_MIN_WIDTH_STEPS = 2.0
 _LEVEL_WIDTHS = 40  # the reference level is a running median this many peak widths wide
 
 
@@ -42,7 +50,7 @@ def _signal_sigma(y: NDArray[np.float64], smooth_pts: int) -> NDArray[np.float64
     """Per-sample noise sigma for count data, following the SIGNAL (a strong
     peak's top is noisier than the baseline): global sigma x
     ``max(1, sqrt(yhat / ref))`` with ``ref`` the running-median level."""
-    g = estimate_noise(y)
+    g = estimate_noise(y, COUNT_FLOOR_REL)
     size = min(_LEVEL_WIDTHS * smooth_pts | 1, y.size | 1)
     ref = float(np.median(median_filter(np.maximum(y, 0.0), size=size, mode="nearest")))
     if not ref > 0:
@@ -67,23 +75,31 @@ def find_xrd_peaks(
     K-alpha2 copies into the residual model. ``find_kwargs`` go to
     ``find_peaks_robust`` (``snr_threshold``, ``max_peaks``, ``bg_method`` ...)
     over the XRD-mode defaults. ``rejected`` entries carry ``center``,
-    ``fwhm``, ``height``, ``kind`` (``"broad"`` | ``"pedestal"`` | ``"ka2"``) and ``reason``.
+    ``fwhm``, ``height``, ``kind`` (``"broad"`` | ``"pedestal"`` | ``"ka2"`` | ``"dropped"``)
+    and ``reason``.
     """
     xv = np.asarray(x, dtype=float).ravel()
     yv = np.asarray(y, dtype=float).ravel()
+    dx = float(np.median(np.abs(np.diff(xv)))) if xv.size > 1 else 1.0
     opts: dict[str, Any] = {
-        "strict_prominence": True, "resolve_neighbours": True, "noise_model": "poisson",
+        "strict_prominence": True, "resolve_neighbours": True, "noise_model": "measured",
+        "noise_prominence_floor": _FLOOR_SIGMA, "waive_count_snr": _FLOOR_SIGMA,
+        # the width floor follows the scan step: a fixed 0.01 deg rejects a 0.008 deg line
+        # measured at 0.0004 deg steps, while a spike is below ~2 steps at any step
+        "min_width_deg": min(0.01, _MIN_WIDTH_STEPS * dx),
     }
     opts.update(find_kwargs)
-    peaks, bg = find_peaks_robust(xv, yv, **opts)
+    dropped: list[dict[str, Any]] = []
+    peaks, bg = find_peaks_robust(xv, yv, dropped=dropped, **opts)
     if not peaks:
-        return peaks, bg, []
+        return peaks, bg, report_dropped(dropped, [], [])
     peaks, rejected = screen_broad(peaks)
-    dx = float(np.median(np.abs(np.diff(xv))))
     smooth = max(_MIN_SMOOTH_PTS, round(float(opts.get("min_width_deg", 0.01)) / dx))
     if peaks and bool(np.all(np.diff(xv) > 0)):
         # judged against the noise of the BASELINE: a candidate's own counts are not its noise
-        base_sigma = estimate_noise(yv) * poisson_noise_scale(yv, _LEVEL_WIDTHS * smooth)
+        base_sigma = estimate_noise(yv, COUNT_FLOOR_REL) * poisson_noise_scale(
+            yv, _LEVEL_WIDTHS * smooth
+        )
         peaks, humps = screen_pedestal(xv, yv - bg, base_sigma, peaks, smooth)
         rejected += humps
     if ka2 is not None:
@@ -93,5 +109,6 @@ def find_xrd_peaks(
         peaks = add_residual_peaks(
             xv, yv, bg, peaks, spec=ka2, sigma=_signal_sigma(yv, smooth), smooth_pts=smooth
         )
+    rejected += report_dropped(dropped, peaks, rejected)
     rejected.sort(key=lambda r: r["center"])
     return peaks, bg, rejected

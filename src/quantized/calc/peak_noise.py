@@ -24,16 +24,28 @@ from scipy.ndimage import median_filter
 from .peak_prominence import compute_prominence
 
 __all__ = [
+    "COUNT_FLOOR_REL",
+    "FLOOR_REL",
     "estimate_noise",
     "matched_filter_keep",
     "noise_floor",
     "noise_floor_offset",
     "poisson_noise_scale",
+    "rolling_noise",
 ]
 
 
-def noise_floor(y: NDArray[np.float64]) -> float:
-    return float(np.max(y)) * 1e-6
+#: Noise below this fraction of the tallest sample is "no noise" (the MATLAB default).
+FLOOR_REL = 1e-6
+#: Count data (``noise_model`` poisson / measured): a scan spanning 7 decades (1e7
+#: counts over a 100-count baseline of sigma ~5) has real noise BELOW 1e-6 of its
+#: maximum, and the default floor then declares it noise-free and switches every
+#: noise filter off. Counting noise is never absent, so the floor sits 1000x lower.
+COUNT_FLOOR_REL = 1e-9
+
+
+def noise_floor(y: NDArray[np.float64], rel: float = FLOOR_REL) -> float:
+    return float(np.max(y)) * rel
 
 
 _LAGS = (1, 2, 4, 8, 16, 32)
@@ -47,7 +59,7 @@ def _lag_sigma(y: NDArray[np.float64], lag: int) -> float:
     return 1.4826 * float(np.median(np.abs(d2 - np.median(d2)))) / math.sqrt(6.0)
 
 
-def estimate_noise(y: NDArray[np.float64]) -> float:
+def estimate_noise(y: NDArray[np.float64], rel: float = FLOOR_REL) -> float:
     """Robust noise sigma: MAD of second differences / sqrt(6), over several
     lags, floored.
 
@@ -72,7 +84,7 @@ def estimate_noise(y: NDArray[np.float64]) -> float:
     only read the signal's own curvature), and the floor is returned exactly
     as before -- the MATLAB golden case is unchanged.
     """
-    floor = noise_floor(y)
+    floor = noise_floor(y, rel)
     sigma = _lag_sigma(y, 1) if y.size >= 3 else 0.0
     if sigma <= floor:
         return floor
@@ -135,6 +147,36 @@ def poisson_noise_scale(y: NDArray[np.float64], width: int) -> NDArray[np.float6
     if not ref > 0:
         return np.ones_like(y)
     return np.asarray(np.maximum(1.0, np.sqrt(level / ref)), dtype=float)
+
+
+def rolling_noise(y: NDArray[np.float64], window: int) -> NDArray[np.float64]:
+    """Per-sample noise sigma MEASURED over ``window`` samples around each one.
+
+    ``estimate_noise`` is one number for the whole scan, and ``poisson_noise_scale``
+    assumes the noise follows ``sqrt(counts)``. A detector that is saturated, or a
+    peak top recorded with a dead-time / attenuator correction, scatters by several
+    times that (6e4-count plateau: +-2e3 against sqrt = 245), and every noise
+    maximum on it then reads as a peak. This is the same MAD of second differences,
+    taken in blocks of half a window and interpolated, so it follows the data
+    wherever it is noisy; a locally linear trend cancels in the difference and a
+    few real peaks in the window do not move a median.
+    """
+    n = y.size
+    w = max(9, int(window))
+    if n < 3 or w >= n:
+        return np.full(n, estimate_noise(y) if n >= 3 else 0.0)
+    d2 = np.zeros(n)
+    d2[1:-1] = y[2:] - 2 * y[1:-1] + y[:-2]
+    step = max(1, w // 2)
+    centers = np.arange(0, n, step)
+    sig = np.empty(centers.size)
+    for k, c in enumerate(centers):
+        seg = d2[max(1, c - w // 2) : min(n - 1, c + w // 2 + 1)]
+        sig[k] = (
+            1.4826 * float(np.median(np.abs(seg - np.median(seg)))) / math.sqrt(6.0)
+            if seg.size >= 3 else 0.0
+        )
+    return np.asarray(np.interp(np.arange(n), centers, sig), dtype=float)
 
 
 def matched_filter_keep(

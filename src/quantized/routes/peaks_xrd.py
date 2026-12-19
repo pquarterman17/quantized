@@ -44,7 +44,10 @@ def find_xrd(req: FindXrdPeaksRequest, response: Response) -> dict[str, Any]:
     """Find reflections in a powder pattern; returns peaks, background, rejected."""
     x, y = source_xy(req, response)
     peaks, background, rejected = call_calc(
-        find_xrd_peaks, x, y, ka2=req.spec(), **{k: getattr(req, k) for k in _FIND_FIELDS}
+        find_xrd_peaks, x, y, ka2=req.spec(),
+        # only what the client set: the calc's XRD defaults (e.g. a width floor that follows
+        # the scan step) must not be overridden by the request model's generic ones
+        **{k: getattr(req, k) for k in _FIND_FIELDS if k in req.model_fields_set},
     )
     body = find_response(
         x, y, peaks, background, return_background=req.return_background,
