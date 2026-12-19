@@ -27,8 +27,9 @@ const rowXOf = (ds: Dataset, xKey: number | null): (number | null)[] =>
  *  no record belongs to these exact rows. A curve whose grid cannot be evaluated (offline, an unknown model) is still
  *  named, and keeps its rows. */
 export async function restoreRecordedCurve(fit: FitOverlay, ds: Dataset): Promise<FitOverlay | null> {
-  const rec = readFitCurveRecord([...useApp.getState().analysisResults, ...heldFitRecords()], ds.id, fit.binding.yKey);
-  if (!rec || rec.digest !== curveDigest(fit.y)) return null;
+  const digest = curveDigest(fit.y);
+  const rec = readFitCurveRecord([...useApp.getState().analysisResults, ...heldFitRecords()], ds.id, fit.binding.yKey, digest);
+  if (!rec || rec.digest !== digest) return null;
   // The curve keeps the look it was saved with (Quick Fit's is the plain one, every other fit's is the curve-fit look).
   const named: FitOverlay = { ...fit, name: fitOverlayName(rec.label) };
   const rowX = rowXOf(ds, fit.binding.xKey);

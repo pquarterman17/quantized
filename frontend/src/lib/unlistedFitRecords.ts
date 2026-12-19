@@ -31,6 +31,7 @@ export function takeUnlistedFitRecords(results: AnalysisResult[]): AnalysisResul
   return keep.length === results.length ? results : keep;
 }
 
+/** `datasetId` null: a window that follows the active worksheet; the rows' digest then decides alone. */
 interface Drawn { datasetId: string | null; y: readonly (number | null | undefined)[] }
 
 /** `results` plus every held record whose curve is among `drawn` (the fit overlays a save writes). */
@@ -39,7 +40,7 @@ export function withHeldFitRecords(results: AnalysisResult[], drawn: readonly Dr
   const extra = [...held.values()].filter((r) => {
     const digest = (r.parameters as { digest?: unknown } | undefined)?.digest;
     const own = r.plotBindings?.[0]?.datasetId;
-    return typeof digest === "string" && drawn.some((d) => d.datasetId === own && curveDigest(d.y) === digest)
+    return typeof digest === "string" && drawn.some((d) => (d.datasetId === null || d.datasetId === own) && curveDigest(d.y) === digest)
       && !results.some((x) => x.id === r.id);
   });
   return extra.length ? [...results, ...extra] : results;

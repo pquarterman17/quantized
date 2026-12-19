@@ -25,6 +25,8 @@ export const FIT_CURVE_PRODUCER = { id: "fit-curve", label: "Model fit", version
 /** The record of a Quick Fit curve. Quick Fit is a live preview: its record is never a listed result (lib/unlistedFitRecords.ts). */
 export const QUICK_FIT_PRODUCER = { id: "quick-fit-curve", label: "Quick Fit curve", version: 1 } as const;
 export const fitCurveResultId = (datasetId: string, yKey: number): string => `analysis-fit-curve-${datasetId}-${yKey}`;
+/** A Quick Fit record has its own id, so it never replaces or hides the listed record of a fit the user ran on the same curve. */
+export const quickFitResultId = (datasetId: string, yKey: number): string => `analysis-quick-fit-curve-${datasetId}-${yKey}`;
 
 /** A short digest of a curve's row values (10 significant digits; gaps count): equal curves hash equal. */
 export function curveDigest(y: readonly (number | null | undefined)[]): string {
@@ -60,7 +62,7 @@ export function fitCurveResult(i: FitCurveRecordInput): AnalysisResult {
   const now = i.now ?? new Date().toISOString();
   return {
     version: 1,
-    id: fitCurveResultId(i.dataset.id, i.yKey),
+    id: (i.producer === QUICK_FIT_PRODUCER ? quickFitResultId : fitCurveResultId)(i.dataset.id, i.yKey),
     name: `${i.label} · ${i.dataset.name}`,
     producer: i.producer ?? FIT_CURVE_PRODUCER,
     sources: [{ datasetId: i.dataset.id, role: "input" }],
@@ -84,8 +86,11 @@ export interface ReadRecord { label: string; recipe: CurveRecipe; digest: string
 const nums = (v: unknown): v is number[] => Array.isArray(v) && v.length > 0 && v.every((n) => typeof n === "number" && Number.isFinite(n));
 
 /** The record of the curve on (`datasetId`, `yKey`), read defensively (a file can say anything), or null. */
-export function readFitCurveRecord(results: readonly AnalysisResult[], datasetId: string, yKey: number): ReadRecord | null {
-  const r = results.find((x) => x.id === fitCurveResultId(datasetId, yKey) && (x.producer.id === FIT_CURVE_PRODUCER.id || x.producer.id === QUICK_FIT_PRODUCER.id));
+export function readFitCurveRecord(results: readonly AnalysisResult[], datasetId: string, yKey: number, want?: string): ReadRecord | null {
+  // A fit the user ran and a Quick Fit preview can both have a record for this curve: the one whose rows are the curve's wins.
+  const mine = results.filter((x) => (x.id === fitCurveResultId(datasetId, yKey) && x.producer.id === FIT_CURVE_PRODUCER.id)
+    || (x.id === quickFitResultId(datasetId, yKey) && x.producer.id === QUICK_FIT_PRODUCER.id));
+  const r = mine.find((x) => want !== undefined && (x.parameters as { digest?: unknown } | undefined)?.digest === want) ?? mine[0];
   const p = r?.parameters as Record<string, unknown> | undefined;
   const c = p?.curve as Record<string, unknown> | undefined;
   if (!p || !c || typeof p.digest !== "string" || typeof p.label !== "string") return null;
