@@ -72,6 +72,7 @@ export default function PeakXrdNotes({ metadata, rejected, info = null, datasetI
         <div className="qzk-ds-meta" title="The file declares no wavelength, so the Kα lines, satellites and d-spacings assume this anode.">
           {anode === "off" ? "Source: none assumed " : `Source: assumed ${info?.source.anode ?? anode} Kα `}
           <select
+            className="qz-select"
             aria-label="Assumed X-ray anode"
             value={anode}
             onChange={(e) => setAnode(e.target.value)}
