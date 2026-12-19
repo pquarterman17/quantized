@@ -32,7 +32,7 @@ import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSe
 import { analysisSelectionData } from "../../../lib/analysisSelection";
 import { analysisTargetDataset } from "../../../lib/analysisInputs";
 import { exportCornerPlot } from "./curveFitCornerPlot";
-import { weightingNow, weightingOf } from "./fitWeighting";
+import { weightingNow, weightingOf, weightUnusable } from "./fitWeighting";
 import { byColumnOptions } from "./byColumnOptions";
 import { useCurveFitSeed } from "./useCurveFitSeed";
 import { followRefits } from "../../../store/curveFitRefit";
@@ -92,6 +92,8 @@ export interface CurveFitState {
   /** True when the primary fit channel has a designated error column (enables
    *  the "Y error column" mode). */
   hasYErr: boolean;
+  /** Why that designated column cannot weight this fit (zeros, blanks), else null. */
+  yErrIssue: string | null;
   /** Non-fatal weighting note (e.g. missing/invalid error column → fit ran
    *  unweighted); null when weighting resolved cleanly. */
   weightNote: string | null;
@@ -216,9 +218,15 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
     return c && !c.refusal && c.yKey !== undefined ? { yKey: c.yKey } : null;
   }, [active, seriesOrder, xKey, yKeys]);
   const hasYErr = channel != null && errKeys[channel.yKey] != null;
+  // A designated column the fit would REFUSE (zeros, blanks) is not a default weighting: claiming "yerr" here ran the first fit
+  // unweighted, the fit then recorded "none", and the mode flipping under the result read as "Inputs changed - refit".
+  const yErrIssue = useMemo(
+    () => (hasYErr && active && xy && channel && xy.yKey === channel.yKey ? weightUnusable(active, xy, weightingOf("yerr", errKeys, null, true, xy.yKey)) : null),
+    [hasYErr, active, xy, channel, errKeys],
+  );
   // A dataset that already carries a fit keeps the weighting that fit was made with ("none" for one that recorded none).
   const savedMode: WeightMode | null = active?.fitSpec ? (active.fitSpec.weight?.mode ?? "none") : null;
-  const weightMode: WeightMode = weightChoice ?? savedMode ?? (hasYErr ? "yerr" : "none");
+  const weightMode: WeightMode = weightChoice ?? savedMode ?? (hasYErr && !yErrIssue ? "yerr" : "none");
   const setWeightMode = setWeightChoice;
 
   // JMP_GAP J7 residual — "By" grouping. `data` is the analysis view (guard
@@ -416,6 +424,7 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
     scaleErrors,
     setScaleErrors,
     hasYErr,
+    yErrIssue,
     weightNote,
     weighByErr,
     byOptions: byLevel.byOptions,

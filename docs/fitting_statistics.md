@@ -118,6 +118,18 @@ R² (`n = 80`, `p = 3`: 0.99962052 instead of MATLAB's 0.99961553) and checks
 statsmodels (`test_adjusted_r2_matches_statsmodels_and_the_fit_report`).
 `fitCompare.m` is not changed on the MATLAB side.
 
+**MATLAB bug #10 (Deming root for decreasing data).** `odrFit.m`/`demingFit`
+multiplies the Deming square-root term by `sign(sxy)`. The minimising slope is
+always `(a + sqrt(a^2 + 4*lambda*sxy^2)) / (2*sxy)` with `a = syy - lambda*sxx`;
+the `sign(sxy)` factor selects the other (maximising) root whenever `sxy < 0`,
+so data with true slope -2 returned +0.5. The port (`calc.fit_odr`) always uses
+the `+` root, evaluates it in the cancellation-free form `2*lambda*sxy/(sqrt(..) - a)`
+when `a < 0`, returns slope 0 for exactly uncorrelated data whose x spread
+dominates, and raises for vertical/isotropic data (no finite slope) instead of
+inventing one. Tests compare against `scipy.odr` for slopes of both signs and
+check that negating y negates slope and intercept. `odrFit.m` is not changed on
+the MATLAB side.
+
 ## Optimizer start-up and stopping (`calc.fit_simplex`)
 
 * A start exactly one unit inside a one-sided bound maps to ≈2e-16 in the

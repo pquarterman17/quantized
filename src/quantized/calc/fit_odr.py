@@ -17,22 +17,35 @@ from numpy.typing import ArrayLike, NDArray
 
 __all__ = ["odr_fit"]
 
-_EPS = float(np.finfo(float).eps)
-
 
 def _deming_fit(x: NDArray[np.float64], y: NDArray[np.float64], lam: float) -> tuple[float, float]:
-    """Closed-form Deming regression on centered moments (port of demingFit)."""
+    """Closed-form Deming regression on centered moments (port of demingFit).
+
+    The slope is the *minimising* root ``(a + sqrt(a^2 + 4 lam sxy^2)) / (2 sxy)``
+    with ``a = syy - lam sxx``; the ``+`` root is right for either sign of ``sxy``.
+    MATLAB's ``demingFit`` multiplies the root by ``sign(sxy)``, which picks the
+    maximising (perpendicular) line for decreasing data (true slope -2 returned
+    +0.5). This port deliberately diverges: see docs/fitting_statistics.md,
+    MATLAB bug #10.
+    """
     xbar, ybar = float(np.mean(x)), float(np.mean(y))
     xc = x - xbar
     yc = y - ybar
     sxx = float(np.sum(xc**2))
     syy = float(np.sum(yc**2))
     sxy = float(np.sum(xc * yc))
-    if abs(sxy) < _EPS:
-        slope = 0.0  # no linear correlation → flat line anchored at the mean
+    a = syy - lam * sxx
+    disc = math.hypot(a, 2.0 * math.sqrt(lam) * sxy)
+    if sxy == 0.0:
+        if a < 0.0:
+            slope = 0.0  # x spread dominates and no correlation: flat line at the mean
+        else:
+            raise ValueError("Deming slope is undefined: the points are vertical or isotropic")
+    elif a >= 0.0:
+        slope = (a + disc) / (2.0 * sxy)
     else:
-        disc = (syy - lam * sxx) ** 2 + 4.0 * lam * sxy**2
-        slope = (syy - lam * sxx + math.copysign(1.0, sxy) * math.sqrt(disc)) / (2.0 * sxy)
+        # Same root, rearranged so a < 0 does not cancel against disc.
+        slope = 2.0 * lam * sxy / (disc - a)
     intercept = ybar - slope * xbar
     return slope, intercept
 
