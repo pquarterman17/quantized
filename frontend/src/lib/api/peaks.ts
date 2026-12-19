@@ -14,7 +14,7 @@ export interface RejectedPeak {
   center: number;
   fwhm: number;
   height: number;
-  kind: "broad" | "pedestal" | "ka2" | "satellite" | "dropped";
+  kind: "broad" | "pedestal" | "ka2" | "satellite" | "narrow" | "dropped";
   reason: string;
   parentCenter?: number;
 }

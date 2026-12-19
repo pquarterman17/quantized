@@ -32,6 +32,8 @@ __all__ = [
     "noise_floor_offset",
     "poisson_noise_scale",
     "rolling_noise",
+    "smoothed_excess_snr",
+    "BROAD_SCALE",
 ]
 
 
@@ -177,6 +179,58 @@ def rolling_noise(y: NDArray[np.float64], window: int) -> NDArray[np.float64]:
             if seg.size >= 3 else 0.0
         )
     return np.asarray(np.interp(np.arange(n), centers, sig), dtype=float)
+
+
+_EXCESS_SCALES = (5, 15, 45)
+#: The scale a "broad weak peak" must win at: the 5-sample scale is a spike's.
+BROAD_SCALE = 15
+
+
+def smoothed_excess_snr(
+    residual: NDArray[np.float64], idx: NDArray[np.intp], sigma: NDArray[np.float64],
+) -> tuple[NDArray[np.float64], NDArray[np.int_]]:
+    """``(z, scale)``: how many sigma the AVERAGE of the data around each candidate stands
+    above its flanks.
+
+    A broad, weak peak on count data (Cu3Au (311), ~20 counts on 13, 17 samples wide) has
+    raw samples only 3-4 sigma above their neighbours, because every sample carries its own
+    counting noise, yet the mean of its 17 samples is 14 sigma/sqrt(17) up. The raw
+    prominence floor misjudges it; this is the evidence the data really carry: the mean over
+    ``w`` samples (w = 5, 15, 45; best scale; only where that mean peaks within ``w``
+    samples of the candidate) minus the LOWER of the two flank medians
+    (``w`` to ``3w`` away), over ``sigma / sqrt(w)``. ``sigma`` is per sample (Poisson-scaled
+    local noise), so a high-count peak top is judged against its own, larger, noise.
+    """
+    n = residual.size
+    means = {w: np.convolve(np.pad(residual, w // 2, mode="edge"), np.ones(w) / w, mode="valid")
+             for w in _EXCESS_SCALES}
+    out = np.zeros(idx.size)
+    scale_out = np.zeros(idx.size, dtype=int)
+    for k, i in enumerate(idx):
+        best = 0.0
+        for w in _EXCESS_SCALES:
+            h = w // 2
+            lo, hi = int(i) - h, int(i) + h + 1
+            if lo < 0 or hi > n:
+                continue
+            m = means[w]
+            lo3 = max(0, int(i) - 3 * w)
+            if abs(lo3 + int(np.argmax(m[lo3 : int(i) + 3 * w + 1])) - int(i)) > w:
+                continue  # a noise bump on the flank of a wider feature, not the feature's top
+            sides = []
+            for a, b in ((int(i) - 3 * w, int(i) - w), (int(i) + w, int(i) + 3 * w)):
+                a, b = max(a, 0), min(b, n)
+                if b - a >= w:
+                    sides.append(float(np.median(residual[a:b])))
+            if not sides:
+                continue
+            z = (float(np.mean(residual[lo:hi])) - min(sides)) / (
+                float(sigma[int(i)]) / math.sqrt(w)
+            )
+            if z > best:
+                best, scale_out[k] = z, w
+        out[k] = best
+    return out, scale_out
 
 
 def matched_filter_keep(

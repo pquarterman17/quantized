@@ -28,7 +28,9 @@ from scipy.ndimage import median_filter
 from .peak_ka2 import Ka2Spec, screen_ka2
 from .peak_ka2_measure import measure_ka2
 from .peak_noise import COUNT_FLOOR_REL, estimate_noise, poisson_noise_scale
+from .peak_rescue import rescue_broad
 from .peak_residual import add_residual_peaks
+from .peak_resolution import screen_narrow
 from .peak_satellites import screen_satellites
 from .peak_screen import screen_broad, screen_pedestal
 from .peak_xrd_drops import report_dropped
@@ -90,7 +92,7 @@ def find_xrd_peaks(
     ``find_peaks_robust`` (``snr_threshold``, ``max_peaks``, ``bg_method`` ...)
     over the XRD-mode defaults. ``rejected`` entries carry ``center``,
     ``fwhm``, ``height``, ``kind`` (``"broad"`` | ``"pedestal"`` | ``"ka2"`` | ``"satellite"`` |
-    ``"dropped"``)
+    ``"narrow"`` | ``"dropped"``)
     and ``reason``.
     """
     xv = np.asarray(x, dtype=float).ravel()
@@ -131,10 +133,19 @@ def find_xrd_peaks(
     if l1 is not None and peaks:
         peaks, sats = screen_satellites(peaks, satellite_lines(l1), l1, dx)
         rejected += sats
+    peaks, too_narrow = screen_narrow(peaks)
+    rejected += too_narrow
     if peaks and bool(np.all(np.diff(xv) > 0)):
         peaks = add_residual_peaks(
             xv, yv, bg, peaks, spec=ka2, sigma=_signal_sigma(yv, smooth), smooth_pts=smooth
         )
+    if peaks or dropped:
+        base = estimate_noise(yv, COUNT_FLOOR_REL) * poisson_noise_scale(yv, _LEVEL_WIDTHS * smooth)
+        extra, bumps = rescue_broad(xv, yv - bg, base, dropped, peaks)
+        for e in extra:
+            e["bg"] = float(np.interp(e["center"], xv, bg))
+        peaks = sorted([*peaks, *extra], key=lambda p: p["center"])
+        rejected += bumps
     rejected += report_dropped(
         dropped, peaks, rejected, ka2=ka2, dx=dx, wavelength=l1,
         lines=satellite_lines(l1) if l1 is not None else [],

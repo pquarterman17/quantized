@@ -113,3 +113,21 @@ def test_a_rocking_curve_is_tagged_and_its_peaks_still_found(corpus_dir):
     x, y = np.asarray(d.time, float), np.asarray(d.values, float)[:, 0]
     peaks, _, _ = find_xrd_peaks(x, y)
     assert peaks and abs(max(peaks, key=lambda p: p["height"])["center"] - 16.97) < 0.2
+
+
+def test_cu3au_keeps_its_311_broad_weak_peak(corpus_dir):
+    # fcc (311) at 85.8 deg: ~20 counts on 13, 17 samples wide. Lost to the raw 4-sigma
+    # prominence floor once count noise was modelled; the mean over its samples is 16 sigma.
+    x, y = _xy(corpus_dir, "bruker/xrd/xylib_Cu3Au.raw")
+    peaks, _, _ = find_xrd_peaks(x, y, ka2=_cu())
+    for c in (41.5, 48.32, 71.0, 85.8):
+        assert _has(peaks, c, 0.15), (c, [p["center"] for p in peaks])
+
+
+def test_the_gadolinium_garnet_step_edge_is_not_a_peak(corpus_dir):
+    # 39.646: a 0.034 deg "peak", under half the width of the 0.07-0.09 deg strong lines,
+    # at the edge of a one-sample level change on the 0.8 deg wide substrate top
+    x, y = _xy(corpus_dir, "rigaku/xrd/s18_ggg_pt_yig.raw")
+    peaks, _, rej = find_xrd_peaks(x, y, ka2=_cu())
+    assert not _has(peaks, 39.646, 0.05)
+    assert any(r["kind"] == "narrow" and abs(r["center"] - 39.646) < 0.05 for r in rej)
