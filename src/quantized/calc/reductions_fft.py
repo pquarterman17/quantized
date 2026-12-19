@@ -245,8 +245,8 @@ def reflectivity_fft(
     (``critical_q``: ``"auto"`` estimates Qc from a total-reflection plateau and
     corrects only if one is there, a number in 1/Angstrom gives it, ``"off"``
     turns it off; both the corrected and the uncorrected strongest peak are
-    reported), R <= 0 points left out of the log modes, and whether the four
-    preprocess modes agree; ``"matlab"`` is the original harmonic heuristic and list
+    reported), R <= 0 points left out of the log modes, and whether the three
+    fringe modes agree; ``"matlab"`` is the original harmonic heuristic and list
     (golden parity), which reports a single film as a superlattice.
 
     Supports neutron NR (``x`` already Q in 1/Angstrom) and XRR (``x`` in

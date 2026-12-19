@@ -170,8 +170,10 @@ with no clear edge it does not correct and says so. `critical_q` may be a number
 (1/Angstrom) or `"off"`. Both the corrected and uncorrected strongest peaks are
 reported, with the strongest peak for Qc -10 % and +10 %; simulated films of 7 to
 90 nm read within 2 % corrected, and a wrong Qc by 10 % moves a film by under 5 %.
-Peak positions are interpolated between FFT bins. If the four preprocess modes put
-different peaks first this is reported (`modes`) instead of one number.
+Peak positions are interpolated between FFT bins. If the three fringe modes
+(logR, logRQ4, RQ4) put different peaks first this is reported (`modes`). Plain R has
+no vote, because the decay at low Q usually outweighs the fringes there; a run that
+uses it and disagrees with the other three says so.
 
 ## Optimizer start-up and stopping (`calc.fit_simplex`)
 

@@ -58,10 +58,13 @@ def test_nickelate_dfs03_is_about_16_nm_in_every_normalised_mode() -> None:
         assert out["n_nonpositive_dropped"] == (3 if mode.startswith("log") else 0)
     out = reflectivity_fft(q, r, is_neutron=True)
     assert out["n_nonpositive_dropped"] == 3 and "left out" in out["warnings"][0]
-    # plain R is dominated by the low-Q decay and puts another peak first: said, not hidden
-    assert out["modes"]["agree"] is False
+    assert out["modes"]["agree"] is True
     assert out["modes"]["agreeing"] == ["logR", "logRQ4", "RQ4"]
-    assert "R puts a different peak first" in out["modes"]["note"]
+    assert "Use one of the fringe modes" not in out["modes"]["note"]
+    # plain R is dominated by the low-Q decay: said only when it is the mode in use
+    plain = reflectivity_fft(q, r, is_neutron=True, preprocess="R")
+    assert "The mode in use, R, puts" in plain["modes"]["note"]
+    assert plain["modes"]["consensus_nm"] == pytest.approx(expected, rel=0.06)
     assert out["modes"]["consensus_nm"] == pytest.approx(expected, rel=0.06)
 
 

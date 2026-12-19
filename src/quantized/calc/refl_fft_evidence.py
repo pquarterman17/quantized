@@ -22,7 +22,8 @@ from quantized.calc.refl_fft_finish import finish_peaks
 __all__ = ["evidence_result"]
 
 _FloatArray = NDArray[np.float64]
-AGREE_RATIO = 1.07  # the four modes' strongest peaks agree when within 7 % of each other
+FRINGE_MODES = ("logR", "logRQ4", "RQ4")  # the modes that bring out the fringes
+AGREE_RATIO = 1.07  # the modes' strongest peaks agree when within 7 % of each other
 
 
 def _top_inside(sp: dict[str, Any]) -> float | None:
@@ -125,28 +126,42 @@ def evidence_result(
             tops[m] = _top_inside(run(m, qc))
         except ValueError:
             tops[m] = None
-    named = {m: v for m, v in tops.items() if v is not None}
+    # Plain R is dominated by the low-Q decay and differs on almost every film, good ones
+    # included: it has no vote, and is mentioned only when it is the mode in use.
+    named = {m: v for m in FRINGE_MODES if (v := tops[m]) is not None}
     best: list[str] = []  # the largest group of modes within AGREE_RATIO of each other
     for v0 in named.values():
         group = [m for m, v in named.items() if max(v, v0) / min(v, v0) <= AGREE_RATIO]
         if len(group) > len(best):
             best = group
-    spread = ", ".join(f"{m} {v:.3g} nm" if v is not None else f"{m} none" for m, v in tops.items())
-    agree = len(best) == len(PREPROCESS_MODES)
-    consensus = float(np.median([named[m] for m in best])) if len(best) >= 3 else None
+    spread = ", ".join(
+        f"{m} {named[m]:.3g} nm" if m in named else f"{m} none" for m in FRINGE_MODES
+    )
+    agree = len(best) == len(FRINGE_MODES)
+    consensus = float(np.median([named[m] for m in best])) if len(best) >= 2 else None
     if agree:
-        note = f"All four preprocess modes put the same peak first ({spread})."
+        note = f"The fringe modes agree on the strongest peak ({spread})."
     elif consensus is not None:
-        odd = ", ".join(m for m in PREPROCESS_MODES if m not in best)
+        odd = next(m for m in FRINGE_MODES if m not in best)
         note = (
-            f"{len(best)} of 4 preprocess modes agree ({spread}); "
-            f"{odd} puts a different peak first. "
+            f"2 of 3 fringe modes agree ({spread}); {odd} does not. "
             "Check the fringes against the data before relying on the number."
         )
     else:
         note = (
-            f"The preprocess modes put different peaks first ({spread}); no single thickness is "
-            "reported. Pick the mode whose fringes you can see in the data."
+            f"The fringe modes put different peaks first ({spread}): no single thickness is "
+            "supported. Pick the mode whose fringes you can see in the data."
+        )
+    plain_r = tops["R"]
+    if (
+        preprocess == "R"
+        and consensus is not None
+        and plain_r is not None
+        and max(plain_r, consensus) / min(plain_r, consensus) > AGREE_RATIO
+    ):
+        note += (
+            f" The mode in use, R, puts {plain_r:.3g} nm first: without a log or Q^4 the decay "
+            "at low Q outweighs the fringes. Use one of the fringe modes."
         )
     extra["modes"] = {
         "strongest_peak_nm": tops,

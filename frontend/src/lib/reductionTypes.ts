@@ -92,7 +92,7 @@ export interface ReflectivityFftResult {
     top_nm_at_qc_minus_10pct?: number | null;
     top_nm_at_qc_plus_10pct?: number | null;
   };
-  /** Whether the four preprocess modes put the same peak first. */
+  /** Whether the three fringe modes (logR, logRQ4, RQ4) put the same peak first; plain R has no vote. */
   modes?: {
     strongest_peak_nm: Record<string, number | null>;
     agree: boolean;
