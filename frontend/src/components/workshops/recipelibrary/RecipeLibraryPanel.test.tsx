@@ -420,6 +420,25 @@ describe("row actions (P3.5 slice 3)", () => {
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("chunk 404"));
   });
 
+  it("says a successful plot apply once: the status bar speaks, the panel adds no second line", async () => {
+    useApp.setState({
+      plotRecipes: [plot],
+      activeId: "d1",
+      datasets: [{ id: "d1", name: "d1", data: { time: [0], values: [[1]], labels: ["A"], units: [""], metadata: {} } }],
+      applyPlotRecipeObject: () => {
+        useApp.setState({ status: 'applied plot recipe "XRD publication"' });
+        return Promise.resolve(true);
+      },
+    });
+    render(<RecipeLibraryPanel />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Apply: XRD publication" }));
+    await waitFor(() => expect(useApp.getState().status).toContain("applied plot recipe"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Apply: XRD publication" })).not.toBeDisabled());
+    expect(screen.getByRole("status", { hidden: true })).toBeEmptyDOMElement();
+    expect(screen.queryByText("applied")).not.toBeInTheDocument();
+  });
+
   it("shows a STAGED apply as a confirmation prompt, not as a failure", async () => {
     // A staged apply is neither success nor refusal: the store is holding a
     // resolution for the user to confirm. Styling it as "Not done" told the

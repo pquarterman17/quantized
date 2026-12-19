@@ -20,6 +20,7 @@ import { curveX } from "../lib/perSeriesX";
 import { displayedWindowTitle } from "../lib/plotWindows";
 import type { Dataset, LinkedCurve } from "../lib/types";
 import { addDatasetsToGraph, addDroppedToGraph, appendCurvesTo, layerCurvesOf } from "./layerContentsApply";
+import { bindDroppedErrors, noteErrorCurves } from "./columnErrorDrop";
 import { toast } from "./toasts";
 import { useApp, type AppState } from "./useApp";
 import { analysisResultReset } from "./windowFocus";
@@ -91,7 +92,7 @@ export async function addDroppedColumns(targetId: string, payload: ColumnDragPay
   const target = s.datasets.find((d) => d.id === targetId);
   if (!p || !src || !target) return refuse("that sheet or graph is gone");
   if (is2DMap(src.data)) return refuse("a map sheet has no curves to add");
-  const cols = [...new Set(p.cols)].filter((c) => c >= 0 && c < src.data.labels.length && !src.channelRoles?.[c]);
+  let cols = [...new Set(p.cols)].filter((c) => c >= 0 && c < src.data.labels.length && !src.channelRoles?.[c]);
   if (cols.length === 0) return refuse("nothing to add: the X column and Label/Ignore columns are not curves");
   const skipped = p.cols.length - cols.length;
   const note = skipped > 0 ? ` (${skipped} not plottable skipped)` : "";
@@ -104,6 +105,16 @@ export async function addDroppedColumns(targetId: string, payload: ColumnDragPay
         : `can't set “${named(src, cols)}” as X: it belongs to “${src.name}”, not to “${target.name}”, the sheet this graph plots`);
     }
     if (cols.length > 1) return refuse("drop one column on the X axis");
+  }
+
+  // An error column of a sibling Y plotted here is that curve's error bars, not a curve (one undo step); else a curve, with the reason.
+  let notes: string[] = [];
+  if (zone !== "x") {
+    if (same && s.activeId !== targetId) return refuse(`“${target.name}” is not the focused graph — click it, then drag again`);
+    const e = bindDroppedErrors(targetId, src, cols, same);
+    notes = e.notes;
+    if (e.bound.length > 0 && e.rest.length === 0) return true;
+    cols = e.rest;
   }
 
   if (same) {
@@ -128,6 +139,7 @@ export async function addDroppedColumns(targetId: string, payload: ColumnDragPay
     });
     if (categorical) toast(categorical, "info");
     done(named(src, cols) + note, zone, windowId);
+    noteErrorCurves(notes);
     return true;
   }
 
@@ -162,6 +174,7 @@ export async function addDroppedColumns(targetId: string, payload: ColumnDragPay
   });
   if (!ok) return false;
   done(named(src, cols) + note, zone, windowId);
+  noteErrorCurves(notes);
   return true;
 }
 

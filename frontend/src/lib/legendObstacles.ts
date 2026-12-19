@@ -12,7 +12,7 @@ export const OBSTACLE = 1_000_000;
 
 const overlaps = (a: Box, b: Box): boolean => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 
-/** The legend's candidate boxes in a `W`×`H` frame for a `w`×`h` legend: the four corners and the two edge centres. */
+/** The legend's candidate boxes in a `W`×`H` frame for a `w`×`h` legend: the four corners and the four edge spots (top and bottom centre, middle right and left). */
 export function legendSpots(W: number, H: number, w: number, h: number): Record<"ne" | "nw" | "se" | "sw" | Center, Box> {
   const lo = (W - w) / 2;
   return {
@@ -22,6 +22,8 @@ export function legendSpots(W: number, H: number, w: number, h: number): Record<
     sw: { x0: 0, y0: H - h, x1: w, y1: H },
     nc: { x0: lo, y0: 0, x1: lo + w, y1: h },
     sc: { x0: lo, y0: H - h, x1: lo + w, y1: H },
+    er: { x0: W - w, y0: (H - h) / 2, x1: W, y1: (H + h) / 2 },
+    el: { x0: 0, y0: (H - h) / 2, x1: w, y1: (H + h) / 2 },
   };
 }
 

@@ -251,9 +251,9 @@ export default function RecipeLibraryPanel() {
         role="status"
         // Hidden from layout when empty, but never unmounted, so the region
         // exists before its content changes.
-        hidden={result === null}
+        hidden={result === null || (result.ok && result.quiet === true)}
       >
-        {result === null ? "" : result.ok ? result.message : `${result.pending ? "Needs confirmation" : "Not done"} — ${result.reason}`}
+        {result === null ? "" : result.ok ? (result.quiet ? "" : result.message) : `${result.pending ? "Needs confirmation" : "Not done"} — ${result.reason}`}
       </div>
 
       {!collection.complete && (

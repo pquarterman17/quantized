@@ -13,6 +13,7 @@ import type uPlot from "uplot";
 
 import type { GraphLayer, LayerAt } from "../../lib/graphLayers";
 import { insetBoxRect, movedAt, resizedAt, type PxRect } from "../../lib/inset";
+import { autoTableAt, type TablePoints } from "../../lib/tableAutoFit";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { layerNoun, patchLayer, removeLayer } from "../../store/graphLayerEdit";
@@ -23,6 +24,20 @@ import InsetLayerPlot from "./InsetLayerPlot";
 import { isDeleteKey } from "../../lib/deleteKey";
 
 const NUDGE = 0.01;
+
+/** The plotted curves' points (data units), a sample, for keeping an app-placed table off them. */
+function plottedPoints(u: uPlot | null | undefined): TablePoints | null {
+  const x = u?.data?.[0];
+  if (!u || !x || x.length === 0) return null;
+  const step = Math.max(1, Math.ceil(x.length / 400));
+  const px: number[] = [];
+  const py: number[] = [];
+  for (let k = 1; k < u.data.length; k++) {
+    const y = u.data[k];
+    for (let i = 0; i < x.length; i += step) if (y?.[i] != null) { px.push(x[i] as number); py.push(y[i] as number); }
+  }
+  return px.length > 0 ? { x: px, y: py } : null;
+}
 
 function TableBody({ layer, ink, fill }: { layer: Extract<GraphLayer, { kind: "table" }>; ink: string; fill: string }) {
   const width = Math.max(1, ...layer.rows.map((r) => r.length));
@@ -80,6 +95,7 @@ export default function GraphLayerBox({
   useEffect(() => {
     let raf = 0;
     let last: number[] = [];
+    let fit: { key: string; at: LayerAt } | null = null; // an auto table's drawn box, kept while nothing it depends on changed
     // An auto legend never sits on a layer (lib/legendObstacles): tell it when this one lands, moves or goes.
     const relegend = () => {
       const u = plotRef?.current;
@@ -98,7 +114,13 @@ export default function GraphLayerBox({
       const ar = areaRef.current?.getBoundingClientRect();
       const br = box.getBoundingClientRect();
       const g = ar?.width ? { l: ar.left - br.left, t: ar.top - br.top, r: br.right - ar.right, b: br.bottom - ar.bottom } : { l: 0, t: 0, r: 0, b: 0 };
-      const r = insetBoxRect(frame, atRef.current, g);
+      let at = atRef.current;
+      if (layer.kind === "table" && layer.auto && !dragRef.current) {
+        const key = `${Math.round(frame.width)}x${Math.round(frame.height)}|${layer.at.join(",")}|${layer.rows.length}|${plotRef?.current?.data?.[0]?.length ?? 0}`;
+        if (fit?.key !== key) fit = { key, at: autoTableAt(layer.at, layer.rows, frame, plottedPoints(plotRef?.current)) };
+        at = fit.at;
+      }
+      const r = insetBoxRect(frame, at, g);
       // Whole pixels, and a move under one pixel is no move: the inset's plot
       // area snaps to device pixels, so its measured gutters shift with the box
       // size, and re-placing on every sub-pixel change made the box jitter
@@ -114,7 +136,7 @@ export default function GraphLayerBox({
       cancelAnimationFrame(raf);
       queueMicrotask(relegend);
     };
-  }, [plotRef]);
+  }, [plotRef, layer]);
 
   const start = (mode: "move" | "size") => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0) return;
