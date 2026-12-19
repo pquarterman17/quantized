@@ -45,6 +45,8 @@ class FindXrdPeaksRequest(FindPeaksRequest, KaLinesFields):
     # lines always win over ``anode``.
     wavelength_a: float | None = None
     anode: Literal["Cu", "Co", "Mo", "Cr", "Fe", "Ag"] | None = None
+    # False: the user turned the K-alpha doublet off (satellites are still screened).
+    doublet: bool = True
 
 
 @router.get("/xray-sources")
@@ -63,7 +65,9 @@ def xray_sources() -> dict[str, Any]:
 def find_xrd(req: FindXrdPeaksRequest, response: Response) -> dict[str, Any]:
     """Find reflections in a powder pattern; returns peaks, background, rejected."""
     x, y = source_xy(req, response)
-    src = resolve_source(req.ka1_a, req.ka2_a, req.ka2_ratio, req.wavelength_a, req.anode)
+    src = resolve_source(
+        req.ka1_a, req.ka2_a, req.ka2_ratio, req.wavelength_a, req.anode, req.doublet
+    )
     info: dict[str, Any] = {}
     peaks, background, rejected = call_calc(
         find_xrd_peaks, x, y, ka2=src.spec, wavelength=src.wavelength, info=info,

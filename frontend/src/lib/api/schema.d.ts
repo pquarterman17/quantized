@@ -12695,6 +12695,11 @@ export interface components {
             /** Display Points */
             display_points?: number | null;
             /**
+             * Doublet
+             * @default true
+             */
+            doublet?: boolean;
+            /**
              * Finder
              * @default residual
              * @enum {string}

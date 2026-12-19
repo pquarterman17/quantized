@@ -93,3 +93,10 @@ def test_a_pattern_without_ka2_reports_it_and_does_not_use_the_doublet():
     out = client.post("/api/peaks/find-xrd", json=body).json()
     assert out["ka2"]["present"] is False and out["source"]["doublet"] is False
     assert not [r for r in out["rejected"] if r["kind"] == "ka2"]
+
+
+def test_turning_the_doublet_off_keeps_the_wavelength_for_satellites():
+    out = client.post("/api/peaks/find-xrd", json=_body(anode="Cu", doublet=False)).json()
+    assert out["source"]["doublet"] is False
+    assert out["source"]["wavelength_a"] == pytest.approx(1.540598)
+    assert not [r for r in out["rejected"] if r["kind"] == "ka2"]

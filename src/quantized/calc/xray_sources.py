@@ -116,12 +116,16 @@ def resolve_source(
     ka2_ratio: float | None = None,
     wavelength_a: float | None = None,
     anode: str | None = None,
+    doublet: bool = True,
 ) -> ResolvedSource:
-    """Declared lines win; else the named anode's table entry; else nothing."""
+    """Declared lines win; else the named anode's table entry; else nothing.
+
+    ``doublet=False`` keeps the wavelength (satellites are still screened) but
+    drops the K-alpha1/K-alpha2 pair (the user turned the doublet option off)."""
     spec = Ka2Spec.make(ka1_a, ka2_a, ka2_ratio) if ka1_a and ka2_a else None
     if spec is not None:
         a = anode_for_wavelength(spec.l1)
-        return ResolvedSource("file", a.name if a else None, spec.l1, spec)
+        return ResolvedSource("file", a.name if a else None, spec.l1, spec if doublet else None)
     declared = next(
         (float(v) for v in (ka1_a, wavelength_a) if v and _MIN_A <= float(v) <= _MAX_A), None
     )
@@ -131,6 +135,7 @@ def resolve_source(
     named = ANODES.get(anode or "")
     if named is not None:
         return ResolvedSource(
-            "anode", named.name, named.ka1, Ka2Spec.make(named.ka1, named.ka2, named.ratio)
+            "anode", named.name, named.ka1,
+            Ka2Spec.make(named.ka1, named.ka2, named.ratio) if doublet else None,
         )
     return ResolvedSource("none", None, None, None)

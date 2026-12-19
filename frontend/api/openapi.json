@@ -11631,6 +11631,11 @@
             ],
             "title": "Display Points"
           },
+          "doublet": {
+            "default": true,
+            "title": "Doublet",
+            "type": "boolean"
+          },
           "finder": {
             "default": "residual",
             "enum": [
