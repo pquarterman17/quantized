@@ -24,7 +24,7 @@ const sheet = (id: string, withErr: boolean): Dataset => ({
   ...(withErr ? { errorRoles: [{ channel: 1, target: 0, axis: "y" as const, side: "both" as const }] } : {}),
 });
 const ALGEBRA = { op: "algebra" as const, operation: "A+B", interp: "linear", with: { id: "b", name: "b.dat" } };
-const resample = { op: "resample" as const, mode: "points" as const, nPoints: 3, method: "linear" as const, outOfRange: "nan" as const, sortUnsorted: false };
+const resample = { op: "resample" as const, mode: "n_points" as const, nPoints: 3, method: "linear" as const, outOfRange: "nan" as const, sortUnsorted: false };
 const outputs = () => useApp.getState().datasets.filter((d) => !["a", "b"].includes(d.id));
 const wire = (time: number[]) => ({
   dataset: { time, values: time.map((t) => [t, 0.1 * (t + 1)]), labels: ["A", "A err"], units: ["V", "V"], metadata: {} },
