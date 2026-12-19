@@ -1,0 +1,80 @@
+// The screen side of a results table beside the plot (lib/tableBeside.ts decides; this reads the live plot and applies it).
+// One decision per stage, shared by every graph layer box of that stage: it writes `--qz-table-room` on the stage (the plot
+// host gives up that many px on its right, shell.css / PlotViewport) and hands each beside table its box.
+//
+// Stable: the decision reads the DATA'S shape in the plot's full width, never the narrowed plot (the host's width plus the
+// room already given up), so narrowing cannot change the answer and the plot cannot loop between narrow and wide. A zoomed or
+// panned plot keeps the decision it had (the visible points then say nothing about where the data lies); a resize recomputes,
+// in 16 px steps.
+
+import type uPlot from "uplot";
+
+import type { GraphLayer } from "../../lib/graphLayers";
+import { besideLayout, type BesideLayout, type FitLabelObstacles } from "../../lib/tableBeside";
+import type { TablePoints } from "../../lib/tableAutoFit";
+
+/** The plot host's width the frame does not use: the Y axis, its title and the right padding. */
+const GUTTER_PX = 90;
+const STEP_PX = 16;
+const ROOM_VAR = "--qz-table-room";
+
+interface State { key: string; layout: BesideLayout | null; ids: string; layers: readonly GraphLayer[] }
+const states = new WeakMap<HTMLElement, State>();
+
+/** Whether the plot shows its whole data (an autoscaled range, within the axes' 5 % padding on each side). */
+export function fullView(u: uPlot): boolean {
+  const x = u.data[0] as ArrayLike<number | null> | undefined;
+  const sx = u.scales.x;
+  if (!x || x.length === 0 || sx?.min == null || sx.max == null) return false;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i < x.length; i++) { const v = x[i]; if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+  const pad = (hi - lo) * 0.08;
+  return Number.isFinite(lo) && sx.min <= lo + pad && sx.max >= hi - pad;
+}
+
+/** The plotted curves' points (data units), a sample. */
+export function plottedPoints(u: uPlot | null | undefined): TablePoints | null {
+  const x = u?.data?.[0];
+  if (!u || !x || x.length === 0) return null;
+  const step = Math.max(1, Math.ceil(x.length / 400));
+  const px: number[] = [];
+  const py: number[] = [];
+  for (let k = 1; k < u.data.length; k++) {
+    const y = u.data[k];
+    for (let i = 0; i < x.length; i += step) if (y?.[i] != null) { px.push(x[i] as number); py.push(y[i] as number); }
+  }
+  return px.length > 0 ? { x: px, y: py } : null;
+}
+
+/** The beside column of `stage`'s auto tables now, or null. `labels` are the fit labels' obstacles (the focused plot only). */
+export function besideFor(stage: HTMLElement, u: uPlot, layers: readonly GraphLayer[], labels?: () => FitLabelObstacles): BesideLayout | null {
+  const prev = states.get(stage);
+  const host = u.root?.parentElement;
+  const tables = layers.flatMap((l) => (l.kind === "table" && l.auto ? [{ id: l.id, rows: l.rows }] : []));
+  if (!host || tables.length === 0) {
+    if (prev) { stage.style.removeProperty(ROOM_VAR); states.delete(stage); }
+    return null;
+  }
+  const given = prev?.layout?.room ?? 0;
+  const w = Math.round((host.clientWidth + given) / STEP_PX);
+  const h = Math.round(u.over.clientHeight / STEP_PX);
+  const ids = prev && prev.layers === layers ? prev.ids : tables.map((t) => `${t.id}:${t.rows.length}:${t.rows.flat().join("|")}`).join(";");
+  const key = `${ids}@${w}x${h}`;
+  if (prev && prev.key === key) return prev.layout;
+  // A zoomed plot keeps the decision it had for these tables; only a resize or an edit of them decides again.
+  if (prev && prev.ids === ids && !fullView(u) && prev.key.split("@")[1] === `${w}x${h}`) return prev.layout;
+  const area = { w: w * STEP_PX - GUTTER_PX, h: h * STEP_PX };
+  const layout = besideLayout(tables, area, plottedPoints(u), labels?.());
+  states.set(stage, { key, layout, ids, layers });
+  if (layout) stage.style.setProperty(ROOM_VAR, `${layout.room}px`);
+  else stage.style.removeProperty(ROOM_VAR);
+  return layout;
+}
+
+/** Give the plot its width back (the last layer box went). */
+export function releaseBeside(stage: HTMLElement | null | undefined): void {
+  if (!stage) return;
+  stage.style.removeProperty(ROOM_VAR);
+  states.delete(stage);
+}

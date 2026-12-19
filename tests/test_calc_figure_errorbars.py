@@ -155,3 +155,23 @@ def test_a_plain_bar_or_line_keeps_its_whisker_on_the_x() -> None:
     span = [{"y": {"plus": [1, 1, 1], "minus": [1, 1, 1]}}]
     apply_error_bars(ax, X, SERIES, span, [FakeArtist("#abc")], [{"bars": True}])
     assert np.array_equal(ax.calls[0]["x"], X)
+
+
+def test_a_point_that_is_zero_on_both_sides_draws_no_bar_and_no_cap() -> None:
+    """The canvas draws nothing for a zero-length bar; a cap tick is a mark it never showed."""
+    ax = FakeAxes()
+    spans = [{"y": {"plus": [0, 1, 0], "minus": [0, 1, 0.5]}}]
+    apply_error_bars(ax, X, SERIES, spans, [FakeArtist("#abc")])
+    (call,) = ax.calls
+    err = call["yerr"]
+    assert np.isnan(err[:, 0]).all()  # zero both ways: no bar
+    assert err[:, 1].tolist() == [1.0, 1.0]
+    assert err[:, 2].tolist() == [0.5, 0.0]  # one side zero: the bar stays
+
+
+def test_an_all_zero_column_keeps_no_bar_anywhere() -> None:
+    ax = FakeAxes()
+    spans = [{"y": {"plus": [0, 0, 0], "minus": [0, 0, 0]}}]
+    apply_error_bars(ax, X, SERIES, spans, [FakeArtist("#abc")])
+    (call,) = ax.calls
+    assert np.isnan(call["yerr"]).all()
