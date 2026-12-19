@@ -112,7 +112,15 @@ export async function showView(page: Page, view: View): Promise<void> {
       app.setState({ stackMode: true, composition: { kind: "spatial", panels: [{ ...base, yKeys: [0], row: 0, col: 0 }, { ...base, yKeys: [1], row: 1, col: 0 }] } });
     }
   }, view);
-  await page.waitForTimeout(1200); // the panels rebuild and the layers place themselves frame by frame
+  // The panels rebuild and the layers mount and place themselves frame by frame (slower under load): wait until what is drawn holds still.
+  let last = "";
+  let run = 0;
+  for (let i = 0; i < 80 && run < 6; i++) {
+    await page.waitForTimeout(150);
+    const now = await page.evaluate(() => JSON.stringify([...document.querySelectorAll("[data-testid=graph-layer]")].map((e) => { const r = e.getBoundingClientRect(); return [(e as HTMLElement).dataset.layerKind, Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }).concat([[document.querySelectorAll(".qzk-stage .u-over").length]] as never)));
+    run = now === last ? run + 1 : 0;
+    last = now;
+  }
 }
 
 export interface Box { left: number; top: number; right: number; bottom: number }

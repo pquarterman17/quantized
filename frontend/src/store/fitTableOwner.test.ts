@@ -22,6 +22,11 @@ describe("noteTableOwner", () => {
     expect(tableOwnerOf("L1")).toEqual({ datasetId: "d1", yKey: 3 });
   });
 
+  it("takes the owner the fit panel names, even when its curve is not drawn yet", () => {
+    noteTableOwner("single:d1", "L0", { datasetId: "d1", yKey: 2 });
+    expect(tableOwnerOf("L0")).toEqual({ datasetId: "d1", yKey: 2 });
+  });
+
   it("records nothing for a global or batch table, or when no Curve Fit curve of that dataset shows", () => {
     const o = { datasetId: "d1", binding: { yKey: 3, xKey: null }, y: [1], curveFit: true as const };
     rememberCurveFitOverlay(o);
