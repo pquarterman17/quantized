@@ -12080,6 +12080,18 @@
             "title": "Constrain",
             "type": "boolean"
           },
+          "count_scale": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count Scale"
+          },
           "dataset": {
             "anyOf": [
               {
@@ -12188,6 +12200,15 @@
               }
             ],
             "title": "Rows"
+          },
+          "weighting": {
+            "default": "none",
+            "enum": [
+              "none",
+              "counts"
+            ],
+            "title": "Weighting",
+            "type": "string"
           },
           "x": {
             "anyOf": [

@@ -12883,6 +12883,8 @@ export interface components {
              * @default false
              */
             constrain?: boolean;
+            /** Count Scale */
+            count_scale?: number | null;
             /** Dataset */
             dataset?: {
                 [key: string]: unknown;
@@ -12922,6 +12924,12 @@ export interface components {
                 number,
                 number
             ][] | null;
+            /**
+             * Weighting
+             * @default none
+             * @enum {string}
+             */
+            weighting?: "none" | "counts";
             /** X */
             x?: number[] | null;
             /** X Channel */

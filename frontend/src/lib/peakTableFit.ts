@@ -306,6 +306,7 @@ export function peakTableFromFit(
         solver: result.solver,
         ...(typeof result.converged === "boolean" ? { converged: result.converged } : {}),
         noiseSigma: errOrNull(result.noiseSigma),
+        ...(result.weighting?.kind === "counts" ? { weighting: result.weighting.scaleKnown ? "counts" as const : "counts-relative" as const } : {}),
       } : {}),
     },
   };
@@ -358,6 +359,7 @@ export function peakTableToFitResult(table: PeakTable): MultiFitResult {
       solver: table.provenance.solver,
       ...(typeof table.provenance.converged === "boolean" ? { converged: table.provenance.converged } : {}),
       noiseSigma: table.provenance.noiseSigma ?? null,
+      ...(table.provenance.weighting ? { weighting: { kind: "counts" as const, scaleKnown: table.provenance.weighting === "counts" } } : {}),
     } : {}),
   };
 }

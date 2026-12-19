@@ -26,6 +26,7 @@ from quantized.calc.peak_multifit_polish import (
     DEADLINE_S,
     SKIP_NOISE_RATIO,
     Polish,
+    bound_hits,
     free_bounds,
     linear_map,
     peak_sigmas,
@@ -101,9 +102,14 @@ def compute_peak_area(model: str, height: float, fwhm: float, eta: float) -> flo
 
 def _build_composite_model(
     x: NDArray[np.float64], y: NDArray[np.float64], peaks: list[dict[str, Any]],
-    model: str, bg_degree: int,
+    model: str, bg_degree: int, *, faithful: bool = True,
 ) -> tuple[NDArray[np.float64], int, list[int], NDArray[np.float64]]:
-    """Initial super-parameter vector + layout. Port of buildCompositeModel."""
+    """Initial super-parameter vector + layout. Port of buildCompositeModel.
+
+    ``faithful`` keeps MATLAB's floors (height >= 1 % of max(y), FWHM >= 0.5 % of
+    the span). A polished fit starts from the DETECTED height and width instead:
+    the height floor lifted a 77-count peak on a 1e7-count scan a thousandfold
+    and the fit then spent its time undoing it (floors only against zero)."""
     n_peaks = len(peaks)
     x_span = float(np.max(x) - np.min(x))
     is_pv = model == "Pseudo-Voigt"
@@ -113,12 +119,16 @@ def _build_composite_model(
     center_indices: list[int] = []
     seed_centers = np.zeros(n_peaks)
     y_max = float(np.max(y))
+    h_floor = y_max * 0.01 if faithful else y_max * 1e-9
+    steps = np.abs(np.diff(x))
+    w_floor = x_span * 0.005 if faithful else (
+        0.5 * float(np.median(steps[steps > 0])) if np.any(steps > 0) else x_span * 1e-4)
     for k in range(n_peaks):
         pk = peaks[k]
         base = k * n_per_peak
-        p0[base] = max(float(pk["height"]), y_max * 0.01)
+        p0[base] = max(float(pk["height"]), h_floor)
         p0[base + 1] = float(pk["center"])
-        p0[base + 2] = max(float(pk["fwhm"]), x_span * 0.005)
+        p0[base + 2] = max(float(pk["fwhm"]), w_floor)
         if is_pv:
             eta0 = 0.5
             pk_eta = pk.get("eta")
@@ -196,6 +206,7 @@ def fit_multi_peak(
     polish: bool = False,
     deadline_s: float | None = DEADLINE_S,
     ka2: Ka2Spec | None = None,
+    sigma: ArrayLike | None = None,
 ) -> dict[str, Any]:
     """Fit ``peaks`` + a polynomial background simultaneously. Port of
     ``peakAnalysis.onFitSimultaneous``.
@@ -232,14 +243,33 @@ def fit_multi_peak(
 
     ``ka2`` fits every peak as a tied K-alpha1 + K-alpha2 doublet (powder
     XRD); each reported centre, height and area is then the K-alpha1 line's.
+
+    ``polish=True`` also keeps every peak in its own window (``peak_windows``,
+    the rule "Fit each" uses): centre inside it, width at most the window's
+    width, height >= 0, and starts from the detected heights and widths. Each
+    fitted peak reports ``atBound``: the names of the parameters that ended on
+    such a bound ("centre", "width", "height"), so a collapsed peak is named.
+
+    ``sigma`` (one 1-sigma per point, aligned with ``x``) weights the fit by
+    1/sigma (simplex objective, polish and the sandwich errors alike); the
+    result then carries ``chi2Red``, the reduced chi-squared. Without it the fit
+    is unweighted, as before.
     """
     xv = np.asarray(x, dtype=float).ravel()
     yv = np.asarray(y, dtype=float).ravel()
     if xv.size != yv.size:
         raise ValueError("x and y must have the same length")
-    keep = np.isfinite(xv) & np.isfinite(yv)
+    sv: NDArray[np.float64] | None = None
+    if sigma is not None:
+        sv = np.asarray(sigma, dtype=float).ravel()
+        if sv.size != xv.size:
+            raise ValueError("sigma must have the same length as x")
+        if not (np.all(sv[np.isfinite(sv)] > 0)):
+            raise ValueError("sigma must be positive")
+    keep = np.isfinite(xv) & np.isfinite(yv) & (np.isfinite(sv) if sv is not None else True)
     if not np.all(keep):
         xv, yv = xv[keep], yv[keep]
+        sv = None if sv is None else sv[keep]
     if xv.size < 2:
         raise ValueError("need at least two finite (x, y) points to fit")
     t_start = time.monotonic()
@@ -251,11 +281,13 @@ def fit_multi_peak(
     n_bg = bg_degree + 1
 
     p0, n_per_peak, center_indices, seed_centers = _build_composite_model(
-        xv, yv, peaks, model, bg_degree
+        xv, yv, peaks, model, bg_degree, faithful=not polish
     )
     p_free0, expand, free_center_idx = build_linked_packer(
         p0, n_peaks, n_per_peak, link_mode, center_indices
     )
+
+    wt = None if sv is None else 1.0 / sv
 
     def model_eval(pf: NDArray[np.float64]) -> NDArray[np.float64]:
         return _composite_eval(expand(pf), xv, n_peaks, n_per_peak, n_bg, model, ka2)
@@ -265,53 +297,45 @@ def fit_multi_peak(
         center_bnd = np.array(
             [max(3.0 * abs(p0[k * n_per_peak + 2]), x_span * 0.02) for k in range(n_peaks)]
         )
-        penalty_wt = float(np.sum((yv - np.mean(yv)) ** 2)) * 10.0
+        penalty_wt = float(np.sum(((yv - np.mean(yv)) * (1.0 if wt is None else wt)) ** 2)) * 10.0
         fci = np.asarray(free_center_idx, dtype=int)
 
         def objective(pf: NDArray[np.float64]) -> float:
             resid = model_eval(pf) - yv
+            if wt is not None:
+                resid = resid * wt
             pen = np.sum(np.maximum(0.0, ((pf[fci] - seed_centers) / center_bnd) ** 2 - 1.0))
             return float(np.sum(resid**2) + penalty_wt * pen)
     else:
         def objective(pf: NDArray[np.float64]) -> float:
             resid = model_eval(pf) - yv
+            if wt is not None:
+                resid = resid * wt
             return float(np.sum(resid**2))
 
-    n_free = int(np.asarray(p_free0).size)
-    fev = 200 * n_free if max_fev is None else max_fev
+    n_free_full = int(np.asarray(p_free0).size)
+    fev = 200 * n_free_full if max_fev is None else max_fev
     t_end = t_start + deadline_s if (polish and deadline_s is not None) else None
-    simplex_end = None if t_end is None else t_start + _SIMPLEX_SHARE * (t_end - t_start)
-    best: list[Any] = [np.asarray(p_free0, dtype=float), math.inf]
-    if simplex_end is None:
-        obj = objective
-    else:
-        def obj(pf: NDArray[np.float64]) -> float:
-            if time.monotonic() > simplex_end:
-                raise _OutOfTime
-            f = objective(pf)
-            if f < best[1]:
-                best[0], best[1] = np.array(pf, dtype=float), f
-            return f
-    try:
-        res = minimize(
-            obj, p_free0, method="Nelder-Mead",
-            options={"maxiter": 30000, "maxfev": fev, "xatol": 1e-10, "fatol": 1e-14},
-        )
-        x_simplex = np.asarray(res.x, dtype=float)
-        ok, msg = bool(res.success), str(res.message)
-    except _OutOfTime:
-        x_simplex = np.asarray(best[0], dtype=float)
-        ok, msg = False, f"simplex stopped at its share of the {deadline_s:g} s time limit"
-    p_fit = expand(x_simplex)
-    extra: dict[str, Any] = {"solver": "nelder-mead", "converged": ok, "fitMessage": msg}
     sigmas: list[dict[str, float | None]] | None = None
+    hits: list[list[str]] | None = None
     if polish:
-        p_fit, sigmas, extra = _polish(
-            model_eval, xv, yv, [("simplex", x_simplex),
-                                 ("seed", np.asarray(p_free0, dtype=float))],
-            expand, n_peaks, n_per_peak, seed_centers, center_bnd, model, t_end,
-        )
+        # The detected seed is polished first; the Nelder-Mead start (a 40 % share of what is
+        # left) is only computed when that start is not already as good as the noise allows.
+        def simplex_start() -> NDArray[np.float64]:
+            return _simplex(objective, p_free0, fev, t_end, deadline_s)[0]
 
+        p_fit, sigmas, extra = _polish(
+            model_eval, xv, yv, [("seed", np.asarray(p_free0, dtype=float)),
+                                 ("simplex", simplex_start)],
+            expand, n_peaks, n_per_peak, seed_centers, center_bnd, model, t_end,
+            seed_fwhm=np.array([float(pk["fwhm"]) for pk in peaks]), wt=wt,
+            seed_height=np.array([float(pk["height"]) for pk in peaks]),
+        )
+        hits = extra.pop("boundHits")
+    else:
+        x_simplex, ok, msg = _simplex(objective, p_free0, fev, None, None)
+        p_fit = expand(x_simplex)
+        extra = {"solver": "nelder-mead", "converged": ok, "fitMessage": msg}
     bg_coeffs = p_fit[len(p_fit) - n_bg :]
     fitted: list[dict[str, Any]] = []
     for k in range(n_peaks):
@@ -330,6 +354,7 @@ def fit_multi_peak(
             "status": "fitted(global)",
             "model": model,
             **({} if sigmas is None else sigmas[k]),
+            **({} if hits is None else {"atBound": hits[k]}),
         })
 
     y_fit = _composite_eval(p_fit, xv, n_peaks, n_per_peak, n_bg, model, ka2)
@@ -343,26 +368,61 @@ def fit_multi_peak(
         "params": [float(v) for v in p_fit],
         "nPeaks": n_peaks,
         "model": model,
+        **({} if sv is None else {
+            "chi2Red": float(np.sum(((yv - y_fit) / sv) ** 2)) / max(xv.size - n_free_full, 1)}),
         **extra,
     }
 
 
+def _simplex(
+    objective: Callable[[NDArray[np.float64]], float], p0: NDArray[np.float64], fev: int,
+    t_end: float | None, deadline_s: float | None,
+) -> tuple[NDArray[np.float64], bool, str]:
+    """Nelder-Mead from ``p0``. With ``t_end`` it may use ``_SIMPLEX_SHARE`` of the time
+    left and returns its best point so far when that runs out (``ok`` False)."""
+    simplex_end = None if t_end is None else time.monotonic() + _SIMPLEX_SHARE * (
+        t_end - time.monotonic())
+    best: list[Any] = [np.asarray(p0, dtype=float), math.inf]
+    if simplex_end is None:
+        obj = objective
+    else:
+        def obj(pf: NDArray[np.float64]) -> float:
+            if time.monotonic() > simplex_end:
+                raise _OutOfTime
+            f = objective(pf)
+            if f < best[1]:
+                best[0], best[1] = np.array(pf, dtype=float), f
+            return f
+    try:
+        res = minimize(
+            obj, p0, method="Nelder-Mead",
+            options={"maxiter": 30000, "maxfev": fev, "xatol": 1e-10, "fatol": 1e-14},
+        )
+        return np.asarray(res.x, dtype=float), bool(res.success), str(res.message)
+    except _OutOfTime:
+        return (np.asarray(best[0], dtype=float), False,
+                f"simplex stopped at its share of the {deadline_s:g} s time limit")
+
+
 def _polish(
     model_eval: ExpandFn, xv: NDArray[np.float64], yv: NDArray[np.float64],
-    starts: list[tuple[str, NDArray[np.float64]]], expand: ExpandFn, n_peaks: int,
+    starts: list[tuple[str, Any]], expand: ExpandFn, n_peaks: int,
     n_per_peak: int, seed_centers: NDArray[np.float64],
     center_bnd: NDArray[np.float64] | None, model: str, t_end: float | None = None,
+    *, seed_fwhm: NDArray[np.float64] | None = None, wt: NDArray[np.float64] | None = None,
+    seed_height: NDArray[np.float64] | None = None,
 ) -> tuple[NDArray[np.float64], list[dict[str, float | None]], dict[str, Any]]:
     """Bounded LSQ polish of the simplex result (peak_multifit_polish)."""
-    n_free = starts[0][1].size
+    n_free = int(np.asarray(starts[0][1]).size)
     emap = linear_map(expand, n_free)
-    lo, hi = free_bounds(emap, n_peaks, n_per_peak, xv, seed_centers, center_bnd)
+    lo, hi = free_bounds(emap, n_peaks, n_per_peak, xv, seed_centers, center_bnd, seed_fwhm)
     fwhm_full = np.zeros(emap.shape[0], dtype=bool)
     fwhm_full[[k * n_per_peak + 2 for k in range(n_peaks)]] = True
     fwhm_free = np.asarray((emap[fwhm_full] != 0).any(axis=0), dtype=bool)
 
     def residuals(pf: NDArray[np.float64]) -> NDArray[np.float64]:
-        return np.asarray(model_eval(pf) - yv, dtype=float)
+        r = np.asarray(model_eval(pf) - yv, dtype=float)
+        return r if wt is None else r * wt
 
     noise = estimate_noise(yv)
     if not np.all(lo < hi):  # a zero-span x: no box to search, keep the simplex
@@ -370,11 +430,14 @@ def _polish(
                      usable=[False] * n_free)
     else:
         skip = (SKIP_NOISE_RATIO * noise) ** 2 * xv.size if (
-            math.isfinite(noise) and noise > 0.0) else None
+            wt is None and math.isfinite(noise) and noise > 0.0) else None
         pol = polish_fit(residuals, starts, lo, hi, fwhm_free, int(xv.size),
                          t_end=t_end, skip_cost=skip)
     p_fit = expand(pol.x)
+    hits = bound_hits(pol.x, emap, lo, hi, n_peaks, n_per_peak,
+                      np.zeros(n_peaks) if seed_height is None else seed_height)
     extra: dict[str, Any] = {
+        "boundHits": hits,
         "solver": "nelder-mead+trf", "converged": pol.converged, "fitMessage": pol.message,
         "polishStart": pol.start,
         # None when the estimate sits at its 1e-6*max(y) floor (noise-free

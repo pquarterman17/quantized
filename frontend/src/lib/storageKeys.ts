@@ -51,6 +51,7 @@ export const KNOWN_STORAGE_KEYS: readonly string[] = [
   "qz.paletteUsage",
   "qz.peak-components.v1", // the Peaks "Show peak components" option (store/peakComponentsPref.ts)
   "qz.peak-ka2.v1", // the Peaks "Fit Kα1/Kα2 doublets" option (store/peakKa2Pref.ts)
+  "qz.peak-weight.v1", // the Peaks "Weight by counting statistics" option (store/peakWeightPref.ts)
   "qz.peakRecipes",
   "qz.plotPerfPrefs",
   "qz.plotRecipes",

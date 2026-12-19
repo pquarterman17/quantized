@@ -26,6 +26,7 @@ from quantized.calc.peak_fit import MODELS, fit_single_peak
 from quantized.calc.peak_integrate import integrate_peaks
 from quantized.calc.peak_model_fit import fit_peak_model
 from quantized.calc.peak_multifit import fit_multi_peak
+from quantized.calc.peak_multifit_polish import counts_sigma
 from quantized.calc.peaks import find_peaks_robust
 from quantized.routes._arrayresults import (
     require_fingerprint,
@@ -182,6 +183,11 @@ class FitMultiPeakRequest(XYSource, KaLinesFields):
     # ONE wall-clock budget for the whole request (simplex + both polish
     # starts); on running out the best point is returned with converged=false.
     deadline_s: float = Field(default=10.0, gt=0.0, le=30.0)
+    # "counts": weight each point by 1/sqrt(counts) (Poisson). `count_scale` is counts per unit
+    # of y (1 for raw counts, the time per point for cps); None = not known, the weights are
+    # then relative (1/sqrt(y), floor 1) and the result says so.
+    weighting: Literal["none", "counts"] = "none"
+    count_scale: float | None = Field(default=None, gt=0.0)
 
 
 @router.post("/fit-multi")
@@ -201,8 +207,10 @@ def fit_multi(req: FitMultiPeakRequest, response: Response) -> dict[str, Any]:
         model=req.model, bg_degree=req.bg_degree,
         constrain=req.constrain, link_mode=req.link_mode, polish=req.polish,
         deadline_s=req.deadline_s, ka2=req.spec(),
+        sigma=counts_sigma(y, req.count_scale) if req.weighting == "counts" else None,
     )
     out: dict[str, Any] = to_jsonable(result)
+    out["weighting"] = {"kind": req.weighting, "scaleKnown": req.count_scale is not None}
     return out
 
 

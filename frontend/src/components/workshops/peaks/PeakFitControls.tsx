@@ -7,6 +7,7 @@ import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
 import { Button, Select } from "../../primitives";
 import { usePeakComponentsPref } from "../../../store/peakComponentsPref";
+import { usePeakWeightPref } from "../../../store/peakWeightPref";
 import type { PeakFitOptions } from "./peakTypes";
 
 const MODEL_OPTIONS = [
@@ -41,6 +42,8 @@ export default function PeakFitControls({ disabled, fitting, opts, onOpts, onFit
   const setConstrain = (c: boolean) => onOpts({ ...opts, constrain: c });
   const showParts = usePeakComponentsPref((s) => s.show);
   const setShowParts = usePeakComponentsPref((s) => s.setShow);
+  const weighted = usePeakWeightPref((s) => s.on);
+  const setWeighted = usePeakWeightPref((s) => s.setOn);
   const row: React.CSSProperties = {
     display: "flex",
     alignItems: "center",
@@ -88,6 +91,14 @@ export default function PeakFitControls({ disabled, fitting, opts, onOpts, onFit
       <div style={{ ...row, justifyContent: "flex-start" }}>
         <Checkbox checked={constrain} onChange={setConstrain}>
           <span style={label}>Constrain centers</span>
+        </Checkbox>
+      </div>
+      <div
+        style={{ ...row, justifyContent: "flex-start" }}
+        title="Fit all together weights each point by 1/√counts (Poisson) so weak peaks on a scan spanning decades count as much as strong ones; off weights every point equally, and Fit each is not affected."
+      >
+        <Checkbox checked={weighted} onChange={setWeighted}>
+          <span style={label}>Weight by counting statistics</span>
         </Checkbox>
       </div>
       <div style={{ ...row, justifyContent: "flex-start" }} title="Also draw each fitted peak and the baseline under the joint fit, on the plot and in exports, without changing the fit.">
