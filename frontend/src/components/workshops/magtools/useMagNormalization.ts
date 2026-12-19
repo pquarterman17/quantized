@@ -212,6 +212,10 @@ export function useMagNormalization(): MagNormalizationState {
       note(null, fill.reason);
       return;
     }
+    if (fill.kind === "offer") {
+      note(fill.message);
+      return;
+    }
     replaceProfile(fill.profile);
     note(`Filled from metadata: ${fill.filled.join("; ")}. Check the units before applying.`);
   };

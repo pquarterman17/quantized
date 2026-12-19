@@ -22,9 +22,11 @@ export function williamsonHall(body: {
 
 /** Film thickness from Laue-fringe periodicity via FFT (XRD). */
 export function fftThickness(body: {
+  /** The x values, in the unit `x_axis` names (the field name predates Q axes). */
   two_theta_deg: number[];
+  x_axis?: "two_theta_deg" | "q_inv_angstrom" | "q_inv_nm";
   intensity: number[];
-  wavelength_a: number;
+  wavelength_a?: number;
   two_theta_min?: number;
   two_theta_max?: number;
   window?: string;
@@ -45,6 +47,9 @@ export function reflectivityFft(body: {
   preprocess?: string;
   max_thickness_nm?: number;
   peak_prominence_threshold?: number;
+  x_axis?: "two_theta_deg" | "q_inv_angstrom" | "q_inv_nm";
+  /** "auto" (default) estimates the critical edge, a number (Å⁻¹) gives it, "off" skips the refraction correction. */
+  critical_q?: number | "auto" | "off";
 }): Promise<ReflectivityFftResult> {
   return postJSON("/api/reductions/reflectivity-fft", body);
 }

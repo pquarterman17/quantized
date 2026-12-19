@@ -3,6 +3,7 @@
 // figure then draws a fraction of the data with nothing saying so. This says so: a note for the apply status, never a
 // change to the range. Pure.
 
+import { effectiveChannels } from "./plotdata";
 import type { PlotView } from "./plotview";
 import type { Dataset } from "./types";
 
@@ -29,15 +30,26 @@ function* column(data: Dataset["data"], ch: number | null): Generator<number> {
 }
 
 /** "" when the view's fixed ranges leave most of `dataset`'s data visible (or it has none); otherwise a short sentence
- *  naming each axis whose fixed range hides most of the points. */
-export function hiddenRangeNote(dataset: Dataset, view: Pick<PlotView, "xKey" | "yKeys" | "xLim" | "yLim">): string {
+ *  naming each axis whose fixed range hides most of the points. The Y checks run over the channels the figure really
+ *  plots (a view with no explicit pick plots the default curves), the left axis against `yLim` and the right axis
+ *  against `y2Lim`. */
+export function hiddenRangeNote(
+  dataset: Dataset,
+  view: Pick<PlotView, "xKey" | "yKeys" | "xLim" | "yLim"> & Partial<Pick<PlotView, "y2Keys" | "y2Lim" | "seriesOrder">>,
+): string {
   const parts: string[] = [];
+  const lim = (l: readonly [number | null, number | null]) => `${l[0] ?? "auto"} to ${l[1] ?? "auto"}`;
   if (view.xLim && outsideShare(column(dataset.data, view.xKey), view.xLim) > HIDDEN_SHARE) {
-    parts.push(`its fixed X range ${view.xLim[0] ?? "auto"} to ${view.xLim[1] ?? "auto"} hides most of this data`);
+    parts.push(`its fixed X range ${lim(view.xLim)} hides most of this data`);
   }
-  if (view.yLim && view.yKeys && view.yKeys.length > 0) {
-    const ys = view.yKeys.flatMap((ch) => [...column(dataset.data, ch)]);
-    if (outsideShare(ys, view.yLim) > HIDDEN_SHARE) parts.push(`its fixed Y range ${view.yLim[0] ?? "auto"} to ${view.yLim[1] ?? "auto"} hides most of this data`);
+  const plotted = effectiveChannels(dataset.data, view.yKeys, view.xKey, dataset.channelRoles, view.seriesOrder ?? null);
+  const right = new Set(view.y2Keys ?? []);
+  const sideValues = (onRight: boolean) => plotted.filter((ch) => right.has(ch) === onRight).flatMap((ch) => [...column(dataset.data, ch)]);
+  if (view.yLim && outsideShare(sideValues(false), view.yLim) > HIDDEN_SHARE) {
+    parts.push(`its fixed Y range ${lim(view.yLim)} hides most of this data`);
+  }
+  if (view.y2Lim && outsideShare(sideValues(true), view.y2Lim) > HIDDEN_SHARE) {
+    parts.push(`its fixed right Y range ${lim(view.y2Lim)} hides most of this data`);
   }
   return parts.join("; ");
 }

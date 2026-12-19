@@ -60,6 +60,19 @@ describe("profileFromMetadata (the explicit 'Use metadata values' action)", () =
     expect(am2).toEqual({ kind: "refused", reason: expect.stringMatching(/SI \(A·m²\).*cannot be assumed/) });
   });
 
+  it("offers an MPMS classic WEIGHT with no unit and fills nothing", () => {
+    const meta = { instrument: { WEIGHT: "48.400", APPNAME: "MPMS MultiVu Application, Revision 1.60" } };
+    const fill = profileFromMetadata(meta, emptySampleProfile(), "emu");
+    expect(fill).toEqual({ kind: "offer", message: expect.stringMatching(/WEIGHT 48\.400.*no unit.*nothing was filled/) });
+  });
+
+  it("does not offer a zero or blank WEIGHT, and a SAMPLE_MASS wins over it", () => {
+    expect(profileFromMetadata({ instrument: { WEIGHT: "0.000" } }, emptySampleProfile())).toBeNull();
+    expect(profileFromMetadata({ instrument: { WEIGHT: "" } }, emptySampleProfile())).toBeNull();
+    const both = profileFromMetadata({ instrument: { SAMPLE_MASS: "7.2", WEIGHT: "48.4" } }, emptySampleProfile(), "emu");
+    expect(both?.kind).toBe("fill");
+  });
+
   it("returns null when nothing usable is stated", () => {
     expect(profileFromMetadata({}, emptySampleProfile())).toBeNull();
     expect(profileFromMetadata({ instrument: { SAMPLE_MASS: "" } }, emptySampleProfile())).toBeNull();

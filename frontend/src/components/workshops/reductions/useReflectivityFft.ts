@@ -7,7 +7,7 @@
 // (`isNeutron`). "→ Library" writes the FFT magnitude spectrum as a new
 // dataset, mirroring useFftThickness / baseline's subtract().
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { reflectivityFft } from "../../../lib/api/reductions";
 import type { ReflectivityFftResult } from "../../../lib/reductionTypes";
@@ -22,12 +22,13 @@ import { useLatestRef } from "../../../lib/previewKey";
 import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { useRunStamp } from "../workbench/useRunStamp";
-import { type ReflFftPreprocess, gapProblem, reflectivityFftBody, xIsQ } from "./reductionRequests";
+import { type ReflFftPreprocess, type ReflectivityFftSettings, criticalQProblem, gapProblem, reflectivityFftBody, xIsQ } from "./reductionRequests";
 import type { ReductionColumn } from "./useFftThickness";
 
 export type { ReflFftPreprocess };
 
-const REFL_FFT_PRODUCER = { id: "reflectivity-fft", label: "Reflectivity FFT", version: 2 } as const;
+// Version 3: R <= 0 points left out of the log modes, the refraction correction (recorded), limits, superlattice evidence.
+const REFL_FFT_PRODUCER = { id: "reflectivity-fft", label: "Reflectivity FFT", version: 3 } as const;
 
 export interface ReflectivityFftState {
   active: Dataset | null;
@@ -50,6 +51,16 @@ export interface ReflectivityFftState {
   setMaxThicknessNm: (v: number) => void;
   peakProminence: number;
   setPeakProminence: (v: number) => void;
+  /** EVERY setting of a run, built once here: the request, the batch, the recorded inputs and the preset all read this object. */
+  settings: ReflectivityFftSettings;
+  /** Set the refraction setting as a whole ("auto", "off" or a critical edge in Å⁻¹). */
+  setCriticalQ: (q: "auto" | "off" | number) => void;
+  /** Refraction correction: estimate the critical edge from the data, give it, or turn it off. */
+  qcMode: "auto" | "set" | "off";
+  setQcMode: (m: "auto" | "set" | "off") => void;
+  /** The critical edge typed when `qcMode` is "set" (Å⁻¹). */
+  qcText: string;
+  setQcText: (t: string) => void;
   result: ReflectivityFftResult | null;
   /** The shown result was computed under settings or rows that have since changed. */
   stale: boolean;
@@ -84,6 +95,10 @@ export function useReflectivityFft(): ReflectivityFftState {
   const [preprocess, setPreprocess] = useState<ReflFftPreprocess>(seed?.preprocess ?? "logR");
   const [maxThicknessNm, setMaxThicknessNm] = useState(seed?.maxThicknessNm ?? 500);
   const [peakProminence, setPeakProminence] = useState(seed?.peakProminence ?? 0.05);
+  const [qcMode, setQcMode] = useState<"auto" | "set" | "off">(seed ? (typeof seed.criticalQ === "number" ? "set" : seed.criticalQ) : "auto");
+  const [qcText, setQcText] = useState(seed && typeof seed.criticalQ === "number" ? String(seed.criticalQ) : "");
+  const qcNumber = Number(qcText);
+  const criticalQ: "auto" | "off" | number = qcMode === "set" ? qcNumber : qcMode;
   const [result, setResult] = useState<ReflectivityFftResult | null>(null);
   // What the shown result was computed from: the source worksheet and the settings
   // the run was made with (the commit key and the out-of-date stamp).
@@ -91,12 +106,18 @@ export function useReflectivityFft(): ReflectivityFftState {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Lane WB6: stamped with the key the run LAUNCHED with (see useFftThickness).
-  const runKey = JSON.stringify([
-    datasetInputsToken(active), col, isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence,
-  ]);
+  const settings = useMemo<ReflectivityFftSettings>(
+    () => ({ isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence, criticalQ }),
+    [isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence, criticalQ],
+  );
+  const setCriticalQ = (q: "auto" | "off" | number): void => {
+    setQcMode(typeof q === "number" ? "set" : q);
+    setQcText(typeof q === "number" ? String(q) : "");
+  };
+  const runKey = JSON.stringify([datasetInputsToken(active), col, settings]);
   const stamp = useRunStamp(runKey);
   const stale = result !== null && stamp.stale;
-  const settingsKey = JSON.stringify([col, isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence]);
+  const settingsKey = JSON.stringify([col, settings]);
   const settingsRef = useLatestRef(settingsKey);
   const seq = useRef(0);
 
@@ -117,6 +138,11 @@ export function useReflectivityFft(): ReflectivityFftState {
     if (!active) return;
     if (!isNeutron && !(wavelength > 0)) {
       setError("wavelength is required for XRR (2θ) mode");
+      return;
+    }
+    const qcProblem = criticalQProblem(settings);
+    if (qcProblem) {
+      setError(qcProblem);
       return;
     }
     const id = ++seq.current;
@@ -142,19 +168,17 @@ export function useReflectivityFft(): ReflectivityFftState {
       const d = analysisData(ds) ?? ds.data;
       const gap = gapProblem(d, col);
       if (gap) throw new Error(gap);
-      const res = await reflectivityFft(reflectivityFftBody(d, col, {
-        isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence,
-      }));
+      const res = await reflectivityFft(reflectivityFftBody(d, col, settings));
       if (id !== seq.current) return;
       stamp.record(launchKey);
       setRan({
         sourceId: ds.id, sourceName: ds.name, computedOn: analysisDataFingerprint(ds),
-        inputs: { col, isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence },
+        inputs: { col, ...settings },
         pick: recordedPickExtra(ds.data.labels, [col]),
       });
       setResult(res);
       void import("./reflectivityFftPresetAdapter")
-        .then((m) => m.recordReflectivityFftRun(m.presetFromPanel({ columns, col, isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence })))
+        .then((m) => m.recordReflectivityFftRun(m.presetFromPanel({ columns, col, settings })))
         .catch(() => undefined);
     } catch (e) {
       if (id !== seq.current) return;
@@ -219,6 +243,12 @@ export function useReflectivityFft(): ReflectivityFftState {
     setMaxThicknessNm,
     peakProminence,
     setPeakProminence,
+    settings,
+    setCriticalQ,
+    qcMode,
+    setQcMode,
+    qcText,
+    setQcText,
     result,
     stale,
     busy,

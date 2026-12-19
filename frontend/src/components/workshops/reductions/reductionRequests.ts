@@ -5,6 +5,8 @@
 
 import type { reflectivityFft, fftThickness } from "../../../lib/api/reductions";
 import type { DataStruct } from "../../../lib/types";
+import { type FftXAxis, detectFftXAxis, fftXAxisOf } from "./xAxisKind";
+import { xChannelIdentity } from "../../../lib/peakTableFit";
 
 /** Why this scan cannot be sent as it is, or null. A blank / NaN cell reaches the
  *  backend as JSON null (a bare 422 naming array positions), and dropping the
@@ -29,15 +31,23 @@ export interface FftThicknessSettings {
   twoThetaMax: number | null;
   windowFn: string;
   maxThicknessNm: number;
+  /** What the user declared the x axis to be; null = the file's own say. */
+  xAxis: FftXAxis | null;
+  /** The axis the range fields were typed in (the panel worksheet's); a batch worksheet on another axis is refused when a range is set. */
+  rangeAxis?: FftXAxis | null;
 }
 
-/** 2θ (the worksheet's X) against the intensity in column `col`; the backend
- *  does the 2θ-range subsetting. */
+/** The worksheet's X (2θ in degrees, or Q) against the intensity in column
+ *  `col`; the backend does the range subsetting, in the axis's own unit. Throws
+ *  when the axis is neither, so nothing is sent that would be misread. */
 export function fftThicknessBody(d: DataStruct, col: number, s: FftThicknessSettings): FftThicknessBody {
+  const axis = fftXAxisOf(d, s.xAxis ?? null);
+  if ("problem" in axis) throw new Error(axis.problem);
   return {
     two_theta_deg: d.time,
+    x_axis: axis.kind,
     intensity: d.values.map((row) => row[col]),
-    wavelength_a: s.wavelength,
+    wavelength_a: axis.kind === "two_theta_deg" ? s.wavelength : undefined,
     two_theta_min: s.twoThetaMin ?? undefined,
     two_theta_max: s.twoThetaMax ?? undefined,
     window: s.windowFn,
@@ -56,6 +66,15 @@ export interface ReflectivityFftSettings {
   preprocess: ReflFftPreprocess;
   maxThicknessNm: number;
   peakProminence: number;
+  /** "auto" (default): estimate the critical edge; a number in Å⁻¹; "off": no refraction correction. */
+  criticalQ: "auto" | "off" | number;
+}
+
+export const CRITICAL_Q_PROBLEM = "The critical edge Qc must be a positive number (Å⁻¹); or choose Auto or Off.";
+
+/** Why this refraction setting cannot be sent (a typed Qc that is not a positive number), or null. */
+export function criticalQProblem(s: Pick<ReflectivityFftSettings, "criticalQ">): string | null {
+  return typeof s.criticalQ === "number" && !(s.criticalQ > 0) ? CRITICAL_Q_PROBLEM : null;
 }
 
 // The file's own say on its x axis. `is_neutron` means "x is Q in Å⁻¹" to the
@@ -71,14 +90,36 @@ export function xIsQ(d: DataStruct | undefined): boolean {
   return /neutron/i.test(String(d?.metadata?.probe ?? "")) || NM.test(unit) || /ang|å|a-1|1\/a/.test(unit);
 }
 
+/** Why the worksheet's x axis cannot be read the way the panel is set (Q when
+ *  `isNeutron`, else 2θ in degrees), or null. A Q scan read as 2θ (or the reverse)
+ *  returns a plausible, wrong thickness, so a file that names its axis the other
+ *  way, or does not name it, is refused. A neutron probe is Q whatever the unit says. */
+export function reflectivityAxisProblem(d: DataStruct, isNeutron: boolean): string | null {
+  const id = xChannelIdentity(d, null);
+  const kind: FftXAxis | null = detectFftXAxis(id);
+  const name = `${id.xLabel || "unlabeled"} (${id.xUnit || "no unit recorded"})`;
+  if (isNeutron) {
+    return kind === "two_theta_deg" ? `The x axis is ${name}, which reads as 2θ in degrees, but the panel is set to Q. Untick "Neutron (x is Q)" or fix the axis; nothing was computed.` : null;
+  }
+  if (kind === "q_inv_angstrom" || kind === "q_inv_nm" || /neutron/i.test(String(d.metadata?.probe ?? ""))) {
+    return `The x axis is ${name}, which reads as Q, but the panel is set to 2θ. Tick "Neutron (x is Q)"; nothing was computed.`;
+  }
+  return kind === null
+    ? `The x axis is ${name}, which is not recognised as 2θ in degrees. If it is Q, tick "Neutron (x is Q)"; otherwise set the X column's name and unit (2θ, deg); nothing was computed.`
+    : null;
+}
+
 /** x against the reflectivity in column `col`; a Q axis recorded in nm⁻¹ is
  *  converted to Å⁻¹ (the range bounds, typed in the file's unit, with it). */
 export function reflectivityFftBody(d: DataStruct, col: number, s: ReflectivityFftSettings): ReflectivityFftBody {
+  const problem = reflectivityAxisProblem(d, s.isNeutron) ?? criticalQProblem(s);
+  if (problem) throw new Error(problem);
   const k = s.isNeutron && NM.test(unitOf(d)) ? 0.1 : 1;
   return {
     x: k === 1 ? d.time : d.time.map((q) => q * k),
     reflectivity: d.values.map((row) => row[col]),
     is_neutron: s.isNeutron,
+    x_axis: s.isNeutron ? "q_inv_angstrom" : "two_theta_deg", // after the nm⁻¹ → Å⁻¹ rescale above
     wavelength_a: s.isNeutron ? undefined : s.wavelength,
     x_min: s.xMin == null ? undefined : s.xMin * k,
     x_max: s.xMax == null ? undefined : s.xMax * k,
@@ -86,5 +127,6 @@ export function reflectivityFftBody(d: DataStruct, col: number, s: ReflectivityF
     preprocess: s.preprocess,
     max_thickness_nm: s.maxThicknessNm,
     peak_prominence_threshold: s.peakProminence,
+    critical_q: s.criticalQ,
   };
 }
