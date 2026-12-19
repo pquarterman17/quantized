@@ -6,7 +6,7 @@
 
 import { useCallback } from "react";
 
-import { resolveAxisDrop, type AxisZone } from "../../lib/dragaxis";
+import { LAST_PRIMARY_MESSAGE, LAST_PRIMARY_NOOP, resolveAxisDrop, type AxisZone } from "../../lib/dragaxis";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import { toast } from "../../store/toasts";
 
@@ -15,7 +15,9 @@ import { toast } from "../../store/toasts";
  *  card's clicks use (setXKey/setYKeys/setY2Keys) — no new plot machinery —
  *  and surfaces the categorical-X note (GAP_PLOTTYPES #4 cross-reference) as
  *  a toast. A no-op drop (already-there, foreign dataset, role'd channel, …)
- *  is silent by design — dragging is exploratory; every miss shouldn't nag. */
+ *  is silent by design — dragging is exploratory; every miss shouldn't nag —
+ *  except the one that refuses to take the only left-axis curve away: that
+ *  says why in the status bar. */
 export function useAxisDrop(): (zone: AxisZone, datasetId: string, channel: number) => void {
   const active = useActiveDataset();
   const xKey = useApp((s) => s.xKey);
@@ -33,6 +35,7 @@ export function useAxisDrop(): (zone: AxisZone, datasetId: string, channel: numb
         else s.setY2Keys(action.y2Keys);
       }
       if (result.categoricalXNote) toast(result.categoricalXNote, "info");
+      if (result.noop === LAST_PRIMARY_NOOP) s.setStatus(LAST_PRIMARY_MESSAGE);
     },
     [active, xKey, yKeys, y2Keys],
   );
