@@ -12,6 +12,7 @@
 // field + a serializer default + a parseWorkspace sanitize step" (see
 // `store/recode.ts`'s note) a two-file change instead of a scattered one.
 
+import { withHeldFitRecords } from "./unlistedFitRecords";
 import { filterForSave } from "./datafilterSanitize"; // a filter the old window could write is written in its old form
 import type { FigureDoc } from "./figuredoc";
 import type { FigureDocument } from "./figureDocument";
@@ -238,6 +239,10 @@ export function serializeWorkspace(
   const windowPages = windowPagesForSave(ws, ws.plotWindows ?? []);
   const pageDraft = pageDraftForSave(ws.pageSession, ws.pages ?? []);
   const ternaryFigures = ternaryFiguresForSave(ws.ternaryFigures ?? {}, ws.datasets.map((d) => d.id));
+  // The fit curves this save writes (each window's document, the focused one's live curve folded in by `windowsForSave`): a
+  // held Quick Fit record goes with the curve it names, and only then (lib/unlistedFitRecords.ts).
+  const drawnFits = (w: WorkspaceState): { datasetId: string | null; y: (number | null)[] }[] =>
+    (w.plotWindows ?? []).flatMap((p) => (p.kind === "plot" && p.document?.overlays?.fit ? [{ datasetId: p.datasetId, y: p.document.overlays.fit.y }] : []));
   const doc: WorkspaceDoc = {
     format: WORKSPACE_FORMAT,
     // v5 only when a `transform` step is present — see WORKSPACE_VERSION_TRANSFORM_STEPS.
@@ -260,7 +265,7 @@ export function serializeWorkspace(
     smartFolders: ws.smartFolders ?? [],
     reports: ws.reports ?? [],
     analysisResults: stampAnalysisResults(
-      ws.analysisResults ?? [], ws.datasets, ws.staleDatasets ?? [], ws.staleFits ?? [],
+      withHeldFitRecords(ws.analysisResults ?? [], drawnFits(ws)), ws.datasets, ws.staleDatasets ?? [], ws.staleFits ?? [],
     ),
     analysisResultCatalogVersion: 4,
     pipeline: ws.macroSteps ?? [],

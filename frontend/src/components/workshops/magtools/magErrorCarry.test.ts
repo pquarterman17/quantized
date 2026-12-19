@@ -1,5 +1,5 @@
 // The Units and Background tools carry the source's bound error columns
-// (magErrorCarry.ts): scale for Units, unchanged for Background, dropped (and
+// (lib/derivedErrorCarry.ts): scale for Units, unchanged for Background, dropped (and
 // said) when the meaning cannot be computed.
 
 import { act, renderHook } from "@testing-library/react";
