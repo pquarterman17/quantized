@@ -17,7 +17,7 @@
 // out, and the status line says which.
 
 import { errorsNotCarriedNote } from "./derivedErrorCarry";
-import { figureSeedErrorBindings, type ErrorBinding } from "./errorRoles";
+import { figureSeedErrorBindings, inferErrorBindings, type ErrorBinding } from "./errorRoles";
 import type { DataStruct, Dataset } from "./types";
 
 export interface TransformErrorRule {
@@ -47,7 +47,12 @@ export function carryRolesByLabel(source: Dataset, out: DataStruct): TransformEr
   if (moved.some((b) => b.channel === null || b.target === null || (b.target === -1 && b.axis === "y"))) {
     return { errorRoles: [], note: errorsNotCarriedNote(source, "its column could not be matched to exactly one column of the output") };
   }
-  return source.errorRoles ? { errorRoles: moved as ErrorBinding[], note: "" } : { note: "" };
+  if (!source.errorRoles) return { note: "" };
+  // Explicit roles switch label inference off for the whole sheet, so the columns a Join added from the other worksheet
+  // keep theirs by stating them too (only bindings that touch none of the source's own columns).
+  const own = new Set(source.data.labels.map((_, i) => place(i)));
+  const added = inferErrorBindings(out).filter((b) => b.axis === "y" && !own.has(b.channel) && !own.has(b.target));
+  return { errorRoles: [...(moved as ErrorBinding[]), ...added], note: "" };
 }
 
 const REBUILT = "the output's columns are rebuilt, so a bound error would land on the wrong column";

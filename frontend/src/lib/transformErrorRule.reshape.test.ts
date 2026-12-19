@@ -38,4 +38,17 @@ describe("reshape error rules", () => {
     const inferred: Dataset = { ...src, errorRoles: undefined };
     expect(carryRolesByLabel(inferred, out(["A", "A err", "B"], ["V", "V", "K"]))).toEqual({ note: "" });
   });
+
+  it("a Join keeps the error columns the other worksheet brought, beside the source's own explicit binding", () => {
+    const joined = out(["A", "A err", "B", "M", "M err"], ["V", "V", "K", "emu", "emu"]);
+    expect(transformErrorRule("join", src, joined).errorRoles).toEqual([
+      { channel: 1, target: 0, axis: "y", side: "both" },
+      { channel: 4, target: 3, axis: "y", side: "both" },
+    ]);
+  });
+
+  it("the source's own unbound error-named column stays unbound (the user's explicit choice)", () => {
+    const unbound: Dataset = { ...src, data: { ...src.data, labels: ["A", "A err", "B err"], units: ["V", "V", "V"] } };
+    expect(carryRolesByLabel(unbound, out(["A", "A err", "B err"], ["V", "V", "V"])).errorRoles).toEqual(src.errorRoles);
+  });
 });
