@@ -27,6 +27,8 @@ import { datasetInputsToken } from "../workbench/inputsKey";
 import { Refusal } from "../workbench/refusal";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { takeBackOverlay } from "./fitOverlayOwnership";
+import { onLoadFailure, runLazy } from "../../../lib/runLazy";
+import { modelsFitRecordInput } from "./modelsFitRecord";
 
 export type ModelsMode = "piecewise" | "convolution" | "ode";
 export type OdeModelName = "first_order" | "sequential" | "logistic";
@@ -198,6 +200,9 @@ export function useModelsFit(modelName: string, model: FitModel | undefined): Mo
       if (signal.aborted) return null;
       ownOverlay.current = overlay;
       setFitOverlay(overlay);
+      // Durable: the parameters and the recipe that redraws this curve smooth after a save and reopen (lib/fitCurveRecord.ts).
+      const record = modelsFitRecordInput(ds, overlay, out, settings, modelName);
+      if (record) void runLazy("Saving the fit record", () => import("../../../store/fitCurveRecordStore")).then((m) => m.publishFitCurveRecord(record)).catch(onLoadFailure);
       return out;
     },
   });

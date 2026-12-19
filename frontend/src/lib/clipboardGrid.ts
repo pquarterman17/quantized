@@ -11,7 +11,7 @@
 // COLUMN INDEXING follows the existing `setCellValue` contract: -1 is the x/time
 // column, 0..n-1 are value channels. Callers pass that space straight through.
 
-import { toNumber } from "./fortranNumber";
+import { blockConvention, readNumber, type CommaConvention } from "./pasteNumber";
 import { formatComplex, readComplex } from "./complexColumn";
 import { readMixedCell } from "./columnTypeConvert";
 
@@ -51,6 +51,12 @@ export interface PasteResult {
   /** Non-empty text a numeric column cannot take (a word, or an ambiguous
    *  "1,5"). Skipped — writing NaN would silently blank the cell. */
   skippedCells: number;
+  /** Every skipped numeric cell: where it was meant to land and what it said (the destination keeps its old value there). */
+  skipped: { row: number; col: number; text: string }[];
+  /** Forms read beyond plain numbers, with how many cells each ("percent": 12% was read as 0.12), for the status line. */
+  forms: Record<string, number>;
+  /** The comma convention the pasted block proved (lib/pasteNumber.ts); "conflict" skipped every comma cell. */
+  comma: CommaConvention;
   /** Labels to append to a categorical column's level table, by column. The
    *  codes in `edits` already point at them (levels.length + i). */
   newLevels: Record<number, string[]>;
@@ -122,6 +128,11 @@ export function pasteEdits(
   let skippedCells = 0;
   const newLevels: Record<number, string[]> = {};
   let firstRefusal: string | undefined;
+  const skipped: PasteResult["skipped"] = [];
+  const forms: Record<string, number> = {};
+  // The comma is decided on the whole block, from the cells a numeric column will read.
+  const numeric = (col: number): boolean => col < bounds.writableCols && col >= -1 && !(col >= 0 && (bounds.typeAt?.(col) || bounds.levelsAt?.(col)));
+  const comma = blockConvention(grid.flatMap((cells) => cells.filter((_t, c) => numeric(anchorCol + c))));
 
   for (let r = 0; r < grid.length; r++) {
     const row = r < targetRows.length ? targetRows[r] : -1;
@@ -158,12 +169,21 @@ export function pasteEdits(
       const levels = col >= 0 ? bounds.levelsAt?.(col) : null;
       const read = levels ? null : bounds.timeParse?.(col, cells[c]);
       if (read && "error" in read) firstRefusal ??= `"${cells[c].trim()}": ${read.error}`;
-      const value = read ? ("value" in read ? read.value : null) : levels ? levelCode(cells[c], levels, col, newLevels) : parseCell(cells[c]);
-      if (value === null) skippedCells++;
-      else edits.push({ row, col, value });
+      let value: number | null;
+      if (read) value = "value" in read ? read.value : null;
+      else if (levels) value = levelCode(cells[c], levels, col, newLevels);
+      else {
+        const num = readNumber(cells[c], comma);
+        value = num ? num.value : null;
+        for (const f of num?.forms ?? []) forms[f] = (forms[f] ?? 0) + 1;
+      }
+      if (value === null) {
+        skippedCells++;
+        if (!read && !levels) skipped.push({ row, col, text: cells[c].trim() });
+      } else edits.push({ row, col, value });
     }
   }
-  return { edits, clippedCells, readOnlyCells, skippedCells, newLevels, ...(firstRefusal ? { firstRefusal } : {}) };
+  return { edits, clippedCells, readOnlyCells, skippedCells, skipped, forms, comma, newLevels, ...(firstRefusal ? { firstRefusal } : {}) };
 }
 
 /** A pasted cell in a categorical column, resolved the way
@@ -191,23 +211,13 @@ function levelCode(
   return levels.length + fresh.length - 1;
 }
 
-/** A valid thousands grouping: "1,500", "-12,345.6". Anything else with a
- *  comma ("1,5" — is it 1.5 or 15?) is ambiguous and refused. */
-const THOUSANDS = /^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$/;
-
 /** Blank -> NaN, matching single-cell editing's "missing" marker (a paste can
  *  clear). Unparseable text -> null: the caller SKIPS it rather than writing
- *  NaN over real data. Strips surrounding whitespace and valid thousands
- *  separators, which is what a formatted spreadsheet column contains. */
+ *  NaN over real data. The forms a formatted spreadsheet cell carries (currency,
+ *  percent, accounting, grouping, a decimal comma) are read by lib/pasteNumber.ts;
+ *  a lone cell is a block of one for the comma. */
 export function parseCell(raw: string): number | null {
-  let text = raw.trim();
-  if (text === "") return Number.NaN;
-  if (text.includes(",")) {
-    if (!THOUSANDS.test(text)) return null;
-    text = text.replace(/,/g, "");
-  }
-  const n = toNumber(text);
-  return Number.isNaN(n) ? null : n;
+  return readNumber(raw, blockConvention([raw]))?.value ?? null;
 }
 
 /** Edits that blank every cell in a rectangular selection (Delete on a block).

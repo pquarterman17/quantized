@@ -1,0 +1,28 @@
+{
+  "_doc": "Cells that ARE a US thousands-grouped number (src/quantized/io/_grouped_number.GROUPED = frontend/src/lib/pasteNumber.US_GROUPED). Read by tests/test_paste_numbers_fixture.py and frontend/src/lib/pasteNumber.test.ts: neither copy of the pattern may drift from the other.",
+  "cases": [
+    {"text": "1,000", "grouped": true},
+    {"text": "12,345", "grouped": true},
+    {"text": "123,456", "grouped": true},
+    {"text": "1,234,567", "grouped": true},
+    {"text": "1,000.5", "grouped": true},
+    {"text": "-12,345.6", "grouped": true},
+    {"text": "+1,000", "grouped": true},
+    {"text": "999,999,999.125", "grouped": true},
+    {"text": "1,5", "grouped": false},
+    {"text": "1,50", "grouped": false},
+    {"text": "0,500", "grouped": false},
+    {"text": "0,5", "grouped": false},
+    {"text": "01,000", "grouped": false},
+    {"text": "1234,567", "grouped": false},
+    {"text": "1,00", "grouped": false},
+    {"text": "1,0000", "grouped": false},
+    {"text": "1,000.", "grouped": false},
+    {"text": ",500", "grouped": false},
+    {"text": "1,000,5", "grouped": false},
+    {"text": "1.234,56", "grouped": false},
+    {"text": "1000", "grouped": false},
+    {"text": "$1,000.5", "grouped": false},
+    {"text": "", "grouped": false}
+  ]
+}

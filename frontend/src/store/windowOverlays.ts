@@ -238,7 +238,19 @@ const key = (w: PlotWindow): string => (w.kind === "plot" && w.document?.overlay
 async function smoothSeeded(fit: FitOverlay, windowId: string, rowsKey: string): Promise<void> {
   const ds = useApp.getState().datasets.find((d) => d.id === fit.datasetId);
   const spec = ds?.fitSpec;
-  if (!ds || !fit.curveFit || !spec?.params?.length || fit.dense) return;
+  if (!ds || !fit.curveFit || fit.dense) return;
+  // An ODE / convolution / piecewise / global fit has no registry model to evaluate: its own record names the curve and
+  // redraws it smooth, but only when the record belongs to these exact rows (lib/fitCurveRecord.ts).
+  const recorded = await (await import("./fitCurveRecordStore")).restoreRecordedCurve(fit, ds);
+  if (recorded) {
+    if (useApp.getState().fitOverlay !== fit) return;
+    if (recorded.dense) rememberDense(recorded);
+    claim(windowId, recorded, rowsKey);
+    if (focus?.shown === fit) focus.shown = recorded;
+    asRestore(() => useApp.setState({ fitOverlay: recorded }));
+    return;
+  }
+  if (!spec?.params?.length) return;
   const { withCheckedDenseModel } = await import("../lib/fitDenseModel");
   const x = fit.binding.xKey === null ? ds.data.time : ds.data.values.map((r) => r[fit.binding.xKey!]!);
   const next = await withCheckedDenseModel(fit, x, { model: spec.model, params: spec.params });

@@ -52,6 +52,7 @@ import { profileFromRecord } from "../../../lib/sampleProfileSeed";
 import { seedChoice, useReopenSeed } from "../resultcommit/useReopenSession";
 import { useReplaceLayoutBlock } from "../resultcommit/useReplaceLayoutBlock";
 import { magChannelsExtra } from "./magReopen";
+import { carryNote, sourceErrors, withCarriedErrors, type CarriedColumn } from "./magErrorCarry";
 import {
   FIELD_UNITS,
   requestView,
@@ -294,13 +295,38 @@ export function useMagNormalization(): MagNormalizationState {
           : null;
         if (chained) metadata.magnetometry_normalization = chained;
       }
-      const data: DataStruct = {
+      // Bound error columns follow the scale: sigma' = |factor| * sigma, per axis
+      // (a unit conversion is purely multiplicative). The x factor is read from
+      // the backend with a unit probe so it is the SAME conversion the x column got.
+      const found = sourceErrors(ds, inputs.data, yKey, inputs.xKey);
+      const carriedCols: CarriedColumn[] = [];
+      if (found.carried.length) {
+        const needX = found.carried.some((c) => c.role.axis === "x");
+        const xFactor = needX && anyX
+          ? Math.abs((await normalizeMagMoment({
+            x: [1], y: [1], from_field: from.fromField ?? from.xUnit, to_field: outField, from_moment: from.fromMoment,
+            basis, to_moment: outUnit, geometry: plan.geometry ?? "", profile: profileWire(profile),
+          })).x[0] ?? Number.NaN)
+          : 1;
+        if (!resolvedSourceStillCurrent(request, ds.data)) return;
+        for (const c of found.carried) {
+          const f = c.role.axis === "x" ? xFactor : Math.abs(res.factor);
+          if (!Number.isFinite(f)) { found.dropped.push(`"${c.label}" could not be converted`); continue; }
+          carriedCols.push({
+            role: c.role, label: c.label, unit: c.role.axis === "x" ? res.x_unit : res.y_unit,
+            values: c.values.map((v) => Math.abs(v) * f),
+          });
+        }
+      }
+      const note = carryNote({ carried: found.carried.filter((c) => carriedCols.some((k) => k.role === c.role)), dropped: found.dropped }, "scaled by |factor|");
+      const base: DataStruct = {
         time: restoreSubstituted(res.x, xs.finite),
         values: restoreSubstituted(res.y, ys.finite).map((v) => [v]),
         labels: [ds.data.labels[yKey] ?? "Moment"],
         units: [res.y_unit],
         metadata: stampXIdentity(metadata, ds.data, ownXKey(ds, request.xKey, yKey), res.x_unit),
       };
+      const { data, errorRoles } = withCarriedErrors(base, carriedCols);
       // One undo step, no duplicate on a repeat Apply, stale when the source
       // changes (store/analysisOutputCommit.ts).
       const outcome = commitComputedOutput({
@@ -312,11 +338,12 @@ export function useMagNormalization(): MagNormalizationState {
         },
         reopenExtra: magChannelsExtra(ds, request.xKey, yKey),
         xKey: ownXKey(ds, request.xKey, yKey), // the X the data was read against (C9)
-        name: `${ds.name.replace(/\.[^.]+$/, "")} (${res.y_unit})`, data,
-        status: `converted to ${res.x_unit} / ${res.y_unit}`,
+        name: `${ds.name.replace(/\.[^.]+$/, "")} (${res.y_unit})`, data, errorRoles,
+        status: `converted to ${res.x_unit} / ${res.y_unit}${note ? `; ${note}` : ""}`,
       });
       if (outcome.kind === "refused") return fail(outcome.reason);
       if (res.warning) warnings.push(res.warning);
+      if (found.dropped.length) warnings.push(`Error column dropped: ${found.dropped.join("; ")}.`);
       setReadout({ owners: [...owners, outcome.outputId], warning: warnings.length ? warnings.join(" ") : null, error: null, notice: null });
     } catch (e) {
       fail(e instanceof Error ? e.message : "normalization failed");
