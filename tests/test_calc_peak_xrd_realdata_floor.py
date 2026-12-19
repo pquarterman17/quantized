@@ -100,3 +100,16 @@ def test_a_phase_that_is_not_a_satellite_survives_the_screen(corpus_dir):
     x, y = _xy(corpus_dir, "bruker/xrd/xylib_BT86.raw")
     peaks, _, _ = find_xrd_peaks(x, y, ka2=_cu())
     assert _has(peaks, 24.642, 0.05)
+
+
+def test_a_rocking_curve_is_tagged_and_its_peaks_still_found(corpus_dir):
+    path = corpus_dir / "panalytical/xrd/mcda_omega.xrdml"
+    if not path.is_file():
+        pytest.skip("mcda_omega.xrdml not in the corpus")
+    d = import_auto(path)
+    # x is omega at a parked 2theta: not a diffraction angle (no doublet, no d from x)
+    assert d.metadata["scan_kind"] == "rocking" and d.metadata["x_column_name"] == "Omega"
+    assert d.metadata["two_theta_deg"] == pytest.approx(33.9475)
+    x, y = np.asarray(d.time, float), np.asarray(d.values, float)[:, 0]
+    peaks, _, _ = find_xrd_peaks(x, y)
+    assert peaks and abs(max(peaks, key=lambda p: p["height"])["center"] - 16.97) < 0.2
