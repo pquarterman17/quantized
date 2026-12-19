@@ -16,6 +16,7 @@
 //   * decimal-comma proof  1,5  0,500  12,3456  1.234,56  1 000,5  (a comma that cannot be a thousands separator);
 //   * both         the block is ambiguous: every comma cell is SKIPPED (fail closed), never guessed;
 //   * neither      bare 1,234 keeps the worksheet's long-standing reading (thousands).
+// In a decimal-comma block a point can only group, so 1.234 there may mean 1234 or 1.234: SKIPPED, never guessed.
 // A lone typed cell is a block of one, so `1,5` reads 1.5 and `1,234` reads 1234.
 
 import { toNumber } from "./fortranNumber";
@@ -28,6 +29,7 @@ export const isUsGrouped = (cell: string): boolean => US_GROUPED.test(cell);
 const SEP = "[ \\u00a0\\u2009\\u202f'\\u2019]";
 const SPACE_GROUPED = new RegExp(`^([+-]?\\d{1,3}(?:${SEP}\\d{3})+)([.,]\\d+)?$`);
 const EU_GROUPED = /^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/;
+const POINT_GROUPED = /^[1-9]\d{0,2}(?:\.\d{3})+$/;
 const DECIMAL_COMMA = /^[+-]?\d*,\d+$/;
 const CURRENCY = "[$\\u20ac\\u00a3\\u00a5\\u20b9\\u20a9]";
 const LEADING_CURRENCY = new RegExp(`^([+-]?)\\s?${CURRENCY}\\s?(.+)$`);
@@ -105,6 +107,7 @@ export function readNumber(raw: string, conv: CommaConvention): NumberRead | nul
   if (s.accounting) forms.push("accounting");
   let core = s.core;
   if (core === "" || /^[+-]/.test(core)) return null;
+  if (conv === "decimal-comma" && POINT_GROUPED.test(core)) return null;
   const ev = evidenceOf(core);
   const spaced = SPACE_GROUPED.exec(core);
   if (spaced) {

@@ -66,6 +66,13 @@ describe("pasteEdits", () => {
     expect(formsNote(r).join(" ")).toMatch(/percent.*12% = 0\.12.*decimal mark/);
   });
 
+  it("skips a point-grouped cell in a European block: 1.234 there is 1234 or 1.234, never guessed", () => {
+    const r = pasteEdits([["1.234,56"], ["1.234"], ["12.345"], ["0.5"], ["2.5"]], rows, 0, bounds);
+    expect(r.edits.map((e) => e.value)).toEqual([1234.56, 0.5, 2.5]);
+    expect(r.skipped.map((k) => k.text)).toEqual(["1.234", "12.345"]);
+    expect(pasteEdits([["1.234"], ["2.5"]], rows, 0, bounds).edits.map((e) => e.value)).toEqual([1.234, 2.5]);
+  });
+
   it("a mixed block skips the comma cells, lists them and leaves the old values", () => {
     const r = pasteEdits([["2.5", "1,000.5"], ["3,14", "7"]], rows, 1, bounds);
     expect(r.edits.map((e) => [e.row, e.col, e.value])).toEqual([[0, 1, 2.5], [1, 2, 7]]);
