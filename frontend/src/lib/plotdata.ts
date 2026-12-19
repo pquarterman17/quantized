@@ -44,8 +44,7 @@ export interface PlotSeriesSpec {
   /** An analysis overlay (fit, baseline, peaks, dy/dx), not a data curve:
    *  it never names the Y axis (lib/sharedAxisTitle.ts's `drawnOnAxis`). */
   overlay?: boolean;
-  /** This overlay series' curve also exists on a dense grid (lib/fitDense.ts; `edge` -1 = the curve, k = the overlay's k-th band entry). */
-  dense?: { of: DenseFit; edge: number };
+  dense?: { of: DenseFit; edge: number }; // also on a dense grid (lib/fitDense.ts); `edge` -1 = the curve, k = the overlay's k-th band entry
   fit?: boolean; preview?: boolean; // fit: the Curve Fit panel's own curve (FitOverlay.curveFit, lib/fitOverlayStyle.ts); preview: its dotted initial guess (lib/fitPreviewCurve.ts), never a fit
 }
 

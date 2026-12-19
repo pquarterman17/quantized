@@ -3,7 +3,8 @@
 // does, as its dashed named curve. Split out of usePeaks.ts (module ceiling).
 
 import { withDensePeaks } from "../../../lib/peakDense";
-import { compositeCurve, isCompositeModel, peakFitName, type Ka2 } from "../../../lib/peakComposite";
+import type { KaLines } from "../../../lib/xrdWavelength";
+import { compositeCurve, isCompositeModel, ka2Of, peakFitName } from "../../../lib/peakComposite";
 import { peakComponents, peakParts } from "../../../lib/peakComponents";
 import { droppedRows } from "../../../lib/rowstate";
 import type { Dataset, FitOverlay, MultiFitResult } from "../../../lib/types";
@@ -13,7 +14,8 @@ import { peakBinding, type PeakInputs } from "./peakInputs";
 type Used = Pick<PeakInputs, "x" | "fullX" | "xKeyUsed" | "yKeyUsed" | "fallback">;
 
 /** The overlay for a joint fit `res` of `ds`, or null when its shape is not one the browser can evaluate / no X. */
-export function togetherOverlay(ds: Dataset, res: MultiFitResult, used: Used, ka: Ka2 | null = null): FitOverlay | null {
+export function togetherOverlay(ds: Dataset, res: MultiFitResult, used: Used, lines: KaLines | null = null): FitOverlay | null {
+  const ka = ka2Of(lines); // the tied Kα1 + Kα2 doublet the fit used, if any
   if (!isCompositeModel(res.model) || res.peaks.length === 0 || used.x.length === 0) return null;
   const range = { lo: Math.min(...used.x), hi: Math.max(...used.x) };
   const dropped = droppedRows(ds);
@@ -29,7 +31,7 @@ export function togetherOverlay(ds: Dataset, res: MultiFitResult, used: Used, ka
 }
 
 /** Draw the joint fit's curve (after its table is published). */
-export function showTogetherCurve(ds: Dataset, res: MultiFitResult, used: Used, ka: Ka2 | null = null): void {
-  const overlay = togetherOverlay(ds, res, used, ka);
+export function showTogetherCurve(ds: Dataset, res: MultiFitResult, used: Used, lines: KaLines | null = null): void {
+  const overlay = togetherOverlay(ds, res, used, lines);
   if (overlay) showPeakFitCurve(overlay);
 }
