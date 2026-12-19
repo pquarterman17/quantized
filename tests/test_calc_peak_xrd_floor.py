@@ -63,3 +63,14 @@ def test_a_dropped_strong_candidate_is_reported_with_its_reason():
     assert not _has(peaks, 70.0, 0.03)
     dropped = [r for r in rej if r["kind"] == "dropped" and abs(r["center"] - 70.0) < 0.05]
     assert dropped and "not listed" in dropped[0]["reason"]
+
+
+def test_a_dropped_candidate_on_a_parents_ka2_position_says_so():
+    # a K-alpha2 shoulder has no bump of its own: it is dropped by the shape filters, and the
+    # honest reason is the copy relation, not "a bend in a flank"
+    from _xrd_synth import CU
+
+    x, y = pattern([(47.0, 0.105, 160.0)], ka2=True, seed=8, x0=40.0, x1=55.0, dx=0.013)
+    peaks, _, rej = find_xrd_peaks(x, y, ka2=CU)
+    assert _has(peaks, 47.0)
+    assert not any(r["kind"] == "dropped" and abs(r["center"] - 47.1) < 0.03 for r in rej)

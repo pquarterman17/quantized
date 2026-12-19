@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from .peak_ka2 import Ka2Spec, screen_ka2
+from .peak_satellites import screen_satellites
+
 __all__ = ["DROP_REPORT_SNR", "report_dropped"]
 
 #: A dropped candidate standing this many local sigma above its surroundings is
@@ -30,6 +33,10 @@ def report_dropped(
     rejected: list[dict[str, Any]],
     *,
     snr: float = DROP_REPORT_SNR,
+    ka2: Ka2Spec | None = None,
+    lines: list[tuple[str, float]] | None = None,
+    wavelength: float | None = None,
+    dx: float = 0.0,
 ) -> list[dict[str, Any]]:
     """``kind="dropped"`` entries for the dropped candidates worth showing.
 
@@ -47,9 +54,32 @@ def report_dropped(
             continue
         if any(abs(c - kc) <= _SAME_PEAK_FWHM * max(kf, 1e-9) for kc, kf in known):
             continue
-        out.append({
+        entry = {
             "center": c, "fwhm": float("nan"), "height": float(d["height"]), "kind": "dropped",
             "reason": f"candidate {z:.0f} sigma above its surroundings, not listed: {d['reason']}",
-        })
+        }
+        out.append(_explain(entry, peaks, ka2, lines or [], wavelength, dx))
         known.append((c, 0.0))
     return out
+
+
+
+def _explain(
+    entry: dict[str, Any], peaks: list[dict[str, Any]], ka2: Ka2Spec | None,
+    lines: list[tuple[str, float]], wavelength: float | None, dx: float,
+) -> dict[str, Any]:
+    """A dropped candidate where a listed peak's K-alpha2 copy or satellite must be gets
+    that reason instead of "a bend in a flank": a K-alpha2 shoulder has no bump of its
+    own, so the filters drop it, but "Kα2 copy of the peak at 47.076" is the honest account.
+    The same screens as for listed peaks, with the listed peaks as the parents."""
+    probe = {"center": entry["center"], "fwhm": float("nan"), "height": entry["height"]}
+    hits: list[dict[str, Any]] = []
+    if ka2 is not None:
+        hits += screen_ka2([*peaks, probe], ka2, dx)[1]
+    if wavelength is not None:
+        hits += screen_satellites([*peaks, probe], lines, wavelength, dx)[1]
+    for r in hits:
+        if r["center"] == probe["center"]:
+            return {**entry, "kind": r["kind"], "reason": r["reason"],
+                    "parentCenter": r["parentCenter"]}
+    return entry

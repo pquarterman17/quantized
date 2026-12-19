@@ -135,6 +135,9 @@ def find_xrd_peaks(
         peaks = add_residual_peaks(
             xv, yv, bg, peaks, spec=ka2, sigma=_signal_sigma(yv, smooth), smooth_pts=smooth
         )
-    rejected += report_dropped(dropped, peaks, rejected)
+    rejected += report_dropped(
+        dropped, peaks, rejected, ka2=ka2, dx=dx, wavelength=l1,
+        lines=satellite_lines(l1) if l1 is not None else [],
+    )
     rejected.sort(key=lambda r: r["center"])
     return peaks, bg, rejected
