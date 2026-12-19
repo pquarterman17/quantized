@@ -29,6 +29,12 @@ constant like a trace resolved to 0.1%. The rule, and why, is stated once in
 ``frontend/src/lib/flatAutoscaleFixture.test.ts``; both halves read
 ``tests/fixtures/wire/flat_autoscale.json``.
 
+On a log axis a scanned x (above) takes the same full-scan view, as a ratio
+(``min / 1.1`` .. ``max * 1.1``: ``padXDomain`` and ``fullYExtents`` with
+``positiveOnly``), where an ascending x takes ``rangeLog``'s whole decades --
+the export used to apply ``rangeLog`` to both, so data on 2..15 read 1..100 in
+the export and 2..15 on the screen.
+
 On a log axis:
 
 * a value <= 0 has no position. matplotlib's default clips it to the bottom
@@ -74,6 +80,7 @@ __all__ = [
     "log_auto_range",
     "mask_nonpositive",
     "range_num",
+    "scan_of",
     "shared_autoscale",
 ]
 
@@ -367,11 +374,23 @@ def _still_ours(ax: Any, axis: str, lim: Any) -> bool:
     return any(getattr(a, _OURS, {}).get(axis) == now for a in _axes_of(ax, axis))
 
 
-def shared_autoscale(ax: Any, axis: str, scale: str, include_zero: bool = True) -> None:
+def scan_of(ax: Any, axis: str) -> bool:
+    """Does the canvas range ``ax``'s logical ``axis`` by the full scan of its x? Read BEFORE
+    :func:`mask_nonpositive`, which blanks values <= 0 on a log axis: the canvas sees those as
+    finite, so a masked row must not read as a blank x or a blank end row."""
+    logical, (real, phys, turned) = axis, _real(ax, axis)
+    x_axes = _axes_of(real, phys) if logical == "x" else _axes_of(real, "y" if turned else "x")
+    return _x_scanned(x_axes, turned)
+
+
+def shared_autoscale(
+    ax: Any, axis: str, scale: str, include_zero: bool = True, scanned: bool | None = None
+) -> None:
     """Apply the screen's autoscale rule to ``ax``'s ``axis`` (module doc).
     Call after every series and error bar is drawn and before typed limits;
     an axis whose limits are already set (a break panel's x) is left alone. ``include_zero``
-    (``AxisFormat.includeZero``, default on): a plain bar curve brings zero into the range."""
+    (``AxisFormat.includeZero``, default on): a plain bar curve brings zero into the range.
+    ``scanned`` is :func:`scan_of` read before a log axis' values <= 0 were blanked."""
     logical, (ax, axis, turned) = axis, _real(ax, axis)  # `axis` is now the physical one
     get_lim = ax.get_xlim if axis == "x" else ax.get_ylim
     if not (ax.get_autoscalex_on() if axis == "x" else ax.get_autoscaley_on()) and not _still_ours(
@@ -392,7 +411,17 @@ def shared_autoscale(ax: Any, axis: str, scale: str, include_zero: bool = True) 
         floor = float(pts.min()) / 100
         ends = ends[ends > floor]
         both = np.concatenate([pts, ends])
-        set_lim(*log_auto_range(float(both.min()), float(both.max())))
+        d_lo, d_hi = float(both.min()), float(both.max())
+        x_axes = axes if logical == "x" else _axes_of(ax, "y" if turned else "x")
+        if scanned is None:
+            scanned = _x_scanned(x_axes, turned)
+        # A scanned x (not ascending, a blank end row) takes the canvas' full-scan view on a log
+        # axis too: 10 % each side as a ratio (`padXDomain` / `fullYExtents`), not `rangeLog`'s
+        # decades.
+        if scanned and d_lo < d_hi:
+            set_lim(d_lo / 1.1, d_hi * 1.1)
+        else:
+            set_lim(*log_auto_range(d_lo, d_hi))
         _remember(ax, axis, get_lim())
     elif scale == "linear":
         both = np.concatenate([pts, ends])
