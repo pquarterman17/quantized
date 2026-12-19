@@ -72,6 +72,8 @@ import { useApp } from "../../../store/useApp";
 import { curveToRows, segmentRows, segmentToFullRows } from "./modelFitOverlay";
 import { modelFitPublishProblem, peakBackgrounds, peakTableFromModelFit, type ModelFitPublishContext } from "./modelFitPeakTable";
 import { setupProblems } from "./modelSetupChecks";
+import { fitsWindowsOnly } from "./peakFitWindowRule";
+import { modelFitReview, seedsOf, type FitSeed, type ModelFitReview } from "./modelFitReview";
 import {
   backgroundNote,
   buildSetup,
@@ -113,6 +115,12 @@ export interface ModelFitState {
   errorRefusal: boolean;
   notice: string | null;
   result: PeakModelFitResponse | null;
+  /** The verdict on the result's peaks (./modelFitReview); null before a fit. */
+  review: ModelFitReview | null;
+  /** "N of M found peaks fitted" when the fit left some out, else null. */
+  peaksFitted: { fitted: number; found: number } | null;
+  /** The fit uses only the data around each peak, not every point in range. */
+  windowed: boolean;
   /** The table changed since `result` was fitted: not reportable. */
   stale: boolean;
   run: () => Promise<void>;
@@ -148,6 +156,10 @@ export interface ModelFitInputs {
   baseline: (number | null)[] | null;
   baselineOn: boolean;
   peaks: SeedPeak[];
+  /** Found peaks this fit leaves out (past the cap, or unticked): only the fitted peaks' windows are fitted then. */
+  leftOut?: { center: number; fwhm: number }[];
+  /** The XRD search refused features still in the data (./peakFitWindowRule `fitsWindowsOnly`). */
+  setAside?: boolean;
   model: PeakRecipe["model"];
   /** The recipe's fit section — the single store of the user's edits. */
   fit: PeakRecipeFit;
@@ -170,6 +182,9 @@ interface Ran {
   recipe: string | null;
   baseline: string;
   bgAtCenter: number[];
+  /** What the fit started from and how many found peaks it left out: the verdict's inputs. */
+  seeds: (FitSeed | null)[];
+  leftOut: number;
   /** The exact rows and range a chosen range kept (absent: the whole analysis view). */
   subset?: FitSubset;
 }
@@ -189,6 +204,8 @@ type Owned = { fit: FitOverlay | null; bg: BaselineOverlay | null };
 
 export function useModelFit(inp: ModelFitInputs): ModelFitState {
   const { active, segment, workingY, baseline, baselineOn, peaks, model, fit, setFit } = inp;
+  const leftOut = inp.leftOut ?? [];
+  const windowed = fitsWindowsOnly(leftOut.length, inp.setAside ?? false);
   const engine = fit.engine;
   const setFitOverlay = useApp((s) => s.setFitOverlay);
   const setStatus = useApp((s) => s.setStatus);
@@ -327,7 +344,9 @@ export function useModelFit(inp: ModelFitInputs): ModelFitState {
     setRefusal(null);
     setPublishedTable(null);
     try {
-      const res = await fitPeakModel(modelFitBody(setup, segment.x, workingY, inp.yErr), controller.signal);
+      const fitted = peaks.map((p) => ({ center: p.center, fwhm: p.fwhm }));
+      const res = await fitPeakModel(
+        modelFitBody(setup, segment.x, workingY, inp.yErr, windowed ? fitted : undefined), controller.signal);
       if (seq.current !== id) return; // superseded — a newer run/cancel/reset owns this panel
       dropOverlays(false);
       setRan({
@@ -336,6 +355,7 @@ export function useModelFit(inp: ModelFitInputs): ModelFitState {
         // What was really subtracted: a failed or pending baseline leaves workingY raw.
         baseline: baselineOn && baseline ? inp.baselineMethod ?? "on" : "none",
         bgAtCenter: peakBackgrounds(res, segment.x, baselineOn ? baseline : null),
+        seeds: seedsOf(setup.params, peaks.length), leftOut: leftOut.length,
         ...(segment.subset ? { subset: segment.subset } : {}),
       });
       publish(res, active, segment);
@@ -427,6 +447,9 @@ export function useModelFit(inp: ModelFitInputs): ModelFitState {
     errorRefusal: error !== null && errorIsRefusal,
     notice,
     result: ran?.result ?? null,
+    review: ran ? modelFitReview(ran.result, ran.seeds) : null,
+    peaksFitted: ran && ran.leftOut > 0 ? { fitted: ran.seeds.length, found: ran.seeds.length + ran.leftOut } : null,
+    windowed,
     stale,
     run,
     cancel,

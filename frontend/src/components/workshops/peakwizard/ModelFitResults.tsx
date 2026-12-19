@@ -12,6 +12,7 @@ import { DataTable } from "../../primitives/DataTable";
 import { StatusDot } from "../../primitives";
 import { derivedErrorReason, metricRows, paramErrorReason, type DerivedKey } from "./modelFitReasons";
 import { paramLabel, tieText } from "./peakModelParams";
+import { peakList, type ModelFitReview } from "./modelFitReview";
 
 const faint = { color: "var(--text-faint)" } as const;
 const SHAPE_LABEL: Record<string, string> = {
@@ -43,14 +44,33 @@ function Pm({ value, err, reason, stacked = false }: {
 
 const KEYS: DerivedKey[] = ["center", "fwhm", "height", "area"];
 
-export default function ModelFitResults({ r }: { r: PeakModelFitResponse }) {
+export default function ModelFitResults({ r, review = null, peaksFitted = null }: {
+  r: PeakModelFitResponse;
+  /** The verdict on each peak (./modelFitReview): a converged fit with a peak on a limit is not a plain success. */
+  review?: ModelFitReview | null;
+  /** The fit left found peaks out of the model: "N of M found peaks fitted". */
+  peaksFitted?: { fitted: number; found: number } | null;
+}) {
   const metrics = metricRows(r.metrics);
+  const flagged = r.success && review ? review.peaks : [];
   return (
     <div style={{ marginTop: 8 }}>
       <StatusDot
-        tone={r.success && r.warnings.length === 0 ? "ok" : "warn"}
-        label={<span>{r.success ? "converged" : "did not converge"} · {r.message.replace(/`/g, "")}</span>}
+        tone={r.success && r.warnings.length === 0 && flagged.length === 0 ? "ok" : "warn"}
+        label={<span>{r.success ? "converged" : "did not converge"}{flagged.length > 0 ? `, but ${peakList(flagged)} need${flagged.length === 1 ? "s" : ""} review` : ""} · {r.message.replace(/`/g, "")}</span>}
       />
+      {peaksFitted && (
+        <div className="qzk-ds-meta" style={{ ...faint, marginTop: 4 }} data-peaks-fitted>
+          {peaksFitted.fitted} of {peaksFitted.found} found peaks fitted; the data beside the other {peaksFitted.found - peaksFitted.fitted} were left out.
+        </div>
+      )}
+      {flagged.length > 0 && review && (
+        <ul role="list" aria-label="peaks needing review" style={{ margin: "6px 0 0", paddingLeft: 16, color: "var(--warn)", fontSize: "var(--font-size-sm)" }}>
+          {flagged.map((n) => (
+            <li key={n}>⚠ peak {n}: {review.rows[n - 1].map((f) => f.text).join(", and ")}</li>
+          ))}
+        </ul>
+      )}
       {r.warnings.length > 0 && (
         <ul
           role="list"

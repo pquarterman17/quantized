@@ -56,6 +56,8 @@ interface Case {
   time: number[];
   y: number[];
   want: { x: Lim; y: Lim };
+  /** Log scales (default linear): the export applied `rangeLog` to a SCANNED x too, the canvas does not. */
+  log?: boolean;
 }
 
 const DECAY_X = [0.1, 2.5, 5, 7.5, 9.9];
@@ -65,6 +67,10 @@ const CASES: Case[] = [
   { name: "all-negative y", time: DECAY_X, y: [-10, -20, -5, -8, -12], want: { x: [0.1, 9.9], y: [-22, -3] } },
   { name: "offset y, snapped to a tenth of the span's decade", time: [1, 2, 3], y: [1234, 1290, 1251], want: { x: [1, 3], y: [1228, 1296] } },
   { name: "loop: non-ascending x scans", time: [0, 3, 2, 1, -1], y: [1, 4, 2, 3, 0.5], want: { x: [-1.08, 3.08], y: [0.15, 4.35] } },
+  // Log axes: an ascending x takes uPlot's `rangeLog` (a one-digit mantissa down, a whole decade up); a
+  // non-ascending x (a temperature sweep with jitter, a loop) the full-scan pad as a ratio, 10 % each side.
+  { name: "log, ascending x: rangeLog", log: true, time: [2, 3, 5, 8, 15], y: [50, 30, 20, 12, 8], want: { x: [2, 100], y: [8, 100] } },
+  { name: "log, non-ascending x: the scan view as a ratio", log: true, time: [2.1, 1.9, 5, 8, 15], y: [50, 30, 20, 12, 8], want: { x: [1.9 / 1.1, 15 * 1.1], y: [8 / 1.1, 50 * 1.1] } },
 ];
 
 function dataset(c: Case): Dataset {
@@ -75,7 +81,7 @@ function dataset(c: Case): Dataset {
   };
 }
 
-const view = (): PlotView => ({ ...defaultPlotView(), yKeys: [0] });
+const view = (c?: Case): PlotView => ({ ...defaultPlotView(), yKeys: [0], ...(c?.log ? { xScale: "log" as const, yScale: "log" as const } : {}) });
 
 const live: uPlot[] = [];
 afterEach(() => {
@@ -85,7 +91,7 @@ afterEach(() => {
 /** A real uPlot instance drawing `c` the way the Stage does. */
 async function canvas(c: Case): Promise<uPlot> {
   const ds = dataset(c);
-  const v = view();
+  const v = view(c);
   const channels = effectiveChannels(ds.data, v.yKeys, v.xKey, ds.channelRoles, v.seriesOrder);
   const payload = composeDisplayPayload(buildColumns(ds.data, v.y2Keys, v.xKey, channels), {
     id: ds.id, waterfall: v.waterfall, dropped: new Set(), excludedDisplay: "hide",
@@ -104,7 +110,7 @@ async function canvas(c: Case): Promise<uPlot> {
 }
 
 function request(c: Case) {
-  const doc = createFigureDocument({ id: "w1", name: "Linear", datasetId: "d1", view: view() });
+  const doc = createFigureDocument({ id: "w1", name: "Linear", datasetId: "d1", view: view(c) });
   return buildFigureSpecFromDocument(doc, dataset(c), "linear", { fmt: "svg" });
 }
 

@@ -39,6 +39,9 @@ export interface PeakFitQualityInput {
   rmse: number | null | undefined;
   converged?: boolean | null;
   noiseSigma?: number | null;
+  /** The background degree used and whether the fit chose it (the verdict says what to change). */
+  bgDegree?: number | null;
+  bgAuto?: boolean;
 }
 
 export interface PeakFitStatus {
@@ -65,8 +68,14 @@ export function peakFitStatus(r: PeakFitQualityInput): PeakFitStatus {
   }
   const metrics = parts.join(" · ");
   if (reasons.length === 0) return { tone: "ok", text: metrics, reasons };
+  const bg = typeof r.bgDegree === "number" ? r.bgDegree : null;
+  // What to change, said plainly: a typed degree may be too low for the scan's background; a chosen one has
+  // already been raised as far as it helps, so the range or the seeds are what is left.
+  const advice = bg === null ? "check the seeds, model and background"
+    : r.bgAuto ? `the background degree ${bg} was chosen from the data and raising it further does not help: check the seeds, the model or narrow the range`
+      : `background degree ${bg} may not follow this scan: tick "Choose background degree from the data" or raise it (try ${Math.min(bg + 2, 6)})`;
   const verdict = r.converged === false
-    ? "Did not converge — no uncertainties; check the seeds"
-    : `Poor fit (${reasons.join(", ")}) — check the seeds, model and background`;
+    ? `Did not converge — no uncertainties; ${advice}`
+    : `Poor fit (${reasons.join(", ")}) — ${advice}`;
   return { tone: "warn", text: metrics ? `${verdict} · ${metrics}` : verdict, reasons };
 }

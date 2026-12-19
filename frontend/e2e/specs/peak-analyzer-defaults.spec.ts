@@ -8,6 +8,12 @@
 // Now: ① starts from SNIP (the trace decays), ③ drops the fitted background
 // over the subtracted baseline, ④ fits on entry, and the overlays no longer
 // drive the Y range.
+//
+// Round 3 (the wizard's model fit on this scan): 25 peaks are found and the model takes the 9 strongest. With
+// centre and width limits spanning the whole range, a 0.3-wide peak at 53.6° ended 85° wide on its width limit and
+// the panel still said "converged". The limits are now each peak's own window (±3 FWHM, as Fit each), the fit sees
+// only the data inside those windows, and a peak that still ends far from its seed or on a limit is NAMED in the
+// verdict. The test below holds the fitted centres to their seeds.
 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -77,6 +83,11 @@ test("defaults Next ×3 converge on an XRD scan, with the Y range on the data", 
   await next.click();
   // ② peaks are found on entry
   await expect(panel.getByRole("checkbox", { name: /include peak/ }).first()).toBeVisible({ timeout: 15_000 });
+  // the seeds: each candidate's centre and FWHM as the search detected them
+  const seedRows = panel.locator("table.qz-table tbody tr");
+  const seeds = await seedRows.evaluateAll((trs) =>
+    trs.map((tr) => [1, 3].map((c) => Number(tr.querySelectorAll("td")[c]?.textContent))));
+  expect(seeds.length).toBeGreaterThanOrEqual(5);
   await next.click();
   // ③ no fitted background over the subtracted baseline
   await expect(panel.getByRole("combobox", { name: "background" })).toHaveValue("none");
@@ -84,18 +95,27 @@ test("defaults Next ×3 converge on an XRD scan, with the Y range on the data", 
   // ④ the fit runs on entry; Next waits for it
   const metrics = panel.getByLabel("fit metrics");
   await expect(metrics).toBeVisible({ timeout: 20_000 });
-  await expect(panel.getByText(/^converged ·/)).toBeVisible();
+  await expect(panel.getByText(/^converged/)).toBeVisible();
   await expect(panel.getByText(/did not converge/)).toHaveCount(0);
+  // 9 of the 25 found peaks are fitted, and the panel says so
+  await expect(panel.locator("[data-peaks-fitted]")).toHaveText(/^9 of 25 found peaks fitted/);
 
-  // Peak 1 is no longer the low-angle background hump: that was 14.6° wide at
-  // 5.7°, the linear background's slope traded against it. Measured now:
-  // ~4.7° at ~8.5°, the broad feature SNIP's 2° window leaves in the trace.
+  // No peak is a background hump or has swallowed a neighbour: every fitted centre stays within one seed FWHM of
+  // its seed, unless the verdict names that peak (the unflagged ones are the contract). Before: peak 8 of this
+  // scan, seeded at 53.6° / 0.3° wide, ended at 60.5° / 85° wide.
   const rows = panel.locator("table").filter({ has: page.getByRole("columnheader", { name: "area" }) }).locator("tbody tr");
-  const cell = async (c: number) => Number((await rows.nth(0).locator("td").nth(c).textContent())?.split(" ")[0]);
-  expect(await cell(2)).toBeGreaterThan(7);
-  const fwhm = await cell(3);
-  expect(fwhm).toBeGreaterThan(0);
-  expect(fwhm).toBeLessThan(5);
+  const cell = async (r: number, c: number) => Number((await rows.nth(r).locator("td").nth(c).textContent())?.split(" ")[0]);
+  const named = new Set(
+    (await panel.getByRole("list", { name: "peaks needing review" }).locator("li").allTextContents())
+      .map((t) => Number(/peak (\d+):/.exec(t)?.[1])),
+  );
+  expect(await rows.count()).toBe(seeds.length);
+  for (let i = 0; i < seeds.length; i++) {
+    const fwhm = await cell(i, 3);
+    expect(fwhm).toBeGreaterThan(0);
+    expect(fwhm).toBeLessThan(6 * seeds[i][1] + 1e-9); // the width limit: never the 85° of before
+    if (!named.has(i + 1)) expect(Math.abs((await cell(i, 2)) - seeds[i][0])).toBeLessThanOrEqual(seeds[i][1]);
+  }
 
   // The Y range stays within one decade of the data minimum.
   expect(await page.evaluate(() => (window as unknown as QzWindow).__qz.useApp.getState().yScale)).toBe("log");

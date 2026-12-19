@@ -381,6 +381,168 @@
           4.35
         ]
       }
+    },
+    {
+      "name": "log, ascending x: rangeLog",
+      "request": {
+        "dataset": {
+          "time": [
+            2,
+            3,
+            5,
+            8,
+            15
+          ],
+          "values": [
+            [
+              50
+            ],
+            [
+              30
+            ],
+            [
+              20
+            ],
+            [
+              12
+            ],
+            [
+              8
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "a.u."
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "log",
+        "y_scale": "log",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          },
+          "ticks": {
+            "minor": true
+          }
+        },
+        "transparent": false,
+        "filename": "linear"
+      },
+      "want": {
+        "x": [
+          2,
+          100
+        ],
+        "y": [
+          8,
+          100
+        ]
+      }
+    },
+    {
+      "name": "log, non-ascending x: the scan view as a ratio",
+      "request": {
+        "dataset": {
+          "time": [
+            2.1,
+            1.9,
+            5,
+            8,
+            15
+          ],
+          "values": [
+            [
+              50
+            ],
+            [
+              30
+            ],
+            [
+              20
+            ],
+            [
+              12
+            ],
+            [
+              8
+            ]
+          ],
+          "labels": [
+            "S"
+          ],
+          "units": [
+            "a.u."
+          ],
+          "metadata": {}
+        },
+        "y_keys": [
+          0
+        ],
+        "x_scale": "log",
+        "y_scale": "log",
+        "x_step": null,
+        "y_step": null,
+        "fmt": "svg",
+        "style": "default",
+        "dpi": 300,
+        "title": "",
+        "series_styles": [
+          {
+            "color": "#8b5cf6",
+            "width": 1.5
+          }
+        ],
+        "overrides": {
+          "legend": {
+            "show": true,
+            "loc": "auto"
+          },
+          "grid": true,
+          "spines": {
+            "top": true,
+            "right": true
+          },
+          "ticks": {
+            "minor": true
+          }
+        },
+        "transparent": false,
+        "filename": "linear"
+      },
+      "want": {
+        "x": [
+          1.727272727272727,
+          16.5
+        ],
+        "y": [
+          7.2727272727272725,
+          55.00000000000001
+        ]
+      }
     }
   ],
   "range_num": [

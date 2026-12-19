@@ -21,7 +21,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from quantized.app import app
-from quantized.calc.figure_autoscale import log_auto_range
 
 client = TestClient(app)
 
@@ -92,12 +91,12 @@ DOMAIN_CASES = json.loads(DOMAIN_FIXTURE.read_text(encoding="utf-8"))["cases"]
 
 
 def _padded(domain: list[float], log: bool) -> tuple[float, float]:
-    """The export's autoscale of ``domain`` (``calc.figure_autoscale``): a log
-    axis snaps as uPlot's ``rangeLog``; a linear one takes the canvas'
-    full-scan pad for a block layout (``padXDomain``, 2% each side -- audit
-    #11; the canvas always scans x for ``blockRows``)."""
+    """The export's autoscale of ``domain`` (``calc.figure_autoscale``): the canvas'
+    full-scan pad for a block layout (``padXDomain``; the canvas always scans x for
+    ``blockRows``): 2% each side on a linear axis (audit #11), 10 % as a ratio on a
+    log one (``min / 1.1`` .. ``max * 1.1``), not ``rangeLog``'s decades."""
     if log:
-        return log_auto_range(domain[0], domain[1])
+        return (domain[0] / 1.1, domain[1] * 1.1)
     pad = (domain[1] - domain[0]) * 0.02
     return (domain[0] - pad, domain[1] + pad)
 

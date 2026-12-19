@@ -21,6 +21,7 @@
 // those field edits. So a stored edit survives any re-seed, and every field
 // the user never touched follows the data.
 
+import { seedLimits, windowData, type PeakSpan } from "./peakFitWindowRule";
 import {
   dropTie, paramKind, type ModelBackground, type ModelShape, type ParamEdit, type PeakRecipeFit, type TieOp,
 } from "../../../lib/peakRecipeFit";
@@ -186,18 +187,22 @@ export function seedSetup(
   const free = (name: string, value: number, min: number | null, max: number | null): ModelParam => ({
     name, value, vary: true, min, max, tie: null,
   });
+  const widths = peaks.map((p) => Math.min(span, Number.isFinite(p.fwhm) && p.fwhm > 0 ? p.fwhm : span / 50));
+  // Default limits: each peak inside its own window (./peakFitWindowRule), not the whole range.
+  const limits = seedLimits(peaks.map((p, i) => ({ center: p.center, fwhm: widths[i] })));
   peaks.forEach((p, i) => {
     const center = Math.min(hi, Math.max(lo, p.center));
-    const width = Math.min(span, Number.isFinite(p.fwhm) && p.fwhm > 0 ? p.fwhm : span / 50);
+    const width = widths[i];
+    const [cLo, cHi] = limits[i].centre;
     const height = Math.max(p.height + p.bg - bgAt(bg, center, xRef), 0.01 * yScale);
     for (const f of SHAPE_FIELDS[shapes[i] ?? "gaussian"]) {
       const name = `p${i}.${f}`;
-      if (f === "center") params.push(free(name, center, lo, hi));
+      if (f === "center") params.push(free(name, center, Math.max(lo, Math.min(cLo, center)), Math.min(hi, Math.max(cHi, center))));
       else if (f === "height") params.push(free(name, height, 0, null));
-      else if (f === "fwhm" || f === "fwhm_left" || f === "fwhm_right") params.push(free(name, width, null, span));
+      else if (f === "fwhm" || f === "fwhm_left" || f === "fwhm_right") params.push(free(name, width, null, Math.max(width, limits[i].widthMax)));
       else if (f === "eta") params.push(free(name, 0.5, null, null));
       else if (f in SHAPE_SEEDS) params.push(free(name, SHAPE_SEEDS[f], null, null));
-      else params.push(free(name, VOIGT_SPLIT * width, null, span));
+      else params.push(free(name, VOIGT_SPLIT * width, null, Math.max(VOIGT_SPLIT * width, limits[i].widthMax)));
     }
   });
   bg.forEach((c, k) => params.push(free(`bg.c${k}`, c, null, null)));
@@ -221,6 +226,9 @@ export function applyEdits(seeded: ModelSetup, fit: Pick<PeakRecipeFit, "params"
     const e = Object.hasOwn(fit.params, p.name) ? fit.params[p.name] : undefined;
     if (!e) return p;
     const next: ModelParam = { ...p, ...e };
+    // A start value typed outside the default window moves the default limit out to it; a typed limit stands.
+    if (typeof e.value === "number" && !("min" in e) && next.min !== null && e.value < next.min) next.min = e.value;
+    if (typeof e.value === "number" && !("max" in e) && next.max !== null && e.value > next.max) next.max = e.value;
     if (typeof e.tie === "string" && !(names.has(e.tie) && paramKind(e.tie) === paramKind(p.name) && e.tie !== p.name)) {
       next.tie = p.tie;
       next.tieOp = p.tieOp;
@@ -433,7 +441,12 @@ export function startFromFit(
  *  there. No x_min/x_max: `x` is the wizard's already range-cut segment, and
  *  re-sending the range only adds a way to fail (lo === hi is a 422).
  *  `yErr` (1σ per point, aligned with `y`) makes it a weighted (χ²) fit. */
-export function modelFitBody(setup: ModelSetup, x: number[], y: number[], yErr?: number[] | null) {
+export function modelFitBody(
+  setup: ModelSetup, x0: number[], y0: number[], yErr0?: number[] | null,
+  /** The fitted peaks: only the data inside their windows go (./peakFitWindowRule). */
+  fitted?: readonly PeakSpan[],
+) {
+  const { x, y, yErr } = fitted ? windowData(x0, y0, yErr0, fitted) : { x: x0, y: y0, yErr: yErr0 };
   return {
     x,
     y,

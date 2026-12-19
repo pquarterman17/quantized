@@ -336,7 +336,7 @@ export default function PeaksPanel() {
         <div style={{ marginTop: 8 }}>
           {fitOutOfDate && <OutOfDateNote block>the find settings changed after this fit. Fit again to report, export or label it.</OutOfDateNote>}
           <PeakFitSummary metrics={metrics ?? null} paired={entries !== null} peakTable={peakTable ?? null}
-            modelFit={modelFit} edited={manualEditCount(shown)} excluded={excludedCount} />
+            modelFit={modelFit} edited={manualEditCount(shown)} excluded={excludedCount} review={review} />
           {review && <PeakReviewNote review={review} />}
           <PeakTable
             ariaLabel="fitted peaks"

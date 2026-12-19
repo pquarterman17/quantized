@@ -115,6 +115,9 @@ export interface FittedPeak {
   heightErr?: number | null;
   areaErr?: number | null;
   etaErr?: number | null;
+  /** The parameters this peak's polished fit ended on a bound of: "centre" / "width" (its window's edge
+   *  or width limit) and "height" (fell to ~0, the peak is not in the data). Empty = interior. */
+  atBound?: string[];
   [key: string]: unknown;
 }
 
@@ -134,6 +137,12 @@ export interface MultiFitResult {
   converged?: boolean;
   fitMessage?: string;
   noiseSigma?: number | null;
+  /** How the fit was weighted (absent = unweighted): `scaleKnown` false means the counts per Y unit are
+   *  unknown, so the 1/sqrt(counts) weights are relative. */
+  weighting?: { kind: "none" | "counts"; scaleKnown: boolean };
+  /** The background degree the polished fit used, and whether the fit chose it from the data. */
+  bgDegree?: number;
+  bgAuto?: boolean;
 }
 
 /** Result of a single-peak window fit (/api/peaks/fit). */
@@ -321,6 +330,11 @@ export interface PeakTableProvenance {
    *  inputs `peakFitStatus` judges beside R²/RMSE. */
   converged?: boolean;
   noiseSigma?: number | null;
+  /** "counts" / "counts-relative" when the fit was weighted by 1/sqrt(counts) (relative: the counts per Y
+   *  unit were unknown); absent = unweighted, as every older record. */
+  weighting?: "counts" | "counts-relative";
+  /** The fit chose `bgDegree` from the data (absent = the degree was typed). */
+  bgAuto?: boolean;
 }
 
 /** A dataset's durable fitted-peak table. `version` is the record's own schema
@@ -392,6 +406,8 @@ function polishedProvenance(p: Record<string, unknown>): Partial<PeakTableProven
     solver: p.solver,
     ...(typeof p.converged === "boolean" ? { converged: p.converged } : {}),
     noiseSigma: num(p.noiseSigma),
+    ...(p.weighting === "counts" || p.weighting === "counts-relative" ? { weighting: p.weighting } : {}),
+    ...(p.bgAuto === true ? { bgAuto: true } : {}),
   };
 }
 

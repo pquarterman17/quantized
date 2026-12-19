@@ -75,6 +75,22 @@ describe("PeaksPanel — Export CSV / Copy and the d column", () => {
     expect(within(plain).queryByText(/^d \(Å/)).not.toBeInTheDocument();
   });
 
+  it("drops the d column, in the table, the CSV and the copy, when the source is none", async () => {
+    vi.mocked(findXrdPeaks).mockResolvedValue({
+      peaks: [{ center: 28.4421, height: 9, fwhm: 0.1, prominence: 8, localSNR: 30, area: null, bg: 1 }],
+      background: [], rejected: [],
+      source: { origin: "none", anode: null, wavelength_a: null, ka1_a: null, ka2_a: null, ka2_ratio: null, doublet: false },
+      ka2: null,
+    } as never);
+    setup({ x_column_long: "2Theta", x_column_unit: "deg" });
+    render(<PeaksPanel />);
+    const table = await screen.findByRole("table", { name: "detected peaks" });
+    await waitFor(() => expect(within(table).queryByText(/^d \(Å/)).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    const [blob] = vi.mocked(saveBlob).mock.calls[0];
+    expect((await (blob as Blob).text()).split("\n")[0]).toBe("peak,center,height,fwhm,snr");
+  });
+
   it("Copy writes the same table as TSV to the clipboard", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });

@@ -16,6 +16,8 @@ import { Button, Select, StatusDot } from "../../primitives";
 import { OutOfDateNote, WorkbenchMessage } from "../workbench/WorkbenchParts";
 import ModelFitStep from "./ModelFitStep";
 import ModelSetupView, { EngineSelect } from "./ModelSetupView";
+import { planFind } from "../peaks/peakXrd";
+import { findSourceOf } from "./findSource";
 import { prominenceFloor } from "./peakDefaults";
 import StepFindAdvanced from "./StepFindAdvanced";
 import { clamped, faint, Num } from "./stepFields";
@@ -27,6 +29,8 @@ export { StepRangeBaseline } from "./StepRangeBaseline";
  *  click-on-plot editing (interaction item 5) while this step is showing. */
 export function StepFindPeaks({ w }: { w: PeakWizardState }) {
   const [manualX, setManualX] = useState<number | null>(null);
+  const src = findSourceOf(w.active);
+  const xrd = !!src && planFind(src.metadata ?? {}, {}, src.prefs).path === "/api/peaks/find-xrd"; // the scan Find peaks sends to the XRD search
   return (
     <>
       {w.markerEditActive && (
@@ -53,8 +57,9 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
         // The adaptive find (UX8-D, lib/peakwizard DEFAULT_RECIPE), said plainly:
         // the floor the route applies, after the sensitivity (./peakDefaults).
         <div className="qzk-ds-meta" style={{ ...faint, marginTop: 4 }} data-testid="peak-find-floor">
-          Peaks must stand out by at least 4× the noise and {+(prominenceFloor(w.recipe.find) * 100).toPrecision(3)} % of the
-          tallest peak (Advanced ▸ Min prominence, Sensitivity).
+          {xrd
+            ? "Powder XRD search, as Find peaks: peaks are judged against the measured count noise, and Kα2 copies, humps and satellites are screened out."
+            : `Besides the SNR limit, a peak's prominence must reach 4× the noise and ${+(prominenceFloor(w.recipe.find) * 100).toPrecision(3)} % of the tallest peak (Advanced ▸ Min prominence, Sensitivity).`}
         </div>
       )}
       <WorkbenchMessage refusal={w.findRefused ? w.findError : null} error={w.findRefused ? null : w.findError} />
