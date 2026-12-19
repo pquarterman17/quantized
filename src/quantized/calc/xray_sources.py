@@ -19,7 +19,7 @@ from .peak_ka2 import Ka2Spec
 __all__ = [
     "ANODES",
     "ASSUMED_ANODE",
-    "HARMONIC_ORDER",
+    "HARMONIC_ORDERS",
     "TUNGSTEN_LINES",
     "Anode",
     "ResolvedSource",
@@ -41,17 +41,23 @@ class Anode:
     ka2: float
     kb: float
     ratio: float = KA2_RATIO
+    #: K absorption edge (Angstrom) of the element of the standard K-beta filter (Ni for
+    #: Cu, Fe for Co, Zr for Mo, V for Cr, Mn for Fe, Pd for Ag). The filter passes K-alpha and
+    #: absorbs the shorter K-beta; just above the edge its transmission steps up, which leaves
+    #: a step / asymmetric residual of K-beta at the edge wavelength.
+    filter_edge: float = 0.0
+    filter_element: str = ""
 
 
 ANODES: dict[str, Anode] = {
     a.name: a
     for a in (
-        Anode("Cu", 1.540598, 1.544426, 1.392250),
-        Anode("Co", 1.788965, 1.792850, 1.620790),
-        Anode("Mo", 0.709317, 0.713609, 0.632305),
-        Anode("Cr", 2.289760, 2.293663, 2.084920),
-        Anode("Fe", 1.936042, 1.939980, 1.756610),
-        Anode("Ag", 0.559421, 0.563813, 0.497685),
+        Anode("Cu", 1.540598, 1.544426, 1.392250, filter_edge=1.48807, filter_element="Ni"),
+        Anode("Co", 1.788965, 1.792850, 1.620790, filter_edge=1.74334, filter_element="Fe"),
+        Anode("Mo", 0.709317, 0.713609, 0.632305, filter_edge=0.68877, filter_element="Zr"),
+        Anode("Cr", 2.289760, 2.293663, 2.084920, filter_edge=2.26914, filter_element="V"),
+        Anode("Fe", 1.936042, 1.939980, 1.756610, filter_edge=1.89636, filter_element="Mn"),
+        Anode("Ag", 0.559421, 0.563813, 0.497685, filter_edge=0.50915, filter_element="Pd"),
     )
 }
 
@@ -64,8 +70,8 @@ TUNGSTEN_LINES: tuple[tuple[str, float], ...] = (
     ("W Lβ1", 1.28183),
 )
 
-#: The harmonic: the continuum passes lambda/2 through the same planes.
-HARMONIC_ORDER = 2
+#: The harmonics: the continuum passes lambda/n through the same planes (n = 2, 3).
+HARMONIC_ORDERS = (2, 3)
 
 _MATCH_REL = 0.003
 
@@ -81,13 +87,15 @@ def anode_for_wavelength(ka1: float) -> Anode | None:
 def satellite_lines(ka1: float) -> list[tuple[str, float]]:
     """``(label, wavelength)`` of every line that makes a weak satellite of a
     reflection measured at K-alpha1 ``ka1``: K-beta (when the anode is known),
-    the tungsten L lines and lambda/2."""
+    the filter's K edge, the tungsten L lines and the lambda/2, lambda/3 harmonics."""
     out: list[tuple[str, float]] = []
     a = anode_for_wavelength(ka1)
     if a is not None:
         out.append((f"{a.name} Kβ", a.kb))
+        if a.filter_edge:
+            out.append((f"{a.filter_element} filter K edge", a.filter_edge))
     out.extend(TUNGSTEN_LINES)
-    out.append(("λ/2", ka1 / HARMONIC_ORDER))
+    out.extend((f"λ/{n}", ka1 / n) for n in HARMONIC_ORDERS)
     return out
 
 

@@ -20,7 +20,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-__all__ = ["SATELLITE_MAX_RATIO", "satellite_center", "screen_satellites"]
+__all__ = ["SATELLITE_MAX_RATIO", "position_tolerance", "satellite_center", "screen_satellites"]
 
 #: A satellite is at most this fraction of its parent's height. Measured on the
 #: sweep: Cu K-beta of a filtered beam 0.17-0.25 %, W L-alpha 0.06-0.11 %, lambda/2
@@ -29,8 +29,36 @@ __all__ = ["SATELLITE_MAX_RATIO", "satellite_center", "screen_satellites"]
 #: neighbour (BT86 24.64 deg). An UNFILTERED tube's K-beta (~20 %) exceeds it by
 #: design: that is a different beam, and the candidate stays listed.
 SATELLITE_MAX_RATIO = 0.03
-#: Position tolerance: this fraction of the parent's FWHM, at least 3 samples.
-_POS_FWHM = 0.5
+#: Position tolerance = max(3 samples, ``POS_FWHM`` x parent FWHM) + natural width +
+#: displacement. A satellite is the SAME plane's diffraction of another line, so its profile
+#: has the parent's instrumental width; a candidate whose centre lies within 1.5 of those
+#: widths of the predicted position is not distinguishable from it (two profiles of FWHM w
+#: are resolved only beyond ~1 w, and the candidate's own centre carries about 0.5 w of
+#: noise and of the asymmetric K-beta residual a Ni-type filter leaves on one side).
+POS_FWHM = 1.5
+#: Natural line width, relative: 5e-4 (a 4-5 eV FWHM over the 8-9 keV lines: Cu K-alpha1
+#: 2.3 eV, K-beta1 ~4 eV, W L-alpha1 ~5 eV, Campbell and Papp 2001). In angle: 2 tan(theta) x this.
+NATURAL_REL = 5e-4
+#: Sample displacement / goniometer radius (rad): 0.1 mm over 240 mm. It shifts a line by
+#: -2 (s/R) cos(theta), so a satellite and its parent differ by 2 (s/R)(cos th_p - cos th_s):
+#: under 0.001 deg for a nearby satellite (and the measured parent absorbs the common part).
+DISPLACEMENT_RAD = 4e-4
+
+
+#: An absorption edge is a step, not a line with a profile of its own: the residual it leaves
+#: is judged within half the parent's width only.
+EDGE_POS_FWHM = 0.5
+
+
+def position_tolerance(
+    c_parent: float, c_sat: float, parent_fwhm: float, dx: float, edge: bool = False,
+) -> float:
+    """Half-width (deg 2theta) within which a candidate counts as at ``c_sat``."""
+    th_p, th_s = math.radians(0.5 * c_parent), math.radians(0.5 * c_sat)
+    natural = math.degrees(2.0 * math.tan(th_s) * NATURAL_REL)
+    shift = math.degrees(2.0 * DISPLACEMENT_RAD * abs(math.cos(th_p) - math.cos(th_s)))
+    k = EDGE_POS_FWHM if edge else POS_FWHM
+    return max(3.0 * dx, k * parent_fwhm) + natural + shift
 
 
 def satellite_center(c_parent: float, l_parent: float, l_sat: float) -> float:
@@ -65,9 +93,11 @@ def screen_satellites(
             ha = float(a["height"])
             if not ha > 0 or h > SATELLITE_MAX_RATIO * ha:
                 continue
-            tol = max(_POS_FWHM * float(a["fwhm"]), 3.0 * dx)
             for label, lam in lines:
                 sc = satellite_center(float(a["center"]), l_parent, lam)
+                tol = position_tolerance(
+                    float(a["center"]), sc, float(a["fwhm"]), dx, edge="edge" in label) if (
+                    math.isfinite(sc)) else 0.0
                 if math.isfinite(sc) and abs(c - sc) <= tol:
                     hit = (a, label)
                     break

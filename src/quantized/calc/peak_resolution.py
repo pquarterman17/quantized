@@ -44,9 +44,9 @@ def screen_narrow(
         if h < WEAK_FRACTION * top and w < limit:
             rejected.append({
                 "center": float(p["center"]), "fwhm": w, "height": h, "kind": "narrow",
-                "reason": f"weak candidate {w:.3g} deg wide, under half the {limit * 2:.3g} deg "
-                          "of the narrowest strong peak: below the instrument resolution "
-                          "(noise spike or detector step)",
+                "reason": f"narrower than the instrument resolution ({w:.3g}° vs "
+                          f"≥{limit * 2:.3g}° for the strong peaks): a detector or step "
+                          "artefact, not a diffraction peak",
             })
         else:
             kept.append(p)

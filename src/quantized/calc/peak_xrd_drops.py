@@ -77,6 +77,8 @@ def _explain(
     if ka2 is not None:
         hits += screen_ka2([*peaks, probe], ka2, dx)[1]
     if wavelength is not None:
+        # an absorption edge leaves a step, not a bump: never the explanation of one
+        lines = [ln for ln in lines if "edge" not in ln[0]]
         hits += screen_satellites([*peaks, probe], lines, wavelength, dx)[1]
     for r in hits:
         if r["center"] == probe["center"]:

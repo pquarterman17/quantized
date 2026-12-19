@@ -104,3 +104,32 @@ def test_the_base_pattern_stays_complete_with_the_satellite_screen_on():
     x, y = pattern(BASE, seed=3)
     peaks, _, _ = find_xrd_peaks(x, y, ka2=CU)
     assert len(peaks) == len(BASE)
+
+
+def test_the_tolerance_follows_the_parent_width_and_the_displacement_term_is_small():
+    from quantized.calc.peak_satellites import position_tolerance
+
+    narrow = position_tolerance(26.6, 24.0, 0.05, 0.013)
+    wide = position_tolerance(26.6, 24.0, 0.20, 0.013)
+    assert wide > 3 * narrow * 0.9 and narrow >= 1.5 * 0.05
+    # displacement + natural width add well under 0.02 deg on top of the profile term
+    assert position_tolerance(26.6, 24.0, 0.1, 0.013) - 0.15 < 0.02
+    edge = position_tolerance(26.6, 25.7, 0.1, 0.013, edge=True)
+    assert edge < position_tolerance(26.6, 25.7, 0.1, 0.013)
+
+
+def test_the_filter_edge_and_the_lambda_over_three_harmonic_are_source_lines():
+    labels = [n for n, _ in satellite_lines(1.5406)]
+    assert "Ni filter K edge" in labels and "λ/3" in labels and "λ/2" in labels
+    assert not any("edge" in n for n, _ in satellite_lines(1.234))
+
+
+def test_a_satellite_a_little_off_its_bragg_position_is_still_one_but_a_big_one_is_kept():
+    off = satellite_center(40.0, L1, KB) - 0.09  # about one parent FWHM below the line
+    peaks = [
+        {"center": 40.0, "fwhm": 0.09, "height": 1000.0},
+        {"center": off, "fwhm": 0.1, "height": 5.0},
+    ]
+    assert len(screen_satellites(peaks, satellite_lines(L1), L1, 0.013)[1]) == 1
+    peaks[1]["height"] = 150.0  # 15 %: more than any satellite can carry
+    assert screen_satellites(peaks, satellite_lines(L1), L1, 0.013)[1] == []
