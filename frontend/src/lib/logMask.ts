@@ -7,7 +7,7 @@ import type uPlot from "uplot";
 
 const LOG = 3; // uPlot distr: logarithmic
 
-const isLog = (opts: uPlot.Options, scale: string | undefined): boolean => opts.scales?.[scale ?? "y"]?.distr === LOG;
+const isLog = (opts: uPlot.Options, scale: string | undefined): boolean => Number(opts.scales?.[scale ?? "y"]?.distr) === LOG;
 const bad = (v: number | null | undefined): boolean => typeof v === "number" && Number.isFinite(v) && v <= 0;
 
 /** `data` with every non-positive value on a log axis made a gap; the same array when no axis is log or nothing is hidden.
