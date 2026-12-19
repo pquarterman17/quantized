@@ -179,6 +179,11 @@ CASES = [
         lambda ds: {"dataset": ds, "x_channel": -1, "y_channel": 0, "rows": [[0, 5]]},
         COMPARE_GOOD,
     ),
+    (
+        "/api/peaks/find-xrd",
+        lambda ds: {"dataset": ds, "x_channel": -1, "y_channel": 0, "rows": [[0, 5]]},
+        COMPARE_GOOD,
+    ),
     *[
         (path, lambda ds, extra=extra: {"dataset": ds, "x_channel": -1, "y_channel": 0,
                                          "rows": [[0, 5]], **extra}, COMPARE_GOOD)
