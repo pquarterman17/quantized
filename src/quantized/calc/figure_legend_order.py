@@ -129,6 +129,9 @@ def draw_legend(
 ) -> Any:
     """The first legend (:func:`_draw_first`), then each legend after it (``legend.more``)."""
     first = _draw_first(ax, ov, kw, handles)
+    if first is not None:  # placed by the app, not the user: a table may move it
+        auto = kw.get("loc") == "best" and kw.get("bbox_to_anchor") is None
+        first._qz_app_placed = auto
     more = legend_look(ov).get("more")
     if more:
         found: list[Any] = (

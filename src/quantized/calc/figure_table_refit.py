@@ -54,7 +54,12 @@ def refit_table(
     if grow_only:
         w, h = max(w, cur_w), max(h, cur_h)
     if spot and w <= 1.0 and h <= 1.0:
-        left, bottom, _ = auto_spot(host, (w, h), (left, bottom), scene=scene_of(host))
+        shown = table.get_visible()
+        table.set_visible(False)  # the table is not an obstacle to itself (figure_note_hits)
+        try:
+            left, bottom, _ = auto_spot(host, (w, h), (left, bottom), scene=scene_of(host))
+        finally:
+            table.set_visible(shown)
     left = max(min(left, 1.0 - w), 0.0)
     bottom = max(min(bottom, 1.0 - h), 0.0)
     table._bbox = [left, bottom, w, h]
