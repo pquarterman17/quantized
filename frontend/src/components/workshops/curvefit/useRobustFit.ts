@@ -30,7 +30,7 @@ export type RobustLoss = "soft_l1" | "huber" | "cauchy";
 export interface RobustSettings {
   mode: RobustMode;
   loss: RobustLoss;
-  /** Blank = automatic (normal-consistent MAD of the least-squares residuals). */
+  /** Blank = automatic (normal-consistent MAD of the robust residuals, refined from a least-squares start). */
   fScale: string;
   degree: string;
   tau: string;
