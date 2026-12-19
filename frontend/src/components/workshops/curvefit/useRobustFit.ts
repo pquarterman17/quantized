@@ -22,7 +22,9 @@ import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { Refusal } from "../workbench/refusal";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
+import { polynomialFitRecordInput, robustLossRecordInput } from "../../../lib/fitCurveRecordInputs";
 import { takeBackOverlay } from "./fitOverlayOwnership";
+import { publishFitRecords } from "./publishFitRecord";
 
 export type RobustMode = "loss" | "bisquare" | "quantile";
 export type RobustLoss = "soft_l1" | "huber" | "cauchy";
@@ -129,6 +131,12 @@ export function useRobustFit(modelName: string, model: FitModel | undefined): Ro
       if (signal.aborted) return null;
       ownOverlay.current = overlay;
       setFitOverlay(overlay);
+      // Durable: the parameters and the recipe that names and redraws this curve smooth after a save and reopen.
+      publishFitRecords(
+        out.kind === "quantile" ? polynomialFitRecordInput(ds, overlay, out.result, out.result.tau)
+          : settings.mode === "loss" ? robustLossRecordInput(ds, overlay, out.result, settings.loss, modelName)
+          : polynomialFitRecordInput(ds, overlay, out.result),
+      );
       return out;
     },
   });

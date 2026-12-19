@@ -28,7 +28,9 @@ import { datasetInputsToken } from "../workbench/inputsKey";
 import { afterCommit } from "../workbench/afterCommit";
 import { Refusal } from "../workbench/refusal";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
+import { lineFitRecordInput } from "../../../lib/fitCurveRecordInputs";
 import { takeBackOverlay } from "./fitOverlayOwnership";
+import { publishFitRecords } from "./publishFitRecord";
 import { usePublishLineFit } from "./lineFitStatus";
 import { xErrorChannel } from "./xErrorChannel";
 
@@ -117,6 +119,7 @@ export function useOdrFit(): OdrFitState {
       if (signal.aborted) return null;
       ownOverlay.current = overlay;
       setFitOverlay(overlay);
+      publishFitRecords(lineFitRecordInput(ds, overlay, weighting === "york" ? "York" : "ODR", r)); // durable: names and redraws the line after a reopen
       return weighting === "york" ? { result: null, york: r as YorkResult, usedYErr: true } : { result: r as OdrResult, york: null, usedYErr: yErr != null };
     },
   });
