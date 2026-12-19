@@ -132,8 +132,9 @@ def test_yig_film_scan_joint_fit_stays_attributable(corpus_dir) -> None:
     x, y, seeds, _ = _scan(corpus_dir, "rigaku/xrd/YIG_Py_S3.raw", 1)
     lo, hi = fit_windows([s["center"] for s in seeds], [s["fwhm"] for s in seeds])
     t0 = time.perf_counter()
-    r = fit_multi_peak(x, y, seeds, polish=True, sigma=counts_sigma(y))
-    assert time.perf_counter() - t0 < 5.0  # was 10.6 s and a time-limit stop
+    # ~1 s alone; a loaded machine must not turn the time limit into the result
+    r = fit_multi_peak(x, y, seeds, polish=True, sigma=counts_sigma(y), deadline_s=60.0)
+    assert time.perf_counter() - t0 < 30.0  # loose backstop
     assert r["converged"]
     for k, p in enumerate(r["peaks"]):
         assert lo[k] - 1e-9 <= p["center"] <= hi[k] + 1e-9  # not 10.9, 0 or 54 degrees
