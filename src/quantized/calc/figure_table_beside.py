@@ -14,7 +14,11 @@ floor until the plot keeps at least :data:`MIN_SHARE` of its width and the table
 plot's height. When no size does, nothing moves: the table stays where
 ``auto_table_box`` put it (the least-covered place) and a warning says so. Never clipped.
 
-A figure of several plots (a page, facets) is not rearranged: its tables keep their places.
+A figure of several plots (a panel grid, split panels, a Figure Page) does the same per plot,
+inside the plot's own CELL (``figure_table_cells``): the table may use the room up to what the
+next plot to its right draws, or the page edge; every plot with the host's left and right edge
+narrows with it, so a column of panels stays aligned. A cell too small for it keeps the
+least-covered place and the warning, as a single plot does.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from quantized.calc.figure_table_cells import Cell, cell_of, plot_axes
 from quantized.calc.figure_table_fit import MIN_PT, need_inches
 from quantized.calc.figure_table_refit import refit_table
 from quantized.calc.figure_warnings import note_figure_warning
@@ -55,21 +60,33 @@ def _bounds(ax: Any) -> tuple[float, ...]:
 
 def _single_plot(fig: Any, host: Any) -> bool:
     """One plot (with its twins and colour bars) on the figure."""
-    plots = {_bounds(a) for a in fig.axes if a.get_label() != "<colorbar>"}
+    plots = {_bounds(a) for a in plot_axes(fig)}
     return len(plots) <= 1 and host in fig.axes
 
 
-def _right_edge(fig: Any) -> float:
-    """The figure fraction right of everything the plot draws."""
+def _right_edge(fig: Any, cell: Cell | None = None) -> float:
+    """The figure fraction right of everything the plot draws (in a ``cell``: the host's own
+    decorations; a page legend below the panels is not beside any of them)."""
     renderer = fig.canvas.get_renderer()
     inv = fig.transFigure.inverted()
-    edges = [a.get_tightbbox(renderer).transformed(inv).x1 for a in fig.axes]
-    edges += [lg.get_window_extent(renderer).transformed(inv).x1 for lg in fig.legends]
+    mine = cell.own if cell else fig.axes
+    edges = [a.get_tightbbox(renderer).transformed(inv).x1 for a in mine]
+    if cell is None:
+        edges += [lg.get_window_extent(renderer).transformed(inv).x1 for lg in fig.legends]
     return float(max(edges))
 
 
-def _narrow(fig: Any, host: Any, by: float) -> None:
-    """The plot (twins included) ``by`` narrower, keeping its left edge; colour bars shift left."""
+def _narrow(fig: Any, host: Any, by: float, cell: Cell | None = None) -> None:
+    """The plot (twins included) ``by`` narrower, keeping its left edge; colour bars shift left.
+    In a ``cell`` the whole column narrows and only its colour bars shift."""
+    if cell is not None:
+        for a in cell.plots:
+            x0, y0, w, h = a.get_position().bounds
+            a.set_position((x0, y0, w - by, h))
+        for a in cell.bars:
+            x0, y0, w, h = a.get_position().bounds
+            a.set_position((x0 - by, y0, w, h))
+        return
     here = _bounds(host)
     for a in fig.axes:
         x0, y0, w, h = a.get_position().bounds
@@ -103,28 +120,16 @@ def _keep_inside(waiting: Sequence[Any]) -> None:
         refit_table(host, table, cells, header, MIN_PT, floor=MIN_PT, spot=True)
 
 
-def place_beside_tables(fig: Any) -> None:
-    """Move the tables deferred by :func:`defer_beside` right of the plot (see the module doc)."""
-    entries = fig.__dict__.pop(_ATTR, None)
-    if not entries:
-        return
-    for host, table, cells, header, size, _pr, beside in entries:
-        if not beside:
-            refit_table(host, table, cells, header, size, grow_only=True)
-    waiting = [e for e in entries if e[6]]
-    if not waiting:
-        return
-    host = waiting[0][0]
-    if not _single_plot(fig, host):
-        _keep_inside(waiting)
-        return
-    page_right = min(w[5] for w in waiting)
+def _place(fig: Any, host: Any, waiting: Sequence[Any], cell: Cell | None) -> None:
+    """Put the ``waiting`` tables of one ``host`` right of it (in its ``cell`` on a multi-plot
+    figure), or keep each in the least-covered place inside the axes when no size fits."""
+    page_right = cell.limit if cell else min(w[5] for w in waiting)
     items = [(w[1], w[2], w[3]) for w in waiting]
-    right = _right_edge(fig)
+    right = _right_edge(fig, cell)
     start = max(float(w[4]) for w in waiting)
     size, found = start, None
     while found is None and size >= MIN_PT:
-        found = _fits(fig, host, [(t, c, h) for t, c, h in items], size, right, page_right)
+        found = _fits(fig, host, list(items), size, right, page_right)
         if found is None:
             size -= 0.5
     if found is None:
@@ -136,19 +141,19 @@ def place_beside_tables(fig: Any) -> None:
     pos0 = host.get_position()
     if dx > 0:
         for _ in range(4):  # what hangs right of the plot moves with it: measure again
-            _narrow(fig, host, dx)
-            moved = _right_edge(fig)
+            _narrow(fig, host, dx, cell)
+            moved = _right_edge(fig, cell)
             col_w = max(w for w, _ in dims)
             dx = max(0.0, moved + (GAP_IN + col_w + _EDGE_IN) / width_in - page_right)
             if dx < 1e-4:
                 break
             if host.get_position().width - dx < MIN_SHARE * pos0.width:
-                _narrow(fig, host, -(pos0.width - host.get_position().width))  # give it back
+                _narrow(fig, host, -(pos0.width - host.get_position().width), cell)  # give it back
                 note_figure_warning(_NO_ROOM)
                 _keep_inside(waiting)
                 return
     pos = host.get_position()
-    x0 = _right_edge(fig) + GAP_IN / width_in
+    x0 = _right_edge(fig, cell) + GAP_IN / width_in
     top = pos.y1
     for (table, _cells, _header), (w_in, h_in) in zip(items, dims, strict=True):
         wf, hf = w_in / width_in / pos.width, h_in / height_in / pos.height
@@ -158,3 +163,32 @@ def place_beside_tables(fig: Any) -> None:
         table.set_clip_on(False)
         table.set_clip_path(None)
         top -= (h_in + _STACK_IN) / height_in
+
+
+def place_beside_tables(fig: Any) -> None:
+    """Move the tables deferred by :func:`defer_beside` right of their plot (see the module doc)."""
+    entries = fig.__dict__.pop(_ATTR, None)
+    if not entries:
+        return
+    for host, table, cells, header, size, _pr, beside in entries:
+        if not beside:
+            refit_table(host, table, cells, header, size, grow_only=True)
+    waiting = [e for e in entries if e[6]]
+    if not waiting:
+        return
+    if _single_plot(fig, waiting[0][0]):
+        _place(fig, waiting[0][0], waiting, None)
+        return
+    groups: dict[tuple[float, ...], list[Any]] = {}
+    for e in waiting:  # one plot (twins included) = one group, in the order drawn
+        groups.setdefault(_bounds(e[0]), []).append(e)
+    if fig.get_layout_engine() is not None:  # the layout is final: freeze it, so it holds the move
+        fig.canvas.draw()
+        fig.set_layout_engine("none")
+    for group in groups.values():
+        host = group[0][0]
+        cell = cell_of(fig, host, min(w[5] for w in group))
+        if cell is None:
+            _keep_inside(group)
+        else:
+            _place(fig, host, group, cell)
