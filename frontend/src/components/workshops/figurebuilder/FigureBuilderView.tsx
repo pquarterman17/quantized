@@ -251,6 +251,8 @@ export default function FigureBuilderView() {
 
             {/* #15: user graph templates — the style half, appliable anywhere
                 (both modes since figures-audit B2). */}
+            {/* Sticky like a window's other action rows: Save sits at the end of a column that scrolls at 1280x720. */}
+            <div className="qzk-win-actions" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <label className="qzk-field-lbl" style={{ marginTop: 6 }}>Style template</label>
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <NumberField
@@ -272,6 +274,7 @@ export default function FigureBuilderView() {
               >
                 Save
               </Button>
+            </div>
             </div>
             {f.graphTemplates.length > 0 && (
               <Select
