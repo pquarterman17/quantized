@@ -16,6 +16,8 @@ import { statsDescriptive } from "../lib/api/statsDescriptive";
 import { centralDifference, sortByX } from "../lib/differentiate";
 import { fftColumnOf, fftOutputOf, fftRequestFor } from "../lib/gadgetFftColumn";
 import { xUnitOf } from "../lib/errorRoles";
+import { withDenseModel } from "../lib/fitDenseModel";
+import { fullPlottedX } from "../lib/fitselectionActions";
 import { gadgetCurve, selectRoiRows } from "../lib/quickfit";
 import { expandToFull } from "../lib/rowstate";
 import type { DataStruct } from "../lib/types";
@@ -100,7 +102,12 @@ export function createGadgetRun({ set, get, nextSeq, seq: currentSeq, dropQfitRe
           // the full-length plot x in register — the expandToFull pattern
           // useCurveFit uses for the whole-dataset case (rowstate.ts).
           const y = expandToFull(yFit, sel.rows, active.data.time.length);
-          set({ fitOverlay: { datasetId: active.id, binding: curve, y } });
+          const plain = { datasetId: active.id, binding: curve, y };
+          // The model again on a dense grid across the region, drawn in place of the polyline through its rows (lib/fitDense.ts).
+          const params = r.params as number[] | undefined;
+          const overlay = params ? await withDenseModel(plain, fullPlottedX(active.data, curve.xKey), { model, params }) : plain;
+          if (stale()) return;
+          set({ fitOverlay: overlay });
         }
       } catch (e) {
         if (stale()) return;
