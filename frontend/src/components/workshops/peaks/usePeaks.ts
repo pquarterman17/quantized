@@ -26,6 +26,7 @@ import { rowStateIdentity } from "../../../lib/rowstate";
 import type { Dataset, FittedPeak, MultiFitResult } from "../../../lib/types";
 import { peakBinding, peakInputs, peakTableMatchesInputs, type PeakInputs } from "./peakInputs";
 import { labelFailureMessage, nextLabelGroupId, rejectIfHistoryBatchRunning } from "./peakLabelGuards";
+import { ka2Of } from "../../../lib/peakComposite";
 import { showTogetherCurve } from "./peakFitCurve";
 import { runFitEach } from "./peakFitEach";
 import { kaFor, planFind } from "./peakXrd";
@@ -209,7 +210,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
           ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...inputs.record,
         });
         overlayFitted(ds, res.peaks, { fullX, xKeyUsed, yKeyUsed, fallback });
-        showTogetherCurve(ds, res, { x, fullX, xKeyUsed, yKeyUsed, fallback });
+        showTogetherCurve(ds, res, { x, fullX, xKeyUsed, yKeyUsed, fallback }, ka2Of(kaFor(ds.data.metadata, ka2On))); // the doublet the fit used (peakComposite.ka2Of)
       } catch (e: unknown) {
         if (!stale()) setFitError(e instanceof Error ? e.message : "simultaneous fit failed");
       } finally {

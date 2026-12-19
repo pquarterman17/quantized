@@ -888,6 +888,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   if (legacyBars && legacyBars.size > 0) {
     plugins.push(errorBarsPlugin(legacyBars, inkDimColor, ERROR_CAP_HALF_PX));
   }
+  if (decorMod && payload.series.some((s) => s.dense)) plugins.push(decorMod.denseFitPlugin()); // smooth fit curves (lib/fitDense.ts); a no-op where none is valid
   if (args.colorByColumns && args.colorByColumns.size > 0) plugins.push(colorScatterPlugin(args.colorByColumns));
   plugins.push(...(marks()?.marksPlugins(args.seriesStyles, args.colorByColumns, !!xLim, args.waterfallFill ? payload : undefined, args.plotted) ?? [])); // N5/N6 (lazy; buildSeriesDefs asks for the load)
   if (args.axisBox) {

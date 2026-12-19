@@ -26,9 +26,12 @@ import { asRestore } from "./autosaveTrigger";
 import { fitDrawBinding, fitDrawRefusal } from "../lib/fitDrawBinding";
 import { fitOverlayName } from "../lib/fitOverlayStyle";
 import { snapshotView } from "../lib/plotview";
+import { withCheckedDenseModel } from "../lib/fitDenseModel";
 import { evaluateSavedFit } from "../lib/savedFitCurve";
 import { useApp } from "./useApp";
 import { fitPlaced } from "./windowOverlays";
+
+const fullX = (ds: { data: { time: number[]; values: number[][] } }, xKey: number | null): number[] => (xKey === null ? ds.data.time : ds.data.values.map((r) => r[xKey]!));
 
 /** Redraw the focused window's dataset's saved fit from its parameters, when
  *  nothing restored a curve for it. Resolves to what it did, for tests. */
@@ -64,6 +67,10 @@ export async function restoreSavedFitOverlay(): Promise<"drawn" | "refused" | "n
     return "none"; // something else happened meanwhile: never overwrite it
   }
   if (typeof y === "string") return say(`its model could not be evaluated (${y})`);
-  asRestore(() => now.setFitOverlay({ datasetId: dataset.id, binding, y, curveFit: true, ...(fitOverlayName(spec.model) ? { name: fitOverlayName(spec.model) } : {}) })); // not an edit (review 3 R2)
+  const plain = { datasetId: dataset.id, binding, y, curveFit: true as const, ...(fitOverlayName(spec.model) ? { name: fitOverlayName(spec.model) } : {}) };
+  const overlay = await withCheckedDenseModel(plain, fullX(dataset, binding.xKey), { model: spec.model, params: spec.params }); // smooth again on reopen (lib/fitDense.ts)
+  const later = useApp.getState();
+  if (later.fitOverlay || later.focusedWindowId !== s.focusedWindowId || later.datasets.find((d) => d.id === dataset.id)?.data !== dataset.data) return "none";
+  asRestore(() => later.setFitOverlay(overlay)); // not an edit (review 3 R2)
   return "drawn";
 }

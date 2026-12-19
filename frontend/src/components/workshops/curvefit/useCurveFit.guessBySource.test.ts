@@ -111,7 +111,7 @@ describe("Equation fit by dataset handle", () => {
     });
     await waitFor(() => expect(hook.result.current.status).toBe("ok"));
     await act(async () => hook.result.current.fit());
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.filter(([p]) => p !== "/api/fitting/bands")).toEqual([]); // (the smooth curve's model evaluation is the one request besides the fit)
     const arrays = vi.mocked(fitEquation).mock.calls[0]![0];
 
     const held = useApp.getState().datasets[0]!.data;

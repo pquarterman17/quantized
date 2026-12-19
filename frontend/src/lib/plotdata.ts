@@ -15,7 +15,7 @@ import { isChannelIndex, mapColumn } from "./plotColumnOps";
 import { maskExcludedPayload } from "./plotMask";
 export { maskExcludedPayload } from "./plotMask"; // its home moved to ./plotMask (module-size pin)
 export { rowsInXRange } from "./plotColumnOps"; // its home moved to ./plotColumnOps (module-size pin)
-import type { BaselineOverlay, ChannelRole, DataStruct, Dataset, FitOverlay, ModelingType, PeakOverlay, PlotSeriesResponse } from "./types";
+import type { BaselineOverlay, ChannelRole, DataStruct, Dataset, DenseFit, FitOverlay, ModelingType, PeakOverlay, PlotSeriesResponse } from "./types";
 import { waterfallApplies, waterfallStep } from "./waterfallOffset";
 
 export interface PlotSeriesSpec {
@@ -44,6 +44,8 @@ export interface PlotSeriesSpec {
   /** An analysis overlay (fit, baseline, peaks, dy/dx), not a data curve:
    *  it never names the Y axis (lib/sharedAxisTitle.ts's `drawnOnAxis`). */
   overlay?: boolean;
+  /** This overlay series' curve also exists on a dense grid (lib/fitDense.ts; `edge` -1 = the curve, k = the overlay's k-th band entry). */
+  dense?: { of: DenseFit; edge: number };
   fit?: boolean; preview?: boolean; // fit: the Curve Fit panel's own curve (FitOverlay.curveFit, lib/fitOverlayStyle.ts); preview: its dotted initial guess (lib/fitPreviewCurve.ts), never a fit
 }
 
@@ -435,9 +437,9 @@ export function withFitOverlay(
   return {
     ...payload,
     data: [...payload.data, y, ...edges] as uPlot.AlignedData,
-    series: [...payload.series, { label: "fit", unit: "", overlay: true, ...(overlay.curveFit ? { fit: true } : {}), ...(overlay.name ? { legend: overlay.name } : {}) }, ...edges.map((_, k) => {
+    series: [...payload.series, { label: "fit", unit: "", overlay: true, ...(overlay.curveFit ? { fit: true } : {}), ...(overlay.name ? { legend: overlay.name } : {}), ...(overlay.dense && { dense: { of: overlay.dense, edge: -1 } }) }, ...edges.map((_, k) => {
       const e = overlay.band![k]!;
-      return { label: e.label, unit: "", ...(e.part ? { overlay: true, part: k + 1, partBase: e.part === "base" } : { band: k + 1 }), legend: e.legend }; // (undefined = the label, as an absent key)
+      return { label: e.label, unit: "", ...(e.part ? { overlay: true, part: k + 1, partBase: e.part === "base" } : { band: k + 1 }), legend: e.legend, ...(overlay.dense && { dense: { of: overlay.dense, edge: k } }) }; // (undefined = the label, as an absent key)
     })],
   };
 }

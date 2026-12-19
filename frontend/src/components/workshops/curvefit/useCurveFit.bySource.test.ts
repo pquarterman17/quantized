@@ -118,7 +118,7 @@ describe("useCurveFit by dataset handle", () => {
     setUp(ds, [0]);
     const { result } = renderHook(() => useCurveFit());
     await act(async () => result.current.run("fit"));
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.filter(([p]) => p !== "/api/fitting/bands")).toEqual([]); // (only the smooth curve's model evaluation goes out besides the fit)
     expect(vi.mocked(fitModel)).toHaveBeenCalledTimes(1);
 
     rememberHandle(ds.data, "h-gone");

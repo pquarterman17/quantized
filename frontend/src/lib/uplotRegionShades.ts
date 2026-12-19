@@ -38,6 +38,7 @@ export { drawColorScatter } from "./uplotScatterDraw"; // and the colour-mapped 
 export { finishLoop, loopInk, strokeRows } from "./uplotLoopLine"; // and a non-monotonic-x line's stroke
 export { peakMarkerEditPlugin } from "./peakMarkerHit"; // and the workshop click-to-edit plugins (peak markers, baseline anchors)
 export { anchorEditPlugin } from "./uplotAnchors";
+export { denseFitPlugin, denseSeries } from "./uplotDenseFit"; // and the smooth fit curve (lib/fitDense.ts)
 export { edgeClip, loopPoints } from "./uplotPointClip"; // and the clip of a custom marker glyph
 
 /** `regionShadePlugin`'s drawClear body (see that shell's doc in

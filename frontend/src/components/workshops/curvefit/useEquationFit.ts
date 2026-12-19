@@ -6,6 +6,8 @@
 // (lib/fitmodels). Mirrors useCurveFit's row-state discipline: fits the
 // analysis view (#50/#53) and expands the overlay back to full length.
 
+import { withDenseModel } from "../../../lib/fitDenseModel";
+import { fullPlottedX } from "../../../lib/fitselectionActions";
 import { maxOf, minOf } from "../../../lib/arrayExtent";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -346,7 +348,10 @@ export function useEquationFit(
     if (Array.isArray(yFit)) {
       const aligned = restoreGapRows(yFit, pairs);
       const y = kept.length === n ? aligned : expandToFull(aligned, kept, n);
-      const overlay: FitOverlay = { datasetId: ds.id, binding: { yKey: d.yKey, xKey: d.xKey }, y, curveFit: true };
+      const plain: FitOverlay = { datasetId: ds.id, binding: { yKey: d.yKey, xKey: d.xKey }, y, curveFit: true };
+      const params = r.params as number[] | undefined;
+      const overlay = params ? await withDenseModel(plain, fullPlottedX(ds.data, d.xKey), { equation, params }) : plain; // smooth curve (lib/fitDense.ts)
+      if (signal.aborted) return null;
       ownOverlay.current = overlay;
       setFitOverlay(overlay);
     }

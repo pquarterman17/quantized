@@ -154,6 +154,23 @@ export interface FitOverlay {
    *  at its display rows (undefined = drawn across, null = a gap) and the
    *  full-resolution curve is fetched from here (`fullFitOverlay`). */
   full?: FitCurveSource;
+  /** The same curve (and its band / component curves) evaluated on a dense grid, drawn in place of the polyline through the data rows
+   *  (lib/fitDense.ts). In memory only: never saved, re-derived from the model on reopen. */
+  dense?: DenseFit;
+}
+
+/** A fit curve on its own dense X grid (lib/fitDense.ts). `rowX` / `rowY` are the row-aligned X and curve the grid was derived
+ *  FOR: whatever scaling or offset the plot applied to its copy of the columns is found by comparing them (lib/fitDense.denseAffine),
+ *  and a curve the plot changed in any other way is drawn through its rows as before. */
+export interface DenseFit {
+  /** Ascending grid, within the fitted span. */
+  x: number[];
+  /** The model on `x` (null where it has no value). */
+  y: (number | null)[];
+  rowX: readonly (number | null)[];
+  rowY: readonly (number | null)[];
+  /** One per `FitOverlay.band` entry (confidence / prediction edges, peak components, baseline), in order. */
+  edges?: { y: (number | null)[]; rowY: readonly (number | null)[] }[];
 }
 
 /** Where a display curve's full resolution comes from (lib/fitCurve.ts):

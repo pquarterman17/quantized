@@ -62,6 +62,7 @@ import {
   type GlobalMember,
   type GlobalSource,
 } from "./globalFitData";
+import { denseGlobalOverlays } from "./globalDense";
 import { takeBackOverlay } from "./fitOverlayOwnership";
 import { useExtendedGlobalOverlays } from "./useExtendedGlobalOverlays";
 import { planGlobalWeighting } from "./globalWeighting";
@@ -343,12 +344,13 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
         return;
       }
       const fit = await pollJob<GlobalFitResult>(job_id, onProgress);
-      const overlays = data.map(({ ds, d }, i): FitOverlay => ({
+      const plain = data.map(({ ds, d }, i): FitOverlay => ({
         datasetId: ds.id,
         binding: { yKey: members[i]!.yKey, xKey: d.xKey },
         y: memberOverlay(ds, d.pairs, fit.yFit[i] ?? [], d.sourceRows),
         curveFit: true,
       }));
+      const overlays = await denseGlobalOverlays(plain, data.map(({ ds }) => ds.data), modelList, fit); // smooth curves (lib/fitDense.ts)
       setShown(null);
       stamp.record(launchKey);
       setResult({ fit, members, overlays, weighting: plan.text });
