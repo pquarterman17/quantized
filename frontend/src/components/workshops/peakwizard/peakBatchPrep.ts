@@ -201,7 +201,7 @@ export async function prepareBatchItem(
     const seg = batchSegment(ds, ch, recipeWindow(recipe)); // the fit range narrowed by the saved subset's X range
     const baseline = await recipeBaseline(seg.x, seg.y, recipe.baseline);
     const workingY = baseline ? subtractBaseline(seg.y, baseline) : seg.y;
-    const { peaks: found, rest, xrd } = await recipeFindAll(seg.x, workingY, recipe.find, findSourceOf(ds));
+    const { peaks: found, rest, setAside } = await recipeFindAll(seg.x, workingY, recipe.find, findSourceOf(ds));
     if (found.length === 0) {
       return { ok: false, error: `no peaks found (SNR threshold ${recipe.find.snr_threshold})` };
     }
@@ -215,7 +215,7 @@ export async function prepareBatchItem(
     const notes = seg.gapCount > 0 ? [`${seg.gapCount} gap rows in range were excluded`] : [];
     if (rest.length > 0) notes.push(`${peaks.length} of ${peaks.length + rest.length} found peaks fitted`);
     const yErr = segmentYErr(ds, seg.yIndex, errKeys[seg.yIndex], seg.kept);
-    return { ok: true, item: modelFitBody(setup, seg.x, workingY, yErr, fitsWindowsOnly(rest.length, xrd) ? peaks : undefined), nPeaks: peaks.length, notes };
+    return { ok: true, item: modelFitBody(setup, seg.x, workingY, yErr, fitsWindowsOnly(rest.length, setAside) ? peaks : undefined), nPeaks: peaks.length, notes };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "could not prepare this dataset" };
   }

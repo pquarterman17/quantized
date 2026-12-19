@@ -158,8 +158,8 @@ export interface ModelFitInputs {
   peaks: SeedPeak[];
   /** Found peaks this fit leaves out (past the cap, or unticked): only the fitted peaks' windows are fitted then. */
   leftOut?: { center: number; fwhm: number }[];
-  /** The XRD search made the peak list (./peakFitWindowRule `fitsWindowsOnly`). */
-  xrd?: boolean;
+  /** The XRD search refused features still in the data (./peakFitWindowRule `fitsWindowsOnly`). */
+  setAside?: boolean;
   model: PeakRecipe["model"];
   /** The recipe's fit section — the single store of the user's edits. */
   fit: PeakRecipeFit;
@@ -205,7 +205,7 @@ type Owned = { fit: FitOverlay | null; bg: BaselineOverlay | null };
 export function useModelFit(inp: ModelFitInputs): ModelFitState {
   const { active, segment, workingY, baseline, baselineOn, peaks, model, fit, setFit } = inp;
   const leftOut = inp.leftOut ?? [];
-  const windowed = fitsWindowsOnly(leftOut.length, inp.xrd ?? false);
+  const windowed = fitsWindowsOnly(leftOut.length, inp.setAside ?? false);
   const engine = fit.engine;
   const setFitOverlay = useApp((s) => s.setFitOverlay);
   const setStatus = useApp((s) => s.setStatus);

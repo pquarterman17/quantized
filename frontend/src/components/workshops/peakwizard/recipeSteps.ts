@@ -90,19 +90,19 @@ export async function recipeFind(x: number[], y: number[], find: PeakRecipe["fin
 
 /** The peaks the model fit takes (at most `max_peaks`, the strongest) and, from the XRD search, the found peaks it
  *  leaves out (`rest`): their flanks stay in the data, so the fit must know where they are (./peakFitWindowRule).
- *  `xrd`: the XRD search made the list, which also sets humps and satellites aside.
+ *  `setAside`: the XRD search refused features it saw (a hump, satellites), which are still in the data.
  *  The search is asked for every peak it can find and the cap is applied here, strongest first. */
 export async function recipeFindAll(
   x: number[], y: number[], find: PeakRecipe["find"], source?: FindSource,
-): Promise<{ peaks: Peak[]; rest: Peak[]; xrd: boolean }> {
+): Promise<{ peaks: Peak[]; rest: Peak[]; setAside: boolean }> {
   if (source) {
     const plan = planFind(source.metadata ?? {}, findOverrides({ ...DEFAULT_PEAK_FIND, ...find } as PeakFindParams), source.prefs);
     if (plan.path === "/api/peaks/find-xrd") {
       const extras = { ...plan.extras, max_peaks: Math.max(find.max_peaks, DEFAULT_PEAK_FIND.max_peaks) };
-      const all = (await findXrdPeaks({ x, y, ...extras } as FindXrdBody)).peaks;
+      const { peaks: all, rejected } = await findXrdPeaks({ x, y, ...extras } as FindXrdBody);
       const byStrength = [...all].sort((a, b) => b.prominence - a.prominence);
       const byCentre = (a: Peak, b: Peak) => a.center - b.center;
-      return { peaks: byStrength.slice(0, find.max_peaks).sort(byCentre), rest: byStrength.slice(find.max_peaks).sort(byCentre), xrd: true };
+      return { peaks: byStrength.slice(0, find.max_peaks).sort(byCentre), rest: byStrength.slice(find.max_peaks).sort(byCentre), setAside: rejected.length > 0 };
     }
   }
   const { snr_threshold, min_prominence, max_peaks, ...advanced } = find;
@@ -114,5 +114,5 @@ export async function recipeFindAll(
     max_peaks,
     ...advanced,
   });
-  return { peaks: res.peaks, rest: [], xrd: false };
+  return { peaks: res.peaks, rest: [], setAside: false };
 }

@@ -16,9 +16,9 @@ export function seedLimits(peaks: readonly PeakSpan[]): { centre: [number, numbe
 }
 
 /** Whether the fit sees only the fitted peaks' windows: when the trace is known to hold structure the model does not,
- *  i.e. found peaks were left out, or the XRD search made the list (it sets humps and satellites aside). Any other
- *  fit uses every point in range. */
-export const fitsWindowsOnly = (leftOut: number, xrd: boolean): boolean => leftOut > 0 || xrd;
+ *  i.e. found peaks were left out, or the XRD search set features aside (a hump, satellites). Any other fit uses
+ *  every point in range. */
+export const fitsWindowsOnly = (leftOut: number, setAside: boolean): boolean => leftOut > 0 || setAside;
 
 /** Indices of the points inside some fitted peak's window (the unclipped +-3 FWHM: the data a peak owns). */
 export function windowIndices(x: readonly number[], fitted: readonly PeakSpan[]): number[] {
