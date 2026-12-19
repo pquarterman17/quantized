@@ -15,7 +15,7 @@ import { useReflectivityFft } from "./useReflectivityFft";
 
 vi.mock("../../../lib/api/reductions", () => ({ reflectivityFft: vi.fn() }));
 
-const scan: DataStruct = { time: [0.01, 0.05, 0.09, 0.12], values: [[1], [0.5], [0.2], [0.1]], labels: ["R"], units: [""], metadata: {} };
+const scan: DataStruct = { time: [0.01, 0.05, 0.09, 0.12], values: [[1], [0.5], [0.2], [0.1]], labels: ["R"], units: [""], metadata: { x_column_name: "2-Theta", x_column_unit: "deg" } };
 const RES: ReflectivityFftResult = {
   thicknesses_nm: [30], amplitudes: [1], harmonic_labels: [""], q_range: [0, 1], preprocess: "logR",
   fft_magnitude: [0, 1], thickness_axis: [0, 10], is_neutron: false,

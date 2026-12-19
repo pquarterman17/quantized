@@ -12,6 +12,7 @@ import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { FFT_THICKNESS_WINDOWS } from "./fftThicknessOptions";
 import { FftThicknessBatch } from "./ReductionBatchSections";
 import { useFftThickness } from "./useFftThickness";
+import { FFT_X_AXES, type FftXAxis, rangeLabel } from "./xAxisKind";
 
 const FftThicknessPresetBar = lazyRegion(() => import("./FftThicknessPresetBar"), "Presets");
 
@@ -24,6 +25,10 @@ export default function FftThicknessSection() {
     setCol,
     wavelength,
     setWavelength,
+    xAxis,
+    xAxisChoice,
+    setXAxisChoice,
+    axisProblem,
     twoThetaMin,
     twoThetaMax,
     setTwoThetaMin,
@@ -70,11 +75,23 @@ export default function FftThicknessSection() {
         }}
       >
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
-          Wavelength (Å)
+          X axis
         </label>
-        <NumberField value={wavelength} width={88} step={0.0001} onChange={(v) => setWavelength(Number(v) || 0)} />
+        <Select
+          options={[{ value: "", label: xAxis && !xAxisChoice ? `${FFT_X_AXES.find((a) => a.value === xAxis)?.label} (from the file)` : "Not recognised: pick" }, ...FFT_X_AXES]}
+          value={xAxisChoice ?? ""}
+          onChange={(e) => setXAxisChoice(e.target.value === "" ? null : (e.target.value as FftXAxis))}
+        />
+        {(xAxis ?? "two_theta_deg") === "two_theta_deg" && (
+          <>
+            <label className="qzk-field-lbl" style={{ margin: 0 }}>
+              Wavelength (Å)
+            </label>
+            <NumberField value={wavelength} width={88} step={0.0001} onChange={(v) => setWavelength(Number(v) || 0)} />
+          </>
+        )}
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
-          2θ min
+          {rangeLabel(xAxis ?? "two_theta_deg", "min")}
         </label>
         <NumberField
           value={twoThetaMin ?? ""}
@@ -83,7 +100,7 @@ export default function FftThicknessSection() {
           onChange={(v) => setTwoThetaMin(v.trim() === "" ? null : Number(v))}
         />
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
-          2θ max
+          {rangeLabel(xAxis ?? "two_theta_deg", "max")}
         </label>
         <NumberField
           value={twoThetaMax ?? ""}
@@ -105,6 +122,11 @@ export default function FftThicknessSection() {
         {busy ? "Computing…" : "Compute"}
       </Button>
 
+      {axisProblem && (
+        <div className="qzk-ds-meta" style={{ marginTop: 10, color: "var(--danger)" }}>
+          {axisProblem}
+        </div>
+      )}
       {error && (
         <div className="qzk-ds-meta" style={{ marginTop: 10, color: "var(--danger)" }}>
           {error}
@@ -120,8 +142,11 @@ export default function FftThicknessSection() {
               ["Thickness", `${fmt(result.thickness_nm)} nm`],
               [
                 "Uncertainty",
-                result.uncertainty_nm == null ? "—" : `± ${fmt(result.uncertainty_nm)} nm`,
+                result.uncertainty_nm == null ? `none: ${result.uncertainty_note || "the FFT peak width could not be bracketed"}` : `± ${fmt(result.uncertainty_nm)} nm`,
               ],
+              ...(result.min_resolvable_nm == null || result.max_resolvable_nm == null
+                ? []
+                : [["Resolvable range", `${fmt(result.min_resolvable_nm)} to ${fmt(result.max_resolvable_nm)} nm (2π/Q range to π/dQ)`]]),
               ["Points used", String(result.n_points)],
             ]}
           />
@@ -130,7 +155,7 @@ export default function FftThicknessSection() {
           </Button>
         </div>
       )}
-      <FftThicknessBatch active={active} col={col} settings={{ wavelength, twoThetaMin, twoThetaMax, windowFn, maxThicknessNm }} />
+      <FftThicknessBatch active={active} col={col} settings={t.batchSettings} />
     </div>
   );
 }

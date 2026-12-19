@@ -14,6 +14,18 @@ describe("hiddenRangeNote", () => {
     expect(hiddenRangeNote(ds(scan), { xKey: null, yKeys: null, xLim: [0, 0.2], yLim: null })).toBe("");
     expect(hiddenRangeNote(ds(scan), { xKey: null, yKeys: null, xLim: null, yLim: null })).toBe("");
   });
+  it("names a fixed Y range that hides the data when the view has no explicit channel pick (it plots the default curves)", () => {
+    expect(hiddenRangeNote(ds(scan), { xKey: null, yKeys: null, xLim: null, yLim: [10, 20] })).toContain("fixed Y range 10 to 20");
+    expect(hiddenRangeNote(ds(scan), { xKey: null, yKeys: null, xLim: [0, 0.2], yLim: [0, 1000] })).toBe("");
+  });
+  it("names both axes when both fixed ranges hide the data, and checks the right axis against its own range", () => {
+    const note = hiddenRangeNote(ds(scan), { xKey: null, yKeys: null, xLim: [0.005, 0.03], yLim: [10, 20] });
+    expect(note).toMatch(/fixed X range.*; its fixed Y range/);
+    const two: Dataset = { id: "d", name: "d", data: { time: scan, values: scan.map((t) => [t, t * 1000]), labels: ["a", "b"], units: ["", ""], metadata: {} } };
+    const view = { xKey: null, yKeys: [0, 1], y2Keys: [1], xLim: null, yLim: [0, 1] as [number, number], y2Lim: [0, 1] as [number, number] };
+    expect(hiddenRangeNote(two, view)).toMatch(/fixed right Y range 0 to 1 hides/); // b runs to 170, a stays inside 0..1
+    expect(hiddenRangeNote(two, view)).not.toMatch(/fixed Y range/);
+  });
   it("checks the Y range over the plotted channels", () => {
     expect(hiddenRangeNote(ds(scan), { xKey: null, yKeys: [0], xLim: null, yLim: [10, 20] })).toContain("fixed Y range");
   });

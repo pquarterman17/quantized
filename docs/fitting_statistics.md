@@ -130,6 +130,51 @@ inventing one. Tests compare against `scipy.odr` for slopes of both signs and
 check that negating y negates slope and intercept. `odrFit.m` is not changed on
 the MATLAB side.
 
+**MATLAB bug #11 (a single film reported as a superlattice).** `peakTools.m`
+`doReflFFT` tries the five smallest FFT thickness peaks as a bilayer period and
+accepts the first with three peaks on integer harmonics. A single film's fringes
+are not pure cosines, so its FFT carries overtones at 2t, 3t, ... and satisfies
+that on its own: simulated films of 8 to 90 nm (Parratt, roughness 3-6 Å, Poisson
+noise, absorption) were reported as superlattices in 48 of 48 runs, with a
+"total thickness" averaging 6.8 times the truth. `calc.reductions_fft.reflectivity_fft`
+now defaults to `superlattice_mode="evidence"` (`calc.refl_fft_verdict`): a film's
+overtones fade with order, while a superlattice shows a total-thickness peak that
+stands above a comb of weaker peaks between it and a lower-order peak at 1/N of it
+(N >= 3). A superlattice is claimed only on that evidence, a film only when the
+peaks are one fundamental plus fading overtones, and otherwise nothing is claimed.
+The period and repeat count are no longer read off the FFT (the sublayer peak, the
+period and its multiples cannot be told apart; the MATLAB values were wrong by 40 %
+on average). Peaks below the Q-range resolution `2π/Q_range` or above `π/dQ` are
+dropped and listed, every peak carries its FFT half-width as an uncertainty
+(`thickness_uncertainties_nm`, null where a neighbouring peak prevents it), and
+`fft_thickness` refuses a thickness outside the same limits. The MATLAB behaviour
+stays reachable as `superlattice_mode="matlab"`, which the golden tests use; it
+is not the default anywhere. `peakTools.m` is not changed on the MATLAB side.
+
+**MATLAB bug #12 (a clamp before the log).** `doReflFFT` takes
+`log10(max(R, 1e-30))`, so a point with R <= 0 (counting noise after background
+subtraction) becomes a spike of about -30 decades that the FFT reports as a
+thickness: `nickelate_dfs03.refl` (three such points) ranked 34.5 nm first where
+the fringes give 15.7 nm. The default path leaves those points out of the log
+modes and reports how many (`n_nonpositive_dropped`); `superlattice_mode="matlab"`
+keeps the clamp. The other `max(x, tiny)`-before-`log` sites were audited and none
+can change a reported number (`refl_fit` already masks R <= 0 before its log
+residual; the rest floor a variance or a display value).
+
+**Refraction bias.** Fringes are equally spaced in `sqrt(Q^2 - Qc^2)`, not Q, so
+the FFT read films 5 to 8 % thick when the range starts near the critical edge
+(a 20 nm film read 21.5 nm). With `critical_q="auto"` the default path estimates
+Qc from a total-reflection plateau at the lowest Q (five flat points, then a
+sustained drop through half the plateau) and transforms the points above 1.05 Qc;
+with no clear edge it does not correct and says so. `critical_q` may be a number
+(1/Angstrom) or `"off"`. Both the corrected and uncorrected strongest peaks are
+reported, with the strongest peak for Qc -10 % and +10 %; simulated films of 7 to
+90 nm read within 2 % corrected, and a wrong Qc by 10 % moves a film by under 5 %.
+Peak positions are interpolated between FFT bins. If the three fringe modes
+(logR, logRQ4, RQ4) put different peaks first this is reported (`modes`). Plain R has
+no vote, because the decay at low Q usually outweighs the fringes there; a run that
+uses it and disagrees with the other three says so.
+
 ## Optimizer start-up and stopping (`calc.fit_simplex`)
 
 * A start exactly one unit inside a one-sided bound maps to ≈2e-16 in the

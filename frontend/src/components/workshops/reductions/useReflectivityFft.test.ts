@@ -16,7 +16,7 @@ const scan: DataStruct = {
   values: [[1], [0.5], [0.2], [0.1]],
   labels: ["R"],
   units: [""],
-  metadata: {},
+  metadata: { x_column_name: "2-Theta", x_column_unit: "deg" },
 };
 
 const NO_SL: SuperlatticeResult = {
@@ -65,6 +65,7 @@ describe("useReflectivityFft", () => {
       x: [0.01, 0.05, 0.09, 0.12],
       reflectivity: [1, 0.5, 0.2, 0.1],
       is_neutron: false,
+      x_axis: "two_theta_deg",
       wavelength_a: 1.5406,
       x_min: undefined,
       x_max: undefined,
@@ -72,6 +73,7 @@ describe("useReflectivityFft", () => {
       preprocess: "logR",
       max_thickness_nm: 500,
       peak_prominence_threshold: 0.05,
+      critical_q: "auto",
     });
     expect(result.current.result?.thicknesses_nm).toEqual([50]);
   });
@@ -82,6 +84,7 @@ describe("useReflectivityFft", () => {
       q_range: [0.01, 0.12], preprocess: "logR", fft_magnitude: [], thickness_axis: [],
       is_neutron: true, superlattice: NO_SL,
     });
+    useApp.setState({ datasets: [{ id: "d1", name: "nr.refl", data: { ...scan, metadata: { x_column_name: "Qz", x_column_unit: "1/Ang" } } }], activeId: "d1" });
     const { result } = renderHook(() => useReflectivityFft());
     act(() => {
       result.current.setIsNeutron(true);
@@ -134,6 +137,47 @@ describe("useReflectivityFft", () => {
     act(() => useApp.setState({ activeId: "xrrq" }));
     rerender();
     expect(result.current.isNeutron).toBe(true);
+  });
+
+  it("refuses a Q axis read as 2θ, 2θ read as Q, and an unnamed axis read as 2θ", async () => {
+    vi.mocked(reflectivityFft).mockClear();
+    const set = (metadata: Record<string, unknown>) =>
+      useApp.setState({ datasets: [{ id: "d1", name: "x", data: { ...scan, metadata } }], activeId: "d1" });
+    set({ x_column_name: "Qz", x_column_unit: "1/Ang" });
+    const a = renderHook(() => useReflectivityFft());
+    act(() => a.result.current.setIsNeutron(false));
+    await act(async () => { await a.result.current.compute(); });
+    expect(a.result.current.error).toMatch(/reads as Q, but the panel is set to 2θ/);
+    set({ x_column_name: "2-Theta", x_column_unit: "deg" });
+    const b = renderHook(() => useReflectivityFft());
+    act(() => b.result.current.setIsNeutron(true));
+    await act(async () => { await b.result.current.compute(); });
+    expect(b.result.current.error).toMatch(/reads as 2θ in degrees, but the panel is set to Q/);
+    set({ x_column_name: "x" });
+    const c = renderHook(() => useReflectivityFft());
+    await act(async () => { await c.result.current.compute(); });
+    expect(c.result.current.error).toMatch(/not recognised as 2θ in degrees/);
+    expect(reflectivityFft).not.toHaveBeenCalled();
+  });
+
+  it("sends the refraction setting: auto by default, a typed Qc, or off; a bad Qc is refused before any request", async () => {
+    vi.mocked(reflectivityFft).mockClear();
+    vi.mocked(reflectivityFft).mockResolvedValue({
+      thicknesses_nm: [], amplitudes: [], harmonic_labels: [],
+      q_range: [0.01, 0.12], preprocess: "logR", fft_magnitude: [], thickness_axis: [],
+      is_neutron: false, superlattice: NO_SL,
+    });
+    const { result } = renderHook(() => useReflectivityFft());
+    act(() => result.current.setQcMode("set"));
+    await act(async () => { await result.current.compute(); });
+    expect(result.current.error).toMatch(/critical edge Qc must be a positive number/);
+    expect(reflectivityFft).not.toHaveBeenCalled();
+    act(() => result.current.setQcText("0.0201"));
+    await act(async () => { await result.current.compute(); });
+    expect(vi.mocked(reflectivityFft).mock.calls[0]![0].critical_q).toBe(0.0201);
+    act(() => result.current.setQcMode("off"));
+    await act(async () => { await result.current.compute(); });
+    expect(vi.mocked(reflectivityFft).mock.calls[1]![0].critical_q).toBe("off");
   });
 
   it("sends Q in nm⁻¹ as Å⁻¹", async () => {

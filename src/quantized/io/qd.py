@@ -16,6 +16,7 @@ from quantized.datastruct import DataStruct
 from quantized.io._delimited_layout import _is_numeric_like, _looks_like_units_row, _to_float
 from quantized.io.base import NO_COLUMN, parse_col_header, read_head, read_text, resolve_column
 from quantized.io.qd_companions import channel_units, with_companions
+from quantized.io.qd_info import parse_info_lines
 
 __all__ = ["import_mpms", "import_ppms", "import_qd_vsm", "is_ppms_dat", "is_qd_file"]
 
@@ -203,6 +204,7 @@ def import_qd_vsm(
 
 def _parse_header(raw_lines: Sequence[str]) -> tuple[dict[str, Any], int]:
     header: dict[str, Any] = {"instrument": {}}
+    infos: list[str] = []
     in_header = False
     for i, raw in enumerate(raw_lines):
         line = raw.strip()
@@ -210,6 +212,7 @@ def _parse_header(raw_lines: Sequence[str]) -> tuple[dict[str, Any], int]:
             in_header = True
             continue
         if line.lower() == "[data]":
+            header["instrument"] = parse_info_lines(infos)
             return header, i + 1
         if not in_header or line.startswith(";"):
             continue
@@ -221,8 +224,8 @@ def _parse_header(raw_lines: Sequence[str]) -> tuple[dict[str, Any], int]:
             header["title"] = ",".join(parts[1:]).strip()
         elif key == "BYAPP":
             header["app"] = ",".join(parts[1:]).strip()
-        elif key == "INFO" and len(parts) >= 3:
-            header["instrument"][parts[2].strip()] = parts[1].strip()
+        elif key == "INFO":
+            infos.append(line)
         elif key == "STARTUPAXIS" and len(parts) >= 3:
             axis = parts[1].strip().lower()
             try:
@@ -230,6 +233,7 @@ def _parse_header(raw_lines: Sequence[str]) -> tuple[dict[str, Any], int]:
             except ValueError:
                 col = NO_COLUMN
             header["startup_axis_x" if axis == "x" else "startup_axis_y"] = col
+    header["instrument"] = parse_info_lines(infos)
     return header, -1
 
 

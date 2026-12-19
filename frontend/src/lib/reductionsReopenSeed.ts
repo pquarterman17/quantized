@@ -20,7 +20,17 @@ const isEdge = (value: unknown): value is number | null => value === null || isN
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[]): value is T =>
   typeof value === "string" && (allowed as readonly string[]).includes(value);
 
+const X_AXES = ["two_theta_deg", "q_inv_angstrom", "q_inv_nm"] as const;
+
+/** A recorded refraction setting: "auto", "off" or a positive critical edge (Å⁻¹). */
+const isCriticalQ = (value: unknown): value is "auto" | "off" | number =>
+  value === "auto" || value === "off" || (isNumber(value) && value > 0);
+
 export interface FftThicknessSeed {
+  /** The x axis the user DECLARED (null: read from the file). */
+  xAxis: (typeof X_AXES)[number] | null;
+  /** The result predates the x-axis setting: it always read x as 2θ in degrees (`xAxis` is then null, not a recorded choice). */
+  legacyAxis: boolean;
   col: number;
   wavelength: number;
   twoThetaMin: number | null;
@@ -34,10 +44,17 @@ export function fftThicknessSeed(s: ReopenSeed | null | undefined): FftThickness
   const { col, wavelength, twoThetaMin, twoThetaMax, windowFn, maxThicknessNm } = s;
   if (!isNumber(col) || !isNumber(wavelength) || !isEdge(twoThetaMin) || !isEdge(twoThetaMax)
     || !oneOf(windowFn, WINDOWS) || !isNumber(maxThicknessNm)) return null;
-  return { col, wavelength, twoThetaMin, twoThetaMax, windowFn, maxThicknessNm };
+  const axis = s["xAxis"];
+  if (axis !== undefined && axis !== null && !oneOf(axis, X_AXES)) return null;
+  // `xAxis` is recorded since producer version 3 (null = read from the file); an older record has none.
+  return { col, wavelength, twoThetaMin, twoThetaMax, windowFn, maxThicknessNm, xAxis: axis ?? null, legacyAxis: axis === undefined };
 }
 
 export interface ReflectivityFftSeed {
+  /** The refraction setting as recorded; "off" for a result that predates it (it was computed without a correction). */
+  criticalQ: "auto" | "off" | number;
+  /** The result predates the refraction setting (`criticalQ` is then "off", not a recorded choice). */
+  legacyCriticalQ: boolean;
   col: number;
   isNeutron: boolean;
   wavelength: number;
@@ -54,7 +71,12 @@ export function reflectivityFftSeed(s: ReopenSeed | null | undefined): Reflectiv
   const { col, isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence } = s;
   if (!isNumber(col) || typeof isNeutron !== "boolean" || !isNumber(wavelength) || !isEdge(xMin) || !isEdge(xMax)
     || !oneOf(windowFn, WINDOWS) || !oneOf(preprocess, PREPROCESS) || !isNumber(maxThicknessNm) || !isNumber(peakProminence)) return null;
-  return { col, isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence };
+  const q = s["criticalQ"];
+  if (q !== undefined && !isCriticalQ(q)) return null;
+  return {
+    col, isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence,
+    criticalQ: q ?? "off", legacyCriticalQ: q === undefined,
+  };
 }
 
 /** The picked columns as the commit records them (unkeyed, beside the settings):

@@ -121,8 +121,10 @@ export function projectExportPage(spec: FigurePageSpec): CanonicalPage {
     // composer showing "(a)/(b)/(c)".)
     resolvedLabels: pagePanelLabels(wireSlots, (spec.label_format ?? "(a)") as PageLabelFormat),
     layout: {
-      linkX: spec.link_x ?? false,
-      linkY: spec.link_y ?? false,
+      // The page-wide flag, or the per-quantity groups it became (lib/pageLinkByQuantity.ts: panels of
+      // another quantity are left out, the rest are linked): either way the page links that axis.
+      linkX: (spec.link_x ?? false) || spec.panels.some((p) => !!p.link_x),
+      linkY: (spec.link_y ?? false) || spec.panels.some((p) => !!p.link_y),
       rowGap: spec.row_gap ?? null,
       colGap: spec.col_gap ?? null,
       alignLabels: spec.align_labels ?? false,

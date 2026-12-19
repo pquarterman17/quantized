@@ -5,12 +5,19 @@
 import { describe, expect, it } from "vitest";
 
 import { describePresetAdapterContract } from "../../../lib/presetAdapterContract.testkit";
+import { resolveSettings } from "../../../lib/presets";
 import { FFT_THICKNESS_WINDOWS } from "./fftThicknessOptions";
 import { createFftThicknessAdapter, type FftThicknessPreset } from "./fftThicknessPresetAdapter";
+import type { FftThicknessSettings } from "./reductionRequests";
+import type { FftXAxis } from "./xAxisKind";
 
 const handle = {
   columns: [{ index: 0, label: "Intensity" }, { index: 1, label: "Counts" }, { index: 2, label: "dup" }, { index: 3, label: "dup" }],
-  col: 0, wavelength: 1.5406, twoThetaMin: null as number | null, twoThetaMax: null as number | null, windowFn: "hann", maxThicknessNm: 200,
+  col: 0, wavelength: 1.5406, twoThetaMin: null as number | null, twoThetaMax: null as number | null, windowFn: "hann", maxThicknessNm: 200, xAxis: null as FftXAxis | null,
+  get settings(): FftThicknessSettings {
+    return { wavelength: handle.wavelength, twoThetaMin: handle.twoThetaMin, twoThetaMax: handle.twoThetaMax, windowFn: handle.windowFn, maxThicknessNm: handle.maxThicknessNm, xAxis: handle.xAxis };
+  },
+  setXAxisChoice(a: FftXAxis | null) { handle.xAxis = a; },
   setCol(i: number) { handle.col = i; },
   setWavelength(v: number) { handle.wavelength = v; },
   setTwoThetaMin(v: number | null) { handle.twoThetaMin = v; },
@@ -20,7 +27,7 @@ const handle = {
 };
 const adapter = createFftThicknessAdapter(handle);
 
-const sample: FftThicknessPreset = { column: "Counts", wavelength: 1.7889, twoThetaMin: 30, twoThetaMax: 45.5, windowFn: "blackman", maxThicknessNm: 120 };
+const sample: FftThicknessPreset = { column: "Counts", wavelength: 1.7889, twoThetaMin: 30, twoThetaMax: 45.5, windowFn: "blackman", maxThicknessNm: 120, xAxis: "q_inv_nm" };
 
 describePresetAdapterContract({
   adapter,
@@ -31,6 +38,13 @@ describePresetAdapterContract({
 });
 
 describe("FFT thickness adapter specifics", () => {
+  it("a schema-1 preset (saved before the x axis existed) migrates to reading the axis from the file", () => {
+    const { xAxis: _gone, ...old } = sample;
+    void _gone;
+    expect(resolveSettings(adapter, 1, old)).toMatchObject({ state: "ok", settings: { ...old, xAxis: "auto" } });
+    expect(adapter.parse({ ...sample, xAxis: "wavelength" })).toMatchObject({ error: expect.stringContaining("'xAxis'") });
+  });
+
   it("every window the section offers is accepted", () => {
     for (const w of FFT_THICKNESS_WINDOWS) expect(adapter.parse({ ...sample, windowFn: w.value }), w.value).not.toHaveProperty("error");
   });
@@ -60,7 +74,7 @@ describe("FFT thickness adapter specifics", () => {
   });
 
   it("stores no dataset or row range", () => {
-    expect(Object.keys(adapter.capture()).sort()).toEqual(["column", "maxThicknessNm", "twoThetaMax", "twoThetaMin", "windowFn", "wavelength"].sort());
+    expect(Object.keys(adapter.capture()).sort()).toEqual(["column", "maxThicknessNm", "twoThetaMax", "twoThetaMin", "windowFn", "wavelength", "xAxis"].sort());
     expect(adapter.parse({ ...sample, datasetId: "d1" })).toMatchObject({ error: expect.stringContaining("'datasetId'") });
   });
 });

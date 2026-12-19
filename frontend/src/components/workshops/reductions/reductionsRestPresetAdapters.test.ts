@@ -10,6 +10,8 @@ import { REFERENCE_AXIS_MODES } from "../../../lib/xrdReferencePattern";
 import { PAWLEY_DEFAULT_FIELDS, type PawleyFields, type PawleyTie } from "./pawleyInputs";
 import { PAWLEY_CENTERING_OPTIONS, PAWLEY_TIE_OPTIONS } from "./pawleyOptions";
 import { createPawleyAdapter, type PawleyHandle, type PawleyPreset } from "./pawleyPresetAdapter";
+import { resolveSettings } from "../../../lib/presets";
+import type { ReflectivityFftSettings } from "./reductionRequests";
 import { REFLECTIVITY_FFT_PREPROCESS, REFLECTIVITY_FFT_WINDOWS } from "./reflectivityFftOptions";
 import { createReflectivityFftAdapter, type ReflectivityFftHandle, type ReflectivityFftPreset } from "./reflectivityFftPresetAdapter";
 import { createReferencePatternAdapter, type ReferencePatternHandle, type ReferencePatternPreset } from "./referencePatternPresetAdapter";
@@ -124,9 +126,13 @@ describe("Pawley adapter specifics", () => {
 });
 
 // ---- Reflectivity FFT
-const rf = {
+const rf: Record<string, unknown> & ReflectivityFftHandle & { isNeutron: boolean; wavelength: number; xMin: number | null; xMax: number | null; windowFn: string; preprocess: ReflectivityFftPreset["preprocess"]; maxThicknessNm: number; peakProminence: number; criticalQ: ReflectivityFftPreset["criticalQ"] } = {
   columns: COLUMNS, col: 0, isNeutron: false as boolean, wavelength: 1.5406, xMin: null as number | null, xMax: null as number | null, windowFn: "hann",
-  preprocess: "logR" as ReflectivityFftPreset["preprocess"], maxThicknessNm: 500, peakProminence: 0.05,
+  preprocess: "logR" as ReflectivityFftPreset["preprocess"], maxThicknessNm: 500, peakProminence: 0.05, criticalQ: "auto" as ReflectivityFftPreset["criticalQ"],
+  get settings(): ReflectivityFftSettings {
+    return { isNeutron: rf.isNeutron, wavelength: rf.wavelength, xMin: rf.xMin, xMax: rf.xMax, windowFn: rf.windowFn, preprocess: rf.preprocess, maxThicknessNm: rf.maxThicknessNm, peakProminence: rf.peakProminence, criticalQ: rf.criticalQ };
+  },
+  setCriticalQ(v: ReflectivityFftPreset["criticalQ"]) { rf.criticalQ = v; },
   setCol(i: number) { rf.col = i; },
   setIsNeutron(v: boolean) { rf.isNeutron = v; },
   setWavelength(v: number) { rf.wavelength = v; },
@@ -136,9 +142,9 @@ const rf = {
   setPreprocess(v: ReflectivityFftPreset["preprocess"]) { rf.preprocess = v; },
   setMaxThicknessNm(v: number) { rf.maxThicknessNm = v; },
   setPeakProminence(v: number) { rf.peakProminence = v; },
-} satisfies ReflectivityFftHandle;
-const rfAdapter = createReflectivityFftAdapter(rf);
-const rfSample: ReflectivityFftPreset = { column: "Counts", isNeutron: false, wavelength: 1.7889, xMin: 0.5, xMax: 8, windowFn: "blackman", preprocess: "RQ4", maxThicknessNm: 120, peakProminence: 0.2 };
+};
+const rfAdapter = createReflectivityFftAdapter(rf satisfies ReflectivityFftHandle);
+const rfSample: ReflectivityFftPreset = { column: "Counts", isNeutron: false, wavelength: 1.7889, xMin: 0.5, xMax: 8, windowFn: "blackman", preprocess: "RQ4", maxThicknessNm: 120, peakProminence: 0.2, criticalQ: 0.0201 };
 
 describePresetAdapterContract({
   adapter: rfAdapter,
@@ -150,6 +156,17 @@ describePresetAdapterContract({
 
 describe("Reflectivity FFT adapter specifics", () => {
   const parse = (patch: Record<string, unknown>) => rfAdapter.parse({ ...rfSample, ...patch });
+  it("a schema-1 preset (saved before the refraction setting) migrates to Off, as it was computed, and Apply says so", () => {
+    const { criticalQ: _gone, ...old } = rfSample;
+    void _gone;
+    const r = resolveSettings(rfAdapter, 1, old);
+    expect(r).toMatchObject({ state: "ok", settings: { ...old, criticalQ: "off" } });
+    const out = r.state === "ok" ? rfAdapter.apply(r.settings) : null;
+    expect(out).toMatchObject({ ok: true, notes: [expect.stringContaining("Refraction correction is Off")] });
+    expect(rf.criticalQ).toBe("off");
+    expect(parse({ criticalQ: -1 })).toMatchObject({ error: expect.stringContaining("'criticalQ'") });
+    expect(parse({ criticalQ: "auto" })).not.toHaveProperty("error");
+  });
   it("every window and preprocess the section offers is accepted", () => {
     for (const o of REFLECTIVITY_FFT_WINDOWS) expect(parse({ windowFn: o.value }), o.value).not.toHaveProperty("error");
     for (const o of REFLECTIVITY_FFT_PREPROCESS) expect(parse({ preprocess: o.value }), o.value).not.toHaveProperty("error");

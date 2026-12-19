@@ -21,7 +21,7 @@ import { dropGapRows } from "../../../lib/api/finitePairs";
 import { pawleyRefine, fftThickness, reflectivityFft } from "../../../lib/api/reductions";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import type { PawleyResult } from "../../../lib/reductionTypes";
-import { xAxisIsTwoThetaDegrees, xChannelIdentity } from "../../../lib/peakTableFit";
+import { xChannelIdentity } from "../../../lib/peakTableFit";
 import { columnByName, statsBatchData } from "../../../lib/statsBatchColumns";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { wavelengthFromMetadata } from "../../../lib/xrdWavelength";
@@ -31,6 +31,7 @@ import {
   fftThicknessBody, gapProblem, reflectivityFftBody, unitOf, xIsQ,
 } from "./reductionRequests";
 import { recordedPickExtra } from "../../../lib/reductionsReopenSeed";
+import { fftXAxisOf } from "./xAxisKind";
 import type { PawleyModelInput } from "./pawleyModelOutput";
 import {
   PAWLEY_MAX_POINTS, type PawleyRunSettings, pawleyAxisProblem, pawleyBody, pawleyVerdict, scanRange,
@@ -64,11 +65,13 @@ export async function fftThicknessBatchItem(
   dataset: Dataset, channel: string, s: FftThicknessSettings,
 ): Promise<AnalysisBatchOutcome> {
   const { data, col } = readScan(dataset, channel);
-  const axis = xChannelIdentity(data, null);
-  if (!xAxisIsTwoThetaDegrees(axis)) {
-    throw new Error(`the x axis is ${axis.xLabel || "unlabeled"} (${axis.xUnit || "no unit recorded"}), not 2θ in degrees.`);
+  const axis = fftXAxisOf(data, s.xAxis ?? null);
+  if ("problem" in axis) throw new Error(axis.problem);
+  // The range was typed in the panel worksheet's axis unit; another axis would rescale or misread it.
+  if ((s.twoThetaMin != null || s.twoThetaMax != null) && s.rangeAxis && s.rangeAxis !== axis.kind) {
+    throw new Error(`the range was set on a ${s.rangeAxis} axis but this worksheet's x axis is ${axis.kind}.`);
   }
-  const problem = wavelengthProblem(data, s.wavelength);
+  const problem = axis.kind === "two_theta_deg" ? wavelengthProblem(data, s.wavelength) : null;
   if (problem) throw new Error(problem);
   // Same refusal as the single run (#907): a gappy scan is not resampled or dropped.
   const gap = gapProblem(data, col);
