@@ -32,17 +32,20 @@ export interface ReflectivityFftPreset {
   preprocess: ReflectivityFftState["preprocess"];
   maxThicknessNm: number;
   peakProminence: number;
+  /** Refraction correction: "auto" (critical edge from the data), "off", or a critical edge in Å⁻¹. */
+  criticalQ: "auto" | "off" | number;
 }
 
 /** The slice of the section the adapter reads and writes. */
 export type ReflectivityFftHandle = Pick<
   ReflectivityFftState,
-  "columns" | "col" | "setCol" | "isNeutron" | "setIsNeutron" | "wavelength" | "setWavelength" | "xMin" | "xMax" | "setXMin" | "setXMax" |
-  "windowFn" | "setWindowFn" | "preprocess" | "setPreprocess" | "maxThicknessNm" | "setMaxThicknessNm" | "peakProminence" | "setPeakProminence"
+  "columns" | "col" | "setCol" | "settings" | "setIsNeutron" | "setWavelength" | "setXMin" | "setXMax" |
+  "setWindowFn" | "setPreprocess" | "setMaxThicknessNm" | "setPeakProminence" | "setCriticalQ"
 >;
 
 export const REFLECTIVITY_FFT_WORKSHOP = "reflectivity-fft";
-export const REFLECTIVITY_FFT_SCHEMA = 1;
+// Schema 2 adds the refraction setting (1 -> 2: a preset saved before it was computed without a correction, so it migrates to "off").
+export const REFLECTIVITY_FFT_SCHEMA = 2;
 
 const values = (options: readonly { value: string }[]): string[] => options.map((o) => o.value);
 const label: FieldCheck = (v) => (typeof v === "string" && v.length > 0 && v.length <= 200 ? null : "must be a column label");
@@ -59,10 +62,11 @@ const STRICT: { [K in keyof ReflectivityFftPreset]: FieldCheck } = {
   preprocess: checkOneOf(values(REFLECTIVITY_FFT_PREPROCESS)),
   maxThicknessNm: positive,
   peakProminence: positive,
+  criticalQ: (v) => (v === "auto" || v === "off" || (typeof v === "number" && Number.isFinite(v) && v > 0) ? null : 'must be "auto", "off" or a positive number'),
 };
 
 const DEFAULTS: ReflectivityFftPreset = {
-  column: "R", isNeutron: false, wavelength: 1.5406, xMin: null, xMax: null, windowFn: "hann", preprocess: "logR", maxThicknessNm: 500, peakProminence: 0.05,
+  column: "R", isNeutron: false, wavelength: 1.5406, xMin: null, xMax: null, windowFn: "hann", preprocess: "logR", maxThicknessNm: 500, peakProminence: 0.05, criticalQ: "auto",
 };
 
 /** Everything but the wavelength in neutron mode, which has no wavelength field. */
@@ -79,13 +83,13 @@ function parseSettings(raw: unknown): ReflectivityFftPreset | { error: string } 
   return s;
 }
 
-export function presetFromPanel(
-  p: Pick<ReflectivityFftHandle, "columns" | "col" | "isNeutron" | "wavelength" | "xMin" | "xMax" | "windowFn" | "preprocess" | "maxThicknessNm" | "peakProminence">,
-): ReflectivityFftPreset {
+/** The preset is the panel's settings object (built once in the hook) plus the channel by label. */
+export function presetFromPanel(p: Pick<ReflectivityFftHandle, "columns" | "col" | "settings">): ReflectivityFftPreset {
+  const s = p.settings;
   return {
     column: p.columns.find((c) => c.index === p.col)?.label ?? "",
-    isNeutron: p.isNeutron, wavelength: p.wavelength, xMin: p.xMin, xMax: p.xMax, windowFn: p.windowFn, preprocess: p.preprocess,
-    maxThicknessNm: p.maxThicknessNm, peakProminence: p.peakProminence,
+    isNeutron: s.isNeutron, wavelength: s.wavelength, xMin: s.xMin, xMax: s.xMax, windowFn: s.windowFn, preprocess: s.preprocess,
+    maxThicknessNm: s.maxThicknessNm, peakProminence: s.peakProminence, criticalQ: s.criticalQ,
   };
 }
 
@@ -95,6 +99,7 @@ export function createReflectivityFftAdapter(panel: ReflectivityFftHandle): Pres
     label: "Reflectivity FFT",
     runLabel: "Compute",
     schema: REFLECTIVITY_FFT_SCHEMA,
+    migrate: { 1: { run: (old) => ({ ...old, criticalQ: "off" }) } },
     columnFields: ["column"],
     fieldNames: { column: "reflectivity channel" },
     defaults: () => ({ ...DEFAULTS, column: panel.columns[0]?.label ?? "R" }),
@@ -116,11 +121,13 @@ export function createReflectivityFftAdapter(panel: ReflectivityFftHandle): Pres
       panel.setPreprocess(s.preprocess);
       panel.setMaxThicknessNm(s.maxThicknessNm);
       panel.setPeakProminence(s.peakProminence);
+      panel.setCriticalQ(s.criticalQ);
       const skippedFields = new Set(skipped.map((x) => x.field));
-      return { ok: true, applied: Object.keys(raw).filter((k) => !skippedFields.has(k)), skipped, notes: [] };
+      const notes = s.criticalQ === "off" ? ["Refraction correction is Off (a preset saved before the setting existed was computed without one)."] : [];
+      return { ok: true, applied: Object.keys(raw).filter((k) => !skippedFields.has(k)), skipped, notes };
     },
     describe: (s) =>
-      `${s.column}, ${s.isNeutron ? "neutron (Q)" : `${s.wavelength} Å`}, ${s.xMin ?? "start"} to ${s.xMax ?? "end"}, ${s.preprocess}, ${s.windowFn} window, up to ${s.maxThicknessNm} nm`,
+      `${s.column}, ${s.isNeutron ? "neutron (Q)" : `${s.wavelength} Å`}, ${s.xMin ?? "start"} to ${s.xMax ?? "end"}, ${s.preprocess}, ${s.windowFn} window, up to ${s.maxThicknessNm} nm, refraction ${typeof s.criticalQ === "number" ? `Qc ${s.criticalQ}` : s.criticalQ}`,
   };
   return adapter;
 }

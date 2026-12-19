@@ -246,7 +246,7 @@ describe("worksheet checks that fail closed (review round)", () => {
 
   it("Reflectivity FFT: an x range typed in another unit than the worksheet's is an error row", async () => {
     const { reflectivityFftBatchItem } = await import("./reductionBatchItems");
-    const settings = { isNeutron: true, wavelength: 1.5406, xMin: 0.02, xMax: null, windowFn: "hann", preprocess: "logR" as const, maxThicknessNm: 500, peakProminence: 0.05 };
+    const settings = { isNeutron: true, wavelength: 1.5406, xMin: 0.02, xMax: null, windowFn: "hann", preprocess: "logR" as const, maxThicknessNm: 500, peakProminence: 0.05, criticalQ: "auto" as const };
     const nm = { id: "n", name: "n.xy", data: scan(["R"], [[1], [2], [3], [4]], { x_column_unit: "1/nm" }) };
     await expect(reflectivityFftBatchItem(nm, "R", settings, "1/ang")).rejects.toThrow(/x range was set in "1\/ang"/);
     expect(reflectivityFft).not.toHaveBeenCalled();

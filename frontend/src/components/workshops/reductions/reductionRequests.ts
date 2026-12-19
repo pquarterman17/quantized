@@ -32,7 +32,7 @@ export interface FftThicknessSettings {
   windowFn: string;
   maxThicknessNm: number;
   /** What the user declared the x axis to be; null = the file's own say. */
-  xAxis?: FftXAxis | null;
+  xAxis: FftXAxis | null;
   /** The axis the range fields were typed in (the panel worksheet's); a batch worksheet on another axis is refused when a range is set. */
   rangeAxis?: FftXAxis | null;
 }
@@ -67,7 +67,14 @@ export interface ReflectivityFftSettings {
   maxThicknessNm: number;
   peakProminence: number;
   /** "auto" (default): estimate the critical edge; a number in Å⁻¹; "off": no refraction correction. */
-  criticalQ?: "auto" | "off" | number;
+  criticalQ: "auto" | "off" | number;
+}
+
+export const CRITICAL_Q_PROBLEM = "The critical edge Qc must be a positive number (Å⁻¹); or choose Auto or Off.";
+
+/** Why this refraction setting cannot be sent (a typed Qc that is not a positive number), or null. */
+export function criticalQProblem(s: Pick<ReflectivityFftSettings, "criticalQ">): string | null {
+  return typeof s.criticalQ === "number" && !(s.criticalQ > 0) ? CRITICAL_Q_PROBLEM : null;
 }
 
 // The file's own say on its x axis. `is_neutron` means "x is Q in Å⁻¹" to the
@@ -105,7 +112,7 @@ export function reflectivityAxisProblem(d: DataStruct, isNeutron: boolean): stri
 /** x against the reflectivity in column `col`; a Q axis recorded in nm⁻¹ is
  *  converted to Å⁻¹ (the range bounds, typed in the file's unit, with it). */
 export function reflectivityFftBody(d: DataStruct, col: number, s: ReflectivityFftSettings): ReflectivityFftBody {
-  const problem = reflectivityAxisProblem(d, s.isNeutron);
+  const problem = reflectivityAxisProblem(d, s.isNeutron) ?? criticalQProblem(s);
   if (problem) throw new Error(problem);
   const k = s.isNeutron && NM.test(unitOf(d)) ? 0.1 : 1;
   return {
@@ -120,6 +127,6 @@ export function reflectivityFftBody(d: DataStruct, col: number, s: ReflectivityF
     preprocess: s.preprocess,
     max_thickness_nm: s.maxThicknessNm,
     peak_prominence_threshold: s.peakProminence,
-    critical_q: s.criticalQ ?? "auto",
+    critical_q: s.criticalQ,
   };
 }

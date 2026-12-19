@@ -85,6 +85,24 @@ const REOPEN_FROM_VERSION: Readonly<Record<string, number>> = {
   "mag-normalization": 2, "mag-demag": 2, "curie-weiss": 2, "fit-band": 2, "fft-thickness": 2, "reflectivity-fft": 2, "km-curve": 2, "pawley": 2, "frequency-count": 2, "signal-spectrogram": 2, "mag-background": 2, "hysteresis-background": 2, "gadget-fft": 2, "peak-align": 2, "math-extras": 2, "map-analysis": 2,
 };
 
+/** Producers whose METHOD changed at a producer version. An older result still reopens with the settings it recorded
+ *  (a setting added since reads as the value it was really computed with), but computing again can give a different
+ *  number than the one saved, and the reopened tool says so. */
+const METHOD_CHANGED: Readonly<Record<string, { before: number; note: string }>> = {
+  "reflectivity-fft": {
+    before: 3,
+    note: "This result was saved before the Reflectivity FFT changed its method: points with R ≤ 0 are now left out of the log fit instead of clamped, "
+      + "peaks outside the resolvable range are dropped, positions are interpolated, a superlattice is claimed only on evidence, and a refraction correction exists. "
+      + "It reopens with the refraction correction Off, as it was computed, but computing again can still give a different thickness or superlattice verdict than the one saved.",
+  },
+  "fft-thickness": {
+    before: 3,
+    note: "This result was saved before Film thickness (FFT) read its x axis by name: it always read x as 2θ in degrees, whatever the file said. "
+      + "The tool now reads 2θ or Q from the file (check the X axis setting), skips peaks outside the resolvable range, and refuses a peak that does not stand out, "
+      + "so computing again can give a different number than the one saved (a worksheet whose x is Q was read wrongly before).",
+  },
+};
+
 export type ReopenSeed = Record<string, AnalysisResultValue>;
 
 export type ReopenPlan =
@@ -200,7 +218,9 @@ export function planReopen(result: AnalysisResult, datasets: readonly Dataset[])
       replaceBlocked: multi ? "A source worksheet is missing." : "The source worksheet is missing.",
     };
   }
-  const notice = sourceNotice(result, toolLabel, sources as readonly Dataset[]);
+  const changed = METHOD_CHANGED[result.producer.id];
+  const methodNote = changed && result.producer.version < changed.before ? changed.note : null;
+  const notice = [sourceNotice(result, toolLabel, sources as readonly Dataset[]), methodNote].filter(Boolean).join(" ") || null;
   const extra = asRecord(asRecord(result.parameters?.[REOPEN_PARAM])?.["extra"]);
   return { ...base, sourceId, seed: settings, extra, notice, replaceBlocked: replaceBlockedReason(result, output) };
 }

@@ -14,6 +14,7 @@ import {
 } from "../../../lib/presetAdapter";
 import { recordLastUsed } from "../../../lib/presetLastUsed";
 import { FFT_THICKNESS_WINDOWS } from "./fftThicknessOptions";
+import { FFT_X_AXES } from "./xAxisKind";
 import type { FftThicknessState } from "./useFftThickness";
 
 export interface FftThicknessPreset {
@@ -26,17 +27,20 @@ export interface FftThicknessPreset {
   twoThetaMax: number | null;
   windowFn: string;
   maxThicknessNm: number;
+  /** The x axis the user declared; "auto" reads it from the file. */
+  xAxis: "auto" | (typeof FFT_X_AXES)[number]["value"];
 }
 
 /** The slice of the section the adapter reads and writes. */
 export type FftThicknessHandle = Pick<
   FftThicknessState,
-  "columns" | "col" | "setCol" | "wavelength" | "setWavelength" | "twoThetaMin" | "setTwoThetaMin" | "twoThetaMax" | "setTwoThetaMax" |
-  "windowFn" | "setWindowFn" | "maxThicknessNm" | "setMaxThicknessNm"
+  "columns" | "col" | "setCol" | "settings" | "setWavelength" | "setTwoThetaMin" | "setTwoThetaMax" |
+  "setWindowFn" | "setMaxThicknessNm" | "setXAxisChoice"
 >;
 
 export const FFT_THICKNESS_WORKSHOP = "fft-thickness";
-export const FFT_THICKNESS_SCHEMA = 1;
+// Schema 2 adds the x axis (1 -> 2: presets saved before it read the file, so they migrate to "auto").
+export const FFT_THICKNESS_SCHEMA = 2;
 
 const label: FieldCheck = (v) => (typeof v === "string" && v.length > 0 && v.length <= 200 ? null : "must be a column label");
 const positive: FieldCheck = (v) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? null : "must be a positive number");
@@ -50,6 +54,7 @@ function parseSettings(raw: unknown): FftThicknessPreset | { error: string } {
     twoThetaMax: edge,
     windowFn: (v) => (typeof v === "string" && FFT_THICKNESS_WINDOWS.some((w) => w.value === v) ? null : `must be one of ${FFT_THICKNESS_WINDOWS.map((w) => w.value).join(", ")}`),
     maxThicknessNm: positive,
+    xAxis: (v) => (v === "auto" || FFT_X_AXES.some((a) => a.value === v) ? null : `must be "auto" or one of ${FFT_X_AXES.map((a) => a.value).join(", ")}`),
   });
   if ("error" in r && Object.keys(r).length === 1) return r;
   const s = r as FftThicknessPreset;
@@ -57,10 +62,13 @@ function parseSettings(raw: unknown): FftThicknessPreset | { error: string } {
   return s;
 }
 
-export function presetFromPanel(p: Pick<FftThicknessHandle, "columns" | "col" | "wavelength" | "twoThetaMin" | "twoThetaMax" | "windowFn" | "maxThicknessNm">): FftThicknessPreset {
+/** The preset is the panel's settings object (built once in the hook) plus the channel by label. */
+export function presetFromPanel(p: Pick<FftThicknessHandle, "columns" | "col" | "settings">): FftThicknessPreset {
+  const s = p.settings;
   return {
     column: p.columns.find((c) => c.index === p.col)?.label ?? "",
-    wavelength: p.wavelength, twoThetaMin: p.twoThetaMin, twoThetaMax: p.twoThetaMax, windowFn: p.windowFn, maxThicknessNm: p.maxThicknessNm,
+    wavelength: s.wavelength, twoThetaMin: s.twoThetaMin, twoThetaMax: s.twoThetaMax, windowFn: s.windowFn, maxThicknessNm: s.maxThicknessNm,
+    xAxis: s.xAxis ?? "auto",
   };
 }
 
@@ -70,9 +78,10 @@ export function createFftThicknessAdapter(panel: FftThicknessHandle): PresetAdap
     label: "Film thickness (FFT)",
     runLabel: "Compute",
     schema: FFT_THICKNESS_SCHEMA,
+    migrate: { 1: { run: (old) => ({ ...old, xAxis: "auto" }) } },
     columnFields: ["column"],
     fieldNames: { column: "intensity channel" },
-    defaults: () => ({ column: panel.columns[0]?.label ?? "Intensity", wavelength: 1.5406, twoThetaMin: null, twoThetaMax: null, windowFn: "hann", maxThicknessNm: 200 }),
+    defaults: () => ({ column: panel.columns[0]?.label ?? "Intensity", wavelength: 1.5406, twoThetaMin: null, twoThetaMax: null, windowFn: "hann", maxThicknessNm: 200, xAxis: "auto" }),
     parse: parseSettings,
     capture: () => presetFromPanel(panel),
     apply(s): ApplyOutcome {
@@ -87,10 +96,11 @@ export function createFftThicknessAdapter(panel: FftThicknessHandle): PresetAdap
       panel.setTwoThetaMax(s.twoThetaMax);
       panel.setWindowFn(s.windowFn);
       panel.setMaxThicknessNm(s.maxThicknessNm);
+      panel.setXAxisChoice(s.xAxis === "auto" ? null : s.xAxis);
       const skippedFields = new Set(skipped.map((x) => x.field));
       return { ok: true, applied: Object.keys(s).filter((k) => !skippedFields.has(k)), skipped, notes: [] };
     },
-    describe: (s) => `${s.column}, ${s.wavelength} Å, 2θ ${s.twoThetaMin ?? "start"} to ${s.twoThetaMax ?? "end"}, ${s.windowFn} window, up to ${s.maxThicknessNm} nm`,
+    describe: (s) => `${s.column}, x axis ${s.xAxis}, ${s.wavelength} Å, range ${s.twoThetaMin ?? "start"} to ${s.twoThetaMax ?? "end"}, ${s.windowFn} window, up to ${s.maxThicknessNm} nm`,
   };
   return adapter;
 }

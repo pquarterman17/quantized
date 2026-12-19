@@ -155,7 +155,7 @@ export default function FftThicknessSection() {
           </Button>
         </div>
       )}
-      <FftThicknessBatch active={active} col={col} settings={{ wavelength, twoThetaMin, twoThetaMax, windowFn, maxThicknessNm, xAxis: xAxisChoice, rangeAxis: xAxis }} />
+      <FftThicknessBatch active={active} col={col} settings={t.batchSettings} />
     </div>
   );
 }

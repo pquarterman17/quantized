@@ -235,7 +235,7 @@ export default function ReflectivityFftSection() {
         </div>
       )}
       <ReflectivityFftBatch active={active} col={col}
-        settings={{ isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence }} />
+        settings={t.settings} />
     </div>
   );
 }
