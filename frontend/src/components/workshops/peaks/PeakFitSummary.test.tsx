@@ -41,4 +41,18 @@ describe("PeakFitSummary (UX audit 9 #3)", () => {
       modelFit edited={0} excluded={0} />);
     expect(statusOf(second.container)).toBeNull();
   });
+
+  it("does not read as a plain success when peaks are flagged, and names them", () => {
+    const review = { fingerprint: "x", rows: [[], [{ kind: "bound" as const, text: "t" }], [], [{ kind: "bound" as const, text: "t" }]], skipped: [], needReview: 2 };
+    render(<PeakFitSummary metrics={fit({})} paired={false} peakTable={null} modelFit={false} edited={0}
+      excluded={0} review={review} />);
+    expect(screen.getByText("Converged, but peaks 2, 4 need review")).toBeInTheDocument();
+    expect(screen.queryByText(/± 1σ from the fit covariance/)).toBeNull();
+  });
+
+  it("says how a weighted fit was weighted", () => {
+    render(<PeakFitSummary metrics={fit({ weighting: { kind: "counts", scaleKnown: false } })} paired={false}
+      peakTable={null} modelFit={false} edited={0} excluded={0} />);
+    expect(screen.getByText(/weighted by 1\/√Y \(counts unknown, relative\)/)).toBeInTheDocument();
+  });
 });

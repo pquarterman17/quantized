@@ -94,9 +94,9 @@ describe("Peak analyzer — model engine setup (step 3)", () => {
     expect(screen.getByRole("combobox", { name: "peak 1 shape" })).toHaveValue("gaussian");
     fireEvent.change(screen.getByRole("combobox", { name: "peak 2 shape" }), { target: { value: "lorentzian" } });
     fireEvent.change(screen.getByRole("combobox", { name: "background" }), { target: { value: "constant" } });
-    // seeded starts: centre from detection, bounded to the window
+    // seeded starts: centre from detection, bounded to its own window (2 +- 3 x 0.5)
     expect(screen.getByRole("textbox", { name: "#1 center start" })).toHaveValue("2");
-    expect(screen.getByRole("textbox", { name: "#1 center min" })).toHaveValue("0");
+    expect(screen.getByRole("textbox", { name: "#1 center min" })).toHaveValue("0.5");
 
     fireEvent.click(screen.getByRole("button", { name: "Share FWHM across peaks" }));
     expect(screen.getByRole("combobox", { name: "#2 FWHM tie" })).toHaveValue("p0.fwhm");

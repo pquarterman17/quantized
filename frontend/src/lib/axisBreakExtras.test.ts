@@ -6,7 +6,7 @@ import type uPlot from "uplot";
 import { describe, expect, it } from "vitest";
 
 import { xCutNote } from "./axisBreakNoteX";
-import { activeBreaks, seriesExtent, type AxisExtrasContext } from "./axisBreakExtras";
+import { activeBreaks, xBreakRefusal, seriesExtent, type AxisExtrasContext } from "./axisBreakExtras";
 import { breakAutoRange, breakTicks } from "./axisBreaks";
 import type { BreakRowDraft } from "./axisBreakDraft";
 import { axisDraft, axisDraftErrors, axisPatch } from "./axisDialogModel";
@@ -144,7 +144,7 @@ describe("axis breaks on the canvas", () => {
     const ctx = context();
     expect(activeBreaks(0, BREAKS, "linear", ctx)).toBeNull();
     expect(activeBreaks(0, BREAKS, "linear", ctx, true)).toEqual(BREAKS);
-    expect(activeBreaks(0, BREAKS, "linear", context({ scan: true }), true)).toBeNull(); // not ascending
+    expect(activeBreaks(0, BREAKS, "linear", context({ scan: true }), true)).toEqual(BREAKS); // not ascending: drawn, the points keep their order
     expect(activeBreaks(0, BREAKS, "linear", context({ scales: { x: { time: true }, y: {} } }), true)).toBeNull(); // dates
     expect(activeBreaks(0, BREAKS, "log", ctx, true)).toBeNull();
     expect(activeBreaks(0, BREAKS, "linear", context({ styles: [{ bars: "horizontal" }] }), true)).toBeNull(); // a turned plot
@@ -158,6 +158,17 @@ describe("axis breaks on the canvas", () => {
     applyAxisExtras(axes, [broken, { ...broken }], ["linear", "log"], "#000", ctx);
     expect(ctx.scales.y.distr).toBe(1);
     expect(axes[1].splits).toBeUndefined();
+  });
+
+  it("names the reason an X break that was asked for is not drawn (the note under the plot carries it)", () => {
+    expect(xBreakRefusal("linear", context())).toBeNull();
+    expect(xBreakRefusal("log", context())).toBe("x is not on a linear scale");
+    expect(xBreakRefusal("linear", context({ scales: { x: { time: true }, y: {} } }))).toBe("x is a date or time");
+    expect(xBreakRefusal("linear", context({ styles: [{ bars: "horizontal" }] }))).toBe("the bars are horizontal");
+    const ctx = context({ scales: { x: { time: true }, y: {} } });
+    const axes: uPlot.Axis[] = [{ scale: "x" }, { scale: "y" }];
+    const plugin = applyAxisExtras(axes, [{ mode: "auto", digits: 2, breaks: [[2, 5]], breakLook: { one: true } }, null], ["linear", "linear"], "#000", ctx);
+    expect(plugin).not.toBeNull(); // the plugin that draws the note
   });
 
   it("measures each axis' own visible series for the gap", () => {

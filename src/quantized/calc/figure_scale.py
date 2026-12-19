@@ -27,7 +27,7 @@ from matplotlib.ticker import Locator
 from quantized.calc.axis_breaks import is_broken_axis
 from quantized.calc.axis_offset_recip import in_recip_domain, recip_offset_of
 from quantized.calc.axis_scales import in_prob_domain, prob_unit_of
-from quantized.calc.figure_autoscale import mask_nonpositive, shared_autoscale
+from quantized.calc.figure_autoscale import mask_nonpositive, scan_of, shared_autoscale
 from quantized.calc.figure_bar_kinds import bar_room, include_zero, x_autoscaled
 from quantized.calc.figure_log_ticks import LogMajorLocator, LogMinorLocator, LogTickLabels
 from quantized.calc.figure_reciprocal import (
@@ -158,10 +158,11 @@ def apply_axis_scale(ax: Any, axis: str, scale: str, fmt: Mapping[str, Any] | No
         target.set_minor_locator(LogMinorLocator())
         target.set_major_formatter(LogTickLabels(minor=False))
         target.set_minor_formatter(LogTickLabels(minor=True))
+        scanned = scan_of(ax, axis)  # before the blanking: the canvas sees those rows as finite
         mask_nonpositive(ax, axis)
     if scale in ("linear", "log"):
         room = scale == "linear" and axis == "x" and x_autoscaled(ax)
-        shared_autoscale(ax, axis, scale, include_zero(fmt))
+        shared_autoscale(ax, axis, scale, include_zero(fmt), scanned if scale == "log" else None)
         if room:
             bar_room(ax)  # half a slot before the first bar and after the last
         return

@@ -53,13 +53,17 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
-from numpy.typing import NDArray
+from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc._bounded_lsq import BoundedFit, pinv_covariance, solve_bounded
 from quantized.calc.peak_model_fit import DEGENERATE_RATIO
+from quantized.calc.peak_windows import WINDOW_HALF_FWHM, fit_windows
 from quantized.calc.peakshapes import AREA_G, AREA_L
 
-__all__ = ["Polish", "free_bounds", "linear_map", "peak_sigmas", "polish_fit"]
+__all__ = [
+    "Polish", "bound_hits", "counts_sigma", "free_bounds", "linear_map", "peak_sigmas",
+    "polish_fit",
+]
 
 ExpandFn = Callable[[NDArray[np.float64]], NDArray[np.float64]]
 # The whole request's default wall-clock budget (simplex + every polish start
@@ -83,16 +87,33 @@ def linear_map(expand: ExpandFn, n_free: int) -> NDArray[np.float64]:
 def free_bounds(
     emap: NDArray[np.float64], n_peaks: int, n_per_peak: int, x: NDArray[np.float64],
     seed_centers: NDArray[np.float64], center_window: NDArray[np.float64] | None,
+    seed_fwhm: NDArray[np.float64] | None = None,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """Lower/upper bounds on the FREE vector (a master carries its kind's bound)."""
+    """Lower/upper bounds on the FREE vector.
+
+    With ``seed_fwhm`` (the detected widths) every peak stays where "Fit each"
+    keeps it: its centre inside its own window (``peak_windows.fit_windows``),
+    its width between half a point spacing and the window's full width. Without
+    it only the data range and the optional ``center_window`` bound the centre.
+    A free entry that feeds several full parameters (a shared FWHM / eta) takes
+    the intersection of their bounds.
+    """
     m = emap.shape[0]
     lo, hi = np.full(m, -np.inf), np.full(m, np.inf)
     xmin, xmax = float(np.min(x)), float(np.max(x))
     span = xmax - xmin
+    w_lo = w_hi = None
+    dx = 0.0
+    if seed_fwhm is not None:
+        w_lo, w_hi = fit_windows(list(seed_centers), list(seed_fwhm))
+        steps = np.abs(np.diff(np.asarray(x, dtype=float)))
+        dx = float(np.median(steps[steps > 0])) if np.any(steps > 0) else 0.0
     for k in range(n_peaks):
         b = k * n_per_peak
         lo[b] = 0.0
         c_lo, c_hi = xmin, xmax
+        if w_lo is not None and w_hi is not None:
+            c_lo, c_hi = max(c_lo, w_lo[k]), min(c_hi, w_hi[k])
         if center_window is not None:
             c_lo = max(c_lo, float(seed_centers[k] - center_window[k]))
             c_hi = min(c_hi, float(seed_centers[k] + center_window[k]))
@@ -100,10 +121,19 @@ def free_bounds(
             c_lo, c_hi = xmin, xmax
         lo[b + 1], hi[b + 1] = c_lo, c_hi
         lo[b + 2], hi[b + 2] = span * 1e-6, span * 2.0
+        if seed_fwhm is not None and w_lo is not None and w_hi is not None:
+            full = (WINDOW_HALF_FWHM * 2.0) * (
+                seed_fwhm[k] if math.isfinite(seed_fwhm[k]) and seed_fwhm[k] > 0 else 1.0)
+            lo[b + 2] = max(lo[b + 2], 0.5 * dx)
+            hi[b + 2] = min(hi[b + 2], max(full, lo[b + 2] * 2.0))
         if n_per_peak == 4:
             lo[b + 3], hi[b + 3] = 0.0, 1.0
-    owner = np.argmax(emap != 0, axis=0)  # first full index each free entry feeds
-    return lo[owner], hi[owner]
+    out_lo, out_hi = np.empty(emap.shape[1]), np.empty(emap.shape[1])
+    for j in range(emap.shape[1]):
+        feeds = np.nonzero(emap[:, j])[0]
+        a, c = float(np.max(lo[feeds])), float(np.min(hi[feeds]))
+        out_lo[j], out_hi[j] = (a, c) if a < c else (float(lo[feeds[0]]), float(hi[feeds[0]]))
+    return out_lo, out_hi
 
 
 @dataclass
@@ -129,7 +159,7 @@ def _feasible(p: NDArray[np.float64], lo: NDArray[np.float64],
 
 def polish_fit(
     residuals: Callable[[NDArray[np.float64]], NDArray[np.float64]],
-    starts: list[tuple[str, NDArray[np.float64]]],
+    starts: list[tuple[str, NDArray[np.float64] | Callable[[], NDArray[np.float64]]]],
     lo: NDArray[np.float64], hi: NDArray[np.float64], fwhm_free: NDArray[np.bool_],
     n_points: int, *, t_end: float | None = None, skip_cost: float | None = None,
 ) -> Polish:
@@ -143,10 +173,14 @@ def polish_fit(
     if not starts:
         raise ValueError("polish_fit needs at least one start")
     best: tuple[tuple[int, float], str, BoundedFit] | None = None
-    for name, p in starts:
+    for name, start in starts:
         left = None if t_end is None else t_end - time.monotonic()
         if best is not None and left is not None and left <= 0.0:
             break
+        if callable(start) and best is not None and best[0][0] == 0:
+            continue  # a lazy start (the simplex) is only worth its time when nothing converged yet
+        p = start() if callable(start) else start
+        left = None if t_end is None else t_end - time.monotonic()
         trial = solve_bounded(residuals, _feasible(p, lo, hi, fwhm_free), (lo, hi),
                               max_nfev=200 * max(p.size, 1),
                               deadline_s=None if left is None else max(left, 1e-3))
@@ -180,6 +214,48 @@ def polish_fit(
 def _at_bound(v: float, lo: float, hi: float) -> bool:
     tol = _AT_BOUND * (hi - lo) if math.isfinite(hi - lo) else _AT_BOUND * max(abs(v), 1.0)
     return (math.isfinite(lo) and v - lo <= tol) or (math.isfinite(hi) and hi - v <= tol)
+
+
+# A centre or width this close to its bound (fraction of the bound span) has run into it.
+_HIT = 1e-4
+# A height below this fraction of the detected one is a peak that vanished.
+_VANISHED = 1e-2
+
+
+def bound_hits(
+    pol_x: NDArray[np.float64], emap: NDArray[np.float64], lo: NDArray[np.float64],
+    hi: NDArray[np.float64], n_peaks: int, n_per_peak: int, seed_height: NDArray[np.float64],
+) -> list[list[str]]:
+    """Per peak, which parameters ended on a bound: ``centre`` / ``width`` (at the
+    window edge or width limit) and ``height`` (fell to < 1 % of the detected one:
+    the peak is not in the data). Empty list = the peak is interior."""
+    owner = np.argmax(emap != 0, axis=1)
+    out: list[list[str]] = []
+    for k in range(n_peaks):
+        b = k * n_per_peak
+        hits: list[str] = []
+        for off, name in ((1, "centre"), (2, "width")):
+            j = int(owner[b + off])
+            span = float(hi[j] - lo[j])
+            v = float(pol_x[j])
+            if math.isfinite(span) and span > 0 and (
+                v - lo[j] <= _HIT * span or hi[j] - v <= _HIT * span
+            ):
+                hits.append(name)
+        h = float(pol_x[int(owner[b])])
+        if seed_height[k] > 0 and h < _VANISHED * seed_height[k]:
+            hits.append("height")
+        out.append(hits)
+    return out
+
+
+def counts_sigma(y: ArrayLike, scale: float | None = None) -> NDArray[np.float64]:
+    """Poisson 1-sigma of each point, in y's units: ``sqrt(max(counts, 1)) / scale`` with
+    ``counts = y * scale`` (``scale`` = counts per unit of y: 1 for raw counts, the time per
+    point for cps; None counts as 1, giving relative weights). The floor of one count keeps
+    an empty channel from getting infinite weight."""
+    c = 1.0 if scale is None else float(scale)
+    return np.asarray(np.sqrt(np.maximum(np.asarray(y, dtype=float) * c, 1.0)) / c, dtype=float)
 
 
 def peak_sigmas(
