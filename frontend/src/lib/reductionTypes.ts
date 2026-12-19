@@ -29,8 +29,15 @@ export interface WilliamsonHallResult {
 export interface FftThicknessResult {
   thickness_nm: number;
   uncertainty_nm: number | null; // null when the FFT peak's FWHM can't be bracketed
-  wavelength_a: number;
+  wavelength_a: number | null;
+  /** The scan range used, in the unit of `x_axis`. */
   two_theta_range: [number, number];
+  x_axis?: "two_theta_deg" | "q_inv_angstrom" | "q_inv_nm";
+  /** Why there is no uncertainty (empty when there is one). */
+  uncertainty_note?: string;
+  /** The thickness range the Q span and step can resolve: 2π/ΔQ_range and π/dQ. */
+  min_resolvable_nm?: number;
+  max_resolvable_nm?: number;
   fft_magnitude: number[];
   thickness_axis: number[];
   n_points: number;
@@ -40,6 +47,10 @@ export interface FftThicknessResult {
  *  no bilayer periodicity was detected (`detected: false`, the common case). */
 export interface SuperlatticeResult {
   detected: boolean;
+  /** "superlattice" | "single_film" (consistent with one film) | "undetermined" | "matlab" (parity mode). */
+  verdict?: string;
+  /** Why the verdict was reached (or not). */
+  reason?: string;
   bilayer_period_nm: number | null;
   total_thickness_nm: number | null;
   n_repeats: number | null;
@@ -60,6 +71,37 @@ export interface ReflectivityFftResult {
   is_neutron: boolean;
   wavelength_a?: number;
   superlattice: SuperlatticeResult;
+  /** Per peak: half the FFT peak width (nm); null where a neighbouring peak prevents it. */
+  thickness_uncertainties_nm?: (number | null)[];
+  /** What the Q range and step can resolve: [2π/Q range, π/dQ] in nm. */
+  thickness_limits_nm?: [number, number];
+  /** Peaks outside those limits, left out of the list, with the reason. */
+  excluded_peaks?: { thickness_nm: number; reason: string }[];
+  uncertainty_note?: string;
+  warnings?: string[];
+  /** The refraction correction (default path): the critical edge used and both numbers. */
+  refraction?: {
+    mode: "auto" | "given" | "off" | "no_edge";
+    critical_q: number | null;
+    applied: boolean;
+    note: string;
+    uncorrected_top_nm: number | null;
+    corrected_top_nm: number | null;
+    points_below_edge_left_out: number;
+    /** Strongest peak with Qc 10 % lower / higher (the effect of a wrong Qc). */
+    top_nm_at_qc_minus_10pct?: number | null;
+    top_nm_at_qc_plus_10pct?: number | null;
+  };
+  /** Whether the three fringe modes (logR, logRQ4, RQ4) put the same peak first; plain R has no vote. */
+  modes?: {
+    strongest_peak_nm: Record<string, number | null>;
+    agree: boolean;
+    agreeing: string[];
+    consensus_nm: number | null;
+    note: string;
+  };
+  /** Points with R <= 0 left out of the log modes. */
+  n_nonpositive_dropped?: number;
 }
 
 // RsmPeak/RsmAnalysisResponse/RsmStrainResponse moved here verbatim from

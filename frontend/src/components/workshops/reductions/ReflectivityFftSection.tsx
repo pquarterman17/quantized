@@ -40,6 +40,10 @@ export default function ReflectivityFftSection() {
     setMaxThicknessNm,
     peakProminence,
     setPeakProminence,
+    qcMode,
+    setQcMode,
+    qcText,
+    setQcText,
     result,
     stale,
     busy,
@@ -143,6 +147,25 @@ export default function ReflectivityFftSection() {
         />
       </div>
 
+      <div style={{ display: "grid", gridTemplateColumns: "auto auto", gap: "6px 12px", marginTop: 8, alignItems: "center" }}>
+        <label className="qzk-field-lbl" style={{ margin: 0 }}>
+          Refraction correction
+        </label>
+        <Select
+          options={[{ value: "auto", label: "Auto (critical edge from the data)" }, { value: "set", label: "Set Qc" }, { value: "off", label: "Off" }]}
+          value={qcMode}
+          onChange={(e) => setQcMode(e.target.value as "auto" | "set" | "off")}
+        />
+        {qcMode === "set" && (
+          <>
+            <label className="qzk-field-lbl" style={{ margin: 0 }}>
+              Qc (Å⁻¹)
+            </label>
+            <NumberField value={qcText} width={88} placeholder="e.g. 0.0201" onChange={(v) => setQcText(v)} />
+          </>
+        )}
+      </div>
+
       <Button variant="primary" size="sm" style={{ marginTop: 12 }} disabled={busy} onClick={() => void compute()}>
         {busy ? "Computing…" : "Compute"}
       </Button>
@@ -157,18 +180,53 @@ export default function ReflectivityFftSection() {
         <div style={{ marginTop: 12 }}>
           {stale && <OutOfDateNote block>the settings or rows changed after this result. Compute again.</OutOfDateNote>}
           <DataTable
-            columns={["thickness (nm)", "amplitude", "label"]}
+            columns={["thickness (nm)", "± (nm)", "amplitude", "label"]}
             rows={result.thicknesses_nm.map((t, i) => [
               fmt(t),
+              result.thickness_uncertainties_nm?.[i] == null ? "—" : fmt(result.thickness_uncertainties_nm[i]),
               fmt(result.amplitudes[i]),
               result.harmonic_labels[i] || "—",
             ])}
           />
+          {result.modes && (
+            <div className="qzk-ds-meta" style={{ marginTop: 8, color: result.modes.consensus_nm == null ? "var(--danger)" : undefined }}>
+              {result.modes.note}
+            </div>
+          )}
+          {result.refraction && (
+            <div className="qzk-ds-meta" style={{ marginTop: 8 }}>
+              {result.refraction.note}
+              {result.refraction.applied && result.refraction.corrected_top_nm != null && result.refraction.uncorrected_top_nm != null
+                && ` Strongest peak: ${fmt(result.refraction.corrected_top_nm)} nm corrected, ${fmt(result.refraction.uncorrected_top_nm)} nm uncorrected (Qc ${fmt(result.refraction.critical_q ?? NaN)} Å⁻¹).`}
+              {result.refraction.top_nm_at_qc_minus_10pct != null && result.refraction.top_nm_at_qc_plus_10pct != null
+                && ` With Qc 10 % lower or higher: ${fmt(result.refraction.top_nm_at_qc_minus_10pct)} / ${fmt(result.refraction.top_nm_at_qc_plus_10pct)} nm.`}
+              {result.refraction.points_below_edge_left_out > 0 && ` ${result.refraction.points_below_edge_left_out} point(s) at or below the edge left out.`}
+            </div>
+          )}
+          {(result.warnings ?? []).map((w) => (
+            <div key={w} className="qzk-ds-meta" style={{ marginTop: 8 }}>
+              {w}
+            </div>
+          ))}
           {sl?.detected && (
             <div className="qzk-ds-meta" style={{ marginTop: 8 }}>
-              Superlattice: Λ = {fmt(sl.bilayer_period_nm)} nm · {fmt(sl.n_repeats)} repeats · total{" "}
-              {fmt(sl.total_thickness_nm)} nm
-              {sl.suppressed_orders.length > 0 && ` · suppressed orders ${sl.suppressed_orders.join(", ")}`}
+              Superlattice: total {fmt(sl.total_thickness_nm)} nm
+              {sl.bilayer_period_nm != null && Number.isFinite(sl.bilayer_period_nm) && ` · Λ = ${fmt(sl.bilayer_period_nm)} nm`}
+              {sl.n_repeats != null && Number.isFinite(sl.n_repeats) && ` · ${fmt(sl.n_repeats)} repeats`}
+              {(sl.suppressed_orders?.length ?? 0) > 0 && ` · suppressed orders ${sl.suppressed_orders.join(", ")}`}
+            </div>
+          )}
+          {sl?.reason && (
+            <div className="qzk-ds-meta" style={{ marginTop: 8 }}>
+              {sl.detected ? "Why: " : sl.verdict === "matlab" ? "" : "No superlattice claimed: "}
+              {sl.reason}.
+            </div>
+          )}
+          {result.thickness_limits_nm && (
+            <div className="qzk-ds-meta" style={{ marginTop: 8 }}>
+              Resolvable thickness {fmt(result.thickness_limits_nm[0])} to {fmt(result.thickness_limits_nm[1])} nm (2π/Q range to π/dQ).
+              {(result.excluded_peaks?.length ?? 0) > 0 && ` Left out: ${result.excluded_peaks?.map((e) => `${fmt(e.thickness_nm)} nm`).join(", ")}.`}
+              {result.uncertainty_note ? ` ${result.uncertainty_note}` : ""}
             </div>
           )}
           <Button size="sm" style={{ marginTop: 8 }} onClick={toLibrary} disabled={!!addDisabledReason} title={addDisabledReason ?? undefined}>
@@ -177,7 +235,7 @@ export default function ReflectivityFftSection() {
         </div>
       )}
       <ReflectivityFftBatch active={active} col={col}
-        settings={{ isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence }} />
+        settings={t.settings} />
     </div>
   );
 }

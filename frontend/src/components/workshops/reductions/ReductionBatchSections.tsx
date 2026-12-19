@@ -16,7 +16,7 @@ import {
 import {
   type PawleyCentering, type PawleyFields, type PawleyTie, pawleyInputProblem, pawleyNumbers,
 } from "./pawleyInputs";
-import { type FftThicknessSettings, type ReflectivityFftSettings, unitOf } from "./reductionRequests";
+import { type FftThicknessSettings, type ReflectivityFftSettings, criticalQProblem, unitOf } from "./reductionRequests";
 
 /** The panel's channel NAME (the batch reads the same-named column), or why not. */
 function channelName(active: Dataset | null, col: number): { name: string | null; problem: string | null } {
@@ -42,7 +42,7 @@ export function FftThicknessBatch({ active, col, settings }: { active: Dataset |
 export function ReflectivityFftBatch({ active, col, settings }: { active: Dataset | null; col: number; settings: ReflectivityFftSettings }) {
   const { name, problem } = channelName(active, col);
   const rangeUnit = unitOf(active?.data);
-  const blocked = problem ?? (!settings.isNeutron && !(settings.wavelength > 0) ? "Set a positive wavelength for XRR (2θ) mode." : null);
+  const blocked = problem ?? criticalQProblem(settings) ?? (!settings.isNeutron && !(settings.wavelength > 0) ? "Set a positive wavelength for XRR (2θ) mode." : null);
   const runItem = useCallback(async (dataset: Dataset) => {
     if (!name) throw new Error(problem ?? "Pick a channel first.");
     return reflectivityFftBatchItem(dataset, name, settings, rangeUnit);

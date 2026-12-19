@@ -35,7 +35,7 @@ const PAWLEY: PawleyResult = {
   rwp: 0.05, rwp_initial: 0.2, rwp_background: 0.5, converged: true, tie: "abc", hkl_max: 8, n_peaks: 1,
 };
 const XRR: DataStruct = {
-  time: [0.01, 0.05, 0.09, 0.12], values: [[1], [0.5], [0.2], [0.1]], labels: ["R"], units: [""], metadata: {},
+  time: [0.01, 0.05, 0.09, 0.12], values: [[1], [0.5], [0.2], [0.1]], labels: ["R"], units: [""], metadata: { x_column_name: "2-Theta", x_column_unit: "deg" },
 };
 const MVT: DataStruct = {
   time: [2, 100, 300], values: [[5], [2], [1]], labels: ["Moment"], units: ["emu"],
@@ -176,6 +176,7 @@ describe("Reflectivity FFT → Library", () => {
   it("a different window function is a different output", async () => {
     const r = await run();
     act(() => r.current.toLibrary());
+    act(() => useApp.getState().setActive("d1")); // adding activates the output; compute on the source again
     act(() => r.current.setWindowFn("blackman"));
     await act(async () => { await r.current.compute(); });
     act(() => r.current.toLibrary());

@@ -28,6 +28,7 @@ import type { PageLayoutSettings } from "../../../lib/pageDocument";
 import { copyOfficeGraphicFormats } from "../../../lib/officeClipboard";
 import { freePlacementIssue, hasPinned, pageSizeIn, panelPlaceFields } from "../../../lib/pageFreePlace";
 import { withPageGreyscale } from "../../../lib/pageGreyscale";
+import { withLinksByQuantity } from "../../../lib/pageLinkByQuantity";
 import { runCancellable } from "../../../store/pendingOpActions";
 import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
@@ -82,6 +83,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
 
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [linkNote, setLinkNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   // #8g: the store state the assigned panels render from (see
@@ -147,7 +149,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
     // P3.3: greyscale is applied HERE, on the one shared derivation, so the
     // preview, the file export and the clipboard copy can never disagree
     // about whether this page is print-safe.
-    return withPageGreyscale(
+    const built = withPageGreyscale(
       {
         rows,
         cols,
@@ -167,6 +169,10 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
       },
       greyscale,
     );
+    // Page-wide Link X / Link Y join only panels showing the same quantity (lib/pageLinkByQuantity.ts); the rest are named
+    const linked = withLinksByQuantity(built);
+    setLinkNote(linked.notes.length ? linked.notes.join(" ") : null);
+    return linked.spec;
   }
 
   // Debounced low-DPI PNG preview — re-renders on any page-shape change AND
@@ -346,5 +352,5 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
     if (!done.value) toast(failure, "danger");
   }
 
-  return { preview, error, busy, buildSpec, exportNow, copyNow };
+  return { preview, error, linkNote, busy, buildSpec, exportNow, copyNow };
 }

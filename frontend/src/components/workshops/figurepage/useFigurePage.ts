@@ -417,6 +417,7 @@ export function useFigurePage() {
     requestClose: lifecycle.requestClose,
     preview: pv.preview,
     error: pv.error,
+    linkNote: pv.linkNote,
     busy: pv.busy,
     buildSpec: pv.buildSpec,
     statSlots,

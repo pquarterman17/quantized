@@ -15,7 +15,7 @@ const scan: DataStruct = {
   values: [[1], [2], [3], [4]],
   labels: ["Intensity"],
   units: ["cps"],
-  metadata: {},
+  metadata: { x_column_name: "2-Theta", x_column_unit: "deg" },
 };
 
 beforeEach(() => {
@@ -52,8 +52,42 @@ describe("useFftThickness", () => {
       two_theta_max: undefined,
       window: "hann",
       max_thickness_nm: 200,
+      x_axis: "two_theta_deg",
     });
     expect(result.current.result?.thickness_nm).toBe(55.5);
+  });
+
+  it("sends a Q axis as Q, with no wavelength", async () => {
+    vi.mocked(fftThickness).mockResolvedValue({
+      thickness_nm: 15, uncertainty_nm: 1, wavelength_a: null, two_theta_range: [0.1, 0.4],
+      fft_magnitude: [0], thickness_axis: [0], n_points: 4,
+    });
+    useApp.setState({
+      datasets: [{ id: "d1", name: "r.refl", data: { ...scan, time: [0.1, 0.2, 0.3, 0.4], metadata: { x_column_name: "Qz", x_column_unit: "1/Ang" } } }],
+      activeId: "d1",
+    });
+    const { result } = renderHook(() => useFftThickness());
+    expect(result.current.xAxis).toBe("q_inv_angstrom");
+    await act(async () => {
+      await result.current.compute();
+    });
+    expect(fftThickness).toHaveBeenCalledWith(expect.objectContaining({ x_axis: "q_inv_angstrom", wavelength_a: undefined, two_theta_deg: [0.1, 0.2, 0.3, 0.4] }));
+  });
+
+  it("refuses an axis it cannot name, until the user declares one", async () => {
+    useApp.setState({
+      datasets: [{ id: "d1", name: "t.dat", data: { ...scan, metadata: { x_column_name: "Temperature", x_column_unit: "K" } } }],
+      activeId: "d1",
+    });
+    const { result } = renderHook(() => useFftThickness());
+    expect(result.current.xAxis).toBeNull();
+    await act(async () => {
+      await result.current.compute();
+    });
+    expect(fftThickness).not.toHaveBeenCalled();
+    expect(result.current.error).toMatch(/not recognised as 2θ in degrees or Q/);
+    act(() => result.current.setXAxisChoice("q_inv_nm"));
+    expect(result.current.xAxis).toBe("q_inv_nm");
   });
 
   it("passes an explicit 2-theta range once set", async () => {

@@ -57,6 +57,7 @@ import { pagePanelLabels, resolvePagePanel } from "../../../lib/pageDocumentActi
 import { blockPanelSpec, sanitizePageBlock } from "../../../lib/pageBlock";
 import { freePlacementIssue, hasPinned, pageSizeIn, panelPlaceFields } from "../../../lib/pageFreePlace";
 import { withPageGreyscale } from "../../../lib/pageGreyscale";
+import { withLinksByQuantity } from "../../../lib/pageLinkByQuantity";
 import { type PlotWindow } from "../../../lib/plotview";
 import { useApp, type AppState } from "../../../store/useApp";
 import { statLibraryRefusal } from "../../../lib/figurePageStatSlots";
@@ -436,7 +437,7 @@ export async function buildPageSpecFromDocument(
   // panel here, so Library's export-without-reopening honours it exactly as
   // the composer's own export does (withPageGreyscale is an identity when
   // off/absent -- see its doc).
-  return withPageGreyscale(
+  const built = withPageGreyscale(
     {
       rows: pageDoc.rows,
       cols: pageDoc.cols,
@@ -456,4 +457,5 @@ export async function buildPageSpecFromDocument(
     },
     pageDoc.output.greyscale,
   );
+  return withLinksByQuantity(built).spec; // page-wide Link X / Y join only panels of the same quantity
 }

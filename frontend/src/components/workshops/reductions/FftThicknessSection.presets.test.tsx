@@ -20,7 +20,7 @@ const scan: DataStruct = {
   values: [[1, 5], [2, 6], [3, 7], [4, 8]],
   labels: ["Intensity", "Counts"],
   units: ["cps", "cps"],
-  metadata: {},
+  metadata: { x_column_name: "2-Theta", x_column_unit: "deg" },
 };
 const RESULT = { thickness_nm: 55.5, uncertainty_nm: 1.2, wavelength_a: 1.5406, two_theta_range: [10, 40] as [number, number], fft_magnitude: [0, 1, 2], thickness_axis: [0, 10, 20], n_points: 4 };
 
