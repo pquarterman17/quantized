@@ -100,13 +100,20 @@ test("twelve cells in a short window scroll instead of squashing", async ({ page
   await shot(page, "twelve-cells");
 });
 
-test("a wide window keeps its single row", async ({ page }) => {
+test("a wide window does not keep six tall slivers in one row", async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 2400, height: 900 });
   await load(page, ["narrow-a.csv", "narrow-b.csv"]);
   await openRow(page, true);
   await expectReadable(page, 6);
-  await expect(page.locator(".qzk-panel-grid")).not.toHaveAttribute("data-wrapped", "true");
+  expect(await savedLayout(page)).toBe("row"); // display only: the saved layout is unchanged
+  // No cell is taller than 1.6 x its width nor wider than 3 x its height (lib/panelGridFit.ts).
+  const sizes = await page.locator(".qzk-panel-cell").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ w: r.width, h: r.height })));
+  expect(sizes).toHaveLength(6);
+  for (const { w, h } of sizes) {
+    expect(h).toBeLessThanOrEqual(1.6 * w);
+    expect(w).toBeLessThanOrEqual(3 * h);
+  }
   await shot(page, "wide-six");
 });
 
