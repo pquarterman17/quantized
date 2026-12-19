@@ -11,7 +11,9 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from quantized.calc.peak_ka2 import Ka2Spec
 from quantized.calc.peak_xrd import find_xrd_peaks
+from quantized.calc.xray_sources import ANODES
 from quantized.io.registry import import_auto
 
 pytestmark = pytest.mark.realdata
@@ -30,7 +32,9 @@ def _has(peaks, c, tol=0.06):
     return any(abs(p["center"] - c) <= tol for p in peaks)
 
 
-@pytest.mark.parametrize("name", ["test_scan_panalytical.xrdml", "xrdtools_2theta-omega_point.xrdml"])
+@pytest.mark.parametrize(
+    "name", ["test_scan_panalytical.xrdml", "xrdtools_2theta-omega_point.xrdml"]
+)
 def test_the_strong_sharp_line_and_its_fringes_are_listed(corpus_dir, name):
     x, y = _xy(corpus_dir, f"panalytical/xrd/{name}")
     peaks, _, rej = find_xrd_peaks(x, y)
@@ -52,3 +56,47 @@ def test_the_seven_decade_scan_lists_its_strongest_peak(corpus_dir):
     peaks, _, _ = find_xrd_peaks(x, y)
     top = max(peaks, key=lambda p: p["height"])
     assert top["height"] > 5e6 and abs(top["center"] - 69.17) < 0.05
+
+
+# --- satellites and the K-alpha2 measurement (lane F9) -------------------------------------
+
+
+
+def _cu():
+    a = ANODES["Cu"]
+    return Ka2Spec.make(a.ka1, a.ka2, a.ratio)
+
+
+def _kinds(rej, kind):
+    return sorted(round(r["center"], 2) for r in rej if r["kind"] == kind)
+
+
+def test_the_gadolinium_garnet_scan_lists_reflections_and_names_every_satellite(corpus_dir):
+    x, y = _xy(corpus_dir, "rigaku/xrd/s18_ggg_pt_yig.raw")
+    peaks, _, rej = find_xrd_peaks(x, y, ka2=_cu())
+    for c in (20.30, 41.23, 63.75, 89.50):
+        assert _has(peaks, c), c
+    sats = {r["center"]: r["reason"] for r in rej if r["kind"] == "satellite"}
+    near = lambda c: next((v for k, v in sats.items() if abs(k - c) < 0.06), "")  # noqa: E731
+    for c, line in ((18.32, "Kβ"), (37.10, "Kβ"), (57.00, "Kβ"), (79.02, "Kβ"),
+                    (19.41, "W Lα1"), (84.83, "W Lα1"), (10.14, "λ/2"), (30.63, "λ/2")):
+        assert line in near(c), (c, line, sats)
+        assert not _has(peaks, c, 0.04)
+    for c in (41.336, 89.784):
+        assert not _has(peaks, c, 0.03)
+    assert {41.34, 89.78} <= set(_kinds(rej, "ka2"))
+
+
+def test_a_monochromated_pattern_is_fitted_as_single_peaks(corpus_dir):
+    x, y = _xy(corpus_dir, "bruker/xrd/FAIRmat_2thomega.brml")
+    info: dict = {}
+    peaks, _, rej = find_xrd_peaks(x, y, ka2=_cu(), info=info)
+    assert info["ka2"]["present"] is False
+    assert peaks and not any(r["kind"] == "ka2" for r in rej)
+
+
+def test_a_phase_that_is_not_a_satellite_survives_the_screen(corpus_dir):
+    # BT86 24.64 deg is 6.7 % of its neighbour and the stronger 9.07 deg line has no K-beta
+    x, y = _xy(corpus_dir, "bruker/xrd/xylib_BT86.raw")
+    peaks, _, _ = find_xrd_peaks(x, y, ka2=_cu())
+    assert _has(peaks, 24.642, 0.05)

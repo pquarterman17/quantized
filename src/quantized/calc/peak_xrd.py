@@ -26,11 +26,14 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.ndimage import median_filter
 
 from .peak_ka2 import Ka2Spec, screen_ka2
+from .peak_ka2_measure import measure_ka2
 from .peak_noise import COUNT_FLOOR_REL, estimate_noise, poisson_noise_scale
 from .peak_residual import add_residual_peaks
+from .peak_satellites import screen_satellites
 from .peak_screen import screen_broad, screen_pedestal
 from .peak_xrd_drops import report_dropped
 from .peaks import find_peaks_robust
+from .xray_sources import satellite_lines
 
 __all__ = ["find_xrd_peaks"]
 
@@ -61,25 +64,38 @@ def _signal_sigma(y: NDArray[np.float64], smooth_pts: int) -> NDArray[np.float64
     return np.asarray(g * np.maximum(1.0, np.sqrt(yhat / ref)), dtype=float)
 
 
+def _l1(spec: Ka2Spec | None) -> float | None:
+    return None if spec is None else spec.l1
+
+
 def find_xrd_peaks(
     x: ArrayLike,
     y: ArrayLike,
     *,
     ka2: Ka2Spec | None = None,
+    wavelength: float | None = None,
+    info: dict[str, Any] | None = None,
     **find_kwargs: Any,
 ) -> tuple[list[dict[str, Any]], NDArray[np.float64], list[dict[str, Any]]]:
     """Find reflections in a powder pattern. Returns ``(peaks, background,
     rejected)``.
 
     ``ka2`` (both source lines known) enables the K-alpha2 screen and puts the
-    K-alpha2 copies into the residual model. ``find_kwargs`` go to
+    K-alpha2 copies into the residual model -- but only when the DATA carry a
+    K-alpha2 (``measure_ka2``): a monochromated pattern has none, and the lines
+    are then not used. ``wavelength`` (K-alpha1, Angstrom; defaults to ``ka2.l1``)
+    enables the satellite screen (K-beta, tungsten L, lambda/2 copies of a strong
+    parent). ``info``, when given, receives ``{"ka2": {"present", "ratio", "n"}}``.
+    ``find_kwargs`` go to
     ``find_peaks_robust`` (``snr_threshold``, ``max_peaks``, ``bg_method`` ...)
     over the XRD-mode defaults. ``rejected`` entries carry ``center``,
-    ``fwhm``, ``height``, ``kind`` (``"broad"`` | ``"pedestal"`` | ``"ka2"`` | ``"dropped"``)
+    ``fwhm``, ``height``, ``kind`` (``"broad"`` | ``"pedestal"`` | ``"ka2"`` | ``"satellite"`` |
+    ``"dropped"``)
     and ``reason``.
     """
     xv = np.asarray(x, dtype=float).ravel()
     yv = np.asarray(y, dtype=float).ravel()
+    ka2_in = ka2
     dx = float(np.median(np.abs(np.diff(xv)))) if xv.size > 1 else 1.0
     opts: dict[str, Any] = {
         "strict_prominence": True, "resolve_neighbours": True, "noise_model": "measured",
@@ -102,9 +118,19 @@ def find_xrd_peaks(
         )
         peaks, humps = screen_pedestal(xv, yv - bg, base_sigma, peaks, smooth)
         rejected += humps
+    if ka2 is not None and peaks:
+        m = measure_ka2(xv, yv, peaks, ka2)
+        if info is not None:
+            info["ka2"] = {"present": m.present, "ratio": m.ratio, "n": m.n}
+        if m.present is False:
+            ka2 = None  # the data have no K-alpha2: nothing to screen, nothing to fit tied
     if ka2 is not None:
         peaks, copies = screen_ka2(peaks, ka2, dx)
         rejected += copies
+    l1 = wavelength if wavelength is not None else _l1(ka2_in)
+    if l1 is not None and peaks:
+        peaks, sats = screen_satellites(peaks, satellite_lines(l1), l1, dx)
+        rejected += sats
     if peaks and bool(np.all(np.diff(xv) > 0)):
         peaks = add_residual_peaks(
             xv, yv, bg, peaks, spec=ka2, sigma=_signal_sigma(yv, smooth), smooth_pts=smooth
