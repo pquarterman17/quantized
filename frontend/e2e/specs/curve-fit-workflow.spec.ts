@@ -73,10 +73,15 @@ test.describe("Curve Fit workflow (fitting audit)", () => {
     // (store/toolDock.ts), so the plot frame and its legend sit to its left,
     // and it stops at the status bar.
     const win = (await panel.boundingBox())!;
+    // The plot mounts when its first payload lands, which under load is after the sheet is listed and after the
+    // fit panel opens: wait for the frame itself (a null box is "not drawn yet", not a layout answer). The fit's
+    // curve is drawn a request later than its result table, so wait for it too before closing the window.
+    await expect(page.locator(".qzk-stage .u-over").first()).toBeVisible();
     await expect.poll(async () => {
-      const frame = (await page.locator(".qzk-stage .u-over").first().boundingBox())!;
-      return frame.x + frame.width;
+      const frame = await page.locator(".qzk-stage .u-over").first().boundingBox();
+      return frame ? frame.x + frame.width : Number.POSITIVE_INFINITY;
     }).toBeLessThanOrEqual(win.x);
+    await expect.poll(async () => (await snapshot(page)).overlayFor).not.toBeNull();
     const legendBox = await page.locator(".qzk-stage > .qzk-legend").first().boundingBox();
     if (legendBox) expect(legendBox.x + legendBox.width).toBeLessThanOrEqual(win.x);
     const statusBar = (await page.locator(".qzk-statusbar").boundingBox())!;

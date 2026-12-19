@@ -6062,6 +6062,71 @@
         "title": "ConvolutionFitRequest",
         "type": "object"
       },
+      "ConvolutionGridRequest": {
+        "properties": {
+          "grid": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 5000,
+            "minItems": 2,
+            "title": "Grid",
+            "type": "array"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Params",
+            "type": "array"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "sigma": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigma"
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "title": "X",
+            "type": "array"
+          }
+        },
+        "required": [
+          "x",
+          "params",
+          "grid",
+          "model"
+        ],
+        "title": "ConvolutionGridRequest",
+        "type": "object"
+      },
       "CornerFigureRequest": {
         "properties": {
           "bins": {
@@ -19278,6 +19343,56 @@
           "model"
         ],
         "title": "OdeFitRequest",
+        "type": "object"
+      },
+      "OdeGridRequest": {
+        "properties": {
+          "grid": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 5000,
+            "minItems": 2,
+            "title": "Grid",
+            "type": "array"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "observe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observe"
+          },
+          "params": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Params",
+            "type": "array"
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "title": "X",
+            "type": "array"
+          }
+        },
+        "required": [
+          "x",
+          "params",
+          "grid",
+          "model"
+        ],
+        "title": "OdeGridRequest",
         "type": "object"
       },
       "OdrRequest": {
@@ -41452,6 +41567,50 @@
         ]
       }
     },
+    "/api/fitting/convolution-grid": {
+      "post": {
+        "description": "The convolved model at ``params`` on ``grid`` (``params`` without the fitted sigma).",
+        "operationId": "convolution_grid_route_api_fitting_convolution_grid_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConvolutionGridRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Convolution Grid Route Api Fitting Convolution Grid Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Convolution Grid Route",
+        "tags": [
+          "fitting"
+        ]
+      }
+    },
     "/api/fitting/curve": {
       "post": {
         "description": "The full-resolution curve a display-curve fit left off the wire: its\n``yFit`` exactly as the full response carries it. 409 when evicted; the\nclient then evaluates the model at its own x (``/bands``, covar null).",
@@ -41865,6 +42024,50 @@
           }
         },
         "summary": "Ode Fit Route",
+        "tags": [
+          "fitting"
+        ]
+      }
+    },
+    "/api/fitting/ode-grid": {
+      "post": {
+        "description": "The ODE model's observed state at ``params`` on ``grid``, started where the fit started\n(the smallest fitted x).",
+        "operationId": "ode_grid_route_api_fitting_ode_grid_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OdeGridRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ode Grid Route Api Fitting Ode Grid Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ode Grid Route",
         "tags": [
           "fitting"
         ]

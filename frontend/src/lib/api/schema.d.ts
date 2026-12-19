@@ -2127,6 +2127,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fitting/convolution-grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Convolution Grid Route
+         * @description The convolved model at ``params`` on ``grid`` (``params`` without the fitted sigma).
+         */
+        post: operations["convolution_grid_route_api_fitting_convolution_grid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fitting/curve": {
         parameters: {
             query?: never;
@@ -2332,6 +2352,27 @@ export interface paths {
          * @description Fit a built-in rate-equation model (solve_ivp).
          */
         post: operations["ode_fit_route_api_fitting_ode_fit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fitting/ode-grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ode Grid Route
+         * @description The ODE model's observed state at ``params`` on ``grid``, started where the fit started
+         *     (the smallest fitted x).
+         */
+        post: operations["ode_grid_route_api_fitting_ode_grid_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10720,6 +10761,21 @@ export interface components {
             /** Y */
             y: number[];
         };
+        /** ConvolutionGridRequest */
+        ConvolutionGridRequest: {
+            /** Grid */
+            grid: number[];
+            /** Model */
+            model: string;
+            /** Params */
+            params: number[];
+            /** Resolution */
+            resolution?: number[] | null;
+            /** Sigma */
+            sigma?: number | null;
+            /** X */
+            x: number[];
+        };
         /** CornerFigureRequest */
         CornerFigureRequest: {
             /**
@@ -15517,6 +15573,19 @@ export interface components {
             x: number[];
             /** Y */
             y: number[];
+        };
+        /** OdeGridRequest */
+        OdeGridRequest: {
+            /** Grid */
+            grid: number[];
+            /** Model */
+            model: string;
+            /** Observe */
+            observe?: string | null;
+            /** Params */
+            params: number[];
+            /** X */
+            x: number[];
         };
         /** OdrRequest */
         OdrRequest: {
@@ -25600,6 +25669,41 @@ export interface operations {
             };
         };
     };
+    convolution_grid_route_api_fitting_convolution_grid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvolutionGridRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     curve_api_fitting_curve_post: {
         parameters: {
             query?: never;
@@ -25910,6 +26014,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["OdeFitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ode_grid_route_api_fitting_ode_grid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OdeGridRequest"];
             };
         };
         responses: {

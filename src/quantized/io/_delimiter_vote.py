@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
+from quantized.io._grouped_number import is_us_grouped
 from quantized.io._text_lines import (
     is_markdown_rule,
     logical_lines,
@@ -218,6 +219,10 @@ def _detect_delimiter(raw_lines: Sequence[str]) -> str:
         return "|"
     if best_delim == "," and _semicolon_over_comma(test):
         return ";"
+    if best_delim == ",":
+        grouped = _grouped_comma_delimiter(test)
+        if grouped:
+            return grouped
     if best_delim == " " and _tab_over_space(test):
         return "\t"
     return best_delim
@@ -232,6 +237,28 @@ def _pipe_table(lines: Sequence[str]) -> bool:
     rows = [ln for ln in lines if not is_markdown_rule(ln)]
     counts = {len(normalize_pipe_line(ln).split("|")) for ln in rows}
     return len(rows) >= 2 and len(counts) == 1 and min(counts) >= 2
+
+
+def _grouped_comma_delimiter(lines: Sequence[str]) -> str:
+    """The tab or ``;`` that really delimits a sample whose commas are all
+    thousands grouping (``1,000<TAB>1,000.5``), or ``""``.
+
+    Without it a headerless grouped paste voted ``,``: one comma and one tab per
+    line tie, and the comma comes first, so ``1,000.5`` split into ``1`` and
+    ``000.5`` and the table imported as silently wrong numbers. Fail closed: the
+    other delimiter must split EVERY line into the same field count, and every
+    cell holding a comma must be a whole grouped number (`is_us_grouped`, the
+    pattern the converter itself uses). Any other comma means a comma file.
+    """
+    if not lines or any('"' in ln for ln in lines):
+        return ""
+    for ch in ("\t", ";"):
+        if len({ln.count(ch) for ln in lines}) != 1 or ch not in lines[0]:
+            continue
+        cells = [c.strip() for ln in lines for c in ln.split(ch) if "," in c]
+        if cells and all(is_us_grouped(c) for c in cells):
+            return ch
+    return ""
 
 
 def _semicolon_over_comma(lines: Sequence[str]) -> bool:
