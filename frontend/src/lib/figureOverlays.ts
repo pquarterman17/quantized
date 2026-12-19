@@ -40,6 +40,7 @@
 import { dataFingerprint } from "./dataFingerprint";
 import type { FitBandEdges } from "./fitBandOverlay";
 import type { BaselineOverlay, FitCurveSource, FitOverlay, OverlayBinding } from "./fitTypes";
+import { recallDense, rememberDense } from "./fitDenseCache";
 import { fitOverlayName } from "./fitOverlayStyle";
 import { peakFitName } from "./peakComposite";
 import { droppedRows } from "./rowstate";
@@ -152,6 +153,7 @@ export function captureFit(
   const band = fit.band?.length ? { band: fit.band.map((e) => ({ ...e, y: e.y.map(cell) })) } : {};
   const look = fit.curveFit ? { curveFit: true as const } : {};
   const full = fit.full ? { full: savedSource(fit.full, fit.y) } : {};
+  rememberDense(fit); // the grid is not saved: the document's copy draws smooth by recalling it (lib/fitDenseCache.ts)
   const out: FigureOverlays = { rows: rows ?? overlayRowsKey(ds), fit: structuredClone({ binding: fit.binding, y: fit.y.map(cell), ...band, ...look, ...full }) };
   if (background?.fitOf === fit && background.binding && curveFits(background, ds.data.time.length)) {
     out.background = structuredClone({ binding: background.binding, y: background.y.map(cell) });
@@ -177,7 +179,8 @@ export function fitFromDocument(section: unknown, ds: Dataset | undefined): FitO
   const { full: _saved, ...curve } = structuredClone(overlays.fit);
   const table = ds.peakTable; // a joint peak fit has no fit recipe: its name comes from its peak table (components/workshops/peaks/peakFitCurve)
   const name = curve.curveFit ? (ds.fitSpec ? fitOverlayName(ds.fitSpec.model) : table?.provenance.method === "simultaneous" ? peakFitName(table.provenance.model, table.peaks.length) : undefined) : undefined;
-  const named = { datasetId: ds.id, ...curve, ...(name ? { name } : {}) };
+  const dense = overlays.fit.full ? undefined : recallDense(ds.id, curve.binding, curve.y, curve.band?.length ?? 0);
+  const named = { datasetId: ds.id, ...curve, ...(name ? { name } : {}), ...(dense ? { dense } : {}) };
   if (!overlays.fit.full) return named;
   const display = restoredDisplay(overlays.fit, ds);
   return display ? { ...named, ...display } : null;

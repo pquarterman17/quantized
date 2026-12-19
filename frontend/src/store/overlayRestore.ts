@@ -26,6 +26,7 @@ import { asRestore } from "./autosaveTrigger";
 import { fitDrawBinding, fitDrawRefusal } from "../lib/fitDrawBinding";
 import { fitOverlayName } from "../lib/fitOverlayStyle";
 import { snapshotView } from "../lib/plotview";
+import { rememberDense } from "../lib/fitDenseCache";
 import { withCheckedDenseModel } from "../lib/fitDenseModel";
 import { evaluateSavedFit } from "../lib/savedFitCurve";
 import { useApp } from "./useApp";
@@ -71,6 +72,7 @@ export async function restoreSavedFitOverlay(): Promise<"drawn" | "refused" | "n
   const overlay = await withCheckedDenseModel(plain, fullX(dataset, binding.xKey), { model: spec.model, params: spec.params }); // smooth again on reopen (lib/fitDense.ts)
   const later = useApp.getState();
   if (later.fitOverlay || later.focusedWindowId !== s.focusedWindowId || later.datasets.find((d) => d.id === dataset.id)?.data !== dataset.data) return "none";
+  rememberDense(overlay); // the figure documents' copies draw it smooth too (lib/fitDenseCache.ts)
   asRestore(() => later.setFitOverlay(overlay)); // not an edit (review 3 R2)
   return "drawn";
 }

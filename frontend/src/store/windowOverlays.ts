@@ -29,6 +29,7 @@
 import type { FigureDocument } from "../lib/figureDocument";
 import type { WindowPageRefs } from "../lib/workspaceWindowPages";
 import { figureDocumentToPlotView } from "../lib/figureDocument";
+import { rememberDense } from "../lib/fitDenseCache";
 import { backgroundFromDocument, captureFit, fitFromDocument, overlayRowsKey, sanitizeFigureOverlays } from "../lib/figureOverlays";
 import { overlayLayout, placeOverlay } from "../lib/overlayPlacement";
 import { perSeriesXDataset } from "../lib/perSeriesX";
@@ -242,6 +243,7 @@ async function smoothSeeded(fit: FitOverlay, windowId: string, rowsKey: string):
   const x = fit.binding.xKey === null ? ds.data.time : ds.data.values.map((r) => r[fit.binding.xKey!]!);
   const next = await withCheckedDenseModel(fit, x, { model: spec.model, params: spec.params });
   if (next === fit || useApp.getState().fitOverlay !== fit) return;
+  rememberDense(next); // the figure documents' copies draw it smooth too (lib/fitDenseCache.ts)
   claim(windowId, next, rowsKey);
   if (focus?.shown === fit) focus.shown = next;
   asRestore(() => useApp.setState({ fitOverlay: next }));
