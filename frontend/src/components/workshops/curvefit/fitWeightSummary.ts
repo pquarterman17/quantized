@@ -11,6 +11,7 @@ export function weightSummary(
   weight: FitWeighting | null,
   boundLabel: string | null,
   labelOf: (key: number) => string | undefined,
+  boundIssue: string | null = null,
 ): string | null {
   if (weight && weight.mode !== "none") {
     if (weight.mode === "poisson") return "Weighted by Poisson √N";
@@ -18,5 +19,6 @@ export function weightSummary(
     if (weight.mode === "direct") return name ? `Weighted by ${name} (direct weights)` : "Weighted (direct weights)";
     return name ? `Weighted by ${name}` : "Weighted";
   }
+  if (boundLabel && boundIssue) return `Unweighted: the bound uncertainty ${boundLabel} cannot weight this fit, ${boundIssue.replace(/ — fitting unweighted$/, "")}`;
   return boundLabel ? `Unweighted: the bound uncertainty ${boundLabel} was not used (Advanced ▸ Weighting)` : null;
 }

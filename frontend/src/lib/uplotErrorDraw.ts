@@ -71,7 +71,7 @@ export function drawErrorBars(u: uPlot, errorsByCol: Map<number, (number | null)
       const x = xs[i];
       const y = ys[i];
       const e = errs[i];
-      if (x == null || y == null || e == null) continue;
+      if (x == null || y == null || e == null || e === 0) continue; // a zero-length bar is no bar: not a cap tick on the point
       if (offLogScale(u, "x", x) || offLogScale(u, scaleKey, y)) continue;
       const px = u.valToPos(x, "x", true) + shift;
       const pHi = u.valToPos(y + e, scaleKey, true);
@@ -114,6 +114,7 @@ export function drawErrorSpans(u: uPlot, spansByCol: Map<number, ErrorSpan[]>, c
         const up = span.plus[i];
         const dn = span.minus[i];
         if (x == null || y == null || (up == null && dn == null)) continue;
+        if ((up ?? 0) === 0 && (dn ?? 0) === 0) continue; // zero-length both ways: nothing to draw, not a cap tick on the point
         if (offLogScale(u, "x", x) || offLogScale(u, scaleKey, y)) continue;
         ctx.beginPath();
         if (span.axis === "y") {
