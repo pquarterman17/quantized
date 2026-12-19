@@ -48,6 +48,8 @@ export function reflectivityFft(body: {
   max_thickness_nm?: number;
   peak_prominence_threshold?: number;
   x_axis?: "two_theta_deg" | "q_inv_angstrom" | "q_inv_nm";
+  /** "auto" (default) estimates the critical edge, a number (Å⁻¹) gives it, "off" skips the refraction correction. */
+  critical_q?: number | "auto" | "off";
 }): Promise<ReflectivityFftResult> {
   return postJSON("/api/reductions/reflectivity-fft", body);
 }

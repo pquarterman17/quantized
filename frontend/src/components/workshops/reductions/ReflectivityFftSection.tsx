@@ -40,6 +40,10 @@ export default function ReflectivityFftSection() {
     setMaxThicknessNm,
     peakProminence,
     setPeakProminence,
+    qcMode,
+    setQcMode,
+    qcText,
+    setQcText,
     result,
     stale,
     busy,
@@ -143,6 +147,25 @@ export default function ReflectivityFftSection() {
         />
       </div>
 
+      <div style={{ display: "grid", gridTemplateColumns: "auto auto", gap: "6px 12px", marginTop: 8, alignItems: "center" }}>
+        <label className="qzk-field-lbl" style={{ margin: 0 }}>
+          Refraction correction
+        </label>
+        <Select
+          options={[{ value: "auto", label: "Auto (critical edge from the data)" }, { value: "set", label: "Set Qc" }, { value: "off", label: "Off" }]}
+          value={qcMode}
+          onChange={(e) => setQcMode(e.target.value as "auto" | "set" | "off")}
+        />
+        {qcMode === "set" && (
+          <>
+            <label className="qzk-field-lbl" style={{ margin: 0 }}>
+              Qc (Å⁻¹)
+            </label>
+            <NumberField value={qcText} width={88} placeholder="e.g. 0.0201" onChange={(v) => setQcText(v)} />
+          </>
+        )}
+      </div>
+
       <Button variant="primary" size="sm" style={{ marginTop: 12 }} disabled={busy} onClick={() => void compute()}>
         {busy ? "Computing…" : "Compute"}
       </Button>
@@ -165,6 +188,26 @@ export default function ReflectivityFftSection() {
               result.harmonic_labels[i] || "—",
             ])}
           />
+          {result.modes && (
+            <div className="qzk-ds-meta" style={{ marginTop: 8, color: result.modes.consensus_nm == null ? "var(--danger)" : undefined }}>
+              {result.modes.note}
+            </div>
+          )}
+          {result.refraction && (
+            <div className="qzk-ds-meta" style={{ marginTop: 8 }}>
+              {result.refraction.note}
+              {result.refraction.applied && result.refraction.corrected_top_nm != null && result.refraction.uncorrected_top_nm != null
+                && ` Strongest peak: ${fmt(result.refraction.corrected_top_nm)} nm corrected, ${fmt(result.refraction.uncorrected_top_nm)} nm uncorrected (Qc ${fmt(result.refraction.critical_q ?? NaN)} Å⁻¹).`}
+              {result.refraction.top_nm_at_qc_minus_10pct != null && result.refraction.top_nm_at_qc_plus_10pct != null
+                && ` With Qc 10 % lower or higher: ${fmt(result.refraction.top_nm_at_qc_minus_10pct)} / ${fmt(result.refraction.top_nm_at_qc_plus_10pct)} nm.`}
+              {result.refraction.points_below_edge_left_out > 0 && ` ${result.refraction.points_below_edge_left_out} point(s) at or below the edge left out.`}
+            </div>
+          )}
+          {(result.warnings ?? []).map((w) => (
+            <div key={w} className="qzk-ds-meta" style={{ marginTop: 8 }}>
+              {w}
+            </div>
+          ))}
           {sl?.detected && (
             <div className="qzk-ds-meta" style={{ marginTop: 8 }}>
               Superlattice: total {fmt(sl.total_thickness_nm)} nm

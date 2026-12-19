@@ -45,7 +45,8 @@ class WilliamsonHallRequest(BaseModel):
 @router.post("/williamson-hall")
 def williamson_hall_route(req: WilliamsonHallRequest) -> dict[str, Any]:
     """Crystallite size + microstrain from XRD peak positions and widths."""
-    return call_calc(williamson_hall,
+    return call_calc(
+        williamson_hall,
         req.two_theta_deg,
         req.fwhm_deg,
         wavelength_a=req.wavelength_a,
@@ -71,7 +72,8 @@ class FFTThicknessRequest(BaseModel):
 @router.post("/fft-thickness")
 def fft_thickness_route(req: FFTThicknessRequest) -> dict[str, Any]:
     """Film thickness from Laue-fringe periodicity (XRD FFT)."""
-    return call_calc(fft_thickness,
+    return call_calc(
+        fft_thickness,
         req.two_theta_deg,
         req.intensity,
         req.wavelength_a,
@@ -99,12 +101,16 @@ class ReflectivityFFTRequest(BaseModel):
     # "evidence": claim a superlattice only on positive evidence. "matlab": the
     # original harmonic heuristic (golden parity), which calls a single film a superlattice.
     superlattice_mode: Literal["evidence", "matlab"] = "evidence"
+    # Refraction correction of the evidence path: "auto" estimates the critical edge Qc (1/Angstrom)
+    # from a total-reflection plateau and corrects only if one is there; a number gives Qc; "off".
+    critical_q: float | Literal["auto", "off"] | None = "auto"
 
 
 @router.post("/reflectivity-fft")
 def reflectivity_fft_route(req: ReflectivityFFTRequest) -> dict[str, Any]:
     """Kiessig-fringe FFT thickness(es) + superlattice analysis."""
-    return call_calc(reflectivity_fft,
+    return call_calc(
+        reflectivity_fft,
         req.x,
         req.reflectivity,
         is_neutron=req.is_neutron,
@@ -117,6 +123,7 @@ def reflectivity_fft_route(req: ReflectivityFFTRequest) -> dict[str, Any]:
         peak_prominence_threshold=req.peak_prominence_threshold,
         x_axis=req.x_axis,
         superlattice_mode=req.superlattice_mode,
+        critical_q=req.critical_q,
     )
 
 

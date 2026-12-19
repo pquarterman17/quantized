@@ -73,6 +73,7 @@ describe("useReflectivityFft", () => {
       preprocess: "logR",
       max_thickness_nm: 500,
       peak_prominence_threshold: 0.05,
+      critical_q: "auto",
     });
     expect(result.current.result?.thicknesses_nm).toEqual([50]);
   });
@@ -157,6 +158,26 @@ describe("useReflectivityFft", () => {
     await act(async () => { await c.result.current.compute(); });
     expect(c.result.current.error).toMatch(/not recognised as 2θ in degrees/);
     expect(reflectivityFft).not.toHaveBeenCalled();
+  });
+
+  it("sends the refraction setting: auto by default, a typed Qc, or off; a bad Qc is refused before any request", async () => {
+    vi.mocked(reflectivityFft).mockClear();
+    vi.mocked(reflectivityFft).mockResolvedValue({
+      thicknesses_nm: [], amplitudes: [], harmonic_labels: [],
+      q_range: [0.01, 0.12], preprocess: "logR", fft_magnitude: [], thickness_axis: [],
+      is_neutron: false, superlattice: NO_SL,
+    });
+    const { result } = renderHook(() => useReflectivityFft());
+    act(() => result.current.setQcMode("set"));
+    await act(async () => { await result.current.compute(); });
+    expect(result.current.error).toMatch(/critical edge Qc must be a positive number/);
+    expect(reflectivityFft).not.toHaveBeenCalled();
+    act(() => result.current.setQcText("0.0201"));
+    await act(async () => { await result.current.compute(); });
+    expect(vi.mocked(reflectivityFft).mock.calls[0]![0].critical_q).toBe(0.0201);
+    act(() => result.current.setQcMode("off"));
+    await act(async () => { await result.current.compute(); });
+    expect(vi.mocked(reflectivityFft).mock.calls[1]![0].critical_q).toBe("off");
   });
 
   it("sends Q in nm⁻¹ as Å⁻¹", async () => {

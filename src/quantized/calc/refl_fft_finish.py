@@ -28,8 +28,8 @@ SUPERLATTICE_MODES = ("evidence", "matlab")
 
 UNCERTAINTY_NOTE = (
     "Half the FFT peak's full width at half height: the resolution of the Q range and window, "
-    "not a statistical error. It excludes the bias from refraction when the Q range starts "
-    "below the critical edge: simulated films and stacks under about 50 nm came out 5 to 20 % high."
+    "not a statistical error. With the refraction correction off (or no critical edge found) "
+    "films read 5 to 8 % high."
 )
 
 

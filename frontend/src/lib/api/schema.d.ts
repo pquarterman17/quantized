@@ -9289,22 +9289,34 @@ export interface components {
         };
         /** Body_convert_stage_api_convert_stage_post */
         Body_convert_stage_api_convert_stage_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_file_api_parsers_upload_post */
         Body_upload_file_api_parsers_upload_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_structure_api_structures_upload_post */
         Body_upload_structure_api_structures_upload_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_template_api_import_template_upload_post */
         Body_upload_template_api_import_template_upload_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** BohrMagnetonRequest */
@@ -18065,6 +18077,11 @@ export interface components {
         };
         /** ReflectivityFFTRequest */
         ReflectivityFFTRequest: {
+            /**
+             * Critical Q
+             * @default auto
+             */
+            critical_q?: number | ("auto" | "off") | null;
             /**
              * Is Neutron
              * @default false

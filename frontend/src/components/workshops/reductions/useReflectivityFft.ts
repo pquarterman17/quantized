@@ -50,6 +50,12 @@ export interface ReflectivityFftState {
   setMaxThicknessNm: (v: number) => void;
   peakProminence: number;
   setPeakProminence: (v: number) => void;
+  /** Refraction correction: estimate the critical edge from the data, give it, or turn it off. */
+  qcMode: "auto" | "set" | "off";
+  setQcMode: (m: "auto" | "set" | "off") => void;
+  /** The critical edge typed when `qcMode` is "set" (Å⁻¹). */
+  qcText: string;
+  setQcText: (t: string) => void;
   result: ReflectivityFftResult | null;
   /** The shown result was computed under settings or rows that have since changed. */
   stale: boolean;
@@ -84,6 +90,10 @@ export function useReflectivityFft(): ReflectivityFftState {
   const [preprocess, setPreprocess] = useState<ReflFftPreprocess>(seed?.preprocess ?? "logR");
   const [maxThicknessNm, setMaxThicknessNm] = useState(seed?.maxThicknessNm ?? 500);
   const [peakProminence, setPeakProminence] = useState(seed?.peakProminence ?? 0.05);
+  const [qcMode, setQcMode] = useState<"auto" | "set" | "off">("auto");
+  const [qcText, setQcText] = useState("");
+  const qcNumber = Number(qcText);
+  const criticalQ: "auto" | "off" | number = qcMode === "set" ? qcNumber : qcMode;
   const [result, setResult] = useState<ReflectivityFftResult | null>(null);
   // What the shown result was computed from: the source worksheet and the settings
   // the run was made with (the commit key and the out-of-date stamp).
@@ -92,11 +102,11 @@ export function useReflectivityFft(): ReflectivityFftState {
   const [error, setError] = useState<string | null>(null);
   // Lane WB6: stamped with the key the run LAUNCHED with (see useFftThickness).
   const runKey = JSON.stringify([
-    datasetInputsToken(active), col, isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence,
+    datasetInputsToken(active), col, isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence, criticalQ,
   ]);
   const stamp = useRunStamp(runKey);
   const stale = result !== null && stamp.stale;
-  const settingsKey = JSON.stringify([col, isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence]);
+  const settingsKey = JSON.stringify([col, isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence, criticalQ]);
   const settingsRef = useLatestRef(settingsKey);
   const seq = useRef(0);
 
@@ -117,6 +127,10 @@ export function useReflectivityFft(): ReflectivityFftState {
     if (!active) return;
     if (!isNeutron && !(wavelength > 0)) {
       setError("wavelength is required for XRR (2θ) mode");
+      return;
+    }
+    if (qcMode === "set" && !(qcNumber > 0)) {
+      setError("The critical edge Qc must be a positive number (Å⁻¹); or choose Auto or Off.");
       return;
     }
     const id = ++seq.current;
@@ -143,7 +157,7 @@ export function useReflectivityFft(): ReflectivityFftState {
       const gap = gapProblem(d, col);
       if (gap) throw new Error(gap);
       const res = await reflectivityFft(reflectivityFftBody(d, col, {
-        isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence,
+        isNeutron, wavelength, xMin, xMax, windowFn, preprocess, maxThicknessNm, peakProminence, criticalQ,
       }));
       if (id !== seq.current) return;
       stamp.record(launchKey);
@@ -219,6 +233,10 @@ export function useReflectivityFft(): ReflectivityFftState {
     setMaxThicknessNm,
     peakProminence,
     setPeakProminence,
+    qcMode,
+    setQcMode,
+    qcText,
+    setQcText,
     result,
     stale,
     busy,

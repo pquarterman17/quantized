@@ -64,7 +64,7 @@ def test_q_needs_no_wavelength_but_two_theta_does() -> None:
 def test_thickness_below_q_range_resolution_is_refused() -> None:
     q = np.linspace(0.02, 0.06, 200)  # 2*pi/0.04 = 157 A = 15.7 nm resolution
     y = 500.0 * (1.0 + 0.45 * np.cos(q * 90.0)) + 50.0  # 9 nm: no full fringe
-    with pytest.raises(ValueError, match="below the Q-range resolution"):
+    with pytest.raises(ValueError, match="Q-range resolution|stands out"):
         fft_thickness(q, y, x_axis="q_inv_angstrom", max_thickness_nm=200.0)
 
 
@@ -83,3 +83,20 @@ def test_negative_q_and_repeated_x_are_refused() -> None:
     qd[5] = qd[4]
     with pytest.raises(ValueError, match="repeated"):
         fft_thickness(qd, y, x_axis="q_inv_angstrom")
+
+
+def test_a_peak_outside_the_limits_is_skipped_when_one_inside_clearly_stands_out() -> None:
+    # a low-frequency decay leaks into the first bins (below the resolution), under a real fringe
+    q = np.linspace(0.02, 0.32, 400)
+    y = 40.0 * np.exp(-q / 0.02) + 500.0 * (1.0 + 0.45 * np.cos(q * 150.0)) + 50.0
+    r = fft_thickness(q, y, x_axis="q_inv_angstrom", window="none")
+    if r["skipped_peaks"]:  # the leakage was the strongest: it is named, the fringe is reported
+        assert r["skipped_peaks"][0]["thickness_nm"] < r["min_resolvable_nm"]
+    assert r["thickness_nm"] == pytest.approx(15.0, abs=0.7)
+
+
+def test_nothing_standing_out_inside_the_limits_is_refused_with_advice() -> None:
+    q = np.linspace(0.007, 0.17, 89)
+    y = (q / 0.007) ** -4.0  # a bare Q^-4 decay: only leakage
+    with pytest.raises(ValueError, match="Q-range resolution|stands out"):
+        fft_thickness(q, y, x_axis="q_inv_angstrom")

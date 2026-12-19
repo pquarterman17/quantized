@@ -79,6 +79,29 @@ export interface ReflectivityFftResult {
   excluded_peaks?: { thickness_nm: number; reason: string }[];
   uncertainty_note?: string;
   warnings?: string[];
+  /** The refraction correction (default path): the critical edge used and both numbers. */
+  refraction?: {
+    mode: "auto" | "given" | "off" | "no_edge";
+    critical_q: number | null;
+    applied: boolean;
+    note: string;
+    uncorrected_top_nm: number | null;
+    corrected_top_nm: number | null;
+    points_below_edge_left_out: number;
+    /** Strongest peak with Qc 10 % lower / higher (the effect of a wrong Qc). */
+    top_nm_at_qc_minus_10pct?: number | null;
+    top_nm_at_qc_plus_10pct?: number | null;
+  };
+  /** Whether the four preprocess modes put the same peak first. */
+  modes?: {
+    strongest_peak_nm: Record<string, number | null>;
+    agree: boolean;
+    agreeing: string[];
+    consensus_nm: number | null;
+    note: string;
+  };
+  /** Points with R <= 0 left out of the log modes. */
+  n_nonpositive_dropped?: number;
 }
 
 // RsmPeak/RsmAnalysisResponse/RsmStrainResponse moved here verbatim from

@@ -151,6 +151,28 @@ dropped and listed, every peak carries its FFT half-width as an uncertainty
 stays reachable as `superlattice_mode="matlab"`, which the golden tests use; it
 is not the default anywhere. `peakTools.m` is not changed on the MATLAB side.
 
+**MATLAB bug #12 (a clamp before the log).** `doReflFFT` takes
+`log10(max(R, 1e-30))`, so a point with R <= 0 (counting noise after background
+subtraction) becomes a spike of about -30 decades that the FFT reports as a
+thickness: `nickelate_dfs03.refl` (three such points) ranked 34.5 nm first where
+the fringes give 15.7 nm. The default path leaves those points out of the log
+modes and reports how many (`n_nonpositive_dropped`); `superlattice_mode="matlab"`
+keeps the clamp. The other `max(x, tiny)`-before-`log` sites were audited and none
+can change a reported number (`refl_fit` already masks R <= 0 before its log
+residual; the rest floor a variance or a display value).
+
+**Refraction bias.** Fringes are equally spaced in `sqrt(Q^2 - Qc^2)`, not Q, so
+the FFT read films 5 to 8 % thick when the range starts near the critical edge
+(a 20 nm film read 21.5 nm). With `critical_q="auto"` the default path estimates
+Qc from a total-reflection plateau at the lowest Q (five flat points, then a
+sustained drop through half the plateau) and transforms the points above 1.05 Qc;
+with no clear edge it does not correct and says so. `critical_q` may be a number
+(1/Angstrom) or `"off"`. Both the corrected and uncorrected strongest peaks are
+reported, with the strongest peak for Qc -10 % and +10 %; simulated films of 7 to
+90 nm read within 2 % corrected, and a wrong Qc by 10 % moves a film by under 5 %.
+Peak positions are interpolated between FFT bins. If the four preprocess modes put
+different peaks first this is reported (`modes`) instead of one number.
+
 ## Optimizer start-up and stopping (`calc.fit_simplex`)
 
 * A start exactly one unit inside a one-sided bound maps to ≈2e-16 in the

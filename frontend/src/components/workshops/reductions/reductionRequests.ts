@@ -66,6 +66,8 @@ export interface ReflectivityFftSettings {
   preprocess: ReflFftPreprocess;
   maxThicknessNm: number;
   peakProminence: number;
+  /** "auto" (default): estimate the critical edge; a number in Å⁻¹; "off": no refraction correction. */
+  criticalQ?: "auto" | "off" | number;
 }
 
 // The file's own say on its x axis. `is_neutron` means "x is Q in Å⁻¹" to the
@@ -118,5 +120,6 @@ export function reflectivityFftBody(d: DataStruct, col: number, s: ReflectivityF
     preprocess: s.preprocess,
     max_thickness_nm: s.maxThicknessNm,
     peak_prominence_threshold: s.peakProminence,
+    critical_q: s.criticalQ ?? "auto",
   };
 }
