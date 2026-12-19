@@ -60,7 +60,7 @@ def test_a_crowded_plot_shrinks_the_text_to_find_room() -> None:
 
 
 def test_auto_table_stays_off_the_data_at_a_journal_single_column_width() -> None:
-    """3.4 in wide (APS single column), seven rows: the box shrinks and moves, never onto the decay."""
+    """3.4 in wide (APS single column), seven rows: never onto the decay."""
     cells = [*CELLS, ["R²", "0.99912"], ["Reduced χ²", "1.04"], ["N", "41"]]
     for fig_w, fig_h in ((3.4, 2.6), (3.5, 3.5)):
         fig = Figure(figsize=(fig_w, fig_h))
