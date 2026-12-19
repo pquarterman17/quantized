@@ -16,6 +16,10 @@
 //      emu files) or the moment channel is already SI (A·m²), because then
 //      nothing supports the mg reading. The QD SAMPLE_VOLUME/SAMPLE_SIZE
 //      lines are never read — a volume is never guessed.
+//   4. MPMS classic `INFO, WEIGHT, <number>` (parsed into `metadata.instrument.WEIGHT`).
+//      The format defines no unit for it, so NOTHING is filled: the number is
+//      offered and the user types it with the unit they know. A zero or blank
+//      WEIGHT is not a mass and is not offered.
 //
 // The stored profile's geometry path is adopted only when that profile also
 // states a value for the path's own size fields (`GEOMETRY_FIELDS`), so a
@@ -34,6 +38,7 @@ import { GEOMETRY_LABELS } from "./sampleNormalization";
 
 export type MetadataFill =
   | { kind: "fill"; profile: SampleProfile; filled: string[] }
+  | { kind: "offer"; message: string }
   | { kind: "refused"; reason: string };
 
 const asRecord = (v: unknown): Record<string, unknown> | null =>
@@ -61,6 +66,17 @@ function fromStoredProfile(raw: unknown, current: SampleProfile): MetadataFill |
   return { kind: "fill", profile: next, filled };
 }
 
+/** An MPMS classic header's `WEIGHT`: the number is offered, the unit is not guessed. */
+function classicWeightOffer(instrument: Record<string, unknown> | null): MetadataFill | null {
+  const raw = instrument?.WEIGHT;
+  const weight = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() ? Number(raw) : Number.NaN;
+  if (!(Number.isFinite(weight) && weight > 0)) return null;
+  return {
+    kind: "offer",
+    message: `The Quantum Design header lists WEIGHT ${String(raw).trim()} but the format gives no unit, so nothing was filled. Type the sample mass with the unit you know (mg and g are both used).`,
+  };
+}
+
 /** The profile with metadata-stated fields applied, a refusal naming why a
  *  present value could not be used, or null when nothing usable is stated.
  *  `momentUnit` is the plotted moment channel's unit. `current` is never
@@ -74,7 +90,7 @@ export function profileFromMetadata(
   const instrument = asRecord(metadata.instrument);
   const raw = instrument?.SAMPLE_MASS;
   const mass = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() ? Number(raw) : Number.NaN;
-  if (!(Number.isFinite(mass) && mass > 0)) return null;
+  if (!(Number.isFinite(mass) && mass > 0)) return classicWeightOffer(instrument);
   const momentUnits = instrument?.MOMENT_UNITS;
   if (momentUnits !== undefined && String(momentUnits).trim() !== "0") {
     return {
