@@ -40,8 +40,15 @@ WIDTH_BAND = (0.5, 2.5)
 #: An added peak must be at least this many (mean) FWHM from every fitted peak.
 #: Closer than that it is not a neighbour but the wing of the peak's own
 #: profile, which a symmetric pseudo-Voigt cannot follow (real tops are narrow
-#: core + broad base, and asymmetric at low angle).
-MIN_SEPARATION_FWHM = 0.75
+#: core + broad base, and asymmetric at low angle). Measured over the sweep this
+#: moves exactly one candidate: quartz 45.688 beside (201) at 45.765, 0.8 FWHM
+#: away, 14 % of its height, with no valley between them.
+MIN_SEPARATION_FWHM = 1.0
+#: ... except down to this separation when the data themselves show a valley
+#: between the two (smoothed data dipping ``VALLEY_SIGMA`` sigma below both tops):
+#: two peaks that close and still resolved are two peaks, not a wing.
+VALLEY_SEPARATION_FWHM = 0.75
+VALLEY_SIGMA = 3.0
 #: An added peak must be at least this fraction of the cluster's tallest fitted peak: the
 #: residual of a very strong peak (2e6 counts) carries profile misfit of a few tenths of
 #: a percent that is statistically "significant" yet is the peak's own wing, not a peak.
@@ -115,7 +122,30 @@ def _clusters(peaks: list[dict[str, Any]]) -> list[list[int]]:
 
 def _apart(a: dict[str, Any], b: dict[str, Any]) -> bool:
     gap = abs(a["center"] - b["center"])
-    return bool(gap >= MIN_SEPARATION_FWHM * 0.5 * (a["fwhm"] + b["fwhm"]))
+    return bool(gap >= VALLEY_SEPARATION_FWHM * 0.5 * (a["fwhm"] + b["fwhm"]))
+
+
+def _separated(
+    x: NDArray[np.float64], smooth_data: NDArray[np.float64], noise: float,
+    c_new: float, fw_new: float, others: list[tuple[float, float]],
+) -> bool:
+    """Is the added peak far enough from each fitted peak to be a peak of its own?
+
+    At least ``MIN_SEPARATION_FWHM`` mean FWHM, or ``VALLEY_SEPARATION_FWHM`` with
+    a valley in the smoothed data between the pair."""
+    for c, fw in others:
+        gap = abs(c_new - c)
+        mean_fw = 0.5 * (fw_new + fw)
+        if gap >= MIN_SEPARATION_FWHM * mean_fw:
+            continue
+        if gap < VALLEY_SEPARATION_FWHM * mean_fw:
+            return False
+        lo, hi = sorted((c_new, c))
+        between = smooth_data[(x >= lo) & (x <= hi)]
+        tops = min(float(np.interp(c_new, x, smooth_data)), float(np.interp(c, x, smooth_data)))
+        if between.size == 0 or float(between.min()) > tops - VALLEY_SIGMA * noise:
+            return False
+    return True
 
 
 def add_residual_peaks(
@@ -154,6 +184,7 @@ def add_residual_peaks(
         if base is None:
             continue
         th, chi2 = base
+        data_smooth = np.convolve(np.pad(rs, w // 2, mode="edge"), np.ones(w) / w, mode="valid")
         new = 0
         for _ in range(MAX_ADDED):
             k = len(seeds)
@@ -168,7 +199,7 @@ def add_residual_peaks(
                 break
             c_new = float(xs[idx])
             fits = [(float(th[4 + 3 * i]), float(th[5 + 3 * i])) for i in range(k)]
-            if any(abs(c_new - c) < MIN_SEPARATION_FWHM * 0.5 * (fw + fw_med) for c, fw in fits):
+            if any(abs(c_new - c) < VALLEY_SEPARATION_FWHM * 0.5 * (fw + fw_med) for c, fw in fits):
                 break
             trial = _fit(xs, rs, ss, [*[(float(th[3 + 3 * i]), float(th[4 + 3 * i]),
                                          float(th[5 + 3 * i])) for i in range(k)],
@@ -183,8 +214,10 @@ def add_residual_peaks(
                 and WIDTH_BAND[0] * fw_med <= fw_fit <= WIDTH_BAND[1] * fw_med
                 and h_new >= MIN_SNR * sig_here / math.sqrt(w)
                 and h_new >= MIN_REL_HEIGHT * max(float(th2[3 + 3 * i]) for i in range(k))
-                and all(abs(c_fit - c) >= MIN_SEPARATION_FWHM * 0.5 * (fw_fit + fw) for c, fw in
-                        [(float(th2[4 + 3 * i]), float(th2[5 + 3 * i])) for i in range(k)])
+                and _separated(
+                    xs, data_smooth, float(np.median(sm_sigma)), c_fit, fw_fit,
+                    [(float(th2[4 + 3 * i]), float(th2[5 + 3 * i])) for i in range(k)],
+                )
             )
             if not ok:
                 break
