@@ -185,7 +185,7 @@ export default function ReflectivityFftSection() {
       {result && (
         <div ref={reveal.ref} style={{ marginTop: 12 }}>
           {stale && <OutOfDateNote block>the settings or rows changed after this result. Compute again.</OutOfDateNote>}
-          <DataTable
+          <div className="qzk-table-static"><DataTable
             columns={["thickness (nm)", "± (nm)", "amplitude", "label"]}
             rows={result.thicknesses_nm.map((t, i) => [
               fmt(t),
@@ -193,7 +193,7 @@ export default function ReflectivityFftSection() {
               fmt(result.amplitudes[i]),
               result.harmonic_labels[i] || (i === 0 && ft?.claim === "interface_distance" ? "Interface distance" : "—"),
             ])}
-          />
+          /></div>
           {ft?.message && (
             <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--danger)" }} data-testid="refl-fft-film-claim">
               {ft.message}
