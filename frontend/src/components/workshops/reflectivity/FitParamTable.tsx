@@ -9,7 +9,10 @@ import { Select } from "../../primitives";
 import { NumberField } from "../../primitives/NumberField";
 import { editableNum, type FitParamRow, type ParamSettings } from "./reflFitModel";
 
-const COLS = "96px 86px 34px 78px 78px 1fr";
+const COLS = "112px 86px 34px 78px 78px minmax(96px, 1fr)";
+// The name column stays put while the other columns scroll sideways (the window docks at about 380 px,
+// narrower than the six columns): a scrolled-away name left "ickness" and "sld" with no layer to say whose.
+const STICKY_NAME = { position: "sticky", left: 0, zIndex: 1, background: "var(--surface-1)", whiteSpace: "nowrap" } as const;
 
 type Patch = Partial<ParamSettings> & { value?: number };
 
@@ -70,7 +73,7 @@ function ParamRow({
   const tied = row.tie !== "";
   return (
     <div role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: 4, alignItems: "center" }}>
-      <span role="rowheader" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: "var(--font-size-sm)", color: "var(--text-dim)" }}>
+      <span role="rowheader" title={row.name} style={{ ...STICKY_NAME, fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", fontSize: "var(--font-size-sm)", color: "var(--text-dim)" }}>
         {row.name}
       </span>
       <ParamNumberField
@@ -126,7 +129,7 @@ export default function FitParamTable({
     <div role="table" aria-label="fit parameters" style={{ overflow: "auto", maxHeight: 260 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 460 }}>
         <div role="row" className="qzk-ds-meta" style={{ display: "grid", gridTemplateColumns: COLS, gap: 4 }}>
-          <span role="columnheader">parameter</span>
+          <span role="columnheader" style={STICKY_NAME}>parameter</span>
           <span role="columnheader">value</span>
           <span role="columnheader">fit</span>
           <span role="columnheader">min</span>
