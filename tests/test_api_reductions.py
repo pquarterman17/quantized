@@ -40,7 +40,9 @@ def test_williamson_hall_route_validation_422() -> None:
 
 
 def test_fft_thickness_route() -> None:
-    tt = np.linspace(15, 35, 201)
+    # 80 nm fringes sampled 5 times per period (the old 201-point scan sampled them 1.1 times and
+    # reported an alias; that is refused now)
+    tt = np.linspace(15, 35, 1001)
     q = (4 * math.pi / 1.5406) * np.sin(np.deg2rad(tt / 2))
     intensity = 500 * (1 + 0.45 * np.cos(q * 800)) + 50
     resp = client.post(
@@ -52,7 +54,7 @@ def test_fft_thickness_route() -> None:
         },
     )
     assert resp.status_code == 200
-    assert resp.json()["thickness_nm" ] > 0
+    assert resp.json()["thickness_nm"] == pytest.approx(80.0, rel=0.02)
 
 
 def test_reflectivity_fft_route_neutron() -> None:

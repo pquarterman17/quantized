@@ -64,7 +64,7 @@ def test_q_needs_no_wavelength_but_two_theta_does() -> None:
 def test_thickness_below_q_range_resolution_is_refused() -> None:
     q = np.linspace(0.02, 0.06, 200)  # 2*pi/0.04 = 157 A = 15.7 nm resolution
     y = 500.0 * (1.0 + 0.45 * np.cos(q * 90.0)) + 50.0  # 9 nm: no full fringe
-    with pytest.raises(ValueError, match="Q-range resolution|stands out"):
+    with pytest.raises(ValueError, match="Q-range resolution|stands out|no (fringes|certain)"):
         fft_thickness(q, y, x_axis="q_inv_angstrom", max_thickness_nm=200.0)
 
 
@@ -98,5 +98,5 @@ def test_a_peak_outside_the_limits_is_skipped_when_one_inside_clearly_stands_out
 def test_nothing_standing_out_inside_the_limits_is_refused_with_advice() -> None:
     q = np.linspace(0.007, 0.17, 89)
     y = (q / 0.007) ** -4.0  # a bare Q^-4 decay: only leakage
-    with pytest.raises(ValueError, match="Q-range resolution|stands out"):
+    with pytest.raises(ValueError, match="Q-range resolution|stands out|no (fringes|certain)"):
         fft_thickness(q, y, x_axis="q_inv_angstrom")
