@@ -75,6 +75,7 @@ from quantized.routes import (
     jobs_api,
     magnetic,
     magnetic_derived,
+    magnetic_transition,
     magnetometry,
     map_analysis,
     map_grid,
@@ -346,6 +347,7 @@ def create_app(
     application.include_router(superconductor.router)
     application.include_router(magnetic.router)
     application.include_router(magnetic_derived.router)
+    application.include_router(magnetic_transition.router)
     application.include_router(aggregate.router)
     application.include_router(map_ops.router)
     application.include_router(map_stack_fit.router)

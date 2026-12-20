@@ -306,6 +306,9 @@ def savefig_bytes(
     see_through_legends(fig)  # every exported legend: one see-through face, opaque frame
     for ax in fig.axes:  # layout and legends are final: peak labels are laid out for this figure
         place_marked_peak_labels(ax)
+    settle = getattr(fig, "_qz_settle_layout", None)  # figure_layout: text grown after the layout
+    if callable(settle):
+        settle()
     rasterize_heavy_markers(fig, fmt, kwargs)  # over 20,000 markers: rasterized in a vector figure
     pages = pdf_page_sink.get()
     if pages is not None and fmt == "pdf":
