@@ -23,7 +23,7 @@ import { sanitizeExportSeriesStyles } from "./publicationStyles";
 import { PLOT_MARKS, type PlotMark } from "./plotMarks";
 import { sanitizeFigureEncoding } from "./figureEncoding";
 import type { FigureOverlays } from "./figureOverlays";
-import { sanitizePlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import { decodeCell } from "./nonFiniteCells";
 import type { DataStruct } from "./types";
 

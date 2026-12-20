@@ -8,7 +8,8 @@ vi.mock("../lib/api/figureBatch", () => ({ exportFigureBatch: vi.fn(async (specs
 
 import { readChartView } from "../lib/chartView";
 import { createFigureDocument } from "../lib/figureDocument";
-import { defaultPlotView, sanitizePlotView } from "../lib/plotview";
+import { defaultPlotView } from "../lib/plotview";
+import { sanitizePlotView } from "../lib/plotviewRead";
 import type { Dataset } from "../lib/types";
 import { exportSavedFiguresPdf } from "./exportSavedFigures";
 import { useApp } from "./useApp";
