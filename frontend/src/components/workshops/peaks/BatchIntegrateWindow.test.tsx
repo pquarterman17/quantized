@@ -11,6 +11,7 @@ import { integratePeaksBatch, type IntegrateBatchPeak } from "../../../lib/api/p
 import type { DataStruct } from "../../../lib/types";
 import { analysisResultsReset } from "./batchIntegrateTestSetup";
 import { useApp } from "../../../store/useApp";
+import { problemLine } from "./BatchIntegrateResults";
 import BatchIntegrateWindow from "./BatchIntegrateWindow";
 
 vi.mock("../../../lib/api/peaks", () => ({ integratePeaksBatch: vi.fn() }));
@@ -53,6 +54,14 @@ beforeEach(() => {
   });
 });
 
+describe("problemLine", () => {
+  it("names the window only when there are several and the reason does not", () => {
+    expect(problemLine("a.csv", 2, "needs I (cps)", true)).toBe("a.csv, window 2: needs I (cps)");
+    expect(problemLine("a.csv", 1, "needs I (cps)", false)).toBe("a.csv: needs I (cps)");
+    expect(problemLine("a.csv", 2, "window 2 [8, 12]: no points in the window", true)).toBe("a.csv: window 2 [8, 12]: no points in the window");
+  });
+});
+
 describe("BatchIntegrateWindow", () => {
   it("integrates the picked datasets, tabulates, exports CSV and adds the trend vs temperature", async () => {
     render(<BatchIntegrateWindow seedPeaks={[{ center: 1, fwhm: 0.5 }]} onClose={() => {}} />);
@@ -66,7 +75,7 @@ describe("BatchIntegrateWindow", () => {
     expect(within(table).getByText("hot")).toBeInTheDocument();
     // the cell says one word; the reason, with its sheet and window, has the full width under the table
     expect(screen.getByText("failed")).toHaveAttribute("title", "needs I (cps); this sheet has x, Q (cps)");
-    expect(within(screen.getByRole("list", { name: "batch integration problems" })).getByText(/^.+, .+: needs I \(cps\); this sheet has x, Q \(cps\)$/)).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "batch integration problems" })).getByText(/^[^,]+: needs I \(cps\); this sheet has x, Q \(cps\)$/)).toBeInTheDocument();
     const body = vi.mocked(integratePeaksBatch).mock.calls[0][0];
     expect(body.labels).toEqual(["hot", "cold"]);
     expect(body.regions).toEqual([[0.5, 1.5]]);
