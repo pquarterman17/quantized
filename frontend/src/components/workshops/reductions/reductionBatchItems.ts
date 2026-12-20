@@ -41,9 +41,12 @@ export const FFT_THICKNESS_BATCH_HEADERS = ["Thickness (nm)", "Uncertainty (nm)"
 export const REFLECTIVITY_FFT_BATCH_HEADERS = [
   "Thickness (nm)", "Peaks", "All thicknesses (nm)", "Superlattice period (nm)",
 ] as const;
-export const PAWLEY_BATCH_HEADERS = ["a (Å)", "b (Å)", "c (Å)", "Rwp", "Rwp (background only)", "Reflections"] as const;
+export const PAWLEY_BATCH_HEADERS = ["a (Å)", "b (Å)", "c (Å)", "Rwp (%)", "Rwp, background only (%)", "Reflections"] as const;
 
 const num = (v: number | null | undefined): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/** A fraction as percent: the single run prints Rwp in percent, so the batch row does too. */
+const percent = (v: number | null | undefined): number | null => (typeof v === "number" && Number.isFinite(v) ? v * 100 : null);
 
 /** A worksheet's analysis view and the index of its intensity channel. */
 function readScan(dataset: Dataset, channel: string): { data: DataStruct; col: number } {
@@ -79,7 +82,10 @@ export async function fftThicknessBatchItem(
   const r = await fftThickness(fftThicknessBody(data, col, s));
   return {
     values: [num(r.thickness_nm), num(r.uncertainty_nm), r.n_points],
-    warnings: r.uncertainty_nm == null ? ["Uncertainty: the FFT peak width could not be bracketed."] : [],
+    warnings: [
+      ...(r.uncertainty_nm == null ? ["Uncertainty: the FFT peak width could not be bracketed."] : []),
+      ...(r.refraction?.note ? [`Refraction: ${r.refraction.note}`] : []),
+    ],
   };
 }
 
@@ -160,7 +166,7 @@ export async function pawleyBatchItem(
     });
   }
   return {
-    values: [num(r.cell[0]), num(r.cell[1]), num(r.cell[2]), num(r.rwp), num(r.rwp_background), r.n_peaks],
+    values: [num(r.cell[0]), num(r.cell[1]), num(r.cell[2]), percent(r.rwp), percent(r.rwp_background), r.n_peaks],
     warnings: verdict ? [verdict] : [],
   };
 }

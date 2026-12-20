@@ -13,7 +13,7 @@ import { reflectivityFft } from "../../../lib/api/reductions";
 import type { ReflectivityFftResult } from "../../../lib/reductionTypes";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { analysisData } from "../../../lib/rowstate";
-import type { Dataset, DataStruct } from "../../../lib/types";
+import type { Dataset } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { recordedPickExtra, reflectivityFftSeed } from "../../../lib/reductionsReopenSeed";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
@@ -24,6 +24,7 @@ import { datasetInputsToken } from "../workbench/inputsKey";
 import { useRunStamp } from "../workbench/useRunStamp";
 import { type ReflFftPreprocess, type ReflectivityFftSettings, criticalQProblem, gapProblem, ownScan, reflectivityFftBody, xIsQ } from "./reductionRequests";
 import { defaultReductionColumn, reductionColumns, type ReductionColumn } from "./reductionColumns";
+import { thicknessSpectrumData } from "./thicknessSpectrumData";
 
 export type { ReflFftPreprocess };
 
@@ -193,15 +194,10 @@ export function useReflectivityFft(): ReflectivityFftState {
     xKey: null, // the reflectivity is read against the worksheet's own X (reflectivityFftBody reads d.time)
     settings: { ...(ran.inputs as Record<string, unknown>), thicknessesNm: result.thicknesses_nm, n: result.thickness_axis.length },
     reopenExtra: ran.pick, // the column by position and name, so a reopen proves it is still there
+    quiet: true, // the window keeps its own spectrum: a flip to the new sheet hid the result
     status: `added reflectivity-FFT spectrum (${result.thicknesses_nm.length} peak${result.thicknesses_nm.length === 1 ? "" : "s"})`,
     output: () => {
-      const data: DataStruct = {
-        time: result.thickness_axis,
-        values: result.fft_magnitude.map((v) => [v]),
-        labels: ["FFT magnitude"],
-        units: [""],
-        metadata: { reduction: "reflectivity-fft", thicknesses_nm: result.thicknesses_nm },
-      };
+      const data = thicknessSpectrumData(result.thickness_axis, result.fft_magnitude, { reduction: "reflectivity-fft", thicknesses_nm: result.thicknesses_nm });
       return { name: `${ran.sourceName} (refl FFT)`, data };
     },
   } : null);

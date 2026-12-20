@@ -126,6 +126,26 @@ describe("useFftThickness", () => {
     expect(datasets[1].data.labels).toEqual(["FFT magnitude"]);
   });
 
+  it("names the library sheet's axes (X Thickness in nm, not \"x\") and stays on its own spectrum (S19)", async () => {
+    vi.mocked(fftThickness).mockResolvedValue({
+      thickness_nm: 55.5, uncertainty_nm: null, wavelength_a: 1.5406,
+      two_theta_range: [10, 40], fft_magnitude: [0, 1, 2], thickness_axis: [0, 10, 20], n_points: 4,
+    });
+    const { result } = renderHook(() => useFftThickness());
+    await act(async () => {
+      await result.current.compute();
+    });
+    act(() => result.current.toLibrary());
+    const added = useApp.getState().datasets[1]!;
+    expect(added.data.metadata).toMatchObject({ x_column_name: "Thickness", x_column_unit: "nm", reduction: "fft-thickness" });
+    expect(added.data.units).toEqual(["arb. units"]);
+    // the window keeps reading its own scan: no flip to the new sheet and its "x axis is x" refusal
+    expect(useApp.getState().activeId).toBe("d1");
+    expect(result.current.active?.id).toBe("d1");
+    expect(result.current.result?.thickness_nm).toBe(55.5);
+    expect(result.current.error).toBeNull();
+  });
+
   it("records the 2θ axis it read (the worksheet's own X) as the input X range (acceptance C9)", async () => {
     vi.mocked(fftThickness).mockResolvedValue({
       thickness_nm: 55.5, uncertainty_nm: null, wavelength_a: 1.5406,

@@ -20,7 +20,8 @@ import { analyzeRsm, rsmBoxCut, rsmStrain, type BoxCutRequest } from "../../../l
 import { rulerBoxBody } from "../../../lib/roi";
 import { buildPeakRuler, defaultPeakForCut, peakHasQCentre, withPeakCutLabel, type PeakCutKind } from "../../../lib/rsmPeakCut";
 import type { Dataset, RsmPeak, RsmStrainResponse } from "../../../lib/types";
-import { useActiveDataset, useApp } from "../../../store/useApp";
+import { useApp } from "../../../store/useApp";
+import { isRsmDataset, useRsmSource } from "./rsmSource";
 import { mapCutCommit, useCutLanding } from "../../Stage/useCutLanding";
 import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
@@ -75,12 +76,7 @@ export function cutTarget(isRsm: boolean, peaks: RsmPeak[] | null): { peak: RsmP
   return { peak, reason: null };
 }
 
-/** A dataset is an RSM when the 2D parser flagged it and Q-space is present. */
-export function isRsmDataset(ds: Dataset | null): boolean {
-  if (!ds) return false;
-  const is2d = ds.data.metadata?.["is2D"] === true;
-  return is2d && ds.data.labels.includes("Qx") && ds.data.labels.includes("Qz");
-}
+export { isRsmDataset };
 
 /** Pull the substrate + film Q-centres from a peak list (by classification,
  *  falling back to the two brightest). Returns null if either lacks finite Q. */
@@ -97,7 +93,7 @@ export function strainPair(
 }
 
 export function useRsm(): RsmState {
-  const active = useActiveDataset();
+  const active = useRsmSource(); // the map, even while one of its own cuts is the active sheet
   const setRsmPeaks = useApp((s) => s.setRsmPeaks);
   const setMapRuler = useApp((s) => s.setMapRuler);
   const setMapRoi = useApp((s) => s.setMapRoi);
@@ -114,6 +110,7 @@ export function useRsm(): RsmState {
   const seq = useRef(0);
   const stamp = useRunStamp(JSON.stringify([datasetInputsToken(active), nPeaks]));
   const nPeaksNow = useLatestRef(nPeaks);
+  const sourceIdNow = useLatestRef(active?.id ?? null);
   const stale = peaks !== null && stamp.stale;
   const staleNow = useLatestRef(stale);
   // The map overlay draws the published peaks: take them off while out of date,
@@ -159,7 +156,7 @@ export function useRsm(): RsmState {
       }
       if (active.pending) await afterCommit();
       else if (mine !== seq.current) return;
-      if (useApp.getState().activeId !== ds.id) return;
+      if (sourceIdNow.current !== ds.id) return;
       const request = (mine = ++seq.current);
       const launchKey = stamp.launchKey();
       const res = await analyzeRsm({ dataset: ds.data, n_peaks: nPeaksNow.current });

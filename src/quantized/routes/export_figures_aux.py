@@ -55,6 +55,8 @@ class MapLabel(BaseModel):
     x: float
     y: float
     text: str
+    # A peak marker (the RSM map's cross and its name) instead of a boxed label.
+    marker: bool = False
 
 
 class MapNativeCells(BaseModel):

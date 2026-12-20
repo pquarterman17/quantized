@@ -210,7 +210,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
       loading: !payloadFresh,
       view: {
         cmap, palette: page.pageStops ?? undefined, look: page.look, logZ, colorLimits: page.colorLimits, contour: { on: contourOn, levelCount: contourLevelCount, scale: contourScale },
-        cellLabels: mapView.cellLabels, cellNative, scaleBar: mapView.scaleBar, polygon: polygon.polygon?.points,
+        cellLabels: mapView.cellLabels, cellNative, scaleBar: mapView.scaleBar, polygon: polygon.polygon?.points, peaks: rsmPeaks && rsmPeaks.datasetId === dsId ? rsmPeaks.peaks : undefined,
         marks: { slices: mapView.slices, annotations: mapView.annotations, space: cutSpace }, view3d: mapView.view3d, source: mapActive ? { data: mapActive.data, keys } : undefined,
       },
       stem: active?.name.replace(/\.[^.]+$/, "") ?? "map", setStatus, setView3d: (v: Parameters<typeof setMapView3d>[1]) => setMapView3d(dsId, v),

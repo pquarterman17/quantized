@@ -378,8 +378,7 @@ function cloudBoxProfile(
   const n = xs.length;
 
   const doRotate = angleDeg !== 0;
-  const cx = (xMin + xMax) / 2;
-  const cy = (yMin + yMax) / 2;
+  const [cx, cy] = [(xMin + xMax) / 2, (yMin + yMax) / 2];
   const rad = -angleDeg * DEG2RAD;
   const cosA = Math.cos(rad);
   const sinA = Math.sin(rad);
@@ -392,7 +391,8 @@ function cloudBoxProfile(
   const collapseX = collapse === "x";
   const edgeLo = collapseX ? (wrapX ? 0 : xMin) : wrapY ? 0 : yMin;
   const edgeHi = collapseX ? (wrapX ? xSpan : xMax) : wrapY ? ySpan : yMax;
-  const offset = collapseX ? (wrapX ? xMin : 0) : wrapY ? yMin : 0;
+  const origin = angleDeg !== 0 && wrap == null ? (collapseX ? cx : cy) : 0; // rotated: distance from the box centre
+  const offset = collapseX ? (wrapX ? xMin : -origin) : wrapY ? yMin : -origin;
   const binWidth = (edgeHi - edgeLo) / nBins;
 
   const sums = new Float64Array(nBins);

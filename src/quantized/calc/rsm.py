@@ -17,7 +17,10 @@ Relaxation measures how far the film has departed from pseudomorphism
 
     R = (Qx_film - Qx_sub) / (Qx_bulk - Qx_sub)   # 0 = strained, 1 = relaxed
 
-Returned absolute lattices use the nominal ``a = 2*pi/|Q|`` (consistent ratios).
+The returned ``a_*_parallel`` / ``a_*_perp`` are ``2*pi/|Qx|`` and ``2*pi/|Qz|``,
+NOT lattice parameters: a lattice parameter is ``|(h,k,l) component| * 2*pi/|Q|``
+and needs the reflection's Miller indices, which this function does not have.
+Only their ratios (the strains) are meaningful.
 
 Pure calc layer — no fastapi/pydantic. Mirrors the MATLAB function's outputs.
 """
@@ -34,28 +37,32 @@ __all__ = ["rsm_strain"]
 # so a symmetric reflection with Qx == 0 gives a finite nominal lattice).
 _EPS = sys.float_info.epsilon
 
-# Below this |Qx|/|Qz| ratio, treat a peak's in-plane offset as degenerate
-# (fit-centroid noise on a symmetric reflection) rather than a genuine
-# asymmetric measurement, and refuse eps_parallel.
+# How far a peak must sit from the surface normal before its Qx means anything.
 #
-# Chosen as tan(0.1 deg), i.e. "this peak sits within 0.1 deg of the surface
-# normal", for two reasons, checked against real and synthetic data rather
-# than picked in the abstract:
-#   - The confirmed defect (epytaxy_rsm.xrdml, a real symmetric (00L) scan)
-#     fits substrate/film |Qx|/|Qz| ratios of ~1.7e-4 and ~9.5e-5 -- an
-#     angular offset of ~0.005-0.01 deg, i.e. pure peak-centroid fit noise
-#     on a scan with no genuine in-plane component. tan(0.1 deg) sits a full
-#     order of magnitude above that noise floor.
-#   - A deliberately asymmetric reflection (measured off-normal on purpose,
-#     e.g. {105}, {113}, {224}-type geometries used specifically to access
-#     in-plane strain) is offset by several tenths of a degree at minimum,
-#     commonly several degrees -- an order of magnitude below tan(0.1 deg)
-#     on the other side. The repo's own golden RSM fixture (calc_rsm.json)
-#     exercises this: its asymmetric substrate/film pair sits at ratios of
-#     ~0.9-1.3% (~0.5-0.7 deg off-normal), 5-7x above this threshold.
-# 0.1 deg is not tuned to either dataset -- it is the round number that
-# falls in the (10x, 5x) gap between them.
-_QX_DEGENERACY_RATIO = math.tan(math.radians(0.1))  # ~1.745e-3
+# A peak's tilt is atan(|Qx|/|Qz|). Two things put a peak a little off the
+# normal without the reflection being asymmetric: a substrate offcut (mostly
+# under 1 deg, vicinal wafers up to a few deg) and a sample that is not
+# aligned to the normal. Both rotate the substrate AND the film peak by about
+# the same angle, so Qx_sub/Qx_film then measures |Q_sub|/|Q_film|, not an
+# in-plane strain. A genuinely asymmetric reflection is chosen to be far from
+# the normal: perovskite (103) 18.4 deg, (113) 25.2, (104) 14.0, (105) 11.3,
+# GaN (10-15) 20.6, Si (224) 35.3; the shallowest in common use, (1 0 10)
+# of GaN, is 10.6 deg.
+#
+# Two limits follow from that:
+#   - below _QX_DEGENERACY_RATIO = tan(0.5 deg) the in-plane strain is refused.
+#     Checked against the real files: epytaxy_rsm.xrdml (symmetric (00L)) fits
+#     0.005-0.01 deg, xrayutilities_rsm_pixcel.xrdml (symmetric, shared tilt of
+#     0.27 deg on both peaks) printed a 2.45 % in-plane strain that was only a
+#     0.02 deg difference of two peak centres. 0.5 deg is above both and still
+#     below the 0.5-0.7 deg of the repo's synthetic asymmetric fixtures
+#     (calc_rsm.json), which stay as they are.
+#   - between 0.5 and _QX_TILT_RATIO = tan(3 deg) the number is returned but
+#     flagged: a tilt of up to 1 deg from an offcut is common there and the
+#     app cannot tell it from a real offset. Above 3 deg, three times the
+#     usual offcut and well under any real asymmetric reflection, it is trusted.
+_QX_DEGENERACY_RATIO = math.tan(math.radians(0.5))  # ~8.73e-3
+_QX_TILT_RATIO = math.tan(math.radians(3.0))  # ~5.24e-2
 
 
 def _qx_degenerate(qx: float, qz: float) -> bool:
@@ -81,10 +88,11 @@ def rsm_strain(
     ``a_sub_perp``, ``a_film_parallel``, ``a_film_perp``, ``relaxation``,
     ``warnings``.
 
-    ``eps_parallel`` is NaN whenever either peak's ``Qx`` is degenerate --
-    indistinguishable from zero relative to its own ``Qz`` (see
-    ``_QX_DEGENERACY_RATIO`` for the threshold and its physical
-    justification). This covers the exact-symmetric case (``Qx == 0``) and,
+    ``eps_parallel`` is NaN whenever either peak is less than 0.5 deg from
+    the surface normal (``|Qx|/|Qz|`` below ``_QX_DEGENERACY_RATIO``, see its
+    comment for the limit and the data behind it), and carries a warning when
+    either is between 0.5 and 3 deg, where a substrate offcut or sample tilt
+    looks the same as a real offset. This covers the exact-symmetric case (``Qx == 0``) and,
     critically, the far more common *near*-symmetric case: a fitted peak
     whose ``Qx`` is nonzero only because of fit-centroid noise, not because
     the reflection is genuinely asymmetric. ``eps_parallel = Qx_sub/Qx_film -
@@ -115,15 +123,24 @@ def rsm_strain(
         eps_par = math.nan
         warnings.append(
             "eps_parallel: substrate/film reflection is symmetric or near-symmetric "
-            f"(|Qx|/|Qz| below tan(0.1 deg) ~= {_QX_DEGENERACY_RATIO:.2e} for at least "
+            f"(|Qx|/|Qz| below tan(0.5 deg) ~= {_QX_DEGENERACY_RATIO:.2e} for at least "
             "one peak) -- in-plane strain is not measurable from this reflection. "
             "Use a genuinely asymmetric reflection (substantial Qx) for eps_parallel."
         )
     else:
         eps_par = qx_sub / qx_film - 1
+        tilt = min(abs(qx_sub / qz_sub), abs(qx_film / qz_film))
+        if tilt < _QX_TILT_RATIO:
+            warnings.append(
+                "eps_parallel: a peak is only "
+                f"{math.degrees(math.atan(tilt)):.2f} deg from the surface normal, within the "
+                "tilt a substrate offcut or sample misalignment gives both peaks; the "
+                "in-plane strain may be that tilt. Use a reflection more than 3 deg off the "
+                "normal."
+            )
     eps_perp = qz_sub / qz_film - 1
 
-    # Nominal absolute lattices (|Q| = 2*pi/a for any (hkl); consistent ratios).
+    # 2*pi/|Qx| and 2*pi/|Qz| -- not lattice parameters (that needs hkl); ratios only.
     two_pi = 2.0 * math.pi
     a_sub_par = two_pi / max(abs(qx_sub), _EPS)
     a_sub_perp = two_pi / abs(qz_sub)

@@ -208,6 +208,47 @@ describe("useRsm — peak-anchored radial/transverse cuts", () => {
     expect(landed.data.metadata?.["rsm_cut_kind"]).toBe("radial");
   });
 
+  it("stays on the map after a cut lands: peaks kept, the second cut can be taken (S19)", async () => {
+    vi.mocked(rsmBoxCut).mockResolvedValue(CUT_RESULT);
+    vi.mocked(analyzeRsm).mockResolvedValue({
+      peaks: [peak(1, "substrate", [0.5, 4.0]), peak(2, "film", [0.4, 3.8])], n_peaks_found: 2,
+    } as never);
+    const { result } = renderHook(() => useRsm());
+    await act(async () => {
+      await result.current.analyze();
+    });
+    await act(async () => {
+      await result.current.radialCut(result.current.peaks![1]!);
+    });
+    const cut = useApp.getState().datasets.at(-1)!;
+    expect(useApp.getState().activeId).toBe(cut.id); // the cut is the active sheet now
+    expect(result.current.isRsm).toBe(true);
+    expect(result.current.active?.id).toBe("d1"); // ...and the map is still the window's source
+    expect(result.current.peaks).toHaveLength(2);
+    expect(result.current.cutDisabledReason).toBeNull();
+    await act(async () => {
+      await result.current.transverseCut(result.current.peaks![1]!);
+    });
+    expect(rsmBoxCut).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(rsmBoxCut).mock.calls[1]![0].angle).toBeCloseTo((Math.atan2(3.8, 0.4) * 180) / Math.PI + 90);
+  });
+
+  it("does not hold on to the map when another, unrelated sheet is chosen", async () => {
+    vi.mocked(analyzeRsm).mockResolvedValue({ peaks: [peak(1, "substrate", [0.5, 4.0])], n_peaks_found: 1 } as never);
+    const { result } = renderHook(() => useRsm());
+    await act(async () => {
+      await result.current.analyze();
+    });
+    act(() => {
+      useApp.setState({
+        datasets: [...useApp.getState().datasets, { id: "other", name: "other.dat", data: NOT_RSM }],
+        activeId: "other",
+      });
+    });
+    expect(result.current.isRsm).toBe(false);
+    expect(result.current.peaks).toBeNull();
+  });
+
   it("transverseCut rotates 90° from radialCut and labels itself distinctly", async () => {
     vi.mocked(rsmBoxCut).mockResolvedValue(CUT_RESULT);
     const { result } = renderHook(() => useRsm());

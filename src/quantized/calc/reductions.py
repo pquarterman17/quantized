@@ -50,8 +50,12 @@ def williamson_hall(
     Williamson-Hall (uniform strain model): ``beta*cos(theta) = K*lambda/D
     + 4*eps*sin(theta)``; a linear fit of beta*cos(theta) vs 4*sin(theta)
     gives slope = microstrain and intercept = K*lambda/D. Instrumental
-    broadening is subtracted in quadrature (clamped at 1e-16 like MATLAB
-    when a peak is narrower than the instrument).
+    broadening is subtracted in quadrature. A peak no wider than the
+    instrument has no width left to analyse: its squared width is clamped at
+    1e-16 (like MATLAB), and the result says how many peaks were clamped
+    (``clamped_peaks``, with a sentence in ``warnings``). If every peak is
+    clamped the instrument width is larger than every peak and there is
+    nothing to fit, so that is an error.
     """
     tt = np.asarray(two_theta_deg, dtype=float).ravel()
     fw = np.asarray(fwhm_deg, dtype=float).ravel()
@@ -77,9 +81,16 @@ def williamson_hall(
     beta_meas = np.asarray(fw * (math.pi / 180.0), dtype=float)
 
     beta_inst = instrumental_broadening_deg * (math.pi / 180.0)
+    clamped = 0
     if beta_inst > 0:
         beta_sq = np.asarray(beta_meas**2 - beta_inst**2, dtype=float)
-        # MATLAB warns and clamps when the instrument is broader than a peak.
+        clamped = int(np.count_nonzero(beta_sq <= 1e-16))
+        if clamped == n:
+            raise ValueError(
+                f"the instrument width ({instrumental_broadening_deg:g} deg) is larger "
+                f"than every peak (widest {float(fw.max()):g} deg), so no peak width is "
+                "left to analyse; lower the instrument width"
+            )
         beta_sq = np.asarray(np.maximum(beta_sq, 1e-16), dtype=float)
         beta = np.asarray(np.sqrt(beta_sq), dtype=float)
     else:
@@ -101,7 +112,17 @@ def williamson_hall(
     y_fit = design @ coeffs
     ss_res = float(np.sum((y - y_fit) ** 2))
     ss_tot = float(np.sum((y - np.mean(y)) ** 2))
-    r2 = 1.0 if ss_tot < np.finfo(float).eps else 1.0 - ss_res / ss_tot
+    # "y does not vary" must be judged against the size of y: widths are ~1e-3
+    # rad, so ss_tot is ~1e-7 or far smaller for a real fit, and an absolute
+    # machine-epsilon test called every such fit perfect (R^2 forced to 1).
+    flat = ss_tot <= (4.0 * np.finfo(float).eps) ** 2 * float(np.sum(y**2))
+    r2 = 1.0 if flat else 1.0 - ss_res / ss_tot
+    warnings: list[str] = []
+    if clamped:
+        warnings.append(
+            f"{clamped} of {n} peak widths are not wider than the instrument width and "
+            "were set to zero width before the fit"
+        )
 
     return {
         "grain_size_nm": grain_size_nm,
@@ -110,6 +131,8 @@ def williamson_hall(
         "plot_x": x.tolist(),
         "plot_y": y.tolist(),
         "fit_line": [slope, intercept],
+        "clamped_peaks": clamped,
+        "warnings": warnings,
     }
 
 

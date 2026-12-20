@@ -42,6 +42,8 @@ export interface XrdMatchCandidate {
   mean_abs_delta: number;
   matches: XrdMatchPeak[];
   step?: number;
+  /** Accepted phases only: other phases the data cannot tell from this one (same FOM, same peaks). */
+  ties?: string[];
 }
 
 export interface XrdMatchResult {

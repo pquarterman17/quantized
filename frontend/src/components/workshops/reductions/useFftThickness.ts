@@ -14,7 +14,7 @@ import { fftThickness } from "../../../lib/api/reductions";
 import type { FftThicknessResult } from "../../../lib/reductionTypes";
 import { analysisData } from "../../../lib/rowstate";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
-import type { Dataset, DataStruct } from "../../../lib/types";
+import type { Dataset } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { fftThicknessSeed, recordedPickExtra } from "../../../lib/reductionsReopenSeed";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
@@ -26,6 +26,7 @@ import { useRunStamp } from "../workbench/useRunStamp";
 import { type FftThicknessSettings, fftThicknessBody, gapProblem, ownScan } from "./reductionRequests";
 import { type FftXAxis, fftXAxisOf } from "./xAxisKind";
 import { defaultReductionColumn, reductionColumns, type ReductionColumn } from "./reductionColumns";
+import { thicknessSpectrumData } from "./thicknessSpectrumData";
 
 // Version 3: the x axis is read by name (2θ or Q) and recorded; a peak outside the resolvable range is skipped.
 const FFT_THICKNESS_PRODUCER = { id: "fft-thickness", label: "FFT thickness", version: 3 } as const;
@@ -184,15 +185,10 @@ export function useFftThickness(): FftThicknessState {
     xKey: null, // two_theta is the worksheet's own X (fftThicknessBody reads d.time)
     settings: { ...computed.inputs, thicknessNm: computed.res.thickness_nm, n: computed.res.thickness_axis.length },
     reopenExtra: computed.pick, // the column by position and name, so a reopen proves it is still there
+    quiet: true, // the window keeps its own spectrum: a flip to the new sheet showed "x axis is x" and hid the result
     status: `added FFT-thickness spectrum (${computed.res.thickness_nm.toFixed(2)} nm)`,
     output: () => {
-      const data: DataStruct = {
-        time: computed.res.thickness_axis,
-        values: computed.res.fft_magnitude.map((v) => [v]),
-        labels: ["FFT magnitude"],
-        units: [""],
-        metadata: { reduction: "fft-thickness", thickness_nm: computed.res.thickness_nm },
-      };
+      const data = thicknessSpectrumData(computed.res.thickness_axis, computed.res.fft_magnitude, { reduction: "fft-thickness", thickness_nm: computed.res.thickness_nm });
       return { name: `${computed.sourceName} (FFT thickness)`, data };
     },
   } : null);

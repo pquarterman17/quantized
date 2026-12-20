@@ -143,6 +143,13 @@ describe("pawleyVerdict", () => {
       .toMatch(/explain little beyond the background/);
   });
 
+  it("says what the weak-fit warning means and what to do next (S19)", () => {
+    const text = pawleyVerdict({ ...base, rwp: 0.296, rwp_initial: 0.3, rwp_background: 0.377 }, true) ?? "";
+    expect(text).toMatch(/space group and the start cell with the marked reflections/);
+    expect(text).toMatch(/more reflections always fits at least as well/);
+    expect(text).toMatch(/so can a right cell on a pattern with few or weak peaks/);
+  });
+
   it("tolerates a noise-level rise from an already-right start", () => {
     expect(pawleyVerdict({ ...base, rwp: 0.05 * (1 + 1e-4), rwp_initial: 0.05 }, true)).toBeNull();
   });

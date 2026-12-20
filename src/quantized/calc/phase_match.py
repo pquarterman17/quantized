@@ -326,6 +326,19 @@ def _candidates(
     return cands, skipped
 
 
+def _ties(top: dict[str, Any], others: list[dict[str, Any]]) -> list[str]:
+    """Names of the other candidates the data cannot tell from ``top``: the same FOM as
+    the table prints it (two decimals) AND the same peaks matched. The sort order picks
+    one of them; the answer must say both."""
+    key = {m["peak_index"] for m in top["matches"]}
+    return [
+        o["name"]
+        for o in others
+        if round(o["fom"], 2) == round(top["fom"], 2)
+        and {m["peak_index"] for m in o["matches"]} == key
+    ]
+
+
 def match_phases(
     peaks: Sequence[float],
     *,
@@ -407,7 +420,7 @@ def match_phases(
         if not scored or scored[0][1]["fom"] < min_fom:
             break
         order, top = scored[0]
-        accepted.append({**top, "step": step + 1})
+        accepted.append({**top, "step": step + 1, "ties": _ties(top, [s for _o, s in scored[1:]])})
         got = {m["peak_index"] for m in top["matches"]}
         explained += [tts[i] for i in remaining if i in got]
         remaining = [i for i in remaining if i not in got]

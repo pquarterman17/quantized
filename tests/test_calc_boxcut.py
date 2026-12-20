@@ -269,6 +269,29 @@ def test_rotated_box_recovers_ridge_axis_aligned_box_smears_it() -> None:
     assert abs(peak_v) <= bin_width
 
 
+def test_rotated_cut_x_is_the_distance_from_the_box_centre_not_the_maps_axis() -> None:
+    """S19: a rotated cut's x was titled with the column ("Qx") and carried the
+    box centre's offset; it is the distance along the cut, zero at the centre."""
+    ds = _ridge_dataset()
+    cx, cy, half = 3.0, 3.0, 6.0  # the ridge's own line passes through (3, 3)
+    out = box_cut(
+        ds, x_min=cx - half, x_max=cx + half, y_min=cy - 1.5, y_max=cy + 1.5,
+        collapse="x", reduce="sum", n_bins=24, angle=45.0,
+    )
+    assert out.metadata["x_column_name"] == "Distance along the cut"
+    assert out.time.min() == pytest.approx(-half + half / 24)  # centred on the box, not on cx
+    assert out.time.max() == pytest.approx(half - half / 24)
+    assert out.units[0] == "counts, summed over the strip"  # a sum of counts says it is a sum
+    across = box_cut(
+        ds, x_min=cx - half, x_max=cx + half, y_min=cy - 1.5, y_max=cy + 1.5,
+        collapse="y", reduce="mean", n_bins=10, angle=45.0,
+    )
+    assert across.metadata["x_column_name"] == "Distance across the cut"
+    assert across.units[0] == "counts, mean over the strip"
+    flat = box_cut(ds, x_min=-5.0, x_max=5.0, y_min=-5.0, y_max=5.0, collapse="x", n_bins=10)
+    assert flat.metadata["x_column_name"] == "2Theta"  # axis-parallel cuts keep the column's name
+
+
 def test_angle_zero_matches_unspecified_angle() -> None:
     ds = _ridge_dataset()
     explicit = box_cut(

@@ -22,6 +22,7 @@ import { Button } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { useRunStamp } from "../workbench/useRunStamp";
+import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
 
 const hint = { marginTop: 8, color: "var(--text-faint)" } as const;
 
@@ -47,9 +48,12 @@ export default function PhaseSearchPanel({ inputs, onUse, onOverlay }: {
   const [confirmedFor, setConfirmedFor] = useState<number | null>(null);
   const confirmed = confirmedFor === wavelength;
   const [result, setResult] = useState<XrdMatchResult | null>(null);
+  /** Phases that DO match at twice the tolerance, when none does at the one set (else null). */
+  const [wider, setWider] = useState<{ tolerance: number; names: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const token = useRef(0);
+  const reveal = useRevealAfterRun(result, busy);
   const refLines = useApp((st) => st.refLines);
   const patterns = useMemo(() => patternsFromRefLines(refLines), [refLines]);
   const stamp = useRunStamp(JSON.stringify([peaks, wavelength, tolerance, twoThetaMin, twoThetaMax, patterns]));
@@ -69,16 +73,21 @@ export default function PhaseSearchPanel({ inputs, onUse, onOverlay }: {
     setBusy(true);
     setError(null);
     try {
-      const r = await xrdMatch({
-        peaks, wavelength, tolerance, two_theta_min: twoThetaMin, two_theta_max: twoThetaMax, patterns,
-      });
+      const body = { peaks, wavelength, tolerance, two_theta_min: twoThetaMin, two_theta_max: twoThetaMax, patterns };
+      const r = await xrdMatch(body);
+      // Nothing reaches the limit: would the same search at twice the tolerance find something?
+      // The answer says so, since the usual cause is a tolerance a little too tight for the cell.
+      const doubled = Math.min(5, tolerance * 2);
+      const second = r.phases.length === 0 && doubled > tolerance ? await xrdMatch({ ...body, tolerance: doubled }) : null;
       if (mine === token.current) {
         stamp.record(launchKey);
         setResult(r);
+        setWider(second && second.phases.length > 0 ? { tolerance: doubled, names: second.phases.map((p) => p.name) } : null);
       }
     } catch (e) {
       if (mine === token.current) {
         setResult(null);
+        setWider(null);
         stamp.record(null);
         setError(e instanceof Error ? e.message : "Phase match failed.");
       }
@@ -100,20 +109,24 @@ export default function PhaseSearchPanel({ inputs, onUse, onOverlay }: {
       {!inputs.problem && ownProblem && <div className="qzk-ds-meta" style={{ ...hint, color: "var(--warn)" }}>{ownProblem}</div>}
       {error && <div className="qzk-ds-meta" style={{ ...hint, color: "var(--danger)" }}>{error}</div>}
       <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-        <Button size="sm" disabled={busy || !!problem} title={problem ?? undefined} onClick={() => void run()}>
+        <Button size="sm" disabled={busy || !!problem} title={problem ?? undefined} onClick={() => { reveal.arm(); void run(); }}>
           {busy ? "Matching…" : "Match phases"}
         </Button>
       </div>
       {stale && <OutOfDateNote block>the peaks, wavelength, tolerance or scan range changed after this search. Search again.</OutOfDateNote>}
-      {result && !stale && <MatchResults result={result} onUse={onUse} onOverlay={onOverlay} />}
+      {result && !stale && <div ref={reveal.ref}><MatchResults result={result} wider={wider} onUse={onUse} onOverlay={onOverlay} /></div>}
     </div>
   );
 }
 
 const ppos = (n: number) => n.toFixed(2);
 
-function MatchResults({ result, onUse, onOverlay }: {
+/** "Iron (FCC) and Iron (BCC)", "A, B and C" (`word` "or": two phases the data cannot tell apart). */
+const nameList = (names: string[], word = "and"): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ${word} ${names[names.length - 1]}`);
+
+function MatchResults({ result, wider, onUse, onOverlay }: {
   result: XrdMatchResult;
+  wider: { tolerance: number; names: string[] } | null;
   onUse: (phase: string) => void;
   onOverlay: (phase: string) => void;
 }) {
@@ -127,22 +140,24 @@ function MatchResults({ result, onUse, onOverlay }: {
       </div>
       <div className="qzk-ds-meta" style={hint} data-testid="xrd-match-accepted">
         {result.phases.length === 0
-          ? `No phase reaches FOM ${ppos(result.min_fom)}: the peaks are unexplained.`
-          : result.phases.map((p) => `${p.step}. ${p.name} (FOM ${ppos(p.fom)}): ${p.matches.map((m) => `${m.two_theta.toFixed(3)}${m.label ? ` ${m.label}` : ""}`).join(", ")}`).join(" | ")}
+          ? wider
+            ? `No phase reaches FOM ${ppos(result.min_fom)} at ±${fmtNum(result.tolerance)}°. At ±${fmtNum(wider.tolerance)}° ${nameList(wider.names)} ${wider.names.length === 1 ? "matches" : "match"}; widen the tolerance to see ${wider.names.length === 1 ? "it" : "them"}.`
+            : `No phase reaches FOM ${ppos(result.min_fom)}: the peaks are unexplained.`
+          : result.phases.map((p) => `${p.step}. ${nameList([p.name, ...(p.ties ?? [])], "or")} (FOM ${ppos(p.fom)}): ${p.matches.map((m) => `${m.two_theta.toFixed(3)}${m.label ? ` ${m.label}` : ""}`).join(", ")}`).join(" | ")}
       </div>
       <div className="qzk-ds-meta" style={hint} data-testid="xrd-match-unexplained">
         {result.unexplained.length === 0 ? "Every peak is explained." : `Unexplained: ${result.unexplained.map((u) => u.two_theta.toFixed(3)).join(", ")}`}
       </div>
       {result.ranked.length > 0 && (
         <div style={{ maxHeight: 240, overflow: "auto", marginTop: 8, border: "1px solid var(--border-subtle)" }}>
-          <table className="qz-data-table" aria-label="phase match" style={{ width: "100%" }}>
+          <table className="qz-data-table" aria-label="phase match" style={{ width: "100%", borderCollapse: "separate", borderSpacing: "4px 2px" }}>
             <thead>
               <tr>
                 <th>Phase</th>
                 <th title="This app's figure of merit (provisional): peaks explained x strong lines seen x agreement">FOM</th>
                 <th title="Peaks matched one-to-one within tolerance">Peaks</th>
-                <th title="Strong reference lines with a peak (no intensities: every line counts)">Strong lines</th>
-                <th>Mean |Δ2θ|</th>
+                <th title="Strong reference lines with a peak (no intensities: every line counts)">Strong</th>
+                <th title="Mean distance between each matched peak and its reference line (° 2θ)">Δ2θ</th>
                 <th />
               </tr>
             </thead>
@@ -182,7 +197,7 @@ function CandidateRow({ c, result, onUse, onOverlay }: {
         {builtin && (
           <>
             <Button size="sm" aria-label={`Index with ${c.name}`} onClick={() => onUse(c.name)}>Index</Button>{" "}
-            <Button size="sm" aria-label={`Show overlay of ${c.name}`} onClick={() => onOverlay(c.name)}>Show overlay</Button>
+            <Button size="sm" aria-label={`Show overlay of ${c.name}`} title="Show this phase's reflections on the plot" onClick={() => onOverlay(c.name)}>Overlay</Button>
           </>
         )}
       </td>

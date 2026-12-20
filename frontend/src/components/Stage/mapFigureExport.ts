@@ -42,6 +42,9 @@ import { effectiveColorLimits, minPositive } from "./mapRender";
 import { extBody } from "./map3dExt";
 import { polygonRing, type Vertex } from "../../lib/roiPolygon";
 import { mapMarks } from "./mapSliceGeometry";
+import { peakMarkerXY } from "./mapRender";
+import { mapExtent } from "./mapPageDraw";
+import type { RsmPeak } from "../../lib/types";
 import { type MapLook, pagePaletteInUse } from "../../lib/mapLook";
 import { legacyContours, resolveContours } from "../../lib/mapLookContour";
 import { lookBody, lookEnds } from "./mapLookExport";
@@ -96,6 +99,8 @@ export interface MapExportView {
   /** The closed polygon ROI shown over this map (data coordinates), drawn in the figure when the
    *  export dialog's "Polygon outline" is Yes (`calc.figure_map_polygon`). */
   polygon?: readonly Vertex[];
+  /** The peak table found for THIS map (the canvas draws a cross and the name at each): the vector figure gets them too. */
+  peaks?: readonly RsmPeak[];
   marks?: { slices: readonly MapSliceDef[]; annotations: readonly MapAnnotation[]; space: CutSpace | null };
 }
 
@@ -182,6 +187,16 @@ export function contoursOf(p: MapPayload, view: MapExportView) {
   return resolveContours(view.look, legacy, zMin, p.zMax, view.logZ) ?? (view.contour.on && !view.look?.kind && !p.page?.frame ? legacyContours(legacy.count, legacy.scale, zMin, p.zMax, view.logZ) : null);
 }
 
+/** The peak markers that sit on this map, as the route's marker labels (data coordinates, off-map ones left out). */
+function peakLabels(p: MapPayload, peaks: readonly RsmPeak[] | undefined): { x: number; y: number; text: string; marker: true }[] {
+  const e = mapExtent(p);
+  const [x0, x1, y0, y1] = [Math.min(e.xmin, e.xmax), Math.max(e.xmin, e.xmax), Math.min(e.ymin, e.ymax), Math.max(e.ymin, e.ymax)];
+  return (peaks ?? []).flatMap((peak) => {
+    const xy = peakMarkerXY(peak, p.xLabel, p.yLabel);
+    return xy && xy[0] >= x0 && xy[0] <= x1 && xy[1] >= y0 && xy[1] <= y1 ? [{ x: xy[0], y: xy[1], text: peak.classification, marker: true as const }] : [];
+  });
+}
+
 /** The /api/export/map-figure body for what this map is showing. Pure. */
 export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportOptions): MapFigureSpec {
   const v3 = view0.view3d;
@@ -194,6 +209,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
   // Slices, labels and the contour overlay are 2-D marks; a 3-D figure has none.
   const marks = view.marks && !v3 ? mapMarks(p, view.marks.slices, view.marks.annotations, view.marks.space) : null;
   const raw = rawSource(p, view);
+  const labels = [...(marks?.labels ?? []), ...(v3 ? [] : peakLabels(p, view.peaks))];
   const contour = v3
     ? {
         // The interactive view's camera (`Map3D/`, `lib/project3d.ts`): the
@@ -225,7 +241,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
     // The canvas letterboxes a map whose axes share a unit (`mapRender.plotRect`).
     ...(!v3 && shouldLockAspect(p.xUnit, p.yUnit) ? { equal_aspect: true } : {}),
     ...(marks?.lines.length ? { lines: marks.lines } : {}),
-    ...(marks?.labels.length ? { labels: marks.labels } : {}),
+    ...(labels.length ? { labels } : {}),
     ...(p.page && !v3 && !raw ? { page: pageBody(p.page, pagePaletteInUse(view.cmap, view.palette, view.look), pageContour(p, view)) } : {}),
     ...(view.polygon && !v3 && polygonRing(view.polygon) ? { polygon: view.polygon.map(([x, y]) => [x, y]) } : {}),
     // The export prints the grid it is given, which a log scale (log10) or colour limits (clamped)
