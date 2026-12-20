@@ -39,7 +39,9 @@ from matplotlib.transforms import Bbox
 from quantized.calc.figure_footer import footer_band
 from quantized.calc.figure_ink_hits import marker_hits, tick_hits
 from quantized.calc.figure_legend_face import set_face
-from quantized.calc.figure_legend_row import ANCHORS, at_op, name_hits, row_frame
+from quantized.calc.figure_legend_row import find_spot, name_hits, spot_op
+from quantized.calc.figure_legend_row import outside as _outside
+from quantized.calc.figure_legend_row import reflow as _reflow
 from quantized.calc.figure_note_hits import layer_hits, obstacle_hits
 from quantized.calc.figure_title_fit import FLOOR, MIN_PT, single_frame
 from quantized.calc.figure_warnings import note_figure_warning
@@ -98,34 +100,11 @@ def _auto(leg: Legend) -> bool:
     return getattr(leg, "_loc", None) == 0 and getattr(leg, "_bbox_to_anchor", None) is None
 
 
-def _outside(bb: Any, frame: Any, page: Any) -> bool:
-    inside = (
-        bb.x0 >= frame.x0 - 1 and bb.x1 <= frame.x1 + 1 and bb.y0 >= frame.y0 - 1
-    ) and bb.y1 <= frame.y1 + 1
-    on_page = bb.x0 >= -0.5 and bb.y0 >= -0.5 and bb.x1 <= page.x1 + 0.5 and bb.y1 <= page.y1 + 0.5
-    return not (inside and on_page)
-
-
 def _leg(ax: Any) -> Any:
     found = ax.get_legend()
     if found is None:
         found = next((c for c in ax.get_children() if isinstance(c, Legend)), None)
     return found
-
-
-def _reflow(leg: Legend, size: float, ncol: int) -> None:
-    """The legend's boxes laid out again at ``size`` points in ``ncol`` columns, in place (the
-    legend keeps its owner, its frame and whatever draws it)."""
-    labels = [t.get_text() for t in leg.get_texts()]
-    handles = list(leg.legend_handles)
-    old = float(leg._fontsize)  # type: ignore[attr-defined]
-    title = leg.get_title()
-    tsize = float(title.get_fontsize()) * size / old
-    leg.prop.set_size(size)
-    leg._fontsize = size  # type: ignore[attr-defined]
-    leg._ncols = ncol  # type: ignore[attr-defined]
-    leg._init_legend_box(handles, labels, True)  # type: ignore[attr-defined]
-    leg.get_title().set_fontsize(tsize)
 
 
 def _below_op(ai: int, size: float, ncol: int, y: float) -> Callable[[Figure], None]:
@@ -413,40 +392,17 @@ def _face_placed(run: _Run, ai: int, leg: Legend, *, always: bool = False) -> in
 def _fit_app_placed(run: _Run, ai: int, leg: Legend) -> int:
     """A legend the app placed (``_qz_app_placed``: an x-break row's, drawn at the best corner of
     its last segment) stays where it is while nothing is under it. When a curve, a symbol or a
-    layer is: the first corner of any segment of its row that touches nothing (the last segment
-    first), else the reading face behind its text (``_face_placed``). Never bare names on curves."""
-    bb = run.box(ai)[0]
-    if name_hits(run.fig, leg) + obstacle_hits(run.fig, bb) < 1:
-        return 0
+    layer is, it goes where :func:`find_spot` says, with the reading face behind its text
+    (``_face_placed``) when a curve still crosses it. Never bare names on curves."""
     fig = run.fig
+    if name_hits(fig, leg) + obstacle_hits(fig, run.box(ai)[0]) < 1:
+        return 0
     row = fig.__dict__.get("_qz_break_row")  # the segments of an x-break row (figure_table_beside)
     hosts = [fig.axes.index(a) for a in reversed(row)] if row and fig.axes[ai] in row else [ai]
-    size = float(leg.get_texts()[0].get_fontsize()) if leg.get_texts() else 10.0
-    saved = (size, int(getattr(leg, "_ncols", 1)), leg._loc, leg._bbox_to_anchor)  # type: ignore[attr-defined]
-    rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
-    best: tuple[int, int, int, str] | None = None  # (layers, data, host, loc): the least bad
-    for hi in hosts:
-        for loc in ANCHORS:
-            run.do(at_op(ai, hi, loc))
-            box = _leg(fig.axes[ai]).get_window_extent(rend)
-            frame = row_frame(fig, hi, row, rend)
-            if _outside(box, frame, fig.bbox):
-                continue
-            layers = obstacle_hits(fig, box)
-            data = name_hits(fig, _leg(fig.axes[ai]))
-            if layers + data < 1:
-                leg._qz_place = (hi, loc)  # type: ignore[attr-defined]
-                return 1  # a clear place
-            if layers < 1 and (best is None or data < best[1]):
-                best = (layers, data, hi, loc)
-    if best is not None:  # no clear place: off every layer, over the fewest curves (face)
-        run.do(at_op(ai, best[2], best[3]))
-        leg._qz_place = (best[2], best[3])  # type: ignore[attr-defined]
-        _face_placed(run, ai, leg, always=True)
-        return 1
-    placed = getattr(leg, "_qz_place", None)  # the place an earlier fit chose, else the original
-    run.do(at_op(ai, *placed) if placed else _restore_op(ai, *saved))
-    return _face_placed(run, ai, leg, always=True)
+    spot = find_spot(fig, ai, hosts, row)
+    if spot is not None:
+        run.do(spot_op(ai, *spot))
+    return _face_placed(run, ai, leg, always=True) or int(spot is not None)
 
 
 def fit_legends(fig: Figure) -> int:
