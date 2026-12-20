@@ -23,7 +23,7 @@ _SEPARATION = 5.0
 
 
 def reading_groups(x: NDArray[np.float64]) -> NDArray[np.intp] | None:
-    """Group id per row (consecutive rows sharing an x), or ``None`` when x has no repeated readings."""  # noqa: E501
+    """Group id per row (consecutive rows sharing an x), or ``None`` without repeated readings."""
     n = x.size
     if n < 4 or not bool(np.all(np.isfinite(x))):
         return None
@@ -37,8 +37,9 @@ def reading_groups(x: NDArray[np.float64]) -> NDArray[np.intp] | None:
     if int(gid[-1]) + 1 == n:
         return None  # every row is its own x
     count = int(gid[-1]) + 1
-    spread = np.array([np.ptp(x[gid == g]) for g in range(count)])
-    centres = np.array([x[gid == g].mean() for g in range(count)])
+    starts = np.flatnonzero(new_group)
+    spread = np.maximum.reduceat(x, starts) - np.minimum.reduceat(x, starts)
+    centres = group_means(x, gid)
     if count < 2 or float(spread.max()) > tol:
         return None
     gaps = np.abs(np.diff(centres))
@@ -50,10 +51,8 @@ def reading_groups(x: NDArray[np.float64]) -> NDArray[np.intp] | None:
 def group_means(values: NDArray[np.float64], gid: NDArray[np.intp]) -> NDArray[np.float64]:
     """Mean of ``values`` per group (NaN ignored; NaN for an all-NaN group)."""
     count = int(gid.max()) + 1
+    ok = np.isfinite(values)
+    hits = np.bincount(gid[ok], minlength=count)
+    total = np.bincount(gid[ok], weights=values[ok], minlength=count)
     out = np.full(count, np.nan)
-    for g in range(count):
-        col = values[gid == g]
-        col = col[np.isfinite(col)]
-        if col.size:
-            out[g] = float(col.mean())
-    return out
+    return np.asarray(np.divide(total, hits, out=out, where=hits > 0), dtype=np.float64)
