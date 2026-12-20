@@ -6,6 +6,7 @@
 
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import ToolWindow from "../../overlays/ToolWindow";
+import { ActiveRowsLeftOut } from "../analysisselection/RowsLeftOutLines";
 import { Button, Select } from "../../primitives";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
 import { useAnalysisExtras } from "../../../store/analysisExtras";
@@ -74,6 +75,7 @@ export default function ProbabilityPanel() {
               <Select aria-label="Column holds" options={[{ value: "x", label: "values x (pdf, cdf, survival)" }, { value: "p", label: "probabilities p (quantile)" }]} value={c.holds} onChange={(e) => c.setHolds(e.target.value === "p" ? "p" : "x")} />
             </div>
           </div>
+          <ActiveRowsLeftOut />
           <Button variant="primary" size="sm" disabled={c.busy} onClick={() => void c.addColumn()} style={{ marginTop: 10, width: "100%" }}>
             {c.busy ? "Computing…" : "Add as linked worksheet"}
           </Button>

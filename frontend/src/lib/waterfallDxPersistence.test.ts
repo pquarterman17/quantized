@@ -11,7 +11,8 @@ import v1 from "./__fixtures__/workspace/v1.dwk.json";
 import v2 from "./__fixtures__/workspace/v2.dwk.json";
 import v3 from "./__fixtures__/workspace/v3.dwk.json";
 import v4 from "./__fixtures__/workspace/v4.dwk.json";
-import { defaultPlotView, sanitizePlotView } from "./plotview";
+import { defaultPlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import { parseWorkspace, serializeWorkspace } from "./workspace";
 
 const VIEWPORT = { width: 1600, height: 900 };

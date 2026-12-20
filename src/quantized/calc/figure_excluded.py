@@ -2,7 +2,7 @@
 
 FIGURE_AUTHORING_WORKFLOW_PLAN F4.2c (a). A plot window draws a row that is
 excluded, or dropped by the Data Filter, in one of two ways (the app-wide
-"Excluded rows" preference): hidden, or as a muted, line-free "(excluded)"
+"Excluded rows" preference): hidden, or as a muted, line-free "(left out)"
 companion of its series (``lib/plotdata.ts``'s ``maskExcludedPayload``). An
 export asks which of the two to draw.
 
@@ -38,7 +38,7 @@ EXCLUDED_GHOST_STYLE: Mapping[str, Any] = {
     "marker_size": 3,
 }
 #: Appended to a series' name to name its companion (the window's own label).
-EXCLUDED_SUFFIX = " (excluded)"
+EXCLUDED_SUFFIX = " (left out)"
 
 
 def excluded_mask(n_rows: int, rows: Sequence[int] | None) -> NDArray[np.bool_] | None:
@@ -69,7 +69,7 @@ def with_excluded_rows(
 ]:
     """Blank the ``mask`` rows in every series. With ``grey``, also append one
     companion per series that draws only those rows, named
-    ``"<name> (excluded)"``, styled :data:`EXCLUDED_GHOST_STYLE`, and without
+    ``"<name> (left out)"``, styled :data:`EXCLUDED_GHOST_STYLE`, and without
     an error span. The styles and spans are extended to stay 1:1 with the
     series."""
     kept: list[tuple[str, Any]] = []

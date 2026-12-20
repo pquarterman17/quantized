@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Dataset } from "./types";
-import { rowsLeftOutLine } from "./rowsLeftOutLine";
+import { rowsLeftOutLine, rowsLeftOutNote } from "./rowsLeftOutLine";
 
 const sheet = (extra: Partial<Dataset> = {}): Dataset => ({
   id: "s", name: "peaks.csv", ...extra,
@@ -19,5 +19,15 @@ describe("rowsLeftOutLine", () => {
   });
   it("does not count the rows of a worksheet that is still loading", () => {
     expect(rowsLeftOutLine({ ...sheet(), pending: { kind: "book" } as never })).toContain("still loading");
+  });
+});
+
+describe("rowsLeftOutNote", () => {
+  it("is null when the figure draws every row", () => {
+    expect(rowsLeftOutNote(sheet())).toBeNull();
+    expect(rowsLeftOutNote(null)).toBeNull();
+  });
+  it("is the line as a sentence when rows are left out", () => {
+    expect(rowsLeftOutNote(sheet({ excludedRows: [3] }))).toBe("Input: peaks.csv · 199 of 200 rows (1 excluded row, 0 filtered-out rows).");
   });
 });

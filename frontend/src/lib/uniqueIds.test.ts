@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import { sanitizeMapView } from "./mapViewSanitize";
-import { sanitizePlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import { uniqueIds } from "./uniqueIds";
 
 describe("uniqueIds", () => {

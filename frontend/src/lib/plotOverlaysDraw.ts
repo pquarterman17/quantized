@@ -7,7 +7,7 @@
 // Fail closed: an overlay the backend refuses (too few points, constant X,
 // collinear points, infinite values, ...) is not drawn, and the key says so with
 // the reason. Rows excluded from the analysis arrive as nulls in the payload, so
-// they never enter a fit; the grey "(excluded)" companions are skipped.
+// they never enter a fit; the grey "(left out)" companions are skipped.
 
 import type uPlot from "uplot";
 

@@ -113,7 +113,7 @@ describe("the screen: the drawn payload", () => {
   it("the grey companion and the selection brush of a curve follow that curve; a fit overlay follows the window", () => {
     const p = payload();
     p.data = [...p.data, p.data[1], p.data[2], p.data[1]] as unknown as PlotPayload["data"]; // companions of a and b, then an overlay
-    p.series = [...p.series, { label: "a (excluded)", unit: "", axis: 0, muted: true }, { label: "b (excluded)", unit: "", axis: 0, muted: true }, { label: "fit", unit: "", axis: 0 }];
+    p.series = [...p.series, { label: "a (left out)", unit: "", axis: 0, muted: true }, { label: "b (left out)", unit: "", axis: 0, muted: true }, { label: "fit", unit: "", axis: 0 }];
     const out = windowRows(p, null, N, [{ from: 1, to: 2 }, undefined]);
     expect(col(out, 3).filter((v) => v !== null)).toHaveLength(2); // a's companion: rows 2-3 only
     expect(col(out, 4).filter((v) => v !== null)).toHaveLength(N); // b has no rows of its own

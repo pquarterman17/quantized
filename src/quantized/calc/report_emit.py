@@ -239,12 +239,23 @@ def from_stats_table(
 ) -> ReportSheet:
     """Build a report from a list of uniform row-dicts (ANOVA, post-hoc, ...).
 
-    ``columns`` selects/orders the dict keys to show; by default it uses the
-    keys of the first record, relabeled via a small known-key map.
+    ``columns`` orders the dict keys to show; by default it uses every key of
+    every record in first-seen order (rows of different shapes, such as an
+    ANOVA row and its post-hoc rows, share one table), relabeled via a small
+    known-key map. A record key that is not a column is refused: its cell would
+    be dropped from the report without a word.
     """
     if not records:
         raise ValueError("from_stats_table needs at least one record")
-    keys = list(columns) if columns is not None else list(records[0].keys())
+    if columns is None:
+        keys = list(dict.fromkeys(k for rec in records for k in rec))
+    else:
+        keys = list(columns)
+        lost = list(dict.fromkeys(k for rec in records for k in rec if k not in keys))
+        if lost:
+            raise ValueError(
+                f"report rows carry keys that are not columns and would be dropped: {lost}"
+            )
     headers = [_STATS_COLUMNS.get(k, k) for k in keys]
     rows = [[rec.get(k) for k in keys] for rec in records]
     return ReportSheet(

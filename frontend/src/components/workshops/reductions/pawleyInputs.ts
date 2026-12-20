@@ -149,14 +149,14 @@ export function pawleyVerdict(r: PawleyResult, refined: boolean): string | null 
   if (r.rwp > PAWLEY_WEAK_FIT_RATIO * r.rwp_background) {
     return (
       "The fitted reflections explain little beyond the background: the cell, phase, " +
-      "centering, wavelength or profile width is likely wrong. Start closer to the true cell."
+      "centering, wavelength or profile width is likely wrong. Start within about 1 % of the true cell (a start further off can settle in a neighbouring cell)."
     );
   }
   if (refined && r.rwp_initial != null && r.rwp > r.rwp_initial * (1 + 1e-3)) {
-    return "The refinement ended worse than its starting cell. Start closer to the true cell.";
+    return "The refinement ended worse than its starting cell. Start within about 1 % of the true cell (a start further off can settle in a neighbouring cell).";
   }
   if (refined && !r.converged) {
-    return "The search hit its iteration limit before settling; the cell may not be final.";
+    return `The search hit its iteration limit (${r.iterations ?? "?"}) before settling; the cell may not be final. Start closer to the true cell or tie the axes that must be equal.`;
   }
   return null;
 }

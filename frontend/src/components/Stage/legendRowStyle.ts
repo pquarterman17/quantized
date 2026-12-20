@@ -29,7 +29,7 @@ const SELECTED_SAMPLE: SeriesStyle = { width: 0, marker: true, markerShape: "cir
  *  the legend matches the line. A literal (non-token) override runs through
  *  the SAME contrast check the canvas stroke uses (`buildOpts`'s
  *  `resolveDrawColor` call). A fit band's entry takes its curve's colour (as
- *  the canvas draws it). A greyed "(excluded)" companion is a dim marker; a
+ *  the canvas draws it). A greyed "(left out)" companion is a dim marker; a
  *  "(selected)" companion is drawn in the accent, filled. */
 export function legendRowStyle(
   s: PlotSeriesSpec,

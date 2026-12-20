@@ -5,6 +5,7 @@ import { Select } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
 import { pickOptions } from "../analysisextras/columnPicks";
+import RowsLeftOutLines, { ActiveRowsLeftOut } from "../analysisselection/RowsLeftOutLines";
 import { SolverFields } from "./MathSolverFields";
 import type { MathExtrasState } from "./useMathExtras";
 
@@ -15,14 +16,17 @@ const mono = { width: "100%", fontFamily: "var(--font-ui)", fontVariantNumeric: 
 function ColumnPicks({ m, labels }: { m: MathExtrasState; labels: string[] }) {
   const opts = pickOptions(m.columns);
   return (
-    <div style={{ display: "grid", gridTemplateColumns: `repeat(${labels.length}, 1fr)`, gap: 8 }}>
-      {labels.map((lbl, i) => (
-        <div key={lbl}>
-          <label className="qzk-field-lbl">{lbl}</label>
-          <Select aria-label={`${lbl} column`} options={opts} value={String(m.picks[i])} onChange={(e) => m.setPick(i, Number(e.target.value))} />
-        </div>
-      ))}
-    </div>
+    <>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${labels.length}, 1fr)`, gap: 8 }}>
+        {labels.map((lbl, i) => (
+          <div key={lbl}>
+            <label className="qzk-field-lbl">{lbl}</label>
+            <Select aria-label={`${lbl} column`} options={opts} value={String(m.picks[i])} onChange={(e) => m.setPick(i, Number(e.target.value))} />
+          </div>
+        ))}
+      </div>
+      <ActiveRowsLeftOut />
+    </>
   );
 }
 
@@ -130,6 +134,7 @@ function ScatterFields({ m }: { m: MathExtrasState }) {
               </div>
             ))}
           </div>
+          {m.queryId && <RowsLeftOutLines ids={[m.queryId]} />}
           <div className="qzk-helptext" style={faint}>Every row with numbers in all of these columns is one point. The worksheet is recorded as a source of the result.</div>
         </div>
       )}

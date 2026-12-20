@@ -13,6 +13,7 @@ import { analysisData } from "../../../lib/rowstate";
 import { runPivot, runUnpivot } from "../../../store/pivotRun";
 import { useApp } from "../../../store/useApp";
 import ToolWindowFrame from "../../overlays/ToolWindowFrame";
+import RowsLeftOutLines from "../analysisselection/RowsLeftOutLines";
 import "./sheetStructure.css";
 
 type Mode = "wide" | "long";
@@ -137,6 +138,7 @@ export default function PivotDialog({ datasetId, onClose }: { datasetId: string;
             </label>
           </>
         )}
+        <RowsLeftOutLines ids={[ds.id]} />
         <p className="qzk-ds-meta" role="status" aria-label="Preview">
           {preview ? ("error" in preview ? `Cannot reshape: ${preview.error}` : `Makes ${preview.text}`) : "This worksheet has no rows to use."}
         </p>

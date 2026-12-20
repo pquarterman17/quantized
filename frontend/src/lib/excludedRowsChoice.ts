@@ -50,7 +50,7 @@ export async function askExcludedRows(
     {
       message:
         omitOnly ??
-        "This figure has excluded rows, so choose whether the export shows them grayed or leaves them out.",
+        "This figure has excluded or filtered-out rows, so choose whether the export shows them grayed or leaves them out.",
       confirmLabel: "Export",
     },
   );

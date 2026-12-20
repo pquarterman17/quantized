@@ -59,7 +59,7 @@ export default function PrefsPlotPane() {
       </PrefRow>
       <PrefRow
         label="Excluded rows"
-        hint="how excluded rows draw on XY plot windows: hidden, or grayed out in place. Display only: it does not change which rows are excluded"
+        hint="how excluded and filtered-out rows draw on XY plot windows: hidden, or grayed out in place. Display only: it does not change which rows are excluded"
       >
         <SegmentedControl
           options={["Hide", "Gray"]}
