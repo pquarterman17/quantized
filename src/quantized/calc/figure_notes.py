@@ -138,10 +138,11 @@ def _anchor_dot(fig: Any, ax: Any, i: int, x: float, y: float, *, page: bool) ->
     """Annotation ``i``'s anchor dot, in the text colour: the canvas' 3 px dot
     (6 px across = 4.5 pt). ``add_artist`` rather than ``plot`` so an anchor
     outside the data never widens the autoscaled axes; ``gid`` names it in
-    the SVG."""
+    the SVG. A data anchor's dot is clipped to the frame, so a point zoomed out of
+    view leaves no stray dot beside the axes; a page note's is not."""
     ax.add_artist(Line2D(
         [x], [y], marker="o", markersize=4.5, linestyle="none",
         color=mpl.rcParams["text.color"], markeredgewidth=0,
-        transform=fig.transFigure if page else ax.transData, clip_on=False,
+        transform=fig.transFigure if page else ax.transData, clip_on=not page,
         gid=f"annotation_dot_{i}",
     ))
