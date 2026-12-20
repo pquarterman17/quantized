@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 
 import fixture from "../../../tests/fixtures/wire/peak_labels.json";
 import { InkIndex } from "./peakLabelFit";
-import { placeSet, type PeakIn } from "./peakLabelPlace";
+import { placeSet, segmentHitsRect, type PeakIn } from "./peakLabelPlace";
 
 interface Case {
-  name: string; frame: number[]; ink: number[][]; legend: number[] | null; peaks: [number, number, boolean, number, number, number][];
+  name: string; frame: number[]; ink: number[][]; legend: number[] | null; obstacles?: number[][]; peaks: [number, number, boolean, number, number, number][];
   expect: { orientation: string; placed: ({ box: number[]; dx: number; dy: number; rot: number; leader: number[][] | null } | null)[] };
 }
 
@@ -19,6 +19,7 @@ describe("peak labels: the shared placement cases", () => {
         frame: { x0: c.frame[0]!, y0: c.frame[1]!, x1: c.frame[2]!, y1: c.frame[3]! },
         ink: new InkIndex(c.ink.map((p) => p[0]!), c.ink.map((p) => p[1]!)),
         legend: c.legend ? { x0: c.legend[0]!, y0: c.legend[1]!, x1: c.legend[2]!, y1: c.legend[3]! } : null,
+        obstacles: (c.obstacles ?? []).map((r) => ({ x0: r[0]!, y0: r[1]!, x1: r[2]!, y1: r[3]! })),
       });
       expect(plan.orientation).toBe(c.expect.orientation);
       plan.placed.forEach((got, i) => {
@@ -39,11 +40,19 @@ describe("peak labels: the shared placement cases", () => {
         frame: { x0: c.frame[0]!, y0: c.frame[1]!, x1: c.frame[2]!, y1: c.frame[3]! },
         ink: new InkIndex(c.ink.map((p) => p[0]!), c.ink.map((p) => p[1]!)),
         legend: c.legend ? { x0: c.legend[0]!, y0: c.legend[1]!, x1: c.legend[2]!, y1: c.legend[3]! } : null,
+        obstacles: (c.obstacles ?? []).map((r) => ({ x0: r[0]!, y0: r[1]!, x1: r[2]!, y1: r[3]! })),
       });
-      const v = { leaderNearDot: 0, boxOnDot: 0, tooFar: 0, order: 0, endToEnd: 0 };
+      const v = { leaderNearDot: 0, boxOnDot: 0, tooFar: 0, order: 0, endToEnd: 0, onObstacle: 0 };
+      const obs = (c.obstacles ?? []).map((r) => ({ x0: r[0]!, y0: r[1]!, x1: r[2]!, y1: r[3]! }));
       plan.placed.forEach((a, i) => {
-        if (!a || a.rot !== 90) return;
+        if (!a) return;
         const p = peaks[i]!;
+        for (const r of obs) {
+          if (a.box.x0 < r.x1 && r.x0 < a.box.x1 && a.box.y0 < r.y1 && r.y0 < a.box.y1) v.onObstacle++;
+          const l = a.leader ?? [];
+          for (let k = 0; k + 1 < l.length; k++) if (segmentHitsRect(l[k]!, l[k + 1]!, r)) v.onObstacle++;
+        }
+        if (a.rot !== 90) return;
         peaks.forEach((q, j) => {
           if (j === i || Math.hypot(q.x - p.x, q.y - p.y) <= 5) return; // a weaker dot on this one is left out
           if (a.box.x0 - 5 < q.x && q.x < a.box.x1 + 5 && a.box.y0 - 5 < q.y && q.y < a.box.y1 + 5) v.boxOnDot++;
@@ -66,7 +75,7 @@ describe("peak labels: the shared placement cases", () => {
           if (a.box.x0 < b.box.x1 && b.box.x0 < a.box.x1 && Math.max(b.box.y0 - a.box.y1, a.box.y0 - b.box.y1) < (0.8 * p.h) / 1.3 - 1e-6) v.endToEnd++;
         }
       });
-      expect(v).toEqual({ leaderNearDot: 0, boxOnDot: 0, tooFar: 0, order: 0, endToEnd: 0 });
+      expect(v).toEqual({ leaderNearDot: 0, boxOnDot: 0, tooFar: 0, order: 0, endToEnd: 0, onObstacle: 0 });
     });
   }
 

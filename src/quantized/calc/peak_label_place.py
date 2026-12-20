@@ -5,7 +5,8 @@ Every dot is at its peak; only the text moves, and a thin leader line joins dot 
 text is not right beside the dot. Peaks are decided strongest first, so what is left out is the
 weakest. One orientation for the set: horizontal at the usual place when every label is clear so,
 else all vertical, centred on its own X. A text box may cross neither the drawn curves, another box,
-the legend nor the frame; a leader neither another box, the legend nor another leader. Reading rules
+the legend or another obstacle (table, inset, note) nor the frame; a leader neither another
+box, an obstacle nor another leader. Reading rules
 (a label that reads as another peak's is a wrong value): no leader passes within a dot radius + 2 px
 of ANOTHER peak's dot and no box covers one; a label stands at most 2.5 text heights sideways from
 its own dot; the labels keep the left-to-right order of their peaks; boxes whose columns overlap are
@@ -76,6 +77,9 @@ class Scene:
     frame: Rect
     ink: InkIndex
     legend: Rect | None = None
+    # everything else drawn over the plot that text must not cover (a results table, an inset or
+    # image, a fit-result box, a note the user wrote): the legend's rules apply
+    obstacles: tuple[Rect, ...] = ()
     pad: float = 1.5
     ink_shift: float = 0.277  # of the line height: where a turned note's ink stands against its box
 
@@ -95,6 +99,11 @@ class _Taken:
     leaders: list[list[Pt]] = field(default_factory=list)
     cols: list[tuple[float, float]] = field(default_factory=list)  # (peak x, box centre x)
     dots: list[Pt] = field(default_factory=list)  # the dots of the placed peaks
+
+
+def _blocks(s: Scene) -> tuple[Rect, ...]:
+    """The legend and every other obstacle."""
+    return ((s.legend,) if s.legend else ()) + tuple(s.obstacles)
 
 
 def _meets(a: Rect, b: Rect, p: float = 0.0) -> bool:
@@ -220,7 +229,7 @@ def _leader_blocked(path: Sequence[Pt], t: _Taken, s: Scene, dots: Sequence[Pt])
     for a, b in _segs(path):
         if any(_dist_to_segment(d, a, b) < DOT_CLEAR for d in dots):
             return True
-        if s.legend and _segment_hits_rect(a, b, s.legend):
+        if any(_segment_hits_rect(a, b, r) for r in _blocks(s)):
             return True
         if any(_segment_hits_rect(a, b, r) for r in t.boxes):
             return True
@@ -237,7 +246,7 @@ def _box_clear(
     return (
         _inside(box, s.frame)
         and not s.ink.hits(box, max(s.pad, INK_PAD))
-        and not (s.legend and _meets(box, s.legend))
+        and not any(_meets(box, r) for r in _blocks(s))
         and not any(
             o[0] - gx < box[2] and box[0] - gx < o[2] and o[1] - gy < box[3] and box[1] - gy < o[3]
             for o in t.boxes

@@ -5,6 +5,8 @@
 import type uPlot from "uplot";
 
 import { annotationLayout } from "./annotationGeometry";
+import { noteFrameBoxes } from "./legendAutoPlace";
+import { frameObstacles } from "./legendObstacles";
 import { InkIndex, type Rect } from "./peakLabelFit";
 import { placeSet, type PeakIn } from "./peakLabelPlace";
 import { plotInk } from "./plotInk";
@@ -69,6 +71,17 @@ function legendRect(u: uPlot): Rect | null {
   return { x0: u.bbox.left + (r.left - over.left) * k, y0: u.bbox.top + (r.top - over.top) * k, x1: u.bbox.left + (r.right - over.left) * k, y1: u.bbox.top + (r.bottom - over.top) * k };
 }
 
+/** What else is drawn over the plot that text must not cover, in canvas px: every note (a fit-result box and notes the user wrote
+ *  included), the results table, insets and images (`[data-layer-kind]`). The labels being laid out are not drawn yet, so they are not here. */
+function obstacleRects(u: uPlot): Rect[] {
+  const over = u.over;
+  const stage = u.root?.parentElement?.parentElement;
+  const w = over?.getBoundingClientRect().width ?? 0;
+  if (!over || !stage || w <= 0) return [];
+  const k = u.bbox.width / w;
+  return frameObstacles(stage, over, noteFrameBoxes(u)).map((b) => ({ x0: u.bbox.left + b.x0 * k, y0: u.bbox.top + b.y0 * k, x1: u.bbox.left + b.x1 * k, y1: u.bbox.top + b.y1 * k }));
+}
+
 /** The plan for `labels` on plot `u`, or null when the plot cannot answer (no size, no curve, a turned or off-scale view). */
 export function planLiveLabels(u: uPlot, labels: readonly LiveLabel[]): LivePlan | null {
   const k = dataSeries(u);
@@ -89,7 +102,7 @@ export function planLiveLabels(u: uPlot, labels: readonly LiveLabel[]): LivePlan
     peaks.push({ x: lay.px, y: lay.py, dip: l.dip, strength: l.strength, w: lay.textWidth, h: lay.lineHeight });
   }
   const em = peaks[0]!.h / 1.3; // one font px
-  const plan = placeSet(peaks, { frame, ink, legend: legendRect(u) });
+  const plan = placeSet(peaks, { frame, ink, legend: legendRect(u), obstacles: obstacleRects(u) });
   const notes: (LiveNote | null)[] = new Array(labels.length).fill(null);
   kept.forEach((i, n) => {
     const got = plan.placed[n];
