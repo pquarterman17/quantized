@@ -217,7 +217,36 @@ def fit_auto_rects(
                     moved = True
         if not moved:
             break
+    _equalize(cur, auto, skip)
     return [(r[0], r[1], r[2], r[3]) for r in cur]
+
+
+def _equalize(cur: list[list[float]], auto: Sequence[bool], skip: Sequence[bool]) -> None:
+    """Default boxes standing in one row get one WIDTH and in one column one HEIGHT (the narrowest
+    the fit left), each pulled in evenly from both sides, so a right axis' room is taken from the
+    gap beside its panel and never from the plot areas. Only boxes the app gave take part."""
+    idx = [i for i in range(len(cur)) if auto[i] and not skip[i]]
+    for dim, pos in ((2, 0), (3, 1)):  # width within a row, height within a column
+        other, other_pos = (3, 1) if dim == 2 else (2, 0)
+        group = {i: i for i in idx}
+
+        def root(i: int, group: dict[int, int] = group) -> int:
+            while group[i] != i:
+                i = group[i]
+            return i
+
+        for a in idx:
+            for b in idx:
+                if a < b:
+                    lo = max(cur[a][other_pos], cur[b][other_pos])
+                    hi = min(cur[a][other_pos] + cur[a][other], cur[b][other_pos] + cur[b][other])
+                    if hi - lo > 0.5 * min(cur[a][other], cur[b][other]):
+                        group[root(a)] = root(b)
+        for members in {root(i): [j for j in idx if root(j) == root(i)] for i in idx}.values():
+            narrow = min(cur[i][dim] for i in members)
+            for i in members:
+                cur[i][pos] += (cur[i][dim] - narrow) / 2.0
+                cur[i][dim] = narrow
 
 
 def _skipped(panels: Sequence[Any]) -> list[bool]:

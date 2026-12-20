@@ -272,3 +272,31 @@ def test_a_stack_too_close_to_the_page_edge_says_so_instead_of_cutting_silently(
     seen, notes = _render(panels, 2, 1, width_in=3.5, height_in=h)
     if _problems(seen):
         assert any("bottom edge" in n and "panel (b)" in n for n in notes)
+
+
+@pytest.mark.parametrize("right_axis", [False, True])
+@pytest.mark.parametrize(("n", "cols"), [(1, 1), (2, 2), (3, 3), (4, 2), (5, 3), (6, 3), (6, 2)])
+def test_default_plot_areas_in_a_row_are_equally_wide_and_in_a_column_equally_tall(
+    n: int, cols: int, right_axis: bool
+) -> None:
+    panels, rows = _panels(n, cols, auto=True, right_axis=right_axis)
+    seen, _ = _render(panels, rows, cols)
+    frames = sorted({tuple(np.round(b, 6)) for b in seen["pos"]})  # a twin shares its panel's box
+    assert len(frames) == n
+    for a in frames:
+        for b in frames:
+            if min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]) > 0.5 * min(a[3], b[3]):
+                assert a[2] == pytest.approx(b[2], abs=2e-6)  # one row: one width
+            if min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > 0.5 * min(a[2], b[2]):
+                assert a[3] == pytest.approx(b[3], abs=2e-6)  # one column: one height
+
+
+def test_a_placed_panel_keeps_its_own_size_among_equalized_defaults() -> None:
+    panels, rows = _panels(3, 3, auto=True)
+    odd = fp.PagePanel(
+        **{**panels[2].__dict__, "page_rect": (0.70, 0.1, 0.2, 0.7), "rect_auto": False}
+    )
+    seen, _ = _render([*panels[:2], odd], rows, 3)
+    widths = sorted(round(b[2], 6) for b in {tuple(np.round(b, 6)) for b in seen["pos"]})
+    assert 0.2 in widths  # the placed one is exactly as placed
+    assert len({w for w in widths if w != 0.2}) == 1  # the two defaults agree
