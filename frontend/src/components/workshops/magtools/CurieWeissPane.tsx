@@ -83,13 +83,15 @@ export default function CurieWeissPane() {
           {c.busy ? "Fitting…" : "Create Curie–Weiss fit →"}
         </Button>
       </div>
-      {c.problem && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{c.problem}</div>}
+      {c.problem && !c.onOutput && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{c.problem}</div>}
+      {c.onOutput && <div className="qzk-ds-meta" data-cw-output-note="" style={{ marginTop: 8, color: "var(--text-faint)" }}>This is the fit's output worksheet. Select the source worksheet to fit again.</div>}
       {c.stale && <OutOfDateNote block>the data or fit settings changed since this fit. Create the fit again.</OutOfDateNote>}
+      {c.warning && <div className="qzk-ds-meta" role="status" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{c.warning}</div>}
       {c.theta != null && <div className="qzk-ds-meta" style={{ marginTop: 10, color: "var(--text-faint)" }}>
         θ<sub>CW</sub> = {fmtNum(c.theta)} K · C = {fmtNum(c.curie ?? Number.NaN)} cm³·K/mol ·
         μ<sub>eff</sub> = {fmtNum(c.moment ?? Number.NaN)} μ<sub>B</sub> · R² = {fmtNum(c.r2 ?? Number.NaN)} · n = {c.nFit}
       </div>}
-      {c.warning && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{c.warning}</div>}
+      {c.notes && <div className="qzk-ds-meta" data-cw-notes="" style={{ marginTop: 8, color: "var(--text-faint)" }}>{c.notes}</div>}
       {c.error && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--danger)" }}>{c.error}</div>}
       <CurieWeissBatch active={c.active} yKey={c.yKey} plotXKey={plotXKey} basisChoice={c.basisChoice} fitMin={c.fitMin} fitMax={c.fitMax} />
     </div>
