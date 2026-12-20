@@ -17,7 +17,7 @@ const F = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "tests", "fixtures", "wire", "refline_look.json"), "utf8"),
 ) as {
   legacy_dash: number[];
-  labels: { axis: "x" | "y"; pos: "s" | "m" | "e"; side: "a" | "b"; spec: { frac: number; ha: string; va: string; dx: number; dy: number; dy_em: number } }[];
+  labels: { axis: "x" | "y"; pos: "s" | "m" | "e"; side: "a" | "b"; spec: { frac: number; ha: string; va: string; dx: number; dy: number; tick: string } }[];
   wire: { name: string; line: Pick<RefLine, "value" | "label" | "look">; wire: object }[];
 };
 
@@ -25,7 +25,7 @@ describe("the numbers the export shares", () => {
   it("the legacy dash", () => expect([...LEGACY_REF_DASH]).toEqual(F.legacy_dash));
   it.each(F.labels)("label $axis $pos $side", (c) => {
     const s = refLabelSpec(c.axis, c.pos, c.side);
-    expect({ frac: s.frac, ha: s.ha, va: s.va, dx: s.dx, dy: s.dy, dy_em: s.dyEm }).toEqual(c.spec);
+    expect({ frac: s.frac, ha: s.ha, va: s.va, dx: s.dx, dy: s.dy, tick: s.tick }).toEqual(c.spec);
   });
   it.each(F.wire)("the wire keys: $name", (c) => expect(refLineLookWire(c.line)).toEqual(c.wire));
 });
@@ -74,7 +74,8 @@ describe("drawing reference lines", () => {
     expect(rec.dashes.at(-1)).toEqual([5, 4]);
     expect(rec.alphas).toEqual([1]);
     expect(rec.strokeStyles).toEqual(["#888"]);
-    expect(rec.texts).toEqual([{ t: "Tc", x: 14, y: 67, align: "left", base: "alphabetic" }]); // left + 4, line y 70 - 3
+    // box left = left + 2, bottom = line y 70 - 4 = 66 and 13 high (8 + 2 + 2 x 1.5): top 53; text a pad in, on its ascent
+    expect(rec.texts).toEqual([{ t: "Tc", x: 13.5, y: 62.5, align: "left", base: "alphabetic" }]);
   });
   it("colour, width, dash and opacity of its own", () => {
     const rec = drawLines([{ id: "a", axis: "x", value: 50, look: { c: "#ff0000", w: 3, ds: "dashdot", o: 0.4 } }]);
@@ -85,13 +86,14 @@ describe("drawing reference lines", () => {
   });
   it("a label with a place stands where the spec says (horizontal line, end, below)", () => {
     const rec = drawLines([{ id: "a", axis: "y", value: 50, label: "Tc", look: { lp: "e", la: "b" } }]);
-    // x = left + 200 - 4, y = the line (70) + 3, right-aligned, top baseline
-    expect(rec.texts).toEqual([{ t: "Tc", x: 206, y: 73, align: "right", base: "top" }]);
+    // The box (text 12 px wide + 2 x 1.5 pad, a font box of 8 + 2 high + 2 x 1.5) hangs 4 px under the line (70) and ends 2 px
+    // inside the right frame edge (10 + 200 - 2 = 208): left 193, top 74; the text starts a pad in, on its ascent (8).
+    expect(rec.texts).toEqual([{ t: "Tc", x: 194.5, y: 83.5, align: "left", base: "alphabetic" }]);
   });
   it("the value as the label, on a vertical line at its start, right of it", () => {
     const rec = drawLines([{ id: "a", axis: "x", value: 50, look: { sv: true } }]);
-    // x = 60 + 3; y = top 20 + one font height (10 * 1.25 / 1.25... the font is 10 px) = 30
-    expect(rec.texts).toEqual([{ t: "50", x: 63, y: 30, align: "left", base: "alphabetic" }]);
+    // Box left = 60 + 4 (clear of its line), top = 20 + 2 (clear of the frame, no ticks); the text a 1.5 pad in, on its ascent (8)
+    expect(rec.texts).toEqual([{ t: "50", x: 65.5, y: 31.5, align: "left", base: "alphabetic" }]);
   });
 });
 

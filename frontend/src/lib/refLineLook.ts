@@ -29,17 +29,21 @@ export const hasLabelLook = (ln: Pick<RefLine, "look">): boolean => {
 };
 
 /** Where a label stands, as the export reads it: `frac` is the place along the line (0..1 of the plot: x for a horizontal line, y
- *  up for a vertical one), `dx` / `dy` an offset in canvas px (y down) and `dyEm` one in font heights (a first line stands one line
- *  below the top); `ha` / `va` the text's alignment on that point. */
-export interface RefLabelSpec { frac: number; ha: "left" | "center" | "right"; va: "top" | "bottom" | "center" | "baseline"; dx: number; dy: number; dyEm: number }
+ *  up for a vertical one), `dx` / `dy` the canvas px (y down) the label's BOX (its text and the backing pad round it,
+ *  `lib/refLabelBox.ts`) keeps from its line or from the frame; `ha` / `va` the box's alignment on that point; `tick` the frame side
+ *  whose inward tick marks the box also stays clear of ("" for none). */
+export interface RefLabelSpec { frac: number; ha: "left" | "center" | "right"; va: "top" | "bottom" | "center"; dx: number; dy: number; tick: "top" | "bottom" | "left" | "right" | "" }
+
+/** Clear space between a label's box and its own line, canvas px (the export's twin: `_LINE_GAP`). */
+const LINE_GAP = 4;
 
 export function refLabelSpec(axis: "x" | "y" | "y2", pos: "s" | "m" | "e" = "s", side: "a" | "b" = "a"): RefLabelSpec {
   if (axis !== "x") {
-    const along = pos === "s" ? { frac: 0, ha: "left" as const, dx: 4 } : pos === "m" ? { frac: 0.5, ha: "center" as const, dx: 0 } : { frac: 1, ha: "right" as const, dx: -4 };
-    return side === "a" ? { ...along, va: "bottom", dy: -3, dyEm: 0 } : { ...along, va: "top", dy: 3, dyEm: 0 };
+    const along = pos === "s" ? { frac: 0, ha: "left" as const, dx: 2, tick: "left" as const } : pos === "m" ? { frac: 0.5, ha: "center" as const, dx: 0, tick: "" as const } : { frac: 1, ha: "right" as const, dx: -2, tick: "right" as const };
+    return side === "a" ? { ...along, va: "bottom", dy: -LINE_GAP } : { ...along, va: "top", dy: LINE_GAP };
   }
-  const beside = side === "a" ? { ha: "left" as const, dx: 3 } : { ha: "right" as const, dx: -3 };
-  if (pos === "s") return { ...beside, frac: 1, va: "baseline", dy: 0, dyEm: 1 };
-  if (pos === "m") return { ...beside, frac: 0.5, va: "center", dy: 0, dyEm: 0 };
-  return { ...beside, frac: 0, va: "baseline", dy: -4, dyEm: 0 };
+  const beside = side === "a" ? { ha: "left" as const, dx: LINE_GAP } : { ha: "right" as const, dx: -LINE_GAP };
+  if (pos === "s") return { ...beside, frac: 1, va: "top", dy: 2, tick: "top" };
+  if (pos === "m") return { ...beside, frac: 0.5, va: "center", dy: 0, tick: "" };
+  return { ...beside, frac: 0, va: "bottom", dy: -2, tick: "bottom" };
 }

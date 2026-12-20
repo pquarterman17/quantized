@@ -23,7 +23,9 @@ import { pickRefLine, type RefLineHit } from "./refLineHit";
 import { readShadeOpacity } from "./objectLookRead";
 import { shadeBox } from "./regionShadeHit";
 import { openFigureDialog } from "../store/figureDialogs";
+import { labelMetrics, paintLabel, refLabelBox, REF_PAD_EM, REF_ROW_GAP } from "./refLabelBox";
 import { refLabelBoxes, refLabelRows } from "./refLabelRows";
+import { labelReach, tickReach, type Reach } from "./noteFace";
 import { hasLabelLook, refLabelSpec, refLabelText, refLineStyle } from "./refLineLook";
 import { drawReferenceStick } from "./referenceStickOverlay";
 import type { RefLine, RegionShade } from "./types";
@@ -107,19 +109,20 @@ function applyRefStyle(ctx: CanvasRenderingContext2D, ln: RefLine, ink: string):
   ctx.globalAlpha = st.alpha;
 }
 
-/** A label with a look of its own, where `refLabelSpec` puts it. `at` is the line's canvas px (x for a vertical line, y for a horizontal one). */
-function drawRefLabel(ctx: CanvasRenderingContext2D, ln: RefLine, at: number, bbox: { left: number; top: number; width: number; height: number }, fontPx: number): void {
+const pixelRatio = (): number => (globalThis as { devicePixelRatio?: number }).devicePixelRatio || 1;
+
+/** A label with a look of its own, or a horizontal line's label with none, where `refLabelSpec` puts it: a box clear of the ticks, the frame and its
+ *  line, on the plot's paper (`lib/refLabelBox.ts`). `at` is the line's canvas px (x for a vertical line, y for a horizontal one). */
+function drawRefLabel(ctx: CanvasRenderingContext2D, ln: RefLine, at: number, bbox: { left: number; top: number; width: number; height: number }, fontPx: number, reach: Reach, paper: string | undefined): void {
   const text = refLabelText(ln);
   if (!text) return;
   const sp = refLabelSpec(ln.axis, ln.look?.lp, ln.look?.la);
+  const pr = pixelRatio();
   const vertical = ln.axis === "x";
-  const x = vertical ? at + sp.dx : bbox.left + sp.frac * bbox.width + sp.dx;
-  const y = vertical ? bbox.top + (1 - sp.frac) * bbox.height + sp.dy + sp.dyEm * fontPx : at + sp.dy;
+  const m = labelMetrics(ctx, text, fontPx);
+  const anchor = vertical ? { x: at, y: bbox.top + (1 - sp.frac) * bbox.height } : { x: bbox.left + sp.frac * bbox.width, y: at };
   ctx.save();
-  ctx.setLineDash([]);
-  ctx.textAlign = sp.ha;
-  ctx.textBaseline = sp.va === "baseline" ? "alphabetic" : sp.va === "center" ? "middle" : sp.va;
-  ctx.fillText(text, x, y);
+  paintLabel(ctx, text, refLabelBox(sp, anchor, m.width, m.height, fontPx, reach, pr), m.ascent, fontPx, paper);
   ctx.restore();
 }
 
@@ -144,7 +147,7 @@ const liveEdge = (id: string, value: number): number => {
 export function refLinePlugin(
   lines: RefLine[],
   color: string,
-  opts?: { onMove?: (id: string, value: number) => void; interactive?: boolean; font?: string},
+  opts?: { onMove?: (id: string, value: number) => void; interactive?: boolean; font?: string; paper?: string },
 ): uPlot.Plugin {
   // Live override for the line being dragged (null = nothing dragging).
   let dragId: string | null = null;
@@ -239,15 +242,21 @@ export function refLinePlugin(
         ctx.font = opts?.font ?? ctx.font;
         ctx.lineWidth = 1;
         ctx.setLineDash([5, 4]);
-        const lineHeight = parseFloat(ctx.font) * 1.25;
         // Set, not inherited: the axis numbers drawn before are right-aligned, which put every label across its line.
         ctx.textAlign = "left";
         ctx.textBaseline = "alphabetic";
+        const pr = pixelRatio();
+        const fontPx = parseFloat(ctx.font);
+        const reach = tickReach(u);
+        labelReach.set(u, reach); // the ticks drawn after this plugin repaint the labels if they reach further (lib/noteFace.ts)
+        const base = labelMetrics(ctx, "Hg", fontPx);
         const named = lines.flatMap((ln) => {
           const x = ln.axis === "x" && !ln.stick && ln.label && !hasLabelLook(ln) ? u.valToPos(ln.id === dragId ? dragValue : liveEdge(ln.id, ln.value), "x", true) : NaN;
-          return x >= left && x <= left + width ? [{ ln, x, width: ctx.measureText(ln.label!).width }] : [];
+          return x >= left && x <= left + width ? [{ ln, x, width: ctx.measureText(ln.label!).width + 2 * REF_PAD_EM * fontPx }] : [];
         });
-        const spots = refLabelRows(named, [left, left + width], 3);
+        const top1 = refLabelSpec("x");
+        const gap = Math.abs(top1.dx) * pr;
+        const spots = refLabelRows(named, [left + gap / 2, left + width - gap / 2], gap);
         const boxes: { left: number; top: number; width: number; height: number }[] = [];
         refLabelBoxes.set(u, boxes);
         for (const ln of lines) {
@@ -268,13 +277,17 @@ export function refLinePlugin(
               ctx.moveTo(px, top);
               ctx.lineTo(px, top + height);
             }
-            if (!ln.stick && hasLabelLook(ln)) drawRefLabel(ctx, ln, px, { left, top, width, height }, lineHeight / 1.25);
+            if (!ln.stick && hasLabelLook(ln)) drawRefLabel(ctx, ln, px, { left, top, width, height }, fontPx, reach, opts?.paper);
             else if (!ln.stick && ln.label) {
               const spot = spots[named.findIndex((n) => n.ln === ln)];
-              const y = top + ((spot?.row ?? 0) + 1) * lineHeight;
-              if (spot && y <= top + height) {
-                ctx.fillText(ln.label, spot.left, y);
-                boxes.push({ left: spot.left, top: y - lineHeight, width: ctx.measureText(ln.label).width, height: lineHeight * 1.2 });
+              const w = ctx.measureText(ln.label).width;
+              const box = spot && refLabelBox(top1, { x: spot.left, y: top + spot.row * (base.height + 2 * REF_PAD_EM * fontPx + REF_ROW_GAP * pr) }, w, base.height, fontPx, reach, pr);
+              if (box) {
+                box.left = spot.left; // the rows placed the box itself
+                if (box.top + box.height <= top + height) {
+                  paintLabel(ctx, ln.label, box, base.ascent, fontPx, opts?.paper);
+                  boxes.push(box);
+                }
               }
             }
           } else {
@@ -286,8 +299,7 @@ export function refLinePlugin(
             }
             ctx.moveTo(left, py);
             ctx.lineTo(left + width, py);
-            if (hasLabelLook(ln)) drawRefLabel(ctx, ln, py, { left, top, width, height }, lineHeight / 1.25);
-            else if (ln.label) ctx.fillText(ln.label, left + 4, py - 3);
+            if (hasLabelLook(ln) || ln.label) drawRefLabel(ctx, ln, py, { left, top, width, height }, fontPx, reach, opts?.paper);
           }
           ctx.stroke();
           ctx.globalAlpha = 1;
