@@ -18,6 +18,7 @@ import { useMemo } from "react";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { DEFAULT_RECIPE } from "../../../lib/peakwizard";
 import { DEFAULT_PEAK_FIND, type PeakFindParams } from "../peaks/peakFindParams";
+import PeakPointSetting from "../peaks/PeakPointSetting";
 import type { PeakWizardState } from "./usePeakWizard";
 
 // "Defaults" restores the wizard's adaptive find (UX8-D), not the route's
@@ -29,15 +30,16 @@ const PeakFindAdvanced = lazyRegion(() => import("../peaks/PeakFindAdvanced"), "
 export default function StepFindAdvanced({ w }: { w: PeakWizardState }) {
   const find = w.recipe.find;
   const value = useMemo<PeakFindParams>(() => ({ ...DEFAULT_PEAK_FIND, ...find }), [find]);
+  const apply = (params: PeakFindParams) => {
+    w.patchRecipe({ find: params });
+    void w.runFind(params);
+  };
   return (
-    <PeakFindAdvanced
-      value={value}
-      busy={w.findBusy}
-      defaults={WIZARD_DEFAULTS}
-      onApply={(params) => {
-        w.patchRecipe({ find: params });
-        void w.runFind(params);
-      }}
-    />
+    <>
+      {/* Above Advanced: a user with dips has to find it. A change applies at once, as in the Peaks panel. */}
+      <PeakPointSetting point={value.point} used={w.direction} disabled={w.findBusy}
+        onPoint={(point) => apply({ ...value, point })} />
+      <PeakFindAdvanced value={value} busy={w.findBusy} defaults={WIZARD_DEFAULTS} onApply={apply} />
+    </>
   );
 }

@@ -58,12 +58,13 @@ export default function PeaksPanel() {
   const [labeling, setLabeling] = useState(false);
   const [batchOpen, setBatchOpen] = useBatchWindowOpen();
   const [alignOpen, setAlignOpen] = useBatchWindowOpen("peak-align"); // also "Open in Align to peak"
-  const { find, commitFind, draft, setDraft, fitOpts, setFitOpts } = usePeakSettings();
+  const { find, commitFind, commitPoint, draft, setDraft, fitOpts, setFitOpts } = usePeakSettings();
   const {
     active,
     peaks,
     rejected,
     xrdInfo,
+    direction,
     busy,
     error,
     fitResult,
@@ -255,7 +256,7 @@ export default function PeaksPanel() {
   return (
     <>
     <ToolWindow id="peaks" title="Peaks" width={360} dockable busy={busy || fitting} onClose={close}>
-      <PeakAnalysisInputs params={find.params} />
+      <PeakAnalysisInputs params={find.params} onPoint={commitPoint} used={direction} />
       {active && (
         <PeaksPresetBar
           settings={{ committed: find.params, draft, setDraft, fitOpts, setFitOpts }}

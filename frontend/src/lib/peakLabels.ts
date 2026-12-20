@@ -81,6 +81,8 @@ export function renderLabelTemplate(
 export interface LabelPoint {
   x: number;
   y: number;
+  /** A dip: its label belongs BELOW the point, clear of the curve (the search then tries down first). */
+  below?: boolean;
 }
 
 export interface LabelPlacement {
@@ -355,6 +357,8 @@ export function placeLabels(
   const pRangeHi = yTransformable ? 1 : yRange[1];
   const offsetScale = yTransformable ? 1 : yWidth;
   const boxHP = TIER_STEP_FRAC * offsetScale;
+  // A label's box stands UP from its anchor, so one BELOW a dip's tip is anchored a whole box lower to clear it.
+  const lift = (sign: number, off: number): number => (sign < 0 ? -(off + boxHP) : off);
 
   // Tier assignment runs on an x-sorted working copy (ties broken by
   // original index for a stable sort) so it always sweeps left-to-right
@@ -368,6 +372,7 @@ export function placeLabels(
     i,
     x: pt.x,
     y: pt.y,
+    sign: pt.below ? -1 : 1,
     w: xUnit * CHAR_FRACTION * Math.max(1, labels[i].length),
   }));
   order.sort((a, b) => a.x - b.x || a.i - b.i);
@@ -433,12 +438,12 @@ export function placeLabels(
       // exhaustion fallback is the apex's OWN normalized position.
       for (let tier = 0; tier <= MAX_STACK_TIERS && chosenP === null; tier++) {
         const offP = (BASE_OFFSET_FRAC + tier * TIER_STEP_FRAC) * offsetScale;
-        const upP = apexP + offP;
+        const upP = apexP + lift(pt.sign, offP);
         if (inRangeP(upP)) {
           if (!hasCollisionP(pt.x, upP, pt.w)) chosenP = upP;
           continue; // in range but occupied — next tier's UP, not down
         }
-        const downP = apexP - offP;
+        const downP = apexP - lift(pt.sign, offP);
         if (inRangeP(downP) && !hasCollisionP(pt.x, downP, pt.w)) chosenP = downP;
       }
       const finalP = chosenP ?? apexP; // exhausted -> the apex itself (trivially in range)
@@ -455,12 +460,12 @@ export function placeLabels(
       // finite but on the wrong side of `1/v`'s pole entirely).
       for (let tier = 0; tier <= MAX_STACK_TIERS && chosenP === null; tier++) {
         const offP = (BASE_OFFSET_FRAC + tier * TIER_STEP_FRAC) * offsetScale;
-        const upP = apexP + offP;
+        const upP = apexP + lift(pt.sign, offP);
         if (inDomainP(upP) && Number.isFinite(pBwd(upP)) && !hasCollisionP(pt.x, upP, pt.w)) {
           chosenP = upP;
           continue;
         }
-        const downP = apexP - offP;
+        const downP = apexP - lift(pt.sign, offP);
         if (inDomainP(downP) && Number.isFinite(pBwd(downP)) && !hasCollisionP(pt.x, downP, pt.w)) chosenP = downP;
       }
       const finalP = chosenP ?? apexP; // exhausted -> the apex's own position, never a boundary clamp

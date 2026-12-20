@@ -18,6 +18,7 @@
 // later save or delete, and its name stays TAKEN — a save onto it is refused
 // (`saveRecipe` throws) and rename / duplicate / import dedupe around it.
 
+import type { PeakPoint } from "./peakDirection";
 import { DEFAULT_FIT, parseRecipeFit, type PeakRecipeFit } from "./peakRecipeFit";
 import { parseRecipeSubset, type RecipeSubset } from "./peakRecipeRange";
 import { warnStorageRefused } from "./storageWarning";
@@ -55,6 +56,8 @@ export interface PeakFindAdvanced {
   finder: "residual" | "derivative1" | "derivative2";
   /** Savitzky-Golay window of the derivative finders; 0 = automatic. */
   smooth_window: number;
+  /** Which way the peaks point: automatic (dips for a transmittance column), up, or down (lib/peakDirection). */
+  point: PeakPoint;
 }
 
 /** The step-① baseline methods: the original three plus the Baseline

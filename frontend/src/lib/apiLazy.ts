@@ -62,6 +62,8 @@ export function peaksIntegrate(body: {
   y: number[];
   regions: [number, number][];
   baseline?: "linear" | "none" | "tangent";
+  /** "down": dips (negative area and height); needs a baseline other than none. */
+  direction?: "up" | "down";
 }): Promise<IntegrateResponse> {
   return postJSON("/api/peaks/integrate", body);
 }

@@ -18,6 +18,7 @@
 // field, every source and every skipped one — is `metadata.peakIntegrateBatch`,
 // the same shape of record the Peak analyzer batch keeps in `peakBatch`.
 
+import { directionField, type PeakDirection } from "../../../lib/peakDirection";
 import { ownXChannels, type OwnXChannels } from "../../../lib/ownXChannels";
 import { dropGapRows } from "../../../lib/api/finitePairs";
 import type { IntegrateBatchRequest, IntegrateBatchResponse } from "../../../lib/api/peaks";
@@ -83,6 +84,13 @@ export function seriesFor(ds: Dataset, ch: IntegrateChannels): { x: number[]; y:
   return { x: pairs.x, y: pairs.y, gaps: pairs.n - pairs.keep.length };
 }
 
+/** The Y column `seriesFor` reads in `ds` (by name, like the series itself), or null. */
+export function seriesYKey(ds: Dataset, ch: IntegrateChannels): number | null {
+  const data = analysisData(ds);
+  const yi = data ? columnOf(data.labels, ch.yLabel, ch.yIndex) : -1;
+  return yi < 0 ? null : yi;
+}
+
 /** The X column `seriesFor` reads in `ds` (resolved by name, like the series itself):
  *  null = the time axis, undefined when the channel cannot be found (no range recorded). */
 export function seriesXKey(ds: Dataset, ch: IntegrateChannels): InputX {
@@ -101,7 +109,7 @@ export function sameGrid(xs: readonly (readonly number[])[]): boolean {
 export function batchBody(
   series: readonly { name: string; x: number[]; y: number[] }[],
   windows: readonly IntegrateWindow[],
-  opts: { baseline: "linear" | "none" | "tangent"; align: boolean },
+  opts: { baseline: "linear" | "none" | "tangent"; align: boolean; direction?: PeakDirection },
 ): IntegrateBatchRequest {
   const shared = sameGrid(series.map((s) => s.x));
   return {
@@ -111,7 +119,30 @@ export function batchBody(
     baseline: opts.baseline,
     align: opts.align,
     labels: series.map((s) => s.name),
+    ...directionField(opts.direction ?? "up"),
   };
+}
+
+/** The batch with every dataset integrated the way ITS OWN Y column points (a transmittance as dips, an
+ *  absorbance as peaks): one request per direction, the rows put back in the picked order. */
+export async function integrateByDirection(
+  series: readonly { name: string; x: number[]; y: number[]; direction: PeakDirection }[],
+  windows: readonly IntegrateWindow[],
+  opts: { baseline: "linear" | "none" | "tangent"; align: boolean },
+  send: (body: IntegrateBatchRequest) => Promise<IntegrateBatchResponse>,
+): Promise<IntegrateBatchResponse> {
+  const dirs = [...new Set(series.map((s) => s.direction))];
+  if (dirs.length <= 1) return send(batchBody(series, windows, { ...opts, direction: dirs[0] ?? "up" }));
+  if (opts.align) throw new Error("alignment needs every dataset to point the same way (some are dips, some peaks): turn Align off");
+  const parts = await Promise.all(dirs.map((d) => {
+    const members = series.filter((s) => s.direction === d);
+    return send(batchBody(members, windows, { ...opts, direction: d })).then((res) => ({ members, res }));
+  }));
+  const results = series.map((s) => {
+    const part = parts.find((p) => p.members.includes(s))!;
+    return { ...part.res.results[part.members.indexOf(s)]!, index: series.indexOf(s) };
+  });
+  return { ...parts[0]!.res, n_spectra: series.length, aligned: false, results, n_failed: results.filter((r) => !r.ok).length };
 }
 
 /** A picked dataset's client-side outcome, in the picked order. The ok ones

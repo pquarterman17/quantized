@@ -2,6 +2,7 @@
 // goes to, and the source lines that ride on the find request. Pure - metadata in, request pieces out;
 // usePeaks and peakFitEach use it.
 
+import { directionField, type PeakDirection } from "../../../lib/peakDirection";
 import { kaLinesFromMetadata, wavelengthFromMetadata, type KaLines } from "../../../lib/xrdWavelength";
 import type { PeakFindParams } from "./peakFindParams";
 import { scanKind, xrdSearchDefault } from "./peakSource";
@@ -37,10 +38,14 @@ function sourceFields(metadata: Record<string, unknown>, p: XrdPrefs): { fields:
 /** A powder pattern with the residual finder goes to the XRD search (hump / Kα2 / satellite screens, weak
  *  neighbours); a rocking curve, a reflectivity scan, other data and the derivative finders go to the plain /find. */
 export function planFind(
-  metadata: Record<string, unknown>, overrides: Partial<PeakFindParams>, prefs: XrdPrefs,
+  metadata: Record<string, unknown>, overrides: Partial<PeakFindParams>, prefs: XrdPrefs, direction: PeakDirection = "up",
 ): FindPlan {
   const kind = scanKind(metadata);
   const powder = prefs.search ?? xrdSearchDefault(metadata);
+  // The powder search has no dips (its hump, Kα2 and satellite screens are for peaks): Down takes the plain find.
+  if (direction === "down") {
+    return { path: "/api/peaks/find", extras: { ...overrides, ...directionField(direction) }, assumed: false };
+  }
   if (!powder || kind === "rocking" || (overrides.finder ?? "residual") !== "residual") {
     const strict = kind === "powder" || kind === "rocking";
     return { path: "/api/peaks/find", extras: { ...(strict ? { strict_prominence: true } : {}), ...overrides }, assumed: false };

@@ -32,6 +32,7 @@ export const DEFAULT_PEAK_FIND: Readonly<PeakFindParams> = Object.freeze({
   strict_prominence: false,
   finder: "residual",
   smooth_window: 0,
+  point: "auto",
 });
 
 /** The fields of `p` that differ from the defaults — the request extras. */

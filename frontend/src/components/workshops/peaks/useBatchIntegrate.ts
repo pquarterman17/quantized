@@ -23,6 +23,7 @@
 import type { InputX } from "../../../lib/resultInputsRecord";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { resolvePeakDirection, type PeakDirection } from "../../../lib/peakDirection";
 import { csvBlob } from "../../../lib/csvCell";
 import { saveBlob } from "../../../lib/download";
 import { parseQuantity } from "../../../lib/metadataCleanup";
@@ -38,12 +39,13 @@ import { commitBatchTable } from "../../../store/commitBatchTable";
 import { useReopenSeed } from "../resultcommit/useReopenSession";
 import { useReplaceLayoutBlock } from "../resultcommit/useReplaceLayoutBlock";
 import {
-  batchBody,
+  integrateByDirection,
   batchIntegrateCsv,
   batchIntegrateRows,
   integrateChannels,
   sameGrid,
   seriesFor,
+  seriesYKey,
   seriesXKey,
   trendStruct,
   windowsFromPeaks,
@@ -155,7 +157,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
     setPhase("running");
     setFailure(null);
     const outcomes: SourceOutcome[] = [];
-    const series: { name: string; x: number[]; y: number[] }[] = [];
+    const series: { name: string; x: number[]; y: number[]; direction: PeakDirection }[] = [];
     const metaOf = new Map<string, Record<string, unknown>>();
     const fps = new Map<string, string>();
     const xKeys: Record<string, InputX> = {};
@@ -169,7 +171,8 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
         metaOf.set(dsId, ds.data.metadata ?? {});
         fps.set(dsId, analysisDataFingerprint(ds));
         xKeys[dsId] = seriesXKey(ds, channels);
-        series.push({ name, x: s.x, y: s.y });
+        // Each dataset's own Y column decides (Automatic): a transmittance is integrated as dips.
+        series.push({ name, x: s.x, y: s.y, direction: resolvePeakDirection("auto", ds.data, seriesYKey(ds, channels)).direction });
         outcomes.push({ datasetId: dsId, name, ok: true });
       } catch (e) {
         outcomes.push({ datasetId: dsId, name, ok: false, error: e instanceof Error ? e.message : "could not read the dataset" });
@@ -186,7 +189,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
       if (align && series.length > 1 && !sameGrid(series.map((s) => s.x))) {
         throw new Refusal("alignment needs every dataset on the same x grid; these differ — turn Align off");
       }
-      if (series.length > 0) res = await integratePeaksBatch(batchBody(series, ws, { baseline, align }));
+      if (series.length > 0) res = await integrateByDirection(series, ws, { baseline, align }, (body) => integratePeaksBatch(body));
     } catch (e) {
       if (!live()) return;
       setFailure(failureOf(e, "the batch failed"));

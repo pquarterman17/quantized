@@ -10,7 +10,8 @@ import ByLevelRunSection from "../byrun/ByLevelRunSection";
 import { levelPairs } from "../byrun/byLevelPairs";
 import type { ByCell } from "../byrun/useByLevelRun";
 import { usePlottedPair } from "../byrun/usePlottedPair";
-import { findOverrides, type PeakFindParams } from "./peakFindParams";
+import type { PeakFindParams } from "./peakFindParams";
+import { findFieldsFor } from "./peakFindBody";
 
 export default function PeakByLevelSection({ params }: { params: PeakFindParams }) {
   const { active, data, xKey, yKey, columns } = usePlottedPair();
@@ -19,7 +20,8 @@ export default function PeakByLevelSection({ params }: { params: PeakFindParams 
     const { x, y } = levelPairs(active, level.data, xKey, yKey);
     if (x.length < 3) throw new Error(`not enough data (n=${x.length})`);
     const xrdDefaults = active.data.metadata.technique === "xrd.powder" ? { strict_prominence: true } : {};
-    const res = await findPeaks({ x, y, ...xrdDefaults, ...findOverrides(params) });
+    const { fields } = findFieldsFor(params, active.data, yKey);
+    const res = await findPeaks({ x, y, ...(fields.direction ? {} : xrdDefaults), ...fields });
     const top = res.peaks.reduce<(typeof res.peaks)[number] | null>((b, p) => (!b || p.prominence > b.prominence ? p : b), null);
     return [res.peaks.length, top?.center ?? null, top?.localSNR ?? null];
   }, [active, xKey, yKey, params]);

@@ -154,6 +154,6 @@ export function stoppedAtTimeLimit(r: Pick<PeakModelFitResponse, "success" | "me
 /** Candidate indices to EXCLUDE so only the `n` tallest included peaks stay. */
 export function weakerThanStrongest(cands: readonly { height: number; included: boolean }[], n: number): number[] {
   const inc = cands.flatMap((c, i) => (c.included ? [i] : []));
-  const keep = new Set([...inc].sort((a, b) => cands[b]!.height - cands[a]!.height).slice(0, n));
+  const keep = new Set([...inc].sort((a, b) => Math.abs(cands[b]!.height) - Math.abs(cands[a]!.height)).slice(0, n));
   return inc.filter((i) => !keep.has(i));
 }
