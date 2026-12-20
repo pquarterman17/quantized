@@ -14,7 +14,7 @@ from matplotlib.figure import Figure
 from matplotlib.text import Annotation
 
 from quantized.calc.figure import render_figure, render_figure_map
-from quantized.calc.figure_peak_labels import add_leader, mark_peak_label
+from quantized.calc.figure_peak_labels import _Leader, add_leader, mark_peak_label
 from quantized.calc.figure_render import new_figure, render_scope
 
 X = np.linspace(400.0, 3800.0, 3000)
@@ -96,3 +96,35 @@ def test_a_label_still_to_be_laid_out_does_not_choose_the_legends_corner() -> No
         frame = ax.get_window_extent(fig.canvas.get_renderer())  # type: ignore[attr-defined]
         box = legend.get_window_extent(fig.canvas.get_renderer())  # type: ignore[attr-defined]
         assert box.x1 > frame.x0 + 0.9 * frame.width and box.y1 > frame.y0 + 0.9 * frame.height
+
+
+@pytest.mark.parametrize("width", [3.4, 6.5])
+def test_a_leader_is_the_same_line_at_every_resolution(width: float) -> None:
+    """A PDF is drawn at 72 dpi, an image at 300, the layout at 100. The line the layout kept clear
+    of the other labels is the one written, whatever the width of a text at that resolution."""
+    y = _spectrum()
+    got: list[Figure] = []
+    real = Figure.savefig
+
+    def grab(self: Figure, *a: Any, **k: Any) -> Any:
+        got.append(self)
+        return real(self, *a, **k)
+
+    with patch.object(Figure, "savefig", grab):
+        render_figure(X, [("T", y)], width_in=width, dpi=100, overrides={"annotations": _labels(y)})
+    fig, seen = got[-1], []
+    ax = fig.axes[0]
+    for dpi in (100, 72, 300, 600):
+        fig.set_dpi(dpi)
+        fig.canvas.draw()
+        lines = []
+        for line in (a for a in ax.lines if isinstance(a, _Leader) and a._note.get_visible()):
+            dot = ax.transData.transform(line._note.xy)
+            xy = np.asarray(line.get_xydata(), dtype=float)
+            lines.append((line._note.get_text(), ((xy - dot) * 72 / dpi if len(xy) else xy)))
+        seen.append(lines)
+    assert any(len(xy) for _, xy in seen[0])  # some label does have a leader
+    for lines in seen[1:]:
+        for (text, want), (same, xy) in zip(seen[0], lines, strict=True):
+            assert text == same and want.shape == xy.shape, text
+            np.testing.assert_allclose(xy, want, atol=0.05, err_msg=text)
