@@ -118,7 +118,7 @@ export function useFigurePage() {
   }, []);
   useEffect(() => {
     if (selected !== null && selected >= slots.length) setSelected(null); // an undo that shrank the grid
-  }, [selected, slots.length]);
+  }, [selected, setSelected, slots.length]);
   // UX9-G: the grid auto-fits the panel count (1x2 to start, growing as
   // sources are assigned) until the user sets rows/cols themselves.
   const [gridTouched, setGridTouched] = useState(false);
