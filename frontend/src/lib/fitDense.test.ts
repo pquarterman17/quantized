@@ -90,6 +90,16 @@ describe("denseRuns / placeDense", () => {
     expect(d.x[a]).toBe(xs[10]);
     expect(d.x[b - 1]).toBe(xs[30]);
   });
+  it("goes on across a dropped row (`undefined`), unlike a gap (`null`), and still ends where the rows end", async () => {
+    const d = await fitted();
+    const dropped = ys.map((v, i) => (i === 20 || i === 21 ? undefined : i === 0 ? null : v));
+    const runs = denseRuns(xs, dropped as (number | null)[], d.x)!;
+    expect(runs).toHaveLength(1); // one curve over the two dropped rows
+    const [[a, b]] = runs as [[number, number]];
+    expect(d.x[a]).toBe(xs[1]); // row 0 is a gap at the start: the curve begins at the first row that has a value
+    expect(d.x[b - 1]).toBe(xs[39]);
+    expect(d.x.slice(a, b).filter((x) => x > xs[20]! && x < xs[21]!).length).toBeGreaterThan(5); // and is drawn over them
+  });
   it("maps through an offset, a reversed X, and refuses a foreign column", async () => {
     const d = await fitted();
     const p = placeDense(d, d.y, d.rowY, xs, ys.map((v) => v * 10))!;

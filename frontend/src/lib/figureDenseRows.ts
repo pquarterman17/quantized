@@ -7,6 +7,7 @@
 
 import { placeDenseOverlay, type DenseCurve } from "./fitDense";
 import type { FitOverlay } from "./fitTypes";
+import { droppedRows } from "./rowstate";
 import type { Dataset } from "./types";
 
 /** The dense curves of `placed` (`-1` = its fit, k = its band entry k) on the dataset rows the export holds, or null when the
@@ -16,7 +17,10 @@ export function exportDenseCurves(placed: FitOverlay | null | undefined, ds: Dat
   const d = placed?.dense;
   if (!placed || !d || (d.edges?.length ?? 0) !== edges || placed.y.length !== ds.data.time.length) return null;
   const x = xKey === null ? ds.data.time : ds.data.values.map((r) => r[xKey] as number);
-  return placeDenseOverlay(d, edges, (k) => (k < 0 ? placed.y : placed.band![k]!.y), x);
+  // The curve goes on across an excluded or filtered-out row, as on the canvas (lib/plotOverlayAppend: `undefined` is no gap).
+  const dropped = droppedRows(ds);
+  const bridged = (col: readonly (number | null)[]) => (dropped.size ? col.map((v, r) => (dropped.has(r) ? undefined : v)) : col);
+  return placeDenseOverlay(d, edges, (k) => bridged(k < 0 ? placed.y : placed.band![k]!.y), x);
 }
 
 /** The appended rows: `cols` is the value columns of the request after the overlays were added (`width` data columns, then one

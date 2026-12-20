@@ -13,11 +13,12 @@ import pytest
 from fastapi.testclient import TestClient
 from scipy.optimize import curve_fit
 
+from _per_test_rng import per_test_rng
 from quantized.app import app
 
 client = TestClient(app)
 
-_RNG = np.random.default_rng(20261129)
+_RNG = per_test_rng(20261129)
 X = np.linspace(0.0, 10.0, 41)
 # A line with a kink at 8: the whole data and the subset 1..7 fit differently.
 Y = 2.0 + 1.5 * X + np.where(X > 8.0, 6.0 * (X - 8.0), 0.0) + _RNG.normal(0.0, 0.05, X.size)

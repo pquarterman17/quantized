@@ -10,6 +10,7 @@ import pytest
 from scipy.ndimage import median_filter as nd_median
 from scipy.signal import hilbert
 
+from _per_test_rng import per_test_rng
 from quantized.calc.reduce_xy import average_duplicates, bin_average, keep_every_nth
 from quantized.calc.signal_filters import (
     convolve_kernel,
@@ -26,7 +27,7 @@ from quantized.calc.signal_ops import run_signal_op
 from quantized.calc.spectral import fft_spectral
 from quantized.datastruct import DataStruct
 
-RNG = np.random.default_rng(7)
+RNG = per_test_rng(7)
 
 
 def _ds(x, *cols, labels=None, metadata=None):

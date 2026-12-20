@@ -11,11 +11,12 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from _per_test_rng import per_test_rng
 from quantized.calc.figure_field import render_field_figure
 from quantized.calc.figure_ternary import render_ternary_figure
 
 _MAGIC = {"pdf": b"%PDF", "svg": b"<?xml", "png": b"\x89PNG"}
-_RNG = np.random.default_rng(42)
+_RNG = per_test_rng(42)
 
 
 class TestTernary:

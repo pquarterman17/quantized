@@ -51,7 +51,7 @@ for (const [fixture, curves] of [["two-curves.csv", 2], ["nine-curves.csv", 9]] 
         } else {
           expect(intersects, `${name}: table ${JSON.stringify(l.table)} legend ${JSON.stringify(l.legend)}`).toBe(false);
         }
-        await page.locator(".qzk-stage").screenshot({ path: `../.claude/shots/u10r4-${curves}curves-${legend}-${inches}in.png` });
+        await page.locator(".qzk-stage").screenshot({ path: test.info().outputPath(`u10r4-${curves}curves-${legend}-${inches}in.png`) });
       }
     }
 
@@ -65,6 +65,6 @@ for (const [fixture, curves] of [["two-curves.csv", 2], ["nine-curves.csv", 9]] 
     expect(back.attrs.cols).toBeUndefined();
     expect(back.attrs.pin).toBeUndefined();
     expect(back.textK === "" || back.textK === "1").toBe(true);
-    writeFileSync(`../.claude/shots/u10r4-${curves}curves.json`, JSON.stringify(report, null, 1));
+    writeFileSync(test.info().outputPath(`u10r4-${curves}curves.json`), JSON.stringify(report, null, 1));
   });
 }

@@ -74,6 +74,22 @@ describe("useAxisDrop", () => {
     expect(useToasts.getState().toasts).toHaveLength(0);
   });
 
+  it("says why when the drop would take the only left-axis curve to Y2, and changes nothing", () => {
+    useApp.setState({ yKeys: [0], y2Keys: null, status: "" });
+    const { result } = renderHook(() => useAxisDrop());
+    result.current("y2", "d1", 0);
+    expect(useApp.getState().y2Keys).toBeNull();
+    expect(useApp.getState().yKeys).toEqual([0]);
+    expect(useApp.getState().status).toMatch(/only curve on the left Y axis/);
+  });
+
+  it("stays quiet for the other no-ops (already there)", () => {
+    useApp.setState({ yKeys: [0, 1], y2Keys: [1], status: "" });
+    const { result } = renderHook(() => useAxisDrop());
+    result.current("y2", "d1", 1);
+    expect(useApp.getState().status).toBe("");
+  });
+
   it("is a harmless no-op with no active dataset", () => {
     useApp.setState({ activeId: null });
     const { result } = renderHook(() => useAxisDrop());

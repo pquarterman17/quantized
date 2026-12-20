@@ -5,16 +5,16 @@ from __future__ import annotations
 import re
 from typing import Any
 
-import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from _per_test_rng import per_test_rng
 from quantized.app import app
 from quantized.calc.figure_page import PagePanel, render_figure_page
 from quantized.calc.figure_statplots import render_statplot_figure
 
 client = TestClient(app)
-RNG = np.random.default_rng(7)
+RNG = per_test_rng(7)
 GROUPS = [RNG.normal(m, 0.4, 30).tolist() for m in (1.0, 2.0, 3.0)]
 LABELS = ["0-10 cm", "10-30 cm", ">30 cm"]
 

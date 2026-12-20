@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from _per_test_rng import per_test_rng
 from quantized.app import app
 from quantized.calc.figure_qq import qq_geometry
 from quantized.calc.statplots import histogram, histogram_multi, qq_plot, violin_kde
@@ -28,7 +29,7 @@ matplotlib.use("Agg")
 client = TestClient(app)
 WIRE_FILE = Path(__file__).parent / "fixtures" / "wire" / "stat_log_values.json"
 WIRE = json.loads(WIRE_FILE.read_text("utf-8"))
-RNG = np.random.default_rng(7)
+RNG = per_test_rng(7)
 LOGNORMAL = [float(v) for v in np.exp(RNG.normal(1.0, 0.8, 80))]
 WITH_ZEROS = [*LOGNORMAL, 0.0, -3.0, 0.0]
 STAT = "/api/export/statplot-figure"

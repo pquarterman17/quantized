@@ -2,7 +2,6 @@
 // panel's rect and the other panel's cell, the link groups ride with the panels, and the window draws both to scale.
 
 import { writeFileSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
@@ -37,8 +36,7 @@ test("pin the second panel free, link X in group A: the export request says so",
   await expect(win.locator("[data-free-panel='1']")).toBeVisible(); // drawn to scale beside the cell panel
   await expect(win.locator("[data-cell-panel='0']")).toBeVisible();
   await expect(win.getByAltText("figure page preview")).toBeVisible({ timeout: 20_000 });
-  await mkdir("../.claude/shots", { recursive: true });
-  await page.screenshot({ path: "../.claude/shots/page-pin-link-dialog.png" });
+  await page.screenshot({ path: test.info().outputPath("page-pin-link-dialog.png") });
 
   const exportResponse = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/export/figure-page" && (r.request().postDataJSON() as { fmt?: string }).fmt === "pdf");
   const download = page.waitForEvent("download");

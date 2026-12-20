@@ -1,6 +1,6 @@
 // The figure face loads beside the first paint (the app never waits for it). When the files arrive, every OPEN plot is
 // built or painted once more with the real metrics: a font-ready bump makes a PlotViewport create a new uPlot instance
-// and a StatStageCanvas repaint, each exactly once, and a later `loadingdone` changes nothing.
+// and a StatStageCanvas repaint, each exactly once, and a later load changes nothing.
 import { act, render } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,22 +38,19 @@ class MockResizeObserver {
   disconnect(): void {}
 }
 
-// A stand-in `document.fonts`: the face is "in" once `arrive()` runs, which fires `loadingdone` as a browser does.
-const listeners = new Set<() => void>();
-let loaded = false;
+// A stand-in `document.fonts`: a load resolves with its face once `arrive()` runs, as in a browser. `check` is true from the
+// start, as it is on a machine whose system has (or substitutes) a font called Arimo: it must not count as "in".
+let pending: (() => void)[] = [];
 const fonts = {
-  load: () => Promise.resolve([]),
-  check: () => loaded,
-  addEventListener: (_: string, fn: () => void) => void listeners.add(fn),
-  removeEventListener: (_: string, fn: () => void) => void listeners.delete(fn),
+  load: () => new Promise<unknown[]>((r) => { pending.push(() => r([{}])); }),
+  check: () => true,
 };
-const arrive = (): void => act(() => { loaded = true; listeners.forEach((fn) => fn()); });
+const arrive = (): Promise<void> => act(async () => { pending.forEach((f) => f()); await Promise.resolve(); });
 
 beforeEach(() => {
   vi.resetModules();
   vi.stubGlobal("ResizeObserver", MockResizeObserver);
-  listeners.clear();
-  loaded = false;
+  pending = [];
   Object.defineProperty(document, "fonts", { value: fonts, configurable: true });
 });
 afterEach(() => {
@@ -73,10 +70,10 @@ describe("the figure font arriving after the first paint", () => {
     } as unknown as PlotViewportProps;
     render(<PlotViewport {...props} />);
     expect(created).toHaveLength(1); // painted at once, before the font is in
-    arrive();
+    await arrive();
     expect(created).toHaveLength(2); // rebuilt with the real metrics
-    arrive();
-    expect(created).toHaveLength(2); // a second `loadingdone` (another face) is no new epoch: no third build
+    await arrive();
+    expect(created).toHaveLength(2); // another load finishing is no new epoch: no third build
   });
 
   it("makes an open StatStageCanvas repaint once", async () => {
@@ -84,9 +81,9 @@ describe("the figure font arriving after the first paint", () => {
     render(<StatStageCanvas data={null} theme="light" accent="violet" />);
     const before = drawn.length;
     expect(before).toBeGreaterThan(0); // painted at once
-    arrive();
+    await arrive();
     expect(drawn.length).toBe(before + 1);
-    arrive();
+    await arrive();
     expect(drawn.length).toBe(before + 1);
   });
 });

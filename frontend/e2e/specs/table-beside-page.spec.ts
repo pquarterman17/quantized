@@ -76,7 +76,7 @@ test("an auto results table rides a Figure Page slot and is drawn beside its plo
   expect(res.ok()).toBe(true);
   const png = await res.body();
   expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
-  writeFileSync("../.claude/shots/u10-page-table-beside.png", png);
+  writeFileSync(test.info().outputPath("u10-page-table-beside.png"), png);
   expect(res.headers()["x-figure-warnings"], "a page with room has nothing to report").toBeUndefined();
 
   // A narrow page cannot hold the table beside its panel: it keeps the least-covered place, clear of the legend, and the response says so.
@@ -84,6 +84,6 @@ test("an auto results table rides a Figure Page slot and is drawn beside its plo
   expect(narrow.ok()).toBe(true);
   const said = JSON.parse(narrow.headers()["x-figure-warnings"] ?? "[]") as string[];
   expect(said.some((w) => w.includes("results table"))).toBe(true);
-  writeFileSync("../.claude/shots/u10-page-table-3.5in.png", await narrow.body());
-  await page.screenshot({ path: "../.claude/shots/u10-page-composer.png" });
+  writeFileSync(test.info().outputPath("u10-page-table-3.5in.png"), await narrow.body());
+  await page.screenshot({ path: test.info().outputPath("u10-page-composer.png") });
 });

@@ -8,6 +8,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from _per_test_rng import per_test_rng
+
 pywt = pytest.importorskip("pywt")
 
 from quantized.calc import wavelet_origin as wo  # noqa: E402
@@ -15,7 +17,7 @@ from quantized.calc import wavelets as wv  # noqa: E402
 from quantized.calc.signal_ops import run_signal_op  # noqa: E402
 from quantized.datastruct import DataStruct  # noqa: E402
 
-RNG = np.random.default_rng(16)
+RNG = per_test_rng(16)
 ORIGIN = wo.ORIGIN_PERIODIC
 
 
