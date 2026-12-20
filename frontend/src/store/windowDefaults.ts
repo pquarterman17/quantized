@@ -2,6 +2,7 @@
 // the pinned window-management slice.
 import { bookErrorLayer, firstPlotPick, pickKeys } from "../lib/sheetDefaults";
 import { textAxisFallbackChannel } from "../lib/modeling";
+import { guardLogX } from "../lib/logXGuard";
 import { isTechniqueChange, techniqueViewDefaults } from "../lib/techniqueDefaults";
 import { applyTechniqueMemory, type TechniqueViewMemoryMap } from "../lib/techniqueViewMemory";
 import { cascadeGeometry, defaultPlotView, type PlotView, type PlotWindow } from "../lib/plotview";
@@ -168,7 +169,7 @@ export function datasetViewDefaults(
   }
   // A seeded window's series sit UNDER the dataset's own (the hint, memory).
   if (seed && dataset) out.seriesStyles = { ...seed.seriesFor(dataset, out), ...out.seriesStyles };
-  return out;
+  return guardLogX(out, dataset);
 }
 
 export { bookErrorLayer };

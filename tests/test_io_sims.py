@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
+import numpy as np
 import pytest
 
 from quantized.io import import_auto
@@ -33,13 +35,23 @@ def test_sims_shared_depth_matches_matlab(
 
 
 @pytest.mark.golden
-def test_sims_paired_interpolation_matches_matlab(
-    fixtures_dir: Path,
-    assert_golden: Callable[..., None],
+def test_sims_paired_values_lie_on_the_matlab_lines(
+    fixtures_dir: Path, load_golden: Callable[[str], dict[str, Any]]
 ) -> None:
-    # Paired columns with differing depth grids -> union grid + interp1.
+    # MATLAB resampled the elements onto an even grid; we keep every measured
+    # depth instead (test_io_sims_grid.py), so the rows differ on purpose. The
+    # lines between the points are the same: read at MATLAB's depths, our sheet
+    # gives MATLAB's numbers at the same tolerance.
     ds = import_sims(fixtures_dir / "sims_barrier.csv")
-    assert_golden(ds, "sims_barrier_default.json")
+    frozen = load_golden("sims_barrier_default.json")
+    assert (list(ds.labels), list(ds.units)) == (frozen["labels"], frozen["units"])
+    at = np.array(frozen["time"], dtype=float)
+    want = np.array(frozen["values"], dtype=float)
+    for c in range(want.shape[1]):
+        y = np.asarray(ds.values)[:, c]
+        ok = np.isfinite(y)
+        got = np.interp(at, np.asarray(ds.time)[ok], y[ok], left=np.nan, right=np.nan)
+        np.testing.assert_allclose(got, want[:, c], rtol=1e-9, atol=1e-9)
 
 
 def test_sims_shared_structure(fixtures_dir: Path) -> None:

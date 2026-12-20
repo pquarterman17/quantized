@@ -29,6 +29,7 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc._grid_detect import detect_regular_grid
 from quantized.calc.interp2d import regrid2d
 from quantized.datastruct import DataStruct
+from quantized.heavy_import import heavy_imports
 
 __all__ = ["MapData", "MapState", "build_map", "map_from_datastruct"]
 
@@ -351,7 +352,7 @@ def map_from_datastruct(
             f"cannot build a 2-D grid: no row has finite {ds.labels[xi]!r}, "
             f"{ds.labels[yi]!r} and {ds.labels[zi]!r} values together"
         )
-    return build_map(
+    built = build_map(
         ds.values[:, xi],
         ds.values[:, yi],
         ds.values[:, zi],
@@ -364,6 +365,12 @@ def map_from_datastruct(
         z_unit=ds.units[zi],
         metadata={"source": ds.metadata.get("source", "")},
     )
+    if ds.metadata.get("map_mask_gaps") is True:  # a detector image: holes are real
+        with heavy_imports("quantized.calc.map_gaps"):
+            from quantized.calc.map_gaps import mask_gaps  # noqa: PLC0415 (it imports MapData)
+
+        return mask_gaps(built, ds.values[:, xi], ds.values[:, yi])
+    return built
 
 
 def _native_map(ds: DataStruct, xi: int, yi: int, zi: int) -> MapData | None:

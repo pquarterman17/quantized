@@ -62,6 +62,16 @@ export const TECHNIQUE_WORKFLOWS: Record<Technique, TechniqueWorkflow> = {
       finish(),
     ],
   },
+  sans: {
+    label: "Small-angle scattering",
+    summary: "Inspect I(Q) with its errors on log-log axes, fit a model, and keep the resolution with the curve.",
+    stages: [
+      inspect(),
+      { title: "Prepare", description: "Narrow the Q range without deleting source rows.", actions: ["data-filter"] },
+      { title: "Fit", description: "Fit a model to I(Q); the imported error column weights the fit.", actions: ["curvefit"] },
+      finish(),
+    ],
+  },
   "xrd.powder": {
     label: "Powder XRD",
     summary: "Prepare a diffraction pattern, fit peaks, and derive structure or broadening results.",

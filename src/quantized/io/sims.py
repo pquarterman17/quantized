@@ -4,15 +4,13 @@ Handles two layouts:
   * shared-depth — column 0 is the depth axis, columns 1.. are concentrations;
   * paired — each element has its own (depth, concentration) column pair.
 
-For paired files whose elements share an identical depth grid, no interpolation
-is done. Otherwise a union depth grid (finest positive step over the full
-range) is built and each element is linearly interpolated onto it (NaN outside
-its measured range), matching MATLAB's ``interp1(..., 'linear', NaN)``.
+A shared-depth table keeps its rows; a blank cell stays blank. Paired elements
+with their own depths share one column of every measured depth (``_sims_grid``;
+MATLAB resampled them onto an even grid, which lost the measured points).
 """
 
 from __future__ import annotations
 
-import math
 import re
 from collections.abc import Sequence
 from pathlib import Path
@@ -24,6 +22,7 @@ from quantized.datastruct import DataStruct
 from quantized.heavy_import import heavy_imports
 from quantized.io import _decimal_comma as dc
 from quantized.io import _delimited_layout as layout
+from quantized.io._sims_grid import detect_paired, paired_grid, paired_notes, shared_grid
 from quantized.io._sims_header import (
     _BARE_UNIT_RE,
     _BRACK_RE,
@@ -35,6 +34,7 @@ from quantized.io._sims_header import (
     _two_row_header,
 )
 from quantized.io.base import read_head, read_text
+from quantized.sims_depths import OWN_DEPTHS_KEY
 
 __all__ = ["import_sims", "is_sims_file", "is_sims_sheet"]
 
@@ -124,20 +124,6 @@ def _detect_layout(tokens: Sequence[Sequence[str]]) -> tuple[int, int]:
     return header_row, first_data
 
 
-def _detect_paired(matrix: np.ndarray) -> bool:
-    n_cols = int(matrix.shape[1])
-    if n_cols < 4 or n_cols % 2 != 0:
-        return False
-    n_odd = n_cols // 2
-    n_monotonic = 0
-    for k in range(n_odd):
-        col = matrix[:, 2 * k]  # 0-based even = MATLAB odd (depth) columns
-        col = col[~np.isnan(col)]
-        if col.size >= 2 and bool(np.all(np.diff(col) > 0)):
-            n_monotonic += 1
-    return bool((n_monotonic / n_odd) >= 0.8)
-
-
 _CONC_RE = re.compile(r"^\s*(?:conc(?:entration)?)\s+", re.IGNORECASE)
 _MASS_PREFIX_RE = re.compile(r"^\d+([A-Z][a-z]?)")
 _MASS_TRAIL_RE = re.compile(r"^([A-Z][a-z]?)\d+[+\-]?$")
@@ -178,69 +164,6 @@ def _clean_vendor_element(raw: str) -> str:
     if name and name.isalpha():
         name = name[0].upper() + name[1:].lower()
     return name
-
-
-_MAX_UNION_POINTS = 20_000_000
-
-
-def _matlab_colon(a: float, d: float, b: float) -> np.ndarray:
-    span = (b - a) / d
-    if not math.isfinite(span) or span > _MAX_UNION_POINTS:
-        # One element's tiny (or corrupt) depth step against a huge depth range
-        # would allocate an astronomically large union grid (MemoryError).
-        raise ValueError(
-            f"depth axes cannot share one grid: a step of {d:g} across {a:g}..{b:g} "
-            f"needs more than {_MAX_UNION_POINTS:,} points; the depth column looks corrupt"
-        )
-    n = int(math.floor(span + 1e-10))
-    grid = a + np.arange(n + 1) * d
-    if grid[-1] < b:
-        grid = np.append(grid, b)
-    return grid
-
-
-def _build_union_grid(
-    depths: Sequence[np.ndarray], concs: Sequence[np.ndarray]
-) -> tuple[np.ndarray, np.ndarray]:
-    n_e = len(depths)
-    all_same = True
-    if n_e > 1:
-        ref = depths[0]
-        scale = float(np.max(np.abs(ref))) if ref.size else 0.0
-        for e in range(1, n_e):
-            if depths[e].size != ref.size or np.any(
-                np.abs(depths[e] - ref) > np.spacing(scale) * 10
-            ):
-                all_same = False
-                break
-    if all_same and depths[0].size:
-        union = depths[0].copy()
-        return union, np.column_stack([c for c in concs])
-
-    all_min, all_max, min_step = math.inf, -math.inf, math.inf
-    for d in depths:
-        if d.size == 0:
-            continue
-        all_min = min(all_min, float(d.min()))
-        all_max = max(all_max, float(d.max()))
-        steps = np.diff(d)
-        pos = steps[steps > 0]
-        if pos.size:
-            min_step = min(min_step, float(pos.min()))
-
-    if math.isinf(min_step) or all_min >= all_max:
-        return depths[0].copy(), np.column_stack([c for c in concs])
-
-    union = _matlab_colon(all_min, min_step, all_max)
-    interp = np.full((union.size, n_e), np.nan)
-    for e in range(n_e):
-        d, c = depths[e], concs[e]
-        if d.size < 2:
-            if d.size:
-                interp[int(np.argmin(np.abs(union - d[0]))), e] = c[0]
-            continue
-        interp[:, e] = np.interp(union, d, c, left=np.nan, right=np.nan)
-    return union, interp
 
 
 def _read_text_tokens(path: Path) -> tuple[list[list[str]], bool]:
@@ -333,7 +256,7 @@ def import_sims(
     if n_cols < 2:
         raise ValueError(f"need >=2 non-empty columns in {path.name}")
 
-    is_paired = _detect_paired(matrix)
+    is_paired = detect_paired(matrix, col_headers)
     if merged is not None and not is_paired:
         # Shared layout under a names + units header pair (paired files keep
         # their established bare-units-row recovery, _recover_paired_names).
@@ -349,19 +272,19 @@ def import_sims(
             concs.append(c_col[valid])
             elem_headers.append(col_headers[2 * p + 1])
     else:
-        shared = matrix[:, 0]
-        for e in range(1, n_cols):
-            c_col = matrix[:, e]
-            valid = ~np.isnan(shared) & ~np.isnan(c_col)
-            depths.append(shared[valid])
-            concs.append(c_col[valid])
-            elem_headers.append(col_headers[e])
+        elem_headers = list(col_headers[1:])
 
     elem_names, conc_units = _clean_element_names(elem_headers)
     if is_paired and any(not n for n in elem_names) and header_row > 0:
         _recover_paired_names(elem_names, tokens, header_row, empty_mask)
 
-    union_depth, interp = _build_union_grid(depths, concs)
+    notes: list[str] = []
+    interpolated = False
+    if is_paired:
+        depth, values, interpolated, dropped = paired_grid(depths, concs)
+        notes = paired_notes(depth.size, interpolated, dropped)
+    else:
+        depth, values = shared_grid(matrix[:, 0], matrix[:, 1:])
     if depth_unit != "auto":
         resolved_unit = depth_unit
     else:
@@ -382,8 +305,14 @@ def import_sims(
         "x_column_unit": resolved_unit,
         "is_paired_layout": is_paired,
     }
+    if notes:
+        metadata["notes"] = notes
+    if interpolated and len(set(elem_names)) == len(elem_names):
+        metadata[OWN_DEPTHS_KEY] = {
+            n: np.unique(d).tolist() for n, d in zip(elem_names, depths, strict=True)
+        }
     return DataStruct.create(
-        union_depth, interp, labels=elem_names, units=conc_units, metadata=metadata
+        depth, values, labels=elem_names, units=conc_units, metadata=metadata
     )
 
 

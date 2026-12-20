@@ -204,7 +204,7 @@ def test_stamp_technique_is_additive_over_existing_metadata() -> None:
     assert "parser_name" in stamped.metadata
 
 
-# ── x_reversed: IR wavenumber spectra draw x descending by convention ──────
+# ── x_reversed: IR wavenumber and NMR shift axes descend by convention ──────
 @pytest.mark.parametrize(
     ("parser_name", "x_name", "x_unit", "expected"),
     [
@@ -214,11 +214,11 @@ def test_stamp_technique_is_additive_over_existing_metadata() -> None:
         ("import_spc", "Raman shift", "cm^-1", False),  # Raman reads ascending
         ("import_jcamp", "Raman shift", "cm^-1", False),
         ("import_spc", "Wavelength", "nm", False),  # UV-Vis
-        ("import_jcamp", "Chemical shift", "ppm", False),
+        ("import_jcamp", "Chemical shift", "ppm", True),  # NMR
         ("import_csv", "Wavenumber", "cm-1", False),  # generic: never guess
     ],
 )
-def test_ir_wavenumber_spectra_hint_a_reversed_x(
+def test_wavenumber_and_shift_spectra_hint_a_reversed_x(
     parser_name: str, x_name: str, x_unit: str, expected: bool
 ) -> None:
     def parser(path: Path) -> DataStruct:  # pragma: no cover - never invoked

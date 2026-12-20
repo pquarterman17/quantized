@@ -52,6 +52,7 @@ describe("techniqueViewDefaults", () => {
     ["xrd.powder", "log"],
     ["xrd.rsm", "log"],
     ["sims", "log"],
+    ["sans", "log"],
     ["reflectometry", "log"],
     ["magnetometry.mvsh", "linear"],
     ["magnetometry.mvst", "linear"],
@@ -60,14 +61,19 @@ describe("techniqueViewDefaults", () => {
     expect(techniqueViewDefaults(ds(technique)).yScale).toBe(expected);
   });
 
+  it("sans is log-log; every other technique resets x so log Q never leaks", () => {
+    expect(techniqueViewDefaults(ds("sans"))).toEqual({ xScale: "log", yScale: "log" });
+    expect(techniqueViewDefaults(ds("xrd.powder")).xScale).toBe("linear");
+  });
+
   it("spectroscopy is explicitly linear; generic resets both axes to linear", () => {
-    expect(techniqueViewDefaults(ds("spectroscopy"))).toEqual({ yScale: "linear" });
+    expect(techniqueViewDefaults(ds("spectroscopy"))).toEqual({ xScale: "linear", yScale: "linear" });
     expect(techniqueViewDefaults(ds("generic"))).toEqual({ xScale: "linear", yScale: "linear" });
   });
 
   it("reflectometry's log-R default coexists with the default_value_channels hint (subsumes, not fights)", () => {
     const reflDs = ds("reflectometry", { default_value_channels: [0, 2] });
-    expect(techniqueViewDefaults(reflDs)).toEqual({ yScale: "log" });
+    expect(techniqueViewDefaults(reflDs)).toEqual({ xScale: "linear", yScale: "log" });
     // The channel hint itself is untouched -- lib/plotdata.ts's
     // defaultDenseChannels is the sole reader of it.
     expect(reflDs.data.metadata.default_value_channels).toEqual([0, 2]);

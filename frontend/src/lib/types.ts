@@ -514,6 +514,7 @@ export type Technique =
   | "xrd.powder"
   | "xrd.rsm"
   | "reflectometry"
+  | "sans"
   | "sims"
   | "transport"
   | "spectroscopy"

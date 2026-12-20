@@ -13,7 +13,7 @@ describe("technique workflow manifest", () => {
   it("covers the complete closed technique vocabulary", () => {
     const techniques: Technique[] = [
       "magnetometry.mvsh", "magnetometry.mvst", "xrd.powder", "xrd.rsm",
-      "reflectometry", "sims", "transport", "spectroscopy", "generic",
+      "reflectometry", "sans", "sims", "transport", "spectroscopy", "generic",
     ];
     expect(Object.keys(TECHNIQUE_WORKFLOWS).sort()).toEqual([...techniques].sort());
   });

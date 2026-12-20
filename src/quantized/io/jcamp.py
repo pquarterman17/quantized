@@ -7,8 +7,8 @@ ordinate data follows an ``##XYDATA= (X++(Y..Y))`` (equally-spaced, ASDF-
 compressed) or ``##XYPOINTS=``/``##PEAK TABLE= (XY..XY)`` (explicit pairs)
 record.
 
-This parser reads the first DATA-BEARING block of a file and returns a
-single-channel DataStruct. In compound ``##DATA TYPE= LINK`` files the
+Each data record is one single-channel DataStruct: ``import_jcamp`` gives the
+first, ``import_jcamp_spectra`` every one in the file. In compound ``##DATA TYPE= LINK`` files the
 spectrum may sit several blocks deep behind non-spectral blocks (e.g. a
 ``##JCAMP-CS=`` chemical-structure block, as in the official ISAS_CDX
 conformance file) — those are skipped, the data block's own TITLE /
@@ -29,16 +29,18 @@ compression-form test suite.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from quantized.datastruct import DataStruct
+from quantized.io._array_books import MAX_BOOKS
 from quantized.io._jcamp_asdf import decode_xydata
 from quantized.io.base import read_head, read_text
 
-__all__ = ["import_jcamp", "is_jcamp"]
+__all__ = ["import_jcamp", "import_jcamp_spectra", "is_jcamp"]
 
 _DATA_LABELS = {"XYDATA", "XYPOINTS", "PEAKTABLE", "PEAKASSIGNMENTS"}
 
@@ -66,21 +68,24 @@ def is_jcamp(path: Path) -> bool:
     return False
 
 
-def _parse_records(text: str) -> tuple[dict[str, str], list[str], str, int]:
-    """Split into (header LDRs, data lines, data-kind, extra block count).
+@dataclass(frozen=True)
+class _Record:
+    """One data record: its kind, its lines and its own block's labels."""
 
-    Scans every block for the first DATA record — compound/LINK files may
-    bury the spectrum behind non-spectral blocks (a ``##JCAMP-CS=`` structure
-    block, in the official ISAS_CDX conformance file). The returned header is
-    the envelope's first-seen labels overlaid with the data-bearing block's
-    own labels, so TITLE / DATA TYPE / units describe the spectrum rather
-    than the LINK wrapper.
+    kind: str
+    block: dict[str, str]
+    lines: list[str] = field(default_factory=list)
+
+
+def _parse_records(text: str) -> tuple[dict[str, str], list[_Record], int]:
+    """Split into (envelope labels, data records in file order, extra block count).
+
+    Compound/LINK files may bury a spectrum behind non-spectral blocks (a
+    ``##JCAMP-CS=`` structure block, in the official ISAS_CDX conformance file).
     """
     header: dict[str, str] = {}
     block: dict[str, str] = {}
-    data_block: dict[str, str] | None = None
-    data_lines: list[str] = []
-    data_kind = ""
+    records: list[_Record] = []
     in_data = False
     title_count = 0
 
@@ -94,22 +99,17 @@ def _parse_records(text: str) -> tuple[dict[str, str], list[str], str, int]:
             if nlabel == "TITLE":
                 title_count += 1
                 block = {}  # a new block starts; collect its labels separately
-            if nlabel in _DATA_LABELS and not data_kind:
-                data_kind = nlabel
-                data_block = block  # keeps filling until the block ends
+            if nlabel in _DATA_LABELS:
+                records.append(_Record(nlabel, block))  # the block keeps filling until it ends
                 in_data = True
             elif nlabel != "END":
                 block.setdefault(nlabel, value.strip())
                 if title_count <= 1:
                     header.setdefault(nlabel, value.strip())
         elif in_data and stripped:
-            data_lines.append(stripped)
+            records[-1].lines.append(stripped)
 
-    if data_block is not None:
-        # The data-bearing block's own labels (TITLE, DATA TYPE, units)
-        # describe the spectrum; the envelope's fill any gaps.
-        header = {**header, **data_block}
-    return header, data_lines, data_kind, max(0, title_count - 1)
+    return header, records, max(0, title_count - 1)
 
 
 def _num(header: dict[str, str], key: str, default: float) -> float:
@@ -157,9 +157,9 @@ def _decode_assignments(
         note = re.search(r"<([^>]*)>", tup)
         fields = re.sub(r"<[^>]*>", "", tup).split(",")
         nums: list[float] = []
-        for field in fields:
+        for text in fields:
             try:
-                nums.append(float(field))
+                nums.append(float(text))
             except ValueError:
                 continue
         if not nums:
@@ -204,7 +204,7 @@ def _x_axis(xunits: str, data_type: str) -> tuple[str, str]:
 
 
 def import_jcamp(filepath: str | Path) -> DataStruct:
-    """Import a JCAMP-DX ``.jdx``/``.dx`` spectrum (one channel).
+    """Import the first spectrum of a JCAMP-DX ``.jdx``/``.dx`` file (one channel).
 
     Returns
     -------
@@ -213,10 +213,58 @@ def import_jcamp(filepath: str | Path) -> DataStruct:
         one ordinate channel (``##YUNITS``).
     """
     path = Path(filepath)
-    text = read_text(path)
-    header, data_lines, data_kind, extra_blocks = _parse_records(text)
-    if not data_kind or not data_lines:
+    header, records, extra_blocks = _parse_records(read_text(path))
+    return _decode(path, header, _first(path, records), extra_blocks)
+
+
+def import_jcamp_spectra(filepath: str | Path) -> list[DataStruct]:
+    """Every spectrum of the file, in file order, each named by ``sheet_name``.
+
+    The first must be readable, as for :func:`import_jcamp`. A later one that is
+    damaged is left out and named in the first one's notes.
+    """
+    path = Path(filepath)
+    header, records, extra_blocks = _parse_records(read_text(path))
+    first = _decode(path, header, _first(path, records), extra_blocks)
+    if len(records) == 1:
+        return [first]
+    titles = [rec.block.get("TITLE", "").strip() for rec in records]
+    names = [
+        t if t and titles.count(t) == 1 else f"Spectrum {n}" for n, t in enumerate(titles, 1)
+    ]
+    found = [_named(first, names[0])]
+    notes: list[str] = []
+    for name, rec in zip(names[1:MAX_BOOKS], records[1:MAX_BOOKS], strict=True):
+        try:
+            found.append(_named(_decode(path, header, rec, extra_blocks), name))
+        except ValueError as exc:
+            notes.append(f"'{name}' could not be read and was not imported: {exc}")
+    if len(records) > MAX_BOOKS:
+        notes.append(f"Only the first {MAX_BOOKS} of {len(records)} spectra were read.")
+    if notes:
+        found[0] = replace(found[0], metadata={**found[0].metadata, "notes": notes})
+    return found
+
+
+def _first(path: Path, records: list[_Record]) -> _Record:
+    if not records or not records[0].lines:
         raise ValueError(f"no XYDATA/XYPOINTS/PEAK TABLE block found: {path.name}")
+    return records[0]
+
+
+def _named(ds: DataStruct, name: str) -> DataStruct:
+    return replace(ds, metadata={**ds.metadata, "sheet_name": name})
+
+
+def _decode(
+    path: Path, envelope: dict[str, str], record: _Record, extra_blocks: int
+) -> DataStruct:
+    """One data record. Its own block's labels (TITLE, DATA TYPE, units) describe
+    the spectrum; the envelope's fill any gaps."""
+    header = {**envelope, **record.block}
+    data_kind, data_lines = record.kind, record.lines
+    if not data_lines:
+        raise ValueError(f"empty {data_kind} block: {path.name}")
 
     xfactor = _num(header, "XFACTOR", 1.0)
     yfactor = _num(header, "YFACTOR", 1.0)
