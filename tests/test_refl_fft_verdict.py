@@ -142,3 +142,54 @@ def test_repeated_x_values_are_refused() -> None:
     q = np.concatenate([np.linspace(0.01, 0.1, 50), np.linspace(0.01, 0.1, 50)])
     with pytest.raises(ValueError, match="repeated values"):
         reflectivity_fft(q, np.ones_like(q), is_neutron=True)
+
+
+# ── a pair of peaks with a near-integer ratio is not a superlattice ───────────────────────
+
+
+def _unlike_stack(rng: np.random.Generator) -> list[list[float]]:
+    layers = [[0.0, 0.0, 0.0, 0.0]]
+    for _ in range(int(rng.integers(5, 10))):
+        layers.append([rng.uniform(30, 400), rng.uniform(1e-5, 7e-5), 1e-6, rng.uniform(2, 8)])
+    layers.append([0.0, SUB, 0.0, 4.0])
+    return layers
+
+
+def _claims_on_unlike_stacks() -> int:
+    rng = np.random.default_rng(11)
+    claims = 0
+    for _ in range(80):
+        layers, i0 = _unlike_stack(rng), float(10 ** rng.uniform(5, 7))
+        q = np.linspace(0.01, 0.30, 600)
+        r = parratt_refl(q, layers)
+        cts = np.random.default_rng(3).poisson(r * i0 + 1.0)
+        out = reflectivity_fft(q, np.maximum((cts - 1.0) / i0, 1e-9), is_neutron=True,
+                               max_thickness_nm=300.0)
+        claims += out["superlattice"]["verdict"] == "superlattice"
+    return claims
+
+
+def test_stacks_of_unlike_layers_are_rarely_called_superlattices(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Measured PNR6 D: 66.9 nm = 4.25 x 15.7 nm was claimed as a superlattice. The pair
+    rule alone calls many unlike stacks superlattices; the comb requirement removes most."""
+    import quantized.calc.refl_fft_verdict as verdict
+
+    with_comb = _claims_on_unlike_stacks()
+    monkeypatch.setattr(verdict, "has_comb", lambda *a, **k: True)
+    pair_only = _claims_on_unlike_stacks()
+    assert pair_only >= 15  # the problem exists without the comb
+    assert with_comb <= 0.3 * pair_only  # measured 3 against 22 of 80
+
+
+def test_the_comb_helper_needs_peaks_at_the_orders_of_the_period() -> None:
+    from quantized.calc.refl_fft_comb import has_comb
+
+    lone = np.array([66.0, 16.0, 31.0])  # period 16.5: order 2 present, order 3 (49.5) missing
+    assert not has_comb(lone, np.array([100.0, 80.0, 30.0]), 66.0, 4, 2.0, 5.0)
+    comb = np.array([100.0, 40.0, 30.0, 20.0])  # period 10 nm, orders 2 and 3, total 40 nm
+    assert has_comb(np.array([40.0, 10.0, 20.0, 30.0]), comb, 40.0, 4, 2.0, 5.0)
+    assert not has_comb(np.array([40.0, 10.0, 20.0, 30.0]), comb, 40.0, 4, 2.0, 50.0)  # faint
+    assert not has_comb(np.array([40.0, 10.0]), comb[:2], 40.0, 4, 2.0, 5.0)  # no orders at all
+    assert not has_comb(np.array([40.0, 5.0, 10.0]), comb[:3], 40.0, 8, 2.6, 5.0)  # period < 2 res
