@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { findPeaks } from "../../../lib/api/peaks";
 import { captureAnalysisSelection } from "../../../lib/analysisSelection";
+import type { AnalysisResult } from "../../../lib/analysisResult";
 import type { Dataset } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { usePendingOps } from "../../../store/pendingOps";
@@ -62,7 +63,7 @@ describe("PeakBatchSection summary", () => {
     fireEvent.click(screen.getByRole("button", { name: /Batch/ }));
     fireEvent.click(screen.getByRole("button", { name: "Run Peak detection batch" }));
     await waitFor(() => expect(screen.getAllByText("Completed")).toHaveLength(2));
-    const saved = register.mock.calls[0]![0].tables![0]!;
+    const saved = (register.mock.calls[0]![0] as AnalysisResult).tables![0]!;
     expect(saved.columns).toEqual(["Worksheet", "Status", "Rows", "Peaks", "Strongest center", "Strongest FWHM (estimate)", "Strongest SNR", "Warnings"]);
     expect(saved.rows[0]!.slice(3, 7)).toEqual([1, 1, 0.0719, 9]);
   });
