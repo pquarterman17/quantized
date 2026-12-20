@@ -31,6 +31,7 @@ from numpy.typing import ArrayLike
 
 from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_legend_outside import fit_outside_legend, keep_on_page
 from quantized.calc.figure_pie_options import PieOptions, check_pie_options
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
@@ -208,10 +209,15 @@ def _render(
             ax.set(xlim=(-lim, lim), ylim=(-lim, lim))
         ax.set_aspect("equal")
         if opts.legend:
-            ax.legend(handles, names, loc="center left", bbox_to_anchor=(1.0, 0.5), frameon=False)
+            leg = ax.legend(
+                handles, names, loc="center left", bbox_to_anchor=(1.0, 0.5), frameon=False
+            )
+            fit_outside_legend(fig, leg)
         if title:
             ax.set_title(title, fontsize=st.title_font_size)
         fig.tight_layout()
+        if opts.legend:
+            keep_on_page(fig, leg)
         data = savefig_bytes(fig, fmt, dpi=resolved_dpi)
         if not want_map:
             return data, []

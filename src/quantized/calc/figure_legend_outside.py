@@ -31,20 +31,23 @@ _TOO_MANY = (
 )
 
 
-def fit_outside_legends(fig: Any) -> None:
-    """Fit every legend ``legend_kwargs`` hung outside the right or the top of its axes."""
+def fit_outside_legends(fig: Any, *, placed: bool = False) -> None:
+    """Fit every legend ``legend_kwargs`` hung outside the right or the top of its axes.
+    ``placed``: the axes stand where typed margins put them and no layout follows."""
     for ax in fig.axes:
         leg = ax.get_legend()
         if leg is None or not leg.get_visible() or leg._bbox_to_anchor is None:
             continue
         at = leg.get_bbox_to_anchor().transformed(ax.transAxes.inverted())
         if leg._loc == _CENTER_LEFT and at.x0 >= 1.0:
-            fit_outside_legend(fig, leg)
+            fit_outside_legend(fig, leg, placed=placed)
         elif leg._loc == _LOWER_CENTER and at.y0 >= 1.0:
-            fit_outside_legend(fig, leg, above=True)
+            fit_outside_legend(fig, leg, above=True, placed=placed)
 
 
-def fit_outside_legend(fig: Any, leg: Any, *, above: bool = False) -> None:
+def fit_outside_legend(
+    fig: Any, leg: Any, *, above: bool = False, placed: bool = False
+) -> None:
     """Fit ``leg``, which stands right of its axes (``above``: over them), to the page."""
     n = len(leg.get_texts())
     if n == 0:
@@ -56,6 +59,8 @@ def fit_outside_legend(fig: Any, leg: Any, *, above: bool = False) -> None:
 
     def fits(share: float) -> bool:
         bb = leg.get_window_extent(rend)
+        if placed:
+            return bool(bb.x0 >= 0 and bb.y0 >= 0 and bb.x1 <= page.width and bb.y1 <= page.height)
         room = (page.width - pad, share * page.height) if above else (
             share * page.width, page.height - pad)
         return bool(bb.width <= room[0] and bb.height <= room[1])
@@ -94,17 +99,22 @@ def clear_tick_labels(fig: Any, leg: Any) -> bool:
 
 
 def keep_on_page(fig: Any, leg: Any) -> None:
-    """After the layout of a plot with a fixed shape (a polar circle): it stands in the middle of
-    its slot, so its legend can reach past the right of the page while the left is free, and a
-    legend hung from the top of a short frame past the bottom. Both are moved by that much."""
+    """After the layout of a plot with a fixed shape (a polar circle, a pie): it stands in the
+    middle of its slot, so its legend can reach past the right of the page while the left is free,
+    and a legend hung from the top of a short frame past the bottom. Both are moved by that much;
+    the plot gets smaller only by what its free room does not give."""
     rend, ax = fig.canvas.get_renderer(), leg.axes
     ax.apply_aspect()
     edge = rend.points_to_pixels(float(leg._fontsize) * 0.5)
     past = float(leg.get_window_extent(rend).x1) + edge - fig.bbox.width
-    room = float(ax.get_tightbbox(rend, bbox_extra_artists=[]).x0) - edge
-    if (shift := min(past, room)) > 0:
-        slot = ax.get_position(True)
-        ax.set_position((slot.x0 - shift / fig.bbox.width, slot.y0, slot.width, slot.height))
+    if past > 0:
+        own = [a for a in ax.get_default_bbox_extra_artists() if a is not leg]
+        room = float(ax.get_tightbbox(rend, bbox_extra_artists=own).x0) - edge
+        shift = min(past, max(0.0, room))
+        box, slot, wide = ax.get_position(), ax.get_position(True), float(fig.bbox.width)
+        ax.set_position((
+            box.x0 - shift / wide, slot.y0, box.width - (past - shift) / wide, slot.height,
+        ))
         ax.apply_aspect()
     below = edge - float(leg.get_window_extent(rend).y0)
     if below > 0:
