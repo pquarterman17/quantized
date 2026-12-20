@@ -1,6 +1,6 @@
 // The Select rows box on the panels of a multi-panel layout: what each leg of `useMultiPanelStage` needs to hand a
-// drag to `usePanelBoxSelect`. A panel's own `hooks` are replaced by its leg (the x-zoom sync), which used to drop
-// `buildOpts`'s drag-end hook too, so a box drawn there did nothing; these keep it, and name the panel it was drawn in.
+// drag to `usePanelBoxSelect`. A panel's own `hooks` used to be replaced by its leg (the x-zoom sync), which dropped
+// `buildOpts`'s drag-end hook (a box drawn there did nothing) and its draw hooks (no ×10ⁿ factor); these keep them, and name the panel it was drawn in.
 
 import type uPlot from "uplot";
 
@@ -19,10 +19,12 @@ export const panelRangeSelect =
   (onBox: PanelBoxHandler | undefined, kind: PanelKind, index: number, panel?: PlotPayload) =>
   (onBox ? (x0: number, x1: number, y?: [number, number], y2?: [number, number]) => onBox(kind, index, { x0, x1, ...(y ? { y } : {}), ...(y2 ? { y2 } : {}) }, panel) : undefined);
 
-/** `opts.hooks` with `setScale` added, keeping the box tool's drag-end and live-box hooks `buildOpts` made. */
+/** `opts.hooks` with `setScale` added. EVERY hook `buildOpts` made is kept (the box tool's drag-end and live-box hooks, and the
+ *  `draw` hooks that paint the ×10ⁿ factor, wrapped title lines and number boxes), so a hook added to `buildOpts` later cannot be
+ *  lost by a panel leg. */
 export function withBoxHooks(opts: uPlot.Options, setScale: NonNullable<uPlot.Hooks.Arrays["setScale"]>): uPlot.Hooks.Arrays {
-  const { setSelect, setCursor } = opts.hooks ?? {};
-  return { setScale, ...(setSelect ? { setSelect } : {}), ...(setCursor ? { setCursor } : {}) };
+  const own = opts.hooks ?? {};
+  return { ...own, setScale: [...(own.setScale ?? []), ...setScale] };
 }
 
 /** Under the Select rows tool a box belongs to the panel it is drawn in: no other panel mirrors the drag (uPlot's

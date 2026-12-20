@@ -15,7 +15,7 @@
 // back line by line. To regenerate after a DELIBERATE rule change:
 //   GRAPH_ENCODING_FIXTURE_WRITE=1 npx vitest run src/components/Stage/MultiPanelStage.facetExcluded.test.tsx
 
-import { act, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -93,6 +93,7 @@ beforeEach(() => {
   useApp.getState().setPref("excludedDisplay", "grey");
 });
 afterEach(() => {
+  cleanup(); // unmount while the stubs still stand: a late lazy chunk re-renders what is mounted
   vi.unstubAllGlobals();
   useApp.setState((s) => ({
     facetKey: null, composition: null, groupKey: null,

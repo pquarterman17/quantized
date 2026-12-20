@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { created } = vi.hoisted(() => {
@@ -124,6 +124,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   panels().forEach((u) => u.destroy());
+  cleanup(); // unmount while the stubs still stand: a late lazy chunk re-renders what is mounted
   vi.unstubAllGlobals();
 });
 

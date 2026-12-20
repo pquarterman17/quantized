@@ -5,7 +5,7 @@
 // recorder (as in MultiPanelStage.test.tsx), so this asserts what the real
 // `buildOpts` puts on each panel's options.
 
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -69,6 +69,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  cleanup(); // unmount while the stubs still stand: a late lazy chunk re-renders what is mounted
   vi.unstubAllGlobals();
   SERIES_VARS.forEach((v) => root.style.removeProperty(v));
   delete root.dataset.theme;

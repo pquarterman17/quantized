@@ -164,9 +164,9 @@ describe("CurveFitBatchSection — summary records each input's X column (accept
     fireEvent.click(screen.getByRole("button", { name: "Run Curve Fit (Gaussian) batch" }));
     fireEvent.click(await screen.findByRole("button", { name: "Create summary worksheet" }));
     expect(useApp.getState().analysisResults[0]?.parameters?.["inputs"]).toMatchObject({
-      // The primary item carries the plot's channel X; a secondary item's selection X is the time axis,
-      // and that is what its fit read, so that is what is recorded (not the primary's column).
-      items: [{ datasetId: "a", xLabel: "T", xRange: [10, 12] }, { datasetId: "b", xLabel: null, xRange: [0, 2] }],
+      // The primary item carries the plot's channel X; every other worksheet's X follows it BY NAME and unit
+      // (lib/analysisSelectionBind.ts), so b fits against its own "T" (not the time axis) and records that.
+      items: [{ datasetId: "a", xLabel: "T", xRange: [10, 12] }, { datasetId: "b", xLabel: "T", xRange: [50, 52] }],
     });
   });
 });

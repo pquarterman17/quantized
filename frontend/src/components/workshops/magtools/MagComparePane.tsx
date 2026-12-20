@@ -15,10 +15,11 @@ export default function MagComparePane() {
       </div>
       <div style={{ marginTop: 12 }}>
         <Button variant="primary" size="sm" disabled={c.busy || c.problem !== null} onClick={() => void c.compare()}>
-          {c.busy ? "Comparing…" : `Create comparison of ${c.count} worksheets →`}
+          {c.busy ? "Comparing…" : `Create comparison of ${c.count} worksheet${c.count === 1 ? "" : "s"} →`}
         </Button>
       </div>
-      {c.problem && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{c.problem}</div>}
+      {/* beside a result the selection is the result itself: "select at least two" would contradict the line under it */}
+      {c.problem && !c.shown && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{c.problem}</div>}
       {c.stale && <OutOfDateNote block>the selection or response changed after the last comparison. Create it again.</OutOfDateNote>}
       {c.shown && c.shown.summary.length > 0 && (
         <ul className="qzk-ds-meta" style={{ marginTop: 10, color: "var(--text-faint)", paddingLeft: 16 }}>

@@ -21,7 +21,7 @@ export default function BatchIntegrateResults({ b }: { b: BatchIntegrateState })
     cell(r.centroid),
     cell(r.fwhm),
     cell(r.height),
-    r.status === "ok" ? "ok" : <span title={r.error ?? undefined} style={{ color: "var(--danger)" }}>{r.error}</span>,
+    r.status === "ok" ? (r.note ? <span title={r.note}>ok ({r.note})</span> : "ok") : <span title={r.error ?? undefined} style={{ color: "var(--danger)" }}>{r.error}</span>,
   ]);
 
   const addTrend = () => {
@@ -37,6 +37,12 @@ export default function BatchIntegrateResults({ b }: { b: BatchIntegrateState })
       {b.stale && <OutOfDateNote block>the datasets, windows, baseline or alignment changed after this run. Integrate again to export it or add the trend.</OutOfDateNote>}
       <div role="region" aria-label="batch integration results" style={{ maxHeight: 240, overflow: "auto" }}>
         <DataTable columns={["dataset", "window", "area", "centroid", "FWHM", "height", "status"]} rows={rows} />
+        {/* The reasons have the full width, not the status cell's. */}
+        {b.rows.some((r) => r.status !== "ok" || r.note) && (
+          <ul aria-label="batch integration problems" style={{ margin: "4px 0 0", paddingLeft: 16, userSelect: "text" }}>
+            {b.rows.filter((r) => r.status !== "ok" || r.note).map((r, i) => <li key={`${r.dataset}${i}`}>{r.dataset}: {r.error ?? r.note}</li>)}
+          </ul>
+        )}
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 8, flexWrap: "wrap" }}>
         <Button size="sm" disabled={b.stale} title={b.stale ? STALE_REASON : undefined} onClick={b.exportCsv}>Export CSV</Button>

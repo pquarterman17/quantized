@@ -249,6 +249,8 @@ export interface BatchProvenance {
   recipe: unknown;
   sources: { id: string; name: string }[];
   ranAt: string;
+  /** How other sheets were bound to the batch columns: "name" (default; name and unit) or "position". */
+  matchBy?: "name" | "position";
 }
 
 const NUMERIC: [string, (r: BatchTableRow) => number | null][] = [

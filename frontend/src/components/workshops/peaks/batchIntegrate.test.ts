@@ -64,13 +64,13 @@ describe("seriesFor", () => {
     const d = ds("d1", "a", {}, [0, 1, 2, 3], { T: [1, 1, 1, 1], I: [5, Number.NaN, 7, 8] });
     // "I" is at index 1 here too, but a dataset with it elsewhere still matches.
     const moved = ds("d2", "b", {}, [0, 1], { I: [3, 4], T: [0, 0] });
-    expect(seriesFor(d, ch)).toEqual({ x: [0, 2, 3], y: [5, 7, 8], gaps: 1 });
-    expect(seriesFor(moved, ch)).toEqual({ x: [0, 1], y: [3, 4], gaps: 0 });
+    expect(seriesFor(d, ch)).toMatchObject({ x: [0, 2, 3], y: [5, 7, 8], gaps: 1 });
+    expect(seriesFor(moved, ch)).toMatchObject({ x: [0, 1], y: [3, 4], gaps: 0 });
   });
 
   it("fails closed, naming the missing column", () => {
     const d = ds("d1", "a", {}, [0, 1], { T: [1, 1] });
-    expect(() => seriesFor(d, ch)).toThrow('no column named "I"');
+    expect(() => seriesFor(d, ch)).toThrow('needs I; this sheet has ');
   });
 });
 

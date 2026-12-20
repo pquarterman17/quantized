@@ -12,6 +12,7 @@
 //   1 emu/cm³ = 1e-3 A·m² / 1e-6 m³ = 1000 A/m = 1 kA/m
 //   1 emu/cm² = 1e-3 A·m² / 1e-4 m² = 10 A·m²/m²
 
+import { canonicalMagUnit, isKnownMagUnit, isRawMagMoment, OUTPUT_PER_EMU, RAW_MOMENT_TO_EMU } from "./magUnitNames";
 import {
   FIELD_SPECS,
   PROFILE_FIELDS,
@@ -29,8 +30,9 @@ export const BASIS_OPTIONS: readonly { value: NormalizationBasis; label: string 
   { value: "volume", label: "Volume (magnetization)" },
 ];
 
-/** Raw moment units a normalization can start from, in emu. */
-export const RAW_MOMENT_TO_EMU: Readonly<Record<string, number>> = { emu: 1, "A·m²": 1e3 };
+// Raw moment units a normalization can start from (emu per one of each) and the value of one emu in every known
+// unit: lib/magUnitNames.ts, the mirror of the backend's table. Re-exported for the parity test.
+export { OUTPUT_PER_EMU, RAW_MOMENT_TO_EMU };
 
 export const BASIS_OUTPUT_UNITS: Readonly<Record<NormalizationBasis, readonly string[]>> = {
   none: ["emu", "A·m²"],
@@ -39,18 +41,12 @@ export const BASIS_OUTPUT_UNITS: Readonly<Record<NormalizationBasis, readonly st
   area: ["emu/cm²", "A·m²/m²"],
 };
 
-/** Output value for 1 emu per one canonical divisor unit (— / g / cm³ / cm²). */
-export const OUTPUT_PER_EMU: Readonly<Record<string, number>> = {
-  emu: 1, "A·m²": 1e-3, "emu/g": 1, "A·m²/kg": 1,
-  "emu/cm³": 1, "A/m": 1e3, "kA/m": 1, "emu/cm²": 1, "A·m²/m²": 10,
-};
-
-export const isRawMoment = (unit: string): boolean => unit in RAW_MOMENT_TO_EMU;
+export const isRawMoment = (unit: string): boolean => isRawMagMoment(unit);
 
 /** The output units offered for `basis`. An already-normalized source can only
  *  be kept as it is: it is never divided a second time. */
 export function outputUnitsFor(basis: NormalizationBasis, fromMoment: string): readonly string[] {
-  if (!isRawMoment(fromMoment)) return basis === "none" ? [fromMoment] : [];
+  if (!isRawMoment(fromMoment)) return basis === "none" ? [canonicalMagUnit(fromMoment)] : [];
   return BASIS_OUTPUT_UNITS[basis];
 }
 
@@ -145,8 +141,9 @@ function geometryValues(
 /** The live summary for the current choices. Pure; recomputed every render,
  *  so it can never describe a stale profile. */
 export function summarizeNormalization(
-  profile: SampleProfile, basis: NormalizationBasis, fromMoment: string, toMoment: string,
+  profile: SampleProfile, basis: NormalizationBasis, fromMomentIn: string, toMomentIn: string,
 ): NormalizationSummary {
+  const fromMoment = canonicalMagUnit(fromMomentIn), toMoment = canonicalMagUnit(toMomentIn);
   const geometry = basis === "area" || basis === "volume" ? profile.geometry : null;
   const fields = geometry || basis === "mass" ? fieldsFor(basis, profile.geometry) : [];
   const base: NormalizationSummary = {
@@ -155,8 +152,15 @@ export function summarizeNormalization(
     factor: null, equation: momentEquation(basis, fromMoment, toMoment), geometryEquation: "",
   };
   const allowed = outputUnitsFor(basis, fromMoment);
+  if (fromMoment === "") return { ...base, problem: "The moment column has no unit. Choose the unit it is in (above); nothing is assumed." };
   if (basis !== "none" && !isRawMoment(fromMoment)) {
-    return { ...base, problem: `The moment is already normalized (${fromMoment}); normalize the raw-moment (emu or A·m²) dataset instead.` };
+    // A unit we know that is already per mass / volume / area, or a unit nobody here knows: two different truths.
+    return {
+      ...base,
+      problem: isKnownMagUnit(fromMoment)
+        ? `The moment is already normalized (${fromMoment}); normalize the raw-moment (emu, A·m² or an SI-prefixed form such as memu) dataset instead.`
+        : `The moment unit "${fromMoment}" is not one this tool knows, so it cannot be normalized or converted. Known raw moments: ${Object.keys(RAW_MOMENT_TO_EMU).join(", ")}.`,
+    };
   }
   if (!allowed.includes(toMoment)) {
     return { ...base, problem: `Choose an output unit for the ${basis === "none" ? "raw" : basis} basis (${allowed.join(", ")}).` };

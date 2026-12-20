@@ -78,7 +78,7 @@ describe("Optical gap input", () => {
 });
 
 describe("Magnetometry tools input", () => {
-  it("the background subtraction converts every worksheet row, excluded and filtered rows included", async () => {
+  it("the background fit leaves excluded and filtered rows out: with 1 of 4 rows left it refuses, naming the way out", async () => {
     vi.mocked(subtractMagBackground).mockResolvedValue({ corrected: [0, 0, 0, 0], slope: 0, intercept: 0 });
     useApp.setState({
       datasets: [{
@@ -88,6 +88,20 @@ describe("Magnetometry tools input", () => {
     });
     const { result } = renderHook(() => useMagTools());
     await act(async () => { await result.current.subtractBackground(); });
+    // the sheet leaves 1 of its 4 rows (not the excluded row 1 nor the filtered row 3): too few to fit a line, said, and the way out named
+    expect(subtractMagBackground).not.toHaveBeenCalled();
+    expect(result.current.error).toContain('Only 1 of 4 rows are left to fit');
+    expect(result.current.error).toContain('"Use excluded/filtered rows"');
+  });
+  it("\"Use excluded/filtered rows\" sends every row and fits every row, as before the option", async () => {
+    vi.mocked(subtractMagBackground).mockResolvedValue({ corrected: [0, 0, 0, 0], slope: 0, intercept: 0 });
+    useApp.setState({
+      datasets: [{ ...SHEET, data: { ...SHEET.data, time: [2, 100, 200, 300], values: [[5], [2], [1.5], [1]], metadata: { x_column_name: "Temperature", x_column_unit: "K" } } }],
+    });
+    const { result } = renderHook(() => useMagTools());
+    act(() => result.current.setFitRows("all"));
+    await act(async () => { await result.current.subtractBackground(); });
     expect(vi.mocked(subtractMagBackground).mock.calls[0][0]).toMatchObject({ temperature: [2, 100, 200, 300], moment: [5, 2, 1.5, 1] });
+    expect(vi.mocked(subtractMagBackground).mock.calls[0][0].fit_rows).toBeUndefined();
   });
 });

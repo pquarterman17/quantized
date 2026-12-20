@@ -15,7 +15,7 @@ import { useApp } from "../../store/useApp";
 const lim = (l: readonly [number | null, number | null]) => `${l[0] ?? "auto"} to ${l[1] ?? "auto"}`;
 
 /** Say which fixed ranges the plot holds, e.g. "X 1000 to 2000; Y 0 to 1". */
-function describe(r: FixedRanges): string {
+export function describeRanges(r: FixedRanges): string {
   const parts: string[] = [];
   if (r.xLim) parts.push(`X ${lim(r.xLim)}`);
   if (r.yLim) parts.push(`Y ${lim(r.yLim)}`);
@@ -50,7 +50,7 @@ export default function RangeHiddenNotice({ payload, styles, defaultTrace, moreI
       className="qzk-glass"
       style={{ position: "absolute", top: "45%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 5, maxWidth: "80%", display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", fontSize: 12 }}
     >
-      <span>No curve of this graph is inside the fixed axis range ({describe({ xLim, yLim, y2Lim })}).</span>
+      <span>No curve of this graph is inside the fixed axis range ({describeRanges({ xLim, yLim, y2Lim })}).</span>
       <button type="button" className="qz-btn" onClick={() => resetAxisRanges(windowId)}>Reset to autoscale</button>
     </div>
   );

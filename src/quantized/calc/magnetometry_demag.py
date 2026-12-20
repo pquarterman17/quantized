@@ -17,11 +17,17 @@ import math
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from .magnetometry_unit_names import BASIS_OF, PER_EMU, canonical_unit
 from .magnetometry_units import field_factor
 
 __all__ = ["demag_correct_field"]
 
-_MAGNETIZATION_TO_AM = {"A/m": 1.0, "kA/m": 1_000.0, "emu/cm³": 1_000.0}
+
+def _magnetization_to_am(unit: str) -> float | None:
+    """A/m per one of a volume-normalized unit ("emu/cm3", "emu/cc", "kA/m", ... all read
+    through the shared canonicaliser), or ``None`` when it is not one. One emu/cm³ is 1e3 A/m."""
+    u = canonical_unit(unit)
+    return 1e3 / PER_EMU[u][1] if BASIS_OF.get(u) == "volume" else None
 
 
 def demag_correct_field(
@@ -63,14 +69,12 @@ def demag_correct_field(
         raise ValueError(h_reason)
     if not back_ok:
         raise ValueError(back_reason)
-    try:
-        m_to_si = _MAGNETIZATION_TO_AM[magnetization_unit]
-    except KeyError as exc:
-        supported = ", ".join(_MAGNETIZATION_TO_AM)
+    m_to_si = _magnetization_to_am(magnetization_unit)
+    if m_to_si is None:
         raise ValueError(
             "magnetization unit must be volume-normalized "
-            f'({supported}); got "{magnetization_unit}"'
-        ) from exc
+            f'(emu/cm^3, A/m, kA/m, MA/m or mA/m); got "{magnetization_unit}"'
+        )
 
     corrected = np.asarray((h * h_to_si - n_factor * m * m_to_si) * h_from_si, dtype=float)
     sigma_h = np.zeros(h.size)

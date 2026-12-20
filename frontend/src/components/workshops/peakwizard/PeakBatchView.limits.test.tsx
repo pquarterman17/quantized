@@ -68,8 +68,8 @@ it("queues only what fits the total-points cap; the rest are 'not run' rows sayi
   expect(posted).toHaveLength(1);
   expect(posted[0].items.map((i) => i.id)).toEqual(["i0"]);
   expect(posted[0].items.reduce((n, i) => n + i.x.length, 0)).toBeLessThanOrEqual(50);
-  const rows = within(screen.getByRole("table", { name: "batch results" })).getAllByRole("row").slice(1);
+  const rows = within(screen.getByRole("table", { name: "batch results" })).getAllByRole("row").slice(1).filter((r) => !r.hasAttribute("data-why"));
   const last = rows[rows.length - 1];
   expect(last.getAttribute("data-status")).toBe("not run");
-  expect(last).toHaveTextContent("the batch's 50-point limit was reached — pick fewer datasets");
+  expect(last.nextElementSibling).toHaveTextContent("the batch's 50-point limit was reached — pick fewer datasets"); // its reason: the full-width row under it
 });

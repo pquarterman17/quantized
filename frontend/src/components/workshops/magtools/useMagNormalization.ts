@@ -46,6 +46,8 @@ import {
 import { profileFromMetadata } from "../../../lib/sampleProfileMetadata";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
+import { carriedRowState } from "../../../lib/carriedRowState";
+import { declaredUnits } from "./magRows";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { profileFromRecord } from "../../../lib/sampleProfileSeed";
@@ -98,6 +100,13 @@ export interface MagNormalizationState {
   fromField: string | null;
   xUnit: string;
   fromMoment: string;
+  /** The column states no moment (or field) unit: the user declares it here; nothing is assumed. */
+  momentUnitMissing: boolean;
+  fieldUnitMissing: boolean;
+  declaredMoment: string;
+  setDeclaredMoment: (u: string) => void;
+  declaredField: string;
+  setDeclaredField: (u: string) => void;
   basis: NormalizationBasis;
   setBasis: (b: NormalizationBasis) => void;
   outputUnits: readonly string[];
@@ -161,26 +170,36 @@ export function useMagNormalization(): MagNormalizationState {
   const [readout, setReadout] = useState<Readout>(EMPTY);
   const visible = active && readout.owners.includes(active.id) ? readout : EMPTY;
 
-  const src = active ? sourceUnits(active, xKey, yKeys, seriesOrder) : null;
-  const fromMoment = src?.fromMoment ?? "emu";
+  // A column that states no unit has none until the user says which it is (never assumed).
+  const [declaredMoment, setDeclaredMoment] = useState("");
+  const [declaredField, setDeclaredField] = useState("");
+  const srcRaw = active ? sourceUnits(active, xKey, yKeys, seriesOrder) : null;
+  const momentUnitMissing = !!srcRaw && srcRaw.fromMoment === "";
+  const fieldUnitMissing = !!srcRaw && srcRaw.fromField === "";
+  const src = srcRaw && declaredUnits(srcRaw, declaredMoment, declaredField);
+  const fromMoment = src?.fromMoment ?? "";
   // A non-field x (an M(T) curve) is never converted: its own unit is the only
   // choice. A field unit outside the standard list is offered as-is.
   const fieldUnits = src && src.fromField == null ? [src.xUnit]
     : src?.fromField && !FIELD_UNITS.includes(src.fromField) ? [src.fromField, ...FIELD_UNITS] : FIELD_UNITS;
-  const toField = chosenField && fieldUnits.includes(chosenField) ? chosenField : (src?.fromField ?? src?.xUnit ?? "Oe");
+  const toField = chosenField && fieldUnits.includes(chosenField) ? chosenField : (src?.fromField || src?.xUnit || "");
   const outputUnits = outputUnitsFor(basis, fromMoment);
   // Derived, never stored: switching basis or dataset can never leave a unit
   // from another family selected.
   const toMoment = outputUnits.includes(chosenMoment) ? chosenMoment : (outputUnits[0] ?? "");
   const summary = summarizeNormalization(form.profile, basis, fromMoment, toMoment);
-  const nothingToDo = basis === "none" && toMoment === fromMoment && (src?.fromField == null || src.fromField === toField);
-  const applyBlocked = !active ? "Select a dataset first." : summary.problem ?? (nothingToDo ? NOTHING_TO_DO : null);
+  // Declaring a unit the column lacked IS something to do (a copy that states it), even with no conversion.
+  const nothingToDo = basis === "none" && toMoment === fromMoment && !momentUnitMissing && !fieldUnitMissing && (src?.fromField == null || src.fromField === toField);
+  const applyBlocked = !active ? "Select a dataset first."
+    : (fieldUnitMissing && !declaredField ? "The field column has no unit. Choose the unit it is in (above); nothing is assumed." : null)
+      ?? summary.problem ?? (nothingToDo ? NOTHING_TO_DO : null);
 
   const replaceProfile = (p: SampleProfile): void =>
     setForm({ profile: { ...p, geometry: fitGeometry(basis, p.geometry) }, texts: textsOf(p) });
   const setBasis = (b: NormalizationBasis): void => {
     setBasisState(b);
     setSeedProblem(null);
+    setReadout((r) => (r.notice === null ? r : { ...r, notice: null })); // "Filled from metadata: …" described the OTHER basis's form
     setForm((f) => ({ ...f, profile: { ...f.profile, geometry: fitGeometry(b, f.profile.geometry) } }));
   };
   const setGeometry = (g: SampleGeometry): void => setForm((f) => ({ ...f, profile: { ...f.profile, geometry: g } }));
@@ -203,9 +222,9 @@ export function useMagNormalization(): MagNormalizationState {
 
   const fillFromMetadata = (): void => {
     if (!active) return;
-    const fill = profileFromMetadata(active.data.metadata, form.profile, fromMoment);
+    const fill = profileFromMetadata(active.data.metadata, form.profile, fromMoment, basis === "none" ? "mass" : basis);
     if (!fill) {
-      note(null, "This dataset's metadata states no sample mass or geometry; nothing was filled.");
+      note(null, `This dataset's metadata states no sample ${basis === "none" ? "mass" : basis} or geometry; nothing was filled.`);
       return;
     }
     if (fill.kind === "refused") {
@@ -242,7 +261,9 @@ export function useMagNormalization(): MagNormalizationState {
     try {
       const ds = await resolveCurrentRequest(request);
       if (!ds) return;
-      const from = sourceUnits(ds, request.xKey, request.yKeys, request.seriesOrder);
+      const rawFrom = sourceUnits(ds, request.xKey, request.yKeys, request.seriesOrder);
+      const from = declaredUnits(rawFrom, declaredMoment, declaredField);
+      if (from.fromField === "") return fail("The field column has no unit. Choose the unit it is in; nothing is assumed.");
       // Re-derived from the RESOLVED source: a lazy book's real moment unit
       // decides the summary, not the placeholder the panel rendered with.
       const units = outputUnitsFor(basis, from.fromMoment);
@@ -250,7 +271,7 @@ export function useMagNormalization(): MagNormalizationState {
       const plan = summarizeNormalization(profile, basis, from.fromMoment, outUnit);
       if (plan.problem) return fail(plan.problem);
       const outField = from.fromField == null ? from.xUnit : chosenField || from.fromField;
-      if (basis === "none" && outUnit === from.fromMoment && (from.fromField == null || from.fromField === outField)) return fail(NOTHING_TO_DO);
+      if (basis === "none" && outUnit === from.fromMoment && rawFrom.fromMoment !== "" && rawFrom.fromField !== "" && (from.fromField == null || from.fromField === outField)) return fail(NOTHING_TO_DO);
       const inputs = resolveMagInputs(ds, request.xKey, request.yKeys, request.seriesOrder);
       if (!inputs.ok) return fail(inputs.reason);
       const { x, y, yKey } = analysisSeries(inputs);
@@ -333,6 +354,7 @@ export function useMagNormalization(): MagNormalizationState {
       const { data, errorRoles } = withCarriedErrors(base, carriedCols);
       // One undo step, no duplicate on a repeat Apply, stale when the source
       // changes (store/analysisOutputCommit.ts).
+      const rowState = carriedRowState(ds, ds.data.time.length);
       const outcome = commitComputedOutput({
         producer: NORMALIZATION_PRODUCER,
         sources: [{ id: ds.id, computedOn: analysisDataFingerprint(ds) }],
@@ -342,8 +364,8 @@ export function useMagNormalization(): MagNormalizationState {
         },
         reopenExtra: magChannelsExtra(ds, request.xKey, yKey),
         xKey: ownXKey(ds, request.xKey, yKey), // the X the data was read against (C9)
-        name: `${ds.name.replace(/\.[^.]+$/, "")} (${res.y_unit})`, data, errorRoles,
-        status: `converted to ${res.x_unit} / ${res.y_unit}${note ? `; ${note}` : ""}`,
+        name: `${ds.name.replace(/\.[^.]+$/, "")} (${res.y_unit})`, data, errorRoles, patch: rowState.patch,
+        status: `converted to ${res.x_unit} / ${res.y_unit}${note ? `; ${note}` : ""}${rowState.note ? `; ${rowState.note}` : ""}`,
       });
       if (outcome.kind === "refused") return fail(outcome.reason);
       if (res.warning) warnings.push(res.warning);
@@ -358,6 +380,7 @@ export function useMagNormalization(): MagNormalizationState {
 
   return {
     active, fromField: src?.fromField ?? null, xUnit: src?.xUnit ?? "", fromMoment,
+    momentUnitMissing, fieldUnitMissing, declaredMoment, setDeclaredMoment, declaredField, setDeclaredField,
     basis, setBasis, outputUnits, toMoment, setToMoment,
     fieldUnits, toField, setToField,
     profile: form.profile, texts: form.texts, setGeometry, setFieldText, setFieldUnit,

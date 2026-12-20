@@ -100,6 +100,9 @@ async function runAll(recipes: PeakRecipe[] = [RECIPE]) {
   fireEvent.click(screen.getByRole("button", { name: "Run batch" }));
 }
 
+// A failed row's reason has the table's full width in the row right under it (data-why).
+const whyOf = (row: Element): Element => (row.nextElementSibling?.hasAttribute("data-why") ? row.nextElementSibling : row);
+
 describe("PeakBatchView", () => {
   it("runs the recipe over every picked dataset and isolates the one that cannot be prepared", async () => {
     await runAll();
@@ -109,9 +112,9 @@ describe("PeakBatchView", () => {
     expect(posted).toHaveLength(1);
     expect(posted[0].items.map((i) => i.id)).toEqual(["i0", "i2"]);
     const table = screen.getByRole("table", { name: "batch results" });
-    const rows = within(table).getAllByRole("row").slice(1);
+    const rows = within(table).getAllByRole("row").slice(1).filter((r) => !r.hasAttribute("data-why"));
     expect(rows.map((r) => r.getAttribute("data-status"))).toEqual(["converged", "converged", "error", "converged", "converged"]);
-    expect(rows[2]).toHaveTextContent('no column named "I"');
+    expect(whyOf(rows[2])).toHaveTextContent('needs I; this sheet has ');
   });
 
   it("labels the objective honestly and explains every missing error", async () => {
@@ -142,7 +145,7 @@ describe("PeakBatchView", () => {
     const table = await screen.findByRole("table", { name: "batch results" });
     fireEvent.click(within(table).getByRole("button", { name: "Center" }));
     fireEvent.click(within(table).getByRole("button", { name: /Center/ }));
-    const rows = within(table).getAllByRole("row").slice(1);
+    const rows = within(table).getAllByRole("row").slice(1).filter((r) => !r.hasAttribute("data-why"));
     expect(rows.map((r) => r.getAttribute("data-status"))).toEqual(["converged", "converged", "converged", "converged", "error"]);
     expect(rows[0]).toHaveTextContent("scan a");
     expect(rows[0].querySelectorAll("td")[4]).toHaveTextContent(/^4/);
@@ -201,7 +204,7 @@ describe("PeakBatchView", () => {
     const lines = (await blob.text()).split("\n");
     expect(lines[0]).toMatch(/^dataset,peak,shape,status,error,center,center_stderr/);
     expect(lines).toHaveLength(6);
-    expect(lines[3]).toContain('scan b,,,error,"no column named ""I"""');
+    expect(lines[3]).toContain('scan b,,,error,"needs I; this sheet has ');
   });
 
   it("adds the table to the library with the recipe and sources as provenance", async () => {
@@ -291,9 +294,9 @@ describe("PeakBatchView", () => {
     await runAll();
     await waitFor(() => expect(status()).toHaveTextContent("no dataset could be prepared"));
     expect(posted).toHaveLength(0);
-    const rows = within(screen.getByRole("table", { name: "batch results" })).getAllByRole("row").slice(1);
+    const rows = within(screen.getByRole("table", { name: "batch results" })).getAllByRole("row").slice(1).filter((r) => !r.hasAttribute("data-why"));
     expect(rows).toHaveLength(3);
-    expect(rows[0]).toHaveTextContent("no peaks found");
+    expect(whyOf(rows[0])).toHaveTextContent("no peaks found");
   });
 
   it("a dataset that fails to LOAD is an error row, and the batch still finishes", async () => {
@@ -303,9 +306,9 @@ describe("PeakBatchView", () => {
     result = { ...result, rows: [fitRow("i0")] };
     await runAll();
     await waitFor(() => expect(status()).toHaveTextContent("done"));
-    const rows = within(screen.getByRole("table", { name: "batch results" })).getAllByRole("row").slice(1);
+    const rows = within(screen.getByRole("table", { name: "batch results" })).getAllByRole("row").slice(1).filter((r) => !r.hasAttribute("data-why"));
     expect(rows.map((r) => r.getAttribute("data-status"))).toEqual(["converged", "converged", "error", "error"]);
-    expect(rows[3]).toHaveTextContent("could not load the dataset: disk gone");
+    expect(whyOf(rows[3])).toHaveTextContent("could not load the dataset: disk gone");
     expect(posted[0].items.map((i) => i.id)).toEqual(["i0"]);
   });
 
@@ -319,7 +322,7 @@ describe("PeakBatchView", () => {
     await waitFor(() => expect(status()).toHaveTextContent("preparing · preparing 2/3"));
     release(found ?? { peaks: [], background: [] });
     await waitFor(() => expect(status()).toHaveTextContent("done"));
-    const names = within(screen.getByRole("table", { name: "batch results" })).getAllByRole("row").slice(1)
+    const names = within(screen.getByRole("table", { name: "batch results" })).getAllByRole("row").slice(1).filter((r) => !r.hasAttribute("data-why"))
       .map((r) => r.querySelector("td")?.textContent);
     expect(names).toEqual(["scan a", "scan a", "scan b", "scan c", "scan c"]);
   });
@@ -363,7 +366,7 @@ describe("PeakBatchView", () => {
     const [blob] = saveMock.mock.calls[0] as [Blob, string];
     const lines = (await blob.text()).split("\n").slice(1);
     const header = (await blob.text()).split("\n")[0].split(",");
-    const centres = lines.map((l) => l.split(",")[header.indexOf("center")]);
+    const centres = lines.map((l) => l.replace(/"([^"]|"")*"/g, "q").split(",")[header.indexOf("center")]); // the error row's reason is quoted and holds commas
     expect(centres).toEqual(["4", "4", "2.01", "2.01", ""]);
   });
 

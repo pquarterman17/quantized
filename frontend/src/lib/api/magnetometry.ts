@@ -28,7 +28,9 @@ export function subtractMagBackground(body: {
   moment: number[];
   fit_range?: [number, number] | null;
   auto_fraction?: number;
-}): Promise<{ corrected: (number | null)[]; slope: number; intercept: number }> {
+  /** One flag per row: the rows the fit reads (omitted = every row). The subtraction is applied to every row. */
+  fit_rows?: boolean[] | null;
+}): Promise<{ corrected: (number | null)[]; slope: number; intercept: number; warning?: string }> {
   return postJSON("/api/magnetometry/subtract-background", body);
 }
 
@@ -42,7 +44,9 @@ export function subtractHysteresisBackground(body: {
   m: number[];
   hi_fraction?: number;
   min_points?: number;
-}): Promise<{ corrected: (number | null)[]; slope: number; offset: number }> {
+  /** One flag per row: the rows the tails are found and fitted on (omitted = every row). */
+  fit_rows?: boolean[] | null;
+}): Promise<{ corrected: (number | null)[]; slope: number; offset: number; warning?: string }> {
   return postJSON("/api/magnetometry/subtract-hysteresis-background", body);
 }
 

@@ -2,7 +2,7 @@
 // for every panel, covering the error bars and padded as an unbroken plot's y is (`lib/breakYRange.ts`; the export's
 // twin and the wire fixture are `tests/fixtures/wire/break_y_range.json`). Real uPlot supplies `rangeNum`; jsdom
 // lacks `matchMedia` and `Path2D`, stubbed before the import.
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
@@ -69,6 +69,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe(): void {} disconnect(): void {} });
 });
 afterEach(() => {
+  cleanup(); // unmount while the stubs still stand: a late lazy chunk re-renders what is mounted
   vi.unstubAllGlobals();
   useApp.setState({ plotWindows: [], focusedWindowId: null, composition: null });
 });

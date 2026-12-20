@@ -3,8 +3,8 @@
 // worksheet is written (the single run's "Subtract background" does that).
 //
 // What a worksheet means (decided, fail closed):
-//  * every worksheet row (the single fit's policy: excluded rows are NOT left
-//    out, so a batch row equals the panel's fit for that sheet), the response column
+//  * the single fit's rows (the analysis view, or every row when the panel says "Use
+//    excluded/filtered rows"), so a batch row equals the panel's fit for that sheet; the response column
 //    with the panel's channel NAME, and that response's OWN X axis;
 //  * the routine follows the panel's Data type: "Auto-detect" reads each
 //    worksheet's own X axis (field -> M(H) loop, temperature -> M(T) tail) and a
@@ -22,12 +22,14 @@ import { columnByName } from "../../../lib/statsBatchColumns";
 import type { Dataset } from "../../../lib/types";
 import type { AnalysisBatchOutcome } from "../analysisselection/AnalysisBatchControls";
 import { resolveMagInputs } from "./magInputs";
+import { fitRowFlags, fitRowsSentence, type MagFitRows } from "./magRows";
 import type { MagBgMode } from "./useMagTools";
 
 export const MAG_BACKGROUND_BATCH_HEADERS = ["Routine", "Slope", "Intercept", "Offset", "Points used", "Gap rows"] as const;
 
 export async function magBackgroundBatchItem(
   dataset: Dataset, channel: string, mode: MagBgMode, autoFraction: number, hiFraction: number,
+  fitRows: MagFitRows = "analysis-view",
 ): Promise<AnalysisBatchOutcome> {
   const col = columnByName(dataset.data, channel);
   if (col < 0) throw new Error(`"${channel}" is the X axis of this worksheet, not a response channel.`);
@@ -52,18 +54,25 @@ export async function magBackgroundBatchItem(
   if (pairs.keep.length < 3) {
     throw new Error(`Only ${pairs.keep.length} of ${pairs.n} rows have both a finite x and a finite moment; not enough to fit a background.`);
   }
+  // The fit reads the rows the user left in (`fit_rows`); the numbers equal the panel's fit for this sheet.
+  const fitFlags = fitRowFlags(dataset, inputs.rowIds, pairs.keep, fitRows);
+  const used = fitFlags ? fitFlags.filter(Boolean).length : pairs.keep.length;
+  if (used < 3) throw new Error(`Only ${used} of ${pairs.n} rows are left to fit after excluded and filtered-out rows are left out.`);
   const warnings: string[] = [];
+  const left = fitRowsSentence(dataset, used, pairs.n);
+  if (left) warnings.push(left.charAt(0).toUpperCase() + left.slice(1) + ".");
   const gaps = pairs.n - pairs.keep.length;
   if (gaps) warnings.push(`${gaps} gap rows were excluded from the fit.`);
   if (path === "mh") {
-    const r = await subtractHysteresisBackground({ h: pairs.x, m: pairs.y, hi_fraction: hiFraction });
+    const r = await subtractHysteresisBackground({ h: pairs.x, m: pairs.y, hi_fraction: hiFraction, ...(fitFlags ? { fit_rows: fitFlags } : {}) });
     if (r.slope === 0 && r.offset === 0) {
       warnings.push("No high-field background found (too few saturated-tail points, or the field span is degenerate); the moment would be unchanged.");
     } else if (r.offset === 0) {
       warnings.push("High field on one side only: the slope is estimated without a centring offset.");
     }
-    return { values: ["M(H) loop", r.slope, null, r.offset, pairs.keep.length, gaps], warnings, rows: inputs.rowCount };
+    return { values: ["M(H) loop", r.slope, null, r.offset, used, gaps], warnings, rows: inputs.rowCount };
   }
-  const r = await subtractMagBackground({ temperature: pairs.x, moment: pairs.y, auto_fraction: autoFraction });
-  return { values: ["M(T) tail", r.slope, r.intercept, null, pairs.keep.length, gaps], warnings, rows: inputs.rowCount };
+  const r = await subtractMagBackground({ temperature: pairs.x, moment: pairs.y, auto_fraction: autoFraction, ...(fitFlags ? { fit_rows: fitFlags } : {}) });
+  if (r.warning) warnings.push(r.warning);
+  return { values: ["M(T) tail", r.slope, r.intercept, null, used, gaps], warnings, rows: inputs.rowCount };
 }
