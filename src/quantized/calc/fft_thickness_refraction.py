@@ -1,14 +1,17 @@
 """Refraction and the Max thickness limit for the XRD film-thickness fringe fit.
 
 Fringes of a film seen at low Q (reflectivity) are equally spaced in sqrt(Q^2 - Qc^2), not in Q
-(``calc.refl_fft_refraction``), so a plain fit reads the film 5 to 8 % high. This module decides,
+(``calc.refl_fft_refraction``), so a plain fit reads the film high (by up to
+about 10 % when the fringes start near the critical edge). This module decides,
 for ``fft_thickness``, whether that can be corrected and says what was done:
 
 - Around a Bragg peak (the fringes the fit used lie above ``LOW_Q``) nothing changes: no
   correction, no remark.
 - With the fringes at low Q and a total-reflection plateau and critical edge in the scan
   (``estimate_critical_q``), the fit is repeated on x = sqrt(Q^2 - Qc^2) and that is the thickness;
-  the number without the correction is reported next to it.
+  the number without the correction is reported next to it. The edge is the DENSEST layer's: under
+  a film lighter than its substrate it over-corrects (about -2 %), and the note says the thickness
+  then lies between the two numbers.
 - With the fringes at low Q and no edge to be found, the plain number stands, flagged as
   uncorrected and high, with Reflectivity FFT named (it takes a critical Q you enter).
 
@@ -98,8 +101,10 @@ def resolve(q_sorted: _F, i_sorted: _F, max_thickness_nm: float) -> Resolved:
                 f"Corrected for refraction: the total-reflection plateau ends at Q = {qc:.4f} "
                 f"1/Angstrom, so the fringes are equally spaced in sqrt(Q^2 - Qc^2). "
                 + (
-                    f"Without the correction they give {plain.thickness_nm:.3g} nm, which reads "
-                    "5 to 8 % high."
+                    f"Without the correction they give {plain.thickness_nm:.3g} nm "
+                    f"({100.0 * (plain.thickness_nm / corrected.thickness_nm - 1.0):+.1f} %). "
+                    "The edge is taken as the film's own; if the substrate is denser than the "
+                    "film, the edge is the substrate's and the thickness lies between the two."
                     if _reported(plain)
                     else "Without the correction no certain thickness was found."
                 )
@@ -117,8 +122,8 @@ def resolve(q_sorted: _F, i_sorted: _F, max_thickness_nm: float) -> Resolved:
             why = f"No critical edge could be found ({found})."
         ref["note"] = (
             f"{why} The thickness is NOT corrected for refraction and reads high at low Q "
-            "(5 to 8 % when the fringes start near the critical edge). Reflectivity FFT corrects "
-            "it, and takes a critical Q you enter."
+            "(up to about 10 % when the fringes start near the critical edge). Reflectivity FFT "
+            "corrects it, and takes a critical Q you enter."
         )
         return Resolved(plain, q_sorted, ref)
     return Resolved(plain, q_sorted, ref)

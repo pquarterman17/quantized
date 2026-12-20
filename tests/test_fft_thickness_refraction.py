@@ -50,7 +50,7 @@ def test_simulated_film_is_corrected_and_both_numbers_reported(
     assert out["thickness_nm"] == pytest.approx(d, rel=0.015)
     assert ref["corrected_nm"] == out["thickness_nm"]
     assert ref["uncorrected_nm"] > out["thickness_nm"]  # refraction reads high
-    assert "Without the correction" in ref["note"] and "high" in ref["note"]
+    assert "Without the correction" in ref["note"] and " %)" in ref["note"]
 
 
 def test_a_film_with_a_big_edge_reads_high_without_the_correction() -> None:
@@ -144,3 +144,15 @@ def test_refusal_does_not_blame_the_limit_when_nothing_better_exists() -> None:
     with pytest.raises(ValueError) as e:
         _fft(q, y, max_thickness_nm=200.0)
     assert "Max thickness" not in str(e.value)
+
+
+@pytest.mark.parametrize("d", [55.0, 100.0])
+def test_under_a_lighter_film_the_truth_lies_between_the_two_numbers(d: float) -> None:
+    # The edge is the denser substrate's, so the correction overshoots; the note says so.
+    q, r = _film(d, 12e-6, 40e-6)
+    out = _fft(q, r)
+    ref = out["refraction"]
+    assert ref["applied"]
+    assert out["thickness_nm"] < d < ref["uncorrected_nm"]
+    assert out["thickness_nm"] == pytest.approx(d, rel=0.03)
+    assert "lies between the two" in ref["note"]
