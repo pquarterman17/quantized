@@ -12,6 +12,7 @@
 // exactly one panel-resolution path for "preview vs file export vs clipboard
 // copy" to ever drift apart on — see panelResolve.ts's module header for the
 // window-panel fidelity fix (F3.6) that this unification actually surfaced.
+import { exportPrefsSlot } from "../../../lib/exportPrefs";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
@@ -90,6 +91,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
   // #8g: the store state the assigned panels render from (see
   // panelRenderInputs) — useShallow keeps the reference stable until one of
   // those inputs actually changes, so it can key the preview effect below.
+  exportPrefsSlot.use(); // "Peak markers" is not store state: re-read the inputs when it changes
   const renderInputs = useApp(useShallow((s) => panelRenderInputs(slots, s)));
 
   /** The page spec (sans format/dpi — each consumer below chooses its own).

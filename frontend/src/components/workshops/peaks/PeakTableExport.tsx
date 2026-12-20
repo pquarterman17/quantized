@@ -8,6 +8,7 @@ import { saveBlob } from "../../../lib/download";
 import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives";
+import type { PeakFlag } from "../../../lib/peakFitReview";
 import { peakWindowCsv, peakWindowTable, peakWindowTsv, type DContext, type ExportPeak } from "./peakWindowExport";
 
 interface Props {
@@ -15,20 +16,22 @@ interface Props {
   kind: "fitted" | "detected";
   d: DContext | null;
   datasetName: string;
+  /** The fitted rows' review flags, row by row (a `review` column). */
+  flags?: readonly (readonly PeakFlag[])[] | null;
 }
 
 const stem = (name: string): string => name.replace(/\.[^.]+$/, "").replace(/[^\w.-]+/g, "_") || "peaks";
 
-export default function PeakTableExport({ peaks, kind, d, datasetName }: Props) {
+export default function PeakTableExport({ peaks, kind, d, datasetName, flags }: Props) {
   const setStatus = useApp((s) => s.setStatus);
   const n = peaks.length;
   const what = `${n} ${kind} peak${n === 1 ? "" : "s"}`;
   const exportCsv = () => {
-    saveBlob(csvBlob(peakWindowCsv(peakWindowTable(peaks, kind, d))), `${stem(datasetName)}_${kind}_peaks.csv`);
+    saveBlob(csvBlob(peakWindowCsv(peakWindowTable(peaks, kind, d, flags))), `${stem(datasetName)}_${kind}_peaks.csv`);
     setStatus(`exported ${what}`);
   };
   const copy = async () => {
-    const ok = await copyText(peakWindowTsv(peakWindowTable(peaks, kind, d)));
+    const ok = await copyText(peakWindowTsv(peakWindowTable(peaks, kind, d, flags)));
     if (ok) setStatus(`copied ${what}`);
     else toast("could not copy — the clipboard is not available here", "danger");
   };

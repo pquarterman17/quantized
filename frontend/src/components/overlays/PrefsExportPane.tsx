@@ -37,6 +37,9 @@ export default function PrefsExportPane() {
       <PrefRow label="Text as paths" hint="SVG only: write glyphs as outlines so the file needs no installed font (text is no longer editable)">
         <Switch aria-label="Export text as paths" checked={p.textAsPaths} onChange={(v) => save({ textAsPaths: v })} />
       </PrefRow>
+      <PrefRow label="Peak markers" hint="draw a dot on each fitted peak in exported, copied and report figures; the Export dialog shows the same setting">
+        <Switch aria-label="Peak markers in exported figures" checked={p.peakMarkers} onChange={(v) => save({ peakMarkers: v })} />
+      </PrefRow>
     </>
   );
 }

@@ -11,6 +11,7 @@ import { appendErrorBinding, patchErrorBindingList, removeErrorBindingFromList }
 import { toggleChannelPlotted, toggleChannelSecondary, type ChannelMembership } from "./canonicalChannels";
 import { withFacetKey, withoutFacet } from "./canonicalFacet";
 import { effectiveFigureOverrides, effectiveXBreaks, migrateXBreaksPatch, publicationOverridesDelta } from "./canonicalOverrides";
+import { useExportPeakMarkers } from "./useExportPeakMarkers";
 import { computeCanonicalReadiness, type CanonicalReadiness } from "./canonicalReadiness";
 import { appendRefLine, patchRefLineList, removeRefLineFromList } from "./canonicalRefLines";
 import { regionShadeBindings } from "./canonicalRegionShades";
@@ -52,10 +53,7 @@ export function useFigureBuilder() {
   const liveY2 = useApp(useShallow(secondaryAxisFromView)); // legacy mode mirrors the live y2 axis
   const { excludedDisplay, defaultTrace, plotTemplate, defaultLineWidth } = useApp(useShallow((s) => ({ excludedDisplay: s.excludedDisplay, defaultTrace: s.defaultTrace, plotTemplate: s.plotTemplate, defaultLineWidth: s.defaultLineWidth })));
   const livePage = useApp(useShallow((s) => ({ pageSetup: s.pageSetup, setPageSetup: s.setPageSetup }))); // audit #5
-  const xScale = useApp((s) => s.xScale);
-  const yScale = useApp((s) => s.yScale);
-  const xFmt = useApp((s) => s.xFmt);
-  const yFmt = useApp((s) => s.yFmt);
+  const { xScale, yScale, xFmt, yFmt } = useApp(useShallow((s) => ({ xScale: s.xScale, yScale: s.yScale, xFmt: s.xFmt, yFmt: s.yFmt })));
   const seriesStyles = useApp((s) => s.seriesStyles);
   const setStatus = useApp((s) => s.setStatus);
   const figureDocSeed = useApp((s) => s.figureDocSeed);
@@ -145,13 +143,14 @@ export function useFigureBuilder() {
     ? datasets.find((dataset) => dataset.id === canonicalDocument.bindings.datasetId) ?? null
     : null;
   const fullFit = useFullSavedFitDocument(canonicalDocument, canonicalDataset, useApp((s) => s.staleFits)); // a saved display fit's full curve
+  const marks = useExportPeakMarkers(canonicalDocument, canonicalDataset);
   const cyclesStyles = useApp(selectSessionCyclesSeriesStyles); // P3.3 -- see that selector's doc
   const tickHints = sessionTickHints(useApp.getState()); // read at render: publishing re-renders nothing
   // F2.3c: readiness resolution itself lives in canonicalReadiness.ts (a pure
   // function of document + dataset + the app's excluded-rows mode) -- this hook just memoizes the call.
   const canonicalReadiness = useMemo<CanonicalReadiness | null>(
-    () => computeCanonicalReadiness(fullFit.doc, canonicalDataset, cyclesStyles, excludedDisplay, defaultTrace, defaultLineWidth, tickHints),
-    [fullFit.doc, canonicalDataset, cyclesStyles, excludedDisplay, defaultTrace, defaultLineWidth, tickHints?.x, tickHints?.y, tickHints?.y2], // eslint-disable-line react-hooks/exhaustive-deps -- the values, not the published object
+    () => computeCanonicalReadiness(fullFit.doc, canonicalDataset, cyclesStyles, excludedDisplay, defaultTrace, defaultLineWidth, tickHints, marks.live),
+    [fullFit.doc, canonicalDataset, cyclesStyles, excludedDisplay, defaultTrace, defaultLineWidth, tickHints?.x, tickHints?.y, tickHints?.y2, marks.on, marks.live], // eslint-disable-line react-hooks/exhaustive-deps -- the values, not the published object
   );
   const canonicalData = canonicalReadiness?.state === "missing-source" ? null : canonicalReadiness?.data ?? null;
   const patchCanonical = (patch: (document: NonNullable<typeof canonicalDocument>) => NonNullable<typeof canonicalDocument>) => {
@@ -412,7 +411,7 @@ export function useFigureBuilder() {
     setXLabel: canonical ? (next: string) => setCanonicalView({ xAxisLabel: next }) : setXLabel,
     yLabel: canonicalView?.yAxisLabel ?? yLabel,
     setYLabel: canonical ? (next: string) => setCanonicalView({ yAxisLabel: next }) : setYLabel,
-    preview, previewDpi, rasterDense, setRasterDense,
+    preview, previewDpi, rasterDense, setRasterDense, hasPeaks: marks.has,
     error: canonicalReadiness?.state === "ready" || !canonicalReadiness
       ? error
       : canonicalReadiness.error,

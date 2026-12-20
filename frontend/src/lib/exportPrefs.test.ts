@@ -23,7 +23,7 @@ const save = (patch: Partial<typeof EXPORT_PREF_DEFAULTS>) => exportPrefsSlot.sa
 
 describe("defaults reproduce today's behaviour", () => {
   it("vector PDF, default style, no DPI pref, opaque, live text", () => {
-    expect(EXPORT_PREF_DEFAULTS).toEqual({ format: "pdf", stylePreset: "default", dpi: 0, transparent: false, textAsPaths: false });
+    expect(EXPORT_PREF_DEFAULTS).toEqual({ format: "pdf", stylePreset: "default", dpi: 0, transparent: false, textAsPaths: false, peakMarkers: false });
     expect(exportFormatFor()).toBe("pdf");
   });
 

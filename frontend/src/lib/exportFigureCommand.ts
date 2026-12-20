@@ -18,6 +18,7 @@ import { BLANK_TITLE } from "./sharedAxisTitle";
 import { AUX_VIEW_HAS_OWN_EXPORT, auxFigureViewShown } from "./auxFigureView";
 import { exportFigurePage } from "./api/figurePage";
 import { exportActive, type StoreGet } from "./exportActive";
+import { exportPeakOverlay } from "./exportPeakMarkers";
 import { exportTarget, targetStillActive } from "./exportTarget";
 import { spatialPanelsOf } from "./composition";
 import { routeFigureTarget } from "./figureTarget";
@@ -36,7 +37,7 @@ import { exportStatFigure } from "./statFigureCommands";
 import { activeStatExporter } from "./statStageBridge";
 import type { Dataset } from "./types";
 import { toast } from "../store/toasts";
-import { exportDpiFor, exportFormatFor, exportPrefs, withExportPrefs } from "./exportPrefs";
+import { exportDpiFor, exportFormatFor, exportPrefs, exportPrefsSlot, withExportPrefs } from "./exportPrefs";
 
 /** PRIMARY_SOFTWARE_AUDIT_PLAN P3.3's "Greyscale (print-safe)" checkbox — the
  *  Export-figure dialog's own first boolean field. Exported so every OTHER
@@ -50,6 +51,12 @@ export const GREYSCALE_FIELD: ParamField = {
   default: false,
   hint: "Export only — the on-screen plot stays colored; forces a gray ramp plus dash/marker cycling",
 };
+
+/** Asked only when the plot has peaks to mark (lib/exportPeakMarkers.ts). */
+const peakMarkersField = (): ParamField => ({
+  key: "peak_markers", label: "Peak markers", type: "boolean", default: exportPrefs().peakMarkers,
+  hint: "Draw a dot on each found or fitted peak, with a legend entry; remembered for every export, Copy figure and report",
+});
 
 /** Format, style and DPI — the dialog's first three fields, and all a stat
  *  plot's export takes (its titles come from the stage). */
@@ -145,10 +152,13 @@ export async function runExportFigureCommand(
   const hasY2 = (s().y2Keys?.length ?? 0) > 0;
   // An imported single-panel Origin page opens at its true size (F-530): blank would be the preset's, which Origin's is not.
   const seed = s().pageSetup ? null : (await import("./originPageScale")).originSeedPage(s().seriesStyles);
+  const shown = buildSpec || s().polarMode ? undefined : s().datasets.find((d) => d.id === s().activeId);
+  const marksPeaks = !!shown && exportPeakOverlay(shown, s()) !== null;
   const params = await askParams(dialogTitle, [
     ...outputFields(fmt),
     ...pageSizeFields(s().pageSetup ?? seed, seed && !s().pageSetup ? "Origin's own page size: every mark and letter keeps its size on it. Type a width and the height follows" : undefined),
     GREYSCALE_FIELD,
+    ...(marksPeaks ? [peakMarkersField()] : []),
     { key: "title", label: "Title", type: "text", default: s().plotTitle },
     {
       key: "x_label",
@@ -161,6 +171,7 @@ export async function runExportFigureCommand(
     ...(hasY2 ? [{ key: "y2_label", label: "Y2 label", type: "text" as const, default: s().y2AxisLabel, hint: "Blank = derive from the right-axis column" }] : []),
   ], { confirmLabel: "Export" }); // live check: the button read "Run"
   if (!params || !(await targetStillActive(s, target, reopen))) return;
+  if (marksPeaks && exportPrefs().peakMarkers !== (params.peak_markers === true)) exportPrefsSlot.save({ ...exportPrefs(), peakMarkers: params.peak_markers === true });
   // The size answer writes the window's page (one undoable step, only when it
   // changed) BEFORE the spec is built, so this export and every later one —
   // Copy figure, the Publication preview, Page setup — agree on it.
