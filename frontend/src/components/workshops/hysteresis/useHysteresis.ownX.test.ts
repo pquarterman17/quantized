@@ -58,7 +58,7 @@ describe("hysteresis on a secondary-X Y", () => {
     const { result } = renderHook(() => useHysteresis());
     await waitFor(() => expect(result.current.result).not.toBeNull());
     expect(result.current.error).toBeNull();
-    expect(hysteresisAnalysis).toHaveBeenCalledWith({ h: H2, m: M2 });
+    expect(hysteresisAnalysis).toHaveBeenCalledWith({ h: H2, m: M2, field_unit: "Oe" });
     expect(result.current.units).toEqual({ h: "Oe", m: "emu" });
   });
 

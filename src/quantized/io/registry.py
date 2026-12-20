@@ -37,6 +37,7 @@ from quantized.io.origin_project import read_origin_project
 from quantized.io.orso import import_orso
 from quantized.io.qd import import_ppms, import_qd_vsm, is_ppms_dat, is_qd_file
 from quantized.io.refl1d import import_refl1d_dat, is_refl1d_dat
+from quantized.io.registry_hints import UNSUPPORTED_HINTS
 from quantized.io.rigaku import import_rigaku_raw, is_rigaku_raw
 from quantized.io.sims import import_sims, is_sims_file
 from quantized.io.spc import import_spc, is_spc
@@ -401,35 +402,6 @@ def is_packable_data_name(filename: str) -> bool:
     return is_recognised_data_name(filename)
 
 
-# Extensions the browser Open dialog offers but no parser reads: say why.
-_UNSUPPORTED_HINTS: dict[str, str] = {}
-for _ext in (".h5", ".hdf5", ".nxs"):
-    _UNSUPPORTED_HINTS[_ext] = (
-        "not an HDF5 file (no HDF5 signature); it may be damaged, truncated, or another "
-        "format saved under this extension"
-    )
-
-# Origin's single-window and template files share the project family but are
-# not projects: Quantized reads .opj/.opju projects only (audit 2026-11 -- these
-# used to get the generic "no parser registered").
-_ORIGIN_WINDOW_HINT = (
-    "Quantized can't decode Origin window files yet. If you have Origin, export "
-    "the data from it (worksheet to CSV/ASCII); otherwise import the .opj/.opju "
-    "project the window belongs to"
-)
-for _ext in (".ogw", ".ogwu", ".ogg", ".oggu", ".ogm", ".ogmu", ".otw", ".otwu", ".otm", ".otmu"):
-    _UNSUPPORTED_HINTS[_ext] = _ORIGIN_WINDOW_HINT
-_UNSUPPORTED_HINTS[".opx"] = (
-    "an Origin package (.opx) installs an Origin App or add-on and holds no data; "
-    "install it in Origin, or import the data files it works on"
-)
-for _ext in (".otp", ".otpu"):
-    _UNSUPPORTED_HINTS[_ext] = (
-        "an Origin graph template holds no data; use File > Import Origin template "
-        "(.otp/.otpu) to apply it to a plot"
-    )
-
-
 def resolve_parser(path: Path) -> Parser:
     """Pick the parser for ``path``: unambiguous extension, else a saved
     import filter (gap #40 — a user-named glob -> ``ImportSettings``), else
@@ -451,7 +423,7 @@ def resolve_parser(path: Path) -> Parser:
     # claimed only by the OPUS magic bytes (Bruker AFM .000 files share the form).
     if ext[1:].isdigit() and is_numbered_opus(path):
         return import_opus
-    reason = _UNSUPPORTED_HINTS.get(ext)
+    reason = UNSUPPORTED_HINTS.get(ext)
     if reason is not None:
         raise ValueError(f"'{path.name}': {reason}")
     raise ValueError(f"no parser registered for '{path.name}' (extension '{ext}')")

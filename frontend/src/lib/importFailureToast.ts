@@ -30,7 +30,7 @@ export function importFailureHeadline(name: string, technical: string): string {
     default:
       // A binary container's own message is the format-specific advice: keep it visible.
       return isBinaryName(name)
-        ? `Couldn't read ${name} — ${technical.replace(`${name}: `, "")}`
+        ? `Couldn't read ${name} — ${technical.replace(`${name}: `, "").replace(`'${name}': `, "")}`
         : `Couldn't read ${name} — ${parseReason(technical)}.`;
   }
 }

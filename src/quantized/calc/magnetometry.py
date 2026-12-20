@@ -13,8 +13,11 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from .magnetometry_branches import split_branches
+from .magnetometry_centre import half_and_mid, resolution_notes
 from .magnetometry_crossing import _interp_crossing, robust_crossing
 from .magnetometry_crossing import crossing_notes as _crossing_notes
+from .magnetometry_highfield import check_background
 from .magnetometry_loops import count_full_sweeps
 from .magnetometry_tails import check_tails
 from .magnetometry_units import field_factor, moment_factor
@@ -266,6 +269,7 @@ def hysteresis_analysis(
     saturation_fraction: float = 0.8,
     pre_smooth: int = 0,
     virgin_detect: bool = True,
+    field_unit: str = "",
 ) -> dict[str, Any]:
     """Analyze an M-H hysteresis loop. Port of utilities.hysteresisAnalysis.
 
@@ -298,64 +302,46 @@ def hysteresis_analysis(
     if pre_smooth > 0:
         mv = smooth_data_savgol(mv, pre_smooth)
 
-    sign_dh = np.sign(np.diff(hv))
-    sign_dh[sign_dh == 0] = 1.0
-    reversals = np.flatnonzero(np.diff(sign_dh) != 0) + 2  # 1-based segment boundaries
-    seg_starts = np.concatenate([[1], reversals]).astype(int)
-    seg_ends = np.concatenate([reversals - 1, [n]]).astype(int)
-    n_segs = seg_starts.size
-
-    seg_ranges = np.zeros(n_segs)
-    seg_dirs = np.zeros(n_segs)
-    for si in range(n_segs):
-        s, e = int(seg_starts[si]), int(seg_ends[si])
-        if e > s:
-            seg_ranges[si] = hv[e - 1] - hv[s - 1]
-            seg_dirs[si] = np.sign(seg_ranges[si])
-
-    asc_segs = list(np.flatnonzero(seg_dirs > 0))
-    desc_segs = list(np.flatnonzero(seg_dirs < 0))
-
-    virgin = {"H": np.array([]), "M": np.array([])}
-    if virgin_detect and asc_segs:
-        first_seg = int(asc_segs[0])
-        s1, e1 = int(seg_starts[first_seg]), int(seg_ends[first_seg])
-        if abs(hv[s1 - 1]) < 0.1 * float(np.max(np.abs(hv))) and first_seg == 0:
-            virgin = {"H": hv[s1 - 1 : e1], "M": mv[s1 - 1 : e1]}
-            asc_segs.pop(0)
-
-    def _best_branch(segs: list[Any]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-        if not segs:
-            return np.array([]), np.array([])
-        best = int(segs[int(np.argmax(np.abs(seg_ranges[segs])))])
-        s, e = int(seg_starts[best]), int(seg_ends[best])
-        return hv[s - 1 : e], mv[s - 1 : e]
-
-    asc_h, asc_m = _best_branch(asc_segs)
+    br = split_branches(hv, mv, virgin_detect=virgin_detect)
+    asc_h, asc_m, desc_h, desc_m = br.asc_h, br.asc_m, br.desc_h, br.desc_m
+    virgin = {"H": br.virgin_h, "M": br.virgin_m}
+    warnings.extend(br.notes)
     if asc_h.size == 0:
         warnings.append("No ascending branch detected")
-    desc_h, desc_m = _best_branch(desc_segs)
     if desc_h.size == 0:
         warnings.append("No descending branch detected")
 
     hc = np.array([np.nan, np.nan])
-    if asc_h.size:
-        pick = robust_crossing(asc_h, asc_m, 0.0)
-        hc[0] = pick.value
-        if math.isnan(hc[0]):
-            warnings.append("No M=0 crossing on ascending branch")
-        warnings.extend(_crossing_notes("ascending", pick))
-    if desc_h.size:
-        pick = robust_crossing(desc_h, desc_m, 0.0)
-        hc[1] = pick.value
-        if math.isnan(hc[1]):
-            warnings.append("No M=0 crossing on descending branch")
-        warnings.extend(_crossing_notes("descending", pick))
-    hc_mean = _nanmean_abs(hc)
-    if np.all(np.isfinite(hc)) and hc_mean > 0:
+    spacing = [float("nan"), float("nan")]
+    for k, (name, bh, bm, runs) in enumerate(
+        (("ascending", asc_h, asc_m, br.asc_runs), ("descending", desc_h, desc_m, br.desc_runs))
+    ):
+        if not bh.size:
+            continue
+        pick = robust_crossing(bh, bm, 0.0)
+        if math.isnan(pick.value):
+            # The longest run misses M=0: a shorter run of the same direction may cross it.
+            for a, b in runs[1:]:
+                alt = robust_crossing(hv[a:b], mv[a:b], 0.0)
+                if not math.isnan(alt.value):
+                    pick = alt
+                    warnings.append(f"The longest {name} run does not cross M=0; Hc is read from a shorter run.")  # noqa: E501
+                    break
+        hc[k], spacing[k] = pick.value, pick.spacing
+        if math.isnan(hc[k]):
+            warnings.append(f"No M=0 crossing on {name} branch")
+        warnings.extend(_crossing_notes(name, pick))
+    hc_mean, h_shift = half_and_mid(hc[0], hc[1])
+    if not math.isfinite(hc_mean) and np.isfinite(hc).any():
+        warnings.append(
+            f"Only one branch crosses M=0 (at {float(hc[np.isfinite(hc)][0]):.4g}): Hc cannot be told from a loop shift."  # noqa: E501
+        )
+    hc_err, notes = resolution_notes(hc_mean, (spacing[0], spacing[1]), field_unit)
+    warnings.extend(notes)
+    if math.isfinite(hc_mean) and hc_mean > 0:
         asymm = abs(abs(hc[0]) - abs(hc[1])) / hc_mean
         if asymm > 0.1:
-            warnings.append(f"Asymmetric loop: |Hc| differ by {asymm * 100:.0f}%")
+            warnings.append(f"Asymmetric loop: |Hc| differ by {asymm * 100:.0f}% (loop shift {h_shift:.4g} along the field)")  # noqa: E501
 
     mr = np.array([np.nan, np.nan])
     if asc_h.size:
@@ -366,7 +352,7 @@ def hysteresis_analysis(
         mr[1] = _interp_crossing(desc_m, desc_h, 0.0)
         if math.isnan(mr[1]):
             warnings.append("No H=0 crossing on descending branch")
-    mr_mean = _nanmean_abs(mr)
+    mr_mean, v_shift = _size_and_shift(mr, warnings, "Mr")
 
     hmax = float(np.max(np.abs(hv)))
     sat_thresh = saturation_fraction * hmax
@@ -379,7 +365,9 @@ def hysteresis_analysis(
         lo = asc_h < -sat_thresh
         if int(lo.sum()) >= 3:
             ms[1] = float(np.mean(asc_m[lo]))
-    ms_mean = _nanmean_abs(ms)
+    ms_mean, ms_mid = _size_and_shift(ms, warnings, "Ms")
+    if not math.isfinite(v_shift):
+        v_shift = ms_mid
 
     # High-field check. Two different things look alike here: a loop that is still
     # OPEN at the field ends (branches not merged: not saturated), and a closed loop
@@ -389,28 +377,11 @@ def hysteresis_analysis(
     tails = check_tails(hv, mv)
     background_slope = float("nan")
     if desc_h.size and asc_h.size:
-        slopes: list[float] = []
-        varying = False
-        for tail in (hv > sat_thresh, hv < -sat_thresh):
-            if int(tail.sum()) < 3:
-                continue
-            h_t, m_t = hv[tail], mv[tail]
-            span = float(np.ptp(h_t))
-            if span <= 0:
-                continue
-            slope = float(np.polyfit(h_t, m_t, 1)[0])
-            slopes.append(slope)
-            if abs(slope) * span / max(abs(float(np.mean(m_t))), _EPS) > 0.05:
-                varying = True
         if tails.open:
             warnings.append(tails.message)
-        elif varying and slopes:
-            background_slope = float(np.mean(slopes))
-            warnings.append(
-                f"M keeps changing linearly at high field (slope {background_slope:.3g} per unit field): "  # noqa: E501
-                "a dia/paramagnetic background. Hc, Mr and Ms read from this raw loop are biased by it; "  # noqa: E501
-                "subtract the linear background first."
-            )
+        else:
+            background_slope, notes = check_background(hv, mv, sat_thresh, ms_mean)
+            warnings.extend(notes)
 
     # Squareness = Mr/Ms (MATLAB capped it at 1 with min). MATLAB's min ignores NaN, so
     # a loop with no H=0 crossing (Mr NaN) reported a perfectly square 1; the port
@@ -466,6 +437,9 @@ def hysteresis_analysis(
     return {
         "Hc": hc,
         "HcMean": hc_mean,
+        "HShift": h_shift,
+        "HcUncertainty": hc_err,
+        "MShift": v_shift,
         "Mr": mr,
         "MrMean": mr_mean,
         "Ms": ms,
@@ -485,12 +459,16 @@ def hysteresis_analysis(
     }
 
 
-def _nanmean_abs(v: NDArray[np.float64]) -> float:
-    """mean(abs(v), 'omitnan'); NaN if all-NaN (no warning)."""
-    av = np.abs(v)
-    if np.all(np.isnan(av)):
-        return float("nan")
-    return float(np.nanmean(av))
+def _size_and_shift(v: NDArray[np.float64], warnings: list[str], name: str) -> tuple[float, float]:
+    """Half the distance of the two branch values and their midpoint (NaN midpoint on one side)."""
+    half, mid = half_and_mid(float(v[0]), float(v[1]))
+    if math.isfinite(half):
+        return half, mid
+    one = v[np.isfinite(v)]
+    if one.size == 0:
+        return float("nan"), float("nan")
+    warnings.append(f"{name} is read on one side only: it cannot be told from a vertical shift.")
+    return float(abs(one[0])), float("nan")
 
 
 def smooth_data_savgol(m: NDArray[np.float64], window: int) -> NDArray[np.float64]:

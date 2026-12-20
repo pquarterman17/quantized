@@ -53,6 +53,7 @@ describe("useHysteresis", () => {
     expect(hysteresisAnalysis).toHaveBeenCalledWith({
       h: [-2, -1, 0, 1, 2, ...TAIL_H],
       m: [-1, -0.5, 0, 0.5, 1, ...TAIL_M],
+      field_unit: "Oe",
     });
     expect(result.current.result?.Hc).toBe(0.1);
   });
@@ -77,6 +78,7 @@ describe("useHysteresis", () => {
     expect(hysteresisAnalysis).toHaveBeenCalledWith({
       h: [-2, -1, 1, 2, ...TAIL_H], // Field channel, NOT the timestamp
       m: [-1, -0.5, 0.5, 1, ...TAIL_M], // Moment channel, NOT values[0]=Field
+      field_unit: "Oe",
     });
   });
 
@@ -90,6 +92,7 @@ describe("useHysteresis", () => {
     expect(hysteresisAnalysis).toHaveBeenCalledWith({
       h: [-2, -1, 1, 2, ...TAIL_H], // H=0 row dropped
       m: [-1, -0.5, 0.5, 1, ...TAIL_M],
+      field_unit: "Oe",
     });
   });
 
@@ -181,7 +184,7 @@ describe("useHysteresis — gaps (NaN) never reach the wire", () => {
     const { result } = renderHook(() => useHysteresis());
     await waitFor(() => expect(result.current.result).not.toBeNull());
     const body = vi.mocked(hysteresisAnalysis).mock.calls[0][0];
-    expect(body).toEqual({ h: [-2, 0, 1, 2, ...TAIL_H], m: [-1, 0, 0.5, 1, ...TAIL_M] });
+    expect(body).toEqual({ h: [-2, 0, 1, 2, ...TAIL_H], m: [-1, 0, 0.5, 1, ...TAIL_M], field_unit: "Oe" });
     expect(JSON.stringify(body)).not.toContain("null");
   });
 

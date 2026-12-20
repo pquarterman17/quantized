@@ -66,6 +66,7 @@ export default function CurieWeissPane() {
         </div>
       )}
 
+      {rawMoment && c.headerNote && <div className="qzk-helptext" data-cw-header-note="" style={{ marginTop: 6, color: "var(--text-faint)" }}>{c.headerNote}</div>}
       <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "8px 10px", alignItems: "center", marginTop: 12 }}>
         <label className="qzk-field-lbl" htmlFor="cw-fit-min">Fit T minimum</label>
         <NumberField id="cw-fit-min" value={c.fitMin} width={100} unit="K"
@@ -78,6 +79,10 @@ export default function CurieWeissPane() {
         Defaults to the upper 40% of the temperature span (at least three rows); adjust this to the visibly linear paramagnetic region.
       </div>
 
+      <label className="qzk-field-lbl" style={{ display: "block", marginTop: 10 }}>
+        <input type="checkbox" checked={c.includeChi0} onChange={(event) => c.setIncludeChi0(event.target.checked)} />
+        {" "}Also fit a temperature-independent term (χ₀)
+      </label>
       <div style={{ marginTop: 12 }}>
         <Button variant="primary" size="sm" disabled={c.busy || c.problem !== null} onClick={() => void c.fit()}>
           {c.busy ? "Fitting…" : "Create Curie–Weiss fit →"}
@@ -88,7 +93,7 @@ export default function CurieWeissPane() {
       {c.stale && <OutOfDateNote block>the data or fit settings changed since this fit. Create the fit again.</OutOfDateNote>}
       {c.warning && <div className="qzk-ds-meta" role="status" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{c.warning}</div>}
       {c.theta != null && <div className="qzk-ds-meta" style={{ marginTop: 10, color: "var(--text-faint)" }}>
-        θ<sub>CW</sub> = {fmtNum(c.theta)} K · C = {fmtNum(c.curie ?? Number.NaN)} cm³·K/mol ·
+        θ<sub>CW</sub> = {fmtNum(c.theta)}{c.thetaErr != null && ` ± ${fmtNum(c.thetaErr)}`} K · C = {fmtNum(c.curie ?? Number.NaN)}{c.curieErr != null && ` ± ${fmtNum(c.curieErr)}`} cm³·K/mol ·{c.chi0 != null && <> χ₀ = {fmtNum(c.chi0)} cm³/mol ·</>}
         μ<sub>eff</sub> = {fmtNum(c.moment ?? Number.NaN)} μ<sub>B</sub> · R² = {fmtNum(c.r2 ?? Number.NaN)} · n = {c.nFit}
       </div>}
       {c.notes && <div className="qzk-ds-meta" data-cw-notes="" style={{ marginTop: 8, color: "var(--text-faint)" }}>{c.notes}</div>}
