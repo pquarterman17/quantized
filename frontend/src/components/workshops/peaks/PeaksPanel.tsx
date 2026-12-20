@@ -368,7 +368,7 @@ export default function PeaksPanel() {
             <Button size="sm" disabled={reporting || fitOutOfDate} title={fitOutOfDate ? "Fit again: the find settings changed after this fit." : undefined} onClick={() => void toReport()}>
               {reporting ? "Reporting…" : "→ Report"}
             </Button>
-            {!fitOutOfDate && <PeakTableExport peaks={shown} kind="fitted" d={dCtx} datasetName={active?.name ?? "peaks"} />}
+            {!fitOutOfDate && <PeakTableExport peaks={shown} kind="fitted" d={dCtx} flags={flags} datasetName={active?.name ?? "peaks"} />}
           </div>
         </div>
       )}
