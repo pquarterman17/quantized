@@ -11,12 +11,14 @@ export function loopsPlotData(
   h: readonly number[], m: readonly number[], loops: readonly HysteresisLoopEntry[],
   names: { field: string; hUnit: string; moment: string; mUnit: string; held: Readonly<Record<string, string>> },
 ): DataStruct {
-  const labels = loops.map((loop) => `${names.moment} · ${loopLabel(loop, names.held)}`);
+  // Each series is named by its level alone: the Y axis title carries the moment, the legend stays short.
+  const labels = loops.map((loop) => loopLabel(loop, names.held));
   return {
     time: [...h],
     values: h.map((_v, row) => loops.map((loop) => (row >= loop.start && row < loop.stop ? m[row] : Number.NaN))),
     labels,
-    units: loops.map(() => names.mUnit),
-    metadata: { x_column_name: names.field, x_column_long: names.field, x_column_unit: names.hUnit, hysteresis_loops_plot: true },
+    // No unit per series: the legend would read "Temperature = 2.00 K (emu)". The moment's unit is in the Y title.
+    units: loops.map(() => ""),
+    metadata: { moment_unit: names.mUnit, x_column_name: names.field, x_column_long: names.field, x_column_unit: names.hUnit, hysteresis_loops_plot: true },
   };
 }

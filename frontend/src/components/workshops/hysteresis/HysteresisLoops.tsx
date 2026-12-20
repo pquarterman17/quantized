@@ -14,6 +14,7 @@ import type { Dataset } from "../../../lib/types";
 import { registerAnalysisResult } from "../../../store/analysisResultActions";
 import { analysisBatchRuntime } from "../../../store/analysisSelection";
 import { nextAnalysisResultId } from "../../../store/idSeq";
+import { useApp } from "../../../store/useApp";
 import { loopsPlotData } from "../../../lib/hysteresisLoopsPlot";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import type { LoopsState } from "./useHysteresis";
@@ -83,7 +84,9 @@ export default function HysteresisLoops({ active, loops, background, onBackgroun
       derivedFrom: { datasetId: active.id, pipeline: "hysteresis-loops" },
       status: `${loops.loops.length} loops plotted separately, one colour and legend entry each`,
     });
-    if (outcome.kind === "refused") analysisBatchRuntime().setStatus(`Loops not plotted: ${outcome.reason}`);
+    if (outcome.kind === "refused") { analysisBatchRuntime().setStatus(`Loops not plotted: ${outcome.reason}`); return; }
+    // The Y title names the moment once; the legend names the levels.
+    useApp.setState({ yAxisLabel: `${loops.momentName}${unitSuffix(mUnit)}` });
   };
 
   return (

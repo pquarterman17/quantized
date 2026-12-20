@@ -15,7 +15,7 @@ describe("loopsPlotData", () => {
       field: "Magnetic Field", hUnit: "Oe", moment: "Moment", mUnit: "emu", held: { Temperature: "K" },
     });
     expect(data.time).toEqual(h);
-    expect(data.labels).toEqual(["Moment · Temperature = 2.00 K", "Moment · Temperature = 4.00 K"]);
+    expect(data.labels).toEqual(["Temperature = 2.00 K", "Temperature = 4.00 K"]);
     expect(data.values.map((row) => row.map((v) => (Number.isNaN(v) ? null : v)))).toEqual([
       [10, null], [11, null], [12, null], [null, 20], [null, 21], [null, 22],
     ]);

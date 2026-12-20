@@ -22,7 +22,7 @@ from typing import Any, Literal
 
 import numpy as np
 
-from .magnetic import curie_weiss_fit
+from .magnetic import _mu_eff_from_C, curie_weiss_fit
 from .magnetic_curie_weiss_chi0 import curvature_note, fit_with_chi0, line_errors
 from .magnetic_curie_weiss_range import linear_high_t_mask, linearity_note
 from .magnetometry_units import field_factor
@@ -135,7 +135,7 @@ def curie_weiss_data_fit(
     if include_chi0 and math.isfinite(fitted["chi0"]):
         used, note, errs = True, "", fitted
         result = {**result, "theta_cw": fitted["theta"], "C": fitted["C"],
-                  "mu_eff": _mu(fitted["C"]),
+                  "mu_eff": _mu_eff_from_C(fitted["C"]),
                   "fit_line": [1.0 / fitted["C"], -fitted["theta"] / fitted["C"]]}
         with np.errstate(divide="ignore", invalid="ignore"):
             fit_values[in_range] = 1.0 / (
@@ -184,12 +184,6 @@ def curie_weiss_data_fit(
         "fit_range_used": [lo, hi],
         "excluded_nonpositive": int(np.count_nonzero(np.isfinite(chi) & (chi <= 0))),
     }
-
-
-def _mu(c: float) -> float:
-    from .magnetic import _mu_eff_from_C
-
-    return float(_mu_eff_from_C(c))
 
 
 def _mu_err(mu: float, c: float, c_err: float) -> float:

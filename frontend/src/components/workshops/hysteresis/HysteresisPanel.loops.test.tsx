@@ -61,8 +61,9 @@ describe("HysteresisPanel loop table as a deliverable", () => {
     expect(useApp.getState().datasets).toHaveLength(1);
     fireEvent.click(within(table).getByRole("button", { name: "Plot loops separately" }));
     const out = useApp.getState().datasets[1]!;
-    expect(out.data.labels).toEqual(["Moment · Temperature = 2.00 K", "Moment · Temperature = 4.00 K"]);
-    expect(out.data.units).toEqual(["emu", "emu"]);
+    expect(out.data.labels).toEqual(["Temperature = 2.00 K", "Temperature = 4.00 K"]);
+    expect(out.data.units).toEqual(["", ""]); // a unit per series would turn the legend into "2.00 K (emu)"
+    expect(useApp.getState().yAxisLabel).toBe("Moment (emu)"); // not the list of legend names
   });
 });
 
