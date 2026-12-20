@@ -23,7 +23,7 @@ from typing import Any
 
 import numpy as np
 
-from quantized.calc.figure_legend_fit import _reflow
+from quantized.calc.figure_legend_row import reflow as _reflow
 from quantized.calc.figure_table_fit import MIN_PT
 from quantized.calc.figure_table_place import _PAD_PX, scene_of
 from quantized.calc.figure_table_refit import refit_table

@@ -479,6 +479,65 @@
   .qzk-app:has(.qzk-toast) .qzk-statusbar > * { opacity: 0; }
   .qzk-app.qzk-app:has(.qzk-main) .qzk-toast.qzk-toast { background: var(--surface-1); backdrop-filter: none; }
 }
+
+/* The window layout at a normal size (a small window takes the chip row of the block above). Its plot windows float, tile and
+   dock anywhere, so no corner of the stage is safe for a toast: docked at the right edge a toast stood on the right-hand plot's
+   X axis once the Style panel was closed, and the one-line chip row cut a long failure, hid its x and the status text that held
+   the reason. With the Library open the stack sits over the Library column, as in the classic layout it sits over a side panel:
+   every toast keeps its whole text, its x and its buttons, and no plot is under it. */
+@media (min-width: 900px) and (min-height: 640px) {
+  .qzk-app:has(.qzk-main.wl:not(.lc)) .qzk-toaster.qzk-toaster {
+    top: auto;
+    right: auto;
+    bottom: 32px;
+    left: 8px;
+    transform: none;
+    max-width: calc(var(--lw, 210px) - 16px);
+    max-height: calc(100vh - 160px); /* three failures at once stay whole; past that the stack scrolls */
+    overflow-y: auto;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .qzk-app:has(.qzk-main.wl:not(.lc)) .qzk-toast.qzk-toast { max-width: 100%; }
+  /* Library folded: a row of chips in the status bar. A toast keeps its buttons and its x whole (only its text shortens, with an
+     ellipsis) and shows its whole text, wrapped, while it is hovered or holds focus. */
+  .qzk-app:has(.qzk-main.wl.lc) .qzk-toaster.qzk-toaster {
+    top: auto;
+    right: auto;
+    bottom: 1px;
+    left: 50%;
+    max-width: 70vw;
+    max-height: none;
+    overflow: visible;
+    transform: translateX(-50%);
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: flex-end;
+  }
+  .qzk-app:has(.qzk-main.wl.lc) .qzk-toast-alerts { flex-direction: row; min-width: 0; align-items: flex-end; }
+  .qzk-app:has(.qzk-main.wl.lc) .qzk-toast-alerts:empty { margin: 0 0 0 -6px; }
+  .qzk-app:has(.qzk-main.wl.lc) .qzk-toast.qzk-toast {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    min-width: 0;
+    padding: 1px 4px 1px 12px;
+    white-space: nowrap;
+    background: var(--surface-1);
+    backdrop-filter: none;
+  }
+  .qzk-app:has(.qzk-main.wl.lc) .qzk-toast-msg { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .qzk-app:has(.qzk-main.wl.lc) .qzk-toast-action,
+  .qzk-app:has(.qzk-main.wl.lc) .qzk-toast-close { flex: none; position: static; }
+  .qzk-app:has(.qzk-main.wl.lc) .qzk-toast.qzk-toast:is(:hover, :focus-within) {
+    flex-wrap: wrap;
+    white-space: pre-line;
+    padding-block: 6px;
+    max-width: 70vw;
+  }
+  .qzk-app:has(.qzk-main.wl.lc) .qzk-toast.qzk-toast:is(:hover, :focus-within) .qzk-toast-msg { flex: 1 1 100%; overflow: visible; text-overflow: clip; }
+  .qzk-app:has(.qzk-main.wl.lc):has(.qzk-toast) .qzk-statusbar > * { opacity: 0; }
+}
 /* The interaction-hints card docks in the same side column (reopened from
    Help over a plot, a fixed 310px card stuck out of the 296px Inspector over
    the x-axis); while it is open the toasts take the top of that column. */

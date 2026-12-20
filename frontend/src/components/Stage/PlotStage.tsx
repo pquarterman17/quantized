@@ -370,7 +370,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
       />
 
       <PlotStageOverlays
-        displayPayload={displayPayload} plotRef={plotRef} topLeftOut={topLeftOut}
+        displayPayload={displayPayload} plotRef={plotRef} topLeftOut={topLeftOut} errorInk={errorBars.size + errorSpans.size > 0}
         active={active}
         tool={tool}
         insetMode={insetMode}

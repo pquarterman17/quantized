@@ -54,6 +54,8 @@ export interface MultiPanelStageState {
   /** The statistics panels' cells (portal a `StatPanelCell` into each). */
   statCells: SpatialStatPortal[];
   pageText: PageTextTarget | null;
+  /** The panels' uPlot instances, in panel order (rebuilt with the panels; read it fresh). */
+  plots: RefObject<uPlot[]>;
 }
 
 export interface MultiPanelStageParams {

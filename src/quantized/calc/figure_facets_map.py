@@ -35,6 +35,7 @@ from quantized.calc.figure_facets import draw_facet_grid
 from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_overrides import _validate_overrides
+from quantized.calc.figure_panel_layers import draw_panel_layers
 from quantized.calc.figure_render import new_figure, render_scope
 from quantized.calc.figure_scale import resolve_axis_scale
 from quantized.calc.figure_styles import figure_style
@@ -148,6 +149,7 @@ def _facet_grid(
         # the axis titles' look (no drag on a grid)
         style_shared_titles(xlabel_artist, ylabel_artist, ov.get("axis_titles"))
         fig.tight_layout()
+        draw_panel_layers(flat[:n], ov)  # layers on the panels they name
         yield _BuiltFacetGrid(
             fig=fig, axes=flat[:n], panel_artists=panel_artists,
             title_artist=title_artist, xlabel_artist=xlabel_artist, ylabel_artist=ylabel_artist,

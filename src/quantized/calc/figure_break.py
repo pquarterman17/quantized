@@ -54,6 +54,7 @@ from quantized.calc.figure_break_marks import (
 )
 from quantized.calc.figure_break_range import apply_break_y_range
 from quantized.calc.figure_break_rows import draw_panel_row_points, panel_row_states, plain_kwargs
+from quantized.calc.figure_break_title import keep_xlabel_clear, keep_ylabel_clear
 from quantized.calc.figure_cut_note import apply_line_cut_note
 from quantized.calc.figure_errorbars import apply_error_bars
 from quantized.calc.figure_layout import apply_figure_layout
@@ -65,10 +66,12 @@ from quantized.calc.figure_legend_order import (
 from quantized.calc.figure_marks import BREAK_MARKS_NOT_DRAWN, warn_marks_not_drawn
 from quantized.calc.figure_overlay_scale import tag_overlay
 from quantized.calc.figure_overrides import apply_axis_shape_overrides, legend_kwargs
+from quantized.calc.figure_panel_layers import draw_panel_layers
 from quantized.calc.figure_render import in_render_scope, new_figure, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
 from quantized.calc.figure_series_rug import draw_series_rug
 from quantized.calc.figure_symbols import apply_symbol_details
+from quantized.calc.figure_table_beside import mark_break_row
 from quantized.calc.figure_text_fonts import reserve_title_room, style_legend, style_title
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
 from quantized.calc.tick_multiplier import auto_multiplier_allowed, disable_auto_multiplier
@@ -323,8 +326,7 @@ def render_breaks_impl(
     fonts = ov.get("text_fonts")  # legend / plot-title font (calc.figure_text_fonts)
     sup = fig.suptitle(title) if title else None
     style_title(sup, fonts)
-    if x_label:
-        fig.supxlabel(x_label)
+    x_title = fig.supxlabel(x_label) if x_label else None
     if y_label:
         axes[0].set_ylabel(y_label)
     if handles:
@@ -337,10 +339,17 @@ def render_breaks_impl(
         elif len(series) > 1:
             legend_kw = preset_legend_kwargs(st)
         if legend_kw is not None:
-            style_legend(draw_legend(axes[-1], ov, legend_kw, handles), fonts)
+            drawn = draw_legend(axes[-1], ov, legend_kw, handles)
+            style_legend(drawn, fonts)
+            if drawn is not None and (legend_ov or {}).get("loc") in (None, "auto"):
+                drawn._qz_app_placed = True  # the app's corner, not the user's
+    mark_break_row(fig, axes)  # a table beside the row narrows every segment in proportion
+    draw_panel_layers(axes, ov)  # layers on the segments they name (calc.figure_panel_layers)
     # Page setup margins (calc.figure_layout): a broken figure never laid
     # itself out, but a padded page must still fit every label inside it.
     apply_figure_layout(fig, ov, default_tight=False)
     if not ov.get("margins"):
         reserve_title_room(fig, sup, fonts)  # a big plot title shrinks the plot, never overlaps it
+    keep_ylabel_clear(fig, axes[0].yaxis.label, sup)  # a gap under the plot title
+    keep_xlabel_clear(fig, axes, x_title)  # a title over the tick labels is raised clear of them
     return savefig_bytes(fig, fmt, dpi=dpi, transparent=transparent)

@@ -31,7 +31,7 @@ import { excludedChoiceMatters } from "./excludedRowsExport";
 import { defaultPageSetup } from "./pageGeometry";
 import { pageSetupFromFields, pageSizeCm, pageSizeFields } from "./pageSizeFields";
 import { confirmScreenOnlyExport } from "./screenOnlyExport";
-import { stackExportView, stackPageRequest } from "./stackPageExport";
+import { stackExportView, stackLeftOutNote, stackPageRequest } from "./stackPageExport";
 import { exportStatFigure } from "./statFigureCommands";
 import { activeStatExporter } from "./statStageBridge";
 import type { Dataset } from "./types";
@@ -200,9 +200,9 @@ export async function runExportFigureCommand(
     const stem = target.stem; // the figure's own name, not the dataset's
     const drops = overlayDropTracker(); // an overlay the figure leaves out is reported (lib/overlayDropNotice)
     const picked = await chooseExcludedRows(
-      (greyExcluded) => drops.build((onDroppedOverlays) => {
+      (greyExcluded) => drops.build((onDroppedOverlays, onLeftOut) => {
         const o = { ...opts, greyExcluded };
-        const spec = buildSpec ? buildSpec(stem, ds, o) : buildStageFigureSpec(s, ds, stem, o, { onDroppedOverlays });
+        const spec = buildSpec ? buildSpec(stem, ds, o) : buildStageFigureSpec(s, ds, stem, o, { onDroppedOverlays, onLeftOut });
         // A typed Y2 label wins for this export, as X/Y do; blank derives.
         return y2l && spec.y2_keys?.length ? { ...spec, y2_label: y2l } : spec;
       }),
@@ -213,7 +213,11 @@ export async function runExportFigureCommand(
     // A per-channel stack exports as its own panels (lib/stackPageExport.ts).
     const stackView = buildSpec ? null : stackExportView(s(), ds);
     const stacked = stackView && stackPageRequest(picked.value, stackView);
-    const note = drops.note(picked.value);
+    // A stack draws each layer on the panel it belongs to and says which ones it leaves out (lib/stackPageExport).
+    const stackNote = stacked && stackView ? stackLeftOutNote(picked.value, stackView) : null;
+    const note = [drops.note(picked.value), stackNote && `— ${stackNote}`].filter(Boolean).join(" ");
+    const said = stackNote ?? drops.leftOut(picked.value);
+    if (said) toast(said, "info"); // as every render warning is: nothing a view leaves out goes unsaid
     if (stacked) { await exportFigurePage(stacked, signal); return note; }
     // A view the request still cannot carry (an inset) says so first (lib/screenOnlyExport.ts).
     if (!buildSpec && !(await confirmScreenOnlyExport(s(), picked.value, "Export"))) return false;

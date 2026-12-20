@@ -147,7 +147,7 @@ export default function Toaster() {
         }}
         {...hoverProps(node, [t.id])}
       >
-        {asks ? <span id={msgId}>{t.msg}</span> : t.msg}
+        <span id={asks ? msgId : undefined} className="qzk-toast-msg">{t.msg}</span>
         {[...(t.action ? [t.action] : []), ...(t.actions ?? [])].map((a) => (
           <button key={a.label} type="button" className="qzk-toast-action" aria-describedby={asks ? msgId : undefined} onClick={onAction(t, a)}>
             {a.label}

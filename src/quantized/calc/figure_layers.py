@@ -45,7 +45,14 @@ from matplotlib.ticker import FixedLocator, NullLocator
 from quantized.calc.figure_fit_label import place_marked_fit_labels
 from quantized.calc.figure_note_hits import LAYER_MARK
 from quantized.calc.figure_table_beside import defer_beside
-from quantized.calc.figure_table_fit import auto_table_box, drop_printed_rows, on_text, table_box
+from quantized.calc.figure_table_fit import (
+    auto_table_box,
+    drop_printed_rows,
+    fit_columns,
+    on_text,
+    table_box,
+)
+from quantized.calc.figure_warnings import note_figure_warning
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["apply_layers", "validate_layers"]
@@ -66,6 +73,10 @@ _ZORDER = 6  # over the main axes' own artists (an inset axes' default is 5)
 
 def _finite(v: Any) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _is_index(v: Any) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 0
 
 
 def _check_at(at: Any, i: int) -> None:
@@ -143,6 +154,9 @@ def validate_layers(layers: Any) -> None:
         if not isinstance(spec, Mapping) or spec.get("kind") not in _KINDS:
             raise ValueError(f"layers[{i}].kind must be one of {', '.join(_KINDS)}")
         _check_at(spec.get("at"), i)
+        panel = spec.get("panel")  # the panel of a multi-panel figure (calc.figure_panel_layers)
+        if panel is not None and not _is_index(panel):
+            raise ValueError(f"layers[{i}].panel must be a panel index (an integer of 0 or more)")
         {"inset": _check_inset, "image": _check_image, "table": _check_table}[spec["kind"]](spec, i)
 
 
@@ -263,8 +277,13 @@ def _draw_table(host: Any, spec: Mapping[str, Any], ov: Mapping[str, Any]) -> An
         else:
             *box, size = table_box(host, cells, spec["at"], _TEXT_SIZE, header)
     table = host.table(cellText=cells, cellLoc="center", bbox=box)
+    table._qz_auto = auto  # an app-placed table is moved off what the final layout put under it
+    inside = bool(spec.get("inside"))  # a page grid's: kept in its panel, never beside it
+    table._qz_inside = inside
+    table._qz_unclear = not clear  # no clear place when drawn: an inside table then says so
     table.auto_set_font_size(False)
     table.set_fontsize(size)
+    fit_columns(host, table, cells, size, header)
     if header:
         for j in range(width):
             table[0, j].set_text_props(fontweight="bold")
@@ -276,8 +295,31 @@ def _draw_table(host: Any, spec: Mapping[str, Any], ov: Mapping[str, Any]) -> An
     rect = page_pad_rect(ov)
     start = size if clear else _TEXT_SIZE  # the size it was drawn at, or the one to try beside
     page_right = rect[2] if rect else 1.0
-    defer_beside(host.figure, host, table, cells, header, start, page_right, not clear)
+    beside = not clear and not inside
+    defer_beside(host.figure, host, table, cells, header, start, page_right, beside)
     return table
+
+
+# smallest plot area (width, height, inches) with room for its own tick labels
+_MIN_INSET_IN = (0.5, 0.3)
+_INSET_SMALL = (
+    "An inset graph is too small on this figure to draw its axes and is not drawn; "
+    "enlarge the figure or the inset."
+)
+
+
+def drop_tiny_insets(fig: Any) -> None:
+    """The layout is final: an inset whose plot area is under the minimum size is taken off
+    again, with a warning (its axes would print on top of each other)."""
+    dpi = float(fig.dpi)
+    for ax in fig.axes:
+        for ins in list(ax.child_axes):
+            if not (getattr(ins, LAYER_MARK, False) and ins.lines):
+                continue
+            box = ins.get_window_extent(fig.canvas.get_renderer())
+            if box.width / dpi < _MIN_INSET_IN[0] or box.height / dpi < _MIN_INSET_IN[1]:
+                ins.remove()
+                note_figure_warning(_INSET_SMALL)
 
 
 def apply_layers(host: Any, ov: Mapping[str, Any]) -> list[Any]:
@@ -290,12 +332,23 @@ def apply_layers(host: Any, ov: Mapping[str, Any]) -> list[Any]:
     # legend), as the screen mounts the layers after the legend.
     legend = host.get_legend()
     base = max(_ZORDER, legend.get_zorder() + 1 if legend is not None else 0)
-    for i, spec in enumerate(ov.get("layers") or []):
+    specs = list(enumerate(ov.get("layers") or []))
+    # Insets and images first: an app-placed table keeps clear of them (they are obstacles like
+    # notes, ``figure_note_hits``), so they must stand before the table looks for its place.
+    # Stacking is by list order, whatever the drawing order.
+    drawn: dict[int, Any] = {}
+    for i, spec in specs:
+        if spec["kind"] != "table":
+            artist = {"inset": _draw_inset, "image": _draw_image}[spec["kind"]](host, spec)
+            setattr(artist, LAYER_MARK, True)
+            drawn[i] = artist
+    for i, spec in specs:
         if spec["kind"] == "table":
             artist = _draw_table(host, spec, ov)
-        else:
-            artist = {"inset": _draw_inset, "image": _draw_image}[spec["kind"]](host, spec)
-        setattr(artist, LAYER_MARK, True)
-        artist.set_zorder(base + i)  # stacked in list order, as the screen's boxes are
-        out.append(artist)
+            setattr(artist, LAYER_MARK, True)
+            drawn[i] = artist
+    for i, _spec in specs:
+        if i in drawn:
+            drawn[i].set_zorder(base + i)  # stacked in list order, as the screen's boxes are
+            out.append(drawn[i])
     return out

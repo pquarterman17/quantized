@@ -84,3 +84,31 @@ describe("stackPageRequest", () => {
     expect(stackPageRequest(flat({ overrides: { x_breaks: [[0, 1]] } }), view())).toBeNull();
   });
 });
+
+describe("graph layers on a stack", () => {
+  const tableLayer = { id: "t", kind: "table" as const, at: [0.6, 0.1, 0.3, 0.2] as [number, number, number, number], rows: [["p", "v"], ["m", "1"]], header: true, auto: true as const };
+  const imageLayer = { id: "i", kind: "image" as const, at: [0.1, 0.4, 0.2, 0.2] as [number, number, number, number], src: "data:image/png;base64,iVBORw0KGgo=", name: "x" };
+  const wired = (over: Partial<FigureSpec> = {}) =>
+    flat({ overrides: { ...flat().overrides, layers: [
+      { kind: "table", at: [...tableLayer.at], rows: tableLayer.rows, header: true, auto: true },
+      { kind: "image", at: [...imageLayer.at], src: imageLayer.src },
+    ] }, ...over });
+
+  it("rides the panel of the channel its fit curve was made for, and the image the panel that holds it", async () => {
+    const owned = { ...tableLayer, curves: [{ datasetId: "d1", xKey: null, yKey: 1, label: "" }] };
+    const page = stackPageRequest(wired(), view({ datasetId: "d1", layers: [owned, imageLayer] }))!;
+    expect(page.panels.map((p) => (p.figure.overrides?.layers ?? []).map((l) => l.kind))).toEqual([[], ["image"], ["table"]]);
+    expect(page.panels[2]!.figure.overrides!.layers![0]).toMatchObject({ kind: "table", auto: true, at: [0.6, 0.1, 0.3, 0.2] });
+  });
+
+  it("a plot with no layers posts the panels it always did", () => {
+    const page = stackPageRequest(flat(), view({ datasetId: "d1", layers: [] }))!;
+    expect(page.panels.every((p) => p.figure.overrides?.layers === undefined)).toBe(true);
+  });
+
+  it("names the layers it leaves out and the notes it does not draw", async () => {
+    const { stackLeftOutNote } = await import("./stackPageExport");
+    const note = stackLeftOutNote(wired(), view({ datasetId: "d1", layers: [tableLayer, imageLayer] }))!;
+    expect(note).toMatch(/^Not drawn in this view: results table \(its fit is not recorded, so its panel is unknown\); 1 note /);
+  });
+});

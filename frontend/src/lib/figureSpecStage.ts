@@ -28,6 +28,7 @@ import type { Dataset } from "./types";
 import { readLiveWaterfallSpan } from "./waterfallOffset";
 import { windowTickHints, withLiveTickHints } from "./liveTickStepsSpec";
 import { withLiveLegendCorner } from "./liveLegendCorner";
+import { withPanelLayers } from "./layerPanelsSpec";
 
 /** Stage copy/export entry point (F2.5b). Every Stage command that renders
  *  "the active dataset" (Copy figure, Copy figure (vector), Export figure…)
@@ -87,7 +88,7 @@ export function buildStageFigureSpec(
   ds: Dataset,
   stem: string,
   o: FigureRenderOpts,
-  extra: { transparent?: boolean; onDroppedOverlays?: (labels: string[]) => void; noTickHints?: boolean } = {},
+  extra: { transparent?: boolean; onDroppedOverlays?: (labels: string[]) => void; onLeftOut?: (note: string) => void; noTickHints?: boolean } = {},
 ): FigureSpec {
   const st = s();
   const empty = emptyGraphReason(ds);
@@ -191,6 +192,9 @@ export function buildStageFigureSpec(
     ? { spec, dropped: drawnOverlayLabels(ds, view, sources) }
     : placeAnalysisOverlays(spec, ds, view, sources, { screen: st.excludedDisplay === "grey", wire: Boolean(o.greyExcluded) });
   extra.onDroppedOverlays?.(placed.dropped);
-  const overlaid = withLiveLegendCorner(placed.spec); // an "auto" legend where the screen put it
+  // An x-break row or a facet grid draws each layer on its own panel, and says which ones it leaves out (lib/layerPanels).
+  const paneled = withPanelLayers(withLiveLegendCorner(placed.spec), view.layers, st.datasets); // an "auto" legend where the screen put it
+  if (paneled.note) extra.onLeftOut?.(paneled.note);
+  const overlaid = paneled.spec;
   return extra.transparent === undefined ? overlaid : { ...overlaid, transparent: extra.transparent };
 }
