@@ -128,22 +128,21 @@ describe("hiddenRangeNote says all, not most, when no point is left", () => {
   const ds = (time: number[]): Dataset => ({ id: "d", name: "d", data: { time, values: time.map((t) => [t * 10]), labels: ["y"], units: [""], metadata: {} } });
   const scan = [1, 2, 3, 4];
   it("names all for X alone and Y alone, most when some remain", () => {
-    expect(hiddenRangeNote(ds(scan), { xKey: null, yKeys: null, xLim: [100, 200], yLim: null })).toContain("hides all of this data");
-    expect(hiddenRangeNote(ds(scan), { xKey: null, yKeys: null, xLim: null, yLim: [1000, 2000] })).toContain("hides all of this data");
+    expect(hiddenRangeNote(ds(scan), { xKey: null, yKeys: null, xLim: [100, 200], yLim: null })).toContain("hides every point of this data");
+    expect(hiddenRangeNote(ds(scan), { xKey: null, yKeys: null, xLim: null, yLim: [1000, 2000] })).toContain("hides every point of this data");
     expect(hiddenRangeNote(ds(scan), { xKey: null, yKeys: null, xLim: [4, 100], yLim: null })).toContain("hides most of this data");
   });
   it("names the pair when each range alone leaves points but together they leave none", () => {
     const note = hiddenRangeNote(ds(scan), { xKey: null, yKeys: null, xLim: [1, 2], yLim: [30, 40] });
-    expect(note).toBe("its fixed X and Y ranges together hide all of this data");
+    expect(note).toMatch(/^its fixed X and Y ranges together hide every point of this data/);
     expect(hiddenRangeNote(ds(scan), { xKey: null, yKeys: null, xLim: [1, 2.5], yLim: [5, 25] })).toBe("");
   });
-  it("does not say all when a line between two points still crosses the view", () => {
+  it("says every POINT (a line between points may still cross the view), never \"all of this data\"", () => {
     const two: Dataset = { id: "d", name: "d", data: { time: [0, 10], values: [[0], [10]], labels: ["y"], units: [""], metadata: {} } };
-    const note = hiddenRangeNote(two, { xKey: null, yKeys: null, xLim: [4, 6], yLim: null });
-    expect(note).toContain("every point of this data (a line between two points may still cross");
-    expect(note).not.toContain("all of this data");
-    const note2 = hiddenRangeNote(two, { xKey: null, yKeys: null, xLim: [4, 6], yLim: [4, 6] });
-    expect(note2).toContain("every point of this data (a line between two points may still cross");
-    expect(hiddenRangeNote(two, { xKey: null, yKeys: null, xLim: [4, 6], yLim: [8, 9] })).toContain("all of this data");
+    for (const view of [{ xLim: [4, 6], yLim: null }, { xLim: [4, 6], yLim: [4, 6] }, { xLim: [4, 6], yLim: [20, 30] }] as const) {
+      const note = hiddenRangeNote(two, { xKey: null, yKeys: null, ...view } as never);
+      expect(note).toContain("every point of this data");
+      expect(note).not.toContain("all of this data");
+    }
   });
 });

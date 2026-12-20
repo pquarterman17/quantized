@@ -112,13 +112,6 @@ function curveInk(
   return false;
 }
 
-/** Could a straight line between two points of this curve be in view? (True when unsure.) For the status text of a recipe. */
-export function lineEntersView(x: ArrayLike<number | null | undefined>, y: ArrayLike<number | null | undefined>, xLim: Lim, yLim: Lim): boolean {
-  const [x0, x1] = side(xLim, false);
-  const [y0, y1] = side(yLim, false);
-  return curveInk(x, y, { x0, x1, y0, y1 }, true, false, false) !== false;
-}
-
 const SCALES = new Set<string | null | undefined>([undefined, null, "linear", "log"]);
 
 /** True when the curves have points but NOTHING of them (point or line between points) can be in view under the fixed ranges, and

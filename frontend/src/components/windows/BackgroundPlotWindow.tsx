@@ -362,7 +362,7 @@ function BackgroundXYWindow({
           previously it was silently dropped while unfocused. Its own drag-
           zoom/move/resize/close edit THIS window's view (`windowId`); the
           frame leaves a press on it to the inset (Stage/InsetPlot.tsx). */}
-      {displayPayload && <RangeHiddenNotice payload={displayPayload} styles={styleList} defaultTrace={defaultTrace} moreInk={errorBars.size > 0 || errorSpans.size > 0 || view.layers?.length > 0} view={view} windowId={windowId} />}
+      {displayPayload && <RangeHiddenNotice payload={displayPayload} styles={styleList} defaultTrace={defaultTrace} moreInk={errorBars.size + errorSpans.size > 0} view={view} windowId={windowId} />}
       {view.insetMode && displayPayload && (
         <InsetPlot
           payload={displayPayload} styleList={styleList} seriesCycle={seriesCycle} view={view} windowId={windowId}

@@ -35,11 +35,12 @@ interface Props {
 }
 
 export default function RangeHiddenNotice({ payload, styles, defaultTrace, moreInk, view, windowId }: Props) {
+  const layers = useApp((s) => (view ? view.layers.length : s.layers.length)); // a graph layer is ink that is not a curve
   const live = [useApp((s) => s.xLim), useApp((s) => s.yLim), useApp((s) => s.y2Lim), useApp((s) => s.xScale), useApp((s) => s.yScale), useApp((s) => s.y2Scale)] as const;
   const [xLim, yLim, y2Lim, xScale, yScale, y2Scale] = view ? [view.xLim, view.yLim, view.y2Lim, view.xScale, view.yScale, view.y2Scale] : live;
   const hides = useMemo(
-    () => fixedRangesHideEverything(payload, { xLim, yLim, y2Lim }, { styles, defaultTrace, moreInk, xScale, yScale, y2Scale }),
-    [payload, xLim, yLim, y2Lim, styles, defaultTrace, moreInk, xScale, yScale, y2Scale],
+    () => fixedRangesHideEverything(payload, { xLim, yLim, y2Lim }, { styles, defaultTrace, moreInk: moreInk || layers > 0, xScale, yScale, y2Scale }),
+    [payload, xLim, yLim, y2Lim, styles, defaultTrace, moreInk, layers, xScale, yScale, y2Scale],
   );
   if (!hides || !anyRangeFixed({ xLim, yLim, y2Lim })) return null;
   return (
