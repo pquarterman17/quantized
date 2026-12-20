@@ -33,7 +33,7 @@ interface PlotProps {
  *  reserves at least 50 + 30 px below the plot for the main graph's fonts,
  *  which left a 110 px residual plot under 20 px of data area — a flat line of
  *  markers with one tick. */
-const COMPACT = { fontSize: 10, xTicks: 28, title: 18, marker: 4 } as const;
+const COMPACT = { fontSize: 10, xTicks: 28, title: 18, titleLine: 13, marker: 4 } as const;
 
 export default function SmallUPlot({ payload, label, height, yLog = false, refLines, link, compact = false }: PlotProps) {
   const theme = useApp((s) => s.theme);
@@ -55,11 +55,13 @@ export default function SmallUPlot({ payload, label, height, yLog = false, refLi
       refLines,
       linearPaths: LINEAR_PATHS,
       pointsPaths: POINTS_PATHS,
-      ...(compact ? { fontSize: COMPACT.fontSize } : {}),
+      // A title is wrapped to the room it really has: the plot less the compact bands.
+      ...(compact ? { fontSize: COMPACT.fontSize, titleRooms: [width - 70, height - COMPACT.xTicks - COMPACT.title - 10] as const } : {}),
     });
     if (compact) {
       opts.axes?.forEach((a, i) => {
-        a.labelSize = COMPACT.title;
+        const moreLines = (a as { _qzLines?: string[] })._qzLines?.length ?? 0; // a wrapped title's other lines (lib/axisTitleFit)
+        a.labelSize = COMPACT.title + moreLines * COMPACT.titleLine;
         if (i === 0) a.size = COMPACT.xTicks;
       });
       opts.series.forEach((sr, i) => {
