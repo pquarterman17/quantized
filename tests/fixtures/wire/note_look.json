@@ -49,6 +49,40 @@
         "rot": 0
       },
       "wire": {}
+    },
+    {
+      "name": "text off its dot",
+      "look": {
+        "dx": 0.3,
+        "dy": -2.5
+      },
+      "wire": {
+        "dx": 0.3,
+        "dy": -2.5
+      }
+    },
+    {
+      "name": "placed by label peaks, a dip",
+      "look": {
+        "rot": 90,
+        "dx": 0.4,
+        "dy": 3,
+        "auto": -62.5
+      },
+      "wire": {
+        "rotate": 90,
+        "dx": 0.4,
+        "dy": 3,
+        "auto": -62.5
+      }
+    },
+    {
+      "name": "an offset out of range is absent",
+      "look": {
+        "dx": 500,
+        "dy": "3"
+      },
+      "wire": {}
     }
   ],
   "kwargs": [
