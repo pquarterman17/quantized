@@ -29,6 +29,7 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc._grid_detect import detect_regular_grid
 from quantized.calc.interp2d import regrid2d
 from quantized.datastruct import DataStruct
+from quantized.heavy_import import heavy_imports
 
 __all__ = ["MapData", "MapState", "build_map", "map_from_datastruct"]
 
@@ -365,7 +366,8 @@ def map_from_datastruct(
         metadata={"source": ds.metadata.get("source", "")},
     )
     if ds.metadata.get("map_mask_gaps") is True:  # a detector image: holes are real
-        from quantized.calc.map_gaps import mask_gaps  # noqa: PLC0415 (it imports MapData)
+        with heavy_imports("quantized.calc.map_gaps"):
+            from quantized.calc.map_gaps import mask_gaps  # noqa: PLC0415 (it imports MapData)
 
         return mask_gaps(built, ds.values[:, xi], ds.values[:, yi])
     return built
