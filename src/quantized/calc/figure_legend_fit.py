@@ -33,9 +33,8 @@ import numpy as np
 from matplotlib.colors import to_rgba
 from matplotlib.figure import Figure
 from matplotlib.legend import Legend
-from matplotlib.path import Path
-from matplotlib.transforms import Bbox
 
+from quantized.calc.figure_curve_hits import curve_hits
 from quantized.calc.figure_footer import footer_band
 from quantized.calc.figure_ink_hits import marker_hits, tick_hits
 from quantized.calc.figure_legend_face import set_face
@@ -53,41 +52,7 @@ READING_FACE_ALPHA = 0.82  # a legend that cannot avoid the curves: its text mus
 _SCALES = (0.9, 0.8, 0.7)
 _BELOW = (0.7, 0.6, 0.5, 0.4)
 _PAD_PX = 3.0
-_DENSE = 2000  # vertices: above this a curve is tested by its points alone
 _MAX_ENTRIES = 24  # a legend of hundreds of entries is only given its face, never laid out again
-
-
-def curve_hits(fig: Figure, bb: Any) -> int:
-    """How many curves (lines of seven points or more, of any axes) pass through the box ``bb``."""
-    n = 0
-    box = Bbox.from_extents(bb.x0, bb.y0, bb.x1, bb.y1)
-    for ax in fig.axes:
-        for ln in ax.lines:
-            if not getattr(ln, "_qz_shown", ln.get_visible()):
-                continue
-            xy = np.ma.filled(ln.get_xydata(), np.nan)
-            if len(xy) > 4 * _DENSE:  # a dense curve: every k-th point tells where it passes
-                xy = xy[:: len(xy) // (4 * _DENSE) + 1]
-            if len(xy) <= 6 or ln.get_linestyle() in ("None", "", " "):
-                continue
-            pts = np.asarray(ln.get_transform().transform(xy))
-            ok = np.isfinite(pts).all(axis=1)
-            if ok.sum() < 2:
-                continue
-            if len(pts) > _DENSE:  # segments are tiny: a point in the box is a curve in the box
-                hit = bool(
-                    (
-                        ok
-                        & (pts[:, 0] > bb.x0)
-                        & (pts[:, 0] < bb.x1)
-                        & (pts[:, 1] > bb.y0)
-                        & (pts[:, 1] < bb.y1)
-                    ).any()
-                )
-            else:
-                hit = bool(Path(pts[ok]).intersects_bbox(box, filled=False))
-            n += hit
-    return n
 
 
 _LEGEND_ON_LAYER = (
