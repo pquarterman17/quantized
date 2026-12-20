@@ -95,7 +95,12 @@ def import_ncnr_pnr(filepath: str | Path) -> DataStruct:
 
 
 # ── refl1d-fit cross sections (.datA/.datB/.datC/.datD) ──────────────────────
-_NCNR_POL_BY_EXT = {".datA": "++", ".datB": "+-", ".datC": "-+", ".datD": "--"}
+# refl1d writes one file per cross section in the order of its ``PolarizedNeutronProbe``
+# (``_xs_names = ["mm", "mp", "pm", "pp"]``, suffixes A, B, C, D): A is "--" and D is "++".
+# Checked on the data, not only the source: the R column of S11 ``...-refl.datA`` equals the
+# ``R--`` column of the raw ``S11_*_NSF.pnr`` to the last digit, and ``.datD`` equals ``R++``.
+# (This table used to read A as "++", the wrong way round.) B and C follow the source order.
+_NCNR_POL_BY_EXT = {".datA": "--", ".datB": "-+", ".datC": "+-", ".datD": "++"}
 _NCNR_DAT_LABELS = ["dQ", "R", "dR", "theory", "fresnel"]
 _NCNR_DAT_UNITS = ["1/A", "", "", "", ""]
 
