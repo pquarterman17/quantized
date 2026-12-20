@@ -203,6 +203,19 @@ def _box_label(
     return label
 
 
+_REDUCE_WORDS = {
+    "sum": "summed over the strip",
+    "mean": "mean over the strip",
+    "max": "highest in the strip",
+}
+
+
+def _reduced_unit(unit: str, reduce: str) -> str:
+    """The Y unit says how the strip was combined: a sum of cps is not cps."""
+    word = _REDUCE_WORDS[reduce]
+    return f"{unit}, {word}" if unit else word
+
+
 def _grid_box(
     ds: DataStruct,
     x_min: float,
@@ -369,6 +382,16 @@ def box_cut(
         )
         cut_space = space
 
+    extra_rot: dict[str, Any] = {}
+    if angle != 0.0 and not use_grid:
+        # A rotated box's x is NOT the map's own axis: it is the distance along
+        # (or across) the cut from the box centre, so it must not keep the
+        # column's name ("Qx") nor the centre's offset on top of it.
+        centre = (x_min + x_max) / 2.0 if collapse == "x" else (y_min + y_max) / 2.0
+        if wrap is None:
+            x = x - centre
+        x_name = "Distance along the cut" if collapse == "x" else "Distance across the cut"
+        extra_rot = {"cut_centre": [(x_min + x_max) / 2.0, (y_min + y_max) / 2.0]}
     label = _box_label(x_min, x_max, y_min, y_max, collapse, reduce, angle, wrap)
     return cut_result(
         x,
@@ -376,7 +399,7 @@ def box_cut(
         label=label,
         x_name=x_name,
         x_unit=x_unit,
-        unit=[unit, ""],
+        unit=[_reduced_unit(unit, reduce), ""],
         ds=ds,
         labels=["Intensity", "N points"],
         parser_name="box_cut",
@@ -389,6 +412,7 @@ def box_cut(
             "angle": angle,
             "wrap": wrap,
             "n_bins_or_lines": n_lines,
+            **extra_rot,
         },
     )
 
