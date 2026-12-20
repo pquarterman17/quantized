@@ -39,7 +39,7 @@ import {
 
 export const FFT_THICKNESS_BATCH_HEADERS = ["Thickness (nm)", "Uncertainty (nm)", "Points used"] as const;
 export const REFLECTIVITY_FFT_BATCH_HEADERS = [
-  "Thickness (nm)", "Peaks", "All thicknesses (nm)", "Superlattice period (nm)",
+  "Strongest peak (nm)", "Peaks", "All thicknesses (nm)", "Superlattice period (nm)", "Film thickness (nm)",
 ] as const;
 export const PAWLEY_BATCH_HEADERS = ["a (Å)", "b (Å)", "c (Å)", "Rwp (%)", "Rwp, background only (%)", "Reflections"] as const;
 
@@ -113,8 +113,10 @@ export async function reflectivityFftBatchItem(
     values: [
       t[0] ?? null, t.length, t.map((v) => Number(v.toPrecision(4))).join(", ") || null,
       r.superlattice.detected ? num(r.superlattice.bilayer_period_nm) : null,
+      // Only a peak that is one film's and steady under a Q cut is a film thickness; the others are distances between two interfaces.
+      num(r.film_thickness?.film_thickness_nm),
     ],
-    warnings: t.length === 0 ? ["No thickness peak was found."] : [],
+    warnings: t.length === 0 ? ["No thickness peak was found."] : r.film_thickness?.message ? [r.film_thickness.message] : [],
   };
 }
 

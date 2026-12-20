@@ -127,6 +127,16 @@ export function layerFields(i: number, n: number, withMsld: boolean, graded = fa
  *  absorption floored at 0 (negative absorption is gain); scale 0.5..2;
  *  background 0..1e-4. Always widened to contain the value itself. */
 export function defaultBounds(field: LayerField | GlobalField, value: number): [number, number] {
+  const [lo, hi] = rawBounds(field, value);
+  return [tidy(lo), tidy(hi)];
+}
+
+/** 12 significant digits: 2.007e-5 * 1.5 is 3.0104999999999997e-5 in binary floating point, which the table showed. */
+function tidy(v: number): number {
+  return Number.isFinite(v) ? Number(v.toPrecision(12)) : v;
+}
+
+function rawBounds(field: LayerField | GlobalField, value: number): [number, number] {
   const half = value !== 0 ? 0.5 * Math.abs(value) : 1e-6;
   switch (field) {
     case "thickness":
@@ -144,6 +154,10 @@ export function defaultBounds(field: LayerField | GlobalField, value: number): [
       return [Math.min(0, value), Math.max(1e-4, 2 * value)];
   }
 }
+
+/** The optimiser's function-evaluation budget: the server's default and its ceiling (routes/reflectivity.py). */
+export const DEFAULT_MAX_NFEV = 200;
+export const MAX_NFEV = 2000;
 
 /** Whether a parameter varies before the user says otherwise: only the
  *  background. Left fixed, an unmodelled background floor is absorbed by the

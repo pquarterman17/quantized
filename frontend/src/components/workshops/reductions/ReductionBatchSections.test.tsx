@@ -182,6 +182,26 @@ describe("Reflectivity FFT batch", () => {
     expect(reflectivityFft).toHaveBeenCalledWith(expect.objectContaining({ is_neutron: false, wavelength_a: 1.5406, preprocess: "logR" }));
   });
 
+  it("keeps the film-thickness column empty, with the reason, when the strongest peak is only a distance between interfaces", async () => {
+    const film = (claim: "one_film" | "interface_distance") => ({
+      claim, film_thickness_nm: claim === "one_film" ? 30 : null, strongest_peak_nm: 30, cut_fractions: [1, 0.85, 0.7],
+      cut_tops_nm: [30, 30, 30], spread_fraction: 0, n_peaks: 2, reasons: [],
+      message: claim === "one_film" ? null : "The strongest peak, 30 nm, is the distance between two interfaces.",
+    });
+    const first = await vi.mocked(reflectivityFft)({} as never);
+    vi.mocked(reflectivityFft)
+      .mockResolvedValueOnce({ ...first, film_thickness: film("one_film") })
+      .mockResolvedValueOnce({ ...first, film_thickness: film("interface_distance") });
+    setup([sheet("a", R()), sheet("b", R())]);
+    render(<ReflectivityFftSection />);
+    openBatch();
+    run("Reflectivity FFT");
+    await finished();
+    expect(savedRows().map((r) => [r[3], r[7]])).toEqual([[30, 30], [30, null]]);
+    expect(String(savedRows()[1]!.at(-1))).toContain("distance between two interfaces");
+    expect(String(savedRows()[0]!.at(-1))).not.toContain("distance between two interfaces");
+  });
+
   it("fails a gappy worksheet closed with the single run's message and still runs the rest (#907)", async () => {
     const gappy = scan(["R"], [[1], [2], [3], [Number.NaN]]);
     setup([sheet("a", R()), sheet("g", gappy), sheet("b", R())]);

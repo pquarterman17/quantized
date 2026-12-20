@@ -338,3 +338,25 @@ def test_injection_attempts_fail_validation_too() -> None:
     ):
         out = client.post(VALIDATE, json={"equation": eqn}).json()
         assert out["ok"] is False, eqn
+
+
+# ── a variable that is not called x (sweep S20, D2) ──────────────────────────
+
+GUINIER = "I0*exp(-q^2*Rg^2/3) + b"  # Q is the variable here, and the fit reads q as a parameter
+
+
+def test_an_equation_in_q_is_refused_with_a_message_that_names_q() -> None:
+    out = client.post(VALIDATE, json={"equation": GUINIER}).json()
+    assert out["ok"] is False
+    assert '"q" was read as a fit parameter' in out["error"] and "called x" in out["error"]
+    resp = client.post(FIT, json={"equation": GUINIER, "x": [0.1, 0.2, 0.3, 0.4],
+                                  "y": [1.0, 0.9, 0.7, 0.5], "guesses": [1.0, 1.0, 1.0]})
+    assert resp.status_code == 422
+    detail = resp.json()["detail"]
+    assert "guesses" not in detail and '"q" was read as a fit parameter' in detail
+    fixed = client.post(VALIDATE, json={"equation": GUINIER.replace("q", "x")}).json()
+    assert fixed["ok"] is True and fixed["params"] == ["I0", "Rg", "b"]
+
+
+def test_a_constant_model_with_no_variable_like_name_is_still_allowed() -> None:
+    assert client.post(VALIDATE, json={"equation": "a + b"}).json()["ok"] is True

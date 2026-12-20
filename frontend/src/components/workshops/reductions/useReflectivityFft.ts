@@ -192,12 +192,12 @@ export function useReflectivityFft(): ReflectivityFftState {
     sourceId: ran.sourceId,
     computedOn: ran.computedOn,
     xKey: null, // the reflectivity is read against the worksheet's own X (reflectivityFftBody reads d.time)
-    settings: { ...(ran.inputs as Record<string, unknown>), thicknessesNm: result.thicknesses_nm, n: result.thickness_axis.length },
+    settings: { ...(ran.inputs as Record<string, unknown>), thicknessesNm: result.thicknesses_nm, filmClaim: result.film_thickness?.claim ?? null, n: result.thickness_axis.length },
     reopenExtra: ran.pick, // the column by position and name, so a reopen proves it is still there
     quiet: true, // the window keeps its own spectrum: a flip to the new sheet hid the result
     status: `added reflectivity-FFT spectrum (${result.thicknesses_nm.length} peak${result.thicknesses_nm.length === 1 ? "" : "s"})`,
     output: () => {
-      const data = thicknessSpectrumData(result.thickness_axis, result.fft_magnitude, { reduction: "reflectivity-fft", thicknesses_nm: result.thicknesses_nm });
+      const data = thicknessSpectrumData(result.thickness_axis, result.fft_magnitude, { reduction: "reflectivity-fft", thicknesses_nm: result.thicknesses_nm, film_claim: result.film_thickness?.claim ?? null });
       return { name: `${ran.sourceName} (refl FFT)`, data };
     },
   } : null);
