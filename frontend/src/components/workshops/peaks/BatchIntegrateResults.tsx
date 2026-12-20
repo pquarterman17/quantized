@@ -12,8 +12,14 @@ import type { BatchIntegrateState } from "./useBatchIntegrate";
 const STALE_REASON = "Integrate again: the inputs changed after this run.";
 const cell = (v: number | null) => (v === null ? "—" : fmtNum(v));
 
+/** "film.csv, window 2: reason". The window is named only when there are several and the reason does not name it itself. */
+export function problemLine(dataset: string, window: string | number, reason: string, manyWindows: boolean): string {
+  return `${dataset}${manyWindows && !/^window /.test(reason) ? `, window ${window}` : ""}: ${reason}`;
+}
+
 export default function BatchIntegrateResults({ b }: { b: BatchIntegrateState }) {
   if (!b.rows) return null;
+  const manyWindows = new Set(b.rows.map((r) => r.window)).size > 1;
   const rows = b.rows.map((r) => [
     r.dataset,
     `${r.window} (${fmtNum(r.lo)}–${fmtNum(r.hi)})`,
@@ -21,7 +27,8 @@ export default function BatchIntegrateResults({ b }: { b: BatchIntegrateState })
     cell(r.centroid),
     cell(r.fwhm),
     cell(r.height),
-    r.status === "ok" ? (r.note ? <span title={r.note}>ok ({r.note})</span> : "ok") : <span title={r.error ?? undefined} style={{ color: "var(--danger)" }}>{r.error}</span>,
+    // One word: the whole reason is in the list under the table (a sentence here made a tall, narrow column).
+    r.status === "ok" ? (r.note ? <span title={r.note} style={{ whiteSpace: "nowrap" }}>ok, see note</span> : "ok") : <span title={r.error ?? undefined} style={{ color: "var(--danger)", whiteSpace: "nowrap" }}>failed</span>,
   ]);
 
   const addTrend = () => {
@@ -40,7 +47,7 @@ export default function BatchIntegrateResults({ b }: { b: BatchIntegrateState })
         {/* The reasons have the full width, not the status cell's. */}
         {b.rows.some((r) => r.status !== "ok" || r.note) && (
           <ul aria-label="batch integration problems" style={{ margin: "4px 0 0", paddingLeft: 16, userSelect: "text" }}>
-            {b.rows.filter((r) => r.status !== "ok" || r.note).map((r, i) => <li key={`${r.dataset}${i}`}>{r.dataset}: {r.error ?? r.note}</li>)}
+            {b.rows.filter((r) => r.status !== "ok" || r.note).map((r, i) => <li key={`${r.dataset}${i}`}>{problemLine(r.dataset, r.window, r.error ?? r.note ?? "", manyWindows)}</li>)}
           </ul>
         )}
       </div>

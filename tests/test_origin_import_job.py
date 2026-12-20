@@ -47,12 +47,17 @@ def _norm(body: bytes) -> bytes:
 
 
 def _wait_for(client: TestClient, job_id: str, want: Any, timeout: float = 30.0) -> dict[str, Any]:
-    """Poll the job until ``want(snapshot)``; the STATE, never the call."""
+    """Poll the job until ``want(snapshot)``; the STATE, never the call. ``timeout`` is the longest
+    time WITHOUT a change: a job that still moves on a busy computer is not stuck."""
     end = time.monotonic() + timeout
+    seen: tuple[Any, ...] = ()
     while time.monotonic() < end:
         snap: dict[str, Any] = client.get(f"/api/jobs/{job_id}").json()
         if want(snap):
             return snap
+        now = (snap.get("status"), snap.get("progress"), snap.get("message"))
+        if now != seen:
+            seen, end = now, time.monotonic() + timeout
         time.sleep(0.01)
     raise AssertionError(f"job {job_id} never reached the wanted state: {snap}")
 
