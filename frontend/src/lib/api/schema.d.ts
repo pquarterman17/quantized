@@ -14879,6 +14879,11 @@ export interface components {
          * @description A text label pinned to a map data coordinate (MapStage's annotations).
          */
         MapLabel: {
+            /**
+             * Marker
+             * @default false
+             */
+            marker?: boolean;
             /** Text */
             text: string;
             /** X */

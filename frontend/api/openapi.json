@@ -17252,6 +17252,11 @@
       "MapLabel": {
         "description": "A text label pinned to a map data coordinate (MapStage's annotations).",
         "properties": {
+          "marker": {
+            "default": false,
+            "title": "Marker",
+            "type": "boolean"
+          },
           "text": {
             "title": "Text",
             "type": "string"

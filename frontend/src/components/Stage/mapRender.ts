@@ -24,6 +24,7 @@ import type { MapScaleBar } from "../../lib/mapScaleBarOptions";
 import { drawMapScaleBar } from "./mapScaleBarDraw";
 import { withUnit } from "../../lib/unitDisplay";
 import { contrastTextColor } from "../../lib/cellLabels";
+import { peakLabelPlace } from "./mapPeakLabel";
 import { axisTicks, contourClip, drawPageNotes, imageBox, mapExtent, nearestIndex } from "./mapPageDraw";
 
 import { effectiveColorLimits } from "./mapColorLimits";
@@ -375,9 +376,11 @@ function drawPeaks(
     ctx.strokeStyle = "#fff";
     _cross(ctx, sx, sy, 6);
     ctx.fillStyle = ink;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "bottom";
-    ctx.fillText(peak.classification, sx + 8, sy - 2);
+    // The name goes on the side with room: beside a marker near the right edge it ran into the colour bar.
+    const place = peakLabelPlace(sx, sy, ctx.measureText(peak.classification).width, 12, rect);
+    ctx.textAlign = place.align;
+    ctx.textBaseline = place.baseline;
+    ctx.fillText(peak.classification, place.x, place.y);
   }
 }
 

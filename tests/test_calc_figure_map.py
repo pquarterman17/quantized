@@ -471,3 +471,28 @@ def test_raw_scatter_with_too_few_points_has_a_scatter_message() -> None:
     with pytest.raises(ValueError, match="3-D scatter needs at least 3"):
         render_map_figure([0.0, 1.0], [0.0, 1.0], None, contour_source="points",
                           z_values=[1.0, 2.0], kind="scatter3d")
+
+
+def test_peak_markers_are_drawn_in_the_vector_figure_too() -> None:
+    """S19: the PNG (canvas) had the RSM peak crosses, the PDF / SVG did not."""
+    from quantized.calc.figure_map_marks import draw_marks
+
+    x, y, z = _demo_grid()
+    plain = render_map_figure(x, y, z, kind="heatmap", fmt="svg")
+    marked = render_map_figure(
+        x, y, z, kind="heatmap", fmt="svg",
+        labels=[{"x": 0.0, "y": 1.0, "text": "film", "marker": True}],
+    )  # fmt: skip
+    assert marked != plain  # something was drawn
+
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots()
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 10)
+    draw_marks(ax, [], [{"x": 9.5, "y": 5.0, "text": "substrate", "marker": True}], 10.0)
+    assert (ax.get_xlim(), ax.get_ylim()) == ((0, 10), (0, 10))  # a marker never moves the frame
+    assert [ln.get_marker() for ln in ax.lines] == ["+"]
+    note = next(t for t in ax.texts if t.get_text() == "substrate")
+    assert note.get_ha() == "right"  # beside the right edge the name goes to the left, off the colour bar
+    plt.close(fig)
