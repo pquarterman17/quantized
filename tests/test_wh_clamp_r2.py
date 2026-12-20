@@ -46,7 +46,9 @@ def test_exactly_flat_data_still_reports_a_perfect_fit() -> None:
 
 def test_instrument_wider_than_every_peak_is_an_error() -> None:
     with pytest.raises(ValueError, match="instrument width .* larger than every peak"):
-        williamson_hall(TT, np.array([0.05, 0.07, 0.06, 0.09, 0.08]), instrumental_broadening_deg=0.2)
+        williamson_hall(
+            TT, np.array([0.05, 0.07, 0.06, 0.09, 0.08]), instrumental_broadening_deg=0.2
+        )
 
 
 def test_some_clamped_peaks_are_counted_and_named() -> None:
@@ -54,7 +56,8 @@ def test_some_clamped_peaks_are_counted_and_named() -> None:
     out = williamson_hall(TT, fw, instrumental_broadening_deg=0.06)
     assert out["clamped_peaks"] == 1
     assert out["warnings"] == [
-        "1 of 5 peak widths are not wider than the instrument width and were set to zero width before the fit"
+        "1 of 5 peak widths are not wider than the instrument width and were set to zero "
+        "width before the fit"
     ]
     # The unclamped four are still corrected in quadrature: a numpy check of one point.
     th = math.radians(TT[1] / 2)

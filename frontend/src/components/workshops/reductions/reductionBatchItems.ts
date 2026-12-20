@@ -79,7 +79,10 @@ export async function fftThicknessBatchItem(
   const r = await fftThickness(fftThicknessBody(data, col, s));
   return {
     values: [num(r.thickness_nm), num(r.uncertainty_nm), r.n_points],
-    warnings: r.uncertainty_nm == null ? ["Uncertainty: the FFT peak width could not be bracketed."] : [],
+    warnings: [
+      ...(r.uncertainty_nm == null ? ["Uncertainty: the FFT peak width could not be bracketed."] : []),
+      ...(r.refraction?.note ? [`Refraction: ${r.refraction.note}`] : []),
+    ],
   };
 }
 

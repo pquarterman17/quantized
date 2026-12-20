@@ -15,10 +15,9 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.interpolate import PchipInterpolator
 
 from quantized.calc.fft_axis import axis_to_q, check_thickness_limits
-from quantized.calc.fft_flanks import flank_thickness
+from quantized.calc.fft_thickness_refraction import limit_hint, resolve
 from quantized.calc.refl_fft_core import spectrum_peaks
 from quantized.calc.refl_fft_evidence import evidence_result
 from quantized.calc.refl_fft_finish import finish_peaks
@@ -127,8 +126,12 @@ def fft_thickness(
     thickness is reported only when at least 4 clear periods are found in a stretch and any
     other stretch with fringes agrees; otherwise it is refused. ``window`` is only
     validated (the flank fit needs none). The uncertainty comes from the fit and the
-    disagreement of the flanks. A thickness below the Q-range resolution (2 pi / Q range) or
-    above what the Q step can resolve (pi / dQ) is refused, not reported.
+    disagreement of the flanks. Fringes read at low Q (reflectivity) are corrected for refraction
+    when the scan holds a total-reflection plateau and critical edge (both numbers are reported
+    under ``refraction``), and flagged as uncorrected and high when it does not
+    (``calc.fft_thickness_refraction``); around a Bragg peak nothing changes. A refusal says when
+    the Max thickness limit may be the reason. A thickness below the Q-range resolution
+    (2 pi / Q range) or above what the Q step can resolve (pi / dQ) is refused, not reported.
     """
     x_all = np.asarray(two_theta_deg, dtype=float).ravel()
     y_all = np.asarray(intensity, dtype=float).ravel()
@@ -156,16 +159,15 @@ def fft_thickness(
     if np.any(np.diff(q_sorted) <= 0):
         raise ValueError("the x axis has repeated values; remove duplicate points and run again")
 
-    n_pts = q_sorted.size
-    q_uniform = np.linspace(float(q_sorted[0]), float(q_sorted[-1]), n_pts)
-    i_uniform = np.asarray(PchipInterpolator(q_sorted, i_sorted)(q_uniform), dtype=float)
-
     _window(window, 2)  # the name is validated; the fringe fit needs no window
-    out = flank_thickness(q_uniform, i_uniform, max_thickness_nm)
+    res = resolve(q_sorted, i_sorted, max_thickness_nm)
+    out, q_used = res.out, res.q
     if out.why or not math.isfinite(out.thickness_nm):
-        raise ValueError(_refusal(out, x_axis, wavelength_a))
+        text = _refusal(out, x_axis, wavelength_a)
+        hint = limit_hint(res, q_sorted, i_sorted, max_thickness_nm)
+        raise ValueError(f"{text} {hint}".strip())
     t_nm, err_nm = out.thickness_nm, out.error_nm
-    limits = check_thickness_limits(t_nm, q_sorted, "the fringe period, a thickness of")
+    limits = check_thickness_limits(t_nm, q_used, "the fringe period, a thickness of")
     shown = max((f for f in out.fits if f.ok), key=lambda f: f.f_stat)
 
     def _finite(v: float) -> float | None:
@@ -189,6 +191,7 @@ def fft_thickness(
         "thickness_nm": t_nm,
         "uncertainty_nm": err_nm,
         "uncertainty_note": out.note,
+        "refraction": res.refraction,
         "wavelength_a": wavelength_a,
         "x_axis": x_axis,
         "two_theta_range": [lo, hi],

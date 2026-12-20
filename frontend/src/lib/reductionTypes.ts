@@ -48,6 +48,15 @@ export interface FftThicknessResult {
   superlattice_nm?: number | null;
   /** Q (1/Angstrom) of the strong peaks left out of the flanks. */
   bragg_peaks_q?: number[];
+  /** Refraction at low Q: whether the fringes were corrected, with both numbers; `note` is "" around a Bragg peak. */
+  refraction?: {
+    low_q: boolean;
+    applied: boolean;
+    critical_q: number | null;
+    uncorrected_nm: number | null;
+    corrected_nm: number | null;
+    note: string;
+  };
   fft_magnitude: number[];
   thickness_axis: number[];
   n_points: number;
