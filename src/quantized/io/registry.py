@@ -41,6 +41,7 @@ from quantized.io.rigaku import import_rigaku_raw, is_rigaku_raw
 from quantized.io.sims import import_sims, is_sims_file
 from quantized.io.spc import import_spc, is_spc
 from quantized.io.technique import stamp_technique
+from quantized.io.wsxm_curves import import_wsxm_curves
 from quantized.io.xrd_export_read import import_xrd_export, is_xrd_export
 from quantized.io.xrdml import import_xrdml
 
@@ -92,11 +93,10 @@ _EXT_MAP: dict[str, Parser] = {
     # content and refuses with a reason; .h5/.hdf5/.nxs are sniffed below.
     ".mat": import_mat,  # MATLAB v5 (scipy.io) and v7.3 (HDF5)
     ".ibw": import_ibw,  # Igor Pro binary wave, versions 2 and 5
+    ".curves": import_wsxm_curves,  # WSxM force-curve series (Z against signal)
     ".png": import_image,  # an image is a 2-D map (grayscale intensity)
-    ".tif": import_image,
-    ".tiff": import_image,
-    ".jpg": import_image,
-    ".jpeg": import_image,
+    ".tif": import_image, ".tiff": import_image,
+    ".jpg": import_image, ".jpeg": import_image,
 }
 
 # Parsers whose file holds several datasets: ``import_auto`` imports the first,

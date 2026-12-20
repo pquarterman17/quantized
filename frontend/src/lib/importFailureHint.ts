@@ -23,7 +23,7 @@ const BINARY_EXTS: ReadonlySet<string> = new Set([
   ".otw", ".otwu", ".otm", ".otmu", ".otp", ".otpu", ".opx",
   // other binary containers with their own parsers
   ".xlsx", ".xls", ".h5", ".hdf5", ".nxs", ".nc", ".brml", ".raw", ".spc", ".opus",
-  ".mat", ".ibw", ".png", ".tif", ".tiff", ".jpg", ".jpeg",
+  ".mat", ".ibw", ".curves", ".png", ".tif", ".tiff", ".jpg", ".jpeg",
 ]);
 
 /** Whether the Import wizard can help with a failed import of `name`: a

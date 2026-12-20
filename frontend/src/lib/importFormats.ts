@@ -95,6 +95,13 @@ export const IMPORT_FORMATS: readonly ImportFormat[] = [
     note: "Versions 2 and 5. Units and x scaling (x0, dx) are kept; a 2-D wave is a map.",
   },
   {
+    exts: [".curves"],
+    name: "WSxM force curves",
+    category: "Array containers & images",
+    note:
+      "Each curve's forward and backward line is a column (signal against Z, units kept). Lines with their own Z keep it; nothing is resampled. A conversion factor other than 1 is refused. The scan image is skipped; WSxM image files (.top, .stp, .gsi, .adh) are not read.",
+  },
+  {
     exts: [".png", ".tif", ".tiff", ".jpg", ".jpeg"],
     name: "Images",
     category: "Array containers & images",

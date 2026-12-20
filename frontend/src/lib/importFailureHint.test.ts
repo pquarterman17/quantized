@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { importFailureHint, importSummary } from "./importFailureHint";
 
 describe("importFailureHint", () => {
-  it.each(["a.h5", "a.NXS", "a.mat", "a.ibw", "a.png", "a.TIF", "a.tiff", "a.jpg", "a.jpeg"])(
+  it.each(["a.h5", "a.NXS", "a.mat", "a.ibw", "a.curves", "a.png", "a.TIF", "a.tiff", "a.jpg", "a.jpeg"])(
     "points binary %s at no wizard (its error already says what to do)",
     (name) => {
       expect(importFailureHint(name)).toBe("");
