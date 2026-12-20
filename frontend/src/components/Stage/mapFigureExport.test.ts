@@ -1,6 +1,6 @@
 // Vector map export (MapStage ⤓): the request body built from the on-screen
 // map, and the dialog's format routing (PDF/SVG -> /api/export/map-figure,
-// PNG -> the canvas grab it always was).
+// PNG -> the same figure, rasterised; "PNG of the screen" -> the canvas grab).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -156,7 +156,7 @@ describe("runMapExport", () => {
     const fields = vi.mocked(askParams).mock.calls[0]![1];
     const fmt = fields.find((f) => f.key === "fmt");
     expect(fmt?.default).toBe("pdf");
-    expect(fmt?.options).toEqual(["pdf", "svg", "png"]);
+    expect(fmt?.options).toEqual(["pdf", "svg", "png", "screen-png"]);
     expect(postDownload).not.toHaveBeenCalled();
   });
 
@@ -172,8 +172,17 @@ describe("runMapExport", () => {
     expect(setStatus).toHaveBeenLastCalledWith("exported scan_map.svg");
   });
 
-  it("PNG keeps the on-screen canvas grab", async () => {
-    vi.mocked(askParams).mockResolvedValue({ fmt: "png", style: "default", title: "" });
+  it("PNG is the styled figure from the route, like the PDF and the SVG (S19: it was the canvas grab)", async () => {
+    vi.mocked(askParams).mockResolvedValue({ fmt: "png", style: "aps", title: "" });
+    await runMapExport({ canvas, payload, view, stem: "scan", setStatus });
+    expect(postDownload).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(postDownload).mock.calls[0]![1]).toMatchObject({ fmt: "png", style: "aps", filename: "scan_map" });
+    expect(vi.mocked(postDownload).mock.calls[0]![2]).toBe("scan_map.png");
+    expect(exportCanvasPng).not.toHaveBeenCalled();
+  });
+
+  it("PNG of the screen keeps the on-screen canvas grab", async () => {
+    vi.mocked(askParams).mockResolvedValue({ fmt: "screen-png", style: "default", title: "" });
     await runMapExport({ canvas, payload, view, stem: "scan", setStatus });
     expect(exportCanvasPng).toHaveBeenCalledWith(canvas, "scan_map.png");
     expect(postDownload).not.toHaveBeenCalled();

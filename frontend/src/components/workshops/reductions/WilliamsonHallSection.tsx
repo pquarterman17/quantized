@@ -18,7 +18,7 @@ import { NumberField } from "../../primitives/NumberField";
 import { Button } from "../../primitives";
 import { fmtNum as fmt } from "../../../lib/format";
 import { lazyRegion } from "../../../lib/lazyRegion";
-import { NO_INSTRUMENT_WIDTH, williamsonHallWarnings } from "../../../lib/williamsonHallWarnings";
+import { INSTRUMENT_IN_QUADRATURE, NO_INSTRUMENT_WIDTH, williamsonHallWarnings } from "../../../lib/williamsonHallWarnings";
 import { williamsonHallInWindow, williamsonHallWindowProblem } from "../../../lib/williamsonHallWindow";
 import { useWilliamsonHall } from "./useWilliamsonHall";
 import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
@@ -168,12 +168,17 @@ export default function WilliamsonHallSection() {
           Instrument broadening (°)
         </label>
         <NumberField
+          aria-label="Instrument broadening (°)"
           value={instrumentalBroadening}
           width={88}
           step={0.001}
           onChange={(v) => setInstrumentalBroadening(Number(v) || 0)}
         />
       </div>
+
+      {instrumentalBroadening > 0 && (
+        <div className="qzk-ds-meta" data-testid="wh-instrument-note" style={{ marginTop: 6, color: "var(--text-faint)" }}>{INSTRUMENT_IN_QUADRATURE}</div>
+      )}
 
       <Button
         variant="primary"

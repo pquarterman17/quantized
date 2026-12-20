@@ -21,6 +21,7 @@ import PeakValueCell from "./PeakValueCell";
 import PeakFitSummary from "./PeakFitSummary";
 import PeakReviewNote, { REVIEW_HEADER, ReviewCell } from "./PeakReviewNote";
 import PeakTableExport from "./PeakTableExport";
+import { peakFitVerdict } from "../../../lib/peakFitStatus";
 import { dCells, dHeader, peakDContext } from "./peakWindowExport";
 import { noPeaksText } from "./peakSource";
 import { usePeakReport } from "./usePeakReport";
@@ -178,6 +179,8 @@ export default function PeaksPanel() {
   const measured = modelFit || (entries !== null && !!peakTable?.provenance.solver);
   // Quality flags apply only to the rows they were computed for (same length).
   const flags = review && review.rows.length === shown.length ? review.rows : null;
+  // The same fit-quality rule as the summary strip, for the exported table: judged only for a simultaneous fit.
+  const exportVerdict = metrics?.solver && !modelFit && peakTable?.provenance.method !== "independent" ? peakFitVerdict(metrics) : "";
   const flagged = new Set(flags ? flags.flatMap((f, i) => (f.length > 0 ? [i] : [])) : []);
   const fitRows = shown.map((p, i) => {
     const entry = entries?.[i];
@@ -368,7 +371,7 @@ export default function PeaksPanel() {
             <Button size="sm" disabled={reporting || fitOutOfDate} title={fitOutOfDate ? "Fit again: the find settings changed after this fit." : undefined} onClick={() => void toReport()}>
               {reporting ? "Reporting…" : "→ Report"}
             </Button>
-            {!fitOutOfDate && <PeakTableExport peaks={shown} kind="fitted" d={dCtx} flags={flags} datasetName={active?.name ?? "peaks"} />}
+            {!fitOutOfDate && <PeakTableExport peaks={shown} kind="fitted" d={dCtx} flags={flags} verdict={exportVerdict} datasetName={active?.name ?? "peaks"} />}
           </div>
         </div>
       )}

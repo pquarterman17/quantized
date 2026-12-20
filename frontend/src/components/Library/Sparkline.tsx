@@ -34,6 +34,7 @@ function pickChannel(data: DataStruct): number {
 export default function Sparkline({ data }: { data: DataStruct }) {
   const path = useMemo(() => {
     const ch = pickChannel(data);
+    const rev = data.metadata?.x_reversed === true;
     const ys = data.values.map((row) => row[ch]);
     const xs = data.time;
     const nRaw = Math.min(xs.length, ys.length);
@@ -59,7 +60,8 @@ export default function Sparkline({ data }: { data: DataStruct }) {
     const order = dxs.map((_, i) => i).sort((a, b) => dxs[a] - dxs[b]);
     const pts: string[] = [];
     for (const i of order) {
-      const px = ((dxs[i] - xMin) / xSpan) * (W - 2) + 1;
+      const t = (dxs[i] - xMin) / xSpan;
+      const px = (rev ? 1 - t : t) * (W - 2) + 1; // an IR wavenumber axis is drawn high to low
       const py = H - 1 - ((dys[i] - yMin) / ySpan) * (H - 2);
       pts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
     }
