@@ -27,7 +27,7 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const loaded = () => new Promise((done) => setTimeout(done, 50)); // the lazy grip module
+const loaded = () => vi.dynamicImportSettled(); // the lazy grip module
 
 function setup() {
   const { container } = render(<PlotLegend series={series} plotted={[0, 1]} hidden={[false, false]} />);
