@@ -78,7 +78,7 @@ export default function SansResults({ s }: { s: SansState }) {
       <div style={{ marginTop: 10 }}>
         <SmallUPlot payload={view.payload} label={view.label} height={230} />
       </div>
-      {view.second && <div style={{ marginTop: 6 }}><SmallUPlot payload={view.second} label="Guinier residuals" height={110} compact /></div>}
+      {view.second && <div style={{ marginTop: 6 }}><SmallUPlot payload={view.second} label="Guinier residuals" height={150} /></div>}
       {rows && (
         <div style={{ marginTop: 10 }}>
           <DataTable columns={["quantity", "value", "± error", "unit"]} rows={rowsToCells(rows)} />

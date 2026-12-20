@@ -29,8 +29,9 @@ export function guinierYOf(form: string, q: number, i: number): number {
 export function guinierPayload(r: GuinierResult, q: readonly number[], i: readonly number[], unit: QUnit): PlotPayload {
   const used = new Set(r.used_indices);
   const rows: Row[] = [];
+  const reach = 2.2 * r.q_last; // context beyond the range, not the whole curve: the fitted part stays readable
   q.forEach((qv, k) => {
-    if (!(qv > 0 && i[k]! > 0)) return;
+    if (!(qv > 0 && i[k]! > 0) || qv > reach) return;
     const y = guinierYOf(r.form, qv, i[k]!);
     rows.push(used.has(k) ? [qv * qv, null, y, null] : [qv * qv, y, null, null]);
   });
@@ -38,16 +39,16 @@ export function guinierPayload(r: GuinierResult, q: readonly number[], i: readon
   rows.push([0, null, null, r.intercept]);
   rows.push([xMax, null, null, r.intercept + r.slope * xMax]);
   return build(rows, [
-    { label: "other points", unit: "", kind: "points", muted: true },
-    { label: "range fitted", unit: "", kind: "points" },
+    { label: guinierYLabel(r.form), unit: "", kind: "points", muted: true, legend: "other points" },
+    { label: guinierYLabel(r.form), unit: "", kind: "points", legend: "range fitted" },
     { label: "Guinier line", unit: "", overlay: true, fit: true },
-  ], `Q² (${qLabel(unit)}²)`, "");
+  ], `Q² (${qLabel(unit).replace("¹", "²")})`, "");
 }
 
 /** Residuals of the Guinier line in units of their error, against Q². */
 export function guinierResidualPayload(r: GuinierResult, unit: QUnit): PlotPayload {
   const rows: Row[] = r.x.map((x, k) => [x, r.residuals[k]!]);
-  return build(rows, [{ label: r.weighted ? "residual / error" : "residual (ln)", unit: "", kind: "points" }], `Q² (${qLabel(unit)}²)`, "");
+  return build(rows, [{ label: r.weighted ? "residual / error" : "residual (ln)", unit: "", kind: "points" }], `Q² (${qLabel(unit).replace("¹", "²")})`, "");
 }
 
 /** log10 I against log10 Q with the fitted power law over its range. */
@@ -63,8 +64,8 @@ export function powerLawPayload(r: PowerLawResult, q: readonly number[], i: read
       : [lq, null, Math.log10(i[k]!), r.curve[at]! > 0 ? Math.log10(r.curve[at]!) : null]);
   });
   return build(rows, [
-    { label: "other points", unit: "", kind: "points", muted: true },
-    { label: "range fitted", unit: "", kind: "points" },
+    { label: "log10 I", unit: "", kind: "points", muted: true, legend: "other points" },
+    { label: "log10 I", unit: "", kind: "points", legend: "range fitted" },
     { label: "P·Q^-n + B", unit: "", overlay: true, fit: true },
   ], `log10 Q (${qLabel(unit)})`, "");
 }

@@ -127,6 +127,7 @@ export function useSans() {
     computedOn: fingerprint,
     xKey: qCol < 0 ? null : qCol,
     settings: { ...settings, n: run.data.q.length },
+    quiet: true, // the window keeps its own result: a flip to the new sheet would move its column picks
     status: "added the small-angle curve",
     output: (source) => sansOutput(run, source.name, qUnit, iUnitOf(source.data, iCol)),
   } : null);

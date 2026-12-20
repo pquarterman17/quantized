@@ -26,6 +26,12 @@ F64 = NDArray[np.float64]
 KINDS = ("kratky", "porod", "zimm", "guinier", "kratky_dimensionless")
 
 
+def pw(unit: str, n: int) -> str:
+    """``Å⁻¹`` to the power ``n``: ``Å⁻²`` (any other unit is bracketed)."""
+    sup = {2: "²", 4: "⁴"}[n]
+    return unit[:-1] + {2: "²", 4: "⁴"}[n] if unit in ("Å⁻¹", "nm⁻¹") else f"({unit}){sup}"
+
+
 def transform(
     kind: str,
     q: F64,
@@ -68,16 +74,16 @@ def transform(
     iu = i_unit or "a.u."
     if kind == "kratky":
         x, y, sy = qv, qv**2 * iv, None if dv is None else qv**2 * dv
-        xl, yl, name = f"Q ({ql})", f"Q²·I ({ql}² {iu})", "Kratky"
+        xl, yl, name = f"Q ({ql})", f"Q²·I ({iu}·{pw(ql, 2)})", "Kratky"
     elif kind == "porod":
         x, y, sy = qv, qv**4 * iv, None if dv is None else qv**4 * dv
-        xl, yl, name = f"Q ({ql})", f"I·Q⁴ ({ql}⁴ {iu})", "Porod"
+        xl, yl, name = f"Q ({ql})", f"I·Q⁴ ({iu}·{pw(ql, 4)})", "Porod"
     elif kind == "zimm":
         x, y, sy = qv**2, 1.0 / iv, None if dv is None else dv / iv**2
-        xl, yl, name = f"Q² ({ql}²)", f"1/I (1/({iu}))", "Zimm"
+        xl, yl, name = f"Q² ({pw(ql, 2)})", f"1/I (1/({iu}))", "Zimm"
     elif kind == "guinier":
         x, y, sy = qv**2, np.log(iv), None if dv is None else dv / iv
-        xl, yl, name = f"Q² ({ql}²)", "ln I", "Guinier"
+        xl, yl, name = f"Q² ({pw(ql, 2)})", "ln I", "Guinier"
     else:
         assert rg is not None and i0 is not None
         u = qv * rg

@@ -211,7 +211,8 @@ def _auto_window(form: str, q: F64, i: F64, di: F64 | None) -> tuple[int, int, i
             break  # the longest valid range for this start
     if best is None:
         raise ValueError(
-            "no stretch of the data is straight below the Q times size limit; give the range by hand"
+            "no stretch of the data is straight below the Q times size limit; give the range"
+            " by hand"
             " or check the low-Q points"
         )
     return best

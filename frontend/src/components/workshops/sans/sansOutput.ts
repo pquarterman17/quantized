@@ -22,7 +22,7 @@ export function sansOutput(run: SansRun, sourceName: string, unit: QUnit, iUnit:
         labels: [yl, `${yl} (Guinier line)`, "in fitted range"],
         units: ["", "", ""],
         metadata: {
-          x_column_name: `Q² (${qLabel(unit)}²)`, x_column_unit: "",
+          x_column_name: `Q² (${qLabel(unit).replace("¹", "²")})`, x_column_unit: "",
           guinier: { form: r.form, size: r.size, size_err: r.size_err, i0: r.i0, i0_err: r.i0_err, q_first: r.q_first, q_last: r.q_last, qsize_max: r.qsize_max, n_points: r.n_points },
         },
       },

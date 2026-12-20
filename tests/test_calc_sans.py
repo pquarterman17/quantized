@@ -158,7 +158,7 @@ def test_transforms_values_and_error_propagation() -> None:
 
 def test_transform_names_follow_the_q_unit() -> None:
     assert (
-        "nm⁻¹"
+        "nm⁻²"
         in transform("kratky", np.array([0.1, 0.2]), np.array([1.0, 2.0]), None, "1/nm")["y_label"]
     )
 
