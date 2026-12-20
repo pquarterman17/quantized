@@ -50,10 +50,11 @@ export function rowsFromModel(model: FitModel | undefined): FitParamRow[] {
   if (!model) return [];
   return model.paramNames.map((name, i) => ({
     name,
-    start: "",
+    // A parameter the model holds by default shows its value: held rows keep the value they show.
+    start: model.hold?.[i] ? String(model.p0[i]) : "",
     min: model.lb[i] == null ? "" : String(model.lb[i]),
     max: model.ub[i] == null ? "" : String(model.ub[i]),
-    fixed: false,
+    fixed: model.hold?.[i] === true,
   }));
 }
 
@@ -164,6 +165,8 @@ export function rowsAreDefault(
 ): boolean {
   const base = rowsFromModel(model);
   if (base.length !== rows.length) return false;
+  // A model that holds a parameter by default is never "default": the hold has to ride the request.
+  if (base.some((b) => b.fixed)) return false;
   return base.every(
     (b, i) =>
       b.start === rows[i].start &&

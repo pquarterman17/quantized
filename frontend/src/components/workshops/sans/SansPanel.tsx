@@ -9,8 +9,10 @@ import { Button, Select } from "../../primitives";
 import { useAnalysisExtras } from "../../../store/analysisExtras";
 import { pickOptions } from "../analysisextras/columnPicks";
 import { Q_UNIT_OPTIONS, type QUnit } from "./sansInput";
+import SansBatch from "./SansBatch";
 import SansResults from "./SansResults";
 import SansSettings from "./SansSettings";
+import { useReopenScope } from "../resultcommit/useReopenSession";
 import { useSans, type SansMode } from "./useSans";
 
 const MODES: { value: SansMode; label: string }[] = [
@@ -19,7 +21,7 @@ const MODES: { value: SansMode; label: string }[] = [
   { value: "derived", label: "Kratky, Zimm, I·Q⁴ plots" },
 ];
 
-export default function SansPanel() {
+function SansPanelBody() {
   const hide = useAnalysisExtras((s) => s.hide);
   const s = useSans();
   const opts = pickOptions(s.columns);
@@ -58,6 +60,14 @@ export default function SansPanel() {
               <Select aria-label="Analysis" options={MODES} value={s.mode} onChange={(e) => s.setMode(e.target.value as SansMode)} />
             </div>
           </div>
+          {s.qUnitAssumed && (
+            <div className="qzk-helptext" role="status" style={{ marginTop: 6 }}>
+              The Q column gives no unit, so Q is assumed to be in {s.qUnit === "1/A" ? "1/Å" : "1/nm"}. Check it: the radius comes out in its inverse.
+            </div>
+          )}
+          {s.iUnit === "" && (
+            <div className="qzk-helptext" style={{ marginTop: 6 }}>The intensity column gives no unit, so none is stated in the results.</div>
+          )}
           {s.picks.di === null && (
             <div className="qzk-helptext" style={{ marginTop: 6 }}>
               Without an error column every point counts alike on the log scale, and the errors below come from the scatter of the points.
@@ -78,8 +88,14 @@ export default function SansPanel() {
             </div>
           )}
           <SansResults s={s} />
+          <SansBatch s={s} />
         </>
       )}
     </ToolWindow>
   );
+}
+
+/** Remounts the body for each "Open in Small-angle scattering" session (it seeds once, at mount). */
+export default function SansPanel() {
+  return <SansPanelBody key={useReopenScope("sans")} />;
 }

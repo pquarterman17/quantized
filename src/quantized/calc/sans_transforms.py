@@ -38,7 +38,7 @@ def transform(
     i: F64,
     di: F64 | None = None,
     q_unit: str = "1/A",
-    i_unit: str = "1/cm",
+    i_unit: str = "",
     rg: float | None = None,
     i0: float | None = None,
 ) -> dict[str, Any]:
@@ -71,16 +71,24 @@ def transform(
         if q_unit in ("1/nm", "nm^-1", "nm⁻¹")
         else q_unit
     )
-    iu = i_unit or "a.u."
+    iu = i_unit  # blank when the file gave none: nothing is assumed
     if kind == "kratky":
         x, y, sy = qv, qv**2 * iv, None if dv is None else qv**2 * dv
-        xl, yl, name = f"Q ({ql})", f"Q²·I ({iu}·{pw(ql, 2)})", "Kratky"
+        xl, yl, name = (
+            f"Q ({ql})",
+            f"Q²·I ({iu}·{pw(ql, 2)})" if iu else f"Q²·I ({pw(ql, 2)})",
+            "Kratky",
+        )
     elif kind == "porod":
         x, y, sy = qv, qv**4 * iv, None if dv is None else qv**4 * dv
-        xl, yl, name = f"Q ({ql})", f"I·Q⁴ ({iu}·{pw(ql, 4)})", "Porod"
+        xl, yl, name = (
+            f"Q ({ql})",
+            f"I·Q⁴ ({iu}·{pw(ql, 4)})" if iu else f"I·Q⁴ ({pw(ql, 4)})",
+            "Porod",
+        )
     elif kind == "zimm":
         x, y, sy = qv**2, 1.0 / iv, None if dv is None else dv / iv**2
-        xl, yl, name = f"Q² ({pw(ql, 2)})", f"1/I (1/({iu}))", "Zimm"
+        xl, yl, name = f"Q² ({pw(ql, 2)})", f"1/I (1/({iu}))" if iu else "1/I", "Zimm"
     elif kind == "guinier":
         x, y, sy = qv**2, np.log(iv), None if dv is None else dv / iv
         xl, yl, name = f"Q² ({pw(ql, 2)})", "ln I", "Guinier"

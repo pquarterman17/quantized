@@ -221,3 +221,14 @@ describe("bounds wire round-trip", () => {
     expect(boundsFromWire(undefined, 1)).toBeUndefined();
   });
 });
+
+describe("a model that holds parameters by default", () => {
+  const model = { name: "m", category: "c", paramNames: ["scale", "contrast"], nParams: 2, p0: [0.01, 3], lb: [0, null], ub: [null, null], hold: [false, true], note: "why" };
+  it("seeds the held row at its value, held, and is never the untouched default (the hold must ride the request)", () => {
+    const rows = rowsFromModel(model);
+    expect(rows[1]).toMatchObject({ start: "3", fixed: true });
+    expect(rows[0]).toMatchObject({ start: "", fixed: false });
+    expect(rowsAreDefault(rows, model)).toBe(false);
+    expect(parseFitParams(rows, model).fixed).toEqual([false, true]);
+  });
+});

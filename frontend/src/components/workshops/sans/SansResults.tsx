@@ -12,49 +12,49 @@ import { useApp } from "../../../store/useApp";
 import SmallUPlot from "../SmallUPlot";
 import { lengthUnit, qLabel } from "./sansInput";
 import { derivedPayload, guinierPayload, guinierResidualPayload, powerLawPayload } from "./sansPlots";
-import { guinierRows, powerRows, rowsToCells, rowsToText, type SansRow } from "./sansTable";
+import { rowsToCells, rowsToText } from "./sansTable";
+import { sansHeadline } from "./sansHeadline";
+import { sansRows, useSansActions } from "./useSansActions";
 import type { SansState } from "./useSans";
-
-const pm = (v: number | null | undefined, e: number | null | undefined): string =>
-  `${fmt(v)}${e === null || e === undefined ? "" : ` ± ${fmt(e)}`}`;
 
 export default function SansResults({ s }: { s: SansState }) {
   const run = s.run;
   const setStatus = useApp((a) => a.setStatus);
+  const actions = useSansActions(s);
   const view = useMemo(() => {
     if (!run) return null;
     if (run.mode === "guinier") {
       const r = run.res;
       return {
-        head: `${r.size_name} = ${pm(r.size, r.size_err)} ${lengthUnit(s.qUnit)}, ${r.intercept_name} = ${pm(r.i0, r.i0_err)}`,
+        head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
         notes: [...r.warnings, ...r.notes],
         reading: "",
         payload: guinierPayload(r, run.data.q, run.data.i, s.qUnit),
         second: guinierResidualPayload(r, s.qUnit),
         label: `Guinier plot, ${r.size_name} ${fmt(r.size)}`,
-        rows: guinierRows(r, s.qUnit, s.iUnit),
+        rows: sansRows({ run, qUnit: s.qUnit, iUnit: s.iUnit }),
       };
     }
     if (run.mode === "power") {
       const r = run.res;
       return {
-        head: `n = ${r.exponent_fixed ? fmt(r.exponent) : pm(r.exponent, r.exponent_err)}, P = ${pm(r.constant, r.constant_err)}, B = ${pm(r.background, r.background_fitted ? r.background_err : null)}`,
+        head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
         notes: r.warnings,
         reading: r.reading,
         payload: powerLawPayload(r, run.data.q, run.data.i, s.qUnit),
         second: null,
         label: `Power law fit, exponent ${fmt(r.exponent)}`,
-        rows: powerRows(r, s.qUnit, s.iUnit),
+        rows: sansRows({ run, qUnit: s.qUnit, iUnit: s.iUnit }),
       };
     }
     return {
-      head: `${run.res.name} plot, ${run.res.x.length} points`,
+      head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
       notes: run.res.slit_smeared ? ["These data are slit smeared (dQl). The plot shows the smeared curve; it is not desmeared."] : [],
       reading: "",
       payload: derivedPayload(run.res),
       second: null,
       label: run.res.name,
-      rows: null as SansRow[] | null,
+      rows: null,
     };
   }, [run, s.qUnit, s.iUnit]);
 
@@ -95,6 +95,12 @@ export default function SansResults({ s }: { s: SansState }) {
       <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
         <Button size="sm" disabled={!!s.addDisabledReason} title={s.addDisabledReason ?? "Add the plotted curve as a worksheet, to graph and export"} onClick={s.addToLibrary}>
           → Library
+        </Button>
+        <Button size="sm" title="Add the worksheet (once) and open an editable figure of it: data as points with error bars, the fit as a line" onClick={actions.openFigure}>
+          Open as figure
+        </Button>
+        <Button size="sm" disabled={actions.reporting} title="Add the result, the table and the figure to a report" onClick={() => void actions.addToReport()}>
+          Add to report
         </Button>
         {rows && <Button size="sm" onClick={() => void copy()}>Copy table</Button>}
         {rows && <Button size="sm" onClick={save}>Save table (CSV)</Button>}

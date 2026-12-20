@@ -22,6 +22,7 @@ import { sameFingerprint } from "./textFingerprint";
 export const REOPEN_TOOLS: Readonly<Record<string, string>> = {
   "surface-fit": "Surface fit",
   "optical-gap": "Optical gap",
+  "sans": "Small-angle scattering",
   "ellipse-fit": "Ellipse fit",
   "curve-measure": "Curve measurements",
   "baseline-subtract": "Baseline",

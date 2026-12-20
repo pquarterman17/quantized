@@ -26,9 +26,11 @@ export interface FitParamsSectionProps {
   reset: () => void;
   /** What the initial-guess preview needs (Curve Fit only); omitted = no preview control. */
   preview?: FitPreviewInput;
+  /** Why the model holds parameters by default (shown without opening the table). */
+  note?: string;
 }
 
-export default function FitParamsSection({ rows, setRow, reset, preview }: FitParamsSectionProps) {
+export default function FitParamsSection({ rows, setRow, reset, preview, note }: FitParamsSectionProps) {
   const [open, setOpen] = useState(false);
   const [previewOn, setPreviewOn] = useState(false); // opt-in, off by default
   const state = useFitPreview(previewOn && !!preview, rows, preview ?? { active: null, model: undefined, modelName: "", xy: null, landed: null });
@@ -45,6 +47,7 @@ export default function FitParamsSection({ rows, setRow, reset, preview }: FitPa
       >
         {open ? "▾" : "▸"} Start values & bounds{previewOn && preview ? " · preview on" : ""}
       </button>
+      {note && <div className="qzk-helptext" style={{ marginTop: 4 }}>{note}</div>}
       {open && (
         <div style={{ marginTop: 6 }}>
           {preview && <FitPreviewControls on={previewOn} setOn={setPreviewOn} state={state} rows={rows} setRow={setRow} />}

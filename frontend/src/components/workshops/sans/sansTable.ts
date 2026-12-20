@@ -14,6 +14,26 @@ export interface SansRow {
 
 const num = (v: number | null | undefined): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
+/** A value with its error to the precision the error supports: the error to two significant figures,
+ *  the value to the same decimal place (38.7 ± 1.3). No error: the plain number. */
+export function fmtPm(v: number | null | undefined, e: number | null | undefined): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "—";
+  if (e === null || e === undefined || !Number.isFinite(e) || e <= 0) return fmtNum(v);
+  const scale = Math.abs(v) !== 0 && (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e6) ? Math.floor(Math.log10(Math.abs(v))) : 0;
+  const f = 10 ** scale;
+  const exp = Math.floor(Math.log10(e / f));
+  const step = 10 ** (exp - 1);
+  const round = (x: number): string => {
+    const r = Math.round(x / step) * step;
+    return exp - 1 >= 0 ? String(r) : r.toFixed(1 - exp);
+  };
+  const text = `${round(v / f)} ± ${round(e / f)}`;
+  return scale === 0 ? text : `(${text})e${scale}`;
+}
+
+/** A unit built from the intensity unit: blank when the file gave none (nothing is assumed). */
+const perI = (iUnit: string, rest: string): string => (iUnit ? `${iUnit}${rest}` : "");
+
 export function guinierRows(r: GuinierResult, unit: QUnit, iUnit: string): SansRow[] {
   const len = lengthUnit(unit);
   const q = qLabel(unit);
@@ -40,7 +60,7 @@ export function powerRows(r: PowerLawResult, unit: QUnit, iUnit: string): SansRo
   const q = qLabel(unit);
   return [
     { quantity: r.exponent_fixed ? "exponent n (held)" : "exponent n", value: num(r.exponent), error: r.exponent_fixed ? null : num(r.exponent_err), unit: "" },
-    { quantity: r.exponent === 4 && r.exponent_fixed ? "Porod constant P" : "constant P", value: num(r.constant), error: num(r.constant_err), unit: `${iUnit}·${q}^-n` },
+    { quantity: r.exponent === 4 && r.exponent_fixed ? "Porod constant P" : "constant P", value: num(r.constant), error: num(r.constant_err), unit: perI(iUnit, `·${q}^-n`) },
     { quantity: r.background_fitted ? "background B" : "background B (held)", value: num(r.background), error: r.background_fitted ? num(r.background_err) : null, unit: iUnit },
     { quantity: "Q, first point", value: num(r.q_first), error: null, unit: q },
     { quantity: "Q, last point", value: num(r.q_last), error: null, unit: q },

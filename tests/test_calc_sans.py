@@ -370,3 +370,15 @@ def test_shell_and_cylinder_guesses_give_finite_starts_at_the_right_scale() -> N
         assert all(v is not None and math.isfinite(v) for v in g)
         model = np.asarray(evaluate(name, q[:3], g))
         assert model[0] == pytest.approx(y[0], rel=0.5)  # the Q = 0 intensity is matched
+
+
+def test_derived_labels_say_no_intensity_unit_when_the_file_gave_none() -> None:
+    q = np.array([0.1, 0.2, 0.3])
+    i = np.array([5.0, 4.0, 3.0])
+    assert transform("kratky", q, i)["y_label"] == "Q²·I (Å⁻²)"
+    assert transform("kratky", q, i, None, "1/A", "1/cm")["y_label"] == "Q²·I (1/cm·Å⁻²)"
+    assert transform("zimm", q, i)["y_label"] == "1/I"
+    r = client.post(
+        "/api/sans/transform", json={"q": q.tolist(), "i": i.tolist(), "kind": "porod"}
+    ).json()
+    assert "cm" not in r["y_label"]

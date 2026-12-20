@@ -58,6 +58,7 @@ describe("small-angle input reading", () => {
     expect(guessQUnit("nm⁻¹", "Q")).toBe("1/nm");
     expect(guessQUnit("Å⁻¹", "Q")).toBe("1/A");
     expect(guessQUnit("", "Q (1/nm)")).toBe("1/nm");
+    expect(guessQUnit("", "Q")).toBeNull();
     expect(slitLength([0.117, 0.117])).toBe(0.117);
     expect(slitLength([0, 0])).toBeNull();
   });
@@ -68,7 +69,7 @@ describe("SansPanel", () => {
     render(<SansPanel />);
     await waitFor(() => expect(screen.getByLabelText("Error column")).toHaveValue("1"));
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
-    expect(await screen.findByTestId("sans-headline")).toHaveTextContent("Rg = 30 ± 0.5 Å, I(0) = 100 ± 1");
+    expect(await screen.findByTestId("sans-headline")).toHaveTextContent("Rg = 30.00 ± 0.50 Å, I(0) = 100.0 ± 1.0");
     expect(guinierMock).toHaveBeenCalledWith(expect.objectContaining({ q: Q, di: Q.map(() => 1), form: "sphere", auto: true, q_unit: "1/A" }));
     expect(screen.getByText("Only 4 points in the range.")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /Guinier plot/ })).toBeInTheDocument();

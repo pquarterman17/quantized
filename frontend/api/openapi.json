@@ -14007,7 +14007,7 @@
             "type": "array"
           },
           "i_unit": {
-            "default": "1/cm",
+            "default": "",
             "title": "I Unit",
             "type": "string"
           },
@@ -25076,7 +25076,7 @@
             "type": "array"
           },
           "i_unit": {
-            "default": "1/cm",
+            "default": "",
             "title": "I Unit",
             "type": "string"
           },
@@ -36432,7 +36432,7 @@
             "title": "I0"
           },
           "i_unit": {
-            "default": "1/cm",
+            "default": "",
             "title": "I Unit",
             "type": "string"
           },

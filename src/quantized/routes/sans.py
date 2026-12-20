@@ -30,7 +30,7 @@ class SansCurve(BaseModel):
     i: list[float]
     di: list[float] | None = None
     q_unit: QUnit = "1/A"
-    i_unit: str = "1/cm"
+    i_unit: str = ""  # blank = the file gave none; nothing is assumed
     # The data carry a slit-smearing width (dQl). Fit routes refuse them.
     slit_length: float | None = None
 

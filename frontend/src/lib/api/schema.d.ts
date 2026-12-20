@@ -13647,7 +13647,7 @@ export interface components {
             i: number[];
             /**
              * I Unit
-             * @default 1/cm
+             * @default
              */
             i_unit?: string;
             /** Q */
@@ -17900,7 +17900,7 @@ export interface components {
             i: number[];
             /**
              * I Unit
-             * @default 1/cm
+             * @default
              */
             i_unit?: string;
             /** N Fixed */
@@ -21984,7 +21984,7 @@ export interface components {
             i0?: number | null;
             /**
              * I Unit
-             * @default 1/cm
+             * @default
              */
             i_unit?: string;
             /**

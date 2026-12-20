@@ -8,11 +8,12 @@ import { useEffect, useMemo, useState } from "react";
 import { sansGuinier, sansPowerLaw, sansTransform, type GuinierResult, type PowerLawResult, type SansTransformResult } from "../../../lib/api/sans";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import type { DataStruct } from "../../../lib/types";
-import { useActiveDataset } from "../../../store/useApp";
+import { useActiveDataset, useApp } from "../../../store/useApp";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
 import { parseField, pickColumns, useLoadColumns, validPick, pickUnit } from "../analysisextras/columnPicks";
 import { guessPicks, guessQUnit, slitLength, type QUnit, type SansPicks } from "./sansInput";
-import { sansOutput } from "./sansOutput";
+import { sansSheet } from "./sansOutput";
+import { seedChoice, seedNumber, useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 
 export type SansMode = "guinier" | "power" | "derived";
 export type GuinierForm = "sphere" | "rod" | "disc";
@@ -28,22 +29,38 @@ export type SansRun =
 const PRODUCER = { id: "sans", label: "Small-angle scattering", version: 1 } as const;
 
 export function useSans() {
-  const active = useActiveDataset();
+  // The window follows the active worksheet, except onto this tool's own output (the sheet or figure it just
+  // added): there it stays on the worksheet it was run on, so a result is not lost to the figure it made.
+  const focused = useActiveDataset();
+  const onOwnOutput = useApp((st) => !!focused && st.analysisResults.some((r) => r.producer.id === PRODUCER.id && r.outputs.some((o) => o.datasetId === focused.id)));
+  const [heldId, setHeldId] = useState<string | null>(null);
+  useEffect(() => {
+    if (focused && !onOwnOutput) setHeldId(focused.id);
+  }, [focused, onOwnOutput]);
+  const held = useApp((st) => (heldId ? st.datasets.find((d) => d.id === heldId) ?? null : null));
+  const active = onOwnOutput && held ? held : focused;
   const columns = useMemo(() => pickColumns(active), [active]);
   const load = useLoadColumns(true);
-  const [picks, setPicks] = useState<SansPicks>({ q: -1, i: 0, di: null, dql: null });
-  const [qUnit, setQUnit] = useState<QUnit>("1/A");
-  const [mode, setMode] = useState<SansMode>("guinier");
-  const [form, setForm] = useState<GuinierForm>("sphere");
-  const [auto, setAuto] = useState(true);
-  const [qMin, setQMin] = useState("");
-  const [qMax, setQMax] = useState("");
-  const [nFixed, setNFixed] = useState("");
-  const [bgMode, setBgMode] = useState<BackgroundMode>("fit");
-  const [bgValue, setBgValue] = useState("");
-  const [kind, setKind] = useState<DerivedKind>("kratky");
-  const [rg, setRg] = useState("");
-  const [i0, setI0] = useState("");
+  // "Open in Small-angle scattering": start from the recorded settings (read once, only on the recorded source).
+  const seed = useReopenSeed(PRODUCER.id, active?.id)?.settings;
+  const holdSeed = useSeedHold(!!seed, [active?.id]);
+  const text = (v: unknown): string => (typeof v === "string" ? v : "");
+  const col = (v: unknown): number | null => (typeof v === "number" ? v : null);
+  const [picks, setPicks] = useState<SansPicks>(() => ({ q: seedNumber(seed?.qCol, -1), i: seedNumber(seed?.iCol, 0), di: col(seed?.diCol), dql: col(seed?.dqlCol) }));
+  const [qUnit, setQUnitRaw] = useState<QUnit>(() => seedChoice(seed?.qUnit, ["1/A", "1/nm"] as const, "1/A"));
+  const [qUnitAssumed, setQUnitAssumed] = useState(() => !seed || seed.qUnitAssumed === true);
+  const setQUnit = (u: QUnit): void => { setQUnitRaw(u); setQUnitAssumed(false); };
+  const [mode, setMode] = useState<SansMode>(() => seedChoice(seed?.mode, ["guinier", "power", "derived"] as const, "guinier"));
+  const [form, setForm] = useState<GuinierForm>(() => seedChoice(seed?.form, ["sphere", "rod", "disc"] as const, "sphere"));
+  const [auto, setAuto] = useState(() => seed?.auto !== false);
+  const [qMin, setQMin] = useState(() => text(seed?.qMin));
+  const [qMax, setQMax] = useState(() => text(seed?.qMax));
+  const [nFixed, setNFixed] = useState(() => text(seed?.nFixed));
+  const [bgMode, setBgMode] = useState<BackgroundMode>(() => seedChoice(seed?.bgMode, ["fit", "zero", "hold"] as const, "fit"));
+  const [bgValue, setBgValue] = useState(() => text(seed?.bgValue));
+  const [kind, setKind] = useState<DerivedKind>(() => seedChoice(seed?.kind, ["kratky", "porod", "zimm", "guinier", "kratky_dimensionless"] as const, "kratky"));
+  const [rg, setRg] = useState(() => text(seed?.rg));
+  const [i0, setI0] = useState(() => text(seed?.i0));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stored, setStored] = useState<{ key: string; run: SansRun } | null>(null);
@@ -57,10 +74,12 @@ export function useSans() {
 
   // A new worksheet: read the columns and the Q unit from the names it gave.
   useEffect(() => {
-    if (!active) return;
+    if (!active || holdSeed()) return; // a reopen's recorded choices, not the defaults
     const p = guessPicks(active.data);
     setPicks(p);
-    setQUnit(guessQUnit(pickUnit(active.data, p.q), p.q < 0 ? String(active.data.metadata?.["x_column_name"] ?? "") : active.data.labels[p.q] ?? ""));
+    const known = guessQUnit(pickUnit(active.data, p.q), p.q < 0 ? String(active.data.metadata?.["x_column_name"] ?? "") : active.data.labels[p.q] ?? "");
+    setQUnitRaw(known ?? "1/A");
+    setQUnitAssumed(known === null); // the column named no unit: 1/Å is assumed, and said so
     setError(null);
     setQMin("");
     setQMax("");
@@ -69,7 +88,7 @@ export function useSans() {
 
   const fingerprint = useMemo(() => (active && !active.pending ? analysisDataFingerprint(active) : "pending"), [active]);
   const settings = {
-    mode, form, auto, qMin, qMax, nFixed, bgMode, bgValue, kind, rg, i0, qCol, iCol, diCol, dqlCol, qUnit,
+    mode, form, auto, qMin, qMax, nFixed, bgMode, bgValue, kind, rg, i0, qCol, iCol, diCol, dqlCol, qUnit, qUnitAssumed,
   };
   const key = JSON.stringify([active?.id, fingerprint, settings]);
   const run = stored && stored.key === key ? stored.run : null;
@@ -93,7 +112,7 @@ export function useSans() {
       let at = 2;
       const data: SansData = { q: cols[0]!, i: cols[1]!, di: diCol !== null ? cols[at++]! : null, slit: null };
       if (dqlCol !== null) data.slit = slitLength(cols[at]);
-      const base = { q: data.q, i: data.i, di: data.di ?? undefined, q_unit: qUnit, i_unit: iUnitOf(got.data, iCol), slit_length: data.slit ?? undefined };
+      const base = { q: data.q, i: data.i, di: data.di ?? undefined, q_unit: qUnit, i_unit: iUnitOf(got.data, iCol) || undefined, slit_length: data.slit ?? undefined };
       if (mode === "guinier") {
         const res = await sansGuinier({ ...base, form, auto, q_min: lo ?? undefined, q_max: hi ?? undefined });
         setStored({ key: clickKey, run: { mode, res, data } });
@@ -121,28 +140,34 @@ export function useSans() {
     }
   }
 
+  const iUnit = active ? iUnitOf(active.data, iCol) : "";
+  // The sheet only (the window keeps its own result: a flip to the new sheet would move its column picks).
   const commit = useAnalysisCommit(run && active ? {
     producer: PRODUCER,
     sourceId: active.id,
     computedOn: fingerprint,
     xKey: qCol < 0 ? null : qCol,
     settings: { ...settings, n: run.data.q.length },
-    quiet: true, // the window keeps its own result: a flip to the new sheet would move its column picks
+    quiet: true,
     status: "added the small-angle curve",
-    output: (source) => sansOutput(run, source.name, qUnit, iUnitOf(source.data, iCol)),
+    output: (source) => {
+      const sheet = sansSheet(run, source.name, qUnit, iUnitOf(source.data, iCol));
+      return { name: sheet.name, data: sheet.data, errorRoles: sheet.errorRoles };
+    },
   } : null);
 
   return {
     active, columns, picks: { q: qCol, i: iCol, di: diCol, dql: dqlCol }, setPicks, qUnit, setQUnit,
     mode, setMode, form, setForm, auto, setAuto, qMin, setQMin, qMax, setQMax,
     nFixed, setNFixed, bgMode, setBgMode, bgValue, setBgValue, kind, setKind, rg, setRg, i0, setI0,
-    busy, error, run, stale: hadResult, compute, iUnit: active ? iUnitOf(active.data, iCol) : "",
+    busy, error, run, stale: hadResult, compute, iUnit, qUnitAssumed, commit, fingerprint, settings,
     addDisabledReason: commit.disabledReason, addToLibrary: () => { if (!commit.disabledReason) commit.commit(); },
   };
 }
 
+/** The intensity unit the file gave, or "" (nothing is assumed: an unscaled file is not in 1/cm). */
 function iUnitOf(d: DataStruct, col: number): string {
-  return d.units[col] || "1/cm";
+  return d.units[col] ?? "";
 }
 
 export type SansState = ReturnType<typeof useSans>;
