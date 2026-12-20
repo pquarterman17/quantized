@@ -23,6 +23,10 @@ export interface WilliamsonHallResult {
   plot_x: number[];
   plot_y: number[];
   fit_line: [number, number];
+  /** Peaks no wider than the instrument, whose width was clamped to ~0 (absent from older results). */
+  clamped_peaks?: number;
+  /** Sentences the backend says a reader must know (the clamped-peak count). */
+  warnings?: string[];
 }
 
 /** Response of POST /api/reductions/fft-thickness. */
