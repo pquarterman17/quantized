@@ -69,7 +69,9 @@ export default function AnalysisInputReview({ toolId, singleY = false, allowFact
   const applyPatch = (item: AnalysisSelectionItem, patch: Partial<Omit<AnalysisSelectionItem, "datasetId">>, primary: boolean): void => {
     // An X range is in the units of the X column it was set on: another X column drops it (rows survive).
     const xChanged = "xKey" in patch && (patch.xKey ?? null) !== item.xKey && !!item.range;
-    updateItem(item.datasetId, xChanged ? { ...patch, range: null } : patch);
+    // A column picked by hand on another worksheet is the user's: never re-bound to the first worksheet's.
+    const byHand = !primary && ("yKeys" in patch || "xKey" in patch) ? { columnBinding: { by: "user" as const } } : {};
+    updateItem(item.datasetId, { ...(xChanged ? { ...patch, range: null } : patch), ...byHand });
     // Keep the visible plot honest when its primary analysis roles change;
     // batch-only worksheet edits remain local to the selection contract.
     if (primary && item.datasetId === activeId) {

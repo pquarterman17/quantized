@@ -17,6 +17,9 @@ import { Button } from "../../primitives";
 import { datasetsInputsToken } from "../workbench/inputsKey";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import SummaryXPicker from "./SummaryXPicker";
+import BatchColumnMatch from "./BatchColumnMatch";
+import { bindSelectionItems, itemColumnsText } from "../../../lib/analysisSelectionBind";
+import type { MatchBy } from "../../../lib/columnMatch";
 import { fmtInt } from "../../../lib/locale";
 
 export interface AnalysisBatchOutcome {
@@ -123,7 +126,7 @@ function statisticsSelection(selection: AnalysisSelection, datasets: readonly Da
     ...selection,
     items: selection.items.map((item) => ({
       ...item, xKey: null, yKeys: Array.from({ length: width.get(item.datasetId) ?? 0 }, (_v, index) => index),
-      errorBindings: [], errorKeys: {}, factorKeys: [], rowIds: null, range: null, roi: null,
+      errorBindings: [], errorKeys: {}, factorKeys: [], rowIds: null, range: null, roi: null, columnBinding: undefined,
     })),
   };
 }
@@ -155,6 +158,7 @@ export default function AnalysisBatchControls({
   // What the finished table was run with, for the "Out of date" marker below.
   const [ranWith, setRanWith] = useState<RanWith | null>(null);
   const [xChoice, setXChoice] = useState<SummaryXChoice>(INDEX_X);
+  const [matchBy, setMatchBy] = useState<MatchBy>("name"); // how other worksheets' columns follow the first one's
   // Set once the user touches the X picker: a deliberate choice (even "Input
   // order") is never replaced by the default below, in this run or a later one.
   const userPickedX = useRef(false);
@@ -163,8 +167,8 @@ export default function AnalysisBatchControls({
   const runningRef = useRef(false);
   const current = useMemo(
     // The row window of the active worksheet is every worksheet's window (lib/batchRowWindow).
-    () => owned && shareBatchRowWindow(inputs === "statistics" ? statisticsSelection(owned, datasets) : owned),
-    [owned, inputs, datasets],
+    () => owned && shareBatchRowWindow(inputs === "statistics" ? statisticsSelection(owned, datasets) : bindSelectionItems(owned, datasets, matchBy)),
+    [owned, inputs, datasets, matchBy],
   );
   const resolved = useMemo(
     () => current ? resolveAnalysisSelection(current, datasets) : { items: [], issues: [] },
@@ -359,11 +363,14 @@ export default function AnalysisBatchControls({
       {stale && <OutOfDateNote block>
         the worksheets, their data or the settings changed since this run. Run the batch again before using its summary.
       </OutOfDateNote>}
+      {inputs !== "statistics" && current.items.length > 1 && <BatchColumnMatch value={matchBy} onChange={setMatchBy} disabled={running} />}
       {options}
       <table className="qzk-analysis-batch-table">
-        <thead><tr><th>Worksheet</th><th>Rows</th><th>Status</th><th>Warning</th></tr></thead>
+        <thead><tr><th>Worksheet</th>{inputs !== "statistics" && <th>Columns read</th>}<th>Rows</th><th>Status</th><th>Warning</th></tr></thead>
         <tbody>{displayRows.map((row) => <tr key={row.datasetId}>
-          <td>{row.name}</td><td>{row.rows}</td><td>{displayStatus(row.status)}</td><td>{row.warning ?? "—"}</td>
+          <td>{row.name}</td>
+          {inputs !== "statistics" && <td>{itemColumnsText(current.items.find((i) => i.datasetId === row.datasetId) ?? current.items[0]!, datasets.find((d) => d.id === row.datasetId))}</td>}
+          <td>{row.rows}</td><td>{displayStatus(row.status)}</td><td>{row.warning ?? "—"}</td>
         </tr>)}</tbody>
       </table>
       <div className="qzk-analysis-input-review-actions">

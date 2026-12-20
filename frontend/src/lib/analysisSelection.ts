@@ -10,6 +10,7 @@ import type { RoiPolygon } from "./roiPolygon";
 import type { Dataset, DataStruct } from "./types";
 import { rowRangeRefusal, type RowRange } from "./rowRange";
 import { ANALYSIS_SELECTION_VERSION } from "./analysisSelectionVersion";
+import { bindSelectionItems } from "./analysisSelectionBind";
 
 export { ANALYSIS_SELECTION_VERSION } from "./analysisSelectionVersion";
 
@@ -58,6 +59,10 @@ export interface AnalysisSelectionItem {
    *  here, and a result records the rows it used as `rowRuns`. */
   rowRange?: RowRange | null;
   roi: AnalysisRoiSelection | null;
+  /** How this worksheet's columns were matched to the first worksheet's (lib/analysisSelectionBind.ts). Absent:
+   *  the columns are the item's own (the first worksheet, or a saved selection's recorded columns). `by: "user"`:
+   *  picked by hand in Review inputs, never re-bound. A `refusal` means the worksheet is listed, not analysed. */
+  columnBinding?: { by: "name" | "position" | "user"; refusal?: string; notes?: string[] };
 }
 
 export interface AnalysisSelection {
@@ -65,6 +70,8 @@ export interface AnalysisSelection {
   source: AnalysisSelectionSource;
   createdAt: string;
   items: AnalysisSelectionItem[];
+  /** How the other worksheets' columns were matched to the first one's (default name). */
+  matchBy?: "name" | "position";
 }
 
 export interface AnalysisSelectionCapture {
@@ -239,12 +246,14 @@ export function captureAnalysisSelection(
     chosen.splice(chosen.indexOf(capture.activeId), 1);
     chosen.unshift(capture.activeId);
   }
-  return {
+  // Worksheets other than the first are bound to the first one's columns by name and unit, not by a default
+  // position (lib/analysisSelectionBind.ts).
+  return bindSelectionItems({
     version: ANALYSIS_SELECTION_VERSION,
     source,
     createdAt,
     items: chosen.map((id) => itemFor(live.get(id)!, capture, id === capture.activeId)),
-  };
+  }, capture.datasets, "name");
 }
 
 /** Validate just before execution. Dataset ids are stable, while names and
@@ -274,6 +283,11 @@ export function resolveAnalysisSelection(
       continue;
     }
     const width = dataset.data.labels.length;
+    if (selected.columnBinding?.refusal) {
+      issues.push({ datasetId: dataset.id, severity: "error", message: selected.columnBinding.refusal });
+      continue;
+    }
+    for (const note of selected.columnBinding?.notes ?? []) issues.push({ datasetId: dataset.id, severity: "warning", message: note });
     if (selected.xKey != null && !liveColumn(selected.xKey, width)) {
       issues.push({ datasetId: dataset.id, severity: "error", message: "The selected X column no longer exists." });
       continue;

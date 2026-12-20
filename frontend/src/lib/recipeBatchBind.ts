@@ -17,11 +17,13 @@
 
 import { inputColumnRefs, inputSegment, type RecipeExpectations } from "./recipeExpect";
 import { conformData, defaultBindings, isIdentityBinding, preflightRecipe, type Binding, type Conformed } from "./recipePreflight";
-import { stepsReadX, xOf } from "./recipeExpectX";
+import { stepsReadX } from "./recipeExpectX";
+import { fileColumnsText, norm, text, xOf, type MatchBy } from "./columnMatch";
+export { bindColumn, fileColumnsText, xRefusal, type WantedColumn } from "./columnMatch";
 import type { PipelineStep } from "./pipeline";
 import type { DataStruct, Dataset } from "./types";
 
-export type MatchBy = "name" | "position";
+export type { MatchBy } from "./columnMatch";
 
 export const X_NOT_RECORDED_NOTE = "X was not recorded, so it was not compared";
 export const UNRECORDED_NOTE = "columns matched by position: this recipe has no recorded column names";
@@ -38,14 +40,6 @@ export interface BatchBind {
   conform: boolean;
 }
 
-const norm = (s: string): string => s.trim().toLowerCase();
-const text = (c: { name: string; unit: string }): string => (c.unit ? `${c.name} (${c.unit})` : c.name);
-
-/** The file's columns, X first, for "this file has ...". */
-export function fileColumnsText(d: DataStruct): string {
-  const x = xOf({ data: d });
-  return [text(x), ...d.labels.map((l, i) => text({ name: l, unit: d.units[i] ?? "" }))].join(", ");
-}
 
 /** The columns by position: expected column i is the file's column i (an unread filler position past the end
  *  is blank; a read one past the end stays unbound = refused). */

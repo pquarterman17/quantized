@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import type { AnalysisSelection, AnalysisSelectionSource } from "../lib/analysisSelection";
+import { bindSelectionItems } from "../lib/analysisSelectionBind";
 import { captureAnalysisSelection, updateAnalysisSelectionItem } from "../lib/analysisSelection";
 import type { RowRange } from "../lib/rowRange";
 import { plotRangeSelection } from "../lib/plotRangeSelection";
@@ -67,10 +68,10 @@ export const useAnalysisSelection = create<AnalysisSelectionState>((set) => ({
   updateItem: (datasetId, patch, toolId) => set((state) => {
     if (toolId && toolId !== state.toolId) {
       const own = state.parked[toolId];
-      return own ? { parked: { ...state.parked, [toolId]: updateAnalysisSelectionItem(own, datasetId, patch) } } : state;
+      return own ? { parked: { ...state.parked, [toolId]: followFirst(updateAnalysisSelectionItem(own, datasetId, patch), datasetId, patch) } } : state;
     }
     return {
-      selection: state.selection ? updateAnalysisSelectionItem(state.selection, datasetId, patch) : null,
+      selection: state.selection ? followFirst(updateAnalysisSelectionItem(state.selection, datasetId, patch), datasetId, patch) : null,
       // Setting or clearing a range is an answer to the offer.
       offeredRanges: "rowRange" in patch ? withoutKey(state.offeredRanges, datasetId) : state.offeredRanges,
     };
@@ -81,6 +82,12 @@ export const useAnalysisSelection = create<AnalysisSelectionState>((set) => ({
   }),
   clear: () => set((state) => ({ toolId: null, selection: null, offeredRanges: offerLostRanges(state, null) })),
 }));
+
+/** `next` after a patch: when the FIRST worksheet's columns changed, the others follow them (lib/analysisSelectionBind). */
+function followFirst(next: AnalysisSelection, datasetId: string, patch: Parameters<typeof updateAnalysisSelectionItem>[2]): AnalysisSelection {
+  if (next.items[0]?.datasetId !== datasetId || !("yKeys" in patch || "xKey" in patch)) return next;
+  return bindSelectionItems(next, useApp.getState().datasets, next.matchBy ?? "name");
+}
 
 function currentSector(): RoiSector | null {
   const state = useApp.getState();

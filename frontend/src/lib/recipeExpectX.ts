@@ -9,19 +9,9 @@
 
 import { compileFormula } from "./formula";
 import type { PipelineStep } from "./pipelineStep";
-import type { Dataset } from "./types";
 
-export interface ExpectedX {
-  name: string;
-  unit: string;
-}
-
-/** A dataset's X column as the column list names it. */
-export function xOf(d: Pick<Dataset, "data">): ExpectedX {
-  const m = d.data.metadata ?? {};
-  const name = String(m["x_column_name"] ?? "").trim() || String(m["x_column_long"] ?? "").trim() || "x";
-  return { name, unit: String(m["x_column_unit"] ?? "").trim() };
-}
+export type ExpectedX = { name: string; unit: string };
+export { xOf } from "./columnMatch";
 
 /** Correction params that only touch X: every other one reads or edits the Y channels. */
 const X_ONLY = new Set(["xOff", "xTrimMin", "xTrimMax", "xScale", "isNeutron"]);
