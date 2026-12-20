@@ -20,7 +20,7 @@
                         convert Origin projects (.opj/.opju), every book and
                         sheet, without Origin; fails closed per book and
                         writes DIR/convert-report.json (quantized.cli_convert).
-                        HDF5/NeXus, .mat, .ibw, images and other imported
+                        HDF5/NeXus, .mat, .ibw, .curves, images and other imported
                         files convert to csv/xlsx, every dataset in them
     qz run RECIPE.json FILES... --out DIR [--format csv|xlsx|dwk]
                         [--figures pdf|svg|png] [--background FILE]

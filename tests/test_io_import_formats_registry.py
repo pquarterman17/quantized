@@ -20,7 +20,9 @@ from quantized.io import registry
 
 ROOT = Path(__file__).resolve().parents[1]
 FX = Path(__file__).parent / "fixtures" / "import_formats"
-NEW_EXTS = (".h5", ".hdf5", ".nxs", ".mat", ".ibw", ".png", ".tif", ".tiff", ".jpg", ".jpeg")
+NEW_EXTS = (
+    ".h5", ".hdf5", ".nxs", ".mat", ".ibw", ".curves", ".png", ".tif", ".tiff", ".jpg", ".jpeg",
+)
 client = TestClient(app)
 
 
