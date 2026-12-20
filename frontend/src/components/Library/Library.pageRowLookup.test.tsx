@@ -82,10 +82,7 @@ describe("a collapsed page row is found by layer 1's key", () => {
     const row = (await screen.findByText("Graph4")).closest<HTMLElement>("[data-lib-row]")!;
     expect(row.getAttribute("data-lib-row")).toBe(PAGE);
     row.focus();
-    console.log("ACTIVE before", document.activeElement?.className, document.activeElement?.getAttribute("data-lib-lead"));
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
-    await new Promise((r) => setTimeout(r, 500));
-    console.log("ACTIVE", document.activeElement?.tagName, document.activeElement?.className, [...document.querySelectorAll("[data-lib-row]")].map((e) => e.getAttribute("data-lib-row")));
     // Details now has the page row too; it answers to layer 1's key.
     await waitFor(() => expect(document.activeElement?.getAttribute("data-lib-lead")).toBe("origin-figure:p4a"));
     fireEvent.click(screen.getByRole("button", { name: "Tree" }));
@@ -97,8 +94,7 @@ describe("a collapsed page row is found by layer 1's key", () => {
     const row = (await screen.findByText("BookA:dA")).closest<HTMLElement>("[data-ds-id]")!;
     row.focus();
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
-    await new Promise((r) => setTimeout(r, 600));
-    expect(document.activeElement?.getAttribute("data-lib-row")).toBe("worksheet:dA");
+    await waitFor(() => expect(document.activeElement?.getAttribute("data-lib-row")).toBe("worksheet:dA"));
   });
 
   it("closing Tiles with layer 1 selected returns focus to the page row", async () => {

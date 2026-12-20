@@ -1,3 +1,4 @@
+import { waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { closeInPlaceText, useInPlaceText } from "./inPlaceText";
@@ -43,8 +44,7 @@ describe("editPlotTitle", () => {
     document.body.appendChild(el);
     editPlotTitle(el);
     useInPlaceText.getState().spec!.onCommit("Run 4");
-    await new Promise((r) => setTimeout(r, 50));
-    expect(useApp.getState().plotTitle).toBe("Run 4");
+    await waitFor(() => expect(useApp.getState().plotTitle).toBe("Run 4"));
     expect(useApp.getState().history).toHaveLength(1);
   });
 });
