@@ -30,4 +30,43 @@ describe("peak labels: the shared placement cases", () => {
       });
     });
   }
+
+  // The reading rules: a label must never read as another peak's.
+  for (const c of (fixture as unknown as { cases: Case[] }).cases) {
+    it(`no label reads as another peak's: ${c.name}`, () => {
+      const peaks: PeakIn[] = c.peaks.map(([x, y, dip, strength, w, h]) => ({ x, y, dip, strength, w, h }));
+      const plan = placeSet(peaks, {
+        frame: { x0: c.frame[0]!, y0: c.frame[1]!, x1: c.frame[2]!, y1: c.frame[3]! },
+        ink: new InkIndex(c.ink.map((p) => p[0]!), c.ink.map((p) => p[1]!)),
+        legend: c.legend ? { x0: c.legend[0]!, y0: c.legend[1]!, x1: c.legend[2]!, y1: c.legend[3]! } : null,
+      });
+      const v = { leaderNearDot: 0, boxOnDot: 0, tooFar: 0, order: 0, endToEnd: 0 };
+      plan.placed.forEach((a, i) => {
+        if (!a || a.rot !== 90) return;
+        const p = peaks[i]!;
+        peaks.forEach((q, j) => {
+          if (j === i) return;
+          if (a.box.x0 - 5 < q.x && q.x < a.box.x1 + 5 && a.box.y0 - 5 < q.y && q.y < a.box.y1 + 5) v.boxOnDot++;
+          const l = a.leader ?? [];
+          for (let k = 0; k + 1 < l.length; k++) {
+            const [u, w] = [l[k]!, l[k + 1]!];
+            const vx = w.x - u.x, vy = w.y - u.y, l2 = vx * vx + vy * vy;
+            const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((q.x - u.x) * vx + (q.y - u.y) * vy) / l2));
+            if (Math.hypot(u.x + t * vx - q.x, u.y + t * vy - q.y) < 5 - 1e-6) v.leaderNearDot++;
+          }
+        });
+        const ci = (a.box.x0 + a.box.x1) / 2;
+        if (Math.abs(ci - p.x) > 2.75 * p.h + 1e-6) v.tooFar++;
+        for (let j = i + 1; j < peaks.length; j++) {
+          const b = plan.placed[j];
+          if (!b || b.rot !== 90) continue;
+          const cj = (b.box.x0 + b.box.x1) / 2;
+          const dx = p.x - peaks[j]!.x;
+          if ((dx > 0 && ci < cj - 0.5) || (dx < 0 && ci > cj + 0.5)) v.order++;
+          if (a.box.x0 < b.box.x1 && b.box.x0 < a.box.x1 && Math.max(b.box.y0 - a.box.y1, a.box.y0 - b.box.y1) < (0.8 * p.h) / 1.3 - 1e-6) v.endToEnd++;
+        }
+      });
+      expect(v).toEqual({ leaderNearDot: 0, boxOnDot: 0, tooFar: 0, order: 0, endToEnd: 0 });
+    });
+  }
 });

@@ -7,8 +7,11 @@
 // vertical, centred on its own X. A vertical label tries, nearest first: at the tip; raised above the curve in its column; shifted
 // sideways (an elbow in its leader), keeping to the free space; for a dip below the tip first, else above the curve with the leader
 // running down inside the dip, where nothing is drawn. A text box may cross neither the drawn curves, another box, the legend nor
-// the frame; a leader neither another box, the legend nor another leader, and a curve only when no other place exists. No place at
-// all: the label is left out (and counted by the caller).
+// the frame; a leader neither another box, the legend nor another leader. READING RULES (a label that reads as another peak's is a
+// wrong value, worse than a missing one): no leader passes within a dot radius + 2 px of ANOTHER peak's dot, and no box covers one;
+// a label stands at most 2.5 text heights sideways from its own dot; the labels keep the left-to-right order of their peaks; boxes
+// whose columns overlap are 0.8 em apart along the text (else "24.09" over "28.11" reads "24.0928.11"); a leader crosses the curve
+// only as a short straight run in its own column. No place at all: the label is left out (and counted by the caller).
 
 import { leaderPath, type Pt } from "./noteLeader";
 import { InkIndex, type Rect } from "./peakLabelFit";
@@ -25,6 +28,8 @@ export interface PeakIn {
   /** The text's length along its line and its line height (a turned note's box is `h` wide and `w` tall). */
   w: number;
   h: number;
+  /** The font size in px; absent: the line height over 1.3 (the canvas's ratio). */
+  em?: number;
 }
 
 export interface Scene {
@@ -50,6 +55,10 @@ export interface Placed {
 const GAP = 2;
 const STEP_Y = 3;
 const INK_PAD = 3;
+const DOT_CLEAR = 5; // a dot's radius (3 px) + 2
+const MAX_SIDEWAYS = 2.5; // text heights
+const END_GAP = 0.8; // em, along the text between boxes whose columns overlap
+const LINE_PER_EM = 1.3;
 
 const meets = (a: Rect, b: Rect, p = 0): boolean => a.x0 - p < b.x1 && b.x0 - p < a.x1 && a.y0 - p < b.y1 && b.y0 - p < a.y1;
 const inside = (r: Rect, f: Rect): boolean => r.x0 >= f.x0 && r.x1 <= f.x1 && r.y0 >= f.y0 && r.y1 <= f.y1;
@@ -79,28 +88,46 @@ export function segmentsCross(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
   return (o1 === 0 && on(a, b, c)) || (o2 === 0 && on(a, b, d)) || (o3 === 0 && on(c, d, a)) || (o4 === 0 && on(c, d, b));
 }
 
-/** Whether a leader path meets any ink sample (walked every 2 px; the first 16 px are the dot's own curve, which is on the curve). */
+/** Whether the leader meets the curve. Ink touching it from the dot onward is the dot's own peak (a dip's walls beside a leader
+ *  running down inside it): skipped while it lasts, and for the first 16 px; any ink met after that is another curve being crossed. */
 function leaderHitsInk(path: readonly Pt[], ink: InkIndex): boolean {
-  let walked = 0;
+  let first = true;
+  let own = true;
   for (const [a, b] of segs(path)) {
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     const n = Math.max(1, Math.ceil(len / 2));
     for (let i = 1; i < n; i++) { // the far end is the text
-      const d = walked + (len * i) / n;
-      if (d < 16) continue;
       const x = a.x + ((b.x - a.x) * i) / n;
       const y = a.y + ((b.y - a.y) * i) / n;
-      if (ink.hits({ x0: x, x1: x, y0: y, y1: y }, 2.5)) return true; // the ink is sampled every 4 px along a line
+      const hit = ink.hits({ x0: x, x1: x, y0: y, y1: y }, 2.5); // the ink is sampled every 4 px along a line
+      if (first && own) {
+        if (hit || (len * i) / n < 16) continue;
+        own = false;
+      }
+      if (hit) return true;
     }
-    walked += len;
+    first = false;
   }
   return false;
 }
 
-interface Taken { boxes: Rect[]; leaders: Pt[][] }
+const pathLen = (p: readonly Pt[]): number => p.slice(1).reduce((n, q, j) => n + Math.hypot(q.x - p[j]!.x, q.y - p[j]!.y), 0);
 
-function leaderBlocked(path: readonly Pt[], own: Rect, t: Taken, s: Scene): boolean {
+function distToSegment(p: Pt, a: Pt, b: Pt): number {
+  const vx = b.x - a.x, vy = b.y - a.y;
+  const l2 = vx * vx + vy * vy;
+  const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2));
+  return Math.hypot(a.x + t * vx - p.x, a.y + t * vy - p.y);
+}
+
+/** The dots of every peak but `skip`, placed or not: a leader or a text over one reads as that peak's label. */
+const othersDots = (peaks: readonly PeakIn[], skip: number): Pt[] => peaks.flatMap((q, j) => (j === skip ? [] : [{ x: q.x, y: q.y }]));
+
+interface Taken { boxes: Rect[]; leaders: Pt[][]; cols: { x: number; c: number }[] }
+
+function leaderBlocked(path: readonly Pt[], own: Rect, t: Taken, s: Scene, dots: readonly Pt[]): boolean {
   for (const [a, b] of segs(path)) {
+    if (dots.some((d) => distToSegment(d, a, b) < DOT_CLEAR)) return true;
     if (s.legend && segmentHitsRect(a, b, s.legend)) return true;
     for (const r of t.boxes) if (r !== own && segmentHitsRect(a, b, r)) return true;
     for (const l of t.leaders) for (const [c, d] of segs(l)) if (segmentsCross(a, b, c, d)) return true;
@@ -109,10 +136,12 @@ function leaderBlocked(path: readonly Pt[], own: Rect, t: Taken, s: Scene): bool
 }
 
 /** A box's boxes-and-leaders conflicts with what is already placed: the text, and the leader against other text and leaders. */
-function boxClear(box: Rect, s: Scene, t: Taken): boolean {
+function boxClear(box: Rect, s: Scene, t: Taken, dots: readonly Pt[], gap: { x: number; y: number }): boolean {
   const pad = s.pad ?? 1.5;
   // the curve is sampled every 4 px and snapped to a 4 px grid: a box nearer than that to a sample may still touch the line
-  return inside(box, s.frame) && !s.ink.hits(box, Math.max(pad, INK_PAD)) && !(s.legend && meets(box, s.legend)) && !t.boxes.some((o) => meets(box, o, pad))
+  return inside(box, s.frame) && !s.ink.hits(box, Math.max(pad, INK_PAD)) && !(s.legend && meets(box, s.legend))
+    && !t.boxes.some((o) => o.x0 - gap.x < box.x1 && box.x0 - gap.x < o.x1 && o.y0 - gap.y < box.y1 && box.y0 - gap.y < o.y1)
+    && !dots.some((d) => d.x > box.x0 - DOT_CLEAR && d.x < box.x1 + DOT_CLEAR && d.y > box.y0 - DOT_CLEAR && d.y < box.y1 + DOT_CLEAR)
     && !t.leaders.some((l) => segs(l).some(([a, b]) => segmentHitsRect(a, b, box)));
 }
 
@@ -126,12 +155,13 @@ export interface HorizontalPlan { placed: (Placed | null)[]; leftOut: number }
 
 /** Every label at its usual place: the horizontal set, or as many as are clear (the caller keeps it only when all are). */
 export function placeHorizontal(peaks: readonly PeakIn[], s: Scene): HorizontalPlan {
-  const t: Taken = { boxes: [], leaders: [] };
+  const t: Taken = { boxes: [], leaders: [], cols: [] };
   const placed: (Placed | null)[] = new Array(peaks.length).fill(null);
   order(peaks).forEach((i) => {
     const p = peaks[i]!;
     const box = usualBox(p, s);
-    if (!boxClear(box, s, t)) return;
+    const pad = s.pad ?? 1.5;
+    if (!boxClear(box, s, t, othersDots(peaks, i), { x: Math.max(pad, END_GAP * (p.em ?? p.h / LINE_PER_EM)), y: pad })) return;
     t.boxes.push(box);
     placed[i] = { box, dx: box.x0 - p.x, dy: p.y - box.y1, rot: 0, leader: null };
   });
@@ -153,15 +183,18 @@ function bottoms(p: PeakIn, f: Rect): number[] {
 
 /** The vertical set. `placed[i]` null = left out. */
 export function placeVertical(peaks: readonly PeakIn[], s: Scene): HorizontalPlan {
-  const t: Taken = { boxes: [], leaders: [] };
+  const t: Taken = { boxes: [], leaders: [], cols: [] };
   const placed: (Placed | null)[] = new Array(peaks.length).fill(null);
   const inkShift = s.inkShift ?? 0.277; // of the line height: the ink stands this far in from the box's right edge
   for (const i of order(peaks)) {
     const p = peaks[i]!;
+    const dots = othersDots(peaks, i);
+    const gap = { x: s.pad ?? 1.5, y: Math.max(s.pad ?? 1.5, END_GAP * (p.em ?? p.h / LINE_PER_EM)) };
+    const reach = MAX_SIDEWAYS * p.h;
     let best: { cost: number; box: Rect; leader: Pt[] | null } | null = null;
     const tries = bottoms(p, s.frame);
     const step = (p.h + 3) / 6; // columns a sixth of a text height apart: the fine grid packs a crowded plot tighter
-    const maxShift = Math.ceil((s.frame.x1 - s.frame.x0) / step);
+    const maxShift = Math.floor(reach / step);
     for (let k = 0; k <= maxShift; k++) {
       if (best && k * step * 1.5 >= best.cost) break; // columns only get farther: nothing later can win
       for (const sign of k === 0 ? [1] : [1, -1]) {
@@ -169,13 +202,17 @@ export function placeVertical(peaks: readonly PeakIn[], s: Scene): HorizontalPla
         const pivotX = p.x + shift + inkShift * p.h;
         for (const bottom of tries) {
           const box: Rect = { x0: pivotX - p.h, x1: pivotX, y0: bottom - p.w, y1: bottom };
-          if (!boxClear(box, s, t)) continue;
+          if (!boxClear(box, s, t, dots, gap)) continue;
+          const centre = (box.x0 + box.x1) / 2;
+          // the labels keep the left-to-right order of their peaks
+          if (t.cols.some((o) => (p.x - o.x > 0 && centre < o.c - 0.5) || (p.x - o.x < 0 && centre > o.c + 0.5))) continue;
           const leader = leaderPath({ x: p.x, y: p.y }, box);
-          if (leader && leaderBlocked(leader, box, t, s)) continue;
+          if (leader && leaderBlocked(leader, box, t, s, dots)) continue;
           const crossesInk = !!leader && leaderHitsInk(leader, s.ink);
-          const len = leader ? leader.slice(1).reduce((n, q, j) => n + Math.hypot(q.x - leader[j]!.x, q.y - leader[j]!.y), 0) : 0;
-          // nearest first; a leader across the curve only when nothing else exists
-          const cost = len + Math.abs(shift) * 1.5 + (crossesInk ? 1e5 : 0);
+          const len = leader ? pathLen(leader) : 0;
+          // across the curve only as a short straight run in its own column
+          if (crossesInk && !(leader!.length === 2 && len <= reach)) continue;
+          const cost = len + Math.abs(shift) * 1.5 + (crossesInk ? 50 : 0);
           if (!best || cost < best.cost) best = { cost, box, leader };
           if (!crossesInk) break; // the nearest clear place of this column: farther ones only cost more
         }
@@ -184,6 +221,7 @@ export function placeVertical(peaks: readonly PeakIn[], s: Scene): HorizontalPla
     if (!best) continue;
     t.boxes.push(best.box);
     if (best.leader) t.leaders.push(best.leader);
+    t.cols.push({ x: p.x, c: (best.box.x0 + best.box.x1) / 2 });
     placed[i] = { box: best.box, dx: best.box.x1 - p.x, dy: p.y - best.box.y1, rot: 90, leader: best.leader };
   }
   return { placed, leftOut: placed.filter((v) => v === null).length };

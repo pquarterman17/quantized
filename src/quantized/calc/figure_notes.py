@@ -84,8 +84,9 @@ def apply_annotations(
         # absent = dot, so every older figure keeps its look.
         # A corner note (an imported Origin text box) has neither: its top-left corner is the point.
         corner = is_corner(ann)
+        dot_artist = None
         if ann.get("dot") is not False and not corner:
-            _anchor_dot(fig, ax, i, x, y, page=ann.get("anchor") == "page")
+            dot_artist = _anchor_dot(fig, ax, i, x, y, page=ann.get("anchor") == "page")
         note_text = str(ann.get("text", ""))
         if corner:
             note_text = corner_text(note_text)
@@ -119,7 +120,7 @@ def apply_annotations(
         by_app = by_app and _anchored_inside(ax, x, y)
         if by_app:
             if isinstance(auto, (int, float)) and not isinstance(auto, bool):
-                mark_peak_label(note, float(auto))  # laid out again once the layout is final
+                mark_peak_label(note, float(auto), dot_artist)  # laid out again at the end
             add_leader(ax, note)  # a thin line from the dot to the text, once they are apart
         if ann.get("anchor") == "page":
             # A page note is pinned to the page, so it is no part of the axes' layout: a long
@@ -148,15 +149,17 @@ def _anchored_inside(ax: Any, x: float, y: float) -> bool:
     return bool(0.0 <= fx <= 1.0 and 0.0 <= fy <= 1.0)
 
 
-def _anchor_dot(fig: Any, ax: Any, i: int, x: float, y: float, *, page: bool) -> None:
+def _anchor_dot(fig: Any, ax: Any, i: int, x: float, y: float, *, page: bool) -> Line2D:
     """Annotation ``i``'s anchor dot, in the text colour: the canvas' 3 px dot
     (6 px across = 4.5 pt). ``add_artist`` rather than ``plot`` so an anchor
     outside the data never widens the autoscaled axes; ``gid`` names it in
     the SVG. A data anchor's dot is clipped to the frame, so a point zoomed out of
     view leaves no stray dot beside the axes; a page note's is not."""
-    ax.add_artist(Line2D(
+    dot = Line2D(
         [x], [y], marker="o", markersize=4.5, linestyle="none",
         color=mpl.rcParams["text.color"], markeredgewidth=0,
         transform=fig.transFigure if page else ax.transData, clip_on=not page,
         gid=f"annotation_dot_{i}",
-    ))
+    )
+    ax.add_artist(dot)
+    return dot

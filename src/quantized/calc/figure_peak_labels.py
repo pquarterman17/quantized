@@ -21,6 +21,7 @@ from matplotlib.text import Text
 from matplotlib.transforms import IdentityTransform
 
 from quantized.calc.figure_point_hits import ink_samples
+from quantized.calc.figure_warnings import note_figure_warning
 from quantized.calc.peak_label_place import InkIndex, Peak, Placed, Scene, leader_path, place_set
 
 __all__ = ["add_leader", "offset_kwargs", "place_marked_peak_labels", "mark_peak_label"]
@@ -45,11 +46,14 @@ def offset_kwargs(ann: Mapping[str, Any], fontsize: float) -> dict[str, Any] | N
     }
 
 
-def mark_peak_label(note: Any, signed_height: float) -> None:
+def mark_peak_label(note: Any, signed_height: float, dot: Any = None) -> None:
     """``note`` is a label the app placed; ``signed_height`` (``look.auto``) is its height over
     background, negative for a dip."""
     setattr(note, _MARK, abs(float(signed_height)))
     note._qz_dip = float(signed_height) < 0
+    note._qz_dot = (
+        dot  # drawn with its text: a label left out leaves no dot to mistake for another's
+    )
     note.set_in_layout(
         False
     )  # its place is set below, once the layout is final: it never moves the axes
@@ -100,7 +104,8 @@ def add_leader(ax: Any, note: Any) -> None:
 def curve_ink(fig: Any, ax: Any) -> Any:
     """``ink_samples`` of the drawn curves alone: not the notes' own dots and leader lines."""
     own = [
-        ln for ln in ax.lines
+        ln
+        for ln in ax.lines
         if isinstance(ln, _Leader) or str(ln.get_gid() or "").startswith("annotation_dot_")
     ]
     saved = [(ln, getattr(ln, "_qz_shown", None)) for ln in own]
@@ -165,6 +170,7 @@ def place_marked_peak_labels(ax: Any) -> None:
                 float(getattr(n, _MARK)),
                 w,
                 h,
+                float(n.get_fontsize()) * dpi / 72.0,
             )
         )
     scene = Scene(
@@ -176,13 +182,23 @@ def place_marked_peak_labels(ax: Any) -> None:
     pt = 72.0 / dpi
     for n, got in zip(notes, placed, strict=True):
         _apply(n, got, pt)
+    left_out = sum(1 for got in placed if got is None)
+    if left_out:
+        note_figure_warning(
+            f"{left_out} of {len(placed)} peak labels left out: no clear place at this size"
+        )
 
 
 def _apply(note: Any, got: Placed | None, pt: float) -> None:
     if got is None:
         note.set_visible(
             False
-        )  # no room clear of the curve, the other labels, the legend and the frame
+        )  # no room clear of the curve, the other labels, the legend, the frame
+        dot = getattr(note, "_qz_dot", None)
+        if dot is not None:
+            dot.set_visible(
+                False
+            )  # neither text nor dot: a dot alone reads as a peak without a label
         return
     note.set_visible(True)
     note.set_rotation(got.rot)

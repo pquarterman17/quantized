@@ -32,8 +32,9 @@ def _notes(y: np.ndarray, sign: float) -> list[dict[str, Any]]:
     out = []
     for c, h in zip(CENTRES, HEIGHTS, strict=True):
         i = int(np.argmin(abs(X - c)))
-        out.append({"x": float(X[i]), "y": float(y[i]), "text": f"{c}.00",
-                    "look": {"auto": sign * h}})
+        out.append(
+            {"x": float(X[i]), "y": float(y[i]), "text": f"{c}.00", "look": {"auto": sign * h}}
+        )
     return out
 
 
@@ -47,8 +48,9 @@ def _render(width_in: float, sign: float) -> Any:
 
     y = _curve(sign)
     with patch.object(fig_mod, "savefig_bytes", grab):
-        render_figure(X, [("T", y)], fmt="png", width_in=width_in,
-                      overrides={"annotations": _notes(y, sign)})
+        render_figure(
+            X, [("T", y)], fmt="png", width_in=width_in, overrides={"annotations": _notes(y, sign)}
+        )
     return captured["fig"]
 
 
@@ -73,7 +75,17 @@ def _boxes(fig: Any) -> tuple[list[Any], list[Any], Any]:
 def test_labels_clear_at_every_figure_width(width: float, sign: float) -> None:
     fig = _render(width, sign)
     boxes, paths, ax = _boxes(fig)
-    assert len(boxes) >= 0.9 * len(CENTRES)
+    if width >= 5:
+        assert len(boxes) >= 0.9 * len(CENTRES)
+    shown = {n.get_text() for n in ax.texts if isinstance(n, Annotation) and n.get_visible()}
+    ten = sorted(range(len(CENTRES)), key=lambda i: -HEIGHTS[i])[:10]
+    assert {f"{CENTRES[i]}.00" for i in ten} <= shown, "the ten strongest are placed"
+    dots = [
+        a
+        for a in ax.get_children()
+        if str(getattr(a, "get_gid", lambda: "")() or "").startswith("annotation_dot_")
+    ]
+    assert sum(d.get_visible() for d in dots) == len(boxes), "a label left out leaves no dot"
     axbb = ax.get_window_extent()
     ink = curve_ink(fig, ax)
     for b in boxes:
@@ -83,10 +95,26 @@ def test_labels_clear_at_every_figure_width(width: float, sign: float) -> None:
         inside &= (ink[:, 1] >= b.y0) & (ink[:, 1] <= b.y1)
         assert not inside.any(), "text on a curve"
     for i, a in enumerate(boxes):
-        for b in boxes[i + 1:]:
+        for b in boxes[i + 1 :]:
             assert not a.overlaps(b), "text on text"
     for i, p in enumerate(paths):
-        for q in paths[i + 1:]:
+        for q in paths[i + 1 :]:
             for a, b in zip(p[:-1], p[1:], strict=True):
                 for c, d in zip(q[:-1], q[1:], strict=True):
                     assert not segments_cross(a, b, c, d), "crossing leaders"
+
+
+def test_labels_left_out_are_reported_not_swallowed() -> None:
+    from quantized.calc.figure_warnings import collect_figure_warnings
+
+    y = _curve(1.0)
+    with collect_figure_warnings() as notes:
+        render_figure(
+            X, [("T", y)], fmt="png", width_in=3.4, overrides={"annotations": _notes(y, 1.0)}
+        )
+    assert any("peak labels left out: no clear place at this size" in n for n in notes)
+    with collect_figure_warnings() as wide:
+        render_figure(
+            X, [("T", y)], fmt="png", width_in=10.0, overrides={"annotations": _notes(y, 1.0)}
+        )
+    assert not any("peak labels left out" in n for n in wide)

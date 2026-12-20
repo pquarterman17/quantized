@@ -5,8 +5,12 @@ Every dot is at its peak; only the text moves, and a thin leader line joins dot 
 text is not right beside the dot. Peaks are decided strongest first, so what is left out is the
 weakest. One orientation for the set: horizontal at the usual place when every label is clear so,
 else all vertical, centred on its own X. A text box may cross neither the drawn curves, another box,
-the legend nor the frame; a leader neither another box, the legend nor another leader, and a curve
-only when no other place exists. Pure layer; pixels with y DOWN (the canvas's convention).
+the legend nor the frame; a leader neither another box, the legend nor another leader. Reading rules
+(a label that reads as another peak's is a wrong value): no leader passes within a dot radius + 2 px
+of ANOTHER peak's dot and no box covers one; a label stands at most 2.5 text heights sideways from
+its own dot; the labels keep the left-to-right order of their peaks; boxes whose columns overlap are
+0.8 em apart along the text; a leader crosses the curve only as a short straight run in its own
+column. Pure layer; pixels with y DOWN (the canvas's convention).
 """
 
 from __future__ import annotations
@@ -25,6 +29,11 @@ STEP_Y = 3.0
 INK_PAD = 3.0  # the curve is sampled every 4 px and snapped to a 4 px grid
 LEADER_NEAR = 5.0
 CELL = 4.0
+DOT_CLEAR = 5.0  # a dot's radius (3 px) + 2
+MAX_SIDEWAYS = 2.5  # text heights
+END_GAP = 0.8  # em, along the text between boxes whose columns overlap
+LINE_PER_EM = 1.3
+LEADER_INK_PAD = 2.5  # the ink is sampled every 4 px along a line
 
 
 @dataclass(frozen=True)
@@ -35,6 +44,11 @@ class Peak:
     strength: float
     w: float  # the text's length along its line
     h: float  # its line height
+    em: float = 0.0  # the font size in px (0: the line height over 1.3, the canvas's ratio)
+
+    @property
+    def font_px(self) -> float:
+        return self.em or self.h / LINE_PER_EM
 
 
 class InkIndex:
@@ -79,6 +93,7 @@ class Placed:
 class _Taken:
     boxes: list[Rect] = field(default_factory=list)
     leaders: list[list[Pt]] = field(default_factory=list)
+    cols: list[tuple[float, float]] = field(default_factory=list)  # (peak x, box centre x)
 
 
 def _meets(a: Rect, b: Rect, p: float = 0.0) -> bool:
@@ -150,24 +165,49 @@ def segments_cross(a: Pt, b: Pt, c: Pt, d: Pt) -> bool:
     )
 
 
-def _leader_hits_ink(path: Sequence[Pt], ink: InkIndex) -> bool:
-    walked = 0.0
+def _path_len(p: Sequence[Pt]) -> float:
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in _segs(p))
+
+
+def _dist_to_segment(p: Pt, a: Pt, b: Pt) -> float:
+    vx, vy = b[0] - a[0], b[1] - a[1]
+    l2 = vx * vx + vy * vy
+    t = 0.0 if l2 == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / l2))
+    return math.hypot(a[0] + t * vx - p[0], a[1] + t * vy - p[1])
+
+
+def _others_dots(peaks: Sequence[Peak], skip: int) -> list[Pt]:
+    """The dots of every peak but ``skip``, placed or not."""
+    return [(q.x, q.y) for j, q in enumerate(peaks) if j != skip]
+
+
+def _leader_hits_ink(path: Sequence[Pt], ink: InkIndex, pad: float) -> bool:
+    """Whether the leader meets the curve. Ink touching it from the dot onward is the dot's own
+    peak (a dip's walls beside a leader running down inside it): skipped while it lasts, and for the
+    first 16 px; any ink met after that is another curve being crossed."""
+    first = True
+    own = True
     for a, b in _segs(path):
         length = math.hypot(b[0] - a[0], b[1] - a[1])
         n = max(1, math.ceil(length / 2))
         for i in range(1, n):
-            if walked + length * i / n < 16:  # the dot's own curve
-                continue
             x = a[0] + (b[0] - a[0]) * i / n
             y = a[1] + (b[1] - a[1]) * i / n
-            if ink.hits((x, y, x, y), 2.5):
+            hit = ink.hits((x, y, x, y), pad)
+            if first and own:
+                if hit or length * i / n < 16:
+                    continue
+                own = False
+            if hit:
                 return True
-        walked += length
+        first = False
     return False
 
 
-def _leader_blocked(path: Sequence[Pt], t: _Taken, s: Scene) -> bool:
+def _leader_blocked(path: Sequence[Pt], t: _Taken, s: Scene, dots: Sequence[Pt]) -> bool:
     for a, b in _segs(path):
+        if any(_dist_to_segment(d, a, b) < DOT_CLEAR for d in dots):
+            return True
         if s.legend and _segment_hits_rect(a, b, s.legend):
             return True
         if any(_segment_hits_rect(a, b, r) for r in t.boxes):
@@ -178,12 +218,23 @@ def _leader_blocked(path: Sequence[Pt], t: _Taken, s: Scene) -> bool:
     return False
 
 
-def _box_clear(box: Rect, s: Scene, t: _Taken) -> bool:
+def _box_clear(
+    box: Rect, s: Scene, t: _Taken, dots: Sequence[Pt], gap: tuple[float, float]
+) -> bool:
+    gx, gy = gap
     return (
         _inside(box, s.frame)
         and not s.ink.hits(box, max(s.pad, INK_PAD))
         and not (s.legend and _meets(box, s.legend))
-        and not any(_meets(box, o, s.pad) for o in t.boxes)
+        and not any(
+            o[0] - gx < box[2] and box[0] - gx < o[2] and o[1] - gy < box[3] and box[1] - gy < o[3]
+            for o in t.boxes
+        )
+        and not any(
+            box[0] - DOT_CLEAR < d[0] < box[2] + DOT_CLEAR
+            and box[1] - DOT_CLEAR < d[1] < box[3] + DOT_CLEAR
+            for d in dots
+        )
         and not any(_segment_hits_rect(a, b, box) for lead in t.leaders for a, b in _segs(lead))
     )
 
@@ -203,7 +254,8 @@ def _place_horizontal(peaks: Sequence[Peak], s: Scene) -> list[Placed | None]:
     for i in _order(peaks):
         p = peaks[i]
         box = _usual_box(p, s)
-        if not _box_clear(box, s, t):
+        gap = (max(s.pad, END_GAP * p.font_px), s.pad)
+        if not _box_clear(box, s, t, _others_dots(peaks, i), gap):
             continue
         t.boxes.append(box)
         out[i] = Placed(box, box[0] - p.x, p.y - box[3], 0)
@@ -228,10 +280,13 @@ def _place_vertical(peaks: Sequence[Peak], s: Scene) -> list[Placed | None]:
     out: list[Placed | None] = [None] * len(peaks)
     for i in _order(peaks):
         p = peaks[i]
+        dots = _others_dots(peaks, i)
+        gap = (s.pad, max(s.pad, END_GAP * p.font_px))
+        reach = MAX_SIDEWAYS * p.h
         best: tuple[float, Rect, list[Pt] | None] | None = None
         tries = _bottoms(p, s.frame)
         step = (p.h + 3) / 6
-        max_shift = math.ceil((s.frame[2] - s.frame[0]) / step)
+        max_shift = math.floor(reach / step)
         for k in range(max_shift + 1):
             if best and k * step * 1.5 >= best[0]:
                 break
@@ -240,18 +295,22 @@ def _place_vertical(peaks: Sequence[Peak], s: Scene) -> list[Placed | None]:
                 pivot_x = p.x + shift + s.ink_shift * p.h
                 for bottom in tries:
                     box: Rect = (pivot_x - p.h, bottom - p.w, pivot_x, bottom)
-                    if not _box_clear(box, s, t):
+                    if not _box_clear(box, s, t, dots, gap):
                         continue
+                    centre = (box[0] + box[2]) / 2
+                    if any(
+                        (p.x - ox > 0 and centre < oc - 0.5) or (p.x - ox < 0 and centre > oc + 0.5)
+                        for ox, oc in t.cols
+                    ):
+                        continue  # the labels keep the left-to-right order of their peaks
                     lead = leader_path((p.x, p.y), box)
-                    if lead and _leader_blocked(lead, t, s):
+                    if lead and _leader_blocked(lead, t, s, dots):
                         continue
-                    crosses = lead is not None and _leader_hits_ink(lead, s.ink)
-                    length = (
-                        sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in _segs(lead))
-                        if lead
-                        else 0.0
-                    )
-                    cost = length + abs(shift) * 1.5 + (1e5 if crosses else 0.0)
+                    crosses = lead is not None and _leader_hits_ink(lead, s.ink, LEADER_INK_PAD)
+                    length = _path_len(lead) if lead else 0.0
+                    if crosses and not (lead is not None and len(lead) == 2 and length <= reach):
+                        continue  # across the curve only as a short straight run in its own column
+                    cost = length + abs(shift) * 1.5 + (50.0 if crosses else 0.0)
                     if best is None or cost < best[0]:
                         best = (cost, box, lead)
                     if not crosses:
@@ -262,6 +321,7 @@ def _place_vertical(peaks: Sequence[Peak], s: Scene) -> list[Placed | None]:
         t.boxes.append(box)
         if lead:
             t.leaders.append(lead)
+        t.cols.append((p.x, (box[0] + box[2]) / 2))
         out[i] = Placed(box, box[2] - p.x, p.y - box[3], 90, lead)
     return out
 
