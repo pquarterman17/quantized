@@ -6,6 +6,7 @@ import type { DataStruct, MultiFitResult, Peak } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { usePendingOps } from "../../../store/pendingOps";
 import { useApp } from "../../../store/useApp";
+import { fittedMarkers } from "./peakFitCurve";
 import { usePeaks } from "./usePeaks";
 
 vi.mock("../../../lib/api", () => ({ fetchBookData: vi.fn() }));
@@ -51,6 +52,24 @@ describe("Fit all together draws the model curve", () => {
     expect(o.y[2]).toBeCloseTo(1 + 4 + 6 / (1 + 4 * 16), 9);
     expect(o.y).toHaveLength(9);
     expect(o.y.every((v) => typeof v === "number")).toBe(true);
+  });
+
+  it("puts every peak marker on the drawn curve, neighbours' tails included", async () => {
+    // Broad overlapping peaks: own height + background is far below the curve there.
+    vi.mocked(fitMultiPeak).mockResolvedValue({ ...FIT, peaks: FIT.peaks.map((p) => ({ ...p, fwhm: 6 })) });
+    const { result } = renderHook(() => usePeaks());
+    await waitFor(() => expect(result.current.peaks).toHaveLength(2));
+    await act(async () => result.current.fitTogether(OPTS));
+    const { fitOverlay, peakOverlay } = useApp.getState();
+    const at = peakOverlay!.y.flatMap((v, i) => (v == null ? [] : [i]));
+    expect(at).toEqual([2, 6]);
+    for (const i of at) expect(peakOverlay!.y[i]).toBeCloseTo(fitOverlay!.y[i] as number, 9);
+    expect(peakOverlay!.y[2]).toBeGreaterThan(5 + 1); // 4 + 1 alone would be 5
+  });
+
+  it("peaks fitted one by one keep their own height + background", () => {
+    const each: MultiFitResult = { ...FIT, bgCoeffs: [], R2: null, rmse: null };
+    expect(fittedMarkers(each, DATA.time)).toEqual([{ center: 2, height: 5 }, { center: 6, height: 7 }]);
   });
 
   it("Undo removes it with the table, Redo brings it back; an exclude toggle leaves it", async () => {
