@@ -24,7 +24,7 @@ type Qz = {
  *  which failed this click now and then under load. So: wait for the font (state), then do hover + read + click as one step
  *  that is retried until its outcome (the selection halo) is there; a click that fell on a plot being rebuilt selects nothing. */
 async function clickOnTheCurve(page: Page): Promise<void> {
-  await page.waitForFunction(() => document.fonts.check("12px Arimo"));
+  await page.evaluate(() => document.fonts.load("12px Arimo").then(() => undefined)); // not `check`: true at once where the system has an Arimo
   const over = page.locator(".qzk-stage .u-over");
   await expect(async () => {
     await over.hover();
