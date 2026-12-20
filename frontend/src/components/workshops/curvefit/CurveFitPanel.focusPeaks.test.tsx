@@ -83,7 +83,7 @@ const type = (root: HTMLElement, name: string, value: string) => fireEvent.chang
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 150)); });
 
 /** Set Curve Fit's range to 5..20, run `fit` (its own action), then bring Peaks up on 10..25 and focus it. */
-async function withPeaksFocused(fit: () => Promise<void>) {
+async function withPeaksFocused(fit: () => Promise<void>, library = false) {
   render(<><CurveFitPanel /><PeaksPanel /></>);
   await screen.findAllByRole("option", { name: "Linear" });
   fireEvent.mouseDown(win("curvefit"));
@@ -92,6 +92,11 @@ async function withPeaksFocused(fit: () => Promise<void>) {
   type(win("curvefit"), "X to", "20");
   await fit();
   await settle();
+  // Two sections of the library fit arrive in their own chunks. On a loaded machine they came after the
+  // first text was read, and the later text then differed for that reason alone.
+  for (const section of library ? ["Manage presets", "Output to worksheet"] : []) {
+    await waitFor(() => expect(win("curvefit").textContent).toContain(section), { timeout: 10000 });
+  }
   await settle();
   const before = { text: win("curvefit").textContent, counts: counts() };
   fireEvent.mouseDown(win("peaks"));
@@ -124,7 +129,7 @@ describe("focusing Peaks leaves an open Curve Fit window as it was", () => {
   it("library fit", async () => {
     const before = await withPeaksFocused(async () => {
       await act(async () => { fireEvent.click(within(win("curvefit")).getByRole("button", { name: "Fit" })); });
-    });
+    }, true);
     expect(before.counts[0]).toBeGreaterThan(0);
     expectUntouched(before);
     expectFocusBack();
