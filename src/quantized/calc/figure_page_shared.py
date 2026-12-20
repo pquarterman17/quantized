@@ -59,7 +59,7 @@ def share_inner_axes(fig: Any, rows: int, cols: int, link_x: bool, link_y: bool)
                 ax.set_ylabel("")
 
 
-def _look(handle: Any) -> Any:
+def legend_look(handle: Any) -> Any:
     """What a legend key looks like (colour, dash, marker, width), or a unique token when unreadable
     (never equal to another key's, so it is never called a repeat)."""
     line = handle.lines[0] if hasattr(handle, "lines") and handle.lines else handle  # errorbar
@@ -95,7 +95,7 @@ def add_page_legend(fig: Any) -> bool:
             text = legend_name(handle) if name_kept(handle) else label
             if not text or label.startswith("_"):
                 continue
-            look = _look(handle)
+            look = legend_look(handle)
             row = next((r for r in rows if r["label"] == text and r["look"] == look), None)
             if row is None:
                 rows.append({"label": text, "look": look, "handle": handle, "axes": [ax]})

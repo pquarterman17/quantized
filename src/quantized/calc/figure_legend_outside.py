@@ -46,15 +46,16 @@ def fit_outside_legends(fig: Any, *, placed: bool = False) -> None:
 
 
 def fit_outside_legend(
-    fig: Any, leg: Any, *, above: bool = False, placed: bool = False
+    fig: Any, leg: Any, *, above: bool = False, placed: bool = False, taken: float = 0.0
 ) -> None:
-    """Fit ``leg``, which stands right of its axes (``above``: over them), to the page."""
+    """Fit ``leg``, which stands right of its axes (``above``: over them), to the page.
+    ``taken``: the pixels of the page's height something else has (a figure title)."""
     n = len(leg.get_texts())
     if n == 0:
         return
     rend = fig.canvas.get_renderer()
     page = fig.bbox
-    pad = 2 * _PAD * rend.points_to_pixels(float(leg.get_texts()[0].get_fontsize()))
+    pad = 2 * _PAD * rend.points_to_pixels(float(leg.get_texts()[0].get_fontsize())) + taken
     size0, cols = float(leg._fontsize), max(1, int(getattr(leg, "_ncols", 1)))
 
     def fits(share: float) -> bool:
