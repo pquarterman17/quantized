@@ -89,11 +89,14 @@ export function datasetViewDefaults(
 ): Partial<PlotView> {
   const remembered = applyTechniqueMemory(dataset, memory);
   const seed = templateSeeds.get(options.win ?? "");
-  // A parser's peak-list hint (io/jcamp.py, io/spc.py): markers, not joined
-  // lines, per channel -- under any style memory remembers for that channel.
+  // A parser's peak-list hint (io/jcamp.py, io/spc.py): a marker on a stick down to
+  // the x axis, not joined lines, per channel -- under any style memory remembers for
+  // that channel. A map carries the same hint for its scattered points: no sticks.
   const seriesStyles: PlotView["seriesStyles"] = {};
-  if (dataset?.data.metadata?.default_trace === "Scatter")
-    dataset.data.labels.forEach((_, i) => (seriesStyles[i] = { marker: true, width: 0 }));
+  if (dataset?.data.metadata?.default_trace === "Scatter") {
+    const stick = dataset.data.metadata.is2D === true ? {} : { dropLines: "x" as const, dropDash: "solid" as const };
+    dataset.data.labels.forEach((_, i) => (seriesStyles[i] = { marker: true, width: 0, ...stick }));
+  }
   const out: Partial<PlotView> = {
     // Figures-audit #8: a text first column (Sample,Value,SD) plots as its
     // category labels, not as codes against a 1..N row index.
