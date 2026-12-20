@@ -11429,7 +11429,8 @@
             "type": "integer"
           },
           "max_width_deg": {
-            "default": 10.0,
+            "default": 0.0,
+            "minimum": 0.0,
             "title": "Max Width Deg",
             "type": "number"
           },
@@ -11767,7 +11768,8 @@
             "type": "integer"
           },
           "max_width_deg": {
-            "default": 10.0,
+            "default": 0.0,
+            "minimum": 0.0,
             "title": "Max Width Deg",
             "type": "number"
           },

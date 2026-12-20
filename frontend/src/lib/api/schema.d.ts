@@ -12648,7 +12648,7 @@ export interface components {
             max_peaks?: number;
             /**
              * Max Width Deg
-             * @default 10
+             * @default 0
              */
             max_width_deg?: number;
             /**
@@ -12784,7 +12784,7 @@ export interface components {
             max_peaks?: number;
             /**
              * Max Width Deg
-             * @default 10
+             * @default 0
              */
             max_width_deg?: number;
             /**

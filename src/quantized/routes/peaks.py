@@ -46,6 +46,10 @@ from quantized.routes._peakrange import attach_notes
 MULTI_MODELS = ("Lorentzian", "Gaussian", "Pseudo-Voigt", "Split Pearson VII", "TCH-pV")
 LINK_MODES = ("None", "Shared FWHM", "Shared FWHM + eta")
 
+# A peak sampled by fewer than four points above half height is kept when its top and
+# both neighbours stand this far above the noise; one hot sample has no such neighbours.
+SHARP_PEAK_SNR = 10.0
+
 router = APIRouter(prefix="/api/peaks", tags=["peaks"], route_class=OffloopJSONRoute)
 
 
@@ -56,7 +60,7 @@ class FindPeaksRequest(XYSource):
     max_peaks: int = 50
     max_window_deg: float = 2.0
     min_width_deg: float = 0.01
-    max_width_deg: float = 10.0
+    max_width_deg: float = Field(0.0, ge=0)  # 0 = automatic (calc.peaks.resolve_max_width)
     min_prominence: float = 0.02
     sensitivity: str = "medium"
     # The detector's internal background (calc.baseline.estimate_background):
@@ -87,7 +91,9 @@ def find(req: FindPeaksRequest, response: Response) -> dict[str, Any]:
     finder: Callable[..., Any]
     if req.finder == "residual":
         finder = find_peaks_robust
-        extra: dict[str, Any] = {"strict_prominence": req.strict_prominence}
+        extra: dict[str, Any] = {
+            "strict_prominence": req.strict_prominence, "waive_count_snr": SHARP_PEAK_SNR,
+        }
     else:
         finder = find_peaks_derivative
         extra = {"order": 1 if req.finder == "derivative1" else 2,

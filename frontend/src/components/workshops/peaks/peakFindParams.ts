@@ -24,7 +24,7 @@ export const DEFAULT_PEAK_FIND: Readonly<PeakFindParams> = Object.freeze({
   max_peaks: 50,
   min_separation: 0,
   min_width_deg: 0.01,
-  max_width_deg: 10,
+  max_width_deg: 0,
   bg_method: "snip",
   max_window_deg: 2,
   bg_poly_degree: 4,
