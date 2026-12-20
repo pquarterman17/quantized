@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from .ascending_x import ascending_x
 from .baseline import estimate_background
 from .peak_ghosts import drop_gap_ghosts
 from .peak_noise import (
@@ -115,6 +116,7 @@ def _is_raw_bump(y: NDArray[np.float64], idx: NDArray[np.intp], width: int) -> N
     return out
 
 
+@ascending_x()
 def find_peaks_robust(
     x: ArrayLike,
     y: ArrayLike,
