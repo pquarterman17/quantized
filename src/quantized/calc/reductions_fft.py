@@ -17,7 +17,8 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.interpolate import PchipInterpolator
 
-from quantized.calc.fft_axis import axis_to_q, check_thickness_limits, thickness_limits_nm
+from quantized.calc.fft_axis import axis_to_q, check_thickness_limits
+from quantized.calc.fft_flanks import flank_thickness
 from quantized.calc.refl_fft_core import spectrum_peaks
 from quantized.calc.refl_fft_evidence import evidence_result
 from quantized.calc.refl_fft_finish import finish_peaks
@@ -66,6 +67,44 @@ def _uniform_q_fft(
     return f, np.asarray(thickness_a / 10.0, dtype=float), w
 
 
+_SIDE_WORDS = {
+    "low": "below the peaks",
+    "high": "above the peaks",
+    "between": "between the peaks",
+    "all": "in the range",
+}
+
+
+def _refusal(out: Any, x_axis: str, wavelength_a: float | None) -> str:
+    """A refusal that says what each stretch found and what to try."""
+
+    def x_of(qv: float) -> float:
+        if x_axis == "two_theta_deg" and wavelength_a:
+            return float(2.0 * math.degrees(math.asin(min(qv * wavelength_a / (4 * math.pi), 1.0))))
+        return qv * (10.0 if x_axis == "q_inv_nm" else 1.0)
+
+    unit = {"two_theta_deg": "deg", "q_inv_angstrom": "1/A", "q_inv_nm": "1/nm"}[x_axis]
+    parts = []
+    near = False
+    for f in out.fits:
+        where = (
+            f"{_SIDE_WORDS.get(f.side, f.side)} ({x_of(f.q_lo):.3g} to {x_of(f.q_hi):.3g} {unit})"
+        )
+        parts.append(f"{where}: {f.why or 'no clear fringes'}")
+        near = near or f.why.startswith("not certain")
+    # A period it nearly passed is named, so "no fringes" would be untrue.
+    text = "no certain thickness in this range." if near else "no fringes found in this range."
+    if parts:
+        text += " Looked " + "; ".join(parts) + "."
+    if out.why and not near:
+        text += f" {out.why[0].upper()}{out.why[1:]}."
+    text += (
+        " Nothing was reported. Pick a range that holds at least 4 clear fringes on one side of a"
+        " peak."
+    )
+    return text
+
+
 def fft_thickness(
     two_theta_deg: Any,
     intensity: Any,
@@ -83,11 +122,13 @@ def fft_thickness(
     Q with the wavelength) or already Q (``"q_inv_angstrom"`` / ``"q_inv_nm"``,
     no wavelength needed); any other axis is refused. ``two_theta_deg`` holds
     the x values and ``two_theta_min/max`` the range, both in that axis's own
-    unit. Then pchip-resample to a uniform Q grid, mean-subtract, window,
-    4x zero-padded FFT; the strongest peak in bins 4..(t <= max) is the
-    thickness, with the FFT-peak FWHM/2 as the uncertainty. A thickness below
-    the Q-range resolution (2 pi / Q range) or above what the Q step can
-    resolve (pi / dQ) is refused, not reported.
+    unit. Then pchip-resample to a uniform Q grid and fit the fringe period in the
+    stretches outside and between the film and substrate peaks (``calc.fft_flanks``): a
+    thickness is reported only when at least 4 clear periods are found in a stretch and any
+    other stretch with fringes agrees; otherwise it is refused. ``window`` is only
+    validated (the flank fit needs none). The uncertainty comes from the fit and the
+    disagreement of the flanks. A thickness below the Q-range resolution (2 pi / Q range) or
+    above what the Q step can resolve (pi / dQ) is refused, not reported.
     """
     x_all = np.asarray(two_theta_deg, dtype=float).ravel()
     y_all = np.asarray(intensity, dtype=float).ravel()
@@ -118,96 +159,47 @@ def fft_thickness(
     n_pts = q_sorted.size
     q_uniform = np.linspace(float(q_sorted[0]), float(q_sorted[-1]), n_pts)
     i_uniform = np.asarray(PchipInterpolator(q_sorted, i_sorted)(q_uniform), dtype=float)
-    i_uniform = np.asarray(i_uniform - np.mean(i_uniform), dtype=float)
 
-    f, thickness_nm, _ = _uniform_q_fft(q_uniform, i_uniform, window)
+    _window(window, 2)  # the name is validated; the fringe fit needs no window
+    out = flank_thickness(q_uniform, i_uniform, max_thickness_nm)
+    if out.why or not math.isfinite(out.thickness_nm):
+        raise ValueError(_refusal(out, x_axis, wavelength_a))
+    t_nm, err_nm = out.thickness_nm, out.error_nm
+    limits = check_thickness_limits(t_nm, q_sorted, "the fringe period, a thickness of")
+    shown = max((f for f in out.fits if f.ok), key=lambda f: f.f_stat)
 
-    # MATLAB searches F(4:searchMax) (1-based) — skip the DC/low bins.
-    search_min0 = 3  # 0-based index of MATLAB bin 4
-    below = np.nonzero(thickness_nm <= max_thickness_nm)[0]
-    search_max = int(below[-1]) + 1 if below.size else 0  # exclusive, = MATLAB count
-    if search_max < search_min0 + 2:
-        search_max = f.size
-    seg = f[search_min0:search_max]
-    peak_rel = int(np.argmax(seg))
-    peak_val = float(seg[peak_rel])
-    peak_idx = peak_rel + search_min0
-    t_nm = float(thickness_nm[peak_idx])
-    skipped: list[dict[str, Any]] = []
-    lo_nm, hi_nm = thickness_limits_nm(q_sorted)
-    if not lo_nm <= t_nm <= hi_nm:
-        # The strongest peak lies outside what this Q range can resolve (low-frequency
-        # leakage or an alias). Skip it and take the strongest peak inside the limits,
-        # but only when that one clearly stands out; otherwise refuse.
-        skipped.append(
-            {
-                "thickness_nm": t_nm,
-                "reason": (
-                    f"below the Q-range resolution {lo_nm:.3g} nm"
-                    if t_nm < lo_nm
-                    else f"above pi/dQ = {hi_nm:.3g} nm"
-                ),
-            }
-        )
-        inside = np.nonzero(
-            (thickness_nm[search_min0:search_max] >= lo_nm)
-            & (thickness_nm[search_min0:search_max] <= hi_nm)
-        )[0]
-        local = [
-            int(i)
-            for i in inside
-            if 0 < i < seg.size - 1 and seg[i] > seg[i - 1] and seg[i] > seg[i + 1]
-        ]
-        ranked = sorted(local, key=lambda i: -float(seg[i]))
-        best = float(seg[ranked[0]]) if ranked else 0.0
-        runner = float(seg[ranked[1]]) if len(ranked) > 1 else 0.0
-        floor_level = float(np.median(seg[inside])) if inside.size else 0.0
-        if not ranked or best < 4.0 * floor_level or best < 1.5 * runner or best < 0.2 * peak_val:
-            raise ValueError(
-                "no FFT peak inside the resolvable range stands out: the strongest peak "
-                f"({t_nm:.3g} nm) is outside it and the peaks inside are under a fifth of its "
-                "height (a decaying reflectivity curve needs the Reflectivity FFT tool, which "
-                "divides out the Q^-4 decay). Nothing was reported."
-            )
-        peak_rel = ranked[0]
-        peak_val = best
-        peak_idx = peak_rel + search_min0
-        t_nm = float(thickness_nm[peak_idx])
-    limits = check_thickness_limits(t_nm, q_sorted, "the strongest FFT peak, a thickness of")
+    def _finite(v: float) -> float | None:
+        return v if math.isfinite(v) else None
 
-    # Uncertainty from the FFT-peak FWHM (searched over the FULL half-spectrum
-    # like MATLAB, not just the restricted range).
-    half_max = peak_val / 2.0
-    left_below = np.nonzero(f[: peak_idx + 1] < half_max)[0]
-    right_below = np.nonzero(f[peak_idx:] < half_max)[0]
-    if left_below.size and right_below.size:
-        left_idx = int(left_below[-1])
-        right_idx = peak_idx + int(right_below[0])
-        fwhm_bins = right_idx - left_idx
-        hw = math.ceil(fwhm_bins / 2)
-        dt_nm = float(
-            thickness_nm[min(peak_idx + hw, thickness_nm.size - 1)]
-            - thickness_nm[max(peak_idx - hw, 0)]
-        )
-        uncertainty_nm = dt_nm / 2.0
-    else:
-        uncertainty_nm = float("nan")
-
+    result_flanks = [
+        {
+            "side": f.side,
+            "ok": f.ok,
+            "thickness_nm": _finite(f.thickness_nm),
+            "error_nm": _finite(f.error_nm),
+            "periods": f.periods,
+            "f_stat": f.f_stat,
+            "minima": f.minima,
+            "witnessed": f.witnessed,
+            "why": f.why,
+        }
+        for f in out.fits
+    ]
     return {
         "thickness_nm": t_nm,
-        "uncertainty_nm": uncertainty_nm,
-        "uncertainty_note": (
-            ""
-            if math.isfinite(uncertainty_nm)
-            else "no uncertainty: the FFT peak never falls below half its height on both sides"
-        ),
+        "uncertainty_nm": err_nm,
+        "uncertainty_note": out.note,
         "wavelength_a": wavelength_a,
         "x_axis": x_axis,
         "two_theta_range": [lo, hi],
-        "skipped_peaks": skipped,
+        "skipped_peaks": [],
+        "flanks": result_flanks,
+        "bragg_peaks_q": out.peaks_q,
+        "superlattice_nm": _finite(out.superlattice_nm),
+        "satellites_q": out.satellites_q,
         **limits,
-        "fft_magnitude": f[:search_max].tolist(),
-        "thickness_axis": thickness_nm[:search_max].tolist(),
+        "fft_magnitude": shown.gain.tolist(),
+        "thickness_axis": shown.t_axis_nm.tolist(),
         "n_points": int(mask.sum()),
     }
 

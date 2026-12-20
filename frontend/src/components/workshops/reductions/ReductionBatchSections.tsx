@@ -33,7 +33,7 @@ export function FftThicknessBatch({ active, col, settings }: { active: Dataset |
   }, [name, problem, settings]);
   return <StatsBatchSection
     toolId="fft-thickness" label="FFT thickness"
-    meaning={`Each worksheet is run on its column named "${name ?? "—"}", with 2θ from its X axis and this panel's wavelength, range, window and maximum thickness. A worksheet that records a different wavelength, or whose x is not 2θ in degrees, fails.`}
+    meaning={`Each worksheet is run on its column named "${name ?? "—"}", with 2θ from its X axis and this panel's wavelength, range and maximum thickness. A worksheet that records a different wavelength, or whose x is not 2θ in degrees, fails.`}
     summaryColumns={FFT_THICKNESS_BATCH_HEADERS} runItem={runItem}
     resultParameters={{ ...(name ? { channel: name } : {}), ...settings }} blockedReason={blocked}
   />;

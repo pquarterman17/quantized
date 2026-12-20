@@ -41,7 +41,7 @@ const select = () => screen.getByRole("combobox", { name: "Preset" }) as HTMLSel
 const press = (name: RegExp | string) => fireEvent.click(screen.getByRole("button", { name }));
 const status = () => within(screen.getByRole("region", { name: "Film thickness (FFT) presets" })).getByRole("status").textContent ?? "";
 const channel = () => screen.getByText("Intensity channel").nextElementSibling as HTMLSelectElement;
-const windowSelect = () => screen.getByText("Window").nextElementSibling as HTMLSelectElement;
+const maxThickness = () => screen.getByText("Max thickness (nm)").nextElementSibling as HTMLInputElement;
 const wavelength = () => screen.getByText("Wavelength (Å)").nextElementSibling as HTMLInputElement;
 function savePreset(name: string) {
   press("Save as…");
@@ -62,29 +62,37 @@ describe("Film thickness (FFT) preset bar", () => {
   it("saves, changes, Applies: the settings return and the next Compute carries them", async () => {
     await ready();
     fireEvent.change(channel(), { target: { value: "1" } });
-    fireEvent.change(windowSelect(), { target: { value: "blackman" } });
+    fireEvent.change(maxThickness(), { target: { value: "350" } });
     fireEvent.change(wavelength(), { target: { value: "1.7889" } });
     savePreset("Co Kα Counts");
     expect(status()).toBe("Saved preset 'Co Kα Counts'");
     fireEvent.change(channel(), { target: { value: "0" } });
-    fireEvent.change(windowSelect(), { target: { value: "none" } });
+    fireEvent.change(maxThickness(), { target: { value: "120" } });
     fireEvent.change(wavelength(), { target: { value: "1.5406" } });
     pick("Co Kα Counts");
     press("Apply");
     expect(status()).toContain("Applied preset 'Co Kα Counts' to Film thickness (FFT): press Compute to run it");
     expect(channel().value).toBe("1"); // by label
-    expect(windowSelect().value).toBe("blackman");
+    expect(maxThickness().value).toBe("350");
     expect(wavelength().value).toBe("1.7889");
     // Apply computed nothing and wrote no last used.
     expect(fftThickness).not.toHaveBeenCalled();
     expect(readLastUsed("fft-thickness")).toBeNull();
     press("Compute");
     await waitFor(() => expect(readLastUsed("fft-thickness")).not.toBeNull());
-    expect(vi.mocked(fftThickness).mock.calls[0]?.[0]).toMatchObject({ intensity: [5, 6, 7, 8], wavelength_a: 1.7889, window: "blackman" });
-    expect(readLastUsed("fft-thickness")?.settings).toMatchObject({ column: "Counts", windowFn: "blackman", wavelength: 1.7889 });
+    expect(vi.mocked(fftThickness).mock.calls[0]?.[0]).toMatchObject({ intensity: [5, 6, 7, 8], wavelength_a: 1.7889, max_thickness_nm: 350 });
+    expect(readLastUsed("fft-thickness")?.settings).toMatchObject({ column: "Counts", maxThicknessNm: 350, wavelength: 1.7889 });
     cleanup();
     await ready();
     expect(within(select()).getByRole("option", { name: "Co Kα Counts" })).toBeTruthy();
+  });
+
+  it("has no Window selector (the fringe fit uses none); presets and requests that carry one still load", async () => {
+    await ready();
+    expect(screen.queryByText("Window")).toBeNull();
+    press("Compute");
+    await waitFor(() => expect(readLastUsed("fft-thickness")).not.toBeNull());
+    expect(vi.mocked(fftThickness).mock.calls[0]?.[0]).toMatchObject({ window: "hann" });
   });
 
   it("a failed Compute writes no last used", async () => {
