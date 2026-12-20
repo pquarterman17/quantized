@@ -19,3 +19,11 @@ export function rowsLeftOutLine(ds: Dataset, heading = "Input"): string {
   const left = excludedCount + filteredCount === 0 ? "" : ` (${rowsOf(excludedCount, "excluded")}, ${rowsOf(filteredCount, "filtered-out")})`;
   return `${heading}: ${ds.name} · ${kept.toLocaleString()} of ${total.toLocaleString()} rows${left}`;
 }
+
+/** The same line as a sentence for a figure's notice, or null when the worksheet drops no row. `ds` is the sheet the figure
+ *  is DRAWN from (already cut to the plot's row window), so the count is the picture's own. */
+export function rowsLeftOutNote(ds: Dataset | null | undefined): string | null {
+  if (!ds || ds.pending) return null;
+  const { excludedCount, filteredCount } = rowStateCounts(ds);
+  return excludedCount + filteredCount === 0 ? null : `${rowsLeftOutLine(ds)}.`;
+}
