@@ -56,7 +56,11 @@ def _png() -> str:
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-def _layers(panel: tuple[int, int, int] | None = None) -> list[dict[str, Any]]:
+def _layers(
+    panel: tuple[int, int, int] | None = None,
+    inset_at: tuple[float, float, float, float] = (0.5, 0.3, 0.3, 0.3),
+    image_at: tuple[float, float, float, float] = (0.7, 0.06, 0.1, 0.1),
+) -> list[dict[str, Any]]:
     """The table, the inset and the image; ``panel`` = the panel of each (a multi-panel figure)."""
 
     def on(i: int) -> dict[str, Any]:
@@ -73,7 +77,7 @@ def _layers(panel: tuple[int, int, int] | None = None) -> list[dict[str, Any]]:
         },
         {
             "kind": "inset",
-            "at": [0.5, 0.4, 0.22, 0.18],
+            "at": list(inset_at),
             "mark": "line",
             "x": {**AXIS, "lim": [0.0, 9.0]},
             "y": {
@@ -85,7 +89,7 @@ def _layers(panel: tuple[int, int, int] | None = None) -> list[dict[str, Any]]:
             "curves": [{"x": X, "y": BETA, "color": "#04c5b5"}],
             **on(1),
         },
-        {"kind": "image", "at": [0.7, 0.06, 0.1, 0.1], "src": _png(), **on(2)},
+        {"kind": "image", "at": list(image_at), "src": _png(), **on(2)},
     ]
 
 
@@ -119,7 +123,8 @@ def _page(rows: int, panels: list[dict[str, Any]], **extra: Any) -> dict[str, An
 
 
 def _stack() -> tuple[str, dict[str, Any]]:
-    lay = _layers((0, 1, 1))
+    # each `at` is a fraction of its panel, as the frontend plan hands it over (lib/layerPanels)
+    lay = _layers((0, 1, 1), inset_at=(0.5, 0.15, 0.22, 0.55), image_at=(0.85, 0.1, 0.08, 0.3))
     panels = []
     for r, ch in enumerate((0, 1, 2)):
         own = [
@@ -171,7 +176,14 @@ VIEWS = {
     "stack": _stack,
     "xbreak": lambda: (
         "/api/export/figure",
-        _flat(overrides={"x_breaks": [[2.0, 4.0], [5.0, 6.5]], "layers": _layers((2, 0, 2))}),
+        _flat(
+            overrides={
+                "x_breaks": [[5.0, 6.0]],
+                "layers": _layers(
+                    (1, 0, 1), inset_at=(0.2, 0.3, 0.7, 0.5), image_at=(0.7, 0.1, 0.1, 0.15)
+                ),
+            }
+        ),
     ),
     "ybreak": lambda: (
         "/api/export/figure",
@@ -269,6 +281,17 @@ def _objects(fig: Any, r: Any) -> tuple[dict[str, Any], dict[str, Any]]:
     return objects, texts
 
 
+def _requested(body: dict[str, Any]) -> list[dict[str, Any]]:
+    """The layers a request carries (a page's, panel by panel)."""
+    if "panels" in body:
+        return [
+            la
+            for p in body["panels"]
+            for la in (p["figure"].get("overrides") or {}).get("layers", [])
+        ]
+    return list((body.get("overrides") or {}).get("layers", []))
+
+
 def _hit(a: Any, b: Any) -> bool:
     return min(a.x1, b.x1) - max(a.x0, b.x0) > 1 and min(a.y1, b.y1) - max(a.y0, b.y0) > 1
 
@@ -315,6 +338,13 @@ def test_a_view_with_layers_collides_with_nothing(
     objects, texts = _objects(fig, r)
     page = fig.bbox
     problems: list[str] = []
+    # every layer asked for is drawn (a view that leaves one out is not "colliding with nothing")
+    asked = [la["kind"] for la in _requested(body)]
+    drawn = sorted(
+        k.split("@")[0] for k in objects if k.split("@")[0] in ("table", "inset", "image")
+    )
+    if sorted(asked) != drawn:
+        problems.append(f"asked {sorted(asked)}, drawn {drawn}")
     named = {**objects, **texts}
     for name, box in named.items():
         if box.x0 < -1 or box.y0 < -1 or box.x1 > page.x1 + 1 or box.y1 > page.y1 + 1:

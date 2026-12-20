@@ -242,9 +242,17 @@ def _legends_again(fig: Any) -> None:
 def fit_legends_around_layers(fig: Any) -> None:
     """The layout is final: an automatic legend that an inset graph or image now lies on is fitted
     again (``figure_legend_fit``). A figure with none of them is not touched."""
+    from quantized.calc.figure_layers import drop_tiny_insets
     from quantized.calc.figure_note_hits import LAYER_MARK
 
-    if any(getattr(c, LAYER_MARK, False) for ax in fig.axes for c in ax.child_axes):
+    def layers() -> bool:
+        return any(getattr(c, LAYER_MARK, False) for ax in fig.axes for c in ax.child_axes)
+
+    if not layers():
+        return
+    fig.canvas.draw()
+    drop_tiny_insets(fig)  # an inset with no room for its own axes goes, with a warning
+    if layers():
         _legends_again(fig)
 
 

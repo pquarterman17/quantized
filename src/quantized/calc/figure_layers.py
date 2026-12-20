@@ -301,17 +301,23 @@ def _draw_table(host: Any, spec: Mapping[str, Any], ov: Mapping[str, Any]) -> An
 # smallest plot area (width, height, inches) with room for its own tick labels
 _MIN_INSET_IN = (0.5, 0.3)
 _INSET_SMALL = (
-    "An inset graph would be too small on this figure to draw its axes and is not drawn; "
+    "An inset graph is too small on this figure to draw its axes and is not drawn; "
     "enlarge the figure or the inset."
 )
 
 
-def _too_small(host: Any, spec: Mapping[str, Any]) -> bool:
-    """Whether the inset's plot area (its ``at`` of the host axes) is under the minimum size."""
-    box = host.get_window_extent(host.figure.canvas.get_renderer())
-    dpi = float(host.figure.dpi)
-    w, h = spec["at"][2] * box.width / dpi, spec["at"][3] * box.height / dpi
-    return bool(w < _MIN_INSET_IN[0] or h < _MIN_INSET_IN[1])
+def drop_tiny_insets(fig: Any) -> None:
+    """The layout is final: an inset whose plot area is under the minimum size is taken off
+    again, with a warning (its axes would print on top of each other)."""
+    dpi = float(fig.dpi)
+    for ax in fig.axes:
+        for ins in list(ax.child_axes):
+            if not (getattr(ins, LAYER_MARK, False) and ins.lines):
+                continue
+            box = ins.get_window_extent(fig.canvas.get_renderer())
+            if box.width / dpi < _MIN_INSET_IN[0] or box.height / dpi < _MIN_INSET_IN[1]:
+                ins.remove()
+                note_figure_warning(_INSET_SMALL)
 
 
 def apply_layers(host: Any, ov: Mapping[str, Any]) -> list[Any]:
@@ -330,9 +336,6 @@ def apply_layers(host: Any, ov: Mapping[str, Any]) -> list[Any]:
     # Stacking is by list order, whatever the drawing order.
     drawn: dict[int, Any] = {}
     for i, spec in specs:
-        if spec["kind"] == "inset" and _too_small(host, spec):
-            note_figure_warning(_INSET_SMALL)
-            continue
         if spec["kind"] != "table":
             artist = {"inset": _draw_inset, "image": _draw_image}[spec["kind"]](host, spec)
             setattr(artist, LAYER_MARK, True)

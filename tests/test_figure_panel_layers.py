@@ -27,8 +27,11 @@ SERIES = [
     ("c", np.sin(X * 0.7) * 2 + 3.5),
 ]
 BREAK = {"x_breaks": [[4.5, 7.5]]}
-_RNG = np.random.default_rng(3)
-DENSE = [(f"d{k}", np.sin(X + k) * 2 + k * 0.4 + _RNG.normal(0, 0.5, X.size)) for k in range(9)]
+
+
+def _dense() -> list[tuple[str, Any]]:
+    rng = np.random.default_rng(3)  # built per test: no module-level generator
+    return [(f"d{k}", np.sin(X + k) * 2 + k * 0.4 + rng.normal(0, 0.5, X.size)) for k in range(9)]
 
 
 def _table(auto: bool, panel: int | None = 1) -> dict[str, Any]:
@@ -108,9 +111,9 @@ def _tables(fig: Any) -> list[Any]:
 def test_a_table_on_the_last_segment_stands_beside_the_row_with_every_segment_in_proportion(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    plain, _ = _break_fig(monkeypatch, [], series=DENSE)
+    plain, _ = _break_fig(monkeypatch, [], series=_dense())
     base = [a.get_position().width for a in _row_axes(plain)]
-    fig, warns = _break_fig(monkeypatch, [_table(auto=True)], series=DENSE)
+    fig, warns = _break_fig(monkeypatch, [_table(auto=True)], series=_dense())
     segs = _row_axes(fig)
     widths = [a.get_position().width for a in segs]
     assert len(segs) == 2
