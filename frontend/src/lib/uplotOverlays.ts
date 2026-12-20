@@ -88,7 +88,10 @@ export function errorBarsPlugin(
     hooks: {
       // The drawing is the startup chunk's (lib/uplotErrorDraw.ts); gap audit 4 G8's
       // band column is shaded under the lines (drawAxes), not barred.
-      drawAxes: (u: uPlot) => regionDecor()?.drawErrorBands(u, errorsByCol, color),
+      drawAxes: (u: uPlot) => {
+        regionDecor()?.drawErrorBands(u, errorsByCol, color);
+        regionDecor()?.drawErrorBars(u, errorsByCol, color, capHalfWidth, true); // crowded bars go under their curve
+      },
       draw: (u: uPlot) => regionDecor()?.drawErrorBars(u, errorsByCol, color, capHalfWidth),
     },
   };
@@ -137,7 +140,10 @@ export function errorSpansPlugin(
   return {
     hooks: {
       // As errorBarsPlugin: lib/uplotErrorDraw.ts draws; a band's X spans stay bars.
-      drawAxes: (u: uPlot) => regionDecor()?.drawErrorBands(u, spansByCol, color),
+      drawAxes: (u: uPlot) => {
+        regionDecor()?.drawErrorBands(u, spansByCol, color);
+        regionDecor()?.drawErrorSpans(u, spansByCol, color, capHalfWidth, true); // crowded bars go under their curve
+      },
       draw: (u: uPlot) => regionDecor()?.drawErrorSpans(u, spansByCol, color, capHalfWidth),
     },
   };

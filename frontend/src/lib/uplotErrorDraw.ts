@@ -9,6 +9,7 @@ import type uPlot from "uplot";
 
 import type { ErrorSpan } from "./errorbars";
 import type { ErrorBarPaint } from "./uplotErrorRange";
+import { CROWD_ALPHA, CROWD_WIDTH, crowdedBars } from "./errorBarCrowd";
 import { drawErrorBoxes, drawsErrorBox } from "./uplotErrorBox";
 import { isErrorBand } from "./uplotErrorRange";
 
@@ -56,15 +57,27 @@ export function offLogScale(u: uPlot, key: string, v: number): boolean {
   return (u.scales?.[key]?.distr as number | undefined) === 3 && !(v > 0);
 }
 
-/** `errorBarsPlugin`'s draw: symmetric vertical whiskers per column. */
-export function drawErrorBars(u: uPlot, errorsByCol: Map<number, (number | null)[]>, color: string, capHalfWidth: number): void {
+/** Thin a crowded column's bars so the line reads (lib/errorBarCrowd.ts); returns the cap to draw with (none). */
+function crowdInk(u: uPlot): number {
+  u.ctx.lineWidth = CROWD_WIDTH;
+  u.ctx.globalAlpha = CROWD_ALPHA;
+  return 0;
+}
+
+/** `errorBarsPlugin`'s draw: symmetric vertical whiskers per column. `under`: the pass before the series are stroked,
+ *  which draws the crowded columns only (the ordinary pass draws the others, over their line, as ever). */
+export function drawErrorBars(u: uPlot, errorsByCol: Map<number, (number | null)[]>, color: string, capHalfWidth: number, under = false): void {
   const { ctx } = u;
   const xs = u.data[0];
   beginErrorDraw(ctx, u.bbox);
   for (const [col, errs] of errorsByCol) {
     const ys = u.data[col];
     if (!ys || u.series[col]?.show === false || isErrorBand(u, col)) continue;
-    const cap = styleErrorDraw(u, col, color, capHalfWidth); // gap audit 2 #6
+    const crowded = crowdedBars(u, col);
+    if (crowded !== under) continue;
+    u.ctx.globalAlpha = 1;
+    const styled = styleErrorDraw(u, col, color, capHalfWidth); // gap audit 2 #6
+    const cap = crowded ? crowdInk(u) : styled;
     const scaleKey = u.series[col]?.scale ?? "y";
     const shift = sideShift(u, col);
     for (let i = 0; i < xs.length; i++) {
@@ -91,16 +104,21 @@ export function drawErrorBars(u: uPlot, errorsByCol: Map<number, (number | null)
   ctx.restore();
 }
 
-/** `errorSpansPlugin`'s draw: asymmetric Y and X whiskers per column. */
-export function drawErrorSpans(u: uPlot, spansByCol: Map<number, ErrorSpan[]>, color: string, capHalfWidth: number): void {
+/** `errorSpansPlugin`'s draw: asymmetric Y and X whiskers per column (`under`: as `drawErrorBars`). */
+export function drawErrorSpans(u: uPlot, spansByCol: Map<number, ErrorSpan[]>, color: string, capHalfWidth: number, under = false): void {
   const { ctx } = u;
   const xs = u.data[0];
   beginErrorDraw(ctx, u.bbox);
   for (const [col, spans] of spansByCol) {
     const ys = u.data[col];
     if (!ys || u.series[col]?.show === false) continue;
-    const cap = styleErrorDraw(u, col, color, capHalfWidth); // gap audit 2 #6
-    if (drawsErrorBox(u, col, spans)) {
+    const boxed = drawsErrorBox(u, col, spans);
+    const crowded = !boxed && crowdedBars(u, col);
+    if (crowded !== under) continue;
+    u.ctx.globalAlpha = 1;
+    const styled = styleErrorDraw(u, col, color, capHalfWidth); // gap audit 2 #6
+    const cap = crowded ? crowdInk(u) : styled;
+    if (boxed) {
       drawErrorBoxes(u, col, spans); // plan item 24: a rectangle, no crossbars
       continue;
     }
