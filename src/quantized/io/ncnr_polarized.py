@@ -28,15 +28,8 @@ __all__ = ["import_ncnr_dat", "import_ncnr_pnr"]
 
 
 # ── Polarized .pnr (tab-delimited, 2 header rows) ────────────────────────────
-_POL_REPLACEMENTS = (
-    ("++", "pp"), ("+-", "pm"), ("-+", "mp"), ("--", "mm"), ("+/-", "pm"), ("-/+", "mp"),
-)
-
-
-def _clean_polarization(label: str) -> str:
-    for old, new in _POL_REPLACEMENTS:
-        label = label.replace(old, new)
-    return label
+# Column names stay the file's own ("R++", "dR--"): they used to be rewritten to "Rpp" / "Rmm", a
+# name that appears nowhere in the file or the NCNR documentation.
 
 
 def import_ncnr_pnr(filepath: str | Path) -> DataStruct:
@@ -67,7 +60,7 @@ def import_ncnr_pnr(filepath: str | Path) -> DataStruct:
         raise ValueError(f"no numeric data in {path.name}")
     matrix = np.asarray(rows, dtype=float)
 
-    labels = [_clean_polarization(c) for c in col_names[1:]]
+    labels = [c.strip() for c in col_names[1:]]
     header_units = [units[j] if j < len(units) else "" for j in range(n_cols)]
     out_units = [angstrom_unit(u) for u in header_units[1:]]
 

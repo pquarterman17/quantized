@@ -1,7 +1,7 @@
 """Split a unit out of a column header: ``'Temp (C)'`` -> ``('C', 'Temp')``.
 
 Moved out of :mod:`quantized.io.delimited` (which had reached its 500-line
-ceiling) unchanged; ``delimited`` re-exports `_extract_units`, so its other
+ceiling); ``delimited`` re-exports `_extract_units`, so its other
 readers (``excel``, ``xrd_export_read``, ``import_parse``) keep one import
 path. Pure: a string in, two strings out.
 """
@@ -66,8 +66,35 @@ def _label_length(body: str, start: int) -> int:
     return end
 
 
+#: Bracketed words that say which pass or processing a column is, never a unit (Nanonis writes
+#: ``Current (A) [bwd] [filt]``). A closed list: an unknown bracket may be the unit itself.
+_COLUMN_TAGS = frozenset({"avg", "bwd", "filt", "fwd"})
+
+
+def _split_trailing_tags(header: str) -> tuple[str, str]:
+    """``'Current (A) [bwd] [filt]'`` -> ``('Current (A)', '[bwd] [filt]')``; no tags: ``''``.
+
+    Only a known tag or a sweep number (``[00001]``) counts, and only right after a ``(unit)``:
+    ``'Moment (filtered) [emu]'`` keeps its unit ``emu``.
+    """
+    body = header.rstrip()
+    tags: list[str] = []
+    while body.endswith("]"):
+        start = body.rfind("[")
+        word = body[start + 1 : -1].strip() if start > 0 else ""
+        if not (word.lower() in _COLUMN_TAGS or (word.isascii() and word.isdigit())):
+            break
+        tags.append(f"[{word}]")
+        body = body[:start].rstrip()
+    return (body, " ".join(reversed(tags))) if tags and body.endswith(")") else (header, "")
+
+
 def _extract_units(header: str) -> tuple[str, str]:
     """``'Temp (C)'`` -> ``('C', 'Temp')`` (also ``[...]``). Returns (unit, label)."""
+    body, tags = _split_trailing_tags(header)
+    found = _split_trailing_bracket(body, "(", ")") if tags else None
+    if found is not None:
+        return found[0], f"{found[1]} {tags}"
     for opener, closer in (("(", ")"), ("[", "]")):
         found = _split_trailing_bracket(header, opener, closer)
         if found is not None:

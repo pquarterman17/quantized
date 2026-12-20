@@ -635,15 +635,17 @@ describe("buildOpts defaultTrace", () => {
       expect(fmt(null as never, [-0.0000001, 1000], 0, 0, 1000)).toEqual(["0", "1000"]);
     });
 
-    it("auto mode draws a large-integer range as ×10⁴ mantissas, never grouped (UX audit 8 #8)", () => {
+    it("auto mode draws a large-integer range as ×10ⁿ mantissas from 1e5 on, never grouped (UX audit 8 #8)", () => {
       // Field axis from the owner's screenshot: -15,000..15,000, no fraction
       // digits needed. decimalsForIncrement(5000) floors to 0, matching the
       // Intl.NumberFormat default's own effective output at this magnitude
       // (no regression on the healthy axis the owner's report showed).
       const fmt = tickFormatter(undefined);
       const labels = fmt(null as never, [-15000, -10000, -5000, 0, 5000, 10000, 15000], 0, 0, 5000);
-      // Deliberately changed (UX audit 8 #8): was "-15,000" … "15,000", Intl-grouped.
-      expect(labels).toEqual(["−1.5", "−1.0", "−0.5", "0.0", "0.5", "1.0", "1.5"]);
+      // Deliberately changed (UX audit 8 #8): was "-15,000" … "15,000", Intl-grouped; then ×10⁴ mantissas,
+      // changed again for wavenumber axes (4000 ... 500, to 10000): up to five digits stay plain, ungrouped.
+      expect(labels).toEqual(["−15000", "−10000", "−5000", "0", "5000", "10000", "15000"]);
+      expect(fmt(null as never, [-150000, 0, 150000], 0, 0, 150000)).toEqual(["−1.5", "0.0", "1.5"]);
       expect(fmt(null as never, [-6000, 0, 6000], 0, 0, 6000)).toEqual(["−6000", "0", "6000"]);
     });
 

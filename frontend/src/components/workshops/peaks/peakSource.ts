@@ -3,6 +3,7 @@
 
 import type { XrdSourceInfo } from "../../../lib/api/peaks";
 import type { KaLines } from "../../../lib/xrdWavelength";
+import { fmtNum } from "../../../lib/format";
 import { kaLinesFromMetadata } from "../../../lib/xrdWavelength";
 
 export type ScanKind = "powder" | "rocking" | "reflectivity" | "map" | "other";
@@ -55,6 +56,25 @@ export function fitLines(
     return { ka1_a: s.ka1_a, ka2_a: s.ka2_a, ...(s.ka2_ratio != null ? { ka2_ratio: s.ka2_ratio } : {}) };
   }
   return on && scanKind(metadata) !== "rocking" ? kaLinesFromMetadata(metadata) : null;
+}
+
+/** A centroided (stick) spectrum: the parser marked it a list of peaks (a JCAMP peak table, an SPC m/z list),
+ *  not a sampled curve, so each point is already one line and has no width to measure. */
+export const isStickList = (metadata: Record<string, unknown> | undefined): boolean =>
+  metadata?.default_trace === "Scatter" && metadata.is2D !== true;
+
+/** Why a stick spectrum has no peaks to find, with its tallest sticks (by height) named so the user
+ *  still gets the list: null when the data are not a stick list, so a profile spectrum is never told this. */
+export function stickNote(
+  metadata: Record<string, unknown> | undefined, x: readonly number[], y: readonly number[], top = 5,
+): string | null {
+  if (!isStickList(metadata) || x.length === 0) return null;
+  const order = x.map((_, i) => i).filter((i) => Number.isFinite(y[i])).sort((a, b) => y[b]! - y[a]!).slice(0, top);
+  const tallest = order.map((i) => `${fmtNum(x[i]!)} (${fmtNum(y[i]!)})`).join(", ");
+  return (
+    `No peaks to find: this is a centroided (stick) spectrum, each of its ${x.length} points is already one line with no width, ` +
+    `and a peak search needs a peak at least 4 samples wide. Tallest sticks (x, height): ${tallest}.`
+  );
 }
 
 /** The empty-list message: "No peaks found." only when no candidate was removed; otherwise say so. */

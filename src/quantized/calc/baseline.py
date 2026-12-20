@@ -16,6 +16,7 @@ from scipy.sparse.linalg import spsolve
 
 from quantized.calc._clipfit import _iterative_clip_fit
 from quantized.calc._snip import snip_clip
+from quantized.calc.ascending_x import ascending_x
 
 __all__ = [
     "baseline_als",
@@ -227,6 +228,7 @@ def _iterative_refine(
     return bg
 
 
+@ascending_x("array")
 def estimate_background(
     x: ArrayLike,
     y: ArrayLike,

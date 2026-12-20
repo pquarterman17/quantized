@@ -187,6 +187,17 @@ describe("prefill", () => {
     ]);
   });
 
+  it("splits a .pnr that keeps the file's own names (R++, dR++, R--, dR--), each with its own error column", () => {
+    const pnr = ds("p", {
+      labels: ["dQ", "R++", "dR++", "R--", "dR--"],
+      units: ["A-1", "arb. units", "arb. units", "arb. units", "arb. units"],
+    });
+    expect(defaultChannels(pnr)).toEqual([
+      { datasetId: "p", rCol: 1, drCol: 2, dqCol: 0, dqIsFwhm: false, spin: "+" },
+      { datasetId: "p", rCol: 3, drCol: 4, dqCol: 0, dqIsFwhm: false, spin: "-" },
+    ]);
+  });
+
   it("reads spin from reflectometry labels", () => {
     expect(spinFromLabel("R++")).toBe("+");
     expect(spinFromLabel("Rmm")).toBe("-");

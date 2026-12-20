@@ -151,9 +151,9 @@ describe("reflectometry recipe resolves against real parser shapes (findings 1+2
   });
 
   it("resolves CLEANLY against a single non-spin-flip channel of io/ncnr.py's import_ncnr_pnr (.pnr) shape", () => {
-    // `_clean_polarization` turns a raw "R++"/"R--" header into "Rpp"/"Rmm" --
-    // verified against tests/fixtures/baselines/pnr_bilayer_spin_pair.pnr's
-    // own header row (Q dQ R++ dR++ R-- dR--). Each spin channel is checked
+    // Older imports turned a raw "R++"/"R--" header into "Rpp"/"Rmm" (the parser now keeps the
+    // file's own names, tests/fixtures/baselines/pnr_bilayer_spin_pair.pnr: Q dQ R++ dR++ R-- dR--).
+    // Each spin channel is checked
     // in isolation here (never both at once -- see the very real ambiguity
     // case below).
     for (const label of ["Rpp", "Rmm", "Rpm", "Rmp"]) {
@@ -197,11 +197,9 @@ describe("reflectometry/M(H) aliases guarded against the real io/ source (findin
   const ncnrPy = readIo("ncnr_polarized.py");
   const qdPy = readIo("qd.py");
 
-  it("io/ncnr_polarized.py's polarization-cleaning table still spells the non-spin-flip/spin-flip channels this recipe aliases", () => {
-    expect(ncnrPy).toContain('("++", "pp")');
-    expect(ncnrPy).toContain('("--", "mm")');
-    expect(ncnrPy).toContain('("+-", "pm")');
-    expect(ncnrPy).toContain('("-+", "mp")');
+  it("io/ncnr_polarized.py keeps a .pnr file's own spin names (R++, R--, R+-, R-+); the recipe's Rpp/Rmm aliases remain for older saved datasets", () => {
+    expect(ncnrPy).toContain("labels = [c.strip() for c in col_names[1:]]");
+    expect(ncnrPy).not.toContain("_clean_polarization");
   });
 
   it("io/ncnr_polarized.py's refl1d-fit cross-section label list still names 'R'", () => {

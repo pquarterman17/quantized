@@ -138,8 +138,9 @@ describe("usePeakManualEdits", () => {
     ));
     expect(overlayFitted).toHaveBeenLastCalledWith(
       expect.objectContaining({ id: "d1" }),
-      [expect.objectContaining({ center: 1 })],
+      expect.objectContaining({ peaks: [expect.objectContaining({ center: 1 })] }),
       expect.objectContaining({ fullX: [0, 1, 2] }),
+      null,
     );
   });
 });

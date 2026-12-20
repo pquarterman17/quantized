@@ -94,3 +94,26 @@ def test_a_figure_with_no_such_corner_is_untouched(monkeypatch: pytest.MonkeyPat
         "center",
         "center_baseline",
     }
+
+
+def test_a_long_x_number_inside_the_axis_stays_centred_on_its_tick(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """-50000 on a 2.5 in M(H) figure reaches the corner from a tick well inside the frame: moved
+    by half its width it read as another field. The Y number gives way instead."""
+    field = [-60000.0 + 3000.0 * i for i in range(41)]
+    body = {
+        "dataset": {
+            "time": field, "values": [[h / 6e7] for h in field], "labels": ["Moment"],
+            "units": ["emu"], "metadata": {"x_column_name": "Field", "x_column_unit": "Oe"},
+        },
+        "fmt": "png", "dpi": 300, "y_keys": [0], "width_in": 2.5, "height_in": 1.875,
+    }
+    fig = _figure(monkeypatch, body)
+    ax, rend = fig.axes[0], fig.canvas.get_renderer()
+    labels = [t for t in ax.xaxis.get_ticklabels() if t.get_visible() and t.get_text().strip()]
+    assert any("50000" in t.get_text() for t in labels)
+    for t in labels:
+        bb = t.get_window_extent(rend)
+        tick = ax.transData.transform((t.get_position()[0], 0.0))[0]
+        assert abs((bb.x0 + bb.x1) / 2 - tick) < 2.0, t.get_text()
