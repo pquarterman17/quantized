@@ -79,10 +79,18 @@ def footnote(ax: Any, note: str | None) -> Any:
     data. ``None`` when there is no note."""
     if not note:
         return None
+    from quantized.calc.figure_group_notes import (
+        wrap_footnote,  # a line wider than the figure wraps
+    )
+
     fig = ax.figure
     setattr(fig, NOTE_BAND_ATTR, True)
+    text = wrap_footnote(fig, note)
+    first = take_footer_line(fig)
+    for _ in range(text.count(chr(10))):  # one footer line claimed for each wrapped line
+        take_footer_line(fig)
     return fig.text(
-        0.01, footer_y(fig, take_footer_line(fig)), safe_mathtext_label(note), ha="left",
+        0.01, footer_y(fig, first), safe_mathtext_label(text), ha="left",
         va="bottom", fontsize="small", style="italic", color="0.4",
     )
 

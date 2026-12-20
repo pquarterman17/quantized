@@ -27,12 +27,14 @@ from collections.abc import Sequence
 from typing import Any
 
 from quantized.calc.figure_table_cells import Cell, cell_of, plot_axes
-from quantized.calc.figure_table_fit import MIN_PT, need_inches
+from quantized.calc.figure_table_fit import MIN_PT, fit_columns, need_inches
 from quantized.calc.figure_table_legend import COVERS, keep_clear_of_legend
+from quantized.calc.figure_table_place import box_cost
 from quantized.calc.figure_table_refit import refit_table
 from quantized.calc.figure_warnings import note_figure_warning
 
 __all__ = [
+    "fit_legends_around_layers",
     "GAP_IN", "MIN_SHARE", "RELAXED_SHARE", "defer_beside", "mark_break_row", "place_beside_tables",
 ]
 
@@ -221,10 +223,29 @@ def _place(
         bottom = (top - h_in / height_in - pos.y0) / pos.height
         table._bbox = [(x0 - pos.x0) / pos.width, bottom, wf, hf]
         table.set_fontsize(size)
+        fit_columns(host, table, _cells, size, _header)
         table.set_clip_on(False)
         table.set_clip_path(None)
         top -= (h_in + _STACK_IN) / height_in
     return True
+
+
+def _legends_again(fig: Any) -> None:
+    """The plots narrowed for a table: a legend fitted before that (to the wider plot) is fitted
+    again, so it neither runs over its narrower plot nor onto an inset or image beside it."""
+    from quantized.calc.figure_legend_fit import fit_legends
+
+    fig.canvas.draw()
+    fit_legends(fig)
+
+
+def fit_legends_around_layers(fig: Any) -> None:
+    """The layout is final: an automatic legend that an inset graph or image now lies on is fitted
+    again (``figure_legend_fit``). A figure with none of them is not touched."""
+    from quantized.calc.figure_note_hits import LAYER_MARK
+
+    if any(getattr(c, LAYER_MARK, False) for ax in fig.axes for c in ax.child_axes):
+        _legends_again(fig)
 
 
 def place_beside_tables(fig: Any) -> None:
@@ -232,14 +253,23 @@ def place_beside_tables(fig: Any) -> None:
     entries = fig.__dict__.pop(_ATTR, None)
     if not entries:
         return
-    for host, table, cells, header, size, _pr, beside in entries:
+    waiting = []
+    for host, table, cells, header, size, pr, beside in entries:
         if not beside:
-            refit_table(host, table, cells, header, size, grow_only=True)
-    waiting = [e for e in entries if e[6]]
+            auto = bool(getattr(table, "_qz_auto", False))
+            refit_table(host, table, cells, header, size, grow_only=True, spot=auto)
+            # The final layout (a legend below the plot, a note) can leave an
+            # app-placed table no clear place that it had when it was drawn: beside, as then.
+            left, bottom, w, h = (float(v) for v in table._bbox)
+            if auto and box_cost(host, (left, bottom, w, h))[0] > 0:
+                beside = True
+        if beside:
+            waiting.append((host, table, cells, header, size, pr, True))
     if not waiting:
         return
     if _single_plot(fig, waiting[0][0]):
-        _place(fig, waiting[0][0], waiting, None)
+        if _place(fig, waiting[0][0], waiting, None):
+            _legends_again(fig)
         return
     groups: dict[tuple[float, ...], list[Any]] = {}
     for e in waiting:  # one plot (twins included) = one group, in the order drawn
@@ -247,10 +277,13 @@ def place_beside_tables(fig: Any) -> None:
     if fig.get_layout_engine() is not None:  # the layout is final: freeze it, so it holds the move
         fig.canvas.draw()
         fig.set_layout_engine("none")
+    placed = False
     for group in groups.values():
         host = group[0][0]
         cell = cell_of(fig, host, min(w[5] for w in group))
         if cell is None:
             _fall_back(fig, group[0][0], group, None, can_beside=False)
         else:
-            _place(fig, host, group, cell)
+            placed = _place(fig, host, group, cell) or placed
+    if placed:
+        _legends_again(fig)

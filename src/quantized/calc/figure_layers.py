@@ -45,7 +45,14 @@ from matplotlib.ticker import FixedLocator, NullLocator
 from quantized.calc.figure_fit_label import place_marked_fit_labels
 from quantized.calc.figure_note_hits import LAYER_MARK
 from quantized.calc.figure_table_beside import defer_beside
-from quantized.calc.figure_table_fit import auto_table_box, drop_printed_rows, on_text, table_box
+from quantized.calc.figure_table_fit import (
+    auto_table_box,
+    drop_printed_rows,
+    fit_columns,
+    on_text,
+    table_box,
+)
+from quantized.calc.figure_warnings import note_figure_warning
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["apply_layers", "validate_layers"]
@@ -270,8 +277,10 @@ def _draw_table(host: Any, spec: Mapping[str, Any], ov: Mapping[str, Any]) -> An
         else:
             *box, size = table_box(host, cells, spec["at"], _TEXT_SIZE, header)
     table = host.table(cellText=cells, cellLoc="center", bbox=box)
+    table._qz_auto = auto  # an app-placed table is moved off what the final layout put under it
     table.auto_set_font_size(False)
     table.set_fontsize(size)
+    fit_columns(host, table, cells, size, header)
     if header:
         for j in range(width):
             table[0, j].set_text_props(fontweight="bold")
@@ -287,6 +296,22 @@ def _draw_table(host: Any, spec: Mapping[str, Any], ov: Mapping[str, Any]) -> An
     return table
 
 
+# smallest plot area (width, height, inches) with room for its own tick labels
+_MIN_INSET_IN = (0.5, 0.3)
+_INSET_SMALL = (
+    "An inset graph would be too small on this figure to draw its axes and is not drawn; "
+    "enlarge the figure or the inset."
+)
+
+
+def _too_small(host: Any, spec: Mapping[str, Any]) -> bool:
+    """Whether the inset's plot area (its ``at`` of the host axes) is under the minimum size."""
+    box = host.get_window_extent(host.figure.canvas.get_renderer())
+    dpi = float(host.figure.dpi)
+    w, h = spec["at"][2] * box.width / dpi, spec["at"][3] * box.height / dpi
+    return bool(w < _MIN_INSET_IN[0] or h < _MIN_INSET_IN[1])
+
+
 def apply_layers(host: Any, ov: Mapping[str, Any]) -> list[Any]:
     """Draw ``ov["layers"]`` (see the module doc) over ``host``, in order
     (a later layer on top); returns the artists drawn. ``host`` is the main
@@ -297,12 +322,26 @@ def apply_layers(host: Any, ov: Mapping[str, Any]) -> list[Any]:
     # legend), as the screen mounts the layers after the legend.
     legend = host.get_legend()
     base = max(_ZORDER, legend.get_zorder() + 1 if legend is not None else 0)
-    for i, spec in enumerate(ov.get("layers") or []):
+    specs = list(enumerate(ov.get("layers") or []))
+    # Insets and images first: an app-placed table keeps clear of them (they are obstacles like
+    # notes, ``figure_note_hits``), so they must stand before the table looks for its place.
+    # Stacking is by list order, whatever the drawing order.
+    drawn: dict[int, Any] = {}
+    for i, spec in specs:
+        if spec["kind"] == "inset" and _too_small(host, spec):
+            note_figure_warning(_INSET_SMALL)
+            continue
+        if spec["kind"] != "table":
+            artist = {"inset": _draw_inset, "image": _draw_image}[spec["kind"]](host, spec)
+            setattr(artist, LAYER_MARK, True)
+            drawn[i] = artist
+    for i, spec in specs:
         if spec["kind"] == "table":
             artist = _draw_table(host, spec, ov)
-        else:
-            artist = {"inset": _draw_inset, "image": _draw_image}[spec["kind"]](host, spec)
-        setattr(artist, LAYER_MARK, True)
-        artist.set_zorder(base + i)  # stacked in list order, as the screen's boxes are
-        out.append(artist)
+            setattr(artist, LAYER_MARK, True)
+            drawn[i] = artist
+    for i, _spec in specs:
+        if i in drawn:
+            drawn[i].set_zorder(base + i)  # stacked in list order, as the screen's boxes are
+            out.append(drawn[i])
     return out

@@ -36,10 +36,12 @@ from matplotlib.legend import Legend
 from matplotlib.path import Path
 from matplotlib.transforms import Bbox
 
+from quantized.calc.figure_footer import footer_band
 from quantized.calc.figure_ink_hits import marker_hits, tick_hits
 from quantized.calc.figure_legend_face import set_face
-from quantized.calc.figure_note_hits import obstacle_hits
+from quantized.calc.figure_note_hits import layer_hits, obstacle_hits
 from quantized.calc.figure_title_fit import FLOOR, MIN_PT, single_frame
+from quantized.calc.figure_warnings import note_figure_warning
 
 __all__ = ["READING_FACE_ALPHA", "curve_hits", "fit_legends"]
 
@@ -83,6 +85,12 @@ def curve_hits(fig: Figure, bb: Any) -> int:
                 hit = bool(Path(pts[ok]).intersects_bbox(box, filled=False))
             n += hit
     return n
+
+
+_LEGEND_ON_LAYER = (
+    "The legend has no free place on the plot and covers an inset graph or image; "
+    "enlarge the figure or move the layer."
+)
 
 
 def _auto(leg: Legend) -> bool:
@@ -157,12 +165,19 @@ _CORNERS = ("upper left", "lower right", "lower left", "upper center", "lower ce
 
 
 def _clear_corner(run: _Run, ai: int) -> bool:
-    """Symbols (no curve) touch an automatic legend: the first other place that touches nothing."""
+    """Symbols (no curve) or a layer touch an automatic legend: the first other place that touches
+    nothing, or, when a layer is what is in the way, that touches no layer and no more of the
+    data than where the legend stood."""
+    start = run.box(ai)[0]
+    base = curve_hits(run.fig, start) + marker_hits(run.fig, start)
     for loc in _CORNERS:
         run.do(_loc_op(ai, loc))
         bb, frame, page = run.box(ai)
-        hits = curve_hits(run.fig, bb) + marker_hits(run.fig, bb) + obstacle_hits(run.fig, bb)
-        if not _outside(bb, frame, page) and hits < 1:
+        data = curve_hits(run.fig, bb) + marker_hits(run.fig, bb)
+        hits = data + obstacle_hits(run.fig, bb)
+        if _outside(bb, frame, page):
+            continue
+        if hits < 1 or (obstacle_hits(run.fig, bb) < 1 and data <= base):
             return True
     run.do(_loc_op(ai, "best"))
     return False
@@ -238,6 +253,7 @@ def _below(run: _Run, ai: int, size: float, rend: Any) -> bool:
     if n > _MAX_ENTRIES:
         return False
     off0 = _texts_off_page(run)
+    foot = footer_band(fig) * fig.bbox.height if getattr(fig, "_qz_footer_lines", 0) else 0.0
     for s in _BELOW:
         pt = max(size * s, MIN_PT)
         for ncol in sorted({n, -(-n // 2), -(-n // 3), -(-n // 4), 1}, reverse=True):
@@ -247,7 +263,7 @@ def _below(run: _Run, ai: int, size: float, rend: Any) -> bool:
             leg = _leg(ax).get_window_extent(rend)
             if leg.width > fig.bbox.width - 2 * _PAD_PX:
                 continue
-            need = max(0.0, 2 * _PAD_PX + leg.height - below)
+            need = max(0.0, 2 * _PAD_PX + leg.height - (below - foot))  # never down onto a footnote
             if need > (1.0 - FLOOR) * base.height:
                 continue
             h = fig.bbox.height
@@ -306,7 +322,7 @@ def _fit_one(run: _Run, ai: int) -> int:
         if leg.get_texts()
         else float(leg.prop.get_size_in_points())
     )
-    if (covered or labelled) and not wide and curve_hits(fig, bb) == 0:
+    if (covered or labelled) and not wide and (curve_hits(fig, bb) == 0 or labelled):
         if _clear_corner(run, ai):
             return 1
         if labelled and not covered and _below(run, ai, size, rend):
@@ -323,6 +339,10 @@ def _fit_one(run: _Run, ai: int) -> int:
                 break
     leg = _leg(fig.axes[ai])
     bb = run.box(ai)[0]
+    if layer_hits(fig, bb) >= 1 and _below(run, ai, size, rend):
+        bb = run.box(ai)[0]  # no free corner: below the plot, as for an Origin bar label
+    if layer_hits(fig, bb) >= 1:
+        note_figure_warning(_LEGEND_ON_LAYER)  # no free place at all: said, never silent
     if curve_hits(fig, bb) + marker_hits(fig, bb) >= 1:
         run.do(_face_op(ai, _paper(fig, fig.axes[ai]), bool(leg.get_frame_on())), draw=False)
     return 1
@@ -393,5 +413,7 @@ def fit_legends(fig: Figure) -> int:
         leg = _leg(ax)
         if leg is None or leg.axes is not ax or not leg.get_visible():
             continue
-        changed += _fit_one(run, ai) if _auto(leg) else _face_placed(run, ai, leg)
+        # the app's own place (``figure_legend_order``), not the user's, is fitted too
+        auto = _auto(leg) or bool(getattr(leg, "_qz_app_placed", False))
+        changed += _fit_one(run, ai) if auto else _face_placed(run, ai, leg)
     return changed

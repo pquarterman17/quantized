@@ -54,6 +54,7 @@ from quantized.calc.figure_break_marks import (
 )
 from quantized.calc.figure_break_range import apply_break_y_range
 from quantized.calc.figure_break_rows import draw_panel_row_points, panel_row_states, plain_kwargs
+from quantized.calc.figure_break_title import keep_xlabel_clear
 from quantized.calc.figure_cut_note import apply_line_cut_note
 from quantized.calc.figure_errorbars import apply_error_bars
 from quantized.calc.figure_layout import apply_figure_layout
@@ -325,8 +326,7 @@ def render_breaks_impl(
     fonts = ov.get("text_fonts")  # legend / plot-title font (calc.figure_text_fonts)
     sup = fig.suptitle(title) if title else None
     style_title(sup, fonts)
-    if x_label:
-        fig.supxlabel(x_label)
+    x_title = fig.supxlabel(x_label) if x_label else None
     if y_label:
         axes[0].set_ylabel(y_label)
     if handles:
@@ -347,4 +347,5 @@ def render_breaks_impl(
     apply_figure_layout(fig, ov, default_tight=False)
     if not ov.get("margins"):
         reserve_title_room(fig, sup, fonts)  # a big plot title shrinks the plot, never overlaps it
+    keep_xlabel_clear(fig, axes, x_title)  # a title over the tick labels is raised clear of them
     return savefig_bytes(fig, fmt, dpi=dpi, transparent=transparent)
