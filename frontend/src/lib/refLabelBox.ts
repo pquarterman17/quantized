@@ -1,4 +1,4 @@
-// A reference line's label on the canvas: its text on a backing in the plot's colour (gridlines and curves do not show through the
+// A reference line's label on the canvas: its text with a halo in the plot's colour (gridlines and ticks do not show through the
 // glyphs), clear of the tick marks and the frame, and a few px away from its own line. The export's twin is
 // `calc/figure_refline_box.py`; `tests/fixtures/wire/refline_look.json` pins the spec both read, and both use the same pad.
 import type { Reach } from "./noteFace";
@@ -34,17 +34,21 @@ export function refLabelBox(sp: RefLabelSpec, at: { x: number; y: number }, w: n
   return { left, top, width, height };
 }
 
-/** Paint the backing (in `paper`, opaque) and the text of a label whose box is `box`; the fill colour and opacity the caller set colour the text. */
+/** Paint a label: a halo (a stroke in `paper`, `REF_PAD_EM` of the font on every side) under the glyphs, then the text in the fill colour and
+ *  opacity the caller set. The halo clears gridlines and ticks under the letters and hides no more of a curve than the letters do. */
 export function paintLabel(ctx: CanvasRenderingContext2D, text: string, box: LabelBox, ascent: number, fontPx: number, paper: string | undefined): void {
   const pad = REF_PAD_EM * fontPx;
-  ctx.save();
-  if (paper) {
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = paper;
-    ctx.fillRect(box.left, box.top, box.width, box.height);
-  }
-  ctx.restore();
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
+  if (paper) {
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = paper;
+    ctx.lineWidth = 2 * pad;
+    ctx.lineJoin = "round";
+    ctx.setLineDash([]);
+    ctx.strokeText(text, box.left + pad, box.top + pad + ascent);
+    ctx.restore();
+  }
   ctx.fillText(text, box.left + pad, box.top + pad + ascent);
 }

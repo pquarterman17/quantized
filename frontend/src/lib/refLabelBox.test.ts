@@ -28,17 +28,19 @@ function ticks(into: number): Rect[] {
   return out;
 }
 
-function stage(into: number) {
-  const fills: { x: number; y: number; w: number; h: number; style: string }[] = [];
+function stage(into: number, curve?: number[]) {
+  const fills: { x: number; y: number; w: number; h: number; style: string; width: number; fill: string }[] = [];
   const texts: { t: string; x: number; y: number }[] = [];
   const ctx = {
     save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, setLineDash() {},
-    fillRect(x: number, y: number, w: number, h: number) { fills.push({ x, y, w, h, style: String(ctx.fillStyle) }); },
+    // The halo is a stroke under the text; its box is the text's own plus the pad (10 px font: 1.5), the font box 8 + 2 high.
+    strokeText(t: string, x: number, y: number) { fills.push({ x: x - 1.5, y: y - 9.5, w: t.length * 6 + 3, h: 13, style: String(ctx.strokeStyle), width: ctx.lineWidth, fill: "" }); },
     fillText(t: string, x: number, y: number) { texts.push({ t, x, y }); },
     measureText: (t: string) => ({ width: t.length * 6 }),
-    lineWidth: 1, globalAlpha: 1, strokeStyle: "", fillStyle: "", font: "10px sans-serif", textAlign: "left", textBaseline: "alphabetic",
+    lineWidth: 1, lineJoin: "miter", globalAlpha: 1, strokeStyle: "", fillStyle: "", font: "10px sans-serif", textAlign: "left", textBaseline: "alphabetic",
   };
-  const u = { ctx, bbox: FRAME, scales: { x: {}, y: {} }, valToPos: (v: number, s: string) => (s === "x" ? 10 + v : 120 - v), redraw: vi.fn() } as unknown as uPlot;
+  const u = { ctx, bbox: FRAME, scales: { x: {}, y: {} }, valToPos: (v: number, s: string) => (s === "x" ? 10 + v : 120 - v), redraw: vi.fn(),
+    ...(curve ? { data: [curve.map((_, i) => (i * 200) / (curve.length - 1)), curve], series: [{}, { width: 1, scale: "y" }] } : {}) } as unknown as uPlot;
   rememberTicks(u, "marks", ticks(into));
   return { u, fills, texts, ctx };
 }
@@ -54,11 +56,12 @@ describe("a label's box on the canvas", () => {
   }
   cases.push(["x with no place", { id: "r", axis: "x", value: 50, label: "Tc" }], ["y with no place", { id: "r", axis: "y", value: 50, label: "Tc" }]);
 
-  it.each(cases)("%s stays off the ticks and the frame, %d px from its line, on the paper", (_n, ln) => {
+  it.each(cases)("%s stays off the ticks and the frame, %d px from its line, with a paper halo", (_n, ln) => {
     const { u, fills } = stage(TICK);
     draw(u, [ln]);
     const [box] = fills;
     expect(box.style).toBe(PAPER);
+    expect(box.width).toBeGreaterThan(0);
     const r = { left: box.x, top: box.y, width: box.w, height: box.h };
     expect(ticks(TICK).some((t) => meets(r, t))).toBe(false);
     expect(r.left).toBeGreaterThanOrEqual(FRAME.left);
@@ -114,5 +117,33 @@ describe("the tick marks drawn after the labels", () => {
     rememberTicks(u, "marks", ticks(TICK));
     await Promise.resolve();
     expect((u as unknown as { redraw: ReturnType<typeof vi.fn> }).redraw).toHaveBeenCalledTimes(1); // settled
+  });
+});
+
+
+describe("a label on a drawn curve", () => {
+  const flat = Array.from({ length: 41 }, () => 88); // y px 32: across the first row (28 to 41), 12 px under the frame top
+  it("moves to a free row, and onto no curve", () => {
+    const { u, fills } = stage(TICK, flat);
+    draw(u, [{ id: "r", axis: "x", value: 50, label: "Tc" }]);
+    const [b] = fills;
+    expect(b.y).toBe(FRAME.top + TICK + 2 + 13 + 2); // row 1: 28 + the row (13) + the gap (2)
+    expect(b.y > 32 || b.y + b.h < 32).toBe(true);
+  });
+  it("takes the other side of its line before it goes down a row", () => {
+    const { u, fills } = stage(TICK, Array.from({ length: 41 }, (_, i) => (i < 20 ? 0 : 88))); // the curve is only right of x = 110
+    draw(u, [{ id: "r", axis: "x", value: 100, label: "Tc" }]);
+    const [b] = fills;
+    expect(b.y).toBe(FRAME.top + TICK + 2);
+    expect(b.x + b.w).toBeLessThanOrEqual(110 - GAP); // left of its line (110)
+  });
+  it("with no free place keeps its place, its halo, and does not paint over the curve", () => {
+    const saw = Array.from({ length: 41 }, (_, i) => (i % 2 ? 2 : 98)); // fills the plot from edge to edge
+    const { u, fills, texts } = stage(TICK, saw);
+    draw(u, [{ id: "r", axis: "x", value: 50, label: "Tc" }]);
+    expect(texts).toHaveLength(1);
+    expect(fills).toHaveLength(1);
+    expect(fills[0].y).toBe(FRAME.top + TICK + 2); // row 0, where it would have stood
+    expect(fills[0].width).toBe(3); // a halo of 1.5 px round the glyphs, not a box
   });
 });

@@ -25,7 +25,7 @@ import { shadeBox } from "./regionShadeHit";
 import { openFigureDialog } from "../store/figureDialogs";
 import { labelMetrics, paintLabel, refLabelBox, REF_PAD_EM, REF_ROW_GAP } from "./refLabelBox";
 import { refLabelBoxes, refLabelRows } from "./refLabelRows";
-import { labelReach, tickReach, type Reach } from "./noteFace";
+import { labelReach, noteCrossed, tickReach, type Reach } from "./noteFace";
 import { hasLabelLook, refLabelSpec, refLabelText, refLineStyle } from "./refLineLook";
 import { drawReferenceStick } from "./referenceStickOverlay";
 import type { RefLine, RegionShade } from "./types";
@@ -256,7 +256,16 @@ export function refLinePlugin(
         });
         const top1 = refLabelSpec("x");
         const gap = Math.abs(top1.dx) * pr;
-        const spots = refLabelRows(named, [left + gap / 2, left + width - gap / 2], gap);
+        const rowH = base.height + 2 * REF_PAD_EM * fontPx;
+        const rowBox = (row: number, at: number, w: number) => ({ left: at, top: top + reach.top + top1.dy * pr + row * (rowH + REF_ROW_GAP * pr), width: w, height: rowH });
+        // A place on a drawn curve or its markers is skipped while another side or row is free (the export's twin: calc/figure_refline_curves.py).
+        const hits = u.data
+          ? (i: number, at: number, row: number): boolean => {
+              const b = rowBox(row, at, named[i].width);
+              return b.top + b.height > top + height || noteCrossed(u, b);
+            }
+          : undefined;
+        const spots = refLabelRows(named, [left + gap / 2, left + width - gap / 2], gap, hits);
         const boxes: { left: number; top: number; width: number; height: number }[] = [];
         refLabelBoxes.set(u, boxes);
         for (const ln of lines) {
@@ -281,9 +290,8 @@ export function refLinePlugin(
             else if (!ln.stick && ln.label) {
               const spot = spots[named.findIndex((n) => n.ln === ln)];
               const w = ctx.measureText(ln.label).width;
-              const box = spot && refLabelBox(top1, { x: spot.left, y: top + spot.row * (base.height + 2 * REF_PAD_EM * fontPx + REF_ROW_GAP * pr) }, w, base.height, fontPx, reach, pr);
+              const box = spot && rowBox(spot.row, spot.left, w + 2 * REF_PAD_EM * fontPx);
               if (box) {
-                box.left = spot.left; // the rows placed the box itself
                 if (box.top + box.height <= top + height) {
                   paintLabel(ctx, ln.label, box, base.ascent, fontPx, opts?.paper);
                   boxes.push(box);
