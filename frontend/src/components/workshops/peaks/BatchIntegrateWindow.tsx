@@ -11,6 +11,7 @@ import ToolWindow from "../../overlays/ToolWindow";
 import { WorkbenchMessage } from "../workbench/WorkbenchParts";
 import BatchIntegrateResults from "./BatchIntegrateResults";
 import BatchColumnMatch from "../analysisselection/BatchColumnMatch";
+import RowsLeftOutLines from "../analysisselection/RowsLeftOutLines";
 import BatchWindowsEditor from "./BatchWindowsEditor";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
@@ -56,6 +57,7 @@ function BatchIntegrateBody({ seedPeaks, onClose }: {
           </Checkbox>
         ))}
       </div>
+      <RowsLeftOutLines ids={b.picked} />
 
       <div style={{ marginTop: 8 }}>
         <BatchWindowsEditor windows={b.windows} onChange={b.setWindows} seed={b.seedWindows} roi={b.roi} disabled={b.busy} />
