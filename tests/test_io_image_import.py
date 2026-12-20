@@ -169,3 +169,27 @@ def test_corrupt_image_is_refused_cleanly(tmp_path: Path) -> None:
     q.write_bytes(b"hello")
     with pytest.raises(ValueError, match="not a readable image"):
         import_auto(q)
+
+
+def _palette_image(path: Path, entries: list[int], size: tuple[int, int] = (4, 2)) -> Path:
+    im = Image.new("P", size)
+    im.putpalette(entries + [0] * (768 - len(entries)))
+    im.putdata([k % 4 for k in range(size[0] * size[1])])
+    im.save(path)
+    return path
+
+
+def test_grey_palette_image_is_its_exact_grey_map(tmp_path: Path) -> None:
+    """Microscope TIFFs store grey through a palette: that is a map, not a colour
+    picture, and 4 stays 4 (the luminance sum gave 3.9999999999999996)."""
+    grey = [4, 4, 4, 7, 7, 7, 200, 200, 200, 255, 255, 255, 255, 0, 0]  # the red one is unused
+    ds = image_import.import_image(_palette_image(tmp_path / "g.tif", grey))
+    assert "picture" not in ds.metadata and ds.metadata["map_shape"] == [2, 4]
+    assert set(ds.values[:, 2]) == {4.0, 7.0, 200.0, 255.0}
+    assert ds.metadata["image_mode"] == "P" and "exact" in ds.metadata["image_conversion"]
+
+
+def test_a_palette_with_a_used_colour_stays_a_picture(tmp_path: Path) -> None:
+    colour = [4, 4, 4, 7, 7, 7, 200, 200, 200, 255, 0, 0]
+    ds = image_import.import_image(_palette_image(tmp_path / "c.tif", colour))
+    assert "picture" in ds.metadata

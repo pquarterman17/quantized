@@ -21,7 +21,9 @@ luminance with the ITU-R BT.601 weights Pillow's own greyscale conversion uses,
 ``L = 0.299 R + 0.587 G + 0.114 B``, computed in floating point from the 8-bit
 channels (not rounded back to an integer). Pass ``channel="R"``/``"G"``/``"B"``
 (or ``"A"`` for an alpha channel) to take that one channel unchanged.
-Palette images are expanded to RGB first.
+Palette images are expanded to RGB first, except that a palette whose used entries
+are all grey (R = G = B, as microscope TIFFs store them) is a greyscale image: it
+gives its exact grey levels.
 
 **Orientation.** An EXIF orientation (a phone JPEG stored sideways) is applied,
 so the map shows the picture as a viewer does; the value is recorded as
@@ -93,6 +95,22 @@ def _open(path: Path, limit: int = MAX_MAP_POINTS) -> Any:
     return im
 
 
+def _grey_palette(im: Any) -> Any:
+    """A palette frame that shows only greys, as its exact greyscale frame; any
+    other frame as it is. Entries no pixel uses do not matter; transparency does
+    (the picture path flattens it)."""
+    if im.mode != "P" or "transparency" in im.info:
+        return im
+    rgb = im.convert("RGB")
+    arr = np.asarray(rgb)
+    if not (np.array_equal(arr[..., 0], arr[..., 1]) and np.array_equal(arr[..., 1], arr[..., 2])):
+        return im
+    grey = rgb.getchannel("R")
+    grey.format = im.format
+    grey.info = dict(im.info)
+    return grey
+
+
 def _intensity(im: Any, channel: str) -> tuple[NDArray[np.float64], str]:
     """``(2-D float64 plane, how it was obtained)`` for the current frame."""
     if channel not in CHANNELS:
@@ -148,14 +166,19 @@ def _upright(im: Any) -> tuple[Any, int]:
 
 def _frame_book(im: Any, path: Path, channel: str, page: int | None) -> DataStruct:
     im, orientation = _upright(im)
+    stored_mode = str(im.mode)
+    if channel == "luminance":
+        im = _grey_palette(im)
     z, how = _intensity(im, channel)
+    if stored_mode == "P" and im.mode == "L":
+        how = "grey palette image, its exact grey levels"
     if orientation != 1:
         how += f"; turned upright by its EXIF orientation ({orientation})"
     h, w = z.shape
     meta: dict[str, Any] = {
         "source": str(path),
         "parser_name": "import_image",
-        "image_mode": str(im.mode),
+        "image_mode": stored_mode,
         "image_format": str(im.format or ""),
         "image_conversion": how,
         "image_size": [int(w), int(h)],
@@ -210,7 +233,10 @@ def read_image_books(path: str | Path, *, channel: str | None = None) -> list[Da
         n_frames = int(getattr(im, "n_frames", 1))
         w0, h0 = im.size
         one_page = n_frames == 1 and channel is None
-        if one_page and (not is_grey_mode(im.mode) or w0 * h0 > MAX_MAP_POINTS):
+        fits = w0 * h0 <= MAX_MAP_POINTS
+        if one_page and not (
+            fits and (is_grey_mode(im.mode) or _grey_palette(im).mode == "L")
+        ):
             return [_picture_frame(im, p)]
         if w0 * h0 > MAX_MAP_POINTS:  # a stack of pages, or one channel asked for: a grey map
             raise _size_error(w0, h0, MAX_MAP_POINTS)

@@ -305,7 +305,7 @@ function rawLayout(
     : rich
       ? measureRich(u.ctx, rich, annotationRichFont(baseFont, size, look))
       : u.ctx.measureText(a.text).width;
-  const { x: tx, align } = clampAnnotationLabelX(px, textWidth, 6, 0, canvasW);
+  const { x: tx, align } = annotationLabelX(px, textWidth, 6, canvasW, a.anchor === "page" || a.dot === false ? null : [u.bbox.left, u.bbox.left + u.bbox.width]);
   const lineHeight = fontPx(font) * 1.3;
   const ty = Math.max(py - 2, lineHeight);
   return withRot({ px, py, tx, ty, textWidth, align, lineHeight, rich, size }, a, u);
@@ -321,6 +321,18 @@ export function annotationBox(l: AnnotationLayout): { left: number; top: number;
     width: l.textWidth,
     height: l.lineHeight * (l.rows?.length ?? 1),
   };
+}
+
+/** Which side of its point a label stands on. A label with a dot whose point is inside the plot frame
+ *  (`[left, right]`) stays inside the frame where it can, so it never runs through the frame line; else, and
+ *  without a frame (a page note, a text box), the whole canvas decides. The export's rule is the same
+ *  (`calc/figure_note_side.py`, cases in `tests/fixtures/wire/annotation_side.json`). */
+export function annotationLabelX(px: number, textWidth: number, offset: number, canvasW: number, frame: readonly [number, number] | null): { x: number; align: "left" | "right" } {
+  if (frame && px >= frame[0] && px <= frame[1]) {
+    if (px + offset + textWidth <= frame[1]) return { x: px + offset, align: "left" };
+    if (px - offset - textWidth >= frame[0]) return { x: px - offset, align: "right" };
+  }
+  return clampAnnotationLabelX(px, textWidth, offset, 0, canvasW);
 }
 
 /** Where to draw one annotation's label text and which side to anchor it
