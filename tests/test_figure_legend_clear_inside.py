@@ -12,7 +12,7 @@ import numpy as np
 from matplotlib.figure import Figure
 
 from quantized.calc.figure import render_figure
-from quantized.calc.figure_legend_fit import curve_hits
+from quantized.calc.figure_legend_fit import READING_FACE_ALPHA, curve_hits
 
 H = np.linspace(-1, 1, 200)
 Q = np.linspace(0.01, 0.3, 300)
@@ -93,6 +93,14 @@ def test_a_hand_placed_axes_box_is_never_moved_for_the_legend() -> None:
     assert pos.x0 == np.float64(0.3) or abs(pos.x0 - 0.3) < 1e-9
     assert abs(pos.y0 - 0.3) < 1e-9
     assert getattr(fig.axes[0].get_legend(), "_loc", None) != 9
+
+
+def test_a_legend_that_cannot_move_off_the_curves_keeps_a_reading_face() -> None:
+    fig = _fig(_crowd(), Q, 2.5, overrides={"margins": {"left": 0.2, "bottom": 0.2}})
+    leg = fig.axes[0].get_legend()
+    assert _legend_hits(fig) > 0  # no clear place, and the plot is the user's
+    assert leg.get_frame_on()
+    assert abs(leg.get_frame().get_facecolor()[3] - READING_FACE_ALPHA) < 1e-9
 
 
 def _labels_on(series: tuple[str, Any], n: int = 20) -> list[dict[str, Any]]:

@@ -10,7 +10,7 @@ import matplotlib.pyplot  # noqa: F401  (ensures matplotlib is importable for th
 import pytest
 from matplotlib.figure import Figure
 
-from quantized.calc.figure_legend_fit import READING_FACE_ALPHA
+from quantized.calc.figure_legend_fit import curve_hits
 from quantized.calc.figure_render import render_scope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
@@ -70,13 +70,16 @@ def test_the_same_title_of_panels_is_treated_alike() -> None:
     assert len({t.get_text().count("\n") for t in labels}) == 1
 
 
-def test_a_legend_that_cannot_avoid_the_curves_gets_a_face() -> None:
+def test_a_legend_with_no_clear_corner_goes_below_the_plot_and_needs_no_face() -> None:
     fig = _saved("xy-y2", "mid")
     leg = next(c for ax in fig.axes for c in ax.get_children() if hasattr(c, "get_frame"))
-    frame = leg.get_frame()
-    # It cannot avoid the curves, so it keeps a reading face, not the see-through one; no border.
-    assert leg.get_frame_on() and frame.get_alpha() is None
-    assert frame.get_facecolor()[3] == pytest.approx(READING_FACE_ALPHA)
+    # The reading face is for a legend that cannot move (test_figure_legend_clear_inside).
+    with render_scope():
+        fig.canvas.draw()
+        box = leg.get_window_extent(fig.canvas.get_renderer())  # type: ignore[attr-defined]
+    assert curve_hits(fig, box) == 0
+    assert box.y1 < fig.axes[0].get_window_extent().y0 and box.y0 >= 0
+    assert not leg.get_frame_on()
     assert not [h for h in to.analyse(fig).hits if h.cause.startswith("legend|")]
 
 
