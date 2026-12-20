@@ -7,7 +7,7 @@
 
 import { useEffect, useId, useState } from "react";
 
-import { exportDpiFor } from "../../../lib/exportPrefs";
+import { exportDpiFor, exportPrefsSlot } from "../../../lib/exportPrefs";
 import { FIGURE_FORMATS, RASTER_FORMATS } from "./figureOutputConstants";
 import { presetLabelAt, presetOptions } from "../../../lib/figurePresets";
 import { NumberField } from "../../primitives/NumberField";
@@ -24,7 +24,7 @@ const NOTE = { fontSize: "var(--font-size-sm)", color: "var(--text-dim)" } as co
 const MONO = { ...NOTE, fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 
 export default function FigureOutputControls({
-  fmt, setFmt, style, setStyle, dpi, setDpi, rasterDense = false, setRasterDense, sizeCm = null,
+  fmt, setFmt, style, setStyle, dpi, setDpi, rasterDense = false, setRasterDense, hasPeaks = false, sizeCm = null,
 }: {
   fmt: string;
   setFmt: (next: string) => void;
@@ -36,10 +36,13 @@ export default function FigureOutputControls({
   /** "Rasterize dense markers" (a per-export choice, off by default). */
   rasterDense?: boolean;
   setRasterDense?: (next: boolean) => void;
+  /** The figure has peaks to mark: show the "Peak markers" box. */
+  hasPeaks?: boolean;
   /** The rendered figure's physical size (null until a settled preview). */
   sizeCm?: { widthCm: number; heightCm: number } | null;
 }) {
   const id = useId();
+  const prefs = exportPrefsSlot.use();
   const raster = RASTER_FORMATS.includes(fmt);
   const formats = FORMAT_ORDER.filter((f) => FIGURE_FORMATS.includes(f));
   // A document carrying a format this build does not list keeps its own value
@@ -116,6 +119,15 @@ export default function FigureOutputControls({
           title={raster ? "Only SVG, PDF and EPS have vector markers to rasterize." : "Over 20,000 point markers, each one is a vector path and the file gets huge: this draws the markers and their lines as one picture instead."}
         >
           Rasterize dense markers (keeps text and axes as vector)
+        </Checkbox>
+      )}
+      {hasPeaks && (
+        <Checkbox
+          checked={prefs.peakMarkers}
+          onChange={(v) => exportPrefsSlot.save({ ...prefs, peakMarkers: v })}
+          title="Draw a dot on each found or fitted peak, with a legend entry. Remembered for every export, Copy figure and report."
+        >
+          Peak markers
         </Checkbox>
       )}
     </div>

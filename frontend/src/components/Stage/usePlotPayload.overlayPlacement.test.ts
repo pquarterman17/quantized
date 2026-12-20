@@ -5,6 +5,7 @@
 // `fetchPlot` delegates to the real offline `buildColumns`, so this is the
 // live Stage pipeline.
 
+import { EXPORT_PREF_DEFAULTS, exportPrefsSlot } from "../../lib/exportPrefs";
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -17,6 +18,9 @@ import type { PlotPayload } from "../../lib/plotdata";
 import type { Dataset, FitOverlay, OverlayBinding } from "../../lib/types";
 import { R1, T1, T2, t1r1t2r2 } from "../../test/ownXFixture";
 import { usePlotPayload, type PlotPayloadParams } from "./usePlotPayload";
+
+// The peak markers export only when asked for (lib/exportPeakMarkers.ts): on here, so every overlay is compared.
+exportPrefsSlot.save({ ...EXPORT_PREF_DEFAULTS, peakMarkers: true });
 
 vi.mock("../../lib/plotdata", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../lib/plotdata")>();

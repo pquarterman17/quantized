@@ -8,6 +8,7 @@
 // Sheet: T1,R1,T2,R2 (lib/test/ownXFixture) -- `time` is T1, channels R1 (0),
 // T2 (1, "Set As X", non-monotonic 40,10,30,20), R2 (2).
 
+import { EXPORT_PREF_DEFAULTS, exportPrefsSlot } from "../../lib/exportPrefs";
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -34,6 +35,9 @@ import { qfitSpec } from "../../lib/quickfit";
 import { R1, T1, T2, t1r1t2r2 } from "../../test/ownXFixture";
 import { usePerSeriesX } from "./usePerSeriesX";
 import { usePlotPayload, type PlotPayloadParams } from "./usePlotPayload";
+
+// The peak markers export only when asked for (lib/exportPeakMarkers.ts): on here, so every overlay is compared.
+exportPrefsSlot.save({ ...EXPORT_PREF_DEFAULTS, peakMarkers: true });
 
 const mocks = vi.hoisted(() => ({ ask: vi.fn(), fitBands: vi.fn(), fitModel: vi.fn(), listFitModels: vi.fn() }));
 vi.mock("../../lib/api", async (importOriginal) => ({

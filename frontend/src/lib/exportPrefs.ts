@@ -37,9 +37,11 @@ export interface ExportPrefs {
   transparent: boolean;
   /** SVG only: glyphs as path outlines (`svg_text_as_paths`). */
   textAsPaths: boolean;
+  /** Draw the peak marker dots on exported, copied and report figures (lib/exportPeakMarkers.ts). */
+  peakMarkers: boolean;
 }
 
-export const EXPORT_PREF_DEFAULTS: ExportPrefs = { format: "pdf", stylePreset: "default", dpi: 0, transparent: false, textAsPaths: false };
+export const EXPORT_PREF_DEFAULTS: ExportPrefs = { format: "pdf", stylePreset: "default", dpi: 0, transparent: false, textAsPaths: false, peakMarkers: false };
 
 function parse(raw: Record<string, unknown>): ExportPrefs {
   const d = EXPORT_PREF_DEFAULTS;
@@ -50,6 +52,7 @@ function parse(raw: Record<string, unknown>): ExportPrefs {
     dpi: typeof dpi === "number" && Number.isFinite(dpi) && dpi >= EXPORT_DPI_RANGE[0] && dpi <= EXPORT_DPI_RANGE[1] ? Math.round(dpi) : d.dpi,
     transparent: typeof raw.transparent === "boolean" ? raw.transparent : d.transparent,
     textAsPaths: typeof raw.textAsPaths === "boolean" ? raw.textAsPaths : d.textAsPaths,
+    peakMarkers: typeof raw.peakMarkers === "boolean" ? raw.peakMarkers : d.peakMarkers,
   };
 }
 
