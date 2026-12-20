@@ -37,6 +37,7 @@ from quantized.datastruct import DataStruct
 from quantized.io._orso_yaml import load_header, merge
 from quantized.io._row_width import conform_rows
 from quantized.io.base import read_text
+from quantized.io.orso_fwhm import fwhm_to_sigma
 
 __all__ = ["import_orso"]
 
@@ -301,11 +302,16 @@ def import_orso(filepath: str | Path) -> DataStruct:
 
     layouts: list[tuple[list[str], list[str], list[dict[str, Any]]]] = []
     parts: list[tuple[np.ndarray, dict[str, Any]]] = []
+    fwhm_cols: list[str] = []
     for block in blocks:
         specs = _column_specs(block.header.get("columns"), path.name)
         labels, units = _labels_units(specs)
         layouts.append((labels, units, specs))
-        parts.append(_matrix(block, len(specs), path.name))
+        matrix, row_meta = _matrix(block, len(specs), path.name)
+        converted, notes = fwhm_to_sigma(matrix, specs, labels, _set_id(block))
+        fwhm_cols += converted
+        row_meta = {**row_meta, "notes": [*row_meta.get("notes", []), *notes]}
+        parts.append((matrix, row_meta))
 
     channels = _plan_channels(blocks, layouts)
     starts = [0]
@@ -333,6 +339,8 @@ def import_orso(filepath: str | Path) -> DataStruct:
         "orso_header": {k: v for k, v in first_header.items() if k != "columns"},
     }
     set_ids = [_set_id(b) for b in blocks]
+    if fwhm_cols:
+        metadata["orso_fwhm_converted"] = sorted(set(fwhm_cols))  # stored as sigma (value_is: FWHM)
     if any(set_ids):
         metadata["data_sets"] = set_ids
     if any(pols):
