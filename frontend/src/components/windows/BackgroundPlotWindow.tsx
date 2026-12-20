@@ -76,6 +76,7 @@ import BackgroundLegend from "./BackgroundLegend";
 import { topXPlan } from "../../lib/topXCurves";
 
 const InsetPlot = lazyRegion(() => import("../Stage/InsetPlot"), "Inset");
+const RangeHiddenNotice = lazyRegion(() => import("../Stage/RangeHiddenNotice"), "Plot");
 const GraphLayers = lazyRegion(() => import("../Stage/GraphLayers"), "Inset");
 
 export interface BackgroundPlotWindowProps {
@@ -361,6 +362,7 @@ function BackgroundXYWindow({
           previously it was silently dropped while unfocused. Its own drag-
           zoom/move/resize/close edit THIS window's view (`windowId`); the
           frame leaves a press on it to the inset (Stage/InsetPlot.tsx). */}
+      {displayPayload && <RangeHiddenNotice payload={displayPayload} view={view} windowId={windowId} />}
       {view.insetMode && displayPayload && (
         <InsetPlot
           payload={displayPayload} styleList={styleList} seriesCycle={seriesCycle} view={view} windowId={windowId}

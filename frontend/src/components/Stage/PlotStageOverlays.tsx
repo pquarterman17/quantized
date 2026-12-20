@@ -31,6 +31,7 @@ import { toast } from "../../store/toasts";
 import { useApp, type IntegralResult } from "../../store/useApp";
 import { snapshotToNewWindow } from "../windows/useWindowCommands";
 const EmptyGraphNotice = lazyRegion(() => import("./EmptyGraphNotice"), "Plot");
+const RangeHiddenNotice = lazyRegion(() => import("./RangeHiddenNotice"), "Plot"); // a fixed axis range with no point inside it
 // The readout chips (bundle diet slice 32) draw nothing until a tool or a hover gives them
 // something; the chunk loads once this cluster mounts, so the first hover finds it in.
 const PlotReadouts = lazyRegion(() => import("./PlotReadouts"), "Plot");
@@ -156,6 +157,8 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
       {p.active && (p.active.data.metadata.map_only || emptyGraphReason(p.active) || (noCurves && p.plotted.length === 0) || (staleY && p.plotted.length === 0) || p.displayPayload?.data[0].length === 0) && (
         <EmptyGraphNotice datasetId={p.active.id} staleY={staleY && p.plotted.length === 0} reason={emptyGraphReason(p.active) ?? (noCurves ? NO_RESOLVED_CURVES_REASON : void 0)} />
       )}
+
+      {p.displayPayload && <RangeHiddenNotice payload={p.displayPayload} />}
 
       {readoutsReady && <PlotReadouts tool={p.tool} readout={p.readout} measurement={p.measurement} stats={p.stats} pointRow={pointRow} topLeftOut={p.topLeftOut} />}
       {resultChipsVisible({ integral: p.integral, fwhm: p.fwhm, gadget: p.gadget, armed: p.tool === "qfit" }) && (
