@@ -8659,6 +8659,12 @@ export interface components {
          */
         AlignRequest: {
             /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
+            /**
              * Follow
              * @default false
              */
@@ -9213,6 +9219,12 @@ export interface components {
              * @default linear
              */
             baseline?: string;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Labels */
             labels?: string[] | null;
             /**
@@ -12648,12 +12660,23 @@ export interface components {
              * @default 4
              */
             bg_poly_degree?: number;
+            /**
+             * Close Neighbours
+             * @default false
+             */
+            close_neighbours?: boolean;
             /** Dataset */
             dataset?: {
                 [key: string]: unknown;
             } | null;
             /** Dataset Handle */
             dataset_handle?: string | null;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Display Points */
             display_points?: number | null;
             /**
@@ -12669,7 +12692,7 @@ export interface components {
             max_peaks?: number;
             /**
              * Max Width Deg
-             * @default 10
+             * @default 0
              */
             max_width_deg?: number;
             /**
@@ -12773,12 +12796,23 @@ export interface components {
              * @default 4
              */
             bg_poly_degree?: number;
+            /**
+             * Close Neighbours
+             * @default false
+             */
+            close_neighbours?: boolean;
             /** Dataset */
             dataset?: {
                 [key: string]: unknown;
             } | null;
             /** Dataset Handle */
             dataset_handle?: string | null;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Display Points */
             display_points?: number | null;
             /**
@@ -12805,7 +12839,7 @@ export interface components {
             max_peaks?: number;
             /**
              * Max Width Deg
-             * @default 10
+             * @default 0
              */
             max_width_deg?: number;
             /**
@@ -12988,6 +13022,12 @@ export interface components {
              * @default 10
              */
             deadline_s?: number;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Ka1 A */
             ka1_a?: number | null;
             /** Ka2 A */
@@ -13044,6 +13084,12 @@ export interface components {
             } | null;
             /** Dataset Handle */
             dataset_handle?: string | null;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Find Result Id */
             find_result_id?: string | null;
             /** Ka1 A */
@@ -13846,6 +13892,12 @@ export interface components {
              * @default linear
              */
             baseline?: string;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Regions */
             regions: [
                 number,
@@ -16568,6 +16620,12 @@ export interface components {
              * @default 10
              */
             deadline_s?: number;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /**
              * Max Nfev
              * @default 1000

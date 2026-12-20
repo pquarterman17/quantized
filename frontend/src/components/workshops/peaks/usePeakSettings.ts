@@ -19,5 +19,10 @@ export function usePeakSettings() {
     setFind((f) => ({ params, seq: f.seq + 1 }));
     setDraft(params);
   };
-  return { find, commitFind, draft, setDraft, fitOpts, setFitOpts };
+  /** "Peaks point" applies at once; the other settings stay as they were committed and as drafted. */
+  const commitPoint = (point: PeakFindParams["point"]) => {
+    setFind((f) => ({ params: { ...f.params, point }, seq: f.seq + 1 }));
+    setDraft((d) => ({ ...d, point }));
+  };
+  return { find, commitFind, commitPoint, draft, setDraft, fitOpts, setFitOpts };
 }

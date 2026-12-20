@@ -19,6 +19,7 @@ import { peaksIntegrate, reportEmit, type IntegratedPeak } from "../../../lib/ap
 import { regionsFromPeaks, type PeakRecipe } from "../../../lib/peakwizard";
 import type { Dataset, MultiFitResult } from "../../../lib/types";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
+import { directionField } from "../../../lib/peakDirection";
 import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
 import { peakReportUnits } from "../peaks/peakReport";
@@ -39,6 +40,8 @@ interface Inputs {
   setIntegrateResult: (r: IntegrateResult) => void;
   /** Non-null: integrate and report refuse, showing this reason. */
   blocked: string | null;
+  /** "down": the peaks are dips (negative area and height). */
+  direction?: "up" | "down";
   setBusy: (b: boolean) => void;
   setError: (e: string | null) => void;
 }
@@ -51,7 +54,7 @@ export function modelPeaksForIntegrate(res: PeakModelFitResponse): { center: num
 
 export function usePeakWizardOutput(inp: Inputs) {
   const { active, segment, workingY, fitted, candidates, classicResult, modelResult, report } = inp;
-  const { integrateResult, setIntegrateResult, blocked, setBusy, setError } = inp;
+  const { integrateResult, setIntegrateResult, blocked, direction, setBusy, setError } = inp;
   const plotView = useApp(useShallow((s) => ({ xKey: s.xKey, yKeys: s.yKeys, seriesOrder: s.seriesOrder })));
   const [reportBusy, setReportBusy] = useState(false);
 
@@ -83,6 +86,7 @@ export function usePeakWizardOutput(inp: Inputs) {
       const res = await peaksIntegrate({
         x: segment.x, y: workingY, regions,
         ...(report.integrateBaseline ? { baseline: report.integrateBaseline } : {}),
+        ...directionField(direction ?? "up"),
       });
       setIntegrateResult({ peaks: res.peaks, total_area: res.total_area });
     } catch (e) {
@@ -90,7 +94,7 @@ export function usePeakWizardOutput(inp: Inputs) {
     } finally {
       setBusy(false);
     }
-  }, [segment, workingY, fitted, candidates, report.regionWidth, report.integrateBaseline, blocked, setIntegrateResult, setBusy, setError]);
+  }, [segment, workingY, fitted, candidates, report.regionWidth, report.integrateBaseline, blocked, direction, setIntegrateResult, setBusy, setError]);
 
   // ⑤ Land the result as a #36 report (fit table or integration table).
   const toReport = useCallback(async () => {

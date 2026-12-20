@@ -38,6 +38,7 @@ import type { Dataset } from "../../../lib/types";
 import { segmentYErr } from "./modelFitWeights";
 import { setupProblems } from "./modelSetupChecks";
 import { buildSetup, modelFitBody } from "./peakModelParams";
+import { resolvePeakDirection } from "../../../lib/peakDirection";
 import { findSourceOf } from "./findSource";
 import { fitsWindowsOnly } from "./peakFitWindowRule";
 import { recipeBaseline, recipeFindAll } from "./recipeSteps";
@@ -199,9 +200,11 @@ export async function prepareBatchItem(
 ): Promise<PreparedItem> {
   try {
     const seg = batchSegment(ds, ch, recipeWindow(recipe), matchBy); // the fit range narrowed by the saved subset's X range
-    const baseline = await recipeBaseline(seg.x, seg.y, recipe.baseline);
+    // Each dataset's own Y column decides which way its peaks point (a transmittance is searched for dips).
+    const dir = resolvePeakDirection(recipe.find.point, ds.data, seg.yIndex).direction;
+    const baseline = await recipeBaseline(seg.x, seg.y, recipe.baseline, dir);
     const workingY = baseline ? subtractBaseline(seg.y, baseline) : seg.y;
-    const { peaks: found, rest, setAside } = await recipeFindAll(seg.x, workingY, recipe.find, findSourceOf(ds));
+    const { peaks: found, rest, setAside } = await recipeFindAll(seg.x, workingY, recipe.find, findSourceOf(ds, seg.yIndex));
     if (found.length === 0) {
       return { ok: false, error: `no peaks found (SNR threshold ${recipe.find.snr_threshold})` };
     }
@@ -209,7 +212,7 @@ export async function prepareBatchItem(
       return { ok: false, error: `${found.length} peaks found; the model fit takes at most ${BATCH_MAX_PEAKS}` };
     }
     const peaks = found.map(({ center, height, bg, fwhm }) => ({ center, height, bg, fwhm }));
-    const setup = buildSetup(peaks, recipe.fit, recipe.model, seg.x, workingY);
+    const setup = buildSetup(peaks, recipe.fit, recipe.model, seg.x, workingY, dir);
     const problems = setupProblems(setup);
     if (problems.length > 0) return { ok: false, error: `parameter table: ${problems[0]}` };
     const notes = [...seg.notes, ...(seg.gapCount > 0 ? [`${seg.gapCount} gap rows in range were excluded`] : [])];

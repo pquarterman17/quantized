@@ -169,6 +169,8 @@ export interface ModelFitInputs {
   xKey?: number | null;
   recipeName?: string;
   baselineMethod?: string;
+  /** "down": the peaks are dips (the table's heights start negative, bounded above by 0). */
+  direction?: "up" | "down";
 }
 
 /** A landed fit plus what a publish needs from the moment it landed. */
@@ -185,6 +187,8 @@ interface Ran {
   /** What the fit started from and how many found peaks it left out: the verdict's inputs. */
   seeds: (FitSeed | null)[];
   leftOut: number;
+  /** Which way the fitted peaks point. */
+  direction: "up" | "down";
   /** The exact rows and range a chosen range kept (absent: the whole analysis view). */
   subset?: FitSubset;
 }
@@ -226,13 +230,13 @@ export function useModelFit(inp: ModelFitInputs): ModelFitState {
 
   const activeId = active?.id ?? null;
   const key = useMemo(
-    () => JSON.stringify([activeId, peaks, model.shape, model.bgDegree, model.linkMode, engine,
+    () => JSON.stringify([activeId, peaks, model.shape, model.bgDegree, model.linkMode, engine, inp.direction,
       digest(segment?.x), digest(workingY), inp.yErr ? digest(inp.yErr) : null]),
-    [activeId, peaks, model.shape, model.bgDegree, model.linkMode, engine, segment, workingY, inp.yErr],
+    [activeId, peaks, model.shape, model.bgDegree, model.linkMode, engine, segment, workingY, inp.yErr, inp.direction],
   );
   const setup = useMemo(
-    () => buildSetup(peaks, fit, model, segment?.x ?? [], workingY ?? []),
-    [peaks, fit, model, segment, workingY],
+    () => buildSetup(peaks, fit, model, segment?.x ?? [], workingY ?? [], inp.direction),
+    [peaks, fit, model, segment, workingY, inp.direction],
   );
   const setupJson = useMemo(() => JSON.stringify(setup), [setup]);
   const problems = useMemo(() => setupProblems(setup), [setup]);
@@ -355,7 +359,7 @@ export function useModelFit(inp: ModelFitInputs): ModelFitState {
         // What was really subtracted: a failed or pending baseline leaves workingY raw.
         baseline: baselineOn && baseline ? inp.baselineMethod ?? "on" : "none",
         bgAtCenter: peakBackgrounds(res, segment.x, baselineOn ? baseline : null),
-        seeds: seedsOf(setup.params, peaks.length), leftOut: leftOut.length,
+        seeds: seedsOf(setup.params, peaks.length), leftOut: leftOut.length, direction: inp.direction ?? "up",
         ...(segment.subset ? { subset: segment.subset } : {}),
       });
       publish(res, active, segment);
@@ -403,7 +407,7 @@ export function useModelFit(inp: ModelFitInputs): ModelFitState {
       const out = await publishBuiltPeakTable(ran.dataset, (ds, fingerprint) =>
         peakTableFromModelFit(ran.result, ds, {
           xKey: ran.xKey, recipe: ran.recipe, baseline: ran.baseline, bgAtCenter: ran.bgAtCenter, fingerprint,
-          ...ran.subset,
+          ...ran.subset, direction: ran.direction,
         }, ds.peakTable), () => seq.current === id, ran.yKey, ran.xKey, ran.subset?.rowIds);
       if ("reason" in out) {
         fail(out.reason);

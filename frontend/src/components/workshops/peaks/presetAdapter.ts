@@ -28,7 +28,7 @@ export interface PeaksPanelHandle {
 }
 
 export const PEAKS_WORKSHOP = "peaks";
-export const PEAKS_SCHEMA = 1;
+export const PEAKS_SCHEMA = 2; // 2: "Peaks point" (1 had none: a preset saved then is Automatic, as it always behaved)
 
 const nonNegative = (n: number) => (n >= 0 ? null : "must not be negative");
 const wholeFrom = (min: number) => (n: number) => (Number.isInteger(n) && n >= min ? null : `must be a whole number of ${min} or more`);
@@ -53,6 +53,7 @@ const STRICT: { [K in keyof PeakPresetSettings]: FieldCheck } = {
   strict_prominence: checkBoolean,
   finder: checkOneOf(["residual", "derivative1", "derivative2"]),
   smooth_window: num(wholeFrom(0)),
+  point: checkOneOf(["auto", "up", "down"]),
   shape: checkOneOf(PEAK_SHAPES),
   bgDegree: num((n) => (Number.isInteger(n) && n >= 0 && n <= 6 ? null : "must be a whole number from 0 to 6")),
   linkMode: checkOneOf(PEAK_LINK_MODES),
@@ -74,6 +75,7 @@ export function createPeaksAdapter(panel: PeaksPanelHandle): PresetAdapter<PeakP
     label: "Peaks",
     runLabel: "Find again, then Fit",
     schema: PEAKS_SCHEMA,
+    migrate: { 1: { run: (old) => ({ ...old, point: "auto" }) } },
     defaults: () => ({ ...DEFAULT_PEAK_SETTINGS }),
     parse: (raw) => parseFields<PeakPresetSettings>(raw, looseChecks<PeakPresetSettings>(STRICT, hiddenFor(raw), LOOSE)),
     capture: () => {

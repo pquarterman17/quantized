@@ -77,6 +77,10 @@ export function findPeaks(body: {
   finder?: "residual" | "derivative1" | "derivative2";
   /** Savitzky-Golay window for the derivative finders (odd >= 5; 0 = automatic). */
   smooth_window?: number;
+  /** A spectrum: keep bands as close as its own resolution allows (calc/peak_neighbours.py). */
+  close_neighbours?: boolean;
+  /** "down": dips (absorption bands of a transmittance): heights and areas are negative. */
+  direction?: "up" | "down";
 }): Promise<{ peaks: Peak[]; background: (number | null)[] }> {
   return postJSON("/api/peaks/find", body);
 }
@@ -102,6 +106,8 @@ export function fitPeak(body: {
   bounded?: boolean;
   /** A linear background term (a window holding a neighbour's tail is not flat). */
   sloped?: boolean;
+  /** "down": dips (absorption bands of a transmittance): heights and areas are negative. */
+  direction?: "up" | "down";
 } & Partial<KaLines>): Promise<SinglePeakFit> {
   return postJSON("/api/peaks/fit", body);
 }
@@ -120,6 +126,8 @@ export function fitMultiPeak(body: {
   bg_auto?: boolean;
   weighting?: "none" | "counts";
   count_scale?: number;
+  /** "down": dips (absorption bands of a transmittance): heights and areas are negative. */
+  direction?: "up" | "down";
 } & Partial<KaLines>): Promise<MultiFitResult> {
   return postJSON("/api/peaks/fit-multi", body);
 }
@@ -187,6 +195,8 @@ export interface IntegrateBatchRequest {
   align?: boolean;
   reference?: number;
   labels?: string[];
+  /** "down": dips (absorption bands of a transmittance): heights and areas are negative. */
+  direction?: "up" | "down";
 }
 
 /** Integrate fixed windows across many spectra (/api/peaks/integrate-batch). */
@@ -210,7 +220,7 @@ export interface AlignPeaksResponse {
 /** Peak positions in [lo, hi] (parabola through the top three points) and the
  *  X shifts that align every spectrum to `target` (default: the first's). */
 export function alignPeaks(
-  body: { xs: number[][]; ys: number[][]; lo: number; hi: number; target?: number; min_snr?: number; follow?: boolean },
+  body: { xs: number[][]; ys: number[][]; lo: number; hi: number; target?: number; min_snr?: number; follow?: boolean; direction?: "up" | "down" },
   signal?: AbortSignal,
 ): Promise<AlignPeaksResponse> {
   return postJSON("/api/peaks/align", body, signal);

@@ -72,6 +72,8 @@ interface Inputs {
   workingY: number[] | null;
   baseline: (number | null)[] | null;
   find: PeakRecipe["find"];
+  /** Which way this dataset's peaks point (a manual peak added on a dip is a dip). */
+  direction?: "up" | "down";
   xKey: number | null;
   /** A Find replaced the candidate set: downstream results are stale. */
   onReplaced: () => void;
@@ -97,7 +99,7 @@ const includedIndex = (cs: readonly CandidatePeak[], i: number): number =>
   cs.slice(0, i).filter((c) => c.included).length;
 
 export function usePeakCandidates(inp: Inputs) {
-  const { active, step, segment, workingY, baseline, find, xKey, onReplaced, peakLeft, peakJoined } = inp;
+  const { active, step, segment, workingY, baseline, find, direction, xKey, onReplaced, peakLeft, peakJoined } = inp;
   const setPeakOverlay = useApp((s) => s.setPeakOverlay);
   const setPeakWizardEdit = useApp((s) => s.setPeakWizardEdit);
   const [candidates, setCandidates] = useState<CandidatePeak[]>([]);
@@ -162,7 +164,7 @@ export function usePeakCandidates(inp: Inputs) {
         toast(`${segment.gapCount} of ${segment.sourceCount} rows are gaps; they were excluded from peak analysis.`);
       }
       // Shared with the batch runner (./recipeSteps).
-      const { peaks: found, rest, setAside: refused } = await recipeFindAll(segment.x, workingY, override ?? find, findSourceOf(active));
+      const { peaks: found, rest, setAside: refused } = await recipeFindAll(segment.x, workingY, override ?? find, findSourceOf(active, segment.binding.yKey));
       if (findSeq.current !== id || segmentRef.current !== segment) return;
       if (opts?.auto && listRef.current.length > 0) return;
       setSetAside(refused);
@@ -235,13 +237,13 @@ export function usePeakCandidates(inp: Inputs) {
   const addPeakAt = useCallback(
     (at: number) => {
       if (!segment || !workingY || segment.x.length === 0) return;
-      const seed = seedPeakNear(segment.x, workingY, at);
+      const seed = seedPeakNear(segment.x, workingY, at, direction);
       if (!seed) return;
       dropRunningFind();
       // Appended: it becomes the LAST included peak, so no index moves.
       commit([...listRef.current, { id: nextCandidateId++, ...seed, bg: 0, included: true, manual: true }]);
     },
-    [segment, workingY, commit, dropRunningFind],
+    [segment, workingY, direction, commit, dropRunningFind],
   );
   /** Delete the model's peak `k` (its k-th INCLUDED candidate) — the model
    *  table's per-peak "×", the same removal as step ②'s. */

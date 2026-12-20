@@ -23,7 +23,8 @@ import { datasetInputsToken } from "../workbench/inputsKey";
 import { failureOf, type Failure } from "../workbench/refusal";
 import { useRunStamp } from "../workbench/useRunStamp";
 import { ALIGN_PRODUCER, DEFAULT_MIN_SNR, alignedName, alignSeed, commitAlignBatch, shiftXData, type AlignItem, type AlignProvenance } from "./alignPeaks";
-import { integrateChannels, seriesFor, seriesXKey, windowsFromPeaks } from "./batchIntegrate";
+import { directionField, resolvePeakDirection, type PeakDirection, type PeakPoint } from "../../../lib/peakDirection";
+import { integrateChannels, seriesFor, seriesXKey, seriesYKey, windowsFromPeaks } from "./batchIntegrate";
 
 export interface AlignRow {
   datasetId: string;
@@ -45,11 +46,12 @@ interface Measured {
   name: string;
   x: number[];
   y: number[];
+  direction: PeakDirection;
   fp: string;
   xk: InputX;
 }
 
-export function useAlignPeaks(seedPeaks: readonly { center: number; fwhm: number }[]) {
+export function useAlignPeaks(seedPeaks: readonly { center: number; fwhm: number }[], point: PeakPoint = "auto") {
   const active = useActiveDataset();
   // Opened from an aligned output ("Open in Align to peak"): its source, peak
   // window and target position come back (see alignSeed).
@@ -104,7 +106,7 @@ export function useAlignPeaks(seedPeaks: readonly { center: number; fwhm: number
     : null;
 
   const stamp = useRunStamp(JSON.stringify([
-    picked, lo, hi, follow, minSnr, targetMode, targetMode === "typed" ? typed : null, xKey, yKeys, seriesOrder,
+    picked, lo, hi, follow, minSnr, point, targetMode, targetMode === "typed" ? typed : null, xKey, yKeys, seriesOrder,
     picked.map((id) => datasetInputsToken(datasets.find((d) => d.id === id))),
   ]));
   const stale = run !== null && stamp.stale;
@@ -125,7 +127,9 @@ export function useAlignPeaks(seedPeaks: readonly { center: number; fwhm: number
         const ds = await resolveDataset(dsId);
         if (!ds) throw new Error("the dataset is no longer available");
         const s = seriesFor(ds, channels);
-        sent.push({ datasetId: dsId, name, x: s.x, y: s.y, fp: analysisDataFingerprint(ds), xk: seriesXKey(ds, channels) });
+        // The dataset's own Y column decides whether its peak is a dip (a transmittance's absorption band).
+        const direction = resolvePeakDirection(point, ds.data, seriesYKey(ds, channels)).direction;
+        sent.push({ datasetId: dsId, name, x: s.x, y: s.y, direction, fp: analysisDataFingerprint(ds), xk: seriesXKey(ds, channels) });
       } catch (e) {
         rows.push({ datasetId: dsId, name, ok: false, position: null, shift: null, error: e instanceof Error ? e.message : "could not read the dataset" });
       }
@@ -137,8 +141,12 @@ export function useAlignPeaks(seedPeaks: readonly { center: number; fwhm: number
     let res: AlignPeaksResponse | null = null;
     try {
       if (sent.length > 0) {
+        // All dips: the route's direction. A mix: the dips are negated here (their lowest point is then a top).
+        const dips = sent.filter((s) => s.direction === "down").length;
+        const mixed = dips > 0 && dips < sent.length;
         res = await alignPeaks({
-          xs: sent.map((s) => s.x), ys: sent.map((s) => s.y), lo, hi,
+          xs: sent.map((s) => s.x), ys: sent.map((s) => (mixed && s.direction === "down" ? s.y.map((v) => -v) : s.y)), lo, hi,
+          ...(dips === sent.length ? directionField("down") : {}),
           ...(targetMode === "typed" ? { target: typed } : {}),
           ...(follow ? { follow: true } : {}),
           ...(minSnr !== DEFAULT_MIN_SNR ? { min_snr: minSnr } : {}),
@@ -163,14 +171,14 @@ export function useAlignPeaks(seedPeaks: readonly { center: number; fwhm: number
       if (!ok || !src || shift === null || position === null) return;
       const prov: AlignProvenance = {
         window: res.windows?.[i] ?? [lo, hi], position, shift, target: res.target, targetMode, method: res.method,
-        xLabel: channels.xLabel, ...(follow ? { follow: true } : {}),
+        xLabel: channels.xLabel, ...(follow ? { follow: true } : {}), point, direction: s.direction,
       };
       items.push({
         name: alignedName(s.name),
         data: shiftXData(src.data, s.xk === undefined ? null : s.xk, shift, prov),
         sourceId: s.datasetId, computedOn: s.fp, xKey: s.xk,
         settings: {
-          window: [lo, hi], targetMode, target: res.target, shift, y: channels.yLabel,
+          window: [lo, hi], targetMode, target: res.target, shift, y: channels.yLabel, point,
           ...(follow ? { follow: true } : {}), ...(minSnr !== DEFAULT_MIN_SNR ? { minSnr } : {}),
         },
         reopenExtra: { channels },

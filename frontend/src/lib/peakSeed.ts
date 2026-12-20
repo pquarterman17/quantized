@@ -21,6 +21,9 @@
 //
 // HEIGHT is the apex y in the coordinates given (the wizard passes its
 // baseline-corrected working trace, and the candidate carries bg 0).
+//
+// A DIP (`direction` "down", a transmittance band): the same rules run on the negated trace, and the
+// height comes back as the lowest y, a negative number in baseline-corrected coordinates.
 
 export interface ClickedPeakSeed {
   center: number;
@@ -28,7 +31,13 @@ export interface ClickedPeakSeed {
   fwhm: number;
 }
 
-export function seedPeakNear(x: readonly number[], y: readonly number[], at: number): ClickedPeakSeed | null {
+export function seedPeakNear(
+  x: readonly number[], y: readonly number[], at: number, direction: "up" | "down" = "up",
+): ClickedPeakSeed | null {
+  if (direction === "down") {
+    const up = seedPeakNear(x, y.map((v) => -v), at);
+    return up && { ...up, height: -up.height };
+  }
   const pts: { x: number; y: number }[] = [];
   for (let i = 0; i < Math.min(x.length, y.length); i++) {
     if (Number.isFinite(x[i]) && Number.isFinite(y[i])) pts.push({ x: x[i], y: y[i] });

@@ -24,9 +24,23 @@ export interface FwhmResult {
   fwhm: number;
 }
 
+/** `fwhm`, or for a DIP (`direction` "down", an absorption band of a transmittance, lib/peakDirection) the same estimate
+ *  turned over: the apex is the lowest point, the baseline the highest, `height`/`baseline`/`half` are real y values. */
+export function fwhm(
+  x: readonly (number | null)[],
+  y: readonly (number | null)[],
+  xlo: number,
+  xhi: number,
+  direction: "up" | "down" = "up",
+): FwhmResult | null {
+  if (direction === "up") return fwhmUp(x, y, xlo, xhi);
+  const r = fwhmUp(x, y.map((v) => (v === null ? null : -v)), xlo, xhi);
+  return r && { ...r, height: -r.height, baseline: -r.baseline, half: -r.half };
+}
+
 /** Estimate peak + FWHM over [xlo,xhi], or null if fewer than 2 finite points or
  *  a degenerate (flat) range. */
-export function fwhm(
+function fwhmUp(
   x: readonly (number | null)[],
   y: readonly (number | null)[],
   xlo: number,

@@ -37,6 +37,9 @@ export interface AlignProvenance {
   xLabel: string | null;
   /** True when the window followed this spectrum's own peak (absent = the one fixed window). */
   follow?: boolean;
+  /** The Peaks panel's setting and what it made of this dataset: the position is a top (up) or a lowest point (down). */
+  point?: "auto" | "up" | "down";
+  direction?: "up" | "down";
 }
 
 /** The peak-quality threshold the route applies when none is sent (calc/peak_align DEFAULT_MIN_SNR). */
