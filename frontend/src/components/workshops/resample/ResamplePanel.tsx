@@ -18,6 +18,7 @@ import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
 import { WorkbenchMessage, WorkbenchPreviewFrame, WorkbenchProgress } from "../workbench/WorkbenchParts";
 import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
+import RowsLeftOutLines from "../analysisselection/RowsLeftOutLines";
 import { RESAMPLE_TOOL } from "./useResampleRange";
 import { useSignalPlotXGuard } from "../signalprocessing/useSignalPlotXGuard";
 import ReduceXYSection from "./ReduceXYSection";
@@ -147,6 +148,8 @@ function ResampleWorkshop() {
               </Checkbox>
             ))}
           </div>
+
+          <RowsLeftOutLines ids={r.targets.map((d) => d.id)} />
 
           <label className="qzk-field-lbl" style={gap}>Target grid</label>
           <Select

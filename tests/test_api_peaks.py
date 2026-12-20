@@ -342,3 +342,23 @@ def test_fit_multi_nan_in_y_is_dropped_not_a_500() -> None:
     })
     assert resp.status_code in (200, 422)
     assert resp.status_code != 500
+
+
+def test_integrate_batch_empty_window_fails_alone_over_the_wire() -> None:
+    """S14 fault 1: window 1 is outside the kept rows, window 2 integrates; the
+    error names window 1 and the integrated area equals numpy's trapezoid."""
+    x = np.arange(50.0, 100.0, 0.5)
+    y = 100.0 * np.exp(-0.5 * ((x - 70.0) / 1.2) ** 2) + 5.0
+    resp = client.post(
+        "/api/peaks/integrate-batch",
+        json={"x": list(x), "spectra": [list(y)], "regions": [[25.0, 35.0], [65.0, 75.0]],
+              "baseline": "none"},
+    )
+    assert resp.status_code == 200, resp.text
+    row = resp.json()["results"][0]
+    sel = (x >= 65.0) & (x <= 75.0)
+    assert row["ok"] is False and row["error"].startswith("window 1 [25, 35]")
+    first, second = row["peaks"]
+    assert first["ok"] is False and first["n_points"] == 0 and first["area"] is None
+    assert second["ok"] is True
+    assert second["area"] == pytest.approx(float(np.trapezoid(y[sel], x[sel])), rel=1e-12)
