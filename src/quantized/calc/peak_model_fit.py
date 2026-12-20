@@ -59,6 +59,7 @@ from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc._bounded_lsq import pinv_covariance, solve_bounded
 from quantized.calc.fit_peak_range_paths import model_fit_notes
+from quantized.calc.peak_dips import Direction
 from quantized.calc.peak_model import PeakModel, PeakParams, peak_area, peak_fwhm
 
 __all__ = ["DEGENERATE_RATIO", "OVERLAP_FWHM_FRACTION", "fit_peak_model"]
@@ -120,6 +121,7 @@ def fit_peak_model(
     max_nfev: int = 1000,
     deadline_s: float | None = None,
     abort_check: Callable[[], bool] | None = None,
+    direction: Direction = "up",
 ) -> dict[str, Any]:
     """Fit peaks of the given ``shapes`` + a polynomial ``background``.
 
@@ -132,6 +134,9 @@ def fit_peak_model(
     ``success``/``message``/``n_evaluations``, ``curves`` on the fitted points
     (x, y, y_err, model, background, components - each peak without
     background - residual y - model, normalized_residual), and ``warnings``.
+    ``direction`` is the sign the heights are expected to have ("down": dips, a
+    transmittance's absorption bands); only the warning about the other sign
+    depends on it. Dips need a start value and a bound below zero, as ever.
     ``abort_check`` (a batch job's cancel flag) is polled before every model
     evaluation; once it returns True the fit raises
     :class:`quantized.calc._bounded_lsq.FitAborted` instead of finishing.
@@ -208,7 +213,7 @@ def fit_peak_model(
 
     peaks = [_derived(model, k, v, cov, no_err, dmat, params.scale)
              for k in range(len(model.shapes))]
-    _peak_warnings(warnings, peaks, xlo, xhi)
+    _peak_warnings(warnings, peaks, xlo, xhi, direction)
 
     fit_y = model.evaluate(xf, v)
     resid = yf - fit_y
@@ -316,7 +321,7 @@ def _derived(model: PeakModel, k: int, v: NDArray[np.float64],
 
 
 def _peak_warnings(warnings: list[str], peaks: list[dict[str, Any]],
-                   xlo: float, xhi: float) -> None:
+                   xlo: float, xhi: float, direction: Direction = "up") -> None:
     for p in peaks:
         if not xlo <= p["center"] <= xhi:
             warnings.append(f"peak {p['id']} centre {p['center']:.6g} lies outside the "
@@ -334,9 +339,13 @@ def _peak_warnings(warnings: list[str], peaks: list[dict[str, Any]],
                     f"{OVERLAP_FWHM_FRACTION:g} x their mean FWHM ({mean_w:.4g}), so their "
                     "split is weakly defined")
     for p in peaks:
-        if p["height"] < 0 or (p["area"] is not None and p["area"] < 0):
+        area = p["area"]
+        if direction == "up" and (p["height"] < 0 or (area is not None and area < 0)):
             warnings.append(f"peak {p['id']} has a negative height/area (a dip); set its "
                             "height min to 0 to forbid this")
+        if direction == "down" and (p["height"] > 0 or (area is not None and area > 0)):
+            warnings.append(f"peak {p['id']} has a positive height/area (a peak among dips); "
+                            "set its height max to 0 to forbid this")
 
 
 def _metrics(yf: NDArray[np.float64], ef: NDArray[np.float64] | None,

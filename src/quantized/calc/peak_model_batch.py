@@ -115,6 +115,7 @@ def fit_peak_model_batch(
                 item["x"], item["y"], list(item["shapes"]), list(item["parameters"]),
                 background=str(item.get("background", "linear")),
                 y_err=item.get("y_err"), bg_x_ref=item.get("bg_x_ref"),
+                direction=item.get("direction", "up"),
                 max_nfev=max_nfev, deadline_s=budget, abort_check=abort_check,
             )
         except FitAborted as exc:

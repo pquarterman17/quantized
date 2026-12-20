@@ -19,6 +19,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.peak_dips import Direction, integrate_directed
 from quantized.calc.peak_integrate import integrate_peaks
 from quantized.calc.spectral import cross_correlation
 
@@ -55,6 +56,7 @@ def batch_integrate_peaks(
     reference: int = 0,
     labels: list[str] | None = None,
     xs: list[ArrayLike] | None = None,
+    direction: Direction = "up",
 ) -> dict[str, Any]:
     """Integrate ``regions`` across every spectrum in ``spectra`` (shared ``x``).
 
@@ -70,6 +72,9 @@ def batch_integrate_peaks(
     frame). Returns per-spectrum results and area/centroid/FWHM matrices
     ``(n_spectra, n_regions)``; a spectrum that fails integration gets an
     ``error`` and an all-NaN row rather than aborting the batch.
+
+    ``direction="down"`` integrates dips (calc/peak_dips.py): areas and heights
+    are negative, and a baseline of ``"none"`` is refused per spectrum.
     """
     if (x is None) == (xs is None):
         raise ValueError("pass exactly one of x or xs")
@@ -115,7 +120,8 @@ def batch_integrate_peaks(
                 shift = int(cross_correlation(ref, y)["peakLag"])
                 yi = _shift_samples(y, -shift)
                 row["shift_samples"], row["shift_x"] = shift, shift * dx
-            integ = integrate_peaks(grids[i], yi, regions, baseline=baseline)
+            integ = integrate_directed(
+                integrate_peaks, grids[i], yi, regions, baseline=baseline, direction=direction)
             row["ok"] = True
             row["total_area"] = integ["total_area"]
             row["peaks"] = integ["peaks"]

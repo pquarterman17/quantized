@@ -8638,6 +8638,12 @@ export interface components {
          */
         AlignRequest: {
             /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
+            /**
              * Follow
              * @default false
              */
@@ -9192,6 +9198,12 @@ export interface components {
              * @default linear
              */
             baseline?: string;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Labels */
             labels?: string[] | null;
             /**
@@ -16541,6 +16553,12 @@ export interface components {
              * @default 10
              */
             deadline_s?: number;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /**
              * Max Nfev
              * @default 1000

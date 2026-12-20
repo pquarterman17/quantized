@@ -44,6 +44,8 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.peak_dips import Direction
+
 __all__ = ["DEFAULT_MIN_SNR", "align_spectra", "parabolic_peak_position"]
 
 DEFAULT_MIN_SNR = 6.0
@@ -141,6 +143,7 @@ def align_spectra(
     target: float | None = None,
     min_snr: float = DEFAULT_MIN_SNR,
     follow: bool = False,
+    direction: Direction = "up",
 ) -> dict[str, object]:
     """Positions and X shifts that put every spectrum's peak on one target.
 
@@ -150,7 +153,11 @@ def align_spectra(
     when ``target`` is None the first spectrum must be measurable. ``min_snr`` is
     the prominence a peak needs over the window noise (0 switches the check off).
     ``follow`` re-centres the window on each spectrum's own peak (module doc).
+    ``direction="down"`` aligns on each spectrum's lowest point, a dip (the
+    curve is negated; positions and shifts are in X, so they need no turning back).
     """
+    if direction == "down":
+        ys = [-np.asarray(y, dtype=float).ravel() for y in ys]
     if len(xs) != len(ys) or not xs:
         raise ValueError("align needs one or more spectra with matching x and y")
     positions: list[float] = []

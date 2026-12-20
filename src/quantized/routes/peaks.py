@@ -290,6 +290,7 @@ class AlignRequest(BaseModel):
     min_snr: float = Field(DEFAULT_MIN_SNR, ge=0, allow_inf_nan=False)
     # Re-centre the window on each spectrum's own peak (opt-in).
     follow: bool = False
+    direction: Direction = "up"
 
 
 @router.post("/align")
@@ -301,7 +302,7 @@ def align(req: AlignRequest) -> dict[str, Any]:
                 [_nan_filled(g) for g in req.xs],
                 [_nan_filled(g) for g in req.ys],
                 req.lo, req.hi, target=req.target, min_snr=req.min_snr,
-                follow=req.follow,
+                follow=req.follow, direction=req.direction,
             )
         )
     except CALC_ERRORS as exc:
@@ -320,6 +321,7 @@ class BatchIntegrateRequest(BaseModel):
     align: bool = False
     reference: int = 0
     labels: list[str] | None = None
+    direction: Direction = "up"
 
     @model_validator(mode="after")
     def _one_x_source(self) -> BatchIntegrateRequest:
@@ -349,6 +351,7 @@ def integrate_batch(req: BatchIntegrateRequest) -> dict[str, Any]:
                 baseline=req.baseline, align=req.align,
                 reference=req.reference, labels=req.labels,
                 xs=None if req.xs is None else [_nan_filled(g) for g in req.xs],
+                direction=req.direction,
             )
         )
     except CALC_ERRORS as exc:
@@ -408,6 +411,8 @@ class PeakModelProblem(BaseModel):
     parameters: list[PeakModelParameter] = Field(
         min_length=1, max_length=MODEL_FIT_MAX_PARAMETERS)
     bg_x_ref: FiniteFloat | None = None
+    # "down": the heights are dips (negative); the fit itself is sign-free.
+    direction: Direction = "up"
 
     def calc_kwargs(self) -> dict[str, Any]:
         """The problem as ``fit_peak_model``'s inputs (null rows -> NaN)."""
@@ -415,6 +420,7 @@ class PeakModelProblem(BaseModel):
             "x": _column(self.x), "y": _column(self.y), "y_err": _column(self.y_err),
             "shapes": list(self.shapes), "background": self.background,
             "parameters": [p.model_dump() for p in self.parameters], "bg_x_ref": self.bg_x_ref,
+            "direction": self.direction,
         }
 
 
@@ -440,7 +446,7 @@ def model_fit(req: PeakModelFitRequest) -> dict[str, Any]:
     out = call_calc(fit_peak_model,
         k["x"], k["y"], k["shapes"], k["parameters"],
         background=k["background"], y_err=k["y_err"],
-        x_min=req.x_min, x_max=req.x_max, bg_x_ref=k["bg_x_ref"],
+        x_min=req.x_min, x_max=req.x_max, bg_x_ref=k["bg_x_ref"], direction=k["direction"],
         max_nfev=req.max_nfev, deadline_s=req.deadline_s,
     )
     result: dict[str, Any] = to_jsonable(out)
