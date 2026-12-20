@@ -16,6 +16,8 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.transforms import ScaledTranslation
 
+from quantized.calc.figure_legend_name import listed
+
 __all__ = ["CUM_LABEL", "draw_extras", "legend_row_pad", "lift_title", "uses_options"]
 
 CUM_LABEL = "Cumulative %"
@@ -68,7 +70,7 @@ def draw_extras(
         right.set_ylim(0, 100)
         right.set_ylabel(CUM_LABEL)
     if (len(series) > 1 or handles) and o.get("legend", True):
-        bars, bar_names = ax.get_legend_handles_labels()
+        bars, bar_names = listed(ax)
         entries, labels_ = [*bars, *handles], [*bar_names, *names]
         if handles:
             # a cumulative line ends in the upper right corner and no corner is free: one row

@@ -37,6 +37,7 @@ import numpy as np
 from quantized.calc.axis_cross import apply_cross
 from quantized.calc.figure import _plot_kwargs
 from quantized.calc.figure_facets_grid import _grid_setup, _new_grid_figure
+from quantized.calc.figure_facets_legend import lay_out_facets
 from quantized.calc.figure_greyscale import greyscale_facet_panels
 from quantized.calc.figure_label_step import panel_hint
 from quantized.calc.figure_labels import safe_mathtext_label
@@ -493,8 +494,7 @@ def render_categorical_facets_figure(
         if title:
             fig.suptitle(title)
         supxlabel_above_caveat(fig, x_label, caveat)
-        if y_label:
-            fig.supylabel(y_label)
+        fig.supylabel(y_label) if y_label else None
         style_figure(fig, text_fonts)
-        fig.tight_layout(rect=add_caveat(fig, caveat))  # None = default layout
+        lay_out_facets(fig, axes, add_caveat(fig, caveat), text_fonts, first_is_key=True)
         return savefig_bytes(fig, fmt, dpi=dpi, svg_text_as_paths=svg_text_as_paths)
