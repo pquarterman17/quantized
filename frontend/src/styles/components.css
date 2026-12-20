@@ -528,6 +528,8 @@ label.qz-k {
   top: 0;
   background: var(--surface-2);
 }
+/* A short result table in a docked window: its header must not stay pinned over the first row when the window scrolls. */
+.qzk-table-static .qz-table th { position: static; }
 .qz-table th:first-child,
 .qz-table td:first-child {
   text-align: left;

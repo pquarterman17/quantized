@@ -108,7 +108,7 @@ describe("stored curves", () => {
     const out = curveDatasets(rec.curves!, rec, [d], { weighting: "dr", radiation: "xray" });
     expect(out.map((c) => c.name)).toEqual(["film.refl — refl fit #1 model", "film.refl — refl fit #1 SLD"]);
     expect(out[0].placement).toEqual({ workbookId: "wb-1" });
-    expect(out[0].data.values).toEqual([[1, 0.9, -10], [0.5, 0.4, -10], [0.2, 0.1, -10]]);
+    expect(out[0].data.values).toEqual([[1, 0.9, -10, 0.01], [0.5, 0.4, -10, 0.01], [0.2, 0.1, -10, 0.01]]); // R, R fit, residual, dR
     expect(out[0].data.metadata).toMatchObject({ reflFit: { fitId: rec.id, seq: 1, sourceIds: ["xrr"] } });
     expect(out[0].data.metadata).not.toHaveProperty("decimated");
   });
@@ -145,12 +145,12 @@ describe("stored residuals (P2.2)", () => {
   it("add a residual column to the fit-curve dataset, in the unit of the fit's weighting", () => {
     const d = xrrDataset("xrr");
     const [model] = curveDatasets(fittedRecord(d).curves!, null, [d], { weighting: "dr", radiation: "xray" });
-    expect(model.data.labels).toEqual(["R", "R fit", "residual"]);
-    expect(model.data.units).toEqual(["", "", "σ"]);
+    expect(model.data.labels).toEqual(["R", "R fit", "residual", "dR"]); // dR last: the figure reads it as the data's error bars
+    expect(model.data.units).toEqual(["", "", "σ", ""]);
     expect(model.data.metadata).toMatchObject({ residual: "(R fit − R) / dR" });
   });
 
-  it("a saved log fit from before residuals were stored gets them recomputed; a dR one keeps two columns", () => {
+  it("a saved log fit from before residuals were stored gets them recomputed; a dR one has no residual column until it is stored", () => {
     const d = xrrDataset("xrr");
     const { residual: _r, ...legacy } = fittedRecord(d).curves!.channels[0];
     const curves = { channels: [legacy], sld: [] };
@@ -158,7 +158,7 @@ describe("stored residuals (P2.2)", () => {
     expect(log.data.units[2]).toBe("dex");
     expect(log.data.values[0][2]).toBeCloseTo(Math.log10(0.9), 15);
     const [dr] = curveDatasets(curves, null, [d], { weighting: "dr", radiation: "xray" });
-    expect(dr.data.labels).toEqual(["R", "R fit"]);
+    expect(dr.data.labels).toEqual(["R", "R fit", "dR"]);
   });
 });
 

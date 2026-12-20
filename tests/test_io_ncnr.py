@@ -136,10 +136,48 @@ def test_pnr_and_dat_spell_their_angstrom_units(fixtures_dir: Path) -> None:
     assert dat.units[0] == "Å⁻¹"
 
 
-def test_ncnr_dat_polarization_from_extension(fixtures_dir: Path) -> None:
+def test_ncnr_dat_polarization_from_extension(fixtures_dir: Path, tmp_path: Path) -> None:
+    # A = "--", D = "++", B and C the two spin-flip sections (it read "++" for A before:
+    # test_ncnr_dat_cross_section_is_the_one_in_the_raw_pnr proves it on the data)
     ds = import_ncnr_dat(fixtures_dir / "ncnr_s3.datA")
-    assert ds.metadata["polarization"] == "++"
+    assert ds.metadata["polarization"] == "--"
     assert ds.metadata["x_column_name"] == "Q"
+    for ext, pol, section in (
+        (".datB", "spin flip", "mp"),  # refl1d and the raw .pnr files name the flip in
+        (".datC", "spin flip", "pm"),  # opposite order, so neither sign order is claimed
+        (".datD", "++", "pp"),
+    ):
+        copy = tmp_path / f"cross{ext}"
+        copy.write_bytes((fixtures_dir / "ncnr_s3.datA").read_bytes())
+        meta = import_ncnr_dat(copy).metadata
+        assert (meta["polarization"], meta["refl1d_section"]) == (pol, section)
+        if pol == "spin flip":
+            assert "spin flip" in meta["notes"][0].lower()
+        else:
+            assert "notes" not in meta
+
+
+@pytest.mark.realdata
+def test_ncnr_dat_cross_section_is_the_one_in_the_raw_pnr(corpus_dir: Path) -> None:
+    """The proof the table rests on: a refl1d fit's .datA carries the measured R of the
+    "--" cross section of the raw .pnr, .datD the "++" one (exactly, not approximately)."""
+    root = corpus_dir / "ncnr" / "reflectometry" / "PNR_SF"
+    pnr = root / "S11_Si_YIG_Co_mult_domain_abinitio-3-refl.datA"
+    raw = root / "S11_300G_NSF.pnr"
+    if not (pnr.exists() and raw.exists()):
+        pytest.skip("test-data corpus not checked out")
+    p = import_ncnr_pnr(raw)
+    v = np.asarray(p.values)
+    r_pp, r_mm = v[:, p.labels.index("R++")], v[:, p.labels.index("R--")]
+    a = import_ncnr_dat(pnr)
+    d = import_ncnr_dat(root / "S11_Si_YIG_Co_mult_domain_abinitio-3-refl.datD")
+    assert (a.metadata["polarization"], d.metadata["polarization"]) == ("--", "++")
+    n = min(len(a.time), len(r_mm))
+    ra = np.asarray(a.values)[:n, a.labels.index("R")]
+    rd = np.asarray(d.values)[:n, d.labels.index("R")]
+    np.testing.assert_allclose(ra, r_mm[:n], rtol=0, atol=1e-9)
+    np.testing.assert_allclose(rd, r_pp[:n], rtol=0, atol=1e-9)
+    assert np.abs(ra - r_pp[:n]).max() > 0.1  # and the two cross sections do differ here
 
 
 def test_registry_routes_datA(fixtures_dir: Path) -> None:

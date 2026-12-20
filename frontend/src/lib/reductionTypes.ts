@@ -124,6 +124,18 @@ export interface ReflectivityFftResult {
   };
   /** Points with R <= 0 left out of the log modes. */
   n_nonpositive_dropped?: number;
+  /** Whether the strongest peak may be called the film thickness (one film, steady under a Q cut), or is only a distance between two interfaces. */
+  film_thickness?: {
+    claim: "one_film" | "interface_distance";
+    film_thickness_nm: number | null;
+    strongest_peak_nm: number | null;
+    cut_fractions: number[];
+    cut_tops_nm: (number | null)[];
+    spread_fraction: number | null;
+    n_peaks: number;
+    reasons: string[];
+    message: string | null;
+  };
 }
 
 // RsmPeak/RsmAnalysisResponse/RsmStrainResponse moved here verbatim from

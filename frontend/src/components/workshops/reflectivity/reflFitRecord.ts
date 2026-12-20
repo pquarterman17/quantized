@@ -90,6 +90,8 @@ export interface SavedChannelCurve {
   /** The fit's residuals on the same points (reflFitResiduals.ts). Absent on
    *  a record written before residuals were stored. */
   residual?: (number | null)[];
+  /** The measured R's uncertainty on the same points (error bars on the exported figure). Absent without dR. */
+  dr?: (number | null)[];
   total: number;
 }
 
@@ -322,6 +324,8 @@ function decodeCurves(v: unknown): SavedCurves | undefined {
         // A bad residual array costs the curve its residuals only.
         const residual = optional(() => gappy(c.residual));
         if (residual?.length === out.q.length) out.residual = residual;
+        const dr = optional(() => gappy(c.dr));
+        if (dr?.length === out.q.length) out.dr = dr;
         return sized(out, [out.q.length, out.r.length, out.model.length]);
       }),
       sld: list(v.sld, (p) => {
