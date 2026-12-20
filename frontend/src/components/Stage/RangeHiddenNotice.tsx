@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import { anyRangeFixed, fixedRangesHideEverything, type FixedRanges } from "../../lib/rangeHidesAll";
 import type { PlotPayload } from "../../lib/plotdata";
 import type { PlotView } from "../../lib/plotview";
-import { patchBackgroundView } from "../../store/windowViewEdit";
+import { resetAxisRanges } from "../../store/axisRangeReset";
 import { useApp } from "../../store/useApp";
 
 const lim = (l: readonly [number | null, number | null]) => `${l[0] ?? "auto"} to ${l[1] ?? "auto"}`;
@@ -27,13 +27,6 @@ export default function RangeHiddenNotice({ payload, view, windowId }: { payload
   const [xLim, yLim, y2Lim] = view ? [view.xLim, view.yLim, view.y2Lim] : [lx, ly, l2];
   const hides = useMemo(() => fixedRangesHideEverything(payload, { xLim, yLim, y2Lim }), [payload, xLim, yLim, y2Lim]);
   if (!hides || !anyRangeFixed({ xLim, yLim, y2Lim })) return null;
-  const reset = (): void => {
-    if (windowId) return patchBackgroundView(windowId, { xLim: null, yLim: null, y2Lim: null, xStep: null, yStep: null, y2Step: null }, "reset axis ranges to autoscale");
-    const s = useApp.getState();
-    const before = { xLim: s.xLim, yLim: s.yLim, ...(s.y2Lim ? { y2Lim: s.y2Lim } : {}) };
-    s.recordView(before, { xLim: null, yLim: null, ...(s.y2Lim ? { y2Lim: null } : {}) });
-    s.setStatus("axis ranges reset to autoscale (Back view brings them back)");
-  };
   return (
     <div
       role="status"
@@ -42,7 +35,7 @@ export default function RangeHiddenNotice({ payload, view, windowId }: { payload
       style={{ position: "absolute", top: "45%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 5, maxWidth: "80%", display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", fontSize: 12 }}
     >
       <span>No point is inside the fixed axis range ({describe({ xLim, yLim, y2Lim })}), so the plot is blank.</span>
-      <button type="button" className="qz-btn" onClick={reset}>Reset to autoscale</button>
+      <button type="button" className="qz-btn" onClick={() => resetAxisRanges(windowId)}>Reset to autoscale</button>
     </div>
   );
 }
