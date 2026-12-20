@@ -16018,6 +16018,11 @@ export interface components {
                 number,
                 number
             ] | null;
+            /**
+             * Rect Auto
+             * @default false
+             */
+            rect_auto?: boolean;
             /** Row */
             row: number;
             /**

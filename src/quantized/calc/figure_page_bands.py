@@ -156,7 +156,6 @@ def _evaluate(
     tiled = [i for i in range(len(frames)) if not frames[i].inset]
     bands: list[tuple[str, int]] = []
     titles: list[tuple[str, int]] = []
-
     def length(i: int, axis: str) -> float:
         drop = (x_drop if axis == "x" else y_drop)[i]
         raw = frames[i].x_title_len if axis == "x" else frames[i].y_title_len
@@ -196,20 +195,20 @@ def _evaluate(
 
 
 def framed_band_plan(
-    frames: Sequence[Frame], rects_at: RectsAt, k: float = EXPORT_K, clip: bool = False
+    frames: Sequence[Frame],
+    rects_at: RectsAt,
+    k: float = EXPORT_K,
+    clip: bool = False,
 ) -> BandPlan | None:
     """The plan for a page, or ``None`` when every gap holds its bands and every title fits its
     space.
 
     The LARGEST scale step (down from 1, never under ``BAND_FLOOR``) at which every pair fits in
-    the layout AT
-    THAT scale; only if the floor still fails, tick labels are dropped first and then titles, from
-    the floor's own
-    layout. ``clip`` shortens a title that outgrows its own panel (the screen's canvas clips a
-    title; matplotlib
-    does not, so the export passes False). ``rects_at`` maps the scaled bands to the frame rects:
-    the export's are
-    fixed in inches (the page rect), so its layout does not grow with the bands."""
+    the layout AT THAT scale; only if the floor still fails, tick labels are dropped first and
+    then titles, from the floor's own layout. ``clip`` shortens a title that outgrows its own
+    panel (the screen's canvas clips a title; matplotlib does not, so the export passes False).
+    ``rects_at`` maps the scaled bands to the frame rects: the export's are fixed in inches (the
+    page rect), so its layout does not grow with the bands."""
     n = len(frames)
     x_drop = [0] * n
     y_drop = [0] * n
@@ -416,6 +415,8 @@ def measure_page(fig: Any, rects: Sequence[Rect | None]) -> tuple[list[Frame], l
         yb = ax.yaxis.get_tightbbox(renderer)
         ob = max(0.0, (bb.y0 - xb.y0) * to_px) if xb is not None else 0.0
         ol = max(0.0, (bb.x0 - yb.x0) * to_px) if yb is not None else 0.0
+        tbs = [t.yaxis.get_tightbbox(renderer) for t in _twin_axes(ax) if t.yaxis.get_visible()]
+        orr = max([(t.x1 - bb.x1) * to_px for t in tbs if t is not None], default=0.0)  # 2nd Y axis
         xl = ax.xaxis.label
         yl = ax.yaxis.label
         pad = fig.dpi / 72.0
@@ -426,7 +427,7 @@ def measure_page(fig: Any, rects: Sequence[Rect | None]) -> tuple[list[Frame], l
         frames.append(
             Frame(
                 inset=inset,
-                out=(ol, 0.0, 0.0, ob),
+                out=(ol, 0.0, orr, ob),
                 x_tick=1.0 - min(1.0, xt / ob) if ob > 0 else 1.0,
                 y_tick=1.0 - min(1.0, yt / ol) if ol > 0 else 1.0,
                 x_title_len=xe.width * to_px if xe is not None else 0.0,

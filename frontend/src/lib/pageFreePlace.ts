@@ -131,7 +131,7 @@ export function freeSlotLabels(slots: readonly PageSlot[], fmt: PageLabelFormat,
   return out;
 }
 
-type Placed = Pick<PageSlot, "rect" | "span" | "pinned" | "linkX" | "linkY">;
+type Placed = Pick<PageSlot, "rect" | "span" | "pinned" | "rectAuto" | "linkX" | "linkY">;
 
 /** The placement and link fields of one panel's wire spec: its grid cell (and span), or its own rect when pinned; and its link
  *  groups. ONE function for the window's export and the Library's export of a saved page, so the two cannot disagree. */
@@ -140,6 +140,8 @@ export function panelPlaceFields(p: Placed, index: number, rows: number, cols: n
   return {
     ...cell,
     ...(isPinned(p, free) ? { page_rect: slotRect(p, index, rows, cols) } : spanFields(p)),
+    // a box nobody placed (the default, or one the app gave on going free): the export fits its frame to the text
+    ...(free && (p.rectAuto || !p.rect) ? { rect_auto: true } : {}),
     ...(p.linkX ? { link_x: p.linkX } : {}),
     ...(p.linkY ? { link_y: p.linkY } : {}),
   };

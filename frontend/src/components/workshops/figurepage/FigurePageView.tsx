@@ -336,6 +336,11 @@ export default function FigurePageView() {
             )
           )}
           {p.placementIssue && <div role="alert" className="qzk-helptext" style={{ color: "var(--danger)" }}>{p.placementIssue}</div>}
+          {!p.error && p.renderNotes.length > 0 && ( // what the render had to do to fit the text, or could not fix: the same list the export toasts
+            <ul role="note" data-testid="figurepage-render-notes" className="qzk-helptext" style={{ color: "var(--warning, var(--text-faint))", margin: 0, paddingLeft: 16 }}>
+              {p.renderNotes.map((n) => <li key={n}>{n}</li>)}
+            </ul>
+          )}
           <div
             data-testid="figurepage-preview"
             style={{

@@ -70,6 +70,7 @@ def _obstacles(fig: Any, renderer: Any) -> list[Box]:
         for axis in (ax.xaxis, ax.yaxis):
             axis.get_tightbbox(renderer)  # lays the numbers and the title out where they are drawn
             texts = [axis.label] if axis.label.get_visible() else []
+            texts.append(axis.get_offset_text())  # the x10^4 multiplier is text a letter must clear
             for tick in axis._update_ticks():
                 texts += [tick.label1, tick.label2]
                 out += _tick_marks(axis, tick, renderer)

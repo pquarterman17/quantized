@@ -20436,6 +20436,11 @@
             ],
             "title": "Page Rect"
           },
+          "rect_auto": {
+            "default": false,
+            "title": "Rect Auto",
+            "type": "boolean"
+          },
           "row": {
             "title": "Row",
             "type": "integer"
