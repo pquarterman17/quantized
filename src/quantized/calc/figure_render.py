@@ -255,11 +255,13 @@ def _fit_text(fig: Figure, fmt: str, kwargs: Mapping[str, Any]) -> None:
         n += moved
         if moved:
             probe.canvas.draw()
+        n += fit_headroom(probe)  # before the legend: it looks for a place in the final range
         n += fit_legends(probe)
+        if fit_headroom(probe):  # a legend below took height: a text rests on the top line again
+            n += 1 + fit_legends(probe)
         n += thin_contour_labels(probe)
         n += fit_axes3d(probe)
         n += fit_ring_numbers(probe)
-        n += fit_headroom(probe)
         ops = list(probe.__dict__.get("_qz_ops", ()))
         if keep_notes_in_frame(probe):  # an imported note over its frame's edge: moved back in
             n += 1

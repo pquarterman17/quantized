@@ -33,9 +33,8 @@ import numpy as np
 from matplotlib.colors import to_rgba
 from matplotlib.figure import Figure
 from matplotlib.legend import Legend
-from matplotlib.path import Path
-from matplotlib.transforms import Bbox
 
+from quantized.calc.figure_curve_hits import curve_hits
 from quantized.calc.figure_footer import footer_band
 from quantized.calc.figure_ink_hits import marker_hits, tick_hits
 from quantized.calc.figure_legend_face import set_face
@@ -53,41 +52,7 @@ READING_FACE_ALPHA = 0.82  # a legend that cannot avoid the curves: its text mus
 _SCALES = (0.9, 0.8, 0.7)
 _BELOW = (0.7, 0.6, 0.5, 0.4)
 _PAD_PX = 3.0
-_DENSE = 2000  # vertices: above this a curve is tested by its points alone
 _MAX_ENTRIES = 24  # a legend of hundreds of entries is only given its face, never laid out again
-
-
-def curve_hits(fig: Figure, bb: Any) -> int:
-    """How many curves (lines of seven points or more, of any axes) pass through the box ``bb``."""
-    n = 0
-    box = Bbox.from_extents(bb.x0, bb.y0, bb.x1, bb.y1)
-    for ax in fig.axes:
-        for ln in ax.lines:
-            if not getattr(ln, "_qz_shown", ln.get_visible()):
-                continue
-            xy = np.ma.filled(ln.get_xydata(), np.nan)
-            if len(xy) > 4 * _DENSE:  # a dense curve: every k-th point tells where it passes
-                xy = xy[:: len(xy) // (4 * _DENSE) + 1]
-            if len(xy) <= 6 or ln.get_linestyle() in ("None", "", " "):
-                continue
-            pts = np.asarray(ln.get_transform().transform(xy))
-            ok = np.isfinite(pts).all(axis=1)
-            if ok.sum() < 2:
-                continue
-            if len(pts) > _DENSE:  # segments are tiny: a point in the box is a curve in the box
-                hit = bool(
-                    (
-                        ok
-                        & (pts[:, 0] > bb.x0)
-                        & (pts[:, 0] < bb.x1)
-                        & (pts[:, 1] > bb.y0)
-                        & (pts[:, 1] < bb.y1)
-                    ).any()
-                )
-            else:
-                hit = bool(Path(pts[ok]).intersects_bbox(box, filled=False))
-            n += hit
-    return n
 
 
 _LEGEND_ON_LAYER = (
@@ -288,6 +253,37 @@ def _outside_page(run: _Run, ai: int) -> bool:
     )
 
 
+_PLACES = (
+    "upper right",
+    "upper left",
+    "lower right",
+    "lower left",
+    "center right",
+    "center left",
+    "upper center",
+    "lower center",
+    "center",
+)
+_INSIDE_SCALES = (1.0, 0.9, 0.8)  # the text as it is, then a little smaller
+
+
+def _clear_inside(run: _Run, ai: int, size: float) -> bool:
+    """An automatic legend that covers a curve although it fits inside the frame: the first place
+    inside that touches no curve, no symbol and no layer, with the text as it is and then a
+    little smaller (to 80 %). The legend stays at the last place tried when none is clear, so the
+    caller restores it."""
+    for s in _INSIDE_SCALES:
+        run.do(_best_op(ai, size * s), draw=False)
+        for loc in _PLACES:
+            run.do(_loc_op(ai, loc), draw=False)
+            bb, frame, page = run.box(ai)
+            if _outside(bb, frame, page):
+                continue
+            if curve_hits(run.fig, bb) + marker_hits(run.fig, bb) + obstacle_hits(run.fig, bb) < 1:
+                return True
+    return False
+
+
 def _fit_one(run: _Run, ai: int) -> int:
     fig = run.fig
     rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
@@ -308,6 +304,23 @@ def _fit_one(run: _Run, ai: int) -> int:
             return 1
         if labelled and not covered and _below(run, ai, size, rend):
             return 1  # no free corner: below the plot, before a label is hidden
+    if not wide:
+        # It fits its frame but a curve crosses it, or a note, table or layer touches it (the
+        # search keeps off all of those): a clear place inside, with the text a little
+        # smaller if that is what it takes; else below the plot (the plot keeps FLOOR of its
+        # height; not when the axes box is placed by hand or a table sits beside it); else it
+        # stays where it was, on its reading face (below).
+        leg0 = _leg(fig.axes[ai])
+        saved = (size, int(getattr(leg0, "_ncols", 1)), leg0._loc, leg0._bbox_to_anchor)
+        beside = any(e[-1] for e in fig.__dict__.get("_qz_beside_tables") or ())  # not one inside
+        plot_is_free = not (fig.__dict__.get("_qz_hand_margins") or beside)
+        if _clear_inside(run, ai, size):
+            return 1
+        start = [tuple(a.get_position().bounds) for a in fig.axes]
+        if plot_is_free and _below(run, ai, size, rend) and obstacle_hits(fig, run.box(ai)[0]) < 1:
+            return 1
+        run.do(_room_op(start))  # the plot as it was
+        run.do(_restore_op(ai, *saved))
     fitted = wide and _smaller(run, ai, size)
     if fitted and curve_hits(fig, run.box(ai)[0]) >= 1:
         # The smaller text fits its frame but lies over a curve: below the plot is clear. With no
