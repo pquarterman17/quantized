@@ -1,21 +1,22 @@
 // FFT film-thickness section — view. Pick a channel, set wavelength / range /
-// window, run the FFT, show thickness ± uncertainty, and push the FFT
-// magnitude spectrum to the library. Thin — logic lives in useFftThickness.
+// range, fit the fringes, show thickness ± uncertainty with what each stretch
+// of the scan found, and push the fringe spectrum to the library. Thin — logic lives in useFftThickness.
 
 import { DataTable } from "../../primitives/DataTable";
 import { NumberField } from "../../primitives/NumberField";
 import { Button, Select } from "../../primitives";
-import { fmtNum as fmt } from "../../../lib/format";
+import { plain, valueWithError } from "../../../lib/fitTableLayer";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import ToolInputSummary from "../analysisselection/ToolInputSummary";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
-import { FFT_THICKNESS_WINDOWS } from "./fftThicknessOptions";
 import { FftThicknessBatch } from "./ReductionBatchSections";
 import { useFftThickness } from "./useFftThickness";
 import { FFT_X_AXES, type FftXAxis, rangeLabel } from "./xAxisKind";
 
 const FftThicknessPresetBar = lazyRegion(() => import("./FftThicknessPresetBar"), "Presets");
+
+const SIDE_WORDS = { low: "below the peaks", high: "above the peaks", between: "between the peaks", all: "in the whole range" } as const;
 
 export default function FftThicknessSection() {
   const t = useFftThickness();
@@ -34,8 +35,6 @@ export default function FftThicknessSection() {
     twoThetaMax,
     setTwoThetaMin,
     setTwoThetaMax,
-    windowFn,
-    setWindowFn,
     maxThicknessNm,
     setMaxThicknessNm,
     result,
@@ -112,10 +111,6 @@ export default function FftThicknessSection() {
           onChange={(v) => setTwoThetaMax(v.trim() === "" ? null : Number(v))}
         />
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
-          Window
-        </label>
-        <Select options={[...FFT_THICKNESS_WINDOWS]} value={windowFn} onChange={(e) => setWindowFn(e.target.value)} />
-        <label className="qzk-field-lbl" style={{ margin: 0 }}>
           Max thickness (nm)
         </label>
         <NumberField value={maxThicknessNm} width={88} onChange={(v) => setMaxThicknessNm(Number(v) || 0)} />
@@ -142,19 +137,16 @@ export default function FftThicknessSection() {
           <DataTable
             columns={["result", "value"]}
             rows={[
-              ["Thickness", `${fmt(result.thickness_nm)} nm`],
-              [
-                "Uncertainty",
-                result.uncertainty_nm == null ? `none: ${result.uncertainty_note || "the FFT peak width could not be bracketed"}` : `± ${fmt(result.uncertainty_nm)} nm`,
-              ],
+              ["Thickness", `${valueWithError(result.thickness_nm, result.uncertainty_nm)} nm`],
+              ...(result.uncertainty_note ? [["Note", result.uncertainty_note]] : []),
               ...(result.min_resolvable_nm == null || result.max_resolvable_nm == null
                 ? []
-                : [["Resolvable range", `${fmt(result.min_resolvable_nm)} to ${fmt(result.max_resolvable_nm)} nm (2π/Q range to π/dQ)`]]),
+                : [["Resolvable range", `${plain(result.min_resolvable_nm, 3)} to ${plain(result.max_resolvable_nm, 3)} nm (2π/Q range to π/dQ)`]]),
               ...(result.flanks ?? []).map((f) => [
-                `Fringes ${f.side === "all" ? "(whole range)" : `${f.side} flank`}`,
-                f.thickness_nm == null
-                  ? `none: ${f.why || "no clear period"}`
-                  : `${fmt(f.thickness_nm)} nm${f.error_nm == null ? "" : ` ± ${fmt(f.error_nm)}`}, ${fmt(f.periods)} periods, evidence ${fmt(f.f_stat)}${f.ok ? "" : ` (not used: ${f.why})`}`,
+                `Fringes ${SIDE_WORDS[f.side]}`,
+                f.ok && f.thickness_nm != null
+                  ? `${valueWithError(f.thickness_nm, f.error_nm)} nm from ${plain(f.periods, 2)} periods${f.witnessed ? `, ${f.minima} minima agree` : ""}`
+                  : `not used: ${f.why || "no clear fringes"}`,
               ]),
               ["Points used", String(result.n_points)],
             ]}

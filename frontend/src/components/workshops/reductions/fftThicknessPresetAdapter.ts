@@ -101,7 +101,7 @@ export function createFftThicknessAdapter(panel: FftThicknessHandle): PresetAdap
       const skippedFields = new Set(skipped.map((x) => x.field));
       return { ok: true, applied: Object.keys(s).filter((k) => !skippedFields.has(k)), skipped, notes: [] };
     },
-    describe: (s) => `${s.column}, x axis ${s.xAxis}, ${s.wavelength} Å, range ${s.twoThetaMin ?? "start"} to ${s.twoThetaMax ?? "end"}, ${s.windowFn} window, up to ${s.maxThicknessNm} nm`,
+    describe: (s) => `${s.column}, x axis ${s.xAxis}, ${s.wavelength} Å, range ${s.twoThetaMin ?? "start"} to ${s.twoThetaMax ?? "end"}, up to ${s.maxThicknessNm} nm`,
   };
   return adapter;
 }

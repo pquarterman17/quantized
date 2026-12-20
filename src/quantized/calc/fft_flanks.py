@@ -1,45 +1,34 @@
-"""Film thickness from the fringes on the flanks of the film and substrate peaks.
+"""Film thickness from the fringes between and outside the film and substrate peaks.
 
-Why not one FFT of the window. Intensity near a film peak is dominated by a few
-lobes. A transform of the whole window then reports what the lobes do: the
-spacing of the film and the substrate peak (2*pi/distance), the width of one
-peak, a comb of both. That gave 6.9 nm for a 93 nm film, 21.5 nm for a 40 nm
-film on a substrate 60 times stronger, and 169 nm for pure noise. Finding every
-Bragg peak and masking it cannot fix this: a rule that needs all peaks found
+Why not one FFT of the window. Intensity near a film peak is dominated by a few lobes. A
+transform of the whole window then reports what the lobes do: the spacing of the film and the
+substrate peak (2*pi/distance), the width of one peak, a comb of both. That gave 6.9 nm for a
+93 nm film, 21.5 nm for a 40 nm film on a substrate 60 times stronger, and 169 nm for noise.
+Finding every Bragg peak and masking it cannot fix this: a rule that needs all peaks found
 misses the weak one.
 
-What is done instead. The fringes of ONE film are one period 2*pi/t that runs
-on BOTH sides of its peak, outside the film and the substrate peak. The spacing
-of two peaks and the shape of one peak do not. So:
+What is done instead. The fringes of ONE film are one period 2*pi/t that runs through the
+stretches OUTSIDE the film and substrate peak and between them. The spacing of two peaks and
+the shape of one peak do not. So:
 
-1. The strong peaks are found (the leading peaks of the prominence ranking, up
-   to its last drop of a factor 8) and the part between them, and a few widths
-   around each, is left out. What remains are the flank below the lowest peak
-   and the flank above the highest one (the whole scan when there is no peak).
-   Each flank is cut where its signal falls into the background.
-2. In each flank the log intensity gets a smooth envelope (a polynomial whose degree is cut
-   where the flank holds few periods) as nuisance, and a sinusoid with its first harmonics is
-   fitted over a fine grid of periods: a periodogram with the envelope projected out, which
-   copes with the gaps and uneven fringe heights a plain FFT smears. Periods are ranked by
-   their gain over the running median of the gains (envelope leakage is red), the position is
-   the top of the raw gain, and a sub-harmonic (half the true period, which fits the signal as
-   its second harmonic) is excluded by comparing the fundamentals at t and 2t. The flank may
-   start at a few distances from the peak (its skirt is steep, not fringes); the clearest wins.
-3. A flank counts only when at least 4 periods fit in it, its F statistic is far above what
-   flanks without a film reach (7.8 over 768 flanks of both test models; the limit is 20) and
-   the period holds in both halves of the flank with a coherent phase.
-4. Two flanks that both count must agree within their errors, and then the thickness is their
-   weighted mean with the disagreement in its error. When only one flank counts it has to be
-   clearer (F >= 30, error under 4 %) and the other flank must not show a different period.
-5. When the result rests on ONE flank it is refused if it equals 2*pi over the distance of two
-   local maxima that are not part of an evenly spaced train (weak ones included). Two flanks
-   that agree confirm each other, so the check is not applied to them.
+1. The strong peaks are found (the leading peaks of the prominence ranking, up to its last drop
+   of a factor 8). The stretches that remain are the flank below the lowest peak, the flank
+   above the highest, and the gap between neighbouring peaks (the whole scan when there is no
+   peak); a margin around each peak is left out and each stretch is cut where its signal falls
+   into the background.
+2. Inside a stretch the fringe train may be only a part of it (satellites, a steep skirt, a
+   noisy far end), so windows of 100 down to 25 % of the stretch at a few offsets are fitted
+   and the clearest one stands for the stretch (``calc.fft_flank_fit``: a periodogram with the
+   envelope projected out, checked against the positions of successive minima).
+3. Stretches that count must agree with each other within their errors. One stretch alone has
+   to be clearer, and another stretch with a clear but different period refuses the result.
+4. A result resting on ONE stretch is refused if it equals 2*pi over the distance of two local
+   maxima that are not part of an evenly spaced train (weak ones included).
+5. Evenly spaced strong peaks around the main peak are superlattice satellites: the fringes
+   between them are those of the whole stack, and the result says so.
 
-The error is the fit's (Cramer-Rao, times 6 for envelope and shape misfit) or the flank
-disagreement, times 2.5 when reported; measured fits were within it in every test case.
-
-Anything else is refused with "no fringes found in this range"; a wrong number
-is worse than none.
+Anything else is refused with "no fringes found in this range" and, when a stretch came close,
+the period it saw is named as not certain (never as a result).
 """
 
 from __future__ import annotations
@@ -49,46 +38,42 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.ndimage import gaussian_filter1d, maximum_filter1d, median_filter
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.signal import find_peaks
 
-__all__ = ["FlankResult", "flank_thickness"]
+from quantized.calc.fft_flank_fit import F_STRONG, MIN_PERIODS, Fit, fit_segment
+
+__all__ = ["Outcome", "flank_thickness"]
 
 _F = NDArray[np.float64]
 
-MIN_PERIODS = 4.0
 _LOBE_GAP = 8.0
-_LEAD = 15.0  # a lone maximum this far above the median maximum is a peak, not a fringe
-_STARTS = (
-    0.0,
-    0.15,
-    0.3,
-    0.5,
-)  # where a flank starts, as a fraction of its length: a peak's skirt is steep and not fringes
-_MAX_REL_ERR = 0.05  # a thickness must be known to better than this to be reported
-_POLY = 6  # highest polynomial degree of the envelope
-_NUIS = 6  # typical nuisance size (degrees of freedom) for the F statistic
-_HARMONICS = 2
+_LEAD = 15.0
 _MARGIN_FWHM = 1.2
 _PAIR_TOL = 0.04
-_F_SINGLE = 30.0  # one flank alone has to be clearer than that
+_AGREE = 0.04
+_F_SINGLE = 30.0  # one stretch alone has to be clearer than that
 _MAX_REL_ERR_SINGLE = 0.04
-_F_MIN = 20.0  # null (no film) flanks reach 7.8 over 768 flanks of both models
-_HALF_PHASE = 0.9  # rad
-_AGREE = 0.04  # flanks agree when within this fraction (plus their errors)
+_WINDOWS = (
+    (1.0, 1),
+    (0.7, 3),
+    (0.5, 4),
+    (0.35, 5),
+    (0.25, 5),
+)  # (fraction of the stretch, number of offsets)
+_SAT_TOL = 0.06  # satellites are evenly spaced within this fraction
 
 
 @dataclass
-class FlankResult:
-    side: str  # "low", "high" or "all"
-    ok: bool
+class Outcome:
     thickness_nm: float = math.nan
     error_nm: float = math.nan
-    periods: float = 0.0
-    snr: float = 0.0
-    why: str = ""
-    t_axis_nm: _F = field(default_factory=lambda: np.zeros(0))
-    gain: _F = field(default_factory=lambda: np.zeros(0))
+    fits: list[Fit] = field(default_factory=list)  # the clearest window of every stretch
+    peaks_q: list[float] = field(default_factory=list)
+    why: str = ""  # refusal; "" when a thickness is reported
+    note: str = ""  # a remark that goes with a reported thickness
+    satellites_q: list[float] = field(default_factory=list)
+    superlattice_nm: float = math.nan  # 2*pi over the satellite spacing (the bilayer period)
 
 
 def _noise(sm: _F) -> float:
@@ -97,7 +82,6 @@ def _noise(sm: _F) -> float:
 
 
 def _major_peaks(sm: _F, thr: float) -> list[int]:
-    """Leading peaks of the prominence ranking up to its last drop of a factor 8."""
     pk, props = find_peaks(sm, prominence=thr)
     if pk.size == 0:
         return []
@@ -108,9 +92,8 @@ def _major_peaks(sm: _F, thr: float) -> list[int]:
     for i in range(p.size - 1):
         if p[i] / max(float(p[i + 1]), 1e-300) >= _LOBE_GAP:
             last = i + 1
-    if last == 0 and p.size >= 1:
-        # a single prominent peak among many fringe-sized ones is a peak only if it clearly leads
-        last = 1 if p.size == 1 else 0
+    if last == 0 and p.size == 1:
+        last = 1
     return sorted(int(pk[j]) for j in order[:last])
 
 
@@ -125,208 +108,53 @@ def _fwhm_points(sm: _F, i0: int) -> int:
 
 
 def _active(env: _F, thr: float, start: int, step: int) -> int:
-    """Walk from ``start`` outward (step +1/-1) while the envelope is above ``thr``;
-    returns the last index still above it."""
     i = start
-    n = env.size
-    while 0 <= i + step < n and env[i + step] > thr:
+    while 0 <= i + step < env.size and env[i + step] > thr:
         i += step
     return i
 
 
-def _design(x: _F, t: float, harmonics: int) -> _F:
-    cols = []
-    for h in range(1, harmonics + 1):
-        cols += [np.cos(h * t * x), np.sin(h * t * x)]
-    return np.column_stack(cols)
-
-
-def _nuisance(x: _F, t: float) -> _F:
-    """Orthonormal basis of the smooth envelope: a polynomial of low degree, shared by all
-    trial periods (its degree is cut where the flank holds few periods, so it cannot absorb
-    the fringes)."""
-    u = x / (float(np.abs(x).max()) or 1.0)
-    periods = float(x[-1] - x[0]) * t / (2.0 * math.pi)
-    deg = int(min(_POLY, max(2, periods // 1.5)))
-    Q, _ = np.linalg.qr(np.vander(u, deg + 1, increasing=True))
-    return np.asarray(Q)
-
-
-def _scan(q: _F, y: _F, t_grid: _F) -> tuple[_F, _F]:
-    """Gain (variance the sinusoids explain over the envelope alone) and the envelope's
-    own residual sum of squares at each trial period of ``t_grid`` (Angstrom)."""
-    x = q - q.mean()
-    gains = np.zeros(t_grid.size)
-    rss0 = np.zeros(t_grid.size)
-    cache: dict[int, tuple[_F, _F]] = {}
-    for k, t in enumerate(t_grid):
-        Q = _nuisance(x, float(t))
-        key = Q.shape[1]
-        if key not in cache:
-            cache[key] = (Q, y - Q @ (Q.T @ y))
-        Q, yp = cache[key]
-        C = _design(x, t, _HARMONICS)
-        Cp = C - Q @ (Q.T @ C)
-        G = Cp.T @ Cp
-        try:
-            beta = np.linalg.solve(G + 1e-12 * np.eye(G.shape[0]) * np.trace(G), Cp.T @ yp)
-        except np.linalg.LinAlgError:
+def _satellites(q: _F, sm: _F, peaks: list[int], noise: float) -> tuple[list[float], float]:
+    """Evenly spaced peaks around the main one: (their Q, the spacing). Needs at least two
+    satellites on a side or one on each side, their spacing equal within ``_SAT_TOL``."""
+    if not peaks:
+        return [], math.nan
+    main = max(peaks, key=lambda i: sm[i])
+    pk, props = find_peaks(sm, prominence=12.0 * noise)
+    if pk.size < 3:
+        return [], math.nan
+    # candidates: the most prominent maxima other than fringes, i.e. clearly above the local level
+    prom = props["prominences"]
+    order = np.argsort(prom)[::-1][:6]
+    cand = sorted(int(pk[j]) for j in order if pk[j] != main)
+    qm = float(q[main])
+    best: tuple[list[float], float] = ([], math.nan)
+    for a in cand:
+        d = abs(float(q[a]) - qm)
+        if d < 1e-9:
             continue
-        gains[k] = float(beta @ (Cp.T @ yp))
-        rss0[k] = float(yp @ yp)
-    return gains, rss0
+        sat = [float(q[b]) for b in cand if abs(abs(float(q[b]) - qm) - d) <= _SAT_TOL * d]
+        both = {np.sign(s - qm) for s in sat}
+        if len(sat) >= 2 and len(both) == 2 and len(sat) > len(best[0]):
+            best = (sorted(sat), d)
+    return best
 
 
-def _fit_flank(q: _F, inten: _F, bg: float, side: str, max_thickness_nm: float) -> FlankResult:
-    n = q.size
-    span = float(q[-1] - q[0])
-    t_lo = MIN_PERIODS * 2.0 * math.pi / span  # Angstrom
-    dq = float(q[1] - q[0])
-    t_hi = min(max_thickness_nm * 10.0, math.pi / dq)
-    if n < 24 or t_lo >= t_hi:
-        return FlankResult(side, False, why="too short for 4 fringe periods")
-    y = np.log10(np.maximum(inten, max(bg, 1e-9)))
-    step_t = 2.0 * math.pi / span / 10.0  # fine grid: a tenth of the period resolution
-    t_grid = np.arange(t_lo, t_hi, step_t)
-    if t_grid.size > 4000:
-        t_grid = np.linspace(t_lo, t_hi, 4000)
-    gains, rss0_t = _scan(q, y, t_grid)
-    # whiten: envelope and peak shapes leak a red spectrum, so rank the periods by their gain
-    # over the running median of the gains around them
-    width = max(int(t_grid.size / 4) | 1, 5)
-    trend = median_filter(gains, size=width, mode="nearest")
-    k = int(np.argmax(gains / np.maximum(trend, 1e-300)))
-    # the whitening picks the peak; its position is the top of the gain itself
-    near = np.nonzero(np.abs(t_grid - t_grid[k]) <= 0.1 * t_grid[k])[0]
-    k = int(near[np.argmax(gains[near])])
-    rss0 = float(rss0_t[k])
-    t0 = float(t_grid[k])
-    n_eff = min(float(n), 12.0 * span * t0 / (2 * math.pi))
-    n_par = 2 * _HARMONICS
-    resid = max(rss0 - float(gains[k]), 1e-300)
-    sigma2 = resid / max(n - _NUIS - n_par, 1)
-    # F statistic with the effective sample count
-    fstat = (gains[k] / n_par) / sigma2 * (n_eff / n)
-    res = FlankResult(
-        side,
-        False,
-        periods=span * t0 / (2 * math.pi),
-        snr=float(fstat),
-        t_axis_nm=t_grid / 10.0,
-        gain=gains / np.maximum(rss0_t, 1e-300),
-    )
-    if k in (0, t_grid.size - 1):
-        res.why = "strongest period at the edge of what the flank can resolve"
-        return res
-    # parabolic refinement
-    g0, g1, g2 = gains[k - 1], gains[k], gains[k + 1]
-    den = g0 - 2 * g1 + g2
-    t_best = t0 + (0.5 * (g0 - g2) / den * step_t if den != 0 else 0.0)
-    x = q - q.mean()
-
-    # the fundamental, not a sub-harmonic: a trial at half the true thickness fits the signal as
-    # its second harmonic. Compare the fundamentals alone at t and at twice t.
-    def fundamental(t: float) -> float:
-        Qt = _nuisance(x, t)
-        ypt = y - Qt @ (Qt.T @ y)
-        Ct = _design(x, t, 1)
-        Cpt = Ct - Qt @ (Qt.T @ Ct)
-        bt, *_ = np.linalg.lstsq(Cpt, ypt, rcond=None)
-        return float(math.hypot(bt[0], bt[1]))
-
-    if 2.0 * t_best < t_hi and fundamental(2.0 * t_best) > 1.5 * fundamental(t_best):
-        t_best *= 2.0
-    Qb = _nuisance(x, t_best)
-    yp = y - Qb @ (Qb.T @ y)
-    # amplitude and its error
-    C = _design(x, t_best, 1)
-    amp_c, *_ = np.linalg.lstsq(C - Qb @ (Qb.T @ C), yp, rcond=None)
-    amp = float(math.hypot(*amp_c))
-    sig = math.sqrt(sigma2)
-    err_t = math.sqrt(24.0 * sig**2 / (amp**2 * n_eff * span**2)) if amp > 0 else math.inf
-    err_t *= 6.0  # envelope and shape misfit: fits were off by up to 4.4 times the formal error
-    res.thickness_nm = t_best / 10.0
-    res.error_nm = max(err_t / 10.0, 0.0)
-    res.snr = float(fstat)
-    # significance against trials
-    if fstat < _F_MIN:
-        res.why = f"periodicity not clearly above the noise (F {fstat:.1f})"
-        return res
-    if res.periods < MIN_PERIODS:
-        res.why = "fewer than 4 periods"
-        return res
-    # halves: same period, coherent phase
-    half = n // 2
-    ph = []
-    amps = []
-    for sl in (slice(0, half), slice(half, n)):
-        xs, ys = (q[sl] - q.mean()), y[sl]
-        u = xs / (np.abs(xs).max() or 1.0)
-        P = np.vander(u, 3, increasing=True)
-        Cs = _design(xs, t_best, 1)
-        M = np.column_stack([P, Cs])
-        beta, *_ = np.linalg.lstsq(M, ys, rcond=None)
-        a, b = beta[-2], beta[-1]
-        ph.append(math.atan2(b, a))
-        amps.append(math.hypot(a, b))
-    dphi = abs((ph[0] - ph[1] + math.pi) % (2 * math.pi) - math.pi)
-    if min(amps) < 0.3 * max(amps) or dphi > _HALF_PHASE:
-        res.why = "the period does not hold in both halves of the flank"
-        return res
-    if res.error_nm > _MAX_REL_ERR * res.thickness_nm:
-        res.why = f"period only known to {100 * res.error_nm / res.thickness_nm:.1f} %"
-        return res
-    res.ok = True
-    return res
+def _windows(a: int, b: int) -> list[tuple[int, int]]:
+    out = []
+    n = b - a + 1
+    for frac, k in _WINDOWS:
+        length = int(frac * n)
+        if length < 24:
+            continue
+        for off in np.linspace(0.0, 1.0, k) if k > 1 else [0.0]:
+            s = a + int(off * (n - length))
+            out.append((s, s + length - 1))
+    return out
 
 
-def _combine(flanks: list[FlankResult]) -> tuple[float, float, str]:
-    good = [f for f in flanks if f.ok]
-    if not good:
-        return math.nan, math.nan, "no flank shows a clear periodicity"
-    if len(good) == 2:
-        a, b = good
-        diff = abs(a.thickness_nm - b.thickness_nm)
-        tol = _AGREE * max(a.thickness_nm, b.thickness_nm) + 2.0 * math.hypot(
-            a.error_nm, b.error_nm
-        )
-        if diff > tol:
-            return (
-                math.nan,
-                math.nan,
-                (f"the two flanks disagree ({a.thickness_nm:.3g} nm and {b.thickness_nm:.3g} nm)"),
-            )
-        w = np.array([1.0 / max(a.error_nm, 1e-6) ** 2, 1.0 / max(b.error_nm, 1e-6) ** 2])
-        t = float((w[0] * a.thickness_nm + w[1] * b.thickness_nm) / w.sum())
-        err = max(diff / 2.0, 1.0 / math.sqrt(float(w.sum())))
-        return t, err, ""
-    f = good[0]
-    for x in flanks:
-        if (
-            not x.ok
-            and x.snr >= _F_MIN
-            and x.periods >= MIN_PERIODS
-            and math.isfinite(x.thickness_nm)
-            and abs(x.thickness_nm - f.thickness_nm) > _AGREE * f.thickness_nm
-        ):
-            return (
-                math.nan,
-                math.nan,
-                (
-                    f"the {x.side} flank shows a different period ({x.thickness_nm:.3g} nm against "
-                    f"{f.thickness_nm:.3g} nm)"
-                ),
-            )
-    if f.snr < _F_SINGLE or f.error_nm > _MAX_REL_ERR_SINGLE * f.thickness_nm:
-        return math.nan, math.nan, "only one flank has fringes and they are not clear enough alone"
-    return f.thickness_nm, max(f.error_nm, 0.01 * f.thickness_nm), ""
-
-
-def flank_thickness(
-    q: _F, intensity: _F, max_thickness_nm: float
-) -> tuple[float, float, list[FlankResult], list[float], str]:
-    """(thickness_nm, error_nm, flank fits, Q of strong peaks, refusal). ``q`` is uniform and
-    increasing (1/Angstrom). The refusal is "" when a thickness is reported."""
+def flank_thickness(q: _F, intensity: _F, max_thickness_nm: float) -> Outcome:
+    """The thickness (or a refusal) from a scan on a uniform, increasing Q grid (1/Angstrom)."""
     n = q.size
     inten = np.maximum(intensity, 0.0)
     sm = gaussian_filter1d(inten, 1.0)
@@ -337,74 +165,161 @@ def flank_thickness(
     peaks = _major_peaks(sm, max(10.0 * noise, 0.02 * bg))
     env = maximum_filter1d(sm, max(int(0.02 * n), 5))
     if not peaks:
-        # no clear drop in the ranking, but one maximum far above the typical maximum is a peak too
         mk, _ = find_peaks(sm, prominence=6.0 * noise)
         if mk.size >= 3 and sm[mk].max() > _LEAD * float(np.median(sm[mk])):
             peaks = [int(mk[np.argmax(sm[mk])])]
-    flanks: list[FlankResult] = []
-    segs: list[tuple[str, int, int]] = []
+    out = Outcome(peaks_q=[float(q[p]) for p in peaks])
 
-    def best_fit(
-        side: str, edge: int, step: int, fw: int
-    ) -> tuple[FlankResult, tuple[str, int, int]] | None:
-        """The flank from ``edge`` outward, trying a few starts; the clearest wins."""
-        best: tuple[FlankResult, tuple[str, int, int]] | None = None
-        far = _active(env, thr, edge, step)
-        for frac in _STARTS:
-            start = edge + int(frac * (far - edge))
-            a, b = (far, start) if step < 0 else (start, far)
-            if b - a < 24:
-                continue
-            fit = _fit_flank(q[a : b + 1], inten[a : b + 1], bg, side, max_thickness_nm)
-            if best is None or (fit.ok, fit.snr) > (best[0].ok, best[0].snr):
-                best = (fit, (side, a, b))
-        return best
-
+    stretches: list[tuple[str, int, int]] = []
     if peaks:
-        lo_i, hi_i = peaks[0], peaks[-1]
-        m_lo = int(max(_MARGIN_FWHM * _fwhm_points(sm, lo_i), 4))
-        m_hi = int(max(_MARGIN_FWHM * _fwhm_points(sm, hi_i), 4))
-        for side, edge, step, fw in (
-            ("low", lo_i - m_lo, -1, m_lo),
-            ("high", hi_i + m_hi, +1, m_hi),
-        ):
-            got = best_fit(side, edge, step, fw) if 0 <= edge < n else None
-            if got is None:
-                flanks.append(FlankResult(side, False, why="no signal above the background"))
-            else:
-                flanks.append(got[0])
-                segs.append(got[1])
+        margins = [int(max(_MARGIN_FWHM * _fwhm_points(sm, p), 4)) for p in peaks]
+        lo_edge = peaks[0] - margins[0]
+        if lo_edge > 24:
+            stretches.append(("low", _active(env, thr, lo_edge, -1), lo_edge))
+        for j in range(len(peaks) - 1):
+            a, b = peaks[j] + margins[j], peaks[j + 1] - margins[j + 1]
+            if b - a >= 24:
+                stretches.append(("between", a, b))
+        hi_edge = peaks[-1] + margins[-1]
+        if n - hi_edge > 24:
+            stretches.append(("high", hi_edge, _active(env, thr, hi_edge, +1)))
     else:
         above = np.nonzero(env > thr)[0]
         if above.size >= 24:
-            a, b = int(above[0]), int(above[-1])
-            flanks.append(_fit_flank(q[a : b + 1], inten[a : b + 1], bg, "all", max_thickness_nm))
-            segs.append(("all", a, b))
-    t, err, why = _combine(flanks)
-    # two flanks that agree confirm each other; a pair of peaks can only fake a single flank
-    if not math.isnan(t) and sum(f.ok for f in flanks) < 2:
-        pk, _ = find_peaks(sm, prominence=6.0 * noise)
-        qs = q[pk]
-        used = [(q[a], q[b]) for side, a, b in segs if any(f.ok and f.side == side for f in flanks)]
-        free = [bool(not any(lo <= x <= hi for lo, hi in used)) for x in qs]
-        for ii in range(qs.size):
-            for jj in range(ii + 1, qs.size):
-                if not (free[ii] or free[jj]):
-                    continue  # both inside a flank that shows the period: fringes, not a pair
-                spacing = float(qs[jj] - qs[ii])
-                if abs(t - 2.0 * math.pi / spacing / 10.0) > max(_PAIR_TOL * t, 2.0 * err):
-                    continue
-                # two maxima that belong to an evenly spaced train are fringes, not a pair
-                train = np.any(np.abs(qs - (qs[jj] + spacing)) < 0.2 * spacing) or np.any(
-                    np.abs(qs - (qs[ii] - spacing)) < 0.2 * spacing
+            stretches.append(("all", int(above[0]), int(above[-1])))
+    if not stretches:
+        out.why = "no stretch outside the peaks with signal above the background"
+        return out
+
+    sats, spacing = _satellites(q, sm, peaks, noise)
+    out.satellites_q = sats
+    out.superlattice_nm = 2.0 * math.pi / spacing / 10.0 if sats else math.nan
+
+    used: list[tuple[float, float]] = []
+    for side, a, b in stretches:
+        wins = _windows(a, b)
+        fits: list[Fit] = []
+        if (b - a + 1) >= 24:
+            whole = fit_segment(q[a : b + 1], inten[a : b + 1], bg, side, max_thickness_nm)
+            fits.append(whole)
+        # sub-windows only when the whole stretch is not already clear and precise
+        if not (fits and fits[0].ok and fits[0].witnessed and fits[0].periods >= 8):
+            fits += [
+                fit_segment(q[s : e + 1], inten[s : e + 1], bg, side, max_thickness_nm)
+                for s, e in wins[1:]
+            ]
+        if not fits:
+            out.fits.append(
+                Fit(
+                    side,
+                    why="too short to hold 4 fringe periods",
+                    q_lo=float(q[a]),
+                    q_hi=float(q[b]),
                 )
-                if not train:
-                    return (
-                        math.nan,
-                        math.nan,
-                        flanks,
-                        [float(q[p]) for p in peaks],
-                        (f"the period ({t:.3g} nm) equals 2*pi over the distance of two peaks"),
-                    )
-    # reported error: the fits were off by up to 2.2 times the error that gated them
-    return t, err * 2.5, flanks, [float(q[p]) for p in peaks], why
+            )
+            continue
+        # the most precise window that passes; else the clearest one (it is named as not certain)
+        best = max(fits, key=lambda f: (f.ok, -f.error_nm / f.thickness_nm if f.ok else f.f_stat))
+        out.fits.append(best)
+        if best.ok:
+            used.append((best.q_lo, best.q_hi))
+
+    good = [f for f in out.fits if f.ok]
+    if not good:
+        out.why = "no stretch shows a clear periodicity"
+        return out
+    t, err, why = _combine(out.fits, good)
+    if why:
+        out.why = why
+        return out
+    if len(good) < 2 and not (good[0].witnessed and good[0].minima >= 8):
+        why = _pair_trap(q, sm, noise, t, err, used)
+        if why:
+            out.why = why
+            return out
+    out.thickness_nm, out.error_nm = t, err * 2.5
+    if sats:
+        out.note = (
+            f"superlattice satellites in the range (period {out.superlattice_nm:.3g} nm); "
+            "the thickness is that of the whole stack"
+        )
+    return out
+
+
+def _combine(fits: list[Fit], good: list[Fit]) -> tuple[float, float, str]:
+    if len(good) >= 2:
+        ref = max(good, key=lambda f: f.f_stat)
+        agree = [
+            f
+            for f in good
+            if abs(f.thickness_nm - ref.thickness_nm)
+            <= _AGREE * max(f.thickness_nm, ref.thickness_nm)
+            + 2.0 * math.hypot(f.error_nm, ref.error_nm)
+        ]
+        if len(agree) < len(good):
+            other = next(f for f in good if f not in agree)
+            return (
+                math.nan,
+                math.nan,
+                (
+                    f"the stretches disagree ({ref.thickness_nm:.3g} nm and "
+                    f"{other.thickness_nm:.3g} nm)"
+                ),
+            )
+        w = np.array([1.0 / max(f.error_nm, 1e-6) ** 2 for f in good])
+        t = float(np.sum(w * np.array([f.thickness_nm for f in good])) / w.sum())
+        spread = max(f.thickness_nm for f in good) - min(f.thickness_nm for f in good)
+        return t, max(spread / 2.0, 1.0 / math.sqrt(float(w.sum()))), ""
+    f = good[0]
+    for x in fits:
+        if (
+            x is not f
+            and not x.ok
+            and x.f_stat >= F_STRONG
+            and x.periods >= MIN_PERIODS
+            and math.isfinite(x.thickness_nm)
+            and not x.why.startswith("the strongest period is at the edge")
+            and abs(x.thickness_nm - f.thickness_nm) > _AGREE * f.thickness_nm
+        ):
+            return (
+                math.nan,
+                math.nan,
+                (
+                    f"the {x.side} stretch shows a different period (about "
+                    f"{x.thickness_nm:.2g} nm against "
+                    f"{f.thickness_nm:.2g} nm)"
+                ),
+            )
+    if (
+        f.f_stat < _F_SINGLE and not f.witnessed
+    ) or f.error_nm > _MAX_REL_ERR_SINGLE * f.thickness_nm:
+        return (
+            math.nan,
+            math.nan,
+            "only one stretch has fringes and they are not clear enough to stand alone",
+        )
+    return f.thickness_nm, max(f.error_nm, 0.01 * f.thickness_nm), ""
+
+
+def _pair_trap(
+    q: _F, sm: _F, noise: float, t: float, err: float, used: list[tuple[float, float]]
+) -> str:
+    pk, _ = find_peaks(sm, prominence=6.0 * noise)
+    qs = q[pk]
+    free = [not any(lo <= x <= hi for lo, hi in used) for x in qs]
+    for ii in range(qs.size):
+        for jj in range(ii + 1, qs.size):
+            if not (free[ii] or free[jj]):
+                continue
+            spacing = float(qs[jj] - qs[ii])
+            if abs(t - 2.0 * math.pi / spacing / 10.0) > max(_PAIR_TOL * t, 2.0 * err):
+                continue
+            train = np.any(np.abs(qs - (qs[jj] + spacing)) < 0.2 * spacing) or np.any(
+                np.abs(qs - (qs[ii] - spacing)) < 0.2 * spacing
+            )
+            if not train:
+                return (
+                    f"the period ({t:.2g} nm) equals 2*pi over the distance of two peaks, so it "
+                    "may be the spacing of the peaks and not fringes"
+                )
+    return ""

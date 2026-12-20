@@ -60,3 +60,45 @@ def scan(
         i0 = np.abs(a + a_sub) ** 2 if coherent else np.abs(a) ** 2 + np.abs(a_sub) ** 2
     counts = np.random.default_rng(seed).poisson(i0 * peak + bg).astype(float)
     return tt, counts, n * c / 10.0
+
+
+def superlattice(
+    n_rep: int,
+    m: int,
+    n: int,
+    a: float,
+    b: float,
+    fb: float,
+    lo: float,
+    hi: float,
+    *,
+    step: float = 0.01,
+    peak: float = 1e5,
+    bg: float = 5.0,
+    s: float = 0.0,
+    coherent: bool = False,
+    seed: int = 1,
+) -> tuple[np.ndarray, np.ndarray, float, float]:
+    """(A m planes of spacing a + B n planes of spacing b) x n_rep, with B ``fb`` times as strong
+    as A. Returns 2theta, counts, the total thickness and the bilayer period (nm); the satellites
+    sit 2*pi over the period either side of the main peak."""
+    tt = np.arange(lo, hi, step)
+    q = 4 * math.pi * np.sin(np.radians(tt / 2)) / LAM
+    period = m * a + n * b
+
+    def geo(r: float, k: int) -> np.ndarray:
+        x = q * r
+        with np.errstate(all="ignore"):
+            g = (1 - np.exp(1j * x * k)) / (1 - np.exp(1j * x))
+        return np.asarray(np.where(np.abs(1 - np.exp(1j * x)) < 1e-9, k, g))
+
+    cell = geo(a, m) + fb * np.exp(1j * q * a * m) * geo(b, n)
+    amp = cell * geo(period, n_rep) / (m + fb * n) / n_rep
+    i0 = np.abs(amp) ** 2
+    if s > 0:
+        g0 = 0.0012
+        q0 = 2 * math.pi / 3.905 * round(float(q.mean()) * 3.905 / (2 * math.pi))
+        a_sub = math.sqrt(s) * g0 / (g0 - 1j * (q - q0))
+        i0 = np.abs(amp + a_sub) ** 2 if coherent else i0 + np.abs(a_sub) ** 2
+    counts = np.random.default_rng(seed).poisson(i0 * peak + bg).astype(float)
+    return tt, counts, n_rep * period / 10.0, period / 10.0

@@ -67,6 +67,46 @@ def _uniform_q_fft(
     return f, np.asarray(thickness_a / 10.0, dtype=float), w
 
 
+_SIDE_WORDS = {
+    "low": "below the peaks",
+    "high": "above the peaks",
+    "between": "between the peaks",
+    "all": "in the whole range",
+}
+
+
+def _refusal(out: Any, x_axis: str, wavelength_a: float | None, span_q: float) -> str:
+    """A refusal that says what each stretch found and what to try."""
+
+    def x_of(qv: float) -> float:
+        if x_axis == "two_theta_deg" and wavelength_a:
+            return float(2.0 * math.degrees(math.asin(min(qv * wavelength_a / (4 * math.pi), 1.0))))
+        return qv * (10.0 if x_axis == "q_inv_nm" else 1.0)
+
+    unit = {"two_theta_deg": "deg", "q_inv_angstrom": "1/A", "q_inv_nm": "1/nm"}[x_axis]
+    parts = []
+    near = None
+    for f in out.fits:
+        where = (
+            f"{_SIDE_WORDS.get(f.side, f.side)} ({x_of(f.q_lo):.3g} to {x_of(f.q_hi):.3g} {unit})"
+        )
+        parts.append(f"{where}: {f.why or 'no clear fringes'}")
+        if f.why.startswith("not certain") and (near is None or f.f_stat > near.f_stat):
+            near = f
+    text = "no fringes found in this range."
+    if parts:
+        text += " Looked " + "; ".join(parts) + "."
+    if out.why:
+        text += f" {out.why[0].upper()}{out.why[1:]}."
+    text += (
+        " Nothing was reported. Pick a range of a few degrees that holds at least 4 fringes"
+        " on one side of a peak"
+    )
+    if near is not None and (near.q_hi - near.q_lo) < 0.8 * span_q:
+        text += f" (for instance {x_of(near.q_lo):.3g} to {x_of(near.q_hi):.3g} {unit})"
+    return text + "."
+
+
 def fft_thickness(
     two_theta_deg: Any,
     intensity: Any,
@@ -84,10 +124,10 @@ def fft_thickness(
     Q with the wavelength) or already Q (``"q_inv_angstrom"`` / ``"q_inv_nm"``,
     no wavelength needed); any other axis is refused. ``two_theta_deg`` holds
     the x values and ``two_theta_min/max`` the range, both in that axis's own
-    unit. Then pchip-resample to a uniform Q grid and fit the fringe period on the flanks
-    outside the film and substrate peaks (``calc.fft_flanks``): a thickness is reported only
-    when at least 4 clear periods are found on a flank and the other flank, where it has
-    data, agrees; otherwise it is refused ("no fringes found in this range"). ``window`` is
+    unit. Then pchip-resample to a uniform Q grid and fit the fringe period in the
+    stretches outside and between the film and substrate peaks (``calc.fft_flanks``): a
+    thickness is reported only when at least 4 clear periods are found in a stretch and any
+    other stretch with fringes agrees; otherwise it is refused ("no fringes found in this range"). ``window`` is
     only validated (the flank fit needs none). The uncertainty comes from the fit and the
     disagreement of the flanks. A thickness below the Q-range resolution (2 pi / Q range) or
     above what the Q step can resolve (pi / dQ) is refused, not reported.
@@ -122,39 +162,43 @@ def fft_thickness(
     q_uniform = np.linspace(float(q_sorted[0]), float(q_sorted[-1]), n_pts)
     i_uniform = np.asarray(PchipInterpolator(q_sorted, i_sorted)(q_uniform), dtype=float)
 
-    _window(window, 2)  # the name is validated; the flank fit needs no window
-    t_nm, err_nm, flanks, bragg_q, why = flank_thickness(q_uniform, i_uniform, max_thickness_nm)
-    if why or not math.isfinite(t_nm):
-        raise ValueError(
-            f"no fringes found in this range: {why or 'nothing clear in the flanks'}. "
-            "Nothing was reported. A thickness needs at least 4 clear fringe periods outside "
-            "the film and substrate peaks, on one or both sides."
-        )
+    _window(window, 2)  # the name is validated; the fringe fit needs no window
+    out = flank_thickness(q_uniform, i_uniform, max_thickness_nm)
+    if out.why or not math.isfinite(out.thickness_nm):
+        raise ValueError(_refusal(out, x_axis, wavelength_a, float(q_uniform[-1] - q_uniform[0])))
+    t_nm, err_nm = out.thickness_nm, out.error_nm
     limits = check_thickness_limits(t_nm, q_sorted, "the fringe period, a thickness of")
-    shown = max((f for f in flanks if f.ok), key=lambda f: f.snr)
+    shown = max((f for f in out.fits if f.ok), key=lambda f: f.f_stat)
+
+    def _finite(v: float) -> float | None:
+        return v if math.isfinite(v) else None
 
     result_flanks = [
         {
             "side": f.side,
             "ok": f.ok,
-            "thickness_nm": f.thickness_nm if math.isfinite(f.thickness_nm) else None,
-            "error_nm": f.error_nm if math.isfinite(f.error_nm) else None,
+            "thickness_nm": _finite(f.thickness_nm),
+            "error_nm": _finite(f.error_nm),
             "periods": f.periods,
-            "f_stat": f.snr,
+            "f_stat": f.f_stat,
+            "minima": f.minima,
+            "witnessed": f.witnessed,
             "why": f.why,
         }
-        for f in flanks
+        for f in out.fits
     ]
     return {
         "thickness_nm": t_nm,
         "uncertainty_nm": err_nm,
-        "uncertainty_note": "",
+        "uncertainty_note": out.note,
         "wavelength_a": wavelength_a,
         "x_axis": x_axis,
         "two_theta_range": [lo, hi],
         "skipped_peaks": [],
         "flanks": result_flanks,
-        "bragg_peaks_q": bragg_q,
+        "bragg_peaks_q": out.peaks_q,
+        "superlattice_nm": _finite(out.superlattice_nm),
+        "satellites_q": out.satellites_q,
         **limits,
         "fft_magnitude": shown.gain.tolist(),
         "thickness_axis": shown.t_axis_nm.tolist(),

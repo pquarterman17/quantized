@@ -76,8 +76,9 @@ def test_the_flanks_are_reported() -> None:
     c, cs, lo, hi = YIG
     tt, y, true = scan(90.0, c, cs, lo, hi, s=10.0, peak=1e6)
     r = fft_thickness(tt, y, LAM, max_thickness_nm=400.0)
-    assert {f["side"] for f in r["flanks"]} == {"low", "high"}
-    assert all(f["ok"] and f["periods"] >= 4 for f in r["flanks"])
+    assert {"low", "high"} <= {f["side"] for f in r["flanks"]}
+    assert all(f["periods"] >= 4 for f in r["flanks"] if f["ok"])
+    assert sum(f["ok"] for f in r["flanks"]) >= 2
     assert r["uncertainty_nm"] < 0.03 * true
     assert len(r["bragg_peaks_q"]) >= 1
 
@@ -87,3 +88,30 @@ def test_a_range_with_too_few_fringes_is_refused() -> None:
     tt, y, _ = scan(3.0, c, cs, 38.0, 50.0, s=1.0, peak=1e5)
     with pytest.raises(ValueError, match="no fringes found"):
         _thickness(tt, y)
+
+
+@pytest.mark.parametrize(
+    ("n_rep", "fb", "s", "coherent"),
+    [(20, 0.3, 0.0, False), (26, 0.6, 10.0, False), (10, 0.3, 10.0, True)],
+)
+def test_superlattice_gives_the_thickness_of_the_whole_stack(
+    n_rep: int, fb: float, s: float, coherent: bool
+) -> None:
+    from fft_thickness_models import superlattice
+
+    tt, y, total, period = superlattice(
+        n_rep, 8, 7, 3.87, 3.95, fb, 43.0, 50.0, s=s, coherent=coherent
+    )
+    r = fft_thickness(tt, y, LAM, max_thickness_nm=400.0)
+    assert r["thickness_nm"] == pytest.approx(total, rel=0.03)
+    if r["superlattice_nm"] is not None:  # satellites recognised: the note says what the number is
+        assert r["superlattice_nm"] == pytest.approx(period, rel=0.05)
+        assert "whole stack" in r["uncertainty_note"]
+
+
+def test_refusal_says_what_each_stretch_found_and_what_to_try() -> None:
+    rng = np.random.default_rng(0)
+    tt = np.arange(40.0, 50.5, 0.01)
+    with pytest.raises(ValueError, match="Pick a range of a few degrees") as ei:
+        _thickness(tt, rng.poisson(50.0, tt.size).astype(float))
+    assert "deg" in str(ei.value)

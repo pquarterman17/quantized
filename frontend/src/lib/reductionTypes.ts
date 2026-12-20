@@ -39,7 +39,9 @@ export interface FftThicknessResult {
   min_resolvable_nm?: number;
   max_resolvable_nm?: number;
   /** The fringe fits of the flanks outside the film and substrate peaks (thickness only from flanks that pass). */
-  flanks?: { side: "low" | "high" | "all"; ok: boolean; thickness_nm: number | null; error_nm: number | null; periods: number; f_stat: number; why: string }[];
+  flanks?: { side: "low" | "high" | "between" | "all"; ok: boolean; thickness_nm: number | null; error_nm: number | null; periods: number; f_stat: number; minima?: number; witnessed?: boolean; why: string }[];
+  /** Evenly spaced strong satellites in the range: the bilayer period (nm), else null. */
+  superlattice_nm?: number | null;
   /** Q (1/Angstrom) of the strong peaks left out of the flanks. */
   bragg_peaks_q?: number[];
   fft_magnitude: number[];
