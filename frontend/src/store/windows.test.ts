@@ -262,14 +262,15 @@ describe("datasetViewDefaults — outgoing decorations (genuine switch only)", (
 
 describe("datasetViewDefaults — a parser's peak-list trace hint", () => {
   const DOT = { marker: true, width: 0 };
+  const STICK = { ...DOT, dropLines: "x", dropDash: "solid" }; // a stick down to the x axis under its marker
 
-  it("draws every channel of a peak list as markers, not joined lines", () => {
+  it("draws every channel of a peak list as sticks, not joined lines", () => {
     const peaks = ds("spectroscopy", { default_trace: "Scatter" }, ["Abundance", "Subfile"]);
-    expect(datasetViewDefaults(peaks).seriesStyles).toEqual({ 0: DOT, 1: DOT });
+    expect(datasetViewDefaults(peaks).seriesStyles).toEqual({ 0: STICK, 1: STICK });
     expect(datasetViewDefaults(ds("spectroscopy")).seriesStyles).toEqual({});
   });
 
-  it("opens a 2-D map's Plot tab on Intensity as markers (io/_map_schema.py's hints)", () => {
+  it("opens a 2-D map's Plot tab on Intensity as bare markers (io/_map_schema.py's hints)", () => {
     const hints = { is2D: true, default_trace: "Scatter", default_value_channels: [2] };
     const map = ds("xrd.rsm", hints, ["2Theta", "Omega", "Intensity", "Qx", "Qz"]);
     expect(datasetViewDefaults(map).seriesStyles).toEqual({ 0: DOT, 1: DOT, 2: DOT, 3: DOT, 4: DOT });
@@ -281,7 +282,7 @@ describe("datasetViewDefaults — a parser's peak-list trace hint", () => {
     const view = { xKey: null, yKeys: null, yScale: "linear" as const, xScale: "linear" as const, seriesLabels: {}, seriesOrder: null, errKeys: {}, hiddenChannels: [] };
     const bare = captureTechniqueView(ir, { ...view, seriesStyles: {} }, {});
     const peaks = ds("spectroscopy", { default_trace: "Scatter" }, ["Abundance"]);
-    expect(datasetViewDefaults(peaks, ir, bare).seriesStyles).toEqual({ 0: DOT });
+    expect(datasetViewDefaults(peaks, ir, bare).seriesStyles).toEqual({ 0: STICK });
     const styled = captureTechniqueView(peaks, { ...view, seriesStyles: { 0: { color: "red" } } }, {});
     expect(datasetViewDefaults(peaks, peaks, styled).seriesStyles).toEqual({ 0: { color: "red" } });
   });

@@ -116,3 +116,36 @@ def test_a_point_count_that_disagrees_with_the_dimensions_is_refused(tmp_path: P
     struct.pack_into("<H", raw, 2, (-total) & 0xFFFF)  # so only the point count is wrong
     with pytest.raises(ValueError, match="declares 99 points"):
         import_auto(_write(tmp_path, bytes(raw)))
+
+
+def test_labelled_columns_are_channels_not_a_picture(tmp_path: Path) -> None:
+    """An AFM force curve: a few channels of one curve in a 2-D wave."""
+    data = np.arange(60.0).reshape(3, 20)  # (columns, points)
+    raw = ibw_bytes(data, name="Line0010", dx=(0.5, 1.0), x0=(1.0, 0.0), data_units="m",
+                    dim_units=("s", ""), note="n", column_labels=("Raw", "Defl", ""))
+    ds = import_auto(_write(tmp_path, raw))
+    assert ds.labels == ("Raw", "Defl", "Line0010 3") and ds.units == ("m",) * 3
+    assert ds.values.T.tolist() == data.tolist()
+    assert ds.time.tolist() == [1.0 + 0.5 * i for i in range(20)]
+    assert not ds.metadata.get("is2D") and "3 channels" in ds.metadata["notes"][0]
+    assert ds.metadata["igor_note"] == "n"
+
+
+@pytest.mark.parametrize(
+    ("shape", "dx", "unit", "table"),
+    [
+        ((3, 200), (0.5, 1.0), "", True),
+        ((3, 20), (0.5, 1.0), "", False),  # short rows: could be a small picture
+        ((17, 400), (0.5, 1.0), "", False),  # too many columns to be channels
+        ((3, 200), (0.5, 2.0), "", False),  # a scaled second axis is a picture
+        ((3, 200), (0.5, 1.0), "m", False),
+    ],
+)
+def test_unlabelled_2d_wave(
+    tmp_path: Path, shape: tuple[int, int], dx: tuple[float, float], unit: str, table: bool
+) -> None:
+    raw = ibw_bytes(np.zeros(shape), dx=dx, dim_units=("s", unit))
+    ds = import_auto(_write(tmp_path, raw))
+    assert bool(ds.metadata.get("is2D")) is not table
+    if table:
+        assert ds.labels == ("wave0 1", "wave0 2", "wave0 3")

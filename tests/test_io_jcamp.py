@@ -278,7 +278,7 @@ def test_x_axis_is_named_by_its_quantity(data_type: str, xunits: str, name: str,
         ("ABSORBANCE", "Absorbance", ""),
         ("PICOAMPERES", "Current", "pA"),
         ("VOLTS", "Voltage", "V"),
-        ("ARBITRARY UNITS", "Arbitrary Units", ""),
+        ("ARBITRARY UNITS", "Intensity", "arb. units"),
     ],
 )
 def test_y_unit_words_split_into_quantity_and_unit(yunits: str, label: str, unit: str) -> None:
