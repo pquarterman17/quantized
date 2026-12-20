@@ -63,15 +63,58 @@ def test_near_symmetric_reflection_is_degenerate_not_just_exact_zero() -> None:
 
 
 def test_genuinely_asymmetric_reflection_still_computes_normally() -> None:
-    """Guard against over-triggering: a real asymmetric reflection (~0.5 deg
-    off-normal, an order of magnitude above the degeneracy threshold) must
-    return a finite eps_parallel with no warning."""
-    sub = (-0.050, 4.500)
-    film = (-0.048, 4.520)
+    """Guard against over-triggering: a real asymmetric reflection sits many
+    degrees off the normal ((105) of a perovskite is 11.3 deg: Qx/Qz = 0.2) and
+    must return a finite eps_parallel with no warning. (This used to use a
+    0.5 deg pair; that is inside the offcut range and is now flagged, see
+    test_small_tilt_is_flagged.)"""
+    sub = (-0.90, 4.50)
+    film = (-0.88, 4.52)
     r = rsm_strain(sub, film)
     assert math.isfinite(r["eps_parallel"])
     assert r["eps_parallel"] == pytest.approx(sub[0] / film[0] - 1)
     assert r["warnings"] == []
+
+
+def test_small_tilt_is_flagged_not_trusted() -> None:
+    """0.5-3 deg off the normal is where an offcut or a misaligned sample puts
+    BOTH peaks: the number is returned (it is the closed form) with a warning."""
+    sub = (-0.050, 4.500)  # 0.64 deg
+    film = (-0.048, 4.520)  # 0.61 deg
+    r = rsm_strain(sub, film)
+    assert r["eps_parallel"] == pytest.approx(sub[0] / film[0] - 1)
+    assert len(r["warnings"]) == 1 and "0.61 deg" in r["warnings"][0]
+
+
+@pytest.mark.parametrize("tilt_deg", [0.1, 0.27, 0.4, 0.49])
+def test_a_shared_tilt_of_a_symmetric_reflection_is_not_a_strain(tilt_deg: float) -> None:
+    """A symmetric reflection of a substrate (qz 4.63) and a film (4.61) rotated by the
+    SAME small angle (xrayutilities_rsm_pixcel.xrdml: 0.27 deg on both) has no in-plane
+    strain; the Qx ratio is then only |Q_sub|/|Q_film| (here 0.5 %) and must be refused."""
+    t = math.tan(math.radians(tilt_deg))
+    r = rsm_strain((-t * 4.63, 4.63), (-t * 4.61, 4.61))
+    assert math.isnan(r["eps_parallel"])
+    assert any("not measurable" in w for w in r["warnings"])
+
+
+@pytest.mark.realdata
+def test_shared_tilt_corpus_file_has_no_in_plane_strain(corpus_dir: Path) -> None:
+    """xrayutilities_rsm_pixcel.xrdml printed 2.45 % in-plane strain from a symmetric
+    reflection: both peaks sit 0.27 deg off the normal (independent atan(Qx/Qz))."""
+    from quantized.calc.rsm_analyze import rsm_analyze, rsm_grids_from_datastruct
+    from quantized.io.registry import import_auto
+
+    path = corpus_dir / "panalytical" / "xrd" / "xrayutilities_rsm_pixcel.xrdml"
+    if not path.exists():
+        pytest.skip("xrayutilities_rsm_pixcel.xrdml not present in corpus")
+    g = rsm_grids_from_datastruct(import_auto(str(path)))
+    res = rsm_analyze(g["intensity"], g["axis1"], g["axis2"], qx=g["qx"], qz=g["qz"], n_peaks=2)
+    peaks = {p["classification"]: p["centre_Q"] for p in res["peaks"]}
+    for x, z in peaks.values():
+        assert math.degrees(math.atan(abs(x) / z)) == pytest.approx(0.27, abs=0.01)
+    r = rsm_strain(tuple(peaks["substrate"]), tuple(peaks["film"]))
+    assert math.isnan(r["eps_parallel"])
+    assert r["eps_perp"] == pytest.approx(peaks["substrate"][1] / peaks["film"][1] - 1)
 
 
 @pytest.mark.realdata

@@ -55,7 +55,7 @@ const DEGENERATE_STRAIN: RsmStrainResponse = {
   relaxation: null,
   warnings: [
     "eps_parallel: substrate/film reflection is symmetric or near-symmetric " +
-      "(|Qx|/|Qz| below tan(0.1 deg) ~= 1.75e-03 for at least one peak) -- " +
+      "(|Qx|/|Qz| below tan(0.5 deg) ~= 8.73e-03 for at least one peak) -- " +
       "in-plane strain is not measurable from this reflection. Use a " +
       "genuinely asymmetric reflection (substantial Qx) for eps_parallel.",
   ],
@@ -118,5 +118,31 @@ describe("RsmPanel — degenerate eps_parallel (RSM_CUTS_PLAN #23)", () => {
     expect(value).toBeInTheDocument();
     expect(value).not.toHaveAttribute("title");
     expect(screen.queryByText("not measurable")).not.toBeInTheDocument();
+  });
+});
+
+describe("RsmPanel — 2π/|Q| rows are not lattice parameters", () => {
+  it("names them as what they are, explains h k l, and shows a dash for Qx when in-plane strain is not measurable", async () => {
+    rsmStrainMock.mockResolvedValue(DEGENERATE_STRAIN);
+    await findPeaksAndComputeStrain();
+    await screen.findByText("not measurable");
+
+    expect(screen.queryByText(/^a∥/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^a⊥/)).not.toBeInTheDocument();
+    const qx = screen.getByText("2π/|Qx| film / sub (Å)");
+    expect(qx).toHaveAttribute("title", expect.stringContaining("h k l"));
+    expect(qx.nextElementSibling).toHaveTextContent(/^—$/); // 14205 / 7854 is gone
+    expect(screen.queryByText(/14205|7854/)).not.toBeInTheDocument();
+    // The Qz row is a real number.
+    expect(screen.getByText("2π/|Qz| film / sub (Å)")).toBeInTheDocument();
+    expect(screen.getByText(/1\.354/)).toBeInTheDocument();
+  });
+
+  it("shows the Qx row and the tilt warning when the strain is a number but flagged", async () => {
+    rsmStrainMock.mockResolvedValue({ ...NORMAL_STRAIN, warnings: ["eps_parallel: a peak is only 0.61 deg from the surface normal"] });
+    await findPeaksAndComputeStrain();
+    await screen.findByText("4.170 %");
+    expect(screen.getByText(/130\.9 \/ 125\.7/)).toBeInTheDocument();
+    expect(screen.getByText(/only 0\.61 deg from the surface normal/)).toBeInTheDocument();
   });
 });
