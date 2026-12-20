@@ -278,8 +278,8 @@ describe("useReflFit", () => {
     act(() => result.current.fit.openLogPlot());
 
     const added = useApp.getState().datasets.slice(3);
-    expect(added.map((d) => d.data.labels)).toEqual([["R", "R fit"], ["SLD"]]);
-    expect(added[0].data.values).toEqual([[1, 0.9], [0.5, 0.4], [0.2, 0.1]]);
+    expect(added.map((d) => d.data.labels)).toEqual([["R", "R fit", "dR"], ["SLD"]]);
+    expect(added[0].data.values).toEqual([[1, 0.9, 0.01], [0.5, 0.4, 0.01], [0.2, 0.1, 0.01]]);
     const wins = useApp.getState().plotWindows;
     expect(wins).toHaveLength(before + 1);
     expect(wins[wins.length - 1]).toMatchObject({ datasetId: added[0].id, view: { yScale: "log" } });
@@ -575,5 +575,22 @@ describe("useReflFit — try several starting points", () => {
       await result.current.fit.run();
     });
     expect(vi.mocked(reflFit).mock.calls[1][0]).toMatchObject({ starts: 6, seed: 0 });
+  });
+});
+
+describe("useReflFit — Max. iterations", () => {
+  it("sends nothing at the default and max_nfev once raised", async () => {
+    vi.mocked(reflFit).mockResolvedValue(fitResult());
+    const { result } = await mountHook();
+    expect(result.current.fit.maxNfev).toBe(200);
+    await act(async () => {
+      await result.current.fit.run();
+    });
+    expect(vi.mocked(reflFit).mock.calls[0][0]).not.toHaveProperty("max_nfev");
+    act(() => result.current.fit.setMaxNfev(800));
+    await act(async () => {
+      await result.current.fit.run();
+    });
+    expect(vi.mocked(reflFit).mock.calls[1][0]).toMatchObject({ max_nfev: 800 });
   });
 });

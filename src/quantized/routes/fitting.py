@@ -25,6 +25,7 @@ from quantized.calc.fit_equation import (
     describe_equation,
     equation_model,
     positive_even_params,
+    variable_problem,
 )
 from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_findxy import find_x, find_y
@@ -247,6 +248,9 @@ def equation_validate(req: EquationValidateRequest) -> EquationValidateResponse:
         # note on stack-trace exposure in SECURITY.md.
         # NOTE(codeql py/stack-trace-exposure)
         return EquationValidateResponse(ok=False, params=[], error=str(exc))
+    problem = variable_problem(info.uses_x, info.params)
+    if problem:
+        return EquationValidateResponse(ok=False, params=info.params, error=problem)
     return EquationValidateResponse(
         ok=True,
         params=info.params,

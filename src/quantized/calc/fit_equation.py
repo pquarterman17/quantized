@@ -175,6 +175,27 @@ def _parse_model(eqn_str: str) -> tuple[Rpn, Rpn, list[str]]:
     return tokens, rpn, param_names
 
 
+# Names people give the independent variable (Q, time, temperature, angle ...). An equation that
+# has none of x but one of these has no variable at all: the fit would be a constant, and the
+# parameter count would disagree with the starting values the user typed (sweep S20, D2).
+_VARIABLE_LIKE = frozenset({"q", "Q", "qz", "t", "T", "theta", "omega", "E", "H", "B", "z", "r",
+                            "V", "f", "nu"})
+
+
+def variable_problem(uses_x: bool, param_names: Sequence[str]) -> str | None:
+    """Why a fit equation has no variable, in plain words; None when it is fine."""
+    if uses_x:
+        return None
+    named = next((n for n in param_names if n in _VARIABLE_LIKE), None)
+    if named is None:
+        return None
+    return (
+        f'The equation never uses "x", and "{named}" was read as a fit parameter. '
+        f'The variable of a fit equation is always called x: write x where you mean "{named}", '
+        "then give starting values for the parameters that remain."
+    )
+
+
 def equation_model(eqn_str: str) -> tuple[EquationFcn, list[str]]:
     """Parse ``eqn_str`` and vet it as a *fit model*: ``(model_fcn, param_names)``.
 
@@ -183,7 +204,10 @@ def equation_model(eqn_str: str) -> tuple[EquationFcn, list[str]]:
     junk like ``__import__`` ever naming a parameter). The returned callable
     plugs straight into ``calc.fitting.curve_fit`` as ``model_fcn``.
     """
-    _, rpn, param_names = _parse_model(eqn_str)
+    tokens, rpn, param_names = _parse_model(eqn_str)
+    problem = variable_problem(any(tok["type"] == "x" for tok in tokens), param_names)
+    if problem:
+        raise ValueError(problem)
     return _compile(rpn), param_names
 
 

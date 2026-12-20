@@ -95,7 +95,16 @@ def import_ncnr_pnr(filepath: str | Path) -> DataStruct:
 
 
 # ── refl1d-fit cross sections (.datA/.datB/.datC/.datD) ──────────────────────
-_NCNR_POL_BY_EXT = {".datA": "++", ".datB": "+-", ".datC": "-+", ".datD": "--"}
+# refl1d writes one file per cross section in the order of its ``PolarizedNeutronProbe``
+# (``_xs_names = ["mm", "mp", "pm", "pp"]``, suffixes A, B, C, D): A is "--" and D is "++".
+# Checked on the data, not only the source: the R column of S11 ``...-refl.datA`` equals the
+# ``R--`` column of the raw ``S11_*_NSF.pnr`` to the last digit, and ``.datD`` equals ``R++``.
+# (This table used to read A as "++", the wrong way round.)
+# B and C are the two spin-flip sections. refl1d's source calls them "mp" and "pm", but the
+# raw ``S11_*_SF.pnr`` files hold the numbers of .datB under ``R+-`` and of .datC under
+# ``R-+``: the two sources name the flip in opposite order, so it is not claimed here.
+_NCNR_POL_BY_EXT = {".datA": "--", ".datB": "spin flip", ".datC": "spin flip", ".datD": "++"}
+_REFL1D_SECTION = {".data": "mm", ".datb": "mp", ".datc": "pm", ".datd": "pp"}
 _NCNR_DAT_LABELS = ["dQ", "R", "dR", "theory", "fresnel"]
 _NCNR_DAT_UNITS = ["1/A", "", "", "", ""]
 
@@ -108,6 +117,7 @@ def import_ncnr_dat(filepath: str | Path) -> DataStruct:
     )
     if pol is None:
         raise ValueError(f"{path.name}: expected extension .datA/.datB/.datC/.datD")
+    section = _REFL1D_SECTION[path.suffix.lower()]
     lines = read_text(path).splitlines()
 
     intensity = float("nan")
@@ -159,9 +169,15 @@ def import_ncnr_dat(filepath: str | Path) -> DataStruct:
         "x_column_unit": angstrom_unit("1/Ang"),
         "header_units": header_units,
         "polarization": pol,
+        "refl1d_section": section,
         "probe": "neutron",  # spin cross sections: polarized neutrons only
         **row_meta,
     }
+    if pol == "spin flip":  # notes report what is uncertain; a clean -- or ++ file has none
+        metadata["notes"] = [
+            f'Spin flip (refl1d section "{section}"): refl1d and the raw .pnr files give the'
+            " two spin-flip sections in opposite order, so the sign order is not claimed."
+        ]
     if not np.isnan(intensity):
         metadata["intensity"] = intensity
     if not np.isnan(background):

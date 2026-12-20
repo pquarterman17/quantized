@@ -294,7 +294,7 @@ describe("the uncertainty section", () => {
   });
 
   it("a saved fit shows its stored posterior without a run; a legacy record offers the run only", async () => {
-    const withPost = { ...makeRecord({ seq: 2, id: "rfit-2" }), posterior: posteriorSummary(dreamResult(), DREAM_DEFAULTS, "2026-09-24T12:00:00.000Z") };
+    const withPost = { ...makeRecord({ seq: 2, id: "rfit-2" }), curves: { channels: [{ label: "c", spin: null, q: [0.01, 0.02], r: [1, 0.5], model: [0.9, 0.4], total: 2 }], sld: [{ spin: null, z: [0, 10], sld: [0, 1e-6], total: 2 }] }, posterior: posteriorSummary(dreamResult(), DREAM_DEFAULTS, "2026-09-24T12:00:00.000Z") };
     const legacy = makeRecord();
     useApp.setState({ datasets: [xrrDataset("xrr", { reflFits: [encodeRecord(withPost), encodeRecord(legacy)] })] });
     render(<Harness />);
@@ -310,13 +310,16 @@ describe("the uncertainty section", () => {
 
   it("Add to report sends the stored posterior with the result, and a legacy record without one", async () => {
     vi.mocked(reportEmit).mockImplementation(async (body) => ({ report: { title: body.title ?? "", sections: [], source_refs: [] } }));
-    const withPost = { ...makeRecord({ seq: 2, id: "rfit-2" }), posterior: posteriorSummary(dreamResult(), DREAM_DEFAULTS, "2026-09-24T12:00:00.000Z") };
+    const curves = { channels: [{ label: "c", spin: null, q: [0.01, 0.02], r: [1, 0.5], model: [0.9, 0.4], total: 2 }], sld: [{ spin: null, z: [0, 10], sld: [0, 1e-6], total: 2 }] };
+    const withPost = { ...makeRecord({ seq: 2, id: "rfit-2" }), curves, posterior: posteriorSummary(dreamResult(), DREAM_DEFAULTS, "2026-09-24T12:00:00.000Z") };
     useApp.setState({ reports: [], datasets: [xrrDataset("xrr", { reflFits: [encodeRecord(withPost), encodeRecord(makeRecord())] })] });
     render(<Harness />);
     fireEvent.click(await screen.findByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     const sent = vi.mocked(reportEmit).mock.calls[0][0].result as { posterior?: { convergence: { n_draws: number } } };
     expect(sent.posterior?.convergence.n_draws).toBe(10000);
+    // the saved curves ride along: the report draws data and fit, residual and SLD from them
+    expect((sent as { curves?: { channels: unknown[] } }).curves?.channels.length).toBeGreaterThan(0);
 
     fireEvent.change(screen.getByLabelText("saved fits"), { target: { value: makeRecord().id } });
     fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
