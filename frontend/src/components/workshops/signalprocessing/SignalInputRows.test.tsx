@@ -1,6 +1,6 @@
-// Signal Processing's "Use excluded/filtered rows" option. ON (the default) is
-// the tool's long-standing full-worksheet input; OFF runs the single run on the
-// analysis view. The choice is recorded in the recipe (`inputRows`), so the
+// Signal Processing's "Use excluded/filtered rows" option. OFF (the default,
+// owner 2026-12-19) runs the single run on the analysis view, like every other
+// tool: an excluded spike must not reach a derivative unasked. ON is the full worksheet. The choice is recorded in the recipe (`inputRows`), so the
 // preview key, the commit and the saved recipe all change with it.
 
 import type { ReactNode } from "react";
@@ -60,12 +60,14 @@ beforeEach(() => {
 });
 
 describe("Signal Processing row option", () => {
-  it("defaults to the full worksheet: every row is sent, the line says so, the recipe has no row key", async () => {
+  it("on: every row is sent, the line says so, the recipe has no row key", async () => {
     render(<SignalProcessingPanel />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
+    fireEvent.click(checkbox());
     expect(checkbox()).toBeChecked();
     const create = screen.getByRole("button", { name: "Create new worksheet" });
+    await waitFor(() => expect(lastRequestRows()).toEqual([1, 2, 3, 4]));
     await waitFor(() => expect(create).toBeEnabled());
-    expect(lastRequestRows()).toEqual([1, 2, 3, 4]);
     const line = screen.getByLabelText("Analysis input");
     expect(line).toHaveTextContent("4 of 4 rows");
     expect(line).toHaveTextContent("Excluded and filtered-out rows are included (1 excluded row, 1 filtered-out row).");
@@ -74,10 +76,8 @@ describe("Signal Processing row option", () => {
     expect(createSignalMock.mock.calls[0][1]).not.toHaveProperty("inputRows");
   });
 
-  it("off: the single run uses the analysis view, the summary and note say so, and the recipe records it", async () => {
+  it("defaults to off: the single run uses the analysis view, the summary and note say so, and the recipe records it", async () => {
     render(<SignalProcessingPanel />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
-    fireEvent.click(checkbox());
     expect(checkbox()).not.toBeChecked();
     const create = screen.getByRole("button", { name: "Create new worksheet" });
     await waitFor(() => expect(lastRequestRows()).toEqual([1, 3]));
@@ -98,7 +98,7 @@ describe("Signal Processing row option", () => {
     correctionMock.mockImplementationOnce(({ dataset }: { dataset: Dataset["data"] }) =>
       new Promise((resolve) => { gate.release = () => resolve(structuredClone(dataset)); }));
     fireEvent.click(checkbox());
-    // The full-worksheet preview must not be committable as the analysis-view recipe.
+    // The analysis-view preview must not be committable as the full-worksheet recipe.
     expect(create).toBeDisabled();
     await waitFor(() => expect(gate.release).not.toBeNull());
     await act(async () => gate.release?.());
@@ -106,13 +106,11 @@ describe("Signal Processing row option", () => {
     fireEvent.click(checkbox());
     expect(create).toBeDisabled();
     await waitFor(() => expect(create).toBeEnabled());
-    expect(lastRequestRows()).toEqual([1, 2, 3, 4]);
+    expect(lastRequestRows()).toEqual([1, 3]);
   });
 
   it("a saved recipe carries the row choice", async () => {
     render(<SignalProcessingPanel />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
-    fireEvent.click(checkbox());
     await waitFor(() => expect(lastRequestRows()).toEqual([1, 3]));
     await waitFor(() => expect(screen.getByRole("button", { name: "Save recipe…" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Save recipe…" }));
@@ -123,11 +121,11 @@ describe("Signal Processing row option", () => {
   it("off with every row excluded: says so and does not send an empty preview", async () => {
     useApp.setState({ datasets: [{ ...SHEET, excludedRows: [0, 1, 2, 3] }] });
     render(<SignalProcessingPanel />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
-    const before = correctionMock.mock.calls.length;
-    fireEvent.click(checkbox());
     expect(screen.getByRole("alert")).toHaveTextContent("No rows remain after excluded and filtered-out rows are left out.");
     expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeDisabled();
-    expect(correctionMock.mock.calls.length).toBe(before);
+    expect(correctionMock).not.toHaveBeenCalled();
+    fireEvent.click(checkbox()); // the user can still ask for them
+    await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
+    expect(lastRequestRows()).toEqual([1, 2, 3, 4]);
   });
 });

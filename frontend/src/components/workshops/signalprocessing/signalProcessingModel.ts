@@ -35,9 +35,10 @@ export interface SignalSettings {
   /** Worksheet audit #9: blank the bound Y errors of the output instead of
    *  propagating them (required for a nonlinear operation). */
   dropUncertainty: boolean;
-  /** "Use excluded/filtered rows" (default ON = the tool's long-standing
-   *  full-worksheet input). Off = the analysis view. Single run only: the batch
-   *  and By paths always use their own row policy. */
+  /** "Use excluded/filtered rows" (default OFF, as in every other analysis tool:
+   *  a point the user excluded must not reach a derivative or a smooth unasked).
+   *  On = the full worksheet. Single run only: the batch and By paths always use
+   *  their own row policy. Saved recipes and presets keep the choice they hold. */
   useAllRows: boolean;
 }
 
@@ -55,10 +56,10 @@ export const DEFAULT_SIGNAL_SETTINGS: SignalSettings = {
   xMin: "",
   xMax: "",
   dropUncertainty: false,
-  useAllRows: true,
+  useAllRows: false,
 };
 
-/** The recipe carrying the row choice (written only when it is not the default). */
+/** The recipe carrying the row choice (written when excluded and filtered rows are left out; absent = every row). */
 export function withInputRows<T extends { inputRows?: "analysis-view"; fitRange?: SignalRange }>(recipe: T, useAllRows: boolean, range?: SignalRange): T {
   return { ...recipe, ...inputRowsOption(useAllRows && !range), ...(range ? { fitRange: range } : {}) };
 }

@@ -7,14 +7,14 @@ import { blankOutside, correctionNeed, rangedInput, rangedInputOf, signalRangePa
 import type { CorrectionParams, DataStruct, Dataset } from "./types";
 
 /** Which rows of the source a signal recipe reads. Absent = every worksheet row
- *  (the tool's long-standing behaviour: manually excluded and Data Filter rows
- *  are processed too). "analysis-view" = the analysis view (both left out).
- *  Absent is the default, so existing recipes, templates and saved projects
- *  replay unchanged. */
+ *  (manually excluded and Data Filter rows are processed too). "analysis-view" =
+ *  the analysis view (both left out), which the form now starts with. What an
+ *  absent field means never changes: existing recipes, templates and saved
+ *  projects replay unchanged. */
 export type SignalInputRows = "analysis-view";
 
-/** The recipe field for the UI choice "Use excluded/filtered rows": on (the
- *  default) writes nothing, off writes `inputRows: "analysis-view"`. */
+/** The recipe field for the UI choice "Use excluded/filtered rows": on writes
+ *  nothing, off (the form's default) writes `inputRows: "analysis-view"`. */
 export function inputRowsOption(useAllRows: boolean): { inputRows?: SignalInputRows } {
   return useAllRows ? {} : { inputRows: "analysis-view" };
 }
