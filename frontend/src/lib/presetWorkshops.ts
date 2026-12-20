@@ -28,7 +28,7 @@ export const PRESET_WORKSHOPS: Readonly<Record<string, PresetWorkshopInfo>> = {
   "optical-gap": { label: "Optical gap", schema: 1, runLabel: "Fit gap", generic: true },
   "outlier-screening": { label: "Outlier screening", schema: 1, runLabel: "Save result", generic: true },
   pawley: { label: "Pawley refinement", schema: 1, runLabel: "Refine", generic: true },
-  peaks: { label: "Peaks", schema: 1, runLabel: "Find again, then Fit", generic: false },
+  peaks: { label: "Peaks", schema: 2, runLabel: "Find again, then Fit", generic: false },
   "reflectivity-fft": { label: "Reflectivity FFT", schema: 2, runLabel: "Compute", generic: true },
   resample: { label: "Resample", schema: 1, runLabel: "Create", generic: true },
   "signal-processing": { label: "Signal processing", schema: 1, runLabel: "Create new worksheet", generic: true },

@@ -73,7 +73,11 @@ def find_xrd(req: FindXrdPeaksRequest, response: Response) -> dict[str, Any]:
         find_xrd_peaks, x, y, ka2=src.spec, wavelength=src.wavelength, info=info,
         # only what the client set: the calc's XRD defaults (e.g. a width floor that follows
         # the scan step) must not be overridden by the request model's generic ones
-        **{k: getattr(req, k) for k in _FIND_FIELDS if k in req.model_fields_set},
+        # (and a max width of 0 = automatic is the calc's own 10 deg: wider is a hump)
+        **{
+            k: getattr(req, k) for k in _FIND_FIELDS
+            if k in req.model_fields_set and not (k == "max_width_deg" and not req.max_width_deg)
+        },
     )
     body = find_response(
         x, y, peaks, background, return_background=req.return_background,

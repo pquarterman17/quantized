@@ -35,6 +35,13 @@ __all__ = ["find_peaks_robust"]
 _EPS = float(np.finfo(float).eps)
 
 
+def resolve_max_width(max_width: float, x_span: float) -> float:
+    """The widest accepted FWHM; ``0`` = automatic: a tenth of the x range (twice the
+    SNIP window, beyond which a band is background to it), and never under 10 x units.
+    A fixed 10 suits degrees two-theta; infrared and Raman bands are wider in cm^-1."""
+    return max_width if max_width > 0 else max(10.0, 0.1 * x_span)
+
+
 def _matlab_round(x: float) -> int:
     return int(math.copysign(math.floor(abs(x) + 0.5), x))
 
@@ -197,6 +204,7 @@ def find_peaks_robust(
         snr_thr, min_prom = snr_threshold, min_prominence
 
     x_span = float(xv.max() - xv.min())
+    max_width_deg = resolve_max_width(max_width_deg, x_span)
     bg = estimate_background(
         xv, yv, method=bg_method, max_window_deg=max(max_window_deg, x_span * 0.05),
         poly_degree=bg_poly_degree, iterative=bg_iterative,
@@ -280,7 +288,7 @@ def find_peaks_robust(
         need_pts = min_width_pts
         i0 = int(max_idx[k])
         if (
-            waive_count_snr is not None and poisson
+            waive_count_snr is not None and (poisson or noise_model == "constant")
             and bool(np.all(residual[i0 - 1 : i0 + 2] >= waive_count_snr * local_noise[i0]))
         ):
             need_pts = 1  # the top and both neighbours are far above the noise: no spike

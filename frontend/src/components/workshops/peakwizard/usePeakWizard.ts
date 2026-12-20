@@ -29,7 +29,9 @@ import { defaultPeakShape, effectiveFit, loadedRecipe, savedFit, STRONGEST_PEAKS
 import { useAutoBaseline, useAutoShape, useFitOnEntry } from "./usePeakDefaults";
 import { applyRecipeSubset, subsetForSave } from "./recipeSubset";
 
-import { fitMultiPeak } from "../../../lib/api/peaks";
+import type { DirectionChoice } from "../../../lib/peakDirection";
+import { runClassicFit } from "./peakClassicFit";
+import { useWizardDirection } from "./useWizardDirection";
 import {
   DEFAULT_RECIPE,
   loadRecipesChecked,
@@ -134,6 +136,8 @@ export interface PeakWizardState {
   /** Bumped when a saved recipe is applied — the panel keys the step bodies on
    *  this so their local field echoes re-seed from the new recipe. */
   recipeRev: number;
+  /** Which way the peaks point for this dataset (its Y column and the recipe's "Peaks point"), and why. */
+  direction: DirectionChoice;
 }
 
 type DeepPartialRecipe = {
@@ -248,11 +252,9 @@ export function usePeakWizard(): PeakWizardState {
     setIntegrateResult(null);
   }, []);
   shapeTouched.current = useAutoShape(active && step < 2 ? defaultPeakShape(active, xKey) : null, recipe.model.shape, applyAutoShape);
+  const direction = useWizardDirection(active, segment?.yKey ?? null, recipe.find.point);
   const { baseline, baselineBusy, baselineError } = usePeakBaseline(
-    active,
-    segment,
-    recipe.baseline,
-    setBaselineOverlay,
+    active, segment, recipe.baseline, setBaselineOverlay, direction.direction,
   );
 
   // The corrected trace every later step consumes.
@@ -266,7 +268,7 @@ export function usePeakWizard(): PeakWizardState {
   // The segment's Y reads its OWN X (R2 -> T2): markers and provenance follow it.
   const segX = segment ? segment.binding.xKey : xKey;
   const cands = usePeakCandidates({
-    active, step, segment, workingY, baseline, find: recipe.find, xKey: segX, onReplaced: dropResults, peakLeft, peakJoined,
+    active, step, segment, workingY, baseline, find: recipe.find, direction: direction.direction, xKey: segX, onReplaced: dropResults, peakLeft, peakJoined,
   });
   const { candidates, runFind } = cands;
 
@@ -340,15 +342,7 @@ export function usePeakWizard(): PeakWizardState {
       if (segment.gapCount > 0) {
         toast(`${segment.gapCount} of ${segment.sourceCount} rows are gaps; they were excluded from the fit.`);
       }
-      const res = await fitMultiPeak({
-        x: segment.x,
-        y: workingY,
-        peaks: seeds.map((s) => ({ center: s.center, fwhm: s.fwhm, height: s.height })),
-        model: recipe.model.shape,
-        bg_degree: recipe.model.bgDegree,
-        constrain: recipe.model.constrain,
-        link_mode: recipe.model.linkMode,
-      });
+      const res = await runClassicFit(segment.x, workingY, seeds, recipe.model, direction.direction);
       setFitResult(res);
       setIntegrateResult(null);
     } catch (e) {
@@ -356,7 +350,7 @@ export function usePeakWizard(): PeakWizardState {
     } finally {
       setFitBusy(false);
     }
-  }, [segment, workingY, candidates, recipe.model]);
+  }, [segment, workingY, candidates, recipe.model, direction.direction]);
 
   // The mixed-shape model engine (audit P2.4) and step ⑤ (integrate / report).
   const included = useMemo(
@@ -377,7 +371,7 @@ export function usePeakWizard(): PeakWizardState {
   const model = useModelFit({
     active, segment, workingY, yErr, baseline, baselineOn,
     peaks: included, leftOut: cands.leftOut, setAside: cands.setAside, model: recipe.model, fit: modelFit, setFit,
-    xKey: segX, recipeName: recipe.name, baselineMethod: recipe.baseline.method,
+    xKey: segX, recipeName: recipe.name, baselineMethod: recipe.baseline.method, direction: direction.direction,
   });
   // Step ⑤ reads the ACTIVE engine's CURRENT fit only: a stale model result
   // (table edited since) is blocked, with the reason shown there.
@@ -405,7 +399,7 @@ export function usePeakWizard(): PeakWizardState {
   const { runIntegrate, reportBusy, toReport } = usePeakWizardOutput({
     active, segment, workingY, fitted, candidates, classicResult, modelResult,
     report: recipe.report, integrateResult, setIntegrateResult, setBusy: setFitBusy, setError: setFitError,
-    blocked: reportBlock,
+    blocked: reportBlock, direction: direction.direction,
   });
 
   // `recipe.fit` IS the live model configuration (useModelFit edits it in
@@ -493,5 +487,6 @@ export function usePeakWizard(): PeakWizardState {
     saveRecipe,
     applyRecipe,
     recipeRev,
+    direction,
   };
 }

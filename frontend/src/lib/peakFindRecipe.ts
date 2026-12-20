@@ -2,6 +2,7 @@
 // (lib/peakwizard's `PeakFindAdvanced`), split out of nameKeyedRecipes.ts for
 // its module-size ceiling. Absent fields stay absent (= the route's default).
 
+import { PEAK_POINTS } from "./peakDirection";
 import { INTEGRATE_BASELINES, type IntegrateBaseline, type PeakFindAdvanced } from "./peakwizard";
 
 const PEAK_FIND_SENSITIVITIES = ["low", "medium", "high"] as const;
@@ -42,6 +43,10 @@ export function parseFindAdvanced(find: Record<string, unknown>, bad: (field: st
     const w = find.smooth_window;
     if (!nonnegInt(w) || (w > 0 && (w < 5 || w % 2 === 0))) bad("find.smooth_window");
     advanced.smooth_window = find.smooth_window as number;
+  }
+  if (find.point !== undefined) {
+    if (!oneOf(find.point, PEAK_POINTS)) bad("find.point");
+    advanced.point = find.point;
   }
   for (const k of ["bg_iterative", "strict_prominence"] as const) {
     if (find[k] === undefined) continue;

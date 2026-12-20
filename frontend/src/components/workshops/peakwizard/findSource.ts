@@ -8,8 +8,9 @@ import { usePeakKa2Pref } from "../../../store/peakKa2Pref";
 import { usePeakXrdSearch } from "../../../store/peakXrdSearch";
 import type { FindSource } from "./recipeSteps";
 
-export function findSourceOf(ds: Dataset | null | undefined): FindSource | undefined {
+/** `yKey`: the Y column the find reads (its label and unit decide whether its peaks are dips). */
+export function findSourceOf(ds: Dataset | null | undefined, yKey: number | null = null): FindSource | undefined {
   if (!ds) return undefined;
   const pref = usePeakKa2Pref.getState();
-  return { metadata: ds.data.metadata, prefs: { doublet: pref.on, anode: pref.anode, search: usePeakXrdSearch.getState().byId[ds.id] } };
+  return { metadata: ds.data.metadata, data: ds.data, yKey, prefs: { doublet: pref.on, anode: pref.anode, search: usePeakXrdSearch.getState().byId[ds.id] } };
 }

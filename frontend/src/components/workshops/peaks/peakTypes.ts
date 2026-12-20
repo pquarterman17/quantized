@@ -2,6 +2,7 @@ import type { RejectedPeak, XrdSourceInfo } from "../../../lib/api/peaks";
 import type { PeakTable } from "../../../lib/peakTable";
 import type { Dataset, MultiFitResult, Peak } from "../../../lib/types";
 import type { PeakReview } from "../../../lib/peakFitReview";
+import type { DirectionChoice } from "../../../lib/peakDirection";
 import type { PeakFindParams } from "./peakFindParams";
 
 export interface PeakFitOptions {
@@ -23,6 +24,8 @@ export interface PeaksState {
   rejected: RejectedPeak[];
   /** The source lines the XRD search used and whether the data carry a Kα2 (null: the plain /find ran). */
   xrdInfo: XrdSourceInfo | null;
+  /** Which way the last search looked (dips for a transmittance column) and why; null before a search. */
+  direction: DirectionChoice | null;
   busy: boolean;
   error: string | null;
   fitResult: MultiFitResult | null;

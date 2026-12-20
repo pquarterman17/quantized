@@ -59,6 +59,8 @@ export interface ModelFitPublishContext {
   /** The exact source rows a chosen range kept, and the range (`fingerprint` is then over those rows). */
   rowIds?: number[];
   fitRange?: PeakTableProvenance["fitRange"];
+  /** "down": the peaks are dips (negative heights and areas); recorded on the table. */
+  direction?: "up" | "down";
   /** Injected so tests are deterministic; defaults to `new Date()`. */
   now?: Date;
 }
@@ -213,6 +215,7 @@ export function peakTableFromModelFit(
       ...(ctx.rowIds ? { rowIds: [...ctx.rowIds] } : {}),
       ...(ctx.fitRange ? { fitRange: { ...ctx.fitRange } } : {}),
       fittedAt: (ctx.now ?? new Date()).toISOString(),
+      ...(ctx.direction === "down" ? { direction: "down" as const } : {}),
       producer: "model_fit",
       engine: "peak_model_fit",
       recipe: ctx.recipe || null,

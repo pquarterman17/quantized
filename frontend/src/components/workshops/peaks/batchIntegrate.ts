@@ -18,6 +18,7 @@
 // field, every source and every skipped one — is `metadata.peakIntegrateBatch`,
 // the same shape of record the Peak analyzer batch keeps in `peakBatch`.
 
+import { directionField, type PeakDirection } from "../../../lib/peakDirection";
 import { bindChannels, bindX } from "../../../lib/channelBind";
 import type { MatchBy } from "../../../lib/columnMatch";
 import { ownXChannels, type OwnXChannels } from "../../../lib/ownXChannels";
@@ -80,6 +81,13 @@ export function seriesFor(ds: Dataset, ch: IntegrateChannels, matchBy: MatchBy =
   return { x: pairs.x, y: pairs.y, gaps: pairs.n - pairs.keep.length, notes: bound.notes };
 }
 
+/** The Y column `seriesFor` reads in `ds` (by name, like the series itself), or null. */
+export function seriesYKey(ds: Dataset, ch: IntegrateChannels, matchBy: MatchBy = "name"): number | null {
+  const data = analysisData(ds);
+  const b = data ? bindChannels(data, ds.id, ch, matchBy) : null;
+  return !b || "refusal" in b ? null : b.yi;
+}
+
 /** The X column `seriesFor` reads in `ds` (resolved by name, like the series itself):
  *  null = the time axis, undefined when the channel cannot be found (no range recorded). */
 export function seriesXKey(ds: Dataset, ch: IntegrateChannels, matchBy: MatchBy = "name"): InputX {
@@ -98,7 +106,7 @@ export function sameGrid(xs: readonly (readonly number[])[]): boolean {
 export function batchBody(
   series: readonly { name: string; x: number[]; y: number[] }[],
   windows: readonly IntegrateWindow[],
-  opts: { baseline: "linear" | "none" | "tangent"; align: boolean },
+  opts: { baseline: "linear" | "none" | "tangent"; align: boolean; direction?: PeakDirection },
 ): IntegrateBatchRequest {
   const shared = sameGrid(series.map((s) => s.x));
   return {
@@ -108,13 +116,36 @@ export function batchBody(
     baseline: opts.baseline,
     align: opts.align,
     labels: series.map((s) => s.name),
+    ...directionField(opts.direction ?? "up"),
   };
+}
+
+/** The batch with every dataset integrated the way ITS OWN Y column points (a transmittance as dips, an
+ *  absorbance as peaks): one request per direction, the rows put back in the picked order. */
+export async function integrateByDirection(
+  series: readonly { name: string; x: number[]; y: number[]; direction: PeakDirection }[],
+  windows: readonly IntegrateWindow[],
+  opts: { baseline: "linear" | "none" | "tangent"; align: boolean },
+  send: (body: IntegrateBatchRequest) => Promise<IntegrateBatchResponse>,
+): Promise<IntegrateBatchResponse> {
+  const dirs = [...new Set(series.map((s) => s.direction))];
+  if (dirs.length <= 1) return send(batchBody(series, windows, { ...opts, direction: dirs[0] ?? "up" }));
+  if (opts.align) throw new Error("alignment needs every dataset to point the same way (some are dips, some peaks): turn Align off");
+  const parts = await Promise.all(dirs.map((d) => {
+    const members = series.filter((s) => s.direction === d);
+    return send(batchBody(members, windows, { ...opts, direction: d })).then((res) => ({ members, res }));
+  }));
+  const results = series.map((s) => {
+    const part = parts.find((p) => p.members.includes(s))!;
+    return { ...part.res.results[part.members.indexOf(s)]!, index: series.indexOf(s) };
+  });
+  return { ...parts[0]!.res, n_spectra: series.length, aligned: false, results, n_failed: results.filter((r) => !r.ok).length };
 }
 
 /** A picked dataset's client-side outcome, in the picked order. The ok ones
  *  were sent, in this order, as the request's spectra. */
 export type SourceOutcome =
-  | { datasetId: string; name: string; ok: true; /** what was not compared (channels recorded without units) */ note?: string }
+  | { datasetId: string; name: string; ok: true; /** what was not compared (channels recorded without units) */ note?: string; /** which way its peaks were read */ direction?: PeakDirection }
   | { datasetId: string; name: string; ok: false; error: string };
 
 export interface BatchIntegrateRow {
@@ -179,6 +210,8 @@ export interface TrendProvenance {
   channels: { x: string | null; y: string };
   /** How other sheets were bound to the channels ("name" by default, or "position"). */
   matchBy?: MatchBy;
+  /** The Peaks panel's "Peaks point" the batch ran under; each source's own direction is in `sources`. */
+  point?: "auto" | "up" | "down";
   ranAt: string;
 }
 
@@ -239,7 +272,8 @@ export function trendStruct(
           channels: prov.channels,
           matchBy: prov.matchBy ?? "name",
           xField: field,
-          sources: outcomes.map((o) => ({ id: o.datasetId, name: o.name })),
+          point: prov.point ?? "auto",
+          sources: outcomes.map((o) => ({ id: o.datasetId, name: o.name, ...(o.ok && o.direction ? { direction: o.direction } : {}) })),
           skipped,
           ranAt: prov.ranAt,
         },

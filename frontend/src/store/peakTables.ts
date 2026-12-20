@@ -146,6 +146,8 @@ export function publishFitResult(
     yKey?: number | null; rowIds?: number[]; fitRange?: PeakTableProvenance["fitRange"];
     /** The Kα doublet the fit tied, when it did (recorded so a reopened project can draw its Kα2 copies). */
     ka2?: KaLines | null;
+    /** "down": the peaks are dips (negative height and area); recorded on the table. */
+    direction?: "up" | "down";
   },
 ): void {
   const ds = useApp.getState().datasets.find((d) => d.id === datasetId);
@@ -164,6 +166,7 @@ export function publishFitResult(
         constrain: opts.constrain,
         wavelengthA: wavelengthFromMetadata(ds.data.metadata),
         ka2: opts.ka2,
+        ...(opts.direction === "down" ? { direction: "down" as const } : {}),
         // Review round 2: both halves of "does this table still describe the
         // live data" are stamped HERE, from the same live `ds` the exclusions
         // are read from — the x axis the fit ran on (so Williamson-Hall can

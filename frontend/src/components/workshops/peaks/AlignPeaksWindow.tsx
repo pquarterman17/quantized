@@ -12,21 +12,23 @@ import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
 import { WorkbenchMessage, OutOfDateNote } from "../workbench/WorkbenchParts";
 import { useAlignPeaks } from "./useAlignPeaks";
+import { pointSays, type PeakPoint } from "../../../lib/peakDirection";
 
 const faint = { color: "var(--text-faint)" } as const;
 const num = (v: number): string => (Number.isFinite(v) ? String(Number(v.toPrecision(8))) : "");
 
 /** Remounts the body for each "Open in Align to peak" session (it seeds once, at mount). */
-export default function AlignPeaksWindow(props: { seedPeaks: readonly { center: number; fwhm: number }[]; onClose: () => void }) {
+export default function AlignPeaksWindow(props: { seedPeaks: readonly { center: number; fwhm: number }[]; point?: PeakPoint; onClose: () => void }) {
   return <AlignPeaksBody key={useReopenScope("peak-align")} {...props} />;
 }
 
-function AlignPeaksBody({ seedPeaks, onClose }: {
+function AlignPeaksBody({ seedPeaks, point = "auto", onClose }: {
+  point?: PeakPoint;
   /** The Peaks panel's peaks: the first one seeds the window. */
   seedPeaks: readonly { center: number; fwhm: number }[];
   onClose: () => void;
 }) {
-  const a = useAlignPeaks(seedPeaks);
+  const a = useAlignPeaks(seedPeaks, point);
   const ch = a.channels;
   const val = (v: number) => (Number.isFinite(v) ? v : undefined);
 
@@ -40,6 +42,7 @@ function AlignPeaksBody({ seedPeaks, onClose }: {
           : "Select a dataset whose Y is plotted: the peak is measured on that column."}
       </div>
 
+      <div className="qzk-ds-meta" style={faint}>{pointSays(point)}</div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 8 }}>
         <span className="qzk-field-lbl" style={{ margin: 0, flex: 1 }}>Datasets ({a.picked.length} picked)</span>
         <Button size="sm" disabled={a.busy || a.selectedIds.length === 0} onClick={() => a.setPicked([...a.selectedIds])}>
