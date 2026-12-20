@@ -1,9 +1,8 @@
-"""A legend with nothing to list is drawn as before, without matplotlib's log noise.
+"""A legend with nothing to list is not drawn, and makes no log noise.
 
 ``ax.legend()`` with no labelled artist logs "No artists with labels found to put in
-legend" and still draws an empty legend (a bare box where the frame is on). The export's
-legend code asks for exactly that when every curve is unlabelled, so the empty list is
-passed explicitly: the same legend, no warning.
+legend" and still draws an empty legend (a bare box where the frame is on). The canvas
+draws nothing there, so neither does the export. A legend title alone is still drawn.
 """
 
 from __future__ import annotations
@@ -33,11 +32,21 @@ def _axes(label: str) -> tuple[Figure, object]:
     return fig, ax
 
 
-@pytest.mark.parametrize("kw", [{}, {"frameon": False}, {"loc": "upper left"}, {"title": "T"}])
-def test_an_empty_legend_is_the_same_picture_and_says_nothing(kw: dict) -> None:
+@pytest.mark.parametrize("kw", [{}, {"frameon": False}, {"loc": "upper left"}])
+def test_an_empty_legend_is_no_box_and_says_nothing(kw: dict) -> None:
     fig, ax = _axes("_unlabelled")  # a leading underscore: matplotlib lists nothing
+    bare, _ = _axes("_unlabelled")
     with warnings.catch_warnings():
         warnings.simplefilter("error")  # any warning, "No artists with labels" included, fails
+        assert draw_legend(ax, {}, kw) is None
+    assert _png(fig) == _png(bare)
+
+
+def test_a_title_alone_is_the_picture_matplotlib_draws() -> None:
+    kw = {"title": "T"}
+    fig, ax = _axes("_unlabelled")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
         draw_legend(ax, {}, kw)
     got = _png(fig)
 
