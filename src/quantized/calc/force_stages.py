@@ -114,12 +114,28 @@ def adhesion(ctx: Ctx, by: dict[str, BranchOut]) -> None:
     if bsr.ok and bsr.mode != "off" and bsr.i1 > bsr.i0:
         zone_end = min(len(r.u), len(r.u) - bsr.i1 + 3)
     sep_r = by["retract"].sep
+    alt = None
+    ba = ctx.bl.get("approach")
+    if (
+        ba is not None
+        and ba.ok
+        and ba.mode != "off"
+        and "retract" not in ctx.shared
+        and bsr.ok
+        and ba is not bsr
+    ):
+        zone = ctx.d_rel["retract"][: max(3, min(len(r.u), zone_end))] * scale
+        shift = (bsr.at(pr) - ba.at(pr))[
+            : len(zone)
+        ] * scale  # u - line_a = d_rel + (line_r - line_a)
+        alt = float(-np.min(zone + shift))
     base_se = bsr.se_at(float(np.max(pr)) if len(pr) else 0.0) if bsr.ok else 0.0
     adh = force_adhesion.find_adhesion(
         ctx.d_rel["retract"] * scale, sep_r, ctx.sigma * scale, base_se * scale, ctx.wave * scale,
         zone_end, prep.k if (n_nn is not None and sep_r is not None) else None,
         bool(force_contact.saturated_extreme(pr, r.u, "min")),
         ctx.sigma * ctx.nm_per_u if ctx.nm_per_u is not None else 0.0,
+        alt,
     )  # fmt: skip
     ctx.events = adh.events if adh.ok else 0
     if not adh.ok:

@@ -63,13 +63,15 @@ def find_adhesion(
     k_over: float | None,
     saturated: bool = False,
     sigma_d: float = 0.0,
+    alt_depth: float | None = None,
 ) -> Adhesion:
     """Adhesion of one retract.
 
     ``zone_end`` is the row where the far baseline window begins (the dips are
     looked for before it); ``k_over`` is the lever's spring constant in the
     units that make ``f`` per ``sep`` (force per nm), or None when unknown;
-    ``sigma_d`` is the noise of the deflection in the units of ``sep``."""
+    ``sigma_d`` is the noise of the deflection in the units of ``sep``;
+    ``alt_depth`` is the depth against the other sweep's baseline, when there is one."""
     n = len(f)
     zone = f[: max(3, min(n, zone_end))]
     sig_eff = float(np.sqrt(sigma**2 + base_se**2))
@@ -92,7 +94,10 @@ def find_adhesion(
     if int(np.count_nonzero(zone < -3.0 * sigma)) < 2:
         return _reason(no, "a single point dips below the baseline: a noise spike, not a pull-off")
     sm = _mean3(zone)
-    peaks, _ = find_peaks(-sm, prominence=max(DETECT_SIGMAS * sig_eff / 1.7, 1e-300))
+    prom = max(
+        DETECT_SIGMAS * sig_eff / 1.7, 0.1 * depth, 1e-300
+    )  # a rupture is a real fraction of the deepest
+    peaks, _ = find_peaks(-sm, prominence=prom)
     events = int(sum(1 for q in peaks if -sm[q] > limit / 1.7))
     events = max(events, 1)
     # A rupture (the next sample is back near the baseline) happens somewhere between two
@@ -106,7 +111,9 @@ def find_adhesion(
         samp = step / np.sqrt(12.0)
     else:
         samp = 0.5 * step
-    err = float(np.sqrt(sig_eff**2 + wave**2 + samp**2))
+    # the other sweep's baseline gives another depth when the two far ends disagree: half the gap
+    other = 0.5 * abs(depth - alt_depth) if alt_depth is not None else 0.0
+    err = float(np.sqrt(sig_eff**2 + wave**2 + samp**2 + other**2))
     energy = None
     e_err = None
     why = None

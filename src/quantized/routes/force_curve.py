@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from quantized.calc.force_curve import ForceResult, ForceSettings, analyze_force_curve
 from quantized.calc.force_header import header_hints
 from quantized.calc.force_input import Columns, build_branches
+from quantized.heavy_import import heavy_imports
 from quantized.routes._errors import call_calc
 
 router = APIRouter(prefix="/api/force-curve", tags=["force-curve"])
@@ -28,6 +29,7 @@ class ForceRequest(BaseModel):
     y: list[float]
     layout: Literal["trace", "columns"] = "trace"
     y_retract: list[float] | None = None
+    z_retract: list[float] | None = None  # the retract's own Z, when it has one (Bruker)
     single_role: Literal["approach", "retract"] = "approach"
     turn_row: int | None = None
     z_unit: str = "nm"
@@ -139,6 +141,7 @@ def _run(req: ForceRequest) -> tuple[ForceResult, Columns]:
         req.y,
         layout=req.layout,
         y_retract=req.y_retract,
+        z_retract=req.z_retract,
         single_role=req.single_role,
         turn_row=req.turn_row,
     )
@@ -200,7 +203,8 @@ def header(req: HeaderRequest) -> HeaderResponse:
 @router.post("/figure")
 def figure(req: FigureRequest) -> Response:
     """The force-distance figure (PNG, PDF or SVG) of the same analysis."""
-    from quantized.calc.force_figure import render_force_figure  # lazy: matplotlib is heavy
+    with heavy_imports("quantized.calc.force_figure"):  # matplotlib is heavy
+        from quantized.calc.force_figure import render_force_figure
 
     res, _ = _run(req)
     data = call_calc(

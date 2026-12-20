@@ -59,14 +59,23 @@ class Baseline:
 
 
 def hf_sigma(resid: NDArray[np.float64]) -> float:
-    """Point-to-point noise rms of ``resid`` (robust, from first differences)."""
+    """Point-to-point noise rms of ``resid`` (robust, from first differences).
+
+    The median absolute deviation of the differences is the usual robust scale,
+    but on quantised data (an ADC step is much larger than the analogue noise)
+    most differences are zero and it collapses toward nothing, which would make
+    every later threshold meaninglessly tight. When it falls under a third of
+    the rms of the central 98 percent of the differences, that rms is used."""
     if len(resid) < 4:
         return float("nan")
     d = np.diff(resid)
-    mad = float(np.median(np.abs(d - np.median(d))))
+    dev = np.abs(d - np.median(d))
+    mad = float(np.median(dev))
     sig = 1.4826 * mad / np.sqrt(2.0)
-    if sig <= 0:  # quantised data: many identical steps
-        sig = float(np.std(d) / np.sqrt(2.0))
+    core = d[dev <= np.percentile(dev, 98)]
+    rms = float(np.std(core) / np.sqrt(2.0)) if len(core) > 3 else 0.0
+    if sig < rms / 3.0:
+        sig = rms
     return float(sig)
 
 

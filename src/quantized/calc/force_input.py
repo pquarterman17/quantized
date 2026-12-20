@@ -5,7 +5,8 @@ Two layouts occur in files:
 * ``trace``: one Z column and one deflection column in measured order (Asylum
   ``.ibw``, Bruker): the sweeps are found from Z's turn (``force_segments``).
 * ``columns``: one deflection column per direction against a shared Z (WSxM
-  forward and backward): no splitting, the rows are sorted by Z later.
+  forward and backward), or the retract with a Z of its own: no splitting, the
+  rows are sorted by Z later.
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ def build_branches(
     *,
     layout: str = "trace",
     y_retract: Sequence[float] | None = None,
+    z_retract: Sequence[float] | None = None,
     single_role: str = "approach",
     turn_row: int | None = None,
 ) -> Columns:
@@ -49,9 +51,10 @@ def build_branches(
         if y_retract is None:
             return Columns(None, (za, ya), False, ("one direction only",), None)
         yr = np.asarray(y_retract, dtype=float)
-        if yr.shape != za.shape:
-            raise ValueError("the retract column must have the same length as Z")
-        return Columns((za, ya), (za, yr), False, (), None)
+        zr = za if z_retract is None else np.asarray(z_retract, dtype=float)
+        if yr.shape != zr.shape:
+            raise ValueError("the retract deflection and its Z must have the same length")
+        return Columns((za, ya), (zr, yr), False, (), None)
     # a trace: drop rows without numbers before looking for the turn, so Z is gap-free
     ok = np.isfinite(za) & np.isfinite(ya)
     zc, yc = za[ok], ya[ok]

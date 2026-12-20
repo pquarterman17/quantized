@@ -1,5 +1,5 @@
 """A force curve as a publication figure: force against separation. Pure
-(matplotlib is imported lazily and only here).
+(imported lazily by the route: it pulls in matplotlib).
 
 The figure is the deliverable of a force-curve measurement, so it carries its
 own key: approach and retract are named in the legend, the baseline is the zero
@@ -15,6 +15,10 @@ from __future__ import annotations
 
 import numpy as np
 
+from quantized.calc.figure_fonts import font_family_rc
+from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
+from quantized.calc.figure_styles import figure_style
 from quantized.calc.force_curve import ForceResult
 
 __all__ = ["render_force_figure"]
@@ -47,11 +51,6 @@ def render_force_figure(
     width_in: float | None = None,
     height_in: float | None = None,
 ) -> bytes:
-    from quantized.calc.figure_fonts import font_family_rc
-    from quantized.calc.figure_labels import safe_mathtext_label
-    from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
-    from quantized.calc.figure_styles import figure_style
-
     if fmt not in ("png", "pdf", "svg"):
         raise ValueError("fmt must be png, pdf or svg")
     st = figure_style(style)
