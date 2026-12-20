@@ -314,7 +314,11 @@ def _map(
     qx, qy, z, extras = placed.qx, placed.qy, placed.z, placed.extras
     if placed.note:
         budget.notes.append(placed.note)
-        meta = {**meta, "q_unpositioned_pixels": placed.count}
+        meta = {
+            **meta,
+            "q_unpositioned_pixels": placed.count,
+            "q_unpositioned_with_counts": placed.with_counts,
+        }
     ny, nx = z.shape
     if placed.count and not placed.blanked:  # name the sheet by what it now holds
         leaf = str(meta["hdf5_path"]).rstrip("/").rsplit("/", 1)[-1]

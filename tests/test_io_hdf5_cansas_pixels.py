@@ -43,7 +43,27 @@ def test_unpositioned_columns_are_cropped_and_counted(tmp_path: Path) -> None:
     assert ds.metadata["q_unpositioned_pixels"] == 12
     assert np.isfinite(ds.values[:, :2]).all() and (ds.values[:, 0] > 0).all()
     note = next(n for n in ds.metadata["notes"] if "no Q in the file" in n)
-    assert "12 of 32 pixels" in note and "columns 5-7" in note and "4 x 5" in note
+    assert "12 of 32 pixels have no Q in the file" in note
+    assert "12 of them have counts" in note and "columns 5-7" in note and "4 x 5" in note
+
+
+def test_the_note_counts_pixels_with_counts_separately(tmp_path: Path) -> None:
+    """Unpositioned pixels are not all counted pixels: only I > 0 ones are."""
+    qx, qy = _grid(4, 8)
+    qx[:, 5:] = 0.0
+    qy[:, 5:] = 0.0
+    p = _write(tmp_path / "cz.h5", qx, qy)
+    with h5py.File(p, "a") as f:
+        i = f["sasentry1/sasdata/I"]
+        data = i[()]
+        data[:, 5:] = 0.0
+        data[0, 6] = 7.0
+        i[...] = data
+    ds = import_auto(p)
+    assert ds.metadata["q_unpositioned_pixels"] == 12
+    assert ds.metadata["q_unpositioned_with_counts"] == 1
+    note = next(n for n in ds.metadata["notes"] if "no Q in the file" in n)
+    assert "12 of 32 pixels have no Q" in note and "1 of them have counts" in note
 
 
 def test_one_pixel_at_the_origin_is_a_legal_beam_centre(tmp_path: Path) -> None:
@@ -133,6 +153,9 @@ def test_vsans_panels_drop_their_3840_unpositioned_pixels(corpus_dir: Path) -> N
     books = import_auto_sheets(path)
     assert [b.metadata["q_unpositioned_pixels"] for b in books] == [3840] * 8
     assert [b.metadata["q_grid"] for b in books] == ["per-pixel"] * 4 + ["regular"] * 4
+    assert [b.metadata["q_unpositioned_with_counts"] for b in books] == [
+        3617, 3710, 2496, 2501, 2051, 2124, 510, 371,
+    ]
     assert all(b.values.shape[0] == 2304 for b in books)
     assert all((b.values[:, :2] != 0).any(axis=1).all() for b in books)
     assert max(b.metadata["q_grid_max_deviation_pixels"] for b in books[4:]) < 0.5

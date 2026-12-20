@@ -1,7 +1,8 @@
 """Detector pixels a canSAS file gives no position.
 
 NCNR's VSANS reduction writes ``Q = (0, 0)`` for the pixels it did not map
-(most of each panel: 3840 of 6144 pixels, with real counts). Placed on a map or
+(most of each panel: 3840 of 6144 pixels; some of them have counts, some none).
+Placed on a map or
 scatter plot those pixels sit at the origin, and the regridder interpolates
 fans of streaks from them to every real pixel.
 
@@ -39,6 +40,7 @@ class Positioned:
     z: _Arr
     extras: list[tuple[str, _Arr, str]]
     count: int  # pixels without a position in the file
+    with_counts: int  # of those, the ones whose intensity is > 0
     note: str  # "" when every pixel had one
     blanked: bool  # unpositioned pixels kept with NaN Q (no full block)
 
@@ -71,16 +73,17 @@ def position_pixels(
     """Drop (full block) or blank the pixels the file gives no position."""
     bad = unpositioned(qx, qy)
     n = int(bad.sum())
+    counted = int((bad & (z > 0)).sum())
     if n == 0:
-        return Positioned(qx, qy, z, extras, 0, "", False)
+        return Positioned(qx, qy, z, extras, 0, 0, "", False)
     good = ~bad
     if not good.any():
         raise ValueError(f"{where}: no pixel has a position (Q is 0 or not finite everywhere)")
     rows = np.flatnonzero(good.any(axis=1))
     cols = np.flatnonzero(good.any(axis=0))
     head = (
-        f"{where}: {n} of {bad.size} pixels have counts but no Q in the file "
-        "(Qx = Qy = 0 or not finite)"
+        f"{where}: {n} of {bad.size} pixels have no Q in the file "
+        f"(Qx = Qy = 0 or not finite); {counted} of them have counts"
     )
     has_row, has_col = good.any(axis=1), good.any(axis=0)
     if bool(np.array_equal(good, np.outer(has_row, has_col))):
@@ -93,7 +96,7 @@ def position_pixels(
             parts.append(f"rows {_ranges(gone_r)}")
         ix = np.ix_(rows, cols)
         return Positioned(
-            qx[ix], qy[ix], z[ix], [(nm, a[ix], u) for nm, a, u in extras], n,
+            qx[ix], qy[ix], z[ix], [(nm, a[ix], u) for nm, a, u in extras], n, counted,
             f"{head}: {' and '.join(parts)}; not placed on the map, "
             f"the {len(rows)} x {len(cols)} positioned block is imported.",
             False,
@@ -104,7 +107,7 @@ def position_pixels(
     qx2[bad] = np.nan
     qy2[bad] = np.nan
     return Positioned(
-        qx2, qy2, z, extras, n,
+        qx2, qy2, z, extras, n, counted,
         f"{head}, within rows {_ranges(br)} and columns {_ranges(bc)}: kept with a blank Q, "
         "so they are not drawn or interpolated.",
         True,
