@@ -4,6 +4,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { findPeaks, fitMultiPeak, fitPeak } from "../../../lib/api/peaks";
+import { askParams } from "../../overlays/ParamDialog";
 import type { DataStruct, MultiFitResult, Peak } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { usePendingOps } from "../../../store/pendingOps";
@@ -82,5 +83,20 @@ describe("Peaks point, per dataset", () => {
     expect(useApp.getState().datasets[0]!.peakTable?.peaks[0]).toMatchObject({ height: -40, area: -50 });
     await act(async () => { await result.current.fitEach(OPTS); });
     expect(vi.mocked(fitPeak).mock.calls[0]![0]).toMatchObject({ direction: "down" });
+  });
+});
+
+describe("labels of dips", () => {
+  it("go below the dip, clear of the data, and inside the view", async () => {
+    // another band deeper than the one labelled leaves room under it
+    useApp.setState({ datasets: [{ id: "d1", name: "ir.spc", data: { ...DATA, values: DATA.values.map((r, i) => (i === 5 ? [1, 10] : r)) } }], activeId: "d1", xKey: null, yKeys: [1] });
+    vi.mocked(askParams).mockResolvedValue({ template: "{center}", precision: 0, tolerance: 0.5 });
+    const { result } = renderHook(() => usePeaks({ params: { ...DEFAULT_PEAK_FIND }, seq: 0 }));
+    await waitFor(() => expect(result.current.peaks).toHaveLength(1));
+    await act(async () => { await result.current.labelPeaks(); });
+    const note = useApp.getState().annotations.at(-1)!;
+    expect(note.text).toBe("2");
+    expect(note.y).toBeLessThan(50); // the lowest data point of the band is 50 %
+    expect(note.y).toBeGreaterThanOrEqual(10); // and inside the data's own range
   });
 });

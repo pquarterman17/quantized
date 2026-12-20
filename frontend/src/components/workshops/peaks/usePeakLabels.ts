@@ -18,6 +18,24 @@ import { labelFailureMessage, nextLabelGroupId, rejectIfHistoryBatchRunning } fr
 import { finiteRange } from "./peakRanges";
 import { referenceForPeaks } from "./referenceLabels";
 
+/** `v` held inside the view range `[a, b]` (either order); a non-finite bound leaves it alone. */
+function clampTo(v: number, [a, b]: readonly [number, number]): number {
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  return Number.isFinite(lo) && Number.isFinite(hi) ? Math.min(hi, Math.max(lo, v)) : v;
+}
+
+/** The y a label is placed from. A peak: its fitted apex. A dip: the lower of the fitted apex and the data under its own
+ *  width, because a fit that stops short of a deep band would put the label (below the apex) on the curve. */
+function dipApex(p: { center: number; fwhm: number; height: number; bg: number }, x: readonly number[], y: readonly number[]): number {
+  const apex = p.height + p.bg;
+  if (!(p.height < 0)) return apex;
+  const half = Number.isFinite(p.fwhm) && p.fwhm > 0 ? p.fwhm : 0;
+  let low = apex;
+  for (let i = 0; i < x.length; i++) if (Math.abs(x[i]! - p.center) <= half && Number.isFinite(y[i]!) && y[i]! < low) low = y[i]!;
+  return low;
+}
+
 /** `app`: the store's `getState`, handed in by the caller (an imperative read at click time, never at render). */
 export function usePeakLabels(
   active: Dataset | null, peaks: Peak[], fitResult: MultiFitResult | null, app: typeof useApp.getState,
@@ -126,7 +144,13 @@ export function usePeakLabels(
       // log-scaled view can never legitimately hold a non-positive bound).
       const yNeedsPositive = st.yScale === "log" || st.yScale === "reciprocal";
       const xRange = limOr(st.xLim, finiteRange(x)); // a half-open limit's auto side: the data's
-      const yRange = limOr(st.yLim, finiteRange(y, yNeedsPositive));
+      const dataY = finiteRange(y, yNeedsPositive);
+      // The autoscaled axis stands a little beyond the data. A dip that IS the data's lowest point has room under it there,
+      // so its label goes below it, not up into the band (a linear axis only: the others pick their own floor).
+      const roomY = dataY && !st.yLim && st.yScale === "linear" && chosen.some(({ p }) => p.height < 0)
+        ? ([dataY[0] - 0.06 * (dataY[1] - dataY[0]), dataY[1] + 0.06 * (dataY[1] - dataY[0])] as [number, number])
+        : dataY;
+      const yRange = limOr(st.yLim, roomY);
 
       // L1 CRITICAL (review): a peak's apex y is `height + bg`, NEVER
       // `height` alone — `height` is measured ABOVE background by the
@@ -145,7 +169,9 @@ export function usePeakLabels(
       if (refs && "problem" in refs) { toast(refs.problem, "danger"); return; }
       const rendered = chosen.map(({ p, i }, k) => ({
         label: renderLabelTemplate(template, { ...p, ...(refs?.[k] ?? null) }, i, precision),
-        point: { x: p.center, y: p.height + p.bg, below: p.height < 0 }, // a dip's label goes below it
+        // A dip's label goes below it. A fitted apex beyond the data (a line shape deeper than a saturated band) would put the
+        // label outside the plot, over the axis: its anchor is kept inside the view, where the label then fits.
+        point: { x: p.center, y: clampTo(dipApex(p, x, y), yRange), below: p.height < 0 },
       }));
 
       // L7: a template that renders blank for a peak (e.g. `{area}` on a
