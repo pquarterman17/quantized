@@ -21,6 +21,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from quantized.calc.figure_colorscatter import MARKER_CODES
+from quantized.calc.figure_legend_name import legend_name
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["own_swatch"]
@@ -85,7 +86,7 @@ def _class() -> type:
                     markersize=size,
                     markeredgewidth=1.5,
                 )
-                glyph.qz_row = (legend, orig_handle.get_label(), hollow)
+                glyph.qz_row = (legend, legend_name(orig_handle), hollow)
                 glyph.set_transform(trans)
                 return [glyph]
 
