@@ -214,10 +214,13 @@ _WAVENUMBER_RE = re.compile(r"wavenumber|cm(\^?-1|⁻¹)|1/cm")
 
 def _reads_high_to_low(ds: DataStruct) -> bool:
     """An IR/FTIR spectrum on a wavenumber axis, or an NMR spectrum on a
-    chemical-shift axis (ppm) -- drawn high-to-low by convention, so the
+    chemical-shift (ppm) or frequency (Hz) axis -- drawn high-to-low by convention, so the
     frontend's view defaults to a reversed x (``metadata['x_reversed']``).
     Raman shift shares the wavenumber unit but reads ascending."""
     axis = f"{ds.metadata.get('x_column_name', '')} {ds.metadata.get('x_column_unit', '')}".lower()
+    kind = f"{ds.metadata.get('data_type', '')} {ds.metadata.get('experiment_type', '')}".lower()
+    if "nmr" in kind and "frequency" in axis:  # an FID runs along time and keeps its direction
+        return True
     return "chemical shift" in axis or (
         bool(_WAVENUMBER_RE.search(axis)) and "raman" not in axis
     )

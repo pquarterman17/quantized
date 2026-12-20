@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { askParams } from "../components/overlays/ParamDialog";
 import { exportFigure } from "./api/figures";
+import { exportPrefs, exportPrefsSlot } from "./exportPrefs";
 import { runExportFigureCommand } from "./exportFigureCommand";
 import { createFigureDocument } from "./figureDocument";
 import { liveViewOverrides } from "./figureViewOverrides";
@@ -283,6 +284,25 @@ describe("runExportFigureCommand — P3.3 greyscale (print-safe) export option",
     await runExportFigureCommand(useApp.getState);
     const body = vi.mocked(exportFigure).mock.calls[0][0];
     expect(body.greyscale).toBe(true);
+  });
+
+  it("asks for peak markers only when the plot has peaks, and sends what was ticked", async () => {
+    const answers = { fmt: "pdf", style: "default", dpi: 300, title: "", x_label: "", y_label: "", greyscale: false };
+    const asked = () => (vi.mocked(askParams).mock.lastCall![1] as { key: string }[]).some((f) => f.key === "peak_markers");
+    const sent = () => vi.mocked(exportFigure).mock.lastCall![0].dataset.labels;
+    await runExportFigureCommand(useApp.getState);
+    expect(asked()).toBe(false);
+    useApp.setState({ yKeys: [0], peakOverlay: { datasetId: "d1", binding: { yKey: 0, xKey: null }, y: [null, 2] } });
+    vi.mocked(askParams).mockResolvedValueOnce({ ...answers, peak_markers: false });
+    await runExportFigureCommand(useApp.getState);
+    expect(asked()).toBe(true);
+    expect(sent()).not.toContain("peaks");
+    vi.mocked(askParams).mockResolvedValueOnce({ ...answers, peak_markers: true });
+    await runExportFigureCommand(useApp.getState);
+    expect(sent()).toContain("peaks");
+    expect(exportPrefs().peakMarkers).toBe(true); // remembered: Copy figure and reports follow it
+    exportPrefsSlot.reset();
+    useApp.setState({ peakOverlay: null });
   });
 });
 

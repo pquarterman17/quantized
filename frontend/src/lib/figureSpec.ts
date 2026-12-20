@@ -53,7 +53,7 @@ import { perSeriesXSpec } from "./figureSpecPerSeriesX"; import { topXPlan } fro
 // fund P3.3 against the 500-line ceiling. Imported, NOT re-exported (no barrel pulling it in).
 import { pageViewOverrides } from "./figureViewOverrides";
 import type { ErrorBinding } from "./errorRoles";
-import type { Dataset, DataStruct, DefaultTrace } from "./types";
+import type { Dataset, DataStruct, DefaultTrace, PeakOverlay } from "./types";
 import { axisTitleLookWire, axisTitleWire, textFontsWire } from "./exportAxisTitles";
 import { withDefaultTrace } from "./exportDefaultTrace"; import { categoryXTrace } from "./categoryXTrace";
 import { withCanvasLineWidth } from "./exportLineWidth";
@@ -134,7 +134,7 @@ export interface FigureDocumentRenderOpts extends Partial<FigureRenderOpts> {
    *  `false` = left off: the Stage export appends the canvas' live ones itself. */
   analysisOverlays?: false;
   onDroppedOverlays?: (labels: string[]) => void; // saved fit not carried (stale, refused, unreadable)
-  staleFits?: readonly string[]; // datasets whose saved fit is out of date (never drawn)
+  staleFits?: readonly string[]; peakOverlay?: PeakOverlay | null; // datasets whose saved fit is out of date (never drawn); the peak dots on screen
 }
 
 /** Build the figure request for `ds` as it is currently displayed.
@@ -494,6 +494,6 @@ export function buildFigureSpecFromDocument(
   );
   return overrides.analysisOverlays === false ? spec : withDocumentOverlays(spec, document, dataset, resolved.data, view, {
     defaultTrace: overrides.defaultTrace, defaultLineWidth: overrides.defaultLineWidth,
-    greyed: Boolean(overrides.greyExcluded), onDropped: overrides.onDroppedOverlays, staleFits: overrides.staleFits,
+    greyed: Boolean(overrides.greyExcluded), onDropped: overrides.onDroppedOverlays, staleFits: overrides.staleFits, peakOverlay: overrides.peakOverlay,
   });
 }

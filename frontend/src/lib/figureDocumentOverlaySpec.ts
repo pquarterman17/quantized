@@ -13,12 +13,14 @@
 // Lazy: imported only by lib/figureSpec.ts (an export-path module).
 
 import type { FigureSpec } from "./api/figures";
+import { exportPeakOverlay } from "./exportPeakMarkers";
+import { exportPrefs } from "./exportPrefs";
 import type { FigureDocument } from "./figureDocument";
 import { backgroundFromDocument, fitFromDocument, sanitizeFigureOverlays } from "./figureOverlays";
 import { placeAnalysisOverlays } from "./figureSpecOverlays";
 import { FIT_SERIES_LABEL } from "./overlaySpecShape";
 import type { PlotView } from "./plotview";
-import type { Dataset, DataStruct, DefaultTrace } from "./types";
+import type { Dataset, DataStruct, DefaultTrace, PeakOverlay } from "./types";
 
 export interface DocumentOverlayOpts {
   defaultTrace?: DefaultTrace;
@@ -29,6 +31,9 @@ export interface DocumentOverlayOpts {
   /** Datasets whose saved fit is out of date (`AppState.staleFits`): passed in
    *  by the caller (review L7), so this module stays pure. */
   staleFits?: readonly string[];
+  /** The peak dots on screen (the export window's live figure); other callers
+   *  mark the saved peaks of the document's own fit (lib/exportPeakMarkers). */
+  peakOverlay?: PeakOverlay | null;
 }
 
 /** `spec` with `doc`'s saved fit appended, drawn against `data` -- the rows
@@ -43,8 +48,9 @@ export function withDocumentOverlays(
   view: PlotView,
   opts: DocumentOverlayOpts,
 ): FigureSpec {
-  if (!doc.overlays) return spec;
-  if (!sanitizeFigureOverlays(doc.overlays)) {
+  const markLive = doc.data.mode === "live" && exportPrefs().peakMarkers; // an option, off by default
+  if (!doc.overlays && !(markLive && opts.peakOverlay)) return spec;
+  if (doc.overlays && !sanitizeFigureOverlays(doc.overlays)) {
     opts.onDropped?.([FIT_SERIES_LABEL]); // unreadable: said, not silently skipped (review N1)
     return spec;
   }
@@ -64,12 +70,14 @@ export function withDocumentOverlays(
     fitOverlay: fit,
     // A Peak Analyzer fit's fitted background goes with its fit (review N9).
     baselineOverlay: backgroundFromDocument(doc.overlays, ds, fit),
-    peakOverlay: null,
+    peakOverlay: markLive ? exportPeakOverlay(ds, { peakOverlay: opts.peakOverlay ?? null, fitOverlay: fit }) : null,
     defaultTrace: opts.defaultTrace,
     defaultLineWidth: opts.defaultLineWidth,
   };
   const placed = placeAnalysisOverlays(spec, ds, view, sources, { screen: opts.greyed, wire: opts.greyed });
-  if (!placed.spec.dataset.labels.slice(spec.dataset.labels.length).includes(FIT_SERIES_LABEL)) opts.onDropped?.([FIT_SERIES_LABEL]);
+  const carried = placed.spec.dataset.labels.slice(spec.dataset.labels.length);
+  if (doc.overlays && !carried.includes(FIT_SERIES_LABEL)) opts.onDropped?.([FIT_SERIES_LABEL]);
+  else if (opts.peakOverlay && placed.dropped.includes("peaks")) opts.onDropped?.(["peaks"]);
   return placed.spec;
 }
 

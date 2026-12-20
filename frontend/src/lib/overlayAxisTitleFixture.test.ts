@@ -15,6 +15,7 @@
 // Regenerate only after a DELIBERATE rule change:
 //   OVERLAY_AXIS_TITLE_FIXTURE_WRITE=1 npx vitest run src/lib/overlayAxisTitleFixture.test.ts
 
+import { EXPORT_PREF_DEFAULTS, exportPrefsSlot } from "./exportPrefs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,6 +29,9 @@ import { buildColumns, composeDisplayPayload, effectiveChannels } from "./plotda
 import { defaultPlotView, type PlotView } from "./plotview";
 import type { BaselineOverlay, Dataset, FitOverlay, PeakOverlay } from "./types";
 import { buildOpts } from "./uplotOpts";
+
+// The peak markers export only when asked for (lib/exportPeakMarkers.ts): on here, so every overlay is compared.
+exportPrefsSlot.save({ ...EXPORT_PREF_DEFAULTS, peakMarkers: true });
 
 const FIXTURE = join(
   dirname(fileURLToPath(import.meta.url)),
