@@ -241,6 +241,17 @@ def _legends_again(fig: Any) -> None:
     fit_legends(fig)
 
 
+def _seams_again(fig: Any) -> None:
+    """An x-break row narrowed for a table has its segments closer: the seam tick labels are
+    checked again (``figure_break.clear_seam_labels``), so two that now meet lose one."""
+    row = fig.__dict__.get(_ROW_ATTR)
+    if row:
+        with heavy_imports("quantized.calc.figure_break"):
+            from quantized.calc.figure_break import clear_seam_labels
+
+        clear_seam_labels(fig, row)
+
+
 def fit_legends_around_layers(fig: Any) -> None:
     """The layout is final: an automatic legend that an inset graph or image now lies on is fitted
     again (``figure_legend_fit``). A figure with none of them is not touched."""
@@ -292,6 +303,7 @@ def place_beside_tables(fig: Any) -> None:
         return
     if _single_plot(fig, waiting[0][0]):
         if _place(fig, waiting[0][0], waiting, None):
+            _seams_again(fig)
             _legends_again(fig)
         return
     groups: dict[tuple[float, ...], list[Any]] = {}

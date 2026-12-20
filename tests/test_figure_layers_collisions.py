@@ -350,8 +350,13 @@ def test_a_view_with_layers_collides_with_nothing(
         if box.x0 < -1 or box.y0 < -1 or box.x1 > page.x1 + 1 or box.y1 > page.y1 + 1:
             problems.append(f"{name} leaves the page")
     for (a, ba), (b, bb) in itertools.combinations(named.items(), 2):
-        if a.startswith("tick") and b.startswith("tick") and a.split(".")[0] != b.split(".")[0]:
-            continue  # tick labels of two axes: the panels' own business (a stack shares them)
+        if (
+            view == "grid"
+            and a.startswith("tick")
+            and b.startswith("tick")
+            and a.split(".")[0] != b.split(".")[0]
+        ):
+            continue  # lane W8's: the stacked panels' shared tick labels
         if _hit(ba, bb):
             problems.append(f"{a} meets {b}")
     problems += _padding_ok(fig, r)
