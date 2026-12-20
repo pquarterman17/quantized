@@ -29,9 +29,14 @@ export default function HysteresisLoops({ active, loops, background, onBackgroun
   const [saved, setSaved] = useState(false);
   const { hUnit, mUnit } = loops;
   const headers = [`|Hc|${unitSuffix(hUnit)}`, `|Mr|${unitSuffix(mUnit)}`, `|Ms|${unitSuffix(mUnit)}`, "Squareness", `Loop area${hUnit && mUnit ? ` (${hUnit}·${mUnit})` : ""}`, "Notes"];
+  // The panel is narrow: label and the four numbers read first; loop area is in the saved table, notes follow as lines.
   const rows = loops.loops.map((loop) => [
-    loopLabel(loop, loops.units), loop.n, ...loopCells(loop).map((cell) => (typeof cell === "number" ? fmtNum(cell) : cell ?? "")),
+    loopLabel(loop, loops.units), ...loopCells(loop).slice(0, 4).map((cell) => (typeof cell === "number" ? fmtNum(cell) : cell ?? "")),
   ]);
+  const notes = loops.loops.flatMap((loop) => {
+    const note = loopCells(loop)[5];
+    return typeof note === "string" && note !== "" ? [`${loopLabel(loop, loops.units)}: ${note}`] : [];
+  });
 
   const save = (): void => {
     const result = byLevelBatchResult({
@@ -63,7 +68,8 @@ export default function HysteresisLoops({ active, loops, background, onBackgroun
         <input type="checkbox" checked={background} onChange={(event) => { setSaved(false); onBackground(event.target.checked); }} />
         {" "}Remove each loop's own linear background first
       </label>
-      <DataTable columns={["Loop", "Rows", ...headers]} rows={rows} />
+      <DataTable columns={["Loop", ...headers.slice(0, 4)]} rows={rows} />
+      {notes.map((note) => <p key={note} className="qzk-ds-meta" style={{ color: "var(--warn, #c90)" }}>{note}</p>)}
       <div style={{ marginTop: 8 }}>
         <Button size="sm" disabled={saved} onClick={save} title="Save this table as one Library result.">
           {saved ? "Saved" : "Save loop table"}
