@@ -175,7 +175,8 @@ def _fall_back(
     moved: list[Any] = []
     if blocked and can_beside and _place(fig, host, blocked, cell, RELAXED_SHARE, fallback=False):
         moved, blocked = blocked, []
-    if len(moved) < len(waiting):  # something stays inside the axes
+    inside = [e for e in waiting if not any(e is m for m in moved)]
+    if any(getattr(e[1], "_qz_on_data", True) for e in inside):
         note_figure_warning(_NO_ROOM)
     if blocked:
         note_figure_warning(COVERS)
