@@ -232,12 +232,26 @@ def _tree_books(h5py: Any, h: Any, path: Path, budget: Budget) -> list[DataStruc
                 budget.notes.append(f"{exc}.")
             continue
         books.extend(generic_books(h5py, group, gpath, budget))
+    _disambiguate_sas_sheets(books)
     if not books:
         why = " ".join(budget.notes) or "it holds no 1-D or 2-D numeric datasets"
         raise ValueError(f"nothing to import from {path.name}: {why}")
     return [
         dataclasses.replace(b, metadata={"source": str(path), **b.metadata}) for b in books
     ]
+
+
+def _disambiguate_sas_sheets(books: list[DataStruct]) -> None:
+    """canSAS sheets are named ``2-D, 48 x 128 (sasdata0)``: the group name goes LAST
+    because the Library's middle-ellipsis keeps only a name's tail visible. A
+    file with several entries repeats those names, so the entry joins them."""
+    names = [str(b.metadata.get("sheet_name")) for b in books]
+    for i, b in enumerate(books):
+        if b.metadata.get("cansas") is True and names.count(names[i]) > 1:
+            entry = str(b.metadata["hdf5_path"]).strip("/").split("/")[0]
+            books[i] = dataclasses.replace(
+                b, metadata={**b.metadata, "sheet_name": f"{names[i][:-1]}, {entry})"}
+            )
 
 
 def import_hdf5(filepath: str | Path) -> DataStruct:

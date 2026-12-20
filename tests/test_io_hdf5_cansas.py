@@ -135,7 +135,7 @@ def test_attribute_variants_and_a_group_that_is_not_called_sasdata(tmp_path: Pat
     assert np.allclose(ds.time, Q) and ds.metadata["x_column_unit"] == "Å⁻¹"
     assert ds.labels == ("I", "Idev")
     assert ds.metadata["technique"] == "sans"
-    assert ds.metadata["sheet_name"].startswith("scan7/reduced")
+    assert ds.metadata["sheet_name"] == "1-D, 6 points (reduced)"
 
 
 def test_missing_uncertainties_attribute_uses_the_conventional_name(tmp_path: Path) -> None:
@@ -350,3 +350,18 @@ def test_reductus_2d_matches_h5py_element_by_element(corpus_dir: Path, stem: str
                 ny, nx = b.metadata["map_shape"]
                 pitch = abs(q[0][0, 1] - q[0][0, 0])
                 assert np.abs(b.values[:, 0].reshape(ny, nx) - q[0]).max() < 0.5 * pitch
+
+
+def test_two_entries_with_the_same_group_name_stay_distinguishable(tmp_path: Path) -> None:
+    p = tmp_path / "two.h5"
+    with h5py.File(p, "w") as f:
+        for e in ("sasentry1", "sasentry2"):
+            _entry(f, e)
+            g = _sasdata(f, f"{e}/sasdata")
+            _dset(g, "I", I_, units="1/cm")
+            _dset(g, "Q", Q, units="1/angstrom")
+    names = [b.metadata["sheet_name"] for b in import_auto_sheets(p)]
+    assert names == [
+        "1-D, 6 points (sasdata, sasentry1)",
+        "1-D, 6 points (sasdata, sasentry2)",
+    ]

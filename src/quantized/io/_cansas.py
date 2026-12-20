@@ -125,7 +125,6 @@ def cansas_book(h5py: Any, group: Any, path: str, budget: Budget) -> DataStruct:
     axes = _names(group, "I_axes") or _names(group, "axes")
     if axes and len(axes) != signal.ndim:
         raise ValueError(f"{where}: {len(axes)} axes named for a {signal.ndim}-D signal")
-    parent = group.parent.name.strip("/")
     leaf = path.rstrip("/").rsplit("/", 1)[-1]
     meta: dict[str, Any] = {
         **entry_metadata(h5py, group, budget),
@@ -140,10 +139,10 @@ def cansas_book(h5py: Any, group: Any, path: str, budget: Budget) -> DataStruct:
     if stamp:
         meta["timestamp"] = stamp
     if signal.ndim == 1:
-        meta["sheet_name"] = f"{parent}/{leaf} (1-D, {signal.size} points)"
+        meta["sheet_name"] = f"1-D, {signal.size} points ({leaf})"
         return _table(h5py, group, sig_name, signal, axes, budget, where, meta)
     ny, nx = signal.shape
-    meta["sheet_name"] = f"{parent}/{leaf} (2-D, {ny} x {nx})"
+    meta["sheet_name"] = f"2-D, {ny} x {nx} ({leaf})"
     if signal.size > MAX_MAP_POINTS:
         raise ValueError(f"{where}: {nx} x {ny} grid is over the {MAX_MAP_POINTS:,}-point limit")
     return _map(h5py, group, sig_name, signal, axes, budget, where, meta)
