@@ -27,7 +27,7 @@ test("a graph row at depth 4 keeps a readable name at 1360 px", async ({ page })
   await expect(row).toBeVisible();
   const name = row.locator(".qzk-fig-name");
   const m = await name.evaluate((e) => ({ w: e.clientWidth, whole: e.scrollWidth <= e.clientWidth + 1 }));
-  await page.screenshot({ path: "../.claude/shots/pass2-library-graph-depth4.png", clip: { x: 0, y: 60, width: 330, height: 400 } });
+  await page.screenshot({ path: test.info().outputPath("pass2-library-graph-depth4.png"), clip: { x: 0, y: 60, width: 330, height: 400 } });
   expect(m.whole, `the graph name is whole (${m.w} px)`).toBe(true);
   expect(m.w, "the name has room to read").toBeGreaterThanOrEqual(50);
 });

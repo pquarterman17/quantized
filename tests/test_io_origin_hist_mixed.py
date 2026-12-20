@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 import pytest
 
+from _per_test_rng import per_test_rng
 from origin_corpus import has_project, origin_corpus_dir
 from quantized.calc.hist_bins import hist_counts, hist_edges, hist_spec
 from quantized.io.origin_project.opju_hist_mixed import (
@@ -32,7 +33,7 @@ BINS = {
 }
 EDGES = hist_edges(hist_spec(BINS))
 CENTRES = (EDGES[:-1] + EDGES[1:]) / 2
-RNG = np.random.default_rng(7)
+RNG = per_test_rng(7)
 COL_N = RNG.uniform(-25, 60, 30)
 COL_O = RNG.uniform(-25, 75, 20)
 

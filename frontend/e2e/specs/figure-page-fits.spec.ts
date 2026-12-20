@@ -18,6 +18,6 @@ for (const [width, height] of [[1360, 700], [1280, 640]] as const) {
     const box = (await preview.boundingBox())!;
     expect(box.y + Math.min(box.height, 120), "the top of the preview is on screen").toBeLessThanOrEqual(height);
     expect(box.y + box.height, "the whole preview is on screen").toBeLessThanOrEqual(height + 1);
-    await page.screenshot({ path: `../.claude/shots/pass2-figurepage-${width}x${height}.png` });
+    await page.screenshot({ path: test.info().outputPath(`pass2-figurepage-${width}x${height}.png`) });
   });
 }

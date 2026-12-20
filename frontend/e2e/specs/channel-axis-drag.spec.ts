@@ -141,4 +141,20 @@ test.describe("Channel-chip drag onto an axis band @core", () => {
     await dragChannelOntoAxis(page, "Beta", "x");
     await expect.poll(async () => (await readAxisState(page)).xKey).toBe(1);
   });
+  test("dropping the only left-axis curve on the Y2 band keeps it there and says why", async ({ page }) => {
+    await gotoApp(page);
+    await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("three-channel.csv"));
+    await waitForDatasetCount(page, 1);
+    await expect(page.locator(".qzk-stage .u-over")).toBeVisible();
+    const channelsBody = page.locator(".qz-card").filter({ has: page.locator("summary", { hasText: "Channels" }) });
+    await channelsBody.locator("summary").click();
+    await page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { setYKeys: (k: number[]) => void } } } }).__qz.useApp.getState().setYKeys([0]));
+    await expect.poll(async () => (await readAxisState(page)).yKeys).toEqual([0]);
+
+    await dragChannelOntoAxis(page, "Alpha", "y2");
+    await expect(page.getByText(/only curve on the left Y axis/)).toBeVisible();
+    const after = await readAxisState(page);
+    expect(after.yKeys).toEqual([0]);
+    expect(after.y2Keys ?? []).toEqual([]);
+  });
 });

@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 from scipy import stats as sps
 
+from _per_test_rng import per_test_rng
 from quantized.calc.stats_nonparam_ext import (
     dunn_sidak,
     mood_median,
@@ -21,7 +22,7 @@ from quantized.calc.stats_nonparam_ext import (
     wilks_confidence,
 )
 
-RNG = np.random.default_rng(7)
+RNG = per_test_rng(7)
 G = [RNG.normal(0, 1, 12), RNG.normal(0.8, 1, 15), RNG.normal(2.0, 1.5, 10)]
 
 

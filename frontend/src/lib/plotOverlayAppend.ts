@@ -41,20 +41,31 @@ function alignOverlayY(
   return null;
 }
 
+/** The overlay column as the plot draws it: a `dropped` row (excluded, or filtered out) is `undefined`, the cell a line is
+ *  drawn ACROSS, as in the data's own series (lib/plotMask.ts); the overlay's own column, which the sheets and the cursor
+ *  read, keeps its null there. */
+function bridged(y: (number | null)[], dropped: ReadonlySet<number> | undefined, decimated?: boolean): (number | null)[] {
+  if (!dropped?.size || decimated) return y; // a decimated payload's columns are not the dataset's rows
+  return y.map((v, r) => (dropped.has(r) ? (undefined as unknown as null) : v));
+}
+
 /** Append a fit curve as an extra series, but only when the overlay belongs to
  *  the active dataset and can align to the plotted x. Otherwise return the
- *  payload unchanged — a genuinely mismatched fit silently drops out. */
+ *  payload unchanged — a genuinely mismatched fit silently drops out.
+ *  `dropped`: the rows the plot leaves out; the fit curve is drawn across them. */
 export function withFitOverlay(
   payload: PlotPayload,
   overlay: FitOverlay | null,
   activeId: string | null,
   plotted?: readonly number[],
+  dropped?: ReadonlySet<number>,
 ): PlotPayload {
   if (!overlay || overlay.datasetId !== activeId) return payload;
-  const y = alignOverlayY(overlay.y, payload.data[0].length, payload.decimated);
-  if (y === null) return payload;
+  const row = alignOverlayY(overlay.y, payload.data[0].length, payload.decimated);
+  if (row === null) return payload;
+  const y = bridged(row, dropped, payload.decimated);
   const aligned = overlay.band?.map((e) => alignOverlayY(e.y, y.length, payload.decimated)) ?? [];
-  const edges = aligned.includes(null) ? [] : aligned; // one unalignable edge drops the band
+  const edges = aligned.includes(null) ? [] : aligned.map((e) => bridged(e!, dropped, payload.decimated)); // one unalignable edge drops the band
   return {
     ...payload,
     data: [...payload.data, y, ...edges] as uPlot.AlignedData,

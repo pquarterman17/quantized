@@ -3,19 +3,16 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/** A stand-in `document.fonts`: `load` finishes when `finish()` is called, which also fires `loadingdone`. */
-function fakeFonts(opts: { fail?: boolean } = {}) {
-  const listeners = new Set<() => void>();
+/** A stand-in `document.fonts`: every `load` resolves with its face when `finish()` is called. `check` is always true, as in
+ *  a browser on a machine with a font called Arimo (or a system substitute for it) while the bundled file is in flight. */
+function fakeFonts(opts: { fail?: boolean; faces?: unknown[] } = {}) {
   const pending: (() => void)[] = [];
-  let loaded = false;
   const set = {
-    load: vi.fn(() => opts.fail ? Promise.reject(new Error("offline")) : new Promise<unknown[]>((r) => { pending.push(() => r([])); })),
-    check: () => loaded,
-    addEventListener: (_: string, fn: () => void) => void listeners.add(fn),
-    removeEventListener: (_: string, fn: () => void) => void listeners.delete(fn),
+    load: vi.fn(() => opts.fail ? Promise.reject(new Error("offline")) : new Promise<unknown[]>((r) => { pending.push(() => r(opts.faces ?? [{}])); })),
+    check: () => true,
   };
   Object.defineProperty(document, "fonts", { value: set, configurable: true });
-  return { set, finish: () => { loaded = true; pending.forEach((f) => f()); listeners.forEach((fn) => fn()); }, listeners };
+  return { set, finish: async () => { pending.forEach((f) => f()); await Promise.resolve(); } };
 }
 
 describe("figureFont", () => {
@@ -29,31 +26,45 @@ describe("figureFont", () => {
     expect(m.FIGURE_FAMILY.startsWith("Arimo")).toBe(true);
   });
 
-  it("subscribing starts the four loads, none of them awaited, and unsubscribing leaves no listener", async () => {
+  it("subscribing starts the four loads, none of them awaited", async () => {
     const f = fakeFonts();
     const m = await import("./figureFont");
-    const { unmount } = renderHook(() => m.useFigureFontEpoch());
+    renderHook(() => m.useFigureFontEpoch());
     expect(f.set.load).toHaveBeenCalledTimes(4); // regular, bold, italic, bold italic
-    expect(f.listeners.size).toBe(1);
-    unmount();
-    expect(f.listeners.size).toBe(0);
-    f.finish();
   });
 
-  it("a plot hook is 0 until the face is in, then 1 exactly once, and unsubscribes on unmount", async () => {
+  it("is 0 until the bundled face itself is in (whatever `check` says), then 1 exactly once; a later plot starts at 1", async () => {
     const f = fakeFonts();
     const m = await import("./figureFont");
     let renders = 0;
-    const { result, unmount } = renderHook(() => (renders++, m.useFigureFontEpoch()));
+    const { result } = renderHook(() => (renders++, m.useFigureFontEpoch()));
     expect(result.current).toBe(0);
     const before = renders;
-    act(() => f.finish());
+    await act(() => f.finish());
     expect(result.current).toBe(1);
-    expect(renders - before).toBeLessThanOrEqual(2); // one change, one render (StrictMode-free)
-    act(() => f.finish()); // a later `loadingdone` (another face) does not change the epoch
-    expect(result.current).toBe(1);
+    expect(renders - before).toBe(1);
+    await act(() => f.finish());
+    expect(renders - before).toBe(1);
+    expect(renderHook(() => m.useFigureFontEpoch()).result.current).toBe(1);
+  });
+
+  it("a plot closed before the face arrives is not rendered again", async () => {
+    const f = fakeFonts();
+    const m = await import("./figureFont");
+    let renders = 0;
+    const { unmount } = renderHook(() => (renders++, m.useFigureFontEpoch()));
     unmount();
-    expect(f.listeners.size).toBe(0);
+    const before = renders;
+    await act(() => f.finish());
+    expect(renders).toBe(before);
+  });
+
+  it("stays 0 when no face matches (nothing arrived)", async () => {
+    const f = fakeFonts({ faces: [] });
+    const m = await import("./figureFont");
+    const { result } = renderHook(() => m.useFigureFontEpoch());
+    await act(() => f.finish());
+    expect(result.current).toBe(0);
   });
 
   it("a failed load is swallowed and the epoch stays 0 (the fallbacks draw)", async () => {

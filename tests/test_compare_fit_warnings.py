@@ -14,12 +14,13 @@ import numpy as np
 from fastapi.testclient import TestClient
 from scipy.optimize import curve_fit
 
+from _per_test_rng import per_test_rng
 from quantized.app import app
 
 client = TestClient(app)
 
 X = np.linspace(0.0, 4.0, 25)
-_rng = np.random.default_rng(11)
+_rng = per_test_rng(11)
 Y = [2.0 * X + 1.0 + _rng.normal(0, 0.05, X.shape), 2.4 * X + 1.0 + _rng.normal(0, 0.05, X.shape)]
 SERIES = [{"x": X.tolist(), "y": y.tolist()} for y in Y]
 SHARE_M = [{"param_name": "m", "datasets": [0, 1]}]

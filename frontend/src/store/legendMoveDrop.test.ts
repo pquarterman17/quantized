@@ -42,6 +42,18 @@ describe("legendMoveDrop", () => {
     expect(document.querySelector(".qz-surface-hint")).toBeNull();
   });
 
+  it("says so while dragging the graph's only curve, and Ctrl turns it into a copy hint", () => {
+    beginLegendDrag({ datasetId: "d1", channel: 0, windowId: "w1", plotted: [0] });
+    ev("dragover", document.getElementById("b2")!);
+    expect(document.querySelector(".qz-surface-hint")?.textContent).toBe("Can't move the only curve (hold Ctrl to copy it to Other)");
+    ev("dragover", document.getElementById("b2")!, { ctrlKey: true });
+    expect(document.querySelector(".qz-surface-hint")?.textContent).toBe("Copy to Other");
+    endLegendDrag();
+    beginLegendDrag({ datasetId: "d1", channel: 0, windowId: "w1", plotted: [0, 1] });
+    ev("dragover", document.getElementById("b2")!);
+    expect(document.querySelector(".qz-surface-hint")?.textContent).toBe("Move to Other");
+  });
+
   it("a row dragged from an UNFOCUSED window focuses that window (the source graph) before the curve moves", async () => {
     const focusWindow = vi.fn();
     useApp.setState({ focusedWindowId: "w2", focusWindow } as never);

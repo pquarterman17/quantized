@@ -42,6 +42,17 @@ describe("the fit's smooth curve in the figure request", () => {
     const hole = fit.findIndex((v, i) => i > 0 && Number.isNaN(v) && Number.isFinite(fit[i - 1]!) && Number.isFinite(fit[i + 1] ?? Number.NaN));
     expect(hole).toBeGreaterThan(0);
   });
+  it("goes on across an excluded row (a row that is only empty still breaks it: the test above)", async () => {
+    const pruned = (rows: number[]): FigureSpec => ({ ...spec(), dataset: { ...DS.data, time: rows.map((r) => X[r]!), values: rows.map((r) => DS.data.values[r]!) } });
+    const rows = X.map((_x, i) => i).filter((i) => i !== 20);
+    const excluded: Dataset = { ...DS, excludedRows: [20] };
+    const out = withAnalysisOverlays(pruned(rows), excluded, VIEW, await sources(true, true));
+    const fit = out.dataset.values.slice(rows.length).map((r) => r[1]!);
+    expect(fit.length).toBeGreaterThan(800);
+    expect(fit.filter((v) => Number.isNaN(v))).toHaveLength(1); // ONE run: only the separator that ends it
+    const across = out.dataset.time.slice(rows.length).filter((x, i) => Number.isFinite(fit[i]!) && x > X[19]! && x < X[21]!);
+    expect(across.length).toBeGreaterThan(5); // the model is drawn over the excluded row's x
+  });
   it("is exactly the old request when the overlay has no grid", async () => {
     const out = withAnalysisOverlays(spec(), DS, VIEW, await sources(false));
     expect(out.dataset.values).toHaveLength(X.length);

@@ -7,13 +7,14 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from _per_test_rng import per_test_rng
 from quantized.calc import signal_extras as se
 from quantized.calc.signal_extras import binomial_kernel, binomial_smooth, percentile_smooth
 from quantized.calc.signal_ops import run_signal_op
 from quantized.datastruct import DataStruct
 from quantized.recipe_params import sigop_params
 
-RNG = np.random.default_rng(11)
+RNG = per_test_rng(11)
 
 
 def _ds(x, *cols, labels=None, units=None, meta=None):

@@ -122,7 +122,10 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
   };
   const apply = (next: number[], dropped: number[]) => {
     // Keep at least one *plotted* (non-x) channel — the x channel is filtered out.
-    if (next.filter((x) => x !== xKey).length === 0) return;
+    if (next.filter((x) => x !== xKey).length === 0) {
+      useApp.getState().setStatus("This is the plot's only curve; add another before removing it");
+      return;
+    }
     // Collapse back to the "auto" sentinel (null) only when the manual pick
     // matches what the dense default would already select — NOT whenever
     // every channel is checked, since the default itself may hide some

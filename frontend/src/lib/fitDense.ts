@@ -12,8 +12,9 @@
 // its rows.
 //
 // WHERE IT IS DRAWN. Only where the row-aligned curve is drawn: the grid is cut into the runs of consecutive finite
-// rows (`denseRuns`), so an excluded row, a gap, a row window or a fit range still breaks or ends the curve as
-// before. And only if the plot's copy of the columns is the one the grid was derived for up to an affine map
+// rows (`denseRuns`), so a gap, a row window or a fit range still breaks or ends the curve as before. A row the user
+// EXCLUDED (or the Data filter dropped) does not: the plot's convention is that a dropped row is `undefined`, not
+// `null` (lib/plotMask.ts), and the curve is one model with one set of parameters, so it is drawn straight across. And only if the plot's copy of the columns is the one the grid was derived for up to an affine map
 // (`denseAffine`: a decade offset, a curve's own offset / factor, a top-axis rescale); any other change (a per-series-X
 // block, a waterfall, a thinned payload) draws the rows as before. Never a guess. Pure lib.
 
@@ -141,7 +142,8 @@ function lowerBound(g: readonly number[], v: number): number {
 }
 
 /** The grid index ranges `[from, to)` that lie inside a run of consecutive rows with a finite X and Y in the plot's own
- *  columns `fx` / `fy`: where the row-aligned curve is drawn. Null when the column is too gappy to bother. */
+ *  columns `fx` / `fy`: where the row-aligned curve is drawn. A row whose Y is `undefined` (dropped: excluded or filtered,
+ *  lib/plotMask.ts) neither breaks the run nor extends it; `null` or NaN is a gap. Null when the column is too gappy to bother. */
 export function denseRuns(fx: Col, fy: Col, gx: readonly number[]): [number, number][] | null {
   const out: [number, number][] = [];
   const n = Math.min(fx.length, fy.length);
@@ -156,6 +158,7 @@ export function denseRuns(fx: Col, fy: Col, gx: readonly number[]): [number, num
   };
   for (let i = 0; i < n; i++) {
     const x = fx[i], y = fy[i];
+    if (y === undefined) continue; // a dropped row: the curve goes on across it
     if (fin(x) && fin(y)) {
       if (x < lo) lo = x;
       if (x > hi) hi = x;
