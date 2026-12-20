@@ -9,6 +9,7 @@ import type uPlot from "uplot";
 
 import { setActiveGestureCancel } from "./gestureCancel";
 import { trapz } from "./integrate";
+import { resolvePeakDirection } from "./peakDirection";
 import { fwhm, type FwhmResult } from "./peakwidth";
 import { pointerVal } from "./uplotPointerPx";
 
@@ -204,7 +205,9 @@ export function fwhmPlugin(
                   const col = firstVisibleCol(u);
                   const xs = u.data[0] as (number | null)[];
                   const ys = (col ? u.data[col] : null) as (number | null)[] | null;
-                  const r = ys && dpx >= 6 ? fwhm(xs, ys, x0, x1) : null;
+                  // the series' own name decides whether its band is a dip (a transmittance), as everywhere in Peaks
+                  const dir = resolvePeakDirection("auto", { labels: [String(u.series[col]?.label ?? "")] }, 0).direction;
+                  const r = ys && dpx >= 6 ? fwhm(xs, ys, x0, x1, dir) : null;
                   if (r) onFwhm(r);
                   else u.redraw();
                 };

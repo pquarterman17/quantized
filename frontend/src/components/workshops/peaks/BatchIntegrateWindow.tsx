@@ -15,20 +15,23 @@ import BatchWindowsEditor from "./BatchWindowsEditor";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
 import { asBaseline, useBatchIntegrate } from "./useBatchIntegrate";
+import { pointSays, type PeakPoint } from "../../../lib/peakDirection";
 
 const faint = { color: "var(--text-faint)" } as const;
 
 /** Remounts the body for each "Open in Batch integrate" session (it seeds once, at mount). */
-export default function BatchIntegrateWindow(props: { seedPeaks: readonly { center: number; fwhm: number }[]; onClose: () => void }) {
+export default function BatchIntegrateWindow(props: { seedPeaks: readonly { center: number; fwhm: number }[]; point?: PeakPoint; onClose: () => void }) {
   return <BatchIntegrateBody key={useReopenScope("peak-batch-integrate")} {...props} />;
 }
 
-function BatchIntegrateBody({ seedPeaks, onClose }: {
+function BatchIntegrateBody({ seedPeaks, point = "auto", onClose }: {
+  /** The Peaks panel's "Peaks point": Automatic reads each dataset by its own Y column. */
+  point?: PeakPoint;
   /** The Peaks panel's peaks (fitted when present, else detected). */
   seedPeaks: readonly { center: number; fwhm: number }[];
   onClose: () => void;
 }) {
-  const b = useBatchIntegrate(seedPeaks);
+  const b = useBatchIntegrate(seedPeaks, point);
   const ch = b.channels;
 
   return (
@@ -40,6 +43,7 @@ function BatchIntegrateBody({ seedPeaks, onClose }: {
           : "Select a dataset whose Y is plotted: the batch integrates that column."}
       </div>
 
+      <div className="qzk-ds-meta" style={faint}>{pointSays(point)}</div>
       <div style={{ marginTop: 6 }}><BatchColumnMatch value={b.matchBy} onChange={b.setMatchBy} disabled={b.busy} /></div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 8 }}>
         <span className="qzk-field-lbl" style={{ margin: 0, flex: 1 }}>Datasets ({b.picked.length} picked)</span>

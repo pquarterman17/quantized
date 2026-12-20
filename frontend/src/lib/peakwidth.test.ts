@@ -53,3 +53,17 @@ describe("fwhm", () => {
     expect(fwhm([0, 1, 2], [3, 3, 3], 0, 2)).toBeNull();
   });
 });
+
+describe("fwhm of a dip", () => {
+  // a triangular dip 10 deep on a baseline of 10 at x=5, half depth at 2.5 and 7.5
+  const x = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const y = [10, 8, 6, 4, 2, 0, 2, 4, 6, 8, 10];
+  it("reads the lowest point as the apex, the highest as the baseline, in real y values", () => {
+    const r = fwhm(x, y, 0, 10, "down")!;
+    expect(r).toMatchObject({ center: 5, height: 0, baseline: 10, half: 5 });
+    expect(r.fwhm).toBeCloseTo(5, 6);
+  });
+  it("is what it always was for peaks", () => {
+    expect(fwhm(x, y, 0, 10)!.center).toBe(0); // up: the highest point is the edge, as before
+  });
+});

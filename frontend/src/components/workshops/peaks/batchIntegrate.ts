@@ -145,7 +145,7 @@ export async function integrateByDirection(
 /** A picked dataset's client-side outcome, in the picked order. The ok ones
  *  were sent, in this order, as the request's spectra. */
 export type SourceOutcome =
-  | { datasetId: string; name: string; ok: true; /** what was not compared (channels recorded without units) */ note?: string }
+  | { datasetId: string; name: string; ok: true; /** what was not compared (channels recorded without units) */ note?: string; /** which way its peaks were read */ direction?: PeakDirection }
   | { datasetId: string; name: string; ok: false; error: string };
 
 export interface BatchIntegrateRow {
@@ -210,6 +210,8 @@ export interface TrendProvenance {
   channels: { x: string | null; y: string };
   /** How other sheets were bound to the channels ("name" by default, or "position"). */
   matchBy?: MatchBy;
+  /** The Peaks panel's "Peaks point" the batch ran under; each source's own direction is in `sources`. */
+  point?: "auto" | "up" | "down";
   ranAt: string;
 }
 
@@ -270,7 +272,8 @@ export function trendStruct(
           channels: prov.channels,
           matchBy: prov.matchBy ?? "name",
           xField: field,
-          sources: outcomes.map((o) => ({ id: o.datasetId, name: o.name })),
+          point: prov.point ?? "auto",
+          sources: outcomes.map((o) => ({ id: o.datasetId, name: o.name, ...(o.ok && o.direction ? { direction: o.direction } : {}) })),
           skipped,
           ranAt: prov.ranAt,
         },

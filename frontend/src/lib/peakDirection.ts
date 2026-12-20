@@ -66,6 +66,11 @@ export function directionNote(choice: DirectionChoice | null): string | null {
   return choice && choice.direction === "down" ? `Searching for dips: ${choice.reason}.` : null;
 }
 
+/** The one line a Batch integrate or Align window shows about the direction: what the Peaks panel's setting makes of it. */
+export const pointSays = (point: PeakPoint): string =>
+  point === "auto" ? "Peaks point: Automatic, each dataset by its own Y column (a transmittance is read as dips)."
+    : `Peaks point: ${point === "down" ? "Down" : "Up"}, as set in the Peaks panel, for every dataset.`;
+
 /** `overrides` (the changed find settings) split into the request fields and the setting that is NOT one:
  *  the wire takes `direction`, resolved per dataset, never the user's "auto". */
 export function splitPoint<T extends object>(overrides: T & { point?: PeakPoint }): { rest: Omit<T, "point">; point: PeakPoint } {

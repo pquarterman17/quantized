@@ -390,8 +390,8 @@ export default function PeaksPanel() {
       )}
     </ToolWindow>
     {/* A sibling, not a child: a window nested in this one's body would be clipped by it. */}
-    {batchOpen && <BatchIntegrateWindow seedPeaks={fitOutOfDate ? peaks : labelSource} onClose={() => setBatchOpen(false)} />}
-    {alignOpen && <AlignPeaksWindow seedPeaks={fitOutOfDate ? peaks : labelSource} onClose={() => setAlignOpen(false)} />}
+    {batchOpen && <BatchIntegrateWindow seedPeaks={fitOutOfDate ? peaks : labelSource} point={find.params.point} onClose={() => setBatchOpen(false)} />}
+    {alignOpen && <AlignPeaksWindow seedPeaks={fitOutOfDate ? peaks : labelSource} point={find.params.point} onClose={() => setAlignOpen(false)} />}
     </>
   );
 }
