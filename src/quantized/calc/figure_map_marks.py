@@ -50,5 +50,6 @@ def _draw_peak(ax: Any, x: float, y: float, text: str, size: float, halo: list[A
     ax.annotate(
         safe_mathtext_label(text), (x, y), xytext=(6 if right else -6, 4 if top else -4),
         textcoords="offset points", ha="left" if right else "right", va="bottom" if top else "top",
-        fontsize=size * 0.85, color="white", path_effects=halo, annotation_clip=True,
+        fontsize=size * 0.85, color="white", annotation_clip=True,
+        path_effects=[patheffects.withStroke(linewidth=1.6, foreground="black")],
     )

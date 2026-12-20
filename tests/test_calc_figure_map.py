@@ -494,5 +494,5 @@ def test_peak_markers_are_drawn_in_the_vector_figure_too() -> None:
     assert (ax.get_xlim(), ax.get_ylim()) == ((0, 10), (0, 10))  # a marker never moves the frame
     assert [ln.get_marker() for ln in ax.lines] == ["+"]
     note = next(t for t in ax.texts if t.get_text() == "substrate")
-    assert note.get_ha() == "right"  # beside the right edge the name goes to the left, off the colour bar
+    assert note.get_ha() == "right"  # near the right edge the name goes left, off the colour bar
     plt.close(fig)
