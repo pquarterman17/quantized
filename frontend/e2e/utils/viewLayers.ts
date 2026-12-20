@@ -157,7 +157,9 @@ export const intersects = (a: Box, b: Box): boolean => Math.min(a.right, b.right
 
 /** Which of `panels` holds the centre of `box` (-1 when none). */
 export function panelOf(panels: Box[], box: Box): number {
-  const cx = (box.left + box.right) / 2;
+  // A table beside the plot (no clear place inside) stands right of every panel: it belongs to the panel at its height.
+  const edge = Math.max(...panels.map((p) => p.right));
+  const cx = box.left >= edge ? edge : (box.left + box.right) / 2;
   const cy = (box.top + box.bottom) / 2;
   return panels.findIndex((p) => cx >= p.left && cx <= p.right && cy >= p.top && cy <= p.bottom);
 }

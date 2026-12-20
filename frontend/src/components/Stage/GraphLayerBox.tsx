@@ -16,7 +16,7 @@ import { insetBoxRect, movedAt, resizedAt, type PxRect } from "../../lib/inset";
 import { autoTableAt } from "../../lib/tableAutoFit";
 import { tableSizePx } from "../../lib/fitTableSize";
 import { BESIDE_GAP } from "../../lib/tableBeside";
-import { besideFor, plottedPoints } from "./tableBesideLive";
+import { besideFor, drawnLabels, plottedPoints, scaleKinds } from "./tableBesideLive";
 import { releaseLegendFit, tableLegendPlan } from "./tableLegendLive";
 import { fitLabelBoxes, fitLabelCorners } from "../../store/fitAnnotationActions";
 import { resolvePlotBg } from "../../lib/uplotOpts";
@@ -166,7 +166,9 @@ export default function GraphLayerBox({
           if (!(r.width > 0) || cx < fr.left || cx > fr.right || cy < fr.top || cy > fr.bottom) return [];
           return [[(r.left - fr.left) / fr.width, (r.top - fr.top) / fr.height, r.width / fr.width, r.height / fr.height] as LayerAt];
         });
-        const key = `${Math.round(frame.width)}x${Math.round(frame.height)}|${layer.at.join(",")}|${layer.rows.flat().join("|")}|${plotRef?.current?.data?.[0]?.length ?? 0}|${obstacles.map((o) => o.map((v) => Math.round(v * 200)).join(",")).join(";")}`;
+        if (u && !windowId && panelBeside === undefined) // ... and so is a fit's label on the focused plot
+          for (const [l, t, r, b] of drawnLabels(u, { corners: [], boxes: fitLabelBoxes() })?.drawn ?? []) obstacles.push([l, t, r - l, b - t]);
+        const key = `${Math.round(frame.width)}x${Math.round(frame.height)}|${layer.at.join(",")}|${layer.rows.flat().join("|")}|${plotRef?.current?.data?.[0]?.length ?? 0}|${scaleKinds(u)}|${obstacles.map((o) => o.map((v) => Math.round(v * 200)).join(",")).join(";")}`;
         if (fit?.key !== key) fit = { key, at: autoTableAt(layer.at, layer.rows, frame, plottedPoints(plotRef?.current), obstacles) };
         at = fit.at;
         // The table never covers the legend (lib/tableLegendFit): the table gives way first, then an app-placed legend, then the table's text.

@@ -12,7 +12,7 @@
 // Nothing is saved: the decision is derived from the layer (`auto`), its rows and the data, so a `.dwk` carries no new key
 // (an older release draws the table at the stored `at`, as before). Boxes in CSS px.
 
-import { fitTableSpot, type LabelCorner } from "./fitLabelPlace";
+import { fitTableSpot, frameTableSpot, type LabelCorner } from "./fitLabelPlace";
 import { tableSizeFor, tableSizePx } from "./fitTableSize";
 import type { TablePoints } from "./tableAutoFit";
 
@@ -33,10 +33,13 @@ export interface BesideLayout {
 export interface FitLabelObstacles {
   corners: readonly LabelCorner[];
   boxes?: readonly { x: number; y: number; corner: LabelCorner; w: number; h: number }[];
+  /** The labels' boxes as drawn (frame fractions: left, top, right, bottom), for points of the drawn curves. */
+  drawn?: readonly (readonly [number, number, number, number])[];
 }
 
 /** Whether `rows` finds no clear spot inside a plot of `area` px (its full width, before any narrowing). */
 export function noClearSpot(rows: BesideTable["rows"], area: { w: number; h: number }, points: TablePoints, labels?: FitLabelObstacles): boolean {
+  if (points.frame) return !frameTableSpot(points, tableSizeFor(rows, area), labels?.drawn).clear;
   const spot = fitTableSpot(points.x, points.y, tableSizeFor(rows, area), labels?.corners ?? [], labels?.boxes);
   return spot !== null && !spot.clear;
 }
