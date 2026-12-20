@@ -12,6 +12,7 @@ import { fitSpecFromStepParams } from "../../../lib/fitStepDecode";
 import { templateFitRequest } from "../../../lib/fitTemplateReplay";
 import { sanitizeFitTemplate } from "../../../lib/fitTemplates";
 import { statsVersionField } from "../../../lib/fitStatsVersion";
+import { peakRangeNotes } from "../../../lib/fitPeakNotes";
 import { dyForFit, weightRequestFields } from "../../../lib/fitweights";
 import { validateExpression, type PipelineStep } from "../../../lib/pipeline";
 import { analysisData } from "../../../lib/rowstate";
@@ -56,12 +57,17 @@ export interface ExecuteResult {
   lastOutputs: string[];
 }
 
-/** A fit step's log entry: a fit the fitter itself flags (did not converge, a peak where the data are not: its
- *  `warnings`, exitFlag 0) is a WARNING with the reason, never a clean "ok" - the numbers are kept. */
+/** A fit step's log entry. A fit that did not converge (exitFlag 0: its own `warnings` say why) or whose peak is
+ *  not where the data are (`peakRangeNotes`, lib/fitPeakNotes.ts: the fit converged, only its meaning is in
+ *  doubt) is a WARNING saying so in those words, never a clean "ok"; the numbers are kept either way. */
 function fitLog(r: CalcResult, note: string): StepLogEntry {
-  if (r.exitFlag !== 0) return { status: "ok", note };
-  const why = Array.isArray(r.warnings) ? r.warnings.filter((w): w is string => typeof w === "string").join("; ") : "";
-  return { status: "warn", note: `${note} - flagged: ${why || "the fit did not converge"}` };
+  const said: string[] = [];
+  if (r.exitFlag === 0) {
+    const why = Array.isArray(r.warnings) ? r.warnings.filter((w): w is string => typeof w === "string").join("; ") : "";
+    said.push(`the fit did not converge${why ? `: ${why}` : ""}`);
+  }
+  said.push(...peakRangeNotes(r).map((n) => n.text));
+  return said.length ? { status: "warn", note: `${note} - flagged: ${said.join(" ")}` } : { status: "ok", note };
 }
 
 /** Cancellation carries the exact derived datasets created before the abort,

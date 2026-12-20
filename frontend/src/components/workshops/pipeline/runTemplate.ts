@@ -182,12 +182,14 @@ export async function runTemplateOnDataset(
   }
   if (work.length && !keepWork) useApp.setState((st) => removeDatasetsPatch(st, work));
 
-  const problems = [...failedSteps.map((l) => l.note ?? "step failed"), ...(failedSteps.length ? [] : flaggedFits)];
+  // Flagged is not failed: the fit ran and its numbers are kept, but what it says needs a look.
+  const problems = failedSteps.map((l) => l.note ?? "step failed");
   return {
     file: displayName,
     ...inputOf(before.datasets.find((dataset) => dataset.id === targetId) ?? target),
     values: extractOutputs(t.outputs, lastFit),
     ...(problems.length ? { failed: problems.join("; ") } : {}),
+    ...(flaggedFits.length ? { flagged: flaggedFits.join("; ") } : {}),
     ...(bind ? { notes: bind.notes, matching: bind.matching } : {}),
   };
 }

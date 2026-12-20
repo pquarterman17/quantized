@@ -40,6 +40,7 @@ import CurveFitHeader, { CurveFitModelPicker, CurveFitTabPanel as TabPanel, type
 import EquationModelPanel from "./EquationModelPanel";
 import CurveFitResults from "./CurveFitResults";
 import FitConvergenceWarning from "./FitConvergenceWarning";
+import FitPeakRangeNote from "./FitPeakRangeNote";
 import ModelScanSection from "./ModelScanSection";
 import FitParamsSection from "./FitParamsSection";
 import WeightingSection from "./WeightingSection";
@@ -354,6 +355,7 @@ export default function CurveFitPanel() {
           </div>
         )}
         {!byActive && <FitConvergenceWarning result={guessOnly ? null : result} />}
+        {!byActive && <FitPeakRangeNote result={guessOnly ? null : result} />}
 
         {byActive ? (
           <CurveFitByResults active={active} by={byRun} paramNames={paramNames} />

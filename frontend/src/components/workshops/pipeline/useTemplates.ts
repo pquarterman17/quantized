@@ -248,11 +248,12 @@ export function useTemplates(): TemplatesState {
           const how = [...new Set(rows.flatMap((r) => (r.matching && r.matching !== "name" ? [r.matching] : [])))];
           toast(
             (failures.length
-              ? `batch done — ${failures.length}/${files.length} file(s) flagged`
+              ? `batch done — ${failures.length}/${files.length} file(s) failed`
               : `batch done — ${files.length} file(s)`)
+              + (rows.some((r) => r.flagged) ? `; ${rows.filter((r) => r.flagged).length} fit(s) flagged, see the summary` : "")
               + (how.length ? `; columns matched by ${how.join(" / ")}` : "")
               + (blank.length ? `; X left blank for ${blank.length}: ${blank.join("; ")}` : ""),
-            failures.length || blank.length ? "danger" : undefined,
+            failures.length || blank.length || rows.some((r) => r.flagged) ? "danger" : undefined,
           );
         } else {
           // Completed files are real, useful work. Keep them and make their

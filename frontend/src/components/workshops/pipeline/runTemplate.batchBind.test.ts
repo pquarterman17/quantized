@@ -77,11 +77,22 @@ describe("runTemplateOnDataset binds columns first", () => {
     expect(row.notes).toEqual(["columns matched by position: this recipe has no recorded column names"]);
   });
 
-  it("flags a fit the fitter itself flags (a peak outside the data), keeping the numbers", async () => {
+  it("flags (not fails) a fit whose peak is outside the data, with its own words, keeping the numbers", async () => {
     add(file("g", ["x", "mm"], [["signal", "cts"]], [[1], [2], [3]]));
-    vi.mocked(fitModel).mockImplementation(async () => ({ params: [9, 343, 1], R2: 1, exitFlag: 0, warnings: ["the fitted peak centre μ = 343 lies outside the fitted x range 0 to 2"] }) as never);
+    const text = "The fitted peak centre (343) is outside the fitted range (0 to 2). The data do not contain this peak.";
+    vi.mocked(fitModel).mockImplementation(async () => ({ params: [9, 343, 1], R2: 1, exitFlag: 1, warnings: [], peakRangeNotes: [{ code: "peak-centre-outside-range", peak: null, param: "μ", value: 343, lo: 0, hi: 2, text }] }) as never);
     const row = await runTemplateOnDataset(T, "g", "g.csv");
-    expect(row.failed).toContain("outside the fitted x range");
+    expect(row.failed).toBeUndefined();
+    expect(row.flagged).toContain("is outside the fitted range (0 to 2)");
+    expect(row.flagged).not.toContain("did not converge");
     expect(row.values[1]).toBe(343);
+  });
+
+  it("a fit that did not converge is flagged with the fitter's own reason", async () => {
+    add(file("h", ["x", "mm"], [["signal", "cts"]], [[1], [2], [3]]));
+    vi.mocked(fitModel).mockImplementation(async () => ({ params: [9, 1, 1], R2: 0.2, exitFlag: 0, warnings: ["stalled"] }) as never);
+    const row = await runTemplateOnDataset(T, "h", "h.csv");
+    expect(row.failed).toBeUndefined();
+    expect(row.flagged).toContain("the fit did not converge: stalled");
   });
 });

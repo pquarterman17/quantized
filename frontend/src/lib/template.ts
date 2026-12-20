@@ -241,6 +241,8 @@ export interface BatchRow {
   input?: { metadata: Record<string, unknown>; labels: string[] };
   values: number[]; // aligned with the template's outputs
   failed?: string; // failure note — the row stays, flagged, never crashes the batch
+  /** The fit ran and its numbers are kept, but it did not converge or its peak is not where the data are. */
+  flagged?: string;
   /** Said about this row though it ran (columns matched by position, a unit the file does not state). */
   notes?: string[];
   /** How this file's columns were matched to the recipe's: "name", "position", "position (no recorded names)". */
@@ -279,6 +281,7 @@ export function summaryDataset(
       files: rows.map((r) => r.file),
       failures: rows.flatMap((r, i) => (r.failed ? [`${i + 1}: ${r.file} — ${r.failed}`] : [])),
       ...matchingMeta(rows),
+      ...(rows.some((r) => r.flagged) ? { flags: rows.flatMap((r, i) => (r.flagged ? [`${i + 1}: ${r.file} — ${r.flagged}`] : [])) } : {}),
       ...batchInputs(sources),
     },
   };

@@ -19,6 +19,7 @@ import EquationParamTable from "./EquationParamTable";
 import EquationSummary from "./EquationSummary";
 import FindXYSection from "./FindXYSection";
 import FitConvergenceWarning from "./FitConvergenceWarning";
+import FitPeakRangeNote from "./FitPeakRangeNote";
 import { useEquationFit } from "./useEquationFit";
 
 interface Props {
@@ -122,6 +123,7 @@ export default function EquationModelPanel({ initial }: Props) {
       )}
       <WorkbenchMessage refusal={eq.refusal ? eq.error : null} error={eq.refusal ? null : eq.error} />
       <FitConvergenceWarning result={eq.result} />
+      <FitPeakRangeNote result={eq.result} />
 
       {eq.stale && (
         <OutOfDateNote block>the equation, start values, data or channels changed after this fit. Fit again to find X or Y from it.</OutOfDateNote>
