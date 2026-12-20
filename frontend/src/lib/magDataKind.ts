@@ -79,6 +79,9 @@ function normalize(s: string): string {
 function fromUnit(unit: string): MagXKind {
   const u = normalize(unit);
   if (!u) return "unknown";
+  // Case separates kilogauss "kG" / gauss "G" from a kilogram "kg" / gram "g": a lower-case one is a MASS
+  // (emu/g columns, sample mass), never an applied field.
+  if (unit.trim() === "g" || unit.trim() === "kg") return "unknown";
   if (FIELD_UNITS.has(u)) return "field";
   if (TEMPERATURE_UNITS.has(u)) return "temperature";
   return "unknown";

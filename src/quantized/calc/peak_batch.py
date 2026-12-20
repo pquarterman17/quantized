@@ -19,6 +19,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.peak_dips import Direction, integrate_directed
 from quantized.calc.peak_integrate import integrate_windows
 from quantized.calc.spectral import cross_correlation
 
@@ -55,6 +56,7 @@ def batch_integrate_peaks(
     reference: int = 0,
     labels: list[str] | None = None,
     xs: list[ArrayLike] | None = None,
+    direction: Direction = "up",
 ) -> dict[str, Any]:
     """Integrate ``regions`` across every spectrum in ``spectra`` (shared ``x``).
 
@@ -72,6 +74,9 @@ def batch_integrate_peaks(
     ``error`` and an all-NaN row rather than aborting the batch; within a
     spectrum each window is isolated the same way (``peaks[k].ok`` /
     ``peaks[k].error``, NaN numbers), so one empty window never fails the rest.
+
+    ``direction="down"`` integrates dips (calc/peak_dips.py): areas and heights
+    are negative, and a baseline of ``"none"`` is refused per spectrum.
     """
     if (x is None) == (xs is None):
         raise ValueError("pass exactly one of x or xs")
@@ -117,7 +122,8 @@ def batch_integrate_peaks(
                 shift = int(cross_correlation(ref, y)["peakLag"])
                 yi = _shift_samples(y, -shift)
                 row["shift_samples"], row["shift_x"] = shift, shift * dx
-            integ = integrate_windows(grids[i], yi, regions, baseline=baseline)
+            integ = integrate_directed(
+                integrate_windows, grids[i], yi, regions, baseline=baseline, direction=direction)
             # Each window stands alone: an empty one is flagged in its own
             # entry (``peaks[k].ok/error``) and the others still integrate.
             # The row is ``ok`` only when every window did; ``error`` then names

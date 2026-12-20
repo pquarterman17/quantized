@@ -150,7 +150,10 @@ def test_hysteresis_background_reports_an_offset_not_an_intercept(
     )
     assert loop_resp.status_code == 200
     loop_out = loop_resp.json()
-    assert set(loop_out) == {"corrected", "slope", "offset", "warning"}
+    assert set(loop_out) == {
+        "corrected", "slope", "offset", "warning", "tails_open", "tail_opening", "tail_message",
+    }
+    assert loop_out["tails_open"] is False
     assert abs(loop_out["slope"] - chi) < 1e-5
     assert abs(loop_out["offset"] - shift) < 1e-2
     # The corrected loop is centred: its two saturated tails straddle zero.
@@ -171,3 +174,28 @@ def test_hysteresis_background_reports_an_offset_not_an_intercept(
     assert mt_out["intercept"] > 0.5
     mt_corr = np.asarray(mt_out["corrected"], dtype=float)
     assert float(np.mean(mt_corr[sat])) < -0.5
+
+
+def test_hysteresis_loops_route_splits_a_stepped_temperature(client: TestClient) -> None:
+    """Three loops at 2/4/6 K: one summary per loop, never a branch pair across loops."""
+    rows = []
+    t = []
+    for hc, temp in ((3000.0, 2.0), (2500.0, 4.0), (2000.0, 6.0)):
+        down = np.linspace(20000, -20000, 141)
+        up = np.linspace(-20000, 20000, 141)
+        rows.append((down, np.tanh((down + hc) / 1500.0)))
+        rows.append((up, np.tanh((up - hc) / 1500.0)))
+        t.extend([temp] * 282)
+    h = np.concatenate([r[0] for r in rows])
+    m = np.concatenate([r[1] for r in rows])
+    resp = client.post(
+        "/api/magnetometry/hysteresis-loops",
+        json={"h": h.tolist(), "m": m.tolist(), "held": [{"name": "Temperature", "values": t}]},
+    )
+    assert resp.status_code == 200
+    out = resp.json()
+    assert [loop["held"]["Temperature"] for loop in out["loops"]] == [2.0, 4.0, 6.0]
+    assert [round(loop["summary"]["HcMean"]) for loop in out["loops"]] == [3000, 2500, 2000]
+    # the plain route refuses the same rows rather than pairing branches
+    plain = client.post("/api/magnetometry/hysteresis", json={"h": h.tolist(), "m": m.tolist()})
+    assert plain.status_code == 422 and "holds 3 loops" in plain.text

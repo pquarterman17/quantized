@@ -123,3 +123,21 @@ def test_refl1d_single_column_raises(tmp_path: Path) -> None:
     f.write_text("# z (A)\n0.0\n1.0\n2.0\n", encoding="latin-1")
     with pytest.raises(ValueError, match="at least 2 columns"):
         import_refl1d_dat(f)
+
+
+def test_layer_table_numbers_its_rows(tmp_path: Path) -> None:
+    # Thickness repeats and is not sorted: curves drawn against it meant nothing.
+    f = tmp_path / "fit-slabs.dat"
+    f.write_text(
+        "# thickness (A) interface (A) rho (1e-6/A^2) irho (1e-6/A^2)\n"
+        "0 19.9 3.53 0\n54.2 5.3 5.61 0\n39.8 5.3 4.16 0\n0 0 0 0\n"
+    )
+    ds = import_refl1d_dat(f)
+    assert ds.time.tolist() == [1, 2, 3, 4]
+    assert ds.labels == ("thickness", "interface", "rho", "irho")
+    assert ds.units[:2] == ("Å", "Å")
+    assert ds.values[:, 0].tolist() == [0, 54.2, 39.8, 0]
+    assert ds.metadata["x_column_name"] == "Layer"
+    assert ds.metadata["x_column_unit"] == ""
+    assert ds.metadata["default_value_channels"] == [2, 3]
+    assert ds.metadata["default_trace"] == "Scatter"

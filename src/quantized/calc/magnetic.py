@@ -51,6 +51,8 @@ import numpy as np
 
 from quantized.calc.constants import constants
 
+from .magnetic_curie_weiss_range import linear_high_t_mask
+
 __all__ = [
     "bohr_magneton_convert",
     "curie_weiss_fit",
@@ -336,7 +338,9 @@ def curie_weiss_fit(
 
     Fits ``1/χ = T/C - θ/C`` (linear); slope → C, intercept → θ. Non-positive χ
     points are excluded. When ``fit_range`` is None the fit uses points at and
-    above the temperature where 1/χ is maximal (the paramagnetic regime).
+    above whose 1/χ is a straight line (the paramagnetic regime, grown down from
+    the hottest points), and says which range and how many points it used. A fit
+    with C <= 0 is refused as not Curie-Weiss.
 
     Returns ``theta_cw`` (K), ``C`` (emu·K/mol), ``mu_eff`` (µ_B, corrected CGS
     form), ``fit_line`` ``[slope, intercept]``, ``r2`` and ``inv_chi``.
@@ -357,13 +361,15 @@ def curie_weiss_fit(
         raise ValueError("all susceptibility values are non-positive")
 
     if fit_range is None:
-        i_max = int(np.argmax(ic_v))
-        mask = t_v >= t_v[i_max]
+        mask = linear_high_t_mask(t_v, ic_v)
+        range_source = "auto"
     else:
         lo, hi = fit_range
         mask = (t_v >= lo) & (t_v <= hi)
+        range_source = "given"
     if int(np.count_nonzero(mask)) < 2:
         mask = np.ones(t_v.size, dtype=bool)
+        range_source = "all"
 
     t_fit = t_v[mask]
     ic_fit = ic_v[mask]
@@ -375,6 +381,11 @@ def curie_weiss_fit(
         raise ValueError("fitted slope is essentially zero; data may not be Curie-Weiss")
 
     c = 1.0 / slope
+    if c <= 0:
+        raise ValueError(
+            f"not Curie-Weiss: 1/chi falls with temperature over the fit range (C = {c:.4g} <= 0), "
+            "so a Curie constant and moment cannot be read from it. Choose the paramagnetic range."
+        )
     theta_cw = -intercept / slope
     pred = slope * t_fit + intercept
     ss_tot = float(np.sum((ic_fit - ic_fit.mean()) ** 2))
@@ -388,6 +399,10 @@ def curie_weiss_fit(
         "fit_line": [slope, intercept],
         "r2": r2,
         "inv_chi": inv_chi.tolist(),
+        # What the fit actually read: the range, how many points, and who chose it.
+        "fit_range_used": [float(t_fit.min()), float(t_fit.max())],
+        "n_fit": int(t_fit.size),
+        "range_source": range_source,
     }
 
 

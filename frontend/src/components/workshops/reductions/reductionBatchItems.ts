@@ -28,7 +28,7 @@ import { wavelengthFromMetadata } from "../../../lib/xrdWavelength";
 import type { AnalysisBatchOutcome } from "../analysisselection/AnalysisBatchControls";
 import {
   type FftThicknessSettings, type ReflectivityFftSettings,
-  fftThicknessBody, gapProblem, reflectivityFftBody, unitOf, xIsQ,
+  fftThicknessBody, gapProblem, ownScan, reflectivityFftBody, unitOf, xIsQ,
 } from "./reductionRequests";
 import { recordedPickExtra } from "../../../lib/reductionsReopenSeed";
 import { fftXAxisOf } from "./xAxisKind";
@@ -64,7 +64,7 @@ export function wavelengthProblem(data: DataStruct, wavelength: number): string 
 export async function fftThicknessBatchItem(
   dataset: Dataset, channel: string, s: FftThicknessSettings,
 ): Promise<AnalysisBatchOutcome> {
-  const { data, col } = readScan(dataset, channel);
+  const scan = readScan(dataset, channel), col = scan.col, data = ownScan(scan.data, col);
   const axis = fftXAxisOf(data, s.xAxis ?? null);
   if ("problem" in axis) throw new Error(axis.problem);
   // The range was typed in the panel worksheet's axis unit; another axis would rescale or misread it.
@@ -86,7 +86,7 @@ export async function fftThicknessBatchItem(
 export async function reflectivityFftBatchItem(
   dataset: Dataset, channel: string, s: ReflectivityFftSettings, rangeUnit: string,
 ): Promise<AnalysisBatchOutcome> {
-  const { data, col } = readScan(dataset, channel);
+  const scan = readScan(dataset, channel), col = scan.col, data = ownScan(scan.data, col);
   if (xIsQ(data) !== s.isNeutron) {
     throw new Error(`this worksheet's x axis reads as ${xIsQ(data) ? "Q (neutron)" : "2θ (X-ray)"} but the batch is set to ${s.isNeutron ? "Q (neutron)" : "2θ (X-ray)"}.`);
   }

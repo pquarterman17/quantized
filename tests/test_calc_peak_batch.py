@@ -178,3 +178,18 @@ def test_all_windows_empty_has_nan_total() -> None:
     x = np.arange(0.0, 10.0, 1.0)
     out = batch_integrate_peaks(x, [x], [(20.0, 30.0)])
     assert out["results"][0]["ok"] is False and math.isnan(out["results"][0]["total_area"])
+
+
+def test_dips_with_one_empty_window_keep_the_other_window() -> None:
+    """Down + per-window failure together: the good window is the hand trapezoid, negative."""
+    x = np.linspace(0.0, 100.0, 1001)
+    y = 90.0 - 40.0 * np.exp(-((x - 30.0) ** 2) / 8.0)
+    keep = (x < 60.0) | (x > 80.0)
+    out = batch_integrate_peaks(
+        None, [y[keep]], [(20.0, 40.0), (65.0, 75.0)], xs=[x[keep]], direction="down")
+    good, empty = out["results"][0]["peaks"]
+    w = (x >= 20.0) & (x <= 40.0)
+    base = np.interp(x[w], [x[w][0], x[w][-1]], [y[w][0], y[w][-1]])
+    assert good["ok"] and good["area"] == pytest.approx(float(np.trapezoid(y[w] - base, x[w])))
+    assert good["area"] < 0 and out["results"][0]["total_area"] == pytest.approx(good["area"])
+    assert not empty["ok"] and np.isnan(empty["area"]) and "window 2" in empty["error"]

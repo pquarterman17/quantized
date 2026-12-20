@@ -17,7 +17,7 @@ Example — load a scan, integrate a peak, build a report, render it::
     data = qz.load("scan.xy")                     # any registered format -> DataStruct
     x, y = data.time, data.column(0)
 
-    result = qz.integrate_peaks(x, y, [(28.0, 32.0)])   # net area / centroid / FWHM
+    result = qz.integrate_peaks(x, y, [(28.0, 32.0)])   # area/centroid/FWHM; dips: calc.peak_dips
     fit = qz.fit_single_peak(x, y, 28.0, 32.0, seed_center=30.0, model="Gaussian")
 
     report = qz.from_stats_table(

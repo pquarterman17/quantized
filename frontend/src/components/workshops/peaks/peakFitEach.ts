@@ -3,6 +3,7 @@
 // Split out of usePeaks. A rejected fit is KEPT as a skipped peak with its
 // reason, never dropped.
 
+import { directionField, type PeakDirection } from "../../../lib/peakDirection";
 import { fitPeak } from "../../../lib/api/peaks";
 import type { KaLines } from "../../../lib/xrdWavelength";
 import { postBySource, type FitSource, type Rows } from "../../../lib/fitSource";
@@ -30,6 +31,8 @@ export async function runFitEach(args: {
   fitRows: Rows;
   /** The source's Kα lines: each peak is then fitted as a tied Kα1 + Kα2 doublet. */
   ka?: KaLines | null;
+  /** "down": the peaks are dips; each window is fitted as one. */
+  direction?: PeakDirection;
   /** Called before each peak with its 0-based index; return false to stop. */
   next: (i: number) => boolean;
 }): Promise<FitEachRun> {
@@ -44,7 +47,7 @@ export async function runFitEach(args: {
     const p = peaks[i];
     const body = {
       x, y, x_lo: windows[i][0], x_hi: windows[i][1],
-      seed_center: p.center, seed_fwhm: p.fwhm, model, bounded: true, sloped: true, ...args.ka,
+      seed_center: p.center, seed_fwhm: p.fwhm, model, bounded: true, sloped: true, ...args.ka, ...directionField(args.direction ?? "up"),
     };
     const r = await postBySource<EachFit>("/api/peaks/fit", body, source, fitRows, () => fitPeak(body));
     if (r.success) {

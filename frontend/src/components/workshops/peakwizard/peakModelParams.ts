@@ -21,6 +21,7 @@
 // those field edits. So a stored edit survives any re-seed, and every field
 // the user never touched follows the data.
 
+import { directionField, type PeakDirection } from "../../../lib/peakDirection";
 import { seedLimits, windowData, type PeakSpan } from "./peakFitWindowRule";
 import {
   dropTie, paramKind, type ModelBackground, type ModelShape, type ParamEdit, type PeakRecipeFit, type TieOp,
@@ -90,6 +91,8 @@ export interface ModelSetup {
   /** Share-FWHM memory: each root width the toggle forced to vary -> the
    *  `vary` it had before, restored when sharing is turned off. */
   shareVary: Record<string, boolean>;
+  /** "down": the peaks are dips; heights start negative and are bounded above by 0 (absent: peaks, bounded below by 0). */
+  direction?: PeakDirection;
 }
 
 /** A detected/added candidate, in the wizard's working (baseline-corrected)
@@ -142,13 +145,15 @@ function mean(v: readonly number[]): number {
 }
 
 /** Background seed coefficients in (x - xRef), from the window's two ends. */
-function seedBackground(x: readonly number[], y: readonly number[], bg: ModelBackground, xRef: number): number[] {
+function seedBackground(
+  x: readonly number[], y: readonly number[], bg: ModelBackground, xRef: number, direction: PeakDirection = "up",
+): number[] {
   const n = Math.min(x.length, y.length);
   if (BG_TERMS[bg] === 0 || n === 0) return [];
   const k = Math.max(1, Math.round(n * 0.05));
   const yL = mean(y.slice(0, k));
   const yR = mean(y.slice(n - k, n));
-  if (bg === "constant") return [Math.min(yL, yR)];
+  if (bg === "constant") return [direction === "down" ? Math.max(yL, yR) : Math.min(yL, yR)]; // the lower end of peaks, the higher end of dips
   const xL = mean(x.slice(0, k));
   const xR = mean(x.slice(n - k, n));
   const slope = xR !== xL ? (yR - yL) / (xR - xL) : 0;
@@ -170,6 +175,7 @@ export function seedSetup(
   x: readonly number[],
   y: readonly number[],
   linkMode = "None",
+  direction: PeakDirection = "up",
 ): ModelSetup {
   // Loops, not Math.min(...x): a spread of a 100k-point window can overflow
   // the call stack.
@@ -182,7 +188,8 @@ export function seedSetup(
   let yScale = 0;
   for (const v of y) if (Number.isFinite(v)) yScale = Math.max(yScale, Math.abs(v));
   yScale ||= 1;
-  const bg = seedBackground(x, y, background, xRef);
+  const bg = seedBackground(x, y, background, xRef, direction);
+  const dip = direction === "down";
   const params: ModelParam[] = [];
   const free = (name: string, value: number, min: number | null, max: number | null): ModelParam => ({
     name, value, vary: true, min, max, tie: null,
@@ -194,11 +201,12 @@ export function seedSetup(
     const center = Math.min(hi, Math.max(lo, p.center));
     const width = widths[i];
     const [cLo, cHi] = limits[i].centre;
-    const height = Math.max(p.height + p.bg - bgAt(bg, center, xRef), 0.01 * yScale);
+    const above = p.height + p.bg - bgAt(bg, center, xRef);
+    const height = dip ? Math.min(above, -0.01 * yScale) : Math.max(above, 0.01 * yScale);
     for (const f of SHAPE_FIELDS[shapes[i] ?? "gaussian"]) {
       const name = `p${i}.${f}`;
       if (f === "center") params.push(free(name, center, Math.max(lo, Math.min(cLo, center)), Math.min(hi, Math.max(cHi, center))));
-      else if (f === "height") params.push(free(name, height, 0, null));
+      else if (f === "height") params.push(dip ? free(name, height, null, 0) : free(name, height, 0, null));
       else if (f === "fwhm" || f === "fwhm_left" || f === "fwhm_right") params.push(free(name, width, null, Math.max(width, limits[i].widthMax)));
       else if (f === "eta") params.push(free(name, 0.5, null, null));
       else if (f in SHAPE_SEEDS) params.push(free(name, SHAPE_SEEDS[f], null, null));
@@ -206,7 +214,7 @@ export function seedSetup(
     }
   });
   bg.forEach((c, k) => params.push(free(`bg.c${k}`, c, null, null)));
-  let out: ModelSetup = { shapes: [...shapes], background, params, xRef, shareVary: {} };
+  let out: ModelSetup = { shapes: [...shapes], background, params, xRef, shareVary: {}, ...(dip ? { direction } : {}) };
   if (linkMode.startsWith("Shared FWHM")) out = setFwhmShared(out, true);
   if (linkMode === "Shared FWHM + eta") out = tieToFirst(out, ["eta"], true);
   return out;
@@ -377,10 +385,11 @@ export function buildSetup(
   model: { shape: string; bgDegree: number; linkMode: string },
   x: readonly number[],
   y: readonly number[],
+  direction: PeakDirection = "up",
 ): ModelSetup {
   const shapes = peaks.map((_, i) => fit.shapes[i] ?? shapeFromGlobal(model.shape));
   const bg = fit.background ?? backgroundFromDegree(model.bgDegree);
-  let seeded = seedSetup(peaks, shapes, bg, x, y, model.linkMode);
+  let seeded = seedSetup(peaks, shapes, bg, x, y, model.linkMode, direction);
   if (fit.shareFwhm !== null) seeded = setFwhmShared(seeded, fit.shareFwhm);
   return applyEdits(seeded, fit);
 }
@@ -461,5 +470,6 @@ export function modelFitBody(
         : {}),
     })),
     bg_x_ref: setup.xRef,
+    ...directionField(setup.direction ?? "up"),
   };
 }

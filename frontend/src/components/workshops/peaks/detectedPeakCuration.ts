@@ -13,6 +13,8 @@ export interface PeakDetectionData {
   background: (number | null)[];
   /** The curve the peaks were found on (peakInputs' `peakBinding`). */
   binding: OverlayBinding;
+  /** Which way the peaks point (absent: up). A peak added by hand on a dip is a dip. */
+  direction?: "up" | "down";
 }
 
 const nearestIndex = (xs: readonly number[], at: number): number => {
@@ -45,16 +47,17 @@ export function manualPeakAt(data: Omit<PeakDetectionData, "binding">, at: numbe
   // a steep low-angle XRD background win over the local diffraction apex: the
   // seeder then keeps the literal click (a slope/edge) instead of the peak.
   const corrected = data.y.map((value, index) => value - finiteBackground(data.background, index));
-  const seed = seedPeakNear(data.x, corrected, at);
+  const dip = data.direction === "down";
+  const seed = seedPeakNear(data.x, corrected, at, data.direction);
   if (!seed) return null;
   const i = nearestIndex(data.x, seed.center);
   const bg = finiteBackground(data.background, i);
-  const height = Math.max(Number.EPSILON, seed.height);
+  const height = dip ? Math.min(-Number.EPSILON, seed.height) : Math.max(Number.EPSILON, seed.height);
   return {
     center: seed.center,
     height,
     fwhm: seed.fwhm,
-    prominence: height,
+    prominence: Math.abs(height),
     localSNR: Number.NaN,
     area: null,
     bg,

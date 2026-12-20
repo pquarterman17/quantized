@@ -16,8 +16,9 @@ import {
 import { findPeaks, findXrdPeaks, type FindXrdBody } from "../../../lib/api/peaks";
 import type { PeakRecipe } from "../../../lib/peakwizard";
 import type { Peak } from "../../../lib/types";
+import { directionField, resolvePeakDirection, splitPoint, type DirectionSource, type PeakDirection } from "../../../lib/peakDirection";
 import { DEFAULT_PEAK_FIND, findOverrides, type PeakFindParams } from "../peaks/peakFindParams";
-import { planFind, type XrdPrefs } from "../peaks/peakXrd";
+import { planFind, spectrumField, type XrdPrefs } from "../peaks/peakXrd";
 
 /** Anchor points at the given X positions, each at the trace's y at the
  *  nearest point (finite points only), sorted by x and de-duplicated. */
@@ -40,6 +41,22 @@ export function anchorsAt(x: readonly number[], y: readonly number[], at: readon
  *  the recipe has none. The methods past the original three are the Baseline
  *  workshop's (useBaseline's callBaseline) on the same endpoints. */
 export async function recipeBaseline(
+  x: number[],
+  y: number[],
+  b: PeakRecipe["baseline"],
+  direction: PeakDirection = "up",
+): Promise<(number | null)[] | null> {
+  if (direction === "up" || b.method === "none") return peakBaseline(x, y, b);
+  // The baselines follow the LOW side of a trace, which is where peaks stand on it. Under dips the
+  // trace is turned over its top, estimated, and turned back: the corrected trace y - baseline is then
+  // the dips themselves (negative), with a baseline of zero, as the finder and the fits want them.
+  let top = -Infinity;
+  for (const v of y) if (Number.isFinite(v) && v > top) top = v;
+  const turned = await peakBaseline(x, y.map((v) => top - v), b);
+  return turned && turned.map((v) => (v === null ? null : top - v));
+}
+
+async function peakBaseline(
   x: number[],
   y: number[],
   b: PeakRecipe["baseline"],
@@ -76,6 +93,9 @@ export async function recipeBaseline(
 export interface FindSource {
   metadata: Record<string, unknown> | undefined;
   prefs: XrdPrefs;
+  /** The dataset and the Y column searched: which way its peaks point is decided from them (lib/peakDirection). */
+  data?: DirectionSource;
+  yKey?: number | null;
 }
 
 /** The recipe's peak find over the (baseline-corrected) working trace. A powder XRD scan, as `planFind` rules it
@@ -94,18 +114,19 @@ export async function recipeFind(x: number[], y: number[], find: PeakRecipe["fin
  *  The search is asked for every peak it can find and the cap is applied here, strongest first. */
 export async function recipeFindAll(
   x: number[], y: number[], find: PeakRecipe["find"], source?: FindSource,
-): Promise<{ peaks: Peak[]; rest: Peak[]; setAside: boolean }> {
+): Promise<{ peaks: Peak[]; rest: Peak[]; setAside: boolean; direction: PeakDirection }> {
+  const direction = resolvePeakDirection(find.point, source?.data, source?.yKey ?? null).direction; // this dataset's own Y column
   if (source) {
-    const plan = planFind(source.metadata ?? {}, findOverrides({ ...DEFAULT_PEAK_FIND, ...find } as PeakFindParams), source.prefs);
+    const plan = planFind(source.metadata ?? {}, splitPoint(findOverrides({ ...DEFAULT_PEAK_FIND, ...find } as PeakFindParams)).rest, source.prefs, direction);
     if (plan.path === "/api/peaks/find-xrd") {
       const extras = { ...plan.extras, max_peaks: Math.max(find.max_peaks, DEFAULT_PEAK_FIND.max_peaks) };
       const { peaks: all, rejected } = await findXrdPeaks({ x, y, ...extras } as FindXrdBody);
       const byStrength = [...all].sort((a, b) => b.prominence - a.prominence);
       const byCentre = (a: Peak, b: Peak) => a.center - b.center;
-      return { peaks: byStrength.slice(0, find.max_peaks).sort(byCentre), rest: byStrength.slice(find.max_peaks).sort(byCentre), setAside: rejected.length > 0 };
+      return { peaks: byStrength.slice(0, find.max_peaks).sort(byCentre), rest: byStrength.slice(find.max_peaks).sort(byCentre), setAside: rejected.length > 0, direction };
     }
   }
-  const { snr_threshold, min_prominence, max_peaks, ...advanced } = find;
+  const { snr_threshold, min_prominence, max_peaks, point: _point, ...advanced } = find;
   const res = await findPeaks({
     x,
     y,
@@ -113,6 +134,8 @@ export async function recipeFindAll(
     ...(min_prominence > 0 ? { min_prominence } : {}),
     max_peaks,
     ...advanced,
+    ...directionField(direction),
+    ...spectrumField(source?.metadata),
   });
-  return { peaks: res.peaks, rest: [], setAside: false };
+  return { peaks: res.peaks, rest: [], setAside: false, direction };
 }

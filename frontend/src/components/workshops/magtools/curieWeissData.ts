@@ -1,11 +1,11 @@
 import { detectMagXKind, magXAxis } from "../../../lib/magDataKind";
+import { isKnownFieldUnit } from "../../../lib/magUnitNames";
 import { ownXKey } from "../../../lib/perSeriesX";
 import type { CurieWeissResponseBasis } from "../../../lib/api/magnetic";
 import type { DataStruct, Dataset } from "../../../lib/types";
 
 export type CurieWeissBasisChoice = "auto" | "molar" | "moment";
 
-const FIELD_UNITS = new Set(["Oe", "T", "mT", "A/m"]);
 const MOLAR_SUSCEPTIBILITY_UNITS = new Set([
   "cm3/mol", "cm^3/mol", "emu/oe/mol", "emu/mol/oe",
   "emuoe^-1mol^-1", "emumol^-1oe^-1",
@@ -34,7 +34,7 @@ export function fieldColumns(data: DataStruct, excludedChannel: number, errorCha
     if (index === excludedChannel || errorChannels.includes(index)) continue;
     const label = data.labels[index] ?? "";
     const unit = data.units[index] ?? "";
-    if (FIELD_UNITS.has(unit) && detectMagXKind(label, unit).kind === "field") {
+    if (isKnownFieldUnit(unit) && detectMagXKind(label, unit).kind === "field") {
       fields.push({ index, label, unit });
     }
   }

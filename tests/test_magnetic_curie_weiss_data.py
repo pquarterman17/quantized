@@ -87,7 +87,7 @@ def test_zero_field_and_nonpositive_chi_are_excluded_without_changing_rows() -> 
     [
         ({"sample_mass_g": None, "molar_mass_g_mol": 200.0}, "sample mass"),
         ({"sample_mass_g": 0.1, "molar_mass_g_mol": 0.0}, "molar mass"),
-        ({"sample_mass_g": 0.1, "molar_mass_g_mol": 200.0, "field_unit": "G"}, "Unknown source"),
+        ({"sample_mass_g": 0.1, "molar_mass_g_mol": 200.0, "field_unit": "fur"}, "Unknown source"),
     ],
 )
 def test_total_moment_requires_explicit_supported_sample_context(

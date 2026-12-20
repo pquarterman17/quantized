@@ -3338,6 +3338,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/magnetometry/hysteresis-loops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hysteresis Loops
+         * @description Find the loops in one worksheet (a held column that steps, repeated sweeps) and
+         *     analyse each on its own rows: Hc / Mr / Ms per loop, never a branch pair across loops.
+         */
+        post: operations["hysteresis_loops_api_magnetometry_hysteresis_loops_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/magnetometry/normalize": {
         parameters: {
             query?: never;
@@ -8638,6 +8659,12 @@ export interface components {
          */
         AlignRequest: {
             /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
+            /**
              * Follow
              * @default false
              */
@@ -9192,6 +9219,12 @@ export interface components {
              * @default linear
              */
             baseline?: string;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Labels */
             labels?: string[] | null;
             /**
@@ -12627,12 +12660,23 @@ export interface components {
              * @default 4
              */
             bg_poly_degree?: number;
+            /**
+             * Close Neighbours
+             * @default false
+             */
+            close_neighbours?: boolean;
             /** Dataset */
             dataset?: {
                 [key: string]: unknown;
             } | null;
             /** Dataset Handle */
             dataset_handle?: string | null;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Display Points */
             display_points?: number | null;
             /**
@@ -12648,7 +12692,7 @@ export interface components {
             max_peaks?: number;
             /**
              * Max Width Deg
-             * @default 10
+             * @default 0
              */
             max_width_deg?: number;
             /**
@@ -12752,12 +12796,23 @@ export interface components {
              * @default 4
              */
             bg_poly_degree?: number;
+            /**
+             * Close Neighbours
+             * @default false
+             */
+            close_neighbours?: boolean;
             /** Dataset */
             dataset?: {
                 [key: string]: unknown;
             } | null;
             /** Dataset Handle */
             dataset_handle?: string | null;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Display Points */
             display_points?: number | null;
             /**
@@ -12784,7 +12839,7 @@ export interface components {
             max_peaks?: number;
             /**
              * Max Width Deg
-             * @default 10
+             * @default 0
              */
             max_width_deg?: number;
             /**
@@ -12967,6 +13022,12 @@ export interface components {
              * @default 10
              */
             deadline_s?: number;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Ka1 A */
             ka1_a?: number | null;
             /** Ka2 A */
@@ -13023,6 +13084,12 @@ export interface components {
             } | null;
             /** Dataset Handle */
             dataset_handle?: string | null;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Find Result Id */
             find_result_id?: string | null;
             /** Ka1 A */
@@ -13564,6 +13631,16 @@ export interface components {
              */
             filename?: string;
         };
+        /**
+         * HeldColumn
+         * @description A column that is held per loop (temperature, ...), one value per row of ``h``.
+         */
+        HeldColumn: {
+            /** Name */
+            name: string;
+            /** Values */
+            values: number[];
+        };
         /** HierarchicalRequest */
         HierarchicalRequest: {
             /** Cut Distance */
@@ -13693,6 +13770,30 @@ export interface components {
              */
             min_points?: number;
         };
+        /** HysteresisLoopsRequest */
+        HysteresisLoopsRequest: {
+            /**
+             * Analyse
+             * @default true
+             */
+            analyse?: boolean;
+            /** H */
+            h: number[];
+            /** Held */
+            held?: components["schemas"]["HeldColumn"][];
+            /** M */
+            m: number[];
+            /**
+             * Saturation Fraction
+             * @default 0.8
+             */
+            saturation_fraction?: number;
+            /**
+             * Subtract Background
+             * @default false
+             */
+            subtract_background?: boolean;
+        };
         /** HysteresisRequest */
         HysteresisRequest: {
             /** H */
@@ -13791,6 +13892,12 @@ export interface components {
              * @default linear
              */
             baseline?: string;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Regions */
             regions: [
                 number,
@@ -16513,6 +16620,12 @@ export interface components {
              * @default 10
              */
             deadline_s?: number;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /**
              * Max Nfev
              * @default 1000
@@ -27704,6 +27817,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["HysteresisRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hysteresis_loops_api_magnetometry_hysteresis_loops_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HysteresisLoopsRequest"];
             };
         };
         responses: {

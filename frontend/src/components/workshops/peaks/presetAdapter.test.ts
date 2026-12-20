@@ -23,7 +23,7 @@ const adapter = createPeaksAdapter({
 const sample: PeakPresetSettings = {
   sensitivity: "high", snr_threshold: 2.5, min_prominence: 0.1, max_peaks: 7, min_separation: 0.3, min_width_deg: 0.05,
   max_width_deg: 4, bg_method: "polynomial", max_window_deg: 3, bg_poly_degree: 2, bg_iterative: true, strict_prominence: true,
-  finder: "derivative2", smooth_window: 9, shape: "Pseudo-Voigt", bgDegree: 3, linkMode: "Shared FWHM", constrain: true,
+  finder: "derivative2", smooth_window: 9, point: "down", shape: "Pseudo-Voigt", bgDegree: 3, linkMode: "Shared FWHM", constrain: true,
 };
 
 describePresetAdapterContract({

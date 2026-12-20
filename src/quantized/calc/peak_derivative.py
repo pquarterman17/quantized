@@ -43,7 +43,7 @@ from scipy.signal import savgol_filter
 from .baseline import estimate_background
 from .peak_noise import estimate_noise, noise_floor_offset
 from .peak_prominence import compute_prominence
-from .peaks import _estimate_fwhm, _matlab_round
+from .peaks import _estimate_fwhm, _matlab_round, resolve_max_width
 
 __all__ = ["find_peaks_derivative"]
 
@@ -165,13 +165,14 @@ def find_peaks_derivative(
     if idx.size == 0:
         return [], bg
 
+    max_width = resolve_max_width(max_width_deg, x_span)
     min_width_pts = max(4, _matlab_round(min_width_deg / max(dx, _EPS)))
     fwhm = np.zeros(idx.size)
     ok = np.ones(idx.size, dtype=bool)
     for k in range(idx.size):
         fw, n_above = _estimate_fwhm(xv, res, int(idx[k]), n)
         fwhm[k] = fw
-        ok[k] = min_width_deg <= fw <= max_width_deg and n_above >= min_width_pts
+        ok[k] = min_width_deg <= fw <= max_width and n_above >= min_width_pts
     idx, centres, heights, prom, fwhm = idx[ok], centres[ok], heights[ok], prom[ok], fwhm[ok]
     if idx.size == 0:
         return [], bg

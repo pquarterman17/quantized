@@ -23,11 +23,19 @@ from quantized.calc.fit_peak_range_paths import multi_peak_notes, single_peak_no
 from quantized.calc.peak_align import DEFAULT_MIN_SNR, align_spectra
 from quantized.calc.peak_batch import batch_integrate_peaks
 from quantized.calc.peak_derivative import find_peaks_derivative
+from quantized.calc.peak_dips import (
+    Direction,
+    find_directed,
+    fit_directed,
+    flip_seeds,
+    integrate_directed,
+)
 from quantized.calc.peak_fit import MODELS, fit_single_peak
 from quantized.calc.peak_integrate import integrate_peaks
 from quantized.calc.peak_model_fit import fit_peak_model
 from quantized.calc.peak_multifit import fit_multi_peak
 from quantized.calc.peak_multifit_polish import counts_sigma
+from quantized.calc.peak_neighbours import find_peaks_close
 from quantized.calc.peaks import find_peaks_robust
 from quantized.routes._arrayresults import (
     require_fingerprint,
@@ -46,6 +54,10 @@ from quantized.routes._peakrange import attach_notes
 MULTI_MODELS = ("Lorentzian", "Gaussian", "Pseudo-Voigt", "Split Pearson VII", "TCH-pV")
 LINK_MODES = ("None", "Shared FWHM", "Shared FWHM + eta")
 
+# A peak sampled by fewer than four points above half height is kept when its top and
+# both neighbours stand this far above the noise; one hot sample has no such neighbours.
+SHARP_PEAK_SNR = 10.0
+
 router = APIRouter(prefix="/api/peaks", tags=["peaks"], route_class=OffloopJSONRoute)
 
 
@@ -56,7 +68,7 @@ class FindPeaksRequest(XYSource):
     max_peaks: int = 50
     max_window_deg: float = 2.0
     min_width_deg: float = 0.01
-    max_width_deg: float = 10.0
+    max_width_deg: float = Field(0.0, ge=0)  # 0 = automatic (calc.peaks.resolve_max_width)
     min_prominence: float = 0.02
     sensitivity: str = "medium"
     # The detector's internal background (calc.baseline.estimate_background):
@@ -73,6 +85,11 @@ class FindPeaksRequest(XYSource):
     # ``smooth_window`` points (odd >= 5, 0 = automatic).
     finder: Literal["residual", "derivative1", "derivative2"] = "residual"
     smooth_window: int = Field(0, ge=0, le=9999)
+    # Spectra: hold peaks apart by the spectrum's own resolution (half the median width found), not
+    # 0.5 % of the x range, so a band close beside a stronger one is kept (calc/peak_neighbours.py).
+    close_neighbours: bool = False
+    # "down": dips, e.g. transmittance bands (calc/peak_dips.py; heights are negative).
+    direction: Direction = "up"
     # Opt-in lean response (P4 phase 4, routes/_arrayresults.py): false leaves
     # ``background`` off the wire and returns ``resultId`` (+ ``backgroundDisplay``
     # with ``display_points``); /fit takes the id as ``find_result_id``.
@@ -86,15 +103,19 @@ def find(req: FindPeaksRequest, response: Response) -> dict[str, Any]:
     x, y = source_xy(req, response)
     finder: Callable[..., Any]
     if req.finder == "residual":
-        finder = find_peaks_robust
-        extra: dict[str, Any] = {"strict_prominence": req.strict_prominence}
+        finder = find_peaks_close if req.close_neighbours else find_peaks_robust
+        extra: dict[str, Any] = {
+            "strict_prominence": req.strict_prominence, "waive_count_snr": SHARP_PEAK_SNR,
+        }
     else:
         finder = find_peaks_derivative
         extra = {"order": 1 if req.finder == "derivative1" else 2,
                  "smooth_window": req.smooth_window}
-    peaks, background = call_calc(finder,
+    peaks, background = call_calc(find_directed,
+        finder,
         x,
         y,
+        req.direction,
         snr_threshold=req.snr_threshold,
         min_separation=req.min_separation,
         max_peaks=req.max_peaks,
@@ -132,6 +153,7 @@ class FitPeakRequest(XYSource, KaLinesFields):
     bounded: bool = False
     # A linear background term (bounded fits): a window holding a neighbour's tail is not flat.
     sloped: bool = False
+    direction: Direction = "up"
 
 
 @router.post("/fit")
@@ -149,8 +171,10 @@ def fit(req: FitPeakRequest, response: Response) -> dict[str, Any]:
         require_fingerprint(kept, x, y)
         (snip_bg,) = kept.arrays.values()
     try:
-        result = fit_single_peak(
+        result = fit_directed(
+            fit_single_peak,
             x, y, req.x_lo, req.x_hi,
+            direction=req.direction,
             seed_center=req.seed_center,
             seed_fwhm=float("nan") if req.seed_fwhm is None else req.seed_fwhm,
             model=req.model,
@@ -194,6 +218,7 @@ class FitMultiPeakRequest(XYSource, KaLinesFields):
     bg_auto: bool = False
     weighting: Literal["none", "counts"] = "none"
     count_scale: float | None = Field(default=None, gt=0.0)
+    direction: Direction = "up"
 
 
 @router.post("/fit-multi")
@@ -208,8 +233,9 @@ def fit_multi(req: FitMultiPeakRequest, response: Response) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail="need at least one peak seed")
     seeds = [p.model_dump(exclude_none=True) for p in req.peaks]
     x, y = source_xy(req, response)
-    result = call_calc(fit_multi_peak,
-        x, y, seeds,
+    result = call_calc(fit_directed,
+        fit_multi_peak, x, y, call_calc(flip_seeds, seeds, req.direction),
+        direction=req.direction,
         model=req.model, bg_degree=req.bg_degree,
         constrain=req.constrain, link_mode=req.link_mode, polish=req.polish,
         deadline_s=req.deadline_s, ka2=req.spec(),
@@ -227,6 +253,7 @@ class IntegrateRequest(BaseModel):
     y: list[float]
     regions: list[tuple[float, float]]
     baseline: str = "linear"  # "linear" | "none" | "tangent"
+    direction: Direction = "up"
 
 
 @router.post("/integrate")
@@ -234,11 +261,12 @@ def integrate(req: IntegrateRequest) -> dict[str, Any]:
     """Integrate-only peak analysis: area/centroid/FWHM/%-area per region."""
     try:
         return to_jsonable(  # type: ignore[no-any-return]
-            integrate_peaks(
+            integrate_directed(
+                integrate_peaks,
                 np.asarray(req.x, dtype=float),
                 np.asarray(req.y, dtype=float),
                 [(float(a), float(b)) for a, b in req.regions],
-                baseline=req.baseline,
+                baseline=req.baseline, direction=req.direction,
             )
         )
     except CALC_ERRORS as exc:
@@ -266,6 +294,7 @@ class AlignRequest(BaseModel):
     min_snr: float = Field(DEFAULT_MIN_SNR, ge=0, allow_inf_nan=False)
     # Re-centre the window on each spectrum's own peak (opt-in).
     follow: bool = False
+    direction: Direction = "up"
 
 
 @router.post("/align")
@@ -277,7 +306,7 @@ def align(req: AlignRequest) -> dict[str, Any]:
                 [_nan_filled(g) for g in req.xs],
                 [_nan_filled(g) for g in req.ys],
                 req.lo, req.hi, target=req.target, min_snr=req.min_snr,
-                follow=req.follow,
+                follow=req.follow, direction=req.direction,
             )
         )
     except CALC_ERRORS as exc:
@@ -296,6 +325,7 @@ class BatchIntegrateRequest(BaseModel):
     align: bool = False
     reference: int = 0
     labels: list[str] | None = None
+    direction: Direction = "up"
 
     @model_validator(mode="after")
     def _one_x_source(self) -> BatchIntegrateRequest:
@@ -325,6 +355,7 @@ def integrate_batch(req: BatchIntegrateRequest) -> dict[str, Any]:
                 baseline=req.baseline, align=req.align,
                 reference=req.reference, labels=req.labels,
                 xs=None if req.xs is None else [_nan_filled(g) for g in req.xs],
+                direction=req.direction,
             )
         )
     except CALC_ERRORS as exc:
@@ -384,6 +415,8 @@ class PeakModelProblem(BaseModel):
     parameters: list[PeakModelParameter] = Field(
         min_length=1, max_length=MODEL_FIT_MAX_PARAMETERS)
     bg_x_ref: FiniteFloat | None = None
+    # "down": the heights are dips (negative); the fit itself is sign-free.
+    direction: Direction = "up"
 
     def calc_kwargs(self) -> dict[str, Any]:
         """The problem as ``fit_peak_model``'s inputs (null rows -> NaN)."""
@@ -391,6 +424,7 @@ class PeakModelProblem(BaseModel):
             "x": _column(self.x), "y": _column(self.y), "y_err": _column(self.y_err),
             "shapes": list(self.shapes), "background": self.background,
             "parameters": [p.model_dump() for p in self.parameters], "bg_x_ref": self.bg_x_ref,
+            "direction": self.direction,
         }
 
 
@@ -416,7 +450,7 @@ def model_fit(req: PeakModelFitRequest) -> dict[str, Any]:
     out = call_calc(fit_peak_model,
         k["x"], k["y"], k["shapes"], k["parameters"],
         background=k["background"], y_err=k["y_err"],
-        x_min=req.x_min, x_max=req.x_max, bg_x_ref=k["bg_x_ref"],
+        x_min=req.x_min, x_max=req.x_max, bg_x_ref=k["bg_x_ref"], direction=k["direction"],
         max_nfev=req.max_nfev, deadline_s=req.deadline_s,
     )
     result: dict[str, Any] = to_jsonable(out)

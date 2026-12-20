@@ -42,6 +42,8 @@ export interface PeakTableSource {
   wavelengthA: number | null;
   /** The Kα lines the fit tied as a doublet, or null / absent for none (recorded only when usable). */
   ka2?: KaLines | null;
+  /** "down": the peaks are dips (recorded as `direction`; absent = peaks). */
+  direction?: "up" | "down";
   /** The x channel the fit ran on — label/unit text only (see
    *  `PeakTableProvenance.xLabel`). Omitted = "unknown", recorded as `""`. */
   xLabel?: string;
@@ -302,6 +304,7 @@ export function peakTableFromFit(
       ...(source.fitRange ? { fitRange: { ...source.fitRange } } : {}),
       fittedAt: (source.now ?? new Date()).toISOString(),
       ...(ka2Record(source.ka2) ? { ka2: ka2Record(source.ka2) } : {}),
+      ...(source.direction === "down" ? { direction: "down" as const } : {}),
       ...(polished ? {
         solver: result.solver,
         ...(typeof result.converged === "boolean" ? { converged: result.converged } : {}),

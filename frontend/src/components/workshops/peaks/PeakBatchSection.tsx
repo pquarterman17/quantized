@@ -5,7 +5,8 @@ import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import type { Dataset } from "../../../lib/types";
 import AnalysisBatchControls, { type AnalysisBatchOutcome } from "../analysisselection/AnalysisBatchControls";
 import { peakInputs } from "./peakInputs";
-import { findOverrides, type PeakFindParams } from "./peakFindParams";
+import type { PeakFindParams } from "./peakFindParams";
+import { findFieldsFor } from "./peakFindBody";
 
 export default function PeakBatchSection({ params }: { params: PeakFindParams }) {
   const runItem = useCallback(async (dataset: Dataset, selection: AnalysisSelectionItem): Promise<AnalysisBatchOutcome> => {
@@ -13,7 +14,9 @@ export default function PeakBatchSection({ params }: { params: PeakFindParams })
     if (inputs.refusal) throw new Error(inputs.refusal);
     if (!inputs.x.length) throw new Error("No finite X/Y pairs are available to analyze.");
     const xrdDefaults = dataset.data.metadata.technique === "xrd.powder" ? { strict_prominence: true } : {};
-    const response = await findPeaks({ x: inputs.x, y: inputs.y, ...xrdDefaults, ...findOverrides(params) });
+    // The direction is this dataset's own: its Y column decides (a transmittance is searched for dips).
+    const { fields } = findFieldsFor(params, dataset.data, inputs.yKeyUsed);
+    const response = await findPeaks({ x: inputs.x, y: inputs.y, ...(fields.direction ? {} : xrdDefaults), ...fields });
     const strongest = response.peaks.reduce<typeof response.peaks[number] | null>(
       (best, peak) => !best || peak.prominence > best.prominence ? peak : best,
       null,

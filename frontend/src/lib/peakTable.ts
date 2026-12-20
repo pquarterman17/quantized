@@ -77,6 +77,7 @@
 // Pure lib — no store, no React, no fetch.
 
 import { parseFitRange } from "./fitSpecParse";
+import { modelFitProvenance, polishedProvenance } from "./peakTableProvenance";
 
 /** One detected peak (from /api/peaks/find). `height` is measured ABOVE
  *  `bg` (`calc/peaks.py`'s `find_peaks_robust` returns both) — the apex's
@@ -295,6 +296,9 @@ export interface PeakTableProvenance {
    *  project needs to draw the fit's Kα2 copies again. ABSENT when no doublet was used, so every other
    *  record (and every file saved before this key) is byte-identical. Older releases drop it on open + save. */
   ka2?: Ka2Record;
+  /** "down": the peaks are dips (an absorption band of a transmittance): their `height` and `area` are NEGATIVE.
+   *  ABSENT for peaks, so every older record is byte-identical. */
+  direction?: "down";
   // ── model-fit tables only ──────────────────────────────────────────────
   /** Absent = the Peaks workshop (legacy `fit_multi_peak` / `fit_peak`, no
    *  uncertainties). "model_fit" = the Peak analyzer's mixed-shape engine,
@@ -399,33 +403,6 @@ function parseEntry(v: unknown, index: number): PeakTableEntry | null {
   return entry;
 }
 
-/** The polished-fit quality fields, only for a record that has them. */
-function polishedProvenance(p: Record<string, unknown>): Partial<PeakTableProvenance> {
-  if (typeof p.solver !== "string" || !p.solver) return {};
-  return {
-    solver: p.solver,
-    ...(typeof p.converged === "boolean" ? { converged: p.converged } : {}),
-    noiseSigma: num(p.noiseSigma),
-    ...(p.weighting === "counts" || p.weighting === "counts-relative" ? { weighting: p.weighting } : {}),
-    ...(p.bgAuto === true ? { bgAuto: true } : {}),
-  };
-}
-
-/** The model-fit provenance fields, only for a record that claims them. */
-function modelFitProvenance(p: Record<string, unknown>): Partial<PeakTableProvenance> {
-  if (p.producer !== "model_fit") return {};
-  return {
-    producer: "model_fit",
-    engine: str(p.engine),
-    recipe: str(p.recipe) || null,
-    objective: p.objective === "chi2" ? "chi2" : "ssr",
-    ssr: num(p.ssr),
-    chi2: num(p.chi2),
-    background: str(p.background),
-    warnings: Array.isArray(p.warnings) ? p.warnings.filter((w): w is string => typeof w === "string") : [],
-  };
-}
-
 /** Validate a persisted `Dataset.peakTable` from a `.dwk`. A hand-edited,
  *  truncated or future-schema record degrades to `undefined` ("this dataset has
  *  no peak table") rather than throwing — the same fail-soft contract
@@ -475,6 +452,7 @@ export function sanitizePeakTable(v: unknown): PeakTable | undefined {
       ...(ka2Record(p.ka2) ? { ka2: ka2Record(p.ka2) } : {}),
       ...polishedProvenance(p),
       ...modelFitProvenance(p),
+      ...(p.direction === "down" ? { direction: "down" as const } : {}),
     },
   };
 }

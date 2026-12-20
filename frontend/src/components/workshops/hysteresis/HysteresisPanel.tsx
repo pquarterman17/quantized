@@ -18,6 +18,7 @@ import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
 import HysteresisBatchSection from "./HysteresisBatchSection";
 import HysteresisByLevel from "./HysteresisByLevel";
+import HysteresisLoops from "./HysteresisLoops";
 import { useHysteresis } from "./useHysteresis";
 
 export default function HysteresisPanel() {
@@ -26,7 +27,7 @@ export default function HysteresisPanel() {
   const plotYs = useApp((s) => s.yKeys);
   const order = useApp((s) => s.seriesOrder);
   useReopenScope("hysteresis-background");
-  const { active, result, units, busy, warning, error, bgBusy, subtractBackground } =
+  const { active, result, units, busy, warning, error, bgBusy, subtractBackground, loops, loopBackground, setLoopBackground, openTails } =
     useHysteresis();
   const { h, m } = units;
   // The loop's field is the plotted Y's OWN X (a per-series X), which a drag on the plot may not be.
@@ -73,11 +74,28 @@ export default function HysteresisPanel() {
           {warning}
         </div>
       )}
+      {active && loops && (
+        <HysteresisLoops active={active} loops={loops} background={loopBackground} onBackground={setLoopBackground} />
+      )}
       {rows.length > 0 && (
         <>
           <ResultWarnings warnings={warnings} />
+          {typeof result?.backgroundSlope === "number" && Number.isFinite(result.backgroundSlope) && (
+            <div className="qzk-ds-meta" data-testid="hysteresis-background-offer">
+              The slope at high field is a linear background, not saturation: Hc, Mr and Ms above are biased by it.{" "}
+              <Button size="sm" disabled={bgBusy} onClick={() => void subtractBackground()}>
+                Subtract it now (adds a bg-sub worksheet)
+              </Button>
+            </div>
+          )}
           <DataTable columns={["parameter", "value", "unit"]} rows={rows} />
         </>
+      )}
+      {active && openTails && (
+        <div className="qzk-ds-meta" role="alert" data-testid="hysteresis-open-tails" style={{ color: "var(--danger)", fontFamily: "var(--font-sans)" }}>
+          Background not subtracted. {openTails}{" "}
+          <Button size="sm" disabled={bgBusy} onClick={() => void subtractBackground(true)}>Subtract anyway</Button>
+        </div>
       )}
       {active && (
         <div style={{ marginTop: 10 }}>

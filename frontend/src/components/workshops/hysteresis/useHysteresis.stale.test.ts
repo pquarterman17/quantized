@@ -12,7 +12,7 @@ import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
 import { useHysteresis } from "./useHysteresis";
 
-vi.mock("../../../lib/api/magnetometry", () => ({ hysteresisAnalysis: vi.fn(), subtractHysteresisBackground: vi.fn() }));
+vi.mock("../../../lib/api/magnetometry", () => ({ hysteresisAnalysis: vi.fn(), hysteresisLoops: vi.fn(async () => ({ loops: [], notes: [] })), subtractHysteresisBackground: vi.fn() }));
 
 const TAIL = Array.from({ length: 20 }, (_, i) => 3 + i);
 const DATA: DataStruct = {

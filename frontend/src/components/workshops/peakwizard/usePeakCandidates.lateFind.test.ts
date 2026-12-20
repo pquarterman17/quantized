@@ -29,8 +29,8 @@ describe("usePeakCandidates: a hand edit during a running find", () => {
   let land: (p: Peak[]) => void;
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(recipeFindAll).mockResolvedValueOnce({ peaks: [peak(2), peak(5)], rest: [], setAside: false });
-    vi.mocked(recipeFindAll).mockImplementationOnce(() => new Promise((r) => { land = (p) => r({ peaks: p, rest: [], setAside: false }); }));
+    vi.mocked(recipeFindAll).mockResolvedValueOnce({ peaks: [peak(2), peak(5)], rest: [], setAside: false, direction: "up" as const });
+    vi.mocked(recipeFindAll).mockImplementationOnce(() => new Promise((r) => { land = (p) => r({ peaks: p, rest: [], setAside: false, direction: "up" as const }); }));
   });
 
   async function findTwiceThen(edit: (r: ReturnType<typeof usePeakCandidates>) => void) {

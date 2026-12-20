@@ -178,7 +178,9 @@ export function buildSeriesDefs(
       }
       // Peak markers: points only, no connecting line.
       if (s.kind === "points") {
-        return { label, scale, stroke, fill: stroke, width: 0, points: loopPoints({ show: true, size: 8 }), show };
+        // The fill goes on the POINTS: a series fill shades the area under them, and on an axis that runs high to low
+        // (an infrared spectrum's wavenumber) that joined the markers into one polygon.
+        return { label, scale, stroke, width: 0, points: loopPoints({ show: true, size: 8, fill: stroke }), show };
       }
       // Colour-mapped scatter (MAIN #14): `colorScatterPlugin` (registered
       // above whenever `args.colorByColumns` is non-empty) draws every point

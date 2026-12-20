@@ -18,7 +18,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from quantized.calc.figure_table_fit import MIN_PT, fit_columns, need_inches
-from quantized.calc.figure_table_place import auto_spot, scene_of
+from quantized.calc.figure_table_place import inside_spot
 
 __all__ = ["HARD_MIN_PT", "refit_table"]
 
@@ -57,7 +57,8 @@ def refit_table(
         shown = table.get_visible()
         table.set_visible(False)  # the table is not an obstacle to itself (figure_note_hits)
         try:
-            left, bottom, _ = auto_spot(host, (w, h), (left, bottom), scene=scene_of(host))
+            left, bottom, cost = inside_spot(host, (w, h), (left, bottom))
+            table._qz_on_data = cost != (0, 0)
         finally:
             table.set_visible(shown)
     left = max(min(left, 1.0 - w), 0.0)

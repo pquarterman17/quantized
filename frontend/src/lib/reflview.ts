@@ -16,9 +16,10 @@ export function isReflCurve(ds: DataStruct): boolean {
   return labs.includes("r") && (labs.includes("theory") || labs.includes("fresnel"));
 }
 
-/** An SLD depth profile: has a rho channel (real scattering-length density). */
+/** An SLD depth profile: has a rho channel (real scattering-length density), and is not a layer table
+ *  (`*-slabs.dat`: one row per layer, on X "Layer", or "thickness" in an older document). */
 export function isProfile(ds: DataStruct): boolean {
-  return ds.labels.some((l) => lc(l) === "rho");
+  return ds.labels.some((l) => lc(l) === "rho") && !["layer", "thickness"].includes(lc(xName(ds, "z")));
 }
 
 // Strip the refl1d role suffix (`-refl`, `-profile`, `-slabs`, `-steps`, with an

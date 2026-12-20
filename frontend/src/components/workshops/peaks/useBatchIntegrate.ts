@@ -24,6 +24,7 @@ import type { MatchBy } from "../../../lib/columnMatch";
 import type { InputX } from "../../../lib/resultInputsRecord";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { resolvePeakDirection, type PeakDirection, type PeakPoint } from "../../../lib/peakDirection";
 import { csvBlob } from "../../../lib/csvCell";
 import { saveBlob } from "../../../lib/download";
 import { parseQuantity } from "../../../lib/metadataCleanup";
@@ -39,12 +40,13 @@ import { commitBatchTable } from "../../../store/commitBatchTable";
 import { useReopenSeed } from "../resultcommit/useReopenSession";
 import { useReplaceLayoutBlock } from "../resultcommit/useReplaceLayoutBlock";
 import {
-  batchBody,
+  integrateByDirection,
   batchIntegrateCsv,
   batchIntegrateRows,
   integrateChannels,
   sameGrid,
   seriesFor,
+  seriesYKey,
   seriesXKey,
   trendStruct,
   windowsFromPeaks,
@@ -91,7 +93,7 @@ function recordedWindows(value: unknown): IntegrateWindow[] | null {
   return out;
 }
 
-export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: number }[]) {
+export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: number }[], point: PeakPoint = "auto") {
   const active = useActiveDataset();
   // Opened from a committed trend (lane RO2): every recorded source is picked,
   // with the recorded windows, baseline, alignment and trend X.
@@ -135,7 +137,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
       : picked.length === 0 ? "pick at least one dataset" : windowsProblem(windows);
 
   const stamp = useRunStamp(JSON.stringify([
-    picked, windows, baseline, align, matchBy, xKey, yKeys, seriesOrder,
+    picked, windows, baseline, align, matchBy, point, xKey, yKeys, seriesOrder,
     picked.map((id) => datasetInputsToken(datasets.find((d) => d.id === id))),
   ]));
   const stale = run !== null && stamp.stale;
@@ -159,7 +161,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
     setPhase("running");
     setFailure(null);
     const outcomes: SourceOutcome[] = [];
-    const series: { name: string; x: number[]; y: number[] }[] = [];
+    const series: { name: string; x: number[]; y: number[]; direction: PeakDirection }[] = [];
     const metaOf = new Map<string, Record<string, unknown>>();
     const fps = new Map<string, string>();
     const xKeys: Record<string, InputX> = {};
@@ -173,8 +175,9 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
         metaOf.set(dsId, ds.data.metadata ?? {});
         fps.set(dsId, analysisDataFingerprint(ds));
         xKeys[dsId] = seriesXKey(ds, channels, matchBy);
-        series.push({ name, x: s.x, y: s.y });
-        outcomes.push({ datasetId: dsId, name, ok: true, leftOut: windowsLeftOut(ds, channels, ws, matchBy), ...(s.notes.length ? { note: s.notes.join("; ") } : {}) });
+        // Each dataset's own Y column decides (Automatic): a transmittance is integrated as dips.
+        series.push({ name, x: s.x, y: s.y, direction: resolvePeakDirection(point, ds.data, seriesYKey(ds, channels, matchBy)).direction });
+        outcomes.push({ datasetId: dsId, name, ok: true, leftOut: windowsLeftOut(ds, channels, ws, matchBy), direction: series[series.length - 1]!.direction, ...(s.notes.length ? { note: s.notes.join("; ") } : {}) });
       } catch (e) {
         outcomes.push({ datasetId: dsId, name, ok: false, error: e instanceof Error ? e.message : "could not read the dataset" });
       }
@@ -190,7 +193,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
       if (align && series.length > 1 && !sameGrid(series.map((s) => s.x))) {
         throw new Refusal("alignment needs every dataset on the same x grid; these differ — turn Align off");
       }
-      if (series.length > 0) res = await integratePeaksBatch(batchBody(series, ws, { baseline, align }));
+      if (series.length > 0) res = await integrateByDirection(series, ws, { baseline, align }, (body) => integratePeaksBatch(body));
     } catch (e) {
       if (!live()) return;
       setFailure(failureOf(e, "the batch failed"));
@@ -211,7 +214,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
   };
 
   const buildTrend = (r: BatchRun) => trendStruct(r.rows, r.windows, r.outcomes, r.metaOf, xField ? pathFromId(xField) : null, {
-    baseline: r.baseline, aligned: r.aligned, ranAt: r.ranAt, matchBy: r.matchBy, channels: { x: r.channels.xLabel, y: r.channels.yLabel },
+    baseline: r.baseline, aligned: r.aligned, point, ranAt: r.ranAt, matchBy: r.matchBy, channels: { x: r.channels.xLabel, y: r.channels.yLabel },
   });
   // Replace's column check (lane RPL) runs before the button, on the table it would write.
   const primaryId = run?.outcomes.find((o) => o.ok && run.fps.has(o.datasetId))?.datasetId;
@@ -234,7 +237,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
     const outcome = commitBatchTable({
       producer: BATCH_INTEGRATE_PRODUCER,
       sources: run.outcomes.filter((o) => o.ok && run.fps.has(o.datasetId)).map((o) => ({ id: o.datasetId, computedOn: run.fps.get(o.datasetId)! })),
-      settings: { windows: run.windows, baseline: run.baseline, aligned: run.aligned, xField, y: run.channels.yLabel, matchBy: run.matchBy },
+      settings: { windows: run.windows, baseline: run.baseline, aligned: run.aligned, xField, y: run.channels.yLabel, matchBy: run.matchBy, point },
       reopenExtra: { channels: run.channels },
       xKey: run.xKeys,
       name: `Integrated ${run.channels.yLabel}${vs} (${data.time.length} datasets)`,

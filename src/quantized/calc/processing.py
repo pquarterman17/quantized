@@ -10,6 +10,8 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import integrate
 
+from .repeated_readings import group_means, reading_groups
+
 __all__ = [
     "cumulative_integral",
     "derivative",
@@ -103,10 +105,20 @@ def derivative(
         smoothed = smooth_data(mat, method="gaussian", window=pre_smooth)
         mat = smoothed if smoothed.ndim == 2 else smoothed.reshape(-1, 1)
     out = np.zeros(mat.shape)
+    # Repeated readings at one x (several moments per set temperature): differentiate the mean
+    # reading at each x and show it on every row of its group, not noise over an almost-zero dx.
+    gid = reading_groups(xv)
     for c in range(mat.shape[1]):
-        d = _matlab_gradient(mat[:, c], xv)
-        if order == 2:
-            d = _matlab_gradient(d, xv)
+        if gid is None:
+            d = _matlab_gradient(mat[:, c], xv)
+            if order == 2:
+                d = _matlab_gradient(d, xv)
+        else:
+            xm = group_means(xv, gid)
+            d = _matlab_gradient(group_means(mat[:, c], gid), xm)
+            if order == 2:
+                d = _matlab_gradient(d, xm)
+            d = d[gid]
         out[:, c] = d
     return out.ravel() if was_1d else out
 

@@ -61,6 +61,7 @@ export function usePeakBaseline(
   segment: WorkingSegment | null,
   recipeBaseline: PeakRecipe["baseline"],
   setBaselineOverlayRaw: (v: BaselineOverlay | null) => void,
+  direction: "up" | "down" = "up", // dips: the baseline is estimated under the turned-over trace (./recipeSteps)
 ): PeakBaselineState {
   // The estimate is a PREVIEW. A committed model fit's fitted background
   // (`fitOf`) is a result saved with the figure: reopening the wizard never
@@ -74,9 +75,9 @@ export function usePeakBaseline(
   // and this effect's reset, the old range's baseline must not be subtracted
   // from the new range's y — "Fit this range" finds peaks the moment a
   // baseline is present, so the old one would be used.
-  const segKey = segmentKey(active, segment);
-  const latest = useRef({ active, segment });
-  latest.current = { active, segment };
+  const segKey = segmentKey(active, segment) && `${segmentKey(active, segment)}|${direction}`;
+  const latest = useRef({ active, segment, direction });
+  latest.current = { active, segment, direction };
   const [result, setResult] = useState<{ key: string | null; baseline: (number | null)[] } | null>(null);
   const baseline = result && result.key === segKey ? result.baseline : null;
   const [baselineBusy, setBaselineBusy] = useState(false);
@@ -122,7 +123,7 @@ export function usePeakBaseline(
         }
         // Shared with the batch runner (./recipeSteps): one meaning of the
         // recipe's baseline. Never null here — "none" returned above.
-        const est = (await runRecipeBaseline(segment.x, segment.y, b)) ?? [];
+        const est = (await runRecipeBaseline(segment.x, segment.y, b, latest.current.direction)) ?? [];
         if (cancelled) return;
         setResult({ key: segKey, baseline: est });
         // Segment point i is ANALYSIS row kept[i]; with excluded or
@@ -138,7 +139,7 @@ export function usePeakBaseline(
     return () => {
       cancelled = true;
     };
-  }, [segKey, recipeBaseline, setBaselineOverlay]);
+  }, [segKey, recipeBaseline, direction, setBaselineOverlay]);
 
   return { baseline, baselineBusy, baselineError };
 }

@@ -27,7 +27,7 @@ const THRESHOLDS: NumSpec[] = [
   { key: "max_peaks", label: "Max peaks", hint: "Keep at most this many peaks.", min: 1, int: true },
   { key: "min_separation", label: "Min separation", hint: "Closest allowed peak spacing, in x units.", min: 0 },
   { key: "min_width_deg", label: "Min width", hint: "Narrowest accepted FWHM, in x units.", min: 0 },
-  { key: "max_width_deg", label: "Max width", hint: "Widest accepted FWHM, in x units.", min: 0 },
+  { key: "max_width_deg", label: "Max width", hint: "Widest accepted FWHM, in x units. 0 = automatic: a tenth of the x range, at least 10; the XRD search uses 10.", min: 0 },
 ];
 
 const SNIP_WINDOW: NumSpec = {
