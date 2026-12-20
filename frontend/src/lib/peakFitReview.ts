@@ -75,6 +75,16 @@ export interface PeakReview {
   needReview: number;
 }
 
+/** Below this fraction of the tallest peak a height is rounding, not a peak: far under any measured range (a thin film
+ *  beside its substrate is about 1e-7). A joint fit that finds no peak at a seed leaves such a height behind. */
+const VANISHED_FRAC = 1e-9;
+
+/** The peaks that still have a height: what "Label all" labels. */
+export function withHeight<T extends { height: number }>(peaks: readonly T[]): T[] {
+  const top = peaks.reduce((m, p) => (Number.isFinite(p.height) ? Math.max(m, Math.abs(p.height)) : m), 0);
+  return peaks.filter((p) => !(Math.abs(p.height) <= VANISHED_FRAC * top));
+}
+
 /** Why a single-peak fit was rejected, in words. */
 export function skipReason(code: string): string {
   switch (code) {

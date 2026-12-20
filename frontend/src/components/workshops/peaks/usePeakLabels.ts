@@ -7,6 +7,7 @@ import { useCallback } from "react";
 import { limOr } from "../../../lib/axisLimFields";
 import { livePlot } from "../../../lib/livePlot";
 import { planLiveLabels } from "../../../lib/peakLabelLive";
+import { withHeight } from "../../../lib/peakFitReview";
 import { placeLabels, renderLabelTemplate, DEFAULT_LABEL_TEMPLATE } from "../../../lib/peakLabels";
 import { DEFAULT_REFERENCE_TOLERANCE, usesReferenceTokens } from "../../../lib/peakPhaseMatch";
 import type { Dataset, MultiFitResult, Peak } from "../../../lib/types";
@@ -65,9 +66,14 @@ export function usePeakLabels(
     // to a subset — a selection of peaks #2 and #4 should still render as
     // "2"/"4", not renumber to "1"/"2".
     const indexed = source.map((p, i) => ({ p, i }));
+    const standing = new Set(withHeight(source));
     const chosen = selectedIndices && selectedIndices.size > 0
       ? indexed.filter(({ i }) => selectedIndices.has(i))
-      : indexed;
+      : indexed.filter(({ p }) => standing.has(p)); // a fitted peak of no height marks nothing: only on request
+    if (chosen.length === 0 && !selectedIndices?.size) {
+      toast("No fitted peak has a height: there is nothing to label.", "danger");
+      return;
+    }
     if (chosen.length === 0) {
       // Defensive only: PeaksPanel resets its selection whenever `peaks`/
       // `fitResult` change reference (RULING 2), so a selection that no
