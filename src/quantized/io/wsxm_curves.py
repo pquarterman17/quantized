@@ -20,9 +20,11 @@ dependency and none was copied.
     then one or more FZ curve blocks until the end of the file:
       FZ curve file
       Image header size: M             sections, ends ``[Header end]``
-      float64 little endian, ``Number of points`` rows x (2 x ``Number of
-      lines``) columns: x1 y1 x2 y2 (line 1 and line 2, normally forward and
-      backward)
+      float64 little endian, stored LINE AFTER LINE: ``Number of points``
+      (z, y) pairs of line 1, then ``Number of points`` pairs of line 2
+      (normally forward, then backward); ``reshape(lines, points, 2)``.
+      Read as ``(points, 2 * lines)`` rows instead, each "line" would be every
+      second point of both directions and Z would turn back in the middle.
 
 Keys used: ``X axis text`` / ``Y axis text`` (``Z [#x]`` -> ``Z``), ``X axis
 unit`` / ``Y axis unit``, ``Number of lines``, ``Number of points`` and the
@@ -34,8 +36,8 @@ Curves in this serie``, ``First Forward``, ``Conversion Factor 00`` /
 ``<Y axis text> <curve index> forward`` / ``backward`` (``line 1`` / ``line 2``
 when ``First Forward`` is not ``Yes``: the swapped order is not proven by any
 file we have), in the Y axis unit. Lines that share one Z array share one X
-column. When Z differs between lines (the samples' backward line starts a
-step after the forward one) nothing is resampled: each distinct Z array
+column (both samples: one Z, bit-identical on forward and backward). If a
+file's lines do have different Z, nothing is resampled: each distinct Z array
 becomes its own X column and the Y columns after it are drawn against it (the
 same ``origin_column_names`` / ``column_designations`` carrier an Origin book
 with several X columns uses). Force constant, set point, acquisition time and
@@ -162,7 +164,7 @@ def _clean_axis(text: str | None, what: str) -> str:
 class _Curve:
     def __init__(self, sections: _Sections, data: NDArray[np.float64]) -> None:
         self.sections = sections
-        self.data = data  # (points, 2 * lines)
+        self.data = data  # (lines, points, 2): z, y per point
 
 
 def _check_calibration(sections: _Sections, where: str) -> None:
@@ -213,7 +215,7 @@ def _read_curves(raw: bytes, start: int) -> list[_Curve]:
             )
         data = np.frombuffer(raw, dtype="<f8", count=points * lines * 2, offset=body)
         curves.append(
-            _Curve(sections, np.asarray(data, dtype=np.float64).reshape(points, lines * 2))
+            _Curve(sections, np.asarray(data, dtype=np.float64).reshape(lines, points, 2))
         )
         pos = end
     return curves
@@ -268,8 +270,7 @@ def import_wsxm_curves(filepath: str | Path) -> DataStruct:
     shape = {c.data.shape for c in curves}
     if len(shape) != 1:
         raise ValueError(f"the curves differ in size ({sorted(shape)}); they cannot share a table")
-    points, width = shape.pop()
-    lines = width // 2
+    lines, points, _ = shape.pop()
     x_name = _clean_axis(_same_over_blocks(curves, "X axis text"), "X axis text") or "x"
     x_unit = _same_over_blocks(curves, "X axis unit")
     y_name = _clean_axis(_same_over_blocks(curves, "Y axis text"), "Y axis text") or "y"
@@ -287,7 +288,7 @@ def import_wsxm_curves(filepath: str | Path) -> DataStruct:
     where: list[list[tuple[int, int]]] = []  # per group: (curve, line)
     for ci, curve in enumerate(curves):
         for li in range(lines):
-            z = curve.data[:, 2 * li]
+            z = curve.data[li, :, 0]
             for gi, known in enumerate(groups):
                 if np.array_equal(known, z):
                     where[gi].append((ci, li))
@@ -317,7 +318,7 @@ def import_wsxm_curves(filepath: str | Path) -> DataStruct:
             designations[group_names[gi]] = "X"
         for ci, li in members:
             name = line_name(ci, li)
-            columns.append((name, curves[ci].data[:, 2 * li + 1], y_unit))
+            columns.append((name, curves[ci].data[li, :, 1], y_unit))
             designations[name] = "Y"
     names = [c[0] for c in columns]
     if len(set(names)) != len(names):

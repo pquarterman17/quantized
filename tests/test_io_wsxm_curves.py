@@ -66,7 +66,8 @@ def _block(
             "Number of Points": nums,
         },
     )
-    cols = np.column_stack([c for pair in zip(z, y, strict=True) for c in pair]).astype("<f8")
+    # stored line after line: (z, y) pairs of line 1, then of line 2
+    cols = np.stack([np.column_stack(pair) for pair in zip(z, y, strict=True)]).astype("<f8")
     return head + cols.tobytes()
 
 
@@ -220,34 +221,52 @@ def _corpus_dir() -> Path | None:
     return None
 
 
+def _corpus_blocks(raw: bytes) -> list[bytes]:
+    """Raw float64 payload of each of the 5 curve blocks (independent of the reader)."""
+    first = int(re.search(rb"Image header size: (\d+)", raw).group(1))  # type: ignore[union-attr]
+    pos, out = first + 128 * 128 * 8, []
+    for _ in range(5):
+        head = re.match(rb"FZ curve file\r?\nImage header size: (\d+)", raw[pos : pos + 80])
+        m = int(head.group(1))  # type: ignore[union-attr]
+        out.append(raw[pos + m : pos + m + 512 * 4 * 8])
+        pos += m + 512 * 4 * 8
+    assert pos == len(raw)
+    return out
+
+
 @pytest.mark.realdata
 @pytest.mark.parametrize(("channel", "name"), _SAMPLES)
 def test_corpus_samples_match_independent_decode(channel: str, name: str) -> None:
     d = _corpus_dir()
     if d is None or not (d / name).is_file():
         pytest.skip("WSxM corpus absent")
-    raw = (d / name).read_bytes()
-    first = int(re.search(rb"Image header size: (\d+)", raw).group(1))  # type: ignore[union-attr]
-    pos = first + 128 * 128 * 8
-    cols: list[np.ndarray] = []
-    zs: list[np.ndarray] = []
-    for _ in range(5):
-        m = int(
-            re.match(rb"FZ curve file\r?\nImage header size: (\d+)", raw[pos : pos + 80]).group(1)
-        )  # type: ignore[union-attr]
-        a = np.frombuffer(raw, "<f8", 512 * 4, pos + m).reshape(512, 4)
-        zs.append(a[:, [0, 2]])
-        cols.append(a[:, [1, 3]])
-        pos += m + 512 * 4 * 8
-    assert pos == len(raw)
+    payloads = _corpus_blocks((d / name).read_bytes())
     ds = import_wsxm_curves(d / name)
     label = "Amplitude" if channel == "Amplitude" else "Normal force"
-    assert ds.values.shape == (512, 11)
-    assert ds.labels[0] == f"{label} 1 forward" and ds.labels[5] == "Z backward"
-    assert set(ds.units[:5]) == {"V"} and ds.units[5] == "nm"
-    np.testing.assert_array_equal(ds.time, zs[0][:, 0])
-    np.testing.assert_array_equal(ds.values[:, 5], zs[0][:, 1])
-    for k in range(5):
-        np.testing.assert_array_equal(ds.values[:, k], cols[k][:, 0])
-        np.testing.assert_array_equal(ds.values[:, 6 + k], cols[k][:, 1])
+    assert ds.values.shape == (512, 10)
+    assert ds.labels[0] == f"{label} 1 forward" and ds.labels[1] == f"{label} 1 backward"
+    assert set(ds.units) == {"V"} and ds.metadata["x_column_unit"] == "nm"
+    assert "origin_column_names" not in ds.metadata  # one Z column, no extra X
+    # facts that do not depend on the decode: Z only rises, is one array for
+    # both lines of every curve, and runs -10 to 15
+    for k, raw in enumerate(payloads):
+        a = np.frombuffer(raw, "<f8").reshape(2, 512, 2)  # line after line
+        np.testing.assert_array_equal(a[0, :, 0], a[1, :, 0])
+        np.testing.assert_array_equal(a[0, :, 0], ds.time)
+        np.testing.assert_array_equal(ds.values[:, 2 * k], a[0, :, 1])
+        np.testing.assert_array_equal(ds.values[:, 2 * k + 1], a[1, :, 1])
+    assert np.all(np.diff(ds.time) > 0)
+    assert ds.time[0] == -10.0 and abs(ds.time[-1] - 15.0) < 0.1
     assert ds.metadata["wsxm_force_constant"] == "5.33904 N/m"
+
+
+@pytest.mark.realdata
+def test_corpus_old_row_layout_would_fail_the_facts() -> None:
+    """The earlier (points, 2 * lines) reading breaks the Z facts above."""
+    d = _corpus_dir()
+    if d is None or not (d / _SAMPLES[0][1]).is_file():
+        pytest.skip("WSxM corpus absent")
+    raw = _corpus_blocks((d / _SAMPLES[0][1]).read_bytes())[0]
+    old = np.frombuffer(raw, "<f8").reshape(512, 4)
+    assert not np.array_equal(old[:, 0], old[:, 2])
+    assert not np.all(np.diff(old[:, 0]) > 0)
