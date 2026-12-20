@@ -52,6 +52,11 @@ from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_legend_name import plain_legend
 from quantized.calc.figure_legend_order import draw_legend, tag_series_slots
+from quantized.calc.figure_legend_outside import (
+    clear_tick_labels,
+    fit_outside_legend,
+    keep_on_page,
+)
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_overrides import legend_kwargs
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
@@ -308,7 +313,15 @@ def render_polar_figure(
         apply_text_fonts(ax, text_fonts)  # the plot title's look, also with no legend
         # the caption's (X) and the radial title's (Y) look
         apply_axis_titles(fig, {"x": ax, "y": ax}, axis_titles)
+        leg = ax.get_legend()
+        beside = getattr(leg, "_bbox_to_anchor", None) is not None  # right of the circle
+        if beside:
+            fit_outside_legend(fig, leg)
         fig.tight_layout()
+        if beside:
+            if clear_tick_labels(fig, leg):
+                fig.tight_layout()
+            keep_on_page(fig, leg)
         return savefig_bytes(
             fig, fmt, dpi=resolved_dpi, transparent=transparent, svg_text_as_paths=svg_text_as_paths
         )

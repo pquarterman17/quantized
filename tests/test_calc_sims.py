@@ -271,7 +271,18 @@ def test_normalization_is_rsf_times_ratio_and_keeps_the_reference_raw() -> None:
     np.testing.assert_allclose(out[:, 2], v[:, 2])
     assert units == ["atoms/cm3", "ratio to Si", "c/s"]
     assert prov["rsf"] == {"B": 1e20, "P": None} and prov["reference"] == "Si"
-    assert ws[0]["code"] == "blank-output" and ws[0]["count"] == 1
+    assert [(w["code"], w["count"]) for w in ws] == [("blank-output", 1)]
+
+
+def test_an_rsf_on_a_concentration_is_said_to_calibrate_twice() -> None:
+    v = np.array([[2e18, 4.0, 10.0], [3e18, 2.0, 30.0]])
+    labels, units = ["H", "P", "Ta"], ["atoms/cc", "c/s", "arb. units"]
+    call = dict(labels=labels, units=units, rsf_unit="atoms/cm3")
+    _, _, _, ws = normalize_to_reference(v, 2, rsf=[3e22, 1e20, None], **call)
+    assert [w["code"] for w in ws] == ["rsf-on-concentration"]
+    assert ws[0]["text"].startswith("H: already a concentration")
+    # a plain ratio of a concentration is not a second calibration
+    assert normalize_to_reference(v, 2, rsf=[None, 1e20, None], **call)[3] == []
 
 
 @pytest.mark.parametrize(

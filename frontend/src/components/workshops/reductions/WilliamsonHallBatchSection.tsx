@@ -9,6 +9,7 @@ import {
   type WilliamsonHallBatchOutcome,
 } from "../../../lib/williamsonHallBatch";
 import { williamsonHallPeakTableFingerprint } from "../../../lib/williamsonHallRecipe";
+import { williamsonHallWarnings } from "../../../lib/williamsonHallWarnings";
 import { williamsonHallWindowText, type WilliamsonHallWindow } from "../../../lib/williamsonHallWindow";
 import { registerAnalysisResult } from "../../../store/analysisResultActions";
 import { nextAnalysisResultId } from "../../../store/idSeq";
@@ -22,20 +23,6 @@ type RowStatus = "ready" | "loads on run" | "running" | "completed" | "failed" |
 interface DisplayRow { id: string; name: string; status: RowStatus; detail: string | null }
 
 const statusLabel = (status: RowStatus): string => status[0].toUpperCase() + status.slice(1);
-
-function scientificWarnings(outcome: WilliamsonHallBatchOutcome, instrumentalBroadeningDeg: number): string[] {
-  const warnings: string[] = [];
-  if (outcome.item.rows.length === 2) warnings.push("Only two peaks were fitted; R² cannot assess model adequacy.");
-  if (outcome.output.r2 < 0.8) warnings.push("R² is below 0.8; inspect phase mixing and peak choices.");
-  if (outcome.output.microstrain < 0) warnings.push("Microstrain is negative.");
-  if (outcome.output.grain_size_nm == null || !Number.isFinite(outcome.output.grain_size_nm)) {
-    warnings.push("Crystallite size is undefined because the fitted intercept is not positive.");
-  }
-  const clamped = instrumentalBroadeningDeg > 0
-    ? outcome.item.rows.filter((row) => row.fwhm <= instrumentalBroadeningDeg).length : 0;
-  if (clamped) warnings.push(`${clamped} peak width${clamped === 1 ? " was" : "s were"} clamped by the instrument correction.`);
-  return warnings;
-}
 
 export default function WilliamsonHallBatchSection({ fallbackWavelengthA, kFactor, instrumentalBroadeningDeg, twoThetaWindow, windowProblem = "" }: {
   fallbackWavelengthA: number;
@@ -115,7 +102,7 @@ export default function WilliamsonHallBatchSection({ fallbackWavelengthA, kFacto
           fingerprints.set(source.id, analysisDataFingerprint(source));
           const outcome: WilliamsonHallBatchOutcome = {
             item: prepared.item, source, output,
-            warning: [prepared.warning, ...scientificWarnings({ item: prepared.item, source, output }, instrumentalBroadeningDeg)]
+            warning: [prepared.warning, ...williamsonHallWarnings(prepared.item.rows, output, instrumentalBroadeningDeg)]
               .filter(Boolean).join(" ") || undefined,
           };
           outcomes.push(outcome);

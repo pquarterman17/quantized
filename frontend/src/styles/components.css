@@ -448,6 +448,12 @@
   padding: 2px 0;
   font-size: var(--font-size-sm);
 }
+/* A name with its control inside the label: without the gap the text touches the box. */
+label.qz-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .qz-meta-row .qz-k {
   color: var(--text-faint);
 }
