@@ -1,0 +1,57 @@
+// What a force file's columns probably are, from their names and units only
+// (pure). A guess seeds the pickers; the user can change every one, and nothing
+// else is guessed: a unit that is not recognised stays blank so the panel asks.
+
+import type { PickColumn } from "../analysisextras/columnPicks";
+
+export type ForceLayout = "trace" | "columns";
+
+export interface ForcePicks {
+  z: number;
+  defl: number;
+  /** The retract's own deflection column (a file that stores a column per direction); null = one trace. */
+  retract: number | null;
+  layout: ForceLayout;
+}
+
+const Z_NAME = /^(z\b|z[\s_-]*(sens|sensor|piezo|pos|position|height)|zsn?s?r|height\s*sensor|ramp)/i;
+const DEFL_NAME = /defl|normal\s*force|force|lateral|vert/i;
+const FORWARD = /forward|extend|approach|trace\b/i;
+
+/** Swap the direction word of a column name for its partner ("... forward" -> "... backward"). */
+function partnerName(label: string): string | null {
+  const swaps: [RegExp, string][] = [[/forward/i, "backward"], [/extend/i, "retract"], [/approach/i, "retract"], [/trace\b/i, "retrace"]];
+  for (const [re, to] of swaps) {
+    if (re.test(label)) {
+      return label.replace(re, (m) => (m[0] === m[0]!.toUpperCase() ? to[0]!.toUpperCase() + to.slice(1) : to));
+    }
+  }
+  return null;
+}
+
+/** Z and deflection picks, and a retract column when the file keeps one per direction. */
+export function guessForcePicks(columns: readonly PickColumn[]): ForcePicks {
+  const named = (re: RegExp, skip: number[] = []): number | undefined =>
+    columns.find((c) => c.index >= 0 && !skip.includes(c.index) && re.test(c.label))?.index;
+  const zNamed = named(Z_NAME);
+  const z = zNamed ?? -1; // the X axis of a file that stores Z as its axis (WSxM); else the user picks
+  const values = columns.filter((c) => c.index >= 0);
+  const defl = named(DEFL_NAME, zNamed === undefined ? [] : [zNamed]) ?? values.find((c) => c.index !== zNamed)?.index ?? 0;
+  const label = columns.find((c) => c.index === defl)?.label ?? "";
+  if (FORWARD.test(label)) {
+    const partner = partnerName(label);
+    const found = partner ? columns.find((c) => c.index >= 0 && c.label.toLowerCase() === partner.toLowerCase()) : undefined;
+    if (found) return { z, defl, retract: found.index, layout: "columns" };
+  }
+  return { z, defl, retract: null, layout: "trace" };
+}
+
+export const Z_UNITS = ["nm", "\u00b5m", "\u00c5", "m"] as const;
+export const DEFL_UNITS = ["V", "mV", "nm", "\u00b5m", "m", "nN", "pN"] as const;
+
+/** A unit a picker offers, or "" when the file's unit is not one of them (the panel then asks). */
+export function knownUnit(unit: string, allowed: readonly string[]): string {
+  const raw = unit.trim();
+  const u = /^[u\u03bc\u00b5]m$/.test(raw) ? "\u00b5m" : /^(a|ang|angstrom|\u00c5|\u212b)$/i.test(raw) ? "\u00c5" : raw;
+  return allowed.find((a) => a === u) ?? allowed.find((a) => a.toLowerCase() === u.toLowerCase()) ?? "";
+}

@@ -37,6 +37,7 @@ export const WORKSHOP_HELP: Readonly<Record<string, string>> = {
   profiler: "Profiler",
   "optical-gap": "Optical gap",
   "curve-measure": "Curve measurements",
+  "force-curve": "Force curve",
   "map-ops": "Map operations",
   "map-grid": "Map gridding",
   "math-extras": "Math extras",

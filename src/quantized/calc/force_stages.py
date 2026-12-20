@@ -91,6 +91,14 @@ def stiffness(ctx: Ctx) -> None:
         ctx.q["sample_stiffness"] = quantity(
             k * m / (1.0 - m), k * m_se / (1.0 - m) ** 2, "N/m", "springs in series: k m / (1 - m)"
         )
+    elif m >= 1.0:
+        ctx.q["sample_stiffness"] = quantity(
+            None,
+            None,
+            "N/m",
+            "",
+            f"the slope is {m:.3f} +- {m_se:.3f}, not below 1: see the warning",
+        )
     else:
         ctx.q["sample_stiffness"] = quantity(
             None, None, "N/m", "",
