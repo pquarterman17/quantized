@@ -7,7 +7,7 @@
 // presentational — the live values + actions are owned by PlotStage (via
 // useGadgetChip for the gadget).
 
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useRef } from "react";
 
 import { formatMeasurement } from "../../lib/measure";
 import { fmtNum } from "../../lib/format";
@@ -18,6 +18,7 @@ import { Button, Select } from "../primitives";
 import type { GadgetChipState } from "./useGadgetChip";
 import GadgetMeasureChip from "./GadgetMeasureChip";
 import { gadgetChipShown, resultChipsVisible } from "./resultChipsVisible";
+import { useChipsRaise } from "./useChipsRaise";
 
 const GadgetFftOptions = lazy(() => import("./GadgetFftOptions"));
 
@@ -35,9 +36,12 @@ interface Props {
 
 export default function PlotResultChips({ integral, fwhm, onClearIntegral, onClearFwhm, gadget, armed }: Props) {
   const showGadget = gadgetChipShown(gadget, armed);
-  if (!resultChipsVisible({ integral, fwhm, gadget, armed })) return null;
+  const visible = resultChipsVisible({ integral, fwhm, gadget, armed });
+  const stack = useRef<HTMLDivElement>(null);
+  useChipsRaise(stack, visible); // the armed-tool strip stands above the chips, not under them
+  if (!visible) return null;
   return (
-    <div className="qzk-result-chips">
+    <div className="qzk-result-chips" ref={stack}>
       {integral && (
         <div className="qzk-glass qzk-result-chip">
           <span className="g">∫</span>

@@ -938,7 +938,7 @@ body {
 .qzk-tool-hud { /* UX11-C N9: inside the plot frame's top-left (the --qz-frame-* vars, as the readout and result chips use), never in the axis gutter where the y-axis x10^n label sits; never above 72px, the floating toolbar's tallest row (UX10 P2-12). Without frame vars: the old stage corner. */ top: max(72px, calc(var(--qz-frame-top, 64px) + 8px)); pointer-events: none; left: calc(var(--qz-frame-left, 4px) + 8px); max-width: calc(100% - var(--qz-frame-left, 4px) - 16px); padding: 5px 10px; display: flex; align-items: center; gap: 7px; font-size: var(--font-size-sm); white-space: nowrap; }
 /* The armed-tool strip sits at the frame's BOTTOM corner, on the side away from the cursor readout, and never past the frame's middle:
    at the top-left it landed on the legend (its default corner) and on the plot's own labels. */
-.qzk-tool-hud.qzk-tool-hud-strip { top: auto; bottom: calc(100% - var(--qz-frame-top, 0px) - var(--qz-frame-height, 100%) + 8px); max-width: calc(var(--qz-frame-width, 100%) * 0.8 - 16px); }
+.qzk-tool-hud.qzk-tool-hud-strip { top: auto; bottom: calc(100% - var(--qz-frame-top, 0px) - var(--qz-frame-height, 100%) + 8px + var(--qz-chips-h, 0px)); /* above the result chips (useChipsRaise): text never over text */ max-width: calc(var(--qz-frame-width, 100%) * 0.8 - 16px); }
 .qzk-stage[data-rc$="w"] > .qzk-tool-hud-strip { left: auto; right: calc(100% - var(--qz-frame-left, 0px) - var(--qz-frame-width, 100%) + 8px); }
 /* A narrow stage cut the HUD off at its edge (Esc cancels and all): only the hint gives way. */
 .qzk-tool-hud > * { flex-shrink: 0; }
