@@ -115,6 +115,11 @@ export interface AxisDropResult {
   categoricalXNote?: string;
 }
 
+/** The noop reason of a drop that would take the only primary-axis curve to Y2: the one refusal a user needs told. */
+export const LAST_PRIMARY_NOOP = "would leave no primary Y series";
+/** What the user is told for it (the plot keeps the curve where it is). */
+export const LAST_PRIMARY_MESSAGE = "This is the only curve on the left Y axis; add another there before moving it to the right axis";
+
 function noop(reason: string): AxisDropResult {
   return { actions: [], noop: reason };
 }
@@ -195,7 +200,7 @@ export function resolveAxisDrop(
   const { yKeys: nextY, changed } = ensureVisible(ds, axis.xKey, axis.yKeys, channel);
   const visibleAfter = nextY ?? defaultDenseChannels(ds.data, axis.xKey);
   const primariesAfter = visibleAfter.filter((c) => c !== channel && !y2set.has(c));
-  if (primariesAfter.length === 0) return noop("would leave no primary Y series");
+  if (primariesAfter.length === 0) return noop(LAST_PRIMARY_NOOP);
   const actions: AxisDropStoreAction[] = [];
   if (changed) actions.push({ kind: "setYKeys", yKeys: nextY });
   actions.push({ kind: "setY2Keys", y2Keys: [...y2set, channel].sort((a, b) => a - b) });

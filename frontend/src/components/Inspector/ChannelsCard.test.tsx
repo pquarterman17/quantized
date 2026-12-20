@@ -37,6 +37,16 @@ beforeEach(() => {
   });
 });
 
+describe("ChannelsCard: the last curve", () => {
+  it("unticking the only plotted channel keeps it and says why", () => {
+    useApp.setState({ yKeys: [1], status: "" });
+    render(<ChannelsCard active={dataset} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Moment/ }));
+    expect(useApp.getState().yKeys).toEqual([1]);
+    expect(useApp.getState().status).toMatch(/only curve/);
+  });
+});
+
 describe("ChannelsCard drag-to-axis (#49)", () => {
   it("makes a channel row draggable and encodes its CHANNEL_DND payload", () => {
     const { container } = render(<ChannelsCard active={dataset} />);

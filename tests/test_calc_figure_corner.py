@@ -12,10 +12,11 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from _per_test_rng import per_test_rng
 from quantized.calc.figure_corner import render_corner_figure
 
 _MAGIC = {"pdf": b"%PDF", "svg": b"<?xml", "png": b"\x89PNG"}
-_RNG = np.random.default_rng(11)
+_RNG = per_test_rng(11)
 
 
 def _gaussian_samples(n: int, means: list[float], sds: list[float]) -> np.ndarray:

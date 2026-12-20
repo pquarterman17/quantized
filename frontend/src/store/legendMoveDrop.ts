@@ -73,7 +73,8 @@ export function armMoveDrop(): void {
       if (!t) return hide();
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = isCopy(e) ? "copy" : "move";
-      show(t.frame, `${isCopy(e) ? "Copy" : "Move"} to ${t.title}`, e.clientX, e.clientY);
+      const lone = !isCopy(e) && (legendDrag()?.plotted?.length ?? 2) < 2; // the drop will refuse (legendCurveMove): say so now
+      show(t.frame, lone ? `Can't move the only curve (hold Ctrl to copy it to ${t.title})` : `${isCopy(e) ? "Copy" : "Move"} to ${t.title}`, e.clientX, e.clientY);
     },
     true,
   );

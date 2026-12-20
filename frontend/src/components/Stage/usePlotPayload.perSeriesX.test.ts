@@ -120,7 +120,8 @@ describe("per-series X on the live plot", () => {
     const p = result.current.displayPayload!;
     const col = (s: string) => p.data[p.series.findIndex((x) => x.label === s) + 1];
     expect(p.data[0]).toEqual([1, 2, 3, 5, 3, 9]);
-    expect(col("fit")).toEqual([null, null, null, 1, null, 3]);
-    expect(col("lo")).toEqual([null, null, null, 0, null, 2]);
+    // Row 1 is excluded: `undefined` (a line goes across it, as for the data's own columns), not a gap.
+    expect(col("fit")).toEqual([null, undefined, null, 1, undefined, 3]);
+    expect(col("lo")).toEqual([null, undefined, null, 0, undefined, 2]);
   });
 });

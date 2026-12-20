@@ -11,13 +11,14 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from _per_test_rng import per_test_rng
 from quantized.app import app
 from quantized.calc.statplots_log import dropped_note
 
 matplotlib.use("Agg")
 client = TestClient(app)
 STAT = "/api/export/statplot-figure"
-RNG = np.random.default_rng(11)
+RNG = per_test_rng(11)
 A = [float(v) for v in np.exp(RNG.normal(1.0, 0.8, 60))]
 B = [float(v) for v in np.exp(RNG.normal(2.0, 0.5, 50))]
 

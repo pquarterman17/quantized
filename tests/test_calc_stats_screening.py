@@ -6,10 +6,11 @@ import numpy as np
 import pytest
 from scipy import stats as sps
 
+from _per_test_rng import per_test_rng
 from quantized.calc.stats_anova2 import adjust_pvalues
 from quantized.calc.stats_screening import MAX_PAIRS, response_screening
 
-rng = np.random.default_rng(7)
+rng = per_test_rng(7)
 N = 40
 XC = rng.normal(size=N)
 GRP2 = ["a", "b"] * (N // 2)

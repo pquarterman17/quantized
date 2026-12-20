@@ -17,12 +17,23 @@ export const figureFont = (px: number, style = ""): string => `${style}${px}px $
 
 const F = (): FontFaceSet | undefined => (typeof document === "undefined" ? undefined : document.fonts);
 
+/** The bundled regular face is in. Set from its own load, NOT from `document.fonts.check`: check answers true at once on a
+ *  machine that has a font called Arimo (Linux substitutes Liberation Sans for it) while the bundled file is still on its
+ *  way, so a plot painted with the substitute was never built again with the real metrics. */
+let arrived = false;
+
+const start = (cb: () => void): (() => void) => {
+  let live = true;
+  ["bold ", "italic ", "bold italic "].forEach((s) => void F()?.load(`${s}12px Arimo`).catch(() => 0));
+  void F()?.load("12px Arimo").then((faces) => {
+    if (!faces.length) return; // no such @font-face: nothing arrived
+    arrived = true;
+    if (live) cb();
+  }).catch(() => 0);
+  return () => { live = false; };
+};
+
 /** 0 until the regular face is in, then 1 (never again): list it among an effect's dependencies and the plot it builds
  *  is built once more with the real text metrics. Subscribing starts the load of the four faces a figure draws with
  *  (regular, bold, italic, bold italic; the browser loads a face once, so a repeat is free). */
-export const useFigureFontEpoch = (): number =>
-  useSyncExternalStore((cb) => {
-    ["", "bold ", "italic ", "bold italic "].forEach((s) => void F()?.load(`${s}12px Arimo`).catch(() => 0));
-    F()?.addEventListener("loadingdone", cb);
-    return () => F()?.removeEventListener("loadingdone", cb);
-  }, () => +!!F()?.check("12px Arimo"));
+export const useFigureFontEpoch = (): number => useSyncExternalStore(start, () => +arrived);

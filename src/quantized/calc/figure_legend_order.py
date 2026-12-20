@@ -149,6 +149,14 @@ def draw_legend(
     return first
 
 
+def _legend(ax: Any, found: Sequence[Any], **kw: Any) -> Any:
+    """``ax.legend(**kw)`` for the labelled artists ``found``. With none, matplotlib still draws
+    its empty legend (a bare box where the frame is on) but logs "No artists with labels found to
+    put in legend" for it: hand it the empty list itself, which draws the same legend and says
+    nothing."""
+    return ax.legend(**kw) if found else ax.legend(handles=[], **kw)
+
+
 def _draw_first(
     ax: Any, ov: Mapping[str, Any], kw: Mapping[str, Any], handles: Sequence[Any] | None = None
 ) -> Any:
@@ -174,14 +182,16 @@ def _draw_first(
     mixed = any(_is_bar(h) for h in found) and not all(_is_bar(h) for h in found)
     if not (explicit or swatched or rows >= 2 or chosen is not None or mixed or skip):
         merged = {**kw, **look_kwargs(look, len(found))}
-        return ax.legend(**{**merged, **fit_kwargs(found, merged), **swatch_kwargs(found)})
+        return _legend(
+            ax, found, **{**merged, **fit_kwargs(found, merged), **swatch_kwargs(found)}
+        )
     listed = (
         [area_swatch(look_swatch(text_swatch(stick_swatch(h)))) for h in found]
         if swatched
         else found
     )
     if not listed and (swatched or not explicit):
-        return ax.legend(**kw)
+        return _legend(ax, listed, **kw)
     slots = [getattr(h, _SLOT_ATTR, None) for h in listed]
     if chosen is not None:
         listed = [listed[k] for k in select_rows(listed, slots, chosen)]

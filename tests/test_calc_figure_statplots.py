@@ -11,10 +11,11 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from _per_test_rng import per_test_rng
 from quantized.calc.figure_statplots import STATPLOT_KINDS, render_statplot_figure
 
 _MAGIC = {"pdf": b"%PDF", "svg": b"<?xml", "png": b"\x89PNG"}
-_RNG = np.random.default_rng(7)
+_RNG = per_test_rng(7)
 _GROUPS = [list(_RNG.normal(m, 1.0, 40)) for m in (0.0, 1.0, 2.0)]
 _SAMPLE = list(_RNG.normal(5.0, 2.0, 200))
 _SAMPLE_Y = list(_RNG.normal(1.0, 0.5, 200))

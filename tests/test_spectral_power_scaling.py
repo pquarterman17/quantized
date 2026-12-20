@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from scipy import signal
 
+from _per_test_rng import per_test_rng
 from quantized.calc.spectral import _make_window, fft_spectral
 from quantized.calc.spectral_workbench import spectral_workbench
 from quantized.datastruct import DataStruct
@@ -15,7 +16,7 @@ from quantized.datastruct import DataStruct
 N = 256
 FS = 100.0
 X = np.arange(N) / FS
-RNG = np.random.default_rng(7)
+RNG = per_test_rng(7)
 Y = 3.0 * np.sin(2 * np.pi * 12.5 * X) + 0.5 * RNG.standard_normal(N) + 2.0
 
 

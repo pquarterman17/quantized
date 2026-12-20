@@ -27,7 +27,7 @@ test("robust loss and quantile fit on data with outliers", async ({ page }) => {
   await panel.getByLabel("Robust scale").scrollIntoViewIfNeeded();
   await panel.getByRole("button", { name: "Run robust fit" }).click();
   await expect(panel.getByText(/downweighted point/)).toContainText("3 downweighted");
-  await page.screenshot({ path: process.env.QZ_SHOT ?? "robust-fit.png" });
+  await page.screenshot({ path: process.env.QZ_SHOT ?? test.info().outputPath("robust-fit.png") });
   const table = panel.locator("table").filter({ hasText: "least squares" });
   const text = await table.innerText();
   console.log("ROBUST TABLE\n" + text);

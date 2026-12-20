@@ -12,6 +12,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from _per_test_rng import per_test_rng
 from quantized.calc.linear_uncertainty import (
     compose,
     cumulative_trapezoid_sigma,
@@ -21,7 +22,7 @@ from quantized.calc.linear_uncertainty import (
 )
 from quantized.calc.processing import cumulative_integral, derivative, smooth_data
 
-_RNG = np.random.default_rng(20261113)
+_RNG = per_test_rng(20261113)
 _N = 41
 _X = np.cumsum(_RNG.uniform(0.5, 1.5, _N))  # non-uniform spacing on purpose
 _Y = np.sin(_X / 4.0) + 0.1 * _X

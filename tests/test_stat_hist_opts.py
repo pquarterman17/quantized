@@ -13,6 +13,8 @@ import pytest
 from fastapi.testclient import TestClient
 from scipy import stats as sps
 
+from _per_test_rng import per_test_rng
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
@@ -30,7 +32,7 @@ from quantized.calc.statplots_hist_opts import (  # noqa: E402
     outside_note,
 )
 
-RNG = np.random.default_rng(7)
+RNG = per_test_rng(7)
 V = np.round(RNG.gamma(3.0, 2.0, 400), 3)
 W = np.round(RNG.gamma(5.0, 1.5, 300), 3)
 

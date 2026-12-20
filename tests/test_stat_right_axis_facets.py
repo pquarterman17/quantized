@@ -19,13 +19,14 @@ from fastapi.testclient import TestClient
 from matplotlib.transforms import Bbox
 
 import quantized.calc.figure_facets as facets_mod
+from _per_test_rng import per_test_rng
 from quantized.app import app
 from quantized.calc.figure_facets import render_stat_facets_figure
 
 matplotlib.use("Agg")
 client = TestClient(app)
 STAT = "/api/export/statplot-figure"
-_RNG = np.random.default_rng(11)
+_RNG = per_test_rng(11)
 
 
 def _panel(label: str, centre: float, right: dict[str, Any] | None) -> dict[str, Any]:

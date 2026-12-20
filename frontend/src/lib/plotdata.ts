@@ -385,7 +385,7 @@ export interface DisplayCompose {
 export function composeDisplayPayload(payload: PlotPayload, o: DisplayCompose): PlotPayload {
   const base = applyWaterfall(payload, o.waterfall);
   const masked = maskExcludedPayload(base, o.dropped, o.excludedDisplay, o.hidden);
-  const withFit = withFitOverlay(masked, o.fitOverlay, o.id, o.plotted);
+  const withFit = withFitOverlay(masked, o.fitOverlay, o.id, o.plotted, o.dropped);
   const withBase = withBaselineOverlay(withFit, o.baselineOverlay, o.id, o.plotted);
   const withPeaks = withPeakOverlay(withBase, o.peakOverlay, o.id, o.plotted);
   const withDeriv = withDerivOverlay(withPeaks, o.derivOverlay, o.id);
