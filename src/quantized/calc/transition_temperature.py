@@ -60,8 +60,8 @@ def _too_few(br: Branch, methods: list[str]) -> dict[str, Any]:
         f"count once); at least {MIN_DISTINCT} are needed to place a transition."
     )
     rows = [
-        _row("steepest" if k == "auto" else k, Fail("few", reason), None, [])
-        for k in dict.fromkeys(methods)
+        _row(k, Fail("few", reason), None, [])
+        for k in dict.fromkeys("steepest" if m == "auto" else m for m in methods)
     ]
     return {
         "label": br.label,

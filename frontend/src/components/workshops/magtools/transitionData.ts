@@ -57,10 +57,12 @@ export function transitionMarks(res: TransitionResponse, datasetId: string): { l
     const row = b.results.find((r) => r.ok && r.t != null);
     if (!row || row.t == null) return;
     const colour = colours[k % colours.length]!;
+    // the label runs along the side with room: left of a line in the right half of the data, right of it otherwise
+    const leftSide = (row.t - b.t_min) / Math.max(b.t_max - b.t_min, 1e-9) > 0.55;
     lines.push({
       axis: "x", value: row.t, label: markLabel(row, b.label, res.branches.length > 1),
       groupId: `transition:${datasetId}`, groupLabel: "Transition temperature",
-      look: { c: colour, w: 1.5, ds: "solid", lp: "s", la: k % 2 === 0 ? "a" : "b" },
+      look: { c: colour, w: 1.2, ds: "dashed", lp: "s", la: leftSide ? "b" : "a" },
     });
     if (row.err != null && row.err > 0) {
       shades.push({ x1: row.t - row.err, x2: row.t + row.err, y1: 0, y2: 0, fill: colour, fullHeight: true, opacity: 0.18 });

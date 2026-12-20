@@ -79,6 +79,8 @@ class Analyzer:
     def __init__(self, t: NDArray[np.float64], m: NDArray[np.float64], sigma: float) -> None:
         self.t, self.m, self.sigma = t, m, float(sigma)
         self.spacing = median_spacing(t)
+        #: widens or narrows where the baseline lines are fitted (the error budget varies it)
+        self.baseline_scale = 1.0
         self._ops: dict[float, tuple[Operators, dict[str, NDArray[np.float64]]]] = {}
 
     # -- operators ---------------------------------------------------------------------------------------------  # noqa: E501
@@ -126,8 +128,8 @@ class Analyzer:
         self, y: NDArray[np.float64], ts: float, fwhm: float, h: float, side: int
     ) -> tuple[float, float] | None:
         """(slope, value at ``ts``) of a line fitted to the flat side: +1 above the transition, -1 below."""  # noqa: E501
-        gap = max(1.5 * fwhm, 2.0 * h)
-        length = max(3.0 * fwhm, 6.0 * self.spacing)
+        gap = max(1.5 * fwhm, 2.0 * h) * self.baseline_scale
+        length = max(3.0 * fwhm, 6.0 * self.spacing) * self.baseline_scale
         if side > 0:
             sel = (self.t >= ts + gap) & (self.t <= ts + gap + length)
             rest = self.t >= ts + gap
