@@ -47,18 +47,9 @@ def find_directed(
 ) -> tuple[list[dict[str, Any]], NDArray[np.float64]]:
     """``finder(x, y, **options)`` for peaks, or for dips (negative heights).
 
-    The finders walk the trace from low x to high x (the SNIP background needs a positive
-    step: given a descending axis it returned the trace itself and nothing was found). An
-    infrared or XPS axis runs high to low, so a trace that is not ascending is searched in
-    ascending order and its background is handed back in the order it came in."""
-    xv = np.asarray(x, dtype=float).ravel()
-    if xv.size > 1 and bool(np.any(np.diff(xv) < 0)):
-        order = np.argsort(xv, kind="stable")
-        yv = np.asarray(y, dtype=float).ravel()
-        peaks, background = find_directed(finder, xv[order], yv[order], direction, **options)
-        restored = np.empty_like(background)
-        restored[order] = background
-        return peaks, restored
+    The finders search a trace that is not ascending in ascending order and hand its
+    background back in the order it came in (calc.ascending_x), so a dip search of an
+    infrared or XPS axis that runs high to low agrees with the same data reversed."""
     if direction == "up":
         return finder(x, y, **options)
     flipped, top = _flip(y)

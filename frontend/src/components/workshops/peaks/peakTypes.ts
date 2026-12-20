@@ -22,6 +22,8 @@ export interface PeaksState {
   peaks: Peak[];
   /** Candidates the XRD search removed (hump, Kα2 copies, satellites), each with its reason. */
   rejected: RejectedPeak[];
+  /** Why the search listed nothing when the data say so (a centroided stick spectrum); null otherwise. */
+  emptyNote: string | null;
   /** The source lines the XRD search used and whether the data carry a Kα2 (null: the plain /find ran). */
   xrdInfo: XrdSourceInfo | null;
   /** Which way the last search looked (dips for a transmittance column) and why; null before a search. */

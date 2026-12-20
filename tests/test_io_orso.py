@@ -271,3 +271,44 @@ def test_realdata_orsopy_examples(corpus_dir: Path) -> None:
 
     with pytest.raises(ValueError, match="not an ORSO file"):
         import_auto(root / "orsopy_not_orso.ort")
+
+
+# ── value_is: FWHM ────────────────────────────────────────────────────────────
+
+_FWHM_FILE = MAGIC_10 + """# data_source:
+#   sample: {name: s}
+# columns:
+# - {name: Qz, unit: 1/angstrom}
+# - {name: R}
+# - {error_of: R, error_type: uncertainty, value_is: sigma}
+# - {error_of: Qz, error_type: resolution%s}
+0.01 0.9 0.09 0.0023548200450309493
+0.02 0.5 0.05 0.0047096400900618986
+"""
+_SIGMA_PER_FWHM = 1.0 / (2.0 * np.sqrt(2.0 * np.log(2.0)))
+
+
+def test_a_gaussian_fwhm_resolution_is_stored_as_one_sigma(tmp_path: Path) -> None:
+    ds = import_orso(_write(tmp_path, _FWHM_FILE % ", distribution: gaussian, value_is: FWHM"))
+    np.testing.assert_allclose(ds.values[:, 2], [0.001, 0.002], rtol=1e-14)
+    np.testing.assert_allclose(ds.values[:, 1], [0.09, 0.05])  # the sigma uncertainty is untouched
+    assert ds.metadata["orso_fwhm_converted"] == ["sQz"]
+    assert any("FWHM" in n and "2.354820" in n for n in ds.metadata["notes"])
+
+
+def test_value_is_fwhm_without_a_distribution_is_gaussian(tmp_path: Path) -> None:
+    ds = import_orso(_write(tmp_path, _FWHM_FILE % ", value_is: FWHM"))
+    np.testing.assert_allclose(ds.values[:, 2], [0.001, 0.002], rtol=1e-14)
+
+
+def test_an_unstated_value_is_stays_as_written(tmp_path: Path) -> None:
+    ds = import_orso(_write(tmp_path, _FWHM_FILE % ""))
+    np.testing.assert_allclose(ds.values[:, 2], [0.0023548200450309493, 0.0047096400900618986])
+    assert "orso_fwhm_converted" not in ds.metadata
+    assert not ds.metadata.get("notes")
+
+
+def test_a_non_gaussian_fwhm_is_left_and_said(tmp_path: Path) -> None:
+    ds = import_orso(_write(tmp_path, _FWHM_FILE % ", distribution: rectangular, value_is: FWHM"))
+    np.testing.assert_allclose(ds.values[:, 2], [0.0023548200450309493, 0.0047096400900618986])
+    assert any("rectangular FWHM" in n and "not as one sigma" in n for n in ds.metadata["notes"])

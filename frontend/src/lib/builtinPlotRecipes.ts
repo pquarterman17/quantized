@@ -55,12 +55,9 @@
 // column is named that, not "R" -- verified against
 // `tests/fixtures/baselines/xrr_bilayer_kiessig.refl`'s own
 // `"columns": ["Qz", "Intensity", "uncertainty", "resolution"]` header);
-// `import_ncnr_pnr` (`.pnr`) emits polarization-cleaned labels
-// (`_clean_polarization`'s `++`/`--`/`+-`/`-+` -> `pp`/`mm`/`pm`/`mp`
-// replacement table) -- `"Rpp"`/`"Rmm"` for the non-spin-flip channels
-// (verified against `tests/fixtures/baselines/pnr_bilayer_spin_pair.pnr`'s
-// own `R++`/`R--` header row), `"Rpm"`/`"Rmp"` for the spin-flip channels the
-// same replacement table names but no fixture in this repo happens to carry.
+// `import_ncnr_pnr` (`.pnr`) keeps the file's own labels (`R++`/`R--` for the
+// non-spin-flip channels, `R+-`/`R-+` for spin flip; they used to be rewritten to
+// `Rpp`/`Rmm`/`Rpm`/`Rmp`, which datasets saved earlier still carry, so those aliases stay).
 // The QD VSM/PPMS/MPMS parser (`io/qd.py`, mirrored by `io/lakeshore.py`'s
 // Lake Shore VSM) emits `"Moment"` against a `"Magnetic Field"`/`"Temperature"`
 // `.time` axis for the ordinary case, `"AC Moment"` for an AC-susceptibility

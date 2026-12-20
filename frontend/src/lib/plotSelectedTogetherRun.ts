@@ -21,13 +21,13 @@ import { noteAssembled, watchLinkedCurves } from "../store/linkedCurvesSync";
 import { toast } from "../store/toasts";
 import { capturePlainView, carryPlainView } from "../store/plainViewCarry";
 import { nextDatasetId, useApp } from "../store/useApp";
-import { assembleLinkedCurves, curvesForDatasets, linkedGraphReaches, linkedGraphYTitle } from "./linkedCurves";
+import { assembleLinkedCurves, linkedGraphReaches, linkedGraphYTitle } from "./linkedCurves";
 import { curveErrorCols, hasUncarriedError } from "./linkedCurvesErrors";
 import { is2DMap } from "./mapdata";
 import { confirmLargeOverlay } from "./overlayRowWarning";
 import { curveX } from "./perSeriesX";
 import { effectiveChannels } from "./plotdata";
-import { primaryChannel } from "./plotdataExtras";
+import { planOverlay } from "./overlayOpened";
 import type { Dataset, LinkedCurve } from "./types";
 
 const MIN_SELECTION = 2;
@@ -53,6 +53,14 @@ function errorNote(curves: readonly LinkedCurve[], sources: readonly Dataset[]):
   ];
   return parts.length > 0 ? `; ${parts.join("; ")}` : "";
 }
+
+/** Said when the sources open on different Y scales alone: the overlay stays linear and names who differs. */
+function scaleNote(yScale: "log" | null, split: readonly string[]): string {
+  return !yScale && split.length > 0 ? `; Y is linear because ${split.join(", ")} open${split.length === 1 ? "s" : ""} on linear Y alone while the others open on log` : "";
+}
+
+/** Said when a source's own plot has channels on a right axis that the overlay does not draw. */
+const leftOutNote = (n: number): string => (n > 0 ? `; ${n} right-axis channel${n === 1 ? " is" : "s are"} not drawn` : "");
 
 /** The next free Origin-style graph name: Graph1, Graph2, ... (unique in the Library). */
 function nextGraphName(datasets: readonly Dataset[]): string {
@@ -112,7 +120,7 @@ export async function plotSelectedTogether(ids: readonly string[]): Promise<void
     return;
   }
   // A dataset with no plottable channel contributes no curve (skipped honestly).
-  const curves = curvesForDatasets(plottable, (ds) => primaryChannel(ds.data));
+  const { curves, yScale, scaleSplit, leftOut } = planOverlay(plottable);
   if (curves.length < MIN_SELECTION) {
     toast("couldn't build an overlay from the selected datasets", "danger");
     return;
@@ -122,7 +130,8 @@ export async function plotSelectedTogether(ids: readonly string[]): Promise<void
     return;
   }
   landGraph(curves);
-  toast(`plotted ${curves.length === plottable.length ? `${curves.length} datasets` : `${curves.length} curves from ${plottable.length} datasets`} together — the graph follows its sources${errorNote(curves, plottable)}${mapSkipNote(maps)}`, "ok");
+  if (yScale) useApp.setState({ yScale }); // every source opens on log Y alone: so does the overlay
+  toast(`plotted ${curves.length === plottable.length ? `${curves.length} datasets` : `${curves.length} curves from ${plottable.length} datasets`} together — the graph follows its sources${errorNote(curves, plottable)}${scaleNote(yScale, scaleSplit)}${leftOutNote(leftOut)}${mapSkipNote(maps)}`, "ok");
 }
 
 /** The curves a plain dataset's FOCUSED graph draws now, each against the X

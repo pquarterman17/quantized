@@ -63,6 +63,7 @@ export default function PeaksPanel() {
     active,
     peaks,
     rejected,
+    emptyNote,
     xrdInfo,
     direction,
     busy,
@@ -272,7 +273,7 @@ export default function PeaksPanel() {
       )}
       {active && busy && <div className="qzk-ds-meta">Finding peaks…</div>}
       {active && error && <div className="qzk-ds-meta qzk-msg" style={{ color: "var(--danger)" }}>{error}{connectionHint(error)}</div>}
-      {active && !busy && !error && peaks.length === 0 && <div className="qzk-ds-meta" style={faint}>{noPeaksText(rejected.length)}</div>}
+      {active && !busy && !error && peaks.length === 0 && <div className="qzk-ds-meta" style={faint}>{emptyNote ?? noPeaksText(rejected.length)}</div>}
       {rows.length > 0 && (
         <PeakTable
           ariaLabel="detected peaks"

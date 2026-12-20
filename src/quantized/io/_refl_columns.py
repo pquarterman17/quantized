@@ -66,8 +66,8 @@ def refl_fit_role_metadata(labels: Sequence[str]) -> dict[str, Any]:
 def pnr_role_metadata(
     labels: Sequence[str], units: Sequence[str], x_unit: str
 ) -> dict[str, Any]:
-    """The NCNR ``.pnr`` layout (labels already spin-cleaned: ``Rpp``,
-    ``dRpp``, ``Tpp``, ``SA``, ``dSA``, ...).
+    """The NCNR ``.pnr`` layout (the file's own names: ``R++``,
+    ``dR++``, ``T++``, ``SA``, ``dSA``, ...).
 
     Curves: every measured ``R<state>`` and its theory ``T<state>``. Errors: a
     ``d<name>`` column whose unit matches ``<name>``'s. ``dQ`` in the x unit is
