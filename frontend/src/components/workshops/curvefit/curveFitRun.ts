@@ -109,9 +109,9 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   const weight = a.weightingFor(localXy.yKey);
   // Validated over the KEPT rows only: a gap row's sigma leaves with it.
   const keep = pairs.keep.map((index) => localXy.analysisRows?.[index] ?? index);
-  const { dy, issue } = dyForFit(ds, localXy.yKey, weight, keep);
+  const { dy, issue, note } = dyForFit(ds, localXy.yKey, weight, keep);
   const finiteDy = dy ? keep.map((index) => dy[index]!) : null;
-  a.setWeightNote(issue ?? null);
+  a.setWeightNote(issue ?? note ?? null);
   // #30: the user's starting values / bounds / fixed flags. An UNTOUCHED table
   // is the registry default, so it is neither sent nor recorded; in an EDITED
   // table the starts the user did not choose come from the data (fitStarts.ts).

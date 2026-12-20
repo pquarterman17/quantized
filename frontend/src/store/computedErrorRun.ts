@@ -10,9 +10,14 @@
 // column is a worksheet column, the role is the dataset's). Editing a Y cell
 // recomputes the error, because the column is a formula of it.
 //
-// √Y uses max(Y, 1): a zero-count (or background-subtracted negative) point
-// gets σ = 1 count rather than σ = 0, which a weighted fit would treat as
-// infinitely certain. Percent uses |Y| so the bar is never negative.
+// √Y is the counting error of the COUNTS behind Y. Raw counts: sqrt(max(Y, 1)).
+// A rate (cps) that counted t seconds per point carries Y t counts, so the error
+// is sqrt(max(Y t, 1)) / t — the same `countScale` the joint peak fit uses. With
+// no counting time on file the counts are unknown: the old sqrt(max(Y, 1)) is
+// kept and the status says the bars are only relative. The max(., 1) gives a
+// zero-count (or background-subtracted negative) point σ = 1 count rather than
+// σ = 0, which a weighted fit would treat as infinitely certain. Percent uses
+// |Y| so the bar is never negative.
 //
 // SD / SEM of the data (gap audit 3 N9): the error is not a function of Y but
 // of REPLICATE columns — the per-row sample standard deviation (n-1) across
@@ -29,6 +34,7 @@ import { baseColumns, channelLetter, referencedColumns } from "../lib/formula";
 import { errKeysFromBindings, inferErrorBindings, type ErrorBinding } from "../lib/errorRoles";
 import { lit } from "../lib/macro";
 import { channelIndexOf } from "../lib/formulaRename";
+import { countScale, type CountScale } from "../lib/countScale";
 import { LINKED_GRAPH_EDIT_NOTICE } from "../lib/rederived";
 import type { ComputedColumn, Dataset } from "../lib/types";
 import { uniqueTemplateName } from "../lib/uniqueName";
@@ -43,16 +49,29 @@ export type ErrorSource = "sqrt" | "percent" | "constant" | "sd" | "sem";
 export type ComputedErrorResult = { ok: true; message: string } | { ok: false; error: string };
 
 /** The formula for `source` over column `letter` (`param` = percent or constant). */
-export function errorExpr(source: ErrorSource, letter: string, param: number, reps: readonly string[] = []): string {
+export function errorExpr(source: ErrorSource, letter: string, param: number, reps: readonly string[] = [], scale: number | null = null): string {
   if (source === "sd" || source === "sem") {
     const n = reps.length;
     const mean = `((${reps.join(" + ")}) / ${n})`;
     const ss = reps.map((r) => `(${r} - ${mean}) * (${r} - ${mean})`).join(" + ");
     return source === "sd" ? `sqrt((${ss}) / ${n - 1})` : `sqrt((${ss}) / ${n - 1} / ${n})`;
   }
-  if (source === "sqrt") return `sqrt(max(${letter}, 1))`;
+  if (source === "sqrt") return scale !== null && scale !== 1 ? `sqrt(max(${letter} * ${scale}, 1)) / ${scale}` : `sqrt(max(${letter}, 1))`;
   if (source === "percent") return `abs(${letter}) * ${param} / 100`;
   return `${param} + 0 * ${letter}`; // a constant, blank where Y is blank
+}
+
+/** What the counts behind column `target` of `ds` are (raw counts, a rate with a counting time, or unknown). */
+export function countsOf(ds: Dataset, target: number): CountScale {
+  return countScale(ds.data.units[target], ds.data.values.map((row) => row[target] as number), ds.data.metadata);
+}
+
+/** The formula a recorded √Y step uses on THIS dataset: its own counting time, never the one it was recorded on. */
+export function sqrtExprFor(id: string, letter: string): string | null {
+  const ds = useApp.getState().datasets.find((d) => d.id === id);
+  const target = channelIndexOf(letter);
+  if (!ds || target === null || target >= ds.data.labels.length) return null;
+  return errorExpr("sqrt", letter, 0, [], countsOf(ds, target).scale);
 }
 
 function columnName(source: ErrorSource, label: string, param: number, nReps = 0): string {
@@ -115,7 +134,8 @@ export async function addComputedError(
       }
       if (replicates.some((c) => c < 0 || ds.data.labels[c] === undefined)) return { ok: false, error: "a replicate column does not exist" };
     }
-    const expr = errorExpr(source, letter, param, replicates.map(channelLetter));
+    const counts = source === "sqrt" ? countsOf(ds, target) : null;
+    const expr = errorExpr(source, letter, param, replicates.map(channelLetter), counts?.scale ?? null);
     const name = uniqueTemplateName(columnName(source, label, param, replicates.length), new Set(ds.data.labels));
     const unit = ds.data.units[target] ?? "";
     const col: ComputedColumn = { name, expr, ...(unit ? { unit } : {}), deps: referencedColumns(expr).letters };
@@ -129,10 +149,12 @@ export async function addComputedError(
     });
     get().recordMacro(`Add error ${name}`, `qz.addColumn(${lit(name)}, ${lit(expr)}, { errorOf: ${lit(letter)} })`, {
       kind: "expression",
-      params: { name, expr, errorOf: letter },
+      params: { name, expr, errorOf: letter, ...(source === "sqrt" ? { errorSource: "sqrt" } : {}) },
     });
     get().touchDataset(id);
-    return { ok: true, message: `added "${name}" and bound it as ${label}'s error bars` };
+    const relative = counts && counts.scale === null ? ". The counts behind Y are unknown (no counts unit or counting time), so these bars are only relative" : "";
+    const timed = counts && counts.scale !== null && counts.scale !== 1 ? ` (${counts.scale} s counted per point)` : "";
+    return { ok: true, message: `added "${name}" and bound it as ${label}'s error bars${timed}${relative}` };
   });
   const r: ComputedErrorResult = out.ok ? out.value : { ok: false, error: out.error };
   get().setStatus(r.ok ? r.message : `Can't add the error column: ${r.error}`);
