@@ -93,3 +93,52 @@ def test_a_hand_placed_axes_box_is_never_moved_for_the_legend() -> None:
     assert pos.x0 == np.float64(0.3) or abs(pos.x0 - 0.3) < 1e-9
     assert abs(pos.y0 - 0.3) < 1e-9
     assert getattr(fig.axes[0].get_legend(), "_loc", None) != 9
+
+
+def _labels_on(series: tuple[str, Any], n: int = 20) -> list[dict[str, Any]]:
+    """Peak labels the app placed (``look.auto``), spread along a curve."""
+    out = []
+    for i in np.linspace(10, Q.size - 10, n).astype(int):
+        out.append(
+            {
+                "x": float(Q[i]),
+                "y": float(series[1][i]),
+                "text": f"{Q[i]:.2f}",
+                "look": {"auto": 40.0},
+            }
+        )
+    return out
+
+
+def test_peak_labels_still_to_be_laid_out_do_not_keep_the_legend_from_moving() -> None:
+    series = _crowd()
+    fig = _fig(
+        series,
+        Q,
+        2.5,
+        overrides={"legend": {"show": True}, "annotations": _labels_on(series[0])},
+    )
+    rend = fig.canvas.get_renderer()
+    leg = fig.axes[0].get_legend().get_window_extent(rend)
+    assert curve_hits(fig, leg) == 0, "the legend is off the curves"
+    for t in fig.axes[0].texts:
+        if t.get_visible():
+            assert not t.get_window_extent(rend).overlaps(leg), "and off every label"
+
+
+def test_a_legend_over_a_curve_and_a_note_goes_through_the_same_search() -> None:
+    series = _crowd()
+    probe = _fig(series, Q, 2.5, overrides={"legend": {"show": True}, "annotations": []})
+    ax = probe.axes[0]
+    # where the legend stood before the fit, which put it below the plot: a note there, in the plot
+    spot = ax.get_legend().get_window_extent(probe.canvas.get_renderer())
+    cx = ax.transData.inverted().transform(
+        ((spot.x0 + spot.x1) / 2, ax.get_window_extent().y0 + 30)
+    )
+    note = {"x": float(cx[0]), "y": float(cx[1]), "text": "annealed 2 h", "dot": False}
+    fig = _fig(series, Q, 2.5, overrides={"legend": {"show": True}, "annotations": [note]})
+    rend = fig.canvas.get_renderer()
+    leg = fig.axes[0].get_legend().get_window_extent(rend)
+    user = next(t for t in fig.axes[0].texts if t.get_text() == "annealed 2 h")
+    assert curve_hits(fig, leg) == 0
+    assert not leg.overlaps(user.get_window_extent(rend)), "off the user's note"
