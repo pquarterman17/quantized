@@ -8,6 +8,7 @@
 // Rows align with the fit's x/y because both read `analysisData` (exclusion +
 // filter pruned, the #50/#53 chokepoint) — never `ds.data` directly.
 
+import { countScale, countSigma } from "./countScale";
 import { analysisData } from "./rowstate";
 import type { Dataset, DataStruct, FitWeighting } from "./types";
 
@@ -37,11 +38,13 @@ export interface DyResolution {
   /** Set when a required column is missing/invalid; the caller surfaces it and
    *  falls back to an unweighted fit (never fabricates sigmas). */
   issue?: string;
+  /** Poisson weighting only: one sentence when the counts behind Y are unknown, so the weights are relative. */
+  note?: string;
 }
 
 /** Resolve the `dy` vector for `weight` over `dataset`'s primary fit channel
- *  (`yKey`). `none` -> null (unweighted). `poisson` -> sqrt(max(|y|,1)) so
- *  sigma stays > 0. `yerr`/`manual` -> the abs of the `errKey` sigma column,
+ *  (`yKey`). `none` -> null (unweighted). `poisson` -> sqrt(max(|y| t,1))/t (t = counts per
+ *  unit of Y from `countScale`; 1 for raw counts) so sigma stays > 0. `yerr`/`manual` -> the abs of the `errKey` sigma column,
  *  rejected (issue, unweighted) if that column is missing or not strictly
  *  positive-finite. `direct` -> the `errKey` column AS IS (the weights; never
  *  abs'd — a negative weight is an error, not a typo to repair), rejected if
@@ -75,10 +78,13 @@ export function dyForData(
   if (weight.mode === "none") return { dy: null };
 
   if (weight.mode === "poisson") {
-    // Counting statistics: sigma = sqrt(N), floored at 1 so a zero/near-zero
-    // count can't demand infinite weight (backend requires dy > 0).
-    const dy = data.values.map((row) => Math.sqrt(Math.max(Math.abs(row[yKey]), 1)));
-    return { dy };
+    // Counting statistics: sigma = sqrt(N), floored at 1 count so a zero/near-zero
+    // count can't demand infinite weight (backend requires dy > 0). A rate (cps)
+    // carries N = Y x counting time counts, so sigma = sqrt(Y t) / t; with the
+    // time unknown the shape is still sqrt(Y) but only relative.
+    const cs = countScale(data.units[yKey], data.values.map((row) => row[yKey]), data.metadata);
+    const dy = data.values.map((row) => countSigma(row[yKey], cs.scale));
+    return cs.scale === null ? { dy, note: cs.note } : { dy };
   }
 
   // yerr / manual: read a per-point sigma column by channel index.

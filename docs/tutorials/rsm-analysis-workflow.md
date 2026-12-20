@@ -249,7 +249,7 @@ print(strain)
  'a_sub_parallel': 7854.14, 'a_sub_perp': 1.301681, 'a_film_parallel': 14205.42,
  'a_film_perp': 1.354114, 'relaxation': nan,
  'warnings': ['eps_parallel: substrate/film reflection is symmetric or '
-              'near-symmetric (|Qx|/|Qz| below tan(0.1 deg) ~= 1.75e-03 for '
+              'near-symmetric (|Qx|/|Qz| below tan(0.5 deg) ~= 8.73e-03 for '
               'at least one peak) -- in-plane strain is not measurable from '
               'this reflection. Use a genuinely asymmetric reflection '
               '(substantial Qx) for eps_parallel.']}
@@ -260,7 +260,7 @@ is a well-conditioned number: both $Q_z$ values are $\mathcal O(1)$
 Å⁻¹. `eps_parallel` is `nan`: both $Q_x$ values are barely above zero
 ($8\times10^{-4}$ and $4\times10^{-4}$ Å⁻¹, i.e. $\lvert Q_x\rvert/\lvert
 Q_z\rvert\sim10^{-4}$), well below `rsm_strain`'s degeneracy threshold
-($\tan(0.1°)\approx1.7\times10^{-3}$) — a ratio of two numbers that close
+($\tan(0.5°)\approx8.7\times10^{-3}$) — a ratio of two numbers that close
 to zero is dominated by fit noise in the vanishing in-plane component of
 this near-symmetric reflection, not a physical strain, so `rsm_strain`
 refuses it and explains why in `warnings` rather than returning a number

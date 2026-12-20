@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-__all__ = ["keep_name", "legend_name", "name_kept", "plain_legend"]
+__all__ = ["keep_name", "legend_name", "listed", "name_kept", "plain_legend"]
 
 _MARK = "\u200b"  # zero width space: the label no longer starts with an underscore
 # matplotlib's own names and the renderers' own
@@ -33,6 +33,15 @@ def name_kept(artist: Any) -> bool:
 def legend_name(artist: Any) -> str:
     """The name of ``artist`` as typed."""
     return str(artist.get_label()).removeprefix(_MARK)
+
+
+def listed(ax: Any) -> tuple[list[Any], list[str]]:
+    """``ax.get_legend_handles_labels()`` with every curve, area and bar series, under its name as
+    typed. matplotlib draws names it is given, so these need no mark."""
+    for artist in (*ax.lines, *ax.collections, *ax.containers):
+        keep_name(artist)
+    handles, names = ax.get_legend_handles_labels()
+    return handles, [str(n).removeprefix(_MARK) for n in names]
 
 
 def plain_legend(ax: Any, **kw: Any) -> Any:

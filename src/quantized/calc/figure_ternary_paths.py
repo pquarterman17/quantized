@@ -30,6 +30,7 @@ from numpy.typing import ArrayLike
 
 from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_legend_name import plain_legend
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_ternary_frame import draw_ternary_frame
@@ -138,7 +139,7 @@ def render_ternary_line_figure(
             line = ax.plot(
                 x, y, linestyle=DASHES[dash], linewidth=width, color=col,
                 marker="o" if markers else None, markersize=marker_size,
-                label=safe_mathtext_label(name) if name else f"_series{i}",
+                label=safe_mathtext_label(name) if name else "_nolegend_",
                 zorder=3,
             )[0]
             line.set_gid(f"ternary-line-{i}")
@@ -146,9 +147,9 @@ def render_ternary_line_figure(
             if lone and not markers:
                 ax.plot(x[lone], y[lone], linestyle="none", marker="o",
                         markersize=max(3.0, width * 2), color=col, zorder=3,
-                        label=f"_lone{i}")
+                        label="_nolegend_")
         if legend and any(name for name, _ in prepared):
-            ax.legend(loc="upper right", fontsize=st.font_size - 1, frameon=True)
+            plain_legend(ax, loc="upper right", fontsize=st.font_size - 1, frameon=True)
         t = safe_mathtext_label(title)
         if t:
             fig.suptitle(t, fontsize=st.title_font_size)

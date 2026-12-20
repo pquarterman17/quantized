@@ -141,6 +141,7 @@ export default function FftThicknessSection() {
             rows={[
               ["Thickness", `${valueWithError(result.thickness_nm, result.uncertainty_nm)} nm`],
               ...(result.uncertainty_note ? [["Note", result.uncertainty_note]] : []),
+              ...(result.refraction?.note ? [["Refraction", result.refraction.note]] : []),
               ...(result.min_resolvable_nm == null || result.max_resolvable_nm == null
                 ? []
                 : [["Resolvable range", `${plain(result.min_resolvable_nm, 3)} to ${plain(result.max_resolvable_nm, 3)} nm (2π/Q range to π/dQ)`]]),

@@ -39,6 +39,10 @@ const pct = (v: number | null | undefined): string =>
 const epsParallel = (v: number | null | undefined): string =>
   v == null || !Number.isFinite(v) ? "not measurable" : `${(v * 100).toFixed(3)} %`;
 
+const SPACING_NOTE =
+  "These are 2π divided by the Q component, not lattice parameters. A lattice parameter also needs the " +
+  "reflection's h k l (for a cubic cell, a = 2π·√(h²+k²+l²)/|Q|). Only the ratios, the strains above, are meaningful.";
+
 export default function RsmPanel() {
   const setOpen = useApp((s) => s.setRsmOpen);
   const {
@@ -162,14 +166,19 @@ export default function RsmPanel() {
               <strong>{pct(strain.eps_perp)}</strong>
               <span>Relaxation R</span>
               <strong>{strain.relaxation == null ? "—" : fmt(strain.relaxation, 3)}</strong>
-              <span>a∥ film / sub (Å)</span>
-              <strong>
-                {fmt(strain.a_film_parallel)} / {fmt(strain.a_sub_parallel)}
+              <span title={SPACING_NOTE}>2π/|Qx| film / sub (Å)</span>
+              <strong title={SPACING_NOTE}>
+                {strain.eps_parallel != null && Number.isFinite(strain.eps_parallel)
+                  ? `${fmt(strain.a_film_parallel)} / ${fmt(strain.a_sub_parallel)}`
+                  : "—"}
               </strong>
-              <span>a⊥ film / sub (Å)</span>
-              <strong>
+              <span title={SPACING_NOTE}>2π/|Qz| film / sub (Å)</span>
+              <strong title={SPACING_NOTE}>
                 {fmt(strain.a_film_perp)} / {fmt(strain.a_sub_perp)}
               </strong>
+              {strain.eps_parallel != null && strain.warnings.length > 0 && (
+                <span style={{ gridColumn: "1 / -1", color: "var(--warn)" }}>{strain.warnings.join(" ")}</span>
+              )}
             </div>
           )}
         </>

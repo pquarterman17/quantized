@@ -85,6 +85,27 @@ describe("FFT thickness batch", () => {
     expect(register.mock.calls[0]![0].parameters).toMatchObject({ toolId: "fft-thickness", channel: "Intensity", wavelength: 1.5406 });
   });
 
+  it("carries the refraction note of a low-Q worksheet into its row", async () => {
+    const note = "No critical edge could be found. The thickness is NOT corrected for refraction and reads high at low Q.";
+    vi.mocked(fftThickness).mockResolvedValue({ ...fftResult, refraction: { low_q: true, applied: false, critical_q: null, uncorrected_nm: 50, corrected_nm: null, note } });
+    setup([sheet("a", A)]);
+    render(<FftThicknessSection />);
+    openBatch();
+    run("FFT thickness");
+    await finished();
+    expect(String(savedRows()[0]!.at(-1))).toContain(`Refraction: ${note}`);
+  });
+
+  it("shows the refraction note and both numbers in the single result", async () => {
+    const note = "Corrected for refraction: the plateau ends at Q = 0.0572. Without the correction they give 219 nm, which reads 5 to 8 % high.";
+    vi.mocked(fftThickness).mockResolvedValue({ ...fftResult, refraction: { low_q: true, applied: true, critical_q: 0.0572, uncorrected_nm: 219, corrected_nm: 50, note } });
+    setup([sheet("a", A)]);
+    render(<FftThicknessSection />);
+    fireEvent.click(screen.getByRole("button", { name: "Compute" }));
+    expect(await screen.findByText(note)).toBeInTheDocument();
+    expect(screen.getByText("Refraction")).toBeInTheDocument();
+  });
+
   it("fails a worksheet that records another wavelength instead of running it with this one", async () => {
     setup([sheet("a", A), sheet("m", MO)]);
     render(<FftThicknessSection />);

@@ -153,7 +153,12 @@ export async function executeSteps(
       switch (step.kind) {
         case "expression": {
           const name = String(step.params.name ?? "");
-          const expr = String(step.params.expr ?? "");
+          let expr = String(step.params.expr ?? "");
+          if (step.params.errorSource === "sqrt" && typeof step.params.errorOf === "string") {
+            // A recorded √Y error uses THIS file's counting time, not the one it was recorded on.
+            const { sqrtExprFor } = await import("../../../store/computedErrorRun");
+            expr = sqrtExprFor(target, step.params.errorOf) ?? expr;
+          }
           if (step.params.derived === true) {
             // P2.5: re-derive on THIS target — its units, its fit, its bound
             // errors — exactly as the ƒx bar did when it was recorded.
