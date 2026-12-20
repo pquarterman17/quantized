@@ -11400,6 +11400,15 @@
             ],
             "title": "Dataset Handle"
           },
+          "direction": {
+            "default": "up",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
           "display_points": {
             "anyOf": [
               {
@@ -11700,6 +11709,15 @@
               }
             ],
             "title": "Dataset Handle"
+          },
+          "direction": {
+            "default": "up",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction",
+            "type": "string"
           },
           "display_points": {
             "anyOf": [
@@ -12211,6 +12229,15 @@
             "title": "Deadline S",
             "type": "number"
           },
+          "direction": {
+            "default": "up",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
           "ka1_a": {
             "anyOf": [
               {
@@ -12387,6 +12414,15 @@
               }
             ],
             "title": "Dataset Handle"
+          },
+          "direction": {
+            "default": "up",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction",
+            "type": "string"
           },
           "find_result_id": {
             "anyOf": [
@@ -14619,6 +14655,15 @@
           "baseline": {
             "default": "linear",
             "title": "Baseline",
+            "type": "string"
+          },
+          "direction": {
+            "default": "up",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Direction",
             "type": "string"
           },
           "regions": {

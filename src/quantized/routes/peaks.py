@@ -23,6 +23,13 @@ from quantized.calc.fit_peak_range_paths import multi_peak_notes, single_peak_no
 from quantized.calc.peak_align import DEFAULT_MIN_SNR, align_spectra
 from quantized.calc.peak_batch import batch_integrate_peaks
 from quantized.calc.peak_derivative import find_peaks_derivative
+from quantized.calc.peak_dips import (
+    Direction,
+    find_directed,
+    fit_directed,
+    flip_seeds,
+    integrate_directed,
+)
 from quantized.calc.peak_fit import MODELS, fit_single_peak
 from quantized.calc.peak_integrate import integrate_peaks
 from quantized.calc.peak_model_fit import fit_peak_model
@@ -77,6 +84,8 @@ class FindPeaksRequest(XYSource):
     # ``smooth_window`` points (odd >= 5, 0 = automatic).
     finder: Literal["residual", "derivative1", "derivative2"] = "residual"
     smooth_window: int = Field(0, ge=0, le=9999)
+    # "down": dips, e.g. transmittance bands (calc/peak_dips.py; heights are negative).
+    direction: Direction = "up"
     # Opt-in lean response (P4 phase 4, routes/_arrayresults.py): false leaves
     # ``background`` off the wire and returns ``resultId`` (+ ``backgroundDisplay``
     # with ``display_points``); /fit takes the id as ``find_result_id``.
@@ -98,9 +107,11 @@ def find(req: FindPeaksRequest, response: Response) -> dict[str, Any]:
         finder = find_peaks_derivative
         extra = {"order": 1 if req.finder == "derivative1" else 2,
                  "smooth_window": req.smooth_window}
-    peaks, background = call_calc(finder,
+    peaks, background = call_calc(find_directed,
+        finder,
         x,
         y,
+        req.direction,
         snr_threshold=req.snr_threshold,
         min_separation=req.min_separation,
         max_peaks=req.max_peaks,
@@ -138,6 +149,7 @@ class FitPeakRequest(XYSource, KaLinesFields):
     bounded: bool = False
     # A linear background term (bounded fits): a window holding a neighbour's tail is not flat.
     sloped: bool = False
+    direction: Direction = "up"
 
 
 @router.post("/fit")
@@ -155,8 +167,10 @@ def fit(req: FitPeakRequest, response: Response) -> dict[str, Any]:
         require_fingerprint(kept, x, y)
         (snip_bg,) = kept.arrays.values()
     try:
-        result = fit_single_peak(
+        result = fit_directed(
+            fit_single_peak,
             x, y, req.x_lo, req.x_hi,
+            direction=req.direction,
             seed_center=req.seed_center,
             seed_fwhm=float("nan") if req.seed_fwhm is None else req.seed_fwhm,
             model=req.model,
@@ -200,6 +214,7 @@ class FitMultiPeakRequest(XYSource, KaLinesFields):
     bg_auto: bool = False
     weighting: Literal["none", "counts"] = "none"
     count_scale: float | None = Field(default=None, gt=0.0)
+    direction: Direction = "up"
 
 
 @router.post("/fit-multi")
@@ -214,8 +229,9 @@ def fit_multi(req: FitMultiPeakRequest, response: Response) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail="need at least one peak seed")
     seeds = [p.model_dump(exclude_none=True) for p in req.peaks]
     x, y = source_xy(req, response)
-    result = call_calc(fit_multi_peak,
-        x, y, seeds,
+    result = call_calc(fit_directed,
+        fit_multi_peak, x, y, call_calc(flip_seeds, seeds, req.direction),
+        direction=req.direction,
         model=req.model, bg_degree=req.bg_degree,
         constrain=req.constrain, link_mode=req.link_mode, polish=req.polish,
         deadline_s=req.deadline_s, ka2=req.spec(),
@@ -233,6 +249,7 @@ class IntegrateRequest(BaseModel):
     y: list[float]
     regions: list[tuple[float, float]]
     baseline: str = "linear"  # "linear" | "none" | "tangent"
+    direction: Direction = "up"
 
 
 @router.post("/integrate")
@@ -240,11 +257,12 @@ def integrate(req: IntegrateRequest) -> dict[str, Any]:
     """Integrate-only peak analysis: area/centroid/FWHM/%-area per region."""
     try:
         return to_jsonable(  # type: ignore[no-any-return]
-            integrate_peaks(
+            integrate_directed(
+                integrate_peaks,
                 np.asarray(req.x, dtype=float),
                 np.asarray(req.y, dtype=float),
                 [(float(a), float(b)) for a, b in req.regions],
-                baseline=req.baseline,
+                baseline=req.baseline, direction=req.direction,
             )
         )
     except CALC_ERRORS as exc:

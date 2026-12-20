@@ -12633,6 +12633,12 @@ export interface components {
             } | null;
             /** Dataset Handle */
             dataset_handle?: string | null;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Display Points */
             display_points?: number | null;
             /**
@@ -12758,6 +12764,12 @@ export interface components {
             } | null;
             /** Dataset Handle */
             dataset_handle?: string | null;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Display Points */
             display_points?: number | null;
             /**
@@ -12967,6 +12979,12 @@ export interface components {
              * @default 10
              */
             deadline_s?: number;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Ka1 A */
             ka1_a?: number | null;
             /** Ka2 A */
@@ -13023,6 +13041,12 @@ export interface components {
             } | null;
             /** Dataset Handle */
             dataset_handle?: string | null;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Find Result Id */
             find_result_id?: string | null;
             /** Ka1 A */
@@ -13789,6 +13813,12 @@ export interface components {
              * @default linear
              */
             baseline?: string;
+            /**
+             * Direction
+             * @default up
+             * @enum {string}
+             */
+            direction?: "up" | "down";
             /** Regions */
             regions: [
                 number,
