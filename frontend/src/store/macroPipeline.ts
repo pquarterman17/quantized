@@ -107,8 +107,9 @@ export function createMacroPipelineSlice(set: SliceSet): MacroPipelineSlice {
     macroSteps: [],
     pipelineRunning: false,
 
-    // The sheet active when the recorder is armed is where the steps' column positions come from
-    // (lib/pipelineSource.ts: a Run on another sheet binds by name).
+    // Each recorded step is credited to the sheet it ACTED ON (recordMacro), not the sheet active when the recorder
+    // is armed: the column positions in a step come from that sheet (lib/pipelineSource.ts; a Run on another sheet
+    // binds by name).
     startMacro: () => set((s) => {
       noteRecordingStarted(s.macroSteps.length);
       return { macroRecording: true };

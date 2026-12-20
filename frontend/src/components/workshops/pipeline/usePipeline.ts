@@ -111,7 +111,7 @@ export function usePipeline(): PipelineState {
       insertStep(step);
       return null;
     },
-    [insertStep, recordHistory, validate],
+    [active, insertStep, recordHistory, validate],
   );
 
   const undoableToggle = useCallback((id: string) => {
