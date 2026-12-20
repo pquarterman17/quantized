@@ -77,6 +77,10 @@ class _Leader(Line2D):
         )
         self._ax = ax
         self._note = note
+        # a label the app laid out: its line as the layout chose it, points from the dot (y down).
+        # Never decided again at draw time: text is a little wider or narrower at another
+        # resolution (a 72 dpi PDF, a 300 dpi image), enough to turn the line into another label.
+        self.path_pt: list[tuple[float, float]] | None = None
 
     def draw(self, renderer: Any) -> None:
         note = self._note
@@ -87,10 +91,13 @@ class _Leader(Line2D):
         height = float(fig.bbox.height)
         dot = self._ax.transData.transform(note.xy)
         box = Text.get_window_extent(note, renderer)
-        path = leader_path(
-            (float(dot[0]), height - float(dot[1])),
-            (float(box.x0), height - float(box.y1), float(box.x1), height - float(box.y0)),
-        )
+        at = (float(dot[0]), height - float(dot[1]))
+        if self.path_pt is not None:
+            k = float(fig.dpi) / 72.0
+            path = [(at[0] + x * k, at[1] + y * k) for x, y in self.path_pt]
+        else:
+            edges = (float(box.x0), height - box.y1, float(box.x1), height - box.y0)
+            path = leader_path(at, edges) or []
         if not path:
             self.set_data([], [])
             return
@@ -100,7 +107,7 @@ class _Leader(Line2D):
 
 def add_leader(ax: Any, note: Any) -> None:
     """Draw the leader line of ``note`` (nothing is drawn while its text is beside its dot)."""
-    ax.add_artist(_Leader(ax, note))
+    note._qz_leader = ax.add_artist(_Leader(ax, note))
 
 
 def curve_ink(fig: Any, ax: Any) -> Any:
@@ -199,8 +206,12 @@ def _lay_out(ax: Any, notes: list[Any]) -> None:
     )
     _how, placed = place_set(peaks, scene)
     pt = 72.0 / dpi
-    for n, got in zip(notes, placed, strict=True):
+    for n, p, got in zip(notes, peaks, placed, strict=True):
         _apply(n, got, pt)
+        line = getattr(n, "_qz_leader", None)
+        if line is not None and got is not None:
+            path = leader_path((p.x, p.y), got.box) or []
+            line.path_pt = [((x - p.x) * pt, (y - p.y) * pt) for x, y in path]
         delattr(n, _MARK)  # laid out: from now on it is a note like any other (figure_note_hits)
     left_out = sum(1 for got in placed if got is None)
     if left_out:
