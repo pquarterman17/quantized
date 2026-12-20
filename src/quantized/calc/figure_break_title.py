@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-__all__ = ["keep_xlabel_clear"]
+__all__ = ["keep_xlabel_clear", "keep_ylabel_clear"]
 
 _GAP_PX = 3.0
 _ROUNDS = 3  # moving the plots moves their tick labels with them, never the title
@@ -32,10 +32,30 @@ def keep_xlabel_clear(fig: Any, axes: Sequence[Any], label: Any) -> None:
         if not ticks:
             return
         low = min(float(b.y0) for b in ticks)
+        if title.y1 <= low:
+            return  # clear: the row stays exactly as it was
         gap = title.y1 + _GAP_PX - low
-        if gap <= 0:
-            return
         h = float(fig.bbox.height)
         for ax in axes:
             x0, y0, w, ht = ax.get_position().bounds
             ax.set_position((x0, y0 + gap / h, w, max(ht - gap / h, 0.05)))
+
+
+_MIN_Y_PT = 6.0
+_Y_GAP_PX = 6.0  # between the end of a Y title and the plot title, at the figure's own dpi
+
+
+def keep_ylabel_clear(fig: Any, ylabel: Any, title: Any) -> None:
+    """A long Y title runs past the top of its plot: its end must keep a small real gap
+    (:data:`_Y_GAP_PX`, every way) from the plot title, so it is set a half point smaller until it
+    does (down to :data:`_MIN_Y_PT`). A title already clear is left exactly as it was."""
+    if ylabel is None or title is None or not ylabel.get_text() or not title.get_text():
+        return
+    renderer = fig.canvas.get_renderer()
+    fig.canvas.draw()
+    while ylabel.get_fontsize() > _MIN_Y_PT:
+        top, below = ylabel.get_window_extent(renderer), title.get_window_extent(renderer)
+        if not top.padded(_Y_GAP_PX).overlaps(below):
+            return
+        ylabel.set_fontsize(ylabel.get_fontsize() - 0.5)
+        fig.canvas.draw()

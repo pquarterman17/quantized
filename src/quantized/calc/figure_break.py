@@ -54,7 +54,7 @@ from quantized.calc.figure_break_marks import (
 )
 from quantized.calc.figure_break_range import apply_break_y_range
 from quantized.calc.figure_break_rows import draw_panel_row_points, panel_row_states, plain_kwargs
-from quantized.calc.figure_break_title import keep_xlabel_clear
+from quantized.calc.figure_break_title import keep_xlabel_clear, keep_ylabel_clear
 from quantized.calc.figure_cut_note import apply_line_cut_note
 from quantized.calc.figure_errorbars import apply_error_bars
 from quantized.calc.figure_layout import apply_figure_layout
@@ -339,7 +339,10 @@ def render_breaks_impl(
         elif len(series) > 1:
             legend_kw = preset_legend_kwargs(st)
         if legend_kw is not None:
-            style_legend(draw_legend(axes[-1], ov, legend_kw, handles), fonts)
+            drawn = draw_legend(axes[-1], ov, legend_kw, handles)
+            style_legend(drawn, fonts)
+            if drawn is not None and (legend_ov or {}).get("loc") in (None, "auto"):
+                drawn._qz_app_placed = True  # the app's corner, not the user's
     mark_break_row(fig, axes)  # a table beside the row narrows every segment in proportion
     draw_panel_layers(axes, ov)  # layers on the segments they name (calc.figure_panel_layers)
     # Page setup margins (calc.figure_layout): a broken figure never laid
@@ -347,5 +350,6 @@ def render_breaks_impl(
     apply_figure_layout(fig, ov, default_tight=False)
     if not ov.get("margins"):
         reserve_title_room(fig, sup, fonts)  # a big plot title shrinks the plot, never overlaps it
+    keep_ylabel_clear(fig, axes[0].yaxis.label, sup)  # a gap under the plot title
     keep_xlabel_clear(fig, axes, x_title)  # a title over the tick labels is raised clear of them
     return savefig_bytes(fig, fmt, dpi=dpi, transparent=transparent)

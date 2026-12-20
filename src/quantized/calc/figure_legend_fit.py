@@ -39,6 +39,7 @@ from matplotlib.transforms import Bbox
 from quantized.calc.figure_footer import footer_band
 from quantized.calc.figure_ink_hits import marker_hits, tick_hits
 from quantized.calc.figure_legend_face import set_face
+from quantized.calc.figure_legend_row import ANCHORS, at_op, name_hits, row_frame
 from quantized.calc.figure_note_hits import layer_hits, obstacle_hits
 from quantized.calc.figure_title_fit import FLOOR, MIN_PT, single_frame
 from quantized.calc.figure_warnings import note_figure_warning
@@ -170,6 +171,7 @@ def _clear_corner(run: _Run, ai: int) -> bool:
     data than where the legend stood."""
     start = run.box(ai)[0]
     base = curve_hits(run.fig, start) + marker_hits(run.fig, start)
+    layered = obstacle_hits(run.fig, start) >= 1  # a layer is what is in the way
     for loc in _CORNERS:
         run.do(_loc_op(ai, loc))
         bb, frame, page = run.box(ai)
@@ -177,7 +179,7 @@ def _clear_corner(run: _Run, ai: int) -> bool:
         hits = data + obstacle_hits(run.fig, bb)
         if _outside(bb, frame, page):
             continue
-        if hits < 1 or (obstacle_hits(run.fig, bb) < 1 and data <= base):
+        if hits < 1 or (layered and obstacle_hits(run.fig, bb) < 1 and data <= base):
             return True
     run.do(_loc_op(ai, "best"))
     return False
@@ -378,7 +380,7 @@ def _outside_for_labels(run: _Run, ai: int, leg: Legend) -> bool:
     return False
 
 
-def _face_placed(run: _Run, ai: int, leg: Legend) -> int:
+def _face_placed(run: _Run, ai: int, leg: Legend, *, always: bool = False) -> int:
     """A legend put at a corner (an imported Origin legend, a page panel's, or one the user placed)
     that has no face of its own and that a curve, a symbol or a tick crosses gets the paper face:
     only drawn, the text and the place stay. A frame it draws (a preset's) keeps
@@ -392,10 +394,13 @@ def _face_placed(run: _Run, ai: int, leg: Legend) -> int:
         run, ai, leg
     ):
         return 1  # an Origin bar label is an obstacle: the legend goes below the plot
-    if leg.get_frame_on() and not getattr(leg, "_qz_app_face", False):
-        return 0  # a preset's frame: see-through
+    if leg.get_frame_on() and not getattr(leg, "_qz_app_face", False) and not always:
+        return 0  # a preset's frame: see-through (the app's own legend still gets its reading face)
     bb = run.box(ai)[0]
-    if curve_hits(run.fig, bb) + marker_hits(run.fig, bb) + tick_hits(run.fig, bb) < 1:
+    names = name_hits(run.fig, leg) if always else (
+        curve_hits(run.fig, bb) + marker_hits(run.fig, bb)
+    )
+    if names + tick_hits(run.fig, bb) < 1:
         return 0
     rend = run.fig.canvas.get_renderer()  # type: ignore[attr-defined]
     notes = [t for t in run.fig.axes[ai].texts if t.get_visible() and t.get_text().strip()]
@@ -403,6 +408,45 @@ def _face_placed(run: _Run, ai: int, leg: Legend) -> int:
         return 0  # the face would hide a note that lies under the legend
     run.do(_face_op(ai, _paper(run.fig, run.fig.axes[ai]), bool(leg.get_frame_on())), draw=False)
     return 1
+
+
+def _fit_app_placed(run: _Run, ai: int, leg: Legend) -> int:
+    """A legend the app placed (``_qz_app_placed``: an x-break row's, drawn at the best corner of
+    its last segment) stays where it is while nothing is under it. When a curve, a symbol or a
+    layer is: the first corner of any segment of its row that touches nothing (the last segment
+    first), else the reading face behind its text (``_face_placed``). Never bare names on curves."""
+    bb = run.box(ai)[0]
+    if name_hits(run.fig, leg) + obstacle_hits(run.fig, bb) < 1:
+        return 0
+    fig = run.fig
+    row = fig.__dict__.get("_qz_break_row")  # the segments of an x-break row (figure_table_beside)
+    hosts = [fig.axes.index(a) for a in reversed(row)] if row and fig.axes[ai] in row else [ai]
+    size = float(leg.get_texts()[0].get_fontsize()) if leg.get_texts() else 10.0
+    saved = (size, int(getattr(leg, "_ncols", 1)), leg._loc, leg._bbox_to_anchor)  # type: ignore[attr-defined]
+    rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
+    best: tuple[int, int, int, str] | None = None  # (layers, data, host, loc): the least bad
+    for hi in hosts:
+        for loc in ANCHORS:
+            run.do(at_op(ai, hi, loc))
+            box = _leg(fig.axes[ai]).get_window_extent(rend)
+            frame = row_frame(fig, hi, row, rend)
+            if _outside(box, frame, fig.bbox):
+                continue
+            layers = obstacle_hits(fig, box)
+            data = name_hits(fig, _leg(fig.axes[ai]))
+            if layers + data < 1:
+                leg._qz_place = (hi, loc)  # type: ignore[attr-defined]
+                return 1  # a clear place
+            if layers < 1 and (best is None or data < best[1]):
+                best = (layers, data, hi, loc)
+    if best is not None:  # no clear place: off every layer, over the fewest curves (face)
+        run.do(at_op(ai, best[2], best[3]))
+        leg._qz_place = (best[2], best[3])  # type: ignore[attr-defined]
+        _face_placed(run, ai, leg, always=True)
+        return 1
+    placed = getattr(leg, "_qz_place", None)  # the place an earlier fit chose, else the original
+    run.do(at_op(ai, *placed) if placed else _restore_op(ai, *saved))
+    return _face_placed(run, ai, leg, always=True)
 
 
 def fit_legends(fig: Figure) -> int:
@@ -413,7 +457,13 @@ def fit_legends(fig: Figure) -> int:
         leg = _leg(ax)
         if leg is None or leg.axes is not ax or not leg.get_visible():
             continue
-        # the app's own place (``figure_legend_order``), not the user's, is fitted too
-        auto = _auto(leg) or bool(getattr(leg, "_qz_app_placed", False))
-        changed += _fit_one(run, ai) if auto else _face_placed(run, ai, leg)
+        row = fig.__dict__.get("_qz_break_row")  # an x-break row's legend stands in any segment
+        was_auto = _auto(leg)
+        if was_auto:
+            changed += _fit_one(run, ai)
+        if getattr(leg, "_qz_app_placed", False) and row and ax in row:
+            # an x-break row's legend, once the plain fit has had its say: off any curve, never bare
+            changed += _fit_app_placed(run, ai, leg)
+        elif not was_auto:
+            changed += _face_placed(run, ai, leg)
     return changed

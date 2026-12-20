@@ -15,6 +15,7 @@ import itertools
 from typing import Any
 
 import matplotlib.figure as mf
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from matplotlib.table import Table
@@ -179,7 +180,7 @@ VIEWS = {
             overrides={
                 "x_breaks": [[5.0, 6.0]],
                 "layers": _layers(
-                    (1, 0, 1), inset_at=(0.2, 0.3, 0.7, 0.5), image_at=(0.7, 0.1, 0.1, 0.15)
+                    (1, 0, 1), inset_at=(0.1, 0.05, 0.7, 0.3), image_at=(0.3, 0.05, 0.3, 0.1)
                 ),
             }
         ),
@@ -291,6 +292,45 @@ def _requested(body: dict[str, Any]) -> list[dict[str, Any]]:
     return list((body.get("overrides") or {}).get("layers", []))
 
 
+def _crosses(p: Any, q: Any, box: Any) -> bool:
+    """Whether the segment p-q passes through the box (Liang-Barsky clipping)."""
+    t0, t1 = 0.0, 1.0
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    for d, lo, hi, o in ((dx, box.x0, box.x1, p[0]), (dy, box.y0, box.y1, p[1])):
+        if abs(d) < 1e-12:
+            if o < lo or o > hi:
+                return False
+            continue
+        a, b = (lo - o) / d, (hi - o) / d
+        t0, t1 = max(t0, min(a, b)), min(t1, max(a, b))
+        if t0 > t1:
+            return False
+    return True
+
+
+def _bare_legend_text(fig: Any, r: Any) -> list[str]:
+    """Legend names a curve runs through with no reading face behind them (a curve is no box)."""
+    curves = []
+    for ax in fig.axes:
+        for line in ax.lines:
+            xy = line.get_xydata()
+            if line.get_visible() and len(xy) > 1 and line.get_linestyle() not in ("None", "none"):
+                curves.append(ax.transData.transform(xy[np.isfinite(xy).all(axis=1)]))
+    bad: list[str] = []
+    for i, ax in enumerate(fig.axes):
+        lg = ax.get_legend()
+        if lg is None:
+            continue
+        face = lg.get_frame_on() and float(lg.get_frame().get_facecolor()[3]) >= 0.6
+        if face:
+            continue
+        for t in lg.get_texts():
+            box = t.get_window_extent(r)
+            if any(_crosses(c[k], c[k + 1], box) for c in curves for k in range(len(c) - 1)):
+                bad.append(f"a curve runs through the legend name {t.get_text()!r} of axes {i}")
+    return bad
+
+
 def _hit(a: Any, b: Any) -> bool:
     return min(a.x1, b.x1) - max(a.x0, b.x0) > 1 and min(a.y1, b.y1) - max(a.y0, b.y0) > 1
 
@@ -352,4 +392,5 @@ def test_a_view_with_layers_collides_with_nothing(
         if _hit(ba, bb):
             problems.append(f"{a} meets {b}")
     problems += _padding_ok(fig, r)
+    problems += _bare_legend_text(fig, r)
     assert problems == []
