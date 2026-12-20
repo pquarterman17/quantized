@@ -256,7 +256,9 @@ def test_an_inside_table_stays_in_its_panel_and_says_so_when_it_covers_data(
 
     monkeypatch.setattr(fp, "savefig_bytes", spy)
     with collect_figure_warnings() as warns:
-        fp.render_figure_page(panels, rows=1, cols=2, fmt="png", dpi=100, width_in=8.0, height_in=4.0)
+        fp.render_figure_page(
+            panels, rows=1, cols=2, fmt="png", dpi=100, width_in=8.0, height_in=4.0
+        )
     fig = seen["fig"]
     fig.canvas.draw()
     rend = fig.canvas.get_renderer()
