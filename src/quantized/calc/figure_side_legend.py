@@ -14,6 +14,8 @@ from __future__ import annotations
 import textwrap
 from typing import Any
 
+from quantized.calc.figure_legend_name import listed
+
 WRAP = 22  # characters per legend line
 MIN_PT = 6.0
 NARROW_IN = 5.0  # a figure narrower than this puts the legend under the chart
@@ -33,7 +35,7 @@ def side_legend_layout(
     """Put ``ax``'s legend at the figure's top right and lay the chart out in the width left.
 
     ``bottom`` is the figure fraction kept free under the chart for a caption."""
-    handles, labels = ax.get_legend_handles_labels()
+    handles, labels = listed(ax)
     if not handles:
         fig.tight_layout(rect=(0.0, bottom, 1.0, 1.0))
         return

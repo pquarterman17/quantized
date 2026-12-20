@@ -83,3 +83,27 @@ def test_a_polar_legend_is_whole_on_the_page(n: int, height: float) -> None:
     labels = [t for t in fig.axes[0].get_xticklabels() if t.get_text()]
     assert "0°" in [t.get_text() for t in labels]
     assert not [t.get_text() for t in labels if t.get_window_extent(rend).overlaps(box)]
+
+
+@pytest.mark.parametrize("n", [3, 9, 40])
+def test_a_pie_legend_is_whole_on_the_page(n: int) -> None:
+    from quantized.calc.figure_pie import render_pie_figure
+
+    names = [f"Sample {i + 1} annealed at 450 C" for i in range(n)]
+    fig, leg = _legend(lambda: render_pie_figure([[1.0 + i % 5 for i in range(n)]], names))
+    _assert_whole(fig, leg, n)
+    ax = fig.axes[0]
+    pie = [w.get_window_extent(fig.canvas.get_renderer()) for w in ax.patches]
+    assert min(b.x0 for b in pie) >= 0
+    assert max(b.x1 for b in pie) <= leg.get_window_extent().x0
+    assert max(b.x1 for b in pie) - min(b.x0 for b in pie) >= 0.3 * fig.bbox.width
+
+
+def test_a_legend_beside_hand_set_margins_fits_what_they_leave() -> None:
+    margins = {"left": 0.12, "right": 0.35, "top": 0.08, "bottom": 0.2}
+    fig, leg = _legend(lambda: render_figure(
+        X, _series(24), fmt="png", width_in=6, height_in=3.5,
+        overrides={"legend": {"show": True, "loc": "outside right"}, "margins": margins},
+    ))
+    _assert_whole(fig, leg, 24)
+    assert fig.axes[0].get_position().x1 == pytest.approx(0.65)  # the margins stay as typed

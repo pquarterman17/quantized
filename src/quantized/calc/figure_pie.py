@@ -31,6 +31,8 @@ from numpy.typing import ArrayLike
 
 from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_legend_outside import fit_outside_legend, keep_on_page
+from quantized.calc.figure_pie_labels import clear_labels, room_for_labels
 from quantized.calc.figure_pie_options import PieOptions, check_pie_options
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
@@ -90,9 +92,10 @@ def _on_slice(row: np.ndarray, names: list[str], opts: PieOptions) -> Any:
 
 def _beside(
     ax: Any, wedges: list[Any], row: np.ndarray, names: list[str], opts: PieOptions
-) -> None:
-    """The outer ring's labels outside the pie, each on a line from its wedge."""
+) -> list[tuple[Any, float]]:
+    """The outer ring's labels outside the pie, each on a line from its wedge, and its share."""
     total = float(row.sum())
+    out: list[tuple[Any, float]] = []
     for w, name, v in zip(wedges, names, row, strict=True):
         pct = 100.0 * float(v) / total
         if pct / 100 < opts.min_percent / 100:
@@ -101,7 +104,7 @@ def _beside(
         cx, cy = w.center
         c, s = float(np.cos(ang)), float(np.sin(ang))
         text = _text(opts, name, float(v), pct).replace("\n", ", ")
-        ax.annotate(
+        label = ax.annotate(
             text,
             xy=(cx + w.r * c, cy + w.r * s),
             xytext=(cx + (w.r + 0.22) * c * 1.0, cy + (w.r + 0.22) * s),
@@ -111,6 +114,8 @@ def _beside(
                 "arrowstyle": "-", "color": "0.35", "linewidth": 0.8, "shrinkA": 0, "shrinkB": 0,
             },
         )
+        out.append((label, pct / 100))
+    return out
 
 
 def _geometry(fig: Any, ax: Any, drawn: list[list[Any]], width_px: int) -> list[dict[str, float]]:
@@ -178,8 +183,11 @@ def _render(
         ax = fig.subplots()
         handles: list[Any] = []
         drawn: list[list[Any]] = []
+        on_slice: list[tuple[Any, float]] = []
+        beside: list[tuple[Any, float]] = []
+        leg = None
         for row, (inner, outer) in zip(vals, radii, strict=True):
-            wedges, *_ = ax.pie(
+            wedges, *texts = ax.pie(
                 row,
                 radius=outer * opts.size,
                 startangle=opts.start_angle,
@@ -199,19 +207,30 @@ def _render(
                 if opts.edge_widths and opts.edge_widths[i] is not None:
                     w.set_linewidth(opts.edge_widths[i])
             drawn.append(list(wedges))
+            if len(texts) > 1:
+                total = float(row.sum())
+                on_slice += zip(texts[1], (float(v) / total for v in row), strict=True)
             if not handles:
                 handles = list(wedges)
         if place == "beside":
-            _beside(ax, drawn[-1], vals[-1], names, opts)
+            beside = _beside(ax, drawn[-1], vals[-1], names, opts)
         if opts.pull and max(opts.pull) > 0:  # room for the slice that leaves the pie
             lim = 1.25 * max(1.0, (1.0 + max(opts.pull)) * opts.size)
             ax.set(xlim=(-lim, lim), ylim=(-lim, lim))
         ax.set_aspect("equal")
         if opts.legend:
-            ax.legend(handles, names, loc="center left", bbox_to_anchor=(1.0, 0.5), frameon=False)
+            leg = ax.legend(
+                handles, names, loc="center left", bbox_to_anchor=(1.0, 0.5), frameon=False
+            )
+            fit_outside_legend(fig, leg)
         if title:
             ax.set_title(title, fontsize=st.title_font_size)
         fig.tight_layout()
+        named = "name" in opts.label_parts and len(beside) == cats
+        roomy = bool(beside) and room_for_labels(fig, ax, [t for t, _ in beside], leg, named=named)
+        if leg is not None and not roomy:
+            keep_on_page(fig, leg)
+        clear_labels(fig, beside or on_slice, movable=hole <= 0 and not beside)
         data = savefig_bytes(fig, fmt, dpi=resolved_dpi)
         if not want_map:
             return data, []
