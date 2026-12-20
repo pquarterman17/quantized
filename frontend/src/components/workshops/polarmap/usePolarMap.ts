@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { postDownload } from "../../../lib/api/http";
 import { stemFromName } from "../../../lib/exportActive";
 import { analysisData } from "../../../lib/rowstate";
+import { rowsLeftOutNote } from "../../../lib/rowsLeftOutLine";
 import { useActiveDataset } from "../../../store/useApp";
 import { columnOptions } from "../ternary/auxColumns";
 import { exportAuxFigure } from "../ternary/auxFigureExport";
@@ -83,7 +84,7 @@ export function usePolarMap() {
     setTitle,
     fmt,
     setFmt,
-    notice: built && built.dropped > 0 ? `${built.dropped} row${built.dropped === 1 ? "" : "s"} without all three values left out.` : null,
+    notice: [rowsLeftOutNote(sheet), built && built.dropped > 0 ? `${built.dropped} row${built.dropped === 1 ? "" : "s"} without all three values left out.` : null].filter(Boolean).join(" ") || null,
     problem: windowProblem ?? matrixProblem ?? built?.problem ?? null,
     preview,
     exportNow,

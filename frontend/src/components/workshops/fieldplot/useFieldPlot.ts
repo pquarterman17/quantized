@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { exportFieldFigure } from "../../../lib/api/figures";
 import { stemFromName } from "../../../lib/exportActive";
 import { analysisData } from "../../../lib/rowstate";
+import { rowsLeftOutNote } from "../../../lib/rowsLeftOutLine";
 import { useActiveDataset } from "../../../store/useApp";
 import { columnOptions, defaultPicks, picksByName, type AuxColumn } from "../ternary/auxColumns";
 import { exportAuxFigure } from "../ternary/auxFigureExport";
@@ -89,7 +90,7 @@ export function useFieldPlot(): FieldPlotState {
     setTitle,
     fmt,
     setFmt,
-    notice: [windowNoteText, built ? droppedFieldRowsNotice(built.dropped, built.total) : null].filter(Boolean).join(" ") || null,
+    notice: [windowNoteText, rowsLeftOutNote(sheet), built ? droppedFieldRowsNotice(built.dropped, built.total) : null].filter(Boolean).join(" ") || null,
     problem: windowProblem ?? built?.error ?? null,
     preview,
     exportNow,

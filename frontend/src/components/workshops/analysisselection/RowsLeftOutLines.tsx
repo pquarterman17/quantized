@@ -21,3 +21,9 @@ export default function RowsLeftOutLines({ ids }: { ids: readonly string[] }) {
     </div>
   );
 }
+
+/** The line for the active worksheet, for a tool that reads its own column picks from it. */
+export function ActiveRowsLeftOut() {
+  const id = useApp((s) => s.activeId);
+  return id ? <RowsLeftOutLines ids={[id]} /> : null;
+}

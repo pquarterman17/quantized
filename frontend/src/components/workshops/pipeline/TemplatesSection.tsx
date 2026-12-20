@@ -140,10 +140,10 @@ export default function TemplatesSection() {
           <Button size="sm" disabled={!picked} onClick={() => t.load(picked)}>
             Load
           </Button>
-          <Button size="sm" disabled={!picked || pipelineRunning} onClick={() => setApplying((a) => !a)}>
+          <Button size="sm" disabled={!picked || pipelineRunning} title="Run this recipe on worksheets already in the project" onClick={() => setApplying((a) => !a)}>
             Apply…
           </Button>
-          <Button size="sm" disabled={!picked || pipelineRunning} onClick={() => fileRef.current?.click()}>
+          <Button size="sm" disabled={!picked || pipelineRunning} title="Run this recipe on data files you choose from disk (Apply… runs it on worksheets already in the project)" onClick={() => fileRef.current?.click()}>
             Batch…
           </Button>
           <Button size="sm" disabled={!picked} onClick={() => t.exportFile(picked)}>
