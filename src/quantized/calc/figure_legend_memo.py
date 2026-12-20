@@ -33,6 +33,8 @@ from matplotlib.legend import Legend
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 
+from quantized.calc.figure_note_hits import PEAK_LABEL_MARK
+
 __all__ = ["memoize_best_legends"]
 
 _CACHE_ATTR = "_qz_best_position_cache"
@@ -80,6 +82,24 @@ def _same_frame(a: Any, b: Any) -> bool:
     return bool(np.allclose(a.get_position().bounds, b.get_position().bounds, atol=1e-6))
 
 
+def _waiting(art: Any) -> bool:
+    """A peak label still to be laid out, or its leader line: it is placed after the legend and
+    clear of it, so where it stands now (an old offset, an earlier draw's path) says nothing."""
+    return getattr(getattr(art, "_note", art), PEAK_LABEL_MARK, None) is not None
+
+
+def _scored(original: Callable[..., Any], legend: Legend, renderer: Any) -> Any:
+    host = getattr(legend, "axes", None)
+    if host is None or not any(_waiting(a) for a in host._children):
+        return original(legend, renderer)
+    every = host._children
+    host._children = [a for a in every if not _waiting(a)]
+    try:
+        return original(legend, renderer)
+    finally:
+        host._children = every
+
+
 def _with_twins(original: Callable[..., Any]) -> Callable[..., Any]:
     """``_auto_legend_data`` that also lists the curves of the axes sharing this legend's frame.
 
@@ -88,7 +108,7 @@ def _with_twins(original: Callable[..., Any]) -> Callable[..., Any]:
     lines, patches and points are added, the same way matplotlib adds its own."""
 
     def auto_legend_data(self: Legend, renderer: Any) -> Any:
-        bboxes, lines, offsets = original(self, renderer)
+        bboxes, lines, offsets = _scored(original, self, renderer)
         host = getattr(self, "axes", None)
         if host is None or host.figure is None:
             return bboxes, lines, offsets
