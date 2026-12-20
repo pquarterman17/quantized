@@ -57,12 +57,12 @@ describe("Peaks point, per dataset", () => {
     expect(result.current.direction).toMatchObject({ direction: "down", reason: "the column is a transmittance" });
   });
 
-  it("searches the absorbance column of the SAME dataset for peaks, with the request it always had", async () => {
+  it("searches the absorbance column of the SAME dataset for peaks (a spectrum: with its own resolution)", async () => {
     useColumn(0);
     vi.mocked(findPeaks).mockResolvedValue({ peaks: [{ ...dip(1, 4), bg: 1, prominence: 4 }], background: [] });
     const { result } = renderHook(() => usePeaks({ params: { ...DEFAULT_PEAK_FIND }, seq: 0 }));
     await waitFor(() => expect(result.current.peaks).toHaveLength(1));
-    expect(Object.keys(vi.mocked(findPeaks).mock.calls[0]![0]).sort()).toEqual(["x", "y"]);
+    expect(Object.keys(vi.mocked(findPeaks).mock.calls[0]![0]).sort()).toEqual(["close_neighbours", "x", "y"]);
     expect(result.current.direction?.direction).toBe("up");
   });
 

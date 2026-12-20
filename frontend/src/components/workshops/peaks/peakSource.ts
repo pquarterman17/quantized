@@ -16,6 +16,10 @@ export function scanKind(metadata: Record<string, unknown> | undefined): ScanKin
   return m.technique === "xrd.powder" ? "powder" : "other";
 }
 
+/** An optical spectrum (infrared, Raman, UV-vis): its bands can sit closer than the default peak separation. */
+export const isSpectrum = (metadata: Record<string, unknown> | undefined): boolean =>
+  typeof metadata?.technique === "string" && metadata.technique.startsWith("spectroscopy");
+
 const TWO_THETA = /(^|[^a-z])(2\s*[-_ ]?\s*theta|two\s*[-_ ]?\s*theta|2\s*θ|2θ|2th)([^a-z]|$)/i;
 const DEGREES = /^(deg|degree|degrees|°)?$/i;
 

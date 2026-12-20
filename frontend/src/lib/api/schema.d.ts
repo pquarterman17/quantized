@@ -12639,6 +12639,11 @@ export interface components {
              * @default 4
              */
             bg_poly_degree?: number;
+            /**
+             * Close Neighbours
+             * @default false
+             */
+            close_neighbours?: boolean;
             /** Dataset */
             dataset?: {
                 [key: string]: unknown;
@@ -12770,6 +12775,11 @@ export interface components {
              * @default 4
              */
             bg_poly_degree?: number;
+            /**
+             * Close Neighbours
+             * @default false
+             */
+            close_neighbours?: boolean;
             /** Dataset */
             dataset?: {
                 [key: string]: unknown;

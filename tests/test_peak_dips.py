@@ -112,3 +112,30 @@ def test_a_descending_axis_is_searched_like_an_ascending_one(direction: str) -> 
         assert [p[key] for p in desc["peaks"]] == pytest.approx([p[key] for p in asc["peaks"]])
     # the background comes back in the order the trace was sent
     assert desc["background"] == pytest.approx(asc["background"][::-1])
+
+
+def test_a_band_beside_a_stronger_one_is_kept_when_asked() -> None:
+    """Raman 2924 beside 2938: closer than the default 0.5 % of the axis, yet two separate bands."""
+    x = np.arange(0.0, 4000.0, 1.0)
+    rng = np.random.default_rng(3)
+    y = 5 + 100 * np.exp(-4 * np.log(2) * ((x - 2938) / 9) ** 2)
+    y = y + 70 * np.exp(-4 * np.log(2) * ((x - 2922) / 7) ** 2)
+    y = y + 40 * np.exp(-4 * np.log(2) * ((x - 1400) / 12) ** 2)
+    y = y + rng.normal(0, 0.2, x.size)
+    plain = _centres(_post_xy("find", x, y))
+    close = _centres(_post_xy("find", x, y, close_neighbours=True))
+    assert not any(abs(c - 2922) < 4 for c in plain)
+    assert any(abs(c - 2922) < 4 for c in close)
+    assert all(any(abs(c - p) < 2 for c in close) for p in plain)  # nothing found before is lost
+    typed = _post_xy("find", x, y, close_neighbours=True, min_separation=60)
+    assert _centres(typed) == _centres(_post_xy("find", x, y, min_separation=60))  # typed: stands
+
+
+def _post_xy(path: str, x: np.ndarray, y: np.ndarray, **body: Any) -> dict[str, Any]:
+    r = client.post(f"/api/peaks/{path}", json={"x": x.tolist(), "y": y.tolist(), **body})
+    assert r.status_code == 200, r.text
+    return dict(r.json())
+
+
+def _centres(found: dict[str, Any]) -> list[float]:
+    return [float(p["center"]) for p in found["peaks"]]

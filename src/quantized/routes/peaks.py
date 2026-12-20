@@ -35,6 +35,7 @@ from quantized.calc.peak_integrate import integrate_peaks
 from quantized.calc.peak_model_fit import fit_peak_model
 from quantized.calc.peak_multifit import fit_multi_peak
 from quantized.calc.peak_multifit_polish import counts_sigma
+from quantized.calc.peak_neighbours import find_peaks_close
 from quantized.calc.peaks import find_peaks_robust
 from quantized.routes._arrayresults import (
     require_fingerprint,
@@ -84,6 +85,9 @@ class FindPeaksRequest(XYSource):
     # ``smooth_window`` points (odd >= 5, 0 = automatic).
     finder: Literal["residual", "derivative1", "derivative2"] = "residual"
     smooth_window: int = Field(0, ge=0, le=9999)
+    # Spectra: hold peaks apart by the spectrum's own resolution (half the median width found), not
+    # 0.5 % of the x range, so a band close beside a stronger one is kept (calc/peak_neighbours.py).
+    close_neighbours: bool = False
     # "down": dips, e.g. transmittance bands (calc/peak_dips.py; heights are negative).
     direction: Direction = "up"
     # Opt-in lean response (P4 phase 4, routes/_arrayresults.py): false leaves
@@ -99,7 +103,7 @@ def find(req: FindPeaksRequest, response: Response) -> dict[str, Any]:
     x, y = source_xy(req, response)
     finder: Callable[..., Any]
     if req.finder == "residual":
-        finder = find_peaks_robust
+        finder = find_peaks_close if req.close_neighbours else find_peaks_robust
         extra: dict[str, Any] = {
             "strict_prominence": req.strict_prominence, "waive_count_snr": SHARP_PEAK_SNR,
         }

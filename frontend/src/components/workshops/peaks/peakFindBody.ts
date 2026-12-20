@@ -5,11 +5,12 @@
 
 import { directionField, resolvePeakDirection, splitPoint, type DirectionChoice, type DirectionSource } from "../../../lib/peakDirection";
 import { findOverrides, type PeakFindParams } from "./peakFindParams";
+import { spectrumField } from "./peakXrd";
 
 export function findFieldsFor(
   params: PeakFindParams, data: DirectionSource | null | undefined, yKey: number | null,
-): { fields: Partial<Omit<PeakFindParams, "point">> & { direction?: "down" }; choice: DirectionChoice } {
+): { fields: Partial<Omit<PeakFindParams, "point">> & { direction?: "down"; close_neighbours?: true }; choice: DirectionChoice } {
   const choice = resolvePeakDirection(params.point, data, yKey);
   const { rest } = splitPoint(findOverrides(params));
-  return { fields: { ...rest, ...directionField(choice.direction) }, choice };
+  return { fields: { ...rest, ...directionField(choice.direction), ...spectrumField(data?.metadata) }, choice };
 }

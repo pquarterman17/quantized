@@ -77,6 +77,8 @@ export function findPeaks(body: {
   finder?: "residual" | "derivative1" | "derivative2";
   /** Savitzky-Golay window for the derivative finders (odd >= 5; 0 = automatic). */
   smooth_window?: number;
+  /** A spectrum: keep bands as close as its own resolution allows (calc/peak_neighbours.py). */
+  close_neighbours?: boolean;
   /** "down": dips (absorption bands of a transmittance): heights and areas are negative. */
   direction?: "up" | "down";
 }): Promise<{ peaks: Peak[]; background: (number | null)[] }> {

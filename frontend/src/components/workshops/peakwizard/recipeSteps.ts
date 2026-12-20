@@ -18,7 +18,7 @@ import type { PeakRecipe } from "../../../lib/peakwizard";
 import type { Peak } from "../../../lib/types";
 import { directionField, resolvePeakDirection, splitPoint, type DirectionSource, type PeakDirection } from "../../../lib/peakDirection";
 import { DEFAULT_PEAK_FIND, findOverrides, type PeakFindParams } from "../peaks/peakFindParams";
-import { planFind, type XrdPrefs } from "../peaks/peakXrd";
+import { planFind, spectrumField, type XrdPrefs } from "../peaks/peakXrd";
 
 /** Anchor points at the given X positions, each at the trace's y at the
  *  nearest point (finite points only), sorted by x and de-duplicated. */
@@ -135,6 +135,7 @@ export async function recipeFindAll(
     max_peaks,
     ...advanced,
     ...directionField(direction),
+    ...spectrumField(source?.metadata),
   });
   return { peaks: res.peaks, rest: [], setAside: false, direction };
 }

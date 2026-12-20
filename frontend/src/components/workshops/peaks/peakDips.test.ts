@@ -82,6 +82,11 @@ describe("planFind", () => {
     expect(plan.path).toBe("/api/peaks/find");
     expect(plan.extras).toMatchObject({ direction: "down" });
   });
+  it("asks a spectrum for its own resolution, and nothing else for other data", () => {
+    expect(planFind({ technique: "spectroscopy" }, {}, prefs).extras).toEqual({ close_neighbours: true });
+    expect(planFind({ technique: "spectroscopy" }, {}, prefs, "down").extras).toEqual({ direction: "down", close_neighbours: true });
+    expect(planFind({ technique: "magnetometry.mvsh" }, {}, prefs).extras).toEqual({});
+  });
   it("leaves a search for peaks exactly as it was", () => {
     expect(planFind(xrd, {}, prefs).path).toBe("/api/peaks/find-xrd");
     expect(planFind({}, { max_peaks: 4 }, prefs).extras).toEqual({ max_peaks: 4 });

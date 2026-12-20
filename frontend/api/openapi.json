@@ -11395,6 +11395,11 @@
             "title": "Bg Poly Degree",
             "type": "integer"
           },
+          "close_neighbours": {
+            "default": false,
+            "title": "Close Neighbours",
+            "type": "boolean"
+          },
           "dataset": {
             "anyOf": [
               {
@@ -11704,6 +11709,11 @@
             "minimum": 0.0,
             "title": "Bg Poly Degree",
             "type": "integer"
+          },
+          "close_neighbours": {
+            "default": false,
+            "title": "Close Neighbours",
+            "type": "boolean"
           },
           "dataset": {
             "anyOf": [
