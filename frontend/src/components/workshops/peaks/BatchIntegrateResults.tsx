@@ -21,7 +21,7 @@ export default function BatchIntegrateResults({ b }: { b: BatchIntegrateState })
     cell(r.centroid),
     cell(r.fwhm),
     cell(r.height),
-    r.status === "ok" ? "ok" : <span title={r.error ?? undefined} style={{ color: "var(--danger)" }}>{r.error}</span>,
+    r.status === "ok" ? (r.note ? <span title={r.note}>ok ({r.note})</span> : "ok") : <span title={r.error ?? undefined} style={{ color: "var(--danger)" }}>{r.error}</span>,
   ]);
 
   const addTrend = () => {

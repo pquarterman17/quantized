@@ -15,6 +15,7 @@ import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
 import { Button, Select, StatusDot } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
+import BatchColumnMatch from "../analysisselection/BatchColumnMatch";
 import SummaryXPicker from "../analysisselection/SummaryXPicker";
 import { OutOfDateNote, WorkbenchProgress } from "../workbench/WorkbenchParts";
 import PeakBatchTable from "./PeakBatchTable";
@@ -91,6 +92,7 @@ export default function PeakBatchView({ recipes, current, pollMs }: {
           : "Select a dataset whose Y is plotted: the batch fits those columns."}
       </div>
 
+      <div style={{ marginTop: 6 }}><BatchColumnMatch value={b.matchBy} onChange={b.setMatchBy} disabled={busy} /></div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 8 }}>
         <span className="qzk-field-lbl" style={{ margin: 0, flex: 1 }}>
           Datasets ({b.picked.length} picked)

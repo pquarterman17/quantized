@@ -111,7 +111,7 @@ describe("PeakBatchView", () => {
     const table = screen.getByRole("table", { name: "batch results" });
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows.map((r) => r.getAttribute("data-status"))).toEqual(["converged", "converged", "error", "converged", "converged"]);
-    expect(rows[2]).toHaveTextContent('no column named "I"');
+    expect(rows[2]).toHaveTextContent('needs I; this sheet has ');
   });
 
   it("labels the objective honestly and explains every missing error", async () => {
@@ -201,7 +201,7 @@ describe("PeakBatchView", () => {
     const lines = (await blob.text()).split("\n");
     expect(lines[0]).toMatch(/^dataset,peak,shape,status,error,center,center_stderr/);
     expect(lines).toHaveLength(6);
-    expect(lines[3]).toContain('scan b,,,error,"no column named ""I"""');
+    expect(lines[3]).toContain('scan b,,,error,"needs I; this sheet has ');
   });
 
   it("adds the table to the library with the recipe and sources as provenance", async () => {
@@ -363,7 +363,7 @@ describe("PeakBatchView", () => {
     const [blob] = saveMock.mock.calls[0] as [Blob, string];
     const lines = (await blob.text()).split("\n").slice(1);
     const header = (await blob.text()).split("\n")[0].split(",");
-    const centres = lines.map((l) => l.split(",")[header.indexOf("center")]);
+    const centres = lines.map((l) => l.replace(/"([^"]|"")*"/g, "q").split(",")[header.indexOf("center")]); // the error row's reason is quoted and holds commas
     expect(centres).toEqual(["4", "4", "2.01", "2.01", ""]);
   });
 

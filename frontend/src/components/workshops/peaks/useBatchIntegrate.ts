@@ -20,6 +20,7 @@
 //
 // Store access by selector only (architecture.test.ts's getState ratchet).
 
+import type { MatchBy } from "../../../lib/columnMatch";
 import type { InputX } from "../../../lib/resultInputsRecord";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -67,6 +68,7 @@ interface BatchRun {
   outcomes: SourceOutcome[];
   windows: IntegrateWindow[];
   channels: IntegrateChannels;
+  matchBy: MatchBy;
   baseline: BatchBaseline;
   aligned: boolean;
   metaOf: Map<string, Record<string, unknown>>;
@@ -113,6 +115,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
   const setWindows = (next: IntegrateWindow[]) => { setSeedProblem(null); setWindowsRaw(next); };
   const [baseline, setBaseline] = useState<BatchBaseline>(() => asBaseline(seed?.settings["baseline"]));
   const [align, setAlign] = useState(() => seed?.settings["aligned"] === true);
+  const [matchBy, setMatchBy] = useState<MatchBy>("name");
   const [phase, setPhase] = useState<BatchIntegratePhase>("idle");
   // The failure carries its kind (a typed `Refusal`), not a text to compare.
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -131,7 +134,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
       : picked.length === 0 ? "pick at least one dataset" : windowsProblem(windows);
 
   const stamp = useRunStamp(JSON.stringify([
-    picked, windows, baseline, align, xKey, yKeys, seriesOrder,
+    picked, windows, baseline, align, matchBy, xKey, yKeys, seriesOrder,
     picked.map((id) => datasetInputsToken(datasets.find((d) => d.id === id))),
   ]));
   const stale = run !== null && stamp.stale;
@@ -165,12 +168,12 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
       try {
         const ds = await resolveDataset(dsId);
         if (!ds) throw new Error("the dataset is no longer available");
-        const s = seriesFor(ds, channels);
+        const s = seriesFor(ds, channels, matchBy);
         metaOf.set(dsId, ds.data.metadata ?? {});
         fps.set(dsId, analysisDataFingerprint(ds));
-        xKeys[dsId] = seriesXKey(ds, channels);
+        xKeys[dsId] = seriesXKey(ds, channels, matchBy);
         series.push({ name, x: s.x, y: s.y });
-        outcomes.push({ datasetId: dsId, name, ok: true });
+        outcomes.push({ datasetId: dsId, name, ok: true, ...(s.notes.length ? { note: s.notes.join("; ") } : {}) });
       } catch (e) {
         outcomes.push({ datasetId: dsId, name, ok: false, error: e instanceof Error ? e.message : "could not read the dataset" });
       }
@@ -196,7 +199,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
     if (!live()) return;
     stamp.record(launchKey);
     setRun({
-      rows: batchIntegrateRows(outcomes, res, ws), outcomes, windows: ws, channels, baseline,
+      rows: batchIntegrateRows(outcomes, res, ws), outcomes, windows: ws, channels, matchBy, baseline,
       aligned: res?.aligned ?? false, metaOf, fps, xKeys, ranAt: new Date().toISOString(),
     });
     setPhase("done");
@@ -207,7 +210,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
   };
 
   const buildTrend = (r: BatchRun) => trendStruct(r.rows, r.windows, r.outcomes, r.metaOf, xField ? pathFromId(xField) : null, {
-    baseline: r.baseline, aligned: r.aligned, ranAt: r.ranAt, channels: { x: r.channels.xLabel, y: r.channels.yLabel },
+    baseline: r.baseline, aligned: r.aligned, ranAt: r.ranAt, matchBy: r.matchBy, channels: { x: r.channels.xLabel, y: r.channels.yLabel },
   });
   // Replace's column check (lane RPL) runs before the button, on the table it would write.
   const primaryId = run?.outcomes.find((o) => o.ok && run.fps.has(o.datasetId))?.datasetId;
@@ -230,7 +233,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
     const outcome = commitBatchTable({
       producer: BATCH_INTEGRATE_PRODUCER,
       sources: run.outcomes.filter((o) => o.ok && run.fps.has(o.datasetId)).map((o) => ({ id: o.datasetId, computedOn: run.fps.get(o.datasetId)! })),
-      settings: { windows: run.windows, baseline: run.baseline, aligned: run.aligned, xField, y: run.channels.yLabel },
+      settings: { windows: run.windows, baseline: run.baseline, aligned: run.aligned, xField, y: run.channels.yLabel, matchBy: run.matchBy },
       reopenExtra: { channels: run.channels },
       xKey: run.xKeys,
       name: `Integrated ${run.channels.yLabel}${vs} (${data.time.length} datasets)`,
@@ -245,7 +248,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
     togglePicked: (dsId: string) => setPicked((p) => (p.includes(dsId) ? p.filter((x) => x !== dsId) : [...p, dsId])),
     seedProblem, windows, setWindows, seedWindows: windowsFromPeaks(seedPeaks), roi,
     baseline, setBaseline, align, setAlign,
-    channels, block, busy, phase, error, refusal: failure?.refusal === true, stale,
+    channels, matchBy, setMatchBy, block, busy, phase, error, refusal: failure?.refusal === true, stale,
     rows: run?.rows ?? null, fields, xField, setXField,
     start, exportCsv, addTrend,
   };

@@ -25,6 +25,7 @@
 //
 // Store access by selector only (architecture.test.ts's getState ratchet).
 
+import type { MatchBy } from "../../../lib/columnMatch";
 import type { InputX } from "../../../lib/resultInputsRecord";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -86,6 +87,8 @@ export type BatchPhase = "idle" | "preparing" | "fitting" | "cancelling" | "done
 export interface BatchRun {
   recipe: PeakRecipe;
   channels: BatchChannels;
+  /** How other sheets were bound to the channels: by name (default) or position. */
+  matchBy: MatchBy;
   sources: { id: string; name: string }[];
   /** Each read dataset's analysis-view fingerprint at run time (the commit's staleness basis). */
   fps: Record<string, string>;
@@ -105,6 +108,8 @@ export interface PeakBatchState {
   togglePicked: (id: string) => void;
   setPicked: (ids: string[]) => void;
   channels: BatchChannels | null;
+  matchBy: MatchBy;
+  setMatchBy: (m: MatchBy) => void;
   /** Why Run is disabled right now, or null. */
   block: string | null;
   /** Opened from a committed table: the recorded recipe is gone or has changed since (else null). */
@@ -149,6 +154,7 @@ export function usePeakBatch(recipes: readonly PeakRecipe[], initialRecipe: stri
   const [pickedRaw, setPicked] = useState<string[]>(() => (seed ? [...seed.sourceIds] : active ? [active.id] : []));
   // A dataset deleted from the library since it was picked is not counted.
   const picked = useMemo(() => pickedRaw.filter((id) => datasets.some((d) => d.id === id)), [pickedRaw, datasets]);
+  const [matchBy, setMatchBy] = useState<MatchBy>("name");
   const [phase, setPhase] = useState<BatchPhase>("idle");
   const [progress, setProgress] = useState({ done: 0, total: 0, message: "" });
   const [error, setError] = useState<string | null>(null);
@@ -194,7 +200,7 @@ export function usePeakBatch(recipes: readonly PeakRecipe[], initialRecipe: stri
   // worksheet, whose columns are the table's, not a channel change). The
   // channel test is by name, so another worksheet plotting the same columns
   // keeps the table.
-  const settingsKey = JSON.stringify(recipe);
+  const settingsKey = JSON.stringify([recipe, matchBy]);
   const ranKey = useRef<string | null>(null);
   const ownTables = useRef<Set<string>>(new Set());
   const terminal = phase === "done" || phase === "cancelled" || phase === "failed";
@@ -255,9 +261,9 @@ export function usePeakBatch(recipes: readonly PeakRecipe[], initialRecipe: stri
           const ds = await resolveDataset(dsId);
           if (!ds) return { ok: false, error: "the dataset is no longer available" };
           fps[dsId] = analysisDataFingerprint(ds);
-          xKeys[dsId] = batchXKey(ds, channels);
+          xKeys[dsId] = batchXKey(ds, channels, matchBy);
           // Each dataset is weighted by its OWN error column (./peakBatchPrep batchErrKeys).
-          return await prepareBatchItem(ds, recipe, channels, batchErrKeys(ds, active?.id ?? null, errKeys));
+          return await prepareBatchItem(ds, recipe, channels, batchErrKeys(ds, active?.id ?? null, errKeys), matchBy);
         } catch (e) {
           return { ok: false, error: `could not load the dataset: ${e instanceof Error ? e.message : "unknown error"}` };
         }
@@ -310,7 +316,7 @@ export function usePeakBatch(recipes: readonly PeakRecipe[], initialRecipe: stri
           return !d || !!d.pending || analysisDataFingerprint(d) !== fps[i];
         });
         const runInfo: BatchRun = {
-          recipe, channels, sources: ids.map((i) => ({ id: i, name: names.get(i) ?? i })), fps, xKeys, ranAt: new Date().toISOString(),
+          recipe, channels, matchBy, sources: ids.map((i) => ({ id: i, name: names.get(i) ?? i })), fps, xKeys, ranAt: new Date().toISOString(),
           data: datasetsInputsToken(fitted, now), changed,
         };
         setResults(mergeBatch(preps, job));
@@ -413,7 +419,7 @@ export function usePeakBatch(recipes: readonly PeakRecipe[], initialRecipe: stri
   // Replace's column check (lane RPL) runs before the button, on the table it would write.
   const primaryId = ran?.sources.find((s) => s.id in ran.fps)?.id;
   const tableLabels = useMemo(() => (results && ran && !stale
-    ? batchDataStruct(batchTableRows(results), { recipeName: ran.recipe.name, recipe: ran.recipe, sources: ran.sources, ranAt: ran.ranAt }).labels
+    ? batchDataStruct(batchTableRows(results), { recipeName: ran.recipe.name, recipe: ran.recipe, sources: ran.sources, ranAt: ran.ranAt, matchBy: ran.matchBy }).labels
     : null), [results, ran, stale]);
   useReplaceLayoutBlock(PEAK_BATCH_PRODUCER.id, primaryId, tableLabels);
 
@@ -427,7 +433,7 @@ export function usePeakBatch(recipes: readonly PeakRecipe[], initialRecipe: stri
       }), choice)
       : undefined;
     const data = batchDataStruct(rows, {
-      recipeName: ran.recipe.name, recipe: ran.recipe, sources: ran.sources, ranAt: ran.ranAt,
+      recipeName: ran.recipe.name, recipe: ran.recipe, sources: ran.sources, ranAt: ran.ranAt, matchBy: ran.matchBy,
     }, x);
     const note = x ? summaryXNote(x) : "";
     if (note) setStatus(`batch table: ${note}`);
@@ -438,7 +444,7 @@ export function usePeakBatch(recipes: readonly PeakRecipe[], initialRecipe: stri
     const outcome = commitBatchTable({
       producer: PEAK_BATCH_PRODUCER,
       sources: ran.sources.filter((s) => s.id in ran.fps).map((s) => ({ id: s.id, computedOn: ran.fps[s.id] })),
-      settings: { recipe: ran.recipe.name, x: choice ?? null },
+      settings: { recipe: ran.recipe.name, x: choice ?? null, matchBy: ran.matchBy },
       reopenExtra: { channels: ran.channels, recipeDigest: recipeDigest(ran.recipe) },
       xKey: ran.xKeys,
       name: `Peak batch — ${ran.recipe.name} (${n} dataset${n === 1 ? "" : "s"})`,
@@ -457,6 +463,8 @@ export function usePeakBatch(recipes: readonly PeakRecipe[], initialRecipe: stri
     togglePicked: (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
     setPicked,
     channels,
+    matchBy,
+    setMatchBy,
     block,
     recipeNote,
     phase,
