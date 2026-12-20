@@ -34,6 +34,7 @@ FIT_MODELS: dict[str, dict[str, Any]] = {}
 def register_model(
     name: str, category: str, fcn: ModelFn, param_names: list[str],
     p0: list[float], lb: list[float], ub: list[float], hard: tuple[int, ...] = (),
+    scan: bool = True,
 ) -> None:
     """Register ``name``. ``hard`` lists the parameters whose registered bounds
     are the model's DOMAIN (it is undefined outside them, e.g. a pseudo-Voigt
@@ -42,6 +43,7 @@ def register_model(
     FIT_MODELS[name] = {
         "fcn": fcn, "category": category, "paramNames": param_names,
         "p0": p0, "lb": lb, "ub": ub, "nParams": len(p0), "hard": tuple(hard),
+        "scan": scan,
     }
 
 
@@ -240,6 +242,7 @@ from . import (  # noqa: E402, F401
     fit_models_origin_power,
     fit_models_origin_rational,
     fit_models_origin_wave,
+    fit_models_sans,
     fit_models_special,
 )
 from .fit_models_origin_dsl import register_all  # noqa: E402

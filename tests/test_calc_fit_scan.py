@@ -73,7 +73,8 @@ def test_default_candidates_applies_n_over_3_cut() -> None:
 def test_default_candidates_large_n_includes_everything_but_the_excluded_origin_set() -> None:
     max_k = max(spec["nParams"] for spec in FIT_MODELS.values())
     names = default_candidates(3 * max_k + 3)
-    assert set(names) == set(FIT_MODELS) - set(ORIGIN_MODELS_NOT_IN_DEFAULT_SCAN)
+    not_scanned = {n for n, spec in FIT_MODELS.items() if not spec.get("scan", True)}  # the SANS models
+    assert set(names) == set(FIT_MODELS) - set(ORIGIN_MODELS_NOT_IN_DEFAULT_SCAN) - not_scanned
 
 
 # The MATLAB-parity registry: the default scan before the Origin library landed.

@@ -1,0 +1,91 @@
+"""Small-angle scattering form-factor models for the Curve Fit list (category "SANS").
+
+``x`` is Q in 1/Å and the lengths are in Å; ``I`` comes out in 1/cm. Not
+smeared by instrument resolution. Registered with ``scan=False``: they are
+fitted by name, never in the default scan.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+from numpy.typing import NDArray
+
+from .fit_models import register_model
+from .sans_form_factors import cylinder_intensity, shell_intensity, sphere_intensity
+
+_INF = float("inf")
+Arr = NDArray[np.float64]
+
+
+def _sphere(x: Arr, p: Arr) -> Arr:
+    return sphere_intensity(x, p[0], p[1], p[2], p[3], p[4])
+
+
+def _shell(x: Arr, p: Arr) -> Arr:
+    return shell_intensity(x, p[0], p[1], p[2], p[3], p[4], p[5])
+
+
+def _cylinder(x: Arr, p: Arr) -> Arr:
+    return cylinder_intensity(x, p[0], p[1], p[2], p[3], p[4])
+
+
+def _reg(
+    name: str,
+    fcn: Any,
+    names: list[str],
+    p0: list[float],
+    lb: list[float],
+    ub: list[float],
+    hard: tuple[int, ...],
+) -> None:
+    register_model(name, "SANS", fcn, names, p0, lb, ub, hard=hard, scan=False)
+
+
+_reg(
+    "SANS sphere",
+    _sphere,
+    [
+        "scale (volume fraction)",
+        "radius (Å)",
+        "contrast (1e-6 Å⁻²)",
+        "radius spread (σ/R)",
+        "background (cm⁻¹)",
+    ],
+    [0.01, 50.0, 3.0, 0.0, 0.0],
+    [0, 0, -_INF, 0, -_INF],
+    [_INF, _INF, _INF, 0.5, _INF],
+    (1, 3),
+)
+_reg(
+    "SANS spherical shell",
+    _shell,
+    [
+        "scale (volume fraction)",
+        "core radius (Å)",
+        "shell thickness (Å)",
+        "core contrast (1e-6 Å⁻²)",
+        "shell contrast (1e-6 Å⁻²)",
+        "background (cm⁻¹)",
+    ],
+    [0.01, 40.0, 10.0, 0.0, 3.0, 0.0],
+    [0, 0, 0, -_INF, -_INF, -_INF],
+    [_INF] * 6,
+    (1, 2),
+)
+_reg(
+    "SANS cylinder",
+    _cylinder,
+    [
+        "scale (volume fraction)",
+        "radius (Å)",
+        "length (Å)",
+        "contrast (1e-6 Å⁻²)",
+        "background (cm⁻¹)",
+    ],
+    [0.01, 20.0, 200.0, 3.0, 0.0],
+    [0, 0, 0, -_INF, -_INF],
+    [_INF] * 5,
+    (1, 2),
+)
