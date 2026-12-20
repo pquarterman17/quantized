@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import matplotlib
 import numpy as np
+import pytest
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from quantized.calc.figure_errorbars import apply_error_bars, crowded_bars  # noqa: E402
+from quantized.calc.figure_errorbars import apply_error_bars, crowd_alpha, crowded_bars  # noqa: E402
 
 
 def _draw(n: int, style: dict | None = None) -> tuple[float, float, float | None]:
@@ -34,7 +35,17 @@ def _draw(n: int, style: dict | None = None) -> tuple[float, float, float | None
 
 def test_dense_bars_are_thinner_capless_and_lighter() -> None:
     width, caps, alpha = _draw(6913)
-    assert width == 0.5 and caps == 0 and alpha == 0.35
+    assert width == 0.5 and caps == 0
+    assert alpha is not None and alpha < 0.05  # 14 bars to a pixel column: each is faint
+    per_px = 6913 / (0.775 * 6.4 * 72 / 0.75)  # the default axes box
+    total = 1 - (1 - alpha) ** per_px  # together they come to 30 %
+    assert total == pytest.approx(0.3, abs=0.03)
+
+
+def test_the_bars_of_a_pixel_column_add_up_to_thirty_percent() -> None:
+    for k in (1.0, 4.0, 14.5, 100.0):
+        assert 1 - (1 - crowd_alpha(k)) ** k == pytest.approx(0.3)
+    assert crowd_alpha(0.3) == pytest.approx(0.3)
 
 
 def test_a_sparse_series_is_drawn_as_before() -> None:

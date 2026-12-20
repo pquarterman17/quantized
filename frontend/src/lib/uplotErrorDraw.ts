@@ -9,7 +9,7 @@ import type uPlot from "uplot";
 
 import type { ErrorSpan } from "./errorbars";
 import type { ErrorBarPaint } from "./uplotErrorRange";
-import { CROWD_ALPHA, CROWD_WIDTH, crowdedBars } from "./errorBarCrowd";
+import { CrowdBand, crowdedBars } from "./errorBarCrowd";
 import { drawErrorBoxes, drawsErrorBox } from "./uplotErrorBox";
 import { isErrorBand } from "./uplotErrorRange";
 
@@ -57,13 +57,6 @@ export function offLogScale(u: uPlot, key: string, v: number): boolean {
   return (u.scales?.[key]?.distr as number | undefined) === 3 && !(v > 0);
 }
 
-/** Thin a crowded column's bars so the line reads (lib/errorBarCrowd.ts); returns the cap to draw with (none). */
-function crowdInk(u: uPlot): number {
-  u.ctx.lineWidth = CROWD_WIDTH;
-  u.ctx.globalAlpha = CROWD_ALPHA;
-  return 0;
-}
-
 /** `errorBarsPlugin`'s draw: symmetric vertical whiskers per column. `under`: the pass before the series are stroked,
  *  which draws the crowded columns only (the ordinary pass draws the others, over their line, as ever). */
 export function drawErrorBars(u: uPlot, errorsByCol: Map<number, (number | null)[]>, color: string, capHalfWidth: number, under = false): void {
@@ -76,10 +69,10 @@ export function drawErrorBars(u: uPlot, errorsByCol: Map<number, (number | null)
     const crowded = crowdedBars(u, col);
     if (crowded !== under) continue;
     u.ctx.globalAlpha = 1;
-    const styled = styleErrorDraw(u, col, color, capHalfWidth); // gap audit 2 #6
-    const cap = crowded ? crowdInk(u) : styled;
+    const cap = styleErrorDraw(u, col, color, capHalfWidth); // gap audit 2 #6
     const scaleKey = u.series[col]?.scale ?? "y";
     const shift = sideShift(u, col);
+    const band = crowded ? new CrowdBand() : null; // a crowded column is painted as one band (lib/errorBarCrowd.ts)
     for (let i = 0; i < xs.length; i++) {
       const x = xs[i];
       const y = ys[i];
@@ -89,6 +82,7 @@ export function drawErrorBars(u: uPlot, errorsByCol: Map<number, (number | null)
       const px = u.valToPos(x, "x", true) + shift;
       const pHi = u.valToPos(y + e, scaleKey, true);
       const pLo = u.valToPos(y - e, scaleKey, true);
+      if (band) { band.add(px, pLo, pHi); continue; }
       ctx.beginPath();
       ctx.moveTo(px, pLo);
       ctx.lineTo(px, pHi);
@@ -100,6 +94,7 @@ export function drawErrorBars(u: uPlot, errorsByCol: Map<number, (number | null)
       }
       ctx.stroke();
     }
+    band?.paint(ctx);
   }
   ctx.restore();
 }
@@ -116,8 +111,7 @@ export function drawErrorSpans(u: uPlot, spansByCol: Map<number, ErrorSpan[]>, c
     const crowded = !boxed && crowdedBars(u, col);
     if (crowded !== under) continue;
     u.ctx.globalAlpha = 1;
-    const styled = styleErrorDraw(u, col, color, capHalfWidth); // gap audit 2 #6
-    const cap = crowded ? crowdInk(u) : styled;
+    const cap = styleErrorDraw(u, col, color, capHalfWidth); // gap audit 2 #6
     if (boxed) {
       drawErrorBoxes(u, col, spans); // plan item 24: a rectangle, no crossbars
       continue;
@@ -126,6 +120,7 @@ export function drawErrorSpans(u: uPlot, spansByCol: Map<number, ErrorSpan[]>, c
     const shift = sideShift(u, col);
     for (const span of spans) {
       if (span.axis === "y" && isErrorBand(u, col)) continue;
+      const band = crowded && span.axis === "y" ? new CrowdBand() : null; // one band for the column (lib/errorBarCrowd.ts)
       for (let i = 0; i < xs.length; i++) {
         const x = xs[i];
         const y = ys[i];
@@ -134,12 +129,13 @@ export function drawErrorSpans(u: uPlot, spansByCol: Map<number, ErrorSpan[]>, c
         if (x == null || y == null || (up == null && dn == null)) continue;
         if ((up ?? 0) === 0 && (dn ?? 0) === 0) continue; // zero-length both ways: nothing to draw, not a cap tick on the point
         if (offLogScale(u, "x", x) || offLogScale(u, scaleKey, y)) continue;
-        ctx.beginPath();
         if (span.axis === "y") {
           const py = u.valToPos(y, scaleKey, true);
           const pHi = up == null ? py : u.valToPos(y + up, scaleKey, true);
           const pLo = dn == null ? py : u.valToPos(y - dn, scaleKey, true);
           const px = u.valToPos(x, "x", true) + shift;
+          if (band) { band.add(px, pLo, pHi); continue; }
+          ctx.beginPath();
           ctx.moveTo(px, pLo);
           ctx.lineTo(px, pHi);
           if (cap > 0) {
@@ -149,6 +145,7 @@ export function drawErrorSpans(u: uPlot, spansByCol: Map<number, ErrorSpan[]>, c
             ctx.lineTo(px + cap, pLo);
           }
         } else {
+          ctx.beginPath();
           const px = u.valToPos(x, "x", true);
           const pR = up == null ? px : u.valToPos(x + up, "x", true);
           const pL = dn == null ? px : u.valToPos(x - dn, "x", true);
@@ -164,6 +161,7 @@ export function drawErrorSpans(u: uPlot, spansByCol: Map<number, ErrorSpan[]>, c
         }
         ctx.stroke();
       }
+      band?.paint(ctx);
     }
   }
   ctx.restore();

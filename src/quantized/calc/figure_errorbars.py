@@ -69,23 +69,30 @@ def error_bar_style(spec: Mapping[str, Any] | None) -> tuple[float, float, str |
 #: error to every point and the bars would bury it as one solid band.
 _CROWD_PX = 3.0
 _CROWD_WIDTH = 0.5
-_CROWD_ALPHA = 0.35
+_CROWD_TOTAL = 0.3  # the opacity the bars stacked in one pixel column add up to
 _PT_PER_PX = 0.75  # one CSS px in points
 
 
 def _styled_on_purpose(spec: Mapping[str, Any] | None) -> bool:
-    """A cap, width or colour the series set itself (an Origin figure, the Inspector): never thinned."""
+    """A cap, width or colour the series set itself (Origin figure, Inspector): never thinned."""
     if not isinstance(spec, Mapping):
         return False
     return any(
-        _points(spec.get(k), lo) is not None for k, lo in (("error_cap", 0.0), ("error_width", 0.01))
+        _points(spec.get(k), lo) is not None
+        for k, lo in (("error_cap", 0.0), ("error_width", 0.01))
     ) or bool(isinstance(spec.get("error_color"), str) and spec.get("error_color"))
 
 
-def crowded_bars(ax: Any, xv: NDArray[np.float64], spec: Mapping[str, Any] | None) -> bool:
-    """Whether the bars of a series with ``xv`` stand closer than ``_CROWD_PX`` across the axes."""
+def crowd_alpha(per_px: float) -> float:
+    """One bar's opacity when ``per_px`` bars fall in each CSS px (at least one)."""
+    return float(1.0 - (1.0 - _CROWD_TOTAL) ** (1.0 / max(1.0, per_px)))
+
+
+def crowd_of(ax: Any, xv: NDArray[np.float64], spec: Mapping[str, Any] | None) -> float | None:
+    """The bars per CSS px of a series with ``xv`` when they stand closer than ``_CROWD_PX`` across
+    the axes, else ``None``."""
     if _styled_on_purpose(spec):
-        return False
+        return None
     n = int(np.count_nonzero(np.isfinite(xv)))
     real = getattr(ax, "real", ax)
     try:
@@ -94,8 +101,13 @@ def crowded_bars(ax: Any, xv: NDArray[np.float64], spec: Mapping[str, Any] | Non
         size = real.figure.get_size_inches()
         points = float(box.height * size[1] if turned else box.width * size[0]) * 72.0
     except (AttributeError, TypeError, ValueError):
-        return False  # a minimal axes stand-in: draw as before
-    return n > 0 and points / _PT_PER_PX / n < _CROWD_PX
+        return None  # a minimal axes stand-in: draw as before
+    css = points / _PT_PER_PX
+    return n / css if n > 0 and css / n < _CROWD_PX else None
+
+
+def crowded_bars(ax: Any, xv: NDArray[np.float64], spec: Mapping[str, Any] | None) -> bool:
+    return crowd_of(ax, xv, spec) is not None
 
 
 def _mags(raw: Any, n: int) -> NDArray[np.float64] | None:
@@ -276,8 +288,8 @@ def apply_error_bars(
             if xerr is None:
                 continue
         side = side_geometry(placed[i], slot or 1.0) if placed and i < len(placed) else None
-        crowded = crowded_bars(ax, np.asarray(xv, dtype=float), style)
-        if crowded:  # thinner, no caps, lighter: the line reads through them
+        crowd = crowd_of(ax, np.asarray(xv, dtype=float), style)
+        if crowd is not None:  # thinner, no caps, lighter: the line reads through them
             capsize, elinewidth = 0.0, elinewidth * _CROWD_WIDTH
         container = ax.errorbar(
             np.asarray(xv, dtype=float) + side[1] if side else xv,
@@ -289,7 +301,7 @@ def apply_error_bars(
             elinewidth=elinewidth,
             capsize=capsize,
             zorder=1,  # behind the series line, so data stays legible
-            **({"alpha": _CROWD_ALPHA} if crowded else {}),
+            **({"alpha": crowd_alpha(crowd)} if crowd is not None else {}),
         )
         # matplotlib returns an ErrorbarContainer -- a tuple subclass of
         # (data_line, caplines, barlinecols). A minimal axes stand-in (the
