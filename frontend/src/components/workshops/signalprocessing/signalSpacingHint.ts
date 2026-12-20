@@ -17,11 +17,16 @@ export function evenlySpaced(x: readonly number[]): boolean {
   return dx.every((d) => Math.abs(d - median) <= tol + 1e-3 * median);
 }
 
-/** The preview error, explained when rows left out are the cause. `useAllRows`: the run already reads every row. */
-export function spacingErrorWithCause(error: string | null, ds: Dataset | null, useAllRows: boolean): string | null {
+/** The preview error, explained when rows left out are the cause. `useAllRows`: the run already reads every row.
+ *  `ways` words the options the tool offers: its resample checkbox, and whether it has a "Use excluded/filtered rows" one
+ *  (the Spectrogram has not: it always reads the analysis view). */
+export function spacingErrorWithCause(
+  error: string | null, ds: Dataset | null, useAllRows: boolean,
+  ways: { resampleLabel: string; offersAllRows: boolean } = { resampleLabel: "Resample an irregular monotonic X grid", offersAllRows: true },
+): string | null {
   if (!error || !ds || useAllRows || !/X spacing is not uniform/.test(error)) return error;
   const left = droppedRows(ds).size;
   if (left === 0 || !evenlySpaced(ds.data.time)) return error;
   const plural = left === 1 ? "" : "s";
-  return `${error}. ${left} excluded or filtered-out row${plural} ${left === 1 ? "is" : "are"} left out of this run, and that opens the gap in X (the worksheet itself is evenly spaced). Either tick "Resample an irregular monotonic X grid" (the gap is interpolated) or tick "Use excluded/filtered rows" (the row is read and the spacing is even again).`;
+  return `${error}. ${left} excluded or filtered-out row${plural} ${left === 1 ? "is" : "are"} left out of this run, and that opens the gap in X (the worksheet itself is evenly spaced). Tick "${ways.resampleLabel}" (the gap is interpolated)${ways.offersAllRows ? ' or tick "Use excluded/filtered rows" (the row is read and the spacing is even again).' : ", or un-exclude the row."}`;
 }
