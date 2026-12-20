@@ -150,11 +150,11 @@ def draw_legend(
 
 
 def _legend(ax: Any, found: Sequence[Any], **kw: Any) -> Any:
-    """``ax.legend(**kw)`` for the labelled artists ``found``. With none, matplotlib still draws
-    its empty legend (a bare box where the frame is on) but logs "No artists with labels found to
-    put in legend" for it: hand it the empty list itself, which draws the same legend and says
-    nothing."""
-    return ax.legend(**kw) if found else ax.legend(handles=[], **kw)
+    """``ax.legend(**kw)`` for the labelled artists ``found``; ``None`` when there is nothing to
+    list and no title (matplotlib would draw an empty little box), as on the canvas."""
+    if found:
+        return ax.legend(**kw)
+    return ax.legend(handles=[], **kw) if kw.get("title") else None
 
 
 def _draw_first(
