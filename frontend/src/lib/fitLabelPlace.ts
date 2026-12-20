@@ -8,6 +8,8 @@
 // emptiest of the four (a decay's label goes top right, a rise's top left), so
 // the text does not sit on the curve it describes.
 
+import type { TablePoints } from "./tableAutoFit";
+
 export type LabelCorner = true | "tr" | "bl" | "br";
 
 export interface LabelPlace {
@@ -149,4 +151,40 @@ export function fitTableSpot(
   }
   const at = best ?? want;
   return { at: [at[0], at[1], w, h], clear: best !== null && bestKey[0] === 0 };
+}
+
+type Box = readonly [number, number, number, number];
+/** Clearance (px) between a table and a drawn curve. */
+const CLEAR_PX = 6;
+
+const inkUnder = (p: TablePoints, l: number, t: number, w: number, h: number): number => {
+  const mu = CLEAR_PX / p.frame!.w, mv = CLEAR_PX / p.frame!.h;
+  let n = 0;
+  for (let i = 0; i < p.x.length; i++) if (p.x[i]! > l - mu && p.x[i]! < l + w + mu && p.y[i]! > t - mv && p.y[i]! < t + h + mv) n++;
+  return n;
+};
+
+/** Whether a drawn curve (`points.frame`) runs under or right beside the box `at` ([left, top, width, height]). */
+export const coversInk = (points: TablePoints, at: Box): boolean => inkUnder(points, ...at) > 0;
+
+/** `fitTableSpot` over the curves as they are DRAWN (`points.frame`, lib/plotInk): the clear place nearest a corner (top right first, as
+ *  for a label), off `taken` (boxes left, top, right, bottom); with none, the place over least ink. */
+export function frameTableSpot(points: TablePoints, size: readonly [number, number], taken: readonly Box[] = []): { at: [number, number, number, number]; clear: boolean } {
+  const [w, h] = size;
+  const right = 1 - w - 0.02, low = 1 - h - 0.02;
+  const corners = [[right, 0.02], [0.02, 0.02], [right, low], [0.02, low]] as const;
+  let best: [number, number] = [corners[0][0], corners[0][1]];
+  let bestKey = [Infinity, Infinity];
+  const n = 32;
+  for (let i = 0; i <= n; i++) {
+    for (let j = 0; j <= n; j++) {
+      const l = 0.02 + ((right - 0.02) * i) / n;
+      const t = 0.02 + ((low - 0.02) * j) / n;
+      if (taken.some(([a, b, c, d]) => l < c && l + w > a && t < d && t + h > b)) continue;
+      const near = Math.min(...corners.map(([a, b], k) => (l - a) ** 2 + (t - b) ** 2 + k * 1e-3));
+      const ink = inkUnder(points, l, t, w, h);
+      if (ink < bestKey[0]! || (ink === bestKey[0] && near < bestKey[1]!)) { best = [l, t]; bestKey = [ink, near]; }
+    }
+  }
+  return { at: [best[0], best[1], w, h], clear: bestKey[0] === 0 };
 }
