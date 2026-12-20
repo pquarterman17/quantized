@@ -222,10 +222,12 @@ def import_bruker_brml(filepath: str | Path) -> DataStruct:
         **_tube_meta(root),
         **(absorber or {}),
     }
-    # Where an absorber stood in the beam the stored value is the counts times its factor
-    # (every value over its factor is a whole number), so the column says so.
-    label = "Intensity (absorber-corrected)" if absorber else "Intensity"
-    return DataStruct.create(x, intensity, labels=[label], units=["counts"], metadata=metadata)
+    # The name stays "Intensity" with an absorber too (as ``io.xrdml`` does for its attenuator):
+    # presets, recipes and batches find the column by it, and a series often mixes both kinds of
+    # scan. ``notes`` says which values are counts times the absorber's factor.
+    return DataStruct.create(
+        x, intensity, labels=["Intensity"], units=["counts"], metadata=metadata
+    )
 
 
 def _absorber_note(route: ET.Element, data: np.ndarray) -> dict[str, Any] | None:
@@ -255,11 +257,11 @@ def _absorber_note(route: ET.Element, data: np.ndarray) -> dict[str, Any] | None
             "absorber_corrected": True,
             "absorber_factor_range": [float(factor.min()), float(factor.max())],
             "absorber_corrected_points": hit,
-            "intensity_note": (
+            "notes": [
                 f"{hit} of {factor.size} points were measured through an absorber and are "
                 f"multiplied by its factor (up to {float(factor.max()):g}): corrected counts, "
                 "not counted ones."
-            ),
+            ],
         }
     return None
 

@@ -121,7 +121,7 @@ def test_fairmat_2thomega(corpus_dir: Path) -> None:
     assert np.all(np.diff(ds.time) > 0)  # monotonic 2theta
     assert np.all(ds.values[:, 0] >= 0)
     # the file names field 1 the absorption factor: 29 points sit behind an 8.3x absorber (S19)
-    assert ds.labels == ("Intensity (absorber-corrected)",)
+    assert ds.labels == ("Intensity",)  # presets and batches match on it
     assert ds.metadata["absorber_factor_range"] == [1.0, 8.3]
     assert ds.metadata["absorber_corrected_points"] == 29
     assert float(ds.values[:, 0].max()) == pytest.approx(495559.8)  # the numbers are as stored
@@ -151,12 +151,12 @@ def _absorber_brml(tmp_path: Path, factors: list[float]) -> Path:
 
 def test_absorber_factor_values_are_not_called_plain_counts(tmp_path: Path) -> None:
     ds = import_bruker_brml(_absorber_brml(tmp_path, [1.0, 1.0, 8.3, 1.0, 1.0]))
-    assert ds.labels == ("Intensity (absorber-corrected)",)
+    assert ds.labels == ("Intensity",)  # presets and batches match on it
     # the numbers are kept as stored
     assert_allclose(ds.values[:, 0], [100.0, 250.0, 900.0 * 8.3, 240.0, 110.0])
     assert ds.metadata["absorber_factor_range"] == [1.0, 8.3]
     assert ds.metadata["absorber_corrected_points"] == 1
-    assert "1 of 5 points" in ds.metadata["intensity_note"]
+    assert "1 of 5 points" in ds.metadata["notes"][0]
 
 
 def test_a_scan_that_never_used_its_absorber_stays_counts(tmp_path: Path) -> None:

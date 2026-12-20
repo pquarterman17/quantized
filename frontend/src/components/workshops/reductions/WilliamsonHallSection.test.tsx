@@ -337,6 +337,7 @@ describe("Williamson-Hall - how the instrument width is used (S19)", () => {
     const note = screen.getByTestId("wh-instrument-note").textContent ?? "";
     expect(note).toMatch(/quadrature/);
     expect(note).toMatch(/Gaussian/);
-    expect(note).toMatch(/Lorentzian/);
+    // B = 0.2, b = 0.1: quadrature leaves 0.173, a Lorentzian pair 0.1, so quadrature removes too little
+    expect(note).toMatch(/Lorentzian peaks it takes off too little/);
   });
 });

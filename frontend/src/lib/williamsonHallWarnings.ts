@@ -50,7 +50,7 @@ export function williamsonHallWarnings(
 
 /** How an entered instrument width is used: the model is a choice, and it is right for one profile shape only. */
 export const INSTRUMENT_IN_QUADRATURE =
-  "The instrument width is taken off in quadrature (measured width squared minus instrument width squared). That is right for Gaussian peaks; for Lorentzian peaks it takes off too much.";
+  "The instrument width is taken off in quadrature (measured width squared minus instrument width squared). That is right for Gaussian peaks; for Lorentzian peaks it takes off too little, so the size reads too small.";
 
 /** With no instrument width entered, part of each measured width is the instrument's and the size comes out too small. */
 export const NO_INSTRUMENT_WIDTH = "No instrument broadening is removed, so the size is a lower limit.";
