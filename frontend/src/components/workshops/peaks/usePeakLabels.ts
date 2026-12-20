@@ -5,6 +5,8 @@
 import { useCallback } from "react";
 
 import { limOr } from "../../../lib/axisLimFields";
+import { livePlot } from "../../../lib/livePlot";
+import { planLiveLabels } from "../../../lib/peakLabelLive";
 import { placeLabels, renderLabelTemplate, DEFAULT_LABEL_TEMPLATE } from "../../../lib/peakLabels";
 import { DEFAULT_REFERENCE_TOLERANCE, usesReferenceTokens } from "../../../lib/peakPhaseMatch";
 import type { Dataset, MultiFitResult, Peak } from "../../../lib/types";
@@ -195,15 +197,24 @@ export function usePeakLabels(
       // linear data units (a linear offset near a log axis's top decade is
       // negligible; the same offset near a weak peak can be several
       // decades too tall).
-      const placements = placeLabels(points, labels, xRange, yRange, st.yScale);
+      // On the live plot every dot goes at its peak and only the text varies (horizontal, or all vertical): lib/peakLabelLive.
+      // Without one (no plot on screen) the older placement stands.
+      const live = livePlot();
+      const lp = live && st.yScale !== "reciprocal" ? planLiveLabels(live, kept.map((r) => ({ text: r.label, center: r.point.x, dip: r.point.below }))) : null;
+      const placements = lp ? null : placeLabels(points, labels, xRange, yRange, st.yScale);
+      const shown = kept.flatMap((_r, i) => (lp && !lp.notes[i] ? [] : [i]));
+      if (lp && lp.leftOut > 0) {
+        toast(`${lp.leftOut} of ${kept.length} label${kept.length === 1 ? " was" : "s were"} left out: no room at ${lp.leftOut === 1 ? "its" : "their"} peak clear of the curve, the other labels, the legend and the frame. A larger Y range gives room.`, "danger");
+      }
+      if (shown.length === 0) return;
 
       // RULING 1/2/3: ordinary annotations via addAnnotation +
       // updateAnnotation (never a new decoration model), one shared groupId
       // for the run, the whole batch folded into ONE undo entry via
       // withHistoryBatch.
       const groupId = nextLabelGroupId();
-      total = kept.length;
-      historyLabel = `label ${kept.length} peak${kept.length === 1 ? "" : "s"}`;
+      total = shown.length;
+      historyLabel = `label ${shown.length} peak${shown.length === 1 ? "" : "s"}`;
       // P4 review finding, round 6: the ONLY re-check that matters is the one
       // immediately before withHistoryBatch itself, with NO await between
       // check and call — resolveDataset above is a real async round trip
@@ -219,11 +230,12 @@ export function usePeakLabels(
       if (rejectIfHistoryBatchRunning(app().historySuppressed)) return;
       await app().withHistoryBatch(historyLabel, async (token) => {
         const store = app();
-        for (let i = 0; i < kept.length; i++) {
-          const pos = placements[i] ?? points[i];
-          const id = store.addAnnotation(pos.x, pos.y, labels[i], token);
+        for (const i of shown) {
+          const note = lp?.notes[i];
+          const pos = note ?? placements?.[i] ?? points[i]!;
+          const id = store.addAnnotation(pos.x, pos.y, labels[i]!, token);
           landed++;
-          store.updateAnnotation(id, { groupId }, token);
+          store.updateAnnotation(id, { groupId, ...(note?.rot ? { look: { rot: note.rot } } : {}) }, token);
         }
       });
     } catch (e: unknown) {
