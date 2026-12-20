@@ -17,7 +17,7 @@ import numpy as np
 
 from quantized.calc.transition_errors import MIN_STABLE, uncertainty
 from quantized.calc.transition_methods import METHOD_LABELS, Analyzer, Fail, Point
-from quantized.calc.transition_series import Branch, noise_sigma, prepare_series
+from quantized.calc.transition_series import MIN_DISTINCT, Branch, noise_sigma, prepare_series
 from quantized.calc.transition_smoother import DERIVATIVE_WIDEN, choose_window
 from quantized.calc.transition_suggest import suggest_method
 
@@ -54,8 +54,39 @@ def _row(
     return row
 
 
+def _too_few(br: Branch, methods: list[str]) -> dict[str, Any]:
+    reason = (
+        f"Only {br.t.size} distinct temperatures ({br.n_rows} rows; repeats at one temperature count "
+        "once); "
+        f"at least {MIN_DISTINCT} are needed to place a transition."
+    )
+    rows = [
+        _row("steepest" if k == "auto" else k, Fail("few", reason), None, [])
+        for k in dict.fromkeys(methods)
+    ]
+    return {
+        "label": br.label,
+        "direction": br.direction,
+        "n_points": int(br.t.size),
+        "n_rows": br.n_rows,
+        "t_min": float(br.t[0]),
+        "t_max": float(br.t[-1]),
+        "window_k": 0.0,
+        "window_auto": True,
+        "spacing_k": float(np.median(np.diff(br.t))),
+        "noise": 0.0,
+        "noise_relative": 0.0,
+        "suggested_method": "steepest",
+        "suggestion_reason": reason,
+        "results": rows,
+        "curve": {"t": [], "m": [], "dmdt": []},
+    }
+
+
 def _branch_rows(br: Branch, methods: list[str], window: float | None, seed: int) -> dict[str, Any]:
     t, m = br.t, br.m
+    if t.size < MIN_DISTINCT:
+        return _too_few(br, methods)
     sigma = max(noise_sigma(t, m), 1e-9 * float(np.ptp(m) or 1.0))
     an = Analyzer(t, m, sigma)
     h_value = choose_window(t, m) if window is None else window / DERIVATIVE_WIDEN

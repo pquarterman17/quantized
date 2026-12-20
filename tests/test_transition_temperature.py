@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
@@ -222,3 +224,46 @@ def test_route_returns_typed_rows_and_rejects_bad_input() -> None:
         ).status_code
         == 422
     )
+
+
+def test_repeats_at_a_stop_count_once_and_too_few_stops_are_refused() -> None:
+    # 14 stops, three readings at each: a paramagnet measured the way an MPMS steps in temperature
+    stops = np.arange(2.0, 16.0)
+    t = np.repeat(stops, 3) + np.tile([0.0, 0.004, -0.003], stops.size)
+    m = 1.0 / t + 0.002 * np.random.default_rng(19).standard_normal(t.size) * 0.01
+    res = transition_temperature(t, m, ["steepest", "fisher"])
+    assert res["branches"][0]["n_points"] == 14 and res["branches"][0]["n_rows"] == 42
+    for row in res["branches"][0]["results"]:
+        assert (
+            not row["ok"] and row["code"] == "few" and "14 distinct temperatures" in row["reason"]
+        )
+
+
+def test_real_mpms_file_peak_matches_an_independent_spline(fixtures_dir: Path) -> None:
+    """mpms_mvst.dat (MPMS3 M(T) at 1 kOe) has one clear maximum near 11.5 K."""
+    from scipy.interpolate import UnivariateSpline
+
+    from quantized.io.qd import import_mpms
+
+    ds = import_mpms(fixtures_dir / "mpms_mvst.dat")
+    t, m = np.asarray(ds.time, dtype=float), np.asarray(ds.values[:, 0], dtype=float)
+    res = transition_temperature(t, m, ["auto"])
+    row = _row(res)
+    assert res["suggested_method"] == "chi_peak" and row["ok"], row["reason"]
+    d2 = m[:-2] - 2 * m[1:-1] + m[2:]
+    sigma = 1.4826 * np.median(np.abs(d2 - np.median(d2))) / np.sqrt(6)
+    spline = UnivariateSpline(t, m, k=4, s=t.size * sigma**2)
+    grid = np.linspace(t[0] + 3, t[-1] - 3, 20000)
+    independent = float(grid[np.argmax(spline(grid))])
+    assert abs(row["t"] - independent) < max(2 * row["err"], 0.5)
+    assert 0 < row["err"] < 1.5
+
+
+def test_real_six_row_zfc_file_is_too_short_to_analyse(fixtures_dir: Path) -> None:
+    from quantized.io.registry import import_auto
+
+    ds = import_auto(fixtures_dir / "mpms_zfc_classic.dat")
+    res = transition_temperature(
+        np.asarray(ds.time, dtype=float), np.asarray(ds.values[:, 0], dtype=float)
+    )
+    assert res["branches"] == [] and any("usable rows" in n for n in res["notes"])

@@ -19,10 +19,19 @@ from numpy.typing import NDArray
 
 from quantized.calc.magnetometry_branches import split_runs
 
-__all__ = ["Branch", "MIN_BRANCH_POINTS", "Prepared", "noise_sigma", "prepare_series"]
+__all__ = [
+    "Branch",
+    "MIN_BRANCH_POINTS",
+    "MIN_DISTINCT",
+    "Prepared",
+    "noise_sigma",
+    "prepare_series",
+]
 
 #: A run with fewer points than this is not analysed (a settle after a turn, a stray row).
 MIN_BRANCH_POINTS = 12
+#: A branch with fewer distinct temperatures than this cannot place a transition.
+MIN_DISTINCT = 20
 #: ... nor one that covers less than this share of the whole temperature span.
 _MIN_RUN_SPAN = 0.05
 
@@ -47,14 +56,24 @@ class Prepared:
 def _collapse(
     t: NDArray[np.float64], m: NDArray[np.float64]
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """Sort by temperature and average rows that share one (to a billionth of the span)."""
+    """Sort by temperature and average rows that share one.
+
+    Rows sharing a temperature to a billionth of the span are always averaged. When the
+    file measures at a few set temperatures and repeats there (the median step is under a
+    twentieth of the mean step), rows within a quarter of the mean step are one stop and
+    are averaged too: a derivative over three readings at one stop is not a slope.
+    """
     order = np.argsort(t, kind="stable")
     t, m = t[order], m[order]
     span = float(t[-1] - t[0])
     if span <= 0:
         return t, m
-    key = np.round((t - t[0]) / (span * 1e-9))
-    start = np.flatnonzero(np.r_[True, np.diff(key) != 0])
+    gaps = np.diff(t)
+    mean_gap = span / max(t.size - 1, 1)
+    tol = span * 1e-9
+    if t.size > 10 and float(np.median(gaps)) < mean_gap / 20.0:
+        tol = max(tol, mean_gap / 4.0)
+    start = np.flatnonzero(np.r_[True, gaps > tol])
     if start.size == t.size:
         return t, m
     stop = np.r_[start[1:], t.size]

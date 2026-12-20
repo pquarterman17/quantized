@@ -29,7 +29,7 @@ __all__ = [
     "median_spacing",
 ]
 
-MIN_WINDOW_POINTS = 11
+MIN_WINDOW_POINTS = 7
 DERIVATIVE_WIDEN = 1.5
 
 
