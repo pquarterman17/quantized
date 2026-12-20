@@ -92,7 +92,7 @@ describe("buildOpts — multi-series y-axis title", () => {
       { label: "V", unit: "V" },
       { label: "fit", unit: "", overlay: true },
       { label: "R1 (selected)", unit: "ohm", kind: "points", selected: true },
-      { label: "R1 (excluded)", unit: "ohm", kind: "points", muted: true },
+      { label: "R1 (left out)", unit: "ohm", kind: "points", muted: true },
     ]);
     expect(buildOpts(p, { ...base, hidden: [false, true, false, false, false] }).axes?.[1]?.label).toBe("R1 (ohm)");
     expect(buildOpts(p, base).axes?.[1]?.label).toBe("R1 (ohm) / V (V)");

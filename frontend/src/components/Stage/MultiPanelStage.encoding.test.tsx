@@ -97,7 +97,7 @@ describe("MultiPanelStage — an encoded facet grid", () => {
     render(<BackgroundStackWindow dataset={DS} view={view} composition={composition} encoding={PICKS} />);
     // Greyed (the default mode, F4.2c (a)): the second panel holds excluded row 3,
     // drawn as one companion after its split series.
-    const want = FIXTURE.screen.map((p, i) => [...p.series.map((s) => s.label), ...(i === 1 ? ["Rxy (Ohm) (excluded)"] : [])]);
+    const want = FIXTURE.screen.map((p, i) => [...p.series.map((s) => s.label), ...(i === 1 ? ["Rxy (Ohm) (left out)"] : [])]);
     await waitFor(() => expect(labelsOf().slice(-2)).toEqual(want));
   });
 
@@ -107,6 +107,6 @@ describe("MultiPanelStage — an encoded facet grid", () => {
     render(<MultiPanelStage />);
     await waitFor(() => expect(created.length).toBe(2));
     // Excluded row 3 sits in the second panel, greyed under the default mode (F4.2c (a)).
-    expect(labelsOf()).toEqual([["Rxy (Ohm)"], ["Rxy (Ohm)", "Rxy (Ohm) (excluded)"]]);
+    expect(labelsOf()).toEqual([["Rxy (Ohm)"], ["Rxy (Ohm)", "Rxy (Ohm) (left out)"]]);
   });
 });

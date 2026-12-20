@@ -68,7 +68,7 @@ function request(c: Case) {
 describe("per-point text symbols on a facet grid", () => {
   it("each panel reads its rows' letters from the sheet", () => {
     const d = canvasDraws(CASES[0]);
-    // level 0 = rows 0, 3 (excluded), 4, 6; level 1 = rows 1, 2, 5, 7.
+    // level 0 = rows 0, 3 (left out), 4, 6; level 1 = rows 1, 2, 5, 7.
     expect(d.map((p) => p[0].map((q) => q.text))).toEqual([["A", "E", "G"], ["B", "C", "F", "H"]]);
     const wire = request(CASES[0]).facets!.map((f) => (f.series[0].style as { marker_texts?: unknown }).marker_texts);
     expect(wire).toEqual([["A", "E", "G"], ["B", "C", "F", "H"]]);

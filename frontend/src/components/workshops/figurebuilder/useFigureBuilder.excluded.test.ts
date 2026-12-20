@@ -75,7 +75,7 @@ describe("legacy Publication Preview honours excluded rows", () => {
     seed([1]);
     const { result } = renderHook(() => useFigureBuilder());
     await waitFor(() => expect(result.current.preview).not.toBeNull());
-    expect(lastPreview()?.dataset.labels).toEqual(["M", "M (excluded)"]);
+    expect(lastPreview()?.dataset.labels).toEqual(["M", "M (left out)"]);
     expect(lastPreview()?.dataset.time).toEqual([0, 2, 3, 1]);
 
     act(() => useApp.getState().setPref("excludedDisplay", "hide"));
@@ -167,7 +167,7 @@ describe("canonical Publication Preview honours excluded rows", () => {
     const { result } = renderHook(() => useFigureBuilder());
     await waitFor(() => expect(result.current.preview).not.toBeNull());
     expect(result.current.canonical).toBe(true);
-    expect(lastPreview()?.dataset.labels).toEqual(["M", "M (excluded)"]);
+    expect(lastPreview()?.dataset.labels).toEqual(["M", "M (left out)"]);
     expect(lastPreview()?.dataset.time).toEqual([0, 2, 3, 1]);
     expect(lastPreview()?.y_keys).toEqual([0, 1]);
 
@@ -202,7 +202,7 @@ describe("canonical Publication Preview honours excluded rows", () => {
     const { result } = renderHook(() => useFigureBuilder());
     await waitFor(() => expect(result.current.preview).not.toBeNull());
     const first = lastPreview()?.dataset;
-    expect(first?.labels).toEqual(["M", "M (excluded)"]);
+    expect(first?.labels).toEqual(["M", "M (left out)"]);
 
     act(() => result.current.setTitle("Loop"));
     await waitFor(() => expect(lastPreview()?.title).toBe("Loop"));

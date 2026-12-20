@@ -115,7 +115,7 @@ export default function PlotLegend(props: PlotLegendProps) {
   const errKeys = useApp((s) => s.errKeys);
   const nonCurves = useMemo(() => legendNonCurves(active, errKeys), [active, errKeys]);
   const omitted = (i: number): boolean =>
-    (!!lm && lm.legendRowLeftOut(look, plotted, i)) || ((hidden?.[i] ?? false) && (legendStatic || i >= plotted.length || nonCurves.has(plotted[i]))); // a hidden overlay row is a hidden curve's grey "(excluded)" companion: no row
+    (!!lm && lm.legendRowLeftOut(look, plotted, i)) || ((hidden?.[i] ?? false) && (legendStatic || i >= plotted.length || nonCurves.has(plotted[i]))); // a hidden overlay row is a hidden curve's grey "(left out)" companion: no row
   // R2: the title heads the legend in BOTH modes, as the export draws it; a
   // blank title draws no heading.
   const legendTitle = useApp((s) => s.legendTitle)?.trim() || null;

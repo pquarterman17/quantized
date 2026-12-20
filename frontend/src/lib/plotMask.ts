@@ -45,7 +45,7 @@ export function maskExcludedPayload(
       ...payload.series,
       ...payload.series.map((s) => ({
         ...s,
-        label: `${s.label} (excluded)`,
+        label: `${s.label} (left out)`,
         kind: "points" as const,
         muted: true,
       })),

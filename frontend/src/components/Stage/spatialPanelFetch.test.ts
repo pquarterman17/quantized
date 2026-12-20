@@ -1,5 +1,5 @@
 // F4.2c (a): a spatial Origin panel draws its dataset's excluded and
-// filter-dropped rows as every other plot does (hidden, or muted "(excluded)"
+// filter-dropped rows as every other plot does (hidden, or muted "(left out)"
 // companions), where it used to draw them as ordinary data while "Export
 // page…" left them out. `fetchPlot` is mocked to its offline column packing so
 // the rows are the dataset's own.
@@ -57,13 +57,13 @@ describe("fetchSpatialPanel draws excluded rows as the app mode says", () => {
     expect(payload.series).toHaveLength(1);
   });
 
-  it("grey: the excluded row moves to a muted '(excluded)' companion", async () => {
+  it("grey: the excluded row moves to a muted '(left out)' companion", async () => {
     const { payload } = await fetchSpatialPanel(PANEL, dataset([1]), "Line", "grey");
     expect(payload.data.slice(1)).toEqual([
       [1, undefined, 3],
       [null, 2, null],
     ]);
-    expect(payload.series[1]).toMatchObject({ label: "signal (excluded)", kind: "points", muted: true });
+    expect(payload.series[1]).toMatchObject({ label: "signal (left out)", kind: "points", muted: true });
   });
 
   it("a panel with dropped rows is never server-decimated (the mask indexes dataset rows)", async () => {
