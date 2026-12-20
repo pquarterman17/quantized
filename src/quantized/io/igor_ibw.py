@@ -17,6 +17,8 @@ bad one is damaged, not guessed at).
     v5   BinHeader5 (64): version(2) checksum(2) wfmSize(4) formulaSize(4)
          noteSize(4) dataEUnitsSize(4) dimEUnitsSize[4] dimLabelsSize[4] ...
          WaveHeader5 (320) at 64: npnts(i32)@12  type(i16)@16  bname(32)@28
+         dimLabelsSize[4] = 32 bytes for the dimension's own label, then 32 per
+         element, after the extended units;
          nDim[4](i32)@68  sfA[4](f64)@84  sfB[4](f64)@116
          dataUnits(4)@148  dimUnits[4][4]@152;  data at 384 (the checksum
          covers bytes 0-383); then formula, note, extended units
@@ -32,6 +34,13 @@ are kept: a 1-D wave imports as a table whose x axis IS that scaling (also
 recorded as ``metadata.igor_x0`` / ``igor_dx``), a 2-D wave as a map with
 its own axes (rows are Igor's first dimension, ``X``; columns ``Y``). Data and
 dimension units are carried; the wave note is kept as ``metadata.igor_note``.
+
+**Columns or a picture.** A 2-D wave is also how Igor keeps a few channels of one
+curve (an AFM force curve: 1261 points x Raw, Defl, ZSnsr). It imports as a TABLE,
+one column per channel against the first dimension's scaling, when its columns
+carry Igor's own dimension labels, or when the second dimension has no scaling and
+no unit and there are at most ``MAX_CHANNELS`` columns, each at least ten times as
+long as there are columns. ``metadata.notes`` says so. Any other 2-D wave is a map.
 
 **Refused, with a reason:** text waves, complex waves, waves of three or four
 dimensions (which slice to import is a choice, not a default), empty waves, a
@@ -56,6 +65,10 @@ __all__ = ["import_ibw", "is_ibw"]
 
 #: Longest 1-D wave read (the same float64-element budget as the HDF5 reader).
 MAX_POINTS = 1 << 26
+
+#: Most columns an unlabelled, unscaled 2-D wave may have to be read as channels.
+MAX_CHANNELS = 16
+_LABEL = 32
 
 _V5_BIN, _V5_DATA = 64, 384
 _V2_BIN, _V2_DATA, _V2_CHECK = 16, 126, 142
@@ -106,6 +119,7 @@ class _Wave:
         self.x0: list[float] = []
         self.data_units = ""
         self.dim_units: list[str] = []
+        self.column_labels: list[str] = []
         self.dtype = np.dtype("f4")
         self.data_offset = 0
         self.note = ""
@@ -130,6 +144,7 @@ def _parse_v5(raw: bytes, prefix: str) -> _Wave:
         raise ValueError("Igor header checksum does not match: the file is damaged")
     wfm, formula, note, de_units = struct.unpack(prefix + "4i", raw[4:20])
     dim_e = struct.unpack(prefix + "4i", raw[20:36])
+    dim_l = struct.unpack(prefix + "4i", raw[36:52])
     w = _Wave()
     wh = _V5_BIN
     npnts, wave_type = struct.unpack(prefix + "ih", raw[wh + 12 : wh + 18])
@@ -141,7 +156,7 @@ def _parse_v5(raw: bytes, prefix: str) -> _Wave:
     w.dim_units = [_text(raw[wh + 152 + 4 * d : wh + 156 + 4 * d]) for d in range(4)]
     w.dtype = _dtype(wave_type, prefix)
     w.data_offset = _V5_DATA
-    if min(wfm, formula, note, de_units, *dim_e) < 0:
+    if min(wfm, formula, note, de_units, *dim_e, *dim_l) < 0:
         raise ValueError("Igor wave header has a negative section size")
     counted = int(np.prod([n for n in w.dims if n > 0], dtype=np.int64)) if any(w.dims) else 0
     if counted != npnts:
@@ -157,7 +172,24 @@ def _parse_v5(raw: bytes, prefix: str) -> _Wave:
         if dim_e[d]:
             w.dim_units[d] = _text(raw[pos : pos + dim_e[d]]) or w.dim_units[d]
         pos += dim_e[d]
+    pos += dim_l[0]
+    labels = raw[pos : pos + dim_l[1]]
+    # the first slot names the dimension itself, the rest its elements in order
+    w.column_labels = [
+        _text(labels[k : k + _LABEL]) for k in range(_LABEL, len(labels) - _LABEL + 1, _LABEL)
+    ]
     return w
+
+
+def _channel_names(wave: _Wave, nx: int, ny: int, label: str) -> list[str] | None:
+    """The column names of a 2-D wave that is a few channels of one curve, or
+    ``None`` when it is a picture (see "Columns or a picture" above)."""
+    stored = (wave.column_labels + [""] * ny)[:ny]
+    unscaled = wave.x0[1] == 0.0 and wave.dx[1] == 1.0 and not wave.dim_units[1]
+    few = ny <= MAX_CHANNELS and nx >= 10 * ny
+    if not (ny <= MAX_CHANNELS and any(stored)) and not (unscaled and few):
+        return None
+    return [name or f"{label} {k + 1}" for k, name in enumerate(stored)]
 
 
 def _parse_v2(raw: bytes, prefix: str) -> _Wave:
@@ -221,7 +253,8 @@ def _read_wave(path: Path) -> tuple[_Wave, NDArray[np.float64], int]:
 
 def import_ibw(filepath: str | Path) -> DataStruct:
     """Import an Igor ``.ibw`` wave: 1-D as a table over its x scaling
-    (``x0 + dx * i``), 2-D as a map. Units, scaling and the note are kept."""
+    (``x0 + dx * i``), 2-D as a map (or a
+    table of channels). Units, scaling and the note are kept."""
     path = Path(filepath)
     wave, data, version = _read_wave(path)
     dims = [n for n in wave.dims if n > 0]
@@ -247,6 +280,20 @@ def import_ibw(filepath: str | Path) -> DataStruct:
             metadata=meta,
         )
     nx, ny = dims  # Igor's first dimension (rows) runs fastest: reshape (ny, nx)
+    names = _channel_names(wave, nx, ny, label)
+    if names is not None:
+        columns = data.reshape(ny, nx)
+        meta["notes"] = [
+            f"The wave holds {ny} channels of {nx:,} points ({', '.join(names)}): "
+            "each is a column, not a row of a picture."
+        ]
+        return table_datastruct(
+            [(name, columns[k], unit) for k, name in enumerate(names)],
+            x=wave.x0[0] + wave.dx[0] * np.arange(nx, dtype=float),
+            x_name="x",
+            x_unit=wave.dim_units[0],
+            metadata=meta,
+        )
     return grid_map_datastruct(
         data.reshape(ny, nx),
         wave.x0[0] + wave.dx[0] * np.arange(nx, dtype=float),
