@@ -16,6 +16,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from .baseline import estimate_background
+from .peak_gaps import fill_gaps
 from .peak_noise import (
     COUNT_FLOOR_REL,
     FLOOR_REL,
@@ -187,6 +188,19 @@ def find_peaks_robust(
     n = yv.size
     if n < 5:
         return [], yv.copy()
+    grid = fill_gaps(xv, yv)  # rows left out of the scan: search it on its own grid (peak_gaps.py)
+    if grid is not None:
+        xg, yg, own = grid
+        peaks, bg_grid = find_peaks_robust(
+            xg, yg, snr_threshold=snr_threshold, min_separation=min_separation,
+            max_peaks=max_peaks, max_window_deg=max_window_deg, min_width_deg=min_width_deg,
+            max_width_deg=max_width_deg, min_prominence=min_prominence, sensitivity=sensitivity,
+            bg_method=bg_method, bg_poly_degree=bg_poly_degree, bg_iterative=bg_iterative,
+            strict_prominence=strict_prominence, resolve_neighbours=resolve_neighbours,
+            noise_model=noise_model, noise_prominence_floor=noise_prominence_floor,
+            waive_count_snr=waive_count_snr, dropped=dropped,
+        )
+        return peaks, bg_grid[own]
 
     if sensitivity == "high":
         snr_thr, min_prom = min(snr_threshold, 3.0), min(min_prominence, 0.005)
