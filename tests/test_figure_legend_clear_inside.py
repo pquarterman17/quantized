@@ -142,3 +142,32 @@ def test_a_legend_over_a_curve_and_a_note_goes_through_the_same_search() -> None
     user = next(t for t in fig.axes[0].texts if t.get_text() == "annealed 2 h")
     assert curve_hits(fig, leg) == 0
     assert not leg.overlaps(user.get_window_extent(rend)), "off the user's note"
+
+
+def test_a_range_raised_for_a_text_does_not_put_the_legend_under_a_table() -> None:
+    """The legend is placed in the final Y range: a text at the top line raises the range, and the
+    free band that opens there holds a table the user placed."""
+    x = np.linspace(0, 10, 400)
+    y = 1 - 0.95 * np.exp(-(((x[:, None] - np.arange(1, 10)) / 0.12) ** 2)).sum(axis=1)
+    overrides = {
+        "legend": {"show": True, "loc": "auto"},
+        "annotations": [
+            {"x": 1.5, "y": 1.0, "text": "3680.09", "rotate": 90, "dx": 0.4, "dy": 1.1}
+        ],
+        "layers": [
+            {
+                "kind": "table",
+                "at": [0.4, 0.05, 0.55, 0.3],
+                "rows": [["Parameter", "Value"], ["R2", "0.9998"], ["Peaks", "9"]],
+                "header": True,
+            }
+        ],
+    }
+    for width in (3.4, 6.5):
+        curves = [("Transmittance", y), ("fit: 9 peaks", y * 0.99)]
+        fig = _fig(curves, x, width, overrides=overrides)
+        assert fig.axes[0].get_ylim()[1] > 1.105  # the text did raise the range
+        rend = fig.canvas.get_renderer()
+        leg = fig.axes[0].get_legend().get_window_extent(rend)
+        assert not any(leg.overlaps(t.get_window_extent(rend)) for t in fig.axes[0].tables)
+        assert _legend_hits(fig) == 0

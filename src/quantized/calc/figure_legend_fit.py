@@ -339,16 +339,16 @@ def _fit_one(run: _Run, ai: int) -> int:
             return 1
         if labelled and not covered and _below(run, ai, size, rend):
             return 1  # no free corner: below the plot, before a label is hidden
-    if covered and not wide:
-        # It fits its frame but a curve crosses it (a note, table or layer may touch it as well: the
+    if not wide:
+        # It fits its frame but a curve crosses it, or a note, table or layer touches it (the
         # search keeps off all of those): a clear place inside, with the text a little
         # smaller if that is what it takes; else below the plot (the plot keeps FLOOR of its
         # height; not when the axes box is placed by hand or a table sits beside it); else it
         # stays where it was, on its reading face (below).
         leg0 = _leg(fig.axes[ai])
         saved = (size, int(getattr(leg0, "_ncols", 1)), leg0._loc, leg0._bbox_to_anchor)
-        held = fig.__dict__.get("_qz_hand_margins") or fig.__dict__.get("_qz_beside_tables")
-        plot_is_free = not held
+        beside = any(e[-1] for e in fig.__dict__.get("_qz_beside_tables") or ())  # not one inside
+        plot_is_free = not (fig.__dict__.get("_qz_hand_margins") or beside)
         if _clear_inside(run, ai, size):
             return 1
         start = [tuple(a.get_position().bounds) for a in fig.axes]
