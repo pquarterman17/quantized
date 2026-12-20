@@ -130,6 +130,16 @@ describe("Signal Processing: spectrogram", () => {
     expect(useApp.getState().datasets).toHaveLength(1);
   });
 
+  it("says when the rows left out are what made the X uneven, and offers only what this tool has (S14 fault 3)", async () => {
+    vi.mocked(runSpectrogram).mockRejectedValue(new Error("X spacing is not uniform (maximum relative deviation 1); enable resampling explicitly"));
+    useApp.setState({ datasets: [{ ...dataset, excludedRows: [20, 21, 22] }] });
+    openSpectrogram();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("3 excluded or filtered-out rows are left out of this run, and that opens the gap in X");
+    expect(alert).toHaveTextContent('Tick "Resample an uneven s axis onto an even grid"');
+    expect(alert).not.toHaveTextContent("Use excluded/filtered rows"); // the Spectrogram always reads the analysis view
+  });
+
   it("keeps the column the user picked when the plotted channels change", async () => {
     useApp.setState({
       datasets: [{ ...dataset, data: { ...dataset.data, values: dataset.data.values.map((r) => [r[0], r[0] * 2]), labels: ["V", "W"], units: ["mV", "mV"] } }],

@@ -336,9 +336,12 @@ export function buildLibraryHierarchy(input: LibraryHierarchyInput): LibraryHier
     const owner = ownerForSources(sourceIds, fallbackIds);
     add(kind, entity, name, owner.parentKey, section, index, owner.source);
   };
-  (input.analysisResults ?? []).forEach((result, index) =>
-    place("analysis-result", result, result.name, 2, index,
-      [...result.sources, ...result.outputs].map((ref) => ref.datasetId)));
+  // A result sits where its SOURCES sit, never by its output's workbook (a loose output gets its own on reopen: S14 fault 7).
+  (input.analysisResults ?? []).forEach((result, index) => {
+    const ids = (refs: readonly { datasetId: string }[]) => refs.map((ref) => ref.datasetId);
+    const [all, own] = [ownerForSources([...ids(result.sources), ...ids(result.outputs)]), ownerForSources(ids(result.sources))];
+    add("analysis-result", result, result.name, own.source.datasetIds.length ? own.parentKey : all.parentKey, 2, index, all.source);
+  });
   const originFigures = input.originFigures ?? [];
   // Unresolved = the store's own `datasetId === null` (the Details "Source:
   // Unresolved" fact, never a guess from names), per import, from 2 members up

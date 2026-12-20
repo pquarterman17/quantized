@@ -21,6 +21,7 @@ import SignalOperationPicker from "./SignalOperationPicker";
 import SignalRangeFields, { xExtent } from "./SignalRangeFields";
 import SignalSaveRecipeButton from "./SignalSaveRecipeButton";
 import { rangeNoteFor } from "./signalRangeNote";
+import { spacingErrorWithCause } from "./signalSpacingHint";
 import SpectrogramPreview from "./SpectrogramPreview";
 import { measuredChannels } from "./signalProcessingModel";
 import {
@@ -96,6 +97,8 @@ export default function SpectrogramBody({ active, onPick, onClose }: {
   const run = useSpectrogramRun(active, params, sr.ranged && sr.range ? { input: sr.ranged.input, range: sr.range } : null);
   const validation = active.pending ? "Wait for the full dataset to load." : savedError || sr.refusal || (typeof params === "string" ? params : "");
   const dropped = droppedRows(active).size;
+  // An uneven X that excluded or filtered rows opened says so (the Spectrogram always reads the analysis view, so only resampling is offered).
+  const spacingError = spacingErrorWithCause(run.error, active, false, { resampleLabel: `Resample an uneven ${xUnitOf(active.data) ? `${xUnitOf(active.data)} ` : ""}axis onto an even grid`, offersAllRows: false });
   const rangeNote = rangeNoteFor(source.time, form);
   const xUnit = xUnitOf(active.data);
   const add = () => {
@@ -151,13 +154,13 @@ export default function SpectrogramBody({ active, onPick, onClose }: {
         {rangeNote && <> {rangeNote}</>}
         Add creates a map worksheet you can open in the Map tab.
       </div>
-      <WorkbenchMessage refusal={validation} error={run.error} />
+      <WorkbenchMessage refusal={validation} error={spacingError} />
       <WorkbenchActions
         onCancel={onClose}
         commitLabel={run.commit.replacing ? `Replace “${run.commit.replacing}”` : "Add as map worksheet"}
         busyLabel="Adding…"
         busy={false}
-        disabledReason={validation || run.error || (!run.result ? "Waiting for the live preview…" : run.commit.disabledReason)}
+        disabledReason={validation || spacingError || (!run.result ? "Waiting for the live preview…" : run.commit.disabledReason)}
         onCommit={add}
       >
         <SignalSaveRecipeButton
