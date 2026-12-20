@@ -24,8 +24,6 @@ interface AnalysisSelectionState {
   setSelection: (toolId: string, selection: AnalysisSelection) => void;
   /** Patch one item of the owner's selection, or of `toolId`'s own (parked) one. */
   updateItem: (datasetId: string, patch: Parameters<typeof updateAnalysisSelectionItem>[2], toolId?: string) => void;
-  /** How `toolId`'s batch worksheets follow the first worksheet's columns (name by default). */
-  setMatchBy: (toolId: string, matchBy: "name" | "position") => void;
   /** The window `toolId` was clicked or typed in: its selection becomes the shared one. */
   focusTool: (toolId: string) => void;
   clear: () => void;
@@ -76,12 +74,6 @@ export const useAnalysisSelection = create<AnalysisSelectionState>((set) => ({
       // Setting or clearing a range is an answer to the offer.
       offeredRanges: "rowRange" in patch ? withoutKey(state.offeredRanges, datasetId) : state.offeredRanges,
     };
-  }),
-  setMatchBy: (toolId, matchBy) => set((state) => {
-    const own = toolSelectionOf(state, toolId);
-    if (!own) return state;
-    const next = { ...own, matchBy };
-    return toolId === state.toolId ? { selection: next } : { parked: { ...state.parked, [toolId]: next } };
   }),
   focusTool: (toolId) => set((state) => {
     const own = state.parked[toolId];

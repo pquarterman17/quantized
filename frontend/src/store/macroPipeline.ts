@@ -62,7 +62,7 @@ import {
   type PipelineStep,
   type StepKind,
 } from "../lib/pipelineStep";
-import { clearPipelineSource, noteRecordingStarted, refreshRecordingSource } from "../lib/pipelineSource";
+import { clearPipelineSource, noteRecordingStarted, noteStepRecorded, refreshRecordingSource } from "../lib/pipelineSource";
 import type { AppState } from "./useApp";
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
@@ -122,16 +122,12 @@ export function createMacroPipelineSlice(set: SliceSet): MacroPipelineSlice {
       set({ macroSteps: [], macroRecording: false });
     },
     recordMacro: (label, code, typed) =>
-      set((s) =>
-        s.macroRecording && !s.pipelineRunning
-          ? {
-              macroSteps: [
-                ...s.macroSteps,
-                makeStep(typed?.kind ?? "ui", label, code, typed?.params ?? {}),
-              ],
-            }
-          : {},
-      ),
+      set((s) => {
+        if (!s.macroRecording || s.pipelineRunning) return {};
+        const step = makeStep(typed?.kind ?? "ui", label, code, typed?.params ?? {});
+        noteStepRecorded(step.id); // the sheet the recorder was armed on (lib/pipelineSource.ts)
+        return { macroSteps: [...s.macroSteps, step] };
+      }),
     updateStepParams: (id, params, text) =>
       set((s) => ({
         macroSteps: s.macroSteps.map((st) =>

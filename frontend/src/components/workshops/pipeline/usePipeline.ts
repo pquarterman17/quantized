@@ -10,6 +10,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { executeSteps, type ExecuteResult, type StepLogEntry, type StepStatus } from "./executeSteps";
 import { fitParamsForEdit, makeStep, regenerateStep, validateExpression, type PipelineStep } from "../../../lib/pipeline";
 import { bindInteractive } from "./bindRun";
+import { noteStepRecorded } from "../../../lib/pipelineSource";
+import { noteStepCopied } from "../../../lib/pipelineSourceLookup";
 import { addWorkingCopy } from "./runTemplate";
 import type { MatchBy } from "../../../lib/recipeBatchBind";
 import { analyzePipeline, type PipelineReview } from "../../../lib/pipelineStudio";
@@ -104,12 +106,9 @@ export function usePipeline(): PipelineState {
       if (err) return err;
       if (!name.trim()) return "column name required";
       recordHistory("add pipeline step");
-      insertStep(regenerateStep(
-        makeStep("expression", `Add column ${name}`, "", {
-          name,
-          expr,
-        }),
-      ));
+      const step = regenerateStep(makeStep("expression", `Add column ${name}`, "", { name, expr }));
+      noteStepRecorded(step.id, active); // written against the sheet in front of the user
+      insertStep(step);
       return null;
     },
     [insertStep, recordHistory, validate],
@@ -149,6 +148,7 @@ export function usePipeline(): PipelineState {
       ...makeStep(source.kind, `${source.label} copy`, source.code, copyParams),
       enabled: source.enabled,
     };
+    noteStepCopied(source.id, copy.id);
     recordHistory("duplicate pipeline step");
     loadSteps([...current.slice(0, index + 1), copy, ...current.slice(index + 1)]);
   }, [loadSteps, recordHistory]);

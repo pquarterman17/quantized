@@ -7,7 +7,7 @@
 // is the VIEW's state (PeakBatchView), so the CSV it exports is in exactly
 // the order shown here.
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { fmtNum } from "../../../lib/format";
 import { valueErrCells } from "../../../lib/valueErrCells";
@@ -92,7 +92,7 @@ function Status({ r }: { r: BatchTableRow }): ReactNode {
   return (
     <span>
       <span style={{ color: tone, whiteSpace: "nowrap" }}>{r.status}</span>
-      {r.error && <span style={{ ...faint, display: "block", minWidth: 160 }}>{r.error}</span>}
+
     </span>
   );
 }
@@ -129,7 +129,8 @@ export default function PeakBatchTable({ rows, sort, onSort }: {
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={`${r.datasetId}:${r.peak ?? "x"}`} data-status={r.status}>
+            <Fragment key={`${r.datasetId}:${r.peak ?? "x"}`}>
+            <tr data-status={r.status}>
               <td>{r.dataset}</td>
               <td style={mono}>{r.peak ?? "—"}</td>
               <td>{r.shape ?? "—"}</td>
@@ -148,6 +149,13 @@ export default function PeakBatchTable({ rows, sort, onSort }: {
               <td><Warnings list={r.warnings} /></td>
               <td><Flags r={r} /></td>
             </tr>
+            {/* The reason has the table's full width under its row, not a narrow cell. */}
+            {r.error && (
+              <tr data-why="">
+                <td colSpan={COLUMNS.length} style={{ ...faint, whiteSpace: "normal", wordBreak: "break-word", userSelect: "text" }}>{r.dataset}: {r.error}</td>
+              </tr>
+            )}
+            </Fragment>
           ))}
         </tbody>
       </table>

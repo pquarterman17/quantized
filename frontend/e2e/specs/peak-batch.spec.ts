@@ -93,7 +93,7 @@ test.describe("Peak analyzer batch", () => {
     await expect(bar.locator("..")).toContainText("2/2");
 
     const table = panel.getByRole("table", { name: "batch results" });
-    const rows = table.locator("tbody tr");
+    const rows = table.locator("tbody tr[data-status]"); // the reason of a failed one is its own full-width row (data-why)
     await expect(rows).toHaveCount(6);
     const statuses = await rows.evaluateAll((trs) => trs.map((tr) => tr.getAttribute("data-status")));
     expect(statuses.filter((s) => s === "converged")).toHaveLength(4);

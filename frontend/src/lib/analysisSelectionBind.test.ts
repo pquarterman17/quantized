@@ -72,3 +72,24 @@ describe("what the user or a saved result recorded is kept", () => {
     expect(bindSelectionItems(recorded, [A, B], "name")).toBe(recorded);
   });
 });
+
+describe("an error column the other worksheet lacks is said per worksheet", () => {
+  const withErr = (id: string, cols: [string, string][]) => sheet(id, ["x", "mm"], cols);
+  const R = withErr("r", [["signal", "cts"], ["err", "cts"]]);
+  const noErr = withErr("n", [["signal", "cts"]]);
+  const otherUnit = withErr("u", [["signal", "cts"], ["err", "kcts"]]);
+  const own = { ...withErr("o", [["signal", "cts"], ["sigma", "cts"]]), errorRoles: [{ channel: 1, target: 0, axis: "y" as const, side: "both" as const }] };
+  const sel = bindSelectionItems(captureAnalysisSelection({ datasets: [R, noErr, otherUnit, own], activeId: "r", selectedIds: ["r", "n", "u", "o"], xKey: null, yKeys: [0], seriesOrder: null, errKeys: { 0: 1 }, selection: null, range: null }, "library"), [R, noErr, otherUnit, own], "name");
+  const issues = resolveAnalysisSelection(sel, [R, noErr, otherUnit, own]).issues;
+  const note = (id: string) => issues.find((i) => i.datasetId === id && i.severity === "warning")?.message;
+
+  it("no error column: fitted without weights; another unit: the same, with the reason", () => {
+    expect(note("n")).toContain("no error column “err”");
+    expect(note("n")).toContain("fitted without weights");
+    expect(note("u")).toContain("needs err (cts); this sheet has err (kcts)");
+  });
+
+  it("a worksheet's own error roles are used, and said", () => {
+    expect(note("o")).toContain("used its own error column “sigma”");
+  });
+});

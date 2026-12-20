@@ -128,7 +128,12 @@ export default function AnalysisBatchControls({
 }: Props) {
   const owned = useAnalysisSelection((state) => toolSelectionOf(state, toolId));
   const matchBy: MatchBy = owned?.matchBy ?? "name"; // how other worksheets' columns follow the first one's
-  const setMatchBy = (m: MatchBy): void => useAnalysisSelection.getState().setMatchBy(toolId, m);
+  const setMatchBy = (matchBy: MatchBy): void => useAnalysisSelection.setState((state) => {
+    const own = toolSelectionOf(state, toolId);
+    if (!own) return state;
+    const next = { ...own, matchBy };
+    return toolId === state.toolId ? { selection: next } : { parked: { ...state.parked, [toolId]: next } };
+  });
   const datasets = useApp((state) => state.datasets);
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [seenSignal, setSeenSignal] = useState(expandSignal);
@@ -359,12 +364,16 @@ export default function AnalysisBatchControls({
       {inputs !== "statistics" && current.items.length > 1 && <BatchColumnMatch value={matchBy} onChange={setMatchBy} disabled={running} />}
       {options}
       <table className="qzk-analysis-batch-table">
-        <thead><tr><th>Worksheet</th>{inputs !== "statistics" && <th>Columns read</th>}<th>Rows</th><th>Status</th><th>Warning</th></tr></thead>
-        <tbody>{displayRows.map((row) => <tr key={row.datasetId}>
-          <td>{row.name}</td>
-          {inputs !== "statistics" && <td>{itemColumnsText(current.items.find((i) => i.datasetId === row.datasetId) ?? current.items[0]!, datasets.find((d) => d.id === row.datasetId))}</td>}
-          <td>{row.rows}</td><td>{displayStatus(row.status)}</td><td>{row.warning ?? "—"}</td>
-        </tr>)}</tbody>
+        <thead><tr><th>Worksheet</th>{inputs !== "statistics" && <th>Columns read</th>}<th>Rows</th><th>Status</th></tr></thead>
+        {displayRows.map((row) => <tbody key={row.datasetId} className="qzk-analysis-batch-row">
+          <tr>
+            <td>{row.name}</td>
+            {inputs !== "statistics" && <td>{itemColumnsText(current.items.find((i) => i.datasetId === row.datasetId) ?? current.items[0]!, datasets.find((d) => d.id === row.datasetId))}</td>}
+            <td>{row.rows}</td><td>{displayStatus(row.status)}</td>
+          </tr>
+          {/* The reason (a refused worksheet, a note, a warning) has the table's full width under its row. */}
+          {row.warning && <tr className="qzk-analysis-batch-why"><td colSpan={inputs !== "statistics" ? 4 : 3} style={{ whiteSpace: "normal", wordBreak: "break-word", userSelect: "text" }}>{row.warning}</td></tr>}
+        </tbody>)}
       </table>
       <div className="qzk-analysis-input-review-actions">
         <span>{exceedsBatchLimit

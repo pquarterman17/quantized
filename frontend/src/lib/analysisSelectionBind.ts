@@ -60,6 +60,14 @@ function bindItem(ref: { ds: Dataset; item: AnalysisSelectionItem }, item: Analy
     const hit = e === undefined ? null : bindColumn(col(ref.ds, e), ds.data, matchBy, e, units);
     if (hit && "col" in hit) errorKeys[y] = hit.col;
     else if (own[y] !== undefined) errorKeys[y] = own[y]!;
+    // The reference carries an error column this worksheet cannot match: keep the fallback, but SAY which, so one
+    // batch never mixes weighted and unweighted fits without a word.
+    if (e !== undefined && !(hit && "col" in hit)) {
+      const name = col(ref.ds, e).name;
+      notes.push(own[y] !== undefined
+        ? `no error column “${name}” (${(hit as { refusal: string }).refusal}): used its own error column “${ds.data.labels[own[y]!] ?? ""}”`
+        : `no error column “${name}” (${(hit as { refusal: string }).refusal}): fitted without weights`);
+    }
   });
   const columnBinding = { by: matchBy, ...(refusals.length ? { refusal: [...new Set(refusals)].join("; ") } : {}), ...(notes.length ? { notes } : {}) };
   return refusals.length ? { ...item, yKeys: [], errorKeys: {}, columnBinding } : { ...item, xKey, yKeys, errorKeys, columnBinding };

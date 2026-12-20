@@ -12,6 +12,8 @@ import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
 
+test.use({ viewport: { width: 1280, height: 720 } });
+
 test.beforeEach(async ({ page }) => {
   await classicLayout(page);
 });
