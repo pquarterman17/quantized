@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   fitWindows, reviewFit, skipReason, MERGE_FWHM_FRAC, MOVED_FWHM_FRAC, WIDTH_RATIO_MAX,
+  withHeight,
 } from "./peakFitReview";
 import type { FittedPeak } from "./types";
 
@@ -91,5 +92,15 @@ describe("a doublet fit's width against the detected width", () => {
   it("still flags a width that is far off, doublet or not", () => {
     expect(reviewFit([{ center: 40, fwhm: 0.21 }], [fit(40, 0.02)], { ka }).rows[0].map((x) => x.kind)).toEqual(["width"]);
     expect(reviewFit([{ center: 40, fwhm: 0.21 }], [fit(40, 0.9)], { ka }).rows[0].map((x) => x.kind)).toEqual(["width"]);
+  });
+});
+
+describe("withHeight", () => {
+  const of = (...h: number[]) => withHeight(h.map((height) => ({ height }))).map((p) => p.height);
+  it("drops only heights that are rounding beside the tallest, dips included", () => {
+    expect(of(1200, 3e-11, 0)).toEqual([1200]);
+    expect(of(-5, 1e-12)).toEqual([-5]);
+    expect(of(1e7, 1)).toEqual([1e7, 1]); // a weak film beside its substrate stays
+    expect(of(0, 0)).toEqual([]);
   });
 });

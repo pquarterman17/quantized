@@ -16,6 +16,8 @@ from typing import Any
 
 from matplotlib.colors import to_hex
 
+from quantized.calc.figure_legend_name import legend_name, name_kept
+
 __all__ = ["SHARED_GAP", "add_page_legend", "share_inner_axes"]
 
 SHARED_GAP = 0.04  # grid spacing (fraction of a cell) between panels that no longer carry numbers
@@ -89,8 +91,9 @@ def add_page_legend(fig: Any) -> bool:
     rows: list[dict[str, Any]] = []
     for ax in fig.axes:
         h, lab = ax.get_legend_handles_labels()
-        for handle, text in zip(h, lab, strict=True):
-            if not text or text.startswith("_"):
+        for handle, label in zip(h, lab, strict=True):
+            text = legend_name(handle) if name_kept(handle) else label
+            if not text or label.startswith("_"):
                 continue
             look = _look(handle)
             row = next((r for r in rows if r["label"] == text and r["look"] == look), None)

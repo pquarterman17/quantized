@@ -50,6 +50,7 @@ from quantized.calc.figure import _plot_kwargs, style_rc
 from quantized.calc.figure_axis_titles import apply_axis_titles
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_legend_name import plain_legend
 from quantized.calc.figure_legend_order import draw_legend, tag_series_slots
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_overrides import legend_kwargs
@@ -174,8 +175,8 @@ def _draw_legend(
     tag_series_slots(lines)
     if legend is None:
         if len(lines) > 1:
-            ax.legend(frameon=st.legend_box, fontsize=st.legend_font_size, loc="upper left",
-                      bbox_to_anchor=(1.05, 1.0))
+            plain_legend(ax, frameon=st.legend_box, fontsize=st.legend_font_size, loc="upper left",
+                         bbox_to_anchor=(1.05, 1.0))
         return
     spec = {**legend, "loc": "best" if legend.get("loc", "auto") == "auto" else legend["loc"]}
     kw = legend_kwargs(fig, ax, st, spec, n_series=len(lines))

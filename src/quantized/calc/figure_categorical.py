@@ -24,6 +24,7 @@ from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_group_notes import add_caveat, mark_empty_slots
 from quantized.calc.figure_label_step import hinted_label, label_hint
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_legend_name import plain_legend
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_stat_bar_values import (
     apply_stat_bar_values,
@@ -370,7 +371,7 @@ def render_categorical_figure(
             else:
                 tight["loc"] = legend_loc or st.legend_location
             shaded = gradient_handler_map(ax.get_legend_handles_labels()[0])
-            ax.legend(frameon=st.legend_box, **tight, **shaded)
+            plain_legend(ax, frameon=st.legend_box, **tight, **shaded)
         if st.grid_alpha > 0:
             ax.grid(True, alpha=st.grid_alpha, axis="y")
         style_figure(fig, text_fonts)

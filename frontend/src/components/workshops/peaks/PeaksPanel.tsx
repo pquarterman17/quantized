@@ -15,6 +15,7 @@ import PeakWindowButtons, { AlignPeaksWindow } from "./AlignPeaksLauncher";
 import PeakFitControls from "./PeakFitControls";
 import PeakXrdNotes from "./PeakXrdNotes";
 import DetectedPeakActions from "./DetectedPeakActions";
+import LabelPeaksSection from "./LabelPeaksSection";
 import PeakTable from "./PeakTable";
 import PeakValueCell from "./PeakValueCell";
 import PeakFitSummary from "./PeakFitSummary";
@@ -373,21 +374,7 @@ export default function PeaksPanel() {
       )}
 
       {active && !busy && labelSource.length > 0 && (
-        <div style={{ marginTop: 8, borderTop: "1px solid var(--border)", paddingTop: 8 }}>
-          <div className="qzk-ds-meta" style={{ ...faint, marginBottom: 4 }}>
-            Turns {labelKind} peaks into ordinary, editable annotations.
-          </div>
-          <Button size="sm" disabled={labeling || fitOutOfDate} title={fitOutOfDate ? "Fit again: the find settings changed after this fit." : undefined} onClick={() => void runLabelPeaks()}>
-            {labeling
-              ? "Labeling…"
-              // RULING 3: name the SELECTED count when a selection exists;
-              // otherwise keep the established "all N ..." default text
-              // unchanged (never silently switch defaults).
-              : selectedCount > 0
-                ? `Label ${selectedCount} selected ${labelKind} peak${selectedCount === 1 ? "" : "s"}…`
-                : `Label all ${labelSource.length} ${labelKind} peak${labelSource.length === 1 ? "" : "s"}…`}
-          </Button>
-        </div>
+        <LabelPeaksSection peaks={labelSource} kind={labelKind} selected={selectedCount} labeling={labeling} outOfDate={fitOutOfDate} onLabel={() => void runLabelPeaks()} />
       )}
     </ToolWindow>
     {/* A sibling, not a child: a window nested in this one's body would be clipped by it. */}
