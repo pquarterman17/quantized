@@ -115,10 +115,10 @@ describe("MapStage export", () => {
     await waitFor(() => expect(useApp.getState().status).toMatch(/offline grid/));
     vi.mocked(exportMapFigure).mockClear();
     vi.mocked(exportCanvasPng).mockClear();
+    const saved = new Promise<string>((resolve) => vi.mocked(exportCanvasPng).mockImplementationOnce((_canvas, name) => resolve(name)));
     vi.mocked(askParams).mockResolvedValue({ fmt: "screen-png", style: "default", title: "" });
     fireEvent.click(await screen.findByTitle(/^Export map/));
-    await waitFor(() => expect(exportCanvasPng).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(exportCanvasPng).mock.calls[0]![1]).toBe("scan_map.png");
+    expect(await saved).toBe("scan_map.png"); // the canvas grab was saved, under the map's name
     expect(exportMapFigure).not.toHaveBeenCalled();
   });
 
