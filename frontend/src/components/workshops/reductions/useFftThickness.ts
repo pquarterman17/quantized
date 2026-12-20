@@ -23,7 +23,7 @@ import { useLatestRef } from "../../../lib/previewKey";
 import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { useRunStamp } from "../workbench/useRunStamp";
-import { type FftThicknessSettings, fftThicknessBody, gapProblem } from "./reductionRequests";
+import { type FftThicknessSettings, fftThicknessBody, gapProblem, ownScan } from "./reductionRequests";
 import { type FftXAxis, fftXAxisOf } from "./xAxisKind";
 import { defaultReductionColumn, reductionColumns, type ReductionColumn } from "./reductionColumns";
 
@@ -155,7 +155,7 @@ export function useFftThickness(): FftThicknessState {
       // old ones, so abandon it rather than stamp it with the new key.
       if (settingsRef.current !== clickSettings) return;
       const launchKey = active.pending ? stamp.launchKey() : clickKey;
-      const d = analysisData(ds) ?? ds.data;
+      const d = ownScan(analysisData(ds) ?? ds.data, col);
       const gap = gapProblem(d, col);
       if (gap) throw new Error(gap);
       const res = await fftThickness(fftThicknessBody(d, col, settings));

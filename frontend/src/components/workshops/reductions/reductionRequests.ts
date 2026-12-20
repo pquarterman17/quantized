@@ -8,6 +8,21 @@ import type { DataStruct } from "../../../lib/types";
 import { type FftXAxis, detectFftXAxis, fftXAxisOf } from "./xAxisKind";
 import { xChannelIdentity } from "../../../lib/peakTableFit";
 
+/** The rows of column `col`'s own scan. A file that stacks several scans (the spin states of a polarized
+ *  reflectivity: the parser's `block_rows`) leaves each state's column blank on the other states' rows; those
+ *  rows lie before and after the scan and belong to another one. A blank inside the scan stays, for
+ *  `gapProblem`, and so does every blank of a file with a single scan. */
+export function ownScan(d: DataStruct, col: number): DataStruct {
+  const blocks = d.metadata?.block_rows;
+  if (!Array.isArray(blocks) || blocks.length < 2) return d;
+  const has = (row: readonly number[]): boolean => Number.isFinite(row[col]);
+  const from = d.values.findIndex(has);
+  let to = d.values.length;
+  while (to > 0 && !has(d.values[to - 1])) to -= 1;
+  if (from < 0 || (from === 0 && to === d.values.length)) return d;
+  return { ...d, time: d.time.slice(from, to), values: d.values.slice(from, to) };
+}
+
 /** Why this scan cannot be sent as it is, or null. A blank / NaN cell reaches the
  *  backend as JSON null (a bare 422 naming array positions), and dropping the
  *  row would change the sampling the FFT assumes, so the run is refused with the
