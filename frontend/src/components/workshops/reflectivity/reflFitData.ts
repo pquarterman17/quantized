@@ -192,7 +192,10 @@ export function alignToRows(
 
 // ── prefill from what the dataset already says about itself ────────────────
 
-const norm = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+// A trailing spin state keeps its identity ("R++" and "R--" must not both read "r": a .pnr file's own names).
+const SPIN_TAIL: [RegExp, string][] = [[/\+\+$/, "pp"], [/--$/, "mm"], [/\+-$/, "pm"], [/-\+$/, "mp"]];
+const norm = (s: string): string =>
+  SPIN_TAIL.reduce((t, [re, to]) => t.replace(re, to), s.toLowerCase().trim()).replace(/[^a-z0-9]/g, "");
 const DQ_LABELS = new Set(["dq", "resolution", "sigmaq", "dqz"]);
 
 /** Spin state from a reflectometry column label: `R++`/`Rpp` → "+",
