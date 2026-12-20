@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { analysisResultStatus } from "./analysisResultStatus";
 import { onLoadFailure, runLazy } from "../../../lib/runLazy";
-import { SNAPSHOT_RESULT_STATUS, isSnapshotResult, snapshotResultState } from "../../../lib/analysisResultFreshness";
+import { isSnapshotResult, snapshotResultState } from "../../../lib/analysisResultFreshness";
 import { rawSourceFingerprint, sameFingerprint } from "../../../lib/textFingerprint";
 import { savedInputRowsLine } from "../../../lib/inputRowRange";
-import { peakTableMatchesData } from "../../../lib/peakTableFit";
 import { signalRecipeChannels, signalRecipeXRange } from "../../../lib/signalRecipe";
 import { createSignalWorksheetFromApp } from "../../../store/signalWorksheetCommand";
 import { useApp } from "../../../store/useApp";
@@ -71,7 +71,6 @@ export default function AnalysisResultPanel() {
   // One freshness state with the replay actions: a sticky stale mark on an output whose source is back as it was computed on is cleared (lib/committedOutputCurrent.ts).
   const settled = useMemo(() => !!result && committedOutputCurrent(result, datasets), [result, datasets]);
   const staleDatasets = useMemo(() => settled && result ? staleMarks.filter((id) => !result.outputs.some((ref) => ref.datasetId === id)) : staleMarks, [settled, result, staleMarks]);
-  const stale = !!result?.stale && !settled; // a persisted flag is read through the same state
   const output = datasets.find((dataset) => dataset.id === result?.outputs[0]?.datasetId);
   const isPeak = result?.settingsRef?.field === "peakTable";
   const isFit = result?.settingsRef?.field === "fitSpec";
@@ -257,24 +256,8 @@ export default function AnalysisResultPanel() {
   // own state: still openable, never recalculable.
   const sourceMissing = !!output && !source && result.sources.length > 0;
   const blocked = sourceMissing ? SOURCE_MISSING : undefined;
-  const peakStale = !!(isPeak && source && peakTable && !peakTableMatchesData(peakTable, source));
-  const fitStale = !!(isFit && source && (staleFits.includes(source.id) || fitFingerprintStale));
   const fitReplayable = !!(fitSpec && fitSpec.xKey !== undefined && fitSpec.yKey !== undefined);
-  // Every output counts: a reflectivity curves / bands result lists several (reflFitOutputsCommit.ts).
-  const anyOutputStale = result.outputs.some((ref) => staleDatasets.includes(ref.datasetId)) || (result.outputs.length > 0 && rangeNotes.length > 0);
-  // ...and every output must still exist: one deleted worksheet leaves the result incomplete.
-  const missingOutputs = result.outputs.filter((ref) => !datasets.some((dataset) => dataset.id === ref.datasetId)).length;
-  const status = recordChanged ? "Record changed" : isRefl
-    ? (!reflFit && !reflRecordTrimmed) || reflIssues.missing.length ? "Source missing"
-      : missingOutputs ? "Incomplete"
-      : reflIssues.changed.length || anyOutputStale || (result.outputs.length > 0 && stale) ? "Out of date" : "Current"
-    : isSnapshot
-    ? SNAPSHOT_RESULT_STATUS[snapshotState ?? "source-missing"]
-    : isFit
-    ? !source ? "Source missing" : !fitSpec ? "Incomplete" : fitSpec.recalc === "off" ? (fitFingerprintStale ? "Frozen, data changed" : "Frozen") : fitStale ? "Out of date" : "Current"
-    : isPeak
-    ? !source ? "Source missing" : !peakTable ? "Incomplete" : peakStale ? "Out of date" : "Current"
-    : sourceMissing ? "Source missing" : !source || !output || missingOutputs ? "Incomplete" : anyOutputStale || (stale && !output.derivedFrom) ? "Out of date" : "Current";
+  const status = analysisResultStatus(result, { datasets, analysisResults, staleDatasets: staleMarks, staleFits, namedRanges }); // THE status, shared with the Library row
   const figureDisabledReason = busy !== null
     ? "Finish the current result action before creating an editable figure."
     : snapshotState === "out-of-date"
