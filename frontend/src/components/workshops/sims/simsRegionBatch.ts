@@ -7,6 +7,10 @@
 // junction is the Region tab's (first falling crossing at or beyond the
 // species' own peak depth).
 //
+// A species a profile does not have fails that profile by default. The opt-in `skipMissing` measures the species it does
+// have instead: the absent ones' cells stay blank (never zero) and the row's Warnings cell names them, so a table never
+// reads as if the species had been measured and found empty.
+//
 // FAIL CLOSED (a failed row names why; nothing is guessed or bridged):
 // - a profile whose depth unit differs from the one the region limits are
 //   stated in (the Region tab's profile);
@@ -42,6 +46,13 @@ export interface RegionBatchSettings {
   xUnit: string;
   /** Opt-in (default off): bridge blank samples inside the region, as the Region tab does. */
   allowBlanks: boolean;
+  /** Opt-in (default off): a profile without a chosen species is measured for the others; those cells stay blank and the row says so. */
+  skipMissing?: boolean;
+}
+
+/** The chosen species a profile has no column for (an exact name, as everywhere here). */
+export function missingSpecies(source: DataStruct, species: readonly string[]): string[] {
+  return species.filter((name) => !source.labels.includes(name));
 }
 
 /** One reason the selected profiles cannot share the region limits, or null. */
@@ -79,13 +90,17 @@ const num = (v: number | null | undefined): number | null => (typeof v === "numb
 
 /** One profile's table row (and warnings) from the backend result; throws the reason it cannot. */
 export function regionBatchRow(
-  result: SimsRegionResult, species: readonly string[], xUnit: string, allowBlanks: boolean,
+  result: SimsRegionResult, species: readonly string[], xUnit: string, allowBlanks: boolean, absent: readonly string[] = [],
 ): { values: (string | number | null)[]; warnings: string[] } {
   if ((result.x_unit ?? "") !== xUnit) {
     throw new Error(`its depth unit is ${result.x_unit || "unrecorded"}, not ${xUnit || "unrecorded"}`);
   }
   const values: (string | number | null)[] = [xUnit];
   for (const name of species) {
+    if (absent.includes(name)) {
+      values.push(...SPECIES_BLOCK.map(() => null)); // blank, units included: a unit of a species that was not measured would read as measured
+      continue;
+    }
     const s = result.species.find((e) => e.name === name);
     if (!s) throw new Error(`no result for "${name}"`);
     if (s.points === 0) throw new Error(`"${name}" has no finite value in the region`);
@@ -96,22 +111,26 @@ export function regionBatchRow(
     values.push(num(s.integral), s.integral_unit.trim(), num(s.peak), num(s.peak_depth), num(s.mean), s.unit.trim(), num(s.junction_depth));
   }
   const warnings = result.warnings.filter((w) => !w.info).map((w) => w.text);
+  if (absent.length) warnings.push(`this profile has no ${absent.map((n) => `"${n}"`).join(", ")}: ${absent.length === 1 ? "its" : "their"} cells are left blank`);
   return { values, warnings };
 }
 
 /** Measure one profile: validate, post the Region request, build the row. */
 export async function runRegionBatchItem(dataset: Dataset, o: RegionBatchSettings) {
   const source = simsSource(dataset);
-  const problem = profileProblem(source, o.species);
+  const absent = o.skipMissing ? missingSpecies(source, o.species) : [];
+  const present = o.species.filter((n) => !absent.includes(n));
+  if (o.skipMissing && !present.length) throw new Error(`this profile has none of the chosen species (${o.species.map((n) => `"${n}"`).join(", ")})`);
+  const problem = profileProblem(source, present);
   if (problem) throw new Error(problem);
-  const parsed = regionRequest({ ...o.form, species: [...o.species] }, source.labels);
+  const parsed = regionRequest({ ...o.form, species: [...present] }, source.labels);
   if (typeof parsed === "string") throw new Error(parsed);
   const result = await measureSimsRegion({
     dataset: simsWireDataset(source),
     dataset_name: leftOut(dataset.data.time.length, source.time.length, dataset.name),
     ...parsed,
   });
-  return regionBatchRow(result, o.species, o.xUnit, o.allowBlanks);
+  return regionBatchRow(result, o.species, o.xUnit, o.allowBlanks, absent);
 }
 
 const fin = (v: string | number | null | undefined): number => (typeof v === "number" && Number.isFinite(v) ? v : Number.NaN);
@@ -136,7 +155,8 @@ export function regionSummaryData(
     const base = 1 + k * N;
     // [offset of the value, offset of the column naming its unit; -1 = the depth unit]
     for (const [off, unitAt] of [[0, 1], [2, 5], [3, -1], [4, 5], [6, -1]] as const) {
-      const units = new Set(rows.map((r) => (unitAt < 0 ? depthUnit : String(r.values[base + unitAt] ?? ""))));
+      // a profile without this species has no unit for it (a null cell), which is not a different unit
+      const units = new Set(rows.flatMap((r) => (unitAt < 0 ? [depthUnit] : r.values[base + unitAt] === null ? [] : [String(r.values[base + unitAt])])));
       if (units.size > 1) {
         return { refused: `"${name}" ${SPECIES_BLOCK[off]} is in different units across the profiles (${[...units].join(", ")}); nothing was created` };
       }

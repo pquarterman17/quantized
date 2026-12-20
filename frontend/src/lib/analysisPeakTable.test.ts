@@ -27,4 +27,20 @@ describe("analysisPeakTableCsv", () => {
     expect(csv).toContain(`"'=HYPERLINK(""bad"")"`);
     expect(csv).toContain("'+review");
   });
+
+  it("says in a column that the fit as a whole read poor, as the Fit quality row does (S18 A-7)", () => {
+    const poor = { ...table, provenance: { ...table.provenance, solver: "nelder-mead+trf", rmse: 9, noiseSigma: 1 } };
+    const lines = analysisPeakTableCsv(poor).trim().split("\n");
+    expect(lines[0].endsWith(",model,status,fit_verdict")).toBe(true);
+    expect(lines[1]).toContain("Poor fit (RMSE over 3x noise)");
+    const lost = { ...table, provenance: { ...table.provenance, solver: "nelder-mead+trf", converged: false } };
+    expect(analysisPeakTableCsv(lost)).toContain("Did not converge - no uncertainties");
+  });
+
+  it("has no verdict column for a fit that reads fine, or one the window does not judge", () => {
+    const good = { ...table, provenance: { ...table.provenance, solver: "nelder-mead+trf", rmse: 1.2, noiseSigma: 1 } };
+    expect(analysisPeakTableCsv(good)).not.toContain("fit_verdict");
+    const unjudged = { ...table, provenance: { ...table.provenance, rmse: 9, noiseSigma: 1 } }; // no solver: not judged on screen either
+    expect(analysisPeakTableCsv(unjudged)).not.toContain("fit_verdict");
+  });
 });

@@ -106,7 +106,9 @@ export default function ResamplePreviewPlot({
   // gap it leaves is visible.
   const [x0, x1] = widen(union(xExtent(source.time), xExtent(result.time)));
   const [y0, y1] = widen(union(channelExtent(source, channel), channelExtent(result, channel)));
-  const sx = (x: number) => PAD + ((x - x0) / (x1 - x0)) * (W - 2 * PAD);
+  // An infrared wavenumber axis is drawn high to low, here as in the plot.
+  const rev = source.metadata?.x_reversed === true;
+  const sx = (x: number) => PAD + (rev ? 1 - (x - x0) / (x1 - x0) : (x - x0) / (x1 - x0)) * (W - 2 * PAD);
   const sy = (y: number) => H - PAD - ((y - y0) / (y1 - y0)) * (H - 2 * PAD);
   const path = (pts: Pt[]) => pts.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(" ");
 

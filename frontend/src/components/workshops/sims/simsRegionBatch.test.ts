@@ -8,7 +8,7 @@ import type { SimsRegionResult } from "../../../lib/api/sims";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import type { AnalysisBatchRow } from "../analysisselection/AnalysisBatchControls";
 import {
-  depthUnitProblem, profileProblem, regionBatchColumns, regionBatchRow, regionSummaryData, runRegionBatchItem,
+  depthUnitProblem, missingSpecies, profileProblem, regionBatchColumns, regionBatchRow, regionSummaryData, runRegionBatchItem,
 } from "./simsRegionBatch";
 import type { RegionForm } from "./useSimsRegion";
 
@@ -176,5 +176,29 @@ describe("regionSummaryData", () => {
     const out = regionSummaryData([row("a", v)], ["B"], form, false);
     if (!("data" in out)) throw new Error(out.refused);
     expect(Number.isNaN(out.data.values[0]![4])).toBe(true);
+  });
+});
+
+describe("a species the profile lacks (opt-in skipMissing)", () => {
+  it("names exactly the chosen species with no column, never a near miss", () => {
+    expect(missingSpecies(struct(), ["B", "P", "Si"])).toEqual(["P"]);
+    expect(missingSpecies(struct({ labels: ["b ", "Si"] }), ["B"])).toEqual(["B"]);
+  });
+  it("blanks the absent species' cells, units included, and warns in the row", () => {
+    const { values, warnings } = regionBatchRow(result(), ["B", "P"], "nm", false, ["P"]);
+    expect(values).toHaveLength(1 + 2 * 7);
+    expect(values.slice(8)).toEqual(Array(7).fill(null));
+    expect(values[1]).toBe(1.5e-4);
+    expect(warnings).toEqual(['this profile has no "P": its cells are left blank']);
+  });
+  it("refuses a profile that has none of the chosen species, even when asked to skip", async () => {
+    await expect(runRegionBatchItem(sheet("a", struct()), { form, species: ["P", "Q"], xUnit: "nm", allowBlanks: false, skipMissing: true }))
+      .rejects.toThrow(/none of the chosen species/);
+  });
+  it("does not call the units of a blank cell a different unit", () => {
+    const a = row("a", [...V("nm", 1), ...V("nm", 1).slice(1)]); // P measured here ...
+    const b = row("b", [...V("nm", 2), ...Array(7).fill(null)]); // ... and absent there
+    const out = regionSummaryData([a, b], ["B", "P"], { ...form, species: ["B", "P"] }, false);
+    expect("data" in out).toBe(true);
   });
 });

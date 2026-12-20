@@ -15,8 +15,18 @@ function peak(ds: Dataset, yKey: number): number | null {
   return top;
 }
 
-/** A sentence naming the curves of one quantity (same column name and unit) whose largest values stand at least
- *  20 times apart, with a 0-1 curve among them; "" when the curves agree on a scale. */
+/** Units a fraction or a percentage can carry. A quantity in emu, A/m, counts or cps merely differs in size from one sheet to
+ *  the next (a 0.8 emu and a 120 emu moment are two samples, not two scalings), so it is never told it is "percent". */
+const DIMENSIONLESS = new Set(["", "%", "a.u.", "au", "arb. units", "arb. unit", "fraction", "ratio", "1"]);
+const isDimensionless = (unit: string): boolean => DIMENSIONLESS.has(unit.trim().toLowerCase());
+
+/** The 0-1 curve must reach nearly its full scale and the other nearly 100 (a percentage tops out near 100, not at 12 or
+ *  4000): anything else is just a bigger signal. */
+const FRACTION_TOP = [0.5, 1.5] as const;
+const PERCENT_TOP = [50, 150] as const;
+
+/** A sentence naming the curves of one DIMENSIONLESS quantity (same column name and unit) that look like 0 to 1 beside
+ *  0 to 100; "" when the curves agree on a scale, or differ the way two measurements of any other quantity do. */
 export function scaleMismatchNote(curves: readonly LinkedCurve[], datasets: readonly Dataset[]): string {
   const byId = new Map(datasets.map((d) => [d.id, d]));
   const seen: { name: string; label: string; unit: string; top: number }[] = [];
@@ -28,8 +38,9 @@ export function scaleMismatchNote(curves: readonly LinkedCurve[], datasets: read
   }
   for (const a of seen) {
     for (const b of seen) {
-      if (a.label !== b.label || a.unit !== b.unit || a.label === "" || !(a.top <= 1.5 && b.top >= 20 * a.top)) continue;
-      const low = seen.filter((s) => s.label === a.label && s.unit === a.unit && s.top <= 1.5).map((s) => s.name);
+      if (a.label !== b.label || a.unit !== b.unit || a.label === "" || !isDimensionless(a.unit)) continue;
+      if (!(a.top >= FRACTION_TOP[0] && a.top <= FRACTION_TOP[1] && b.top >= PERCENT_TOP[0] && b.top <= PERCENT_TOP[1])) continue;
+      const low = seen.filter((s) => s.label === a.label && s.unit === a.unit && s.top <= FRACTION_TOP[1]).map((s) => s.name);
       return `${[...new Set(low)].join(", ")} reaches ${fmtNum(a.top)} but ${b.name} reaches ${fmtNum(b.top)}: they look like 0 to 1 and 0 to 100 (percent) and share one axis as stored; rescale one to compare them`;
     }
   }

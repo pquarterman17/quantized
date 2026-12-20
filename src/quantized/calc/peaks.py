@@ -17,6 +17,7 @@ from numpy.typing import ArrayLike, NDArray
 
 from .ascending_x import ascending_x
 from .baseline import estimate_background
+from .peak_edge_noise import edge_noise_scale
 from .peak_ghosts import drop_gap_ghosts
 from .peak_noise import (
     COUNT_FLOOR_REL,
@@ -149,6 +150,7 @@ def find_peaks_robust(
     noise_model: str = "constant",
     noise_prominence_floor: float | None = None,
     waive_count_snr: float | None = None,
+    edge_noise: bool = True,
     dropped: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], NDArray[np.float64]]:
     """Detect peaks robustly. Port of utilities.findPeaksRobust.
@@ -200,6 +202,12 @@ def find_peaks_robust(
     a sharp peak on a coarse step (a 1.6e5-count line, 1-2 samples above half) has
     no more samples to give. ``None`` for either keeps the MATLAB behaviour.
 
+    ``edge_noise`` (constant noise model, not ``strict_prominence``): a scan end that is
+    clearly noisier than the bulk (``peak_edge_noise``: a run of blocks at an END, 3x the
+    median block) judges its candidates against its own noise instead of the one global
+    sigma, so noise there is not listed as peaks of SNR 44 to 300. Scans without such an
+    end, the Poisson models and the XRD searches are unchanged.
+
     ``dropped`` (an empty list) collects every candidate maximum a filter below
     removed, as ``{"center", "height", "prominence", "snr", "reason"}`` -- the caller decides
     which of them deserve to be shown; nothing is dropped silently.
@@ -241,11 +249,15 @@ def find_peaks_robust(
         # ... and never below the scatter actually MEASURED around each sample
         win = max(61, round(0.25 / max(dx, _EPS)))
         scale = np.maximum(scale, rolling_noise(yv, win) / global_noise)
+    use_edge = edge_noise and noisy and noise_model == "constant" and not strict_prominence
+    edge = edge_noise_scale(yv) if use_edge else None
+    if edge is not None:
+        scale = scale * edge
     local_noise = global_noise * scale
 
     is_max = np.zeros(n, dtype=bool)
     is_max[1:-1] = (residual[1:-1] >= residual[:-2]) & (residual[1:-1] > residual[2:])
-    is_max &= residual >= snr_thr * global_noise
+    is_max &= residual >= snr_thr * (local_noise if edge is not None else global_noise)
     max_idx = np.flatnonzero(is_max)
     if max_idx.size == 0:
         return [], bg
@@ -315,9 +327,8 @@ def find_peaks_robust(
             why[j] = "a bend in a flank, not a bump of the data"
         valid &= bump
     if noisy:
-        mf = matched_filter_keep(
-            residual, max_idx, global_noise, min_width_pts, snr_thr, scale if poisson else None
-        )
+        mf_scale = scale if (poisson or edge is not None) else None
+        mf = matched_filter_keep(residual, max_idx, global_noise, min_width_pts, snr_thr, mf_scale)
         for j in np.flatnonzero(valid & ~mf):
             why[j] = "did not stand out of the smoothed noise"
         valid &= mf

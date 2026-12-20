@@ -4,7 +4,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { findPeaks, findXrdPeaks } from "../../../lib/api/peaks";
+import { findPeaks, findXrdPeaks, fitMultiPeak } from "../../../lib/api/peaks";
 import { saveBlob } from "../../../lib/download";
 import type { DataStruct } from "../../../lib/types";
 import { usePendingOps } from "../../../store/pendingOps";
@@ -101,5 +101,28 @@ describe("PeaksPanel — Export CSV / Copy and the d column", () => {
     await waitFor(() => expect(useApp.getState().status).toBe("copied 2 detected peaks"));
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(String(writeText.mock.calls[0][0]).split("\n")[0]).toBe("peak\tcenter\td_A\theight\tfwhm\tsnr");
+  });
+
+  it("the exported fitted table carries the poor-fit verdict the window shows (S18 A-7)", async () => {
+    const fit = {
+      peaks: [
+        { center: 28.4, fwhm: 0.1, height: 9, bg: 1, eta: null, area: 1, status: "fitted(global)", model: "Lorentzian" },
+        { center: 47.3, fwhm: 0.12, height: 7, bg: 1, eta: null, area: 1, status: "fitted(global)", model: "Lorentzian" },
+      ],
+      bgCoeffs: [1, 0], R2: 0.9, rmse: 9, nPeaks: 2, model: "Lorentzian", solver: "nelder-mead+trf", noiseSigma: 1, converged: true,
+    };
+    vi.mocked(fitMultiPeak).mockResolvedValue(fit as never);
+    setup({ x_column_long: "Field", x_column_unit: "Oe" });
+    render(<PeaksPanel />);
+    await screen.findByRole("table", { name: "detected peaks" });
+    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    await screen.findByText(/Poor fit \(RMSE over/);
+    const buttons = await screen.findAllByRole("button", { name: "Export CSV" });
+    fireEvent.click(buttons[buttons.length - 1]);
+    const [blob, name] = vi.mocked(saveBlob).mock.calls.at(-1)!;
+    expect(name).toBe("Si_film_fitted_peaks.csv");
+    const lines = (await (blob as Blob).text()).trim().split("\n");
+    expect(lines[0].split(",").at(-1)).toBe("fit_verdict");
+    expect(lines[1]).toContain("Poor fit (RMSE over 3x noise)");
   });
 });
