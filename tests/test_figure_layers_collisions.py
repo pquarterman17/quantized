@@ -4,8 +4,7 @@ A results table, an inset graph, an image and a legend on a single plot, stacked
 row, a y break, a facet grid and a page grid (the requests the app posts), at 6 in and 3.5 in:
 no text box (tick labels, axis titles, the legend's and the table's text, an inset's tick labels)
 meets another object's box, nothing leaves the page, and every table cell keeps padding at both
-sides of its text. The page grid's two known faults (shared tick labels between its stacked panels,
-its x title at 3.5 in) belong to ``figure_page`` / ``figure_page_layout`` and are exempted by name.
+sides of its text.
 """
 
 from __future__ import annotations
@@ -350,23 +349,7 @@ def test_a_view_with_layers_collides_with_nothing(
         if box.x0 < -1 or box.y0 < -1 or box.x1 > page.x1 + 1 or box.y1 > page.y1 + 1:
             problems.append(f"{name} leaves the page")
     for (a, ba), (b, bb) in itertools.combinations(named.items(), 2):
-        if (
-            view == "grid"
-            and a.startswith("tick")
-            and b.startswith("tick")
-            and a.split(".")[0] != b.split(".")[0]
-        ):
-            continue  # lane W8's: the stacked panels' shared tick labels
         if _hit(ba, bb):
             problems.append(f"{a} meets {b}")
     problems += _padding_ok(fig, r)
-    if (
-        view == "grid"
-    ):  # lane W8's: shared tick labels between stacked panels; the x title at 3.5 in
-        problems = [
-            p
-            for p in problems
-            if not (p.startswith("tick") and "meets tick" in p)
-            and not (p == "supxlabel leaves the page" or p == "xlabel@1 leaves the page")
-        ]
     assert problems == []
