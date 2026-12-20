@@ -4,17 +4,20 @@
 
 import type uPlot from "uplot";
 
-import { annotationBox, annotationLayout, type AnnotationLayout } from "./annotationGeometry";
-import { chooseOrientation, InkIndex, type LabelBoxes, type Rect } from "./peakLabelFit";
+import { annotationLayout } from "./annotationGeometry";
+import { InkIndex, type Rect } from "./peakLabelFit";
+import { placeSet, type PeakIn } from "./peakLabelPlace";
 import { plotInk } from "./plotInk";
-import { turnPoint } from "./noteRotate";
 import type { Annotation } from "./types";
 
-export interface LiveLabel { text: string; center: number; dip: boolean }
+export interface LiveLabel { text: string; center: number; dip: boolean; /** height over its own background, magnitude */ strength: number }
+
+/** One placed label: where its dot goes (the peak's own tip) and, for text that is not at its usual place, the note's look. */
+export interface LiveNote { x: number; y: number; look: { rot?: 90; dx?: number; dy?: number; auto: number } }
 
 export interface LivePlan {
-  /** Per label, in order: the note to add (dot position and, for vertical text, its turn), or null (left out). */
-  notes: ({ x: number; y: number; rot?: number } | null)[];
+  /** Per label, in order: the note to add, or null (left out). */
+  notes: (LiveNote | null)[];
   orientation: "horizontal" | "vertical";
   leftOut: number;
 }
@@ -43,26 +46,7 @@ export function curveAt(xs: ArrayLike<number | null>, ys: ArrayLike<number | nul
   return null;
 }
 
-function rectOf(l: AnnotationLayout): Rect {
-  const b = annotationBox(l);
-  const corners = [{ x: b.left, y: b.top }, { x: b.left + b.width, y: b.top }, { x: b.left, y: b.top + b.height }, { x: b.left + b.width, y: b.top + b.height }];
-  const pts = l.rot && l.pivot ? corners.map((p) => turnPoint(p, l.pivot!, l.rot!)) : corners;
-  return { x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)), y0: Math.min(...pts.map((p) => p.y)), y1: Math.max(...pts.map((p) => p.y)) };
-}
-
-/** The exported figure is smaller than the plot on screen and its text is not, so a note takes a larger share of it. Measured on the
- *  default figure (6.4 x 4.3 in, 10 pt) against a 770 x 660 px plot: text 1.16 x wider and 1.4 x taller as a share of the frame
- *  when upright, 1.6 x longer along y and as thick when turned. A box is judged at that size as well, about its dot, so a label that
- *  is clear on screen is clear in the figure too (a figure sized or lettered very differently can still differ). */
-const EXPORT_GROWTH = { horizontal: { x: 1.3, y: 1.4 }, vertical: { x: 1, y: 1.9 } } as const;
-
-function inExport(r: Rect, dot: { x: number; y: number }, how: "horizontal" | "vertical"): Rect {
-  const g = EXPORT_GROWTH[how];
-  return { x0: dot.x + (r.x0 - dot.x) * g.x, x1: dot.x + (r.x1 - dot.x) * g.x, y0: dot.y + (r.y0 - dot.y) * g.y, y1: dot.y + (r.y1 - dot.y) * g.y };
-}
-
-const noteOf = (x: number, y: number, text: string, rot?: number): Annotation =>
-  ({ id: "peak-label-probe", x, y, text, ...(rot ? { look: { rot } } : {}) }) as Annotation;
+const noteOf = (x: number, y: number, text: string): Annotation => ({ id: "peak-label-probe", x, y, text }) as Annotation;
 
 /** The plot's ink in canvas px, without the peak markers (their own cells would sit under every label's first pixel). */
 function inkIndex(u: uPlot): InkIndex | null {
@@ -95,23 +79,26 @@ export function planLiveLabels(u: uPlot, labels: readonly LiveLabel[]): LivePlan
   const font = String((u.axes[1] as { font?: unknown } | undefined)?.font ?? (u.axes[0] as { font?: unknown } | undefined)?.font ?? "12px sans-serif");
   const frame: Rect = { x0: u.bbox.left, y0: u.bbox.top, x1: u.bbox.left + u.bbox.width, y1: u.bbox.top + u.bbox.height };
   const tips = labels.map((l) => ({ l, y: curveAt(xs, ys, l.center) }));
-  const boxes: (LabelBoxes | null)[] = tips.map(({ l, y }) => {
-    if (y == null) return null;
-    const h = annotationLayout(u, noteOf(l.center, y, l.text), font);
-    const v = annotationLayout(u, noteOf(l.center, y, l.text, l.dip ? 270 : 90), font);
-    const dot = { x: h?.px ?? 0, y: h?.py ?? 0 };
-    return h && v ? { horizontal: inExport(rectOf(h), dot, "horizontal"), vertical: inExport(rectOf(v), dot, "vertical") } : null;
+  const kept = tips.map((t, i) => (t.y == null ? -1 : i)).filter((i) => i >= 0);
+  if (kept.length === 0) return null;
+  const peaks: PeakIn[] = [];
+  for (const i of kept) {
+    const { l, y } = tips[i]!;
+    const lay = annotationLayout(u, noteOf(l.center, y!, l.text), font);
+    if (!lay) return null;
+    peaks.push({ x: lay.px, y: lay.py, dip: l.dip, strength: l.strength, w: lay.textWidth, h: lay.lineHeight });
+  }
+  const em = peaks[0]!.h / 1.3; // one font px
+  const plan = placeSet(peaks, { frame, ink, legend: legendRect(u) });
+  const notes: (LiveNote | null)[] = new Array(labels.length).fill(null);
+  kept.forEach((i, n) => {
+    const got = plan.placed[n];
+    const { l, y } = tips[i]!;
+    if (!got) return;
+    const auto = (l.dip ? -1 : 1) * Math.max(l.strength, 1e-12); // signed: the export knows a dip
+    notes[i] = { x: l.center, y: y!, look: got.rot === 90 ? { rot: 90, dx: round(got.dx / em), dy: round(got.dy / em), auto } : { auto } };
   });
-  const real = boxes.map((b, i) => (b ? i : -1)).filter((i) => i >= 0);
-  if (real.length === 0) return null;
-  const dotX = (i: number): number => u.valToPos(labels[i]!.center, "x", true);
-  const order = [...real].sort((a, b) => dotX(a) - dotX(b));
-  const dummy: LabelBoxes = { horizontal: frame, vertical: frame };
-  const choice = chooseOrientation(boxes.map((b) => b ?? dummy), order, { ink, legend: legendRect(u), frame });
-  const notes = tips.map(({ l, y }, i) => {
-    if (y == null || !boxes[i] || !choice.keep[i]) return null;
-    return { x: l.center, y, ...(choice.orientation === "vertical" ? { rot: l.dip ? 270 : 90 } : {}) };
-  });
-  const leftOut = notes.filter((n) => n === null).length;
-  return { notes, orientation: choice.orientation, leftOut };
+  return { notes, orientation: plan.orientation, leftOut: labels.length - notes.filter((n) => n !== null).length };
 }
+
+const round = (v: number): number => Math.round(v * 1000) / 1000;

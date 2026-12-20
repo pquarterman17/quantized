@@ -2,11 +2,12 @@
 // (lib/peakwizard's `PeakFindAdvanced`), split out of nameKeyedRecipes.ts for
 // its module-size ceiling. Absent fields stay absent (= the route's default).
 
-import { PEAK_POINTS } from "./peakDirection";
 import { INTEGRATE_BASELINES, type IntegrateBaseline, type PeakFindAdvanced } from "./peakwizard";
 
 const PEAK_FIND_SENSITIVITIES = ["low", "medium", "high"] as const;
 const PEAK_FIND_BACKGROUNDS = ["snip", "polynomial"] as const;
+// the three values of "Peaks point" (lib/peakDirection.ts, which loads lazily: this module is eager)
+const PEAK_POINTS = ["auto", "up", "down"] as const;
 const PEAK_FINDERS = ["residual", "derivative1", "derivative2"] as const;
 
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);

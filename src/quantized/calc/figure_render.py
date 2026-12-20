@@ -80,6 +80,7 @@ from quantized.calc.figure_legend_fit import fit_legends
 from quantized.calc.figure_legend_memo import memoize_best_legends
 from quantized.calc.figure_note_face import face_notes
 from quantized.calc.figure_note_frame import keep_notes_in_frame
+from quantized.calc.figure_peak_labels import place_marked_peak_labels
 from quantized.calc.figure_probe import probe_of
 from quantized.calc.figure_ring_fit import fit_ring_numbers
 from quantized.calc.figure_svg_fonts import add_generic_family
@@ -301,6 +302,8 @@ def savefig_bytes(
     place_beside_tables(fig)  # last: right of what the fits settled (figure_table_beside)
     fit_legends_around_layers(fig)  # and a legend off an inset or image the layout put it on
     see_through_legends(fig)  # every exported legend: one see-through face, opaque frame
+    for ax in fig.axes:  # layout and legends are final: peak labels are laid out for this figure
+        place_marked_peak_labels(ax)
     rasterize_heavy_markers(fig, fmt, kwargs)  # over 20,000 markers: rasterized in a vector figure
     pages = pdf_page_sink.get()
     if pages is not None and fmt == "pdf":

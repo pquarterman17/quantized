@@ -11,7 +11,6 @@
 // back into the entry chunk (`architecture.test.ts`'s SEAMS guard).
 
 import { fftSpectral, fitModel, peaksIntegrate } from "../lib/api";
-import { directionField, resolvePeakDirection } from "../lib/peakDirection";
 import { analysisDataFingerprint } from "../lib/analysisResultFreshness";
 import { statsDescriptive } from "../lib/api/statsDescriptive";
 import { centralDifference, sortByX } from "../lib/differentiate";
@@ -134,8 +133,11 @@ export function createGadgetRun({ set, get, nextSeq, seq: currentSeq, dropQfitRe
       const hi = Math.max(s.qfitRoi[0], s.qfitRoi[1]);
       await runRegion(
         active.id,
-        // A transmittance column holds dips: integrated from their baseline, with a negative area.
-        () => peaksIntegrate({ x: sel.x, y: sel.y, regions: [[lo, hi]], baseline: "linear", ...directionField(resolvePeakDirection("auto", active.data, curve?.yKey ?? null).direction) }),
+        // A transmittance column holds dips: integrated from their baseline, with a negative area. The rule loads with the click.
+        async () => {
+          const { directionField, resolvePeakDirection } = await import("../lib/peakDirection");
+          return peaksIntegrate({ x: sel.x, y: sel.y, regions: [[lo, hi]], baseline: "linear", ...directionField(resolvePeakDirection("auto", active.data, curve?.yKey ?? null).direction) });
+        },
         (r) => ({ gadgetIntegrateResult: r }),
         "integrate",
       );

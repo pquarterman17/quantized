@@ -1,39 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { chooseOrientation, InkIndex, type LabelBoxes, type Rect } from "./peakLabelFit";
+import { InkIndex } from "./peakLabelFit";
 import { curveAt } from "./peakLabelLive";
 
-const frame: Rect = { x0: 0, y0: 0, x1: 400, y1: 300 };
-const noInk = new InkIndex([], []);
-const at = (x: number): LabelBoxes => ({
-  horizontal: { x0: x + 6, y0: 100, x1: x + 60, y1: 120 },
-  vertical: { x0: x - 14, y0: 40, x1: x + 6, y1: 98 },
-});
-
-describe("chooseOrientation", () => {
-  it("writes everything horizontally when every label is clear so", () => {
-    const c = chooseOrientation([at(50), at(200)], [0, 1], { ink: noInk, frame });
-    expect(c).toMatchObject({ orientation: "horizontal", keep: [true, true], leftOut: 0 });
-  });
-
-  it("goes vertical for the whole set when one horizontal label meets another", () => {
-    const c = chooseOrientation([at(50), at(80)], [0, 1], { ink: noInk, frame });
-    expect(c.orientation).toBe("vertical");
-    expect(c.leftOut).toBe(0);
-  });
-
-  it("goes vertical when a horizontal text would lie on the curve", () => {
-    const ink = new InkIndex([80, 85, 90], [110, 110, 110]); // the curve runs through the first label's text
-    const c = chooseOrientation([at(50)], [0], { ink, frame });
-    expect(c.orientation).toBe("vertical");
-  });
-
-  it("leaves out, and counts, a label whose box leaves the frame or meets the legend", () => {
-    const top: LabelBoxes = { horizontal: { x0: 10, y0: -5, x1: 60, y1: 15 }, vertical: { x0: 10, y0: -40, x1: 30, y1: 18 } };
-    const legend: Rect = { x0: 180, y0: 30, x1: 260, y1: 130 };
-    const c = chooseOrientation([top, at(200), at(300)], [0, 1, 2], { ink: noInk, frame, legend });
-    expect(c.keep).toEqual([false, false, true]);
-    expect(c.leftOut).toBe(2);
+describe("InkIndex", () => {
+  it("says whether any sample of the drawn curve lies in a box grown by a clearance", () => {
+    const ink = new InkIndex([10, 14, 18], [50, 50, 50]);
+    expect(ink.hits({ x0: 12, y0: 40, x1: 16, y1: 60 }, 0)).toBe(true);
+    expect(ink.hits({ x0: 30, y0: 40, x1: 40, y1: 60 }, 0)).toBe(false);
+    expect(ink.hits({ x0: 20, y0: 40, x1: 24, y1: 60 }, 3)).toBe(true); // 18 is within 2 of the box
   });
 });
 

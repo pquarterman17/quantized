@@ -22,6 +22,7 @@ from quantized.calc.figure_note_look import frame_bbox, note_look_kwargs, with_l
 from quantized.calc.figure_note_side import keep_label_inside
 from quantized.calc.figure_note_text import corner_kwargs, corner_text, is_corner
 from quantized.calc.figure_page_note import fit_note_to_figure, keep_on_page
+from quantized.calc.figure_peak_labels import add_leader, mark_peak_label, offset_kwargs
 from quantized.calc.figure_rich_notes import attach_note_runs, note_run_lines
 
 __all__ = ["apply_annotations"]
@@ -88,10 +89,12 @@ def apply_annotations(
         note_text = str(ann.get("text", ""))
         if corner:
             note_text = corner_text(note_text)
+        # the text off its dot (an em offset), for a plain data note
+        moved = None if corner or ann.get("anchor") == "page" else offset_kwargs(ann, fontsize)
         place: dict[str, Any] = (
             corner_kwargs(ann.get("corner"))
             if corner
-            else {"xytext": (4.5, 1.5), "textcoords": "offset points", "va": "bottom"}
+            else moved or {"xytext": (4.5, 1.5), "textcoords": "offset points", "va": "bottom"}
         )
         colour = ann.get("color")
         if isinstance(colour, str) and _HEX_COLOUR.fullmatch(colour):  # an imported note's own
@@ -110,6 +113,14 @@ def apply_annotations(
             old = ann.get("origin_old_pt")
             if isinstance(old, (int, float)) and not isinstance(old, bool) and old > 0:
                 note._qz_old_pt = float(old)  # figure_note_attach: arrows stay on its box
+        auto = ann.get("auto")
+        has_auto = isinstance(auto, (int, float)) and not isinstance(auto, bool)
+        by_app = (moved is not None or has_auto) and not corner and ann.get("anchor") != "page"
+        by_app = by_app and _anchored_inside(ax, x, y)
+        if by_app:
+            if isinstance(auto, (int, float)) and not isinstance(auto, bool):
+                mark_peak_label(note, float(auto))  # laid out again once the layout is final
+            add_leader(ax, note)  # a thin line from the dot to the text, once they are apart
         if ann.get("anchor") == "page":
             # A page note is pinned to the page, so it is no part of the axes' layout: a long
             # fit-result line must not make tight_layout squeeze the plot to make room for it.
@@ -120,7 +131,7 @@ def apply_annotations(
             # where Origin put it (figure_note_frame leaves it alone too).
             own = bool(size) or "origin_old_pt" in ann or bool(ann.get("look"))
             fit_note_to_figure(fig, note, own_size=own)
-        elif not corner and _anchored_inside(ax, x, y):
+        elif not corner and not by_app and _anchored_inside(ax, x, y):
             keep_label_inside(note, dot=ann.get("dot") is not False)
         generated = i in fit_labels and corner and not run_lines and not size
         if generated and _anchored_inside(ax, x, y):

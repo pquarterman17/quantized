@@ -174,6 +174,7 @@ export function usePeakLabels(
         // A dip's label goes below it. A fitted apex beyond the data (a line shape deeper than a saturated band) would put the
         // label outside the plot, over the axis: its anchor is kept inside the view, where the label then fits.
         point: { x: p.center, y: clampTo(dipApex(p, x, y), yRange), below: p.height < 0 },
+        strength: Math.abs(p.height), // over its own background: who is placed first, who is left out
       }));
 
       // L7: a template that renders blank for a peak (e.g. `{area}` on a
@@ -200,11 +201,11 @@ export function usePeakLabels(
       // On the live plot every dot goes at its peak and only the text varies (horizontal, or all vertical): lib/peakLabelLive.
       // Without one (no plot on screen) the older placement stands.
       const live = livePlot();
-      const lp = live && st.yScale !== "reciprocal" ? planLiveLabels(live, kept.map((r) => ({ text: r.label, center: r.point.x, dip: r.point.below }))) : null;
+      const lp = live && st.yScale !== "reciprocal" ? planLiveLabels(live, kept.map((r) => ({ text: r.label, center: r.point.x, dip: r.point.below, strength: r.strength }))) : null;
       const placements = lp ? null : placeLabels(points, labels, xRange, yRange, st.yScale);
       const shown = kept.flatMap((_r, i) => (lp && !lp.notes[i] ? [] : [i]));
       if (lp && lp.leftOut > 0) {
-        toast(`${lp.leftOut} of ${kept.length} label${kept.length === 1 ? " was" : "s were"} left out: no room at ${lp.leftOut === 1 ? "its" : "their"} peak clear of the curve, the other labels, the legend and the frame. A larger Y range gives room.`, "danger");
+        toast(`${lp.leftOut} of ${kept.length} label${kept.length === 1 ? " was" : "s were"} left out: no room clear of the curve, the other labels, the legend and the frame (the weakest peaks go first). A larger Y range gives room.`, "danger");
       }
       if (shown.length === 0) return;
 
@@ -235,7 +236,7 @@ export function usePeakLabels(
           const pos = note ?? placements?.[i] ?? points[i]!;
           const id = store.addAnnotation(pos.x, pos.y, labels[i]!, token);
           landed++;
-          store.updateAnnotation(id, { groupId, ...(note?.rot ? { look: { rot: note.rot } } : {}) }, token);
+          store.updateAnnotation(id, { groupId, ...(note ? { look: note.look } : {}) }, token);
         }
       });
     } catch (e: unknown) {

@@ -151,6 +151,16 @@ export interface Annotation {
     i?: true;
     rot?: number;
     bw?: number;
+    /** The text's offset from its dot, in em (multiples of the note's own font size; `dy` UP), so a note moved off its dot reads the same
+     *  at any size, on screen and in an export. The text's pivot (the left-bottom of its unrotated box, the point `rot` turns about) stands at
+     *  dot + (dx, -dy) instead of the usual 6 px right and 2 px above, and a thin leader line joins dot and text when they are further apart
+     *  than a few px (lib/noteLeader.ts: straight, or one elbow). Absent = the note as it always drew. Dragging such a note's text moves
+     *  these; dragging its dot moves the dot. v0.57 and earlier keep `look` whole and draw the note at the usual place (SAFE-DROP). */
+    dx?: number;
+    dy?: number;
+    /** The note was placed by Label peaks, and this is its peak's height over its own background, negative for a dip: an export lays
+     *  such notes out again at its own size, strongest first (calc/figure_peak_labels.py). */
+    auto?: number;
     /** The text with colour / size / font / underline span tags (`lib/richSpans.ts`), beside the plain `text`; used only while it is that text. */
     rich?: string;
     /** On a statistics plot's category axis: the slot the note follows, `<place at pin time>|<slot key>` (`lib/statNotePin.ts`).

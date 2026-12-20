@@ -4,6 +4,8 @@
 // through `loadedAnnotations()`. The geometry (`annotationLayout`,
 // `annotationBox`, ...) and the edit-option types stay in uplotOverlays.ts,
 // shared with the inspector and the pointer tool.
+import { noteOffsetEm } from "./noteOffset";
+import { drawLeader, noteLeader } from "./noteLeader";
 import type uPlot from "uplot";
 import {
   claimCursor,
@@ -44,6 +46,14 @@ let lastClick: { id: string | null; time: number } = { id: null, time: 0 };
 export const noteBoxes = new WeakMap<object, { left: number; top: number; width: number; height: number }[]>();
 export const resetNoteClick = (): void => { lastClick = { id: null, time: 0 }; };
 
+/** A dragged text's new offset, written to the note (the plot hands in no callback for it: this chunk is lazy, the wiring would not be). */
+function commitOffset(id: string, dx: number, dy: number): void {
+  void import("../store/useApp").then(({ useApp }) => { // loaded on the drag's release: the plot's marks stay store-free
+    const st = useApp.getState();
+    st.updateAnnotation(id, { look: { ...st.annotations.find((x) => x.id === id)?.look, dx, dy } });
+  });
+}
+
 export function annotationPlugin(
   given: Annotation[],
   color: string,
@@ -55,6 +65,7 @@ export function annotationPlugin(
   // local canvas redraw only; the store commits ONCE on release).
   let dragMove: { id: string; x: number; y: number } | null = null;
   let dragResize: { id: string; size: number } | null = null;
+  let dragText: { id: string; dx: number; dy: number } | null = null; // the text of a note off its dot, in em
   let destroyed = false;
   // Double-click-to-edit tracking (see the mousedown handler's doc for why
   // this isn't a native "dblclick" listener).
@@ -71,6 +82,7 @@ export function annotationPlugin(
   const live = (a: Annotation): Annotation => {
     if (dragMove?.id === a.id) return { ...a, x: dragMove.x, y: dragMove.y };
     if (dragResize?.id === a.id) return { ...a, size: dragResize.size };
+    if (dragText?.id === a.id) return { ...a, look: { ...a.look, dx: dragText.dx, dy: dragText.dy } };
     return a;
   };
 
@@ -123,7 +135,7 @@ export function annotationPlugin(
               };
 
               root.addEventListener(MOVE, (e: MouseEvent) => {
-                if (dragMove || dragResize) return; // cursor fixed while a drag owns the pointer
+                if (dragMove || dragResize || dragText) return; // cursor fixed while a drag owns the pointer
                 const rect = root.getBoundingClientRect();
                 const p = canvasPointer(rect, e.clientX - rect.left, e.clientY - rect.top);
                 const gs = geoms();
@@ -260,6 +272,31 @@ export function annotationPlugin(
                   }
 
                   const a = annotations.find((x) => x.id === hit)!;
+                  // A note whose text stands off its dot: grabbing the TEXT moves the text (its offset), grabbing the dot moves the dot.
+                  const off = a.corner ? null : noteOffsetEm(a.look);
+                  const grab = gs.find((x) => x.id === hit)!;
+                  if (off && Math.hypot(grab.hit.px - downCanvas.x, grab.hit.py - downCanvas.y) > 8 * downCanvas.scale) {
+                    const em = grab.layout.lineHeight / 1.3;
+                    dragText = { id: hit, dx: off.dx, dy: off.dy };
+                    const onMoveText = (ev: MouseEvent) => {
+                      const now = canvasPointer(rect, ev.clientX - rect.left, ev.clientY - rect.top);
+                      dragText = { id: hit, dx: off.dx + (now.x - downCanvas.x) / em, dy: off.dy - (now.y - downCanvas.y) / em };
+                      u.redraw();
+                    };
+                    const onUpText = (ev: MouseEvent) => {
+                      document.removeEventListener(MOVE, onMoveText);
+                      document.removeEventListener(UP, onUpText);
+                      const moved = Math.hypot(ev.clientX - rect.left - down.x, ev.clientY - rect.top - down.y) >= CLICK_PX;
+                      lastClick = moved ? { id: null, time: 0 } : { id: hit, time: ev.timeStamp };
+                      if (dragText && moved) commitOffset(dragText.id, dragText.dx, dragText.dy);
+                      dragText = null;
+                      u.redraw();
+                      redrawSoon(u);
+                    };
+                    document.addEventListener(MOVE, onMoveText);
+                    document.addEventListener(UP, onUpText);
+                    return;
+                  }
                   dragMove = { id: hit, x: a.x, y: a.y };
                   // posToVal expects CSS px relative to `over` (the plot area),
                   // not `root` — and the distinction MATTERS on log/reciprocal
@@ -379,6 +416,8 @@ export function annotationPlugin(
           const halo = a0.id.startsWith("figann-") && a.text && !a.frame && !layout.rot ? noteHalo(u, annotationBox(layout), opts?.paperColor) : undefined; // an imported note that data or a tick crosses
           const keep = (halo || a.frame) && !layout.rot ? ticksIn(u, annotationBox(layout)) : undefined; // ticks a halo or a face must leave visible
           drawNoteBody(ctx, a, layout, { font, ink, frameInk: color, paper: opts?.paperColor ?? "transparent", turn: !turned, halo, keep });
+          const lead = !turned ? noteLeader(layout, a) : null; // text moved off its dot: the thin line that joins them
+          if (lead) drawLeader(ctx, lead, ownInk);
           // Selection outline + resize handle (pointer mode only).
           if (opts?.interactive && opts.selectedId === a0.id) {
             const selColor = opts.selectColor ?? color;
