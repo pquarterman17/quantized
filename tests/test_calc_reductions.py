@@ -102,7 +102,7 @@ def test_fft_thickness_golden(
     tt, intensity = _laue_signal()
     got = fft_thickness(tt, intensity, _LAM, two_theta_min=15, two_theta_max=35)
     exp = ref["output"]
-    # DELIBERATE change (fringe-signal rewrite, see calc/fft_fringes.py): the spectrum is now
+    # DELIBERATE change (flank-fit rewrite, see calc/fft_flanks.py): the spectrum is now
     # taken of the envelope-free log signal, so the MATLAB fft_magnitude / thickness_axis arrays
     # and the exact 79.963 nm bin no longer apply. The true thickness is 80 nm; the MATLAB value
     # was a grid-bin position, the new one is parabola-refined. Still held to the MATLAB value

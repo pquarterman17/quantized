@@ -147,7 +147,12 @@ export default function FftThicknessSection() {
               ...(result.min_resolvable_nm == null || result.max_resolvable_nm == null
                 ? []
                 : [["Resolvable range", `${fmt(result.min_resolvable_nm)} to ${fmt(result.max_resolvable_nm)} nm (2π/Q range to π/dQ)`]]),
-              ...(result.peak_to_floor == null ? [] : [["Peak over spectrum", `${fmt(result.peak_to_floor)} times (7 or more is required)`]]),
+              ...(result.flanks ?? []).map((f) => [
+                `Fringes ${f.side === "all" ? "(whole range)" : `${f.side} flank`}`,
+                f.thickness_nm == null
+                  ? `none: ${f.why || "no clear period"}`
+                  : `${fmt(f.thickness_nm)} nm${f.error_nm == null ? "" : ` ± ${fmt(f.error_nm)}`}, ${fmt(f.periods)} periods, evidence ${fmt(f.f_stat)}${f.ok ? "" : ` (not used: ${f.why})`}`,
+              ]),
               ["Points used", String(result.n_points)],
             ]}
           />

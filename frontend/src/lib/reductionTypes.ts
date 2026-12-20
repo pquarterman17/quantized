@@ -38,8 +38,10 @@ export interface FftThicknessResult {
   /** The thickness range the Q span and step can resolve: 2π/ΔQ_range and π/dQ. */
   min_resolvable_nm?: number;
   max_resolvable_nm?: number;
-  /** The FFT peak's height over the median of the searched spectrum (>= 7 is required). */
-  peak_to_floor?: number;
+  /** The fringe fits of the flanks outside the film and substrate peaks (thickness only from flanks that pass). */
+  flanks?: { side: "low" | "high" | "all"; ok: boolean; thickness_nm: number | null; error_nm: number | null; periods: number; f_stat: number; why: string }[];
+  /** Q (1/Angstrom) of the strong peaks left out of the flanks. */
+  bragg_peaks_q?: number[];
   fft_magnitude: number[];
   thickness_axis: number[];
   n_points: number;
