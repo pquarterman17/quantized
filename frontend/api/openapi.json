@@ -7261,6 +7261,11 @@
             "title": "Fit Range",
             "type": "array"
           },
+          "include_chi0": {
+            "default": false,
+            "title": "Include Chi0",
+            "type": "boolean"
+          },
           "molar_mass_g_mol": {
             "anyOf": [
               {

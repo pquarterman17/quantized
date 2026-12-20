@@ -11180,6 +11180,11 @@ export interface components {
                 number,
                 number
             ];
+            /**
+             * Include Chi0
+             * @default false
+             */
+            include_chi0?: boolean;
             /** Molar Mass G Mol */
             molar_mass_g_mol?: number | null;
             /** Response */

@@ -23,6 +23,7 @@ from typing import Any, Literal
 import numpy as np
 
 from .magnetic import curie_weiss_fit
+from .magnetic_curie_weiss_chi0 import curvature_note, fit_with_chi0, line_errors
 from .magnetic_curie_weiss_range import linear_high_t_mask, linearity_note
 from .magnetometry_units import field_factor
 
@@ -41,6 +42,7 @@ def curie_weiss_data_fit(
     molar_mass_g_mol: float | None = None,
     response_errors: list[list[float]] | None = None,
     field_errors: list[list[float]] | None = None,
+    include_chi0: bool = False,
 ) -> dict[str, Any]:
     """Convert a loaded M(T)/chi(T) series and fit its Curie--Weiss regime.
 
@@ -127,6 +129,19 @@ def curie_weiss_data_fit(
     fit_values = np.full(t.size, np.nan, dtype=float)
     in_range = finite_t & (t >= lo) & (t <= hi)
     fit_values[in_range] = slope * t[in_range] + intercept
+    plain, fitted, note = _chi0_block(t[fit_mask], chi[fit_mask], result)
+    errs = dict(plain)
+    used = False
+    if include_chi0 and math.isfinite(fitted["chi0"]):
+        used, note, errs = True, "", fitted
+        result = {**result, "theta_cw": fitted["theta"], "C": fitted["C"],
+                  "mu_eff": _mu(fitted["C"]),
+                  "fit_line": [1.0 / fitted["C"], -fitted["theta"] / fitted["C"]]}
+        with np.errstate(divide="ignore", invalid="ignore"):
+            fit_values[in_range] = 1.0 / (
+                fitted["C"] / (t[in_range] - fitted["theta"]) + fitted["chi0"])
+    elif include_chi0:
+        note = "The fit with chi0 did not converge on these points; the plain fit is shown."
 
     # Relative applied-field contribution |chi sigma_H / H| (0 without a field error).
     field_part = np.zeros(t.size, dtype=float)
@@ -153,6 +168,13 @@ def curie_weiss_data_fit(
         **result,
         "linear_from_k": linear_from,
         "range_note": linearity_note(float(t[fit_mask].min()), linear_from),
+        "chi0_used": used,
+        "chi0": errs.get("chi0", float("nan")) if used else None,
+        "chi0_err": errs.get("chi0_err", float("nan")) if used else None,
+        "C_err": errs["C_err"],
+        "theta_err": errs["theta_err"],
+        "mu_eff_err": _mu_err(float(result["mu_eff"]), float(result["C"]), errs["C_err"]),
+        "curvature_note": note,
         "susceptibility_molar": chi.tolist(),
         "susceptibility_errors_molar": chi_errors,
         "inverse_errors": inverse_errors,
@@ -162,3 +184,30 @@ def curie_weiss_data_fit(
         "fit_range_used": [lo, hi],
         "excluded_nonpositive": int(np.count_nonzero(np.isfinite(chi) & (chi <= 0))),
     }
+
+
+def _mu(c: float) -> float:
+    from .magnetic import _mu_eff_from_C
+
+    return float(_mu_eff_from_C(c))
+
+
+def _mu_err(mu: float, c: float, c_err: float) -> float:
+    return 0.5 * mu * c_err / c if math.isfinite(c_err) and c > 0 else float("nan")
+
+
+def _chi0_block(
+    t: np.ndarray, chi: np.ndarray, result: dict[str, Any]
+) -> tuple[dict[str, float], dict[str, float], str]:
+    """Errors of the plain fit, the chi0 fit, and the note on a bent 1/chi (on the fit rows)."""
+    inv = 1.0 / chi
+    plain = line_errors(t, inv)
+    fitted = fit_with_chi0(t, chi, float(result["C"]), float(result["theta_cw"]))
+    hot = t >= (float(t.min()) + float(t.max())) / 2.0  # the hotter half, fitted the plain way
+    hot_half = (float("nan"), float("nan"))
+    if int(hot.sum()) >= 4 and np.unique(t[hot]).size >= 3:
+        slope, icpt = np.polyfit(t[hot], inv[hot], 1)
+        if slope > 0:
+            hot_half = (float(-icpt / slope), line_errors(t[hot], inv[hot])["theta_err"])
+    note = curvature_note(float(result["theta_cw"]), plain["theta_err"], fitted, hot_half)
+    return plain, fitted, note
