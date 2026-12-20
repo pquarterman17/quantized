@@ -66,7 +66,10 @@ describe("Send to figure page", () => {
     await waitFor(() => expect(useApp.getState().pages).toHaveLength(1));
     const s = useApp.getState();
     const [model, sld] = s.datasets.slice(1);
-    expect(model.data.labels).toEqual(["R", "R fit", "residual"]);
+    expect(model.data.labels).toEqual(["R", "R fit", "residual", "dR"]);
+    // the measured points carry their uncertainty as error bars (dR is the 4th column)
+    expect(s.editableFigures[0].bindings.errors).toMatchObject([{ channel: 3, target: 0, axis: "y" }]);
+    expect(s.editableFigures[1].bindings.errors).toEqual([]);
     expect(s.editableFigures.map((f) => [f.name, f.bindings.datasetId])).toEqual([
       ["film.refl — refl fit #1 R(Q)", model.id],
       ["film.refl — refl fit #1 residuals", model.id],

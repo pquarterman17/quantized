@@ -278,8 +278,8 @@ describe("useReflFit", () => {
     act(() => result.current.fit.openLogPlot());
 
     const added = useApp.getState().datasets.slice(3);
-    expect(added.map((d) => d.data.labels)).toEqual([["R", "R fit"], ["SLD"]]);
-    expect(added[0].data.values).toEqual([[1, 0.9], [0.5, 0.4], [0.2, 0.1]]);
+    expect(added.map((d) => d.data.labels)).toEqual([["R", "R fit", "dR"], ["SLD"]]);
+    expect(added[0].data.values).toEqual([[1, 0.9, 0.01], [0.5, 0.4, 0.01], [0.2, 0.1, 0.01]]);
     const wins = useApp.getState().plotWindows;
     expect(wins).toHaveLength(before + 1);
     expect(wins[wins.length - 1]).toMatchObject({ datasetId: added[0].id, view: { yScale: "log" } });
