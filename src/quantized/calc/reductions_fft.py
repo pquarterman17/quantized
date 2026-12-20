@@ -71,11 +71,11 @@ _SIDE_WORDS = {
     "low": "below the peaks",
     "high": "above the peaks",
     "between": "between the peaks",
-    "all": "in the whole range",
+    "all": "in the range",
 }
 
 
-def _refusal(out: Any, x_axis: str, wavelength_a: float | None, span_q: float) -> str:
+def _refusal(out: Any, x_axis: str, wavelength_a: float | None) -> str:
     """A refusal that says what each stretch found and what to try."""
 
     def x_of(qv: float) -> float:
@@ -85,26 +85,24 @@ def _refusal(out: Any, x_axis: str, wavelength_a: float | None, span_q: float) -
 
     unit = {"two_theta_deg": "deg", "q_inv_angstrom": "1/A", "q_inv_nm": "1/nm"}[x_axis]
     parts = []
-    near = None
+    near = False
     for f in out.fits:
         where = (
             f"{_SIDE_WORDS.get(f.side, f.side)} ({x_of(f.q_lo):.3g} to {x_of(f.q_hi):.3g} {unit})"
         )
         parts.append(f"{where}: {f.why or 'no clear fringes'}")
-        if f.why.startswith("not certain") and (near is None or f.f_stat > near.f_stat):
-            near = f
-    text = "no fringes found in this range."
+        near = near or f.why.startswith("not certain")
+    # A period it nearly passed is named, so "no fringes" would be untrue.
+    text = "no certain thickness in this range." if near else "no fringes found in this range."
     if parts:
         text += " Looked " + "; ".join(parts) + "."
-    if out.why:
+    if out.why and not near:
         text += f" {out.why[0].upper()}{out.why[1:]}."
     text += (
-        " Nothing was reported. Pick a range of a few degrees that holds at least 4 fringes"
-        " on one side of a peak"
+        " Nothing was reported. Pick a range that holds at least 4 clear fringes on one side of a"
+        " peak."
     )
-    if near is not None and (near.q_hi - near.q_lo) < 0.8 * span_q:
-        text += f" (for instance {x_of(near.q_lo):.3g} to {x_of(near.q_hi):.3g} {unit})"
-    return text + "."
+    return text
 
 
 def fft_thickness(
@@ -127,8 +125,8 @@ def fft_thickness(
     unit. Then pchip-resample to a uniform Q grid and fit the fringe period in the
     stretches outside and between the film and substrate peaks (``calc.fft_flanks``): a
     thickness is reported only when at least 4 clear periods are found in a stretch and any
-    other stretch with fringes agrees; otherwise it is refused ("no fringes found in this range"). ``window`` is
-    only validated (the flank fit needs none). The uncertainty comes from the fit and the
+    other stretch with fringes agrees; otherwise it is refused. ``window`` is only
+    validated (the flank fit needs none). The uncertainty comes from the fit and the
     disagreement of the flanks. A thickness below the Q-range resolution (2 pi / Q range) or
     above what the Q step can resolve (pi / dQ) is refused, not reported.
     """
@@ -165,7 +163,7 @@ def fft_thickness(
     _window(window, 2)  # the name is validated; the fringe fit needs no window
     out = flank_thickness(q_uniform, i_uniform, max_thickness_nm)
     if out.why or not math.isfinite(out.thickness_nm):
-        raise ValueError(_refusal(out, x_axis, wavelength_a, float(q_uniform[-1] - q_uniform[0])))
+        raise ValueError(_refusal(out, x_axis, wavelength_a))
     t_nm, err_nm = out.thickness_nm, out.error_nm
     limits = check_thickness_limits(t_nm, q_sorted, "the fringe period, a thickness of")
     shown = max((f for f in out.fits if f.ok), key=lambda f: f.f_stat)

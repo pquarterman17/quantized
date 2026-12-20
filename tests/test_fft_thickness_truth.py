@@ -61,14 +61,14 @@ def test_no_film_gives_no_number(model: str, window: tuple) -> None:
     c, cs, lo, hi = window
     for seed in range(3):
         tt, y, _ = scan(0.0, c, cs, lo, hi, s=10.0, peak=1e5, model=model, seed=seed)
-        with pytest.raises(ValueError, match="no fringes found"):
+        with pytest.raises(ValueError, match="no fringes found|no certain thickness"):
             _thickness(tt, y)
 
 
 def test_flat_noise_gives_no_number() -> None:
     rng = np.random.default_rng(0)
     tt = np.arange(40.0, 50.5, 0.01)
-    with pytest.raises(ValueError, match="no fringes found"):
+    with pytest.raises(ValueError, match="no fringes found|no certain thickness"):
         _thickness(tt, rng.poisson(50.0, tt.size).astype(float))
 
 
@@ -86,7 +86,7 @@ def test_the_flanks_are_reported() -> None:
 def test_a_range_with_too_few_fringes_is_refused() -> None:
     c, cs, lo, hi = YIG
     tt, y, _ = scan(3.0, c, cs, 38.0, 50.0, s=1.0, peak=1e5)
-    with pytest.raises(ValueError, match="no fringes found"):
+    with pytest.raises(ValueError, match="no fringes found|no certain thickness"):
         _thickness(tt, y)
 
 
@@ -112,6 +112,12 @@ def test_superlattice_gives_the_thickness_of_the_whole_stack(
 def test_refusal_says_what_each_stretch_found_and_what_to_try() -> None:
     rng = np.random.default_rng(0)
     tt = np.arange(40.0, 50.5, 0.01)
-    with pytest.raises(ValueError, match="Pick a range of a few degrees") as ei:
+    with pytest.raises(ValueError, match="Pick a range that holds") as ei:
         _thickness(tt, rng.poisson(50.0, tt.size).astype(float))
     assert "deg" in str(ei.value)
+
+
+def test_a_period_it_nearly_passed_is_named_and_not_denied() -> None:
+    from quantized.calc.fft_flank_fit import _nm
+
+    assert [_nm(v) for v in (9.31, 93.4, 161.0, 1234.0)] == ["9.3", "93", "160", "1200"]

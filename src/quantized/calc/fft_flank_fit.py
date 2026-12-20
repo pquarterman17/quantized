@@ -64,6 +64,11 @@ class Fit:
     gain: _F = field(default_factory=lambda: np.zeros(0))
 
 
+def _nm(t: float) -> str:
+    """A period as text, two digits and never in exponent form: 9.3, 93, 160."""
+    return f"{t:.1f}" if t < 10 else f"{float(f'{t:.2g}'):.0f}"
+
+
 def _design(x: _F, t: float, harmonics: int) -> _F:
     cols = []
     for h in range(1, harmonics + 1):
@@ -240,7 +245,7 @@ def fit_segment(
         res.error_nm = max(res.error_nm, abs(t_best / 10.0 - t_w), err_w)
     if res.f_stat < (F_WITNESSED if ok_w else F_STRONG):
         res.why = (
-            f"not certain: it saw a period of about {res.thickness_nm:.2g} nm over "
+            f"not certain: a period of about {_nm(res.thickness_nm)} nm over "
             f"{res.periods:.1f} periods, but the evidence is too weak"
             + ("" if ok_w else " and the positions of the minima do not confirm it")
         )
@@ -259,14 +264,14 @@ def fit_segment(
     dphi = abs((ph[0] - ph[1] + math.pi) % (2 * math.pi) - math.pi)
     if min(amps) < 0.3 * max(amps) or dphi > _HALF_PHASE:
         res.why = (
-            f"not certain: it saw a period of about {res.thickness_nm:.2g} nm, but it does not "
+            f"not certain: a period of about {_nm(res.thickness_nm)} nm, but it does not "
             "hold through the whole stretch"
         )
         return res
     if res.error_nm > _MAX_REL_ERR * res.thickness_nm:
         res.why = (
-            f"not certain: it saw a period of about {res.thickness_nm:.2g} nm, but only to "
-            f"{100 * res.error_nm / res.thickness_nm:.0f} %"
+            f"not certain: a period of about {_nm(res.thickness_nm)} nm, known only to "
+            f"{100 * res.error_nm / res.thickness_nm:.1f} % ({100 * _MAX_REL_ERR:.0f} % is needed)"
         )
         return res
     res.ok = True
