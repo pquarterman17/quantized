@@ -199,6 +199,7 @@ export function useMagNormalization(): MagNormalizationState {
   const setBasis = (b: NormalizationBasis): void => {
     setBasisState(b);
     setSeedProblem(null);
+    setReadout((r) => (r.notice === null ? r : { ...r, notice: null })); // "Filled from metadata: …" described the OTHER basis's form
     setForm((f) => ({ ...f, profile: { ...f.profile, geometry: fitGeometry(b, f.profile.geometry) } }));
   };
   const setGeometry = (g: SampleGeometry): void => setForm((f) => ({ ...f, profile: { ...f.profile, geometry: g } }));
@@ -221,9 +222,9 @@ export function useMagNormalization(): MagNormalizationState {
 
   const fillFromMetadata = (): void => {
     if (!active) return;
-    const fill = profileFromMetadata(active.data.metadata, form.profile, fromMoment);
+    const fill = profileFromMetadata(active.data.metadata, form.profile, fromMoment, basis === "none" ? "mass" : basis);
     if (!fill) {
-      note(null, "This dataset's metadata states no sample mass or geometry; nothing was filled.");
+      note(null, `This dataset's metadata states no sample ${basis === "none" ? "mass" : basis} or geometry; nothing was filled.`);
       return;
     }
     if (fill.kind === "refused") {

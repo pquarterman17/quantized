@@ -116,3 +116,21 @@ describe("Internal field reads the same spellings and refuses a missing or unkno
     expect(problemFor("Oe", "memu")).toMatch(/must be volume-normalized; memu is not/);
   });
 });
+
+describe("the metadata notice belongs to the basis it was made for", () => {
+  it("'Filled from metadata: Sample mass…' is gone once the basis changes, and the Volume basis fills no mass", () => {
+    useApp.setState({
+      datasets: [{ id: "d1", name: "x.dat", data: { ...curve("Oe", "emu"), metadata: { x_column_name: "Magnetic Field", x_column_unit: "Oe", instrument: { SAMPLE_MASS: "7.2", SAMPLE_VOLUME: "22.7", MOMENT_UNITS: "0" } } } }],
+      activeId: "d1", xKey: null, yKeys: null, seriesOrder: null, status: "", savedSampleProfiles: [], resolveDataset: realResolveDataset,
+    });
+    const { result } = renderHook(() => useMagNormalization());
+    act(() => result.current.setBasis("mass"));
+    act(() => result.current.fillFromMetadata());
+    expect(result.current.notice).toMatch(/Filled from metadata: Sample mass 7\.2 mg/);
+    act(() => result.current.setBasis("volume"));
+    expect(result.current.notice).toBeNull(); // not the volume form's
+    act(() => result.current.fillFromMetadata());
+    expect(result.current.notice).toMatch(/SAMPLE_VOLUME 22\.7 .* no unit/);
+    expect(result.current.notice).not.toMatch(/Sample mass/);
+  });
+});

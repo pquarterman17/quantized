@@ -38,6 +38,7 @@ import SignalInputSummary from "./SignalInputSummary";
 import SignalScopeAndBy from "./SignalScopeAndBy";
 import SignalUncertaintyControls from "./SignalUncertaintyControls";
 import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
+import { spacingErrorWithCause } from "./signalSpacingHint";
 import { useSignalPlotXGuard } from "./useSignalPlotXGuard";
 import { SIGNAL_TOOL, useSignalRange, useSignalRangeSeed } from "./useSignalRange";
 import { blankOutside, correctionNeed, SPECTRAL_NEED } from "../../../lib/signalRange";
@@ -214,7 +215,7 @@ export default function SignalProcessingPanel() {
         }, signal).then((out) => sr.ranged ? blankOutside(sr.ranged, out) : out), // blank outside the range
   });
   const displayedPreview = preview.current;
-  const previewError = preview.error;
+  const previewError = spacingErrorWithCause(preview.error, active, useRows); // an excluded row that opens the gap says so
   const emptyOutputs = displayedPreview
     ? spectral
       ? displayedPreview.labels.flatMap((_, channel) => displayedPreview.values.some((row) => Number.isFinite(row[channel])) ? [] : [channel])
