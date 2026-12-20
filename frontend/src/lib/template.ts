@@ -287,6 +287,18 @@ export function summaryDataset(
   };
 }
 
+/** The batch's report as readable lines: every failed or flagged file with its reason, and what was said about the
+ *  matching. Shown under the Batch controls and kept on the summary sheet's Notes (`Dataset.notes`). */
+export function batchReportLines(rows: readonly BatchRow[]): string[] {
+  const lines: string[] = [];
+  for (const r of rows) {
+    if (r.failed) lines.push(`FAILED  ${r.file} — ${r.failed}`);
+    if (r.flagged) lines.push(`FLAGGED ${r.file} — ${r.flagged}`);
+    for (const n of r.notes ?? []) lines.push(`NOTE    ${r.file} — ${n}`);
+  }
+  return lines;
+}
+
 /** How the files' columns were matched to the recipe's, and what was said per row (omitted when nothing was matched). */
 function matchingMeta(rows: readonly BatchRow[]): Record<string, unknown> {
   const how = [...new Set(rows.flatMap((r) => (r.matching ? [r.matching] : [])))];

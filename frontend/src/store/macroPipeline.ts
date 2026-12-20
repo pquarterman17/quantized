@@ -62,7 +62,7 @@ import {
   type PipelineStep,
   type StepKind,
 } from "../lib/pipelineStep";
-import { noteRecordingStarted } from "../lib/pipelineSource";
+import { noteRecordingStarted, refreshRecordingSource } from "../lib/pipelineSource";
 import type { AppState } from "./useApp";
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
@@ -110,10 +110,13 @@ export function createMacroPipelineSlice(set: SliceSet): MacroPipelineSlice {
     // The sheet active when the recorder is armed is where the steps' column positions come from
     // (lib/pipelineSource.ts: a Run on another sheet binds by name).
     startMacro: () => set((s) => {
-      noteRecordingStarted(s.activeId);
+      noteRecordingStarted(s.datasets.find((d) => d.id === s.activeId) ?? null);
       return { macroRecording: true };
     }),
-    stopMacro: () => set({ macroRecording: false }),
+    stopMacro: () => set((s) => {
+      refreshRecordingSource(s.datasets.find((d) => d.id === s.activeId));
+      return { macroRecording: false };
+    }),
     clearMacro: () => set({ macroSteps: [], macroRecording: false }),
     recordMacro: (label, code, typed) =>
       set((s) =>

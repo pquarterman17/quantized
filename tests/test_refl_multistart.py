@@ -205,3 +205,18 @@ def test_cancelling_a_multistart_job_stops_it_and_stores_no_result(
     snap = _wait(job_id, lambda s: s["status"] in ("done", "error", "cancelled"))
     assert snap["status"] == "cancelled"
     assert client.get(f"/api/jobs/{job_id}/result").status_code >= 400
+
+
+def test_a_poor_multistart_does_not_rule_out_a_missed_minimum() -> None:
+    """None of the starts fits (the truth, 300 A, is outside the bounds): the message says what is
+    known (the search found nothing) and keeps a missed minimum possible.
+    """
+    params, chans = _problem()
+    params[1].update(min=20.0, max=100.0, value=60.0)
+    out = multistart_reflectivity(params, chans, starts=4, seed=0, max_nfev=200)
+    v = out["verdict"]
+    assert v["status"] == "poor"
+    assert "4 starting points were tried and none fits" in v["message"]
+    assert "the search may still have missed the right solution" in v["message"]
+    assert "try more starting points or narrower bounds" in v["message"]
+    assert "likelier" not in v["message"]

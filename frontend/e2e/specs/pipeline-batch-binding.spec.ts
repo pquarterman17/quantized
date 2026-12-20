@@ -13,6 +13,7 @@ import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
 
 interface StoreDs {
+  notes?: string;
   id: string;
   name: string;
   data: { time: number[]; values: number[][]; labels: string[]; metadata: Record<string, unknown> };
@@ -55,6 +56,12 @@ test.describe("Batch… binds columns before running", () => {
     await chooseFiles(page, () => page.getByRole("button", { name: "Batch…", exact: true }).click(), files);
     await expect.poll(async () => (await state(page)).datasets.some((d) => d.name.startsWith("peak summary")), { timeout: 30_000 }).toBe(true);
 
+    // The reasons are READABLE under the Batch controls (selectable text, kept until the next batch).
+    const results = page.getByRole("region", { name: "Batch results" });
+    await expect(results).toContainText("FAILED  batch-bind-c-kcts.csv — needs signal (cts); this file has signal (kcts)");
+    await expect(results).toContainText("FAILED  batch-bind-d-line.csv — needs signal (cts); this file has T (K), R (ohm)");
+    await expect(results).toContainText("NOTE    batch-bind-b-noise-first.csv — x states no unit");
+    await results.scrollIntoViewIfNeeded();
     await page.screenshot({ path: test.info().outputPath("batch-summary-and-refused-rows.png") });
     const after = await state(page);
     const summary = after.datasets.find((d) => d.name.startsWith("peak summary"))!;
@@ -72,6 +79,8 @@ test.describe("Batch… binds columns before running", () => {
     expect(row2!.every(Number.isNaN) || row2!.every((v) => v === null)).toBe(true);
     expect(row3!.every(Number.isNaN) || row3!.every((v) => v === null)).toBe(true);
     expect(summary.data.metadata.column_matching).toBe("name");
+    // ... and on the summary sheet's Notes (the Inspector Notes card).
+    expect((summary as unknown as { notes?: string }).notes).toContain("FAILED  batch-bind-c-kcts.csv — needs signal (cts); this file has signal (kcts)");
     // One report (the fitted file), none for the refused ones; the recording's own dataset is untouched.
     expect(after.reports).toBe(1);
   });

@@ -222,8 +222,14 @@ def multistart_reflectivity(
     verdict = fit_verdict(chi2=best["chi2"], n_points=best["n_points"], n_free=best["n_free"])
     verdict["advise_multistart"], verdict["advice"] = False, None
     if verdict["status"] == "poor" and done > 1:
-        verdict["message"] += (f" {done} starting points were tried, so the model itself "
-                               "(layers, bounds) or the uncertainties are the likelier cause.")
+        # Known: the tries found nothing that fits. NOT known: why. A missed minimum is as
+        # possible as a wrong model (on a sharp 2-layer film the model is right and the search
+        # misses the right fringe order in most noise runs), so no cause is ruled out.
+        verdict["message"] += (
+            f" {done} starting points were tried and none fits: the search may still have missed "
+            "the right solution (try more starting points or narrower bounds), or the model or "
+            "the uncertainties are wrong."
+        )
     return {
         **best,
         "n_evaluations": sum(int(r["n_evaluations"]) for r in runs),

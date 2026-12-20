@@ -174,7 +174,7 @@ export function inputColumnRefs(
         case "stack": add(p.channels); break;
         case "unstack": add([p.key, p.category, p.value]); break;
         case "join": add(p.leftKey); break; // a text key is a sidecar name, not a channel
-        case "split": add(p.col); break;
+        case "split": if (typeof p.colName !== "string") add(p.col); break; // a text column is found by NAME on the run's sheet
         case "sigop": {
           // The filters read `channels`; an inverse FFT reads its magnitude and phase columns.
           add(p.channels);

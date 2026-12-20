@@ -27,6 +27,7 @@ import {
   templateSummaryX,
   toTemplate,
   type AnalysisTemplate,
+  batchReportLines,
   type BatchRow,
 } from "../../../lib/template";
 import { noteTemplateLoaded } from "../../../lib/pipelineSource";
@@ -59,6 +60,8 @@ export interface SaveRecipeOptions {
 export interface TemplatesState {
   templates: AnalysisTemplate[];
   batch: BatchProgress | null;
+  /** The last batch's per-file reasons (failed, flagged, notes); kept until the next batch starts. */
+  report: string[] | null;
   saveCurrent: (name: string, recipe?: SaveRecipeOptions) => Promise<string | null>;
   load: (name: string) => void;
   remove: (name: string) => void;
@@ -90,9 +93,16 @@ function sameStepDefinition(a: readonly PipelineStep[], b: readonly PipelineStep
   });
 }
 
+/** The summary sheet's Notes (Inspector Notes card): the per-file reasons, so they are readable where the summary is. */
+function notesOf(rows: readonly BatchRow[]): { notes?: string } {
+  const lines = batchReportLines(rows);
+  return lines.length ? { notes: lines.join("\n") } : {};
+}
+
 export function useTemplates(): TemplatesState {
   const [templates, setTemplates] = useState<AnalysisTemplate[]>(() => loadTemplates());
   const [batch, setBatch] = useState<BatchProgress | null>(null);
+  const [report, setReport] = useState<string[] | null>(null);
   const loadSteps = useApp((s) => s.loadSteps);
   const recordHistory = useApp((s) => s.recordHistory);
   const addDataset = useApp((s) => s.addDataset);
@@ -189,6 +199,7 @@ export function useTemplates(): TemplatesState {
       const t = loadTemplates().find((x) => x.name === name);
       if (!t || files.length === 0) return;
       setPipelineRunning(true);
+      setReport(null);
       setBatch({ done: 0, total: files.length, current: files[0].name, failures: [] });
       const rows: BatchRow[] = [];
       const failures: string[] = [];
@@ -243,6 +254,7 @@ export function useTemplates(): TemplatesState {
             id: nextDatasetId(),
             name: `${t.name} summary (${rows.length} files)`,
             data: summaryDataset(t.name, t.outputs.length ? t.outputs : ["R2"], rows, xChoice, imported()),
+            ...notesOf(rows),
           });
         });
         if (completed) {
@@ -265,6 +277,7 @@ export function useTemplates(): TemplatesState {
               id: nextDatasetId(),
               name: `${t.name} summary (${rows.length}/${files.length}, cancelled)`,
               data: summaryDataset(t.name, t.outputs.length ? t.outputs : ["R2"], rows, xChoice, imported()),
+              ...notesOf(rows),
             });
           }
           const blank = rows.length ? templateSummaryX(rows, xChoice).missing : [];
@@ -275,6 +288,7 @@ export function useTemplates(): TemplatesState {
           );
         }
       } finally {
+        setReport(batchReportLines(rows));
         setPipelineRunning(false);
         setBatch(null);
       }
@@ -282,5 +296,5 @@ export function useTemplates(): TemplatesState {
     [addDataset, setPipelineRunning],
   );
 
-  return { templates, batch, saveCurrent, load, remove, exportFile, importFile, runBatch };
+  return { templates, batch, report, saveCurrent, load, remove, exportFile, importFile, runBatch };
 }

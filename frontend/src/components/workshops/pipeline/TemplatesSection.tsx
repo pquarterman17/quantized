@@ -215,8 +215,20 @@ export default function TemplatesSection() {
         <div className="qzk-ds-meta" style={{ marginTop: 6 }}>
           batch {t.batch.done + 1}/{t.batch.total} — {t.batch.current}
           {t.batch.failures.length > 0 && (
-            <span style={{ color: "var(--danger)" }}> · {t.batch.failures.length} flagged</span>
+            <span style={{ color: "var(--danger)" }}> · {t.batch.failures.length} failed</span>
           )}
+        </div>
+      )}
+      {t.report && t.report.length > 0 && (
+        <div role="region" aria-label="Batch results" style={{ marginTop: 6 }}>
+          <label className="qzk-field-lbl">Last batch: reasons per file</label>
+          <pre
+            className="qzk-ds-meta"
+            tabIndex={0}
+            style={{ margin: "2px 0 0", maxHeight: 160, overflow: "auto", whiteSpace: "pre-wrap", userSelect: "text", cursor: "text" }}
+          >
+            {t.report.join("\n")}
+          </pre>
         </div>
       )}
       {error && (
