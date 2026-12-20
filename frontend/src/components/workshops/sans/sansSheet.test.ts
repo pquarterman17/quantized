@@ -1,0 +1,121 @@
+// The worksheet, the report and the number formats of the small-angle window: the structure a figure needs.
+
+import { describe, expect, it } from "vitest";
+
+import type { GuinierResult, PowerLawResult } from "../../../lib/api/sans";
+import { sansHeadline } from "./sansHeadline";
+import { sansSheet } from "./sansOutput";
+import { sansReportSheet } from "./sansReport";
+import { fmtPm, guinierRows, powerRows, rowsToText } from "./sansTable";
+import type { SansRun } from "./useSans";
+
+const Q = [0.002, 0.004, 0.006, 0.008, 0.01, 0.02, 0.03, 0.05, 0.08, 0.2];
+const I = Q.map((q) => 100 * Math.exp(-((q * 30) ** 2) / 3));
+const DI = I.map((v) => 0.02 * v);
+
+const G = {
+  form: "sphere", size_name: "Rg", intercept_name: "I(0)", size: 30, size_err: 0.5, size_err_scaled: 0.5, i0: 100, i0_err: 1, i0_err_scaled: 1,
+  slope: -300, slope_err: 5, intercept: Math.log(100), intercept_err: 0.01, q_first: 0.004, q_last: 0.01, qsize_min: 0.12, qsize_max: 0.3, qsize_limit: 1.3,
+  over_limit: false, n_points: 4, index_first: 1, index_last: 4, used_indices: [1, 2, 3, 4], chi2_red: 1, r2: 0.99, weighted: true, curvature_t: 0.5,
+  upturn: false, auto: false, points_skipped_low_q: 0, x: [1.6e-5, 3.6e-5, 6.4e-5, 1e-4], y: [4.6, 4.6, 4.6, 4.6], y_err: [0.02, 0.02, 0.02, 0.02],
+  residuals: [0, 0, 0, 0], warnings: [], notes: [], thickness: null, radius_uniform: 38.7, length_unit: "Å",
+} as GuinierResult;
+
+const P = {
+  exponent: 3.2, exponent_err: 0.05, exponent_fixed: false, constant: 2e-4, constant_err: 1e-5, background: 0.05, background_err: 0.002, background_fitted: true,
+  q_first: 0.02, q_last: 0.2, n_points: 4, decades: 1, chi2_red: 1.1, weighted: true, reading: "", used_indices: [5, 6, 7, 8], curve: [1, 1, 1, 1], warnings: [],
+} as PowerLawResult;
+
+const data = { q: Q, i: I, di: DI, slit: null };
+const gRun: SansRun = { mode: "guinier", res: G, data };
+const pRun: SansRun = { mode: "power", res: P, data };
+
+describe("the Guinier worksheet", () => {
+  const sheet = sansSheet(gRun, "sample", "1/A", "1/cm");
+  const v = sheet.data.values;
+  it("carries the error next to the quantity and binds it as the Y error", () => {
+    expect(sheet.data.labels.slice(0, 2)).toEqual(["ln I", "ln I error"]);
+    expect(sheet.errorRoles).toEqual([{ channel: 1, target: 0, axis: "y", side: "both" }]);
+    expect(v[1]![1]).toBeCloseTo(0.02, 12); // dI / I
+  });
+  it("has the fitted line only inside the range, and a separate extension down to Q² = 0", () => {
+    const x = sheet.data.time;
+    expect(x[0]).toBe(0);
+    const line = v.map((r) => r[2]!);
+    const inRange = x.map((_, k) => (k > 0 ? Math.sqrt(x[k]!) : 0)).map((q) => q >= 0.004 && q <= 0.01);
+    x.forEach((_, k) => k > 0 && expect(Number.isNaN(line[k]!)).toBe(!inRange[k]));
+    const ext = v.map((r) => r[3]!);
+    expect(ext[0]).toBeCloseTo(G.intercept, 12);
+    expect(ext.filter((e) => !Number.isNaN(e)).length).toBe(3); // Q² = 0, the point below the range and the first fitted point
+  });
+  it("keeps the points outside the range up to 2.2 times the last fitted Q, and no further", () => {
+    const qs = sheet.data.time.slice(1).map(Math.sqrt);
+    expect(Math.max(...qs)).toBeLessThanOrEqual(2.2 * 0.01 + 1e-12);
+    expect(qs).toContain(0.002);
+  });
+  it("names the X and keeps units", () => {
+    expect(sheet.data.metadata.x_column_name).toBe("Q²");
+    expect(sheet.data.metadata.x_column_unit).toBe("Å⁻²");
+    expect(sheet.look.styles[0]).toMatchObject({ marker: true, width: 0 });
+    expect(sheet.look.xLim?.[0]).toBe(0);
+  });
+  it("drops the error column when the data have none", () => {
+    const s = sansSheet({ ...gRun, data: { ...data, di: null } }, "x", "1/A", "");
+    expect(s.errorRoles).toEqual([]);
+    expect(s.data.labels).toEqual(["ln I", "ln I Guinier line", "ln I extrapolated to Q = 0"]);
+  });
+});
+
+describe("the power-law worksheet", () => {
+  const sheet = sansSheet(pRun, "sample", "1/A", "1/cm");
+  it("binds I's error, draws the fit inside its range only, and goes log-log", () => {
+    expect(sheet.errorRoles[0]).toMatchObject({ channel: 1, target: 0, axis: "y" });
+    const line = sheet.data.values.map((r) => r[2]!);
+    expect(line.filter((v) => !Number.isNaN(v)).length).toBe(4);
+    expect(sheet.look).toMatchObject({ xScale: "log", yScale: "log" });
+    expect(sheet.data.units[0]).toBe("1/cm");
+  });
+  it("states no unit when the file gave none", () => {
+    expect(sansSheet(pRun, "s", "1/A", "").data.units).toEqual(["", "", ""]);
+  });
+});
+
+describe("a derived sheet", () => {
+  it("binds the error column, not drawn as a curve of its own", () => {
+    const run: SansRun = { mode: "derived", data, res: { kind: "kratky", name: "Kratky", x: [1, 2], y: [3, 4], y_err: [0.1, 0.2], x_label: "Q (Å⁻¹)", y_label: "Q²·I (1/cm·Å⁻²)", used_indices: [0, 1], slit_smeared: false } };
+    const s = sansSheet(run, "s", "1/A", "1/cm");
+    expect(s.errorRoles).toEqual([{ channel: 1, target: 0, axis: "y", side: "both" }]);
+    expect(s.look.yKeys).toEqual([0]);
+    expect(s.data.metadata).toMatchObject({ x_column_name: "Q", x_column_unit: "Å⁻¹" });
+    expect(s.data.units[0]).toBe("1/cm·Å⁻²");
+  });
+});
+
+describe("number formats and units", () => {
+  it("shows a value to the precision its error supports", () => {
+    expect(fmtPm(38.67411, 1.34484)).toBe("38.7 ± 1.3");
+    expect(fmtPm(5.185462, 0.0401129)).toBe("5.185 ± 0.040");
+    expect(fmtPm(38670, 1234)).toBe("38700 ± 1200");
+    expect(fmtPm(2.39e-6, 2.1e-7)).toBe("(2.39 ± 0.21)e-6");
+    expect(sansHeadline(gRun, "1/A", "Å")).toBe("Rg = 30.00 ± 0.50 Å, I(0) = 100.0 ± 1.0");
+  });
+  it("leaves the intensity unit blank when the file gave none, in the table and in the CSV", () => {
+    expect(guinierRows(G, "1/A", "")[1]!.unit).toBe("");
+    expect(powerRows(P, "1/A", "").map((r) => r.unit).filter((u) => u.includes("cm"))).toEqual([]);
+    expect(powerRows(P, "1/A", "1/cm")[2]!.unit).toBe("1/cm");
+    expect(rowsToText(powerRows(P, "1/A", ""), ",")).not.toContain("1/cm");
+  });
+});
+
+describe("the report sheet", () => {
+  it("holds the headline, the table with errors and units, the settings, the notes and the figure", () => {
+    const rows = guinierRows(G, "1/A", "1/cm");
+    const fig = { type: "figure" as const, name: "f", spec: {} };
+    const r = sansReportSheet({ title: "T", headline: "Rg = 30", rows, settings: ["a"], notes: ["n"], figure: fig, refs: [] });
+    expect(r.sections.map((s) => s.title)).toEqual(["Result", "Settings", "Notes", "Figure"]);
+    const params = r.sections[0]!.blocks[1]!;
+    expect(params).toMatchObject({ type: "params" });
+    if (params.type === "params") expect(params.params[0]).toEqual({ name: "Rg (sphere)", value: 30, error: 0.5, unit: "Å" });
+    expect(r.sections[3]!.blocks[0]).toBe(fig);
+  });
+});
