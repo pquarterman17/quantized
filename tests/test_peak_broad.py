@@ -83,5 +83,5 @@ def test_reason_names_only_what_failed() -> None:
     dropped: list[dict] = []
     find_peaks_robust(X, BAND, max_width_deg=0.0, waive_count_snr=10.0, dropped=dropped)
     reason = dropped[0]["reason"]
-    assert "wider than the 40 allowed" in reason
+    assert "is wider than the 40 allowed" in reason
     assert "samples needed" not in reason and "of the 1" not in reason

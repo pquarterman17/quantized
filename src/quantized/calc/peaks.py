@@ -47,9 +47,9 @@ def _width_reason(fw: float, n_above: int, need: int, lo: float, hi: float) -> s
     """Why a candidate's width failed, naming only what is true of it."""
     parts = []
     if fw > hi:
-        parts.append(f"it is {fw:.3g} wide, wider than the {hi:.3g} allowed")
+        parts.append(f"its width {fw:.3g} is wider than the {hi:.3g} allowed")
     elif fw < lo:
-        parts.append(f"it is {fw:.3g} wide, narrower than the {lo:.3g} allowed")
+        parts.append(f"its width {fw:.3g} is narrower than the {lo:.3g} allowed")
     if n_above < need:
         parts.append(f"only {n_above} samples are above half height, {need} are needed")
     return " and ".join(parts) or f"its width {fw:.3g} is outside {lo:.3g} to {hi:.3g}"
