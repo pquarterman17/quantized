@@ -51,6 +51,7 @@ export function savedCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles">,
       const idx = decimateIndices(c.q.length, max);
       const out: SavedChannelCurve = { label: c.label, spin: c.spin, q: pick(c.q, idx), r: pick(c.r, idx), model: pick(c.model, idx), total: c.q.length };
       if (c.residual.length === c.q.length) out.residual = pick(c.residual, idx);
+      if (c.dr && c.dr.length === c.q.length) out.dr = pick(c.dr, idx);
       return out;
     }),
     sld: res.sld_profiles.map((p): SavedSldProfile => {
@@ -139,6 +140,8 @@ export interface CurvesLike {
     model: (number | null)[];
     /** Absent on a record saved before residuals were stored. */
     residual?: (number | null)[];
+    /** The measured R's uncertainty on the same points; null or absent without dR. */
+    dr?: (number | null)[] | null;
     total?: number;
   }[];
   sld: { spin: "+" | "-" | null; z: number[]; sld: (number | null)[]; total?: number }[];
@@ -179,15 +182,17 @@ export function curveDatasets(
     ...curves.channels.map((c, i) => {
       // A third column when the fit's residuals are known (reflFitResiduals.ts).
       const res = channelResiduals(c, weighting);
+      const dr = c.dr && c.dr.length === c.q.length ? c.dr : null;
       return {
         part: "model" as const,
         name: `${base} model${many ? ` (${c.spin ?? `channel ${i + 1}`})` : ""}`,
         placement,
         data: {
           time: c.q,
-          values: c.q.map((_, k) => [c.r[k], c.model[k] ?? Number.NaN, ...(res ? [res[k] ?? Number.NaN] : [])]),
-          labels: ["R", "R fit", ...(res ? ["residual"] : [])],
-          units: ["", "", ...(res ? [residualUnit(weighting)] : [])],
+          values: c.q.map((_, k) => [c.r[k], c.model[k] ?? Number.NaN, ...(res ? [res[k] ?? Number.NaN] : []), ...(dr ? [dr[k] ?? Number.NaN] : [])]),
+          // The uncertainty is the LAST column (reflFitFigure.ts reads it back as the data's error bars).
+          labels: ["R", "R fit", ...(res ? ["residual"] : []), ...(dr ? ["dR"] : [])],
+          units: ["", "", ...(res ? [residualUnit(weighting)] : []), ...(dr ? [""] : [])],
           metadata: meta({
             ...Q_AXIS,
             spin: c.spin,

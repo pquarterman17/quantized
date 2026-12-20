@@ -163,7 +163,11 @@ def fit_reflectivity(
                         on_evaluation=on_evaluation)
     x, success, message, jac = fit.x, fit.success, fit.message, fit.jac
     if fit.status == "not_converged":
-        warnings.append(f"the optimiser stopped without converging: {message}")
+        hint = ""
+        if "maximum number" in str(message).lower():  # the evaluation budget, not a flat minimum
+            hint = (f". It used all {max_nfev} evaluations it was allowed: raise Max. iterations "
+                    "and run again, or start closer to the answer")
+        warnings.append(f"the optimiser stopped without converging: {message}{hint}")
     elif fit.status == "deadline":
         warnings.append(f"the fit {message}; the best point found is reported")
     resid = fit.residuals(x)

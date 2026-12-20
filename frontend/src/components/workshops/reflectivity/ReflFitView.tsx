@@ -11,6 +11,7 @@ import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import FitDataBinding from "./FitDataBinding";
 import FitParamTable from "./FitParamTable";
 import FitResults from "./FitResults";
+import FitMaxIterations from "./FitMaxIterations";
 import FitStartsOption from "./FitStartsOption";
 import ReflFitPlots from "./ReflFitPlots";
 import { liveCurves } from "./reflFitCurves";
@@ -39,6 +40,7 @@ export default function ReflFitView({ fit, blocked = null }: { fit: ReflFitState
       <FitParamTable rows={fit.params} onChange={fit.setParam} />
 
       <FitStartsOption starts={fit.starts} onStarts={fit.setStarts} disabled={fit.busy} />
+      <FitMaxIterations value={fit.maxNfev} onValue={fit.setMaxNfev} disabled={fit.busy} />
       <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
         <Button
           variant="primary"

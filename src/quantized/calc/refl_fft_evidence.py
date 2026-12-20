@@ -17,6 +17,7 @@ from numpy.typing import NDArray
 from quantized.calc import refl_fft_refraction as refr
 from quantized.calc.fft_axis import thickness_limits_nm
 from quantized.calc.refl_fft_core import PREPROCESS_MODES, spectrum_peaks
+from quantized.calc.refl_fft_film import cut_tops, film_claim
 from quantized.calc.refl_fft_finish import finish_peaks
 
 __all__ = ["evidence_result"]
@@ -75,10 +76,12 @@ def evidence_result(
             f"Critical edge Qc = {qc:.4f} 1/Angstrom as given. Correction applied.",
         )
 
-    def run(mode_name: str, qc_val: float | None) -> dict[str, Any]:
+    def run(
+        mode_name: str, qc_val: float | None, qq: _FloatArray = q, r0: _FloatArray = r
+    ) -> dict[str, Any]:
         if qc_val is None:
-            return spectrum_peaks(q, r, preprocess=mode_name, **kw)
-        x, rr = refr.apply(q, r, qc_val)
+            return spectrum_peaks(qq, r0, preprocess=mode_name, **kw)
+        x, rr = refr.apply(qq, r0, qc_val)
         if x.size < 10:
             raise ValueError(
                 f"only {x.size} points lie above the critical edge {qc_val:.4f}; too few"
@@ -171,6 +174,16 @@ def evidence_result(
         "note": note,
     }
     extra["refraction"] = refraction
+    # Is the strongest peak the film, or only a distance between two interfaces?
+    cut_peaks = cut_tops(q, r, lambda qq, rr: _top_inside(run(preprocess, qc, qq, rr)))
+    film = film_claim(
+        _top_inside(main), cut_peaks, str(superlattice["verdict"]), agree, int(pk_thick.size)
+    )
+    extra["film_thickness"] = film
+    if film["claim"] == "interface_distance" and agree:
+        extra["modes"]["note"] += (
+            " They share one peak; that does not make it the film thickness."
+        )
     extra["n_nonpositive_dropped"] = int(main["n_dropped"])
     if main["n_dropped"]:
         extra["warnings"] = [

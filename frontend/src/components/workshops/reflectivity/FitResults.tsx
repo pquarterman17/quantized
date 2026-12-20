@@ -70,7 +70,7 @@ export default function FitResults({ result }: { result: FitSummary }) {
           </div>
           {shown.map((p) => (
             <div key={p.name} role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: 4, fontSize: "var(--font-size-sm)" }}>
-              <span role="rowheader" style={{ ...MONO, color: "var(--text-dim)" }}>
+              <span role="rowheader" style={{ ...MONO, color: "var(--text-dim)", minWidth: 0, overflowWrap: "anywhere" }}>
                 {p.name}
                 {p.tie ? ` = ${p.tie}` : ""}
               </span>

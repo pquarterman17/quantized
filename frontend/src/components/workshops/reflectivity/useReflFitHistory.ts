@@ -208,7 +208,8 @@ export function useReflFitHistory(deps: HistoryDeps): ReflFitHistory {
         kind: "refl_fit",
         // The posterior summary rides along: the report adds its interval
         // columns and R-hat note (calc/report_emit.from_refl_fit).
-        result: { ...record.result, ...(record.posterior ? { posterior: record.posterior } : {}) } as unknown as Record<
+        // The saved curves ride along too: the report draws data and fit, residual and SLD profile from them.
+        result: { ...record.result, ...(record.posterior ? { posterior: record.posterior } : {}), ...(record.curves ? { curves: record.curves } : {}) } as unknown as Record<
           string,
           unknown
         >,
