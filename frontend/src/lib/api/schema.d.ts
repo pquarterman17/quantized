@@ -2615,6 +2615,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/force-curve/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyze
+         * @description Baseline, contact point, separation, force, adhesion and (optionally) the modulus.
+         */
+        post: operations["analyze_api_force_curve_analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/force-curve/figure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Figure
+         * @description The force-distance figure (PNG, PDF or SVG) of the same analysis.
+         */
+        post: operations["figure_api_force_curve_figure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/force-curve/header": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Header
+         * @description The spring constant and deflection sensitivity the file's own header holds.
+         */
+        post: operations["header_api_force_curve_header_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/growth/bauer": {
         parameters: {
             query?: never;
@@ -13357,6 +13417,311 @@ export interface components {
             skipped: components["schemas"]["SkippedOut"][];
             /** Truncated */
             truncated: string | null;
+        };
+        /** ForceBranchResponse */
+        ForceBranchResponse: {
+            /** Baseline */
+            baseline: number[];
+            /** Baseline Z */
+            baseline_z: [
+                number,
+                number
+            ] | null;
+            /** Deflection */
+            deflection: number[];
+            /** Force */
+            force: number[] | null;
+            /** N Dropped */
+            n_dropped: number;
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "approach" | "retract";
+            /** Separation */
+            separation: number[] | null;
+            /** Z */
+            z: number[];
+        };
+        /** ForceFigureRequest */
+        ForceFigureRequest: {
+            /**
+             * Baseline
+             * @default auto
+             * @enum {string}
+             */
+            baseline?: "auto" | "window" | "off";
+            /** Baseline Window */
+            baseline_window?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Contact
+             * @default crossing
+             * @enum {string}
+             */
+            contact?: "crossing" | "line" | "typed" | "fit";
+            /** Contact Z */
+            contact_z?: number | null;
+            /**
+             * Defl Unit
+             * @default V
+             */
+            defl_unit?: string;
+            /** Dpi */
+            dpi?: number | null;
+            /**
+             * Filename
+             * @default force-curve
+             */
+            filename?: string;
+            /** Fit Max Indent Nm */
+            fit_max_indent_nm?: number | null;
+            /**
+             * Fmt
+             * @default png
+             * @enum {string}
+             */
+            fmt?: "png" | "pdf" | "svg";
+            /** Half Angle Deg */
+            half_angle_deg?: number | null;
+            /**
+             * Layout
+             * @default trace
+             * @enum {string}
+             */
+            layout?: "trace" | "columns";
+            /**
+             * Model
+             * @default none
+             * @enum {string}
+             */
+            model?: "none" | "hertz" | "sneddon";
+            /** Poisson */
+            poisson?: number | null;
+            /** Sensitivity */
+            sensitivity?: number | null;
+            /**
+             * Sensitivity From Contact
+             * @default false
+             */
+            sensitivity_from_contact?: boolean;
+            /**
+             * Sensitivity Source
+             * @default
+             */
+            sensitivity_source?: string;
+            /**
+             * Single Role
+             * @default approach
+             * @enum {string}
+             */
+            single_role?: "approach" | "retract";
+            /** Spring Constant */
+            spring_constant?: number | null;
+            /**
+             * Spring Source
+             * @default
+             */
+            spring_source?: string;
+            /**
+             * Style
+             * @default default
+             */
+            style?: string;
+            /** Tip Radius Nm */
+            tip_radius_nm?: number | null;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /** Turn Row */
+            turn_row?: number | null;
+            /** Y */
+            y: number[];
+            /** Y Retract */
+            y_retract?: number[] | null;
+            /** Z */
+            z: number[];
+            /**
+             * Z Direction
+             * @default auto
+             * @enum {string}
+             */
+            z_direction?: "auto" | "toward" | "away";
+            /** Z Retract */
+            z_retract?: number[] | null;
+            /**
+             * Z Unit
+             * @default nm
+             */
+            z_unit?: string;
+        };
+        /** ForceHeaderRequest */
+        ForceHeaderRequest: {
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+        };
+        /** ForceHeaderResponse */
+        ForceHeaderResponse: {
+            /** Notes */
+            notes: string[];
+            sensitivity: components["schemas"]["ForceHintOut"] | null;
+            spring_constant: components["schemas"]["ForceHintOut"] | null;
+        };
+        /** ForceHintOut */
+        ForceHintOut: {
+            /** Source */
+            source: string;
+            /** Value */
+            value: number;
+        };
+        /** ForceQuantityOut */
+        ForceQuantityOut: {
+            /** Error */
+            error: number | null;
+            /** Note */
+            note: string;
+            /** Source */
+            source: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | null;
+        };
+        /** ForceRequest */
+        ForceRequest: {
+            /**
+             * Baseline
+             * @default auto
+             * @enum {string}
+             */
+            baseline?: "auto" | "window" | "off";
+            /** Baseline Window */
+            baseline_window?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Contact
+             * @default crossing
+             * @enum {string}
+             */
+            contact?: "crossing" | "line" | "typed" | "fit";
+            /** Contact Z */
+            contact_z?: number | null;
+            /**
+             * Defl Unit
+             * @default V
+             */
+            defl_unit?: string;
+            /** Fit Max Indent Nm */
+            fit_max_indent_nm?: number | null;
+            /** Half Angle Deg */
+            half_angle_deg?: number | null;
+            /**
+             * Layout
+             * @default trace
+             * @enum {string}
+             */
+            layout?: "trace" | "columns";
+            /**
+             * Model
+             * @default none
+             * @enum {string}
+             */
+            model?: "none" | "hertz" | "sneddon";
+            /** Poisson */
+            poisson?: number | null;
+            /** Sensitivity */
+            sensitivity?: number | null;
+            /**
+             * Sensitivity From Contact
+             * @default false
+             */
+            sensitivity_from_contact?: boolean;
+            /**
+             * Sensitivity Source
+             * @default
+             */
+            sensitivity_source?: string;
+            /**
+             * Single Role
+             * @default approach
+             * @enum {string}
+             */
+            single_role?: "approach" | "retract";
+            /** Spring Constant */
+            spring_constant?: number | null;
+            /**
+             * Spring Source
+             * @default
+             */
+            spring_source?: string;
+            /** Tip Radius Nm */
+            tip_radius_nm?: number | null;
+            /** Turn Row */
+            turn_row?: number | null;
+            /** Y */
+            y: number[];
+            /** Y Retract */
+            y_retract?: number[] | null;
+            /** Z */
+            z: number[];
+            /**
+             * Z Direction
+             * @default auto
+             * @enum {string}
+             */
+            z_direction?: "auto" | "toward" | "away";
+            /** Z Retract */
+            z_retract?: number[] | null;
+            /**
+             * Z Unit
+             * @default nm
+             */
+            z_unit?: string;
+        };
+        /** ForceResponse */
+        ForceResponse: {
+            /** Branches */
+            branches: components["schemas"]["ForceBranchResponse"][];
+            /** Checks */
+            checks: {
+                [key: string]: number;
+            };
+            /** Events */
+            events: number;
+            /** Noise */
+            noise: number | null;
+            /** Noise Unit */
+            noise_unit: string;
+            /** Notes */
+            notes: string[];
+            /** Quantities */
+            quantities: {
+                [key: string]: components["schemas"]["ForceQuantityOut"];
+            };
+            /** Runs */
+            runs: [
+                number,
+                number
+            ][];
+            /** Turn Row */
+            turn_row: number | null;
+            /** Unit */
+            unit: string;
+            /** Warnings */
+            warnings: string[];
+            /**
+             * Z Direction
+             * @enum {string}
+             */
+            z_direction: "toward" | "away";
         };
         /** FormulaRequest */
         FormulaRequest: {
@@ -27126,6 +27491,105 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyze_api_force_curve_analyze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    figure_api_force_curve_figure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForceFigureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    header_api_force_curve_header_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForceHeaderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForceHeaderResponse"];
                 };
             };
             /** @description Validation Error */

@@ -17,6 +17,7 @@ const SpectroExtrasPanel = lazyRegion(() => import("../spectroextras/SpectroExtr
 const CurveMeasurePanel = lazyRegion(() => import("../curvemeasure/CurveMeasurePanel"), "Curve measurements");
 const GraphBrowserPanel = lazyRegion(() => import("../graphbrowser/GraphBrowserPanel"), "Graph browser");
 const MathExtrasPanel = lazyRegion(() => import("../mathextras/MathExtrasPanel"), "Math extras");
+const ForceCurvePanel = lazyRegion(() => import("../forcecurve/ForceCurvePanel"), "Force curve");
 const PowerPanel = lazyRegion(() => import("../statspower/PowerPanel"), "Power and sample size");
 const SansPanel = lazyRegion(() => import("../sans/SansPanel"), "Small-angle scattering");
 const ProbabilityPanel = lazyRegion(() => import("../statspower/ProbabilityPanel"), "Probability calculator");
@@ -37,6 +38,7 @@ export default function AnalysisExtrasHost() {
       {open.includes("curve-measure") && <CurveMeasurePanel />}
       {open.includes("math-extras") && <MathExtrasPanel />}
       {open.includes("graph-browser") && <GraphBrowserPanel />}
+      {open.includes("force-curve") && <ForceCurvePanel />}
       {open.includes("stats-power") && <PowerPanel />}
       {open.includes("prob-calc") && <ProbabilityPanel />}
       {open.includes("sans") && <SansPanel />}
