@@ -139,3 +139,57 @@ def test_region_outside_one_spectrum_is_an_error_row() -> None:
         None, [_gauss(50.0), 2.0 + 0.0 * x_short], [(40.0, 60.0)], xs=[_X, x_short])
     assert [r["ok"] for r in out["results"]] == [True, False]
     assert out["n_failed"] == 1
+
+
+def test_one_empty_window_fails_alone_and_names_itself() -> None:
+    """S14 fault 1: window 1 holds no kept points, window 2 still integrates.
+
+    The areas are compared with numpy on the kept rows (trapezoid, no baseline).
+    """
+    x = np.arange(0.0, 100.0, 0.5)
+    y = 100.0 * np.exp(-0.5 * ((x - 70.0) / 1.2) ** 2) + 0.1 * x + 5.0
+    keep = x >= 50.0  # a data filter: the whole first window is gone
+    xk, yk = x[keep], y[keep]
+    out = batch_integrate_peaks(xk, [yk, yk], [(25.0, 35.0), (65.0, 75.0)], baseline="none")
+    sel = (xk >= 65.0) & (xk <= 75.0)
+    want = float(np.trapezoid(yk[sel], xk[sel]))
+    for row in out["results"]:
+        assert row["ok"] is False and row["error"].startswith("window 1 [25, 35]")
+        assert "window 2" not in row["error"]
+        first, second = row["peaks"]
+        assert first["ok"] is False and first["n_points"] == 0 and math.isnan(first["area"])
+        assert second["ok"] is True and second["n_points"] == int(sel.sum())
+        assert second["area"] == pytest.approx(want, rel=1e-12)
+        assert second["area_pct"] == pytest.approx(100.0)  # share of the windows that integrated
+    assert out["area_matrix"][0][1] == pytest.approx(want, rel=1e-12)
+    assert math.isnan(out["area_matrix"][0][0])
+    assert out["results"][0]["total_area"] == pytest.approx(want, rel=1e-12)
+
+
+def test_window_with_two_points_says_how_many() -> None:
+    x = np.arange(0.0, 10.0, 1.0)
+    out = batch_integrate_peaks(x, [x * 0 + 1.0], [(0.0, 1.0), (2.0, 8.0)], baseline="none")
+    first, second = out["results"][0]["peaks"]
+    assert first["ok"] is False and "only 2 kept points" in first["error"]
+    assert second["ok"] is True and second["area"] == pytest.approx(6.0)
+
+
+def test_all_windows_empty_has_nan_total() -> None:
+    x = np.arange(0.0, 10.0, 1.0)
+    out = batch_integrate_peaks(x, [x], [(20.0, 30.0)])
+    assert out["results"][0]["ok"] is False and math.isnan(out["results"][0]["total_area"])
+
+
+def test_dips_with_one_empty_window_keep_the_other_window() -> None:
+    """Down + per-window failure together: the good window is the hand trapezoid, negative."""
+    x = np.linspace(0.0, 100.0, 1001)
+    y = 90.0 - 40.0 * np.exp(-((x - 30.0) ** 2) / 8.0)
+    keep = (x < 60.0) | (x > 80.0)
+    out = batch_integrate_peaks(
+        None, [y[keep]], [(20.0, 40.0), (65.0, 75.0)], xs=[x[keep]], direction="down")
+    good, empty = out["results"][0]["peaks"]
+    w = (x >= 20.0) & (x <= 40.0)
+    base = np.interp(x[w], [x[w][0], x[w][-1]], [y[w][0], y[w][-1]])
+    assert good["ok"] and good["area"] == pytest.approx(float(np.trapezoid(y[w] - base, x[w])))
+    assert good["area"] < 0 and out["results"][0]["total_area"] == pytest.approx(good["area"])
+    assert not empty["ok"] and np.isnan(empty["area"]) and "window 2" in empty["error"]

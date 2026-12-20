@@ -17,6 +17,11 @@ describe("spacingErrorWithCause", () => {
     expect(out).toContain('"Use excluded/filtered rows"');
     expect(spacingErrorWithCause(MSG, ds(even, [4, 5]), false)).toContain("2 excluded or filtered-out rows are left out");
   });
+  it("a tool without 'Use excluded/filtered rows' is not told to tick it", () => {
+    const out = spacingErrorWithCause(MSG, ds(even, [4]), false, { resampleLabel: "Resample onto an even grid", offersAllRows: false })!;
+    expect(out).toContain('Tick "Resample onto an even grid"');
+    expect(out).not.toContain("Use excluded/filtered rows");
+  });
   it("leaves the message alone when the rows are not the cause", () => {
     expect(spacingErrorWithCause(MSG, ds([0, 1, 5, 6, 20, 21, 22], [2]), false)).toBe(MSG); // irregular on its own
     expect(spacingErrorWithCause(MSG, ds(even), false)).toBe(MSG); // nothing left out

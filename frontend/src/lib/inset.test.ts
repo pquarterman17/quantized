@@ -10,7 +10,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { centralRange, clampAt, DEFAULT_INSET_AT, insetConnectors, insetWire, type UpRect } from "./inset";
-import { defaultPlotView, sanitizePlotView } from "./plotview";
+import { defaultPlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import { sanitizeInset } from "./plotviewDecor";
 
 describe("centralRange", () => {

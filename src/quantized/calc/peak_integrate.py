@@ -14,7 +14,7 @@ from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.peak_tangent import tangent_baseline
 
-__all__ = ["integrate_peaks"]
+__all__ = ["integrate_peaks", "integrate_windows"]
 
 
 def _fwhm(xm: NDArray[np.float64], net: NDArray[np.float64], height: float) -> float:
@@ -41,6 +41,50 @@ def _fwhm(xm: NDArray[np.float64], net: NDArray[np.float64], height: float) -> f
     return right - left
 
 
+def _kept_sorted(
+    x: ArrayLike, y: ArrayLike, baseline: str
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Validate the call and return the finite (x, y) pairs sorted by x."""
+    if baseline not in ("linear", "none", "tangent"):
+        raise ValueError(f'baseline must be "linear", "none" or "tangent", got "{baseline}"')
+    xv = np.asarray(x, dtype=float).ravel()
+    yv = np.asarray(y, dtype=float).ravel()
+    if xv.size != yv.size:
+        raise ValueError("x and y must have the same length")
+    finite = np.isfinite(xv) & np.isfinite(yv)
+    xv, yv = xv[finite], yv[finite]
+    order = np.argsort(xv, kind="stable")
+    return xv[order], yv[order]
+
+
+def _integrate_window(
+    xm: NDArray[np.float64], ym: NDArray[np.float64], lo: float, hi: float, baseline: str
+) -> dict[str, Any]:
+    """One window's net area, centroid, height, position and FWHM (>= 3 points)."""
+    if baseline == "tangent":
+        base, _ = tangent_baseline(xm, ym)
+    elif baseline == "linear":
+        slope = (ym[-1] - ym[0]) / (xm[-1] - xm[0]) if xm[-1] != xm[0] else 0.0
+        base = ym[0] + slope * (xm - xm[0])
+    else:
+        base = np.zeros_like(ym)
+    net = ym - base
+    area = float(np.trapezoid(net, xm))
+    weight = float(np.trapezoid(np.abs(net), xm))
+    centroid = float(np.trapezoid(xm * np.abs(net), xm) / weight) if weight > 0 else float("nan")
+    i_max = int(np.argmax(net))
+    height = float(net[i_max])
+    return {
+        "region": [lo, hi],
+        "area": area,
+        "centroid": centroid,
+        "height": height,
+        "position": float(xm[i_max]),
+        "fwhm": _fwhm(xm, net, height),
+        "n_points": int(xm.size),
+    }
+
+
 def integrate_peaks(
     x: ArrayLike,
     y: ArrayLike,
@@ -59,18 +103,9 @@ def integrate_peaks(
     intensity-weighted centroid, net height + its position, FWHM of the net
     signal, and the percent of the summed area (the deconvolution table).
     """
-    if baseline not in ("linear", "none", "tangent"):
-        raise ValueError(f'baseline must be "linear", "none" or "tangent", got "{baseline}"')
     if not regions:
         raise ValueError("integrate_peaks needs at least one region")
-    xv = np.asarray(x, dtype=float).ravel()
-    yv = np.asarray(y, dtype=float).ravel()
-    if xv.size != yv.size:
-        raise ValueError("x and y must have the same length")
-    finite = np.isfinite(xv) & np.isfinite(yv)
-    xv, yv = xv[finite], yv[finite]
-    order = np.argsort(xv, kind="stable")
-    xv, yv = xv[order], yv[order]
+    xv, yv = _kept_sorted(x, y, baseline)
 
     peaks: list[dict[str, Any]] = []
     for k, (r0, r1) in enumerate(regions):
@@ -78,37 +113,57 @@ def integrate_peaks(
         mask = (xv >= lo) & (xv <= hi)
         if int(mask.sum()) < 3:
             raise ValueError(f"region {k} [{lo:g}, {hi:g}] contains fewer than 3 points")
-        xm, ym = xv[mask], yv[mask]
-        if baseline == "tangent":
-            try:
-                base, _ = tangent_baseline(xm, ym)
-            except ValueError as exc:
-                raise ValueError(f"region {k} [{lo:g}, {hi:g}]: {exc}") from exc
-        elif baseline == "linear":
-            slope = (ym[-1] - ym[0]) / (xm[-1] - xm[0]) if xm[-1] != xm[0] else 0.0
-            base = ym[0] + slope * (xm - xm[0])
-        else:
-            base = np.zeros_like(ym)
-        net = ym - base
-        area = float(np.trapezoid(net, xm))
-        weight = float(np.trapezoid(np.abs(net), xm))
-        if weight > 0:
-            centroid = float(np.trapezoid(xm * np.abs(net), xm) / weight)
-        else:
-            centroid = float("nan")
-        i_max = int(np.argmax(net))
-        height = float(net[i_max])
-        peaks.append({
-            "region": [lo, hi],
-            "area": area,
-            "centroid": centroid,
-            "height": height,
-            "position": float(xm[i_max]),
-            "fwhm": _fwhm(xm, net, height),
-            "n_points": int(mask.sum()),
-        })
+        try:
+            peaks.append(_integrate_window(xv[mask], yv[mask], lo, hi, baseline))
+        except ValueError as exc:
+            raise ValueError(f"region {k} [{lo:g}, {hi:g}]: {exc}") from exc
 
     total = sum(p["area"] for p in peaks)
     for p in peaks:
         p["area_pct"] = 100.0 * p["area"] / total if total != 0 else float("nan")
     return {"peaks": peaks, "total_area": total, "baseline": baseline}
+
+
+def integrate_windows(
+    x: ArrayLike,
+    y: ArrayLike,
+    regions: list[tuple[float, float]],
+    *,
+    baseline: str = "linear",
+) -> dict[str, Any]:
+    """Like :func:`integrate_peaks`, but each window stands alone.
+
+    A window that cannot be integrated (no kept point in it, fewer than 3, a
+    tangent without an apex) comes back as ``{"ok": False, "error": ..., "n_points": n}``
+    with NaN numbers, and every other window is still integrated. ``area_pct``
+    and ``total_area`` cover the windows that integrated. The window number in
+    a message is 1-based, as the window list on screen is.
+    """
+    if not regions:
+        raise ValueError("integrate_windows needs at least one region")
+    xv, yv = _kept_sorted(x, y, baseline)
+    nan = float("nan")
+    peaks: list[dict[str, Any]] = []
+    for k, (r0, r1) in enumerate(regions):
+        lo, hi = (r0, r1) if r0 <= r1 else (r1, r0)
+        n = int(((xv >= lo) & (xv <= hi)).sum())
+        entry: dict[str, Any] = {"region": [lo, hi], "n_points": n}
+        try:
+            if n == 0:
+                raise ValueError("no kept points in the window")
+            if n < 3:
+                noun = "point" if n == 1 else "points"
+                raise ValueError(f"only {n} kept {noun} in the window, 3 are needed")
+            mask = (xv >= lo) & (xv <= hi)
+            entry |= _integrate_window(xv[mask], yv[mask], lo, hi, baseline)
+            entry["ok"] = True
+        except ValueError as exc:
+            entry |= {"ok": False, "error": f"window {k + 1} [{lo:g}, {hi:g}]: {exc}",
+                      "area": nan, "centroid": nan, "height": nan, "position": nan,
+                      "fwhm": nan}
+        peaks.append(entry)
+    total = sum(p["area"] for p in peaks if p["ok"])
+    for p in peaks:
+        p["area_pct"] = (100.0 * p["area"] / total) if p["ok"] and total != 0 else nan
+    return {"peaks": peaks, "total_area": total if any(p["ok"] for p in peaks) else nan,
+            "baseline": baseline}

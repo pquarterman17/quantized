@@ -8,7 +8,7 @@ import {
   withExtraYAxes, yScaleKey, type ExtraYAxis,
 } from "./multiY";
 import { assignYAxis, editYAxis } from "./multiYEdit";
-import { sanitizePlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import type { AxisFormat } from "./types";
 
 const PRIMARY = { scale: "linear" as const, fmt: { mode: "fixed" as const, digits: 3, reverse: true } };

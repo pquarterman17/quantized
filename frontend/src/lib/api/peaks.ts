@@ -158,10 +158,16 @@ export interface IntegrateBatchPeak {
   height: number | null;
   position: number | null;
   fwhm: number | null;
+  /** False = this window alone could not be integrated (`error` says why); the others still were. */
+  ok?: boolean;
+  error?: string;
+  /** Kept points inside the window. */
+  n_points?: number;
 }
 
-/** One spectrum's row from /api/peaks/integrate-batch: `peaks` when `ok`,
- *  else `error` saying why (a window outside the data, …). */
+/** One spectrum's row from /api/peaks/integrate-batch: `peaks` has an entry per window, each
+ *  with its own `ok` / `error`; the row is `ok` only when every window integrated, and its
+ *  `error` then lists the ones that did not (or says why the whole spectrum failed, with no `peaks`). */
 export interface IntegrateBatchRow {
   index: number;
   label: string;

@@ -8,7 +8,8 @@
 // its callers (the Library's open, the saved-preview window, the migration cockpit) fire
 // and forget, and the Stage's sign reads the deferred count (store/originApplyDeferred.ts).
 import { compositionPanelCount, facetComposition } from "../lib/composition";
-import { breakCompositionFromData, facetPayloads, suggestBreaks } from "../lib/facet";
+import { breakCompositionFromData, facetPayloads } from "../lib/facet";
+import { suggestBreaks } from "../lib/suggestBreaks";
 import { lit } from "../lib/macro";
 import type { OriginFigureEntry } from "../lib/originFigures";
 import { markPageApplied } from "../lib/originSamePage";

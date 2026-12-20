@@ -2,6 +2,7 @@ import { lazyRegion } from "../../../lib/lazyRegion";
 import { Button, Select } from "../../primitives";
 import { DataTable } from "../../primitives/DataTable";
 import { NumberField } from "../../primitives/NumberField";
+import ToolInputSummary from "../analysisselection/ToolInputSummary";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import StructurePresetPicker from "../structures/StructurePresetPicker";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
@@ -61,6 +62,7 @@ export default function PawleySection() {
         value={String(s.col)}
         onChange={(e) => s.setCol(Number(e.target.value))}
       />
+      <div style={{ marginTop: 8 }}><ToolInputSummary xKey={null} columns={[s.col]} ignoreRowRange /></div>
 
       <label className="qzk-field-lbl" style={{ marginTop: 10 }}>Starting cell</label>
       <StructurePresetPicker onApply={s.applyLattice} disabled={s.busy} />

@@ -5,7 +5,8 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { defaultPlotView, sanitizePlotView } from "../lib/plotview";
+import { defaultPlotView } from "../lib/plotview";
+import { sanitizePlotView } from "../lib/plotviewRead";
 import type { DataStruct } from "../lib/types";
 import { parseWorkspace } from "../lib/workspace";
 import { serializeWorkspace } from "../lib/workspaceSerialize";

@@ -50,6 +50,7 @@ import {
   seriesXKey,
   trendStruct,
   windowsFromPeaks,
+  windowsLeftOut,
   windowsProblem,
   type BatchIntegrateRow,
   type IntegrateChannels,
@@ -176,7 +177,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
         xKeys[dsId] = seriesXKey(ds, channels, matchBy);
         // Each dataset's own Y column decides (Automatic): a transmittance is integrated as dips.
         series.push({ name, x: s.x, y: s.y, direction: resolvePeakDirection(point, ds.data, seriesYKey(ds, channels, matchBy)).direction });
-        outcomes.push({ datasetId: dsId, name, ok: true, direction: series[series.length - 1]!.direction, ...(s.notes.length ? { note: s.notes.join("; ") } : {}) });
+        outcomes.push({ datasetId: dsId, name, ok: true, leftOut: windowsLeftOut(ds, channels, ws, matchBy), direction: series[series.length - 1]!.direction, ...(s.notes.length ? { note: s.notes.join("; ") } : {}) });
       } catch (e) {
         outcomes.push({ datasetId: dsId, name, ok: false, error: e instanceof Error ? e.message : "could not read the dataset" });
       }

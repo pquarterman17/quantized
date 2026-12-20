@@ -22,10 +22,10 @@ import {
   facetCompositionFromBinding,
   facetPayloads,
   facetSlices,
-  suggestBreaks,
   type BreakPanel,
   type FacetPanel,
 } from "./facet";
+import { suggestBreaks } from "./suggestBreaks";
 import { facetSliceRowIds, sharedXDomain, sharedYDomain } from "./facetDomains";
 import { defaultDenseChannels, type PlotPayload } from "./plotdata";
 import { analysisData, analysisRowIds } from "./rowstate";

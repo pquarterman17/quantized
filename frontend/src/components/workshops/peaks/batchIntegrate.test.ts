@@ -18,6 +18,7 @@ import {
   seriesFor,
   trendStruct,
   windowsFromPeaks,
+  windowsLeftOut,
   windowsProblem,
   type SourceOutcome,
 } from "./batchIntegrate";
@@ -190,5 +191,45 @@ describe("trendStruct", () => {
       datasets: [{ id: "t1", name: "trend", data }], activeId: "t1",
     }));
     expect(reopened.datasets[0].data.metadata.peakIntegrateBatch).toEqual(p);
+  });
+});
+
+describe("one empty window fails alone (S14 fault 1)", () => {
+  const W = [{ lo: 25, hi: 35 }, { lo: 65, hi: 75 }];
+  const x = Array.from({ length: 200 }, (_, i) => i * 0.5);
+  const sheet = (): Dataset => ({ ...ds("p", "peaks", {}, x, { y: x.map((v) => 5 + v) }), filter: [{ col: -1, kind: "range", min: 50 }], excludedRows: [130, 131] });
+  const ch = { xLabel: null, yLabel: "y", yIndex: 0, xIndex: null } as never;
+
+  it("counts, per window, the rows the analysis view leaves out", () => {
+    // window 25-35 holds rows 50..70, all filtered out; window 65-75 holds rows 130..150: 2 excluded by hand, none filtered
+    expect(windowsLeftOut(sheet(), ch, W)).toEqual([{ excluded: 0, filtered: 21 }, { excluded: 2, filtered: 0 }]);
+  });
+
+  it("names the empty window and its filtered rows, and keeps the other window's numbers", () => {
+    const res: IntegrateBatchResponse = {
+      regions: [[25, 35], [65, 75]], n_spectra: 1, n_regions: 2, aligned: false, reference: 0, baseline: "none", n_failed: 1,
+      results: [{
+        index: 0, label: "peaks", ok: false, error: "window 1 [25, 35]: no kept points in the window", shift_samples: 0, shift_x: 0, total_area: 360.5,
+        peaks: [
+          { region: [25, 35], ok: false, error: "window 1 [25, 35]: no kept points in the window", n_points: 0, area: null, area_pct: null, centroid: null, height: null, position: null, fwhm: null },
+          { region: [65, 75], ok: true, n_points: 19, area: 360.5, area_pct: 100, centroid: 70, height: 100, position: 70, fwhm: 2.8 },
+        ],
+      }],
+    };
+    const rows = batchIntegrateRows([{ datasetId: "p", name: "peaks", ok: true, leftOut: windowsLeftOut(sheet(), ch, W) }], res, W);
+    expect(rows.map((r) => r.status)).toEqual(["error", "ok"]);
+    expect(rows[0].error).toBe("window 1 [25, 35]: no kept points (21 rows filtered out)");
+    expect(rows[1]).toMatchObject({ error: null, area: 360.5, areaPct: 100 });
+  });
+
+  it("says the plain reason when nothing was left out, and keeps a whole-spectrum failure on every window", () => {
+    const empty = { region: [25, 35] as [number, number], ok: false, error: "x", n_points: 0, area: null, area_pct: null, centroid: null, height: null, position: null, fwhm: null };
+    const res = { regions: [], n_spectra: 1, n_regions: 2, aligned: false, reference: 0, baseline: "none", n_failed: 1,
+      results: [{ index: 0, label: "a", ok: false, shift_samples: 0, shift_x: 0, total_area: null, peaks: [empty, { ...empty, n_points: 2, error: "window 2 [65, 75]: only 2 kept points in the window, 3 are needed" }] }] } as IntegrateBatchResponse;
+    const rows = batchIntegrateRows([{ datasetId: "a", name: "a", ok: true }], res, W);
+    expect(rows[0].error).toBe("window 1 [25, 35]: no points in the window");
+    expect(rows[1].error).toMatch(/only 2 kept points/);
+    const dead = { ...res, results: [{ index: 0, label: "a", ok: false, error: "alignment failed", shift_samples: 0, shift_x: 0, total_area: null }] } as IntegrateBatchResponse;
+    expect(batchIntegrateRows([{ datasetId: "a", name: "a", ok: true }], dead, W).map((r) => r.error)).toEqual(["alignment failed", "alignment failed"]);
   });
 });

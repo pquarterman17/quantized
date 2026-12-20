@@ -4111,8 +4111,7 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     { parent: "/lib/plotsnapshot.ts", half: "/lib/plotsnapshotThaw.ts" },
     { parent: "/lib/api/datasetCache.ts", half: "/lib/api/datasetCacheEdits.ts" },
     { parent: "/store/recipeFidelity.ts", half: "/store/recipeFidelityWhole.ts" },
-    // SLICE 35 (2026-11-26).
-    { parent: "/lib/statCdf.ts", half: "/lib/statCdfGeometry.ts" },
+    // Slice 35's `statCdf` entry went with slice 42: no eager module imports the parent any more, so the whole of it is on demand.
   ];
 
   it("no eager module reaches a re-exported lazy half", () => {

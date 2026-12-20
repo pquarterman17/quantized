@@ -1,7 +1,5 @@
-// Acceptance pass 15 U6: a snapshot result (Fit Y by X, Statistical tests, ...) is judged out of date by its source
-// FINGERPRINT, which `entity.stale` does not carry until something stamps it, so its Library row never said so while
-// the result window did. This asks the window's own authority (`snapshotResultState`), through a lazy import so the
-// eager Library bundle does not grow by the freshness module.
+// A Library row says "Out of date" exactly when the result window's badge does (acceptance pass 15 U6, sweep S14 faults 5
+// and 6): one function, `analysisResultStatus`, behind both, loaded lazily so the eager Library bundle does not grow.
 
 import { useEffect, useState } from "react";
 
@@ -37,17 +35,22 @@ export function afterLibraryRule(entity: unknown, then: () => void): void {
   else void loadAvailability().then(then, then);
 }
 
-/** True when `result` is out of date: flagged stale, or (a snapshot result) its sources no longer match. */
+/** True when `result` is out of date: the SAME judgement as the result window's badge (`analysisResultStatus`, for every kind of
+ *  result: output worksheets' stale marks, the reflectivity record, the peak table, the saved fit, snapshot fingerprints), read
+ *  through a lazy import so the eager Library bundle does not carry it. Until that module has loaded the persisted flag decides. */
 export function useResultOutOfDate(result: AnalysisResult | null): boolean {
   const datasets = useApp((s) => (result ? s.datasets : null)); // stable references; null keeps other rows idle
   const results = useApp((s) => (result ? s.analysisResults : null));
-  const [late, setLate] = useState(false);
+  const staleDatasets = useApp((s) => (result ? s.staleDatasets : null));
+  const staleFits = useApp((s) => (result ? s.staleFits : null));
+  const namedRanges = useApp((s) => (result ? s.namedRanges : null));
+  const [status, setStatus] = useState<string | null>(null); // the window's own word, once known
   const [settled, setSettled] = useState(false); // an X-window output that is current by its own rows, whatever its flag says
   useEffect(() => {
-    if (!result || !datasets) return;
+    if (!result || !datasets || !results || !staleDatasets || !staleFits || !namedRanges) return;
     let live = true;
-    void import("../../lib/analysisResultFreshness")
-      .then((m) => live && setLate(m.isSnapshotResult(result) && m.snapshotResultState(result, datasets, results ?? undefined) === "out-of-date"))
+    void import("../workshops/analysisresults/analysisResultStatus")
+      .then((m) => live && setStatus(m.analysisResultStatus(result, { datasets, analysisResults: results, staleDatasets, staleFits, namedRanges })))
       .catch(() => undefined); // the chunk would not load: the flag alone decides
     if (holdsWindowRows(result)) {
       void Promise.all([loadAvailability(), import("../../lib/committedOutputCurrent")])
@@ -55,6 +58,6 @@ export function useResultOutOfDate(result: AnalysisResult | null): boolean {
         .catch(() => undefined);
     } else setSettled(false);
     return () => { live = false; };
-  }, [result, datasets, results]);
-  return (!!result?.stale && !settled) || late;
+  }, [result, datasets, results, staleDatasets, staleFits, namedRanges]);
+  return status !== null ? status === "Out of date" : !!result?.stale && !settled;
 }

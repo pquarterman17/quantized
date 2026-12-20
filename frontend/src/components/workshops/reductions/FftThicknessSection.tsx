@@ -7,6 +7,7 @@ import { NumberField } from "../../primitives/NumberField";
 import { Button, Select } from "../../primitives";
 import { fmtNum as fmt } from "../../../lib/format";
 import { lazyRegion } from "../../../lib/lazyRegion";
+import ToolInputSummary from "../analysisselection/ToolInputSummary";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { FFT_THICKNESS_WINDOWS } from "./fftThicknessOptions";
@@ -64,6 +65,8 @@ export default function FftThicknessSection() {
         value={String(col)}
         onChange={(e) => setCol(Number(e.target.value))}
       />
+      {/* The rows the FFT reads: the analysis view (excluded and filtered-out rows are left out), said as every other tool says it. */}
+      <div style={{ marginTop: 8 }}><ToolInputSummary xKey={null} columns={[col]} ignoreRowRange /></div>
 
       <div
         style={{

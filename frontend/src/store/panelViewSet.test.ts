@@ -15,7 +15,7 @@ import { windowSpatialSheets } from "../lib/panelRowRanges";
 import { defaultPlotView } from "../lib/plotview";
 import type { Dataset } from "../lib/types";
 import { parseWorkspace, serializeWorkspace } from "../lib/workspace";
-import { sanitizePlotView } from "../lib/plotview";
+import { sanitizePlotView } from "../lib/plotviewRead";
 import { mainWindow } from "./windowDefaults";
 import { plotWindowView, syncPlotWindow } from "./windowDocuments";
 import { dropStalePanelViews, resetPanelView } from "./panelViewSet";
