@@ -38,18 +38,21 @@ Cagliotti, G. et al., Nucl. Instrum. **3**, 223 (1958) — U/V/W profile.
 from __future__ import annotations
 
 import math
+from functools import partial
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.crystallography import plane_spacings
+from quantized.calc.pawley_search import descend, start_search
 
 __all__ = ["pawley_refine"]
 
 _REQUIRED_FIELDS = ("a", "b", "c", "symmetry")
 _BACKGROUNDS = ("linear", "polynomial", "cheby")
 _TIES = ("abc", "ab", "none")
+_BROADENING = (6.0,)  # profile-width multiples of the start search, coarse to fine
 
 
 def pawley_refine(
@@ -63,7 +66,8 @@ def pawley_refine(
     background: str = "linear",
     profile_fwhm: float = 0.05,
     refine_cell: bool = True,
-    max_iter: int = 20,
+    max_iter: int = 100,
+    start_search_on: bool = True,
     max_reflections: int | None = None,
     max_design_size: int | None = None,
 ) -> dict[str, Any]:
@@ -96,7 +100,12 @@ def pawley_refine(
     refine_cell
         Refine the lattice parameters (else keep the initial cell).
     max_iter
-        Outer grid-search iterations.
+        Outer grid-search iterations (100 settles the real patterns tried; a
+        search that runs out reports ``converged=False``).
+    start_search_on
+        Also search from a few scaled cells on a broadened profile and keep
+        that result only when it fits better than the plain search (a start
+        1-2 % off settled in a wrong neighbouring cell before).
     max_reflections, max_design_size
         Optional work caps: refuse (``ValueError``) when the initial cell has
         more reflections in range, or more ``points × reflections`` design
@@ -180,11 +189,11 @@ def pawley_refine(
             )
         return peaks
 
-    def trial_chi2(cell: list[float]) -> float:
+    def trial_chi2(cell: list[float], fwhm: float = profile_fwhm) -> float:
         peaks = compute_peaks(cell)
         if not peaks:
             return math.inf
-        model_y, _bg, _peak_i = _build_model(peaks, tt, obs, profile_fwhm)
+        model_y, _bg, _peak_i = _build_model(peaks, tt, obs, fwhm)
         resid = model_y - obs
         return float(np.sum(resid**2))
 
@@ -230,41 +239,23 @@ def pawley_refine(
     # ── Adaptive grid search around the initial cell ────────────────────────
     cell_refined = list(cell0)
     converged = True
+    iterations = 0
+    start_searched = False
     if refine_cell:
-        converged = False
-        is_cubic = tie == "abc"
-        is_tetrag = tie == "ab"
-        if is_cubic:
-            axes_to_step = [0]  # a only; mirror to b, c
-        elif is_tetrag:
-            axes_to_step = [0, 2]  # a (mirror to b) and c
-        else:
-            axes_to_step = [0, 1, 2]
-
-        step = [0.02 * cell0[0], 0.02 * cell0[1], 0.02 * cell0[2]]
-        for _ in range(max_iter):
-            chi_base = trial_chi2(cell_refined)
-            improved = False
-            for ax in axes_to_step:
-                for sign in (1, -1):
-                    trial = list(cell_refined)
-                    if is_cubic:
-                        new_val = cell_refined[0] + sign * step[0]
-                        trial = [new_val, new_val, new_val, *cell_refined[3:6]]
-                    elif is_tetrag and ax == 0:
-                        new_val = cell_refined[0] + sign * step[0]
-                        trial = [new_val, new_val, cell_refined[2], *cell_refined[3:6]]
-                    else:
-                        trial[ax] = cell_refined[ax] + sign * step[ax]
-                    if trial_chi2(trial) < chi_base:
-                        cell_refined = trial
-                        improved = True
-                        break
-            if not improved:
-                step = [s / 2 for s in step]
-                if max(abs(s) for s in step) < 1e-5:
-                    converged = True
-                    break
+        cell_fine, converged, iterations = descend(trial_chi2, cell0, tie, max_iter)
+        cell_refined = cell_fine
+        if start_search_on:
+            seed = start_search(
+                [partial(trial_chi2, fwhm=m * profile_fwhm) for m in _BROADENING],
+                cell0,
+                tie,
+                max_iter,
+            )
+            cell_alt, conv_alt, it_alt = descend(trial_chi2, seed, tie, max_iter)
+            # Never worse than the plain search from the given start.
+            if trial_chi2(cell_alt) < trial_chi2(cell_fine) * (1.0 - 1e-6):
+                cell_refined, converged, iterations = cell_alt, conv_alt, it_alt
+                start_searched = True
 
     # ── Final model on the refined cell ─────────────────────────────────────
     peaks = compute_peaks(cell_refined)
@@ -295,6 +286,8 @@ def pawley_refine(
         "rwp_initial": rwp_initial,
         "rwp_background": rwp_background,
         "converged": converged,
+        "iterations": iterations,
+        "start_searched": start_searched,
         "tie": tie,
         "n_peaks": len(peaks),
     }

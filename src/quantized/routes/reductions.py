@@ -176,7 +176,7 @@ class PawleyRequest(BaseModel):
     max_two_theta: float = Field(default=120.0, gt=0, le=180, allow_inf_nan=False)
     profile_fwhm: float = Field(default=0.05, gt=0, le=20, allow_inf_nan=False)
     refine_cell: bool = True
-    max_iter: int = Field(default=20, ge=1, le=200)
+    max_iter: int = Field(default=100, ge=1, le=200)
 
     @model_validator(mode="after")
     def _physical_cell(self) -> PawleyRequest:

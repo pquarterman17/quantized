@@ -21271,7 +21271,7 @@
             "type": "array"
           },
           "max_iter": {
-            "default": 20,
+            "default": 100,
             "maximum": 200.0,
             "minimum": 1.0,
             "title": "Max Iter",

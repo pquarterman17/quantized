@@ -127,6 +127,9 @@ export default function PawleySection() {
               ["Rwp", pct(r.rwp)],
               ["Rwp (start)", pct(r.rwp_initial)],
               ["Rwp (background only)", pct(r.rwp_background)],
+              ...(r.iterations == null
+                ? []
+                : [["Search", `${r.iterations} iterations${r.converged ? "" : " (limit reached)"}${r.start_searched ? "; from a rescaled start (your cell fitted worse)" : ""}`]]),
               [
                 "Reflections",
                 range ? `${r.n_peaks} in ${range.min.toFixed(1)}–${range.max.toFixed(1)}°` : String(r.n_peaks),

@@ -202,12 +202,18 @@ def test_rwp_background_separates_a_right_cell_from_a_wrong_one() -> None:
     # it, a wrong minimum (5.40 → ~5.508 here) barely beats it.
     tt, obs = _synthetic_si()
     right = pawley_refine(
-        tt, obs, {"a": 5.4307, "b": 5.4307, "c": 5.4307, "symmetry": "F", "hklMax": 8},
-        profile_fwhm=0.12, refine_cell=False,
+        tt,
+        obs,
+        {"a": 5.4307, "b": 5.4307, "c": 5.4307, "symmetry": "F", "hklMax": 8},
+        profile_fwhm=0.12,
+        refine_cell=False,
     )
     wrong = pawley_refine(
-        tt, obs, {"a": 5.60, "b": 5.60, "c": 5.60, "symmetry": "F", "hklMax": 8},
-        profile_fwhm=0.12, refine_cell=False,
+        tt,
+        obs,
+        {"a": 5.60, "b": 5.60, "c": 5.60, "symmetry": "F", "hklMax": 8},
+        profile_fwhm=0.12,
+        refine_cell=False,
     )
     assert right["rwp"] / right["rwp_background"] < 0.5
     assert wrong["rwp"] / wrong["rwp_background"] > 0.6
@@ -232,3 +238,87 @@ def test_parameter_count_excludes_cell_axes_when_not_refining() -> None:
     assert r["n_peaks"] == 3
     with pytest.raises(ValueError, match="free parameters"):
         pawley_refine(tt, obs, phase, min_two_theta=20, max_two_theta=50, refine_cell=True)
+
+
+# ── convergence and the start search (real-pattern behaviour, synthetic truth) ──
+
+
+def _synthetic_i_tetragonal() -> tuple[np.ndarray, np.ndarray, float, float]:
+    """An I-centred tetragonal pattern (a = 3.856, c = 12.675 A) built from its own
+    reflection list with a pseudo-Voigt profile: independent of pawley_refine's model code."""
+    from quantized.calc.crystallography import plane_spacings
+
+    a, c, lam, fwhm = 3.856, 12.675, 1.5406, 0.13
+    ps = plane_spacings(a, b=a, c=c, centering="I", max_hkl=8, lambda_=lam)
+    tt = np.arange(5.0, 90.0, 0.04)
+    y = np.full_like(tt, 20.0)
+    rng = np.random.default_rng(7)
+    for tth, mult in zip(ps["two_theta"], ps["multiplicity"], strict=True):
+        if not (5.0 < tth < 90.0):
+            continue
+        h = 400.0 * mult * rng.uniform(0.2, 1.0)
+        x = (tt - tth) / (fwhm / 2.0)
+        y += h * (0.5 / (1 + x**2) + 0.5 * np.exp(-math.log(2) * x**2))
+    return tt, y, a, c
+
+
+def test_default_iterations_settle_a_close_start() -> None:
+    tt, y, a, c = _synthetic_i_tetragonal()
+    phase = {
+        "a": a * 1.004,
+        "b": a * 1.004,
+        "c": c * 0.996,
+        "symmetry": "I",
+        "tie": "ab",
+        "hklMax": 8,
+    }
+    r = pawley_refine(tt, y, phase, min_two_theta=5, max_two_theta=90, profile_fwhm=0.13)
+    assert r["converged"] is True
+    assert 0 < r["iterations"] < 100
+    assert r["cell"][0] == pytest.approx(a, abs=2e-3)
+    assert r["cell"][2] == pytest.approx(c, abs=1e-2)
+
+
+def test_a_start_one_and_a_half_percent_off_recovers_the_true_cell() -> None:
+    tt, y, a, c = _synthetic_i_tetragonal()
+    # The start search does not cover every start: one with a too small and c too large
+    # (a and c moving against each other) can still settle in a neighbouring cell.
+    for da, dc in ((-0.014, -0.014), (0.014, 0.014), (0.014, -0.014)):
+        phase = {
+            "a": a * (1 + da),
+            "b": a * (1 + da),
+            "c": c * (1 + dc),
+            "symmetry": "I",
+            "tie": "ab",
+            "hklMax": 8,
+        }
+        r = pawley_refine(tt, y, phase, min_two_theta=5, max_two_theta=90, profile_fwhm=0.13)
+        assert r["cell"][0] == pytest.approx(a, abs=3e-3), (da, dc)
+        assert r["cell"][2] == pytest.approx(c, abs=2e-2), (da, dc)
+
+
+def test_start_search_never_makes_a_good_start_worse() -> None:
+    tt, y, a, c = _synthetic_i_tetragonal()
+    phase = {"a": a, "b": a, "c": c, "symmetry": "I", "tie": "ab", "hklMax": 8}
+    on = pawley_refine(tt, y, phase, min_two_theta=5, max_two_theta=90, profile_fwhm=0.13)
+    off = pawley_refine(
+        tt, y, phase, min_two_theta=5, max_two_theta=90, profile_fwhm=0.13, start_search_on=False
+    )
+    assert on["rwp"] <= off["rwp"] * (1 + 1e-9)
+
+
+def test_a_search_that_runs_out_says_so() -> None:
+    tt, y, a, c = _synthetic_i_tetragonal()
+    phase = {"a": a * 1.01, "b": a * 1.01, "c": c * 0.99, "symmetry": "I", "tie": "ab", "hklMax": 8}
+    r = pawley_refine(
+        tt,
+        y,
+        phase,
+        min_two_theta=5,
+        max_two_theta=90,
+        profile_fwhm=0.13,
+        max_iter=3,
+        start_search_on=False,
+    )
+    assert r["converged"] is False
+    assert r["iterations"] == 3

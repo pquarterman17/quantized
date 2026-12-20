@@ -15,6 +15,8 @@ interface GadgetReportInput {
   statsResult: CalcResult | null;
 }
 
+const STATS_COLUMNS = ["N", "mean", "std", "min", "max"] as const;
+
 export async function addGadgetReport(input: GadgetReportInput): Promise<void> {
   const { active, roi, mode, model, fitResult, integrateResult, statsResult } = input;
   const caption = `region ${fmtNum(minOf(roi))}–${fmtNum(maxOf(roi))}`;
@@ -46,8 +48,8 @@ export async function addGadgetReport(input: GadgetReportInput): Promise<void> {
     const title = `Stats — ${active.name}`;
     const { report } = await reportEmit({
       kind: "stats_table",
-      records: [statsResult as Record<string, unknown>],
-      columns: ["N", "mean", "std", "min", "max"],
+      records: [Object.fromEntries(STATS_COLUMNS.map((c) => [c, (statsResult as Record<string, unknown>)[c]]))],
+      columns: [...STATS_COLUMNS],
       title,
       caption,
       source_refs,

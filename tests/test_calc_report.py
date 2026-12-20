@@ -390,3 +390,21 @@ def test_from_stats_table_default_columns_and_empty() -> None:
     assert table["rows"][0] == [1, 2.5, 0.01]
     with pytest.raises(ValueError, match="at least one record"):
         from_stats_table([], title="x")
+
+
+def test_from_stats_table_keeps_cells_of_rows_with_other_keys() -> None:
+    """An ANOVA row followed by post-hoc rows (different keys) shares one table:
+    the post-hoc cells used to be dropped because only the first row named columns."""
+    anova = {"test": "One-way ANOVA", "fStat": 12.5, "p": 4.0e-5}
+    tukey = {"test": "Tukey HSD: 1 - 2", "diff": -2.64, "p": 0.0016, "ciLow": -4.1, "ciHigh": -1.2}
+    rep = from_stats_table([anova, tukey], title="t")
+    table = next(b for b in rep.iter_blocks() if b["type"] == "table")
+    row = dict(zip(table["columns"], table["rows"][1], strict=True))
+    assert row["Difference"] == -2.64
+    assert row["CI low"] == -4.1
+    assert row["p"] == 0.0016
+
+
+def test_from_stats_table_refuses_keys_that_are_not_columns() -> None:
+    with pytest.raises(ValueError, match="not columns"):
+        from_stats_table([{"a": 1, "b": 2}], title="t", columns=["a"])

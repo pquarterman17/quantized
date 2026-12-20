@@ -364,7 +364,7 @@ export function useFitYByX(): FitYByXState {
       }
 
       const columns =
-        byPartition.levels.length > 0 && records.length > 0 ? Object.keys(records[0]) : undefined;
+        byPartition.levels.length > 0 && records.length > 0 ? [...new Set(records.flatMap((r) => Object.keys(r)))] : undefined;
       const { report } = await reportEmit({ kind: "stats_table", records, title, columns, caption, source_refs: refs });
       addReportWithProvenance(title, report, active.id);
       setStatus(`emitted ${title} report`);
