@@ -97,3 +97,18 @@ def test_a_dip_without_a_baseline_is_refused() -> None:
     body = {"x": X.tolist(), "y": _transmittance().tolist(), "regions": [[650, 750]],
             "baseline": "none", "direction": "down"}
     assert client.post("/api/peaks/integrate", json=body).status_code == 422
+
+
+@pytest.mark.parametrize("direction", ["up", "down"])
+def test_a_descending_axis_is_searched_like_an_ascending_one(direction: str) -> None:
+    """Infrared and XPS axes run high to low; the search used to return nothing for them."""
+    y = _transmittance() if direction == "down" else 1.0 - _transmittance()
+    asc = _post("find", y, direction=direction)
+    body = {"x": X[::-1].tolist(), "y": y[::-1].tolist(), "direction": direction}
+    r = client.post("/api/peaks/find", json=body)
+    assert r.status_code == 200, r.text
+    desc = r.json()
+    for key in ("center", "height"):
+        assert [p[key] for p in desc["peaks"]] == pytest.approx([p[key] for p in asc["peaks"]])
+    # the background comes back in the order the trace was sent
+    assert desc["background"] == pytest.approx(asc["background"][::-1])
