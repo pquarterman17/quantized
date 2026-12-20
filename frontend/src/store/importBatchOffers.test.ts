@@ -119,6 +119,12 @@ describe("presentBatchOutcome — L0.46 precedence", () => {
     expect(toasts[0].action?.label).toBe("Overlay");
   });
 
+  it("several worksheets of one file are not counted as files", async () => {
+    useApp.setState({ datasets: [ds("a", "spectroscopy"), ds("b", "spectroscopy"), ds("c", "spectroscopy")] });
+    await presentBatchOutcome(useApp.getState, 1, ["a", "b", "c"], undefined);
+    expect(useToasts.getState().toasts[0].msg).toBe("3 spectroscopy worksheets from 1 file imported — overlay in one plot?");
+  });
+
   it("offers the recipe suggestion for a single-dataset import with a clean match, and NEVER auto-applies", async () => {
     // Seed a clean-matching project recipe for "d1"'s technique.
     const view = { ...defaultPlotView(), xKey: 0, yKeys: [1] };

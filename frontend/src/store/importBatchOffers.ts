@@ -101,6 +101,11 @@ export function batchOverlayOffer(
   return { technique, ids: datasets.map((d) => d.id) };
 }
 
+/** "3 files", or "3 spectroscopy worksheets from 1 file" when one file holds several. */
+function batchNoun(made: number, files: number, kind = ""): string {
+  return made === files ? `${made} ${kind}files` : `${made} ${kind}worksheets from ${files} file${files === 1 ? "" : "s"}`;
+}
+
 /** The "Create folder <prefix>" toast action for a batch folder offer. */
 function folderAction(
   get: SliceGet,
@@ -141,7 +146,7 @@ export async function presentBatchOutcome(
     const kind = offer.technique === "generic" ? "" : `${offer.technique} `;
     // UX8-C: still ONE toast (L0.46), but a batch that also qualifies for
     // the folder offer gets it as a second action rather than losing it.
-    toast(`${offer.ids.length} ${kind}files imported — overlay in one plot?`, "ok", {
+    toast(`${batchNoun(offer.ids.length, added, kind)} imported — overlay in one plot?`, "ok", {
       action: { label: "Overlay", onClick: () => void plotSelectedTogether(offer.ids) },
       ...(folderOffer ? { actions: [folderAction(get, folderOffer, targetFolderId)] } : {}),
       ttlMs: TOAST_ACTION_TTL,
@@ -150,7 +155,7 @@ export async function presentBatchOutcome(
     return;
   }
   if (folderOffer) {
-    toast(`${folderOffer.ids.length} files imported — create folder "${folderOffer.prefix}"?`, "ok", {
+    toast(`${batchNoun(folderOffer.ids.length, added)} imported — create folder "${folderOffer.prefix}"?`, "ok", {
       action: folderAction(get, folderOffer, targetFolderId),
       ttlMs: TOAST_ACTION_TTL,
       replaces: "import-summary",
