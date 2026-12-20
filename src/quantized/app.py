@@ -69,6 +69,7 @@ from quantized.routes import (
     fitting_robust,
     fitting_standard_curve,
     fitting_stats,
+    force_curve,
     growth,
     import_template,
     import_wizard,
@@ -355,6 +356,7 @@ def create_app(
     application.include_router(sims.router)
     application.include_router(surface_fit.router)
     application.include_router(optical_gap.router)
+    application.include_router(force_curve.router)
     application.include_router(curve_measure.router)
     application.include_router(math_extras.router)
     application.include_router(fit_implicit.router)
