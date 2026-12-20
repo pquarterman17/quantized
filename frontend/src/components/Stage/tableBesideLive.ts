@@ -18,27 +18,49 @@ const GUTTER_PX = 90;
 const STEP_PX = 16;
 const ROOM_VAR = "--qz-table-room";
 
-interface State { key: string; layout: BesideLayout | null; ids: string; layers: readonly GraphLayer[] }
-const states = new WeakMap<HTMLElement, State>();
-/** Tables that must stand beside the plot because inside it they would cover the legend (Stage/tableLegendLive asks), and the plot's
+interface State { key: string; layout: BesideLayout | null; ids: string; layers: readonly GraphLayer[]; at: number }
+/** A plot not asked about for this long is gone (a panel rebuilt: its old plot never says so). */
+const STALE_MS = 1500;
+interface Asked { ids: Set<string>; basis: string }
+/** Per stage, per plot on it (a stack, an x-break row or a facet grid has one per panel; a single plot has one): the decision
+ *  and what was asked of it. The stage gives up the widest room any of them asks (`ROOM_VAR`): its panels narrow together. */
+const states = new WeakMap<HTMLElement, Map<uPlot, State>>();
+/** Tables that must stand beside their plot because inside it they would cover the legend (Stage/tableLegendLive asks), and the plot's
  *  size and data they were asked at: a resize or other data asks again. */
-const forced = new WeakMap<HTMLElement, { ids: Set<string>; basis: string }>();
+const forced = new WeakMap<HTMLElement, Map<uPlot, Asked>>();
 let relaxedShare = 0.4;
 
-/** Ask for `id` beside the plot, the plot keeping only `share` of its width (lib/tableLegendRule BESIDE_RELAXED_SHARE). True when newly asked. */
-export function forceBeside(stage: HTMLElement, id: string, share: number): boolean {
+const plotsOf = <T,>(m: WeakMap<HTMLElement, Map<uPlot, T>>, stage: HTMLElement): Map<uPlot, T> => {
+  let inner = m.get(stage);
+  if (!inner) m.set(stage, (inner = new Map()));
+  return inner;
+};
+
+/** Write (or clear) the stage's room: the widest any of its plots' decisions takes. */
+function publish(stage: HTMLElement): void {
+  const all = plotsOf(states, stage);
+  const now = Date.now();
+  for (const [u, s] of all) if (now - s.at > STALE_MS) all.delete(u);
+  const room = Math.max(0, ...[...all.values()].map((s) => s.layout?.room ?? 0));
+  if (room > 0) stage.style.setProperty(ROOM_VAR, `${room}px`);
+  else stage.style.removeProperty(ROOM_VAR);
+}
+
+/** Ask for `id` of plot `u` beside it, the plot keeping only `share` of its width (lib/tableLegendRule BESIDE_RELAXED_SHARE). True when newly asked. */
+export function forceBeside(stage: HTMLElement, u: uPlot, id: string, share: number): boolean {
   relaxedShare = share;
-  const f = forced.get(stage);
+  const all = plotsOf(forced, stage);
+  const f = all.get(u);
   if (f?.ids.has(id)) return false;
   const next = f ?? { ids: new Set<string>(), basis: "" };
   next.ids.add(id);
-  forced.set(stage, next);
-  states.delete(stage); // decided again, with this table beside
+  all.set(u, next);
+  plotsOf(states, stage).delete(u); // decided again, with this table beside
   return true;
 }
 
-/** Whether `id` was asked beside the plot (so a table still inside has nowhere to go). */
-export const wasForced = (stage: HTMLElement, id: string): boolean => forced.get(stage)?.ids.has(id) ?? false;
+/** Whether `id` was asked beside plot `u` (so a table still inside has nowhere to go). */
+export const wasForced = (stage: HTMLElement, u: uPlot, id: string): boolean => plotsOf(forced, stage).get(u)?.ids.has(id) ?? false;
 
 /** Whether the plot shows its whole data (an autoscaled range, within the axes' 5 % padding on each side). */
 export function fullView(u: uPlot): boolean {
@@ -66,33 +88,43 @@ export function plottedPoints(u: uPlot | null | undefined): TablePoints | null {
   return px.length > 0 ? { x: px, y: py } : null;
 }
 
-/** The beside column of `stage`'s auto tables now, or null. `labels` are the fit labels' obstacles (the focused plot only). */
-export function besideFor(stage: HTMLElement, u: uPlot, layers: readonly GraphLayer[], labels?: () => FitLabelObstacles): BesideLayout | null {
-  const prev = states.get(stage);
+/** The beside column of plot `u`'s auto tables now, or null. `labels` are the fit labels' obstacles (the focused plot only). */
+export function besideFor(
+  stage: HTMLElement, u: uPlot, layers: readonly GraphLayer[], labels?: () => FitLabelObstacles,
+  /** `row`: the element holding every panel of a multi-panel view (they narrow together, so the share is the row's); `u` is one panel of it. */
+  row?: HTMLElement | null,
+): BesideLayout | null {
+  const mine = plotsOf(states, stage);
+  const prev = mine.get(u);
   const host = u.root?.parentElement;
   const tables = layers.flatMap((l) => (l.kind === "table" && l.auto ? [{ id: l.id, rows: l.rows }] : []));
   if (!host || tables.length === 0) {
-    if (prev) { stage.style.removeProperty(ROOM_VAR); states.delete(stage); }
+    if (prev) { mine.delete(u); publish(stage); }
     return null;
   }
-  const given = prev?.layout?.room ?? 0;
-  const w = Math.round((host.clientWidth + given) / STEP_PX);
+  const given = Number.parseFloat(stage.style.getPropertyValue(ROOM_VAR)) || 0; // what the stage's panels have given up now
+  const rowFull = row && row.clientWidth > 0 ? row.clientWidth + given : 0; // the row as wide as it was before it gave room
+  const frameFull = rowFull ? (host.clientWidth * rowFull) / row!.clientWidth : host.clientWidth + given; // the panel's width in it
+  const w = Math.round(frameFull / STEP_PX);
   const h = Math.round(u.over.clientHeight / STEP_PX);
   const ids = prev && prev.layers === layers ? prev.ids : tables.map((t) => `${t.id}:${t.rows.length}:${t.rows.flat().join("|")}`).join(";");
   const basis = `${w}x${h}|${u.data.length}|${u.data[0]?.length ?? 0}`;
-  const held = forced.get(stage);
-  if (held && held.basis && held.basis !== basis) { forced.delete(stage); states.delete(stage); } // another size or data: ask again
-  const asked = forced.get(stage);
+  const held = plotsOf(forced, stage).get(u);
+  if (held && held.basis && held.basis !== basis) { plotsOf(forced, stage).delete(u); mine.delete(u); } // another size or data: ask again
+  const asked = plotsOf(forced, stage).get(u);
   if (asked && !asked.basis) asked.basis = basis;
-  const key = `${ids}@${w}x${h}${asked && asked.ids.size > 0 ? `|${[...asked.ids].join(",")}` : ""}`;
-  if (prev && prev.key === key) return prev.layout;
+  const size = `${w}x${h}${rowFull ? `r${Math.round(rowFull / STEP_PX)}` : ""}`;
+  const key = `${ids}@${size}${asked && asked.ids.size > 0 ? `|${[...asked.ids].join(",")}` : ""}`;
+  const now = mine.get(u);
+  if (now) now.at = Date.now();
+  if (mine.size > 1) publish(stage); // a rebuilt panel's old plot has stopped asking: its room goes
+  if (now && now.key === key) return now.layout;
   // A zoomed plot keeps the decision it had for these tables; only a resize or an edit of them decides again.
-  if (prev && prev.ids === ids && !fullView(u) && prev.key.split("@")[1] === `${w}x${h}`) return prev.layout;
+  if (now && now.ids === ids && !fullView(u) && now.key.split("@")[1] === size) return now.layout;
   const area = { w: w * STEP_PX - GUTTER_PX, h: h * STEP_PX };
-  const layout = besideLayout(tables, area, plottedPoints(u), labels?.(), asked && asked.ids.size > 0 ? { ids: asked.ids, share: relaxedShare } : undefined);
-  states.set(stage, { key, layout, ids, layers });
-  if (layout) stage.style.setProperty(ROOM_VAR, `${layout.room}px`);
-  else stage.style.removeProperty(ROOM_VAR);
+  const layout = besideLayout(tables, area, plottedPoints(u), labels?.(), asked && asked.ids.size > 0 ? { ids: asked.ids, share: relaxedShare } : undefined, rowFull ? rowFull - GUTTER_PX : undefined);
+  mine.set(u, { key, layout, ids, layers, at: Date.now() });
+  publish(stage);
   return layout;
 }
 

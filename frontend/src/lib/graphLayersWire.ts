@@ -28,7 +28,9 @@ export interface LayerWireAxis {
   tick_labels: string[];
 }
 
-export type LayerWire =
+/** `panel`: the panel of a multi-panel figure (x-break segment, facet cell) the layer is drawn on, its `at` then a fraction of that
+ *  panel's axes (lib/layerPanels, calc.figure_panel_layers). Absent on a one-plot figure. */
+export type LayerWire = (
   | {
       kind: "inset";
       at: LayerAt;
@@ -41,7 +43,8 @@ export type LayerWire =
       notice?: string;
     }
   | { kind: "image"; at: LayerAt; src: string }
-  | { kind: "table"; at: LayerAt; rows: string[][]; header: boolean; auto?: true };
+  | { kind: "table"; at: LayerAt; rows: string[][]; header: boolean; auto?: true; /** Never stands beside its panel (a page grid: the screen keeps it inside too). */ inside?: true }
+) & { panel?: number };
 
 /** A curve slot's colour: the theme's series palette, as a hex the export
  *  can read. The screen draws with the same value. */

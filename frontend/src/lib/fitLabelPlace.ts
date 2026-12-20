@@ -88,8 +88,10 @@ export function fitTableAt(
   x: readonly number[], y: readonly number[], size: readonly [number, number], avoid: readonly LabelCorner[],
   /** The real boxes (shares of the axes) of the fit labels in `avoid`, when known: a narrow label then takes only its own room. */
   boxes?: readonly { x: number; y: number; corner: LabelCorner; w: number; h: number }[],
+  /** Boxes (axes fractions left, top, right, bottom) the table must stay off like text: an inset graph or image over the plot. */
+  obstacles?: readonly (readonly [number, number, number, number])[],
 ): [number, number, number, number] | null {
-  return fitTableSpot(x, y, size, avoid, boxes)?.at ?? null;
+  return fitTableSpot(x, y, size, avoid, boxes, obstacles)?.at ?? null;
 }
 
 /** `fitTableAt`, and whether its spot is CLEAR: no data point within `MARGIN` of it and no fit label under it. A plot with no clear spot is
@@ -97,6 +99,7 @@ export function fitTableAt(
 export function fitTableSpot(
   x: readonly number[], y: readonly number[], size: readonly [number, number], avoid: readonly LabelCorner[],
   boxes?: readonly { x: number; y: number; corner: LabelCorner; w: number; h: number }[],
+  obstacles: readonly (readonly [number, number, number, number])[] = [],
 ): { at: [number, number, number, number]; clear: boolean } | null {
   const [w, h] = size;
   const text = "x".repeat(Math.round((w - 0.03) / 0.0105)) + "\n".repeat(Math.round((h - 0.05) / 0.062));
@@ -110,7 +113,7 @@ export function fitTableSpot(
   // Data in axes fractions (the axes pad the data box a little: 5 % each way), y down.
   const pts = px.map((v, i) => [0.05 + 0.9 * (v - x0) / sx, 0.05 + 0.9 * (1 - (py[i]! - y0) / sy)] as const);
   // A fit label takes about 0.62 of the width and 0.3 of the height at its corner.
-  const taken = boxes && boxes.length > 0
+  const labelBoxes = boxes && boxes.length > 0
     ? boxes.map(({ x: bx, y: by, corner: c, w: bw, h: bh }) => {
         // The label's box in the data box's unit coordinates (y up), then in axes fractions (y down).
         const u1 = (bx - x0) / sx, v1 = (by - y0) / sy;
@@ -124,6 +127,7 @@ export function fitTableSpot(
         const top = c === true || c === "tr";
         return [right ? 0.36 : 0.02, top ? 0.02 : 0.68, right ? 0.98 : 0.64, top ? 0.32 : 0.98] as const;
       });
+  const taken = [...labelBoxes, ...obstacles];
   const onText = (l: number, t: number): boolean => taken.some(([a, b, c, d]) => l < c && l + w > a && t < d && t + h > b);
   const covered = (l: number, t: number): number =>
     pts.filter(([u, v]) => u >= l - MARGIN && u <= l + w + MARGIN && v >= t - MARGIN && v <= t + h + MARGIN).length;

@@ -83,7 +83,7 @@ from quantized.calc.figure_note_frame import keep_notes_in_frame
 from quantized.calc.figure_probe import probe_of
 from quantized.calc.figure_ring_fit import fit_ring_numbers
 from quantized.calc.figure_svg_fonts import add_generic_family
-from quantized.calc.figure_table_beside import place_beside_tables
+from quantized.calc.figure_table_beside import fit_legends_around_layers, place_beside_tables
 from quantized.calc.figure_tick_fit import fit_ticks
 from quantized.calc.figure_title_fit import TYPED_SIZE, fit_titles
 from quantized.calc.render_lock import (
@@ -299,6 +299,7 @@ def savefig_bytes(
     """
     _fit_text(fig, fmt, kwargs)
     place_beside_tables(fig)  # last: right of what the fits settled (figure_table_beside)
+    fit_legends_around_layers(fig)  # and a legend off an inset or image the layout put it on
     see_through_legends(fig)  # every exported legend: one see-through face, opaque frame
     rasterize_heavy_markers(fig, fmt, kwargs)  # over 20,000 markers: rasterized in a vector figure
     pages = pdf_page_sink.get()

@@ -17,7 +17,7 @@
 // error (a fixed one, or a failed covariance) prints its value to four
 // significant figures with no "±". A missing number is an en dash.
 
-import { DEFAULT_LAYER_AT, MAX_TABLE_COLS, MAX_TABLE_ROWS, type TableLayer } from "./graphLayersSanitize";
+import { DEFAULT_LAYER_AT, MAX_TABLE_COLS, MAX_TABLE_ROWS, type TableLayer, type TableOwner } from "./graphLayersSanitize";
 import { fmtR2, roundToError } from "./fitValueFormat";
 import type { CalcResult } from "./types";
 
@@ -131,6 +131,7 @@ export function batchFitTable(
 }
 
 /** The table layer for `rows` (header row bold, the table's default spot). */
-export function fitTableLayer(id: string, rows: string[][], at?: readonly [number, number, number, number] | null): TableLayer {
-  return { id, kind: "table", at: at ? [...at] : [...DEFAULT_LAYER_AT.table], rows: fitToCaps(rows).rows, header: true, auto: true }; // placed by the app: the export keeps it off the data until the user moves it
+export function fitTableLayer(id: string, rows: string[][], at?: readonly [number, number, number, number] | null, owner?: TableOwner | null): TableLayer {
+  // placed by the app: the export keeps it off the data until the user moves it; `owner`: the fit curve it was made for (lib/layerPanels)
+  return { id, kind: "table", at: at ? [...at] : [...DEFAULT_LAYER_AT.table], rows: fitToCaps(rows).rows, header: true, auto: true, ...(owner ? { curves: [{ datasetId: owner.datasetId, xKey: null, yKey: owner.yKey, label: "" }] } : {}) };
 }

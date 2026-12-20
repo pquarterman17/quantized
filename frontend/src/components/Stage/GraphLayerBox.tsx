@@ -25,6 +25,7 @@ import { layerNoun, patchLayer, removeLayer } from "../../store/graphLayerEdit";
 import type { PlotBg } from "../../lib/plotview";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import "../../store/tableOwnerClear"; // a results table whose dataset goes loses its curve
 import InsetLayerPlot from "./InsetLayerPlot";
 import { isDeleteKey } from "../../lib/deleteKey";
 
@@ -57,6 +58,7 @@ export default function GraphLayerBox({
   windowId,
   bg,
   layers = [],
+  inPanel,
 }: {
   layer: GraphLayer;
   /** Every layer of the plot: a beside-the-plot results table is decided for them together (tableBesideLive). */
@@ -65,8 +67,14 @@ export default function GraphLayerBox({
   plotRef?: RefObject<uPlot | null>;
   windowId?: string;
   bg?: PlotBg;
+  /** On one panel of a multi-panel view (Stage/PanelLayers): `plotRef` is that panel, `row` = its siblings narrow with it when a table
+   *  stands beside, `beside` = this box takes part in the stage's one beside / legend decision, `locked` = its `at` was re-expressed in the
+   *  panel, so a drag or nudge would write the wrong fractions to the plot's layer. */
+  inPanel?: { row: boolean; beside: boolean; locked: boolean };
 }) {
   const focusWindow = useApp((s) => s.focusWindow);
+  const panelRow = inPanel?.row; // the effect below reads these two, not the object (it is new every render)
+  const panelBeside = inPanel?.beside;
   useApp((s) => s.theme); // re-ink on a theme switch
   const boxRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLElement | null>(null);
@@ -128,8 +136,8 @@ export default function GraphLayerBox({
       const stageEl = u?.root?.closest<HTMLElement>(".qzk-stage,.qzk-bg-stage") ?? stage;
       seen.stage = stageEl;
       seen.u = u;
-      const lay = u
-        ? besideFor(stageEl, u, layersRef.current, windowId ? undefined : () => ({ corners: fitLabelCorners(), boxes: fitLabelBoxes() }))
+      const lay = u && panelBeside !== false
+        ? besideFor(stageEl, u, layersRef.current, windowId || panelBeside !== undefined ? undefined : () => ({ corners: fitLabelCorners(), boxes: fitLabelBoxes() }), panelRow ? u.root?.parentElement?.parentElement : undefined)
         : null;
       const bx = lay?.boxes.get(layer.id);
       if (bx || dragRef.current) unfit(stageEl, u);
@@ -151,12 +159,19 @@ export default function GraphLayerBox({
         }
       } else besideAtRef.current = null;
       if (layer.kind === "table" && layer.auto && !dragRef.current) {
-        const key = `${Math.round(frame.width)}x${Math.round(frame.height)}|${layer.at.join(",")}|${layer.rows.flat().join("|")}|${plotRef?.current?.data?.[0]?.length ?? 0}`;
-        if (fit?.key !== key) fit = { key, at: autoTableAt(layer.at, layer.rows, frame, plottedPoints(plotRef?.current)) };
+        // An inset graph or image over this plot (the other boxes of the stage, as shares of the frame) is text to the table: it keeps off it.
+        const obstacles = [...stage.querySelectorAll<HTMLElement>("[data-testid=graph-layer]:not([data-layer-kind=table])")].flatMap((o) => {
+          const r = o.getBoundingClientRect();
+          const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+          if (!(r.width > 0) || cx < fr.left || cx > fr.right || cy < fr.top || cy > fr.bottom) return [];
+          return [[(r.left - fr.left) / fr.width, (r.top - fr.top) / fr.height, r.width / fr.width, r.height / fr.height] as LayerAt];
+        });
+        const key = `${Math.round(frame.width)}x${Math.round(frame.height)}|${layer.at.join(",")}|${layer.rows.flat().join("|")}|${plotRef?.current?.data?.[0]?.length ?? 0}|${obstacles.map((o) => o.map((v) => Math.round(v * 200)).join(",")).join(";")}`;
+        if (fit?.key !== key) fit = { key, at: autoTableAt(layer.at, layer.rows, frame, plottedPoints(plotRef?.current), obstacles) };
         at = fit.at;
         // The table never covers the legend (lib/tableLegendFit): the table gives way first, then an app-placed legend, then the table's text.
         const first = layersRef.current.find((l) => l.kind === "table" && l.auto);
-        if (u && first?.id === layer.id) {
+        if (u && first?.id === layer.id && panelBeside !== false) {
           const plan = tableLegendPlan(stageEl, u, frame, at, plottedPoints(u), `${key}|${layer.id}`, layer.id);
           at = plan.at;
         }
@@ -179,13 +194,13 @@ export default function GraphLayerBox({
     tick();
     return () => {
       cancelAnimationFrame(raf);
-      if (layer.kind === "table") releaseLegendFit(seen.stage, seen.u); // the legend gets its size and place back
+      if (layer.kind === "table" && panelBeside !== false) releaseLegendFit(seen.stage, seen.u); // the legend gets its size and place back
       queueMicrotask(relegend);
     };
-  }, [plotRef, layer, windowId]);
+  }, [plotRef, layer, windowId, panelRow, panelBeside]);
 
   const start = (mode: "move" | "size") => (e: ReactPointerEvent<HTMLElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || inPanel?.locked) return;
     if (mode === "size" && besideAtRef.current) return; // a table beside the plot has no frame to resize in
     dragRoomRef.current = besideAtRef.current ? besideRoomRef.current : 0;
     if (besideAtRef.current) atRef.current = besideAtRef.current; // a drag starts from where it stands
@@ -224,6 +239,7 @@ export default function GraphLayerBox({
     if (e.target !== e.currentTarget) return;
     if (e.key === "Enter") return void (e.preventDefault(), openProps());
     if (isDeleteKey(e)) return void (e.preventDefault(), removeLayer(layer.id, windowId));
+    if (inPanel?.locked) return;
     const step = e.shiftKey ? NUDGE * 5 : NUDGE;
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (!d) return;

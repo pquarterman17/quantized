@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from quantized.calc.figure_table_fit import MIN_PT, need_inches
+from quantized.calc.figure_table_fit import MIN_PT, fit_columns, need_inches
 from quantized.calc.figure_table_place import auto_spot, scene_of
 
 __all__ = ["HARD_MIN_PT", "refit_table"]
@@ -64,6 +64,7 @@ def refit_table(
     bottom = max(min(bottom, 1.0 - h), 0.0)
     table._bbox = [left, bottom, w, h]
     table.set_fontsize(use)
+    fit_columns(host, table, cells, use, header)
     table.set_clip_on(False)
     table.set_clip_path(None)
     return use
