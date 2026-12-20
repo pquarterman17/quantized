@@ -298,7 +298,7 @@ def find_peaks_robust(
             valid[k] = False
             why[k] = (
                 f"width {fw:.3g} (allowed {min_width_deg:.3g} to {max_width_deg:.3g}) with "
-                f"{n_above} samples above half height (at least {need_pts})"
+                f"{n_above} of the {need_pts} samples needed above half height"
             )
     if resolve_neighbours:
         bump = _is_raw_bump(yv, max_idx, min_width_pts)
