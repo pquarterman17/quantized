@@ -64,3 +64,17 @@ def test_a_damaged_first_spectrum_still_fails(tmp_path: Path) -> None:
 def test_a_one_spectrum_file_is_unchanged(tmp_path: Path) -> None:
     (ds,) = import_auto_sheets(_file(tmp_path, _spectrum("only", "1 2\n3 4")))
     assert "sheet_name" not in ds.metadata and "notes" not in ds.metadata
+
+
+@pytest.mark.parametrize(
+    ("data_type", "xunits", "reverse"),
+    [("NMR SPECTRUM", "PPM", True), ("INFRARED SPECTRUM", "1/CM", True),
+     ("RAMAN SPECTRUM", "1/CM", False), ("UV/VIS SPECTRUM", "NANOMETERS", False)],
+)
+def test_shift_and_wavenumber_axes_open_high_to_low(
+    tmp_path: Path, data_type: str, xunits: str, reverse: bool
+) -> None:
+    text = _spectrum("s", "1 2\n3 4").replace("INFRARED SPECTRUM", data_type)
+    p = tmp_path / "one.jdx"
+    p.write_text(text.replace("##XUNITS=1/CM", f"##XUNITS={xunits}"), encoding="utf-8")
+    assert (import_auto(p).metadata.get("x_reversed") is True) is reverse
