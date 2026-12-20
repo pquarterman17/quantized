@@ -21,7 +21,6 @@ import {
   nearestLegendCorner,
   nextLinkGroup,
   nextPlotBg,
-  sanitizePlotView,
   scaleFromLog,
   snapshotView,
   tileLayout,
@@ -30,6 +29,7 @@ import {
   type PlotView,
   type PlotWindow,
 } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import { sanitizePlotWindows } from "./plotWindowsSanitize";
 
 describe("defaultPlotView", () => {

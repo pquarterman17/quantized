@@ -16,7 +16,8 @@ import { describe, expect, it } from "vitest";
 import { createFigureDocument } from "./figureDocument";
 import { buildFigureSpecFromDocument } from "./figureSpec";
 import { buildFacetSpecs } from "./figureSpecFacets";
-import { defaultPlotView, sanitizePlotView } from "./plotview";
+import { defaultPlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import type { Dataset, DataStruct } from "./types";
 
 const data: DataStruct = {

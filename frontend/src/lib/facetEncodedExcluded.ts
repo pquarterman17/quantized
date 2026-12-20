@@ -6,7 +6,7 @@
 // greyed grid re-slices it), so every excluded / filter-dropped row sits in
 // place. The split series keep only the KEPT rows: a level combination whose
 // rows in a panel are all dropped has no series there, as in the hidden grid.
-// The dropped rows are drawn by ONE muted "(excluded)" companion per Y channel
+// The dropped rows are drawn by ONE muted "(left out)" companion per Y channel
 // per panel, appended after the split series — the flat plot's own companion
 // (`plotdata.maskExcludedPayload`), never split or coloured by level. The
 // export draws the same (`calc/plotting_encoded_facets.py`, pinned to this by

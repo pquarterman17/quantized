@@ -175,7 +175,7 @@ describe("axis break: excluded rows drawn grey", () => {
     setup({ color: "#336699" }, { grey: true });
     const spec = exportSpec(true);
     expect(spec.y_keys).toEqual([0, 3]);
-    expect(spec.dataset.labels[3]).toBe("y (excluded)");
+    expect(spec.dataset.labels[3]).toBe("y (left out)");
     const at = spec.dataset.time.indexOf(3);
     expect(spec.dataset.values[at][3]).toBe(7);
   });

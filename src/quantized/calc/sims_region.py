@@ -47,7 +47,6 @@ from __future__ import annotations
 import csv
 import io
 import math
-import re
 from collections.abc import Sequence
 from typing import Any
 
@@ -60,29 +59,11 @@ from ..x_units import x_unit_of
 from ._warn import warn as _warn
 from .sims_correct import region_mask
 from .sims_depth import is_length_unit, length_ratio
+from .sims_units import areal_dose_unit, volume_concentration
 
 __all__ = ["areal_dose_unit", "region_measures", "region_summary_csv", "threshold_crossings"]
 
 THRESHOLD_MODES = ("fraction", "absolute")
-
-# A volume concentration: an optional count word, then per-cubic-centimetre
-# in any common spelling ("atoms/cm3", "at/cm^3", "cm-3", "cm⁻³", "/cm³").
-_CONC = re.compile(
-    r"^\s*(?P<num>[A-Za-z][A-Za-z.]*)?\s*"
-    r"(?:/\s*cm\s*(?:\^\s*)?(?:3|³)|[·*\s]*cm\s*(?:\^\s*)?(?:-\s*3|⁻³))\s*$"
-)
-
-
-def areal_dose_unit(value_unit: str) -> str | None:
-    """The areal-dose unit a volume-concentration unit integrates to over
-    depth (``"atoms/cm3"`` -> ``"atoms/cm^2"``, ``"cm-3"`` -> ``"cm^-2"``), or
-    None when ``value_unit`` is not a volume concentration."""
-    m = _CONC.match(value_unit)
-    if m is None:
-        return None
-    num = (m.group("num") or "").rstrip(".")
-    return f"{num}/cm^2" if num else "cm^-2"
-
 
 def threshold_crossings(
     x: NDArray[np.float64], y: NDArray[np.float64], threshold: float
@@ -121,8 +102,9 @@ def _dose_scale(x_unit: str, value_unit: str) -> tuple[float, str, str]:
     """(factor, unit, kind) turning a trapezoid in (value x x_unit) into the
     reported integral: an areal dose in cm^-2 when the units support it."""
     dose = areal_dose_unit(value_unit)
-    if dose is not None and is_length_unit(x_unit):
-        return length_ratio(x_unit, "cm"), dose, "areal-dose"
+    conc = volume_concentration(value_unit)
+    if dose is not None and conc is not None and is_length_unit(x_unit):
+        return length_ratio(x_unit, "cm") * conc[1], dose, "areal-dose"
     parts = [u for u in (value_unit.strip(), x_unit.strip()) if u]
     return 1.0, "·".join(parts), "raw"
 

@@ -23,7 +23,7 @@ import type { Dataset, DataStruct, DefaultTrace } from "./types";
 export interface DocumentOverlayOpts {
   defaultTrace?: DefaultTrace;
   defaultLineWidth?: number;
-  /** The export greys excluded rows (its "(excluded)" companions ride the wire). */
+  /** The export greys excluded rows (its "(left out)" companions ride the wire). */
   greyed: boolean;
   onDropped?: (labels: string[]) => void;
   /** Datasets whose saved fit is out of date (`AppState.staleFits`): passed in

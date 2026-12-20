@@ -1,4 +1,5 @@
 import type { ReportSheet } from "../lib/report";
+import { stampReportRowCount } from "../lib/reportRowCount";
 import { stampReportTransformProvenance } from "../lib/reportTransformProvenance";
 import { useApp } from "./useApp";
 
@@ -12,7 +13,7 @@ export function addReportWithProvenance(
   const state = useApp.getState();
   state.addReport(
     name,
-    stampReportTransformProvenance(report, state.datasets, datasetId),
+    stampReportRowCount(stampReportTransformProvenance(report, state.datasets, datasetId), state.datasets, datasetId),
     datasetId,
   );
 }

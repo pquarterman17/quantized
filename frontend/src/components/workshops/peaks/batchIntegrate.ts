@@ -27,7 +27,7 @@ import type { IntegrateBatchRequest, IntegrateBatchResponse } from "../../../lib
 import { parseQuantity } from "../../../lib/metadataCleanup";
 import { metaValue, pathLabel, type MetaPath } from "../../../lib/metadataKeys";
 import type { InputX } from "../../../lib/resultInputsRecord";
-import { analysisData } from "../../../lib/rowstate";
+import { analysisData, excludedSet, filteredOutSet } from "../../../lib/rowstate";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { csvTextCell } from "../../../lib/csvCell";
 import { wholeSheetRowsRefusal } from "../../../lib/curveRowsGate";
@@ -145,8 +145,37 @@ export async function integrateByDirection(
 /** A picked dataset's client-side outcome, in the picked order. The ok ones
  *  were sent, in this order, as the request's spectra. */
 export type SourceOutcome =
-  | { datasetId: string; name: string; ok: true; /** what was not compared (channels recorded without units) */ note?: string; /** which way its peaks were read */ direction?: PeakDirection }
+  | { datasetId: string; name: string; ok: true; /** what was not compared (channels recorded without units) */ note?: string;
+      /** which way its peaks were read */ direction?: PeakDirection;
+      /** Per window: the rows inside it that were left out (hand-excluded, filtered out). */ leftOut?: readonly WindowLeftOut[] }
   | { datasetId: string; name: string; ok: false; error: string };
+
+export interface WindowLeftOut { excluded: number; filtered: number }
+
+/** Per window, how many of `ds`'s rows inside it the analysis view leaves out, read on the
+ *  batch X channel of the WHOLE sheet. Empty when nothing is left out or the X cannot be read. */
+export function windowsLeftOut(ds: Dataset, ch: IntegrateChannels, windows: readonly IntegrateWindow[], matchBy: MatchBy = "name"): WindowLeftOut[] {
+  const none = windows.map(() => ({ excluded: 0, filtered: 0 }));
+  const hand = excludedSet(ds);
+  const filt = filteredOutSet(ds);
+  if (hand.size + filt.size === 0) return none;
+  const bound = bindX(ds.data, ds.id, ch, matchBy);
+  if ("refusal" in bound) return none;
+  const xi = bound.xi;
+  const xOf = (row: number): number => (xi === null ? ds.data.time[row] : ds.data.values[row]?.[xi] ?? Number.NaN);
+  return windows.map((w) => {
+    const inside = (row: number) => xOf(row) >= w.lo && xOf(row) <= w.hi;
+    return { excluded: [...hand].filter(inside).length, filtered: [...filt].filter((r) => !hand.has(r) && inside(r)).length };
+  });
+}
+
+/** The reason one window of one dataset could not be integrated, in the user's words. */
+function windowReason(k: number, w: IntegrateWindow, p: { error?: string; n_points?: number }, left: WindowLeftOut | undefined): string {
+  const head = `window ${k + 1} [${w.lo}, ${w.hi}]`;
+  if (p.n_points !== 0) return p.error ?? `${head}: integration failed`;
+  const parts = [left?.filtered ? `${left.filtered.toLocaleString()} rows filtered out` : "", left?.excluded ? `${left.excluded.toLocaleString()} excluded` : ""].filter(Boolean);
+  return parts.length ? `${head}: no kept points (${parts.join(", ")})` : `${head}: no points in the window`;
+}
 
 export interface BatchIntegrateRow {
   dataset: string;
@@ -169,7 +198,8 @@ export interface BatchIntegrateRow {
 
 const fin = (v: number | null | undefined): number | null => (v == null || !Number.isFinite(v) ? null : v);
 
-/** One row per (dataset, window), every picked dataset kept in order. */
+/** One row per (dataset, window), every picked dataset kept in order. A window that could not
+ *  be integrated fails ALONE: its row says why, the dataset's other windows keep their numbers. */
 export function batchIntegrateRows(
   outcomes: readonly SourceOutcome[],
   res: IntegrateBatchResponse | null,
@@ -178,14 +208,17 @@ export function batchIntegrateRows(
   let sent = 0;
   return outcomes.flatMap((o) => {
     const row = o.ok ? res?.results[sent++] : undefined;
-    const error = !o.ok ? o.error : !row ? "no result was returned" : row.ok ? null : (row.error ?? "integration failed");
+    // Why the WHOLE dataset has no numbers (not read, no result, or a failure with no per-window answer).
+    const whole = !o.ok ? o.error : !row ? "no result was returned" : !row.ok && !row.peaks ? (row.error ?? "integration failed") : null;
     return windows.map((w, k): BatchIntegrateRow => {
-      const p = error === null ? row?.peaks?.[k] : undefined;
+      const p = whole === null ? row?.peaks?.[k] : undefined;
+      const error = whole ?? (p === undefined || p.ok === false ? windowReason(k, w, p ?? {}, o.ok ? o.leftOut?.[k] : undefined) : null);
       return {
         dataset: o.name, datasetId: o.datasetId, window: k + 1, lo: w.lo, hi: w.hi,
         status: error === null ? "ok" : "error", error, note: error === null && o.ok ? (o.note ?? null) : null,
-        area: fin(p?.area), areaPct: fin(p?.area_pct), centroid: fin(p?.centroid),
-        fwhm: fin(p?.fwhm), height: fin(p?.height), shiftX: error === null ? fin(row?.shift_x) : null,
+        area: error === null ? fin(p?.area) : null, areaPct: error === null ? fin(p?.area_pct) : null,
+        centroid: error === null ? fin(p?.centroid) : null, fwhm: error === null ? fin(p?.fwhm) : null,
+        height: error === null ? fin(p?.height) : null, shiftX: error === null ? fin(row?.shift_x) : null,
       };
     });
   });

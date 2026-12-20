@@ -10,7 +10,7 @@ const payload = (over: Partial<PlotPayload> = {}): PlotPayload => ({
   data: [[1, 2, 3], [1, 2, 3], [4, 5, 6], [7, 8, 9]] as unknown as PlotPayload["data"],
   series: [
     { label: "A", unit: "" },
-    { label: "B (excluded)", unit: "", muted: true },
+    { label: "B (left out)", unit: "", muted: true },
     { label: "fit", unit: "", overlay: true },
   ],
   xLabel: "x",

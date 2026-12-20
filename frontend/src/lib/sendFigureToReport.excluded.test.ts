@@ -84,14 +84,14 @@ describe.each(SENDS)("Send to report from %s honours the excluded-rows choice", 
     expect(sentSpec()?.dataset.time).toEqual([0, 1, 2, 3]);
   });
 
-  it("greyed: the kept rows plus one grey '(excluded)' companion", async () => {
+  it("greyed: the kept rows plus one grey '(left out)' companion", async () => {
     seed([1]);
     const run = send();
     await answer("Send figure to report", { target: NEW_REPORT });
     await answer("Excluded rows", { mode: EXCLUDED_GREY_OPTION });
     await run;
     const spec = sentSpec()!;
-    expect(spec.dataset.labels).toEqual(["M", "M (excluded)"]);
+    expect(spec.dataset.labels).toEqual(["M", "M (left out)"]);
     expect(spec.y_keys).toEqual([0, 1]);
     expect(spec.dataset.time).toEqual([0, 2, 3, 1]); // kept rows first, then the dropped one
   });

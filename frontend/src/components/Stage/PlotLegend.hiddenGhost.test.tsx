@@ -1,4 +1,4 @@
-// A masked point's grey "(excluded)" companion follows its curve: the companion of a hidden channel (an error column,
+// A masked point's grey "(left out)" companion follows its curve: the companion of a hidden channel (an error column,
 // a hidden curve) has no legend row, while the real curve's companion keeps its row.
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -10,8 +10,8 @@ import PlotLegend from "./PlotLegend";
 const series: PlotSeriesSpec[] = [
   { label: "R", unit: "" },
   { label: "Err", unit: "" },
-  { label: "R (excluded)", unit: "", kind: "points", muted: true },
-  { label: "Err (excluded)", unit: "", kind: "points", muted: true },
+  { label: "R (left out)", unit: "", kind: "points", muted: true },
+  { label: "Err (left out)", unit: "", kind: "points", muted: true },
 ];
 
 beforeEach(() => {
@@ -22,7 +22,7 @@ describe("legend rows for excluded-point companions", () => {
   it("lists the real curve's companion, not the hidden channel's", () => {
     const { container } = render(<PlotLegend series={series} plotted={[0, 1]} hidden={[false, true, false, true]} />);
     const text = container.textContent ?? "";
-    expect(text).toContain("R (excluded)");
-    expect(text).not.toContain("Err (excluded)");
+    expect(text).toContain("R (left out)");
+    expect(text).not.toContain("Err (left out)");
   });
 });

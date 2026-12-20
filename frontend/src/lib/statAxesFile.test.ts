@@ -6,7 +6,8 @@ import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { figureDocumentToPlotView } from "./figureDocument";
-import { defaultPlotView, sanitizePlotView } from "./plotview";
+import { defaultPlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import { statAxisView } from "./statAxisView";
 import type { Dataset } from "./types";
 import { parseWorkspace, serializeWorkspace } from "./workspace";

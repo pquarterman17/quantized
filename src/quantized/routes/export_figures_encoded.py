@@ -105,7 +105,7 @@ class ExcludedRowsFields(BaseModel):
         default=False,
         description=(
             "With `excluded_rows`: also draw those rows as one grey, line-free "
-            "'(excluded)' marker series per series, after all the series (per panel "
+            "'(left out)' marker series per series, after all the series (per panel "
             "on a facet grid; one per Y channel on a split one)."
         ),
     )

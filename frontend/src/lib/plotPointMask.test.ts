@@ -25,7 +25,7 @@ describe("rowsInBox", () => {
   });
 
   it("counts a masked point's muted companion, never an overlay", () => {
-    const series = [{ label: "a", unit: "" }, { label: "a (excluded)", unit: "", kind: "points" as const, muted: true }, { label: "fit", unit: "" }];
+    const series = [{ label: "a", unit: "" }, { label: "a (left out)", unit: "", kind: "points" as const, muted: true }, { label: "fit", unit: "" }];
     const ghost = [null, null, 22, null, null];
     const fit = [21, 21, 21, 21, 21];
     expect(rowsInBox([xs, [0, 10, null, 30, 40], ghost, fit], series, 1, { x0: 0, x1: 4, y: [15, 25] })).toEqual([2]);

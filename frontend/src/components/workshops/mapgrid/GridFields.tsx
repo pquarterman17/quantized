@@ -7,6 +7,7 @@ import { NumberField } from "../../primitives/NumberField";
 import { METHOD_OPTIONS, VARIOGRAM_OPTIONS, type GridForm } from "./mapGridForm";
 import type { Variogram } from "../../../lib/api/mapGrid";
 import type { PickColumn } from "../analysisextras/columnPicks";
+import { ActiveRowsLeftOut } from "../analysisselection/RowsLeftOutLines";
 
 const gap = { marginTop: 8 } as const;
 const faint = { color: "var(--text-faint)" } as const;
@@ -31,6 +32,7 @@ export function GridFields({ f, set, columns, picks, setPick }: Props) {
           </div>
         ))}
       </div>
+      <ActiveRowsLeftOut />
       <label className="qzk-field-lbl" style={gap}>Method</label>
       <Select aria-label="Gridding method" options={METHOD_OPTIONS} value={f.method} onChange={(e) => set({ method: e.target.value as GridForm["method"], output: "value" })} />
       {f.method === "kriging" && (

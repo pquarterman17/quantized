@@ -1,6 +1,6 @@
 // F4.2c (a) on a FACET grid: with the app-wide "Excluded rows" mode on
 // "greyed", each facet panel draws its own excluded / filter-dropped rows as
-// muted "(excluded)" companions, exactly as the flat plot does — on screen
+// muted "(left out)" companions, exactly as the flat plot does — on screen
 // (this file renders the real `MultiPanelStage` over a recording uPlot) and in
 // the export (`buildFigureSpecFromDocument` with the greying transform sends
 // each panel's FULL level rows, the dataset `rows` behind them, and the mask as
@@ -219,7 +219,7 @@ describe("MultiPanelStage — greyed excluded rows on a SPLIT facet grid", () =>
     for (const p of grid) {
       const series = p.opts.series.slice(1) as { label?: string; stroke?: unknown }[];
       const ghost = series[series.length - 1];
-      expect(ghost.label).toBe("M (emu) (excluded)");
+      expect(ghost.label).toBe("M (emu) (left out)");
       expect(series.slice(0, -1).map((s) => s.stroke)).not.toContain(ghost.stroke);
     }
 

@@ -1,6 +1,8 @@
 # Bundle headroom campaign
 
-**Current state (2026-12-13, after slice 41):** main sat 14 B under the 816,042 B pin, so every feature PR failed the build. Add / edit a computed column and Apply Origin figure (with its preflights) left the entry chunk behind the slice-39 `moreActions` proxies: eager 816,028 -> 810,386 B (-5,642 B), the pin untouched, 5,656 B of headroom. Callers that read the boolean (six lazy worksheet modules) import `moreActionsReady`; the Stage sign's deferred count moved to `store/originApplyDeferred.ts`. Left alone: the plot view setters (callers read ids and sequence writes), the macro pipeline flags (`setPipelineRunning` must be synchronous) and the filter actions (`applyViewFilter` ends the history run on the next line). See "Slice 41".
+**Current state (2026-12-20, after slice 42):** main sat about 0.3 kB under the pin with two branches waiting. Three functions that only on-demand modules call (`sanitizePlotView`, `migrateGroupsToFolders`, `suggestBreaks`) moved to modules of their own: eager 796.6 -> 786.9 kB as `check-bundle-size.mjs` prints, the pin untouched, 10.0 kB of headroom. See "Slice 42".
+
+**Previous state (2026-12-13, after slice 41):** main sat 14 B under the 816,042 B pin, so every feature PR failed the build. Add / edit a computed column and Apply Origin figure (with its preflights) left the entry chunk behind the slice-39 `moreActions` proxies: eager 816,028 -> 810,386 B (-5,642 B), the pin untouched, 5,656 B of headroom. Callers that read the boolean (six lazy worksheet modules) import `moreActionsReady`; the Stage sign's deferred count moved to `store/originApplyDeferred.ts`. Left alone: the plot view setters (callers read ids and sequence writes), the macro pipeline flags (`setPipelineRunning` must be synchronous) and the filter actions (`applyViewFilter` ends the history run on the next line). See "Slice 41".
 
 **Previous state (2026-12-04, after slice 39):** 49 store actions that only lazy chunks call left the entry chunk behind one more `lazyActions` seam: eager 808,712 -> 791,284 B (-17,428 B), the
 816,042 B pin untouched, so about 24.8 kB are for the queued branches. Next candidates: `batchEditDatasetMetadata`, `renameDataset`, `deleteWorkbook` and the window actions (all read their result or the store right after the call, see "Slice 39"). See "Slice 39".
@@ -4363,6 +4365,15 @@ Found with a per-import-edge reachability scan over a `--sourcemap` build (bytes
 - **Tests:** `store/moreActions.cold.test.ts` gained the warm boolean contract for add / edit and the deferred count of a cold figure apply; `architecture.test.ts` lists the six readers.
 
 **Pin:** unmoved, as in slices 28-39.
+
+### Slice 42 — the persisted plot-view reader and two more halves on demand, pin UNMOVED — **DONE (2026-12-20)**
+
+**Measured net eager delta 796.6 -> 786.9 kB (`check-bundle-size.mjs`) - budget UNMOVED**
+
+- **`sanitizePlotView`** (`lib/plotview.ts` -> `lib/plotviewRead.ts`) with its private helpers. Its callers (`figureDocumentSanitize`, `plotWindowsSanitize`, `quickPlotTemplatesSanitize`) all load on demand; the function alone kept most of `plotviewSanitize`, `plotviewDecor`, the panel, overlay and page sanitizers in the entry chunk.
+- **`migrateGroupsToFolders`** -> `lib/foldertreeMigrate.ts`, **`suggestBreaks`** -> `lib/suggestBreaks.ts`.
+- Bodies moved verbatim. Importers name the new path: a re-export from the old module would pull the body back into the entry chunk.
+- **Found with** a scan for exports of entry-chunk modules that no entry-chunk module imports and that their own file does not use (229 exports, about 50 kB of source). Next on that list: `postJSONDatasetAware` is NOT movable (`api/http.ts` uses it through a multi-line import, check the callers by hand); `titleLookCss`, `overlayXTitle`, `fitStepParams`, `incompleteAsymmetricPairs`, `sanitizePanelCells`, `withWindowDocumentErrors`, the trash helpers.
 
 ## What this does NOT change
 

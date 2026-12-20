@@ -3,6 +3,7 @@
 // resolution. Stateless: every edit routes back through useReflFit.
 
 import { Button, Select } from "../../primitives";
+import RowsLeftOutLines from "../analysisselection/RowsLeftOutLines";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import { Checkbox } from "../../primitives/Checkbox";
 import { IconButton } from "../../primitives/IconButton";
@@ -126,6 +127,8 @@ export default function FitDataBinding({ fit }: { fit: ReflFitState }) {
       ) : (
         fit.channels.map((ch, i) => <ChannelRow key={i} fit={fit} ch={ch} index={i} />)
       )}
+      {/* The fit reads each channel's analysis view: excluded and filtered-out rows are left out (then the Q window narrows it). */}
+      <RowsLeftOutLines ids={[...new Set(fit.channels.map((c) => c.datasetId))]} />
       {fit.channels.length > 0 && (
         <div>
           <Button size="sm" variant="ghost" disabled={fit.channels.length >= MAX_CHANNELS} onClick={fit.addChannel}>

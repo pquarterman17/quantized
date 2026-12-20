@@ -7,7 +7,7 @@
 // (`facet.facetPayloads`), each with its own Y channels. A panel's GREYED form
 // is the same level sliced from the FULL rows, over the same channels, so its
 // excluded rows sit in place: on screen `plotdata.maskExcludedPayload` blanks
-// them and appends one muted "(excluded)" companion per series, as the flat
+// them and appends one muted "(left out)" companion per series, as the flat
 // plot does; on the wire the panel carries the full rows plus the dataset
 // `rows` behind them and the request's `excluded_rows` mask, and the route
 // draws the companions (`calc/figure_facets_excluded.py`). A level whose every

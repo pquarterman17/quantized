@@ -2,6 +2,7 @@ import { lazyRegion } from "../../../lib/lazyRegion";
 import { Button, Select } from "../../primitives";
 import { DataTable } from "../../primitives/DataTable";
 import { NumberField } from "../../primitives/NumberField";
+import ToolInputSummary from "../analysisselection/ToolInputSummary";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import StructurePresetPicker from "../structures/StructurePresetPicker";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
@@ -61,6 +62,7 @@ export default function PawleySection() {
         value={String(s.col)}
         onChange={(e) => s.setCol(Number(e.target.value))}
       />
+      <div style={{ marginTop: 8 }}><ToolInputSummary xKey={null} columns={[s.col]} ignoreRowRange /></div>
 
       <label className="qzk-field-lbl" style={{ marginTop: 10 }}>Starting cell</label>
       <StructurePresetPicker onApply={s.applyLattice} disabled={s.busy} />
@@ -125,6 +127,9 @@ export default function PawleySection() {
               ["Rwp", pct(r.rwp)],
               ["Rwp (start)", pct(r.rwp_initial)],
               ["Rwp (background only)", pct(r.rwp_background)],
+              ...(r.iterations == null
+                ? []
+                : [["Search", `${r.iterations} iterations${r.converged ? "" : " (limit reached)"}${r.start_searched ? "; from a rescaled start (your cell fitted worse)" : ""}`]]),
               [
                 "Reflections",
                 range ? `${r.n_peaks} in ${range.min.toFixed(1)}–${range.max.toFixed(1)}°` : String(r.n_peaks),

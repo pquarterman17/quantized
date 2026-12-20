@@ -3,7 +3,7 @@
 The BACKEND half of the screen <-> export check. ``frontend/src/components/
 Stage/MultiPanelStage.facetExcluded.test.tsx`` renders the real facet grid with
 the "Excluded rows" mode on "greyed", records what each panel draws (its kept
-series with the excluded rows blanked, plus one muted "(excluded)" companion
+series with the excluded rows blanked, plus one muted "(left out)" companion
 holding only them), and pins that with the plot window's own greyed export
 request as ``tests/fixtures/wire/facet_excluded.json`` (``grey.request`` /
 ``grey.screen``). The request carries each panel's FULL level rows, the dataset
@@ -88,7 +88,7 @@ def test_each_panel_draws_the_screens_kept_and_grey_points(monkeypatch: pytest.M
         assert to_hex(ghost.get_color()) == EXCLUDED_GHOST_STYLE["color"]
         assert ghost.get_linestyle() == "None"
         assert ghost.get_marker() == "o"
-        assert ghost.get_label().endswith("(excluded)")
+        assert ghost.get_label().endswith("(left out)")
         assert ax.get_legend() is not None  # a companion counts as a series
 
 
@@ -122,7 +122,7 @@ def test_the_transform_keeps_a_panel_with_nothing_excluded_as_it_was() -> None:
     kept, ghost = out[1]["series"]
     assert kept["style"] == {"line": "dashed"}
     assert np.isnan(kept["y"][1]) and kept["y"][0] == 3
-    assert ghost["label"] == "y (excluded)" and ghost["style"] == dict(EXCLUDED_GHOST_STYLE)
+    assert ghost["label"] == "y (left out)" and ghost["style"] == dict(EXCLUDED_GHOST_STYLE)
     assert np.isnan(ghost["y"][0]) and ghost["y"][1] == 4
 
 
@@ -201,7 +201,7 @@ def test_a_greyscale_split_grid_keeps_levels_apart_and_the_companion_grey(
 ) -> None:
     """Greyscale (U2) and split-grid greying (U1) together: every stroke is
     achromatic, the split levels stay distinguishable from each other, and
-    the "(excluded)" companion stays a grey, line-less marker series."""
+    the "(left out)" companion stays a grey, line-less marker series."""
     from matplotlib.colors import to_rgb
 
     req = {**_fixture(key)["request"], "greyscale": True}
@@ -211,7 +211,7 @@ def test_a_greyscale_split_grid_keeps_levels_apart_and_the_companion_grey(
         for line in ax.get_lines():
             r, g, b = to_rgb(line.get_color())
             assert abs(r - g) < 1e-6 and abs(g - b) < 1e-6, line.get_label()
-            if "(excluded)" in str(line.get_label()):
+            if "(left out)" in str(line.get_label()):
                 assert line.get_linestyle() in ("None", "none", "")
             else:
                 levels.append((round(r, 4), line.get_linestyle(), line.get_marker()))

@@ -15,7 +15,7 @@
 // uses — so log axes, limits and legend placement treat it exactly like data.
 // Its style mirrors `uplotSeries.buildSeriesDefs`: the palette slot at its
 // DISPLAY position (after every plotted channel, and after the grey
-// "(excluded)" companions when those draw), the canvas line width and default
+// "(left out)" companions when those draw), the canvas line width and default
 // trace for the two lines, and size-8 markers with no line for the peaks. Its
 // values are scaled by the decade offset of the Y it is bound to (the first
 // plotted channel's when unbound), as `Stage/usePlotPayloadLogOffsets` does,
@@ -138,7 +138,7 @@ function wireRows(spec: FigureSpec, ds: Dataset, grey: boolean): number[] | null
   return null;
 }
 
-/** Where greyed "(excluded)" companions are drawn: `screen` on the canvas
+/** Where greyed "(left out)" companions are drawn: `screen` on the canvas
  *  (they shift the overlays' palette slots), `wire` in this request (they
  *  re-order its rows — `withExcludedGhosts`). */
 export interface OverlayGrey {

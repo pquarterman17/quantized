@@ -181,6 +181,10 @@ export interface PawleyResult {
   rwp_background: number | null;
   /** The grid step shrank to tolerance (always true when the cell was fixed). */
   converged: boolean;
+  /** Grid-search iterations of the final refinement. */
+  iterations?: number;
+  /** The result came from the start search (a rescaled cell on a broadened profile fitted better than the typed start). */
+  start_searched?: boolean;
   /** Which axes moved together. */
   tie: "abc" | "ab" | "none";
   /** Miller-index bound the backend enumerated to (derived from the cell). */

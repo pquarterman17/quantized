@@ -21,6 +21,6 @@ export function displayUnit(unit: string): string {
 /** `"label (unit)"` with the unit in its display spelling, else `label`; a greyed companion keeps its suffix last. */
 export function withUnit(label: string, unit: string | undefined): string {
   if (!unit) return label;
-  const cut = label.endsWith(" (excluded)") ? label.length - 11 : label.length;
+  const cut = label.endsWith(" (left out)") ? label.length - " (left out)".length : label.length;
   return `${label.slice(0, cut)} (${displayUnit(unit)})${label.slice(cut)}`;
 }

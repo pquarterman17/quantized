@@ -3,7 +3,7 @@
 //
 // The canvas has two ways to draw a row that is excluded or dropped by the
 // Data Filter (the app-wide "Excluded rows" preference): hide it, or keep it
-// visible as a muted, point-only "(excluded)" companion of its series
+// visible as a muted, point-only "(left out)" companion of its series
 // (`plotdata.maskExcludedPayload`). Every export used to omit those rows
 // unconditionally (`rowstate.pruneToLiveDataset`), so a greyed screen
 // exported as a hidden one. This module builds the "greyed" export from
@@ -14,7 +14,7 @@
 //     plotted series draw byte-identically; on the appended dropped rows the
 //     plotted channels are NaN (they draw nothing there);
 //   * one ghost CHANNEL per plotted channel is appended, NaN on kept rows and
-//     the dropped value on dropped rows, labelled "<label> (excluded)" — the
+//     the dropped value on dropped rows, labelled "<label> (left out)" — the
 //     canvas companion's own label — and added to `y_keys` AFTER the plotted
 //     ones, so every display-position-keyed list (palette slot, dash/marker
 //     cycle, fill `vs`) is untouched;
@@ -99,7 +99,7 @@ export const EXCLUDED_GHOST_STYLE: Readonly<ExportSeriesStyle> = {
   marker_size: 3,
 };
 
-/** Append greyed "(excluded)" companion series to a finished flat export
+/** Append greyed "(left out)" companion series to a finished flat export
  *  spec. `data` is the UNPRUNED DataStruct the spec was built from and
  *  `dropped` the rows the spec's `dataset` omits; returns `spec` itself (same
  *  reference) when there is nothing to grey or the request shape cannot
@@ -146,14 +146,14 @@ export function withExcludedGhosts(
     ...spec.dataset,
     time: order.map((r) => data.time[r]),
     values,
-    labels: [...spec.dataset.labels, ...keys.map((k) => `${spec.dataset.labels[k] ?? `col ${k}`} (excluded)`)],
+    labels: [...spec.dataset.labels, ...keys.map((k) => `${spec.dataset.labels[k] ?? `col ${k}`} (left out)`)],
     units: [...spec.dataset.units, ...keys.map((k) => spec.dataset.units[k] ?? "")],
     metadata: sliceRowSidecars(data.metadata, order),
   };
   const styles = (spec.series_styles ?? keys.map(() => null)).map((s) => { const g = padRowStateWire(s, lost.length); return marks()?.padMarkerTextWire(g, lost.length) ?? g; }); // G24, item 24, item 24
   const ghostStyles = keys.map((_k, j) => {
     const legend = styles[j]?.legend;
-    return { ...EXCLUDED_GHOST_STYLE, ...(legend ? { legend: `${legend} (excluded)` } : {}) };
+    return { ...EXCLUDED_GHOST_STYLE, ...(legend ? { legend: `${legend} (left out)` } : {}) };
   });
   const repeat = <T>(list: T[] | undefined): T[] | undefined => (list ? [...list, ...list.slice(0, keys.length)] : undefined);
   return {
