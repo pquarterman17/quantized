@@ -43,6 +43,18 @@ def resolve_max_width(max_width: float, x_span: float) -> float:
     return max_width if max_width > 0 else max(10.0, 0.1 * x_span)
 
 
+def _width_reason(fw: float, n_above: int, need: int, lo: float, hi: float) -> str:
+    """Why a candidate's width failed, naming only what is true of it."""
+    parts = []
+    if fw > hi:
+        parts.append(f"it is {fw:.3g} wide, wider than the {hi:.3g} allowed")
+    elif fw < lo:
+        parts.append(f"it is {fw:.3g} wide, narrower than the {lo:.3g} allowed")
+    if n_above < need:
+        parts.append(f"only {n_above} samples are above half height, {need} are needed")
+    return " and ".join(parts) or f"its width {fw:.3g} is outside {lo:.3g} to {hi:.3g}"
+
+
 def _matlab_round(x: float) -> int:
     return int(math.copysign(math.floor(abs(x) + 0.5), x))
 
@@ -296,10 +308,7 @@ def find_peaks_robust(
             need_pts = 1  # the top and both neighbours are far above the noise: no spike
         if fw < min_width_deg or fw > max_width_deg or n_above < need_pts:
             valid[k] = False
-            why[k] = (
-                f"width {fw:.3g} (allowed {min_width_deg:.3g} to {max_width_deg:.3g}) with "
-                f"{n_above} of the {need_pts} samples needed above half height"
-            )
+            why[k] = _width_reason(fw, n_above, need_pts, min_width_deg, max_width_deg)
     if resolve_neighbours:
         bump = _is_raw_bump(yv, max_idx, min_width_pts)
         for j in np.flatnonzero(valid & ~bump):

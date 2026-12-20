@@ -27,7 +27,7 @@ import { peakBinding, peakInputs, peakTableMatchesInputs, type PeakInputs } from
 import { fittedMarkers, showTogetherCurve } from "./peakFitCurve";
 import { runFitEach } from "./peakFitEach";
 import { planFind } from "./peakXrd";
-import { fitLines, refusalFor, stickNote } from "./peakSource";
+import { fitLines, refusalFor, stickNote, widenedNote } from "./peakSource";
 import { usePeakKa2Pref } from "../../../store/peakKa2Pref";
 import { usePeakXrdSearch } from "../../../store/peakXrdSearch";
 import { usePeakWeightPref } from "../../../store/peakWeightPref";
@@ -143,6 +143,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
           () => (plan.path === "/api/peaks/find" ? findPeaks(findBody) : findXrdPeaks(findBody as FindXrdBody)));
         if (cancelled) return;
         setRejected(res.rejected ?? []);
+        if (res.widenedWidth) toast(widenedNote(res.widenedWidth.from, res.widenedWidth.to));
         setEmptyNote(res.peaks.length === 0 ? stickNote(ds.data.metadata, x, y) : null);
         setXrdInfo(res.source ? { source: res.source, ka2: res.ka2 ?? null } : null);
         setDirection(choice);

@@ -77,6 +77,10 @@ export function stickNote(
   );
 }
 
+/** Said when the automatic width limit listed nothing and a wider one found a broad band. */
+export const widenedNote = (from: number, to: number): string =>
+  `No narrow peak was found, so the width limit was widened from ${fmtNum(from)} to ${fmtNum(to)} to list a broad band.`;
+
 /** The empty-list message: "No peaks found." only when no candidate was removed; otherwise say so. */
 export function noPeaksText(notListed: number): string {
   return notListed > 0
