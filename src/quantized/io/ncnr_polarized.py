@@ -170,10 +170,14 @@ def import_ncnr_dat(filepath: str | Path) -> DataStruct:
         "header_units": header_units,
         "polarization": pol,
         "refl1d_section": section,
-        "notes": [f'Spin state: {pol} (refl1d section "{section}").'],
         "probe": "neutron",  # spin cross sections: polarized neutrons only
         **row_meta,
     }
+    if pol == "spin flip":  # notes report what is uncertain; a clean -- or ++ file has none
+        metadata["notes"] = [
+            f'Spin flip (refl1d section "{section}"): refl1d and the raw .pnr files give the'
+            " two spin-flip sections in opposite order, so the sign order is not claimed."
+        ]
     if not np.isnan(intensity):
         metadata["intensity"] = intensity
     if not np.isnan(background):

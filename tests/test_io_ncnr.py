@@ -151,7 +151,7 @@ def test_ncnr_dat_polarization_from_extension(fixtures_dir: Path, tmp_path: Path
         copy.write_bytes((fixtures_dir / "ncnr_s3.datA").read_bytes())
         meta = import_ncnr_dat(copy).metadata
         assert (meta["polarization"], meta["refl1d_section"]) == (pol, section)
-        assert pol in meta["notes"][0]
+        assert ("spin flip" in meta["notes"][0].lower()) if pol == "spin flip" else "notes" not in meta
 
 
 @pytest.mark.realdata
