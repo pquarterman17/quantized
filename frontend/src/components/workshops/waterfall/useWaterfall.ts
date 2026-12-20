@@ -21,10 +21,11 @@ import {
 import type { Dataset } from "../../../lib/types";
 import { withUnit } from "../../../lib/unitDisplay";
 import { useApp } from "../../../store/useApp";
+import { noCommonChannelNote, unstackableReason } from "./waterfallSheets";
 
 export interface WaterfallState {
   /** Every library dataset, with an `included` flag (the stacked set). */
-  datasets: { id: string; name: string; included: boolean }[];
+  datasets: { id: string; name: string; included: boolean; /** Why it cannot be stacked (shown, not ticked), or null. */ blocked: string | null }[];
   channels: string[];
   channel: string;
   autoSpace: boolean;
@@ -42,6 +43,8 @@ export interface WaterfallState {
   xLabel: string;
   zLabel: string;
   count: number; // number of included datasets
+  /** Which ticked sheets break the shared channel, in words ("" when they share one). */
+  noChannelNote: string;
   setIncluded: (id: string, on: boolean) => void;
   setChannel: (c: string) => void;
   setAutoSpace: (on: boolean) => void;
@@ -72,7 +75,7 @@ export function useWaterfall(): WaterfallState {
   // mode the `opts`-exclusion comment on `traces` below assumes doesn't
   // happen upstream.
   const included = useMemo(
-    () => datasets.filter((d) => !excluded.has(d.id)),
+    () => datasets.filter((d) => !excluded.has(d.id) && unstackableReason(d) === null),
     [datasets, excluded],
   );
 
@@ -84,7 +87,7 @@ export function useWaterfall(): WaterfallState {
   // datasets/excluded change is harmless.
   useEffect(() => {
     for (const d of datasets) {
-      if (!excluded.has(d.id) && d.pending) useApp.getState().ensureBookData(d.id);
+      if (!excluded.has(d.id) && unstackableReason(d) === null && d.pending) useApp.getState().ensureBookData(d.id);
     }
   }, [datasets, excluded]);
 
@@ -161,7 +164,10 @@ export function useWaterfall(): WaterfallState {
   };
 
   return {
-    datasets: datasets.map((d) => ({ id: d.id, name: d.name, included: !excluded.has(d.id) })),
+    datasets: datasets.map((d) => {
+      const blocked = unstackableReason(d);
+      return { id: d.id, name: d.name, included: !blocked && !excluded.has(d.id), blocked };
+    }),
     channels,
     channel: activeChannel,
     autoSpace,
@@ -176,6 +182,7 @@ export function useWaterfall(): WaterfallState {
     xLabel,
     zLabel,
     count: included.length,
+    noChannelNote: channels.length === 0 ? noCommonChannelNote(included) : "",
     setIncluded,
     setChannel: setChannelRaw,
     setAutoSpace,

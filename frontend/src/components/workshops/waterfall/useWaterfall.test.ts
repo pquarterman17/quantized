@@ -51,6 +51,27 @@ describe("useWaterfall", () => {
     expect(result.current.xLabel).toBe("H (T)");
   });
 
+  it("opens with a graph left out (not ticked, with its reason), so the others still share a channel (S18 A-11)", () => {
+    act(() => {
+      const d = useApp.getState().datasets;
+      useApp.setState({ datasets: [...d, { id: "g", name: "Graph1", data: mk([1, 2, 3]), linkedCurves: [] }], selectedIds: [] });
+    });
+    const { result } = renderHook(() => useWaterfall());
+    expect(result.current.count).toBe(3);
+    expect(result.current.datasets.find((x) => x.id === "g")).toMatchObject({ included: false, blocked: "a graph, not a sheet" });
+    expect(result.current.channels).toEqual(["R"]);
+  });
+
+  it("names the sheet that breaks the shared channel", () => {
+    act(() => {
+      const d = useApp.getState().datasets;
+      useApp.setState({ datasets: [...d, { id: "x", name: "other", data: { ...mk([1, 2, 3]), labels: ["Q"] } }], selectedIds: [] });
+    });
+    const { result } = renderHook(() => useWaterfall());
+    expect(result.current.channels).toEqual([]);
+    expect(result.current.noChannelNote).toBe("No channel is in every ticked sheet. “R” is in 3 of 4; “other” has no “R”. Untick it.");
+  });
+
   it("excludes a dataset when unticked", () => {
     const { result } = renderHook(() => useWaterfall());
     act(() => result.current.setIncluded("d3", false));

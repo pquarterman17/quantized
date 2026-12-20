@@ -76,13 +76,14 @@ export default function WaterfallView() {
         {/* Included datasets */}
         <div className="qzk-wf-list">
           {w.datasets.map((d) => (
-            <label key={d.id} className="qz-check" title={d.name}>
+            <label key={d.id} className="qz-check" title={d.blocked ? `${d.name}: ${d.blocked}, so it is not stacked` : d.name}>
               <input
                 type="checkbox"
                 checked={d.included}
+                disabled={d.blocked !== null}
                 onChange={(e) => w.setIncluded(d.id, e.target.checked)}
               />
-              <span className="qzk-wf-name">{d.name}</span>
+              <span className="qzk-wf-name">{d.name}{d.blocked ? ` (${d.blocked}; not stacked)` : ""}</span>
             </label>
           ))}
         </div>
@@ -152,7 +153,7 @@ export default function WaterfallView() {
             {w.count === 0
               ? "Include at least one dataset"
               : w.channels.length === 0
-                ? "The included datasets share no common channel"
+                ? w.noChannelNote || "The included datasets share no common channel"
                 : "Nothing to plot"}
           </div>
         )}
