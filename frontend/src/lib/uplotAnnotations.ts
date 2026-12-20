@@ -33,6 +33,7 @@ import {
   fontPx,
   type AnnotationEditOpts,
 } from "./annotationGeometry";
+import { onLoadFailure, runLazy } from "./runLazy";
 import { annotationHit, overlayFrame } from "./turnedOverlayHit";
 import { isTurned, viewToCanvas } from "./uplotTurnView";
 import { clampAnnotationSize } from "./uplotOverlays";
@@ -41,17 +42,18 @@ const MOVE = "mousemove", UP = "mouseup";
 // The last click on a note, kept outside the plugin: selecting a note rebuilds the plot, and the rebuilt plugin must still know
 // the click before it (a double-click that opens the popup would otherwise need a priming click first).
 let lastClick: { id: string | null; time: number } = { id: null, time: 0 };
-/** Forget the last click (a test of one plugin must not see another test's press). */
 /** The canvas-px boxes of the notes the last draw put on a plot: the auto legend keeps clear of them (lib/legendAutoPlace). */
 export const noteBoxes = new WeakMap<object, { left: number; top: number; width: number; height: number }[]>();
+/** Forget the last click (a test of one plugin must not see another test's press). */
 export const resetNoteClick = (): void => { lastClick = { id: null, time: 0 }; };
 
 /** A dragged text's new offset, written to the note (the plot hands in no callback for it: this chunk is lazy, the wiring would not be). */
 function commitOffset(id: string, dx: number, dy: number): void {
-  void import("../store/useApp").then(({ useApp }) => { // loaded on the drag's release: the plot's marks stay store-free
+  // Loaded on the drag's release: the plot's marks stay free of the app store.
+  void runLazy("Loading the note editor…", () => import("../store/useApp")).then(({ useApp }) => {
     const st = useApp.getState();
     st.updateAnnotation(id, { look: { ...st.annotations.find((x) => x.id === id)?.look, dx, dy } });
-  });
+  }, onLoadFailure);
 }
 
 export function annotationPlugin(
