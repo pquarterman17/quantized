@@ -213,15 +213,20 @@ def _many_peaks(n: int) -> tuple[np.ndarray, np.ndarray, list[dict[str, Any]]]:
     return x, y, seeds
 
 
-def test_twenty_peak_fit_respects_its_shared_budget() -> None:
+def test_twenty_peak_fit_respects_its_shared_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    import itertools
     import time
 
+    # The test's own clock, one second on at every reading: the budget always runs out. The whole
+    # fit takes about 0.1 s, so a real 50 ms budget is a race a faster machine would win.
+    ticks = itertools.count()
+    monkeypatch.setattr(time, "monotonic", lambda: float(next(ticks)))
     x, y, seeds = _many_peaks(20)
     t0 = time.process_time()  # CPU time: wall time also counts other processes' slices
     r = fit_multi_peak(x, y, seeds, polish=True, deadline_s=0.05)
     elapsed = time.process_time() - t0
-    assert elapsed < 10.0  # loose backstop; the budget is 0.05 s + one final pass
-    assert r["converged"] is False  # 20 peaks cannot converge in 50 ms: warn status shows
+    assert elapsed < 10.0  # loose backstop: a spent budget leaves one final pass
+    assert r["converged"] is False  # cut short: the warn status shows
     assert len(r["peaks"]) == 20 and all(math.isfinite(p["center"]) for p in r["peaks"])
     assert all(p["centerErr"] is None for p in r["peaks"])
 
