@@ -39,7 +39,13 @@ from quantized.calc.figure_point_label_place import NOTE_BAND_ATTR
 from quantized.calc.figure_scale_bars import place_deferred_bars
 from quantized.calc.figure_warnings import note_figure_warning
 
-__all__ = ["PAGE_PAD_MAX", "apply_figure_layout", "page_pad_rect", "validate_page_pad"]
+__all__ = [
+    "PAGE_PAD_MAX",
+    "SETTLE_ATTR",
+    "apply_figure_layout",
+    "page_pad_rect",
+    "validate_page_pad",
+]
 
 # The frontend clamps each margin to 47.5% of its dimension (pageGeometry's
 # marginFractions); the backend refuses anything that leaves no page at all.
@@ -89,8 +95,42 @@ def apply_figure_layout(fig: Any, ov: Mapping[str, Any], *, default_tight: bool 
     # before the layout, which gives up on a legend taller than the page
     fit_outside_legends(fig, placed=bool(ov.get("margins")))
     _lay_out(fig, ov, default_tight=default_tight)
+    _arm_settle(fig, ov, default_tight=default_tight)
     fit_extra_axes(fig, ov, after_layout=True)  # frame, text and legend
     place_deferred_bars(fig)
+
+
+#: The figure attribute ``calc.figure_render.savefig_bytes`` calls, right before it saves.
+SETTLE_ATTR = "_qz_settle_layout"
+
+
+def _arm_settle(fig: Any, ov: Mapping[str, Any], *, default_tight: bool) -> None:
+    """Have the figure re-solve its layout at save time if text then sticks out of the page.
+
+    ``tight_layout`` measures the text the figure holds when it runs. Between that and the save
+    some of it changes (a hinted tick increment decided at draw time, a reference-line label,
+    a legend moved off a layer): the Y axis title of ``mpms_mvst`` with a marked transition ended
+    up half off the left edge, ticks having grown from ``2, 4`` x10^-3 to ``0.002, 0.004``. At save
+    time the tight box of the finished figure is checked once; if any of it is off the page the
+    layout is solved again with the text as it now is. Explicit ``margins`` are never touched.
+    """
+    if ov.get("margins"):
+        return
+
+    def settle() -> None:
+        renderer = fig.canvas.get_renderer()
+        page = fig.bbox_inches
+        slack = 1e-3
+        box = fig.get_tightbbox(renderer)
+        if (
+            box.x0 < page.x0 - slack
+            or box.y0 < page.y0 - slack
+            or box.x1 > page.x1 + slack
+            or box.y1 > page.y1 + slack
+        ):
+            _lay_out(fig, ov, default_tight=default_tight)
+
+    setattr(fig, SETTLE_ATTR, settle)
 
 
 def _lay_out(fig: Any, ov: Mapping[str, Any], *, default_tight: bool = True) -> None:
