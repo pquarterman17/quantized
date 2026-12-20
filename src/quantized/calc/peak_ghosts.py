@@ -2,10 +2,11 @@
 
 When the core of a strong line is excluded (or filtered), the rows on either side still
 rise toward it, and the search reports each shoulder as a peak: the line itself is gone,
-yet 40 of 40 trials listed a ghost peak at its edge. A peak is only believable when the
-scan has real rows under it and on both of its flanks. ``drop_gap_ghosts`` runs AFTER the
-unchanged search, removes the peaks that fail that test, and says so in ``dropped`` (with
-the reason in plain words), so the user sees it in the Find peaks notice.
+yet 40 of 40 trials listed a ghost peak at its edge. ``drop_gap_ghosts`` runs AFTER the
+unchanged search and removes a peak that has a left-out stretch under at least half of its
+width, or whose top is the last real row beside a stretch about as wide as the peak. It says
+so in ``dropped`` (with the reason in plain words), so the user sees it in the Find peaks
+notice.
 
 It can only remove peaks. A scan with no gap (every step the typical one), a variable-step
 scan, and a scan whose spacing merely changes pass through untouched: only a step that is
@@ -36,8 +37,6 @@ _EDGE_WIDTHS = 2.0
 #: ... and no longer than this many rows: a wide removed region hides a whole line, or none
 #: (the rows beside it are the data).
 _EDGE_ROWS = 40.0
-#: Flanks are looked for out to this many peak widths from the centre.
-_FLANK_WIDTHS = 2.0  # (unused by the edge test below; kept for the reach test)
 
 
 def _gap_stretches(x: NDArray[np.float64]) -> list[tuple[float, float]] | None:
