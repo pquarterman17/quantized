@@ -16,6 +16,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from .baseline import estimate_background
+from .peak_ghosts import drop_gap_ghosts
 from .peak_noise import (
     COUNT_FLOOR_REL,
     FLOOR_REL,
@@ -363,4 +364,5 @@ def find_peaks_robust(
         }
         for k, cf in enumerate(cfw)
     ]
+    peaks = drop_gap_ghosts(xv, peaks, dropped)  # a peak on left-out rows: peak_ghosts.py
     return peaks, bg
