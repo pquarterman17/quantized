@@ -28,7 +28,7 @@ class TransitionRequest(BaseModel):
     window: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
 
-class Candidate(BaseModel):
+class TransitionCandidate(BaseModel):
     t: float
     relative_size: float
 
@@ -45,7 +45,7 @@ class TransitionRow(BaseModel):
     reason: str = ""
     notes: list[str] = []
     snr: float | None = None
-    candidates: list[Candidate] = []
+    candidates: list[TransitionCandidate] = []
     onset: float | None = None
     onset_err: float | None = None
     t10: float | None = None
@@ -80,7 +80,7 @@ class TransitionBranch(BaseModel):
     curve: TransitionCurve
 
 
-class Hysteresis(BaseModel):
+class TransitionHysteresis(BaseModel):
     method: MethodName
     label: str
     delta: float
@@ -91,7 +91,7 @@ class Hysteresis(BaseModel):
 
 class TransitionResponse(BaseModel):
     branches: list[TransitionBranch]
-    hysteresis: list[Hysteresis]
+    hysteresis: list[TransitionHysteresis]
     notes: list[str]
     suggested_method: MethodName | None
     suggestion_reason: str

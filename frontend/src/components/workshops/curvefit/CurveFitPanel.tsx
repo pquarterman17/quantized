@@ -135,7 +135,7 @@ export default function CurveFitPanel() {
 
   const fitParams = (
     <FitParamsSection
-      rows={paramInputs} setRow={setParamRow} reset={resetParamRows}
+      rows={paramInputs} setRow={setParamRow} reset={resetParamRows} note={models.find((m) => m.name === modelName)?.note}
       preview={{ active, model: models.find((m) => m.name === modelName), modelName, xy: fitXy, landed: fitData ? result : null }}
     />
   );

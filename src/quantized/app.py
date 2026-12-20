@@ -101,6 +101,7 @@ from quantized.routes import (
     results,
     rsm,
     samples,
+    sans,
     semiconductor,
     sims,
     sld,
@@ -357,6 +358,7 @@ def create_app(
     application.include_router(sims.router)
     application.include_router(surface_fit.router)
     application.include_router(optical_gap.router)
+    application.include_router(sans.router)
     application.include_router(curve_measure.router)
     application.include_router(math_extras.router)
     application.include_router(fit_implicit.router)

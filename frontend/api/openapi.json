@@ -3142,24 +3142,6 @@
         "title": "CallRequest",
         "type": "object"
       },
-      "Candidate": {
-        "properties": {
-          "relative_size": {
-            "title": "Relative Size",
-            "type": "number"
-          },
-          "t": {
-            "title": "T",
-            "type": "number"
-          }
-        },
-        "required": [
-          "t",
-          "relative_size"
-        ],
-        "title": "Candidate",
-        "type": "object"
-      },
       "CapabilityRequest": {
         "properties": {
           "alpha": {
@@ -13991,6 +13973,407 @@
         "title": "GrubbsRequest",
         "type": "object"
       },
+      "GuinierRequest": {
+        "properties": {
+          "auto": {
+            "default": false,
+            "title": "Auto",
+            "type": "boolean"
+          },
+          "di": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Di"
+          },
+          "form": {
+            "default": "sphere",
+            "enum": [
+              "sphere",
+              "rod",
+              "disc"
+            ],
+            "title": "Form",
+            "type": "string"
+          },
+          "i": {
+            "items": {
+              "type": "number"
+            },
+            "title": "I",
+            "type": "array"
+          },
+          "i_unit": {
+            "default": "",
+            "title": "I Unit",
+            "type": "string"
+          },
+          "q": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Q",
+            "type": "array"
+          },
+          "q_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q Max"
+          },
+          "q_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q Min"
+          },
+          "q_unit": {
+            "default": "1/A",
+            "enum": [
+              "1/A",
+              "1/nm"
+            ],
+            "title": "Q Unit",
+            "type": "string"
+          },
+          "slit_length": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slit Length"
+          }
+        },
+        "required": [
+          "q",
+          "i"
+        ],
+        "title": "GuinierRequest",
+        "type": "object"
+      },
+      "GuinierResult": {
+        "properties": {
+          "auto": {
+            "title": "Auto",
+            "type": "boolean"
+          },
+          "chi2_red": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chi2 Red"
+          },
+          "curvature_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curvature T"
+          },
+          "form": {
+            "title": "Form",
+            "type": "string"
+          },
+          "i0": {
+            "title": "I0",
+            "type": "number"
+          },
+          "i0_err": {
+            "title": "I0 Err",
+            "type": "number"
+          },
+          "i0_err_scaled": {
+            "title": "I0 Err Scaled",
+            "type": "number"
+          },
+          "index_first": {
+            "title": "Index First",
+            "type": "integer"
+          },
+          "index_last": {
+            "title": "Index Last",
+            "type": "integer"
+          },
+          "intercept": {
+            "title": "Intercept",
+            "type": "number"
+          },
+          "intercept_err": {
+            "title": "Intercept Err",
+            "type": "number"
+          },
+          "intercept_name": {
+            "title": "Intercept Name",
+            "type": "string"
+          },
+          "length_unit": {
+            "title": "Length Unit",
+            "type": "string"
+          },
+          "n_points": {
+            "title": "N Points",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "over_limit": {
+            "title": "Over Limit",
+            "type": "boolean"
+          },
+          "points_skipped_low_q": {
+            "title": "Points Skipped Low Q",
+            "type": "integer"
+          },
+          "q_first": {
+            "title": "Q First",
+            "type": "number"
+          },
+          "q_last": {
+            "title": "Q Last",
+            "type": "number"
+          },
+          "qsize_limit": {
+            "title": "Qsize Limit",
+            "type": "number"
+          },
+          "qsize_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qsize Max"
+          },
+          "qsize_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qsize Min"
+          },
+          "r2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "R2"
+          },
+          "radius_uniform": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Radius Uniform"
+          },
+          "residuals": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Residuals",
+            "type": "array"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "size_err": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Err"
+          },
+          "size_err_scaled": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Err Scaled"
+          },
+          "size_name": {
+            "title": "Size Name",
+            "type": "string"
+          },
+          "slope": {
+            "title": "Slope",
+            "type": "number"
+          },
+          "slope_err": {
+            "title": "Slope Err",
+            "type": "number"
+          },
+          "thickness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thickness"
+          },
+          "upturn": {
+            "title": "Upturn",
+            "type": "boolean"
+          },
+          "used_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Used Indices",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "weighted": {
+            "title": "Weighted",
+            "type": "boolean"
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "title": "X",
+            "type": "array"
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Y",
+            "type": "array"
+          },
+          "y_err": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Err"
+          }
+        },
+        "required": [
+          "form",
+          "size_name",
+          "intercept_name",
+          "size",
+          "size_err",
+          "size_err_scaled",
+          "i0",
+          "i0_err",
+          "i0_err_scaled",
+          "slope",
+          "slope_err",
+          "intercept",
+          "intercept_err",
+          "q_first",
+          "q_last",
+          "qsize_min",
+          "qsize_max",
+          "qsize_limit",
+          "over_limit",
+          "n_points",
+          "index_first",
+          "index_last",
+          "used_indices",
+          "chi2_red",
+          "r2",
+          "weighted",
+          "curvature_t",
+          "upturn",
+          "auto",
+          "points_skipped_low_q",
+          "x",
+          "y",
+          "y_err",
+          "residuals",
+          "warnings",
+          "notes",
+          "thickness",
+          "radius_uniform",
+          "length_unit"
+        ],
+        "title": "GuinierResult",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -14493,54 +14876,6 @@
           "snippet"
         ],
         "title": "HitOut",
-        "type": "object"
-      },
-      "Hysteresis": {
-        "properties": {
-          "branches": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Branches",
-            "type": "array"
-          },
-          "delta": {
-            "title": "Delta",
-            "type": "number"
-          },
-          "err": {
-            "title": "Err",
-            "type": "number"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "method": {
-            "enum": [
-              "steepest",
-              "chi_peak",
-              "fisher",
-              "two_tangent",
-              "sc_step"
-            ],
-            "title": "Method",
-            "type": "string"
-          },
-          "significant": {
-            "title": "Significant",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "method",
-          "label",
-          "delta",
-          "err",
-          "branches",
-          "significant"
-        ],
-        "title": "Hysteresis",
         "type": "object"
       },
       "HysteresisBgRequest": {
@@ -24714,6 +25049,232 @@
           "groups"
         ],
         "title": "PosthocRequest",
+        "type": "object"
+      },
+      "PowerLawRequest": {
+        "properties": {
+          "background": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background"
+          },
+          "di": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Di"
+          },
+          "fit_background": {
+            "default": true,
+            "title": "Fit Background",
+            "type": "boolean"
+          },
+          "i": {
+            "items": {
+              "type": "number"
+            },
+            "title": "I",
+            "type": "array"
+          },
+          "i_unit": {
+            "default": "",
+            "title": "I Unit",
+            "type": "string"
+          },
+          "n_fixed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Fixed"
+          },
+          "q": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Q",
+            "type": "array"
+          },
+          "q_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q Max"
+          },
+          "q_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q Min"
+          },
+          "q_unit": {
+            "default": "1/A",
+            "enum": [
+              "1/A",
+              "1/nm"
+            ],
+            "title": "Q Unit",
+            "type": "string"
+          },
+          "slit_length": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slit Length"
+          }
+        },
+        "required": [
+          "q",
+          "i"
+        ],
+        "title": "PowerLawRequest",
+        "type": "object"
+      },
+      "PowerLawResult": {
+        "properties": {
+          "background": {
+            "title": "Background",
+            "type": "number"
+          },
+          "background_err": {
+            "title": "Background Err",
+            "type": "number"
+          },
+          "background_fitted": {
+            "title": "Background Fitted",
+            "type": "boolean"
+          },
+          "chi2_red": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chi2 Red"
+          },
+          "constant": {
+            "title": "Constant",
+            "type": "number"
+          },
+          "constant_err": {
+            "title": "Constant Err",
+            "type": "number"
+          },
+          "curve": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Curve",
+            "type": "array"
+          },
+          "decades": {
+            "title": "Decades",
+            "type": "number"
+          },
+          "exponent": {
+            "title": "Exponent",
+            "type": "number"
+          },
+          "exponent_err": {
+            "title": "Exponent Err",
+            "type": "number"
+          },
+          "exponent_fixed": {
+            "title": "Exponent Fixed",
+            "type": "boolean"
+          },
+          "n_points": {
+            "title": "N Points",
+            "type": "integer"
+          },
+          "q_first": {
+            "title": "Q First",
+            "type": "number"
+          },
+          "q_last": {
+            "title": "Q Last",
+            "type": "number"
+          },
+          "reading": {
+            "title": "Reading",
+            "type": "string"
+          },
+          "used_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Used Indices",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "weighted": {
+            "title": "Weighted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "exponent",
+          "exponent_err",
+          "exponent_fixed",
+          "constant",
+          "constant_err",
+          "background",
+          "background_err",
+          "background_fitted",
+          "q_first",
+          "q_last",
+          "n_points",
+          "decades",
+          "chi2_red",
+          "weighted",
+          "reading",
+          "used_indices",
+          "curve",
+          "warnings"
+        ],
+        "title": "PowerLawResult",
         "type": "object"
       },
       "PowerRequest": {
@@ -35851,6 +36412,197 @@
         "title": "TraceRequest",
         "type": "object"
       },
+      "TransformRequest": {
+        "properties": {
+          "di": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Di"
+          },
+          "i": {
+            "items": {
+              "type": "number"
+            },
+            "title": "I",
+            "type": "array"
+          },
+          "i0": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "I0"
+          },
+          "i_unit": {
+            "default": "",
+            "title": "I Unit",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "kratky",
+              "porod",
+              "zimm",
+              "guinier",
+              "kratky_dimensionless"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "q": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Q",
+            "type": "array"
+          },
+          "q_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q Max"
+          },
+          "q_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q Min"
+          },
+          "q_unit": {
+            "default": "1/A",
+            "enum": [
+              "1/A",
+              "1/nm"
+            ],
+            "title": "Q Unit",
+            "type": "string"
+          },
+          "rg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rg"
+          },
+          "slit_length": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slit Length"
+          }
+        },
+        "required": [
+          "q",
+          "i",
+          "kind"
+        ],
+        "title": "TransformRequest",
+        "type": "object"
+      },
+      "TransformResult": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slit_smeared": {
+            "title": "Slit Smeared",
+            "type": "boolean"
+          },
+          "used_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Used Indices",
+            "type": "array"
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "title": "X",
+            "type": "array"
+          },
+          "x_label": {
+            "title": "X Label",
+            "type": "string"
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Y",
+            "type": "array"
+          },
+          "y_err": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Err"
+          },
+          "y_label": {
+            "title": "Y Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "x",
+          "y",
+          "y_err",
+          "x_label",
+          "y_label",
+          "used_indices",
+          "slit_smeared"
+        ],
+        "title": "TransformResult",
+        "type": "object"
+      },
       "TransitionBranch": {
         "properties": {
           "curve": {
@@ -35947,6 +36699,24 @@
         "title": "TransitionBranch",
         "type": "object"
       },
+      "TransitionCandidate": {
+        "properties": {
+          "relative_size": {
+            "title": "Relative Size",
+            "type": "number"
+          },
+          "t": {
+            "title": "T",
+            "type": "number"
+          }
+        },
+        "required": [
+          "t",
+          "relative_size"
+        ],
+        "title": "TransitionCandidate",
+        "type": "object"
+      },
       "TransitionCurve": {
         "properties": {
           "dmdt": {
@@ -35977,6 +36747,54 @@
           "dmdt"
         ],
         "title": "TransitionCurve",
+        "type": "object"
+      },
+      "TransitionHysteresis": {
+        "properties": {
+          "branches": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Branches",
+            "type": "array"
+          },
+          "delta": {
+            "title": "Delta",
+            "type": "number"
+          },
+          "err": {
+            "title": "Err",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "steepest",
+              "chi_peak",
+              "fisher",
+              "two_tangent",
+              "sc_step"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "significant": {
+            "title": "Significant",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "method",
+          "label",
+          "delta",
+          "err",
+          "branches",
+          "significant"
+        ],
+        "title": "TransitionHysteresis",
         "type": "object"
       },
       "TransitionRequest": {
@@ -36046,7 +36864,7 @@
           },
           "hysteresis": {
             "items": {
-              "$ref": "#/components/schemas/Hysteresis"
+              "$ref": "#/components/schemas/TransitionHysteresis"
             },
             "title": "Hysteresis",
             "type": "array"
@@ -36096,7 +36914,7 @@
           "candidates": {
             "default": [],
             "items": {
-              "$ref": "#/components/schemas/Candidate"
+              "$ref": "#/components/schemas/TransitionCandidate"
             },
             "title": "Candidates",
             "type": "array"
@@ -48580,6 +49398,132 @@
         "summary": "Get Demo",
         "tags": [
           "samples"
+        ]
+      }
+    },
+    "/api/sans/guinier": {
+      "post": {
+        "description": "Guinier line (sphere, rod or disc form) over a chosen or automatic range.",
+        "operationId": "guinier_api_sans_guinier_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuinierRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuinierResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Guinier",
+        "tags": [
+          "sans"
+        ]
+      }
+    },
+    "/api/sans/power-law": {
+      "post": {
+        "description": "``I = P Q^-n + B`` over a Q range (n = 4 held gives the Porod constant).",
+        "operationId": "power_law_api_sans_power_law_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PowerLawRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PowerLawResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Power Law",
+        "tags": [
+          "sans"
+        ]
+      }
+    },
+    "/api/sans/transform": {
+      "post": {
+        "description": "Kratky, Porod (I Q^4), Zimm or Guinier values as a new x / y pair with propagated errors.",
+        "operationId": "derived_plot_api_sans_transform_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransformRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Derived Plot",
+        "tags": [
+          "sans"
         ]
       }
     },

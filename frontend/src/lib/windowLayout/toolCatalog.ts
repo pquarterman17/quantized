@@ -18,6 +18,7 @@ export const LAYOUT_TOOLS: Readonly<Record<string, readonly string[]>> = {
   "surface-fit": ["surface-fit"],
   "optical-gap": ["optical-gap"],
   "ellipse-fit": ["ellipse-fit"],
+  sans: ["sans"],
   "curve-measure": ["curve-measure"],
   "math-extras": ["math-extras"],
   hysteresis: ["hysteresis"],

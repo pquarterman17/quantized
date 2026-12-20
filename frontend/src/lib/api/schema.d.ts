@@ -5181,6 +5181,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sans/guinier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Guinier
+         * @description Guinier line (sphere, rod or disc form) over a chosen or automatic range.
+         */
+        post: operations["guinier_api_sans_guinier_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sans/power-law": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Power Law
+         * @description ``I = P Q^-n + B`` over a Q range (n = 4 held gives the Porod constant).
+         */
+        post: operations["power_law_api_sans_power_law_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sans/transform": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Derived Plot
+         * @description Kratky, Porod (I Q^4), Zimm or Guinier values as a new x / y pair with propagated errors.
+         */
+        post: operations["derived_plot_api_sans_transform_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/semiconductor/built-in-potential": {
         parameters: {
             query?: never;
@@ -9772,13 +9832,6 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        /** Candidate */
-        Candidate: {
-            /** Relative Size */
-            relative_size: number;
-            /** T */
-            t: number;
-        };
         /** CapabilityRequest */
         CapabilityRequest: {
             /**
@@ -13600,6 +13653,124 @@ export interface components {
             /** X */
             x: number[];
         };
+        /** GuinierRequest */
+        GuinierRequest: {
+            /**
+             * Auto
+             * @default false
+             */
+            auto?: boolean;
+            /** Di */
+            di?: number[] | null;
+            /**
+             * Form
+             * @default sphere
+             * @enum {string}
+             */
+            form?: "sphere" | "rod" | "disc";
+            /** I */
+            i: number[];
+            /**
+             * I Unit
+             * @default
+             */
+            i_unit?: string;
+            /** Q */
+            q: number[];
+            /** Q Max */
+            q_max?: number | null;
+            /** Q Min */
+            q_min?: number | null;
+            /**
+             * Q Unit
+             * @default 1/A
+             * @enum {string}
+             */
+            q_unit?: "1/A" | "1/nm";
+            /** Slit Length */
+            slit_length?: number | null;
+        };
+        /** GuinierResult */
+        GuinierResult: {
+            /** Auto */
+            auto: boolean;
+            /** Chi2 Red */
+            chi2_red: number | null;
+            /** Curvature T */
+            curvature_t: number | null;
+            /** Form */
+            form: string;
+            /** I0 */
+            i0: number;
+            /** I0 Err */
+            i0_err: number;
+            /** I0 Err Scaled */
+            i0_err_scaled: number;
+            /** Index First */
+            index_first: number;
+            /** Index Last */
+            index_last: number;
+            /** Intercept */
+            intercept: number;
+            /** Intercept Err */
+            intercept_err: number;
+            /** Intercept Name */
+            intercept_name: string;
+            /** Length Unit */
+            length_unit: string;
+            /** N Points */
+            n_points: number;
+            /** Notes */
+            notes: string[];
+            /** Over Limit */
+            over_limit: boolean;
+            /** Points Skipped Low Q */
+            points_skipped_low_q: number;
+            /** Q First */
+            q_first: number;
+            /** Q Last */
+            q_last: number;
+            /** Qsize Limit */
+            qsize_limit: number;
+            /** Qsize Max */
+            qsize_max: number | null;
+            /** Qsize Min */
+            qsize_min: number | null;
+            /** R2 */
+            r2: number | null;
+            /** Radius Uniform */
+            radius_uniform: number | null;
+            /** Residuals */
+            residuals: number[];
+            /** Size */
+            size: number | null;
+            /** Size Err */
+            size_err: number | null;
+            /** Size Err Scaled */
+            size_err_scaled: number | null;
+            /** Size Name */
+            size_name: string;
+            /** Slope */
+            slope: number;
+            /** Slope Err */
+            slope_err: number;
+            /** Thickness */
+            thickness: number | null;
+            /** Upturn */
+            upturn: boolean;
+            /** Used Indices */
+            used_indices: number[];
+            /** Warnings */
+            warnings: string[];
+            /** Weighted */
+            weighted: boolean;
+            /** X */
+            x: number[];
+            /** Y */
+            y: number[];
+            /** Y Err */
+            y_err: number[] | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -13782,24 +13953,6 @@ export interface components {
             location: string;
             /** Snippet */
             snippet: string;
-        };
-        /** Hysteresis */
-        Hysteresis: {
-            /** Branches */
-            branches: string[];
-            /** Delta */
-            delta: number;
-            /** Err */
-            err: number;
-            /** Label */
-            label: string;
-            /**
-             * Method
-             * @enum {string}
-             */
-            method: "steepest" | "chi_peak" | "fisher" | "two_tangent" | "sc_step";
-            /** Significant */
-            significant: boolean;
         };
         /** HysteresisBgRequest */
         HysteresisBgRequest: {
@@ -17766,6 +17919,80 @@ export interface components {
              * @enum {string}
              */
             method?: "tukey" | "games-howell" | "scheffe" | "lsd" | "dunn-sidak" | "steel-dwass";
+        };
+        /** PowerLawRequest */
+        PowerLawRequest: {
+            /** Background */
+            background?: number | null;
+            /** Di */
+            di?: number[] | null;
+            /**
+             * Fit Background
+             * @default true
+             */
+            fit_background?: boolean;
+            /** I */
+            i: number[];
+            /**
+             * I Unit
+             * @default
+             */
+            i_unit?: string;
+            /** N Fixed */
+            n_fixed?: number | null;
+            /** Q */
+            q: number[];
+            /** Q Max */
+            q_max?: number | null;
+            /** Q Min */
+            q_min?: number | null;
+            /**
+             * Q Unit
+             * @default 1/A
+             * @enum {string}
+             */
+            q_unit?: "1/A" | "1/nm";
+            /** Slit Length */
+            slit_length?: number | null;
+        };
+        /** PowerLawResult */
+        PowerLawResult: {
+            /** Background */
+            background: number;
+            /** Background Err */
+            background_err: number;
+            /** Background Fitted */
+            background_fitted: boolean;
+            /** Chi2 Red */
+            chi2_red: number | null;
+            /** Constant */
+            constant: number;
+            /** Constant Err */
+            constant_err: number;
+            /** Curve */
+            curve: number[];
+            /** Decades */
+            decades: number;
+            /** Exponent */
+            exponent: number;
+            /** Exponent Err */
+            exponent_err: number;
+            /** Exponent Fixed */
+            exponent_fixed: boolean;
+            /** N Points */
+            n_points: number;
+            /** Q First */
+            q_first: number;
+            /** Q Last */
+            q_last: number;
+            /** Reading */
+            reading: string;
+            /** Used Indices */
+            used_indices: number[];
+            /** Warnings */
+            warnings: string[];
+            /** Weighted */
+            weighted: boolean;
         };
         /** PowerRequest */
         PowerRequest: {
@@ -21782,6 +22009,62 @@ export interface components {
              */
             y_unit?: string;
         };
+        /** TransformRequest */
+        TransformRequest: {
+            /** Di */
+            di?: number[] | null;
+            /** I */
+            i: number[];
+            /** I0 */
+            i0?: number | null;
+            /**
+             * I Unit
+             * @default
+             */
+            i_unit?: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "kratky" | "porod" | "zimm" | "guinier" | "kratky_dimensionless";
+            /** Q */
+            q: number[];
+            /** Q Max */
+            q_max?: number | null;
+            /** Q Min */
+            q_min?: number | null;
+            /**
+             * Q Unit
+             * @default 1/A
+             * @enum {string}
+             */
+            q_unit?: "1/A" | "1/nm";
+            /** Rg */
+            rg?: number | null;
+            /** Slit Length */
+            slit_length?: number | null;
+        };
+        /** TransformResult */
+        TransformResult: {
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Slit Smeared */
+            slit_smeared: boolean;
+            /** Used Indices */
+            used_indices: number[];
+            /** X */
+            x: number[];
+            /** X Label */
+            x_label: string;
+            /** Y */
+            y: number[];
+            /** Y Err */
+            y_err: number[] | null;
+            /** Y Label */
+            y_label: string;
+        };
         /** TransitionBranch */
         TransitionBranch: {
             curve: components["schemas"]["TransitionCurve"];
@@ -21820,6 +22103,13 @@ export interface components {
             /** Window K */
             window_k: number;
         };
+        /** TransitionCandidate */
+        TransitionCandidate: {
+            /** Relative Size */
+            relative_size: number;
+            /** T */
+            t: number;
+        };
         /** TransitionCurve */
         TransitionCurve: {
             /** Dmdt */
@@ -21828,6 +22118,24 @@ export interface components {
             m: number[];
             /** T */
             t: number[];
+        };
+        /** TransitionHysteresis */
+        TransitionHysteresis: {
+            /** Branches */
+            branches: string[];
+            /** Delta */
+            delta: number;
+            /** Err */
+            err: number;
+            /** Label */
+            label: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "steepest" | "chi_peak" | "fisher" | "two_tangent" | "sc_step";
+            /** Significant */
+            significant: boolean;
         };
         /** TransitionRequest */
         TransitionRequest: {
@@ -21851,7 +22159,7 @@ export interface components {
             /** Branches */
             branches: components["schemas"]["TransitionBranch"][];
             /** Hysteresis */
-            hysteresis: components["schemas"]["Hysteresis"][];
+            hysteresis: components["schemas"]["TransitionHysteresis"][];
             /** Notes */
             notes: string[];
             /** Suggested Method */
@@ -21865,7 +22173,7 @@ export interface components {
              * Candidates
              * @default []
              */
-            candidates?: components["schemas"]["Candidate"][];
+            candidates?: components["schemas"]["TransitionCandidate"][];
             /**
              * Chosen Automatically
              * @default false
@@ -30961,6 +31269,105 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    guinier_api_sans_guinier_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuinierRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuinierResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    power_law_api_sans_power_law_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PowerLawRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PowerLawResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    derived_plot_api_sans_transform_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransformRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransformResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -438,6 +438,7 @@ export interface FitModel {
   p0: number[];
   lb: (number | null)[];
   ub: (number | null)[];
+  hold?: boolean[]; note?: string; // parameters the window holds at p0 until freed (the model cannot tell them apart), and why
 }
 
 /** Loose result dict from a calc route (fit result, stats, info, …). Keys are
