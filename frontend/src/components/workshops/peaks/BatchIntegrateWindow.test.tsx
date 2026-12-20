@@ -64,7 +64,9 @@ describe("BatchIntegrateWindow", () => {
     const table = await screen.findByRole("region", { name: "batch integration results" });
     // Every picked dataset has a row: "other" has no "I" column and says so.
     expect(within(table).getByText("hot")).toBeInTheDocument();
-    expect(within(table).getByText("needs I (cps); this sheet has x, Q (cps)")).toBeInTheDocument();
+    // the cell says one word; the reason, with its sheet and window, has the full width under the table
+    expect(screen.getByText("failed")).toHaveAttribute("title", "needs I (cps); this sheet has x, Q (cps)");
+    expect(within(screen.getByRole("list", { name: "batch integration problems" })).getByText(/^.+, .+: needs I \(cps\); this sheet has x, Q \(cps\)$/)).toBeInTheDocument();
     const body = vi.mocked(integratePeaksBatch).mock.calls[0][0];
     expect(body.labels).toEqual(["hot", "cold"]);
     expect(body.regions).toEqual([[0.5, 1.5]]);

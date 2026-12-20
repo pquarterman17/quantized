@@ -21,7 +21,8 @@ export default function BatchIntegrateResults({ b }: { b: BatchIntegrateState })
     cell(r.centroid),
     cell(r.fwhm),
     cell(r.height),
-    r.status === "ok" ? (r.note ? <span title={r.note}>ok ({r.note})</span> : "ok") : <span title={r.error ?? undefined} style={{ color: "var(--danger)" }}>{r.error}</span>,
+    // One word: the whole reason is in the list under the table (a sentence here made a tall, narrow column).
+    r.status === "ok" ? (r.note ? <span title={r.note} style={{ whiteSpace: "nowrap" }}>ok, see note</span> : "ok") : <span title={r.error ?? undefined} style={{ color: "var(--danger)", whiteSpace: "nowrap" }}>failed</span>,
   ]);
 
   const addTrend = () => {
@@ -40,7 +41,7 @@ export default function BatchIntegrateResults({ b }: { b: BatchIntegrateState })
         {/* The reasons have the full width, not the status cell's. */}
         {b.rows.some((r) => r.status !== "ok" || r.note) && (
           <ul aria-label="batch integration problems" style={{ margin: "4px 0 0", paddingLeft: 16, userSelect: "text" }}>
-            {b.rows.filter((r) => r.status !== "ok" || r.note).map((r, i) => <li key={`${r.dataset}${i}`}>{r.dataset}: {r.error ?? r.note}</li>)}
+            {b.rows.filter((r) => r.status !== "ok" || r.note).map((r, i) => <li key={`${r.dataset}${i}`}>{r.dataset}, {r.window}: {r.error ?? r.note}</li>)}
           </ul>
         )}
       </div>
