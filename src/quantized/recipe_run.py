@@ -61,7 +61,7 @@ import quantized.api as qz
 from quantized.calc.column_formula import formula_problem
 from quantized.datastruct import DataStruct
 from quantized.io.error_seed import seed_error_roles
-from quantized.recipe_params import expectation_warnings, resample_params, sigop_params
+from quantized.recipe_params import input_check, resample_params, sigop_params
 
 __all__ = [
     "Recipe",
@@ -273,7 +273,11 @@ def _transform(data: DataStruct, p: Mapping[str, Any]) -> tuple[DataStruct, list
 
 
 def run_recipe(
-    recipe: Recipe, data: DataStruct, *, backgrounds: Sequence[DataStruct] = ()
+    recipe: Recipe,
+    data: DataStruct,
+    *,
+    backgrounds: Sequence[DataStruct] = (),
+    match: str = "name",
 ) -> RecipeRun:
     """Replay ``recipe`` on ``data`` (the module doc). ``backgrounds``: one
     dataset per background-subtraction step, in step order. Raises
@@ -283,8 +287,14 @@ def run_recipe(
     problems = recipe_problems(recipe, backgrounds=len(backgrounds))
     if problems:
         raise ValueError("cannot run headless: " + "; ".join(problems))
+    # The recorded steps read columns by position: a file whose column there is another quantity
+    # (name, unit, X) is refused (this input fails; the batch goes on), never read wrong
+    # (lib/recipeBatchBind.ts).
+    problems_in, notes_in = input_check(recipe.expects, data, match)
+    if problems_in:
+        raise ValueError("input does not match the recipe: " + "; ".join(problems_in))
     run = RecipeRun(data=data)
-    run.warnings.extend(f"input: {w}" for w in expectation_warnings(recipe.expects, data))
+    run.warnings.extend(f"input: {w}" for w in notes_in)
     raw = base = data
     # The roles the app seeds on import and sends with every correction
     # (io/error_seed.py); a transform's output gets none, as in the app.

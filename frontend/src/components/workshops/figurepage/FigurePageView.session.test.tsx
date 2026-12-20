@@ -215,6 +215,11 @@ describe("Figure Page free placement", () => {
     const free = vi.mocked(exportFigurePage).mock.calls[1][0];
     expect(free.panels[0].page_rect![0]).toBeCloseTo(0.3, 6);
     expect(free.panels[1].page_rect).toBeDefined();
+    // the box the user moved is theirs (kept exactly); the one nobody touched is the app's default, which the export may fit to its text
+    expect(free.panels[0].rect_auto).toBeUndefined();
+    expect(free.panels[1].rect_auto).toBe(true);
+    expect(useApp.getState().pageSession!.slots[0].rectAuto).toBeUndefined();
+    expect(useApp.getState().pageSession!.slots[1].rectAuto).toBe(true);
     expect(free.width_in).toBeCloseTo(15.24 / 2.54, 6); // the default style's own page: 1 row high
     expect(free.height_in).toBeCloseTo(10.16 / 2.54, 6);
 

@@ -20,12 +20,14 @@ import numpy as np
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from quantized.calc._bounded_lsq import FitAborted
 from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.fit_bumps import bumps_available
 from quantized.calc.refl_dream import plan_sampling, sample_reflectivity
 from quantized.calc.refl_fit import fit_reflectivity
 from quantized.calc.refl_graded import MAX_KNOTS, MAX_SLICES, default_slices
 from quantized.calc.refl_model import layer_field
+from quantized.calc.refl_multistart import MAX_STARTS, multistart_reflectivity
 from quantized.calc.reflectivity import parratt_refl
 from quantized.calc.sld import refl_sld_presets, sld_profile
 from quantized.extras_hint import install_hint
@@ -119,6 +121,7 @@ FIT_MAX_PARAMETERS = 200
 FIT_MAX_CHANNELS = 4
 FIT_MAX_EVAL_UNITS = 4_000_000  # points x layers x (21 if smeared), summed
 FIT_DEADLINE_S = 30.0
+MULTISTART_DEADLINE_S = 120.0  # screening + all starts; starts not begun by then are skipped
 FIT_MAX_GRADED = 16  # graded (spline) layers per model; each is `slices` rows
 _SMEAR_SAMPLES = 21
 
@@ -175,6 +178,10 @@ class ReflFitRequest(BaseModel):
     weighting: Literal["dr", "log"] = "dr"
     max_nfev: int = Field(default=200, ge=1, le=2000)
     graded: list[ReflGradedLayer] = Field(default_factory=list, max_length=FIT_MAX_GRADED)
+    # 1 = the single local fit (the default). More = "try several starting
+    # points": the user's start plus seeded, bounded ones (calc.refl_multistart).
+    starts: int = Field(default=1, ge=1, le=MAX_STARTS)
+    seed: int = Field(default=0, ge=0, le=2**32 - 1)
 
 
 def _eval_units(req: ReflFitRequest | ReflDreamRequest) -> int:
@@ -219,6 +226,9 @@ def _fit_kwargs(req: ReflFitRequest) -> dict[str, Any]:
 def fit_route(req: ReflFitRequest) -> dict[str, Any]:
     """Fit the layer model to one or more measured reflectivity curves."""
     _check_units(req, "fit")
+    if req.starts > 1:
+        raise HTTPException(status_code=422,
+                            detail="several starting points run as a job: use /fit/job")
     out = call_calc(
         fit_reflectivity,
         [p.model_dump() for p in req.parameters],
@@ -254,6 +264,19 @@ def fit_job_route(req: ReflFitRequest) -> dict[str, Any]:
             progress(min(0.95, iteration / req.max_nfev),
                      f"iteration {iteration} of at most {req.max_nfev}")
 
+        if req.starts > 1:
+            def on_start(k: int, n: int) -> None:
+                progress(0.05 + 0.9 * k / n, f"starting point {k + 1} of {n}")
+
+            progress(0.02, "screening starting points")
+            try:
+                multi = multistart_reflectivity(
+                    params, chans, starts=req.starts, seed=req.seed,
+                    total_deadline_s=MULTISTART_DEADLINE_S, abort_check=abort_check,
+                    on_start=on_start, **kwargs)
+            except FitAborted as exc:
+                raise JobCancelled(str(exc)) from exc
+            return to_jsonable(multi)
         out = fit_reflectivity(params, chans, on_evaluation=on_evaluation, **kwargs)
         return to_jsonable(out)
 

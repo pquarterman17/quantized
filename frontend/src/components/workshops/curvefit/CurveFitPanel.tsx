@@ -40,6 +40,7 @@ import CurveFitHeader, { CurveFitModelPicker, CurveFitTabPanel as TabPanel, type
 import EquationModelPanel from "./EquationModelPanel";
 import CurveFitResults from "./CurveFitResults";
 import FitConvergenceWarning from "./FitConvergenceWarning";
+import FitPeakRangeNote from "./FitPeakRangeNote";
 import ModelScanSection from "./ModelScanSection";
 import FitParamsSection from "./FitParamsSection";
 import WeightingSection from "./WeightingSection";
@@ -349,11 +350,9 @@ export default function CurveFitPanel() {
           </div>
         )}
         {active && !result && !error && !busy && !byActive && !active.fitSpec?.params?.length && (
-          <div className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
-            No fit yet. Press Fit to fit {modelName} to the data.
-          </div>
+          <div className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>No fit yet. Press Fit to fit {modelName} to the data.</div>
         )}
-        {!byActive && <FitConvergenceWarning result={guessOnly ? null : result} />}
+        {!byActive && <><FitConvergenceWarning result={guessOnly ? null : result} /><FitPeakRangeNote result={guessOnly ? null : result} /></>}
 
         {byActive ? (
           <CurveFitByResults active={active} by={byRun} paramNames={paramNames} />

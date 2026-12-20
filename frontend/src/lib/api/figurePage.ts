@@ -13,8 +13,8 @@
 // on that lazy-only sibling; R8 bundle-diet pass moved FigureSpec out of
 // api.ts itself, see api/figures.ts's own header).
 
-import { toastFigureWarnings } from "./figureRenderInfo";
-import { postBlob, postDownloadHeaders } from "./http";
+import { figureWarningsFromHeaders, toastFigureWarnings } from "./figureRenderInfo";
+import { ensureOk, postBlob, postDownloadHeaders } from "./http";
 import type { FigureSpec, StatplotFigureSpec } from "./figures";
 
 /** One figure-page panel (GOTO #4): a single-figure payload + its grid cell.
@@ -47,6 +47,8 @@ export interface PagePanelSpec {
    *  default) for the ordinary grid path; row/col are still required by
    *  this schema but unused when every panel sets page_rect. */
   page_rect?: [number, number, number, number];
+  /** `page_rect` is the app's default box, never placed by the user: a free page fits its frame to its numbers and titles. */
+  rect_auto?: boolean;
   /** Link group letters: panels naming the same group share that axis (the page's `link_x` / `link_y` is one group of all). */
   link_x?: string;
   link_y?: string;
@@ -109,6 +111,15 @@ export async function exportFigurePage(body: FigurePageSpec, signal?: AbortSigna
  *  low-DPI PNG preview and clipboard copy (same pattern as api/figures.ts's
  *  renderFigureBlob). `signal`: the composer's Copy passes its StatusBar
  *  Cancel's signal (P3.4, usePagePreviewExport.ts); the preview passes none. */
-export function renderFigurePageBlob(body: FigurePageSpec, signal?: AbortSignal): Promise<Blob> {
-  return postBlob("/api/export/figure-page", body, signal);
+export function renderFigurePageBlob(body: FigurePageSpec, signal?: AbortSignal, onNotes?: (notes: string[]) => void): Promise<Blob> {
+  if (!onNotes) return postBlob("/api/export/figure-page", body, signal);
+  return renderWithNotes(body, signal, onNotes);
+}
+
+/** The same render, handing `onNotes` what the render could not honour (text left off or running into a neighbour, the
+ *  `X-Figure-Warnings` list) so the window that edits the page says it beside the picture, as the export toasts it. */
+async function renderWithNotes(body: FigurePageSpec, signal: AbortSignal | undefined, onNotes: (notes: string[]) => void): Promise<Blob> {
+  const res = await ensureOk(await fetch("/api/export/figure-page", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal }));
+  onNotes(figureWarningsFromHeaders(res.headers));
+  return res.blob();
 }

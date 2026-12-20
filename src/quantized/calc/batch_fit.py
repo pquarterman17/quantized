@@ -26,6 +26,7 @@ from quantized.datastruct import DataStruct
 from .fit_autoguess import auto_guess
 from .fit_holds import check_collapsed_bounds
 from .fit_models import FIT_MODELS, with_domain_bounds
+from .fit_peak_range_paths import dataset_notes
 from .fitting import curve_fit
 
 __all__ = ["batch_fit"]
@@ -109,7 +110,9 @@ def batch_fit(
     after one that was skipped, failed or did not converge (``exitFlag`` not
     1), starts as it would without the option. ``seeded`` (length N) says
     which fits started from a previous result; ``seedFromPrevious`` echoes
-    the option so a saved summary shows the mode.
+    the option so a saved summary shows the mode. ``peakRangeNotes`` (length N, a list per
+    dataset, empty when fine) says where a fitted peak is outside that dataset's fitted x range
+    (``calc.fit_peak_range``); it never changes ``exitFlags``.
     """
     if weights not in ("none", "1/y", "1/y2"):
         raise ValueError(f'weights must be "none", "1/y", or "1/y2", got "{weights}"')
@@ -131,6 +134,7 @@ def batch_fit(
     exit_flags = [0] * n
     meta_values = [nan] * n
     seeded = [False] * n
+    peak_notes: list[list[dict[str, Any]]] = [[] for _ in range(n)]
     prev: NDArray[np.float64] | None = None
 
     for i in range(n):
@@ -179,6 +183,9 @@ def batch_fit(
         rmse[i] = float(r["RMSE"])
         aic[i] = float(r["AIC"])
         exit_flags[i] = int(r["exitFlag"])
+        # Judged on THIS dataset's fitted x (after the x-range restriction); a note only.
+        peak_notes[i] = dataset_notes(
+            model_name, list(names or []), params[i, :].tolist(), x_data)
         if seed_from_previous and exit_flags[i] == 1:
             prev = params[i, :].copy()
 
@@ -204,4 +211,5 @@ def batch_fit(
         "converged": [flag == 1 for flag in exit_flags],
         "seedFromPrevious": bool(seed_from_previous),
         "seeded": seeded,
+        "peakRangeNotes": peak_notes,
     }

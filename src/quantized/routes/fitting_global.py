@@ -32,6 +32,7 @@ from quantized.calc.fit_equation import equation_model
 from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_holds import check_collapsed_bounds, check_held_starts
 from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
+from quantized.calc.fit_peak_range_paths import global_peak_notes
 from quantized.calc.fitting import weights_from_dy
 from quantized.calc.global_curve_fit import (
     GlobalFitCancelled,
@@ -257,6 +258,22 @@ def _prepare_multi(req: GlobalFitRequest) -> _Problem:
     )
 
 
+def _models(prob: _Problem) -> list[str | None]:
+    """The registry model of each dataset (``None``: a custom equation, not judged)."""
+    if prob.specs is not None:
+        return [s.model for s in prob.specs]
+    return [prob.model] * len(prob.series)
+
+
+def _peak_notes(out: dict[str, Any], prob: _Problem, key: str = "params") -> None:
+    """``peakRangeNotes`` on a global fit: every dataset judged on its OWN resolved parameters
+    (shared or local) and its own x range. Additive; ``exitFlag`` / ``warnings`` untouched."""
+    names = [str(n) for n in out.get("paramNames", prob.names)]
+    notes = global_peak_notes(_models(prob), names, out.get(key) or [], prob.series)
+    if notes:
+        out["peakRangeNotes"] = notes
+
+
 def _solve(
     prob: _Problem,
     progress: ProgressFn | None = None,
@@ -267,7 +284,9 @@ def _solve(
         # A typed start stands, but a fit that stalled on it is not presented as converged.
         fit = flag_members(prob, fit, progress, abort_check)
         absolute_sigma(fit, prob.weights is not None, prob.scale_errors)
-        return to_jsonable({**fit, **joint_statistics(fit, prob.weights)})  # type: ignore[no-any-return]
+        out_m: dict[str, Any] = to_jsonable({**fit, **joint_statistics(fit, prob.weights)})
+        _peak_notes(out_m, prob)
+        return out_m
 
     def run(start: Any) -> dict[str, Any]:
         return global_curve_fit(
@@ -283,6 +302,7 @@ def _solve(
     absolute_sigma(result, prob.weights is not None, prob.scale_errors)
     out: dict[str, Any] = to_jsonable({**result, **joint_statistics(result, prob.weights)})
     out["paramNames"] = prob.names
+    _peak_notes(out, prob)
     return out
 
 
@@ -365,6 +385,9 @@ def _compare(
         out[key] = {k: out[key][k] for k in _COMPARE_FIT_KEYS if k in out[key]}
     res: dict[str, Any] = to_jsonable(out)
     res["paramNames"] = prob.names
+    # The two fits judged separately: the shared fit is the one a shared-parameter claim rests on.
+    for key in ("sharedFit", "separateFit"):
+        _peak_notes(res[key], prob)
     return res
 
 

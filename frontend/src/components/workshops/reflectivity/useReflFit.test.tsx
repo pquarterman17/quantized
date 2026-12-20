@@ -549,3 +549,20 @@ describe("FitResults", () => {
     expect(screen.getByTestId("refl-fit-objective")).toHaveTextContent("0.004");
   });
 });
+
+describe("useReflFit — try several starting points", () => {
+  it("is off by default (the request carries no starts) and sends starts + seed once switched on", async () => {
+    vi.mocked(reflFit).mockResolvedValue(fitResult());
+    const { result } = await mountHook();
+    expect(result.current.fit.starts).toBe(1);
+    await act(async () => {
+      await result.current.fit.run();
+    });
+    expect(vi.mocked(reflFit).mock.calls[0][0]).not.toHaveProperty("starts");
+    act(() => result.current.fit.setStarts(6));
+    await act(async () => {
+      await result.current.fit.run();
+    });
+    expect(vi.mocked(reflFit).mock.calls[1][0]).toMatchObject({ starts: 6, seed: 0 });
+  });
+});

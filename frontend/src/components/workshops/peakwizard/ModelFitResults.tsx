@@ -8,6 +8,7 @@ import type { PeakModelFitResponse } from "../../../lib/api/peaks";
 import { sigFigs } from "../../../lib/fitValueFormat";
 import { fmtNum } from "../../../lib/format";
 import { valueErrCells } from "../../../lib/valueErrCells";
+import FitPeakRangeNote from "../curvefit/FitPeakRangeNote";
 import { DataTable } from "../../primitives/DataTable";
 import { StatusDot } from "../../primitives";
 import { derivedErrorReason, metricRows, paramErrorReason, type DerivedKey } from "./modelFitReasons";
@@ -82,6 +83,7 @@ export default function ModelFitResults({ r, review = null, peaksFitted = null }
           ))}
         </ul>
       )}
+      <FitPeakRangeNote result={r} skipCentre />
       <div className="qzk-dense-table" data-testid="peak-results" style={{ marginTop: 6, maxHeight: 180, overflow: "auto" }}>
         <DataTable
           columns={["#", "shape", "center", "FWHM", "height", "area"]}

@@ -50,10 +50,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc._bounded_lsq import pinv_covariance, solve_bounded
+from quantized.calc.refl_fit_verdict import fit_verdict
 from quantized.calc.refl_graded import ReflStack, model_stack
 from quantized.calc.refl_model import (
     ReflChannel,
     ReflParams,
+    layer_field,
 )
 from quantized.calc.reflectivity import parratt_refl
 from quantized.calc.sld import sld_profile
@@ -89,6 +91,37 @@ def channel_residuals(ch: ReflChannel, model: NDArray[np.float64], m: NDArray[np
     return np.asarray(np.log10(np.maximum(model, _TINY)) - np.log10(ch.r_all[m]), dtype=float)
 
 
+def residual_function(
+    parameters: list[dict[str, Any]], channels: list[dict[str, Any]], weighting: str,
+    graded: list[dict[str, Any]] | None,
+) -> tuple[ReflParams, list[ReflChannel], list[NDArray[np.bool_]], ReflStack,
+           Callable[[NDArray[np.float64]], NDArray[np.float64]], int]:
+    """Validate a fit's inputs and build its residual function of the
+    bound-normalised free vector (shared with ``calc.refl_multistart``'s
+    screening). Returns ``(params, channels, masks, stack, residuals, n_points)``."""
+    if weighting not in _WEIGHTINGS:
+        raise ValueError(f"weighting must be one of {_WEIGHTINGS}")
+    if not channels:
+        raise ValueError("need at least one data channel")
+    stack = model_stack(parameters, channels, graded)
+    params = ReflParams(parameters)
+    chans = [ReflChannel(c, i) for i, c in enumerate(channels)]
+    masks = [c.points(weighting) for c in chans]
+    n_points = int(sum(int(m.sum()) for m in masks))
+    n_free = len(params.free)
+    if n_points <= n_free:
+        raise ValueError(f"{n_points} usable points cannot constrain {n_free} free parameters")
+
+    def residuals(x: NDArray[np.float64]) -> NDArray[np.float64]:
+        v = params.full(x)
+        return np.concatenate([
+            channel_residuals(c, channel_model(c, params, v, stack, m), m, weighting)
+            for c, m in zip(chans, masks, strict=True)
+        ])
+
+    return params, chans, masks, stack, residuals, n_points
+
+
 def fit_reflectivity(
     parameters: list[dict[str, Any]],
     channels: list[dict[str, Any]],
@@ -113,29 +146,15 @@ def fit_reflectivity(
     Returns ``parameters`` (value, stderr or None, vary, tie, at_bound),
     the objective (``chi2``/``reduced_chi2`` for dr weighting,
     ``sum_sq_log``/``reduced_sum_sq_log`` for log), ``n_points``/``n_free``,
-    ``success``/``message``/``n_evaluations``, per-channel ``curves`` (q, r,
+    ``success``/``message``/``n_evaluations`` (the optimiser stopped normally,
+    NOT that the model fits: that is ``verdict``, ``calc.refl_fit_verdict``),
+    per-channel ``curves`` (q, r,
     dr, model, residual on the fitted points), ``sld_profiles`` (one per spin
     state present), ``correlation`` among free parameters, and ``warnings``.
     """
-    if weighting not in _WEIGHTINGS:
-        raise ValueError(f"weighting must be one of {_WEIGHTINGS}")
-    if not channels:
-        raise ValueError("need at least one data channel")
-    stack = model_stack(parameters, channels, graded)
-    params = ReflParams(parameters)
-    chans = [ReflChannel(c, i) for i, c in enumerate(channels)]
-    masks = [c.points(weighting) for c in chans]
-    n_points = int(sum(int(m.sum()) for m in masks))
+    params, chans, masks, stack, residuals, n_points = residual_function(
+        parameters, channels, weighting, graded)
     n_free = len(params.free)
-    if n_points <= n_free:
-        raise ValueError(f"{n_points} usable points cannot constrain {n_free} free parameters")
-
-    def residuals(x: NDArray[np.float64]) -> NDArray[np.float64]:
-        v = params.full(x)
-        return np.concatenate([
-            channel_residuals(c, channel_model(c, params, v, stack, m), m, weighting)
-            for c, m in zip(chans, masks, strict=True)
-        ])
 
     warnings: list[str] = []
     fit = solve_bounded(residuals, params.x0(), (0.0, 1.0), max_nfev=max_nfev,
@@ -217,7 +236,11 @@ def fit_reflectivity(
                          "z": np.asarray(z).tolist(), "sld": np.asarray(sld).tolist()})
 
     is_chi = weighting == "dr"
+    n_thickness = sum(1 for i in params.free
+                      if (lf := layer_field(params.names[i])) and lf[1] == "thickness")
     return {
+        "verdict": fit_verdict(chi2=obj if is_chi else None, n_points=n_points,
+                               n_free=n_free, thickness_free=n_thickness),
         "parameters": out_params,
         "free": [params.names[i] for i in params.free],
         "correlation": corr,

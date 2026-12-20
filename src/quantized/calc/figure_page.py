@@ -58,6 +58,7 @@ from quantized.calc import figure_page_layout as fpl
 from quantized.calc import figure_page_mixed as fpm
 from quantized.calc import figure_page_place as fpq
 from quantized.calc import figure_page_scale as fps
+from quantized.calc import figure_page_text_fit as fpt
 from quantized.calc.figure import style_rc
 from quantized.calc.figure_note_frame import keep_notes_in_frame
 from quantized.calc.figure_page_auto_labels import clear_auto_labels, letters_collide
@@ -73,6 +74,7 @@ from quantized.calc.figure_page_validate import _validate_page, _validate_page_r
 from quantized.calc.figure_render import render_scope, savefig_bytes
 from quantized.calc.figure_shared_title import share_titles
 from quantized.calc.figure_styles import figure_style
+from quantized.calc.figure_warnings import note_figure_warning
 
 __all__ = ["PagePanel", "panel_label", "render_figure_page"]
 
@@ -179,6 +181,10 @@ class PagePanel:
     # A picture snapshot or values table (``figure_page_block``); ``x``/``series`` are unused.
     block: Mapping[str, Any] | None = None
     caption: str = ""  # printed under a plot panel (figure_page_caption); blocks carry their own
+    # ``page_rect`` is the box the app gave this panel, never moved by the user: a free page may
+    # pull its frame in so its numbers and titles fit (figure_page_text_fit). False = placed by the
+    # user (or saved before this flag existed): kept exactly, a collision is said, not cured.
+    rect_auto: bool = False
 
 
 def _rect_sort_key(p: PagePanel) -> tuple[float, float, float]:
@@ -318,28 +324,37 @@ def render_figure_page(
             row_gap = SHARED_GAP
     if page_legend and (free_placement or resize_mode != "constrained"):
         raise ValueError("the page legend needs grid placement and the constrained resize mode")
-    raw_build = partial(
-        _build_page_figure,
-        ordered,
-        layer_rank={id(p): k for k, p in enumerate(panels)},  # later layers paint above
-        free_placement=free_placement,
-        w=w,
-        h=h,
-        rows=rows,
-        cols=cols,
-        st=st_page,
-        f=f,
-        label_format=label_format,
-        label_pos=label_pos,
-        row_gap=row_gap,
-        col_gap=col_gap,
-        link_x=link_x,
-        link_y=link_y,
-        align_labels=align_labels,
-        resize_mode=resize_mode,
-    )
+    layer = {id(p): k for k, p in enumerate(panels)}  # later layers paint above
+
+    base = list(ordered)
+
+    def make_raw(od: Sequence[PagePanel]) -> Any:  # od: base's panels, their rects maybe fitted
+        return partial(
+            _build_page_figure,
+            od,
+            layer_rank={id(n): layer[id(o)] for n, o in zip(od, base, strict=True)},
+            free_placement=free_placement,
+            w=w,
+            h=h,
+            rows=rows,
+            cols=cols,
+            st=st_page,
+            f=f,
+            label_format=label_format,
+            label_pos=label_pos,
+            row_gap=row_gap,
+            col_gap=col_gap,
+            link_x=link_x,
+            link_y=link_y,
+            align_labels=align_labels,
+            resize_mode=resize_mode,
+        )
+
+    raw_build = make_raw(ordered)
+
     def build(**over: Any) -> Any:
         fig = raw_build(**over)
+        fig.qz_band_plan = over.get("bands")  # what the band rule had to take away (text_fit notes)
         if shared_axes and not free_placement and (link_x or link_y):
             share_inner_axes(fig, rows, cols, link_x, link_y)
         if page_legend:
@@ -352,6 +367,9 @@ def render_figure_page(
         **page_ink_rc(background),
     }
     with render_scope(rc):
+        if free_placement and any(p.rect_auto for p in ordered):
+            ordered = fpt.fitted_panels(ordered, lambda od: make_raw(od)())
+            raw_build = make_raw(ordered)
         fig = build()
         if label_pos in ("nw", "ne") and not free_placement and not mixed:
             if letters_collide(fig):  # one common position for every letter: above the frames
@@ -366,23 +384,42 @@ def render_figure_page(
         # its cells measured where the layout put them (figure_page_mixed)
         settle = fpm.settle_mixed_figure if mixed else fpb.settle_page_figure
         fig = settle(fig, build, ordered, w, h)
-        if free_placement or (mixed and getattr(fig, "qz_page_axes", None)):
-            held = getattr(fig, "qz_page_axes", None)  # a short panel's Y title: one over its stack
-            if mixed:
-                fig.canvas.draw()  # the cells stand where the engine put them before titles share
-            share_titles(fig, held[0], held[1]) if held else share_titles(fig, fig.axes)
-        if f is not None:
-            fpf.fit_page(fig)
-        elif free_placement:  # an Origin page without its true size: the same legend fit
-            fpf.fit_legends(fig)
-        if free_placement:
-            keep_notes_in_frame(fig)
-        if f is not None:
-            keep_notes_on_page(fig)  # fixed text on a small page: never cut at its edge (F-1212)
-        fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
-        keep_y_titles_off_frames(fig)  # no Y title across another panel's frame
-        clear_labels_of_titles(fig)  # a page label off every panel's axis titles
-        clear_auto_labels(fig)  # the auto letter off every legend, tick number and title
+        if free_placement and any(p.rect_auto for p in ordered):  # text still on text: smaller
+            fig = fpt.tighten_text(fig, ordered, build, fpb.BAND_FLOOR, fpb.BAND_STEP)
+
+        def finish(fig: Any) -> Any:  # all that follows the band rule: a rebuild runs it again
+            if free_placement or (mixed and getattr(fig, "qz_page_axes", None)):
+                held = getattr(fig, "qz_page_axes", None)  # a short panel's Y title: one
+                if mixed:
+                    fig.canvas.draw()  # the cells stand where the engine put them
+                share_titles(fig, held[0], held[1]) if held else share_titles(fig, fig.axes)
+            if f is not None:
+                fpf.fit_page(fig)
+            elif free_placement:  # an Origin page without its true size: the same legend fit
+                fpf.fit_legends(fig)
+            if free_placement:
+                keep_notes_in_frame(fig)
+            if f is not None:
+                keep_notes_on_page(fig)  # fixed text on a small page: not cut (F-1212)
+            fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
+            keep_y_titles_off_frames(fig)  # no Y title across another panel's frame
+            clear_labels_of_titles(fig)  # a page label off every panel's axis titles
+            clear_auto_labels(fig)  # the auto letter off every legend, tick number and title
+            if free_placement:  # two panels' end numbers on one spot: the lower one's is left off
+                fpt.hide_touching_ticks(fig)
+            return fig
+
+        fig = finish(fig)
+        if free_placement and f is None:  # text on text or off the page: smaller, never a move
+            # (an Origin page keeps its text size fixed, owner 2026-12-15: it is only told, below)
+
+            def redo(plan: Any) -> Any:
+                return finish(build(bands=plan))
+
+            fig = fpt.settle_text(fig, ordered, redo, fpb.BAND_FLOOR, fpb.BAND_STEP)
+        if free_placement:  # text still on text or off the page: said, never hidden
+            for note in fpt.page_text_notes(fig, ordered, label_format):
+                note_figure_warning(note)
         face: dict[str, Any] = {}
         if background:  # the page's colour behind the panels (their axes keep theirs)
             fig.patch.set_facecolor(background)

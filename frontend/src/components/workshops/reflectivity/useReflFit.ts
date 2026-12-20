@@ -98,6 +98,9 @@ export interface ReflFitState {
   /** `result` was fitted under bindings, settings, parameters or data that have since changed. */
   stale: boolean;
   curvesAdded: boolean;
+  /** "Try several starting points": 1 = off (the default), else the number of starts. */
+  starts: number;
+  setStarts: (starts: number) => void;
   selectDataset: (id: string) => void;
   setChannel: (index: number, patch: Partial<ChannelBinding>) => void;
   addChannel: () => void;
@@ -135,6 +138,7 @@ export function useReflFit(model: ReflModelHandle): ReflFitState {
   });
   const [overrides, setOverrides] = useState<ParamOverrides>({ layerCount: layers.length, byName: {} });
   const [globals, setGlobals] = useState<FitGlobals>({ scale: 1, background: 0 });
+  const [starts, setStarts] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ReflFitResult | null>(null);
@@ -315,7 +319,7 @@ export function useReflFit(model: ReflModelHandle): ReflFitState {
       if (controller.signal.aborted) return;
       const launched = fresh.launch(channels, settings, sentParams, sentGraded);
       const res = await reflFit(
-        { parameters: sentParams, channels: built.map((b) => b.channel), weighting, ...graded },
+        { parameters: sentParams, channels: built.map((b) => b.channel), weighting, ...graded, ...(starts > 1 ? { starts, seed: 0 } : {}) },
         controller.signal,
         (f, m, st) => (st === "pending" ? op.queued() : op.progress(f, m)),
       );
@@ -345,7 +349,8 @@ export function useReflFit(model: ReflModelHandle): ReflFitState {
         ownOverlayRef.current = overlay;
         setFitOverlay(overlay);
       }
-      setStatus(`reflectivity fit — ${res.success ? "converged" : "did not converge"} after ${res.n_evaluations} evaluations`);
+      const q = res.verdict?.status === "poor" ? " — the model does not describe the data" : "";
+      setStatus(`reflectivity fit — ${res.success ? "optimiser stopped normally" : "did not converge"} after ${res.n_evaluations} evaluations${q}`);
     } catch (e) {
       if (id !== runIdRef.current) return;
       if (controller.signal.aborted) setStatus("reflectivity fit cancelled");
@@ -451,6 +456,8 @@ export function useReflFit(model: ReflModelHandle): ReflFitState {
     applyBlocked,
     stale,
     curvesAdded: presentIds(curveIds, datasets),
+    starts,
+    setStarts,
     selectDataset,
     setChannel,
     addChannel,

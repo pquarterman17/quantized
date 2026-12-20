@@ -241,6 +241,12 @@ export interface BatchRow {
   input?: { metadata: Record<string, unknown>; labels: string[] };
   values: number[]; // aligned with the template's outputs
   failed?: string; // failure note — the row stays, flagged, never crashes the batch
+  /** The fit ran and its numbers are kept, but it did not converge or its peak is not where the data are. */
+  flagged?: string;
+  /** Said about this row though it ran (columns matched by position, a unit the file does not state). */
+  notes?: string[];
+  /** How this file's columns were matched to the recipe's: "name", "position", "position (no recorded names)". */
+  matching?: string;
 }
 
 /** The summary X of `rows` per `choice` (lib/batchSummaryX). */
@@ -274,9 +280,30 @@ export function summaryDataset(
       source: `template batch: ${templateName}`,
       files: rows.map((r) => r.file),
       failures: rows.flatMap((r, i) => (r.failed ? [`${i + 1}: ${r.file} — ${r.failed}`] : [])),
+      ...matchingMeta(rows),
+      ...(rows.some((r) => r.flagged) ? { flags: rows.flatMap((r, i) => (r.flagged ? [`${i + 1}: ${r.file} — ${r.flagged}`] : [])) } : {}),
       ...batchInputs(sources),
     },
   };
+}
+
+/** The batch's report as readable lines: every failed or flagged file with its reason, and what was said about the
+ *  matching. Shown under the Batch controls and kept on the summary sheet's Notes (`Dataset.notes`). */
+export function batchReportLines(rows: readonly BatchRow[]): string[] {
+  const lines: string[] = [];
+  for (const r of rows) {
+    if (r.failed) lines.push(`FAILED  ${r.file} — ${r.failed}`);
+    if (r.flagged) lines.push(`FLAGGED ${r.file} — ${r.flagged}`);
+    for (const n of r.notes ?? []) lines.push(`NOTE    ${r.file} — ${n}`);
+  }
+  return lines;
+}
+
+/** How the files' columns were matched to the recipe's, and what was said per row (omitted when nothing was matched). */
+function matchingMeta(rows: readonly BatchRow[]): Record<string, unknown> {
+  const how = [...new Set(rows.flatMap((r) => (r.matching ? [r.matching] : [])))];
+  const notes = rows.flatMap((r, i) => (r.notes ?? []).map((n) => `${i + 1}: ${r.file} — ${n}`));
+  return how.length ? { column_matching: how.join("; "), ...(notes.length ? { row_notes: notes } : {}) } : {};
 }
 
 /** `{ inputs }` for a batch summary: every worksheet the template ran on, as recorded for any

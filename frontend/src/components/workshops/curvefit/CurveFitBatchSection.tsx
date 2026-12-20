@@ -29,6 +29,7 @@ import { asOneEditStep } from "../../../store/undoStep";
 import { plotSummaryParameter } from "../../../store/plotSummaryParameter";
 import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { fitRangeRefusal } from "../../../lib/analysisRangeRule";
+import { peakRangeTexts } from "../../../lib/fitPeakNotes";
 import { batchItemRange } from "./batchFitRange";
 
 /** The start values, bounds and holds a custom parameter table adds to a fit request. */
@@ -125,6 +126,7 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
       if (!results.length) throw new Error("No factor level could be fit.");
       // Several fits per worksheet: medians, labelled as such in a warning.
       warnings.push(`Factor levels: values are medians over ${results.length} level fits.`);
+      warnings.push(...peakRangeTexts(...results));
       const per = results.map((r) => fitSummaryValues(r, names.length));
       return {
         values: [partition.totalLevels, results.length, ...per[0]!.map((_, k) => median(per.map((v) => v[k] ?? Number.NaN)))],
@@ -175,6 +177,8 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
       seedPrev.current = convergedParams(result, names.length);
       if (!seedPrev.current) warnings.push(SEED_FALLBACK_NOTE);
     }
+    // The fit ran and its numbers are kept; a peak not in the data is flagged in the row's warning column.
+    warnings.push(...peakRangeTexts(result));
     return { values: [1, 1, ...fitSummaryValues(result, names.length)], warnings };
   }, [manualKey, model, modelName, paramRows, weightMode, scaleErrors, names.length, seedFromPrevious]);
 

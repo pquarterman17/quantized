@@ -141,7 +141,9 @@ def test_run_replays_formulas_corrections_and_the_fit() -> None:
     run = run_recipe(parse_recipe(_recipe(*steps)), data)
     assert run.data.labels == ("s", "t")
     np.testing.assert_allclose(run.data.column(1), 3 * (data.column(0) - 2))  # recomputed after
-    assert len(run.warnings) == 1 and "not replayed" in run.warnings[0]
+    # No recorded input columns: the run says it matched by position, besides the step note.
+    assert len(run.warnings) == 2 and "not replayed" in run.warnings[1]
+    assert "matched by position" in run.warnings[0]
     ((label, fit),) = run.fits
     assert label == "6. Fit Gaussian" and fit["params"][1] == pytest.approx(4.0, abs=1e-6)
     assert extract_outputs(["A", "μ", "σ", "R2"], fit)[3] == fit["R2"]
@@ -224,16 +226,61 @@ def test_recorded_transform_settings_are_validated_as_the_app_does() -> None:
     assert run.data.n_points == 5  # the step grid; the stray nPoints is ignored, as in the app
 
 
-def test_input_layout_and_legacy_statistics_are_reported() -> None:
-    expects = {"columns": [{"name": "Moment", "unit": "emu", "required": True}]}
+def _expects_recipe(expects: dict[str, object], step: str = "") -> object:
     legacy = _step("fit", "Fit", {"model": "Linear", "yKey": 0, "p0": None})
     doc = json.loads(_recipe(legacy))
     doc["expects"] = expects
+    return parse_recipe(json.dumps(doc))
+
+
+_MOMENT = {"columns": [{"name": "Moment", "unit": "emu", "required": True}]}
+
+
+def test_input_with_another_column_is_refused_not_read_by_position() -> None:
+    """The recorded fit reads column 0 by position: a file whose column 0 is another quantity fails
+    (it used to run with a warning; same rule as the app's Batch, lib/recipeBatchBind.ts)."""
+    recipe = _expects_recipe(_MOMENT)
+    xs, ys = [0.0, 1.0, 2.0], [1.0, 2.0, 3.5]
+    field = qz.DataStruct.create(xs, ys, labels=["Field"])
+    with pytest.raises(ValueError, match="needs Moment .emu. as column 1; this file has Field"):
+        run_recipe(recipe, field)
+    kemu = qz.DataStruct.create(xs, ys, labels=["Moment"], units=["kemu"])
+    with pytest.raises(ValueError, match="this file has Moment .kemu."):
+        run_recipe(recipe, kemu)
+    ok = run_recipe(recipe, qz.DataStruct.create(xs, ys, labels=["moment"], units=["emu"]))
+    assert not ok.warnings or all("legacy" in w for w in ok.warnings)
+
+
+def test_input_position_match_notes_names_but_still_compares_units() -> None:
+    recipe = _expects_recipe(_MOMENT)
+    xs, ys = [0.0, 1.0, 2.0], [1.0, 2.0, 3.5]
+    run = run_recipe(recipe, qz.DataStruct.create(xs, ys, labels=["Field"]), match="position")
+    assert any('"Field" as "Moment"' in w for w in run.warnings)
+    with pytest.raises(ValueError, match="kemu"):
+        run_recipe(
+            recipe, qz.DataStruct.create(xs, ys, labels=["F"], units=["kemu"]), match="position"
+        )
+
+
+def test_input_x_column_and_missing_recorded_names() -> None:
+    recipe = _expects_recipe({**_MOMENT, "x": {"name": "T", "unit": "K"}})
+    d = qz.DataStruct.create(
+        [0.0, 1.0, 2.0], [1.0, 2.0, 3.5], labels=["Moment"], units=["emu"],
+        metadata={"x_column_name": "T", "x_column_unit": "mK"},
+    )
+    with pytest.raises(ValueError, match="needs X column T .K.; this file has X column T .mK."):
+        run_recipe(recipe, d)
+    bare = parse_recipe(_recipe(_step("fit", "Fit", {"model": "Linear", "yKey": 0, "p0": None})))
+    run = run_recipe(bare, d)
+    assert "this recipe has no recorded column names" in " ".join(run.warnings)
+
+
+def test_legacy_statistics_are_reported() -> None:
+    legacy = _step("fit", "Fit", {"model": "Linear", "yKey": 0, "p0": None})
     run = run_recipe(
-        parse_recipe(json.dumps(doc)),
+        parse_recipe(_recipe(legacy)),
         qz.DataStruct.create([0.0, 1.0, 2.0], [1.0, 2.0, 3.5], labels=["Field"]),
     )
-    assert any('column 1 is "Field"' in w for w in run.warnings)
     assert any("legacy (v1) fit statistics" in w for w in run.warnings)
 
 

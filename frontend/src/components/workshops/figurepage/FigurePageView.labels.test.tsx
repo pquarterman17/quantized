@@ -22,7 +22,7 @@ const fn = () => vi.fn();
 function state() {
   return {
     rows: 2, cols: 2, setGrid: fn(), slots: [{ source: { kind: "window", id: "w" }, label: null, title: null }],
-    labels: ["(a)"], sourceStatuses: [], selected: 0, setSelected: fn(), assign: fn(), assignToNext: fn(),
+    labels: ["(a)"], renderNotes: [], sourceStatuses: [], selected: 0, setSelected: fn(), assign: fn(), assignToNext: fn(),
     moveSlot: fn(), clear: fn(), setSlotLabel: fn(), setSlotTitle: fn(), editSlot: fn(), saveSlotAsFigure: fn(),
     promoteSlot: fn(), duplicateForPage: fn(), labelFormat: "(a)", setLabelFormat: fn(), labelPos: "nw",
     setLabelPos: fn(), style: "default", setStyle: fn(), fmt: "pdf", setFmt: fn(), dpi: 300, setDpi: fn(),
