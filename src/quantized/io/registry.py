@@ -27,7 +27,7 @@ from quantized.io.igor_ibw import import_ibw
 from quantized.io.image_import import import_image, read_image_books
 from quantized.io.import_filters import match_filter
 from quantized.io.import_preview import parse_import
-from quantized.io.jcamp import import_jcamp
+from quantized.io.jcamp import import_jcamp, import_jcamp_spectra
 from quantized.io.lakeshore import import_lake_shore, is_lakeshore_file
 from quantized.io.matlab_mat import import_mat, read_mat_books
 from quantized.io.ncnr import import_ncnr_dat, import_ncnr_pnr, import_ncnr_refl, is_ncnr_refl
@@ -107,6 +107,7 @@ _ALL_BOOKS: dict[Parser, Callable[[Path], list[DataStruct]]] = {
     import_hdf5: read_hdf5_books,
     import_mat: read_mat_books,
     import_image: read_image_books,
+    import_jcamp: import_jcamp_spectra,
 }
 
 
