@@ -100,11 +100,12 @@ test.describe("Peak analyzer batch", () => {
     const rowsOf = (name: string) => rows.filter({ has: page.locator("td:first-child", { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }) });
     const bad = rowsOf(nameOf("two-peaks-counts"));
     await expect(bad).toHaveAttribute("data-status", "error");
-    await expect(bad).toContainText("needs Intensity (cts); this sheet has");
+    // the reason has the table's full width in the row under it (data-why)
+    await expect(table.locator("tr[data-why]").filter({ hasText: nameOf("two-peaks-counts") })).toContainText("needs Intensity (cts); this sheet has");
     // A kcts sheet is refused with the plain reason (unit compared), the others went on.
     const kcts = rowsOf(nameOf("two-peaks-kcts"));
     await expect(kcts).toHaveAttribute("data-status", "error");
-    await expect(kcts).toContainText("needs Intensity (cts); this sheet has Intensity (kcts)");
+    await expect(table.locator("tr[data-why]").filter({ hasText: nameOf("two-peaks-kcts") })).toContainText("needs Intensity (cts); this sheet has Intensity (kcts)");
     await test.info().attach("peak-batch-kcts-refused", { body: await panel.screenshot(), contentType: "image/png" });
     await expect(panel.getByLabel("Match columns by (batch worksheets)")).toHaveValue("name");
 

@@ -92,7 +92,6 @@ function Status({ r }: { r: BatchTableRow }): ReactNode {
   return (
     <span>
       <span style={{ color: tone, whiteSpace: "nowrap" }}>{r.status}</span>
-
     </span>
   );
 }

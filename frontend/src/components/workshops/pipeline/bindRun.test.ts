@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { bindInteractive, MIXED_SOURCE_NOTE, UNKNOWN_SOURCE_NOTE } from "./bindRun";
 import { makeStep, type PipelineStep } from "../../../lib/pipeline";
 import { clearPipelineSource, noteRecordingStarted, noteStepRecorded } from "../../../lib/pipelineSource";
-import { noteStepCopied, noteTemplateLoaded } from "../../../lib/pipelineSourceLookup";
+import { noteStepCopied, noteTemplateLoaded, stepSource } from "../../../lib/pipelineSourceLookup";
+import { useApp } from "../../../store/useApp";
 import type { Dataset } from "../../../lib/types";
 
 const sheet = (id: string, x: [string, string], cols: [string, string][]): Dataset => ({
@@ -19,9 +20,9 @@ const C = sheet("c", ["x", "cm"], [["signal", "kcts"]]);
 const step = (label = "Fit"): PipelineStep => makeStep("fit", label, "", { model: "Gaussian", yKey: 0, xKey: null });
 /** Arm the recorder on `ds` and record `n` steps, as the store does. */
 function record(ds: Dataset | null, n: number, have: PipelineStep[] = []): PipelineStep[] {
-  noteRecordingStarted(ds, have.length);
+  noteRecordingStarted(have.length);
   const out = [...have];
-  for (let i = 0; i < n; i++) { const s = step(`${ds?.id ?? "none"}${i}`); noteStepRecorded(s.id); out.push(s); }
+  for (let i = 0; i < n; i++) { const s = step(`${ds?.id ?? "none"}${i}`); noteStepRecorded(s.id, ds); out.push(s); }
   return out;
 }
 
@@ -97,5 +98,69 @@ describe("unknown sources", () => {
   it("a template without a recorded input is by position with the template note", () => {
     noteTemplateLoaded("old", undefined);
     expect(bindInteractive([step()], B, [B], "name")!.bind.notes[0]).toContain("no recorded column names");
+  });
+});
+
+describe("through the real store: each step is credited to the sheet it acted on", () => {
+  const fitStep = { kind: "fit" as const, params: { model: "Gaussian", yKey: 0, xKey: null } };
+  const reset = (activeId: string) => {
+    clearPipelineSource();
+    useApp.setState({ datasets: [A, B, C], activeId, selectedIds: [activeId], macroSteps: [], macroRecording: false, pipelineRunning: false });
+  };
+  const rec = (label: string) => useApp.getState().recordMacro(label, "", fitStep);
+  const steps = () => useApp.getState().macroSteps;
+
+  it("arm on A, record, switch to B while still recording, record, stop: Run on A, B and C are all MIXED", () => {
+    reset("a");
+    useApp.getState().startMacro();
+    rec("on A");
+    useApp.setState({ activeId: "b" });
+    rec("on B");
+    useApp.getState().stopMacro();
+    for (const t of [A, B, C]) {
+      const r = bindInteractive(steps(), t, [A, B, C], "name")!;
+      expect(r, t.id).not.toBeNull();
+      expect(r.bind.notes[0], t.id).toBe(MIXED_SOURCE_NOTE(["a.csv", "b.csv"]));
+      expect(r.bind.matching, t.id).toBe("position (no recorded names)");
+    }
+  });
+
+  it("arm on A, switch to B at once, every step on B: Run on B has no note, Run on A compares by name with B's columns", () => {
+    reset("a");
+    useApp.getState().startMacro();
+    useApp.setState({ activeId: "b" });
+    rec("on B 1");
+    rec("on B 2");
+    useApp.getState().stopMacro();
+    expect(bindInteractive(steps(), B, [A, B, C], "name")).toBeNull();
+    const onA = bindInteractive(steps(), A, [A, B, C], "name")!;
+    expect(onA.bind.matching).toBe("name");
+    expect(onA.bind.notes.join(" ")).not.toContain("more than one");
+    // B's step reads column 0 of B ("noise"): A has no "noise", so the run is refused with the reason (not by position).
+    expect(onA.bind.refusal).toContain("needs noise (cts); this file has");
+  });
+
+  it("a recording with no active sheet has no known source", () => {
+    reset("a");
+    useApp.getState().startMacro();
+    useApp.setState({ activeId: null });
+    rec("nowhere");
+    useApp.getState().stopMacro();
+    expect(bindInteractive(steps(), A, [A], "name")!.bind.notes[0]).toBe(UNKNOWN_SOURCE_NOTE);
+  });
+
+  it("a formula column added while recording is part of that sheet's snapshot when the recorder stops (every sheet recorded on)", () => {
+    reset("a");
+    useApp.getState().startMacro();
+    rec("on A");
+    useApp.setState({ activeId: "b" });
+    rec("on B");
+    // Both sheets gain a column during the recording, after their steps were recorded.
+    const grown = (d: Dataset): Dataset => ({ ...d, data: { ...d.data, labels: [...d.data.labels, "added"], units: [...d.data.units, "cts"] } });
+    useApp.setState({ datasets: [grown(A), grown(B), C] });
+    useApp.getState().stopMacro();
+    const labelsOf = (id: string) => stepSource(steps().find((s) => s.label === id)!.id)!.example!.data.labels;
+    expect(labelsOf("on A")).toEqual(["signal", "added"]);
+    expect(labelsOf("on B")).toEqual(["noise", "signal", "added"]);
   });
 });

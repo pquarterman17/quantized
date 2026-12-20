@@ -24,34 +24,35 @@ export interface StepSource {
 
 export const sourceState: {
   owners: Map<string, StepSource>;
-  armed: StepSource | null;
   loaded: { name: string; expects?: RecipeExpectations } | null;
-} = { owners: new Map(), armed: null, loaded: null };
+} = { owners: new Map(), loaded: null };
 
 /** The columns of `ds` without its rows (a snapshot is for comparing names, units and roles, not data). */
 export const columnsSnapshot = (ds: Dataset): Dataset => ({ ...ds, data: { ...ds.data, time: [], values: [] } });
 
-/** The recorder was armed on this sheet (null: no active sheet); `stepCount`: the steps the list already holds. */
-export function noteRecordingStarted(ds: Dataset | null, stepCount = 0): void {
+/** The recorder was armed while the list held `stepCount` steps. */
+export function noteRecordingStarted(stepCount = 0): void {
   if (!stepCount) sourceState.owners.clear();
   sourceState.loaded = null;
-  sourceState.armed = ds ? { datasetId: ds.id, example: columnsSnapshot(ds) } : {};
 }
 
-/** A step was recorded (or, with `own`, authored in the studio on that sheet). */
-export function noteStepRecorded(id: string, own?: Dataset | null): void {
-  sourceState.owners.set(id, own ? { datasetId: own.id, example: columnsSnapshot(own) } : sourceState.armed ?? {});
+/** A step was recorded: credit it to the sheet it ACTED ON (null: no sheet, so no known source). Not the sheet the
+ *  recorder was armed on: the user may click to another sheet while still recording. */
+export function noteStepRecorded(id: string, acted: Dataset | null): void {
+  sourceState.owners.set(id, acted ? { datasetId: acted.id, example: columnsSnapshot(acted) } : {});
 }
 
-/** The recorder stopped: refresh the armed sheet's snapshot if it still exists (a recorded formula column is then
- *  part of what the steps address). The steps share the object, so all of them follow. */
-export function refreshRecordingSource(ds: Dataset | undefined): void {
-  const a = sourceState.armed;
-  if (a && ds && ds.id === a.datasetId) a.example = columnsSnapshot(ds);
+/** The recorder stopped: refresh the snapshot of EVERY sheet recorded on that still exists (a formula column added
+ *  while recording is then part of what its steps address). */
+export function refreshRecordingSource(datasets: readonly Dataset[]): void {
+  const fresh = new Map<string, Dataset>();
+  for (const [id, o] of sourceState.owners) {
+    const ds = o.datasetId ? datasets.find((d) => d.id === o.datasetId) : undefined;
+    if (ds) sourceState.owners.set(id, { datasetId: ds.id, example: fresh.get(ds.id) ?? (fresh.set(ds.id, columnsSnapshot(ds)), fresh.get(ds.id)!) });
+  }
 }
 
 export function clearPipelineSource(): void {
   sourceState.owners.clear();
-  sourceState.armed = null;
   sourceState.loaded = null;
 }

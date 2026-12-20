@@ -107,7 +107,7 @@ export function usePipeline(): PipelineState {
       if (!name.trim()) return "column name required";
       recordHistory("add pipeline step");
       const step = regenerateStep(makeStep("expression", `Add column ${name}`, "", { name, expr }));
-      noteStepRecorded(step.id, active); // written against the sheet in front of the user
+      noteStepRecorded(step.id, active ?? null); // written against the sheet in front of the user
       insertStep(step);
       return null;
     },

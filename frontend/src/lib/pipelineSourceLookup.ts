@@ -19,6 +19,5 @@ export function noteStepCopied(from: string, to: string): void {
 /** A template was loaded into the pipeline (its steps are new ids with no recorded sheet). */
 export function noteTemplateLoaded(name: string, expects: RecipeExpectations | undefined): void {
   sourceState.owners.clear();
-  sourceState.armed = null;
   sourceState.loaded = { name, ...(expects ? { expects } : {}) };
 }
