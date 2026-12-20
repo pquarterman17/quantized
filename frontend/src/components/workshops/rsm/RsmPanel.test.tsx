@@ -146,3 +146,14 @@ describe("RsmPanel — 2π/|Q| rows are not lattice parameters", () => {
     expect(screen.getByText(/only 0\.61 deg from the surface normal/)).toBeInTheDocument();
   });
 });
+
+describe("RsmPanel with one peak", () => {
+  it("says why strain cannot be computed", async () => {
+    analyzeRsmMock.mockResolvedValue({ peaks: [peak(1, "substrate", [0, 4.14])] } as never);
+    render(<RsmPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Find peaks" }));
+    const strain = await screen.findByRole("button", { name: "Compute strain →" });
+    expect(strain).toBeDisabled();
+    expect(strain).toHaveAttribute("title", expect.stringContaining("a substrate peak and a film peak"));
+  });
+});

@@ -292,7 +292,7 @@ export function draw(
   const bands = spec && lo != null && hi != null ? barBands(spec, bandColours(spec, { cmap, lo, hi, logZ, paint: look })) : undefined;
   if (p.bar) drawColorbarLook(ctx, p, rect, W, H, cmap, lo, hi, logZ, look?.centre ?? null, ink, muted, mm, p.bar, bands);
   else drawColorbar(ctx, p, rect, W - mm.right + BAR_LEFT, cmap, lo, hi, logZ, ink, muted, mm, bands);
-  if (peaks && peaks.length) drawPeaks(ctx, p, rect, peaks, ink);
+  if (peaks && peaks.length) drawPeaks(ctx, p, rect, peaks);
   if (scaleBar) drawMapScaleBar(ctx, p, rect, scaleBar);
   return limits;
 }
@@ -357,7 +357,6 @@ function drawPeaks(
   p: MapPayload,
   rect: { x: number; y: number; w: number; h: number },
   peaks: RsmPeak[],
-  ink: string,
 ) {
   const { xmin, xmax, ymin, ymax } = mapExtent(p);
   ctx.font = figureFont(textSizes(rect.x + rect.w + 1).note);
@@ -375,11 +374,16 @@ function drawPeaks(
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = "#fff";
     _cross(ctx, sx, sy, 6);
-    ctx.fillStyle = ink;
     // The name goes on the side with room: beside a marker near the right edge it ran into the colour bar.
     const place = peakLabelPlace(sx, sy, ctx.measureText(peak.classification).width, 12, rect);
     ctx.textAlign = place.align;
     ctx.textBaseline = place.baseline;
+    // Same halo as the cross: white alone is lost on the bright end of a colormap.
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(0,0,0,0.75)";
+    ctx.strokeText(peak.classification, place.x, place.y);
+    ctx.fillStyle = "#fff";
     ctx.fillText(peak.classification, place.x, place.y);
   }
 }

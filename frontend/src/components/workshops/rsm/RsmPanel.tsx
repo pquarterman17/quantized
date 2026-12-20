@@ -148,7 +148,12 @@ export default function RsmPanel() {
 
           {peaks && peaks.length > 0 && (
             <div style={{ marginTop: 12 }}>
-              <Button size="sm" disabled={busy || !canStrain} onClick={() => { revealStrain.arm(); void computeStrain(); }}>
+              <Button
+                size="sm"
+                disabled={busy || !canStrain}
+                title={canStrain || stale ? undefined : "Strain needs a substrate peak and a film peak in the list above"}
+                onClick={() => { revealStrain.arm(); void computeStrain(); }}
+              >
                 Compute strain →
               </Button>
             </div>
