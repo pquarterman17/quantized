@@ -143,7 +143,8 @@ describe("an axis break draws and exports only the window's rows", () => {
 });
 
 describe("a spatial panel set draws the window on the panels of its sheet", () => {
-  const panel = (datasetId: string, col: number) => ({ datasetId, xKey: null, yKeys: [0], xLim: [0, 2] as [number, number], yLim: [1, 3] as [number, number], xLog: false, yLog: false, row: 0, col });
+  // Ranges that hold every sheet's data: a blank page would add the fixed-range notice, a second status.
+  const panel = (datasetId: string, col: number) => ({ datasetId, xKey: null, yKeys: [0], xLim: [0, 400] as [number, number], yLim: [0, 400] as [number, number], xLog: false, yLog: false, row: 0, col });
 
   it("cuts the panel of the windowed sheet and leaves another sheet's panel whole, saying so", async () => {
     const other: Dataset = { id: "d2", name: "other", data: { time: [0, 1, 2, 3], values: [[5], [6], [7], [8]], labels: ["z"], units: [""], metadata: {} } };

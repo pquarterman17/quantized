@@ -48,6 +48,7 @@ def ibw_bytes(
     dim_units: tuple[str, ...] = ("", ""),
     note: str = "",
     wave_type: int = 4,
+    column_labels: tuple[str, ...] = (),
 ) -> bytes:
     """An Igor binary wave (version 2: 1-D only; version 5: 1-D to 4-D).
 
@@ -79,6 +80,10 @@ def ibw_bytes(
         struct.pack_into(e + "h", binh, 0, 5)
         struct.pack_into(e + "i", binh, 4, wfm)
         struct.pack_into(e + "i", binh, 12, len(note_b))
+        labels = b"".join(t.encode("latin-1").ljust(32, b"\x00") for t in ("", *column_labels))
+        if column_labels:  # the dimension's own label, then one per column
+            struct.pack_into(e + "i", binh, 40, len(labels))
+            note_b += labels
         head = bytes(binh) + bytes(wh)
         check = -(sum(struct.unpack(f"{e}{len(head) // 2}h", head)) & 0xFFFF)
         binh[2:4] = struct.pack(e + "h", ((check + 0x8000) & 0xFFFF) - 0x8000)

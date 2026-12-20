@@ -31,7 +31,10 @@ describe("globalFitData", () => {
       { datasetId: "b", xKey: null, yKey: 0, label: "b.dat" },
       { datasetId: "c", xKey: null, yKey: 0, label: "c.dat" },
     ]);
-    expect(datasetMembers([a, b, c], a, 0, 1).missing).toEqual(["c.dat"]);
+    // The reason is listed with the name (lib/columnMatch.ts): the sheet is not analysed, never rebound.
+    const missing = datasetMembers([a, b, c], a, 0, 1).missing;
+    expect(missing).toHaveLength(1);
+    expect(missing[0]).toMatch(/^c\.dat \(needs I; this sheet has/);
   });
 
   it("fits only the included rows and restores them as gaps in the overlay", () => {

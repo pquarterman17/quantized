@@ -51,12 +51,13 @@ import {
   pawleyNumbers,
   scanRange,
 } from "./pawleyInputs";
+import { defaultReductionColumn, reductionColumns, type ReductionColumn } from "./reductionColumns";
 
 export type { PawleyCentering };
 
 export interface PawleyState {
   active: Dataset | null;
-  columns: { index: number; label: string }[];
+  columns: ReductionColumn[];
   col: number;
   setCol: (v: number) => void;
   fields: PawleyFields;
@@ -140,9 +141,7 @@ export function usePawley(): PawleyState {
   const active = useActiveDataset();
   const setStatus = useApp((s) => s.setStatus);
   const plotXKey = useApp((s) => s.xKey);
-  const columns = active
-    ? active.data.labels.map((label, index) => ({ index, label: label || `Column ${index + 1}` }))
-    : [];
+  const columns = reductionColumns(active);
 
   // "Open in Pawley refinement" (OPEN_ITEMS row 12): start from the recorded settings
   // (the opener checked the recorded column is still in place); the per-dataset reset
@@ -150,7 +149,7 @@ export function usePawley(): PawleyState {
   const reopened = useReopenSeed(PAWLEY_PRODUCER.id, active?.id, true);
   const seed = pawleySeed(reopened?.settings);
   const holdSeed = useSeedHold(!!seed, [active?.id]);
-  const [col, setCol] = useState(seed?.col ?? 0);
+  const [col, setCol] = useState(seed?.col ?? defaultReductionColumn(columns)?.index ?? 0);
   const [fields, setFields] = useState<PawleyFields>(seed
     ? { ...seed.cell, wavelength: String(seed.wavelength), fwhm: String(seed.fwhm) } : PAWLEY_DEFAULT_FIELDS);
   const [tie, setTieState] = useState<PawleyTie>(seed?.tie ?? "abc");
@@ -183,7 +182,7 @@ export function usePawley(): PawleyState {
       return;
     }
     runToken.current += 1;
-    setCol(0);
+    setCol(defaultReductionColumn(columns)?.index ?? 0);
     setResult(null);
     setFitInput(null);
     stamp.record(null);

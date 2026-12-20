@@ -1,0 +1,95 @@
+{
+  "rule": "Which side of its point a label stands on (both the canvas and the export). A label whose point (with its dot) is inside the plot frame stays inside the frame where it can: right of the point, else left of it. When neither side fits, and for a label whose point is outside the frame or that has no dot (frame null), the page decides by the same order, and a label too wide for both sides is moved in so its start stays on the page. `left` is the label's left edge.",
+  "cases": [
+    {
+      "name": "fits right of its point",
+      "px": 50,
+      "width": 20,
+      "offset": 6,
+      "page": 200,
+      "frame": [
+        10,
+        110
+      ],
+      "left": 56
+    },
+    {
+      "name": "would cross the frame: left of its point",
+      "px": 100,
+      "width": 40,
+      "offset": 6,
+      "page": 200,
+      "frame": [
+        10,
+        110
+      ],
+      "left": 54
+    },
+    {
+      "name": "flush with the frame still fits",
+      "px": 50,
+      "width": 54,
+      "offset": 6,
+      "page": 200,
+      "frame": [
+        10,
+        110
+      ],
+      "left": 56
+    },
+    {
+      "name": "fits neither side inside the frame: the page decides",
+      "px": 60,
+      "width": 80,
+      "offset": 6,
+      "page": 200,
+      "frame": [
+        10,
+        110
+      ],
+      "left": 66
+    },
+    {
+      "name": "a point outside the frame may stand in the margin",
+      "px": 120,
+      "width": 40,
+      "offset": 6,
+      "page": 200,
+      "frame": [
+        10,
+        110
+      ],
+      "left": 126
+    },
+    {
+      "name": "a text box without a dot may cross the frame",
+      "px": 100,
+      "width": 40,
+      "offset": 6,
+      "page": 200,
+      "frame": null,
+      "left": 106
+    },
+    {
+      "name": "without a frame the page edge flips it",
+      "px": 190,
+      "width": 40,
+      "offset": 6,
+      "page": 200,
+      "frame": null,
+      "left": 144
+    },
+    {
+      "name": "wider than the page: its start stays visible",
+      "px": 10,
+      "width": 300,
+      "offset": 6,
+      "page": 200,
+      "frame": [
+        10,
+        110
+      ],
+      "left": 0
+    }
+  ]
+}

@@ -376,6 +376,22 @@ def test_dot_false_drops_only_that_annotations_anchor_dot() -> None:
     assert 'id="annotation_dot_1"' in svg
 
 
+def test_a_data_dot_is_clipped_to_the_frame_and_a_page_dot_is_not() -> None:
+    """A point zoomed out of view left its dot on the page beside the axes; the
+    canvas clips it."""
+    from matplotlib.figure import Figure
+
+    from quantized.calc.figure_notes import _anchor_dot
+
+    fig = Figure()
+    ax = fig.add_subplot()
+    _anchor_dot(fig, ax, 0, 50.0, 0.5, page=False)
+    _anchor_dot(fig, ax, 1, 0.5, 0.5, page=True)
+    data, page = ax.lines
+    assert data.get_clip_on() and np.allclose(data.get_clip_box().extents, ax.bbox.extents)
+    assert not page.get_clip_on()
+
+
 def test_an_anchor_dot_never_widens_the_axes() -> None:
     x = np.linspace(0, 10, 5)
     far = {"annotations": [{"x": 50.0, "y": 90.0, "text": "off"}]}

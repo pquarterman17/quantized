@@ -193,6 +193,7 @@ _Y_AXES: dict[str, tuple[str, str]] = {
     "MICROAMPERES": ("Current", "uA"),
     "VOLTS": ("Voltage", "V"),
     "MILLIVOLTS": ("Voltage", "mV"),
+    "ARBITRARY UNITS": ("Intensity", "arb. units"),
 }
 
 

@@ -4,6 +4,7 @@ import { analysisInputSummary, analysisRowPolicyNote, resolveAnalysisInputs, ROW
 import { shareBatchRowWindow } from "../../../lib/batchRowWindow";
 import { resolveAnalysisSelection, type AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
+import { bindSelectionItems } from "../../../lib/analysisSelectionBind";
 import { seedAnalysisSelection, useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { rowRangeLabel } from "../../../lib/rowRange";
 import { showOnPlot } from "../../../lib/toolTarget";
@@ -35,7 +36,12 @@ const keyValue = (key: number | null): string => key === null ? "-1" : String(ke
 export default function AnalysisInputReview({ toolId, singleY = false, allowFactor = false, supportsBatch = false, heading = "Input", policy = ROW_POLICY.selection }: Props) {
   const stored = useAnalysisSelection((state) => toolSelectionOf(state, toolId));
   // A batch reads the worksheet's row window on EVERY worksheet (lib/batchRowWindow): the cards show the rows it will read.
-  const shared = useMemo(() => (stored && supportsBatch ? shareBatchRowWindow(stored) : stored), [stored, supportsBatch]);
+  const allSheets = useApp((state) => state.datasets);
+  // ...and reads every other worksheet's columns BY NAME and unit from the first worksheet's (lib/analysisSelectionBind).
+  const shared = useMemo(
+    () => (stored && supportsBatch ? shareBatchRowWindow(bindSelectionItems(stored, allSheets, stored.matchBy ?? "name", toolId)) : stored),
+    [stored, supportsBatch, allSheets, toolId],
+  );
   // A range handle dragged on the plot moves the range in this header and the cards as it goes (written on release).
   const live = useRangeDrag((state) => (state.live?.toolId === toolId ? state.live : null));
   const selection = useMemo(() => (shared && live ? { ...shared, items: shared.items.map((item, i) => (i === 0 ? withLiveRange(item, live) : item)) } : shared), [shared, live]);
@@ -69,7 +75,9 @@ export default function AnalysisInputReview({ toolId, singleY = false, allowFact
   const applyPatch = (item: AnalysisSelectionItem, patch: Partial<Omit<AnalysisSelectionItem, "datasetId">>, primary: boolean): void => {
     // An X range is in the units of the X column it was set on: another X column drops it (rows survive).
     const xChanged = "xKey" in patch && (patch.xKey ?? null) !== item.xKey && !!item.range;
-    updateItem(item.datasetId, xChanged ? { ...patch, range: null } : patch);
+    // A column picked by hand on another worksheet is the user's: never re-bound to the first worksheet's.
+    const byHand = !primary && ("yKeys" in patch || "xKey" in patch) ? { columnBinding: { by: "user" as const } } : {};
+    updateItem(item.datasetId, { ...(xChanged ? { ...patch, range: null } : patch), ...byHand });
     // Keep the visible plot honest when its primary analysis roles change;
     // batch-only worksheet edits remain local to the selection contract.
     if (primary && item.datasetId === activeId) {

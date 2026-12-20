@@ -3,7 +3,7 @@
 // rows of the points the panel DREW (traced through `rowIds`, each checked against its row), and the status line says
 // how many rows the panel drew. Real pointer events on real uPlot panels; the expected rows are a plain filter over the
 // sheet. The fetch is stubbed to answer as the server does: every third row, with its `rows` map.
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { created } = vi.hoisted(() => {
@@ -107,6 +107,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   panels().forEach((u) => u.destroy());
+  cleanup(); // unmount while the stubs still stand: a late lazy chunk re-renders what is mounted
   vi.unstubAllGlobals();
 });
 

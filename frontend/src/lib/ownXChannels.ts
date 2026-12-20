@@ -3,6 +3,7 @@
 // read against T2, not the plot's T1), as names plus indices so another
 // worksheet can match by name. xLabel/xIndex null = the time axis.
 
+import { xOf } from "./columnMatch";
 import { fitChannelOf } from "./fitselection";
 import { ownXKey } from "./perSeriesX";
 import type { Dataset } from "./types";
@@ -12,6 +13,13 @@ export interface OwnXChannels {
   yLabel: string;
   xIndex: number | null;
   yIndex: number;
+  /** The recorded unit of Y and of X (a batch compares them: cts is not kcts). Absent = recorded without units. */
+  yUnit?: string;
+  xUnit?: string;
+  /** The sheet's own X column name, when `xLabel` is null (its X name and unit are checked in name mode). */
+  xName?: string;
+  /** The sheet the channels were taken from: it keeps its own column indices. */
+  sourceId?: string;
 }
 
 export function ownXChannels(
@@ -28,5 +36,13 @@ export function ownXChannels(
   const ownX = active ? ownXKey(active, xKey, sel.yKey) : xKey;
   const xLabel = ownX === null ? null : (labels[ownX] ?? null);
   if (ownX !== null && xLabel === null) return null;
-  return { xLabel, yLabel: labels[sel.yKey], xIndex: ownX, yIndex: sel.yKey };
+  const units = active?.data.units ?? [];
+  const x = ownX === null && active ? xOf(active) : null;
+  return {
+    xLabel, yLabel: labels[sel.yKey], xIndex: ownX, yIndex: sel.yKey,
+    yUnit: (units[sel.yKey] ?? "").trim(),
+    xUnit: x ? x.unit : ownX === null ? "" : (units[ownX] ?? "").trim(),
+    ...(x ? { xName: x.name } : {}),
+    ...(active ? { sourceId: active.id } : {}),
+  };
 }

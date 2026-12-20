@@ -18,6 +18,7 @@ import { recordLastUsed } from "../../../lib/presetLastUsed";
 import { shownFieldKit } from "../../../lib/presetShownFields";
 import { REFLECTIVITY_FFT_PREPROCESS, REFLECTIVITY_FFT_WINDOWS } from "./reflectivityFftOptions";
 import type { ReflectivityFftState } from "./useReflectivityFft";
+import { defaultReductionColumn } from "./reductionColumns";
 
 export interface ReflectivityFftPreset {
   /** The reflectivity channel, by its label. */
@@ -102,7 +103,7 @@ export function createReflectivityFftAdapter(panel: ReflectivityFftHandle): Pres
     migrate: { 1: { run: (old) => ({ ...old, criticalQ: "off" }) } },
     columnFields: ["column"],
     fieldNames: { column: "reflectivity channel" },
-    defaults: () => ({ ...DEFAULTS, column: panel.columns[0]?.label ?? "R" }),
+    defaults: () => ({ ...DEFAULTS, column: defaultReductionColumn(panel.columns)?.label ?? "R" }),
     parse: parseSettings,
     capture: () => kit.storable(presetFromPanel(panel), DEFAULTS),
     apply(raw): ApplyOutcome {

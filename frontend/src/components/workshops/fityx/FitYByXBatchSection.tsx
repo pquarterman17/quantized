@@ -7,7 +7,9 @@
 
 import { useCallback } from "react";
 
-import { columnByName, statsBatchData } from "../../../lib/statsBatchColumns";
+import { useActiveDataset } from "../../../store/useApp";
+
+import { columnByNameUnit, statsBatchData, unitOfColumn } from "../../../lib/statsBatchColumns";
 import type { Dataset } from "../../../lib/types";
 import type { AnalysisBatchOutcome } from "../analysisselection/AnalysisBatchControls";
 import StatsBatchSection from "../analysisselection/StatsBatchSection";
@@ -46,6 +48,9 @@ export interface FitYByXBatchSettings {
   yName: string;
   kind: FitYByXKind;
   order: number;
+  /** The panel columns' units: a worksheet whose column is in another unit is an error row. */
+  xUnit?: string;
+  yUnit?: string;
 }
 
 /** One worksheet's row; throws (an error row) on a missing / ambiguous
@@ -53,8 +58,8 @@ export interface FitYByXBatchSettings {
 export async function fitYByXBatchItem(dataset: Dataset, s: FitYByXBatchSettings): Promise<AnalysisBatchOutcome> {
   if (s.kind === "unsupported") throw new Error("This X / Y combination is not supported.");
   const data = statsBatchData(dataset);
-  const x = columnByName(data, s.xName);
-  const y = columnByName(data, s.yName);
+  const x = columnByNameUnit(data, s.xName, s.xUnit ?? "");
+  const y = columnByNameUnit(data, s.yName, s.yUnit ?? "");
   const kind = fitYByXKind(dataset, x, y);
   if (kind !== s.kind) {
     throw new Error(`Here "${s.yName}" by "${s.xName}" is a ${kind} analysis, not ${s.kind}; set the column types to match.`);
@@ -69,9 +74,12 @@ export async function fitYByXBatchItem(dataset: Dataset, s: FitYByXBatchSettings
 }
 
 export default function FitYByXBatchSection({ xLabel, yLabel, kind, order }: { xLabel: string; yLabel: string; kind: FitYByXKind; order: number }) {
+  const active = useActiveDataset();
+  const xUnit = active ? unitOfColumn(active.data, xLabel) : "";
+  const yUnit = active ? unitOfColumn(active.data, yLabel) : "";
   const runItem = useCallback(
-    (dataset: Dataset) => fitYByXBatchItem(dataset, { xName: xLabel, yName: yLabel, kind, order }),
-    [xLabel, yLabel, kind, order],
+    (dataset: Dataset) => fitYByXBatchItem(dataset, { xName: xLabel, yName: yLabel, kind, order, xUnit, yUnit }),
+    [xLabel, yLabel, kind, order, xUnit, yUnit],
   );
   return (
     <StatsBatchSection

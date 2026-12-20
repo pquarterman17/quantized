@@ -19,6 +19,7 @@ from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_logguard import off_log
 from quantized.calc.figure_note_frame import mark_corner_note
 from quantized.calc.figure_note_look import frame_bbox, note_look_kwargs, with_look
+from quantized.calc.figure_note_side import keep_label_inside
 from quantized.calc.figure_note_text import corner_kwargs, corner_text, is_corner
 from quantized.calc.figure_page_note import fit_note_to_figure, keep_on_page
 from quantized.calc.figure_rich_notes import attach_note_runs, note_run_lines
@@ -119,6 +120,8 @@ def apply_annotations(
             # where Origin put it (figure_note_frame leaves it alone too).
             own = bool(size) or "origin_old_pt" in ann or bool(ann.get("look"))
             fit_note_to_figure(fig, note, own_size=own)
+        elif not corner and _anchored_inside(ax, x, y):
+            keep_label_inside(note, dot=ann.get("dot") is not False)
         generated = i in fit_labels and corner and not run_lines and not size
         if generated and _anchored_inside(ax, x, y):
             # A generated fit label still where the screen put it: set again for THIS figure's size,
@@ -138,10 +141,11 @@ def _anchor_dot(fig: Any, ax: Any, i: int, x: float, y: float, *, page: bool) ->
     """Annotation ``i``'s anchor dot, in the text colour: the canvas' 3 px dot
     (6 px across = 4.5 pt). ``add_artist`` rather than ``plot`` so an anchor
     outside the data never widens the autoscaled axes; ``gid`` names it in
-    the SVG."""
+    the SVG. A data anchor's dot is clipped to the frame, so a point zoomed out of
+    view leaves no stray dot beside the axes; a page note's is not."""
     ax.add_artist(Line2D(
         [x], [y], marker="o", markersize=4.5, linestyle="none",
         color=mpl.rcParams["text.color"], markeredgewidth=0,
-        transform=fig.transFigure if page else ax.transData, clip_on=False,
+        transform=fig.transFigure if page else ax.transData, clip_on=not page,
         gid=f"annotation_dot_{i}",
     ))

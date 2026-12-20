@@ -261,6 +261,7 @@ function decodeParamResult(v: unknown): ReflFitParamResult {
     vary: v.vary === true,
     tie: str(v.tie),
     at_bound: v.at_bound === true,
+    ...(v.not_determined === true ? { not_determined: true } : {}),
   };
 }
 

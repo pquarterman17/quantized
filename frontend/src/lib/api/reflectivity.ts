@@ -68,6 +68,10 @@ export interface ReflFitParamResult {
   vary: boolean;
   tie: string | null;
   at_bound: boolean;
+  /** The data do not determine it (its error would exceed its allowed range, or it is
+   *  degenerate with others): no error is reported and the other errors were computed with it
+   *  held (calc/refl_errors.py). Absent in fits saved before this field existed. */
+  not_determined?: boolean;
 }
 
 /** One channel's fitted points — only the points the fit used, in row order. */

@@ -188,6 +188,12 @@ export default function ReflectivityFftSection() {
               result.harmonic_labels[i] || "—",
             ])}
           />
+          {(result.unsupported_peaks?.length ?? 0) > 0 && (
+            <div className="qzk-ds-meta" style={{ marginTop: 8 }} data-testid="refl-fft-noise-peaks">
+              {result.unsupported_peaks?.length} more peak(s) left out of the list: under {result.noise_level_factor ?? 5}× the
+              spectrum's median level, so noise rather than a thickness ({result.unsupported_peaks?.map((e) => `${fmt(e.thickness_nm)} nm`).join(", ")}).
+            </div>
+          )}
           {result.modes && (
             <div className="qzk-ds-meta" style={{ marginTop: 8, color: result.modes.consensus_nm == null ? "var(--danger)" : undefined }}>
               {result.modes.note}

@@ -86,7 +86,7 @@ describe("default graph template: new graphs", () => {
     expect(newGraphView(csv("g")).yScale).toBe("linear"); // the template's log never travels
     expect(newGraphView(csv("g")).xReversed).toBe(false);
     expect(newGraphView(csv("ir", { x_reversed: true })).xReversed).toBe(true);
-    expect(newGraphView(csv("p", { default_trace: "Scatter" })).seriesStyles[0]).toEqual({ marker: true, width: 0 });
+    expect(newGraphView(csv("p", { default_trace: "Scatter" })).seriesStyles[0]).toEqual({ marker: true, width: 0, dropLines: "x", dropDash: "solid" });
   });
 
   it("matches Apply Graph Template, and the export carries the template's styles", () => {

@@ -243,7 +243,9 @@ describe("useGlobalFit — datasets matched by column label", () => {
       { datasetId: "d1", xKey: 0, yKey: 1, label: "run1.dat" },
       { datasetId: "d2", xKey: 1, yKey: 2, label: "run2.dat" },
     ]);
-    expect(result.current.missing).toEqual(["other.dat"]);
+    // Listed with the reason it is not fitted (lib/columnMatch.ts), never silently rebound.
+    expect(result.current.missing).toHaveLength(1);
+    expect(result.current.missing[0]).toMatch(/^other\.dat \(needs /);
   });
 
   it("pre-picks the library selection and the overlay follows the active dataset", async () => {
