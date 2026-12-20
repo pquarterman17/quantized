@@ -496,6 +496,26 @@ describe("usePeaks labelPeaks — RULING 7 (fitted-over-detected scope + empty g
     expect(anns.map((a) => a.text).sort()).toEqual(["1.05", "3.05"]);
   });
 
+  it("a fitted peak that shrank to nothing is labelled only when the user selects it", async () => {
+    const fit = fitted2(1.05, 3.05);
+    fit.peaks[0]!.height = 3e-11;
+    vi.mocked(fitMultiPeak).mockResolvedValue(fit);
+    vi.mocked(askParams).mockResolvedValue({ template: "{index}:{center}", precision: 2 });
+    const { result } = renderHook(() => usePeaks());
+    await waitFor(() => expect(result.current.peaks).toHaveLength(2));
+    await act(async () => {
+      await result.current.fitTogether(OPTS);
+    });
+    await act(async () => {
+      await result.current.labelPeaks();
+    });
+    expect(useApp.getState().annotations.map((a) => a.text)).toEqual(["2:3.05"]); // keeps its own number
+    await act(async () => {
+      await result.current.labelPeaks(new Set([0]));
+    });
+    expect(useApp.getState().annotations.map((a) => a.text)).toEqual(["2:3.05", "1:1.05"]);
+  });
+
   it("falls back to the DETECTED peaks when there is no fit result", async () => {
     vi.mocked(askParams).mockResolvedValue({ template: "{center}", precision: 2 });
     const { result } = renderHook(() => usePeaks());
