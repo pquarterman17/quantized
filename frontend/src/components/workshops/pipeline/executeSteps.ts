@@ -15,6 +15,7 @@ import { statsVersionField } from "../../../lib/fitStatsVersion";
 import { peakRangeNotes } from "../../../lib/fitPeakNotes";
 import { dyForFit, weightRequestFields } from "../../../lib/fitweights";
 import { validateExpression, type PipelineStep } from "../../../lib/pipeline";
+import { rowsLeftOutSuffix } from "../../../lib/rowsLeftOutLine";
 import { analysisData } from "../../../lib/rowstate";
 import type { SignalBindOptions } from "../../../lib/signalRecipe";
 import type { CalcResult, CorrectionParams } from "../../../lib/types";
@@ -203,6 +204,7 @@ export async function executeSteps(
           const ds = store().datasets.find((d) => d.id === target);
           const d = analysisData(ds);
           if (!ds || !d || d.values.length === 0) throw new Error("no data to fit");
+          const leftOut = rowsLeftOutSuffix(ds); // every fit below reads the analysis rows of THIS worksheet
           // A Curve Fit template step replays the template's own weighting,
           // starts/bounds/holds and X range (lib/fitTemplateReplay.ts).
           const tmpl = sanitizeFitTemplate(step.params.fitTemplate);
@@ -213,7 +215,7 @@ export async function executeSteps(
             fits.push(r);
             fitTargets.push(target);
             const r2 = typeof r.R2 === "number" ? ` R²=${r.R2.toFixed(4)}` : "";
-            log[step.id] = fitLog(r, `fit${r2}${notes.map((n) => ` (${n})`).join("")}`);
+            log[step.id] = fitLog(r, `fit${r2}${notes.map((n) => ` (${n})`).join("")}${leftOut}`);
             break;
           }
           const spec = fitSpecFromStepParams(step.params);
@@ -271,7 +273,7 @@ export async function executeSteps(
           fits.push(r);
           fitTargets.push(target);
           const r2 = typeof r.R2 === "number" ? ` R²=${r.R2.toFixed(4)}` : "";
-          log[step.id] = fitLog(r, `fit${r2}${wnote}${gapNote}`);
+          log[step.id] = fitLog(r, `fit${r2}${wnote}${gapNote}${leftOut}`);
           break;
         }
         case "transform": {
