@@ -386,23 +386,37 @@ def render_figure_page(
         fig = settle(fig, build, ordered, w, h)
         if free_placement and any(p.rect_auto for p in ordered):  # text still on text: smaller
             fig = fpt.tighten_text(fig, ordered, build, fpb.BAND_FLOOR, fpb.BAND_STEP)
-        if free_placement or (mixed and getattr(fig, "qz_page_axes", None)):
-            held = getattr(fig, "qz_page_axes", None)  # a short panel's Y title: one over its stack
-            if mixed:
-                fig.canvas.draw()  # the cells stand where the engine put them before titles share
-            share_titles(fig, held[0], held[1]) if held else share_titles(fig, fig.axes)
-        if f is not None:
-            fpf.fit_page(fig)
-        elif free_placement:  # an Origin page without its true size: the same legend fit
-            fpf.fit_legends(fig)
-        if free_placement:
-            keep_notes_in_frame(fig)
-        if f is not None:
-            keep_notes_on_page(fig)  # fixed text on a small page: never cut at its edge (F-1212)
-        fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
-        keep_y_titles_off_frames(fig)  # no Y title across another panel's frame
-        clear_labels_of_titles(fig)  # a page label off every panel's axis titles
-        clear_auto_labels(fig)  # the auto letter off every legend, tick number and title
+
+        def finish(fig: Any) -> Any:  # all that follows the band rule: a rebuild runs it again
+            if free_placement or (mixed and getattr(fig, "qz_page_axes", None)):
+                held = getattr(fig, "qz_page_axes", None)  # a short panel's Y title: one
+                if mixed:
+                    fig.canvas.draw()  # the cells stand where the engine put them
+                share_titles(fig, held[0], held[1]) if held else share_titles(fig, fig.axes)
+            if f is not None:
+                fpf.fit_page(fig)
+            elif free_placement:  # an Origin page without its true size: the same legend fit
+                fpf.fit_legends(fig)
+            if free_placement:
+                keep_notes_in_frame(fig)
+            if f is not None:
+                keep_notes_on_page(fig)  # fixed text on a small page: not cut (F-1212)
+            fit_stat_labels(fig)  # a statistics panel's category names: smaller, never cut
+            keep_y_titles_off_frames(fig)  # no Y title across another panel's frame
+            clear_labels_of_titles(fig)  # a page label off every panel's axis titles
+            clear_auto_labels(fig)  # the auto letter off every legend, tick number and title
+            if free_placement:  # two panels' end numbers on one spot: the lower one's is left off
+                fpt.hide_touching_ticks(fig)
+            return fig
+
+        fig = finish(fig)
+        if free_placement and f is None:  # text on text or off the page: smaller, never a move
+            # (an Origin page keeps its text size fixed, owner 2026-12-15: it is only told, below)
+
+            def redo(plan: Any) -> Any:
+                return finish(build(bands=plan))
+
+            fig = fpt.settle_text(fig, ordered, redo, fpb.BAND_FLOOR, fpb.BAND_STEP)
         if free_placement:  # text still on text or off the page: said, never hidden
             for note in fpt.page_text_notes(fig, ordered, label_format):
                 note_figure_warning(note)

@@ -343,6 +343,7 @@ def _shrink_y_axis(ax: Any, s: float) -> None:
         pad=3.5 * s,
     )
     axis.label.set_fontsize(float(axis.label.get_fontsize()) * s)
+    axis.offsetText.set_fontsize(size * s)  # the x10^4 multiplier is a tick number too
     axis.labelpad = max(float(axis.labelpad) * s, min_labelpad_pt(axis))
 
 
@@ -387,6 +388,7 @@ def scale_axes(
                 pad=3.5 * s,
             )
             axis.label.set_fontsize(float(axis.label.get_fontsize()) * s)
+            axis.offsetText.set_fontsize(size * s)
             axis.labelpad = max(float(axis.labelpad) * s, min_labelpad_pt(axis))
         if drop & DROP_TICKS:
             ax.tick_params(axis=which, **{"labelbottom" if which == "x" else "labelleft": False})

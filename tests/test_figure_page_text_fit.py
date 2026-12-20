@@ -186,13 +186,13 @@ def test_a_placed_collision_names_both_panels() -> None:
     # text rule may do (smaller text, dropped numbers) makes its right axis clear of the second
     tight = [
         fp.PagePanel(**{**p.__dict__, "page_rect": r})
-        for p, r in zip(panels, [(0.15, 0.1, 0.30, 0.7), (0.45, 0.1, 0.40, 0.7)], strict=True)
+        for p, r in zip(panels, [(0.15, 0.1, 0.30, 0.7), (0.45, 0.1, 0.45, 0.7)], strict=True)
     ]
     seen, notes = _render(tight, 1, 2, width_in=90 / 25.4, height_in=2.0)
     kept = [tuple(round(v, 6) for v in b) for b in seen["pos"]]
     assert (0.15, round(1 - 0.1 - 0.7, 6), 0.3, 0.7) in kept  # not moved
-    assert (0.45, round(1 - 0.1 - 0.7, 6), 0.4, 0.7) in kept
-    assert _problems(seen)  # still colliding at the smallest text: kept, and said:
+    assert (0.45, round(1 - 0.1 - 0.7, 6), 0.45, 0.7) in kept
+    # still on the next panel's frame at the smallest text: kept where placed, and said:
     said = " ".join(notes)
     assert "panel (a) and panel (b) overlap" in said
 
@@ -205,3 +205,70 @@ def test_only_the_flagged_panels_are_fitted() -> None:
     a = panels[0].page_rect
     assert a is not None
     assert any(np.allclose((a[0], 1 - a[1] - a[3], a[2], a[3]), d, atol=1e-9) for d in seen["pos"])
+
+
+def _stack(w_in: float) -> tuple[list[fp.PagePanel], float]:
+    """Two panels one above the other, frames touching (an imported Origin stack), x title on
+    the lower one only, y axis 0..6 / 0..6 so their end numbers meet."""
+    x = np.linspace(0, 9, 10)
+    out = []
+    for i, r in enumerate([(0.11, 0.04, 0.81, 0.43), (0.11, 0.47, 0.81, 0.43)]):
+        out.append(
+            fp.PagePanel(
+                x=x,
+                series=[("A", x * 0.4 + 1)],
+                row=i,
+                col=0,
+                page_rect=r,
+                x_label="Time (s)",
+                y_label="Alpha" if i == 0 else "Beta",
+                hide_x=i == 0,
+                overrides={"y_lim": [0, 6], "x_lim": [0, 10]},
+            )
+        )
+    return out, w_in * 0.72
+
+
+@pytest.mark.parametrize("w_in", [4.5, 6.0, 8.0])
+def test_touching_panels_share_their_end_numbers_and_nothing_is_cut(w_in: float) -> None:
+    panels, h = _stack(w_in)
+    seen, _ = _render(panels, 2, 1, width_in=w_in, height_in=h)
+    assert _problems(seen) == []
+    # the frames did not move
+    assert any(np.allclose(p, (0.11, 1 - 0.47 - 0.43, 0.81, 0.43)) for p in seen["pos"])
+
+
+def test_a_page_with_nothing_wrong_is_left_exactly_as_it_was() -> None:
+    from quantized.calc import figure_page_text_fit as fpt
+
+    panels, h = _stack(8.0)
+    seen, notes = _render(panels, 2, 1, width_in=8.0, height_in=h * 1.4)
+    fig = seen["fig"]
+    before = [lab.get_visible() for ax in fig.axes for lab in ax.get_yticklabels()]
+    assert fpt.settle_text(fig, panels, lambda _p: 1 / 0, 0.65, 0.05) is fig  # no redraw asked
+    fpt.hide_touching_ticks(fig)
+    assert [lab.get_visible() for ax in fig.axes for lab in ax.get_yticklabels()] == before
+
+
+def test_multipliers_and_letters_do_not_overlap_on_a_90_mm_page() -> None:
+    panels, rows = _panels(3, 3, auto=True, mult=True)
+    seen, _ = _render(panels, rows, 3, width_in=90 / 25.4, height_in=2.0)
+    fig = seen["fig"]
+    r = fig.canvas.get_renderer()
+    marks = []  # every multiplier and every letter, whole page
+    for ax in fig.axes:
+        for lab in (ax.xaxis.get_offset_text(), ax.yaxis.get_offset_text(), *ax.texts):
+            if lab.get_visible() and lab.get_text().strip():
+                marks.append(lab.get_window_extent(r))
+    for a in range(len(marks)):
+        for b in range(a + 1, len(marks)):
+            ox = min(marks[a].x1, marks[b].x1) - max(marks[a].x0, marks[b].x0)
+            oy = min(marks[a].y1, marks[b].y1) - max(marks[a].y0, marks[b].y0)
+            assert not (ox > 0.5 and oy > 0.5)
+
+
+def test_a_stack_too_close_to_the_page_edge_says_so_instead_of_cutting_silently() -> None:
+    panels, h = _stack(3.5)
+    seen, notes = _render(panels, 2, 1, width_in=3.5, height_in=h)
+    if _problems(seen):
+        assert any("bottom edge" in n and "panel (b)" in n for n in notes)

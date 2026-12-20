@@ -49,9 +49,9 @@ def _axis_texts(axis: Any, lim: tuple[float, float], kind: str, renderer: Any) -
         for t in (tick.label1, tick.label2):
             if t.get_visible() and t.get_text().strip():
                 out.append((kind, t.get_window_extent(renderer)))
-    for t in (axis.label, axis.get_offset_text()):
+    for tag, t in ((kind, axis.label), ("o", axis.get_offset_text())):
         if t.get_visible() and t.get_text().strip():
-            out.append((kind, t.get_window_extent(renderer)))
+            out.append((tag, t.get_window_extent(renderer)))
     return out
 
 
@@ -334,3 +334,80 @@ def text_issues(
                     "inward or make it smaller."
                 )
     return notes
+
+
+def _own_overlaps(m: dict[str, Any]) -> int:
+    """Pairs of texts of ONE panel that sit on each other where nothing but a smaller scale can
+    part them: a multiplier (``x10^4``) on another multiplier or on the panel title."""
+    n = 0
+    for texts in m["texts"]:
+        marks = [(k, b) for k, b in texts if k in ("o", "t")]
+        for a in range(len(marks)):
+            for b in range(a + 1, len(marks)):
+                if "o" in (marks[a][0], marks[b][0]) and _hit(marks[a][1], marks[b][1])[0] > 0:
+                    n += 1
+    return n
+
+
+def _off_page(m: dict[str, Any]) -> int:
+    return sum(
+        1
+        for i in range(len(m["texts"]))
+        if not m["skip"][i] and any(_edge_overshoot(m, i)) and max(_edge_overshoot(m, i)) > 0.5
+    )
+
+
+def settle_text(
+    fig: Any, panels: Sequence[Any], redo: Callable[[Any], Any], floor: float, step: float
+) -> Any:
+    """``fig``, or what ``redo(plan)`` draws (the whole finished page) with the text scale lowered
+    a step at a time, never under ``floor``, while text lands on another panel's, on a multiplier,
+    or past the page's edge. Frames never move: the placed layout is the user's."""
+    skip = _skipped(panels)
+    for _ in range(8):
+        held = getattr(fig, "qz_page_axes", None)
+        if not held or len(held[0]) != len(panels):
+            return fig
+        m = _measure(fig, held[0], skip)
+        if not (_collisions(m) or _off_page(m) or _own_overlaps(m)):
+            return fig
+        plan = getattr(fig, "qz_band_plan", None)
+        if plan is None:
+            n = len(panels)
+            plan = BandPlan(1.0, (0,) * n, (0,) * n, (None,) * n, (None,) * n)
+        if plan.scale <= floor + 1e-9:
+            return fig
+        fig = redo(dataclasses.replace(plan, scale=max(floor, round(plan.scale - step, 2))))
+    return fig
+
+
+def hide_touching_ticks(fig: Any) -> None:
+    """Where two panels' tick numbers print on one spot (the end numbers of panels that touch:
+    the upper one's bottom "0" and the lower one's top "6"), leave off the later panel's, as a
+    stack does. Only an overlap is touched; a page without one is unchanged."""
+    held = getattr(fig, "qz_page_axes", None)
+    if not held:
+        return
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    items: list[tuple[int, Any, Any]] = []
+    for k, ax in enumerate(held[0]):
+        box = ax.get_position().bounds
+        for a in (o for o in fig.axes if o is ax or o.get_position().bounds == box):
+            for axis, lim in ((a.xaxis, a.get_xlim()), (a.yaxis, a.get_ylim())):
+                if not axis.get_visible():
+                    continue
+                lo, hi = sorted(lim)
+                for tick in axis.get_major_ticks():
+                    if not lo <= tick.get_loc() <= hi:
+                        continue
+                    for lab in (tick.label1, tick.label2):
+                        if lab.get_visible() and lab.get_text().strip():
+                            items.append((k, lab, lab.get_window_extent(renderer)))
+    for a in range(len(items)):
+        for b in range(a + 1, len(items)):
+            (ka, _la, ba), (kb, lb, bb) = items[a], items[b]
+            if ka != kb and lb.get_visible() and _la.get_visible():
+                ox, oy = _hit(ba, bb)
+                if ox > 0.5 and oy > 0.5:
+                    lb.set_visible(False)
