@@ -193,3 +193,26 @@ def test_the_comb_helper_needs_peaks_at_the_orders_of_the_period() -> None:
     assert not has_comb(np.array([40.0, 10.0, 20.0, 30.0]), comb, 40.0, 4, 2.0, 50.0)  # faint
     assert not has_comb(np.array([40.0, 10.0]), comb[:2], 40.0, 4, 2.0, 5.0)  # no orders at all
     assert not has_comb(np.array([40.0, 5.0, 10.0]), comb[:3], 40.0, 8, 2.6, 5.0)  # period < 2 res
+
+
+# ── only peaks above the noise are listed as thicknesses ─────────────────────────────────
+
+
+def test_noise_peaks_are_counted_not_listed_as_thicknesses() -> None:
+    out = _run(_film(12, 6, 1e-6), 3e5, seed=1)  # noisy: ~9 maxima, only the fringe family is real
+    left_out = out["unsupported_peaks"]
+    assert left_out, "the noise maxima must be reported as left out"
+    assert out["noise_level_factor"] == 5.0
+    assert all(e["level_over_noise"] < 5.0 for e in left_out)
+    assert len(out["thicknesses_nm"]) == len(out["thickness_uncertainties_nm"]) == len(
+        out["harmonic_labels"]) == len(out["amplitudes"])
+    assert out["thicknesses_nm"][0] == pytest.approx(12.0, rel=0.1)  # the answer is kept
+    # every peak listed is at least 5x the median level of the spectrum
+    median = float(np.median(out["fft_magnitude"]))
+    assert min(out["amplitudes"][1:], default=99.0 * median) >= 5.0 * median - 1e-9
+
+
+def test_the_strongest_peak_is_never_dropped_even_in_pure_noise() -> None:
+    out = _run(_film(15, 8, 0.0), 1e5, seed=3)
+    assert len(out["thicknesses_nm"]) >= 1
+    assert out["amplitudes"][0] == max(out["amplitudes"])

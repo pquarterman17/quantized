@@ -140,3 +140,28 @@ def test_nonpositive_points_are_left_out_not_clamped() -> None:
     dirty = reflectivity_fft(q, r2, is_neutron=True, max_thickness_nm=200)
     assert dirty["n_nonpositive_dropped"] == 3
     assert dirty["thicknesses_nm"][0] == pytest.approx(clean["thicknesses_nm"][0], rel=0.03)
+
+
+def test_pnr6_d_is_not_called_a_superlattice() -> None:
+    """The sample is 8 unlike layers (66.9 nm peak = 4.25 x 15.7 nm was read as a repeat)."""
+    path = CORPUS / "PNR_SF/S11_Si_YIG_Co_mult_domain_abinitio-6-refl.datD"
+    if not path.exists():
+        pytest.skip("test-data corpus not checked out")
+    d = np.loadtxt(path)  # refl1d columns: Q, dQ, R(measured), dR, R(model)
+    ok = (d[:, 0] > 0) & (d[:, 2] > 0)
+    out = reflectivity_fft(d[ok, 0], d[ok, 2], x_axis="q_inv_angstrom")
+    assert out["superlattice"]["detected"] is False
+    assert out["superlattice"]["verdict"] != "superlattice"
+
+
+def test_measured_nickelate_lists_only_supported_peaks() -> None:
+    """The 15.8 nm film listed 20 thicknesses (entries up to 282 nm); most were noise."""
+    path = CORPUS / "NR_Nickelate/fitted_data_refl1d/nickelate_dsf01-refl-fix.dat"
+    if not path.exists():
+        pytest.skip("test-data corpus not checked out")
+    d = np.loadtxt(path)
+    ok = (d[:, 0] > 0) & (d[:, 2] > 0)
+    out = reflectivity_fft(d[ok, 0], d[ok, 2], x_axis="q_inv_angstrom")
+    assert len(out["thicknesses_nm"]) <= 6
+    assert len(out["unsupported_peaks"]) >= 10
+    assert out["superlattice"]["detected"] is False
