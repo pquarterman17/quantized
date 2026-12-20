@@ -43,13 +43,14 @@ export default function SimsRegionBatchSection({ form, species, xUnit, formError
   const setStatus = useApp((s) => s.setStatus);
   const selection = useAnalysisSelection((s) => toolSelectionOf(s, TOOL));
   const [allowBlanks, setAllowBlanks] = useState(false);
+  const [skipMissing, setSkipMissing] = useState(false);
   const selected = useMemo(() => {
     if (!selection) return [];
     const ids = new Set(selection.items.map((i) => i.datasetId));
     return datasets.filter((d) => ids.has(d.id));
   }, [selection, datasets]);
   const blockedReason = formError ?? depthUnitProblem(selected, xUnit);
-  const settings = useMemo<RegionBatchSettings>(() => ({ form, species, xUnit, allowBlanks }), [form, species, xUnit, allowBlanks]);
+  const settings = useMemo<RegionBatchSettings>(() => ({ form, species, xUnit, allowBlanks, skipMissing }), [form, species, xUnit, allowBlanks, skipMissing]);
   const runItem = useCallback(
     async (dataset: Dataset, _item: AnalysisSelectionItem) => runRegionBatchItem(dataset, settings),
     [settings],
@@ -79,7 +80,7 @@ export default function SimsRegionBatchSection({ form, species, xUnit, formError
       producer: PRODUCER,
       sources,
       settings: {
-        lo: form.lo, hi: form.hi, mode: form.mode, threshold: form.threshold, species: [...species], xUnit, allowBlanks,
+        lo: form.lo, hi: form.hi, mode: form.mode, threshold: form.threshold, species: [...species], xUnit, allowBlanks, skipMissing,
         inputs: ordered.map((r) => [r.datasetId, r.status]),
       },
       name,
@@ -94,11 +95,11 @@ export default function SimsRegionBatchSection({ form, species, xUnit, formError
       toolId={TOOL}
       label="SIMS region"
       meaning={`The region, species and threshold above are measured on each selected profile (depth in ${xUnit || "its recorded unit"}).`}
-      rowsNote="Excluded and filtered-out rows are left out. Profiles with another depth unit, a missing species or non-finite data are refused, never guessed."
+      rowsNote="Excluded and filtered-out rows are left out. Profiles with another depth unit, a missing species (unless the box below is ticked) or non-finite data are refused, never guessed."
       summaryColumns={regionBatchColumns(species)}
       runItem={runItem}
       resultParameters={{
-        lo: form.lo, hi: form.hi, mode: form.mode, threshold: form.threshold, species: [...species], xUnit, allowBlanks,
+        lo: form.lo, hi: form.hi, mode: form.mode, threshold: form.threshold, species: [...species], xUnit, allowBlanks, skipMissing,
       }}
       blockedReason={blockedReason}
       onSummarySheet={summarySheet}
@@ -106,6 +107,11 @@ export default function SimsRegionBatchSection({ form, species, xUnit, formError
     <div style={{ marginTop: 6 }}>
       <Checkbox checked={allowBlanks} onChange={setAllowBlanks}>
         Bridge blank samples inside the region (as the Region tab does)
+      </Checkbox>
+    </div>
+    <div style={{ marginTop: 6 }}>
+      <Checkbox checked={skipMissing} onChange={setSkipMissing}>
+        Measure the species a profile has when it lacks some (their cells stay blank; the Warnings column names them)
       </Checkbox>
     </div>
   </>;

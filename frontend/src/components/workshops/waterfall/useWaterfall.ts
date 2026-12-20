@@ -42,6 +42,8 @@ export interface WaterfallState {
   /** Axis labels with units for a figure of the stack ("H (T)", "M (emu)"). */
   xLabel: string;
   zLabel: string;
+  /** The stacked sheets are all drawn high-to-low (an IR wavenumber axis): the preview follows. */
+  xReversed: boolean;
   count: number; // number of included datasets
   /** Which ticked sheets break the shared channel, in words ("" when they share one). */
   noChannelNote: string;
@@ -127,6 +129,7 @@ export function useWaterfall(): WaterfallState {
   const xUnit = first?.metadata["x_column_unit"];
   const xLabel = withUnit(xName, typeof xUnit === "string" ? xUnit : "");
   const ci = first ? first.labels.indexOf(activeChannel) : -1;
+  const xReversed = included.length > 0 && included.every((d) => d.data.metadata?.x_reversed === true);
   const zLabel = first && ci >= 0 ? withUnit(activeChannel, first.units[ci]) : activeChannel;
 
   const setIncluded = (id: string, on: boolean) =>
@@ -181,6 +184,7 @@ export function useWaterfall(): WaterfallState {
     series,
     xLabel,
     zLabel,
+    xReversed,
     count: included.length,
     noChannelNote: channels.length === 0 ? noCommonChannelNote(included) : "",
     setIncluded,

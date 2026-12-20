@@ -54,6 +54,15 @@ export interface PeakFitStatus {
 
 const fin = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
+/** What a table export says about the fit as a whole when the window warns about it, in plain ASCII, else "". The
+ *  per-row `review` column cannot carry this: a poor fit or one that did not converge is a fact of every row. */
+export function peakFitVerdict(r: PeakFitQualityInput): string {
+  const s = peakFitStatus(r);
+  if (s.tone !== "warn") return "";
+  const text = r.converged === false ? "Did not converge - no uncertainties" : `Poor fit (${s.reasons.join(", ")})`;
+  return text.replace(/\u00d7/g, "x");
+}
+
 export function peakFitStatus(r: PeakFitQualityInput): PeakFitStatus {
   const reasons: string[] = [];
   const parts: string[] = [];

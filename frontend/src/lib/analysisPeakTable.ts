@@ -1,5 +1,6 @@
 import { csvTextCell } from "./csvCell";
 import { roundToError } from "./fitValueFormat";
+import { peakFitVerdict } from "./peakFitStatus";
 import type { PeakTable, PeakTableEntry } from "./peakTable";
 
 const numeric = (value: number | null | undefined): string =>
@@ -37,6 +38,10 @@ export function analysisPeakTableCsv(table: PeakTable): string {
   const header = ["included"];
   for (const [name, , k] of COLUMNS) header.push(name, ...(withErr(k) ? [`${name}_1sigma`] : []));
   header.push("model", "status");
+  // The fit as a whole (a simultaneous fit that read poor, or did not converge): the Fit quality row says so on screen.
+  const prov = table.provenance;
+  const verdict = prov?.solver && prov.method === "simultaneous" ? peakFitVerdict(prov) : "";
+  if (verdict) header.push("fit_verdict");
   const row = (peak: PeakTableEntry): string => {
     const cells = [peak.excluded ? "false" : "true"];
     for (const [, get, k] of COLUMNS) {
@@ -46,6 +51,7 @@ export function analysisPeakTableCsv(table: PeakTable): string {
       cells.push(vs, es);
     }
     cells.push(csvTextCell(peak.model), csvTextCell(peak.status));
+    if (verdict) cells.push(csvTextCell(verdict));
     return cells.join(",");
   };
   return `${header.join(",")}\n${table.peaks.map(row).join("\n")}\n`;
