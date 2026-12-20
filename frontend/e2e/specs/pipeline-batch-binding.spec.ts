@@ -50,10 +50,12 @@ test.describe("Batch… binds columns before running", () => {
     await page.getByRole("combobox", { name: "Saved template" }).selectOption("peak");
     await expect(page.getByRole("combobox", { name: "Match columns by", exact: true })).toHaveValue("name");
 
+    await page.screenshot({ path: test.info().outputPath("batch-controls.png") });
     const files = ["batch-bind-b-noise-first.csv", "batch-bind-c-kcts.csv", "batch-bind-d-line.csv"].map(fixturePath);
     await chooseFiles(page, () => page.getByRole("button", { name: "Batch…", exact: true }).click(), files);
     await expect.poll(async () => (await state(page)).datasets.some((d) => d.name.startsWith("peak summary")), { timeout: 30_000 }).toBe(true);
 
+    await page.screenshot({ path: test.info().outputPath("batch-summary-and-refused-rows.png") });
     const after = await state(page);
     const summary = after.datasets.find((d) => d.name.startsWith("peak summary"))!;
     const failures = summary.data.metadata.failures as string[];
@@ -114,6 +116,7 @@ test.describe("Batch… binds columns before running", () => {
     await setActive("batch-bind-c-kcts.csv");
     await page.getByRole("button", { name: /^Run on batch-bind-c/ }).click();
     await expect(page.getByRole("alert", { name: "Run refused" })).toContainText("needs signal (cts); this file has signal (kcts)");
+    await page.screenshot({ path: test.info().outputPath("studio-run-refused.png") });
     expect((await state(page)).datasets.length).toBe(before);
 
     // The sheet the steps were recorded on runs exactly as before: no working copy, no refusal.
