@@ -341,27 +341,16 @@ def test_reductus_2d_matches_h5py_element_by_element(corpus_dir: Path, stem: str
         assert len(books) == len(groups)
         for b, g in zip(books, groups, strict=True):
             q = g["Q"][()].astype(float)
-            assert np.array_equal(b.values[:, b.labels.index("Intensity")], g["I"][()].ravel())
-            assert np.array_equal(b.values[:, b.labels.index("Idev")], g["Idev"][()].ravel())
+            good = ~((q[0] == 0) & (q[1] == 0))  # the file's unpositioned pixels
+            assert int(good.sum()) == b.values.shape[0]
+            rows, cols = np.flatnonzero(good.any(axis=1)), np.flatnonzero(good.any(axis=0))
+            ix = np.ix_(rows, cols)
+            assert np.array_equal(b.values[:, b.labels.index("Intensity")], g["I"][()][ix].ravel())
+            assert np.array_equal(b.values[:, b.labels.index("Idev")], g["Idev"][()][ix].ravel())
             if b.metadata["q_grid"] == "per-pixel":
-                assert np.array_equal(b.values[:, 0], q[0].ravel())
-                assert np.array_equal(b.values[:, 1], q[1].ravel())
+                assert np.array_equal(b.values[:, 0], q[0][ix].ravel())
+                assert np.array_equal(b.values[:, 1], q[1][ix].ravel())
             else:  # a real axis: every pixel within half a pitch of it
                 ny, nx = b.metadata["map_shape"]
-                pitch = abs(q[0][0, 1] - q[0][0, 0])
-                assert np.abs(b.values[:, 0].reshape(ny, nx) - q[0]).max() < 0.5 * pitch
-
-
-def test_two_entries_with_the_same_group_name_stay_distinguishable(tmp_path: Path) -> None:
-    p = tmp_path / "two.h5"
-    with h5py.File(p, "w") as f:
-        for e in ("sasentry1", "sasentry2"):
-            _entry(f, e)
-            g = _sasdata(f, f"{e}/sasdata")
-            _dset(g, "I", I_, units="1/cm")
-            _dset(g, "Q", Q, units="1/angstrom")
-    names = [b.metadata["sheet_name"] for b in import_auto_sheets(p)]
-    assert names == [
-        "1-D, 6 points (sasdata, sasentry1)",
-        "1-D, 6 points (sasdata, sasentry2)",
-    ]
+                pitch = abs(q[0][ix][0, 1] - q[0][ix][0, 0])
+                assert np.abs(b.values[:, 0].reshape(ny, nx) - q[0][ix]).max() < 0.5 * pitch

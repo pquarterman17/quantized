@@ -47,6 +47,7 @@ from quantized.io._array_books import (
     table_datastruct,
 )
 from quantized.io._cansas_meta import entry_metadata, normalise_unit
+from quantized.io._cansas_pixels import position_pixels
 from quantized.io._hdf5_walk import (
     Budget,
     attr_str,
@@ -309,13 +310,28 @@ def _map(
             extras += [(stem[k], comp[k], _unit(dset)) for k in (0, 1)]
         else:
             budget.notes.append(f"{where}: {name!r} {arr.shape} is not on the grid; not imported.")
-    ny, nx = shape
-    xs, ys, dev, flip = regular_axes(qx, qy)
+    placed = position_pixels(where, qx, qy, z, extras)
+    qx, qy, z, extras = placed.qx, placed.qy, placed.z, placed.extras
+    if placed.note:
+        budget.notes.append(placed.note)
+        meta = {**meta, "q_unpositioned_pixels": placed.count}
+    ny, nx = z.shape
+    if placed.count and not placed.blanked:  # name the sheet by what it now holds
+        leaf = str(meta["hdf5_path"]).rstrip("/").rsplit("/", 1)[-1]
+        meta = {**meta, "sheet_name": f"2-D, {ny} x {nx} ({leaf})"}
+    if placed.blanked:  # blank Q cannot be judged: scattered, per pixel
+        xs, ys, dev, flip = None, None, float("nan"), False
+    else:
+        xs, ys, dev, flip = regular_axes(qx, qy)
     meta = {**meta, "nexus_axes": axes or ["Q", "Q"], "x_column_name": "Qx", "x_column_unit": ux}
     if xs is not None and ys is not None:
         if flip:
             z, extras = z.T, [(n, a.T, u) for n, a, u in extras]
         meta.update(q_grid="regular", q_grid_max_deviation_pixels=round(dev, 4))
+        budget.notes.append(
+            f"{where}: Qx / Qy axes are each column's / row's mean Q; pixel positions are up to "
+            f"{dev:.2f} pixel from the axis shown (limit {REGULAR_TOL})."
+        )
         if flip:
             meta["q_grid_transposed"] = True
         ds = grid_map_datastruct(
@@ -331,12 +347,16 @@ def _map(
             units=[*ds.units, *[u for _, _, u in extras]],
             metadata=dict(ds.metadata),
         )
-    shown = "no consistent axis" if not np.isfinite(dev) else f"{dev:.2f} pixel pitches off an axis"
-    budget.notes.append(
-        f"{where}: Q grid is curved or tilted ({shown}; limit {REGULAR_TOL}), so no regular "
-        "axis is invented: each pixel keeps its own Qx, Qy (scattered map, regridded for display)."
-    )
-    meta.update(q_grid="per-pixel", is2D=True, map_shape=[ny, nx])
+    if not placed.blanked:
+        shown = (
+            "no consistent axis" if not np.isfinite(dev) else f"{dev:.2f} pixel pitches off an axis"
+        )
+        budget.notes.append(
+            f"{where}: Q grid is curved or tilted ({shown}; limit {REGULAR_TOL}), so no regular "
+            "axis is invented: each pixel keeps its own Qx, Qy "
+            "(scattered map, regridded for display)."
+        )
+    meta.update(q_grid="per-pixel", is2D=True, map_shape=[ny, nx], map_mask_gaps=True)
     if np.isfinite(dev):
         meta["q_grid_max_deviation_pixels"] = round(dev, 3)
     rows = np.column_stack([qx.ravel(), qy.ravel(), z.ravel(), *[a.ravel() for _, a, _ in extras]])
