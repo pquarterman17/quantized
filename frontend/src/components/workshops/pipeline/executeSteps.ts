@@ -12,6 +12,7 @@ import { fitSpecFromStepParams } from "../../../lib/fitStepDecode";
 import { templateFitRequest } from "../../../lib/fitTemplateReplay";
 import { sanitizeFitTemplate } from "../../../lib/fitTemplates";
 import { statsVersionField } from "../../../lib/fitStatsVersion";
+import { peakRangeNotes } from "../../../lib/fitPeakNotes";
 import { dyForFit, weightRequestFields } from "../../../lib/fitweights";
 import { validateExpression, type PipelineStep } from "../../../lib/pipeline";
 import { analysisData } from "../../../lib/rowstate";
@@ -54,6 +55,19 @@ export interface ExecuteResult {
    *  which nothing should be reading any more once a later step consumed
    *  them. Empty when no transform step ran at all. */
   lastOutputs: string[];
+}
+
+/** A fit step's log entry. A fit that did not converge (exitFlag 0: its own `warnings` say why) or whose peak is
+ *  not where the data are (`peakRangeNotes`, lib/fitPeakNotes.ts: the fit converged, only its meaning is in
+ *  doubt) is a WARNING saying so in those words, never a clean "ok"; the numbers are kept either way. */
+function fitLog(r: CalcResult, note: string): StepLogEntry {
+  const said: string[] = [];
+  if (r.exitFlag === 0) {
+    const why = Array.isArray(r.warnings) ? r.warnings.filter((w): w is string => typeof w === "string").join("; ") : "";
+    said.push(`the fit did not converge${why ? `: ${why}` : ""}`);
+  }
+  said.push(...peakRangeNotes(r).map((n) => n.text));
+  return said.length ? { status: "warn", note: `${note} - flagged: ${said.join(" ")}` } : { status: "ok", note };
 }
 
 /** Cancellation carries the exact derived datasets created before the abort,
@@ -199,7 +213,7 @@ export async function executeSteps(
             fits.push(r);
             fitTargets.push(target);
             const r2 = typeof r.R2 === "number" ? ` R²=${r.R2.toFixed(4)}` : "";
-            log[step.id] = { status: "ok", note: `fit${r2}${notes.map((n) => ` (${n})`).join("")}` };
+            log[step.id] = fitLog(r, `fit${r2}${notes.map((n) => ` (${n})`).join("")}`);
             break;
           }
           const spec = fitSpecFromStepParams(step.params);
@@ -257,7 +271,7 @@ export async function executeSteps(
           fits.push(r);
           fitTargets.push(target);
           const r2 = typeof r.R2 === "number" ? ` R²=${r.R2.toFixed(4)}` : "";
-          log[step.id] = { status: "ok", note: `fit${r2}${wnote}${gapNote}` };
+          log[step.id] = fitLog(r, `fit${r2}${wnote}${gapNote}`);
           break;
         }
         case "transform": {

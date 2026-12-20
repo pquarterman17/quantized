@@ -27,8 +27,11 @@ import {
   templateSummaryX,
   toTemplate,
   type AnalysisTemplate,
+  batchReportLines,
   type BatchRow,
 } from "../../../lib/template";
+import { noteTemplateLoaded } from "../../../lib/pipelineSource";
+import type { MatchBy } from "../../../lib/recipeBatchBind";
 import { deriveExpectations } from "../../../lib/recipeExpect";
 import { canonicalJson } from "../../../lib/canonicalJson";
 import { definitionKey } from "../../../lib/templatesProject";
@@ -57,12 +60,14 @@ export interface SaveRecipeOptions {
 export interface TemplatesState {
   templates: AnalysisTemplate[];
   batch: BatchProgress | null;
+  /** The last batch's per-file reasons (failed, flagged, notes); kept until the next batch starts. */
+  report: string[] | null;
   saveCurrent: (name: string, recipe?: SaveRecipeOptions) => Promise<string | null>;
   load: (name: string) => void;
   remove: (name: string) => void;
   exportFile: (name: string) => void;
   importFile: (file: File) => Promise<string | null>;
-  runBatch: (name: string, files: File[], xChoice?: SummaryXChoice) => Promise<void>;
+  runBatch: (name: string, files: File[], xChoice?: SummaryXChoice, matchBy?: MatchBy) => Promise<void>;
 }
 
 /** The declared outputs for a step list: the LAST fit step's parameter names
@@ -88,9 +93,16 @@ function sameStepDefinition(a: readonly PipelineStep[], b: readonly PipelineStep
   });
 }
 
+/** The summary sheet's Notes (Inspector Notes card): the per-file reasons, so they are readable where the summary is. */
+function notesOf(rows: readonly BatchRow[]): { notes?: string } {
+  const lines = batchReportLines(rows);
+  return lines.length ? { notes: lines.join("\n") } : {};
+}
+
 export function useTemplates(): TemplatesState {
   const [templates, setTemplates] = useState<AnalysisTemplate[]>(() => loadTemplates());
   const [batch, setBatch] = useState<BatchProgress | null>(null);
+  const [report, setReport] = useState<string[] | null>(null);
   const loadSteps = useApp((s) => s.loadSteps);
   const recordHistory = useApp((s) => s.recordHistory);
   const addDataset = useApp((s) => s.addDataset);
@@ -126,6 +138,7 @@ export function useTemplates(): TemplatesState {
       const t = loadTemplates().find((x) => x.name === name);
       if (!t) return;
       recordUse({ kind: "analysis", scope: "global", id: t.name });
+      noteTemplateLoaded(t.name, t.expects); // even when already loaded: the run binds to ITS recorded input
       // Loading from storage deliberately remints step ids. Compare the
       // scientific/script definition, not those transient identities.
       if (sameStepDefinition(useApp.getState().macroSteps, t.steps)) {
@@ -182,10 +195,11 @@ export function useTemplates(): TemplatesState {
   }, []);
 
   const runBatch = useCallback(
-    async (name: string, files: File[], xChoice: SummaryXChoice = INDEX_X) => {
+    async (name: string, files: File[], xChoice: SummaryXChoice = INDEX_X, matchBy: MatchBy = "name") => {
       const t = loadTemplates().find((x) => x.name === name);
       if (!t || files.length === 0) return;
       setPipelineRunning(true);
+      setReport(null);
       setBatch({ done: 0, total: files.length, current: files[0].name, failures: [] });
       const rows: BatchRow[] = [];
       const failures: string[] = [];
@@ -208,7 +222,7 @@ export function useTemplates(): TemplatesState {
               const input = useApp.getState().datasets.find((d) => d.id === importedId);
               if (input) importedInputs.set(importedId, input);
               // Shared core: steps + output extraction + the per-file #36 report.
-              const row = await runTemplateOnDataset(t, importedId, file.name, signal);
+              const row = await runTemplateOnDataset(t, importedId, file.name, signal, { matchBy });
               rows.push(row);
               if (row.failed) failures.push(file.name);
               // This file is complete. A later Cancel keeps completed files;
@@ -240,16 +254,20 @@ export function useTemplates(): TemplatesState {
             id: nextDatasetId(),
             name: `${t.name} summary (${rows.length} files)`,
             data: summaryDataset(t.name, t.outputs.length ? t.outputs : ["R2"], rows, xChoice, imported()),
+            ...notesOf(rows),
           });
         });
         if (completed) {
           const blank = templateSummaryX(rows, xChoice).missing;
+          const how = [...new Set(rows.flatMap((r) => (r.matching && r.matching !== "name" ? [r.matching] : [])))];
           toast(
             (failures.length
-              ? `batch done — ${failures.length}/${files.length} file(s) flagged`
+              ? `batch done — ${failures.length}/${files.length} file(s) failed`
               : `batch done — ${files.length} file(s)`)
+              + (rows.some((r) => r.flagged) ? `; ${rows.filter((r) => r.flagged).length} fit(s) flagged, see the summary` : "")
+              + (how.length ? `; columns matched by ${how.join(" / ")}` : "")
               + (blank.length ? `; X left blank for ${blank.length}: ${blank.join("; ")}` : ""),
-            failures.length || blank.length ? "danger" : undefined,
+            failures.length || blank.length || rows.some((r) => r.flagged) ? "danger" : undefined,
           );
         } else {
           // Completed files are real, useful work. Keep them and make their
@@ -259,6 +277,7 @@ export function useTemplates(): TemplatesState {
               id: nextDatasetId(),
               name: `${t.name} summary (${rows.length}/${files.length}, cancelled)`,
               data: summaryDataset(t.name, t.outputs.length ? t.outputs : ["R2"], rows, xChoice, imported()),
+              ...notesOf(rows),
             });
           }
           const blank = rows.length ? templateSummaryX(rows, xChoice).missing : [];
@@ -269,6 +288,7 @@ export function useTemplates(): TemplatesState {
           );
         }
       } finally {
+        setReport(batchReportLines(rows));
         setPipelineRunning(false);
         setBatch(null);
       }
@@ -276,5 +296,5 @@ export function useTemplates(): TemplatesState {
     [addDataset, setPipelineRunning],
   );
 
-  return { templates, batch, saveCurrent, load, remove, exportFile, importFile, runBatch };
+  return { templates, batch, report, saveCurrent, load, remove, exportFile, importFile, runBatch };
 }

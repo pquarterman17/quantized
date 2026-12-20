@@ -17,7 +17,7 @@ import { useApp } from "../../../store/useApp";
 import ToolWindow from "../../overlays/ToolWindow";
 import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
-import { Button, StatusDot } from "../../primitives";
+import { Button, Select, StatusDot } from "../../primitives";
 import StepEditor from "./StepEditor";
 import TemplatesSection from "./TemplatesSection";
 import ProposedPipelineResult from "./ProposedPipelineResult";
@@ -261,6 +261,17 @@ export default function PipelinePanel() {
         >
           {p.running ? `Running ${Object.keys(p.runLog).length}/${p.steps.length}…` : `Run on ${p.active?.name ?? "…"}`}
         </Button>
+        <label className="qzk-field-lbl" style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          Match columns by
+          <Select
+            aria-label="Match columns by (pipeline run)"
+            title="Used when this sheet is not the one the steps were recorded on. name: the columns the steps read must be there by name and unit, or the run is refused. position: the recorded positions, names not compared (units still are)"
+            options={[{ value: "name", label: "name (default)" }, { value: "position", label: "position" }]}
+            value={p.matchBy}
+            disabled={p.running}
+            onChange={(e) => p.setMatchBy(e.target.value === "position" ? "position" : "name")}
+          />
+        </label>
         <span style={{ flex: 1 }} />
         <Button
           size="sm"
@@ -276,6 +287,13 @@ export default function PipelinePanel() {
           Export script
         </Button>
       </div>
+
+      {p.refusal && (
+        <div className="qzk-pipeline-alert" role="alert" aria-label="Run refused">
+          Not run on {p.active?.name}: {p.refusal}. Nothing has been changed.
+        </div>
+      )}
+      {p.bindNotes.length > 0 && !p.refusal && <div className="qzk-ds-meta" role="note" aria-label="Column matching">{p.bindNotes.join("; ")}</div>}
 
       {p.lastRun && (
         <section className={`qzk-pipeline-result${p.lastRun.failed ? " qzk-pipeline-result-failed" : ""}`} aria-label="Last pipeline run">

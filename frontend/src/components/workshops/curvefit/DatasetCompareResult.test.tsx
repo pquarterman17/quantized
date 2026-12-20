@@ -77,4 +77,11 @@ describe("DatasetCompareResult", () => {
     expect(screen.getByText(/Reject one shared value of m/)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("shows a peak-range note once even when both fits carry it", () => {
+    const note = { code: "peak-centre-outside-range", peak: null, param: "x₀", value: 343, lo: 0, hi: 10, dataset: 1, text: "Dataset 2: the peak is not in the data." };
+    render(<DatasetCompareResult comparison={{ ...BASE, sharedFit: { peakRangeNotes: [note] } as never, separateFit: { peakRangeNotes: [note] } as never }} />);
+    expect(screen.getAllByText("Dataset 2: the peak is not in the data.")).toHaveLength(1);
+    expect(screen.getByText(/Reject one shared value of m/)).toBeInTheDocument(); // the verdict is untouched
+  });
 });

@@ -126,6 +126,14 @@ def _parser() -> argparse.ArgumentParser:
         default=[],
         help="background file: one per background-subtraction step, in step order",
     )
+    p.add_argument(
+        "--match",
+        choices=("name", "position"),
+        default="name",
+        help="how each input's columns are matched to the recipe's: name (default: recorded "
+        "name and unit at the recorded position, else the input fails) or position (names not "
+        "compared, units still are)",
+    )
     p.add_argument("--overwrite", action="store_true", help="replace existing outputs")
     return p
 
@@ -208,7 +216,7 @@ def run_command(argv: list[str]) -> int:
         entry: dict[str, Any] = {"input": str(path), "outputs": []}
         written: list[Path] = []
         try:
-            run = run_recipe(recipe, qz.load(path), backgrounds=backgrounds)
+            run = run_recipe(recipe, qz.load(path), backgrounds=backgrounds, match=args.match)
             fig = (
                 _figure(run.data, f"{recipe.name} - {path.name}", args.figures)
                 if args.figures

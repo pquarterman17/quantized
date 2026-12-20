@@ -70,6 +70,7 @@ def _obstacles(fig: Any, renderer: Any) -> list[Box]:
         for axis in (ax.xaxis, ax.yaxis):
             axis.get_tightbbox(renderer)  # lays the numbers and the title out where they are drawn
             texts = [axis.label] if axis.label.get_visible() else []
+            texts.append(axis.get_offset_text())  # the x10^4 multiplier is text a letter must clear
             for tick in axis._update_ticks():
                 texts += [tick.label1, tick.label2]
                 out += _tick_marks(axis, tick, renderer)
@@ -142,7 +143,8 @@ def _cost(box: Box, obstacles: list[Box], curves: list[Any], gap: float) -> floa
     # a drawn line is as wide as its stroke: a curve passing within the gap brushes the letter
     reach = 2.0 * gap  # stroke width and marker radius
     wide = (box[0] - reach, box[1] - reach, box[2] + reach, box[3] + reach)
-    return area + ((box[2] - box[0]) * (box[3] - box[1]) if _crosses(wide, curves) else 0.0)
+    # a thin line under a letter is a lesser fault than the letter on a number or a multiplier
+    return area + (0.3 * (box[2] - box[0]) * (box[3] - box[1]) if _crosses(wide, curves) else 0.0)
 
 
 def letters_collide(fig: Any) -> bool:
@@ -197,6 +199,9 @@ def clear_auto_labels(fig: Any) -> None:
         for x in (left_x, right_x):  # down each side of the frame, nearest the corner first
             corners += [(x, frame[3] - py - k * h / 2.0) for k in range(steps)]
         corners.append((frame[0], frame[3] + gap + h))  # above the frame's left edge
+        if touched:  # beside, or above, what it touches (a multiplier over the frame's corner)
+            corners.append((max(o[2] for o in touched) + gap, cur[3]))
+            corners.append((cur[0], max(o[3] for o in touched) + gap + h))
         best: tuple[float, float] | None = None
         best_cost = start
         for x, top in corners:

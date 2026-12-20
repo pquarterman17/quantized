@@ -6,6 +6,7 @@ import { Button } from "../../primitives";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { fmtNum as fmt } from "../../../lib/format";
 import FitConvergenceWarning from "./FitConvergenceWarning";
+import FitPeakRangeNote from "./FitPeakRangeNote";
 import { globalFitTable } from "../../../lib/fitTableLayer";
 import FitTableControls from "./FitTableControls";
 import { resultRows } from "./globalFitData";
@@ -20,6 +21,7 @@ export default function GlobalFitResults({ s }: { s: GlobalFitState }) {
     <div style={{ marginTop: 10 }}>
       {s.stale && <OutOfDateNote block>the series, shared parameters, start / bound table, weighting or data changed after this fit. Fit again to plot, report or export it.</OutOfDateNote>}
       <FitConvergenceWarning result={{ exitFlag: fit.exitFlag, warnings: fit.warnings }} />
+      <FitPeakRangeNote result={fit} />
       <div style={{ maxHeight: 220, overflowY: "auto", marginTop: 6 }}>
         <table className="qz-table" aria-label="Global fit parameters">
           <thead>

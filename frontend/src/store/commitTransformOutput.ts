@@ -105,7 +105,7 @@ export async function commitTransformOutput(
   });
   if (outcome.kind === "refused") throw new Error(outcome.reason);
   // "Repeat last action": this commit path (Resample, Average, Dataset math, joins, SIMS, sigop) re-runs itself.
-  const repeat = repeatableTransform(s, p, c.preview.title, (st, q, id) => commitTransformOutput(st, q as CommittableTransform, id));
+  const repeat = repeatableTransform(s, p, c.preview.title, (st, q, id) => commitTransformOutput(st, q as CommittableTransform, id), primary);
   if (repeat) rememberRepeat(repeat);
   const outputs = [{ id: outcome.outputId, key: "" }];
   if (outcome.kind === "existing") {

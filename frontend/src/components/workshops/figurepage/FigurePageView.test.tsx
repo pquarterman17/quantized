@@ -46,6 +46,7 @@ function pageState(over: Record<string, unknown> = {}) {
     setGrid: vi.fn(),
     slots: [],
     labels: [],
+    renderNotes: [],
     sourceStatuses: [],
     selected: null,
     setSelected: vi.fn(),
@@ -127,5 +128,18 @@ describe("FigurePageView page-wide greyscale control (P3.3)", () => {
     expect(box).toBeChecked();
     fireEvent.click(box);
     expect(setGreyscale).toHaveBeenCalledWith(false);
+  });
+});
+
+describe("FigurePageView render notes", () => {
+  it("says beside the preview what the render could not fit, naming the panels", () => {
+    const note = "The numbers or titles of panel (a) and panel (b) overlap (the panels stand side by side).";
+    renderView({ preview: "data:image/png;base64,AA==", renderNotes: [note] });
+    expect(screen.getByTestId("figurepage-render-notes").textContent).toContain("panel (a) and panel (b)");
+  });
+
+  it("shows nothing when the render had nothing to report", () => {
+    renderView({ preview: "data:image/png;base64,AA==" });
+    expect(screen.queryByTestId("figurepage-render-notes")).toBeNull();
   });
 });

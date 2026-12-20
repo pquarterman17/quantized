@@ -131,6 +131,8 @@ export interface PagePanel {
   /** Where this panel stands: under `layout.placement === "free"` (every panel), or when `pinned`; otherwise ignored, so a grid
    *  page may hold a stale `rect` that changes nothing. */
   rect?: PageRect;
+  /** `rect` is the app's default box, never moved by the user (additive, no version bump): the export may fit the frame to its text. */
+  rectAuto?: true;
   /** This panel stands at its `rect` while the others keep their grid cells. Written only as `true` (gated at v13: PAGE_PINNED). */
   pinned?: true;
   /** The group letter ("A", "B", ...) this panel shares its X / Y axis range with. Gated at v13 (PAGE_LINK_GROUP). */
@@ -222,6 +224,7 @@ function sanitizePagePanel(value: unknown): PagePanel {
     ...(ok(sp.rows) && ok(sp.cols) ? { span: { rows: sp.rows, cols: sp.cols } } : {}),
     ...(isObject(value.block) ? { block: value.block } : {}),
     ...(isPageRect(value.rect) ? { rect: [...value.rect] as PageRect } : {}),
+    ...(isPageRect(value.rect) && value.rectAuto === true ? { rectAuto: true as const } : {}),
     ...(value.pinned === true ? { pinned: true as const } : {}),
     ...(isLinkGroup(value.linkX) ? { linkX: value.linkX } : {}),
     ...(isLinkGroup(value.linkY) ? { linkY: value.linkY } : {}),

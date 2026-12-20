@@ -83,3 +83,12 @@ describe("free placement rules", () => {
     expect(freeSlotLabels(same, "(a)", 1, 2, false)).toEqual(["(a)", "(b)"]);
   });
 });
+
+describe("rect_auto: which boxes the export may fit to their text", () => {
+  it("is sent for a default box (no rect, or a rect the app gave) on a free page, never for one the user placed", () => {
+    expect(panelPlaceFields(fig(), 0, 1, 2, true).rect_auto).toBe(true);
+    expect(panelPlaceFields(fig({ rect: [0.1, 0.1, 0.3, 0.3], rectAuto: true }), 0, 1, 2, true).rect_auto).toBe(true);
+    expect(panelPlaceFields(fig({ rect: [0.1, 0.1, 0.3, 0.3] }), 0, 1, 2, true).rect_auto).toBeUndefined(); // a saved page's rect: placed
+    expect(panelPlaceFields(fig({ rect: [0.1, 0.1, 0.3, 0.3], rectAuto: true }), 0, 1, 2, false).rect_auto).toBeUndefined(); // grid page
+  });
+});

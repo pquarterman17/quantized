@@ -25,7 +25,8 @@
 
 import type { AppState } from "../store/useApp";
 import type { RepeatEntry } from "./lastAction";
-import { replayRefusal } from "./repeatGuards";
+import { meaningRefusal, replayRefusal } from "./repeatGuards";
+import type { Dataset } from "./types";
 import { refsOf } from "./transformStepText";
 import type { DatasetRef, TransformParams } from "./transformRun";
 
@@ -71,6 +72,8 @@ export function repeatableTransform(
   p: TransformParams,
   title: string,
   run: Runner,
+  /** The dataset the step was just run on: a repeat refuses a target whose columns are not the same quantities. */
+  source?: Dataset | null,
 ): RepeatEntry | null {
   const refs = refsOf(p);
   const eligible = refs.length === 0 ? SINGLE_OPS.has(p.op) : SINGLE_OPS.has(p.op) || MULTI_OPS.has(p.op);
@@ -86,7 +89,7 @@ export function repeatableTransform(
       if (refs.length === 0) {
         for (const id of ids) {
           const ds = st.datasets.find((d) => d.id === id);
-          const why = ds && replayRefusal(p, ds);
+          const why = ds && (replayRefusal(p, ds) ?? meaningRefusal(p, source, ds));
           if (why) throw new Error(`${why}; nothing was created`);
         }
         // skipDuplicate: repeating on the same data with the same settings must not make a twin.
