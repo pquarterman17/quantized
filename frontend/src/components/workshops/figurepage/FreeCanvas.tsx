@@ -13,15 +13,18 @@ import { defaultRect, gridLines, isPinned, roundRect, slotRect, snapMoveToGrid, 
 const SNAP_PX = 6;
 const NUDGE = 0.01; // 1 % of the page; Shift five times as far
 
+// Handles sit INSIDE the (clipping) panel so the whole square is drawn and can be pressed; a half outside it was clipped away.
+// On a tiny panel they shrink to a quarter of its side, so the body stays reachable.
+const MID = "calc(50% - min(4px, 12.5%))";
 const HANDLES: { edges: Edge[]; style: CSSProperties; cursor: string }[] = [
-  { edges: ["l", "t"], style: { left: -4, top: -4 }, cursor: "nwse-resize" },
-  { edges: ["t"], style: { left: "calc(50% - 4px)", top: -4 }, cursor: "ns-resize" },
-  { edges: ["r", "t"], style: { right: -4, top: -4 }, cursor: "nesw-resize" },
-  { edges: ["r"], style: { right: -4, top: "calc(50% - 4px)" }, cursor: "ew-resize" },
-  { edges: ["r", "b"], style: { right: -4, bottom: -4 }, cursor: "nwse-resize" },
-  { edges: ["b"], style: { left: "calc(50% - 4px)", bottom: -4 }, cursor: "ns-resize" },
-  { edges: ["l", "b"], style: { left: -4, bottom: -4 }, cursor: "nesw-resize" },
-  { edges: ["l"], style: { left: -4, top: "calc(50% - 4px)" }, cursor: "ew-resize" },
+  { edges: ["l", "t"], style: { left: 0, top: 0 }, cursor: "nwse-resize" },
+  { edges: ["t"], style: { left: MID, top: 0 }, cursor: "ns-resize" },
+  { edges: ["r", "t"], style: { right: 0, top: 0 }, cursor: "nesw-resize" },
+  { edges: ["r"], style: { right: 0, top: MID }, cursor: "ew-resize" },
+  { edges: ["r", "b"], style: { right: 0, bottom: 0 }, cursor: "nwse-resize" },
+  { edges: ["b"], style: { left: MID, bottom: 0 }, cursor: "ns-resize" },
+  { edges: ["l", "b"], style: { left: 0, bottom: 0 }, cursor: "nesw-resize" },
+  { edges: ["l"], style: { left: 0, top: MID }, cursor: "ew-resize" },
 ];
 
 interface Drag { i: number; edges: Edge[] | null; x0: number; y0: number; start: PageRect; now: PageRect }
@@ -144,7 +147,7 @@ export default function FreeCanvas({ rows, cols, slots, labels, selected, free, 
             <span style={{ color: "var(--text-dim)", whiteSpace: "nowrap" }}>{slot.source.name}</span>
             {sel && HANDLES.map((h) => (
               <span key={h.edges.join("")} data-handle={h.edges.join("")} onPointerDown={(e) => down(e, i, h.edges, rect)}
-                style={{ position: "absolute", width: 8, height: 8, background: "var(--accent)", cursor: h.cursor, ...h.style }} />
+                style={{ position: "absolute", width: "min(8px, 25%)", height: "min(8px, 25%)", background: "var(--accent)", cursor: h.cursor, ...h.style }} />
             ))}
           </div>
         );
