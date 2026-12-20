@@ -26,7 +26,7 @@ import { peakBinding, peakInputs, peakTableMatchesInputs, type PeakInputs } from
 import { showTogetherCurve } from "./peakFitCurve";
 import { runFitEach } from "./peakFitEach";
 import { planFind } from "./peakXrd";
-import { fitLines, refusalFor } from "./peakSource";
+import { fitLines, refusalFor, stickNote } from "./peakSource";
 import { usePeakKa2Pref } from "../../../store/peakKa2Pref";
 import { usePeakXrdSearch } from "../../../store/peakXrdSearch";
 import { usePeakWeightPref } from "../../../store/peakWeightPref";
@@ -56,6 +56,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
   const [fitResult, setFitResult] = useState<MultiFitResult | null>(null);
   const [review, setReview] = useState<PeakReview | null>(null);
   const [rejected, setRejected] = useState<RejectedPeak[]>([]);
+  const [emptyNote, setEmptyNote] = useState<string | null>(null); // why a find listed nothing, when the data say so
   const [xrdInfo, setXrdInfo] = useState<XrdSourceInfo | null>(null); // the source lines the XRD search used
   const [direction, setDirection] = useState<DirectionChoice | null>(null); // which way the search looked, and why
   const point = find?.params.point ?? "auto";
@@ -92,7 +93,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
     clearDetectedPeaks();
     setError(null);
     setFitResult(null);
-    setReview(null); setRejected([]); setXrdInfo(null); setDirection(null);
+    setReview(null); setRejected([]); setEmptyNote(null); setXrdInfo(null); setDirection(null);
     setFitError(null);
     setFitting(false);
     if (!activeId) {
@@ -141,6 +142,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
           () => (plan.path === "/api/peaks/find" ? findPeaks(findBody) : findXrdPeaks(findBody as FindXrdBody)));
         if (cancelled) return;
         setRejected(res.rejected ?? []);
+        setEmptyNote(res.peaks.length === 0 ? stickNote(ds.data.metadata, x, y) : null);
         setXrdInfo(res.source ? { source: res.source, ka2: res.ka2 ?? null } : null);
         setDirection(choice);
         setFoundPeaks(res.peaks, { x, y, fullX, background: res.background, binding: peakBinding(inputs), direction: choice.direction });
@@ -304,7 +306,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
   });
 
   return {
-    active, peaks, rejected, xrdInfo, direction, busy, error, fitResult, review: review?.fingerprint === fitFingerprint(fitResult?.peaks) ? review : null,
+    active, peaks, rejected, emptyNote, xrdInfo, direction, busy, error, fitResult, review: review?.fingerprint === fitFingerprint(fitResult?.peaks) ? review : null,
     peakTable: activeTable, toggleExcluded, editFittedPeak, removeFittedPeaks,
     addDetectedPeakAt, removeDetectedPeaks,
     fitting, fitError, fitOutOfDate, fitTogether, fitEach, labelPeaks,
