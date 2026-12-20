@@ -278,6 +278,8 @@ def _draw_table(host: Any, spec: Mapping[str, Any], ov: Mapping[str, Any]) -> An
             *box, size = table_box(host, cells, spec["at"], _TEXT_SIZE, header)
     table = host.table(cellText=cells, cellLoc="center", bbox=box)
     table._qz_auto = auto  # an app-placed table is moved off what the final layout put under it
+    inside = bool(spec.get("inside"))  # a page grid's: kept in its panel, never beside it
+    table._qz_inside = inside
     table.auto_set_font_size(False)
     table.set_fontsize(size)
     fit_columns(host, table, cells, size, header)
@@ -292,7 +294,7 @@ def _draw_table(host: Any, spec: Mapping[str, Any], ov: Mapping[str, Any]) -> An
     rect = page_pad_rect(ov)
     start = size if clear else _TEXT_SIZE  # the size it was drawn at, or the one to try beside
     page_right = rect[2] if rect else 1.0
-    defer_beside(host.figure, host, table, cells, header, start, page_right, not clear)
+    defer_beside(host.figure, host, table, cells, header, start, page_right, not clear and not inside)
     return table
 
 

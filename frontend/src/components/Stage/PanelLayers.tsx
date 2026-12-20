@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type uPlot from "uplot";
 
 import { breakPanelsOf, facetPanelsOf, spatialPanelsOf, type Composition } from "../../lib/composition";
-import { sanitizeLayers } from "../../lib/graphLayers";
+import { sanitizeLayers, type GraphLayer } from "../../lib/graphLayers";
 import { leftOutNote, planLayers, type ViewPanels } from "../../lib/layerPanels";
 import { effectiveChannels } from "../../lib/plotdata";
 import { useActiveDataset, useApp } from "../../store/useApp";
@@ -100,10 +100,13 @@ export default function PanelLayers({ plots, composition, facetCount, onNote }: 
     if (!r) refs.set(slot, (r = panelRef(latest, slot)));
     return r;
   };
-  // The stage has ONE beside / legend decision: the first panel that holds an app-placed table takes part in it.
-  const tables = plan.placed.filter((p) => p.layer.kind === "table" && p.layer.auto);
-  const owner = tables.length ? Math.min(...tables.map((p) => p.panel)) : -1;
-  const asked = useMemo(() => plan.placed.filter((p) => p.panel === owner).map((p) => p.layer), [plan, owner]);
+  // Every panel decides its own tables (beside it, and clear of its legend); the panels narrow together by the widest room asked. A page
+  // grid never stands a table beside a panel: its export keeps it inside (`inside` on the wire), as this does.
+  const byPanel = useMemo(() => {
+    const m = new Map<number, GraphLayer[]>();
+    for (const p of plan.placed) m.set(p.panel, [...(m.get(p.panel) ?? []), p.layer]);
+    return m;
+  }, [plan]);
   const row = view?.kind === "break" || view?.kind === "stack";
   return (
     <>
@@ -111,11 +114,11 @@ export default function PanelLayers({ plots, composition, facetCount, onNote }: 
         <GraphLayerBox
           key={p.layer.id}
           layer={p.layer}
-          layers={p.panel === owner ? asked : []}
+          layers={byPanel.get(p.panel) ?? []}
           datasets={datasets}
           plotRef={refFor(p.panel)}
           bg={bg}
-          inPanel={{ row: !!row && p.panel === owner, beside: p.panel === owner && view?.kind !== "grid", locked: p.layer.kind !== "table" }}
+          inPanel={{ row, beside: view?.kind !== "grid", locked: p.layer.kind !== "table" }}
         />
       ))}
       {note ? (

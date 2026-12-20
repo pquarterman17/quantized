@@ -18,7 +18,22 @@ const EPS = 1e-6;
 
 /** The box an auto table is drawn in on a plot frame of `frame` px: `at` itself while its text fits, else the grown box on the
  *  emptiest spot (never partly outside the frame). */
-export function autoTableAt(at: LayerAt, rows: readonly (readonly string[])[], frame: { width: number; height: number }, points?: TablePoints | null): LayerAt {
+export function autoTableAt(
+  at: LayerAt, rows: readonly (readonly string[])[], frame: { width: number; height: number }, points?: TablePoints | null,
+  /** Inset graphs and images over the plot (frame fractions [left, top, width, height]): the table keeps off them, like text. */
+  obstacles: readonly LayerAt[] = [],
+): LayerAt {
+  const base = autoTableBase(at, rows, frame, points);
+  if (obstacles.length === 0 || !onAny(base, obstacles)) return base;
+  const taken = obstacles.map(([l, t, w, h]) => [l, t, l + w, t + h] as const);
+  const placed = points && points.x.length > 0 ? fitTableAt(points.x, points.y, [base[2], base[3]], [], undefined, taken) : null;
+  return placed && !onAny(placed, obstacles) ? placed : base;
+}
+
+const onAny = (a: LayerAt, boxes: readonly LayerAt[]): boolean =>
+  boxes.some((b) => a[0] < b[0] + b[2] - EPS && a[0] + a[2] > b[0] + EPS && a[1] < b[1] + b[3] - EPS && a[1] + a[3] > b[1] + EPS);
+
+function autoTableBase(at: LayerAt, rows: readonly (readonly string[])[], frame: { width: number; height: number }, points?: TablePoints | null): LayerAt {
   if (!(frame.width > 0 && frame.height > 0) || rows.length === 0) return at;
   const [need_w, need_h] = tableSizeFor(rows, { w: frame.width, h: frame.height });
   const w = Math.max(at[2], need_w);

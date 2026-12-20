@@ -15,7 +15,7 @@ import type { TablePoints } from "../../lib/tableAutoFit";
 import { planTableAndLegend } from "../../lib/tableLegendFit";
 import { BESIDE_RELAXED_SHARE, LEGEND_FLOOR_PX } from "../../lib/tableLegendRule";
 
-interface State { key: string; at: LayerAt; k: number }
+interface State { key: string; at: LayerAt; k: number; owner: uPlot }
 const states = new WeakMap<HTMLElement, State>();
 const LEGEND = ":scope > .qzk-legend:not(.out)";
 
@@ -27,7 +27,9 @@ function clearFit(stage: HTMLElement): void {
 
 /** Give the legend its own size and place back (the table went, or stands somewhere else now). */
 export function releaseLegendFit(stage: HTMLElement | null | undefined, u?: uPlot | null): void {
-  if (!stage || !states.has(stage)) return;
+  const held = stage ? states.get(stage) : undefined;
+  if (!stage || !held) return;
+  if (u && held.owner !== u) return; // another panel's legend decision stands (a stack or row has one plot per panel)
   states.delete(stage);
   clearFit(stage);
   if (u) placeLegend(u, stage);
@@ -40,7 +42,7 @@ export function tableLegendPlan(
   // A panel's own legend (an x-break row's, drawn inside its last panel) when the stage has none of its own.
   const lg = stage.querySelector<HTMLElement>(LEGEND) ?? u.root?.parentElement?.querySelector<HTMLElement>(":scope > .qzk-legend") ?? null;
   if (!lg) {
-    releaseLegendFit(stage);
+    releaseLegendFit(stage, u);
     return { at, k: 1 };
   }
   const auto = lg.classList.contains("auto");
@@ -79,9 +81,9 @@ export function tableLegendPlan(
   if (auto) placeLegend(u, stage);
   if (plan.covers) {
     // Nothing inside the plot is clear: beside it, the plot narrower than usual, if that avoids the overlap; only then say so.
-    if (forceBeside(stage, id, BESIDE_RELAXED_SHARE)) return { at, k: 1 }; // decided again next frame, with this table beside
+    if (forceBeside(stage, u, id, BESIDE_RELAXED_SHARE)) return { at, k: 1 }; // decided again next frame, with this table beside
     sayTableCoversLegend();
   }
-  states.set(stage, { key: full, at: plan.at, k: plan.k });
+  states.set(stage, { key: full, at: plan.at, k: plan.k, owner: u });
   return { at: plan.at, k: plan.k };
 }

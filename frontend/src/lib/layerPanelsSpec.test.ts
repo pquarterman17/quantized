@@ -79,6 +79,7 @@ describe("withPageLayers (an imported page)", () => {
     const out = withPageLayers(page, [table("t")], [], panels, true);
     expect(out.spec.panels.map((p) => p.figure.overrides?.layers?.length ?? 0)).toEqual([0, 1]);
     expect(out.note).toBeNull();
+    expect(out.spec.panels[1]!.figure.overrides!.layers![0]).toMatchObject({ kind: "table", inside: true }); // never beside a page's panel
     const stat = withPageLayers(page, [table("t")], [], [panels[0]!, { ...panels[1]!, stat: {} }], true);
     expect(stat.spec.panels.every((p) => !p.figure.overrides?.layers)).toBe(true);
     expect(stat.note).toMatch(/not linked|no panel/);

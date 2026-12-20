@@ -99,7 +99,8 @@ export function withPageLayers(
     placed: planned.placed.filter((p) => !panels[p.panel]?.stat),
     leftOut: [...planned.leftOut, ...onStat.map(({ index, layer }) => ({ index, layer, why: "a statistics panel draws no layers" }))],
   };
-  const lists = panelLayers(wire, sane, view).lists.map((l, i) => (panels[i]?.stat ? [] : l));
+  // a page's panels sit at their own positions: the table stays in its panel, on the screen and in the file (never beside it)
+  const lists = panelLayers(wire, sane, view).lists.map((l, i) => (panels[i]?.stat ? [] : l.map((w) => (w.kind === "table" ? { ...w, inside: true as const } : w))));
   const next = spec.panels.map((p, i) => {
     const own = lists[i] ?? [];
     return own.length ? { ...p, figure: { ...p.figure, overrides: { ...p.figure.overrides, layers: own } } } : p;

@@ -254,6 +254,7 @@ def place_beside_tables(fig: Any) -> None:
     if not entries:
         return
     waiting = []
+    stay: list[Any] = []  # app-placed, kept inside (a page grid's), with no clear place left
     for host, table, cells, header, size, pr, beside in entries:
         if not beside:
             auto = bool(getattr(table, "_qz_auto", False))
@@ -262,9 +263,14 @@ def place_beside_tables(fig: Any) -> None:
             # app-placed table no clear place that it had when it was drawn: beside, as then.
             left, bottom, w, h = (float(v) for v in table._bbox)
             if auto and box_cost(host, (left, bottom, w, h))[0] > 0:
-                beside = True
+                if getattr(table, "_qz_inside", False):
+                    stay.append((host, table, cells, header, size, pr, False))
+                else:
+                    beside = True
         if beside:
             waiting.append((host, table, cells, header, size, pr, True))
+    for host in {id(e[0]): e[0] for e in stay}.values():
+        _fall_back(fig, host, [e for e in stay if e[0] is host], None, can_beside=False)
     if not waiting:
         return
     if _single_plot(fig, waiting[0][0]):

@@ -158,8 +158,15 @@ export default function GraphLayerBox({
         }
       } else besideAtRef.current = null;
       if (layer.kind === "table" && layer.auto && !dragRef.current) {
-        const key = `${Math.round(frame.width)}x${Math.round(frame.height)}|${layer.at.join(",")}|${layer.rows.flat().join("|")}|${plotRef?.current?.data?.[0]?.length ?? 0}`;
-        if (fit?.key !== key) fit = { key, at: autoTableAt(layer.at, layer.rows, frame, plottedPoints(plotRef?.current)) };
+        // An inset graph or image over this plot (the other boxes of the stage, as shares of the frame) is text to the table: it keeps off it.
+        const obstacles = [...stage.querySelectorAll<HTMLElement>("[data-testid=graph-layer]:not([data-layer-kind=table])")].flatMap((o) => {
+          const r = o.getBoundingClientRect();
+          const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+          if (!(r.width > 0) || cx < fr.left || cx > fr.right || cy < fr.top || cy > fr.bottom) return [];
+          return [[(r.left - fr.left) / fr.width, (r.top - fr.top) / fr.height, r.width / fr.width, r.height / fr.height] as LayerAt];
+        });
+        const key = `${Math.round(frame.width)}x${Math.round(frame.height)}|${layer.at.join(",")}|${layer.rows.flat().join("|")}|${plotRef?.current?.data?.[0]?.length ?? 0}|${obstacles.map((o) => o.map((v) => Math.round(v * 200)).join(",")).join(";")}`;
+        if (fit?.key !== key) fit = { key, at: autoTableAt(layer.at, layer.rows, frame, plottedPoints(plotRef?.current), obstacles) };
         at = fit.at;
         // The table never covers the legend (lib/tableLegendFit): the table gives way first, then an app-placed legend, then the table's text.
         const first = layersRef.current.find((l) => l.kind === "table" && l.auto);

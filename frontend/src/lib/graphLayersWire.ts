@@ -43,7 +43,7 @@ export type LayerWire = (
       notice?: string;
     }
   | { kind: "image"; at: LayerAt; src: string }
-  | { kind: "table"; at: LayerAt; rows: string[][]; header: boolean; auto?: true }
+  | { kind: "table"; at: LayerAt; rows: string[][]; header: boolean; auto?: true; /** Never stands beside its panel (a page grid: the screen keeps it inside too). */ inside?: true }
 ) & { panel?: number };
 
 /** A curve slot's colour: the theme's series palette, as a hex the export

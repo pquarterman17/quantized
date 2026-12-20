@@ -224,3 +224,40 @@ def test_a_facet_layer_with_no_panel_is_said() -> None:
     fig, warns = _facet_fig([_table(auto=True, panel=None)])
     assert not _tables(fig)
     assert any("could not be placed" in w for w in warns)
+
+
+def test_an_inside_table_stays_in_its_panel_and_says_so_when_it_covers_data(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A page grid's table (``inside``) is never put beside its plot: the least-covered place, and a
+    warning, as the screen (which never stands a table beside a grid panel) does."""
+    from quantized.calc import figure_page as fp
+
+    rng = np.random.default_rng(1)
+    x = np.linspace(0, 10, 400)
+    series = [(f"s{k}", np.sin(x + k) * 2 + k * 0.3 + rng.normal(0, 0.5, 400)) for k in range(9)]
+    rows = [["Parameter", "Value"], ["A", "3.014 ± 0.010"], ["tau", "1.988 ± 0.018"],
+            ["R²", "0.99955"], ["Reduced χ²", "1.04"]]
+    layer = {"kind": "table", "at": [0.6, 0.05, 0.35, 0.3], "rows": rows, "header": True,
+             "auto": True, "inside": True}
+    panels = [
+        fp.PagePanel(x=x, series=series, row=0, col=0, overrides={"layers": [layer]}),
+        fp.PagePanel(x=x, series=series[:2], row=0, col=1),
+    ]
+    seen: dict[str, Any] = {}
+    real = fp.savefig_bytes
+
+    def spy(fig: Any, fmt: str, **k: Any) -> bytes:
+        seen["fig"] = fig
+        return real(fig, fmt, **k)
+
+    monkeypatch.setattr(fp, "savefig_bytes", spy)
+    with collect_figure_warnings() as warns:
+        fp.render_figure_page(panels, rows=1, cols=2, fmt="png", dpi=100, width_in=8.0, height_in=4.0)
+    fig = seen["fig"]
+    fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
+    tb = next(c for c in fig.axes[0].get_children() if isinstance(c, Table)).get_window_extent(rend)
+    ax = fig.axes[0].get_window_extent(rend)
+    assert tb.x1 <= ax.x1 + 1 and tb.x0 >= ax.x0 - 1, "inside its own panel, none beside it"
+    assert any("results table" in w for w in warns)
