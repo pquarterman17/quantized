@@ -14,7 +14,7 @@ __all__ = ["derived_label", "derived_labels", "unit_product", "unit_quotient"]
 
 
 def _cancelled(num: str, den: str, other: str) -> str | None:
-    """``num`` when ``num/den`` times ``other`` is just ``num`` (``other`` is ``den``): V/s * s = V."""
+    """``num`` when ``num/den`` times ``other`` is just ``num`` (``other`` is ``den``)."""
     return num if other == den else None
 
 
@@ -63,7 +63,9 @@ _DERIVED = {
 
 
 def derived_label(mode: str, y: str, x: str) -> str:
-    """The name of a derivative or integral of channel ``y`` against X ``x``: dAbsorbance/dWavelength.
+    """The name of a derivative or integral of channel ``y`` against X ``x``.
+
+    dAbsorbance/dWavelength.
     ``y`` unchanged for another mode or a blank name (nothing to differentiate)."""
     y, x = y.strip(), x.strip() or "x"
     template = _DERIVED.get(mode)
@@ -73,10 +75,13 @@ def derived_label(mode: str, y: str, x: str) -> str:
 def derived_labels(
     mode: str, labels: Sequence[str], channels: Sequence[int], metadata: Mapping[str, Any]
 ) -> list[str]:
-    """``labels`` with each of ``channels`` named by what ``mode`` made of it (dAbsorbance/dWavelength)."""
+    """``labels`` with each of ``channels`` named by what ``mode`` made of it."""
     out = list(labels)
     if mode in _DERIVED:
-        x = str(metadata.get("x_column_long") or metadata.get("x_column_name") or metadata.get("xLabel") or "")
+        x = str(
+            metadata.get("x_column_long") or metadata.get("x_column_name")
+            or metadata.get("xLabel") or ""
+        )
         for k in channels:
             out[k] = derived_label(mode, labels[k], x)
     return out

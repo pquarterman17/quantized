@@ -23,7 +23,9 @@ def _spectrum(labelled: list[int], stems: bool = True):
     (line,) = ax.plot(x, y, "o", ms=3)
     ax.set_xlim(0, 41)
     ax.set_ylim(0, 1200)
-    pts = [{"x": float(x[i]), "y": float(y[i]), "text": f"m/z {int(x[i])}", "s": 0} for i in labelled]
+    pts = [
+        {"x": float(x[i]), "y": float(y[i]), "text": f"m/z {int(x[i])}", "s": 0} for i in labelled
+    ]
     ov = {"point_labels": {"points": pts, **({"stems": [0]} if stems else {})}}
     apply_point_labels(ax, ov, [line], None)
     fig.canvas.draw()

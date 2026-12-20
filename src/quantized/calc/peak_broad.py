@@ -31,7 +31,9 @@ BROAD_SPAN_FRACTION = 0.3
 Finder = Callable[..., tuple[list[dict[str, Any]], NDArray[np.float64]]]
 
 
-def _is_band(x: NDArray[np.float64], y: NDArray[np.float64], peak: dict[str, Any], floor: float) -> bool:
+def _is_band(
+    x: NDArray[np.float64], y: NDArray[np.float64], peak: dict[str, Any], floor: float
+) -> bool:
     """A band wider than ``floor`` with both half-height edges inside the data, the data at
     each edge no higher than half the band (a flank to fall to on both sides)."""
     c, w = float(peak["center"]), float(peak["fwhm"])

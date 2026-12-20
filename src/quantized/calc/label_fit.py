@@ -51,7 +51,9 @@ def fit_labels(
         slot: tuple[float, float] | None = None
         for left in (it.ax + opts.gap, it.ax - opts.gap - it.w):  # up-right, then up-left
             box = Rect(left, top, left + it.w, top + it.h)
-            if box.left < rect.left or box.right > rect.right or box.top < rect.top or box.bottom > rect.bottom:
+            inside = rect.left <= box.left and box.right <= rect.right
+            inside = inside and rect.top <= box.top and box.bottom <= rect.bottom
+            if not inside:
                 continue
             if _crosses_stem(box, stems, opts.pad):
                 continue

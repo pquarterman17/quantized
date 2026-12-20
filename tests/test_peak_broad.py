@@ -73,7 +73,9 @@ def _controls() -> dict[str, np.ndarray]:
 def test_no_new_false_peaks_on_smooth_data(name: str) -> None:
     y = _controls()[name]
     plain, _ = find_peaks_robust(X, y, max_width_deg=0.0, waive_count_snr=10.0)
-    wide, _ = find_peaks_widening(find_peaks_robust, X, y, None, max_width_deg=0.0, waive_count_snr=10.0)
+    wide, _ = find_peaks_widening(
+        find_peaks_robust, X, y, None, max_width_deg=0.0, waive_count_snr=10.0
+    )
     assert len(wide) == len(plain)
 
 

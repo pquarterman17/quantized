@@ -9,7 +9,7 @@ this renderer's own text widths. The artist keeps its last result in ``fitted`` 
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -77,11 +77,13 @@ class FittedLabels(Artist):
         for a, (px, py) in zip(self._notes, pts, strict=True):
             prop = a.get_fontproperties()
             w = float(renderer.get_text_width_height_descent(a.get_text(), prop, False)[0])
-            items.append(PlaceItem(float(px), -float(py), w, float(prop.get_size_in_points()) * 1.2 * ppp, 0.0))
-        self.fitted = fit_labels(items, rect, FitOpts(_GAP_PT * ppp, _PAD_PT * ppp), self._stems(rect))
+            h = float(prop.get_size_in_points()) * 1.2 * ppp
+            items.append(PlaceItem(float(px), -float(py), w, h, 0.0))
+        opts = FitOpts(_GAP_PT * ppp, _PAD_PT * ppp)
+        self.fitted = fit_labels(items, rect, opts, self._stems(rect))
         for a, it, at in zip(self._notes, items, self.fitted, strict=True):
             a.set_visible(at is not None)
-            if at is not None:  # the default slot is (3, 3) pt; a left slot ends 3 pt before the point
+            if at is not None:  # default slot (3, 3) pt; a left slot ends 3 pt before the point
                 a.xyann = ((at[0] - it.ax) / ppp, _GAP_PT)
         extra = left_out_note(sum(1 for at in self.fitted if at is None))
         text = "; ".join(s for s in (self._note, extra) if s)

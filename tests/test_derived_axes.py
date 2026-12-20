@@ -31,7 +31,9 @@ def _spectrum() -> DataStruct:
         ("dlog/dlog", "dlog(Absorbance)/dlog(Wavelength)", ""),
     ],
 )
-def test_derivative_and_integral_outputs_are_named_and_given_units(mode: str, label: str, unit: str) -> None:
+def test_derivative_and_integral_outputs_are_named_and_given_units(
+    mode: str, label: str, unit: str
+) -> None:
     out = apply_corrections(_spectrum(), {"derivativeMode": mode})
     assert out.labels == (label,)
     assert out.units == (unit,)
