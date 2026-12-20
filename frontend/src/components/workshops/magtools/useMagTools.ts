@@ -39,7 +39,7 @@ import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { useReopenSeed } from "../resultcommit/useReopenSession";
 import { datasetInputsToken } from "../workbench/inputsKey";
-import { carryNote, sourceErrors, withCarriedErrors, type CarriedColumn } from "./magErrorCarry";
+import { carryNote, sourceErrors, withCarriedErrors, type CarriedColumn } from "../../../lib/derivedErrorCarry";
 import { resolveMagInputs } from "./magInputs";
 import { magChannelsExtra, reopenedMagTab } from "./magReopen";
 

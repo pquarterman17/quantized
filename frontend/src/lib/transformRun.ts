@@ -55,6 +55,7 @@ import { reviewTransform } from "./transformReview";
 import { ALGEBRA_SYMBOL, isInPlaceOp, refsOf, transformStepText } from "./transformStepText";
 import { computeSigopRanged, sigopLabel, type SigopParams } from "./transformSigop";
 import { computeSpectrogramRanged, spectrogramLabel, type SpectrogramParams } from "./transformSpectrogram";
+import { transformErrorPatch } from "./transformErrorRule";
 import { computeSims, type SimsParams } from "./transformSims";
 import { computeSimsAlign, type SimsAlignParams } from "./transformSimsAlign";
 import { computeSimsCompare, type SimsCompareParams } from "./transformSimsCompare";
@@ -430,6 +431,7 @@ export async function runTransform(
     id,
     name: c.name,
     ...c.datasetPatch,
+    ...(c.datasetPatch?.errorRoles ? {} : transformErrorPatch(p.op, primary, c.data)),
     data: stampWarnings(c.data, p.op, c.preview.warnings),
   });
   const { label, code } = transformStepText(p, primary.name);

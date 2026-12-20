@@ -6,6 +6,7 @@
 
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { timeFormatsOf } from "../../../lib/columnTimeCarry";
+import { carryRolesByLabel } from "../../../lib/transformErrorRule";
 import { planSourceLink, stampSourceLink } from "../../../lib/sourceRowLink";
 import type { Dataset } from "../../../lib/types";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
@@ -34,12 +35,14 @@ export function commitExtract(
   const linkPlan = planSourceLink(source, plan.rows);
   const data = stampSourceLink(plan.data, linkPlan.kind === "linked" ? linkPlan.link : null);
   const name = `${source.name.replace(/\.[^.]+$/, "")} (subset)`;
+  // The rows keep the columns: a bound error follows its column (dropped, and said, when it cannot be placed).
+  const errors = carryRolesByLabel(source, plan.data);
   const outcome = commitComputedOutput({
     producer: { id: "worksheet-subset", label: "Extract rows", version: 1 },
     sources: [{ id: source.id, computedOn: analysisDataFingerprint(source) }],
     settings: { rows: plan.data.time.length, of: source.data.time.length },
     xKey: null, // the rows are cut along the worksheet's own X
-    name, data, ...(options.quiet ? { quiet: true } : {}),
+    name, data, ...(errors.errorRoles ? { errorRoles: errors.errorRoles } : {}), ...(options.quiet ? { quiet: true } : {}),
     patch: { ...extractedInterval(timeFormatsOf(source), source, plan.data.time), ...options.patch }, // the rows keep the column layout: a date column stays a date column; an even X keeps its interval, the first X moved to the first extracted row
   });
   if (outcome.kind === "refused") return { status: outcome.reason, tone: "danger" };
@@ -49,5 +52,6 @@ export function commitExtract(
   }
   if (linkPlan.kind === "linked") installSourceIdentities(source.id, linkPlan.sourceMetadata); // after the commit: Undo takes the child, and the identities are inert without it
   options.onAdded?.(outcome.outputId);
-  return linkPlan.kind === "unlinked" ? { status: `${describeExtract(plan, source.data.time.length)}; ${linkPlan.reason}`, tone: "ok" } : null;
+  if (errors.note && linkPlan.kind === "linked") return { status: `added "${name}"; ${errors.note}`, tone: "ok" };
+  return linkPlan.kind === "unlinked" ? { status: `${describeExtract(plan, source.data.time.length)}; ${linkPlan.reason}${errors.note ? `; ${errors.note}` : ""}`, tone: "ok" } : null;
 }

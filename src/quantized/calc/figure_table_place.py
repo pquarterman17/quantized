@@ -104,6 +104,7 @@ def box_cost(host: Any, box: tuple[float, float, float, float]) -> BoxCost:
 
 def auto_spot(
     host: Any, size: tuple[float, float], want: tuple[float, float], *, scene: Any = None,
+    n: int = 20,
 ) -> tuple[float, float, BoxCost]:
     """(left, bottom, cost) of the cheapest place for a box of ``size`` (w, h): the wanted place
     when it costs nothing, else the cheapest on a grid over the axes (nearest to ``want`` among
@@ -114,7 +115,6 @@ def auto_spot(
     if first == (0, 0):
         return want[0], want[1], first
     best = (first, 0.0, want[0], want[1])
-    n = 20
     for i in range(n + 1):
         for j in range(n + 1):
             cl = 0.01 + max(1.0 - w - 0.02, 0.0) * i / n

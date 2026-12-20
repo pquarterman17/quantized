@@ -13,7 +13,8 @@
 // on that lazy-only sibling; R8 bundle-diet pass moved FigureSpec out of
 // api.ts itself, see api/figures.ts's own header).
 
-import { postBlob, postDownload } from "./http";
+import { toastFigureWarnings } from "./figureRenderInfo";
+import { postBlob, postDownloadHeaders } from "./http";
 import type { FigureSpec, StatplotFigureSpec } from "./figures";
 
 /** One figure-page panel (GOTO #4): a single-figure payload + its grid cell.
@@ -99,8 +100,9 @@ export interface FigurePageSpec {
 
 /** Compose N plots onto one publication page server-side and download it.
  *  `signal` — P3.4 safe-cancel-for-export (lib/exportPageCommand.ts). */
-export function exportFigurePage(body: FigurePageSpec, signal?: AbortSignal): Promise<void> {
-  return postDownload("/api/export/figure-page", body, `figure_page.${body.fmt ?? "pdf"}`, signal);
+export async function exportFigurePage(body: FigurePageSpec, signal?: AbortSignal): Promise<void> {
+  const headers = await postDownloadHeaders("/api/export/figure-page", body, `figure_page.${body.fmt ?? "pdf"}`, signal);
+  toastFigureWarnings(headers); // as the single-figure export says them: a table with no room beside its panel, ...
 }
 
 /** Render the page and return the raw image bytes — the composer UI's

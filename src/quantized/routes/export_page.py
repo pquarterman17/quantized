@@ -14,12 +14,14 @@ file (rather than joining ``routes/export_figures.py``) to respect the
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field, model_validator
 
+from quantized.calc.figure_warnings import collect_figure_warnings
 from quantized.heavy_import import heavy_imports
 from quantized.routes._errors import CALC_ERRORS_WITH_LOCK, raise_calc_error
 from quantized.routes._export_common import (
@@ -30,7 +32,7 @@ from quantized.routes._export_common import (
     _safe_name,
 )
 from quantized.routes._offloop import OffloopJSONRoute
-from quantized.routes.export_figures import FigureRequest, _figure_series
+from quantized.routes.export_figures import FIGURE_WARNINGS_HEADER, FigureRequest, _figure_series
 from quantized.routes.export_figures_axis_titles import facet_overrides, request_overrides
 from quantized.routes.export_figures_facets import _facet_panels
 from quantized.routes.export_figures_multi_y import refuse_multi_y
@@ -342,34 +344,34 @@ def export_figure_page(req: FigurePageRequest) -> Response:
             replace(p, link_x=spec.link_x, link_y=spec.link_y)
             for p, spec in zip(panels, req.panels, strict=True)
         ]
-        data = render_figure_page(
-            panels,
-            rows=req.rows,
-            cols=req.cols,
-            fmt=req.fmt,
-            style=req.style,
-            width_in=req.width_in,
-            height_in=req.height_in,
-            dpi=dpi,
-            label_format=req.label_format,
-            label_pos=req.label_pos,
-            row_gap=req.row_gap,
-            col_gap=req.col_gap,
-            link_x=req.link_x,
-            link_y=req.link_y,
-            align_labels=req.align_labels,
-            shared_axes=req.shared_axes,
-            page_legend=req.page_legend,
-            resize_mode=req.resize_mode,
-            svg_text_as_paths=req.svg_text_as_paths,
-            stack=req.stack,
-            origin_page=req.origin_page.model_dump() if req.origin_page else None,
-            background=req.background,
-        )
+        with collect_figure_warnings() as notes:
+            data = render_figure_page(
+                panels,
+                rows=req.rows,
+                cols=req.cols,
+                fmt=req.fmt,
+                style=req.style,
+                width_in=req.width_in,
+                height_in=req.height_in,
+                dpi=dpi,
+                label_format=req.label_format,
+                label_pos=req.label_pos,
+                row_gap=req.row_gap,
+                col_gap=req.col_gap,
+                link_x=req.link_x,
+                link_y=req.link_y,
+                align_labels=req.align_labels,
+                shared_axes=req.shared_axes,
+                page_legend=req.page_legend,
+                resize_mode=req.resize_mode,
+                svg_text_as_paths=req.svg_text_as_paths,
+                stack=req.stack,
+                origin_page=req.origin_page.model_dump() if req.origin_page else None,
+                background=req.background,
+            )
     except CALC_ERRORS_WITH_LOCK as exc:
         raise_calc_error(exc)
-    return Response(
-        content=data,
-        media_type=_FIGURE_MIME[req.fmt],
-        headers=_attachment(_safe_name(req.filename, f".{req.fmt}")),
-    )
+    headers = _attachment(_safe_name(req.filename, f".{req.fmt}"))
+    if notes:  # what the render could not honour, as the single-figure route says it
+        headers[FIGURE_WARNINGS_HEADER] = json.dumps(notes)
+    return Response(content=data, media_type=_FIGURE_MIME[req.fmt], headers=headers)

@@ -1,0 +1,56 @@
+{
+  "doc": "The results-table / legend fallback rule both sides apply (calc/figure_table_legend.py, frontend/src/lib/tableLegendRule.ts): a legend the app placed moves to one of these spots or shrinks through these text scales and column counts (text never under the floor, in points), then the table text drops to these shares of its usual size. With a legend the user placed (never moved) and no clear place at the smallest table text, the table goes beside the plot, which keeps at least besideRelaxedShare of its width (0.6 is the usual share); only then may they overlap, and the app says so.",
+  "scales": [
+    1.0,
+    0.9,
+    0.8,
+    0.7,
+    0.6,
+    0.5
+  ],
+  "columns": [
+    1,
+    2
+  ],
+  "legendFloorPt": 5,
+  "tableTextRatios": [
+    0.9,
+    0.8
+  ],
+  "spots": [
+    [
+      "upper right",
+      "ne"
+    ],
+    [
+      "upper left",
+      "nw"
+    ],
+    [
+      "lower right",
+      "se"
+    ],
+    [
+      "lower left",
+      "sw"
+    ],
+    [
+      "center right",
+      "er"
+    ],
+    [
+      "center left",
+      "el"
+    ],
+    [
+      "upper center",
+      "nc"
+    ],
+    [
+      "lower center",
+      "sc"
+    ]
+  ],
+  "besideRelaxedShare": 0.4,
+  "coversMessage": "A results table and the legend cannot both fit inside the plot at this size: the table keeps the least-covered place and covers part of the legend. Enlarge the figure, or move or resize the table or the legend."
+}

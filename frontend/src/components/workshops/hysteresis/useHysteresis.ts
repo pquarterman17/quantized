@@ -28,6 +28,7 @@ import { useSeedRecordedRange } from "../analysisselection/useSeedRecordedRange"
 import { useReopenSeed } from "../resultcommit/useReopenSession";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
 import { magChannelsExtra } from "../magtools/magReopen";
+import { carryHysteresisErrors } from "./hysteresisBgErrors";
 import { liveCurveRows } from "../../../store/curveRowsLive";
 
 export type HysteresisInputs = { ok: true; h: number[]; m: number[]; yKey: number } | { ok: false; reason: string };
@@ -270,7 +271,7 @@ export function useHysteresis(): HysteresisState {
         time = whole.h;
         column = view.map((row) => placed[row]);
       }
-      const data: DataStruct = {
+      const base: DataStruct = {
         ...ds.data,
         time,
         values: column.map((v) => [v]),
@@ -284,6 +285,8 @@ export function useHysteresis(): HysteresisState {
           ownKey,
         ),
       };
+      // The source's bound error columns ride along on the same rows (a shift leaves them unchanged).
+      const { data, errorRoles, note } = carryHysteresisErrors(ds, ownKey, yKey, base);
       const stem = ds.name.replace(/\.[^.]+$/, "");
       // One undo step with its Library result; the same subtraction of the same
       // loop adds nothing; the output goes out of date when the source changes.
@@ -296,10 +299,11 @@ export function useHysteresis(): HysteresisState {
         xKey: ownKey, // the X the loop was read against (C9)
         name: `${stem} (bg-sub)`,
         data,
-        status: res.slope === 0 && res.offset === 0
+        errorRoles,
+        status: (res.slope === 0 && res.offset === 0
           ? "no high-field background found (too few tail points)"
           : `removed background (slope ${res.slope.toExponential(2)}` +
-              `, offset ${res.offset.toExponential(2)}) + centered loop`,
+              `, offset ${res.offset.toExponential(2)}) + centered loop`) + (note ? `; ${note}` : ""),
       });
       if (outcome.kind === "refused") setError(outcome.reason);
     } catch (e) {

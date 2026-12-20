@@ -10,6 +10,7 @@ import { bookDefaultHiddenChannels, defaultErrKeys } from "../lib/errorbars";
 import { migrateGroupsToFolders } from "../lib/foldertree";
 import { sanitizeVisibleDetailsColumns } from "../lib/libraryDetailsColumnsSanitize";
 import { hydrateView } from "../lib/plotview";
+import { takeUnlistedFitRecords } from "../lib/unlistedFitRecords";
 import { sanitizeTechniqueViewMemory } from "../lib/techniqueViewMemorySanitize";
 import { nextStageTab } from "../lib/stagetab";
 import { sanitizeDocumentBackedPlotWindows } from "../lib/windowDocumentPersistence";
@@ -121,7 +122,7 @@ export function createWorkspaceHydrationRun(set: SliceSet, get: SliceGet): Works
           originFidelity: ws.originFidelity ?? [],
           smartFolders: ws.smartFolders ?? [], // saved queries (item 9) — .dwk persists them
           reports: ws.reports ?? [], // report sheets (#36) — .dwk v2 persists them
-          analysisResults: ws.analysisResults ?? [],
+          analysisResults: takeUnlistedFitRecords(ws.analysisResults ?? []), // a Quick Fit curve's record is held, never listed (lib/unlistedFitRecords.ts)
           openReportId: null,
           openAnalysisResultId: null,
           macroSteps: ws.macroSteps ?? [], // typed pipeline (#6) — .dwk v3

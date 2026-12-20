@@ -1,4 +1,4 @@
-// Carrying a source's bound error columns into a derived magnetometry dataset.
+// Carrying a source's bound error columns into a derived dataset (magnetometry tools, hysteresis background).
 //
 // The Units and Background tools write a NEW one-column worksheet for the
 // plotted moment. Before this module they wrote ONLY the moment, so the error
@@ -17,9 +17,9 @@
 // contradicts the value it describes, or its target is a different X axis than
 // the one the tool read) is DROPPED, never carried, and the tool says so.
 
-import { compareUnits } from "../../../lib/errorUnitEvidence";
-import { figureSeedErrorBindings, type ErrorBinding } from "../../../lib/errorRoles";
-import type { DataStruct, Dataset } from "../../../lib/types";
+import { compareUnits } from "./errorUnitEvidence";
+import { figureSeedErrorBindings, type ErrorBinding } from "./errorRoles";
+import type { DataStruct, Dataset } from "./types";
 
 export interface CarriedColumn {
   /** The binding as the OUTPUT will hold it (channel assigned by `withCarriedErrors`). */
@@ -111,4 +111,28 @@ export function carryNote(found: SourceErrors, how: string): string {
   if (found.carried.length) parts.push(`error column${found.carried.length > 1 ? "s" : ""} ${how}`);
   if (found.dropped.length) parts.push(`error column dropped: ${found.dropped.join("; ")}`);
   return parts.join("; ");
+}
+
+/** One sentence naming the source's bound error columns that a derived output
+ *  does NOT carry, and why ("" when the source binds none). For the tools whose
+ *  output cannot hold a meaningful error (a smoothed, interpolated, transformed
+ *  or combined curve): the figure is told the error bars are gone, never left to
+ *  look as if the output were exact. */
+export function errorsNotCarriedNote(ds: Pick<Dataset, "data" | "errorRoles">, why: string): string {
+  const labels = figureSeedErrorBindings(ds)
+    .map((b) => (b.channel >= 0 && b.channel < ds.data.labels.length ? ds.data.labels[b.channel] || `column ${b.channel + 1}` : ""))
+    .filter((l, i, all) => l && all.indexOf(l) === i);
+  if (!labels.length) return "";
+  return `error column${labels.length > 1 ? "s" : ""} not carried (${labels.map((l) => `"${l}"`).join(", ")}): ${why}`;
+}
+
+/** The status wording for a SHIFT that keeps the source's bound error columns untouched ("" when it binds none for the
+ *  curve on `yKey` or an X error): the baseline's own uncertainty is not part of them. */
+export function errorsKeptNote(ds: Pick<Dataset, "data" | "errorRoles">, yKey: number, what: string): string {
+  const labels = figureSeedErrorBindings(ds)
+    .filter((b) => b.axis === "x" || b.target === yKey)
+    .map((b) => (b.channel >= 0 && b.channel < ds.data.labels.length ? ds.data.labels[b.channel] || `column ${b.channel + 1}` : ""))
+    .filter((l, i, all) => l && all.indexOf(l) === i);
+  if (!labels.length) return "";
+  return `error column${labels.length > 1 ? "s" : ""} ${labels.map((l) => `"${l}"`).join(", ")} kept unchanged (${what} not included)`;
 }

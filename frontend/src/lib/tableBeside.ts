@@ -45,9 +45,11 @@ export function noClearSpot(rows: BesideTable["rows"], area: { w: number; h: num
  *  could not narrow enough (the plot would keep under `MIN_SHARE`, or the column is taller than it). */
 export function besideLayout(
   tables: readonly BesideTable[], area: { w: number; h: number }, points: TablePoints | null, labels?: FitLabelObstacles,
+  /** Tables that must go beside whether or not a clear spot exists (they would cover the legend), the plot keeping only `share` of its width. */
+  forced?: { ids: ReadonlySet<string>; share: number },
 ): BesideLayout | null {
   if (!points || points.x.length === 0 || !(area.w > 0 && area.h > 0)) return null;
-  const mine = tables.filter((t) => t.rows.length > 0 && noClearSpot(t.rows, area, points, labels));
+  const mine = tables.filter((t) => t.rows.length > 0 && (forced?.ids.has(t.id) || noClearSpot(t.rows, area, points, labels)));
   if (mine.length === 0) return null;
   let width = 0;
   let top = 0;
@@ -60,6 +62,6 @@ export function besideLayout(
   }
   const height = top - BESIDE_GAP;
   const room = width + BESIDE_GAP;
-  if (height > area.h || area.w - room < MIN_SHARE * area.w) return null;
+  if (height > area.h || area.w - room < (forced && forced.ids.size > 0 ? forced.share : MIN_SHARE) * area.w) return null;
   return { room, boxes };
 }

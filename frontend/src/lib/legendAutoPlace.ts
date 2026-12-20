@@ -200,11 +200,21 @@ function stickyCorner(u: uPlot, stage: HTMLElement, w: number, h: number): strin
  *  all: what an export resolves "auto" to (`lib/liveLegendCorner`). */
 export function placeLegend(u: uPlot, stage: HTMLElement): void {
   const r = u.over.getBoundingClientRect();
-  stage.toggleAttribute("data-narrow-frame", r.width < NARROW_FRAME);
-  stage.toggleAttribute("data-tiny-frame", r.width < TINY_FRAME);
+  const out = stage.querySelector<HTMLElement>(":scope > .qzk-legend.out");
+  // The compact legend is chosen from the frame the plot has with NO column taken from it: the frame measured now plus what the outside
+  // legend (shell.css `--qz-plot-right`) and a results table beside the plot (`--qz-table-room`) took, as they stood when it was measured.
+  // That is the stage's own size, so it does not move with this decision. Read from the frame itself, a compact (narrower) outside
+  // legend widened the frame past the threshold, the full legend narrowed it again, and the plot was rebuilt for ever.
+  const taken = (out ? (parseFloat(stage.style.getPropertyValue("--qz-out-w")) || 200) + 16 : 0) + (parseFloat(stage.style.getPropertyValue("--qz-table-room")) || 0);
+  const whole = r.width + taken;
+  // A plot just rebuilt has no frame yet (width 0): that says nothing about the stage, and acting on it set "tiny", which resized the
+  // legend column, which rebuilt the plot, which measured 0 again.
+  if (r.width > 0) {
+    stage.toggleAttribute("data-narrow-frame", whole < NARROW_FRAME);
+    stage.toggleAttribute("data-tiny-frame", whole < TINY_FRAME);
+  }
   const pts = drawnPoints(u);
   pts.push(...notePoints(u), ...barPoints(u));
-  const out = stage.querySelector<HTMLElement>(":scope > .qzk-legend.out");
   if (out) stage.style.setProperty("--qz-out-w", `${out.offsetWidth}px`);
   // Any in-frame legend: a fixed corner keeps `data-lc` current for a later switch to auto.
   const box = stage.querySelector<HTMLElement>(":scope > .qzk-legend:not(.out)");
@@ -225,7 +235,7 @@ export function placeLegend(u: uPlot, stage: HTMLElement): void {
     const cfresh = pickCorner(counts);
     // Every corner crossed by a curve or covered by the table: the middle of an edge, when it is clear (lib/legendCenterPlace).
     const mid = withObstacles(centerCounts(pts, r.width, r.height, lw, lh), obstacles, r.width, r.height, lw, lh);
-    const lc: string = pickCenter(mid, counts[corner]) ?? corner;
+    const lc: string = stage.dataset.lgPin ?? pickCenter(mid, counts[corner]) ?? corner; // a pin: where a results table's fit put it (Stage/tableLegendLive)
     if (stage.dataset.lc !== lc) stage.dataset.lc = lc;
     const fresh: string = pickCenter(mid, counts[cfresh]) ?? cfresh;
     if (stage.dataset.lcFresh !== fresh) stage.dataset.lcFresh = fresh;

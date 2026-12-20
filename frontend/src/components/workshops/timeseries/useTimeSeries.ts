@@ -21,6 +21,7 @@ import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import type { TimeSeriesRecipe } from "../../../lib/toolResultKinds";
+import { carryTimeSeriesErrors } from "./timeSeriesErrors";
 import { tsFigures, tsOutput, type TsFigure } from "./timeSeriesOutputs";
 import { restoredOptions, useTimeSeriesResultBridge, type TimeSeriesBridge } from "./useTimeSeriesResultBridge";
 import { runTimeSeries, tsDefaultOptions, tsProblem, tsRunKey, type TsOptions, type TsResult, type TsTab } from "./timeSeriesRun";
@@ -144,18 +145,22 @@ export function useTimeSeries(): TimeSeriesState {
 
   function commit(): void {
     if (!current || !active || !canCommit) return;
-    const { name, data } = tsOutput(current.result, current.x, current.y, current.yLabel, current.xName);
+    const built = tsOutput(current.result, current.x, current.y, current.yLabel, current.xName);
+    const { name } = built;
+    const carried = carryTimeSeriesErrors(tab, active, inputs.ok ? inputs.data : null, col, built.data, current.y.length);
+    const { data } = carried;
     const optionsOf: Record<TsTab, unknown> = { correlogram: opts.corr, stationarity: opts.stat, decompose: opts.decomp, changepoint: opts.cp, arima: opts.arima };
     const outcome = commitComputedOutput({
       producer: PRODUCER,
       sources: [{ id: active.id, computedOn: analysisDataFingerprint(active) }],
       settings: { tab, col, allowIrregular: opts.allowIrregular, options: optionsOf[tab] },
       name, data, xKey: null, yChannel: col, quiet: true,
+      ...(carried.errorRoles.length ? { errorRoles: carried.errorRoles } : {}),
       // The rows the tool read under its range, not the whole analysis view.
       ...(inputs.ok && item ? { views: [inputs.data] } : {}),
     });
     if (outcome.kind === "refused") setError(outcome.reason);
-    else setDone(outcome.kind === "existing" ? `"${name}" is already added; nothing was duplicated.` : `Added "${name}".`);
+    else setDone(outcome.kind === "existing" ? `"${name}" is already added; nothing was duplicated.` : `Added "${name}".${carried.note ? ` ${carried.note}.` : ""}`);
   }
 
   return {

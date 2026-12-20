@@ -14,8 +14,10 @@ import type uPlot from "uplot";
 import type { GraphLayer, LayerAt } from "../../lib/graphLayers";
 import { insetBoxRect, movedAt, resizedAt, type PxRect } from "../../lib/inset";
 import { autoTableAt } from "../../lib/tableAutoFit";
+import { tableSizePx } from "../../lib/fitTableSize";
 import { BESIDE_GAP } from "../../lib/tableBeside";
 import { besideFor, plottedPoints } from "./tableBesideLive";
+import { releaseLegendFit, tableLegendPlan } from "./tableLegendLive";
 import { fitLabelBoxes, fitLabelCorners } from "../../store/fitAnnotationActions";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import { openFigureDialog } from "../../store/figureDialogs";
@@ -27,12 +29,14 @@ import InsetLayerPlot from "./InsetLayerPlot";
 import { isDeleteKey } from "../../lib/deleteKey";
 
 const NUDGE = 0.01;
+/** The smallest share of its text size an auto table's text shrinks to on a plot too small for it (4.5 px of 9). */
+const TEXT_FLOOR = 0.5;
 
 function TableBody({ layer, ink, fill }: { layer: Extract<GraphLayer, { kind: "table" }>; ink: string; fill: string }) {
   const width = Math.max(1, ...layer.rows.map((r) => r.length));
   const cell = { border: `1px solid ${ink}`, padding: "0 3px", textAlign: "center", overflow: "hidden", whiteSpace: "nowrap" } as const;
   return (
-    <table style={{ width: "100%", height: "100%", borderCollapse: "collapse", tableLayout: "fixed", fontSize: 9, color: ink, background: fill }}>
+    <table style={{ width: "100%", height: "100%", borderCollapse: "collapse", tableLayout: "fixed", fontSize: "calc(9px * var(--qz-table-k, 1))", color: ink, background: fill }}>
       <tbody>
         {layer.rows.map((r, i) => (
           <tr key={i}>
@@ -93,11 +97,18 @@ export default function GraphLayerBox({
     let raf = 0;
     let last: number[] = [];
     let fit: { key: string; at: LayerAt } | null = null; // an auto table's drawn box, kept while nothing it depends on changed
+    let textK = 1; // the table's text share now (lib/tableLegendFit)
+    const seen: { stage?: HTMLElement; u?: uPlot | null } = {}; // the stage and plot the last frame drew on, for the cleanup
     // An auto legend never sits on a layer (lib/legendObstacles): tell it when this one lands, moves or goes.
     const relegend = () => {
       const u = plotRef?.current;
       const stage = u?.root?.closest(".qzk-stage");
       if (u && stage instanceof HTMLElement) void import("../../lib/legendAutoPlace").then((m) => m.placeLegend(u, stage)).catch(() => undefined);
+    };
+    // This table stands beside the plot or in the user's hand: the legend gets its size and place back, the text its size.
+    const unfit = (stageEl: HTMLElement, u: uPlot | null | undefined) => {
+      if (textK !== 1) { textK = 1; boxRef.current?.style.removeProperty("--qz-table-k"); }
+      if (layer.kind === "table") releaseLegendFit(stageEl, u);
     };
     const tick = () => {
       raf = requestAnimationFrame(tick);
@@ -115,10 +126,13 @@ export default function GraphLayerBox({
       // An auto table with no clear spot inside the plot stands BESIDE it: the plot host gave up the room (lib/tableBeside).
       const u = plotRef?.current;
       const stageEl = u?.root?.closest<HTMLElement>(".qzk-stage,.qzk-bg-stage") ?? stage;
+      seen.stage = stageEl;
+      seen.u = u;
       const lay = u
         ? besideFor(stageEl, u, layersRef.current, windowId ? undefined : () => ({ corners: fitLabelCorners(), boxes: fitLabelBoxes() }))
         : null;
       const bx = lay?.boxes.get(layer.id);
+      if (bx || dragRef.current) unfit(stageEl, u);
       if (bx) {
         // The column is the stage's right edge (8 px in), right of the plot, its right axes and an outside legend (shell.css moves that
         // legend left by the same room).
@@ -137,9 +151,19 @@ export default function GraphLayerBox({
         }
       } else besideAtRef.current = null;
       if (layer.kind === "table" && layer.auto && !dragRef.current) {
-        const key = `${Math.round(frame.width)}x${Math.round(frame.height)}|${layer.at.join(",")}|${layer.rows.length}|${plotRef?.current?.data?.[0]?.length ?? 0}`;
+        const key = `${Math.round(frame.width)}x${Math.round(frame.height)}|${layer.at.join(",")}|${layer.rows.flat().join("|")}|${plotRef?.current?.data?.[0]?.length ?? 0}`;
         if (fit?.key !== key) fit = { key, at: autoTableAt(layer.at, layer.rows, frame, plottedPoints(plotRef?.current)) };
         at = fit.at;
+        // The table never covers the legend (lib/tableLegendFit): the table gives way first, then an app-placed legend, then the table's text.
+        const first = layersRef.current.find((l) => l.kind === "table" && l.auto);
+        if (u && first?.id === layer.id) {
+          const plan = tableLegendPlan(stageEl, u, frame, at, plottedPoints(u), `${key}|${layer.id}`, layer.id);
+          at = plan.at;
+        }
+        // The text shrinks with a box that is narrower than it needs (a tiny plot, or a share of it the legend left): never cut at the cell.
+        const share = Math.min(1, Math.max(TEXT_FLOOR, (at[2] * frame.width) / tableSizePx(layer.rows).w));
+        const want = Math.round(share * 100) / 100;
+        if (want !== textK) { textK = want; box.style.setProperty("--qz-table-k", String(want)); }
       }
       const r = insetBoxRect(frame, at, g);
       // Whole pixels, and a move under one pixel is no move: the inset's plot
@@ -155,6 +179,7 @@ export default function GraphLayerBox({
     tick();
     return () => {
       cancelAnimationFrame(raf);
+      if (layer.kind === "table") releaseLegendFit(seen.stage, seen.u); // the legend gets its size and place back
       queueMicrotask(relegend);
     };
   }, [plotRef, layer, windowId]);

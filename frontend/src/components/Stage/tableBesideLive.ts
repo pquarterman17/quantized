@@ -20,6 +20,25 @@ const ROOM_VAR = "--qz-table-room";
 
 interface State { key: string; layout: BesideLayout | null; ids: string; layers: readonly GraphLayer[] }
 const states = new WeakMap<HTMLElement, State>();
+/** Tables that must stand beside the plot because inside it they would cover the legend (Stage/tableLegendLive asks), and the plot's
+ *  size and data they were asked at: a resize or other data asks again. */
+const forced = new WeakMap<HTMLElement, { ids: Set<string>; basis: string }>();
+let relaxedShare = 0.4;
+
+/** Ask for `id` beside the plot, the plot keeping only `share` of its width (lib/tableLegendRule BESIDE_RELAXED_SHARE). True when newly asked. */
+export function forceBeside(stage: HTMLElement, id: string, share: number): boolean {
+  relaxedShare = share;
+  const f = forced.get(stage);
+  if (f?.ids.has(id)) return false;
+  const next = f ?? { ids: new Set<string>(), basis: "" };
+  next.ids.add(id);
+  forced.set(stage, next);
+  states.delete(stage); // decided again, with this table beside
+  return true;
+}
+
+/** Whether `id` was asked beside the plot (so a table still inside has nowhere to go). */
+export const wasForced = (stage: HTMLElement, id: string): boolean => forced.get(stage)?.ids.has(id) ?? false;
 
 /** Whether the plot shows its whole data (an autoscaled range, within the axes' 5 % padding on each side). */
 export function fullView(u: uPlot): boolean {
@@ -60,12 +79,17 @@ export function besideFor(stage: HTMLElement, u: uPlot, layers: readonly GraphLa
   const w = Math.round((host.clientWidth + given) / STEP_PX);
   const h = Math.round(u.over.clientHeight / STEP_PX);
   const ids = prev && prev.layers === layers ? prev.ids : tables.map((t) => `${t.id}:${t.rows.length}:${t.rows.flat().join("|")}`).join(";");
-  const key = `${ids}@${w}x${h}`;
+  const basis = `${w}x${h}|${u.data.length}|${u.data[0]?.length ?? 0}`;
+  const held = forced.get(stage);
+  if (held && held.basis && held.basis !== basis) { forced.delete(stage); states.delete(stage); } // another size or data: ask again
+  const asked = forced.get(stage);
+  if (asked && !asked.basis) asked.basis = basis;
+  const key = `${ids}@${w}x${h}${asked && asked.ids.size > 0 ? `|${[...asked.ids].join(",")}` : ""}`;
   if (prev && prev.key === key) return prev.layout;
   // A zoomed plot keeps the decision it had for these tables; only a resize or an edit of them decides again.
   if (prev && prev.ids === ids && !fullView(u) && prev.key.split("@")[1] === `${w}x${h}`) return prev.layout;
   const area = { w: w * STEP_PX - GUTTER_PX, h: h * STEP_PX };
-  const layout = besideLayout(tables, area, plottedPoints(u), labels?.());
+  const layout = besideLayout(tables, area, plottedPoints(u), labels?.(), asked && asked.ids.size > 0 ? { ids: asked.ids, share: relaxedShare } : undefined);
   states.set(stage, { key, layout, ids, layers });
   if (layout) stage.style.setProperty(ROOM_VAR, `${layout.room}px`);
   else stage.style.removeProperty(ROOM_VAR);

@@ -62,5 +62,10 @@ export function figureWarningsFromHeaders(headers: Headers): string[] {
  *  never still trigger the browser download once the response lands. */
 export async function exportFigure(body: FigureSpec, signal?: AbortSignal): Promise<void> {
   const headers = await postDownloadHeaders("/api/export/figure", body, `figure.${body.fmt ?? "pdf"}`, signal);
+  toastFigureWarnings(headers);
+}
+
+/** Say each render warning an export response carried (a results table with no room beside its plot, a missing font, ...). */
+export function toastFigureWarnings(headers: Headers): void {
   for (const w of figureWarningsFromHeaders(headers)) toast(w, "info");
 }
