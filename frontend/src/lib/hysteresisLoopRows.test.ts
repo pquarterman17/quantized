@@ -60,7 +60,7 @@ describe("loopLevel and the saved columns", () => {
     ]);
   });
   it("carries the resolution and cannot-be-told notes of a loop into its row", () => {
-    const noted = loop({ summary: { ...summary, warnings: ["Hc is interpolated between two readings 100 Oe apart, so it is only known to about 50 Oe (135% of Hc)."] } });
+    const noted = loop({ summary: { ...summary, warnings: ["The field readings at the crossing are about 100 Oe apart, so Hc is only known to about 50 Oe (135% of Hc)."] } });
     expect(loopCells(noted)[6]).toMatch(/100 Oe apart/);
   });
 });

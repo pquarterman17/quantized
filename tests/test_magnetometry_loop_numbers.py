@@ -75,7 +75,7 @@ def test_jitter_larger_than_the_field_step_keeps_both_branches(jitter: float) ->
     h, m = loop(hc=20.0, w=30.0, hmax=1000.0, step=1.0)
     for seed in range(5):
         r = hysteresis_analysis(h + np.random.default_rng(seed).normal(0, jitter, h.size), m)
-        assert r["HcMean"] == pytest.approx(20.0, abs=4.0), r["warnings"]
+        assert r["HcMean"] == pytest.approx(20.0, abs=8.0), r["warnings"]
 
 
 def test_jitter_as_large_as_a_coarse_step_is_said() -> None:

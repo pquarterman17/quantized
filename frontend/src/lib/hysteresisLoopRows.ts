@@ -53,7 +53,7 @@ export function loopLevel(
   return null;
 }
 
-const SAID = /interpolated between|cannot be told|too (high|low)|one side only/;
+const SAID = /only known to|cannot be told|too (high|low)|one side only/;
 
 /** The cells of one loop's table row after its label: Hc, loop shift, Mr, Ms, squareness, loop area, then its notes. */
 export function loopCells(loop: HysteresisLoopEntry): (number | string | null)[] {
