@@ -68,7 +68,9 @@ export function pointLabelLayoutFor(ctx: LabelContext): LabelLayout {
     selected: ctx.selected ? new Set(ctx.selected) : null,
   });
   const avoid = shownAvoid(channels, curves, spec);
-  return avoid ? { ...layout, avoid } : layout;
+  const stems = channels.filter((c) => view.seriesStyles[c]?.dropLines === "x" || view.seriesStyles[c]?.dropLines === "both");
+  const stemSeries = channels.flatMap((c, i) => (stems.includes(c) ? [i] : [])); // the export's own series indices
+  return { ...layout, ...(avoid ? { avoid } : {}), ...(stems.length ? { stems, stemSeries } : {}) };
 }
 
 /** The leader look of "avoid overlaps" (the first curve asking for it sets it for all), or none. */
@@ -96,6 +98,7 @@ export function pointLabelsOverride(
   const note = layoutMessage(layout);
   if (layout.points.length === 0 && !note) return ov;
   const { avoid } = layout;
+  const stemSeries = layout.stemSeries ?? [];
   const looks: Record<number, LabelLook> = {};
   for (const p of layout.points) if (p.look) looks[p.s] = p.look;
   return {
@@ -103,6 +106,7 @@ export function pointLabelsOverride(
     point_labels: {
       points: layout.points.map(({ x, y, text, s, av }) => ({ x, y, text, s, ...(av ? { av } : {}) })),
       ...(note ? { note } : {}),
+      ...(stemSeries.length ? { stems: stemSeries } : {}),
       // Wave 53: the curves' own looks (position, offset, size, font, colour, angle), by series index.
       ...(Object.keys(looks).length ? { looks } : {}),
       // Plan item 18: the export places the labels itself (calc.label_placement), with its own text metrics.

@@ -28,6 +28,7 @@ import { confirmLargeOverlay } from "./overlayRowWarning";
 import { curveX } from "./perSeriesX";
 import { effectiveChannels } from "./plotdata";
 import { planOverlay } from "./overlayOpened";
+import { scaleMismatchNote } from "./overlayScaleNote";
 import type { Dataset, LinkedCurve } from "./types";
 
 const MIN_SELECTION = 2;
@@ -132,6 +133,8 @@ export async function plotSelectedTogether(ids: readonly string[]): Promise<void
   landGraph(curves);
   if (yScale) useApp.setState({ yScale }); // every source opens on log Y alone: so does the overlay
   toast(`plotted ${curves.length === plottable.length ? `${curves.length} datasets` : `${curves.length} curves from ${plottable.length} datasets`} together — the graph follows its sources${errorNote(curves, plottable)}${scaleNote(yScale, scaleSplit)}${leftOutNote(leftOut)}${mapSkipNote(maps)}`, "ok");
+  const mismatch = scaleMismatchNote(curves, plottable);
+  if (mismatch) toast(`Different scales: ${mismatch}`, "info");
 }
 
 /** The curves a plain dataset's FOCUSED graph draws now, each against the X

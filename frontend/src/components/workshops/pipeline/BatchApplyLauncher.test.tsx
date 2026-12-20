@@ -85,6 +85,20 @@ describe("BatchApplyLauncher", () => {
     expect(apply).toHaveAttribute("title", "Half-window must be a positive integer.");
   });
 
+  it("keeps its recipe when the active sheet moves away (S18 A-10: an Overlay re-pointed the dialog at the graph)", async () => {
+    const { rerender } = render(<BatchApplyLauncher setup="s1" build={() => ({ ...recipe(), name: "Normalize" })} disabledReason="" />);
+    fireEvent.click(screen.getByRole("button", { name: "Apply to selected sheets…" }));
+    expect(await screen.findByRole("region", { name: "Apply recipe Normalize" })).toBeInTheDocument();
+    // "Overlay these 2" adds a graph and makes it active: the dialog now reads the graph's columns, and cannot build the recipe.
+    act(() => useApp.setState({ datasets: [sheet("a"), sheet("b"), sheet("g")], activeId: "g" }));
+    const refusing = () => { throw new Error("no column in the graph"); };
+    rerender(<BatchApplyLauncher setup="graph" build={refusing} disabledReason="Set up the operation first." />);
+    expect(screen.getByRole("region", { name: "Apply recipe Normalize" })).toBeInTheDocument();
+    expect(screen.getByText(/keeps the setup of “a.dat”/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Apply to \d+ dataset/ })).toBeEnabled();
+  });
+
   it("is disabled with the dialog's reason, and a refused setup says why", async () => {
     const { rerender } = render(<BatchApplyLauncher setup={1} build={() => toTemplate("r", [], [])} disabledReason="Set up the operation first." />);
     expect(screen.getByRole("button", { name: "Apply to selected sheets…" })).toHaveAttribute("title", "Set up the operation first.");

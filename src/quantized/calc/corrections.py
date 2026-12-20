@@ -43,6 +43,7 @@ from .processing import (
     smooth_data,
 )
 from .signal_corrections import detrend_channels, reference_divisors
+from .transform_units import derived_labels as _derived_labels
 from .transform_units import unit_product as _unit_product
 from .transform_units import unit_quotient as _unit_quotient
 from .units import convert_units
@@ -478,7 +479,7 @@ def apply_corrections(
     return DataStruct.create(
         time,
         values,
-        labels=labels,
+        labels=_derived_labels(deriv, labels, signal_numeric, data.metadata),
         units=units,
         metadata=metadata,
         cat_levels=data.cat_levels,

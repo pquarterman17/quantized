@@ -5,7 +5,11 @@
 // with the Library selection: a preflight per picked sheet, per-item status as
 // the run goes, Cancel, and ONE undo step for the whole batch
 // (runTemplate.applyRecipe). The recipe follows the dialog LIVE: it is rebuilt
-// whenever the setup changes, so Apply runs what is on screen.
+// whenever the setup changes, so Apply runs what is on screen -- while the dialog
+// still works on the sheet it was opened on. A run's own "Overlay these N" (or the
+// user) moves the active sheet away; the dialog then re-reads a graph's columns and
+// its recipe no longer fits the sheets picked, so the panel keeps the recipe it had
+// and says so (a red "refused: no column ..." for sheets that were fine).
 
 import { lazy, Suspense, useMemo, useRef, useState } from "react";
 
@@ -34,6 +38,10 @@ export default function BatchApplyLauncher({
   groupName?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
+  const activeId = useApp((s) => s.activeId);
+  const activeName = useApp((s) => s.datasets.find((d) => d.id === openedOn)?.name ?? "");
+  const away = open && openedOn !== null && activeId !== openedOn;
   const running = useApp((s) => s.pipelineRunning);
   const latestBuild = useRef(build);
   latestBuild.current = build;
@@ -50,18 +58,19 @@ export default function BatchApplyLauncher({
   // While the setup is invalid the panel stays (picks and bindings kept) on
   // the last valid recipe, with Apply disabled and the reason on it.
   const shown = useRef<AnalysisTemplate | null>(null);
-  if (built.recipe) shown.current = built.recipe;
+  if (built.recipe && !away) shown.current = built.recipe;
   if (!open) shown.current = null;
   const recipe = shown.current;
-  const blocked = disabledReason || built.error;
+  const blocked = away ? "" : disabledReason || built.error;
   // One grid item of the dialog: `minWidth: 0` lets the section's long lines
   // wrap inside the dialog instead of widening it.
   return (
     <div style={{ display: "grid", gap: 6, justifyItems: "start", minWidth: 0 }}>
-      <Button variant="primary" disabled={Boolean(disabledReason) || open} title={disabledReason || (open ? "The batch panel is open below" : "Run this same setup on each selected Library sheet, with a preflight first")} onClick={() => setOpen(true)}>
+      <Button variant="primary" disabled={Boolean(disabledReason) || open} title={disabledReason || (open ? "The batch panel is open below" : "Run this same setup on each selected Library sheet, with a preflight first")} onClick={() => { setOpenedOn(activeId); setOpen(true); }}>
         Apply to selected sheets…
       </Button>
-      {open && built.error && <p className="qz-error" role="alert">{built.error}</p>}
+      {open && !away && built.error && <p className="qz-error" role="alert">{built.error}</p>}
+      {open && away && recipe && <p className="qzk-ds-meta">{`This keeps the setup of “${activeName}”. Close the panel and open it again to use the sheet now shown.`}</p>}
       {open && recipe && (
         <Suspense fallback={<div className="qzk-ds-meta">Loading…</div>}>
           <ApplyRecipeSection recipe={recipe} onClose={() => setOpen(false)} disabled={running || Boolean(blocked)} disabledReason={blocked || undefined} keepActive groupName={groupName} />

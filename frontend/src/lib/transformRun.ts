@@ -28,6 +28,7 @@
 // workshop, the merge action and the pipeline runner — all post-click.
 
 import { datasetAlgebra } from "./api/datasetAlgebra";
+import { inheritXAxis } from "./inheritXAxis";
 
 import { analyzeMerge } from "./appendWarnings";
 import { blanksToNaN } from "./blankCells";
@@ -182,6 +183,20 @@ export function preview(
  *  the datasets it is handed as they are — the preview passes a still-loading
  *  book's preview rows, and `runTransform` resolves the full data first. */
 export async function computeTransform(
+  p: TransformParams,
+  primary: Dataset,
+  others: Dataset[],
+  signal?: AbortSignal,
+  options?: SignalBindOptions,
+): Promise<TransformComputed> {
+  const c = await computeTransformRaw(p, primary, others, signal, options);
+  // Along the source's X (lib/inheritXAxis.ts): the reshape ops build another table and keep their own.
+  return ALONG_X.has(p.op) ? { ...c, data: inheritXAxis(c.data, [primary.data, ...others.map((o) => o.data)]) } : c;
+}
+
+const ALONG_X: ReadonlySet<string> = new Set(["resample", "average", "algebra", "sigop", "signal"]);
+
+async function computeTransformRaw(
   p: TransformParams,
   primary: Dataset,
   others: Dataset[],

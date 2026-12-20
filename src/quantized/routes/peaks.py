@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field, model_validator
 from quantized.calc.fit_peak_range_paths import multi_peak_notes, single_peak_notes
 from quantized.calc.peak_align import DEFAULT_MIN_SNR, align_spectra
 from quantized.calc.peak_batch import batch_integrate_peaks
+from quantized.calc.peak_broad import find_peaks_widening
 from quantized.calc.peak_derivative import find_peaks_derivative
 from quantized.calc.peak_dips import (
     Direction,
@@ -103,8 +104,14 @@ def find(req: FindPeaksRequest, response: Response) -> dict[str, Any]:
     """Find peaks in (x, y); returns the peak list + the estimated background."""
     x, y = source_xy(req, response)
     finder: Callable[..., Any]
+    widened: list[dict[str, float]] = []
     if req.finder == "residual":
-        finder = find_peaks_close if req.close_neighbours else find_peaks_robust
+        base = find_peaks_close if req.close_neighbours else find_peaks_robust
+
+        def finder(x: Any, y: Any, **kw: Any) -> Any:
+            # an automatic width limit that leaves nothing: once more with a wider one
+            return find_peaks_widening(base, x, y, widened, **kw)
+
         extra: dict[str, Any] = {
             "strict_prominence": req.strict_prominence, "waive_count_snr": SHARP_PEAK_SNR,
         }
@@ -137,6 +144,8 @@ def find(req: FindPeaksRequest, response: Response) -> dict[str, Any]:
         x, y, peaks, background, return_background=req.return_background,
         display_points=req.display_points,
     )
+    if widened:
+        body["widenedWidth"] = widened[0]
     # A maximum far above the noise that no peak was made of is told, with the filter's reason
     # ("No peaks found." alone leaves a user with a clear band and no way to act on it).
     rejected = report_dropped(dropped, peaks, [])
