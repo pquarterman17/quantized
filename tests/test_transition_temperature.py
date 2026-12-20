@@ -267,3 +267,21 @@ def test_real_six_row_zfc_file_is_too_short_to_analyse(fixtures_dir: Path) -> No
         np.asarray(ds.time, dtype=float), np.asarray(ds.values[:, 0], dtype=float)
     )
     assert res["branches"] == [] and any("usable rows" in n for n in res["notes"])
+
+
+def test_chi_peak_error_covers_its_smoothing_bias_on_a_cusp() -> None:
+    """Smoothing pulls a cusp's maximum 1-3 K toward its gentle side at 2-5 K spacing; the error
+    must carry that: the true T_N lies within it for about two runs in three, not for ~none."""
+    tn, hits, runs = 60.0, 0, 0
+    for step in (2.0, 5.0):
+        for seed in range(8):
+            rng = np.random.default_rng(100 + seed)
+            t = np.arange(3.0, 200.0, step)
+            chi = np.where(t >= tn, (tn + 25) / (t + 25), 1 - 0.6 * np.abs(1 - t / tn) ** 1.5)
+            chi = chi + 0.2 * np.exp(-t / 6) + rng.normal(0, 0.01 * np.ptp(chi), t.size)
+            row = _row(transition_temperature(t, chi, ["chi_peak"]))
+            if row["ok"]:
+                runs += 1
+                hits += abs(row["t"] - tn) <= row["err"]
+    assert runs >= 12
+    assert hits / runs >= 0.6, (hits, runs)
