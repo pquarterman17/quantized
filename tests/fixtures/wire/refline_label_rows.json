@@ -1,0 +1,178 @@
+{
+ "rule": "Labels of vertical reference lines without a place of their own: `lines` are [x, text width], `out` is [left edge, row]. Frame 10 to 110, gap 3.",
+ "frame": [
+  10,
+  110
+ ],
+ "gap": 3,
+ "cases": [
+  {
+   "name": "right of its line",
+   "lines": [
+    [
+     20,
+     15
+    ]
+   ],
+   "out": [
+    [
+     23,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "no room at the frame: left of its line",
+   "lines": [
+    [
+     100,
+     15
+    ]
+   ],
+   "out": [
+    [
+     82,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "a neighbour's line would cross it: left of its line",
+   "lines": [
+    [
+     50,
+     15
+    ],
+    [
+     60,
+     15
+    ]
+   ],
+   "out": [
+    [
+     32,
+     0
+    ],
+    [
+     63,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "crossed on both sides: right, and the neighbour's label one row lower",
+   "lines": [
+    [
+     20,
+     15
+    ],
+    [
+     25,
+     15
+    ]
+   ],
+   "out": [
+    [
+     23,
+     0
+    ],
+    [
+     28,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "a row is used again once there is room",
+   "lines": [
+    [
+     20,
+     15
+    ],
+    [
+     25,
+     15
+    ],
+    [
+     46,
+     15
+    ]
+   ],
+   "out": [
+    [
+     23,
+     0
+    ],
+    [
+     28,
+     1
+    ],
+    [
+     49,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "the order of the lines does not matter for a free place",
+   "lines": [
+    [
+     60,
+     15
+    ],
+    [
+     20,
+     15
+    ]
+   ],
+   "out": [
+    [
+     63,
+     0
+    ],
+    [
+     23,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "left of its line, onto a neighbour's label: lower",
+   "lines": [
+    [
+     78,
+     15
+    ],
+    [
+     100,
+     15
+    ]
+   ],
+   "out": [
+    [
+     81,
+     0
+    ],
+    [
+     82,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "wider than both sides: right of its line",
+   "lines": [
+    [
+     60,
+     90
+    ]
+   ],
+   "out": [
+    [
+     63,
+     0
+    ]
+   ]
+  }
+ ]
+}

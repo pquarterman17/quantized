@@ -41,13 +41,18 @@ def decode_raster(image: Mapping[str, str] | None) -> bytes | None:
 
 
 # ── number formatting ─────────────────────────────────────────────────────
+_WHOLE_MAX = 10**15
+
+
 def fmt_num(value: Any) -> str:
     if value is None:
         return ""
     if isinstance(value, bool):
         return str(value)
     if isinstance(value, int):
-        return str(value)
+        # JSON from the browser writes a float of 1e15 to 1e21 without an exponent: it arrives
+        # here as a whole number of up to 21 digits. A count is never that large.
+        return str(value) if abs(value) < _WHOLE_MAX else f"{float(value):.6g}"
     if isinstance(value, float):
         if not math.isfinite(value):
             return ""
@@ -69,6 +74,8 @@ def format_value_error(value: Any, error: Any = None, *, sig: int = 2) -> str:
     e = abs(float(error))  # uncertainty is magnitude-only, sign is meaningless
     exp = math.floor(math.log10(e))
     ndp = sig - 1 - exp  # decimal places (may be negative for large errors)
+    if abs(v) >= _WHOLE_MAX or e >= _WHOLE_MAX:  # 2e19 is not written out in twenty digits
+        return f"{v:.6g} ± {e:.{sig}g}"
     v_r, e_r = round(v, ndp), round(e, ndp)
     dp = max(0, ndp)
     return f"{v_r:.{dp}f} ± {e_r:.{dp}f}"

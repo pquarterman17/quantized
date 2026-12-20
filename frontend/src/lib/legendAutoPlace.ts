@@ -19,6 +19,7 @@ import type uPlot from "uplot";
 
 import { centerCounts, pickCenter } from "./legendCenterPlace";
 import { frameObstacles, withObstacles, type Box } from "./legendObstacles";
+import { refLabelBoxes } from "./refLabelRows";
 import { noteBoxes } from "./uplotAnnotations";
 import { barBoxes } from "./uplotBars";
 
@@ -84,10 +85,10 @@ export function notePoints(u: uPlot): [number, number][] {
   return out;
 }
 
-/** The notes' boxes in frame px (the same conversion as `notePoints`), for `lib/legendObstacles`. */
+/** The boxes of the notes and of the reference lines' labels in frame px (the same conversion as `notePoints`), for `lib/legendObstacles`. */
 export function noteFrameBoxes(u: uPlot): Box[] {
-  const boxes = noteBoxes.get(u);
-  if (!boxes?.length) return [];
+  const boxes = [...(noteBoxes.get(u) ?? []), ...(refLabelBoxes.get(u) ?? [])];
+  if (!boxes.length) return [];
   const k = u.bbox.width / (u.over.getBoundingClientRect().width || 1);
   return boxes.map((b) => ({ x0: (b.left - u.bbox.left) / k, y0: (b.top - u.bbox.top) / k, x1: (b.left - u.bbox.left + b.width) / k, y1: (b.top - u.bbox.top + b.height) / k }));
 }

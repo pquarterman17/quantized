@@ -54,6 +54,7 @@ import matplotlib as mpl
 from matplotlib.patches import Rectangle
 
 from quantized.calc.axis_breaks import is_broken_axis
+from quantized.calc.figure_refline_labels import default_label, stand_in_rows
 from quantized.calc.figure_refline_look import (
     draw_ref_label,
     has_label_look,
@@ -211,6 +212,7 @@ def _apply_ref_lines(
     verified against the plugin source, not assumed."""
     if not ref_lines:
         return
+    standing: list[Any] = []  # labels of vertical lines, beside each other along the top
     for index, rl in enumerate(ref_lines):
         if (rl["axis"] == "y2") != y2:
             continue  # a y2 line is ``figure_y2``'s, drawn on the twin
@@ -266,6 +268,11 @@ def _apply_ref_lines(
         if has_label_look(rl):  # a label with a place of its own (calc.figure_refline_look)
             fs = float(mpl.rcParams["font.size"])
             draw_ref_label(ax, rl, value, str(line_kw["color"]), fs)
+        elif _in_view(ax, "x" if rl["axis"] == "x" else "y", value):
+            fs = float(mpl.rcParams["font.size"])
+            note, upright = default_label(ax, rl, value, str(line_kw["color"]), fs)
+            if note is not None and upright:
+                standing.append(note)
         # An off-scale line draws nothing; say so (audit #11) rather than
         # export a figure silently missing the marker the user added.
         label = rl.get("label")
@@ -273,6 +280,12 @@ def _apply_ref_lines(
             f"Reference line '{label}'" if label else f"Reference line {rl['axis']} = {_fmt(value)}"
         )
         _warn_if_outside(ax, str(rl["axis"]), value, value, name, named=not label)
+    stand_in_rows(standing)
+
+
+def _in_view(ax: Any, axis: str, value: float) -> bool:
+    a, b = sorted(ax.get_xlim() if axis == "x" else ax.get_ylim())
+    return bool(a <= value <= b)
 
 
 def _apply_region_shades(ax: Any, shades: Sequence[Mapping[str, Any]] | None) -> None:

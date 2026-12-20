@@ -179,3 +179,27 @@ def test_html_embeds_figure_image() -> None:
     rep = _figure_report({"mime": "image/png", "data": "QUJD"})
     doc = to_html(rep)
     assert "data:image/png;base64,QUJD" in doc and "<figure>" in doc
+
+
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [
+        (1728295092392069, "1.7283e+15"),  # how the browser's JSON writes 1.728295092392069e15
+        (69738094033031430000, "6.97381e+19"),
+        (-5000000000000000, "-5e+15"),
+        (123456789, "123456789"),  # a count stays whole
+    ],
+)
+def test_a_large_float_that_arrives_whole_is_not_printed_digit_by_digit(
+    value: int, text: str
+) -> None:
+    from quantized.io.report_blocks import fmt_num, format_value_error
+
+    assert fmt_num(value) == text
+    assert format_value_error(6.973809403303143e19, 1.2e17) == "6.97381e+19 ± 1.2e+17"
+
+
+def test_latex_comparison_signs_and_bars_survive_the_default_fonts() -> None:
+    from quantized.io.report_export import _latex_escape
+
+    assert _latex_escape("Prob>|t|") == "Prob$>$$|$t$|$"

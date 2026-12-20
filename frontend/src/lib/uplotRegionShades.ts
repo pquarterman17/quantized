@@ -23,6 +23,7 @@ import { pickRefLine, type RefLineHit } from "./refLineHit";
 import { readShadeOpacity } from "./objectLookRead";
 import { shadeBox } from "./regionShadeHit";
 import { openFigureDialog } from "../store/figureDialogs";
+import { refLabelBoxes, refLabelRows } from "./refLabelRows";
 import { hasLabelLook, refLabelSpec, refLabelText, refLineStyle } from "./refLineLook";
 import { drawReferenceStick } from "./referenceStickOverlay";
 import type { RefLine, RegionShade } from "./types";
@@ -239,8 +240,16 @@ export function refLinePlugin(
         ctx.lineWidth = 1;
         ctx.setLineDash([5, 4]);
         const lineHeight = parseFloat(ctx.font) * 1.25;
-        let labelRight = -Infinity;
-        let labelRow = 0;
+        // Set, not inherited: the axis numbers drawn before are right-aligned, which put every label across its line.
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        const named = lines.flatMap((ln) => {
+          const x = ln.axis === "x" && !ln.stick && ln.label && !hasLabelLook(ln) ? u.valToPos(ln.id === dragId ? dragValue : liveEdge(ln.id, ln.value), "x", true) : NaN;
+          return x >= left && x <= left + width ? [{ ln, x, width: ctx.measureText(ln.label!).width }] : [];
+        });
+        const spots = refLabelRows(named, [left, left + width], 3);
+        const boxes: { left: number; top: number; width: number; height: number }[] = [];
+        refLabelBoxes.set(u, boxes);
         for (const ln of lines) {
           // Use the live drag value for the line under the cursor.
           const value = ln.id === dragId ? dragValue : liveEdge(ln.id, ln.value);
@@ -261,10 +270,12 @@ export function refLinePlugin(
             }
             if (!ln.stick && hasLabelLook(ln)) drawRefLabel(ctx, ln, px, { left, top, width, height }, lineHeight / 1.25);
             else if (!ln.stick && ln.label) {
-              labelRow = px < labelRight ? labelRow + 1 : 0;
-              const y = top + (labelRow + 1) * lineHeight;
-              if (y <= top + height) ctx.fillText(ln.label, px + 3, y);
-              labelRight = Math.max(labelRight, px + ctx.measureText(ln.label).width + 3);
+              const spot = spots[named.findIndex((n) => n.ln === ln)];
+              const y = top + ((spot?.row ?? 0) + 1) * lineHeight;
+              if (spot && y <= top + height) {
+                ctx.fillText(ln.label, spot.left, y);
+                boxes.push({ left: spot.left, top: y - lineHeight, width: ctx.measureText(ln.label).width, height: lineHeight * 1.2 });
+              }
             }
           } else {
             applyRefStyle(ctx, ln, color);
