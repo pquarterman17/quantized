@@ -304,3 +304,33 @@ def test_split_at_turn_finds_the_swing_not_the_noise() -> None:
     with pytest.raises(ValueError, match="does not change"):
         split_at_turn(np.ones(20))
     assert split_at_turn(z, turn=300).turn == 300
+
+
+def test_adhesion_error_is_honest_over_seeds_and_covers_a_recovery_tail() -> None:
+    pulls = []
+    for seed in range(20):
+        sim = simulate(k=1.0, sens=50.0, fa=10.0, noise_nm=0.2, seed=seed)
+        a = _run(sim, 1.0, 50.0).q["adhesion_force"]
+        pulls.append((a.value - 10.0) / a.error)
+    assert 0.6 < float(np.sqrt(np.mean(np.square(pulls)))) < 1.4  # neither too tight nor inflated
+    # a slow recovery after the pull-off: the window moves the depth, the error says so
+    sim = simulate(k=1.0, sens=50.0, fa=10.0, noise_nm=0.1, seed=3)
+    zr, vr = sim.retract
+    tail = 6.0 * np.exp(-(np.arange(len(vr)) / 120.0)) / 50.0
+    flat = analyze_force_curve(
+        sim.approach, (zr, vr), ForceSettings(defl_unit="V", spring_constant=1.0, sensitivity=50.0)
+    )
+    slow = analyze_force_curve(
+        sim.approach,
+        (zr, vr - tail),
+        ForceSettings(defl_unit="V", spring_constant=1.0, sensitivity=50.0),
+    )
+    assert slow.q["adhesion_force"].error > flat.q["adhesion_force"].error
+
+
+def test_header_note_for_the_bruker_correction() -> None:
+    from quantized.calc.force_header import header_notes
+
+    assert header_notes({}) == []
+    note = header_notes({"bruker_deflection_sensitivity_correction": "1.08"})[0]
+    assert "1.08" in note and "Not applied" in note

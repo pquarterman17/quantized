@@ -99,3 +99,18 @@ def header_hints(meta: Mapping[str, Any]) -> dict[str, Hint]:
             if v is not None and v > 0 and "sensitivity" not in out:
                 out["sensitivity"] = Hint(v, f'the file header, "{key}"')
     return out
+
+
+def header_notes(meta: Mapping[str, Any]) -> list[str]:
+    """Header entries that bear on the calibration but are NOT applied, with the reason."""
+    out: list[str] = []
+    corr = meta.get("bruker_deflection_sensitivity_correction")
+    if corr is not None:
+        out.append(
+            f"The file also gives a deflection sensitivity correction of {corr}. Not applied: "
+            "Bruker documents it for the thermal-tune calibration (the optical lever reads the "
+            "cantilever's slope, not its deflection), not as a factor on the stored sensitivity, "
+            "and the contact slope of a hard sample does not match it either. Check the contact "
+            "slope below: a value other than 1 on a hard sample means the sensitivity is off."
+        )
+    return out

@@ -63,7 +63,7 @@ def find_adhesion(
     k_over: float | None,
     saturated: bool = False,
     sigma_d: float = 0.0,
-    alt_depth: float | None = None,
+    base_spread: float = 0.0,
 ) -> Adhesion:
     """Adhesion of one retract.
 
@@ -71,7 +71,7 @@ def find_adhesion(
     looked for before it); ``k_over`` is the lever's spring constant in the
     units that make ``f`` per ``sep`` (force per nm), or None when unknown;
     ``sigma_d`` is the noise of the deflection in the units of ``sep``;
-    ``alt_depth`` is the depth against the other sweep's baseline, when there is one."""
+    ``base_spread`` is half the range of the depth over the plausible baseline windows."""
     n = len(f)
     zone = f[: max(3, min(n, zone_end))]
     sig_eff = float(np.sqrt(sigma**2 + base_se**2))
@@ -112,8 +112,8 @@ def find_adhesion(
     else:
         samp = 0.5 * step
     # the other sweep's baseline gives another depth when the two far ends disagree: half the gap
-    other = 0.5 * abs(depth - alt_depth) if alt_depth is not None else 0.0
-    err = float(np.sqrt(sig_eff**2 + wave**2 + samp**2 + other**2))
+    other = base_spread
+    err = float(np.sqrt(sig_eff**2 + max(wave, other) ** 2 + samp**2))
     energy = None
     e_err = None
     why = None

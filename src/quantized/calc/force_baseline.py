@@ -136,7 +136,7 @@ def _slow_rms(p: NDArray[np.float64], y: NDArray[np.float64]) -> tuple[float, fl
     return sig, float(np.sqrt(wave2)) if wave2 > 0 else 0.0
 
 
-def _oscillates(p: NDArray[np.float64], y: NDArray[np.float64]) -> bool:
+def oscillates(p: NDArray[np.float64], y: NDArray[np.float64]) -> bool:
     """True when ``y`` wanders about its straight line with at least two clear
     sign changes of the smoothed residual: a wave, not the one-sided tail a
     contact rise leaves at the end of a window."""
@@ -176,7 +176,7 @@ def _auto_window(p: NDArray[np.float64], y: NDArray[np.float64]) -> int:
     if trial <= 1.3 * hi_tight:
         return hi_tight
     core = int(0.7 * trial)
-    if core < MIN_POINTS or not _oscillates(p[:core], y[:core]):
+    if core < MIN_POINTS or not oscillates(p[:core], y[:core]):
         return hi_tight
     slope, icpt, ref = _line(p[:core], y[:core])
     resid = y[:core] - (icpt + slope * (p[:core] - ref))

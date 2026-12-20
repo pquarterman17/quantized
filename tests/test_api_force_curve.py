@@ -115,7 +115,7 @@ def test_header_reads_each_vendors_keys(client: TestClient) -> None:
     r = client.post("/api/force-curve/header", json={"metadata": {"Spring constant": "40 pN/nm"}})
     assert r.json()["spring_constant"]["value"] == pytest.approx(0.04)
     r = client.post("/api/force-curve/header", json={"metadata": {"title": "nothing here"}})
-    assert r.json() == {"spring_constant": None, "sensitivity": None}
+    assert r.json() == {"spring_constant": None, "sensitivity": None, "notes": []}
 
 
 @pytest.mark.parametrize(

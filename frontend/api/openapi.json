@@ -13548,6 +13548,13 @@
       },
       "ForceHeaderResponse": {
         "properties": {
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
           "sensitivity": {
             "anyOf": [
               {
@@ -13571,7 +13578,8 @@
         },
         "required": [
           "spring_constant",
-          "sensitivity"
+          "sensitivity",
+          "notes"
         ],
         "title": "ForceHeaderResponse",
         "type": "object"

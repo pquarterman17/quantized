@@ -75,6 +75,7 @@ export default function ForceInputs({ g }: { g: ForceState }) {
         <CalField name="Spring constant" unit="N/m" cal={s.spring} hint={hk} onChange={(c) => set({ spring: c })} />
         <CalField name="Deflection sensitivity" unit="nm/V" cal={s.sens} hint={hs} disabled={s.sensFromContact} onChange={(c) => set({ sens: c })} />
       </div>
+      {(header?.notes ?? []).map((n) => <div key={n} className="qzk-ds-meta" style={{ marginTop: 6 }}>{n}</div>)}
       <label style={{ display: "flex", gap: 6, marginTop: 8, alignItems: "center" }}>
         <input type="checkbox" checked={s.sensFromContact} onChange={(e) => set({ sensFromContact: e.target.checked })} />
         <span>Get the sensitivity from the contact slope (hard sample only)</span>

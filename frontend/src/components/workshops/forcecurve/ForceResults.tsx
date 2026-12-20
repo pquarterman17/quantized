@@ -34,7 +34,7 @@ export default function ForceResults({ g, curve }: { g: ForceState; curve: { z: 
       if (!res) return;
       if (kind === "table") saveBlob(csvBlob(forceTableCsv(g.fileName, res)), `${safe}-force-table.csv`);
       else if (kind === "curve") saveBlob(csvBlob(forceCurveCsv(res)), `${safe}-force-curve.csv`);
-      else if (kind === "report") saveBlob(new Blob([forceReport(g.fileName, res)], { type: "text/plain" }), `${safe}-force-report.txt`);
+      else if (kind === "report") saveBlob(new Blob([forceReport(g.fileName, res, g.header?.notes ?? [])], { type: "text/plain" }), `${safe}-force-report.txt`);
       else {
         if (!curve) throw new Error("The curve is not loaded.");
         const body = forceBody(g.s, curve.z, curve.y, curve.yr);

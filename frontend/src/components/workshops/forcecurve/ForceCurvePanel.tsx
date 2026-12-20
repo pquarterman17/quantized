@@ -11,6 +11,7 @@ import StatsBatchSection from "../analysisselection/StatsBatchSection";
 import { useLoadColumns } from "../analysisextras/columnPicks";
 import { useActiveDataset } from "../../../store/useApp";
 import ForceInputs from "./ForceInputs";
+import ForcePairs from "./ForcePairs";
 import ForceResults from "./ForceResults";
 import ForceSteps from "./ForceSteps";
 import { batchBlocked, runForceItem } from "./forceBatch";
@@ -41,6 +42,11 @@ export default function ForceCurvePanel() {
       ) : (
         <>
           <ForceInputs g={g} />
+          <ForcePairs g={g} loadPairs={async (cols) => {
+            if (!active) throw new Error("No worksheet.");
+            const got = await load(active.id, [z, ...cols]);
+            return { z: got.columns[0]!, cols: new Map(cols.map((c, i) => [c, got.columns[i + 1]!])) };
+          }} />
           <ForceSteps g={g} />
           {g.busy && <div className="qzk-ds-meta" style={{ marginTop: 8 }}>Analysing…</div>}
           {g.error && <div className="qzk-ds-meta" role="alert" style={{ marginTop: 10, color: "var(--warn)" }}>{g.error}</div>}

@@ -75,7 +75,8 @@ def stiffness(ctx: Ctx) -> None:
     if m - 1.0 > max(3.0 * m_se, 0.05):
         ctx.warns.append(
             f"the deflection rises {m:.2f} times as fast as Z moves: a tip on a surface cannot do "
-            "that, so the deflection sensitivity or the Z scale is wrong"
+            "that, so the deflection sensitivity or the Z scale is wrong (often the Z sensor "
+            "channel: compare its travel with the ramp velocity times the time)"
         )
     elif ctx.checks.get("contact_separation_median_nm", 0.0) > max(
         5.0 * ctx.sigma * scale, 0.02 * (c.peak * scale if c else 0.0)
@@ -107,6 +108,37 @@ def stiffness(ctx: Ctx) -> None:
         )  # fmt: skip
 
 
+def _window_spread(ctx: Ctx, pr: np.ndarray, u: np.ndarray, zone_end: int, scale: float) -> float:
+    """Half the range of the pull-off depth over baseline windows of 25 to 100 percent of the
+    one found, plus the other sweep's baseline: where the far end is not flat (a slow recovery
+    tail, drift) the window moves the depth, and that is part of its error."""
+    bsr = ctx.bl["retract"]
+    if not bsr.ok or bsr.mode != "auto" or "retract" in ctx.shared or bsr.i1 <= bsr.i0:
+        return 0.0
+    p_ff, u_ff = pr[::-1], u[::-1]
+    depths: list[float] = []
+    fracs = (0.25, 0.4, 0.55, 0.7, 0.85, 1.0)
+    for frac in fracs:
+        e = max(20, int(frac * bsr.i1))
+        if e > bsr.i1:
+            continue
+        ref = float(np.mean(p_ff[:e]))
+        slope, icpt = np.polyfit(p_ff[:e] - ref, u_ff[:e], 1)
+        rel = u - (icpt + slope * (pr - ref))
+        depths.append(-float(np.min(rel[: max(3, min(len(u), zone_end))])))
+    # A steady drift of the depth with the window is a recovery tail (real, one-sided): all windows
+    # count. A depth that jumps about is a wave being extrapolated: only the long windows count.
+    steps = np.diff(depths)
+    tail = len(steps) > 2 and bool(np.all(steps <= 0) or np.all(steps >= 0))
+    if not tail:
+        depths = depths[len(depths) // 2 :]
+    ba = ctx.bl.get("approach")
+    if ba is not None and ba.ok and ba.mode == "auto" and "approach" not in ctx.shared:
+        rel = ctx.d_rel["retract"] + (bsr.at(pr) - ba.at(pr))
+        depths.append(-float(np.min(rel[: max(3, min(len(u), zone_end))])))
+    return 0.5 * (max(depths) - min(depths)) * scale if len(depths) > 1 else 0.0
+
+
 def adhesion(ctx: Ctx, by: dict[str, BranchOut]) -> None:
     prep, s = ctx.prep, ctx.s
     if prep.retract is None:
@@ -122,28 +154,14 @@ def adhesion(ctx: Ctx, by: dict[str, BranchOut]) -> None:
     if bsr.ok and bsr.mode != "off" and bsr.i1 > bsr.i0:
         zone_end = min(len(r.u), len(r.u) - bsr.i1 + 3)
     sep_r = by["retract"].sep
-    alt = None
-    ba = ctx.bl.get("approach")
-    if (
-        ba is not None
-        and ba.ok
-        and ba.mode != "off"
-        and "retract" not in ctx.shared
-        and bsr.ok
-        and ba is not bsr
-    ):
-        zone = ctx.d_rel["retract"][: max(3, min(len(r.u), zone_end))] * scale
-        shift = (bsr.at(pr) - ba.at(pr))[
-            : len(zone)
-        ] * scale  # u - line_a = d_rel + (line_r - line_a)
-        alt = float(-np.min(zone + shift))
+    spread = _window_spread(ctx, pr, r.u, zone_end, scale)
     base_se = bsr.se_at(float(np.max(pr)) if len(pr) else 0.0) if bsr.ok else 0.0
     adh = force_adhesion.find_adhesion(
         ctx.d_rel["retract"] * scale, sep_r, ctx.sigma * scale, base_se * scale, ctx.wave * scale,
         zone_end, prep.k if (n_nn is not None and sep_r is not None) else None,
         bool(force_contact.saturated_extreme(pr, r.u, "min")),
         ctx.sigma * ctx.nm_per_u if ctx.nm_per_u is not None else 0.0,
-        alt,
+        spread,
     )  # fmt: skip
     ctx.events = adh.events if adh.ok else 0
     if not adh.ok:

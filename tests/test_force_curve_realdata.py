@@ -114,5 +114,5 @@ def test_bruker_force_curve_with_header_calibration(corpus_dir: Path) -> None:
     depth_nn = (ret[-150:].mean() - ret.min()) * 72.76923 * 90.0  # a far-end mean baseline, by hand
     adh = r.q["adhesion_force"]
     # the retract tail recovers slowly: the baseline choice moves the depth; the error covers it
-    assert abs(adh.value - depth_nn) < 3 * adh.error
+    assert abs(adh.value - depth_nn) < 2 * adh.error  # the window spread is in the error
     assert r.q["contact_point"].value is not None

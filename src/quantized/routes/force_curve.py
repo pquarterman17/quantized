@@ -16,7 +16,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from quantized.calc.force_curve import ForceResult, ForceSettings, analyze_force_curve
-from quantized.calc.force_header import header_hints
+from quantized.calc.force_header import header_hints, header_notes
 from quantized.calc.force_input import Columns, build_branches
 from quantized.heavy_import import heavy_imports
 from quantized.routes._errors import call_calc
@@ -97,6 +97,7 @@ class ForceHintOut(BaseModel):
 class ForceHeaderResponse(BaseModel):
     spring_constant: ForceHintOut | None
     sensitivity: ForceHintOut | None
+    notes: list[str]
 
 
 class ForceFigureRequest(ForceRequest):
@@ -199,6 +200,7 @@ def header(req: ForceHeaderRequest) -> ForceHeaderResponse:
     return ForceHeaderResponse(
         spring_constant=None if sc is None else ForceHintOut(value=sc.value, source=sc.source),
         sensitivity=None if se is None else ForceHintOut(value=se.value, source=se.source),
+        notes=header_notes(req.metadata),
     )
 
 

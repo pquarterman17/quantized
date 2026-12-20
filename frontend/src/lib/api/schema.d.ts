@@ -13483,6 +13483,8 @@ export interface components {
         };
         /** ForceHeaderResponse */
         ForceHeaderResponse: {
+            /** Notes */
+            notes: string[];
             sensitivity: components["schemas"]["ForceHintOut"] | null;
             spring_constant: components["schemas"]["ForceHintOut"] | null;
         };

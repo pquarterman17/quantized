@@ -118,12 +118,13 @@ export function forceSteps(res: ForceResult, fileName: string): string[] {
 }
 
 /** A plain-text report: the settings' consequences, every number with its source, the notes. */
-export function forceReport(fileName: string, res: ForceResult): string {
+export function forceReport(fileName: string, res: ForceResult, headerNotes: readonly string[] = []): string {
   const out = [`Force curve report: ${fileName}`, ""];
   out.push(...forceSteps(res, fileName).map((l) => `- ${l}`), "", "Numbers");
   for (const r of forceRows(res)) {
     out.push(`  ${r.label}: ${r.value}${r.error ? ` ± ${r.error}` : ""} ${r.value === "—" ? "" : r.unit}${r.source ? ` (${r.source})` : ""}${r.note ? ` — ${r.note}` : ""}`.trimEnd());
   }
+  if (headerNotes.length) out.push("", "Calibration in the file header", ...headerNotes.map((n) => `  ${n}`));
   if (res.warnings.length) out.push("", "Warnings", ...res.warnings.map((w) => `  ${w}`));
   if (res.notes.length) out.push("", "Notes", ...res.notes.map((n) => `  ${n}`));
   return out.join("\n") + "\n";

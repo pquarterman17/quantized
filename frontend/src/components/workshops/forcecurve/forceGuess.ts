@@ -55,3 +55,17 @@ export function knownUnit(unit: string, allowed: readonly string[]): string {
   const u = /^[u\u03bc\u00b5]m$/.test(raw) ? "\u00b5m" : /^(a|ang|angstrom|\u00c5|\u212b)$/i.test(raw) ? "\u00c5" : raw;
   return allowed.find((a) => a === u) ?? allowed.find((a) => a.toLowerCase() === u.toLowerCase()) ?? "";
 }
+
+export interface ForcePair { defl: number; retract: number; label: string }
+
+/** Every forward/backward (extend/retract) column pair of a worksheet, in column order. */
+export function forcePairs(columns: readonly PickColumn[]): ForcePair[] {
+  const out: ForcePair[] = [];
+  for (const c of columns) {
+    if (c.index < 0 || !FORWARD.test(c.label)) continue;
+    const partner = partnerName(c.label);
+    const found = partner ? columns.find((o) => o.index >= 0 && o.label.toLowerCase() === partner.toLowerCase()) : undefined;
+    if (found) out.push({ defl: c.index, retract: found.index, label: c.label.replace(/\s*(forward|extend|approach|trace)\s*$/i, "").trim() || c.label });
+  }
+  return out;
+}
