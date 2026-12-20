@@ -10,7 +10,9 @@ Three kinds of file, tried in this order:
    second book; ``/corrections`` ride in ``metadata.hdf5_corrections``. MATLAB's
    ``exportHDF5`` writes the same schema with every array's shape reversed
    (column-major), which is detected and undone.
-2. **NeXus** ``NXdata`` groups: axes from ``@signal`` / ``@axes``.
+2. **canSAS / NXcanSAS** ``SASdata`` groups (``io/_cansas.py``): Q axis, errors
+   and resolution from the canSAS attributes; 2-D detector images as Qx/Qy maps.
+2b. **NeXus** ``NXdata`` groups: axes from ``@signal`` / ``@axes``.
 3. **Any other HDF5**: each group's 1-D / 2-D numeric datasets.
 
 (2) and (3) are described in ``io/_hdf5_nexus.py``. Anything that would need a
@@ -34,6 +36,7 @@ from numpy.typing import NDArray
 
 from quantized.datastruct import DataStruct
 from quantized.io._array_books import MAX_BOOKS
+from quantized.io._cansas import cansas_book, is_cansas_group
 from quantized.io._hdf5_nexus import generic_books, nxdata_book
 from quantized.io._hdf5_walk import (
     Budget,
@@ -216,6 +219,12 @@ def _tree_books(h5py: Any, h: Any, path: Path, budget: Budget) -> list[DataStruc
     for gpath, group in walk_groups(h5py, h, budget):
         if len(books) >= MAX_BOOKS:
             break
+        if is_cansas_group(group):  # canSAS / NXcanSAS: Q, errors, resolution (io/_cansas.py)
+            try:
+                books.append(cansas_book(h5py, group, gpath, budget))
+                continue
+            except ValueError as exc:  # unreadable as canSAS: the plain paths, with the reason
+                budget.notes.append(f"{exc}; read as a plain NXdata group instead.")
         if attr_str(group, "NX_class") == "NXdata":
             try:
                 books.append(nxdata_book(h5py, group, gpath, budget))
@@ -223,12 +232,26 @@ def _tree_books(h5py: Any, h: Any, path: Path, budget: Budget) -> list[DataStruc
                 budget.notes.append(f"{exc}.")
             continue
         books.extend(generic_books(h5py, group, gpath, budget))
+    _disambiguate_sas_sheets(books)
     if not books:
         why = " ".join(budget.notes) or "it holds no 1-D or 2-D numeric datasets"
         raise ValueError(f"nothing to import from {path.name}: {why}")
     return [
         dataclasses.replace(b, metadata={"source": str(path), **b.metadata}) for b in books
     ]
+
+
+def _disambiguate_sas_sheets(books: list[DataStruct]) -> None:
+    """canSAS sheets are named ``2-D, 48 x 128 (sasdata0)``: the group name goes LAST
+    because the Library's middle-ellipsis keeps only a name's tail visible. A
+    file with several entries repeats those names, so the entry joins them."""
+    names = [str(b.metadata.get("sheet_name")) for b in books]
+    for i, b in enumerate(books):
+        if b.metadata.get("cansas") is True and names.count(names[i]) > 1:
+            entry = str(b.metadata["hdf5_path"]).strip("/").split("/")[0]
+            books[i] = dataclasses.replace(
+                b, metadata={**b.metadata, "sheet_name": f"{names[i][:-1]}, {entry})"}
+            )
 
 
 def import_hdf5(filepath: str | Path) -> DataStruct:

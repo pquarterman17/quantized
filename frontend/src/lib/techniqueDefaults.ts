@@ -52,13 +52,18 @@ export interface TechniqueViewDefaults {
 // change, so an SLD profile or plain CSV opened after a log-y reflectivity
 // or SIMS window no longer inherits log axes; generic -> generic keeps them.
 // Shared, frozen rows (the one consumer spreads them; eager-bundle budget).
-const LOG_Y: TechniqueViewDefaults = Object.freeze({ yScale: "log" });
-const LINEAR_Y: TechniqueViewDefaults = Object.freeze({ yScale: "linear" });
+const LOG_Y: TechniqueViewDefaults = Object.freeze({ xScale: "linear", yScale: "log" });
+const LINEAR_Y: TechniqueViewDefaults = Object.freeze({ xScale: "linear", yScale: "linear" });
+// Small-angle scattering I(Q) is drawn log-log by convention (Q spans decades;
+// the slope is the structure). Because this row sets x, EVERY row sets x, so a
+// log Q axis never follows the user into an XRD or magnetometry window.
+const LOG_XY: TechniqueViewDefaults = Object.freeze({ xScale: "log", yScale: "log" });
 const LINEAR_XY: TechniqueViewDefaults = Object.freeze({ xScale: "linear", yScale: "linear" });
 // Every technique has a row, so the table doubles as the closed vocabulary.
 const TECHNIQUE_VIEW_DEFAULTS: Record<Technique, TechniqueViewDefaults> = {
   "xrd.powder": LOG_Y,
   "xrd.rsm": LOG_Y,
+  sans: LOG_XY,
   sims: LOG_Y,
   reflectometry: LOG_Y,
   "magnetometry.mvsh": LINEAR_Y,
