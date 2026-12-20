@@ -300,3 +300,73 @@ def test_route_errors_are_422_not_500() -> None:
         ).status_code
         == 422
     )
+
+
+# ── round two: notes, holds, starting values ────────────────────────────────────────────────
+
+
+def test_the_skip_note_says_only_what_was_found() -> None:
+    q = np.geomspace(0.001, 0.2, 140)
+    clean = sphere_intensity(q, 0.01, 40.0, 3.0, 0.0, 0.0)
+    up = clean * (1 + 2.0 * np.exp(-((q / 0.0012) ** 2)))
+    note = guinier_fit(q, up, 0.01 * up, "sphere", auto=True)["notes"][0]
+    assert "upturn" in note and "left out" in note
+    # a curve with no upturn never claims one
+    flat = guinier_fit(q, clean, 0.01 * clean, "sphere", auto=True)
+    assert all("upturn" not in n for n in flat["notes"])
+
+
+def test_models_list_carries_the_default_holds_and_the_reason() -> None:
+    models = {m["name"]: m for m in client.get("/api/fitting/models").json()["models"]}
+    sph = models["SANS sphere"]
+    assert sph["hold"] == [False, False, True, True, False]
+    assert "scale times contrast squared" in sph["note"]
+    assert models["SANS spherical shell"]["hold"] == [False, False, False, True, True, False]
+    assert models["SANS cylinder"]["hold"] == [False, False, False, True, False]
+    assert not any(models["Gaussian"]["hold"]) and models["Gaussian"]["note"] == ""
+
+
+@pytest.mark.parametrize("radius", [20.0, 50.0, 100.0, 200.0])
+def test_sphere_guess_starts_near_the_truth_and_the_fit_recovers_it(radius: float) -> None:
+    q = np.geomspace(0.003, 0.3, 100)
+    clean = sphere_intensity(q, 0.01, radius, 3.0, 0.0, 0.02)
+    rng = np.random.default_rng(int(radius))
+    sig = 0.05 * clean + 1e-4
+    y = clean + rng.normal(0, sig)
+    g = client.post(
+        "/api/fitting/autoguess", json={"model": "SANS sphere", "x": q.tolist(), "y": y.tolist()}
+    ).json()["p0"]
+    assert g[1] == pytest.approx(radius, rel=0.12)
+    hold = [False, False, True, True, False]
+    p0 = [3.0 if k == 2 else 0.0 if k == 3 else g[k] for k in range(5)]
+    r = client.post(
+        "/api/fitting/fit",
+        json={
+            "model": "SANS sphere",
+            "x": q.tolist(),
+            "y": y.tolist(),
+            "dy": sig.tolist(),
+            "p0": p0,
+            "fixed": hold,
+        },
+    ).json()
+    assert r["params"][1] == pytest.approx(radius, rel=0.03)
+    assert all(
+        e is not None and math.isfinite(e) and e > 0
+        for k, e in enumerate(r["errors"])
+        if not hold[k]
+    )
+
+
+def test_shell_and_cylinder_guesses_give_finite_starts_at_the_right_scale() -> None:
+    q = np.geomspace(0.003, 0.3, 100)
+    for name, y in (
+        ("SANS spherical shell", shell_intensity(q, 0.01, 40.0, 10.0, 0.0, 3.0, 0.01)),
+        ("SANS cylinder", cylinder_intensity(q, 0.01, 20.0, 200.0, 3.0, 0.01)),
+    ):
+        g = client.post(
+            "/api/fitting/autoguess", json={"model": name, "x": q.tolist(), "y": y.tolist()}
+        ).json()["p0"]
+        assert all(v is not None and math.isfinite(v) for v in g)
+        model = np.asarray(evaluate(name, q[:3], g))
+        assert model[0] == pytest.approx(y[0], rel=0.5)  # the Q = 0 intensity is matched

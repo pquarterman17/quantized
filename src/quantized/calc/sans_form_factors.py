@@ -53,8 +53,8 @@ def sphere_intensity(
     pd: float = 0.0,
     background: float = 0.0,
 ) -> F64:
-    """Uniform sphere; ``pd`` is the relative width (sigma / R) of a Gaussian radius spread (0 = "
-    "one size)."""
+    """Uniform sphere; ``pd`` is the relative width (sigma / R) of a Gaussian radius spread (0 =
+    one size)."""
     qa = np.asarray(q, dtype=float)
     if radius <= 0 or pd < 0:
         return np.full(qa.shape, np.nan)
@@ -104,8 +104,8 @@ def cylinder_intensity(
     contrast: float,
     background: float = 0.0,
 ) -> F64:
-    """Uniform cylinder averaged over all orientations (``u = cos(angle to the axis)``, "
-    "midpoint-free Gauss-Legendre in u)."""
+    """Uniform cylinder averaged over all orientations (``u = cos(angle to the axis)``,
+    midpoint-free Gauss-Legendre in u)."""
     qa = np.asarray(q, dtype=float)
     if radius <= 0 or length <= 0:
         return np.full(qa.shape, np.nan)

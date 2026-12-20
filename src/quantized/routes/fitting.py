@@ -87,6 +87,8 @@ def list_models() -> dict[str, Any]:
             "p0": spec["p0"],
             "lb": spec["lb"],
             "ub": spec["ub"],
+            "hold": [i in spec.get("hold", ()) for i in range(spec["nParams"])],
+            "note": spec.get("note", ""),
         }
         for name, spec in FIT_MODELS.items()
     ]

@@ -20,6 +20,7 @@ from numpy.typing import ArrayLike
 from .fit_guess_origin_curve import CURVE_GUESSES
 from .fit_guess_origin_generic import build_generic_guesses
 from .fit_guess_origin_peak import PEAK_GUESSES
+from .fit_guess_sans import SANS_MODELS, sans_guess
 from .fit_guess_tools import prepare
 from .fit_models import FIT_MODELS
 
@@ -67,6 +68,8 @@ def auto_guess(model_name: str, x: ArrayLike, y: ArrayLike) -> list[float]:
     if model_name not in FIT_MODELS:
         raise ValueError(f'Model "{model_name}" not found.')
     p0 = [float(v) for v in FIT_MODELS[model_name]["p0"]]
+    if model_name in SANS_MODELS:
+        return sans_guess(model_name, x, y, p0)
     if model_name in _ORIGIN_GUESSES:
         return _origin_guess(model_name, x, y, p0)
     xv = np.asarray(x, dtype=float).ravel()

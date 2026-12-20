@@ -39,9 +39,20 @@ def _reg(
     lb: list[float],
     ub: list[float],
     hard: tuple[int, ...],
+    hold: tuple[int, ...],
+    note: str,
 ) -> None:
-    register_model(name, "SANS", fcn, names, p0, lb, ub, hard=hard, scan=False)
+    register_model(
+        name, "SANS", fcn, names, p0, lb, ub, hard=hard, scan=False, hold=hold, note=note
+    )
 
+
+_WHY = (
+    "Only scale times contrast squared is in the data, so the scale and the contrast cannot "
+    "both be fitted. The contrast is held at the value shown; the scale is then the volume "
+    "fraction only if that contrast is right. Q must be in 1/Å. Not smeared by the instrument "
+    "resolution."
+)
 
 _reg(
     "SANS sphere",
@@ -57,6 +68,8 @@ _reg(
     [0, 0, -_INF, 0, -_INF],
     [_INF, _INF, _INF, 0.5, _INF],
     (1, 3),
+    (2, 3),
+    _WHY + " The radius spread is held at 0 (one size); free it to fit a size distribution.",
 )
 _reg(
     "SANS spherical shell",
@@ -73,6 +86,9 @@ _reg(
     [0, 0, 0, -_INF, -_INF, -_INF],
     [_INF] * 6,
     (1, 2),
+    (3, 4),
+    _WHY
+    + " Both contrasts are held (core 0 makes a hollow shell); free one only with the scale held.",
 )
 _reg(
     "SANS cylinder",
@@ -88,4 +104,6 @@ _reg(
     [0, 0, 0, -_INF, -_INF],
     [_INF] * 5,
     (1, 2),
+    (3,),
+    _WHY,
 )

@@ -57,8 +57,7 @@ FORMS: dict[str, GuinierForm] = {
 
 
 def valid_points(q: F64, i: F64, di: F64 | None) -> NDArray[np.bool_]:
-    """Points that can go on a log plot: finite, ``Q > 0``, ``I > 0`` (and ``dI > 0`` when "
-    "given)."""
+    """Points that can go on a log plot: finite, ``Q > 0``, ``I > 0`` (and ``dI > 0``)."""
     ok = np.isfinite(q) & np.isfinite(i) & (q > 0) & (i > 0)
     if di is not None:
         ok &= np.isfinite(di) & (di > 0)
@@ -134,8 +133,8 @@ def _curvature_t(x: F64, y: F64, sy: F64 | None) -> tuple[float, float]:
 
 
 def _upturn(res: F64, sy: F64 | None, rms: float) -> tuple[bool, float]:
-    """Do the lowest-Q points sit above the line? (a low-Q upturn: aggregates, a structure peak "
-    "at tiny Q)."""
+    """Do the lowest-Q points sit above the line? (a low-Q upturn: aggregates, a structure peak
+    at tiny Q)."""
     k = max(3, res.size // 4)
     sigma = sy[:k] if sy is not None else np.full(k, max(rms, 1e-300))
     z = float(np.mean(res[:k] / sigma) * math.sqrt(k))
@@ -165,9 +164,40 @@ def _assess(form: str, q: F64, i: F64, di: F64 | None, lo: int, hi: int) -> dict
     return out
 
 
+def _problems(a: dict[str, Any]) -> list[str]:
+    """What is wrong with a range, in words: curvature, a low-Q upturn, a poor fit (empty = ok)."""
+    found: list[str] = []
+    if (
+        a["curv_t"] == a["curv_t"]
+        and abs(a["curv_t"]) > CURVATURE_T
+        and a["curv_effect"] > CURVATURE_MIN_EFFECT
+    ):
+        found.append("the points curve away from a straight line")
+    if a["upturn"]:
+        found.append("the lowest points sit above the line (an upturn)")
+    c2 = a["line"]["chi2_red"]
+    if c2 is not None and c2 > 2.5:
+        found.append(f"reduced chi-squared is {c2:.1f}")
+    return found
+
+
+def _skip_note(form: str, q: F64, i: F64, di: F64 | None, lo: int, hi: int) -> str:
+    """Why the automatic range does not start at the lowest point: what the chosen range avoids."""
+    try:
+        reasons = _problems(_assess(form, q, i, di, 0, hi))
+    except ValueError:
+        reasons = []
+    if reasons:
+        return f"The {lo} lowest-Q point(s) were left out: with them in, {' and '.join(reasons)}."
+    return (
+        f"The {lo} lowest-Q point(s) were left out because a range that starts there "
+        "holds more points that lie on one line."
+    )
+
+
 def _auto_window(form: str, q: F64, i: F64, di: F64 | None) -> tuple[int, int, int]:
-    """Longest range that is straight and stays under the Q*size limit; returns (lo, hi, "
-    "skipped)."""
+    """Longest range that is straight and stays under the Q*size limit; returns (lo, hi,
+    skipped)."""
     n = q.size
     limit = (
         FORMS[form].limit * AUTO_LIMIT_FRACTION
@@ -195,15 +225,7 @@ def _auto_window(form: str, q: F64, i: F64, di: F64 | None) -> tuple[int, int, i
                 continue
             if a["qr_min"] > 1.0:  # the range starts too far out to see the plateau
                 break
-            curved = (
-                a["curv_t"] == a["curv_t"]
-                and abs(a["curv_t"]) > CURVATURE_T
-                and a["curv_effect"] > CURVATURE_MIN_EFFECT
-            )
-            if curved or a["upturn"]:
-                continue
-            c2 = a["line"]["chi2_red"]
-            if c2 is not None and c2 > 2.5:
+            if _problems(a):
                 continue
             score = float(hi - lo) - 0.25 * lo  # many points, preferring to start at the lowest Q
             if score > best_score:
@@ -266,10 +288,8 @@ def guinier_fit(
         lo, hi, skipped = _auto_window(form, qv[sub], iv[sub], None if dv is None else dv[sub])
         lo, hi = lo + base, hi + base
         if skipped:
-            notes.append(
-                f"The {skipped} lowest-Q point(s) were left out because they sit above the line "
-                f"(an upturn)."
-            )
+            sd = None if dv is None else dv[sub]
+            notes.append(_skip_note(form, qv[sub], iv[sub], sd, skipped, hi - base))
     else:
         sel = np.ones(qv.size, dtype=bool)
         if q_min is not None:

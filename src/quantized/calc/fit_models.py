@@ -34,16 +34,18 @@ FIT_MODELS: dict[str, dict[str, Any]] = {}
 def register_model(
     name: str, category: str, fcn: ModelFn, param_names: list[str],
     p0: list[float], lb: list[float], ub: list[float], hard: tuple[int, ...] = (),
-    scan: bool = True,
+    scan: bool = True, hold: tuple[int, ...] = (), note: str = "",
 ) -> None:
     """Register ``name``. ``hard`` lists the parameters whose registered bounds
     are the model's DOMAIN (it is undefined outside them, e.g. a pseudo-Voigt
     ``eta``): every solver path must honour those even when the request sends
-    open bounds, see :func:`with_domain_bounds`."""
+    open bounds, see :func:`with_domain_bounds`. ``hold`` lists the parameters the
+    Curve Fit window holds at their registered ``p0`` until the user frees them (a
+    model whose parameters cannot all be told apart); ``note`` says why."""
     FIT_MODELS[name] = {
         "fcn": fcn, "category": category, "paramNames": param_names,
         "p0": p0, "lb": lb, "ub": ub, "nParams": len(p0), "hard": tuple(hard),
-        "scan": scan,
+        "scan": scan, "hold": tuple(hold), "note": note,
     }
 
 
