@@ -16413,7 +16413,7 @@ export interface components {
             intensity: number[];
             /**
              * Max Iter
-             * @default 20
+             * @default 100
              */
             max_iter?: number;
             /**
