@@ -123,6 +123,9 @@ describe("MagneticTab", () => {
       fit_line: [0.25, -12.5],
       r2: 1.0,
       inv_chi: [3, 4, 5],
+      fit_range_used: [100, 300],
+      n_fit: 3,
+      range_source: "auto",
     });
     render(<MagneticTab />);
 
@@ -132,6 +135,8 @@ describe("MagneticTab", () => {
     fireEvent.click(screen.getByText("Fit"));
 
     expect(await screen.findByText(/θ_CW = .* K/)).toBeInTheDocument();
+    // The range the fit really read is said, with who chose it.
+    expect(screen.getByText(/fitted on 3 points, T = 100\.0 to 300\.0 K \(the linear high-T part of 1\/χ, chosen automatically\)/)).toBeInTheDocument();
     expect(magneticCurieWeissFit).toHaveBeenCalledWith({
       temperature: [100, 200, 300],
       susceptibility: [0.02, 0.0133, 0.01],

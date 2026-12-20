@@ -27,9 +27,14 @@ describe("loaded-data Curie-Weiss qualification", () => {
   it("finds only declared, supported field channels", () => {
     const data = dataset().data;
     data.labels.push("Field note", "Magnetic Field");
-    data.units.push("", "G");
+    data.units.push("", "furlong");
     data.values.forEach((row) => row.push(1, 2));
     expect(fieldColumns(data, 0)).toEqual([{ index: 1, label: "Magnetic Field", unit: "Oe" }]);
+    // Gauss and kOe are supported field units now (the backend converts them), a mass "kg" is not one.
+    data.units[3] = "G";
+    expect(fieldColumns(data, 0).map((c) => c.unit)).toEqual(["Oe", "G"]);
+    data.units[3] = "kg";
+    expect(fieldColumns(data, 0).map((c) => c.unit)).toEqual(["Oe"]);
   });
 
   it("fails closed on a non-temperature x and missing sample context", () => {

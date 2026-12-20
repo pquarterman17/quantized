@@ -11,7 +11,7 @@ import HysteresisBatchSection from "./HysteresisBatchSection";
 
 const { register } = vi.hoisted(() => ({ register: vi.fn() }));
 vi.mock("../../../store/analysisResultActions", () => ({ registerAnalysisResult: register }));
-vi.mock("../../../lib/api/magnetometry", () => ({ hysteresisAnalysis: vi.fn() }));
+vi.mock("../../../lib/api/magnetometry", () => ({ hysteresisAnalysis: vi.fn(), hysteresisLoops: vi.fn(async () => ({ loops: [], notes: [] })) }));
 
 function loop(id: string, fieldUnit: string, momentUnit: string, gap = false): Dataset {
   const field = Array.from({ length: 24 }, (_value, index) => index - 12);

@@ -13,6 +13,10 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from .magnetometry_crossing import _interp_crossing, robust_crossing
+from .magnetometry_crossing import crossing_notes as _crossing_notes
+from .magnetometry_loops import count_full_sweeps
+from .magnetometry_tails import check_tails
 from .magnetometry_units import field_factor, moment_factor
 from .processing import derivative, smooth_data
 
@@ -181,51 +185,6 @@ def convert_mag_units(
     return x_out, y_out, x_unit, y_unit, warning
 
 
-def _interp_crossing(
-    x: NDArray[np.float64], y: NDArray[np.float64], target_y: float
-) -> float:
-    """x where y crosses target_y (steepest crossing wins). Port of interpCrossing.
-
-    A sample landing EXACTLY on ``target_y`` is a crossing too, at that sample's
-    x. MATLAB's strict ``dy(i)*dy(i+1) < 0`` test (ported verbatim before) sees
-    a product of 0 on both sides of such a sample and drops the crossing, so a
-    field sweep logged at exactly H = 0 reported no remanence (Mr NaN) and a
-    grid that hits M = 0 reported no coercivity. Intent is ported, not the bug.
-    A run of exact-target samples counts once (mean x), and only when its
-    nearest neighbours straddle the target (or the run ends the array); a touch
-    (``+, 0, +``) is not a crossing. Strict pairs never involve a zero sample,
-    so nothing is double counted.
-    """
-    dy = y - target_y
-    n = dy.size
-    x_cross: list[float] = []
-    slopes: list[float] = []
-    for i in np.flatnonzero(dy[:-1] * dy[1:] < 0):
-        x_cross.append(float(x[i] - dy[i] * (x[i + 1] - x[i]) / (dy[i + 1] - dy[i])))
-        slopes.append(float(abs(dy[i + 1] - dy[i]) / max(abs(x[i + 1] - x[i]), _EPS)))
-    zero = np.flatnonzero(dy == 0)
-    if zero.size:
-        breaks = np.flatnonzero(np.diff(zero) > 1)
-        for a, b in zip(
-            np.concatenate([[zero[0]], zero[breaks + 1]]),
-            np.concatenate([zero[breaks], [zero[-1]]]),
-            strict=True,
-        ):
-            lo, hi = int(a) - 1, int(b) + 1
-            if lo >= 0 and hi < n and not dy[lo] * dy[hi] < 0:
-                continue  # touch, or a NaN neighbour: not a crossing
-            if lo < 0 and hi >= n:
-                continue  # all samples on target: no defined crossing
-            i0, i1 = max(lo, int(a)), min(hi, int(b))
-            slope = float(abs(dy[i1] - dy[i0]) / max(abs(x[i1] - x[i0]), _EPS))
-            if math.isfinite(slope):
-                x_cross.append(float(np.mean(x[a : b + 1])))
-                slopes.append(slope)
-    if not x_cross:
-        return float("nan")
-    return x_cross[int(np.argmax(slopes))]
-
-
 def _compute_fwhm(x: NDArray[np.float64], y: NDArray[np.float64], peak_idx: int) -> float:
     """FWHM of a peak by half-max crossings on both sides. Port of computeFWHM."""
     finite = np.isfinite(x) & np.isfinite(y)
@@ -318,10 +277,24 @@ def hysteresis_analysis(
     """
     hv = np.asarray(h, dtype=float).ravel()
     mv = np.asarray(m, dtype=float).ravel()
+    if hv.size != mv.size:
+        raise ValueError("h and m must be the same length")
+    warnings: list[str] = []
+    # A gap row (NaN) must not reach the branch split or the crossings: a NaN at the
+    # M=0 crossing made a loop report no coercivity at all. Drop the pair and say so.
+    finite = np.isfinite(hv) & np.isfinite(mv)
+    if not bool(finite.all()):
+        warnings.append(f"{int((~finite).sum())} rows with a missing field or moment were left out.")  # noqa: E501
+        hv, mv = hv[finite], mv[finite]
     n = hv.size
     if n < 20:
         raise ValueError(f"need at least 20 data points (this loop has {n})")
-    warnings: list[str] = []
+    sweeps = count_full_sweeps(hv)
+    if sweeps >= 4:
+        raise ValueError(
+            f"This data holds {sweeps // 2} loops ({sweeps} full field sweeps): one loop's branches "  # noqa: E501
+            "would be paired with another's. Split it into single loops (detect_loops) and analyse each."  # noqa: E501
+        )
     if pre_smooth > 0:
         mv = smooth_data_savgol(mv, pre_smooth)
 
@@ -367,13 +340,17 @@ def hysteresis_analysis(
 
     hc = np.array([np.nan, np.nan])
     if asc_h.size:
-        hc[0] = _interp_crossing(asc_h, asc_m, 0.0)
+        pick = robust_crossing(asc_h, asc_m, 0.0)
+        hc[0] = pick.value
         if math.isnan(hc[0]):
             warnings.append("No M=0 crossing on ascending branch")
+        warnings.extend(_crossing_notes("ascending", pick))
     if desc_h.size:
-        hc[1] = _interp_crossing(desc_h, desc_m, 0.0)
+        pick = robust_crossing(desc_h, desc_m, 0.0)
+        hc[1] = pick.value
         if math.isnan(hc[1]):
             warnings.append("No M=0 crossing on descending branch")
+        warnings.extend(_crossing_notes("descending", pick))
     hc_mean = _nanmean_abs(hc)
     if np.all(np.isfinite(hc)) and hc_mean > 0:
         asymm = abs(abs(hc[0]) - abs(hc[1])) / hc_mean
@@ -404,12 +381,16 @@ def hysteresis_analysis(
             ms[1] = float(np.mean(asc_m[lo]))
     ms_mean = _nanmean_abs(ms)
 
-    # Saturation check, per field sign. MATLAB pooled both high-field tails,
-    # whose mean is ~0 on any symmetric loop, so it flagged every loop
-    # (std / ~0); that golden value was a source bug, deliberately not ported.
-    # Here: how much M still changes across each tail's field window
-    # (linear slope x window width), relative to that tail's |M|.
+    # High-field check. Two different things look alike here: a loop that is still
+    # OPEN at the field ends (branches not merged: not saturated), and a closed loop
+    # whose M keeps changing linearly with field (a dia/paramagnetic background that
+    # biases Hc, Mr and Ms read from the raw loop). MATLAB pooled both tails, whose
+    # mean is ~0 on any symmetric loop, and flagged every loop; not ported.
+    tails = check_tails(hv, mv)
+    background_slope = float("nan")
     if desc_h.size and asc_h.size:
+        slopes: list[float] = []
+        varying = False
         for tail in (hv > sat_thresh, hv < -sat_thresh):
             if int(tail.sum()) < 3:
                 continue
@@ -418,15 +399,30 @@ def hysteresis_analysis(
             if span <= 0:
                 continue
             slope = float(np.polyfit(h_t, m_t, 1)[0])
+            slopes.append(slope)
             if abs(slope) * span / max(abs(float(np.mean(m_t))), _EPS) > 0.05:
-                warnings.append("Loop may not be saturated (high-field M still varying)")
-                break
+                varying = True
+        if tails.open:
+            warnings.append(tails.message)
+        elif varying and slopes:
+            background_slope = float(np.mean(slopes))
+            warnings.append(
+                f"M keeps changing linearly at high field (slope {background_slope:.3g} per unit field): "  # noqa: E501
+                "a dia/paramagnetic background. Hc, Mr and Ms read from this raw loop are biased by it; "  # noqa: E501
+                "subtract the linear background first."
+            )
 
-    # Squareness = Mr/Ms, capped at 1 (MATLAB min). MATLAB's min ignores NaN, so
-    # a loop with no H=0 crossing (Mr NaN) reported a perfectly square 1; the
-    # port inherited that via np.fmin. Undefined inputs now give NaN honestly.
+    # Squareness = Mr/Ms (MATLAB capped it at 1 with min). MATLAB's min ignores NaN, so
+    # a loop with no H=0 crossing (Mr NaN) reported a perfectly square 1; the port
+    # inherited that via np.fmin. Undefined inputs now give NaN honestly, and a ratio
+    # above 1 is reported as is with a flag, not hidden as a perfectly square loop.
     if math.isfinite(mr_mean) and math.isfinite(ms_mean) and ms_mean > 0:
-        squareness = min(mr_mean / ms_mean, 1.0)
+        squareness = mr_mean / ms_mean
+        if squareness > 1.0:
+            warnings.append(
+                f"Mr/Ms = {squareness:.3g} is above 1: Ms was not reached (loop not saturated) or the "  # noqa: E501
+                "background was taken from the wrong field range; the squareness is not meaningful."
+            )
     else:
         squareness = float("nan")
         why = "no H=0 crossing (Mr)" if not math.isfinite(mr_mean) else "no saturation (Ms)"
@@ -482,6 +478,9 @@ def hysteresis_analysis(
         "virgin": virgin,
         "dMdH_asc": dmdh_asc,
         "dMdH_desc": dmdh_desc,
+        "backgroundSlope": background_slope,
+        "tailsOpen": tails.open,
+        "tailOpening": tails.ratio,
         "warnings": warnings,
     }
 

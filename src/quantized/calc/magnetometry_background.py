@@ -16,8 +16,9 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from .magnetometry import subtract_hysteresis_background, subtract_mag_background
+from .magnetometry_tails import TailCheck, check_tails
 
-__all__ = ["subtract_hysteresis_background_rows", "subtract_mag_background_rows"]
+__all__ = ["hysteresis_tail_check_rows", "subtract_hysteresis_background_rows", "subtract_mag_background_rows"]  # noqa: E501
 
 
 def _mask(fit_rows: ArrayLike | None, n: int) -> NDArray[np.bool_]:
@@ -96,3 +97,23 @@ def subtract_hysteresis_background_rows(
             "points, or the field span is degenerate): the moment is unchanged."
         )
     return np.asarray(mv - slope * hv - offset, dtype=float), slope, offset, warning
+
+
+def hysteresis_tail_check_rows(
+    h: ArrayLike,
+    m: ArrayLike,
+    *,
+    fit_rows: ArrayLike | None = None,
+    hi_fraction: float = 0.7,
+) -> TailCheck:
+    """Is the loop closed at the field ends, on the rows the background is fitted on?
+
+    A background (and the centring offset) read from tails where the two branches
+    have not merged removes real moment; callers refuse it unless told otherwise.
+    """
+    hv = np.asarray(h, dtype=float).ravel()
+    mv = np.asarray(m, dtype=float).ravel()
+    if hv.size != mv.size:
+        raise ValueError("h and m must be the same length")
+    mask = _mask(fit_rows, hv.size)
+    return check_tails(hv[mask], mv[mask], hi_fraction=hi_fraction)

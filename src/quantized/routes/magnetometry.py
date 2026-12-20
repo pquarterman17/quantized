@@ -24,10 +24,12 @@ from pydantic import BaseModel, Field
 from quantized.calc.magnetic import demag_named
 from quantized.calc.magnetometry import convert_mag_units, hysteresis_analysis
 from quantized.calc.magnetometry_background import (
+    hysteresis_tail_check_rows,
     subtract_hysteresis_background_rows,
     subtract_mag_background_rows,
 )
 from quantized.calc.magnetometry_demag import demag_correct_field
+from quantized.calc.magnetometry_loop_table import analyze_loops
 from quantized.calc.magnetometry_normalization import normalize_mag_moment
 from quantized.routes._errors import call_calc
 from quantized.routes._payload import to_jsonable
@@ -41,6 +43,23 @@ class HysteresisRequest(BaseModel):
     saturation_fraction: float = 0.8
     pre_smooth: int = 0
     virgin_detect: bool = True
+
+
+class HeldColumn(BaseModel):
+    """A column that is held per loop (temperature, ...), one value per row of ``h``."""
+
+    name: str
+    values: list[float]
+
+
+class HysteresisLoopsRequest(BaseModel):
+    h: list[float]
+    m: list[float]
+    held: list[HeldColumn] = Field(default_factory=list)
+    saturation_fraction: float = 0.8
+    # False = only say how many loops there are (the single-loop path then analyses as before).
+    analyse: bool = True
+    subtract_background: bool = False
 
 
 class SubtractBgRequest(BaseModel):
@@ -126,6 +145,21 @@ def hysteresis(req: HysteresisRequest) -> dict[str, Any]:
     return to_jsonable(result)  # type: ignore[no-any-return]
 
 
+@router.post("/hysteresis-loops")
+def hysteresis_loops(req: HysteresisLoopsRequest) -> dict[str, Any]:
+    """Find the loops in one worksheet (a held column that steps, repeated sweeps) and
+    analyse each on its own rows: Hc / Mr / Ms per loop, never a branch pair across loops."""
+    result = call_calc(analyze_loops,
+        req.h,
+        req.m,
+        {c.name: c.values for c in req.held},
+        analyse=req.analyse,
+        subtract_background=req.subtract_background,
+        saturation_fraction=req.saturation_fraction,
+    )
+    return to_jsonable(result)  # type: ignore[no-any-return]
+
+
 @router.post("/subtract-background")
 def subtract_background(req: SubtractBgRequest) -> dict[str, Any]:
     """Subtract a linear high-T background from M(T)."""
@@ -152,11 +186,18 @@ def subtract_hysteresis_bg(req: HysteresisBgRequest) -> dict[str, Any]:
     corrected, slope, offset, warning = call_calc(subtract_hysteresis_background_rows,
         req.h, req.m, fit_rows=req.fit_rows, hi_fraction=req.hi_fraction, min_points=req.min_points
     )
+    tails = call_calc(hysteresis_tail_check_rows,
+        req.h, req.m, fit_rows=req.fit_rows, hi_fraction=req.hi_fraction
+    )
     return {
         "corrected": to_jsonable(corrected),
         "slope": to_jsonable(slope),
         "offset": to_jsonable(offset),
         "warning": warning,
+        # The tails the background was read from are still open: it is not reliable.
+        "tails_open": tails.open,
+        "tail_opening": to_jsonable(tails.ratio),
+        "tail_message": tails.message,
     }
 
 

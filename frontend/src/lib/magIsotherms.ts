@@ -24,6 +24,7 @@ import type { ArrottResult, EntropyChangeResult, MagIsotherm } from "./api/magne
 import type { OriginDesignation } from "./columnmeta";
 import type { ErrorBinding } from "./errorRoles";
 import { detectMagXKind } from "./magDataKind";
+import { canonicalMagUnit, isKnownFieldUnit } from "./magUnitNames";
 import type { CompareSeries } from "./magSeriesCompare";
 import { readCompareSeries } from "./magSeriesCompare";
 import { statsBatchData } from "./statsBatchColumns";
@@ -72,17 +73,18 @@ export function uncertaintyStatus(series: readonly CompareSeries[]): { usable: b
 
 // Units the Maxwell / Arrott routes accept (mirrors FIELD_UNITS / MAG_UNITS in calc/magnetic_isotherms.py:
 // keep in step). Checked in the browser so a bad unit is refused with a pointer, not a logged 422.
-const FIELD_UNITS = ["Oe", "T", "mT", "A/m", "kA/m"];
-const MAG_UNITS = ["A/m", "kA/m", "emu/cm3", "emu/cm³", "emu/g"];
+// Spelling goes through the shared canonicalisers (lib/magUnitNames), so "emu/cc", "kOe" or "gauss" are read as the
+// units they are, never refused for spelling and never mistaken for another unit.
+const MAG_UNITS = new Set(["A/m", "kA/m", "emu/cm³", "emu/g"]);
 
 /** Why the isotherm routes would refuse these common units, saying where to set the unit; null when fine. */
 export function isothermUnitProblem(fieldUnit: string, magnetizationUnit: string): string | null {
-  if (!MAG_UNITS.includes(magnetizationUnit)) {
+  if (!MAG_UNITS.has(canonicalMagUnit(magnetizationUnit))) {
     return `The response unit "${magnetizationUnit || "(blank)"}" is not normalized, and isotherms need magnetization per volume or per mass `
       + `(A/m, kA/m, emu/cm3 or emu/g). Set it in Magnetometry tools > Units (normalize by sample volume or mass), then create the isotherms again.`;
   }
-  if (!FIELD_UNITS.includes(fieldUnit)) {
-    return `The field unit "${fieldUnit || "(blank)"}" is not one the isotherms accept (Oe, T, mT, A/m or kA/m). Set the worksheet's X unit in Magnetometry tools > Units, then try again.`;
+  if (!isKnownFieldUnit(fieldUnit)) {
+    return `The field unit "${fieldUnit || "(blank)"}" is not one the isotherms accept (Oe, kOe, G, kG, µT, mT, T, A/m or kA/m). Set the worksheet's X unit in Magnetometry tools > Units, then try again.`;
   }
   return null;
 }

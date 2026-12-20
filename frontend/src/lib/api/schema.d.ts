@@ -3338,6 +3338,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/magnetometry/hysteresis-loops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hysteresis Loops
+         * @description Find the loops in one worksheet (a held column that steps, repeated sweeps) and
+         *     analyse each on its own rows: Hc / Mr / Ms per loop, never a branch pair across loops.
+         */
+        post: operations["hysteresis_loops_api_magnetometry_hysteresis_loops_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/magnetometry/normalize": {
         parameters: {
             query?: never;
@@ -13564,6 +13585,16 @@ export interface components {
              */
             filename?: string;
         };
+        /**
+         * HeldColumn
+         * @description A column that is held per loop (temperature, ...), one value per row of ``h``.
+         */
+        HeldColumn: {
+            /** Name */
+            name: string;
+            /** Values */
+            values: number[];
+        };
         /** HierarchicalRequest */
         HierarchicalRequest: {
             /** Cut Distance */
@@ -13692,6 +13723,30 @@ export interface components {
              * @default 4
              */
             min_points?: number;
+        };
+        /** HysteresisLoopsRequest */
+        HysteresisLoopsRequest: {
+            /**
+             * Analyse
+             * @default true
+             */
+            analyse?: boolean;
+            /** H */
+            h: number[];
+            /** Held */
+            held?: components["schemas"]["HeldColumn"][];
+            /** M */
+            m: number[];
+            /**
+             * Saturation Fraction
+             * @default 0.8
+             */
+            saturation_fraction?: number;
+            /**
+             * Subtract Background
+             * @default false
+             */
+            subtract_background?: boolean;
         };
         /** HysteresisRequest */
         HysteresisRequest: {
@@ -27704,6 +27759,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["HysteresisRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hysteresis_loops_api_magnetometry_hysteresis_loops_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HysteresisLoopsRequest"];
             };
         };
         responses: {

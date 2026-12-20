@@ -21,7 +21,7 @@ import { createHysteresisAdapter } from "./presetAdapter";
 
 const { register } = vi.hoisted(() => ({ register: vi.fn() }));
 vi.mock("../../../store/analysisResultActions", () => ({ registerAnalysisResult: register }));
-vi.mock("../../../lib/api/magnetometry", () => ({ hysteresisAnalysis: vi.fn(), subtractHysteresisBackground: vi.fn() }));
+vi.mock("../../../lib/api/magnetometry", () => ({ hysteresisAnalysis: vi.fn(), hysteresisLoops: vi.fn(async () => ({ loops: [], notes: [] })), subtractHysteresisBackground: vi.fn() }));
 vi.mock("../../../store/confirmDialog", () => ({ askConfirm: vi.fn(async () => true) }));
 
 function loop(id: string, temperature: number): Dataset {

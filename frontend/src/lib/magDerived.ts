@@ -15,10 +15,10 @@
 
 import type { ErrorBinding } from "./errorRoles";
 import { detectMagXKind, magXAxis } from "./magDataKind";
+import { isKnownFieldUnit } from "./magUnitNames";
 import { ownXKey } from "./perSeriesX";
 import type { Dataset } from "./types";
 
-const FIELD_UNITS = new Set(["Oe", "T", "mT", "A/m"]);
 
 export interface FieldChoice { kind: "x" | "column"; index: number | null; label: string; unit: string }
 
@@ -27,14 +27,14 @@ export function fieldChoices(ds: Dataset, xKey: number | null, yKey: number): Fi
   const out: FieldChoice[] = [];
   const own = ownXKey(ds, xKey, yKey);
   const axis = magXAxis(ds.data, own);
-  if (detectMagXKind(axis.label, axis.unit).kind === "field" && FIELD_UNITS.has(axis.unit)) {
+  if (detectMagXKind(axis.label, axis.unit).kind === "field" && isKnownFieldUnit(axis.unit)) {
     out.push({ kind: "x", index: own, label: axis.label || "X axis", unit: axis.unit });
   }
   const errorChannels = (ds.errorRoles ?? []).map((r) => r.channel);
   ds.data.labels.forEach((label, index) => {
     const unit = ds.data.units[index] ?? "";
     if (index === yKey || index === own || errorChannels.includes(index)) return;
-    if (FIELD_UNITS.has(unit) && detectMagXKind(label, unit).kind === "field") out.push({ kind: "column", index, label, unit });
+    if (isKnownFieldUnit(unit) && detectMagXKind(label, unit).kind === "field") out.push({ kind: "column", index, label, unit });
   });
   return out;
 }
