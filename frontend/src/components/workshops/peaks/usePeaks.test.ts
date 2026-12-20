@@ -492,7 +492,8 @@ describe("usePeaks labelPeaks — RULING 7 (fitted-over-detected scope + empty g
 
     const anns = useApp.getState().annotations;
     expect(anns).toHaveLength(2);
-    expect(anns.map((a) => a.x).sort()).toEqual([1.05, 3.05]);
+    // beside its peak: a dot may stand a little off it, where the text then clears the curve (lib/peakLabelClear.ts)
+    anns.map((a) => a.x).sort().forEach((x, i) => expect(x).toBeCloseTo([1.05, 3.05][i]!, 0));
     expect(anns.map((a) => a.text).sort()).toEqual(["1.05", "3.05"]);
   });
 
@@ -507,7 +508,7 @@ describe("usePeaks labelPeaks — RULING 7 (fitted-over-detected scope + empty g
 
     const anns = useApp.getState().annotations;
     expect(anns).toHaveLength(2);
-    expect(anns.map((a) => a.x).sort()).toEqual([1, 3]);
+    anns.map((a) => a.x).sort().forEach((x, i) => expect(x).toBeCloseTo([1, 3][i]!, 0)); // beside its peak
   });
 
   it("RULING 3 (red-first): a selection restricts labeling to only the selected detected peaks", async () => {
@@ -542,7 +543,7 @@ describe("usePeaks labelPeaks — RULING 7 (fitted-over-detected scope + empty g
 
     const anns = useApp.getState().annotations;
     expect(anns).toHaveLength(1);
-    expect(anns[0].x).toBe(3.05);
+    expect(anns[0].x).toBeCloseTo(3.05, 0); // beside its peak
   });
 
   it("RULING 3: an empty selection (Set with size 0) still labels ALL peaks — the no-selection default", async () => {

@@ -5,7 +5,8 @@
 import { useCallback } from "react";
 
 import { limOr } from "../../../lib/axisLimFields";
-import { placeLabels, renderLabelTemplate, DEFAULT_LABEL_TEMPLATE } from "../../../lib/peakLabels";
+import { renderLabelTemplate, DEFAULT_LABEL_TEMPLATE } from "../../../lib/peakLabels";
+import { planLabels, plotSize, tipY } from "./peakLabelPlan";
 import { DEFAULT_REFERENCE_TOLERANCE, usesReferenceTokens } from "../../../lib/peakPhaseMatch";
 import type { Dataset, MultiFitResult, Peak } from "../../../lib/types";
 import { wavelengthFromMetadata } from "../../../lib/xrdWavelength";
@@ -23,17 +24,6 @@ function clampTo(v: number, [a, b]: readonly [number, number]): number {
   const lo = Math.min(a, b);
   const hi = Math.max(a, b);
   return Number.isFinite(lo) && Number.isFinite(hi) ? Math.min(hi, Math.max(lo, v)) : v;
-}
-
-/** The y a label is placed from. A peak: its fitted apex. A dip: the lower of the fitted apex and the data under its own
- *  width, because a fit that stops short of a deep band would put the label (below the apex) on the curve. */
-function dipApex(p: { center: number; fwhm: number; height: number; bg: number }, x: readonly number[], y: readonly number[]): number {
-  const apex = p.height + p.bg;
-  if (!(p.height < 0)) return apex;
-  const half = Number.isFinite(p.fwhm) && p.fwhm > 0 ? p.fwhm : 0;
-  let low = apex;
-  for (let i = 0; i < x.length; i++) if (Math.abs(x[i]! - p.center) <= half && Number.isFinite(y[i]!) && y[i]! < low) low = y[i]!;
-  return low;
 }
 
 /** `app`: the store's `getState`, handed in by the caller (an imperative read at click time, never at render). */
@@ -171,7 +161,7 @@ export function usePeakLabels(
         label: renderLabelTemplate(template, { ...p, ...(refs?.[k] ?? null) }, i, precision),
         // A dip's label goes below it. A fitted apex beyond the data (a line shape deeper than a saturated band) would put the
         // label outside the plot, over the axis: its anchor is kept inside the view, where the label then fits.
-        point: { x: p.center, y: clampTo(dipApex(p, x, y), yRange), below: p.height < 0 },
+        point: { x: p.center, y: clampTo(st.yScale === "linear" || st.yScale === "log" ? tipY(p, x, y) : p.height + p.bg, yRange), below: p.height < 0 },
       }));
 
       // L7: a template that renders blank for a peak (e.g. `{area}` on a
@@ -195,15 +185,21 @@ export function usePeakLabels(
       // linear data units (a linear offset near a log axis's top decade is
       // negligible; the same offset near a weak peak can be several
       // decades too tall).
-      const placements = placeLabels(points, labels, xRange, yRange, st.yScale);
+      const plan = planLabels({ points, labels, xRange, yRange, yScale: st.yScale, trace: { x, y }, reversed: st.xReversed, size: plotSize() });
+      // A label with no spot clear of the curve, the other labels and the frame is left out, and said so.
+      const shown = kept.flatMap((_r, i) => (plan.placements[i] ? [i] : []));
+      if (plan.leftOut > 0) {
+        toast(`${plan.leftOut} of ${kept.length} label${kept.length === 1 ? " was" : "s were"} left out: no spot beside ${plan.leftOut === 1 ? "its" : "their"} peak is clear of the curve, the other labels and the frame. Zoom in, or label a selection.`, "danger");
+      }
+      if (shown.length === 0) return;
 
       // RULING 1/2/3: ordinary annotations via addAnnotation +
       // updateAnnotation (never a new decoration model), one shared groupId
       // for the run, the whole batch folded into ONE undo entry via
       // withHistoryBatch.
       const groupId = nextLabelGroupId();
-      total = kept.length;
-      historyLabel = `label ${kept.length} peak${kept.length === 1 ? "" : "s"}`;
+      total = shown.length;
+      historyLabel = `label ${shown.length} peak${shown.length === 1 ? "" : "s"}`;
       // P4 review finding, round 6: the ONLY re-check that matters is the one
       // immediately before withHistoryBatch itself, with NO await between
       // check and call — resolveDataset above is a real async round trip
@@ -219,9 +215,9 @@ export function usePeakLabels(
       if (rejectIfHistoryBatchRunning(app().historySuppressed)) return;
       await app().withHistoryBatch(historyLabel, async (token) => {
         const store = app();
-        for (let i = 0; i < kept.length; i++) {
-          const pos = placements[i] ?? points[i];
-          const id = store.addAnnotation(pos.x, pos.y, labels[i], token);
+        for (const i of shown) {
+          const pos = plan.placements[i] ?? points[i]!;
+          const id = store.addAnnotation(pos.x, pos.y, labels[i]!, token);
           landed++;
           store.updateAnnotation(id, { groupId }, token);
         }

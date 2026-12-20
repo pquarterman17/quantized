@@ -8,6 +8,7 @@ import { askParams } from "../../overlays/ParamDialog";
 import type { DataStruct, MultiFitResult, Peak } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { usePendingOps } from "../../../store/pendingOps";
+import { useToasts } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
 import { DEFAULT_PEAK_FIND } from "./peakFindParams";
 import { usePeaks } from "./usePeaks";
@@ -98,5 +99,18 @@ describe("labels of dips", () => {
     expect(note.text).toBe("2");
     expect(note.y).toBeLessThan(50); // the lowest data point of the band is 50 %
     expect(note.y).toBeGreaterThanOrEqual(10); // and inside the data's own range
+  });
+
+  it("leaves a label out when no spot is clear, and says how many and why", async () => {
+    useColumn(1);
+    vi.mocked(askParams).mockResolvedValue({ template: "x".repeat(150), precision: 0, tolerance: 0.5 });
+    const { result } = renderHook(() => usePeaks({ params: { ...DEFAULT_PEAK_FIND }, seq: 0 }));
+    await waitFor(() => expect(result.current.peaks).toHaveLength(1));
+    useToasts.setState({ toasts: [] });
+    await act(async () => { await result.current.labelPeaks(); });
+    expect(useApp.getState().annotations).toHaveLength(0);
+    const said = useToasts.getState().toasts.map((t) => t.msg).join(" ");
+    expect(said).toMatch(/1 of 1 label was left out/);
+    expect(said).toMatch(/clear of the curve, the other labels and the frame/);
   });
 });
