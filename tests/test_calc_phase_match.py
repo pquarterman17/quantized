@@ -214,3 +214,23 @@ def test_chance_guard_off_labels_peaks_near_a_dense_pattern() -> None:
     off = match_phases([45.03], wavelength=WL, patterns=[dense], include_builtin=False,
                        chance_guard=False, min_fom=0.0, **RANGE)
     assert on["phases"] == [] and off["phases"][0]["matches"][0]["label"] == ""
+
+
+def test_phases_the_data_cannot_tell_apart_are_named_together() -> None:
+    """S19: Iron (BCC) and Chromium tied at the same FOM on the same peaks; the answer named one."""
+    lines = [{"two_theta": 44.5, "intensity": 100}, {"two_theta": 64.7, "intensity": 20}]
+    twin_a = {"name": "Iron (BCC)", "lines": lines}
+    twin_b = {"name": "Chromium", "lines": lines}
+    other = {"name": "Other", "lines": [{"two_theta": 44.5, "intensity": 100}]}
+    r = match_phases(
+        [44.5, 64.7], intensities=[100, 20], wavelength=WL, patterns=[twin_a, twin_b, other],
+        include_builtin=False, **RANGE,
+    )  # fmt: skip
+    top = r["phases"][0]
+    assert {top["name"], *top["ties"]} == {"Iron (BCC)", "Chromium"}
+    assert len(top["ties"]) == 1
+    solo = match_phases(
+        [44.5, 64.7], intensities=[100, 20], wavelength=WL, patterns=[twin_a, other],
+        include_builtin=False, **RANGE,
+    )  # fmt: skip
+    assert solo["phases"][0]["ties"] == []
