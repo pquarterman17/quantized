@@ -48,11 +48,14 @@ describe("auto ticks: the shared ×10ⁿ fixture", () => {
 });
 
 describe("auto ticks: the ×10ⁿ factor", () => {
-  it("is the order of magnitude of the largest |tick|, outside 1e-2..1e4", () => {
+  it("is the order of magnitude of the largest |tick|, outside 1e-2..1e5 (whole numbers keep up to five digits: 4000 ... 500, 10000)", () => {
     expect(autoTickExponent([0, 0.0095])).toBe(-3);
     expect(autoTickExponent([0, 0.01])).toBeNull();
     expect(autoTickExponent([-9999, 0])).toBeNull();
-    expect(autoTickExponent([-1e4, 0])).toBe(4);
+    expect(autoTickExponent([-1e4, 0])).toBeNull(); // changed from 4: a wavenumber axis to 10000 reads in plain numbers
+    expect(autoTickExponent([500, 2000, 10000])).toBeNull();
+    expect(autoTickExponent([-99999, 0])).toBeNull();
+    expect(autoTickExponent([-1e5, 0])).toBe(5);
     expect(autoTickExponent([2e-7, null, NaN])).toBe(-7);
     expect(autoTickExponent([0, 0])).toBeNull();
   });
@@ -79,10 +82,10 @@ describe("auto ticks: the ×10ⁿ factor", () => {
 
   it("X draws at the right end, Y at the top", () => {
     const { u, texts } = fakePlot();
-    labelsOn(u, [0, 2e4, 4e4], 0);
+    labelsOn(u, [0, 2e5, 4e5], 0);
     labelsOn(u, [0, 0.001, 0.002], 1);
     drawAutoFactors(u);
-    expect(texts).toEqual([{ text: "×10⁴", align: "right" }, { text: "×10⁻³", align: "left" }]);
+    expect(texts).toEqual([{ text: "×10⁵", align: "right" }, { text: "×10⁻³", align: "left" }]);
   });
 
   it("a tight range gets no factor; a single tick still does, at the export's zero increment", () => {
@@ -118,7 +121,7 @@ describe("auto ticks: the ×10ⁿ factor", () => {
 
   it("reserves the band for whichever axis is vertical, and for a drawn factor whatever the range", () => {
     const { u } = fakePlot();
-    const scales = { x: { min: -7e4, max: 7e4 }, y: { min: 0, max: 0.0105 } };
+    const scales = { x: { min: -7e5, max: 7e5 }, y: { min: 0, max: 0.0105 } };
     Object.assign(u, { scales });
     const top = autoFactorTopPad(null, [[0, "x"], [1, "y"]]) as (u: uPlot, s: number, sides: boolean[], c: number) => number;
     const sides = [false, false, true, true];
