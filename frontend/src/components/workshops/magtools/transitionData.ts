@@ -42,30 +42,41 @@ export function rowSentence(row: TransitionRow): string {
   return `${row.label}: ${SYMBOL[row.method] ?? "T"} = ${tcText(row.t, row.err)}.${extra}`;
 }
 
-/** The label drawn beside a mark: symbol, value with error, method. */
+const SHORT_METHOD: Record<string, string> = {
+  steepest: "steepest slope", chi_peak: "peak of χ", fisher: "peak of d(χT)/dT", two_tangent: "onset", sc_step: "50 % midpoint",
+};
+
+/** The label drawn beside a mark: symbol, value with error, and the method (one sweep) or the sweep (several: the
+ *  label must stay short enough to sit beside its line without meeting the next one). */
 export function markLabel(row: TransitionRow, branch: string, several: boolean): string {
-  const base = `${SYMBOL[row.method] ?? "T"} = ${tcText(row.t ?? NaN, row.err)} (${row.label.replace(/ \(.*\)$/, "").toLowerCase()})`;
-  return several ? `${base}, ${branch}` : base;
+  const value = `${SYMBOL[row.method] ?? "T"} = ${tcText(row.t ?? NaN, row.err)}`;
+  return several ? `${value}, ${branch}` : `${value} (${SHORT_METHOD[row.method] ?? row.label.toLowerCase()})`;
 }
 
-/** Marks for the headline row of each branch: a reference line and a faint band for the error. */
+/** Marks for the headline row of each branch: a reference line and a faint band for the error. The label of the
+ *  left-most line runs to its left and that of the right-most to its right, so two labels never overlap; a lone mark
+ *  takes the side with more room. */
 export function transitionMarks(res: TransitionResponse, datasetId: string): { lines: Omit<RefLine, "id">[]; shades: Omit<RegionShade, "id">[] } {
   const lines: Omit<RefLine, "id">[] = [];
   const shades: Omit<RegionShade, "id">[] = [];
   const colours = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd"];
-  res.branches.forEach((b, k) => {
+  const found = res.branches.flatMap((b, k) => {
     const row = b.results.find((r) => r.ok && r.t != null);
-    if (!row || row.t == null) return;
+    return row && row.t != null ? [{ b, k, row, t: row.t }] : [];
+  });
+  const order = [...found].sort((p, q) => p.t - q.t);
+  found.forEach(({ b, k, row, t }) => {
     const colour = colours[k % colours.length]!;
-    // the label runs along the side with room: left of a line in the right half of the data, right of it otherwise
-    const leftSide = (row.t - b.t_min) / Math.max(b.t_max - b.t_min, 1e-9) > 0.55;
+    const frac = (t - b.t_min) / Math.max(b.t_max - b.t_min, 1e-9);
+    const rank = order.findIndex((o) => o.k === k);
+    const left = order.length === 1 ? frac > 0.5 : rank < order.length / 2;
     lines.push({
-      axis: "x", value: row.t, label: markLabel(row, b.label, res.branches.length > 1),
-      groupId: `transition:${datasetId}`, groupLabel: "Transition temperature",
-      look: { c: colour, w: 1.2, ds: "dashed", lp: "s", la: leftSide ? "b" : "a" },
+      axis: "x", value: t, label: markLabel(row, b.label, res.branches.length > 1),
+      groupId: `transition:${datasetId}`, groupLabel: `Transition temperature (${SHORT_METHOD[row.method] ?? row.label})`,
+      look: { c: colour, w: 1.2, ds: "dashed", lp: "s", la: left ? "b" : "a" },
     });
     if (row.err != null && row.err > 0) {
-      shades.push({ x1: row.t - row.err, x2: row.t + row.err, y1: 0, y2: 0, fill: colour, fullHeight: true, opacity: 0.18 });
+      shades.push({ x1: t - row.err, x2: t + row.err, y1: 0, y2: 0, fill: colour, fullHeight: true, opacity: 0.18 });
     }
   });
   return { lines, shades };

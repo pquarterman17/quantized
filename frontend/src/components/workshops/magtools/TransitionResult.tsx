@@ -7,9 +7,9 @@ import { rowSentence, tcText } from "./transitionData";
 function Branch({ b }: { b: TransitionBranch }) {
   return (
     <div style={{ marginTop: 10 }} data-transition-branch={b.label}>
-      <div className="qzk-ds-meta"><strong>{b.label[0]!.toUpperCase() + b.label.slice(1)}</strong>: {fmtNum(b.t_min)} to {fmtNum(b.t_max)} K, {b.n_points} points.
-        {" "}Smoothing window ± {fmtNum(b.window_k)} K{b.window_auto ? " (chosen from the noise)" : ""}, point spacing {fmtNum(b.spacing_k)} K,
-        {" "}noise {fmtNum(100 * b.noise_relative)} % of the curve's range.</div>
+      <div className="qzk-ds-meta"><strong>{b.label[0]!.toUpperCase() + b.label.slice(1)}</strong>: {fmtNum(b.t_min)} to {fmtNum(b.t_max)} K, {b.n_points} distinct temperatures ({b.n_rows} rows).
+        {b.window_k > 0 && <>{" "}Smoothing window ± {fmtNum(b.window_k)} K{b.window_auto ? " (chosen from the noise)" : ""}, point spacing {fmtNum(b.spacing_k)} K,
+        {" "}noise {fmtNum(100 * b.noise_relative)} % of the curve's range.</>}</div>
       {b.results.map((r) => (
         <div key={r.method} className="qzk-ds-meta" role="status"
           style={{ marginTop: 4, color: r.ok ? "var(--text)" : "var(--warn, #c90)" }} data-transition-row={r.method}>

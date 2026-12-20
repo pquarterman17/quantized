@@ -52,6 +52,12 @@ describe("transition marks and table", () => {
     expect(m.lines[0]).toMatchObject({ axis: "x", value: 119.7, groupId: "transition:a" });
     expect(m.shades[0]).toMatchObject({ x1: 119.7 - 2.34, x2: 119.7 + 2.34, fullHeight: true });
   });
+  it("puts the two labels of a warming and a cooling mark on opposite sides, short enough to sit beside the line", () => {
+    const m = transitionMarks(res([branch("warming", [row({ t: 125 })]), branch("cooling", [row({ t: 117 })])]), "a");
+    expect(m.lines.map((l) => l.look?.la)).toEqual(["a", "b"]); // the right-most line labels to its right, the left-most to its left
+    expect(m.lines.every((l) => (l.label ?? "").length <= 32)).toBe(true);
+    expect(m.lines[0]!.label).toMatch(/warming$/);
+  });
   it("writes numbers as numbers and the words as text columns, a refused row with no number", () => {
     const d = transitionTable(res([branch("warming", [row(), row({ method: "sc_step", ok: false, t: null, err: null, reason: "No step." })])]), "a.dat");
     expect(d.values[0]![0]).toBeCloseTo(119.7);
