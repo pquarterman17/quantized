@@ -211,6 +211,20 @@ describe("executeSteps fit replay (#6)", () => {
     });
   });
 
+  it("says how many excluded and filtered-out rows of the target a fit left out, for every kind of fit step", async () => {
+    const template = toFitTemplate("t", { version: 1, model: "Linear", weight: "none", rows: [] }).steps[0]!;
+    const steps = [fitStep({ model: "Linear", xKey: 0, yKey: 1 }), fitStep({ model: "Linear" }), template];
+    useApp.setState({ datasets: [ds({ excludedRows: [1] })] });
+    for (const step of steps) {
+      const { entry } = await runFit(step);
+      expect(entry).toEqual({ status: "ok", note: "fit R²=0.9000 (1 excluded row left out)" });
+    }
+    useApp.setState({ datasets: [ds({ excludedRows: [3], filter: [{ col: 1, kind: "range", min: 25 }] })] });
+    const { entry } = await runFit(steps[0]!);
+    expect(vi.mocked(fitModel).mock.lastCall![0].y).toEqual([30]);
+    expect(entry.note).toContain("(1 excluded row, 2 filtered-out rows left out)");
+  });
+
   it("fits unweighted and notes it when the weight column can't resolve on the target", async () => {
     const { entry } = await runFit(
       fitStep({ model: "Linear", xKey: 0, yKey: 1, weight: { mode: "yerr", errKey: 9 } }),
