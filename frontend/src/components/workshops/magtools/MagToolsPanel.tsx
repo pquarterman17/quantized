@@ -82,6 +82,7 @@ function MagToolsBody() {
   return (
     <ToolWindow id="magtools" title="Magnetometry" width={560} onClose={() => setOpen(false)}>
       <SegmentedControl<MagTab>
+        className="qz-seg-wrap" // seven tabs: wrap to a second row rather than clip at the window edge
         options={[
           { value: "background", label: "Background" },
           { value: "units", label: "Units" },

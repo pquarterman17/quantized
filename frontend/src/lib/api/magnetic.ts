@@ -114,6 +114,16 @@ export interface CurieWeissDataFitResult {
   /** Where 1/chi stops being a straight line (K), and what that says about the chosen range ("" when they agree). */
   linear_from_k?: number;
   range_note?: string;
+  /** Standard errors from the covariance of the fit (chi0 fit when `chi0_used`, else the 1/chi line). */
+  C_err?: number | null;
+  theta_err?: number | null;
+  mu_eff_err?: number | null;
+  /** The temperature-independent term, only when it was fitted (emu/mol/Oe). */
+  chi0_used?: boolean;
+  chi0?: number | null;
+  chi0_err?: number | null;
+  /** Plain words when 1/chi is bent enough that chi0 or the range moves theta by more than its error. */
+  curvature_note?: string;
 }
 
 /** Loaded-data Curie-Weiss fit. Raw moment is converted to molar
@@ -130,6 +140,8 @@ export function magneticCurieWeissDataFit(body: {
   response_errors?: number[][];
   /** Applied-field 1-sigma columns (in `field_unit`), combined in quadrature. */
   field_errors?: number[][];
+  /** Fit chi = C/(T - theta) + chi0 instead of the plain 1/chi line. */
+  include_chi0?: boolean;
 }): Promise<CurieWeissDataFitResult> {
   return postJSON("/api/magnetic/curie-weiss-data-fit", body);
 }

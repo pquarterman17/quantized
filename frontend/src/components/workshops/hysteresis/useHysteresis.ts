@@ -104,6 +104,11 @@ export interface LoopsState extends HysteresisLoopsResponse {
   units: Record<string, string>;
   hUnit: string;
   mUnit: string;
+  /** The finite (field, moment) pairs the loops' `start` / `stop` rows index, and the names of their channels. */
+  h: number[];
+  m: number[];
+  fieldName: string;
+  momentName: string;
 }
 
 export function useHysteresis(): HysteresisState {
@@ -184,13 +189,13 @@ export function useHysteresis(): HysteresisState {
         const found = await hysteresisLoops({ h: pairs.x, m: pairs.y, held: heldBody, analyse: false });
         if (cancelled) return;
         if (found.loops.length > 1) {
-          const table = await hysteresisLoops({ h: pairs.x, m: pairs.y, held: heldBody, subtract_background: loopBackground });
+          const table = await hysteresisLoops({ h: pairs.x, m: pairs.y, held: heldBody, subtract_background: loopBackground, field_unit: axis.unit });
           if (cancelled) return;
-          setLoops({ ...table, units: Object.fromEntries(held.map((c) => [c.name, c.unit])), hUnit: axis.unit, mUnit: ds.data.units[input.yKey] ?? "" });
+          setLoops({ ...table, units: Object.fromEntries(held.map((c) => [c.name, c.unit])), hUnit: axis.unit, mUnit: ds.data.units[input.yKey] ?? "", h: pairs.x, m: pairs.y, fieldName: axis.label, momentName: ds.data.labels[input.yKey] ?? "Moment" });
           if (!pairs.complete) setWarning(`${pairs.n - pairs.keep.length} of ${pairs.n} rows are gaps; they were excluded from this analysis.`);
           return;
         }
-        const r = await hysteresisAnalysis({ h: pairs.x, m: pairs.y });
+        const r = await hysteresisAnalysis({ h: pairs.x, m: pairs.y, field_unit: axis.unit });
         if (cancelled) return;
         if (!pairs.complete) {
           setWarning(

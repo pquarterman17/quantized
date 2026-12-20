@@ -10,6 +10,7 @@
 
 import { useCallback, useMemo } from "react";
 
+import { HYSTERESIS_COLUMNS, hysteresisColumnValues } from "../../../lib/hysteresisLoopRows";
 import { hysteresisAnalysis } from "../../../lib/api/magnetometry";
 import { detectMagXKind, magXAxis } from "../../../lib/magDataKind";
 import { plottedYKey } from "../../../lib/fitselectionActions";
@@ -64,19 +65,16 @@ export default function HysteresisByLevel() {
     if (x.length < HYSTERESIS_BY_MIN_POINTS) {
       throw new Error(`only ${x.length} finite field/moment pairs; hysteresis analysis needs at least ${HYSTERESIS_BY_MIN_POINTS}`);
     }
-    const r = await hysteresisAnalysis({ h: x, m: y });
+    const r = await hysteresisAnalysis({ h: x, m: y, field_unit: hUnit });
     const sfd = r.SFD && typeof r.SFD === "object" ? r.SFD as Record<string, unknown> : {};
     const peak = typeof sfd.peakH === "number" && Number.isFinite(sfd.peakH) ? sfd.peakH : null;
-    return [num(r, "HcMean"), num(r, "MrMean"), num(r, "MsMean"), num(r, "squareness"), num(r, "loopArea"), peak];
-  }, [active, xKey, yKey]);
+    return hysteresisColumnValues({
+      hc: num(r, "HcMean"), shift: num(r, "HShift"), mr: num(r, "MrMean"), ms: num(r, "MsMean"), vshift: num(r, "MShift"),
+      squareness: num(r, "squareness"), area: num(r, "loopArea"), peakH: peak,
+    }, hUnit, mUnit);
+  }, [active, xKey, yKey, hUnit, mUnit]);
 
-  const headers = useMemo(() => {
-    const u = (unit: string) => (unit ? ` (${unit})` : "");
-    return [
-      `Mean |Hc|${u(hUnit)}`, `Mean |Mr|${u(mUnit)}`, `Mean |Ms|${u(mUnit)}`, "Squareness",
-      `Loop area${hUnit && mUnit ? ` (${hUnit}·${mUnit})` : ""}`, `SFD peak H${u(hUnit)}`,
-    ];
-  }, [hUnit, mUnit]);
+  const headers = useMemo(() => [...HYSTERESIS_COLUMNS], []);
 
   return (
     <ByLevelRunSection

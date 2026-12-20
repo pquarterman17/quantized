@@ -78,6 +78,8 @@ class CurieWeissDataFitRequest(BaseModel):
     response_errors: list[list[float]] = Field(default_factory=list)
     # Applied-field 1-sigma columns (in field_unit), combined in quadrature.
     field_errors: list[list[float]] = Field(default_factory=list)
+    # Fit chi(T) = C / (T - theta) + chi0 instead of the plain 1/chi line. Off keeps saved results.
+    include_chi0: bool = False
 
 
 class LangevinRequest(BaseModel):
@@ -166,6 +168,7 @@ def curie_weiss_loaded_data(req: CurieWeissDataFitRequest) -> dict[str, Any]:
         molar_mass_g_mol=req.molar_mass_g_mol,
         response_errors=req.response_errors,
         field_errors=req.field_errors,
+        include_chi0=req.include_chi0,
     )
     return to_jsonable(result)  # type: ignore[no-any-return]
 

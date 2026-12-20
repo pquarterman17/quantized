@@ -11240,6 +11240,11 @@ export interface components {
                 number,
                 number
             ];
+            /**
+             * Include Chi0
+             * @default false
+             */
+            include_chi0?: boolean;
             /** Molar Mass G Mol */
             molar_mass_g_mol?: number | null;
             /** Response */
@@ -13955,6 +13960,11 @@ export interface components {
              * @default true
              */
             analyse?: boolean;
+            /**
+             * Field Unit
+             * @default
+             */
+            field_unit?: string;
             /** H */
             h: number[];
             /** Held */
@@ -13974,6 +13984,11 @@ export interface components {
         };
         /** HysteresisRequest */
         HysteresisRequest: {
+            /**
+             * Field Unit
+             * @default
+             */
+            field_unit?: string;
             /** H */
             h: number[];
             /** M */

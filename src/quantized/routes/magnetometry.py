@@ -43,6 +43,8 @@ class HysteresisRequest(BaseModel):
     saturation_fraction: float = 0.8
     pre_smooth: int = 0
     virgin_detect: bool = True
+    # Names the field unit in the notes ("100 Oe apart"); the numbers are in the unit sent.
+    field_unit: str = ""
 
 
 class HeldColumn(BaseModel):
@@ -60,6 +62,7 @@ class HysteresisLoopsRequest(BaseModel):
     # False = only say how many loops there are (the single-loop path then analyses as before).
     analyse: bool = True
     subtract_background: bool = False
+    field_unit: str = ""
 
 
 class SubtractBgRequest(BaseModel):
@@ -141,6 +144,7 @@ def hysteresis(req: HysteresisRequest) -> dict[str, Any]:
         saturation_fraction=req.saturation_fraction,
         pre_smooth=req.pre_smooth,
         virgin_detect=req.virgin_detect,
+        field_unit=req.field_unit,
     )
     return to_jsonable(result)  # type: ignore[no-any-return]
 
@@ -156,6 +160,7 @@ def hysteresis_loops(req: HysteresisLoopsRequest) -> dict[str, Any]:
         analyse=req.analyse,
         subtract_background=req.subtract_background,
         saturation_fraction=req.saturation_fraction,
+        field_unit=req.field_unit,
     )
     return to_jsonable(result)  # type: ignore[no-any-return]
 

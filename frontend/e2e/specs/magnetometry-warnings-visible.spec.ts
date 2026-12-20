@@ -34,7 +34,7 @@ async function openHysteresis(page: Page, branches: "both" | "desc") {
   await waitForDatasetCount(page, 1);
   await runPaletteCommand(page, "Hysteresis");
   const win = page.locator(".qzk-win").filter({ has: page.getByText("Hysteresis", { exact: true }) }).first();
-  await expect(win.getByText("Hc (mean)")).toBeVisible({ timeout: 15_000 });
+  await expect(win.getByText("Hc", { exact: true })).toBeVisible({ timeout: 15_000 });
   return win;
 }
 
@@ -62,7 +62,7 @@ for (const branches of ["both", "desc"] as const) {
     await expect(warn).toContainText(branches === "both" ? "Asymmetric loop" : "No ascending branch");
     expect(await fullyVisible(page, warn), "the warning is on screen as the panel opens").toBe(true);
     // ... and it sits above the table of numbers, so a longer table cannot push it away.
-    const [wy, ty] = [(await warn.boundingBox())!.y, (await win.getByText("Hc (mean)").boundingBox())!.y];
+    const [wy, ty] = [(await warn.boundingBox())!.y, (await win.getByText("Hc", { exact: true }).boundingBox())!.y];
     expect(wy).toBeLessThan(ty);
   });
 }

@@ -45,7 +45,7 @@ const byTable = () => within(screen.getByRole("region", { name: "Hysteresis by l
 describe("Hysteresis By", () => {
   it("keeps the single run on the whole loop and shows no By rows until a column is picked", async () => {
     render(<HysteresisPanel />);
-    await screen.findByText("Hc (mean)");
+    await screen.findByText("Hc");
     expect(vi.mocked(hysteresisAnalysis).mock.calls[0]![0].h).toHaveLength(35);
     expect(screen.queryByRole("table", { name: /by level/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Save By result" })).toBeNull();
@@ -53,7 +53,7 @@ describe("Hysteresis By", () => {
 
   it("analyses each level as its own loop with units in the headers; a short level is an error row", async () => {
     render(<HysteresisPanel />);
-    await screen.findByText("Hc (mean)");
+    await screen.findByText("Hc");
     pickSweep();
     await waitFor(() => expect(within(byTable()).getAllByRole("row")).toHaveLength(3));
     const [up, dn] = within(byTable()).getAllByRole("row").slice(1);
@@ -61,8 +61,8 @@ describe("Hysteresis By", () => {
     expect(dn!.textContent).toContain("only 5 finite field/moment pairs");
     const levelCall = vi.mocked(hysteresisAnalysis).mock.calls.find(([body]) => body.h.length === 30)!;
     expect(levelCall[0].m).toEqual(Array.from({ length: 30 }, (_v, i) => i));
-    expect(screen.getByText("Mean |Hc| (Oe)")).toBeInTheDocument();
-    expect(screen.getByText("Loop area (Oe·emu)")).toBeInTheDocument();
+    expect(within(byTable()).getByRole("columnheader", { name: "Hc" })).toBeInTheDocument();
+    expect(within(byTable()).getByRole("columnheader", { name: "Loop area" })).toBeInTheDocument();
   });
 
   it("fails closed when the plotted X is not a magnetic field", async () => {
@@ -75,7 +75,7 @@ describe("Hysteresis By", () => {
 
   it("saves one By result, refuses a duplicate, allows it again after Undo, and goes out of date with the worksheet", async () => {
     render(<HysteresisPanel />);
-    await screen.findByText("Hc (mean)");
+    await screen.findByText("Hc");
     pickSweep();
     const save = await screen.findByRole("button", { name: "Save By result" });
     await waitFor(() => expect(save).toBeEnabled());
@@ -84,7 +84,7 @@ describe("Hysteresis By", () => {
     const results = useApp.getState().analysisResults;
     expect(results).toHaveLength(1);
     expect(results[0]!.parameters).toMatchObject({ toolId: "hysteresis", byColumn: "Sweep", hUnit: "Oe", mUnit: "emu" });
-    expect(results[0]!.tables![0]!.rows[0]!.slice(0, 5)).toEqual(["0", "Completed", 30, 721.3, 7.5e-5]);
+    expect(results[0]!.tables![0]!.rows[0]!.slice(0, 6)).toEqual(["0", "Completed", 30, 721.3, null, "Oe"]);
     expect(snapshotResultState(results[0]!, useApp.getState().datasets)).toBe("current");
     await waitFor(() => expect(save).toBeDisabled());
     useApp.getState().undo();

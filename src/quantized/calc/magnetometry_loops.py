@@ -18,6 +18,7 @@ to refuse a multi-loop input instead of guessing.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
@@ -99,6 +100,17 @@ def count_full_sweeps(h: ArrayLike) -> int:
     return sum(1 for a, b in zip(tp[:-1], tp[1:], strict=True) if abs(hv[b] - hv[a]) > _FULL_SWEEP * span)  # noqa: E501
 
 
+#: Instrument housekeeping, never a condition a loop is measured at. A help only: the rule
+#: that decides is the one on the data (every piece between steps must hold a whole loop).
+_HOUSEKEEPING = re.compile(
+    r"heat ?sink|system temp|pressure|\btime\b|time ?stamp|elapsed|\bdate\b|motor|vacuum|chamber",
+    re.IGNORECASE,
+)
+
+#: A piece between two steps is a loop only when the field sweeps across it at least this often.
+_MIN_PIECE_SWEEPS = 2
+
+
 def _level_breaks(values: NDArray[np.float64], min_rows: int) -> list[int]:
     """Row indices where ``values`` jumps to a new plateau (empty if it only drifts or is noise)."""
     v = values.copy()
@@ -118,6 +130,29 @@ def _level_breaks(values: NDArray[np.float64], min_rows: int) -> list[int]:
     if len(breaks) + 1 > _MAX_LEVELS:
         return []
     return breaks
+
+
+def _whole_loops_only(
+    hv: NDArray[np.float64], breaks: dict[int, list[str]], n: int
+) -> dict[int, list[str]]:
+    """Keep only the steps whose pieces each hold a whole loop (two or more full sweeps).
+
+    A piece that is too short to hold a loop (a thermistor creeping to a new reading in the
+    last 24 rows of a 400 row loop) is joined to its neighbour by dropping a step beside it.
+    """
+    cuts = dict(breaks)
+    while cuts:
+        bounds = [0, *sorted(cuts), n]
+        pieces = list(zip(bounds[:-1], bounds[1:], strict=True))
+        bad = next(
+            (k for k, (a, b) in enumerate(pieces)
+             if count_full_sweeps(hv[a:b]) < _MIN_PIECE_SWEEPS),
+            None,
+        )
+        if bad is None:
+            break
+        del cuts[bounds[bad + 1] if bad == 0 else bounds[bad]]
+    return cuts
 
 
 def _merge_short(breaks: list[int], n: int, min_rows: int) -> list[int]:
@@ -152,14 +187,16 @@ def detect_loops(
             raise ValueError(f"held column {name!r} must have one value per row")
         cols[name] = arr
 
-    breaks: list[int] = []
-    stepping: list[str] = []
+    breaks: dict[int, list[str]] = {}
     for name, arr in cols.items():
-        b = _level_breaks(arr, min_points)
-        if b:
-            breaks.extend(b)
-            stepping.append(name)
-    cuts = _merge_short(breaks, n, min_points)
+        if _HOUSEKEEPING.search(name):
+            continue
+        for b in _level_breaks(arr, min_points):
+            breaks.setdefault(b, []).append(name)
+    firm = {b: breaks[b] for b in _merge_short(list(breaks), n, min_points)}
+    kept = _whole_loops_only(hv, firm, n)
+    cuts = sorted(kept)
+    stepping = [name for name in cols if any(name in v for v in kept.values())]
     bounds = [0, *cuts, n]
     held_spans = len(bounds) > 2
 
