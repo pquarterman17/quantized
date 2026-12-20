@@ -19,7 +19,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.fft_axis import thickness_limits_nm
-from quantized.calc.refl_fft_verdict import judge_peaks
+from quantized.calc.refl_fft_verdict import NOISE_FACTOR, judge_peaks
 
 __all__ = ["SUPERLATTICE_MODES", "finish_peaks"]
 
@@ -108,7 +108,7 @@ def finish_peaks(
             f"no thickness peak lies inside the resolvable range {lo:.3g} to {hi:.3g} nm "
             "(2*pi/Q_range to pi/dQ); widen the Q range or use finer steps. Nothing was reported."
         )
-    extra["thickness_uncertainties_nm"] = [_hw(f_search, t_search, int(i)) for i in pk_idx]
+    uncertainties = [_hw(f_search, t_search, int(i)) for i in pk_idx]
     noise = float(np.median(f_search))
     verdict = judge_peaks(pk_thick, pk_amps, lo, noise)
     nan = float("nan")
@@ -124,7 +124,23 @@ def finish_peaks(
         "sublayer_b_nm": nan,
         "suppressed_orders": [],
     }
-    return pk_thick, pk_amps, superlattice, list(verdict["labels"]), extra
+    # List only peaks that stand out of the spectrum's own noise: measured on the
+    # corpus, noise maxima sit at 1-3x the median level and every real fringe
+    # peak at 5x or more, yet 19-20 of them were listed as thicknesses. The
+    # strongest peak is always kept (the answer); the rest are counted, not hidden.
+    # (A peak the verdict used is above this level by construction.)
+    supported = np.asarray(pk_amps >= NOISE_FACTOR * noise if noise > 0
+                           else np.ones(pk_amps.size, dtype=bool), dtype=bool)
+    supported[int(np.argmax(pk_amps))] = True
+    extra["unsupported_peaks"] = [
+        {"thickness_nm": float(t), "level_over_noise": float(a / noise) if noise > 0 else None}
+        for t, a in zip(pk_thick[~supported], pk_amps[~supported], strict=True)
+    ]
+    extra["noise_level_factor"] = NOISE_FACTOR
+    extra["thickness_uncertainties_nm"] = [
+        u for u, keep_u in zip(uncertainties, supported, strict=True) if keep_u]
+    labels = [lab for lab, keep_u in zip(verdict["labels"], supported, strict=True) if keep_u]
+    return pk_thick[supported], pk_amps[supported], superlattice, labels, extra
 
 
 def _hw(f: _FloatArray, t: _FloatArray, idx: int) -> float | None:

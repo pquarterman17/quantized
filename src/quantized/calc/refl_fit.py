@@ -49,7 +49,8 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from quantized.calc._bounded_lsq import pinv_covariance, solve_bounded
+from quantized.calc._bounded_lsq import solve_bounded
+from quantized.calc.refl_errors import reflectivity_errors
 from quantized.calc.refl_fit_verdict import fit_verdict
 from quantized.calc.refl_graded import ReflStack, model_stack
 from quantized.calc.refl_model import (
@@ -175,35 +176,35 @@ def fit_reflectivity(
     at_bound = np.zeros(n_all, dtype=bool)
     undetermined = np.zeros(n_all, dtype=bool)
     corr: list[list[float | None]] = []
+    not_determined = np.zeros(n_all, dtype=bool)
     if n_free and jac is not None:
+        err = reflectivity_errors(jac, x, red, degenerate_ratio=_DEGENERATE)
+        cov = err.cov_x * np.outer(params.span, params.span)
         for k, i in enumerate(params.free):
-            at_bound[i] = x[k] < 1e-6 or x[k] > 1 - 1e-6
-        cov_x, weak_params = pinv_covariance(jac, degenerate_ratio=_DEGENERATE,
-                                             equilibrate=False)
-        for kk in np.nonzero(weak_params)[0]:
-            undetermined[params.free[int(kk)]] = True
-        cov = cov_x * red * np.outer(params.span, params.span)
+            at_bound[i] = err.at_bound[k]
+            undetermined[i] = err.degenerate[k]
+            not_determined[i] = err.too_wide[k]
         sd = np.sqrt(np.clip(np.diag(cov), 0.0, None))
         for k, i in enumerate(params.free):
             errs[i] = sd[k]
         with np.errstate(invalid="ignore", divide="ignore"):
             c = cov / np.outer(sd, sd)
         corr = [[_finite(val) for val in r] for r in c]
-        if np.any(at_bound):
-            names = [params.names[i] for i in params.free if at_bound[i]]
-            warnings.append(
-                "parameters ended on a bound (errors not reported): " + ", ".join(names)
-            )
-        if np.any(undetermined):
-            names = [params.names[i] for i in params.free if undetermined[i]]
-            warnings.append(
-                "the data do not determine these parameters independently (no error "
-                "reported; fix or tie some of them): " + ", ".join(names)
-            )
+        for flag, text in (
+            (at_bound, "parameters ended on a bound (no error reported)"),
+            (not_determined, "parameters the data do not determine (their error would exceed "
+                             "the allowed range; no error reported, held at their fitted value "
+                             "while the other errors were computed)"),
+            (undetermined, "the data do not determine these parameters independently (no error "
+                           "reported; fix or tie some of them)"),
+        ):
+            if np.any(flag):
+                warnings.append(text + ": " + ", ".join(
+                    params.names[i] for i in params.free if flag[i]))
 
     def stderr(i: int) -> float | None:
         j = params.root[i]
-        if j not in params.free or at_bound[j] or undetermined[j]:
+        if j not in params.free or at_bound[j] or undetermined[j] or not_determined[j]:
             return None
         return _finite(errs[j])
 
@@ -214,6 +215,10 @@ def fit_reflectivity(
         "vary": i in params.free,
         "tie": params.tie[i],
         "at_bound": bool(at_bound[i]),
+        # True: the data do not determine it (error beyond its allowed range, or a
+        # degenerate direction); no error is reported and the other errors were
+        # computed with it held (calc.refl_errors).
+        "not_determined": bool(not_determined[params.root[i]] or undetermined[params.root[i]]),
     } for i, n in enumerate(params.names)]
 
     curves = []

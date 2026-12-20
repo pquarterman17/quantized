@@ -100,6 +100,16 @@ export function posteriorCaveat(p: Pick<SavedPosterior, "convergence">): string 
   return c.converged ? null : "The run did not converge: the intervals are not trustworthy. Increase samples or burn-in and re-estimate.";
 }
 
+/** What the intervals leave out: the sampler takes the data's error bars (dR) at their word,
+ *  where the least-squares errors are scaled by sqrt(reduced chi-square). The factor to bring the
+ *  intervals to that footing is stated, never applied to them. */
+export function misfitScaleNote(reducedChi2: number | null | undefined): string {
+  const base = "These intervals take the data's error bars (dR) at their word; the least-squares errors above are scaled by the misfit, √(reduced χ²), and the intervals are not.";
+  if (reducedChi2 == null || !Number.isFinite(reducedChi2) || reducedChi2 <= 0) return base;
+  const k = Math.sqrt(reducedChi2);
+  return `${base} For this fit that factor is ${k.toFixed(2)}: multiply an interval's half-width by it to compare.`;
+}
+
 // ── the stored form, read back ───────────────────────────────────────────────
 
 const pair = (v: unknown): [number, number] => {

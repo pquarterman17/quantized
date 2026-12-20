@@ -10,7 +10,14 @@ import { formatNum, objectiveSummary } from "./reflFitModel";
 import { fitStatus, TONE_COLOUR } from "./reflFitStatus";
 
 const MONO = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
-const COLS = "96px 1fr 1fr 64px";
+const COLS = "96px 1fr 1fr 104px";
+
+function limitTitle(p: { at_bound: boolean; not_determined?: boolean }): string | undefined {
+  if (p.not_determined) {
+    return "the data do not determine this parameter (its error would exceed its allowed range): no error is shown, and the other errors were computed with it held at its fitted value";
+  }
+  return p.at_bound ? "ended on a bound — widen it or fix the parameter" : undefined;
+}
 
 /** What the table reads — a live result or a saved one (which has no curves). */
 type FitSummary = Omit<ReflFitResult, "curves" | "sld_profiles">;
@@ -59,7 +66,7 @@ export default function FitResults({ result }: { result: FitSummary }) {
             <span role="columnheader">parameter</span>
             <span role="columnheader">value</span>
             <span role="columnheader">± stderr</span>
-            <span role="columnheader">bound</span>
+            <span role="columnheader">limit</span>
           </div>
           {shown.map((p) => (
             <div key={p.name} role="row" style={{ display: "grid", gridTemplateColumns: COLS, gap: 4, fontSize: "var(--font-size-sm)" }}>
@@ -69,8 +76,8 @@ export default function FitResults({ result }: { result: FitSummary }) {
               </span>
               <span role="cell" style={MONO}>{formatNum(p.value)}</span>
               <span role="cell" style={MONO}>{p.stderr == null ? "—" : `± ${formatNum(p.stderr)}`}</span>
-              <span role="cell" title={p.at_bound ? "ended on a bound — widen it or fix the parameter" : undefined} style={{ color: "var(--warn)" }}>
-                {p.at_bound ? "at bound" : ""}
+              <span role="cell" title={limitTitle(p)} style={{ color: "var(--warn)" }}>
+                {p.not_determined ? "not determined" : p.at_bound ? "at bound" : ""}
               </span>
             </div>
           ))}
