@@ -125,7 +125,7 @@ export default function FigureOutputControls({
         <Checkbox
           checked={prefs.peakMarkers}
           onChange={(v) => exportPrefsSlot.save({ ...prefs, peakMarkers: v })}
-          title="Draw a dot on each found or fitted peak, with a legend entry. Remembered for every export, Copy figure and report."
+          title="Draw a dot on each found or fitted peak, with a legend entry; remembered for every export, Copy figure and report."
         >
           Peak markers
         </Checkbox>

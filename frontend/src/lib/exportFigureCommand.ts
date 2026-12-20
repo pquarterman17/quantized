@@ -55,7 +55,7 @@ export const GREYSCALE_FIELD: ParamField = {
 /** Asked only when the plot has peaks to mark (lib/exportPeakMarkers.ts). */
 const peakMarkersField = (): ParamField => ({
   key: "peak_markers", label: "Peak markers", type: "boolean", default: exportPrefs().peakMarkers,
-  hint: "Draw a dot on each found or fitted peak, with a legend entry. Remembered for every export, Copy figure and report",
+  hint: "Draw a dot on each found or fitted peak, with a legend entry; remembered for every export, Copy figure and report",
 });
 
 /** Format, style and DPI — the dialog's first three fields, and all a stat
