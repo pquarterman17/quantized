@@ -175,7 +175,9 @@ def analyze(req: ForceRequest) -> ForceResponse:
         z_direction=res.z_direction,  # type: ignore[arg-type]
         branches=branches,
         quantities={
-            k: ForceQuantityOut(value=v.value, error=v.error, unit=v.unit, source=v.source, note=v.note)
+            k: ForceQuantityOut(
+                value=v.value, error=v.error, unit=v.unit, source=v.source, note=v.note
+            )
             for k, v in res.q.items()
         },
         notes=[*cols.notes, *res.notes],
