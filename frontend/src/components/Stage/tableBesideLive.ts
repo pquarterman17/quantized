@@ -11,6 +11,7 @@ import type uPlot from "uplot";
 
 import type { GraphLayer } from "../../lib/graphLayers";
 import { besideLayout, type BesideLayout, type FitLabelObstacles } from "../../lib/tableBeside";
+import { plotInk } from "../../lib/plotInk";
 import type { TablePoints } from "../../lib/tableAutoFit";
 
 /** The plot host's width the frame does not use: the Y axis, its title and the right padding. */
@@ -74,8 +75,20 @@ export function fullView(u: uPlot): boolean {
   return Number.isFinite(lo) && sx.min <= lo + pad && sx.max >= hi - pad;
 }
 
-/** The plotted curves' points (data units), a sample. */
+/** The last reading of each plot's curves: the boxes ask on every frame, the answer changes with the data, the size and the scales. */
+const inkOf = new WeakMap<uPlot, { data: unknown; sig: string; ink: TablePoints | null }>();
+
+/** The plot's scales now: kind and range. A log axis moves every curve, so a table's place is decided again. */
+export const scaleKinds = (u: uPlot | null | undefined): string => Object.values(u?.scales ?? {}).map((s) => s.distr ?? 1).join("");
+
+/** The plotted curves as drawn (lib/plotInk); a plot that cannot say yet gives a sample of its points in data units. */
 export function plottedPoints(u: uPlot | null | undefined): TablePoints | null {
+  if (u?.over) {
+    const sig = `${u.over.clientWidth}x${u.over.clientHeight}|${Object.values(u.scales ?? {}).map((s) => `${s.distr}:${s.min}:${s.max}`).join()}|${u.series?.map((s) => (s.show === false ? 0 : 1)).join("")}`;
+    let held = inkOf.get(u);
+    if (!held || held.data !== u.data || held.sig !== sig) inkOf.set(u, (held = { data: u.data, sig, ink: plotInk(u) }));
+    if (held.ink) return held.ink;
+  }
   const x = u?.data?.[0];
   if (!u || !x || x.length === 0) return null;
   const step = Math.max(1, Math.ceil(x.length / 400));
@@ -86,6 +99,17 @@ export function plottedPoints(u: uPlot | null | undefined): TablePoints | null {
     for (let i = 0; i < x.length; i += step) if (y?.[i] != null) { px.push(x[i] as number); py.push(y[i] as number); }
   }
   return px.length > 0 ? { x: px, y: py } : null;
+}
+
+/** The fit labels' boxes where plot `u` draws them (their anchors are data coordinates). */
+export function drawnLabels(u: uPlot, labels: FitLabelObstacles | undefined): FitLabelObstacles | undefined {
+  if (!labels?.boxes || typeof u.valToPos !== "function" || !u.over?.clientWidth) return labels;
+  const drawn = labels.boxes.flatMap(({ x, y, corner, w, h }) => {
+    const fx = u.valToPos(x, "x") / u.over.clientWidth, fy = u.valToPos(y, "y") / u.over.clientHeight;
+    const l = corner === "tr" || corner === "br" ? fx - w : fx, t = corner === "bl" || corner === "br" ? fy - h : fy;
+    return Number.isFinite(l) && Number.isFinite(t) ? [[l, t, l + w, t + h] as const] : [];
+  });
+  return { ...labels, drawn };
 }
 
 /** The beside column of plot `u`'s auto tables now, or null. `labels` are the fit labels' obstacles (the focused plot only). */
@@ -113,7 +137,7 @@ export function besideFor(
   if (held && held.basis && held.basis !== basis) { plotsOf(forced, stage).delete(u); mine.delete(u); } // another size or data: ask again
   const asked = plotsOf(forced, stage).get(u);
   if (asked && !asked.basis) asked.basis = basis;
-  const size = `${w}x${h}${rowFull ? `r${Math.round(rowFull / STEP_PX)}` : ""}`;
+  const size = `${w}x${h}s${scaleKinds(u)}${rowFull ? `r${Math.round(rowFull / STEP_PX)}` : ""}`;
   const key = `${ids}@${size}${asked && asked.ids.size > 0 ? `|${[...asked.ids].join(",")}` : ""}`;
   const now = mine.get(u);
   if (now) now.at = Date.now();
@@ -122,7 +146,7 @@ export function besideFor(
   // A zoomed plot keeps the decision it had for these tables; only a resize or an edit of them decides again.
   if (now && now.ids === ids && !fullView(u) && now.key.split("@")[1] === size) return now.layout;
   const area = { w: w * STEP_PX - GUTTER_PX, h: h * STEP_PX };
-  const layout = besideLayout(tables, area, plottedPoints(u), labels?.(), asked && asked.ids.size > 0 ? { ids: asked.ids, share: relaxedShare } : undefined, rowFull ? rowFull - GUTTER_PX : undefined);
+  const layout = besideLayout(tables, area, plottedPoints(u), drawnLabels(u, labels?.()), asked && asked.ids.size > 0 ? { ids: asked.ids, share: relaxedShare } : undefined, rowFull ? rowFull - GUTTER_PX : undefined);
   mine.set(u, { key, layout, ids, layers, at: Date.now() });
   publish(stage);
   return layout;
