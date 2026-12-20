@@ -19,8 +19,8 @@ from numpy.typing import ArrayLike, NDArray
 
 from .peakshapes import pseudo_voigt
 
-__all__ = ["FIT_MODELS", "evaluate", "model_names", "register_model", "unregister_model",
-           "with_domain_bounds"]
+__all__ = ["FIT_MODELS", "default_fixed", "evaluate", "model_names", "register_model",
+           "unregister_model", "with_domain_bounds"]
 
 _INF = float("inf")
 _EPS = float(np.finfo(float).eps)
@@ -34,14 +34,18 @@ FIT_MODELS: dict[str, dict[str, Any]] = {}
 def register_model(
     name: str, category: str, fcn: ModelFn, param_names: list[str],
     p0: list[float], lb: list[float], ub: list[float], hard: tuple[int, ...] = (),
+    scan: bool = True, hold: tuple[int, ...] = (), note: str = "",
 ) -> None:
     """Register ``name``. ``hard`` lists the parameters whose registered bounds
     are the model's DOMAIN (it is undefined outside them, e.g. a pseudo-Voigt
     ``eta``): every solver path must honour those even when the request sends
-    open bounds, see :func:`with_domain_bounds`."""
+    open bounds, see :func:`with_domain_bounds`. ``hold`` lists the parameters the
+    Curve Fit window holds at their registered ``p0`` until the user frees them (a
+    model whose parameters cannot all be told apart); ``note`` says why."""
     FIT_MODELS[name] = {
         "fcn": fcn, "category": category, "paramNames": param_names,
         "p0": p0, "lb": lb, "ub": ub, "nParams": len(p0), "hard": tuple(hard),
+        "scan": scan, "hold": tuple(hold), "note": note,
     }
 
 
@@ -67,6 +71,17 @@ def with_domain_bounds(
         return out
 
     return side(lower, -_INF), side(upper, _INF)
+
+
+def default_fixed(name: str | None, fixed: list[bool] | None) -> list[bool] | None:
+    """The request's held flags, or the model's default holds when the request gave none.
+
+    Every caller (the Curve Fit window, a batch, a saved recipe, a script) then fits a
+    model whose parameters cannot all be told apart the same way."""
+    spec = FIT_MODELS.get(name) if name else None
+    if fixed is not None or spec is None or not spec.get("hold"):
+        return fixed
+    return [i in spec["hold"] for i in range(spec["nParams"])]
 
 
 def unregister_model(name: str) -> None:
@@ -240,6 +255,7 @@ from . import (  # noqa: E402, F401
     fit_models_origin_power,
     fit_models_origin_rational,
     fit_models_origin_wave,
+    fit_models_sans,
     fit_models_special,
 )
 from .fit_models_origin_dsl import register_all  # noqa: E402

@@ -87,6 +87,7 @@ export const PLACEMENT: Readonly<Record<string, Placement>> = {
   "reductions-reflfft": { section: "XRD & reflectivity" },
   "optical-gap": { section: "Spectroscopy & magnetometry" },
   "force-curve": { section: "Spectroscopy & magnetometry" },
+  sans: { section: "XRD & reflectivity" },
   sims: { section: "Spectroscopy & magnetometry" },
   // The two Magnetometry tools share that flyout: two 2-item flyouts cost two root rows, and Analyze's
   // root was one row under the compact-menu e2e limit (e2e-fix, wave 6).

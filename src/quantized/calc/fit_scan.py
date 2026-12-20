@@ -140,7 +140,7 @@ def default_candidates(n_points: int) -> list[str]:
     skip = frozenset(ORIGIN_MODELS_NOT_IN_DEFAULT_SCAN)
     return [
         name for name, spec in FIT_MODELS.items()
-        if name not in skip and spec["nParams"] < n_points / 3
+        if name not in skip and spec.get("scan", True) and spec["nParams"] < n_points / 3
     ]
 
 

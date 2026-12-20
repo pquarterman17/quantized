@@ -36,6 +36,7 @@ export const WORKSHOP_HELP: Readonly<Record<string, string>> = {
   "fit-model": "Fit Model",
   profiler: "Profiler",
   "optical-gap": "Optical gap",
+  sans: "Small-angle scattering",
   "curve-measure": "Curve measurements",
   "force-curve": "Force curve",
   "map-ops": "Map operations",

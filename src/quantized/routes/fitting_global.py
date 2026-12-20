@@ -31,7 +31,7 @@ from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_equation import equation_model
 from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_holds import check_collapsed_bounds, check_held_starts
-from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
+from quantized.calc.fit_models import FIT_MODELS, default_fixed, evaluate, with_domain_bounds
 from quantized.calc.fit_peak_range_paths import global_peak_notes
 from quantized.calc.fitting import weights_from_dy
 from quantized.calc.global_curve_fit import (
@@ -310,6 +310,8 @@ def _checked(req: GlobalFitRequest) -> _Problem:
     """``_prepare`` plus the sharing-group and held-parameter checks (unknown
     parameter, out-of-range dataset, a shared parameter held in only some of
     its datasets), so both routes 422 before any fitting starts."""
+    if req.fixed is None:  # a request that gives no flags keeps the model's default holds
+        req = req.model_copy(update={"fixed": default_fixed(req.model, None)})
     try:
         prob = _prepare(req)
         if prob.members is None:
