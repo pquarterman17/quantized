@@ -250,7 +250,10 @@ export default function MagneticTab() {
                   throw new Error("paste at least 3 valid T, χ rows");
                 }
                 const r = await magneticCurieWeissFit({ temperature, susceptibility });
-                return dual`θ_CW = ${r.theta_cw} K · C = ${r.C} emu·K/mol · µ_eff = ${r.mu_eff ?? "undefined"} µ_B · R² = ${r.r2}`;
+                const used = r.fit_range_used && r.n_fit
+                  ? ` · fitted on ${r.n_fit} points, T = ${r.fit_range_used[0].toPrecision(4)} to ${r.fit_range_used[1].toPrecision(4)} K (${r.range_source === "auto" ? "the linear high-T part of 1/χ, chosen automatically" : r.range_source ?? ""})`
+                  : "";
+                return dual`θ_CW = ${r.theta_cw} K · C = ${r.C} emu·K/mol · µ_eff = ${r.mu_eff ?? "undefined"} µ_B · R² = ${r.r2}${used}`;
               })
             }
           >

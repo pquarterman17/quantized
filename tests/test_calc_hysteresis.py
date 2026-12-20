@@ -56,7 +56,10 @@ def test_hysteresis_flags_unsaturated_tails() -> None:
     # A ferromagnet on a paramagnetic background: M still climbs at high field.
     h, m = _make_loop()
     r = hysteresis_analysis(h, m + 0.004 * h)
-    assert any("saturated" in w for w in r["warnings"])
+    # A closed loop whose M keeps climbing is a LINEAR BACKGROUND, and says so.
+    assert any("linear background" in w for w in r["warnings"])
+    assert r["backgroundSlope"] == pytest.approx(0.004, rel=0.1)
+    assert not r["tailsOpen"]
 
 
 def test_hysteresis_too_few_points() -> None:

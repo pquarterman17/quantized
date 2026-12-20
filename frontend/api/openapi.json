@@ -14133,6 +14133,28 @@
         "title": "Hdf5Request",
         "type": "object"
       },
+      "HeldColumn": {
+        "description": "A column that is held per loop (temperature, ...), one value per row of ``h``.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "values"
+        ],
+        "title": "HeldColumn",
+        "type": "object"
+      },
       "HierarchicalRequest": {
         "properties": {
           "cut_distance": {
@@ -14496,6 +14518,52 @@
           "m"
         ],
         "title": "HysteresisBgRequest",
+        "type": "object"
+      },
+      "HysteresisLoopsRequest": {
+        "properties": {
+          "analyse": {
+            "default": true,
+            "title": "Analyse",
+            "type": "boolean"
+          },
+          "h": {
+            "items": {
+              "type": "number"
+            },
+            "title": "H",
+            "type": "array"
+          },
+          "held": {
+            "items": {
+              "$ref": "#/components/schemas/HeldColumn"
+            },
+            "title": "Held",
+            "type": "array"
+          },
+          "m": {
+            "items": {
+              "type": "number"
+            },
+            "title": "M",
+            "type": "array"
+          },
+          "saturation_fraction": {
+            "default": 0.8,
+            "title": "Saturation Fraction",
+            "type": "number"
+          },
+          "subtract_background": {
+            "default": false,
+            "title": "Subtract Background",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "h",
+          "m"
+        ],
+        "title": "HysteresisLoopsRequest",
         "type": "object"
       },
       "HysteresisRequest": {
@@ -44318,6 +44386,50 @@
           }
         },
         "summary": "Hysteresis",
+        "tags": [
+          "magnetometry"
+        ]
+      }
+    },
+    "/api/magnetometry/hysteresis-loops": {
+      "post": {
+        "description": "Find the loops in one worksheet (a held column that steps, repeated sweeps) and\nanalyse each on its own rows: Hc / Mr / Ms per loop, never a branch pair across loops.",
+        "operationId": "hysteresis_loops_api_magnetometry_hysteresis_loops_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HysteresisLoopsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Hysteresis Loops Api Magnetometry Hysteresis Loops Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hysteresis Loops",
         "tags": [
           "magnetometry"
         ]

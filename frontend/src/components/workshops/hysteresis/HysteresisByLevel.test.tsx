@@ -11,7 +11,7 @@ import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
 import HysteresisPanel from "./HysteresisPanel";
 
-vi.mock("../../../lib/api/magnetometry", () => ({ hysteresisAnalysis: vi.fn(), subtractHysteresisBackground: vi.fn() }));
+vi.mock("../../../lib/api/magnetometry", () => ({ hysteresisAnalysis: vi.fn(), hysteresisLoops: vi.fn(async () => ({ loops: [], notes: [] })), subtractHysteresisBackground: vi.fn() }));
 
 // Level "up" has 30 rows, level "dn" only 5. Moment is column 0, Sweep column 1.
 const rows = [

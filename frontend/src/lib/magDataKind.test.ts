@@ -94,3 +94,12 @@ describe("detectMagXKind — fails closed", () => {
     expect(detectMagXKind("column 1", "").kind).toBe("unknown");
   });
 });
+
+describe("a mass unit is never an applied field", () => {
+  it.each(["g", "kg"])("%s (gram, kilogram) is not a field", (unit) => {
+    expect(detectMagXKind("", unit).kind).toBe("unknown");
+  });
+  it.each(["G", "kG", "kOe"])("%s is a field", (unit) => {
+    expect(detectMagXKind("", unit).kind).toBe("field");
+  });
+});

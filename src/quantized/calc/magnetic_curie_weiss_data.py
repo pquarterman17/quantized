@@ -23,6 +23,7 @@ from typing import Any, Literal
 import numpy as np
 
 from .magnetic import curie_weiss_fit
+from .magnetic_curie_weiss_range import linear_high_t_mask, linearity_note
 from .magnetometry_units import field_factor
 
 ResponseBasis = Literal["molar_susceptibility", "total_moment", "mass_moment"]
@@ -144,8 +145,14 @@ def curie_weiss_data_fit(
         chi_errors.append(propagated.tolist())
         inverse_errors.append(inverse.tolist())
 
+    # Is the range the user chose the straight part of 1/chi? Said in words, never changed.
+    usable = finite_t & positive
+    auto = linear_high_t_mask(t[usable], 1.0 / chi[usable])
+    linear_from = float(t[usable][auto].min())
     return {
         **result,
+        "linear_from_k": linear_from,
+        "range_note": linearity_note(float(t[fit_mask].min()), linear_from),
         "susceptibility_molar": chi.tolist(),
         "susceptibility_errors_molar": chi_errors,
         "inverse_errors": inverse_errors,

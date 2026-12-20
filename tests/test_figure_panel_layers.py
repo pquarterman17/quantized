@@ -239,6 +239,7 @@ def test_an_inside_table_stays_in_its_panel_and_says_so_when_it_covers_data(
     rng = np.random.default_rng(1)
     x = np.linspace(0, 10, 400)
     series = [(f"s{k}", np.sin(x + k) * 2 + k * 0.3 + rng.normal(0, 0.5, 400)) for k in range(9)]
+    series.append(("fills the panel", rng.uniform(-4, 7, 400)))  # no clear place anywhere
     rows = [["Parameter", "Value"], ["A", "3.014 ± 0.010"], ["tau", "1.988 ± 0.018"],
             ["R²", "0.99955"], ["Reduced χ²", "1.04"]]
     layer = {"kind": "table", "at": [0.6, 0.05, 0.35, 0.3], "rows": rows, "header": True,

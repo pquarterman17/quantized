@@ -13,7 +13,7 @@ import { useApp } from "../../../store/useApp";
 import HysteresisPanel from "./HysteresisPanel";
 
 vi.mock("../../../lib/api", () => ({ fetchBookData: vi.fn(), reportEmit: vi.fn() }));
-vi.mock("../../../lib/api/magnetometry", () => ({ hysteresisAnalysis: vi.fn(), subtractHysteresisBackground: vi.fn() }));
+vi.mock("../../../lib/api/magnetometry", () => ({ hysteresisAnalysis: vi.fn(), hysteresisLoops: vi.fn(async () => ({ loops: [], notes: [] })), subtractHysteresisBackground: vi.fn() }));
 
 const HY = fixture.hysteresis;
 const header = () => screen.getByTestId("hysteresis-range");

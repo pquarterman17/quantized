@@ -19,7 +19,7 @@ import { useHysteresis } from "../hysteresis/useHysteresis";
 import { useMagTools } from "../magtools/useMagTools";
 
 vi.mock("../../../lib/api/magnetometry", () => ({
-  subtractMagBackground: vi.fn(), subtractHysteresisBackground: vi.fn(), hysteresisAnalysis: vi.fn(),
+  subtractMagBackground: vi.fn(), subtractHysteresisBackground: vi.fn(), hysteresisAnalysis: vi.fn(), hysteresisLoops: vi.fn(async () => ({ loops: [], notes: [] })),
 }));
 
 const N = 24;

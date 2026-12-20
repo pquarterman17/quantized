@@ -18,7 +18,7 @@ import { useReflectivityFft } from "../reductions/useReflectivityFft";
 
 vi.mock("../../../lib/api/reductions", () => ({ pawleyRefine: vi.fn(), reflectivityFft: vi.fn() }));
 vi.mock("../../../lib/api/magnetometry", () => ({
-  subtractMagBackground: vi.fn(), subtractHysteresisBackground: vi.fn(), hysteresisAnalysis: vi.fn(),
+  subtractMagBackground: vi.fn(), subtractHysteresisBackground: vi.fn(), hysteresisAnalysis: vi.fn(), hysteresisLoops: vi.fn(async () => ({ loops: [], notes: [] })),
   normalizeMagMoment: vi.fn(), demagCorrectField: vi.fn(),
 }));
 const { pawleyRefine, reflectivityFft } = await import("../../../lib/api/reductions");

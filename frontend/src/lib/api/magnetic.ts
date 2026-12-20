@@ -83,6 +83,10 @@ export function magneticCurieWeissFit(body: {
   fit_line: [number, number];
   r2: number;
   inv_chi: (number | null)[];
+  /** The temperature span, point count and chooser ("auto" | "given" | "all") of the fit actually made. */
+  fit_range_used?: [number, number];
+  n_fit?: number;
+  range_source?: "auto" | "given" | "all";
 }> {
   return postJSON("/api/magnetic/curie-weiss-fit", body);
 }
@@ -107,6 +111,9 @@ export interface CurieWeissDataFitResult {
   n_fit: number;
   fit_range_used: [number, number];
   excluded_nonpositive: number;
+  /** Where 1/chi stops being a straight line (K), and what that says about the chosen range ("" when they agree). */
+  linear_from_k?: number;
+  range_note?: string;
 }
 
 /** Loaded-data Curie-Weiss fit. Raw moment is converted to molar

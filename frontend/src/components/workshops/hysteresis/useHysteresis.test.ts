@@ -13,7 +13,7 @@ import { useApp } from "../../../store/useApp";
 import { useHysteresis } from "./useHysteresis";
 
 vi.mock("../../../lib/api/magnetometry", () => ({
-  hysteresisAnalysis: vi.fn(),
+  hysteresisAnalysis: vi.fn(), hysteresisLoops: vi.fn(async () => ({ loops: [], notes: [] })),
   subtractHysteresisBackground: vi.fn(),
 }));
 

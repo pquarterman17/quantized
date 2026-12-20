@@ -15,6 +15,9 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from .magnetometry_unit_names import canonical_unit
+from .magnetometry_units import FIELD_TO_OE, canonical_field_unit
+
 MU0 = 4e-7 * math.pi  # T m / A
 
 #: field unit -> (tesla per unit, A/m per unit)
@@ -25,6 +28,10 @@ FIELD_UNITS: dict[str, tuple[float, float]] = {
     "A/m": (MU0, 1.0),
     "kA/m": (1e3 * MU0, 1e3),
 }
+# The other field spellings a magnetometer writes, derived from the one Oe table in
+# ``magnetometry_units`` (Oe -> T is 1e-4, Oe -> A/m is 1e3 / 4 pi).
+for _unit, _oe in FIELD_TO_OE.items():
+    FIELD_UNITS.setdefault(_unit, (_oe * 1e-4, _oe * 1e3 / (4 * math.pi)))
 
 #: magnetization unit -> (SI factor, SI unit string, is_volumetric)
 MAG_UNITS: dict[str, tuple[float, str, bool]] = {
@@ -49,12 +56,16 @@ class Isotherm:
 
 def field_units(field_unit: str) -> tuple[float, float]:
     """(tesla per unit, A/m per unit) for a field unit; ValueError if unknown."""
-    if field_unit not in FIELD_UNITS:
+    canonical = canonical_field_unit(field_unit)
+    if canonical not in FIELD_UNITS:
         raise ValueError(f'unknown field unit "{field_unit}" (use {sorted(FIELD_UNITS)})')
-    return FIELD_UNITS[field_unit]
+    return FIELD_UNITS[canonical]
 
 
 def mag_unit_info(magnetization_unit: str) -> tuple[float, str, bool]:
+    canonical = canonical_unit(magnetization_unit)
+    if canonical in MAG_UNITS:
+        return MAG_UNITS[canonical]
     if magnetization_unit not in MAG_UNITS:
         raise ValueError(
             f'unknown magnetization unit "{magnetization_unit}" '
