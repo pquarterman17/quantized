@@ -115,3 +115,17 @@ for (const [label] of SIZES) {
 
 
 
+
+test("a resize by a handle takes the box out of the app's defaults (rectAuto cleared), as a move does", async ({ page }) => {
+  const { canvas } = await openFreePage(page);
+  const auto = () => page.evaluate(() => (window as unknown as { __qz: { useApp: { getState(): { pageSession: { slots: { rectAuto?: boolean }[] } } } } }).__qz.useApp.getState().pageSession.slots[0]?.rectAuto);
+  const panel = canvas.locator("[data-free-panel]").first();
+  await panel.click();
+  expect(await auto(), "a box the app placed is its default").toBe(true);
+  const c = await visibleCentre(page, "rb");
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.down();
+  await page.mouse.move(c.x - 30, c.y - 20, { steps: 4 });
+  await page.mouse.up();
+  expect(await auto(), "the user resized it: the box is theirs").toBeUndefined();
+});
