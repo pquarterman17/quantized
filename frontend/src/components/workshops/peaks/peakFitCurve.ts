@@ -30,6 +30,19 @@ export function togetherOverlay(ds: Dataset, res: MultiFitResult, used: Used, li
   return withDensePeaks(plain, used.fullX, res.model, res.peaks, res.bgCoeffs, range, ka); // smooth curve (lib/fitDense.ts)
 }
 
+/** Where each fitted peak's marker stands. A joint fit: on the fitted curve at the sample the marker snaps to, since
+ *  the curve there also holds the neighbours' tails (own height + background floated off it where broad peaks overlap).
+ *  Peaks fitted one by one have no common curve: their own height + background. */
+export function fittedMarkers(res: MultiFitResult, fullX: readonly number[], lines: KaLines | null = null): { center: number; height: number }[] {
+  const joint = isCompositeModel(res.model) && (res.bgCoeffs.length > 0 || res.R2 !== null);
+  const xs = joint ? res.peaks.map((p) => nearestX(fullX, p.center)) : [];
+  const on = joint ? compositeCurve(res.model, res.peaks, res.bgCoeffs, xs, undefined, ka2Of(lines)) : [];
+  return res.peaks.map((p, i) => ({ center: p.center, height: on[i] ?? p.height + p.bg }));
+}
+
+const nearestX = (xs: readonly number[], at: number): number =>
+  xs.reduce((best, x) => (Math.abs(x - at) < Math.abs(best - at) ? x : best), Number.POSITIVE_INFINITY);
+
 /** Draw the joint fit's curve (after its table is published). */
 export function showTogetherCurve(ds: Dataset, res: MultiFitResult, used: Used, lines: KaLines | null = null): void {
   const overlay = togetherOverlay(ds, res, used, lines);

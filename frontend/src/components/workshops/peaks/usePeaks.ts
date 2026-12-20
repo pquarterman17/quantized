@@ -21,9 +21,10 @@ import { usePeakLabels } from "./usePeakLabels";
 import { peakTableMatchesData, peakTableToFitResult } from "../../../lib/peakTableFit";
 import { peakOverlayArray } from "../../../lib/plotdataExtras";
 import { rowStateIdentity } from "../../../lib/rowstate";
-import type { Dataset, FittedPeak, MultiFitResult } from "../../../lib/types";
+import type { Dataset, MultiFitResult } from "../../../lib/types";
+import type { KaLines } from "../../../lib/xrdWavelength";
 import { peakBinding, peakInputs, peakTableMatchesInputs, type PeakInputs } from "./peakInputs";
-import { showTogetherCurve } from "./peakFitCurve";
+import { fittedMarkers, showTogetherCurve } from "./peakFitCurve";
 import { runFitEach } from "./peakFitEach";
 import { planFind } from "./peakXrd";
 import { fitLines, refusalFor, stickNote } from "./peakSource";
@@ -157,14 +158,14 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
     };
   }, [activeId, activeData, rowExclusions, rowFilter, activeRoles, clearDetectedPeaks, setPeakOverlay, setFoundPeaks, xKey, yKeys, seriesOrder, selected, findExtras, findSeq, point, ka2On, anode, xrdSearch]);
 
-  // Draw fitted peak tops (height above the local background) as the overlay,
-  // on the FULL plotted x so markers align with the full-length plot x.
+  // Draw the fitted peak tops (peakFitCurve.fittedMarkers: on the joint curve) as the
+  // overlay, on the FULL plotted x so markers align with the full-length plot x.
   const overlayFitted = useCallback(
-    (ds: Dataset, fitted: FittedPeak[], used: Pick<PeakInputs, "fullX" | "xKeyUsed" | "yKeyUsed" | "fallback">) => {
+    (ds: Dataset, res: MultiFitResult, used: Pick<PeakInputs, "fullX" | "xKeyUsed" | "yKeyUsed" | "fallback">, lines: KaLines | null = null) => {
       setPeakOverlay({
         datasetId: ds.id,
         binding: peakBinding(used),
-        y: peakOverlayArray(used.fullX, fitted.map((p) => ({ center: p.center, height: p.height + p.bg }))),
+        y: peakOverlayArray(used.fullX, fittedMarkers(res, used.fullX, lines)),
       });
     },
     [setPeakOverlay],
@@ -208,7 +209,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         publishFitResult(ds.id, res, "simultaneous", {
           ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...inputs.record, ka2: ka, direction: dir,
         });
-        overlayFitted(ds, res.peaks, { fullX, xKeyUsed, yKeyUsed, fallback });
+        overlayFitted(ds, res, { fullX, xKeyUsed, yKeyUsed, fallback }, ka);
         showTogetherCurve(ds, res, { x, fullX, xKeyUsed, yKeyUsed, fallback }, ka); // the doublet the fit used
       } catch (e: unknown) {
         if (!stale()) setFitError(e instanceof Error ? e.message : "simultaneous fit failed");
@@ -273,7 +274,7 @@ export function usePeaks(find?: PeakFindRequest): PeaksState {
         if (fitted.length > 0) publishFitResult(ds.id, result, "independent", {
           ...opts, xKey: xKeyUsed, yKey: yKeyUsed, ...inputs.record, ka2: run.ka, direction: dir,
         });
-        if (fitted.length > 0) overlayFitted(ds, fitted, { fullX, xKeyUsed, yKeyUsed, fallback });
+        if (fitted.length > 0) overlayFitted(ds, result, { fullX, xKeyUsed, yKeyUsed, fallback });
         // A deliberate cancel with zero completed peaks isn't a failure to report.
         if (fitted.length === 0 && !cancelled) {
           setFitError(`No peaks could be fit individually: ${run.review.skipped.map((k) => `${fmtNum(k.center)} (${k.reason})`).join("; ")}.`);
