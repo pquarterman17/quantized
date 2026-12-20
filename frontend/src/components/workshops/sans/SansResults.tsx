@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { Button } from "../../primitives";
 import { DataTable } from "../../primitives/DataTable";
 import { copyText } from "../../../lib/clipboard";
+import { csvBlob } from "../../../lib/csvCell";
 import { saveBlob } from "../../../lib/download";
 import { fmtNum as fmt } from "../../../lib/format";
 import { useApp } from "../../../store/useApp";
@@ -65,7 +66,7 @@ export default function SansResults({ s }: { s: SansState }) {
     setStatus((await copyText(rowsToText(rows, "\t"))) ? "copied the table" : "could not copy the table");
   };
   const save = (): void => {
-    if (rows) saveBlob(new Blob([rowsToText(rows, ",")], { type: "text/csv" }), `sans-${run.mode}-table.csv`);
+    if (rows) saveBlob(csvBlob(rowsToText(rows, ",")), `sans-${run.mode}-table.csv`);
   };
 
   return (
