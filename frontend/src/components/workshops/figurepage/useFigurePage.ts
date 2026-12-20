@@ -50,6 +50,7 @@ import { frontPlotSource } from "../../../lib/figurePagePrefill";
 import { displayedWindowTitle } from "../../../lib/plotview";
 import { foldHistory, historyMark } from "../../../store/foldHistory";
 import { openNewGraph } from "../../../store/windowDefaults";
+import { readPageSession } from "../../../store/pageSessionOps";
 import { useApp } from "../../../store/useApp";
 import { exportDpiFor } from "../../../lib/exportPrefs";
 import { slotBlock } from "../../../lib/pageBlockSlots";
@@ -337,24 +338,30 @@ export function useFigurePage() {
    *  selected slot. A source already on the page is only SELECTED: moving it
    *  would vacate the panel it is in (the plot in front opens as panel 1). */
   function assignToNext(source: PanelSource): void {
-    const at = slots.findIndex((s) => s.source?.kind === source.kind && s.source.id === source.id);
+    // Judge the page as it is NOW (the store), not as this render saw it: two clicks that land before a re-render would
+    // both see the same free slot, and the second would overwrite the first.
+    const now = readPageSession()?.slots ?? slots;
+    const picked = selected;
+    const covered = coveredSlots(now, rows, cols);
+    const free = (s: PageSlot, j: number) => s.source === null && !covered.has(j);
+    const at = now.findIndex((s) => s.source?.kind === source.kind && s.source.id === source.id);
     if (at >= 0) {
       setSelected(at);
       return;
     }
     let target =
-      selected !== null && slots[selected] && isFree(slots[selected], selected)
-        ? selected
-        : slots.findIndex((s, j) => isFree(s, j));
+      picked !== null && now[picked] && free(now[picked], picked)
+        ? picked
+        : now.findIndex((s, j) => free(s, j));
     if (target < 0 && canAutoGrow()) {
-      const [r, c] = fitGrid(filledCount(slots) + 1, rows, cols) as [number, number];
-      const grown = resizeSlots(slots, cols, r, c);
+      const [r, c] = fitGrid(filledCount(now) + 1, rows, cols) as [number, number];
+      const grown = resizeSlots(now, cols, r, c);
       target = grown.findIndex((s) => s.source === null);
       edit("add panel", null, (d) => ({ draft: { ...d, rows: r, cols: c }, slots: assignSlot(grown, target, source) }));
       setSelected(target);
       return;
     }
-    if (target < 0) target = selected ?? -1;
+    if (target < 0) target = picked ?? -1;
     if (target < 0) return;
     assign(target, source);
   }

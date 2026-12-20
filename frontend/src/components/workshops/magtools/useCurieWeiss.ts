@@ -41,13 +41,16 @@ interface FitReadout {
   moment: number | null;
   r2: number | null;
   nFit: number;
+  /** Cautions about the RESULT (something the user should act on or doubt). */
   warning: string | null;
+  /** How the fit treated its inputs: true and recorded, but not a caution (neutral text). */
+  notes: string | null;
   error: string | null;
 }
 
 const EMPTY: FitReadout = {
   owners: [], theta: null, curie: null, moment: null, r2: null, nFit: 0,
-  warning: null, error: null,
+  warning: null, notes: null, error: null,
 };
 
 function finiteRange(values: readonly number[]): [number, number] {
@@ -375,16 +378,17 @@ export function useCurieWeiss() {
         setReadout({ ...EMPTY, owners, error: outcome.reason });
         return;
       }
-      const warnings: string[] = [];
-      if (sourceRows.length < full.x.length) warnings.push(`${full.x.length - sourceRows.length} excluded or filtered rows remain gaps.`);
-      if (keep.length < current.x.length) warnings.push(`${current.x.length - keep.length} incomplete analysis rows remain gaps.`);
+      const warnings: string[] = []; // cautions: shown in the warning colour
+      const notes: string[] = []; // how the inputs were treated: shown plainly
+      if (sourceRows.length < full.x.length) notes.push(`${full.x.length - sourceRows.length} excluded or filtered rows remain gaps.`);
+      if (keep.length < current.x.length) notes.push(`${current.x.length - keep.length} incomplete analysis rows remain gaps.`);
       if (result.excluded_nonpositive) warnings.push(`${result.excluded_nonpositive} non-positive susceptibility rows were excluded.`);
-      if (roles.length) warnings.push("Response errors are shown but the linear fit is unweighted.");
+      if (roles.length) notes.push("Response errors are shown but the linear fit is unweighted.");
       if ((dataset.errorRoles ?? []).some((role) => role.axis === "x" && role.target === -1)) {
-        warnings.push("Temperature uncertainty is not used by this ordinary least-squares fit.");
+        notes.push("Temperature uncertainty is not used by this ordinary least-squares fit.");
       }
       if (currentBasis !== "molar_susceptibility") {
-        warnings.push(`${fieldRoles.length ? "Sample mass and molar mass were" : "Field, sample mass, and molar mass were"} treated as exact${fieldRoles.length ? "; applied-field uncertainty was propagated" : ""}.`);
+        notes.push(`${fieldRoles.length ? "Sample mass and molar mass were" : "Field, sample mass, and molar mass were"} treated as exact${fieldRoles.length ? "; applied-field uncertainty was propagated" : ""}.`);
       }
       if (runParams.basisChoice === "molar" && !isMolarSusceptibilityUnit(dataset.data.units[current.yKey] ?? "")) {
         warnings.push("The selected response was explicitly treated as cm³/mol despite its unrecognized unit label.");
@@ -394,7 +398,7 @@ export function useCurieWeiss() {
       setReadout({
         owners: [...owners, outcome.outputId], theta: result.theta_cw, curie: result.C,
         moment: result.mu_eff, r2: result.r2, nFit: result.n_fit,
-        warning: warnings.length ? warnings.join(" ") : null, error: null,
+        warning: warnings.length ? warnings.join(" ") : null, notes: notes.length ? notes.join(" ") : null, error: null,
       });
     } catch (error) {
       setReadout({ ...EMPTY, owners, error: error instanceof Error ? error.message : "Curie–Weiss fit failed" });
@@ -410,6 +414,9 @@ export function useCurieWeiss() {
     sampleMass, setSampleMass, massUnit, setMassUnit, molarMass, setMolarMass,
     fitMin, setFitMin, fitMax, setFitMax, problem, busy, fit, seedProblem: seedProblem ?? fieldGone,
     theta: visible.theta, curie: visible.curie, moment: visible.moment,
-    r2: visible.r2, nFit: visible.nFit, warning: visible.warning, error: visible.error, stale,
+    r2: visible.r2, nFit: visible.nFit, warning: visible.warning, notes: visible.notes, error: visible.error, stale,
+    /** The active sheet is this fit's own output worksheet (the commit focuses it): a result is shown, and a problem with
+     *  fitting THAT sheet again says nothing about the result. */
+    onOutput: visible.theta != null && !onSource,
   };
 }
