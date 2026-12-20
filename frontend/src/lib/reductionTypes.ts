@@ -23,6 +23,10 @@ export interface WilliamsonHallResult {
   plot_x: number[];
   plot_y: number[];
   fit_line: [number, number];
+  /** Peaks no wider than the instrument, whose width was clamped to ~0 (absent from older results). */
+  clamped_peaks?: number;
+  /** Sentences the backend says a reader must know (the clamped-peak count). */
+  warnings?: string[];
 }
 
 /** Response of POST /api/reductions/fft-thickness. */
@@ -44,6 +48,15 @@ export interface FftThicknessResult {
   superlattice_nm?: number | null;
   /** Q (1/Angstrom) of the strong peaks left out of the flanks. */
   bragg_peaks_q?: number[];
+  /** Refraction at low Q: whether the fringes were corrected, with both numbers; `note` is "" around a Bragg peak. */
+  refraction?: {
+    low_q: boolean;
+    applied: boolean;
+    critical_q: number | null;
+    uncorrected_nm: number | null;
+    corrected_nm: number | null;
+    note: string;
+  };
   fft_magnitude: number[];
   thickness_axis: number[];
   n_points: number;

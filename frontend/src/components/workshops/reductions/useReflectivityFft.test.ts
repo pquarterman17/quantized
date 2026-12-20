@@ -119,6 +119,22 @@ describe("useReflectivityFft", () => {
     expect(datasets[1].data.values).toEqual([[1], [2]]);
   });
 
+  it("names the library sheet's axes and stays on its own spectrum (S19)", async () => {
+    vi.mocked(reflectivityFft).mockResolvedValue({
+      thicknesses_nm: [50], amplitudes: [10], harmonic_labels: ["Independent"],
+      q_range: [0.01, 0.12], preprocess: "logR", fft_magnitude: [1, 2], thickness_axis: [0, 10],
+      is_neutron: false, wavelength_a: 1.5406, superlattice: NO_SL,
+    });
+    const { result } = renderHook(() => useReflectivityFft());
+    await act(async () => {
+      await result.current.compute();
+    });
+    act(() => result.current.toLibrary());
+    expect(useApp.getState().datasets[1]!.data.metadata).toMatchObject({ x_column_name: "Thickness", x_column_unit: "nm" });
+    expect(useApp.getState().activeId).toBe("d1");
+    expect(result.current.result?.thicknesses_nm).toEqual([50]);
+  });
+
   it("defaults the Q-input (neutron) box from the file: probe or a reciprocal-length x", () => {
     const meta = (id: string, metadata: Record<string, unknown>) => ({ id, name: id, data: { ...scan, metadata } });
     useApp.setState({

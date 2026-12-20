@@ -14,6 +14,7 @@ import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import { droppedRows } from "../../../lib/rowstate";
 import type { DataStruct, Dataset, FitOverlay } from "../../../lib/types";
 import { alignToRows, buildChannel } from "./reflFitData";
+import { DEPTH_AXIS, Q_AXIS } from "./reflAxisMeta";
 import { fitInputsRecord } from "./reflFitInputs";
 import {
   channelDigest,
@@ -188,6 +189,7 @@ export function curveDatasets(
           labels: ["R", "R fit", ...(res ? ["residual"] : [])],
           units: ["", "", ...(res ? [residualUnit(weighting)] : [])],
           metadata: meta({
+            ...Q_AXIS,
             spin: c.spin,
             channel: i + 1,
             ...(res ? { residual: RESIDUAL_MEANING[weighting] } : {}),
@@ -205,7 +207,7 @@ export function curveDatasets(
         values: p.sld.map((v) => [v ?? Number.NaN]),
         labels: ["SLD"],
         units: ["Å⁻²"],
-        metadata: meta({ spin: p.spin, ...thinned(p.z.length, p.total) }),
+        metadata: meta({ ...DEPTH_AXIS, spin: p.spin, ...thinned(p.z.length, p.total) }),
       },
     })),
   ];

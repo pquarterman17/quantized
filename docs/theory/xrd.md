@@ -347,12 +347,14 @@ gives $\approx0.81$ (81%), which is not a physical strain — it is the ratio
 of two numbers each barely distinguishable from zero, dominated by fit
 noise in the vanishing in-plane component. `rsm_strain` guards against
 this: it treats $Q_x$ as degenerate (indistinguishable from zero) whenever
-$\lvert Q_x\rvert/\lvert Q_z\rvert$ falls below $\tan(0.1°)\approx1.7\times
-10^{-3}$ for *either* peak — about $10\times$ above the fit-noise floor
-observed on this file ($\lvert Q_x\rvert/\lvert Q_z\rvert\sim10^{-4}$) and
-about $5$–$7\times$ below a deliberately asymmetric reflection (typically
-offset from the surface normal by several tenths of a degree or more).
-Below that threshold `eps_parallel` is `NaN` and a plain-language reason is
+$\lvert Q_x\rvert/\lvert Q_z\rvert$ falls below $\tan(0.5°)\approx8.7\times
+10^{-3}$ for *either* peak. That is above the fit-noise floor of this file
+($\sim10^{-4}$) and above the 0.27° shared tilt of a symmetric scan
+(xrayutilities_rsm_pixcel.xrdml, which printed a 2.45 % in-plane strain
+from a 0.02° difference of two peak centres). Real asymmetric reflections
+sit 10° to 35° off the normal; between 0.5° and 3° the number is returned
+with a warning that an offcut or sample tilt looks the same.
+Below the threshold `eps_parallel` is `NaN` and a plain-language reason is
 appended to the result's `warnings` list — the exact case above returns
 `eps_parallel = NaN`, not $0.81$. $\varepsilon_\perp$ from the same pair is
 unaffected and well-conditioned (4.03%, both $Q_z$ values $\mathcal

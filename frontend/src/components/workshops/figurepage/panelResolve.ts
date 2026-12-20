@@ -45,6 +45,7 @@ import { rowStateIdentity } from "../../../lib/rowstate";
 import { type FigureSpec } from "../../../lib/api/figures";
 import { type PagePanelSpec } from "../../../lib/api";
 import type { FigurePageSpec } from "../../../lib/api/figurePage";
+import { exportPrefs } from "../../../lib/exportPrefs";
 import type { FigureDocument } from "../../../lib/figureDocument";
 import { figureDocumentFromLegacyFigureDoc } from "../../../lib/figureDocumentPublication";
 import { savedOverlaysDroppedNotice } from "../../../lib/figureDocumentOverlaySpec";
@@ -266,7 +267,7 @@ export async function panelFigure(
 export function panelRenderInputs(slots: { source: PanelSource | null }[], s: AppState): unknown[] {
   // Every panel's series draw in the default trace; a saved fit is refused
   // when its dataset is in `staleFits` (lib/figureDocumentOverlaySpec).
-  const parts: unknown[] = [s.defaultTrace, s.staleFits];
+  const parts: unknown[] = [s.defaultTrace, s.staleFits, exportPrefs().peakMarkers];
   for (const { source } of slots) {
     if (!source) continue;
     if (source.kind === "block") continue; // content in the slot itself: the slots array is already a dependency
@@ -314,7 +315,6 @@ export function panelRenderInputs(slots: { source: PanelSource | null }[], s: Ap
           // the focused window's document (store/windowOverlays), so they render.
           s.fitOverlay,
           s.baselineOverlay,
-          s.peakOverlay,
         );
       } else {
         parts.push(

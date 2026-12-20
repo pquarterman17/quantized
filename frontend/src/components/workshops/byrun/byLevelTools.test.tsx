@@ -48,7 +48,7 @@ beforeEach(() => {
 describe("Find Peaks By", () => {
   it("runs the detector once per level on that level's own rows", async () => {
     vi.mocked(findPeaks).mockImplementation(async ({ y }) => ({
-      peaks: [{ center: y[0]!, prominence: 1, localSNR: 7 }], background: [],
+      peaks: [{ center: y[0]!, fwhm: 0.5, prominence: 1, localSNR: 7 }], background: [],
     }) as never);
     render(<PeakByLevelSection params={{ ...DEFAULT_PEAK_FIND }} />);
     expect(screen.queryByRole("table")).toBeNull(); // nothing runs until a By column is chosen
@@ -57,7 +57,7 @@ describe("Find Peaks By", () => {
     await waitFor(() => expect(bodyRows()).toHaveLength(2));
     expect(vi.mocked(findPeaks).mock.calls.map(([req]) => req.y)).toEqual([[1, 2, 3, 4, 5, 6], [11, 12, 13, 14, 15, 16]]);
     const [first, second] = bodyRows().map((r) => within(r).getAllByRole("cell").map((c) => c.textContent));
-    expect(first?.slice(1)).toEqual(["6", "1", "1", "7"]);
+    expect(first?.slice(1)).toEqual(["6", "1", "1", "0.5", "7"]); // rows, peaks, strongest centre, its FWHM (S19), SNR
     expect(second?.[3]).toBe("11");
   });
 

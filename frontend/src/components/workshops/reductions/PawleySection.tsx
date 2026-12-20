@@ -1,4 +1,5 @@
 import { lazyRegion } from "../../../lib/lazyRegion";
+import { kaLinesFromMetadata } from "../../../lib/xrdWavelength";
 import { Button, Select } from "../../primitives";
 import { DataTable } from "../../primitives/DataTable";
 import { NumberField } from "../../primitives/NumberField";
@@ -11,6 +12,7 @@ import { pawleyVerdict } from "./pawleyInputs";
 import { PAWLEY_CENTERING_OPTIONS, PAWLEY_TIE_OPTIONS } from "./pawleyOptions";
 import { PawleyBatch } from "./ReductionBatchSections";
 import { type PawleyCentering, usePawley } from "./usePawley";
+import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
 
 const PawleyPresetBar = lazyRegion(() => import("./PawleyPresetBar"), "Presets");
 
@@ -22,6 +24,7 @@ const pct = (v: number | null): string => (v == null ? "—" : `${(100 * v).toFi
 
 export default function PawleySection() {
   const s = usePawley();
+  const reveal = useRevealAfterRun(s.result, s.busy);
   if (!s.active) {
     return <div className="qzk-helptext" style={hint}>Select a powder XRD dataset (2θ vs intensity) first.</div>;
   }
@@ -51,6 +54,7 @@ export default function PawleySection() {
   const r = s.result;
   const verdict = r ? pawleyVerdict(r, s.fitRefined) : null;
   const range = s.fitRange;
+  const ka = kaLinesFromMetadata(s.active.data.metadata);
 
   return (
     <div style={{ marginTop: 10 }}>
@@ -93,13 +97,18 @@ export default function PawleySection() {
       <div className="qzk-helptext" style={hint}>
         Local refinement: start close to the true cell. Angles are held fixed.
       </div>
+      {ka && (
+        <div className="qzk-helptext" style={hint}>
+          Only the Kα1 line ({ka.ka1_a.toFixed(4)} Å) is used. This file also has a Kα2 line, which the fit does not model.
+        </div>
+      )}
 
       <Button
         variant="primary"
         size="sm"
         style={{ marginTop: 10 }}
         disabled={s.busy || !s.canCompute}
-        onClick={() => void s.compute()}
+        onClick={() => { reveal.arm(); void s.compute(); }}
       >
         {s.busy ? "Refining…" : "Refine"}
       </Button>
@@ -110,7 +119,7 @@ export default function PawleySection() {
       {s.error && <div className="qzk-ds-meta" style={{ marginTop: 10, color: "var(--danger)" }}>{s.error}</div>}
 
       {r && (
-        <div style={{ marginTop: 12 }}>
+        <div ref={reveal.ref} style={{ marginTop: 12 }}>
           {s.stale && <OutOfDateNote block>the settings or rows changed after this refinement. Refine again.</OutOfDateNote>}
           {verdict && (
             <div className="qzk-ds-meta" role="alert" style={{ marginBottom: 8, color: "var(--danger)" }}>

@@ -148,8 +148,11 @@ export function pawleyVerdict(r: PawleyResult, refined: boolean): string | null 
   }
   if (r.rwp > PAWLEY_WEAK_FIT_RATIO * r.rwp_background) {
     return (
-      "The fitted reflections explain little beyond the background: the cell, phase, " +
-      "centering, wavelength or profile width is likely wrong. Start within about 1 % of the true cell (a start further off can settle in a neighbouring cell)."
+      "The fitted reflections explain little beyond the background (Rwp is above 60 % of the Rwp of the background alone). " +
+      "A wrong cell, space group, wavelength or width gives this, and so can a right cell on a pattern with few or weak peaks. " +
+      "Next, compare the space group and the start cell with the marked reflections (Add phase reference lines). " +
+      "A cell with more reflections always fits at least as well, so a lower Rwp alone does not show that a cell is right. " +
+      "Start within about 1 % of the true cell (a start further off can settle in a neighbouring cell)."
     );
   }
   if (refined && r.rwp_initial != null && r.rwp > r.rwp_initial * (1 + 1e-3)) {

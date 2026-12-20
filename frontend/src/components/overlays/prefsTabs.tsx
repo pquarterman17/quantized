@@ -195,7 +195,7 @@ export const PREFS_TABS: readonly PrefsTabDef[] = [
   {
     id: "Export",
     Pane: PrefsExportPane,
-    keywords: ["Default format", "Default size", "Raster DPI", "Transparent background", "Text as paths", "pdf", "svg", "png", "tiff", "resolution", "vector", "figure"],
+    keywords: ["Default format", "Default size", "Raster DPI", "Transparent background", "Text as paths", "Peak markers", "pdf", "svg", "png", "tiff", "resolution", "vector", "figure"],
     reset: { slots: [exportPrefsSlot] },
   },
   { id: "Keyboard", Pane: PrefsKeyboardPane, keywords: ["shortcuts", "keys", "hotkeys"], focusPane: true },

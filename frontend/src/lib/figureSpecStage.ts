@@ -13,6 +13,8 @@
 import { emptyGraphReason } from "./linkedCurvesLite";
 import type { FigureSpec } from "./api/figures";
 import type { StoreGet } from "./exportActive";
+import { exportPeakOverlay } from "./exportPeakMarkers";
+import { exportPrefs } from "./exportPrefs";
 import { buildFigureSpec, buildFigureSpecFromDocument, liveFigureView, type FigureRenderOpts } from "./figureSpec";
 import { figureDocumentToPlotView } from "./figureDocument";
 import { windowRampApplies } from "./seriesRampImpl";
@@ -187,7 +189,8 @@ export function buildStageFigureSpec(
   // An overlay the canvas draws but this figure cannot carry is still left out
   // (never drawn at a guessed X, I1) -- and reported to `extra.onDroppedOverlays`,
   // so the command can say so (lib/overlayDropNotice) instead of dropping it silently.
-  const sources = { fitOverlay: st.fitOverlay, baselineOverlay: st.baselineOverlay, peakOverlay: st.peakOverlay, defaultTrace, defaultLineWidth };
+  const peaks = exportPrefs().peakMarkers ? exportPeakOverlay(ds, st) : null; // an option, off by default
+  const sources = { fitOverlay: st.fitOverlay, baselineOverlay: st.baselineOverlay, peakOverlay: peaks, defaultTrace, defaultLineWidth };
   const placed = document?.data.mode === "frozen"
     ? { spec, dropped: drawnOverlayLabels(ds, view, sources) }
     : placeAnalysisOverlays(spec, ds, view, sources, { screen: st.excludedDisplay === "grey", wire: Boolean(o.greyExcluded) });

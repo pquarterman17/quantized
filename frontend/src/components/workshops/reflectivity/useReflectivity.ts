@@ -11,6 +11,7 @@ import { askConfirm } from "../../../store/confirmDialog";
 import type { DataStruct, SldPreset } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { probeRadiation } from "./reflFitData";
+import { DEPTH_AXIS, Q_AXIS } from "./reflAxisMeta";
 import { resolveLayer } from "./reflFitModel";
 import { expandGraded, type GradedProfile } from "./reflGraded";
 import { SEED_ROUGHNESS_A, seededModelBlock, stackToModelLayers } from "./reflStackSeed";
@@ -196,7 +197,7 @@ export function useReflectivity(): ReflectivityState {
         values: res.r.map((v) => [v ?? Number.NaN]),
         labels: ["Reflectivity"],
         units: ["a.u."],
-        metadata: { source: "reflectivity-sim", radiation, layers: layers.length, graded: gradedCount },
+        metadata: { ...Q_AXIS, source: "reflectivity-sim", radiation, layers: layers.length, graded: gradedCount },
       };
       addModelOutput("reflectivity-sim", "reflectivity model", data, `simulated R(Q) — ${res.q.length} points`);
     } catch (e) {
@@ -223,7 +224,7 @@ export function useReflectivity(): ReflectivityState {
         values: res.sld.map((v) => [v ?? Number.NaN]),
         labels: ["SLD"],
         units: ["Å⁻²"],
-        metadata: { source: "reflectivity-sld", radiation, layers: layers.length, graded: gradedCount },
+        metadata: { ...DEPTH_AXIS, source: "reflectivity-sld", radiation, layers: layers.length, graded: gradedCount },
       };
       addModelOutput("reflectivity-sld", "SLD profile", data, `SLD profile — ${res.z.length} points`);
     } catch (e) {

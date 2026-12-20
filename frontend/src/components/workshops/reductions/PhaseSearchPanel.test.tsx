@@ -79,7 +79,7 @@ describe("PhaseSearchPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Match phases" }));
     const table = await screen.findByRole("table", { name: "phase match" });
     const rows = within(table).getAllByRole("row").map((r) => r.textContent);
-    expect(rows[1]).toBe("MgO0.852/24/40.0200Index Show overlay");
+    expect(rows[1]).toBe("MgO0.852/24/40.0200Index Overlay");
     expect(rows[2]).toContain("Fe3O4 (magnetite) †");
     expect(screen.getByText(/only lattice-centering absences applied/)).toBeInTheDocument();
     expect(vi.mocked(xrdMatch).mock.calls[0][0]).toEqual({
@@ -88,6 +88,41 @@ describe("PhaseSearchPanel", () => {
     // Accepted phases (residual matching) and the unexplained peaks are reported.
     expect(screen.getByTestId("xrd-match-accepted")).toHaveTextContent("1. MgO (FOM 0.85): 42.900 (200), 62.300 (220)");
     expect(screen.getByTestId("xrd-match-unexplained")).toHaveTextContent("Every peak is explained.");
+  });
+
+  it("says when the same search at twice the tolerance finds phases (S19)", async () => {
+    const none: XrdMatchResult = { ...SEARCH, phases: [], unexplained: [{ index: 0, two_theta: 42.9, d: 2.1, intensity: null }] };
+    const wide: XrdMatchResult = { ...SEARCH, tolerance: 0.4, phases: [cand("Iron (FCC)", { step: 1 }), cand("Iron (BCC)", { step: 2 })] };
+    vi.mocked(xrdMatch).mockResolvedValueOnce(none).mockResolvedValueOnce(wide);
+    await typedPeaks();
+    fireEvent.click(screen.getByRole("button", { name: "Match phases" }));
+    await screen.findByTestId("xrd-match-accepted");
+    expect(vi.mocked(xrdMatch).mock.calls.map((c) => c[0].tolerance)).toEqual([0.2, 0.4]);
+    expect(screen.getByTestId("xrd-match-accepted")).toHaveTextContent(
+      "No phase reaches FOM 0.20 at ±0.2°. At ±0.4° Iron (FCC) and Iron (BCC) match; widen the tolerance to see them.",
+    );
+  });
+
+  it("keeps the plain verdict when twice the tolerance finds nothing either, and does not search twice when something matched", async () => {
+    const none: XrdMatchResult = { ...SEARCH, phases: [] };
+    vi.mocked(xrdMatch).mockResolvedValue(none);
+    await typedPeaks();
+    fireEvent.click(screen.getByRole("button", { name: "Match phases" }));
+    await screen.findByTestId("xrd-match-accepted");
+    expect(screen.getByTestId("xrd-match-accepted")).toHaveTextContent("No phase reaches FOM 0.20: the peaks are unexplained.");
+    vi.mocked(xrdMatch).mockClear();
+    vi.mocked(xrdMatch).mockResolvedValue(SEARCH);
+    fireEvent.click(screen.getByRole("button", { name: "Match phases" }));
+    await vi.waitFor(() => expect(screen.getByTestId("xrd-match-accepted")).toHaveTextContent("1. MgO"));
+    expect(xrdMatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("names both phases when the data cannot tell them apart", async () => {
+    vi.mocked(xrdMatch).mockResolvedValue({ ...SEARCH, phases: [{ ...MGO_MATCH, name: "Chromium", ties: ["Iron (BCC)"] }] });
+    await typedPeaks();
+    fireEvent.click(screen.getByRole("button", { name: "Match phases" }));
+    await screen.findByTestId("xrd-match-accepted");
+    expect(screen.getByTestId("xrd-match-accepted")).toHaveTextContent("1. Chromium or Iron (BCC) (FOM 0.85)");
   });
 
   it("'Index' hands the candidate to the indexer: picks it and indexes the same peaks", async () => {

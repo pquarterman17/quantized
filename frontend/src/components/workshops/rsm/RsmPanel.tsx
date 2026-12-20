@@ -17,6 +17,7 @@ import { peakHasQCentre } from "../../../lib/rsmPeakCut";
 import type { RsmPeak } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
+import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
 import { strainPair, useRsm } from "./useRsm";
 
 function fmt(v: number | null | undefined, digits = 4): string {
@@ -37,6 +38,10 @@ const pct = (v: number | null | undefined): string =>
  *  the peak-cut buttons in this panel — one idiom, not two. */
 const epsParallel = (v: number | null | undefined): string =>
   v == null || !Number.isFinite(v) ? "not measurable" : `${(v * 100).toFixed(3)} %`;
+
+const SPACING_NOTE =
+  "These are 2π divided by the Q component, not lattice parameters. A lattice parameter also needs the " +
+  "reflection's h k l (for a cubic cell, a = 2π·√(h²+k²+l²)/|Q|). Only the ratios, the strains above, are meaningful.";
 
 export default function RsmPanel() {
   const setOpen = useApp((s) => s.setRsmOpen);
@@ -60,6 +65,8 @@ export default function RsmPanel() {
     cutDisabledReason,
   } = useRsm();
 
+  const reveal = useRevealAfterRun(peaks, busy);
+  const revealStrain = useRevealAfterRun(strain, busy);
   const close = () => {
     clear();
     setOpen(false);
@@ -107,7 +114,7 @@ export default function RsmPanel() {
                 Peaks
               </label>
               <NumberField value={nPeaks} width={64} onChange={(v) => setNPeaks(Math.max(1, Number(v) || 1))} />
-              <Button variant="primary" size="sm" disabled={busy} onClick={() => void analyze()}>
+              <Button variant="primary" size="sm" disabled={busy} onClick={() => { reveal.arm(); void analyze(); }}>
                 {busy ? "Working…" : "Find peaks"}
               </Button>
             </div>
@@ -118,7 +125,8 @@ export default function RsmPanel() {
           )}
 
           {peaks && peaks.length > 0 && (
-            <table className="qzk-rsm-table" style={{ width: "100%", marginTop: 12, fontSize: 11 }}>
+            <div ref={reveal.ref}>
+            <table className="qzk-rsm-table" style={{ width: "100%", marginTop: 12, fontSize: 11, borderCollapse: "separate", borderSpacing: "4px 2px" }}>
               <thead style={{ color: "var(--text-faint)", textAlign: "right" }}>
                 <tr>
                   <th style={{ textAlign: "left" }}>type</th>
@@ -135,11 +143,17 @@ export default function RsmPanel() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
 
           {peaks && peaks.length > 0 && (
             <div style={{ marginTop: 12 }}>
-              <Button size="sm" disabled={busy || !canStrain} onClick={() => void computeStrain()}>
+              <Button
+                size="sm"
+                disabled={busy || !canStrain}
+                title={canStrain || stale ? undefined : "Strain needs a substrate peak and a film peak in the list above"}
+                onClick={() => { revealStrain.arm(); void computeStrain(); }}
+              >
                 Compute strain →
               </Button>
             </div>
@@ -147,6 +161,7 @@ export default function RsmPanel() {
 
           {strain && !stale && (
             <div
+              ref={revealStrain.ref}
               className="qzk-ds-meta"
               style={{ marginTop: 12, display: "grid", gridTemplateColumns: "auto auto", gap: "4px 16px" }}
             >
@@ -156,14 +171,19 @@ export default function RsmPanel() {
               <strong>{pct(strain.eps_perp)}</strong>
               <span>Relaxation R</span>
               <strong>{strain.relaxation == null ? "—" : fmt(strain.relaxation, 3)}</strong>
-              <span>a∥ film / sub (Å)</span>
-              <strong>
-                {fmt(strain.a_film_parallel)} / {fmt(strain.a_sub_parallel)}
+              <span title={SPACING_NOTE}>2π/|Qx| film / sub (Å)</span>
+              <strong title={SPACING_NOTE}>
+                {strain.eps_parallel != null && Number.isFinite(strain.eps_parallel)
+                  ? `${fmt(strain.a_film_parallel)} / ${fmt(strain.a_sub_parallel)}`
+                  : "—"}
               </strong>
-              <span>a⊥ film / sub (Å)</span>
-              <strong>
+              <span title={SPACING_NOTE}>2π/|Qz| film / sub (Å)</span>
+              <strong title={SPACING_NOTE}>
                 {fmt(strain.a_film_perp)} / {fmt(strain.a_sub_perp)}
               </strong>
+              {strain.eps_parallel != null && strain.warnings.length > 0 && (
+                <span style={{ gridColumn: "1 / -1", color: "var(--warn)" }}>{strain.warnings.join(" ")}</span>
+              )}
             </div>
           )}
         </>

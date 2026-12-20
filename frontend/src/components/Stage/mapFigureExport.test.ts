@@ -41,6 +41,15 @@ const view: MapExportView = {
 const opts = { fmt: "pdf", style: "default", title: "", filename: "scan_map" };
 
 describe("mapFigureBody", () => {
+  it("sends the peak markers the canvas draws, so the vector figure has them too (S19)", () => {
+    const peak = (classification: string, centre_angle: [number, number]) =>
+      ({ rank: 1, classification, centre_angle, centre_Q: [null, null], fwhm_angle: [0, 0], fwhm_Q: [null, null], amplitude: 1, background: 0 }) as never;
+    // payload is 2Theta (x) vs Omega (y): centre_angle is [omega, 2theta]
+    const body = mapFigureBody(payload, { ...view, peaks: [peak("film", [15, 1.5]), peak("far", [15, 50])] }, opts);
+    expect(body.labels).toEqual([{ x: 1.5, y: 15, text: "film", marker: true }]); // the off-map peak is left out as on the canvas
+    expect(mapFigureBody(payload, view, opts)).not.toHaveProperty("labels");
+  });
+
   it("asks for equal aspect exactly when the canvas letterboxes (axes sharing a unit, e.g. Qx/Qz)", () => {
     const q = { ...payload, xLabel: "Qx", xUnit: "Ang^-1", yLabel: "Qz", yUnit: "Ang^-1" };
     expect(mapFigureBody(q, view, opts).equal_aspect).toBe(true);

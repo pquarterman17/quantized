@@ -143,6 +143,30 @@ describe("Williamson-Hall — Use fitted peaks (P2.1)", () => {
     expect(screen.getByText(/size is a lower limit/)).toBeInTheDocument();
   });
 
+  it("the single fit shows the same warnings as the batch: size undefined as well as R² (S19)", async () => {
+    vi.mocked(williamsonHall).mockResolvedValue({ grain_size_nm: null, microstrain: 0.002, r2: 0.5, plot_x: [], plot_y: [], fit_line: [0, 0] });
+    mount(table());
+    fireEvent.click(screen.getByRole("button", { name: "Use fitted peaks (3)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+    expect(await screen.findByText(/R² is below 0\.8/)).toBeInTheDocument();
+    expect(screen.getByText(/Crystallite size is undefined because the fitted intercept is not positive/)).toBeInTheDocument();
+  });
+
+  it("shows a fitted peak with four decimals so the box does not cut it, and fits on the full value (S19)", async () => {
+    const long = peakTableFromFit(
+      { ...FIT, peaks: FIT.peaks.map((p, i) => ({ ...p, center: 98.56226273 + i, fwhm: 0.131226435 })) },
+      { datasetId: "d1", datasetName: "film.xrdml", method: "simultaneous", bgDegree: 1, linkMode: "None", constrain: false, wavelengthA: 1.5406, xLabel: "2-Theta", xUnit: "deg" },
+    );
+    mount(long);
+    fireEvent.click(screen.getByRole("button", { name: "Use fitted peaks (3)" }));
+    expect(fieldValue("peak 1 2θ")).toBe("98.5623");
+    expect(fieldValue("peak 1 FWHM")).toBe("0.1312");
+    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+    await screen.findByText("Grain size");
+    expect(vi.mocked(williamsonHall).mock.calls[0]![0].two_theta_deg[0]).toBe(98.56226273);
+    expect(vi.mocked(williamsonHall).mock.calls[0]![0].fwhm_deg[0]).toBe(0.131226435);
+  });
+
   it("names the provenance of the loaded rows", () => {
     const t = table();
     mount(withPeakExcluded(t, t.peaks[2].id, true));

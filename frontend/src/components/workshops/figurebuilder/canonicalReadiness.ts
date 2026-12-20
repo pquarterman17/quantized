@@ -21,7 +21,7 @@ import { withPanelLayers } from "../../../lib/layerPanelsSpec";
 import type { LiveTickSteps } from "../../../lib/liveTickSteps";
 import { rowsSignature } from "../../../lib/figureCurveRows";
 import { withLiveTickHints } from "../../../lib/liveTickStepsSpec";
-import type { DataStruct, Dataset, DefaultTrace } from "../../../lib/types";
+import type { DataStruct, Dataset, DefaultTrace, PeakOverlay } from "../../../lib/types";
 import type { ExcludedDisplay } from "../../../store/useApp";
 
 export type CanonicalReadiness =
@@ -73,6 +73,7 @@ export function computeCanonicalReadiness(
   defaultTrace?: DefaultTrace,
   defaultLineWidth?: number,
   tickHints?: LiveTickSteps | null, // the focused canvas' own (canonicalSession.sessionTickHints)
+  peakOverlay?: PeakOverlay | null, // the peak dots on screen (useExportPeakMarkers)
 ): CanonicalReadiness | null {
   if (!document) return null;
   if (document.data.mode !== "frozen" && document.bindings.datasetId !== null && !dataset) {
@@ -99,6 +100,7 @@ export function computeCanonicalReadiness(
       greyExcluded: ghosterFor(mode),
       defaultTrace,
       defaultLineWidth,
+      peakOverlay,
     }), tickHints), document.plot.view.layers, dataset ? [dataset] : []).spec; // each layer on its own panel of a break row or facet grid (lib/layerPanels)
     // A frozen document renders its own snapshot and never prunes, so only a
     // live one has a masked wire dataset worth keeping stable.

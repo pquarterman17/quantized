@@ -2,6 +2,7 @@
 // round-3 plot audit: a peak fit or reflectivity fit drawn on the canvas was
 // missing from every SVG/PDF, legend entry included.
 
+import { EXPORT_PREF_DEFAULTS, exportPrefsSlot } from "./exportPrefs";
 import { describe, expect, it } from "vitest";
 
 import type { FigureSpec } from "./api/figures";
@@ -286,9 +287,15 @@ describe("buildStageFigureSpec carries the canvas' analysis overlays", () => {
       baselineOverlay: null,
       peakOverlay: VIEW.peakOverlay,
     })) as unknown as StoreGet;
-    const spec = buildStageFigureSpec(get, DS, "xrd", {
-      fmt: "svg", style: "default", dpi: 300, title: "", xLabel: "", yLabel: "",
-    });
+    const opts = { fmt: "svg", style: "default", dpi: 300, title: "", xLabel: "", yLabel: "" };
+    const dropped: string[] = [];
+    // The peak markers are an option, off by default, and leaving them out is not reported as a loss.
+    const plain = buildStageFigureSpec(get, DS, "xrd", opts, { onDroppedOverlays: (l) => dropped.push(...l) });
+    expect(plain.dataset.labels).toEqual(["Intensity", "fit"]);
+    expect(dropped).toEqual([]);
+    exportPrefsSlot.save({ ...EXPORT_PREF_DEFAULTS, peakMarkers: true });
+    const spec = buildStageFigureSpec(get, DS, "xrd", opts);
+    exportPrefsSlot.save(EXPORT_PREF_DEFAULTS);
     expect(spec.dataset.labels).toEqual(["Intensity", "fit", "peaks"]);
     expect(spec.y_keys).toEqual([0, 1, 2]);
   });

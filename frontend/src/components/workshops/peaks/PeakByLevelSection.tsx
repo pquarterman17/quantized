@@ -12,6 +12,7 @@ import type { ByCell } from "../byrun/useByLevelRun";
 import { usePlottedPair } from "../byrun/usePlottedPair";
 import type { PeakFindParams } from "./peakFindParams";
 import { findFieldsFor } from "./peakFindBody";
+import { finiteOrNull } from "./finiteOrNull";
 
 export default function PeakByLevelSection({ params }: { params: PeakFindParams }) {
   const { active, data, xKey, yKey, columns } = usePlottedPair();
@@ -23,7 +24,7 @@ export default function PeakByLevelSection({ params }: { params: PeakFindParams 
     const { fields } = findFieldsFor(params, active.data, yKey);
     const res = await findPeaks({ x, y, ...(fields.direction ? {} : xrdDefaults), ...fields });
     const top = res.peaks.reduce<(typeof res.peaks)[number] | null>((b, p) => (!b || p.prominence > b.prominence ? p : b), null);
-    return [res.peaks.length, top?.center ?? null, top?.localSNR ?? null];
+    return [res.peaks.length, top?.center ?? null, finiteOrNull(top?.fwhm), top?.localSNR ?? null];
   }, [active, xKey, yKey, params]);
   return (
     <ByLevelRunSection
@@ -31,7 +32,7 @@ export default function PeakByLevelSection({ params }: { params: PeakFindParams 
       active={active}
       data={data}
       columns={columns}
-      headers={["Peaks", "Strongest center", "Strongest SNR"]}
+      headers={["Peaks", "Strongest center", "Strongest FWHM (estimate)", "Strongest SNR"]}
       run={run}
       runKey={`${xKey}|${yKey}|${JSON.stringify(params)}`}
       blockedReason={active?.pending ? "wait for the full dataset to load" : null}
