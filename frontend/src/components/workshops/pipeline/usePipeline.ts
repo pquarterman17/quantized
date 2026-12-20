@@ -9,7 +9,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { executeSteps, type ExecuteResult, type StepLogEntry, type StepStatus } from "./executeSteps";
 import { fitParamsForEdit, makeStep, regenerateStep, validateExpression, type PipelineStep } from "../../../lib/pipeline";
-import { addWorkingCopy, bindInteractive } from "./bindRun";
+import { bindInteractive } from "./bindRun";
+import { addWorkingCopy } from "./runTemplate";
 import type { MatchBy } from "../../../lib/recipeBatchBind";
 import { analyzePipeline, type PipelineReview } from "../../../lib/pipelineStudio";
 import { withoutSheetRange } from "../../../lib/stepSheetRange";

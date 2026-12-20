@@ -56,7 +56,6 @@ import {
   type Binding,
 } from "../../../lib/recipePreflight";
 import { excludedSet } from "../../../lib/rowstate";
-import { addWorkingCopy } from "./bindRun";
 import { bindForBatch, conformForBatch, type BatchBind, type MatchBy } from "../../../lib/recipeBatchBind";
 import type { Dataset } from "../../../lib/types";
 import { inputSegment } from "../../../lib/recipeExpect";
@@ -73,6 +72,25 @@ import { nextDatasetId, useApp } from "../../../store/useApp";
 /** The input's metadata and column names for the summary's X (lib/batchSummaryX). */
 const inputOf = (d: { data: { metadata?: Record<string, unknown>; labels: string[] } } | null | undefined): Pick<BatchRow, "input"> =>
   d ? { input: { metadata: d.data.metadata ?? {}, labels: d.data.labels } } : {};
+
+/** The working copy of `target` laid out like the recording input (the file itself is never reordered):
+ *  added to the library, its id returned. */
+export function addWorkingCopy(recipeName: string, target: Dataset, recipe: Parameters<typeof conformForBatch>[0], bind: BatchBind): string {
+  const conformed = conformForBatch(recipe, target.data, bind);
+  const filter = conformFilter(target.filter, conformed);
+  const errorRoles = conformErrorRoles(target.errorRoles, conformed);
+  const excluded = [...excludedSet(target)].sort((a, b) => a - b);
+  const id = nextDatasetId();
+  useApp.getState().addDataset({
+    id,
+    name: `${target.name} (${recipeName} input)`,
+    data: { ...conformed.data, metadata: { ...conformed.data.metadata, recipe_working_copy: { recipe: recipeName, of: { id: target.id, name: target.name } } } },
+    ...(excluded.length ? { excludedRows: excluded } : {}),
+    ...(filter ? { filter } : {}),
+    ...(errorRoles ? { errorRoles } : {}),
+  });
+  return id;
+}
 
 export interface RunTemplateOptions {
   /** How each file's columns are matched to the recipe's (lib/recipeBatchBind.ts). Default: by name. */

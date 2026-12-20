@@ -13,13 +13,14 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from _per_test_rng import per_test_rng
 from quantized.app import app
 from quantized.calc.batch_fit import batch_fit
 from quantized.calc.fit_models import FIT_MODELS, evaluate
 from quantized.calc.fit_peak_range import PEAK_SPECS, peak_notes_from_names
 
 client = TestClient(app)
-RNG = np.random.default_rng(7)
+RNG = per_test_rng(7)
 X = np.linspace(0, 10, 201)
 
 

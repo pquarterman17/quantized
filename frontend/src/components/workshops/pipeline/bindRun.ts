@@ -3,32 +3,10 @@
 // run (runTemplate.ts) and the interactive Pipeline studio Run (usePipeline.ts).
 
 import { deriveExpectations } from "../../../lib/recipeExpect";
-import { bindForBatch, conformForBatch, type BatchBind, type MatchBy } from "../../../lib/recipeBatchBind";
-import { conformErrorRoles, conformFilter } from "../../../lib/recipePreflight";
+import { bindForBatch, type conformForBatch, type BatchBind, type MatchBy } from "../../../lib/recipeBatchBind";
 import { pipelineSource } from "../../../lib/pipelineSource";
 import type { PipelineStep } from "../../../lib/pipeline";
-import { excludedSet } from "../../../lib/rowstate";
 import type { Dataset } from "../../../lib/types";
-import { nextDatasetId, useApp } from "../../../store/useApp";
-
-/** The working copy of `target` laid out like the recording input (the file itself is never reordered):
- *  added to the library, its id returned. */
-export function addWorkingCopy(recipeName: string, target: Dataset, recipe: Parameters<typeof conformForBatch>[0], bind: BatchBind): string {
-  const conformed = conformForBatch(recipe, target.data, bind);
-  const filter = conformFilter(target.filter, conformed);
-  const errorRoles = conformErrorRoles(target.errorRoles, conformed);
-  const excluded = [...excludedSet(target)].sort((a, b) => a - b);
-  const id = nextDatasetId();
-  useApp.getState().addDataset({
-    id,
-    name: `${target.name} (${recipeName} input)`,
-    data: { ...conformed.data, metadata: { ...conformed.data.metadata, recipe_working_copy: { recipe: recipeName, of: { id: target.id, name: target.name } } } },
-    ...(excluded.length ? { excludedRows: excluded } : {}),
-    ...(filter ? { filter } : {}),
-    ...(errorRoles ? { errorRoles } : {}),
-  });
-  return id;
-}
 
 /** How the Pipeline studio's CURRENT steps bind to `target`, or null when nothing is known to compare with
  *  or the target IS the sheet they were recorded on (the run is then exactly what it always was).
