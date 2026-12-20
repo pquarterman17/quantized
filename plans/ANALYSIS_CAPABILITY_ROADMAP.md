@@ -1560,7 +1560,9 @@ dataset precedence, roles, selected rows and X range (fail-before tests in
   (`noX` on the request / `useAnalysisInputs`): Multivariate, Variability,
   Statistical tests, the Test chooser, Distribution and Outlier screening.
   Fit Y by X, Optical gap, Baseline and the rest keep it.
-- Signal Processing has a "Use excluded/filtered rows" option. Default ON is
+- Signal Processing has a "Use excluded/filtered rows" option (default OFF since
+  2026-12-19; a recipe without the row field still means every row). When added,
+  default ON was
   the old full-worksheet single run (unchanged); OFF runs the single run on
   `ROW_POLICY.analysisView`, and the summary line and policy note follow. The
   choice is recorded in the signal recipe (`inputRows: "analysis-view"`,

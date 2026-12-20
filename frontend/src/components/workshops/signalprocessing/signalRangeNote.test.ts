@@ -20,13 +20,13 @@ describe("signalRangeNote", () => {
 
   it("counts the rows inside the inclusive range of the row policy in force", () => {
     const on = { ...DEFAULT_SIGNAL_SETTINGS, useRange: true, xMin: "2", xMax: "4" };
-    expect(signalRangeNote(sheet, on, DEFAULT_SPECTRAL_SETTINGS)).toContain("3 of 4 input rows");
-    expect(signalRangeNote(sheet, { ...on, useAllRows: false }, DEFAULT_SPECTRAL_SETTINGS)).toContain("2 of 3 input rows");
+    expect(signalRangeNote(sheet, on, DEFAULT_SPECTRAL_SETTINGS)).toContain("2 of 3 input rows");
+    expect(signalRangeNote(sheet, { ...on, useAllRows: true }, DEFAULT_SPECTRAL_SETTINGS)).toContain("3 of 4 input rows");
   });
 
   it("reads the spectral range for a spectral operation", () => {
     const settings = { ...DEFAULT_SIGNAL_SETTINGS, operation: "fft" as const };
     const spectral = { ...DEFAULT_SPECTRAL_SETTINGS, useRange: true, xMin: "1", xMax: "2" };
-    expect(signalRangeNote(sheet, settings, spectral)).toContain("2 of 4 input rows");
+    expect(signalRangeNote(sheet, settings, spectral)).toContain("2 of 3 input rows");
   });
 });

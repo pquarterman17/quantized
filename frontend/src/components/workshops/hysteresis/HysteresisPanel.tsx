@@ -5,6 +5,7 @@
 import ToolWindow from "../../overlays/ToolWindow";
 import { DataTable } from "../../primitives/DataTable";
 import { Button } from "../../primitives";
+import ResultWarnings from "../../primitives/ResultWarnings";
 import { fmtNum } from "../../../lib/format";
 import { clearSelectionForTool } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
@@ -74,15 +75,8 @@ export default function HysteresisPanel() {
       )}
       {rows.length > 0 && (
         <>
+          <ResultWarnings warnings={warnings} />
           <DataTable columns={["parameter", "value", "unit"]} rows={rows} />
-          {warnings.length > 0 && (
-            <div
-              className="qzk-ds-meta"
-              style={{ marginTop: 8, color: "var(--text-faint)" }}
-            >
-              {warnings[0]}
-            </div>
-          )}
         </>
       )}
       {active && (

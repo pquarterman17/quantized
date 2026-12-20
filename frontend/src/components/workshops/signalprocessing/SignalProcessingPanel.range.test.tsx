@@ -59,9 +59,9 @@ beforeEach(() => {
 });
 
 describe("Signal Processing over a subset range", () => {
-  it("starts on the whole data (the long-standing input), and says so", async () => {
+  it("starts on the whole data without the excluded row, and says so", async () => {
     await shown();
-    expect(sent().time).toEqual(X);
+    expect(sent().time).toEqual(X.filter((x) => x !== X[17]));
     expect(header()).toHaveTextContent("Signal range: all data");
   });
 
@@ -101,7 +101,8 @@ describe("Signal Processing over a subset range", () => {
 
   it("a range reads the analysis view whatever 'Use excluded/filtered rows' says", async () => {
     await shown();
-    expect(sent().time).toContain(X[17]); // no range: every worksheet row, as always
+    fireEvent.click(screen.getByRole("checkbox", { name: "Use excluded/filtered rows" }));
+    await waitFor(() => expect(sent().time).toContain(X[17])); // ticked, no range: every worksheet row
     open();
     type("X from", "5");
     type("X to", "14.5");
@@ -112,6 +113,7 @@ describe("Signal Processing over a subset range", () => {
     await shown();
     const box = () => screen.getByRole("checkbox", { name: "Use excluded/filtered rows" });
     expect(box()).toBeEnabled();
+    fireEvent.click(box());
     expect(box()).toBeChecked();
     open();
     type("X from", "5");

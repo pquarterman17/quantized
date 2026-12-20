@@ -22,7 +22,7 @@ vi.mock("../../../lib/figureSpec", () => ({
 
 const DATA: DataStruct = { time: [0, 1], values: [[1], [2]], labels: ["A"], units: [""], metadata: {} };
 const SPEC = { dataset: DATA } as unknown as FigureSpec;
-const DOC = { name: "doc.dat", output: { format: "svg" } } as unknown as FigureDocument;
+const DOC = { name: "doc.dat", output: { format: "svg" }, plot: { view: { layers: [] } } } as unknown as FigureDocument;
 const LEGACY: LegacyFigureState = {
   data: DATA, xKey: null, yKeys: [0], xScale: "linear", yScale: "linear",
   xFmt: { mode: "auto", digits: 2 }, yFmt: { mode: "auto", digits: 2 }, style: "default", overrides: {},

@@ -141,7 +141,8 @@ def test_an_overlap_only_note_reaches_the_footer_too() -> None:
     # a crowd in a tiny box has no free slot: the "could not avoid overlap" count is the note
     pts = [{"x": 10 + 0.01 * i, "y": 15, "text": "XXXXXXXXXXXXXXXX", "s": 0} for i in range(40)]
     fig, ax = _laid_out({"point_labels": {"points": pts, "avoid": AVOID}}, size=(1.5, 1.2))
-    assert any("could not avoid overlap" in t.get_text() for t in fig.texts)
+    # the note wraps inside a figure this small: its words, not its line breaks
+    assert any("could not avoid overlap" in " ".join(t.get_text().split()) for t in fig.texts)
 
 
 def test_no_note_leaves_the_layout_untouched() -> None:

@@ -16,6 +16,7 @@ import { excludedChoiceMatters } from "../../../lib/excludedRowsExport";
 import { figureRevision } from "../../../lib/figureRevision";
 import { withFullSavedFit } from "../../../lib/figureSavedFit";
 import { buildFigureSpecFromDocument } from "../../../lib/figureSpec";
+import { withPanelLayers } from "../../../lib/layerPanelsSpec";
 import type { LiveTickSteps } from "../../../lib/liveTickSteps";
 import { withLiveTickHints } from "../../../lib/liveTickStepsSpec";
 import { overlayDropTracker, withDropNote } from "../../../lib/overlayDropNotice";
@@ -99,10 +100,16 @@ export async function exportPreviewFigure(deps: PreviewExportDeps): Promise<void
         const drops = overlayDropTracker();
         // F4.2c (a): a figure with excluded rows asks "greyed or omitted?".
         const picked = await chooseExcludedRows(
-          (greyExcluded) => drops.build((onDroppedOverlays) => withLiveTickHints(buildFigureSpecFromDocument(document, dataset, stem, {
-            autoSeriesStyles, greyExcluded, defaultTrace: useApp.getState().defaultTrace,
-            defaultLineWidth: useApp.getState().defaultLineWidth, staleFits: useApp.getState().staleFits, onDroppedOverlays,
-          }), deps.tickHints)),
+          (greyExcluded) => drops.build((onDroppedOverlays, onLeftOut) => {
+            const built = withLiveTickHints(buildFigureSpecFromDocument(document, dataset, stem, {
+              autoSeriesStyles, greyExcluded, defaultTrace: useApp.getState().defaultTrace,
+              defaultLineWidth: useApp.getState().defaultLineWidth, staleFits: useApp.getState().staleFits, onDroppedOverlays,
+            }), deps.tickHints);
+            // An x-break row or a facet grid draws each layer on its own panel and names the ones it leaves out (lib/layerPanels).
+            const paneled = withPanelLayers(built, document.plot.view.layers, useApp.getState().datasets);
+            if (paneled.note) onLeftOut(`— ${paneled.note}`);
+            return paneled.spec;
+          }),
           excludedChoiceMatters,
           useApp.getState().excludedDisplay,
         );

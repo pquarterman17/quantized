@@ -22,12 +22,15 @@ from quantized.calc.figure_note_hits import note_hits
 from quantized.calc.figure_point_hits import point_hits
 from quantized.calc.figure_table_place import BoxCost, auto_spot, scene_of
 
-__all__ = ["MIN_PT", "auto_table_box", "drop_printed_rows", "need_inches", "on_text", "table_box"]
+__all__ = [
+    "MIN_PT", "auto_table_box", "drop_printed_rows", "fit_columns", "need_inches", "on_text",
+    "table_box",
+]
 
 MIN_PT = 5.0  # smallest text a table shrinks to before it is allowed to cover the plot
 _MAX_SHARE = (0.6, 0.45)  # of the axes (width, height) a table may take while it can still shrink
 _PAD_V = 0.4  # of the font size, above and below the text together
-_PAD_H = 1.1  # of the font size, left and right together
+_PAD_H = 1.1  # of the font size, left and right together (0.55 at each side; the floor is 0.25)
 
 
 def _extent(host: Any, text: str, size: float, bold: bool) -> tuple[float, float]:
@@ -41,11 +44,11 @@ def _extent(host: Any, text: str, size: float, bold: bool) -> tuple[float, float
         t.remove()
 
 
-def _need(
+def _columns(
     host: Any, cells: Sequence[Sequence[str]], size: float, header: bool,
-) -> tuple[float, float]:
-    """The box (axes fractions: width, height) ``cells`` need at ``size`` points."""
-    axes_px = host.get_window_extent(host.figure.canvas.get_renderer())
+) -> tuple[list[float], float]:
+    """Each column's width (pixels: its widest text plus the padding at both sides) and the
+    rows' total height (pixels) at ``size`` points."""
     px = size * host.figure.dpi / 72.0
     ncol = max(len(r) for r in cells)
     col_w = [0.0] * ncol
@@ -57,7 +60,29 @@ def _need(
             col_w[j] = max(col_w[j], w)
             h = max(h, th)
         rows_h += h + _PAD_V * px
-    return (sum(col_w) + ncol * _PAD_H * px) / axes_px.width, rows_h / axes_px.height
+    return [w + _PAD_H * px for w in col_w], rows_h
+
+
+def _need(
+    host: Any, cells: Sequence[Sequence[str]], size: float, header: bool,
+) -> tuple[float, float]:
+    """The box (axes fractions: width, height) ``cells`` need at ``size`` points."""
+    axes_px = host.get_window_extent(host.figure.canvas.get_renderer())
+    cols, rows_h = _columns(host, cells, size, header)
+    return sum(cols) / axes_px.width, rows_h / axes_px.height
+
+
+def fit_columns(
+    host: Any, table: Any, cells: Sequence[Sequence[str]], size: float, header: bool,
+) -> None:
+    """Give each column of ``table`` the width its own text needs (matplotlib's default is equal
+    columns, so the widest cell's text ran to its border while the others had room to spare).
+    The table scales these widths to its box, so padding at both sides of every cell stays in
+    proportion: :data:`_PAD_H` / 2 of the font size at each side when the box is the
+    width the text needs, and never less than that share of it when the box is wider."""
+    cols, _ = _columns(host, cells, size, header)
+    for (_i, j), cell in table.get_celld().items():
+        cell.set_width(cols[j] / sum(cols))
 
 
 _TEXT = 1000  # one text hit outweighs any amount of data covered: text on text is never allowed

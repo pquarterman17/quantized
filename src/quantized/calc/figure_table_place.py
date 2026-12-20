@@ -19,7 +19,7 @@ import numpy as np
 from matplotlib.collections import PolyCollection
 from matplotlib.transforms import Bbox
 
-from quantized.calc.figure_note_hits import note_hits
+from quantized.calc.figure_note_hits import note_boxes, note_hits
 from quantized.calc.figure_point_hits import ink_samples
 
 __all__ = ["BoxCost", "auto_spot", "box_cost"]
@@ -68,10 +68,13 @@ class _Scene:
             ax.x0 + (left + w) * ax.width, ax.y0 + (bottom + h) * ax.height,
         )
 
-    def cost(self, box: tuple[float, float, float, float]) -> BoxCost:
-        """(blocking cost, data cost) of a table at ``box``."""
+    def cost(
+        self, box: tuple[float, float, float, float], notes: list[Any] | None = None,
+    ) -> BoxCost:
+        """(blocking cost, data cost) of a table at ``box``. ``notes``: the note and layer boxes a
+        search has read already; without them they are read now (the layout may have moved)."""
         bb = self.bbox(box)
-        text = note_hits(self.fig, bb)
+        text = note_hits(self.fig, bb, notes)
         if self.legend is not None and bb.padded(_PAD_PX).overlaps(self.legend):
             text += 1
         blocked = TEXT * text
@@ -111,7 +114,8 @@ def auto_spot(
     equals)."""
     sc = scene or _Scene(host)
     w, h = size
-    first = sc.cost((want[0], want[1], w, h))
+    notes = note_boxes(sc.fig)  # once: nothing moves during the search
+    first = sc.cost((want[0], want[1], w, h), notes)
     if first == (0, 0):
         return want[0], want[1], first
     best = (first, 0.0, want[0], want[1])
@@ -119,7 +123,7 @@ def auto_spot(
         for j in range(n + 1):
             cl = 0.01 + max(1.0 - w - 0.02, 0.0) * i / n
             cb = 0.01 + max(1.0 - h - 0.02, 0.0) * j / n
-            c = sc.cost((cl, cb, w, h))
+            c = sc.cost((cl, cb, w, h), notes)
             near = (cl - want[0]) ** 2 + (cb - want[1]) ** 2
             if (c, near) < (best[0], best[1]):
                 best = (c, near, cl, cb)

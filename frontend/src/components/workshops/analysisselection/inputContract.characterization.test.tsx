@@ -78,10 +78,10 @@ describe("input resolution today (characterization)", () => {
     expect(vi.mocked(statsGrubbs).mock.calls.at(-1)![0]).toEqual([10, 30, 40, 50]);
   });
 
-  it("Signal Processing: the full worksheet, including excluded and filtered-out rows", async () => {
+  it("Signal Processing: the analysis view (excluded and filtered-out rows left out, owner 2026-12-19)", async () => {
     render(<SignalProcessingPanel />);
     await waitFor(() => expect(vi.mocked(applyCorrections).mock.calls.length).toBeGreaterThan(0));
     const sent = vi.mocked(applyCorrections).mock.calls.at(-1)![0] as { dataset: Dataset["data"] };
-    expect(sent.dataset.time).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(sent.dataset.time).toEqual([0, 2, 3, 4]);
   });
 });

@@ -30,4 +30,14 @@ describe("autoTableAt", () => {
     }).length;
     expect(covered).toBe(0);
   });
+
+  it("keeps off an inset graph or image that lies on its place (and leaves a clear place alone)", () => {
+    const frame = { width: 800, height: 500 };
+    const inset: [number, number, number, number] = [0.66, 0.0, 0.3, 0.3]; // on AT
+    const out = autoTableAt(AT, ROWS, frame, decay, [inset]);
+    const apart = out[0] + out[2] <= inset[0] + 1e-6 || out[0] >= inset[0] + inset[2] - 1e-6 || out[1] + out[3] <= inset[1] + 1e-6 || out[1] >= inset[1] + inset[3] - 1e-6;
+    expect(apart).toBe(true);
+    const elsewhere: [number, number, number, number] = [0.05, 0.6, 0.2, 0.2];
+    expect(autoTableAt(AT, ROWS, frame, decay, [elsewhere])).toEqual(AT);
+  });
 });

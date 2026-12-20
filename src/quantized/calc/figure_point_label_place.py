@@ -32,6 +32,7 @@ from quantized.calc.figure_fonts import resolve_font
 from quantized.calc.figure_footer import footer_y, take_footer_line
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.label_placement import Placed, PlaceItem, PlaceOpts, Rect, place_labels
+from quantized.heavy_import import heavy_imports
 
 __all__ = ["NOTE_BAND_ATTR", "PlacedLabels", "avoid_options", "footnote"]
 
@@ -79,10 +80,17 @@ def footnote(ax: Any, note: str | None) -> Any:
     data. ``None`` when there is no note."""
     if not note:
         return None
+    with heavy_imports("quantized.calc.figure_group_notes"):
+        from quantized.calc.figure_group_notes import wrap_footnote  # a line wider than it wraps
+
     fig = ax.figure
     setattr(fig, NOTE_BAND_ATTR, True)
+    text = wrap_footnote(fig, note)
+    first = take_footer_line(fig)
+    for _ in range(text.count(chr(10))):  # one footer line claimed for each wrapped line
+        take_footer_line(fig)
     return fig.text(
-        0.01, footer_y(fig, take_footer_line(fig)), safe_mathtext_label(note), ha="left",
+        0.01, footer_y(fig, first), safe_mathtext_label(text), ha="left",
         va="bottom", fontsize="small", style="italic", color="0.4",
     )
 
