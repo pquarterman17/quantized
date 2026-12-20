@@ -17,6 +17,7 @@ import { peakHasQCentre } from "../../../lib/rsmPeakCut";
 import type { RsmPeak } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
+import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
 import { strainPair, useRsm } from "./useRsm";
 
 function fmt(v: number | null | undefined, digits = 4): string {
@@ -60,6 +61,8 @@ export default function RsmPanel() {
     cutDisabledReason,
   } = useRsm();
 
+  const reveal = useRevealAfterRun(peaks, busy);
+  const revealStrain = useRevealAfterRun(strain, busy);
   const close = () => {
     clear();
     setOpen(false);
@@ -107,7 +110,7 @@ export default function RsmPanel() {
                 Peaks
               </label>
               <NumberField value={nPeaks} width={64} onChange={(v) => setNPeaks(Math.max(1, Number(v) || 1))} />
-              <Button variant="primary" size="sm" disabled={busy} onClick={() => void analyze()}>
+              <Button variant="primary" size="sm" disabled={busy} onClick={() => { reveal.arm(); void analyze(); }}>
                 {busy ? "Working…" : "Find peaks"}
               </Button>
             </div>
@@ -118,7 +121,8 @@ export default function RsmPanel() {
           )}
 
           {peaks && peaks.length > 0 && (
-            <table className="qzk-rsm-table" style={{ width: "100%", marginTop: 12, fontSize: 11 }}>
+            <div ref={reveal.ref}>
+            <table className="qzk-rsm-table" style={{ width: "100%", marginTop: 12, fontSize: 11, borderCollapse: "separate", borderSpacing: "4px 2px" }}>
               <thead style={{ color: "var(--text-faint)", textAlign: "right" }}>
                 <tr>
                   <th style={{ textAlign: "left" }}>type</th>
@@ -135,11 +139,12 @@ export default function RsmPanel() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
 
           {peaks && peaks.length > 0 && (
             <div style={{ marginTop: 12 }}>
-              <Button size="sm" disabled={busy || !canStrain} onClick={() => void computeStrain()}>
+              <Button size="sm" disabled={busy || !canStrain} onClick={() => { revealStrain.arm(); void computeStrain(); }}>
                 Compute strain →
               </Button>
             </div>
@@ -147,6 +152,7 @@ export default function RsmPanel() {
 
           {strain && !stale && (
             <div
+              ref={revealStrain.ref}
               className="qzk-ds-meta"
               style={{ marginTop: 12, display: "grid", gridTemplateColumns: "auto auto", gap: "4px 16px" }}
             >

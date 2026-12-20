@@ -13,6 +13,7 @@ import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { FftThicknessBatch } from "./ReductionBatchSections";
 import { useFftThickness } from "./useFftThickness";
 import { FFT_X_AXES, type FftXAxis, rangeLabel } from "./xAxisKind";
+import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
 
 const FftThicknessPresetBar = lazyRegion(() => import("./FftThicknessPresetBar"), "Presets");
 
@@ -45,6 +46,7 @@ export default function FftThicknessSection() {
     toLibrary,
     addDisabledReason,
   } = t;
+  const reveal = useRevealAfterRun(result, busy);
 
   if (!active) {
     return (
@@ -116,7 +118,7 @@ export default function FftThicknessSection() {
         <NumberField value={maxThicknessNm} width={88} onChange={(v) => setMaxThicknessNm(Number(v) || 0)} />
       </div>
 
-      <Button variant="primary" size="sm" style={{ marginTop: 12 }} disabled={busy} onClick={() => void compute()}>
+      <Button variant="primary" size="sm" style={{ marginTop: 12 }} disabled={busy} onClick={() => { reveal.arm(); void compute(); }}>
         {busy ? "Computing…" : "Compute"}
       </Button>
 
@@ -132,7 +134,7 @@ export default function FftThicknessSection() {
       )}
 
       {result && (
-        <div style={{ marginTop: 12 }}>
+        <div ref={reveal.ref} style={{ marginTop: 12 }}>
           {stale && <OutOfDateNote block>the settings or rows changed after this result. Compute again.</OutOfDateNote>}
           <DataTable
             columns={["result", "value"]}

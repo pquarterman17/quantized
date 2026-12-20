@@ -15,6 +15,7 @@ import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { ReflectivityFftBatch } from "./ReductionBatchSections";
 import { REFLECTIVITY_FFT_PREPROCESS, REFLECTIVITY_FFT_WINDOWS } from "./reflectivityFftOptions";
 import { type ReflFftPreprocess, useReflectivityFft } from "./useReflectivityFft";
+import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
 
 const ReflectivityFftPresetBar = lazyRegion(() => import("./ReflectivityFftPresetBar"), "Presets");
 
@@ -53,6 +54,7 @@ export default function ReflectivityFftSection() {
     toLibrary,
     addDisabledReason,
   } = t;
+  const reveal = useRevealAfterRun(result, busy);
 
   if (!active) {
     return (
@@ -169,7 +171,7 @@ export default function ReflectivityFftSection() {
         )}
       </div>
 
-      <Button variant="primary" size="sm" style={{ marginTop: 12 }} disabled={busy} onClick={() => void compute()}>
+      <Button variant="primary" size="sm" style={{ marginTop: 12 }} disabled={busy} onClick={() => { reveal.arm(); void compute(); }}>
         {busy ? "Computing…" : "Compute"}
       </Button>
 
@@ -180,7 +182,7 @@ export default function ReflectivityFftSection() {
       )}
 
       {result && (
-        <div style={{ marginTop: 12 }}>
+        <div ref={reveal.ref} style={{ marginTop: 12 }}>
           {stale && <OutOfDateNote block>the settings or rows changed after this result. Compute again.</OutOfDateNote>}
           <DataTable
             columns={["thickness (nm)", "± (nm)", "amplitude", "label"]}
