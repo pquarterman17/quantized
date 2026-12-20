@@ -15,14 +15,15 @@
 // A file that passes with columns in another place gets a working copy laid out like the recording input
 // (`conformData`); the caller runs the steps on it. Pure.
 
-import { inputColumnRefs, type RecipeExpectations } from "./recipeExpect";
+import { inputColumnRefs, inputSegment, type RecipeExpectations } from "./recipeExpect";
 import { conformData, defaultBindings, isIdentityBinding, preflightRecipe, type Binding, type Conformed } from "./recipePreflight";
-import { xOf } from "./recipeExpectX";
+import { stepsReadX, xOf } from "./recipeExpectX";
 import type { PipelineStep } from "./pipeline";
 import type { DataStruct, Dataset } from "./types";
 
 export type MatchBy = "name" | "position";
 
+export const X_NOT_RECORDED_NOTE = "X was not recorded, so it was not compared";
 export const UNRECORDED_NOTE = "columns matched by position: this recipe has no recorded column names";
 
 export interface BatchBind {
@@ -126,6 +127,8 @@ export function bindForBatch(
     const b = bindings[i];
     if (c.required && c.unit && typeof b === "number" && !(d.units[b] ?? "").trim()) notes.push(`“${d.labels[b]}” states no unit (the recipe was recorded with ${c.unit})`);
   });
+  // A recipe saved before X was recorded cannot be checked on X: say so on the row, as for a missing unit.
+  if (!exp.x && stepsReadX(inputSegment(recipe.steps))) notes.push(X_NOT_RECORDED_NOTE);
   if (exp.x?.unit && !xOf(ds).unit) notes.push(`x states no unit (the recipe was recorded with ${exp.x.unit})`);
   return {
     refusal: unique.length ? unique.join("; ") : null,

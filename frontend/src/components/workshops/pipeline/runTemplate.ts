@@ -56,6 +56,7 @@ import {
   type Binding,
 } from "../../../lib/recipePreflight";
 import { excludedSet } from "../../../lib/rowstate";
+import { addWorkingCopy } from "./bindRun";
 import { bindForBatch, conformForBatch, type BatchBind, type MatchBy } from "../../../lib/recipeBatchBind";
 import type { Dataset } from "../../../lib/types";
 import { inputSegment } from "../../../lib/recipeExpect";
@@ -122,20 +123,7 @@ export async function runTemplateOnDataset(
   // The columns are not where the recipe recorded them: the steps run on a copy laid out like the recording
   // input, so every recorded position means what it meant. The file itself is never reordered.
   let runId = targetId;
-  if (target && conformed) {
-    const filter = conformFilter(target.filter, conformed);
-    const errorRoles = conformErrorRoles(target.errorRoles, conformed);
-    const excluded = [...excludedSet(target)].sort((a, b) => a - b);
-    runId = nextDatasetId();
-    useApp.getState().addDataset({
-      id: runId,
-      name: `${target.name} (${t.name} input)`,
-      data: { ...conformed.data, metadata: { ...conformed.data.metadata, recipe_working_copy: { recipe: t.name, of: { id: target.id, name: target.name } } } },
-      ...(excluded.length ? { excludedRows: excluded } : {}),
-      ...(filter ? { filter } : {}),
-      ...(errorRoles ? { errorRoles } : {}),
-    });
-  }
+  if (target && conformed && bind) runId = addWorkingCopy(t.name, target, t, bind);
   const work = runId === targetId ? [] : [runId];
   // A transform step (P2.5) moves the run onto its output, so the fit report
   // cites the dataset the fit actually ran on (`fitTargets`), not the input.

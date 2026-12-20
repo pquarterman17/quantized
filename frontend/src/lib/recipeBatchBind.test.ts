@@ -91,6 +91,15 @@ describe("bindForBatch, by position", () => {
   });
 });
 
+describe("a recipe saved before X was recorded", () => {
+  it("says on the row that X was not compared", () => {
+    const { x: _x, ...old } = RECIPE.expects!;
+    const b = bindForBatch({ steps: STEPS, expects: old }, file("M", ["anything", "cm"], [["signal", "cts"]]), IDS);
+    expect(b.refusal).toBeNull();
+    expect(b.notes).toContain("X was not recorded, so it was not compared");
+  });
+});
+
 describe("a recipe with no recorded input", () => {
   const bare = { steps: [makeStep("fit", "Fit", "", { model: "Gaussian", yKey: 1, xKey: null })] };
 

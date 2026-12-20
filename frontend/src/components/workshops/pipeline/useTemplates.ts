@@ -29,6 +29,7 @@ import {
   type AnalysisTemplate,
   type BatchRow,
 } from "../../../lib/template";
+import { noteTemplateLoaded } from "../../../lib/pipelineSource";
 import type { MatchBy } from "../../../lib/recipeBatchBind";
 import { deriveExpectations } from "../../../lib/recipeExpect";
 import { canonicalJson } from "../../../lib/canonicalJson";
@@ -127,6 +128,7 @@ export function useTemplates(): TemplatesState {
       const t = loadTemplates().find((x) => x.name === name);
       if (!t) return;
       recordUse({ kind: "analysis", scope: "global", id: t.name });
+      noteTemplateLoaded(t.name, t.expects); // even when already loaded: the run binds to ITS recorded input
       // Loading from storage deliberately remints step ids. Compare the
       // scientific/script definition, not those transient identities.
       if (sameStepDefinition(useApp.getState().macroSteps, t.steps)) {

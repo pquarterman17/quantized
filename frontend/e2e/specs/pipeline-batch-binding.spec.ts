@@ -48,7 +48,7 @@ test.describe("Batch… binds columns before running", () => {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue("");
     await page.getByRole("combobox", { name: "Saved template" }).selectOption("peak");
-    await expect(page.getByRole("combobox", { name: "Match columns by" })).toHaveValue("name");
+    await expect(page.getByRole("combobox", { name: "Match columns by", exact: true })).toHaveValue("name");
 
     const files = ["batch-bind-b-noise-first.csv", "batch-bind-c-kcts.csv", "batch-bind-d-line.csv"].map(fixturePath);
     await chooseFiles(page, () => page.getByRole("button", { name: "Batch…", exact: true }).click(), files);
@@ -72,5 +72,55 @@ test.describe("Batch… binds columns before running", () => {
     expect(summary.data.metadata.column_matching).toBe("name");
     // One report (the fitted file), none for the refused ones; the recording's own dataset is untouched.
     expect(after.reports).toBe(1);
+  });
+
+  test("the studio's own Run on another sheet binds by name and unit: noise-first is fitted on its signal, kcts is refused", async ({ page }) => {
+    await gotoApp(page);
+    const library = page.locator(".qzk-library");
+    await dropFileOnto(page, library, fixturePath("batch-bind-a-peak.csv"));
+    await waitForDatasetCount(page, 1);
+    const a = (await state(page)).datasets[0]!;
+    await page.evaluate((id) => {
+      const s = (window as unknown as { __qz: { useApp: { getState: () => Record<string, (...a: unknown[]) => void> } } }).__qz.useApp.getState();
+      s.setActive(id);
+      s.loadSteps([{ id: "2", kind: "fit", label: "Fit Gaussian", code: 'qz.fit("Gaussian")', params: { model: "Gaussian", yKey: 0, xKey: null }, enabled: true }]);
+    }, a.id);
+    await runPaletteCommand(page, "Pipeline…");
+    await page.getByRole("textbox", { name: "Template name" }).fill("peak-run");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("combobox", { name: "Saved template" }).selectOption("peak-run");
+    await page.getByRole("button", { name: "Load", exact: true }).click();
+
+    await dropFileOnto(page, library, fixturePath("batch-bind-b-noise-first.csv"));
+    await waitForDatasetCount(page, 2);
+    await dropFileOnto(page, library, fixturePath("batch-bind-c-kcts.csv"));
+    await waitForDatasetCount(page, 3);
+    const setActive = (name: string) => page.evaluate((n) => {
+      const s = (window as unknown as { __qz: { useApp: { getState: () => { datasets: StoreDs[]; setActive: (id: string) => void } } } }).__qz.useApp.getState();
+      s.setActive(s.datasets.find((d) => d.name === n)!.id);
+    }, name);
+
+    // Noise-first sheet: the fit request carries the SIGNAL column (peak ~25), not the noise column (~50 +- 20).
+    await setActive("batch-bind-b-noise-first.csv");
+    const sent = page.waitForRequest((r) => r.url().includes("/api/fitting/fit") && r.method() === "POST");
+    await page.getByRole("button", { name: /^Run on batch-bind-b/ }).click();
+    const y = (await sent).postDataJSON().y as number[];
+    expect(Math.max(...y)).toBeLessThan(40);
+    expect(Math.max(...y)).toBeGreaterThan(20);
+    await expect(page.getByRole("region", { name: "Last pipeline run" })).toContainText("Run complete");
+
+    // kcts / cm sheet: refused with the reason, nothing created, no fit.
+    const before = (await state(page)).datasets.length;
+    await setActive("batch-bind-c-kcts.csv");
+    await page.getByRole("button", { name: /^Run on batch-bind-c/ }).click();
+    await expect(page.getByRole("alert", { name: "Run refused" })).toContainText("needs signal (cts); this file has signal (kcts)");
+    expect((await state(page)).datasets.length).toBe(before);
+
+    // The sheet the steps were recorded on runs exactly as before: no working copy, no refusal.
+    await setActive("batch-bind-a-peak.csv");
+    const n = (await state(page)).datasets.length;
+    await page.getByRole("button", { name: /^Run on batch-bind-a/ }).click();
+    await expect(page.getByRole("region", { name: "Last pipeline run" })).toContainText("Run complete");
+    expect((await state(page)).datasets.length).toBe(n);
   });
 });

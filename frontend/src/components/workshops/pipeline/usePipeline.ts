@@ -9,6 +9,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { executeSteps, type ExecuteResult, type StepLogEntry, type StepStatus } from "./executeSteps";
 import { fitParamsForEdit, makeStep, regenerateStep, validateExpression, type PipelineStep } from "../../../lib/pipeline";
+import { addWorkingCopy, bindInteractive } from "./bindRun";
+import type { MatchBy } from "../../../lib/recipeBatchBind";
 import { analyzePipeline, type PipelineReview } from "../../../lib/pipelineStudio";
 import { withoutSheetRange } from "../../../lib/stepSheetRange";
 import type { Dataset } from "../../../lib/types";
@@ -34,6 +36,13 @@ export interface PipelineState {
   runLog: Record<string, StepLogEntry>;
   lastRun: PipelineRunSummary | null;
   run: () => Promise<void>;
+  /** How a Run on a sheet other than the one the steps came from matches its columns (lib/recipeBatchBind.ts). */
+  matchBy: MatchBy;
+  setMatchBy: (m: MatchBy) => void;
+  /** Why the last Run did not start (a column the steps read is missing, doubled or in other units), or null. */
+  refusal: string | null;
+  /** Said about the last Run's columns (matched by position, a unit the sheet does not state). */
+  bindNotes: string[];
   addExpressionStep: (name: string, expr: string) => string | null;
   /** Author-time validation for expression params (#7); null = valid. */
   validate: (expr: string) => string | null;
@@ -63,6 +72,9 @@ export function usePipeline(): PipelineState {
 
   const [runLog, setRunLog] = useState<Record<string, StepLogEntry>>({});
   const [lastRun, setLastRun] = useState<PipelineRunSummary | null>(null);
+  const [matchBy, setMatchBy] = useState<MatchBy>("name");
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [bindNotes, setBindNotes] = useState<string[]>([]);
   const runningTarget = useRef<string | null>(null);
   const review = useMemo(() => analyzePipeline(steps, active, datasets), [active, datasets, steps]);
 
@@ -172,21 +184,34 @@ export function usePipeline(): PipelineState {
         .map((step) => [step.id, { status: "failed" as const, note: step.issue ?? "invalid step" }])));
       return;
     }
+    // Recorded steps read columns by position. On a sheet other than the one they came from, bind by name
+    // and unit first (the same matcher as Batch…); the recorded sheet itself runs exactly as it always did.
+    const bound = targetDataset ? bindInteractive(before.macroSteps, targetDataset, before.datasets, matchBy) : null;
+    const bind = bound?.bind ?? null;
+    setRefusal(bind?.refusal ?? null);
+    setBindNotes(bind?.notes ?? []);
+    if (bind?.refusal) {
+      setRunLog({});
+      setLastRun(null);
+      return;
+    }
     setPipelineRunning(true);
     runningTarget.current = target;
     setRunLog({});
     setLastRun(null);
     try {
-      const result = await executeSteps(before.macroSteps, target, (log) => {
+      // The columns are not where the steps recorded them: they run on a copy laid out like the recording.
+      const runOn = targetDataset && bound && bind?.conform ? addWorkingCopy("pipeline", targetDataset, bound.recipe, bind) : target;
+      const result = await executeSteps(before.macroSteps, runOn, (log) => {
         if (runningTarget.current === target) setRunLog(log);
-      });
+      }, undefined, runOn !== target ? { allowPositionFallback: true } : undefined);
       setRunLog(result.log);
       setLastRun(summarizeRun(result, targetDataset?.name ?? target));
     } finally {
       runningTarget.current = null;
       setPipelineRunning(false);
     }
-  }, [setPipelineRunning]);
+  }, [setPipelineRunning, matchBy]);
 
   return {
     active,
@@ -196,6 +221,10 @@ export function usePipeline(): PipelineState {
     runLog,
     lastRun,
     run,
+    matchBy,
+    setMatchBy,
+    refusal,
+    bindNotes,
     addExpressionStep,
     validate,
     toggleStep: undoableToggle,
