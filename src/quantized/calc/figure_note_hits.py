@@ -16,14 +16,16 @@ from matplotlib.text import Annotation
 from quantized.calc.figure_bar_label_hits import bar_label_hits
 from quantized.calc.figure_bar_value_origin_draw import OriginLabel
 
-__all__ = ["LAYER_MARK", "layer_hits", "note_hits", "obstacle_hits"]
+__all__ = ["LAYER_MARK", "layer_hits", "note_boxes", "note_hits", "obstacle_hits"]
 
 LAYER_MARK = "_qz_layer"  # set on an inset or image a layer drew
 
 _PAD_PX = 3.0
 
 
-def _extents(fig: Any) -> list[Any]:
+def note_boxes(fig: Any) -> list[Any]:
+    """The boxes of every note, table, inset and image. An inset's is measured with its tick labels
+    (slow): a search over many candidate boxes reads them once and passes them on."""
     rend = fig.canvas.get_renderer()
     out: list[Any] = []
     for ax in fig.axes:
@@ -44,9 +46,11 @@ def _extents(fig: Any) -> list[Any]:
     return out
 
 
-def note_hits(fig: Any, bb: Any) -> int:
-    """How many notes, tables, insets and images the legend box ``bb`` touches."""
-    return sum(bool(bb.padded(_PAD_PX).overlaps(box)) for box in _extents(fig))
+def note_hits(fig: Any, bb: Any, boxes: list[Any] | None = None) -> int:
+    """How many notes, tables, insets and images the legend box ``bb`` touches (``boxes``: theirs,
+    from :func:`note_boxes`, when the caller has read them)."""
+    grown = bb.padded(_PAD_PX)
+    return sum(bool(grown.overlaps(b)) for b in (note_boxes(fig) if boxes is None else boxes))
 
 
 def layer_hits(fig: Any, bb: Any) -> int:
