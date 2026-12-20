@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from .ascending_x import ascending_x
 from .baseline import estimate_background
 from .peak_ghosts import drop_gap_ghosts
 from .peak_noise import (
@@ -115,6 +116,7 @@ def _is_raw_bump(y: NDArray[np.float64], idx: NDArray[np.intp], width: int) -> N
     return out
 
 
+@ascending_x()
 def find_peaks_robust(
     x: ArrayLike,
     y: ArrayLike,
@@ -294,7 +296,10 @@ def find_peaks_robust(
             need_pts = 1  # the top and both neighbours are far above the noise: no spike
         if fw < min_width_deg or fw > max_width_deg or n_above < need_pts:
             valid[k] = False
-            why[k] = f"width {fw:.3g} deg with {n_above} samples above half height"
+            why[k] = (
+                f"width {fw:.3g} (allowed {min_width_deg:.3g} to {max_width_deg:.3g}) with "
+                f"{n_above} of the {need_pts} samples needed above half height"
+            )
     if resolve_neighbours:
         bump = _is_raw_bump(yv, max_idx, min_width_pts)
         for j in np.flatnonzero(valid & ~bump):
@@ -341,7 +346,7 @@ def find_peaks_robust(
                     dropped.append({
                         "center": float(cx[jj]), "height": float(ch[jj]),
                         "snr": float(csnr[jj]),
-                        "reason": f"within {min_sep:.3g} deg of the stronger peak at {cx[ii]:.3f}",
+                        "reason": f"within {min_sep:.3g} of the stronger peak at {cx[ii]:.3f}",
                     })
     cx, ch, cbg, cfw, cprom, csnr = (
         cx[keep2], ch[keep2], cbg[keep2], cfw[keep2], cprom[keep2], csnr[keep2],

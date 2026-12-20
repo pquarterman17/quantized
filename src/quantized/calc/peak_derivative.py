@@ -40,6 +40,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.signal import savgol_filter
 
+from .ascending_x import ascending_x
 from .baseline import estimate_background
 from .peak_noise import estimate_noise, noise_floor_offset
 from .peak_prominence import compute_prominence
@@ -88,6 +89,7 @@ def _grid(x: ArrayLike, y: ArrayLike) -> tuple[NDArray[np.float64], NDArray[np.f
     return xv, yv
 
 
+@ascending_x()
 def find_peaks_derivative(
     x: ArrayLike,
     y: ArrayLike,

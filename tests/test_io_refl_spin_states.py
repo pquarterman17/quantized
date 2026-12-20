@@ -118,10 +118,10 @@ def test_pnr_nsf_declares_curves_and_error_roles(tmp_path: Path) -> None:
     lab = {name: i for i, name in enumerate(ds.labels)}
     meta = ds.metadata
     # Measured reflectivities and their theory curves; dQ/dR/SA stay off.
-    assert meta["default_value_channels"] == [lab["Rpp"], lab["Rmm"], lab["Tpp"], lab["Tmm"]]
+    assert meta["default_value_channels"] == [lab["R++"], lab["R--"], lab["T++"], lab["T--"]]
     assert meta["error_channels"] == {
-        lab["Rpp"]: lab["dRpp"],
-        lab["Rmm"]: lab["dRmm"],
+        lab["R++"]: lab["dR++"],
+        lab["R--"]: lab["dR--"],
         lab["SA"]: lab["dSA"],
     }
     assert {"channel": lab["dQ"], "target": -1, "axis": "x", "side": "both"} in meta[
@@ -135,9 +135,9 @@ def test_pnr_sf_declares_curves(tmp_path: Path) -> None:
     ds = import_ncnr_pnr(f)
     lab = {name: i for i, name in enumerate(ds.labels)}
     assert ds.metadata["default_value_channels"] == [
-        lab["Rpm"], lab["Rmp"], lab["Tpm"], lab["Tmp"]
+        lab["R+-"], lab["R-+"], lab["T+-"], lab["T-+"]
     ]
-    assert ds.metadata["error_channels"] == {lab["Rpm"]: lab["dRpm"], lab["Rmp"]: lab["dRmp"]}
+    assert ds.metadata["error_channels"] == {lab["R+-"]: lab["dR+-"], lab["R-+"]: lab["dR-+"]}
 
 
 _REFL1D_REFL = (

@@ -7,7 +7,9 @@ a figure whose numbers keep clear of each other is written byte for byte as befo
 * **Corner.** The X number at the left end of its axis and the Y number at the bottom end of
   its axis both lie on the corner and reach into each other's room (or come closer than a third
   of their height). The X number that meets a Y number is aligned by its inner edge (left end:
-  starts at the tick, right end: ends at it); a
+  starts at the tick, right end: ends at it), but only when its tick stands at the end of the axis:
+  a long number (-50000) reaches the corner from a tick well inside, and moved half its width it
+  would be read at another field. It stays centred and the Y number gives way; a
   Y number that still meets an X number is raised the same way (bottom end: starts at the tick,
   top end: ends at it). No number is dropped.
 * **Crowd.** Neighbours along one axis that overlap (a decimal axis in a narrow plot) are thinned:
@@ -73,11 +75,22 @@ def _crowds_neighbour(lab: Text, labs: list[Text], rend: Any) -> bool:
     )
 
 
-def _corner(xs: list[Text], ys: list[Text], cx: float, cy: float, rend: Any) -> int:
+_AT_END_EM = 0.5  # a tick within half a digit height of the frame's side stands at the axis end
+
+
+def _at_end(lab: Text, box: Any, rend: Any) -> bool:
+    """``lab`` (centred on its tick) belongs to a tick at the left or right end of the axis."""
+    bb = lab.get_window_extent(rend)
+    mid = (bb.x0 + bb.x1) / 2
+    return bool(min(abs(mid - box.x0), abs(mid - box.x1)) <= _AT_END_EM * bb.height)
+
+
+def _corner(xs: list[Text], ys: list[Text], box: Any, rend: Any) -> int:
     """Align X numbers that meet a Y number at their corner; Y numbers that still meet one rise."""
     changed = 0
+    cx, cy = (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2
     for lab in xs if ys else ():  # the corner needs numbers on both axes (a colour bar has one)
-        if _meets(lab, ys, rend):
+        if _at_end(lab, box, rend) and _meets(lab, ys, rend):
             x = lab.get_window_extent(rend)
             was = lab.get_horizontalalignment()
             lab.set_horizontalalignment("left" if (x.x0 + x.x1) / 2 < cx else "right")
@@ -97,11 +110,10 @@ def _fit_axes(ax: Axes, rend: Any) -> int:
     changed = 0
     xs, ys = drawn_ticks(ax.xaxis), drawn_ticks(ax.yaxis)
     box = ax.get_window_extent(rend)
-    cx, cy = (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2
-    changed += _corner(xs, ys, cx, cy, rend)
+    changed += _corner(xs, ys, box, rend)
     for twin in ax.figure.axes:  # a second Y axis stands on the corner at the other end of X
         if twin is not ax and twin.get_visible() and ax.get_shared_x_axes().joined(ax, twin):
-            changed += _corner(xs, drawn_ticks(twin.yaxis), cx, cy, rend)
+            changed += _corner(xs, drawn_ticks(twin.yaxis), box, rend)
     for horizontal, axis in ((True, ax.xaxis), (False, ax.yaxis)):
         changed += crowd_axis(ax.figure, ax, axis, horizontal, rend)  # type: ignore[arg-type]
     for child in ax.child_axes:  # a top axis (a secondary X axis) is thinned like the others

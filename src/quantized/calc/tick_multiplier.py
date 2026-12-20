@@ -1,7 +1,7 @@
 """The export half of the AUTO tick labels' common x10^n factor (UX audit 8 #8).
 
 The screen (``frontend/src/lib/autoTickValues.ts``, rule ``autoTickExponent``)
-labels an auto linear axis whose ticks are all below 1e-2 or reach 1e4 with
+labels an auto linear axis whose ticks are all below 1e-2 or reach 1e5 with
 mantissas and draws "x10^n" at the axis end. :class:`AutoTickFormatter` does
 the same in matplotlib: the factor is its offset text, which matplotlib places
 at the same axis end. Between those
@@ -41,7 +41,8 @@ def times_ten(n: int) -> str:
 
 def auto_tick_exponent(ticks: Iterable[float]) -> int | None:
     """The order of magnitude of the largest |tick|, when it is at most -3 or
-    at least 4 (ticks all below 1e-2, or reaching 1e4); else ``None``. Also
+    at least 5 (ticks all below 1e-2, or reaching 1e5: whole numbers keep their digits up
+    to 99999, a wavenumber axis reads 4000 ... 500); else ``None``. Also
     ``None`` for a tight range (span / |max| < 1e-3)."""
     finite = [float(v) for v in ticks if math.isfinite(v)]
     peak = max((abs(v) for v in finite), default=0.0)
@@ -52,7 +53,7 @@ def auto_tick_exponent(ticks: Iterable[float]) -> int | None:
     if max(finite) > min(finite) and (max(finite) - min(finite)) / peak < 1e-3:
         return None
     n = math.floor(math.log10(peak) + 1e-9)
-    return n if n <= -3 or n >= 4 else None
+    return n if n <= -3 or n >= 5 else None
 
 
 def auto_multiplier_allowed(fmt: Mapping[str, Any] | None) -> bool:
