@@ -1,5 +1,5 @@
 {
-  "rule": "Which side of its point a label stands on (both the canvas and the export). A label whose point (with its dot) is inside the plot frame stays inside the frame where it can: right of the point, else left of it. When neither side fits, and for a label whose point is outside the frame or that has no dot (frame null), the page decides by the same order, and a label too wide for both sides is moved in so its start stays on the page. `left` is the label's left edge.",
+  "rule": "Which side of its point a label stands on (both the canvas and the export). A label whose point (with its dot) is inside the plot frame stays inside the frame where it can: right of the point, else left of it, else moved in over the point (`over`: it is then written higher, clear of the dot, and `offset` off the frame line, or half the spare room if that is less). When it is wider than the frame, and for a label whose point is outside the frame or that has no dot (frame null), the page decides by the same order, and a label too wide for both sides is moved in so its start stays on the page. `left` is the label's left edge.",
   "cases": [
     {
       "name": "fits right of its point",
@@ -11,7 +11,8 @@
         10,
         110
       ],
-      "left": 56
+      "left": 56,
+      "over": false
     },
     {
       "name": "would cross the frame: left of its point",
@@ -23,7 +24,8 @@
         10,
         110
       ],
-      "left": 54
+      "left": 54,
+      "over": false
     },
     {
       "name": "flush with the frame still fits",
@@ -35,10 +37,11 @@
         10,
         110
       ],
-      "left": 56
+      "left": 56,
+      "over": false
     },
     {
-      "name": "fits neither side inside the frame: the page decides",
+      "name": "fits neither side but fits the frame: moved in, over its point",
       "px": 60,
       "width": 80,
       "offset": 6,
@@ -47,7 +50,34 @@
         10,
         110
       ],
-      "left": 66
+      "left": 24,
+      "over": true
+    },
+    {
+      "name": "hardly narrower than the frame: centred in it",
+      "px": 60,
+      "width": 96,
+      "offset": 6,
+      "page": 200,
+      "frame": [
+        10,
+        110
+      ],
+      "left": 12,
+      "over": true
+    },
+    {
+      "name": "wider than the frame: the page decides",
+      "px": 60,
+      "width": 110,
+      "offset": 6,
+      "page": 200,
+      "frame": [
+        10,
+        110
+      ],
+      "left": 66,
+      "over": false
     },
     {
       "name": "a point outside the frame may stand in the margin",
@@ -59,7 +89,8 @@
         10,
         110
       ],
-      "left": 126
+      "left": 126,
+      "over": false
     },
     {
       "name": "a text box without a dot may cross the frame",
@@ -68,7 +99,8 @@
       "offset": 6,
       "page": 200,
       "frame": null,
-      "left": 106
+      "left": 106,
+      "over": false
     },
     {
       "name": "without a frame the page edge flips it",
@@ -77,7 +109,8 @@
       "offset": 6,
       "page": 200,
       "frame": null,
-      "left": 144
+      "left": 144,
+      "over": false
     },
     {
       "name": "wider than the page: its start stays visible",
@@ -89,7 +122,8 @@
         10,
         110
       ],
-      "left": 0
+      "left": 0,
+      "over": true
     }
   ]
 }

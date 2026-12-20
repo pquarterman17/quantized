@@ -1,3 +1,4 @@
+import { waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { STILL_MS, openPageWithSign, watchFirstDraw } from "./pageOpenSign";
@@ -14,8 +15,7 @@ describe("openPageWithSign", () => {
     const open = openPageWithSign(() => order.push(`apply:${labels().join()}`), () => drawn);
     expect(labels()).toEqual([OPENING_PAGE_OP]);
     expect(order).toEqual([]); // nothing ran before the browser could paint the sign
-    await new Promise((r) => setTimeout(r, 120));
-    expect(order).toEqual([`apply:${OPENING_PAGE_OP}`]);
+    await waitFor(() => expect(order).toEqual([`apply:${OPENING_PAGE_OP}`]));
     expect(labels()).toEqual([OPENING_PAGE_OP]);
     drawn = true;
     await open;

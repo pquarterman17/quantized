@@ -19,9 +19,11 @@ import { cornerFrac, notePivot, noteRotation } from "./noteRotate";
 import { offsetLayout } from "./noteOffset";
 import { annotationFont, annotationRichFont, fontFamily, fontPx } from "./annotationFont";
 import { keepInFrame, settleBox, type Box } from "./noteKeepInFrame";
+import { OVER_LIFT, annotationLabelX, labelOver } from "./annotationSide";
 import type { Annotation, Shape } from "./types";
 
 export { annotationFont, annotationRichFont, fontFamily, fontPx };
+export { annotationLabelX, clampAnnotationLabelX } from "./annotationSide";
 
 /** Clamp a fraction to [0, 1] — the shared clamp every page-anchor helper
  *  below uses (same convention as `plotview.ts`'s `legendXYOrNull`). */
@@ -307,9 +309,11 @@ function rawLayout(
     : rich
       ? measureRich(u.ctx, rich, annotationRichFont(baseFont, size, look))
       : u.ctx.measureText(a.text).width;
-  const { x: tx, align } = annotationLabelX(px, textWidth, 6, canvasW, a.anchor === "page" || a.dot === false ? null : [u.bbox.left, u.bbox.left + u.bbox.width]);
+  const dotted = a.anchor !== "page" && a.dot !== false;
+  const side = annotationLabelX(px, textWidth, 6, canvasW, dotted ? [u.bbox.left, u.bbox.left + u.bbox.width] : null);
+  const { x: tx, align } = side;
   const lineHeight = fontPx(font) * 1.3;
-  const ty = Math.max(py - 2, lineHeight);
+  const ty = Math.max(py - 2 - (dotted && labelOver(px, side, textWidth, 6) ? OVER_LIFT : 0), lineHeight);
   return withRot({ px, py, tx, ty, textWidth, align, lineHeight, rich, size }, a, u);
 }
 
@@ -323,52 +327,6 @@ export function annotationBox(l: AnnotationLayout): { left: number; top: number;
     width: l.textWidth,
     height: l.lineHeight * (l.rows?.length ?? 1),
   };
-}
-
-/** Which side of its point a label stands on. A label with a dot whose point is inside the plot frame
- *  (`[left, right]`) stays inside the frame where it can, so it never runs through the frame line; else, and
- *  without a frame (a page note, a text box), the whole canvas decides. The export's rule is the same
- *  (`calc/figure_note_side.py`, cases in `tests/fixtures/wire/annotation_side.json`). */
-export function annotationLabelX(px: number, textWidth: number, offset: number, canvasW: number, frame: readonly [number, number] | null): { x: number; align: "left" | "right" } {
-  if (frame && px >= frame[0] && px <= frame[1]) {
-    if (px + offset + textWidth <= frame[1]) return { x: px + offset, align: "left" };
-    if (px - offset - textWidth >= frame[0]) return { x: px - offset, align: "right" };
-  }
-  return clampAnnotationLabelX(px, textWidth, offset, 0, canvasW);
-}
-
-/** Where to draw one annotation's label text and which side to anchor it
- *  from, given the dot's already-clipped pixel x (`px`), the label's
- *  measured pixel width, the intended offset from the dot, and the plot
- *  area's horizontal bounds `[left, left + width]`.
- *
- *  Left-anchors at `px + offset` (the label sitting to the right of its dot,
- *  the normal case) unless that would run the label past the panel's right
- *  edge, in which case it flips to a right-anchor at `px - offset` (mirrored
- *  to the LEFT of the dot) — and if even that overflows the opposite edge
- *  (a label wider than the whole panel, or a dot pinned hard against one
- *  side), clamps the left-anchor position inward so the label's start stays
- *  on-panel rather than bleeding off it entirely.
- *
- *  Pure math, no canvas access — unit-testable without a 2D-context stub.
- *  Every mark drawn near a panel's left edge (any single-book figure's
- *  bottom-left-corner label, or every sub-panel of a multi-panel spread —
- *  each its own separately-canvased uPlot instance, so text spilling past
- *  ITS OWN left edge is simply invisible, not merely close to another
- *  panel's content) needs this: see `annotationPlugin`'s docstring for the
- *  root cause this replaces (an inherited `textAlign` that put the label
- *  BEHIND the dot instead of after it). */
-export function clampAnnotationLabelX(
-  px: number,
-  textWidth: number,
-  offset: number,
-  left: number,
-  width: number,
-): { x: number; align: "left" | "right" } {
-  const right = left + width;
-  if (px + offset + textWidth <= right) return { x: px + offset, align: "left" };
-  if (px - offset - textWidth >= left) return { x: px - offset, align: "right" };
-  return { x: Math.max(left, Math.min(px + offset, right - textWidth)), align: "left" };
 }
 
 /** Draw text annotations (a small dot + label) pinned at data coordinates,
