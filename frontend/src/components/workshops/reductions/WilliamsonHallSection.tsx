@@ -18,7 +18,8 @@ import { NumberField } from "../../primitives/NumberField";
 import { Button } from "../../primitives";
 import { fmtNum as fmt } from "../../../lib/format";
 import { lazyRegion } from "../../../lib/lazyRegion";
-import { williamsonHallWindowProblem } from "../../../lib/williamsonHallWindow";
+import { NO_INSTRUMENT_WIDTH, williamsonHallWarnings } from "../../../lib/williamsonHallWarnings";
+import { williamsonHallInWindow, williamsonHallWindowProblem } from "../../../lib/williamsonHallWindow";
 import { useWilliamsonHall } from "./useWilliamsonHall";
 
 const WilliamsonHallPresetBar = lazyRegion(() => import("./WilliamsonHallPresetBar"), "Presets");
@@ -54,6 +55,7 @@ export default function WilliamsonHallSection() {
     canSaveResult,
     saveResult,
   } = t;
+  const cautions = result ? williamsonHallWarnings(williamsonHallInWindow(rows, twoThetaWindow), result, instrumentalBroadening) : [];
 
   return (
     <div style={{ marginTop: 10 }}>
@@ -205,6 +207,12 @@ export default function WilliamsonHallSection() {
               ...(twoThetaWindow ? [["Peaks used", peaksSummary]] : []),
             ]}
           />
+          {cautions.map((text) => (
+            <div key={text} className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--warn)" }}>{text}</div>
+          ))}
+          {!(instrumentalBroadening > 0) && (
+            <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--text-faint)" }}>{NO_INSTRUMENT_WIDTH}</div>
+          )}
           <Button size="sm" style={{ marginTop: 8 }} onClick={clear}>
             Clear result
           </Button>

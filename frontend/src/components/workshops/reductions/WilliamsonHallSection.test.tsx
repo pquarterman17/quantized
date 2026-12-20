@@ -134,6 +134,15 @@ describe("Williamson-Hall — Use fitted peaks (P2.1)", () => {
     });
   });
 
+  it("says beside the result when the fit explains nothing and no instrument width was removed", async () => {
+    vi.mocked(williamsonHall).mockResolvedValue({ grain_size_nm: 132, microstrain: 4e-7, r2: 1.3e-6, plot_x: [], plot_y: [], fit_line: [0, 0] });
+    mount(table());
+    fireEvent.click(screen.getByRole("button", { name: "Use fitted peaks (3)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+    expect(await screen.findByText(/R² is below 0\.8/)).toBeInTheDocument();
+    expect(screen.getByText(/size is a lower limit/)).toBeInTheDocument();
+  });
+
   it("names the provenance of the loaded rows", () => {
     const t = table();
     mount(withPeakExcluded(t, t.peaks[2].id, true));

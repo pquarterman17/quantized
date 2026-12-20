@@ -39,6 +39,7 @@ from numpy.typing import NDArray
 
 from ._warn import warn as _warn
 from .processing import smooth_data
+from .sims_units import volume_concentration
 
 __all__ = ["normalize_to_reference", "region_mask", "smooth_profiles", "subtract_background"]
 
@@ -170,6 +171,21 @@ def normalize_to_reference(
                 f"{_plural(bad, 'row')} left blank: "
                 f"the reference {ref_name} is blank or <= 0 there",
                 count=bad,
+            )
+        )
+    twice = [
+        _name(labels, c)
+        for c in range(n_cols)
+        if used.get(_name(labels, c)) is not None
+        and volume_concentration(units[c] if c < len(units) else "") is not None
+    ]
+    if twice:
+        warnings.append(
+            _warn(
+                "rsf-on-concentration",
+                f"{', '.join(twice)}: already a concentration. An RSF turns counts into a "
+                "concentration, so these values are calibrated twice",
+                count=len(twice),
             )
         )
     prov = {

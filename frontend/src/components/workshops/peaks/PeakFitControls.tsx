@@ -77,7 +77,8 @@ export default function PeakFitControls({ disabled, fitting, opts, onOpts, onFit
       <div style={row}>
         <span style={label}>Background degree</span>
         <NumberField
-          value={bgDegree}
+          value={bgAuto ? "" : bgDegree}
+          placeholder="auto"
           disabled={bgAuto}
           title={bgAuto ? "Chosen from the data by Fit all together; untick the option above to type one." : "The polynomial degree of the background under the peaks."}
           width={56}
