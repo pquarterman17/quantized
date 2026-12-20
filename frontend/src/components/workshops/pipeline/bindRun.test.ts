@@ -3,7 +3,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { bindInteractive, UNKNOWN_SOURCE_NOTE } from "./bindRun";
+import { bindInteractive, MIXED_SOURCE_NOTE, UNKNOWN_SOURCE_NOTE } from "./bindRun";
 import { makeStep } from "../../../lib/pipeline";
 import { clearPipelineSource, noteRecordingStarted, noteTemplateLoaded } from "../../../lib/pipelineSource";
 import type { Dataset } from "../../../lib/types";
@@ -41,6 +41,30 @@ describe("bindInteractive", () => {
       expect(ok.bind.notes).toEqual([UNKNOWN_SOURCE_NOTE]);
       expect(bindInteractive(wide, B, [B], "name")!.bind.refusal).toContain("needs at least 3 columns");
     }
+  });
+
+  it("steps recorded on A and then on B (armed twice) are MIXED: by position with a note, even on B", () => {
+    const one = [makeStep("fit", "Fit", "", { model: "Gaussian", yKey: 0, xKey: null })];
+    const two = [...one, makeStep("fit", "Fit 2", "", { model: "Gaussian", yKey: 0, xKey: null })];
+    noteRecordingStarted(A, 0); // first steps from A
+    noteRecordingStarted(B, 1); // armed again on B: one more step
+    for (const target of [A, B, C]) {
+      const r = bindInteractive(two, target, [A, B, C], "name")!;
+      expect(r.bind.notes[0]).toBe(MIXED_SOURCE_NOTE(["a.csv", "b.csv"]));
+      expect(r.bind.matching).toBe("position (no recorded names)");
+    }
+    // Undo back to the first step: only A's segment still holds a step, so B is no longer "mixed".
+    expect(bindInteractive(one, A, [A, B, C], "name")).toBeNull();
+    // Armed again on the SAME sheet is one source.
+    noteRecordingStarted(A, 0);
+    noteRecordingStarted(A, 1);
+    expect(bindInteractive(two, A, [A], "name")).toBeNull();
+  });
+
+  it("steps that predate the first arming have no known source", () => {
+    noteRecordingStarted(A, 2); // armed over two steps that came from elsewhere (a loaded workspace)
+    const three = [...STEPS, ...STEPS, ...STEPS];
+    expect(bindInteractive(three, A, [A], "name")!.bind.notes[0]).toBe(UNKNOWN_SOURCE_NOTE);
   });
 
   it("a template without a recorded input is by position with the template note", () => {

@@ -4,28 +4,36 @@
 
 import { deriveExpectations } from "../../../lib/recipeExpect";
 import { bindForBatch, UNRECORDED_NOTE, type conformForBatch, type BatchBind, type MatchBy } from "../../../lib/recipeBatchBind";
-import { pipelineSource } from "../../../lib/pipelineSource";
+import { liveSegments, pipelineSource } from "../../../lib/pipelineSource";
 import type { PipelineStep } from "../../../lib/pipeline";
 import type { Dataset } from "../../../lib/types";
 
-/** How the Pipeline studio's CURRENT steps bind to `target`, or null when nothing is known to compare with
- *  or the target IS the sheet they were recorded on (the run is then exactly what it always was).
- *  Recorded on a sheet: that sheet's columns are read now. Loaded template: its recorded input. */
 export const UNKNOWN_SOURCE_NOTE = "columns matched by position: the sheet these steps were recorded on is not known";
+export const MIXED_SOURCE_NOTE = (names: string[]) =>
+  `columns matched by position: these steps were recorded on more than one sheet (${names.join(", ")})`;
 
+/** How the Pipeline studio's CURRENT steps bind to `target`, or null when the target IS the one sheet they were
+ *  all recorded on (the run is then exactly what it always was).
+ *  - Recorded on one sheet: compared with the SNAPSHOT taken when recording started (the sheet may be gone).
+ *  - Loaded template: its recorded input.
+ *  - Steps from more than one sheet, or from none known: by position, with a note saying so (too few columns
+ *    still refuses), never silently. */
 export function bindInteractive(
   steps: readonly PipelineStep[], target: Dataset, datasets: readonly Dataset[], matchBy: MatchBy,
 ): { bind: BatchBind; recipe: Parameters<typeof conformForBatch>[0] } | null {
   const src = pipelineSource();
   let expects = src?.expects;
-  let unknown = !src || (!src.datasetId && !src.templateName);
-  if (src?.datasetId) {
-    if (src.datasetId === target.id) return null; // the recorded sheet: exactly as it always ran
-    if (src.example) expects = deriveExpectations(steps, src.example); // the snapshot, not a live lookup
-    else unknown = true;
+  let note: string | null = null;
+  if (!src?.templateName) {
+    const { segments, unknownSteps } = liveSegments(steps.length);
+    const ids = [...new Set(segments.map((g) => g.datasetId))];
+    if (unknownSteps || ids.length === 0) note = UNKNOWN_SOURCE_NOTE;
+    else if (ids.length > 1) note = MIXED_SOURCE_NOTE([...new Set(segments.map((g) => g.example.name))]);
+    else if (ids[0] === target.id) return null; // the recorded sheet: exactly as it always ran
+    else expects = deriveExpectations(steps, segments[segments.length - 1]!.example); // the snapshot, not a live lookup
   }
   const recipe = { steps, ...(expects ? { expects } : {}) };
-  const bind = bindForBatch(recipe, target, new Set(datasets.map((d) => d.id)), unknown ? "position" : matchBy);
-  // No source to compare with: by position (too few columns still refuses), and the run says so, never silently.
-  return { bind: unknown ? { ...bind, notes: [UNKNOWN_SOURCE_NOTE, ...bind.notes.filter((n) => n !== UNRECORDED_NOTE && !n.startsWith("columns matched by position"))], matching: "position (no recorded names)" } : bind, recipe };
+  const bind = bindForBatch(recipe, target, new Set(datasets.map((d) => d.id)), note ? "position" : matchBy);
+  if (!note) return { bind, recipe };
+  return { bind: { ...bind, notes: [note, ...bind.notes.filter((n) => n !== UNRECORDED_NOTE && !n.startsWith("columns matched by position"))], matching: "position (no recorded names)" }, recipe };
 }
