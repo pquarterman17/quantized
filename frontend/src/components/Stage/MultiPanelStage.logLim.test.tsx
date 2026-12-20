@@ -4,7 +4,7 @@
 // the autoscale), so the shared panel range treats that side as auto — the
 // flat canvas' rule (`lib/canvasLims.drawableLim`).
 
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFigureDocument } from "../../lib/figureDocument";
@@ -83,6 +83,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", MockResizeObserver);
 });
 afterEach(() => {
+  cleanup(); // unmount while the stubs still stand: a late lazy chunk re-renders what is mounted
   vi.unstubAllGlobals();
   useApp.setState({
     plotWindows: [], focusedWindowId: null, composition: null, facetKey: null,
