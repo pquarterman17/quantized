@@ -246,10 +246,10 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     const off = (ch: number): boolean => p.hiddenChannels.includes(ch) || leftOut.includes(ch);
     return displayPayload?.series.map((s, i) => {
       if (i < plotted.length) return off(plotted[i]);
-      // A masked point's grey "(excluded)" companion (lib/plotMask.ts) follows its own curve: the ghost of an error column or
+      // A masked point's grey "(left out)" companion (lib/plotMask.ts) follows its own curve: the ghost of an error column or
       // a hidden channel is not drawn either (it would plot the error values as points on the data).
       const base = i - plotted.length;
-      return s.muted === true && base < plotted.length && s.label.endsWith(" (excluded)") && off(plotted[base]);
+      return s.muted === true && base < plotted.length && s.label.endsWith(" (left out)") && off(plotted[base]);
     }) ?? undefined;
   }, [displayPayload, plotted, p.hiddenChannels, leftOut]);
 

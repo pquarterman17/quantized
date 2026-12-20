@@ -63,7 +63,7 @@ export const overlaysSheets = (series: readonly (AxisSeries & { label: string })
 export const stripSheet = (label: string, multi: boolean): string => (multi ? label.replace(SHEET, "") : label);
 
 /** A display series that is not a curve of its own: a companion (the grey
- *  "(excluded)" or accent "(selected)" points, a fit band edge) or an analysis
+ *  "(left out)" or accent "(selected)" points, a fit band edge) or an analysis
  *  overlay (fit, baseline, peaks, dy/dx). It never names an axis. */
 type AxisSeries = { axis?: number; muted?: boolean; selected?: boolean; band?: number; overlay?: boolean };
 const isCompanion = (s: AxisSeries) => !!(s.muted || s.selected || s.band || s.overlay);

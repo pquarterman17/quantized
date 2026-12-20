@@ -149,7 +149,7 @@ export interface FigureSpec {
    *  (`calc/figure_excluded.py`); a facet panel blanks those among its `rows`
    *  (`calc/figure_facets_excluded.py`). */
   excluded_rows?: number[];
-  /** With `excluded_rows`: also draw them as grey "(excluded)" companions. */
+  /** With `excluded_rows`: also draw them as grey "(left out)" companions. */
   grey_excluded?: boolean;
   /** FIGURE_AUTHORING_WORKFLOW_PLAN F4.4 (export half): one xy small-
    *  multiples panel per facet-column level -- present only when the source

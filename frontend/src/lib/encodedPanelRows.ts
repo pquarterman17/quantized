@@ -3,7 +3,7 @@
 // the sheet row `offset + rowIds[j]`: `offset` is the plot's row window start). Like a stack panel's rows
 // (lib/stackBoxRows.ts) that is VERIFIED, point by point, and never guessed by position: the X of every point must be
 // its row's X, and a series' value at a point either empty (the row is in another level's cell) or its channel's value
-// at that row. A GREYED panel (excluded rows shown, `facetEncodedExcluded`) also carries one muted "(excluded)" companion
+// at that row. A GREYED panel (excluded rows shown, `facetEncodedExcluded`) also carries one muted "(left out)" companion
 // per Y channel after the split series: they are checked to hold values only at dropped rows and are never selectable,
 // so a box takes the drawn, non-excluded rows only. Anything else, including a series whose channel the panel does not
 // name, is refused. Pure; loaded on demand from lib/panelBoxRows.ts.

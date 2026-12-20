@@ -245,7 +245,7 @@ describe("withAnalysisOverlays", () => {
         ...DS.data,
         time: [10, 30, 40, 20],
         values: [[1, NaN], [2, NaN], [1, NaN], [NaN, 5]],
-        labels: ["Intensity", "Intensity (excluded)"],
+        labels: ["Intensity", "Intensity (left out)"],
         units: ["counts", "counts"],
       },
       y_keys: [0, 1],

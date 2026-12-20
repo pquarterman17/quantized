@@ -84,7 +84,7 @@ export interface FigureRenderOpts {
    *  the wire field entirely, matching the backend's own default. */
   greyscale?: boolean;
   /** F4.2c (a): an export that chose "greyed" passes the transform that adds
-   *  the canvas' "(excluded)" companions for a live dataset's excluded and
+   *  the canvas' "(left out)" companions for a live dataset's excluded and
    *  filter-dropped rows (`excludedRowsExport.withExcludedGhosts`) — injected,
    *  not imported, so its code stays in the lazy export chunks. Absent = those
    *  rows omitted, byte-identical to before. */

@@ -5,7 +5,7 @@ filter-dropped rows are drawn greyed or omitted, and draws what the plot window
 draws. The flat path carries greyed rows client-side as extra channels, but an
 encoded request is split and coloured server-side, so it gets a per-row mask
 instead: ``excluded_rows`` (rows of the FULL dataset the window does not draw as
-data) and ``grey_excluded`` (draw them as grey "(excluded)" companions).
+data) and ``grey_excluded`` (draw them as grey "(left out)" companions).
 
 The window's split takes its levels over every row and then blanks the dropped
 ones (``Stage/usePlotEncoding`` over ``active.data``, then
@@ -74,7 +74,7 @@ def test_omitted_rows_keep_the_screen_levels_and_position_colours() -> None:
     assert [_finite_rows(v) for _n, v in r.series] == [[0, 1], [], [3, 4]]
     # No colour factor: colour by display position, so level 3 keeps slot 2.
     assert [s["color"] for s in r.styles] == PALETTE
-    assert not any(name.endswith("(excluded)") for name, _v in r.series)
+    assert not any(name.endswith("(left out)") for name, _v in r.series)
 
 
 def test_negative_control_pruned_rows_lose_the_level_and_shift_the_colour() -> None:
@@ -89,7 +89,7 @@ def test_negative_control_pruned_rows_lose_the_level_and_shift_the_colour() -> N
 def test_greyed_rows_become_one_grey_companion_per_series() -> None:
     r = _resolve(excluded_rows=EXCLUDED, grey_excluded=True)
     names = [name for name, _v in r.series]
-    assert names[3:] == [f"{n} (excluded)" for n in names[:3]]
+    assert names[3:] == [f"{n} (left out)" for n in names[:3]]
     assert [_finite_rows(v) for _n, v in r.series] == [[0, 1], [], [3, 4], [], [2, 5], []]
     assert r.styles[3:] == [dict(EXCLUDED_GHOST_STYLE)] * 3
     assert r.styles[:3] == _resolve(excluded_rows=EXCLUDED).styles
@@ -112,7 +112,7 @@ def test_a_label_source_legend_keeps_its_text_and_spans_stay_aligned() -> None:
         error_spans=spans,
     )
     # Legend text over EVERY row of the series (the screen's legendSourceText).
-    assert [n for n, _v in r.series] == ["1, 2, 3", "1, 2, 3 (excluded)"]
+    assert [n for n, _v in r.series] == ["1, 2, 3", "1, 2, 3 (left out)"]
     assert r.error_spans == [spans[0], None]
 
 
