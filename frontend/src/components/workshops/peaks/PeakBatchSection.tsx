@@ -7,6 +7,7 @@ import AnalysisBatchControls, { type AnalysisBatchOutcome } from "../analysissel
 import { peakInputs } from "./peakInputs";
 import type { PeakFindParams } from "./peakFindParams";
 import { findFieldsFor } from "./peakFindBody";
+import { finiteOrNull } from "./finiteOrNull";
 
 export default function PeakBatchSection({ params }: { params: PeakFindParams }) {
   const runItem = useCallback(async (dataset: Dataset, selection: AnalysisSelectionItem): Promise<AnalysisBatchOutcome> => {
@@ -24,7 +25,7 @@ export default function PeakBatchSection({ params }: { params: PeakFindParams })
     const warnings: string[] = [];
     if (inputs.gapCount) warnings.push(`${inputs.gapCount} gap rows were omitted.`);
     return {
-      values: [response.peaks.length, strongest?.center ?? null, strongest?.localSNR ?? null],
+      values: [response.peaks.length, strongest?.center ?? null, finiteOrNull(strongest?.fwhm), strongest?.localSNR ?? null],
       warnings,
     };
   }, [params]);
@@ -32,7 +33,7 @@ export default function PeakBatchSection({ params }: { params: PeakFindParams })
   return <AnalysisBatchControls
     toolId="peaks"
     label="Peak detection"
-    summaryColumns={["Peaks", "Strongest center", "Strongest SNR"]}
+    summaryColumns={["Peaks", "Strongest center", "Strongest FWHM (estimate)", "Strongest SNR"]}
     runItem={runItem}
     settingsKey={JSON.stringify(params)}
   />;

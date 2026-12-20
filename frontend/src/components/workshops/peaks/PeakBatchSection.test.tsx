@@ -54,3 +54,16 @@ describe("PeakBatchSection settings change", () => {
     expect(register).toHaveBeenCalledOnce();
   });
 });
+
+describe("PeakBatchSection summary", () => {
+  it("lists the strongest peak's FWHM beside its centre (S19)", async () => {
+    vi.mocked(findPeaks).mockResolvedValue({ peaks: [{ center: 1, fwhm: 0.0719, prominence: 4, localSNR: 9 }], background: [] } as never);
+    render(<PeakBatchSection params={{ ...DEFAULT_PEAK_FIND }} />);
+    fireEvent.click(screen.getByRole("button", { name: /Batch/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Run Peak detection batch" }));
+    await waitFor(() => expect(screen.getAllByText("Completed")).toHaveLength(2));
+    const saved = register.mock.calls[0]![0].tables![0]!;
+    expect(saved.columns).toEqual(["Worksheet", "Status", "Rows", "Peaks", "Strongest center", "Strongest FWHM (estimate)", "Strongest SNR", "Warnings"]);
+    expect(saved.rows[0]!.slice(3, 7)).toEqual([1, 1, 0.0719, 9]);
+  });
+});
