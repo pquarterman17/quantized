@@ -18,6 +18,7 @@ from numpy.typing import NDArray
 from scipy.interpolate import PchipInterpolator
 
 from quantized.calc.fft_axis import axis_to_q, check_thickness_limits, thickness_limits_nm
+from quantized.calc.fft_fringes import check_persistence, fringe_signal, pick_peak
 from quantized.calc.refl_fft_core import spectrum_peaks
 from quantized.calc.refl_fft_evidence import evidence_result
 from quantized.calc.refl_fft_finish import finish_peaks
@@ -83,7 +84,8 @@ def fft_thickness(
     Q with the wavelength) or already Q (``"q_inv_angstrom"`` / ``"q_inv_nm"``,
     no wavelength needed); any other axis is refused. ``two_theta_deg`` holds
     the x values and ``two_theta_min/max`` the range, both in that axis's own
-    unit. Then pchip-resample to a uniform Q grid, mean-subtract, window,
+    unit. Then pchip-resample to a uniform Q grid, take out the Bragg-peak envelope
+    (``fft_fringes``), window,
     4x zero-padded FFT; the strongest peak in bins 4..(t <= max) is the
     thickness, with the FFT-peak FWHM/2 as the uncertainty. A thickness below
     the Q-range resolution (2 pi / Q range) or above what the Q step can
@@ -118,62 +120,24 @@ def fft_thickness(
     n_pts = q_sorted.size
     q_uniform = np.linspace(float(q_sorted[0]), float(q_sorted[-1]), n_pts)
     i_uniform = np.asarray(PchipInterpolator(q_sorted, i_sorted)(q_uniform), dtype=float)
-    i_uniform = np.asarray(i_uniform - np.mean(i_uniform), dtype=float)
 
-    f, thickness_nm, _ = _uniform_q_fft(q_uniform, i_uniform, window)
-
-    # MATLAB searches F(4:searchMax) (1-based) — skip the DC/low bins.
-    search_min0 = 3  # 0-based index of MATLAB bin 4
-    below = np.nonzero(thickness_nm <= max_thickness_nm)[0]
-    search_max = int(below[-1]) + 1 if below.size else 0  # exclusive, = MATLAB count
-    if search_max < search_min0 + 2:
-        search_max = f.size
-    seg = f[search_min0:search_max]
-    peak_rel = int(np.argmax(seg))
-    peak_val = float(seg[peak_rel])
-    peak_idx = peak_rel + search_min0
+    sig = fringe_signal(q_uniform, i_uniform)
+    f, thickness_nm, _ = _uniform_q_fft(sig.q, sig.s, window)
+    _, hi_nm = thickness_limits_nm(q_sorted)
+    top_nm = min(max_thickness_nm, hi_nm)
+    peak_idx, peak_to_floor = pick_peak(
+        f, thickness_nm, float(sig.q[-1] - sig.q[0]), top_nm, sig.major_q
+    )
+    peak_val = float(f[peak_idx])
     t_nm = float(thickness_nm[peak_idx])
-    skipped: list[dict[str, Any]] = []
-    lo_nm, hi_nm = thickness_limits_nm(q_sorted)
-    if not lo_nm <= t_nm <= hi_nm:
-        # The strongest peak lies outside what this Q range can resolve (low-frequency
-        # leakage or an alias). Skip it and take the strongest peak inside the limits,
-        # but only when that one clearly stands out; otherwise refuse.
-        skipped.append(
-            {
-                "thickness_nm": t_nm,
-                "reason": (
-                    f"below the Q-range resolution {lo_nm:.3g} nm"
-                    if t_nm < lo_nm
-                    else f"above pi/dQ = {hi_nm:.3g} nm"
-                ),
-            }
-        )
-        inside = np.nonzero(
-            (thickness_nm[search_min0:search_max] >= lo_nm)
-            & (thickness_nm[search_min0:search_max] <= hi_nm)
-        )[0]
-        local = [
-            int(i)
-            for i in inside
-            if 0 < i < seg.size - 1 and seg[i] > seg[i - 1] and seg[i] > seg[i + 1]
-        ]
-        ranked = sorted(local, key=lambda i: -float(seg[i]))
-        best = float(seg[ranked[0]]) if ranked else 0.0
-        runner = float(seg[ranked[1]]) if len(ranked) > 1 else 0.0
-        floor_level = float(np.median(seg[inside])) if inside.size else 0.0
-        if not ranked or best < 4.0 * floor_level or best < 1.5 * runner or best < 0.2 * peak_val:
-            raise ValueError(
-                "no FFT peak inside the resolvable range stands out: the strongest peak "
-                f"({t_nm:.3g} nm) is outside it and the peaks inside are under a fifth of its "
-                "height (a decaying reflectivity curve needs the Reflectivity FFT tool, which "
-                "divides out the Q^-4 decay). Nothing was reported."
-            )
-        peak_rel = ranked[0]
-        peak_val = best
-        peak_idx = peak_rel + search_min0
-        t_nm = float(thickness_nm[peak_idx])
+    check_persistence(sig, t_nm)
+    if 0 < peak_idx < f.size - 1:  # parabolic refinement of the peak position
+        den = float(f[peak_idx - 1] - 2.0 * f[peak_idx] + f[peak_idx + 1])
+        if den != 0.0:
+            shift = 0.5 * float(f[peak_idx - 1] - f[peak_idx + 1]) / den
+            t_nm += shift * float(thickness_nm[1] - thickness_nm[0])
     limits = check_thickness_limits(t_nm, q_sorted, "the strongest FFT peak, a thickness of")
+    search_max = int(np.nonzero(thickness_nm <= top_nm)[0][-1]) + 1
 
     # Uncertainty from the FFT-peak FWHM (searched over the FULL half-spectrum
     # like MATLAB, not just the restricted range).
@@ -204,7 +168,9 @@ def fft_thickness(
         "wavelength_a": wavelength_a,
         "x_axis": x_axis,
         "two_theta_range": [lo, hi],
-        "skipped_peaks": skipped,
+        "skipped_peaks": [],
+        "peak_to_floor": peak_to_floor,
+        "bragg_peaks_q": sig.bragg_q,
         **limits,
         "fft_magnitude": f[:search_max].tolist(),
         "thickness_axis": thickness_nm[:search_max].tolist(),

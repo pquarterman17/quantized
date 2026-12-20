@@ -38,6 +38,8 @@ export interface FftThicknessResult {
   /** The thickness range the Q span and step can resolve: 2π/ΔQ_range and π/dQ. */
   min_resolvable_nm?: number;
   max_resolvable_nm?: number;
+  /** The FFT peak's height over the median of the searched spectrum (>= 7 is required). */
+  peak_to_floor?: number;
   fft_magnitude: number[];
   thickness_axis: number[];
   n_points: number;

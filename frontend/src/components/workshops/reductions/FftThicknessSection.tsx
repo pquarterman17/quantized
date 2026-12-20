@@ -147,6 +147,7 @@ export default function FftThicknessSection() {
               ...(result.min_resolvable_nm == null || result.max_resolvable_nm == null
                 ? []
                 : [["Resolvable range", `${fmt(result.min_resolvable_nm)} to ${fmt(result.max_resolvable_nm)} nm (2π/Q range to π/dQ)`]]),
+              ...(result.peak_to_floor == null ? [] : [["Peak over spectrum", `${fmt(result.peak_to_floor)} times (7 or more is required)`]]),
               ["Points used", String(result.n_points)],
             ]}
           />
