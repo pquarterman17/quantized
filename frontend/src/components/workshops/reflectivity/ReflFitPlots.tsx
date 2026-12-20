@@ -27,10 +27,10 @@ export default function ReflFitPlots({ curves, weighting }: { curves: CurvesLike
   if (!panels.reflectivity && !panels.sld) return null;
   return (
     <div aria-label="fit plots" style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 10 }}>
-      {panels.reflectivity && <FitPlot payload={panels.reflectivity} label="data and model" height={170} yLog link={link} />}
+      {panels.reflectivity && <FitPlot payload={panels.reflectivity} label="data and model" height={170} yLog link={link} compact />}
       {panels.residual ? (
         <>
-          <FitPlot payload={panels.residual} label="residuals" height={100} refLines={ZERO} link={link} />
+          <FitPlot payload={panels.residual} label="residuals" height={120} refLines={ZERO} link={link} compact />
           <div className="qzk-ds-meta" style={NOTE}>
             Residual = {RESIDUAL_MEANING[weighting]}; zooming Q in either panel zooms both.
           </div>
@@ -42,7 +42,7 @@ export default function ReflFitPlots({ curves, weighting }: { curves: CurvesLike
           </div>
         )
       )}
-      {panels.sld && <FitPlot payload={panels.sld} label="SLD profile" height={130} />}
+      {panels.sld && <FitPlot payload={panels.sld} label="SLD profile" height={130} compact />}
     </div>
   );
 }

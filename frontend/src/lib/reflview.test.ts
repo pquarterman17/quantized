@@ -42,6 +42,8 @@ describe("classification", () => {
   it("recognizes an SLD profile (rho)", () => {
     expect(isProfile(profileDs)).toBe(true);
     expect(isProfile(reflDs)).toBe(false);
+    // A layer table lists rho too, one row per layer: not a depth profile.
+    for (const x of ["Layer", "thickness"]) expect(isProfile({ ...profileDs, metadata: { x_column_name: x } })).toBe(false);
   });
 });
 

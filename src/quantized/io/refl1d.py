@@ -2,7 +2,8 @@
 
 Port of MATLAB parser.importRefl1dDat. ``#``-prefixed header with optional
 ``key: value`` metadata lines and one column-name line ("z (A) rho (1e-6/A2)
-..."); first column -> time, the rest -> values.
+..."); first column -> time, the rest -> values. A layer table (``*-slabs.dat``)
+has no axis column: its rows are numbered and every column is kept as a value.
 """
 
 from __future__ import annotations
@@ -119,6 +120,16 @@ def import_refl1d_dat(filepath: str | Path) -> DataStruct:
         labels_all = [f"Col{j + 1}" for j in range(n_cols)]
         units_all = [""] * n_cols
 
+    if labels_all[0] == "thickness":
+        # A layer table. Thickness is a property of a layer, not an axis: it
+        # repeats and is not sorted, so curves against it mean nothing.
+        labels_all, units_all = ["Layer", *labels_all], ["", *units_all]
+        matrix = np.column_stack([np.arange(1.0, matrix.shape[0] + 1.0), matrix])
+        n_cols += 1
+        layer_table = {"default_trace": "Scatter"}
+    else:
+        layer_table = {}
+
     header_units = units_all
     units_all = [angstrom_unit(u) for u in units_all]
     metadata: dict[str, Any] = {
@@ -127,6 +138,7 @@ def import_refl1d_dat(filepath: str | Path) -> DataStruct:
         "x_column_name": labels_all[0],
         "x_column_unit": units_all[0],
         "header_units": header_units,  # the header's ASCII; units_all spell Å
+        **layer_table,
         **header_meta,
     }
     if labels_all[0] == "Q":
