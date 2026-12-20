@@ -17,6 +17,7 @@ from matplotlib.colors import to_rgba
 
 from quantized.calc.axis_breaks import apply_y_breaks
 from quantized.calc.figure_hist_opts import draw_extras, uses_options
+from quantized.calc.figure_legend_name import plain_legend
 from quantized.calc.statplots import histogram as _histogram
 from quantized.calc.statplots import histogram_multi
 from quantized.calc.statplots_breaks import breaks_apply
@@ -89,7 +90,7 @@ def draw_histogram_multi(
     if uses_options(o):
         draw_extras(ax, h, labels, colors, o, line_width)
     elif len(h["series"]) > 1 and o.get("legend", True):
-        ax.legend()
+        plain_legend(ax)
     breaks = (opts or {}).get("breaks")
     if breaks:
         if not breaks_apply("histogram", {"series": len(h["series"]), "fit": False}):

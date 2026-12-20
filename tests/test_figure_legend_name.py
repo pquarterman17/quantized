@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -81,3 +82,51 @@ def test_facets_polar_and_bars_print_the_name_as_typed() -> None:
     for fig, *_ in caps:
         texts = fig.axes[0].get_legend().get_texts()
         assert [t.get_text() for t in texts] == ["_raw", "M"]
+
+
+ROWS = [[0.2, 0.3, 0.5], [0.4, 0.3, 0.3], [0.6, 0.2, 0.2]]
+VALUES = [[1.0, 2.0, 2.5, 3.0, 4.0], [2.0, 3.0, 3.5, 4.0, 6.0]]
+
+
+def _drawn(draw: Callable[[], Any]) -> list[str]:
+    with to.capture() as caps:
+        assert draw()
+    fig = caps[-1][0]
+    found = [*fig.legends, *(ax.get_legend() for ax in fig.axes if ax.get_legend())]
+    return [t.get_text() for leg in found for t in leg.get_texts()]
+
+
+@pytest.mark.parametrize(
+    ("kind", "kw"),
+    [
+        ("histogram", {}),
+        ("histogram", {"dist2": {"cumulative": True}}),
+        ("cdf", {}),
+    ],
+)
+def test_statistics_plots_list_it(kind: str, kw: dict[str, Any]) -> None:
+    from quantized.calc.figure_statplots import render_statplot_figure
+
+    names = _drawn(
+        lambda: render_statplot_figure(kind, VALUES, labels=["_raw", "M"], fmt="png", **kw)
+    )
+    assert names[:2] == ["_raw", "M"]
+
+
+def test_ternary_lines_list_it_and_not_a_line_without_a_name() -> None:
+    from quantized.calc.figure_ternary_paths import render_ternary_line_figure
+
+    series = [("_raw", ROWS), ("", ROWS[::-1]), ("M", ROWS[:2])]
+    assert _drawn(lambda: render_ternary_line_figure(series, fmt="png")) == ["_raw", "M"]
+
+
+def test_the_side_legend_of_radar_and_smith_charts_lists_it() -> None:
+    from quantized.calc.figure_side_legend import side_legend_layout
+
+    with render_scope():
+        fig = new_figure(figsize=(6, 4), dpi=100)
+        ax = fig.add_subplot()
+        for name in ("_raw", "M"):
+            ax.plot(X, X, label=name)
+        side_legend_layout(fig, ax, frameon=False, fontsize=9)
+        assert [t.get_text() for t in fig.legends[0].get_texts()] == ["_raw", "M"]

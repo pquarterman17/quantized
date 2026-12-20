@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from quantized.calc.figure_legend_name import plain_legend
 from quantized.calc.figure_rug import draw_rug
 from quantized.calc.statplots_cdf import cdf_geometry, cdf_series
 
@@ -52,5 +53,5 @@ def draw_cdf(
     ax.set_xlim(*geo["domain"])
     ax.set_ylim(0.0, geo["y_max"])
     if many:
-        ax.legend()
+        plain_legend(ax)
     draw_rug(ax, data, colors, rug)
