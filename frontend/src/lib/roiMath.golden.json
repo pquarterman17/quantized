@@ -8148,7 +8148,7 @@
           "N points"
         ],
         "units": [
-          "counts",
+          "counts, summed over the strip",
           ""
         ],
         "metadata": {
@@ -8158,6 +8158,9 @@
           "x_column_unit": "deg",
           "cut_label": "Box x=[59, 63] y=[29, 31] sum\u2192x",
           "is2D": false,
+          "default_value_channels": [
+            0
+          ],
           "cut_kind": "box",
           "roi": [
             59.0,
@@ -8296,7 +8299,7 @@
           "N points"
         ],
         "units": [
-          "counts",
+          "counts, mean over the strip",
           ""
         ],
         "metadata": {
@@ -8306,6 +8309,9 @@
           "x_column_unit": "deg",
           "cut_label": "Box x=[59, 63] y=[29, 31] mean\u2192x",
           "is2D": false,
+          "default_value_channels": [
+            0
+          ],
           "cut_kind": "box",
           "roi": [
             59.0,
@@ -8404,7 +8410,7 @@
           "N points"
         ],
         "units": [
-          "counts",
+          "counts, highest in the strip",
           ""
         ],
         "metadata": {
@@ -8414,6 +8420,9 @@
           "x_column_unit": "deg",
           "cut_label": "Box x=[59, 63] y=[29, 31] max\u2192y",
           "is2D": false,
+          "default_value_channels": [
+            0
+          ],
           "cut_kind": "box",
           "roi": [
             59.0,
@@ -8513,7 +8522,7 @@
           "N points"
         ],
         "units": [
-          "counts",
+          "counts, summed over the strip",
           ""
         ],
         "metadata": {
@@ -8523,6 +8532,9 @@
           "x_column_unit": "Ang^-1",
           "cut_label": "Box x=[-0.3378, 0.2622] y=[3.838, 4.438] sum\u2192x",
           "is2D": false,
+          "default_value_channels": [
+            0
+          ],
           "cut_kind": "box",
           "roi": [
             -0.337818714196169,
@@ -8587,7 +8599,7 @@
           "N points"
         ],
         "units": [
-          "counts",
+          "counts, mean over the strip",
           ""
         ],
         "metadata": {
@@ -8597,6 +8609,9 @@
           "x_column_unit": "Ang^-1",
           "cut_label": "Box x=[-0.3378, 0.2622] y=[3.838, 4.438] mean\u2192y",
           "is2D": false,
+          "default_value_channels": [
+            0
+          ],
           "cut_kind": "box",
           "roi": [
             -0.337818714196169,
@@ -8629,16 +8644,16 @@
       },
       "output": {
         "time": [
-          59.2,
-          59.599999999999994,
-          60.0,
-          60.400000000000006,
-          60.8,
-          61.2,
-          61.599999999999994,
-          62.0,
-          62.400000000000006,
-          62.8
+          -1.7999999999999972,
+          -1.4000000000000057,
+          -1.0,
+          -0.5999999999999943,
+          -0.20000000000000284,
+          0.20000000000000284,
+          0.5999999999999943,
+          1.0,
+          1.4000000000000057,
+          1.7999999999999972
         ],
         "values": [
           [
@@ -8687,16 +8702,19 @@
           "N points"
         ],
         "units": [
-          "counts",
+          "counts, summed over the strip",
           ""
         ],
         "metadata": {
           "source": "tests/fixtures/synthetic_rsm.py::make_synthetic_rsm",
           "parser_name": "box_cut",
-          "x_column_name": "2Theta",
+          "x_column_name": "Distance along the cut",
           "x_column_unit": "deg",
           "cut_label": "Box x=[59, 63] y=[29, 31] sum\u2192x @25 deg",
           "is2D": false,
+          "default_value_channels": [
+            0
+          ],
           "cut_kind": "box",
           "roi": [
             59.0,
@@ -8709,7 +8727,11 @@
           "collapse": "x",
           "angle": 25.0,
           "wrap": null,
-          "n_bins_or_lines": 10
+          "n_bins_or_lines": 10,
+          "cut_centre": [
+            61.0,
+            30.0
+          ]
         }
       }
     },
@@ -8777,7 +8799,7 @@
           "N points"
         ],
         "units": [
-          "counts",
+          "counts, summed over the strip",
           ""
         ],
         "metadata": {
@@ -8787,6 +8809,9 @@
           "x_column_unit": "deg",
           "cut_label": "Box x=[0, 5] y=[350, 10] sum\u2192x wrap=y",
           "is2D": false,
+          "default_value_channels": [
+            0
+          ],
           "cut_kind": "box",
           "roi": [
             0.0,
