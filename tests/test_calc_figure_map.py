@@ -495,4 +495,7 @@ def test_peak_markers_are_drawn_in_the_vector_figure_too() -> None:
     assert [ln.get_marker() for ln in ax.lines] == ["+"]
     note = next(t for t in ax.texts if t.get_text() == "substrate")
     assert note.get_ha() == "right"  # near the right edge the name goes left, off the colour bar
+    ax.set_xlim(10, 0)  # a reversed axis: x = 9.5 now stands at the LEFT edge
+    draw_marks(ax, [], [{"x": 9.5, "y": 5.0, "text": "film", "marker": True}], 10.0)
+    assert next(t for t in ax.texts if t.get_text() == "film").get_ha() == "left"
     plt.close(fig)

@@ -45,8 +45,9 @@ def _draw_peak(ax: Any, x: float, y: float, text: str, size: float, halo: list[A
     ax.plot([x], [y], marker="+", ms=9, mew=1.4, color="white", ls="none", path_effects=halo)
     x0, x1 = ax.get_xlim()
     y0, y1 = ax.get_ylim()
-    right = (x - min(x0, x1)) / (abs(x1 - x0) or 1.0) < 0.75
-    top = (y - min(y0, y1)) / (abs(y1 - y0) or 1.0) < 0.9
+    # Signed, so a reversed axis is read as it is drawn.
+    right = (x - x0) / ((x1 - x0) or 1.0) < 0.75
+    top = (y - y0) / ((y1 - y0) or 1.0) < 0.9
     ax.annotate(
         safe_mathtext_label(text), (x, y), xytext=(6 if right else -6, 4 if top else -4),
         textcoords="offset points", ha="left" if right else "right", va="bottom" if top else "top",
