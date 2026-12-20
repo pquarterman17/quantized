@@ -228,9 +228,31 @@ def test_wavenumber_and_shift_spectra_hint_a_reversed_x(
     assert stamp_technique(ds, parser).metadata.get("x_reversed", False) is expected
 
 
+@pytest.mark.parametrize(
+    ("key", "kind", "x_name", "x_unit", "expected"),
+    [
+        ("data_type", "NMR SPECTRUM", "Frequency", "Hz", True),
+        ("experiment_type", "NMR Spectrum or FID", "Frequency", "kHz", True),
+        ("data_type", "NMR FID", "Time", "s", False),
+        ("experiment_type", "General SPC", "Frequency", "Hz", False),
+    ],
+)
+def test_an_nmr_spectrum_on_a_frequency_axis_hints_a_reversed_x(
+    key: str, kind: str, x_name: str, x_unit: str, expected: bool
+) -> None:
+    def parser(path: Path) -> DataStruct:  # pragma: no cover - never invoked
+        raise NotImplementedError(str(path))
+
+    ds = _tiny_ds({
+        "parser_name": "import_jcamp", key: kind, "x_column_name": x_name, "x_column_unit": x_unit,
+    })
+    assert stamp_technique(ds, parser).metadata.get("x_reversed", False) is expected
+
+
 @pytest.mark.realdata
 def test_real_ftir_files_hint_a_reversed_x(corpus_dir: Path) -> None:
     for rel in ("jcamp/ir/benzene.jdx", "spc/spectroscopy/rohanisaac_ftir.spc"):
         assert import_auto(corpus_dir / rel).metadata["x_reversed"] is True
+    assert import_auto(corpus_dir / "jcamp/torture/sqzdec1.jdx").metadata["x_reversed"] is True
     raman = import_auto(corpus_dir / "spc/spectroscopy/rohanisaac_raman.spc")
     assert "x_reversed" not in raman.metadata
