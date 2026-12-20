@@ -7,7 +7,8 @@ import { lookWithoutRows } from "./graphFormatExtras";
 import { familyStack, legendColumnSizes, legendLookCss } from "./legendLookCss";
 import { legendLookWire } from "./legendLookWire";
 import { legendAutoText, legendRowLeftOut, legendRowOrder, readLegendLook } from "./legendLookRead";
-import { defaultPlotView, sanitizePlotView } from "./plotview";
+import { defaultPlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import { textFontsWire } from "./exportAxisTitles";
 import { loadMarks } from "./marksLoader";
 

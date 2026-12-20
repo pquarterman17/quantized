@@ -10,7 +10,6 @@ import {
   folderPath,
   folderPathLabel,
   isSelfOrDescendant,
-  migrateGroupsToFolders,
   moveDatasetToFolder,
   moveFolder,
   pruneOrphans,
@@ -22,6 +21,7 @@ import {
   subtreeIds,
   updateFolder,
 } from "./foldertree";
+import { migrateGroupsToFolders } from "./foldertreeMigrate";
 import type { Dataset, FolderNode } from "./types";
 
 // Minimal dataset — only the fields the tree touches (id, folderId, order).
