@@ -6,6 +6,7 @@ import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import {
   hysteresisTrendCandidates,
 } from "../../../lib/hysteresisTrend";
+import { HYSTERESIS_COLUMNS, hysteresisColumnValues } from "../../../lib/hysteresisLoopRows";
 import { detectMagXKind, magXAxis } from "../../../lib/magDataKind";
 import { ownXKey } from "../../../lib/perSeriesX";
 import type { CalcResult, Dataset } from "../../../lib/types";
@@ -78,8 +79,8 @@ export default function HysteresisBatchSection() {
     if (pairs.x.length < 20) {
       throw new Error(`Only ${pairs.x.length} finite field/moment pairs remain; hysteresis analysis needs at least 20.`);
     }
-    const result = await hysteresisAnalysis({ h: pairs.x, m: pairs.y });
     const hUnit = axis.unit;
+    const result = await hysteresisAnalysis({ h: pairs.x, m: pairs.y, field_unit: hUnit });
     const mUnit = dataset.data.units[input.yKey] ?? "";
     const sfd = result.SFD && typeof result.SFD === "object"
       ? result.SFD as Record<string, unknown>
@@ -94,11 +95,10 @@ export default function HysteresisBatchSection() {
     return {
       values: [
         ...(axisEnabled ? [trendValueById[dataset.id]] : []),
-        metric(result, "HcMean"), hUnit || null,
-        metric(result, "MrMean"), metric(result, "MsMean"), mUnit || null,
-        metric(result, "squareness"), metric(result, "loopArea"),
-        hUnit && mUnit ? `${hUnit}·${mUnit}` : null,
-        peakH,
+        ...hysteresisColumnValues({
+          hc: metric(result, "HcMean"), shift: metric(result, "HShift"), mr: metric(result, "MrMean"), ms: metric(result, "MsMean"),
+          vshift: metric(result, "MShift"), squareness: metric(result, "squareness"), area: metric(result, "loopArea"), peakH,
+        }, hUnit, mUnit),
       ],
       warnings,
     };
@@ -146,11 +146,7 @@ export default function HysteresisBatchSection() {
         const input = hysteresisInputs(dataset, selection.xKey, selection.yKeys, null, selection);
         return input.ok ? ownXKey(dataset, selection.xKey, input.yKey) : undefined;
       }}
-      summaryColumns={[
-        ...(axisEnabled ? [seriesColumn] : []),
-        "Mean |Hc|", "H unit", "Mean |Mr|", "Mean |Ms|", "M unit",
-        "Squareness", "Loop area", "Area unit", "SFD peak H",
-      ]}
+      summaryColumns={[...(axisEnabled ? [seriesColumn] : []), ...HYSTERESIS_COLUMNS]}
       resultParameters={axisEnabled ? {
         hysteresisTrend: {
           label: axisLabel.trim(), unit: axisUnit.trim(), column: seriesColumn,

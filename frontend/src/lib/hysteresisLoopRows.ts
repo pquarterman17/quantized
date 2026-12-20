@@ -39,10 +39,58 @@ export function loopLabel(loop: HysteresisLoopEntry, units: Readonly<Record<stri
   return loop.cycle > 0 ? `Loop ${loop.cycle}` : `Loop ${loop.index + 1}`;
 }
 
-/** The cells of one loop's table row after its label: Hc, Mr, Ms, squareness, loop area, then its notes. */
+/** The numeric level of each loop (the temperature it was measured at, or the cycle number), so Hc, Mr and Ms plot
+ *  against it directly. `null` when the loops carry no level. Named like the label: "Temperature (K)". */
+export function loopLevel(
+  loops: readonly HysteresisLoopEntry[], units: Readonly<Record<string, string>>,
+): { name: string; unit: string; label: string; values: number[] } | null {
+  const name = Object.keys(loops[0]?.held ?? {})[0];
+  if (name !== undefined && loops.every((loop) => Number.isFinite(loop.held[name]))) {
+    const unit = units[name] ?? "";
+    return { name, unit, label: unit ? `${name} (${unit})` : name, values: loops.map((loop) => loop.held[name]!) };
+  }
+  if (loops.length > 1 && loops.every((loop) => loop.cycle > 0)) return { name: "Cycle", unit: "", label: "Cycle", values: loops.map((loop) => loop.cycle) };
+  return null;
+}
+
+const SAID = /interpolated between|cannot be told|too (high|low)|one side only/;
+
+/** The cells of one loop's table row after its label: Hc, loop shift, Mr, Ms, squareness, loop area, then its notes. */
 export function loopCells(loop: HysteresisLoopEntry): (number | string | null)[] {
   const s = loop.summary;
-  if (!s) return [null, null, null, null, null, loop.error ?? ""];
-  const notes = [...(s.tailsOpen ? ["still open at the field ends"] : []), ...(s.backgroundSlope != null ? ["linear background not removed"] : [])];
-  return [s.HcMean, s.MrMean, s.MsMean, s.squareness, s.loopArea, notes.join("; ")];
+  if (!s) return [null, null, null, null, null, null, loop.error ?? ""];
+  const notes = [
+    ...(s.tailsOpen ? ["still open at the field ends"] : []),
+    ...(s.backgroundSlope != null ? ["linear background not removed"] : []),
+    ...s.warnings.filter((w) => SAID.test(w)),
+  ];
+  return [s.HcMean, s.HShift ?? null, s.MrMean, s.MsMean, s.squareness, s.loopArea, notes.join("; ")];
+}
+
+/** The saved comparison table's result columns, in order. The same names for a worksheet batch, a By run and a loop
+ *  table, so one set of trend figures reads them all (`hysteresisTrend.ts`). */
+export const HYSTERESIS_COLUMNS = [
+  "Hc", "Loop shift", "H unit", "Mr", "Ms", "Vertical shift", "M unit", "Squareness", "Loop area", "Area unit", "SFD peak H",
+] as const;
+
+export interface HysteresisMetrics {
+  hc: number | null; shift: number | null; mr: number | null; ms: number | null; vshift: number | null;
+  squareness: number | null; area: number | null; peakH: number | null;
+}
+
+/** One row of `HYSTERESIS_COLUMNS`. */
+export function hysteresisColumnValues(m: HysteresisMetrics, hUnit: string, mUnit: string): (number | string | null)[] {
+  return [
+    m.hc, m.shift, hUnit || null, m.mr, m.ms, m.vshift, mUnit || null, m.squareness, m.area,
+    hUnit && mUnit ? `${hUnit}·${mUnit}` : null, m.peakH,
+  ];
+}
+
+/** The metrics of a loop's summary (all null when the loop could not be analysed). */
+export function summaryMetrics(loop: HysteresisLoopEntry): HysteresisMetrics {
+  const s = loop.summary;
+  return {
+    hc: s?.HcMean ?? null, shift: s?.HShift ?? null, mr: s?.MrMean ?? null, ms: s?.MsMean ?? null, vshift: s?.MShift ?? null,
+    squareness: s?.squareness ?? null, area: s?.loopArea ?? null, peakH: s?.SFD.peakH ?? null,
+  };
 }

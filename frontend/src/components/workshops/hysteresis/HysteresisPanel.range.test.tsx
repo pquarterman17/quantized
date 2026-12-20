@@ -18,13 +18,16 @@ vi.mock("../../../lib/api/magnetometry", () => ({ hysteresisAnalysis: vi.fn(), h
 const HY = fixture.hysteresis;
 const header = () => screen.getByTestId("hysteresis-range");
 const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
-const sent = () => vi.mocked(hysteresisAnalysis).mock.calls.at(-1)![0] as { h: number[]; m: number[] };
+const sent = () => {
+  const { h, m } = vi.mocked(hysteresisAnalysis).mock.calls.at(-1)![0];
+  return { h, m };
+};
 const rows = (from: number, to: number) => ({ h: HY.h.slice(from, to + 1), m: HY.m.slice(from, to + 1) });
 
 async function shown() {
   render(<HysteresisPanel />);
   await screen.findByTestId("hysteresis-range");
-  await screen.findByText("Hc (mean)");
+  await screen.findByText("Hc");
 }
 
 beforeEach(() => {
@@ -87,7 +90,7 @@ describe("Hysteresis over a chosen range", () => {
     type("Row to", "41");
     await screen.findByText(/The hysteresis range leaves the descending branch of the loop/);
     expect(hysteresisAnalysis).not.toHaveBeenCalled();
-    expect(screen.queryByText("Hc (mean)")).toBeNull();
+    expect(screen.queryByText("Hc")).toBeNull();
   });
 
   it("refuses a range with too few points", async () => {
@@ -145,7 +148,7 @@ describe("Hysteresis over a chosen range", () => {
     const calls = vi.mocked(hysteresisAnalysis).mock.calls.length;
     act(() => { seedAnalysisSelection("curvefit", "tool-default"); }); // another tool takes the shared slot
     expect(header()).toHaveTextContent("Hysteresis range: X -1000 – 1000");
-    expect(screen.getByText("Hc (mean)")).toBeInTheDocument();
+    expect(screen.getByText("Hc")).toBeInTheDocument();
     expect(vi.mocked(hysteresisAnalysis).mock.calls.length).toBe(calls);
   });
 });

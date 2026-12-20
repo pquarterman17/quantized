@@ -138,8 +138,11 @@ interface MetricGroup {
 }
 
 const METRIC_GROUPS: readonly MetricGroup[] = [
-  { key: "fields", title: "Hysteresis fields", metrics: ["Mean |Hc|", "SFD peak H"], unitColumn: "H unit" },
-  { key: "moments", title: "Magnetic response", metrics: ["Mean |Mr|", "Mean |Ms|"], unitColumn: "M unit" },
+  // "Mean |Hc|" and friends: the names saved results carried before Hc became half the crossing distance.
+  { key: "fields", title: "Coercivity and loop shift", metrics: ["Hc", "Mean |Hc|", "Loop shift"], unitColumn: "H unit" },
+  { key: "peak", title: "Switching-field peak", metrics: ["SFD peak H"], unitColumn: "H unit" },
+  { key: "moments", title: "Magnetic response", metrics: ["Mr", "Ms", "Mean |Mr|", "Mean |Ms|"], unitColumn: "M unit" },
+  { key: "vshift", title: "Vertical shift", metrics: ["Vertical shift"], unitColumn: "M unit" },
   { key: "squareness", title: "Squareness", metrics: ["Squareness"], unitColumn: null },
   { key: "loop-area", title: "Loop area", metrics: ["Loop area"], unitColumn: "Area unit" },
 ];

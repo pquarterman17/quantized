@@ -26,6 +26,7 @@ import {
   resolveCurrentRequest,
   resolvedSourceStillCurrent,
 } from "./useMagTools";
+import { curieWeissHeaderDefaults, curieWeissHeaderNote } from "./curieWeissHeader";
 import { magColumns, resolveMagInputs } from "./magInputs";
 import { magChannelsExtra } from "./magReopen";
 import { seedChoice, seedNumber, useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
@@ -41,6 +42,10 @@ interface FitReadout {
   moment: number | null;
   r2: number | null;
   nFit: number;
+  /** Errors from the fit's covariance, and the temperature-independent term when it was fitted. */
+  thetaErr: number | null;
+  curieErr: number | null;
+  chi0: number | null;
   /** Cautions about the RESULT (something the user should act on or doubt). */
   warning: string | null;
   /** How the fit treated its inputs: true and recorded, but not a caution (neutral text). */
@@ -49,7 +54,7 @@ interface FitReadout {
 }
 
 const EMPTY: FitReadout = {
-  owners: [], theta: null, curie: null, moment: null, r2: null, nFit: 0,
+  owners: [], theta: null, curie: null, moment: null, r2: null, nFit: 0, thetaErr: null, curieErr: null, chi0: null,
   warning: null, notes: null, error: null,
 };
 
@@ -115,6 +120,8 @@ export function useCurieWeiss() {
   const [molarMass, setMolarMass] = useState(() => seedNumber(seed?.["molarMass"], 0));
   const [fitMin, setFitMin] = useState(() => seedNumber(seed?.["fitMin"], 0));
   const [fitMax, setFitMax] = useState(() => seedNumber(seed?.["fitMax"], 0));
+  // Off by default, so a saved result and a plain 1/chi fit read as they always did.
+  const [includeChi0, setIncludeChi0] = useState(() => seed?.["includeChi0"] === true);
   const [seedProblem, setSeedProblem] = useState<string | null>(() =>
     seed && (typeof seed["basisChoice"] !== "string" || !BASIS_CHOICES.includes(seed["basisChoice"] as CurieWeissBasisChoice))
       ? "The recorded response basis is not one this version knows, so it starts as Auto-detect. Replace is off until you choose it." : null);
@@ -135,13 +142,30 @@ export function useCurieWeiss() {
   );
   const holdSeedRef = useRef(holdSeed);
   holdSeedRef.current = holdSeed;
+  // What the file's header states (sample mass, molar mass, the field reading): defaults the user can overwrite.
+  const header = useMemo(
+    () => (active ? curieWeissHeaderDefaults(active.data, yKey, (active.errorRoles ?? []).map((r) => r.channel)) : null),
+    [active, yKey],
+  );
+  const headerKey = JSON.stringify(header);
+  const lastSheet = useRef<string | null>(null);
+  const sampleMassRef = useRef(sampleMass);
+  sampleMassRef.current = sampleMass;
+  const molarMassRef = useRef(molarMass);
+  molarMassRef.current = molarMass;
   useEffect(() => {
     // A reopen's recorded range and field column, not the defaults, until the source or plot changes.
     if (holdSeedRef.current()) return;
     setFitMin(sourceRange[0]);
     setFitMax(sourceRange[1]);
-    setFieldKeyState(null);
-  }, [active?.id, xKey, yKey, sourceRange]);
+    setFieldKeyState(header?.fieldIndex ?? null);
+    // A new worksheet takes its header's masses; on the same one a value the user typed stays.
+    const fresh = lastSheet.current !== (active?.id ?? null);
+    lastSheet.current = active?.id ?? null;
+    if (header?.massMg != null && (fresh || sampleMassRef.current <= 0)) { setSampleMass(header.massMg); setMassUnit("mg"); }
+    if (header?.molarMass != null && (fresh || molarMassRef.current <= 0)) setMolarMass(header.molarMass);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `header` is carried by `headerKey`
+  }, [active?.id, xKey, yKey, sourceRange, headerKey]);
 
   const fields = active ? fieldColumns(active.data, yKey, (active.errorRoles ?? []).map((r) => r.channel)) : [];
   // A recorded applied-field column that is gone is not swapped for another one.
@@ -150,10 +174,13 @@ export function useCurieWeiss() {
   useReplaceLayoutBlock(CURIE_WEISS_PRODUCER.id, active?.id, null, seedProblem ?? fieldGone);
   const selectedField = fields.find((field) => field.index === fieldKey) ??
     (fieldKey == null && fields.length === 1 ? fields[0] : null);
+  const headerNote = header
+    ? curieWeissHeaderNote(header, { massMg: massUnit === "mg" ? sampleMass : -1, molarMass, fieldIndex: selectedField?.index ?? null })
+    : "";
   const basis = active ? responseBasis(basisChoice, active.data.units[yKey] ?? "") : null;
   const sampleMassG = massInGrams(sampleMass, massUnit) ?? 0;
-  const paramsRef = useRef({ basisChoice, fieldKey, sampleMassG, molarMass, fitMin, fitMax });
-  paramsRef.current = { basisChoice, fieldKey, sampleMassG, molarMass, fitMin, fitMax };
+  const paramsRef = useRef({ basisChoice, fieldKey, sampleMassG, molarMass, fitMin, fitMax, includeChi0 });
+  paramsRef.current = { basisChoice, fieldKey, sampleMassG, molarMass, fitMin, fitMax, includeChi0 };
   const problem = curieWeissProblem(
     active, xKey, yKey, basisChoice, sampleMassG, molarMass, fitMin, fitMax,
     selectedField?.index ?? null,
@@ -172,7 +199,7 @@ export function useCurieWeiss() {
   const liveKey = JSON.stringify([
     datasetInputsToken(datasets.find((d) => d.id === sourceId)),
     onSource ? [xKey, yKey] : null,
-    basisChoice, fieldKey, sampleMassG, molarMass, fitMin, fitMax,
+    basisChoice, fieldKey, sampleMassG, molarMass, fitMin, fitMax, includeChi0,
   ]);
   const stamp = useRunStamp(liveKey);
   const stale = onSource && visible.theta != null && stamp.stale;
@@ -196,7 +223,7 @@ export function useCurieWeiss() {
       const launchKey = JSON.stringify([
         datasetInputsToken(currentRequestDataset(dataset.id)),
         [request.xKey, magColumns(dataset, request.xKey, request.yKeys, request.seriesOrder).yKey],
-        runParams.basisChoice, runParams.fieldKey, runParams.sampleMassG, runParams.molarMass, runParams.fitMin, runParams.fitMax,
+        runParams.basisChoice, runParams.fieldKey, runParams.sampleMassG, runParams.molarMass, runParams.fitMin, runParams.fitMax, runParams.includeChi0,
       ]);
       const sourceRowState = rowStateIdentity(dataset);
       // Both reads go through the shared resolver: the analysis view the fit
@@ -288,6 +315,7 @@ export function useCurieWeiss() {
         molar_mass_g_mol: currentBasis === "molar_susceptibility" ? null : runParams.molarMass,
         response_errors: responseErrors,
         ...(fieldErrors.length ? { field_errors: fieldErrors } : {}),
+        ...(runParams.includeChi0 ? { include_chi0: true } : {}),
       });
       if (!resolvedSourceStillCurrent(request, dataset.data)) return;
       const liveDataset = currentRequestDataset(dataset.id);
@@ -354,9 +382,13 @@ export function useCurieWeiss() {
             mu_eff_mu_b: result.mu_eff,
             r2: result.r2,
             n_fit: result.n_fit,
+            theta_cw_err_k: result.theta_err ?? null,
+            curie_constant_err: result.C_err ?? null,
+            chi0_emu_per_mol_oe: result.chi0_used ? result.chi0 ?? null : null,
+            chi0_err: result.chi0_used ? result.chi0_err ?? null : null,
             field_and_sample_quantities_treated_exact: currentBasis !== "molar_susceptibility" && !fieldRoles.length,
             field_uncertainty_propagated: fieldRoles.length > 0,
-            fit_weighting: "unweighted",
+            fit_weighting: result.chi0_used ? "relative (equal percent error in chi)" : "unweighted",
           },
         },
       };
@@ -384,7 +416,9 @@ export function useCurieWeiss() {
       if (keep.length < current.x.length) notes.push(`${current.x.length - keep.length} incomplete analysis rows remain gaps.`);
       if (result.excluded_nonpositive) warnings.push(`${result.excluded_nonpositive} non-positive susceptibility rows were excluded.`);
       if (result.range_note) (result.range_note.includes("not Curie-Weiss values") ? warnings : notes).push(result.range_note);
-      if (roles.length) notes.push("Response errors are shown but the linear fit is unweighted.");
+      if (result.curvature_note) warnings.push(result.curvature_note);
+      if (result.chi0_used) notes.push("Fitted C / (T - theta) + chi0 with equal percent weight on chi.");
+      else if (roles.length) notes.push("Response errors are shown but the linear fit is unweighted.");
       if ((dataset.errorRoles ?? []).some((role) => role.axis === "x" && role.target === -1)) {
         notes.push("Temperature uncertainty is not used by this ordinary least-squares fit.");
       }
@@ -399,6 +433,7 @@ export function useCurieWeiss() {
       setReadout({
         owners: [...owners, outcome.outputId], theta: result.theta_cw, curie: result.C,
         moment: result.mu_eff, r2: result.r2, nFit: result.n_fit,
+        thetaErr: result.theta_err ?? null, curieErr: result.C_err ?? null, chi0: result.chi0_used ? result.chi0 ?? null : null,
         warning: warnings.length ? warnings.join(" ") : null, notes: notes.length ? notes.join(" ") : null, error: null,
       });
     } catch (error) {
@@ -413,9 +448,10 @@ export function useCurieWeiss() {
     active, yKey, fields, selectedField, fieldKey, setFieldKey,
     basisChoice, setBasisChoice, basis: basis as CurieWeissResponseBasis | null,
     sampleMass, setSampleMass, massUnit, setMassUnit, molarMass, setMolarMass,
-    fitMin, setFitMin, fitMax, setFitMax, problem, busy, fit, seedProblem: seedProblem ?? fieldGone,
+    fitMin, setFitMin, fitMax, setFitMax, problem, busy, fit, seedProblem: seedProblem ?? fieldGone, headerNote,
     theta: visible.theta, curie: visible.curie, moment: visible.moment,
-    r2: visible.r2, nFit: visible.nFit, warning: visible.warning, notes: visible.notes, error: visible.error, stale,
+    r2: visible.r2, nFit: visible.nFit, thetaErr: visible.thetaErr, curieErr: visible.curieErr, chi0: visible.chi0,
+    includeChi0, setIncludeChi0, warning: visible.warning, notes: visible.notes, error: visible.error, stale,
     /** The active sheet is this fit's own output worksheet (the commit focuses it): a result is shown, and a problem with
      *  fitting THAT sheet again says nothing about the result. */
     onOutput: visible.theta != null && !onSource,

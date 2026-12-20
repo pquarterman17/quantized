@@ -1,6 +1,6 @@
 // The Hysteresis panel on a worksheet with several loops, and the raw-background offer.
 
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { hysteresisAnalysis, hysteresisLoops } from "../../../lib/api/magnetometry";
@@ -37,8 +37,32 @@ describe("HysteresisPanel with several loops", () => {
     expect(within(table).getByText("Temperature = 2.00 K")).toBeInTheDocument();
     expect(within(table).getByText("Temperature = 4.00 K")).toBeInTheDocument();
     expect(within(table).getByText(/10930|1\.09e\+4|1\.093e\+4/)).toBeInTheDocument();
-    expect(screen.queryByText("Hc (mean)")).toBeNull();
+    expect(screen.queryByText("Hc")).toBeNull();
     expect(hysteresisAnalysis).not.toHaveBeenCalled();
+  });
+});
+
+describe("HysteresisPanel loop table as a deliverable", () => {
+  it("saves a numeric temperature column and the Hc / shift columns the trend figures read", async () => {
+    vi.mocked(hysteresisLoops).mockResolvedValue({ loops: [entry(0, 2, 10930), entry(1, 4, 10890)], notes: [] });
+    render(<HysteresisPanel />);
+    const table = await screen.findByTestId("hysteresis-loops");
+    fireEvent.click(within(table).getByRole("button", { name: "Save loop table" }));
+    const saved = useApp.getState().analysisResults[0]!;
+    const batch = saved.tables![0]!;
+    expect(batch.columns.slice(0, 7)).toEqual(["Level", "Status", "Rows", "Temperature (K)", "Hc", "Loop shift", "H unit"]);
+    expect(batch.rows.map((row) => [row[0], row[3], row[4]])).toEqual([["Temperature = 2.00 K", 2, 10930], ["Temperature = 4.00 K", 4, 10890]]);
+    expect(saved.parameters).toMatchObject({ hysteresisTrend: { label: "Temperature", unit: "K", column: "Temperature (K)" } });
+  });
+  it("plots the loops separately only when asked, one series per loop named by its level", async () => {
+    vi.mocked(hysteresisLoops).mockResolvedValue({ loops: [entry(0, 2, 10930), { ...entry(1, 4, 10890), start: 30, stop: 60 }], notes: [] });
+    render(<HysteresisPanel />);
+    const table = await screen.findByTestId("hysteresis-loops");
+    expect(useApp.getState().datasets).toHaveLength(1);
+    fireEvent.click(within(table).getByRole("button", { name: "Plot loops separately" }));
+    const out = useApp.getState().datasets[1]!;
+    expect(out.data.labels).toEqual(["Moment · Temperature = 2.00 K", "Moment · Temperature = 4.00 K"]);
+    expect(out.data.units).toEqual(["emu", "emu"]);
   });
 });
 

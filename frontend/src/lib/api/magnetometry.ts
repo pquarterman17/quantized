@@ -13,6 +13,8 @@ export function hysteresisAnalysis(body: {
   saturation_fraction?: number;
   pre_smooth?: number;
   virgin_detect?: boolean;
+  /** Names the field unit in the notes ("100 Oe apart"). */
+  field_unit?: string;
 }): Promise<CalcResult> {
   return postJSON("/api/magnetometry/hysteresis", body);
 }
@@ -21,7 +23,14 @@ export function hysteresisAnalysis(body: {
 export interface HeldColumnBody { name: string; values: number[] }
 
 export interface HysteresisLoopSummary {
+  /** Hc: half the distance between the two M = 0 crossings. */
   HcMean: number | null;
+  /** Loop shift (exchange bias): the midpoint of the two crossings. */
+  HShift?: number | null;
+  /** Hc known to about this much, from the field spacing at the crossings. */
+  HcUncertainty?: number | null;
+  /** Vertical shift: the midpoint of the two remanences. */
+  MShift?: number | null;
   MrMean: number | null;
   MsMean: number | null;
   squareness: number | null;
@@ -60,6 +69,7 @@ export function hysteresisLoops(body: {
   analyse?: boolean;
   subtract_background?: boolean;
   saturation_fraction?: number;
+  field_unit?: string;
 }): Promise<HysteresisLoopsResponse> {
   return postJSON("/api/magnetometry/hysteresis-loops", body);
 }

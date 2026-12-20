@@ -229,4 +229,35 @@ describe("useCurieWeiss: commit contract (lane RL4)", () => {
     await fitOnce(hook);
     expect(useApp.getState().datasets).toHaveLength(2);
   });
+
+  it("takes mass, molar mass and the field column from the file header, and lets the user overwrite them", async () => {
+    const ds = mt();
+    ds.data = { ...ds.data, metadata: { ...ds.data.metadata, instrument: { SAMPLE_MASS: "7.2", SAMPLE_MOLECULAR_WEIGHT: "839.24", MOMENT_UNITS: "0" } } };
+    useApp.setState({ datasets: [ds] });
+    const { result: hook } = renderHook(() => useCurieWeiss());
+    expect(hook.current.sampleMass).toBe(7.2);
+    expect(hook.current.massUnit).toBe("mg");
+    expect(hook.current.molarMass).toBe(839.24);
+    expect(hook.current.headerNote).toMatch(/sample mass 7\.2 mg.*molar mass 839\.24 g\/mol/);
+    await act(async () => { await hook.current.fit(); });
+    const body = vi.mocked(magneticCurieWeissDataFit).mock.calls[0]![0];
+    expect(body.sample_mass_g).toBeCloseTo(0.0072, 12);
+    expect(body.molar_mass_g_mol).toBe(839.24);
+    act(() => { hook.current.setSampleMass(9); });
+    expect(hook.current.headerNote).not.toMatch(/sample mass/);
+  });
+
+  it("asks for the temperature-independent term only when switched on, and shows its errors", async () => {
+    const { result: hook } = renderHook(() => useCurieWeiss());
+    act(() => { hook.current.setSampleMass(100); hook.current.setMolarMass(200); });
+    await act(async () => { await hook.current.fit(); });
+    expect(vi.mocked(magneticCurieWeissDataFit).mock.calls[0]![0]).not.toHaveProperty("include_chi0");
+    vi.mocked(magneticCurieWeissDataFit).mockResolvedValue({ ...result(), chi0_used: true, chi0: 1e-3, chi0_err: 1e-4, theta_err: 2, C_err: 0.1 });
+    act(() => { useApp.setState({ activeId: "mt" }); });
+    act(() => { hook.current.setIncludeChi0(true); });
+    await act(async () => { await hook.current.fit(); });
+    expect(vi.mocked(magneticCurieWeissDataFit).mock.calls[1]![0]).toMatchObject({ include_chi0: true });
+    expect(hook.current.chi0).toBe(1e-3);
+    expect(hook.current.thetaErr).toBe(2);
+  });
 });

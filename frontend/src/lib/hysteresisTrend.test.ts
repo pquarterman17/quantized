@@ -24,15 +24,15 @@ const result = (withTrend = true): AnalysisResult => ({
   tables: [{
     title: "Batch status",
     columns: [
-      "Worksheet", "Status", "Rows", "Series value", "Mean |Hc|", "H unit",
-      "Mean |Mr|", "Mean |Ms|", "M unit", "Squareness", "Loop area", "Area unit",
+      "Worksheet", "Status", "Rows", "Series value", "Hc", "Loop shift", "H unit",
+      "Mr", "Ms", "Vertical shift", "M unit", "Squareness", "Loop area", "Area unit",
       "SFD peak H", "Warnings",
     ],
     rows: [
-      ["a.dat", "Completed", 100, 100, 2, "Oe", 0.2, 1.0, "emu", 0.2, 5, "Oe·emu", 1.5, null],
-      ["b.dat", "Completed", 100, 200, 3, "Oe", 0.3, 1.2, "emu", 0.25, 7, "Oe·emu", 2.2, null],
-      ["c.dat", "Completed", 100, 300, 0.01, "T", 0.0002, 0.001, "A·m²", 0.2, 0.1, "T·A·m²", 0.008, null],
-      ["failed.dat", "Failed", 0, 400, null, null, null, null, null, null, null, null, null, "failed"],
+      ["a.dat", "Completed", 100, 100, 2, 0.5, "Oe", 0.2, 1.0, 0.01, "emu", 0.2, 5, "Oe·emu", 1.5, null],
+      ["b.dat", "Completed", 100, 200, 3, 0.7, "Oe", 0.3, 1.2, 0.02, "emu", 0.25, 7, "Oe·emu", 2.2, null],
+      ["c.dat", "Completed", 100, 300, 0.01, 0.001, "T", 0.0002, 0.001, 0.0001, "A·m²", 0.2, 0.1, "T·A·m²", 0.008, null],
+      ["failed.dat", "Failed", 0, 400, null, null, null, null, null, null, null, null, null, null, null, "failed"],
     ],
   }],
   warnings: [], createdAt: "2026-10-15T00:00:00Z", sourceFingerprint: "fingerprint",
@@ -43,11 +43,12 @@ describe("hysteresis trend figures", () => {
     expect(hysteresisBatchResultFigures(result(false))).toEqual([]);
     const drafts = hysteresisBatchResultFigures(result());
     expect(drafts.map((draft) => draft.key)).toEqual([
-      "hysteresis-fields-oe", "hysteresis-moments-emu", "hysteresis-squareness-undeclared",
-      "hysteresis-loop-area-oe-emu",
+      "hysteresis-fields-oe", "hysteresis-peak-oe", "hysteresis-moments-emu", "hysteresis-vshift-emu",
+      "hysteresis-squareness-undeclared", "hysteresis-loop-area-oe-emu",
     ]);
     expect(drafts[0].data.time).toEqual([100, 200]);
-    expect(drafts[0].data.values).toEqual([[2, 1.5], [3, 2.2]]);
+    expect(drafts[0].data.values).toEqual([[2, 0.5], [3, 0.7]]);
+    expect(drafts[1].data.values).toEqual([[1.5], [2.2]]); // the derivative peak is not drawn with the coercivity
     expect(drafts[0].data.metadata).toMatchObject({ x_column_name: "Temperature", x_column_unit: "K" });
     expect(drafts.some((draft) => draft.data.units.includes("T"))).toBe(false);
     expect(statisticalResultFigureDrafts(result())[0].data.metadata).toMatchObject({
@@ -59,10 +60,10 @@ describe("hysteresis trend figures", () => {
     const source = result();
     const rows = source.tables![0].rows;
     rows.push(
-      ["d.dat", "Completed", 100, 400, 4, "A/m", null, null, "", null, null, "", 3, null],
-      ["e.dat", "Completed", 100, 500, 5, "A/m", null, null, "", null, null, "", 4, null],
-      ["f.dat", "Completed", 100, 600, 6, "A m", null, null, "", null, null, "", 5, null],
-      ["g.dat", "Completed", 100, 700, 7, "A m", null, null, "", null, null, "", 6, null],
+      ["d.dat", "Completed", 100, 400, 4, null, "A/m", null, null, null, "", null, null, "", 3, null],
+      ["e.dat", "Completed", 100, 500, 5, null, "A/m", null, null, null, "", null, null, "", 4, null],
+      ["f.dat", "Completed", 100, 600, 6, null, "A m", null, null, null, "", null, null, "", 5, null],
+      ["g.dat", "Completed", 100, 700, 7, null, "A m", null, null, null, "", null, null, "", 6, null],
     );
     const keys = hysteresisBatchResultFigures(source).map((draft) => draft.key);
     expect(keys).toContain("hysteresis-fields-a-m");
