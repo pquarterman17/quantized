@@ -29,21 +29,23 @@ function params(o: Partial<PlotPayloadParams> = {}): PlotPayloadParams {
     fitOverlay: null, baselineOverlay: null, peakOverlay: null, derivOverlay: null, selection: null, xLim: null, topPlan: plan(), ...o,
   };
 }
-const run = async (o: Partial<PlotPayloadParams>) => {
+type Out = ReturnType<typeof usePlotPayload>;
+/** Waits until `check` holds: the curve stage is a lazy chunk, and how long it takes depends on the computer. */
+const run = async (o: Partial<PlotPayloadParams>, check: (r: Out) => void) => {
   const { result } = renderHook(() => usePlotPayload(params(o)));
   await waitFor(() => expect(result.current.displayPayload).not.toBeNull());
-  await new Promise((r) => setTimeout(r, 30)); // the lazy stage
-  return result.current;
+  await waitFor(() => check(result.current), { timeout: 5000 });
 };
 
 describe("usePlotPayload with a curve on the top X axis", () => {
   it("places it by the shared pair; nothing is left out", async () => {
-    const r = await run({});
-    const xs = r.displayPayload!.data[0] as unknown as number[];
-    expect(xs.slice(3).map((v) => Math.round(v * 1e9) / 1e9)).toEqual([0, 5, 10]);
-    expect(r.topLeftOut).toEqual([]);
-    expect(r.hidden?.slice(0, 2)).toEqual([false, false]);
-    expect(r.displayPayload!.xTop).toEqual([false, true]);
+    await run({}, (r) => {
+      const xs = r.displayPayload!.data[0] as unknown as number[];
+      expect(xs.slice(3).map((v) => Math.round(v * 1e9) / 1e9)).toEqual([0, 5, 10]);
+      expect(r.topLeftOut).toEqual([]);
+      expect(r.hidden?.slice(0, 2)).toEqual([false, false]);
+      expect(r.displayPayload!.xTop).toEqual([false, true]);
+    });
   });
 
   it.each<[string, Partial<PlotPayloadParams>]>([
@@ -52,14 +54,16 @@ describe("usePlotPayload with a curve on the top X axis", () => {
     ["a second Y axis", { y2Keys: [0], topPlan: plan({ y2Keys: [0] }) }],
     ["a waterfall", { waterfall: 5, topPlan: plan({ waterfall: 5 }) }],
   ])("with %s the curve is hidden and listed, and its raw X is not laid out", async (_n, o) => {
-    const r = await run(o);
-    expect(r.topLeftOut).toEqual([1]);
-    expect(r.hidden?.[1]).toBe(true);
+    await run(o, (r) => {
+      expect(r.topLeftOut).toEqual([1]);
+      expect(r.hidden?.[1]).toBe(true);
+    });
   });
 
   it("a stack plot leaves the flag alone (each curve has its own axis)", async () => {
-    const r = await run({ topPlan: plan({ stackMode: true }) });
-    expect(r.topLeftOut).toEqual([]);
-    expect(r.hidden?.[1]).toBe(false);
+    await run({ topPlan: plan({ stackMode: true }) }, (r) => {
+      expect(r.topLeftOut).toEqual([]);
+      expect(r.hidden?.[1]).toBe(false);
+    });
   });
 });
