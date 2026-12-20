@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef } from "react";
 
 import type { PeakTable, PeakTableEntry } from "../../../lib/peakTable";
 import { peakTableMatchesData, peakTableToFitResult } from "../../../lib/peakTableFit";
-import type { Dataset, FittedPeak, MultiFitResult } from "../../../lib/types";
+import type { Dataset, MultiFitResult } from "../../../lib/types";
+import type { KaLines } from "../../../lib/xrdWavelength";
 import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import { editPeak, removePeaks } from "../../../store/peakTables";
 import { useApp } from "../../../store/useApp";
@@ -23,7 +24,7 @@ interface Args {
   selection?: AnalysisSelectionItem;
   setFitResult: (value: MultiFitResult | null) => void;
   setPeakOverlay: (value: ReturnType<typeof useApp.getState>["peakOverlay"]) => void;
-  overlayFitted: (ds: Dataset, fitted: FittedPeak[], used: Pick<PeakInputs, "fullX" | "xKeyUsed" | "yKeyUsed" | "fallback">) => void;
+  overlayFitted: (ds: Dataset, res: MultiFitResult, used: Pick<PeakInputs, "fullX" | "xKeyUsed" | "yKeyUsed" | "fallback">, lines?: KaLines | null) => void;
 }
 
 export function usePeakManualEdits({
@@ -74,7 +75,7 @@ export function usePeakManualEdits({
     }
     if (!stillCurrent()) return;
     setFitResult(next);
-    overlayFitted(ds, next.peaks, inputs);
+    overlayFitted(ds, next, inputs, table.provenance.ka2 ?? null);
   }, [activeId, overlayFitted, resolveDataset, selection, seriesOrder, setFitResult, setPeakOverlay, xKey, yKeys]);
 
   useEffect(() => {

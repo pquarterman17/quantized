@@ -29,6 +29,7 @@ __all__ = ["add_leader", "offset_kwargs", "place_marked_peak_labels", "mark_peak
 
 _MARK = PEAK_LABEL_MARK
 _LEADER_PT = 0.5
+_LAYOUT_DPI = 100.0  # every figure is laid out at this resolution, so the preview shows the export
 
 
 def offset_kwargs(ann: Mapping[str, Any], fontsize: float) -> dict[str, Any] | None:
@@ -132,6 +133,16 @@ def place_marked_peak_labels(ax: Any) -> None:
     notes = [n for n in ax.texts if getattr(n, _MARK, None) is not None]
     if not notes:
         return
+    fig = ax.figure
+    dpi = float(fig.dpi)
+    fig.set_dpi(_LAYOUT_DPI)
+    try:
+        _lay_out(ax, notes)
+    finally:
+        fig.set_dpi(dpi)
+
+
+def _lay_out(ax: Any, notes: list[Any]) -> None:
     fig = ax.figure
     ax.get_xlim()
     ax.get_ylim()
