@@ -6,6 +6,7 @@ import { requestDatasetRemoval } from "./lib/datasetRemoval";
 import { defaultPlotView } from "./lib/plotview";
 import type { PlotView, PlotWindow, WindowGeometry, WinState } from "./lib/plotview";
 import type { Dataset } from "./lib/types";
+import { toast } from "./store/toasts";
 import { useApp } from "./store/useApp";
 
 /** One window of a multi-window (MDI) harness shot (MULTI_PLOT_PLAN item 16). */
@@ -96,6 +97,8 @@ function harnessApplyWindows(
         // so `modal-inert.spec` can raise a toast or a confirm WHILE a dialog
         // is open: since R15 the Delete key no longer reaches it from there.
         requestDatasetRemoval: typeof requestDatasetRemoval;
+        // The toast store's one entry point, so a spec can raise the toast shapes that are hard to cause (a long failure, the late-restore prompt).
+        toast: typeof toast;
       };
     }
-  ).__qz = { useApp, harnessResetWindows, harnessApplyWindows, spatialPanelsOf, requestDatasetRemoval };
+  ).__qz = { useApp, harnessResetWindows, harnessApplyWindows, spatialPanelsOf, requestDatasetRemoval, toast };

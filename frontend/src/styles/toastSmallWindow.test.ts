@@ -48,12 +48,15 @@ it("lets the status message, and only it, shrink to an ellipsis in the status ba
   expect(rule).toMatch(/text-overflow:\s*ellipsis/);
 });
 
-it("the window layout's rules say what the small-window rules say, so no toast stands on a plot window's axes", () => {
-  const WL = ".qzk-app.qzk-app:has(.qzk-main.wl)";
-  const small = rules(media, SMALL);
-  const wl = rules(css.replace(media, ""), WL);
-  expect(wl.size).toBe(small.size);
-  for (const [selector, body] of small) expect(wl.get(selector), selector).toBe(body);
-  // the blanked status text is scoped to this layout (the classic layout keeps its own placement and its status text)
-  expect(css).toContain(".qzk-app:has(.qzk-main.wl):has(.qzk-toast) .qzk-statusbar > * { opacity: 0; }");
+it("the window layout at a normal size keeps a toast whole: over the Library, or a chip row whose buttons never shorten", () => {
+  const normal = /@media \(min-width: 900px\) and \(min-height: 640px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
+  // Library open: a column over the Library, not a one-line chip, with room for three failures
+  expect(normal).toMatch(/:has\(\.qzk-main\.wl:not\(\.lc\)\) \.qzk-toaster\.qzk-toaster \{[^}]*left: 8px;[^}]*flex-direction: column;/);
+  expect(normal).toMatch(/max-height: calc\(100vh - 160px\)/);
+  // Library folded: the message is the part that shortens, the buttons and the x are not, and hover / focus shows it all
+  expect(normal).toMatch(/\.qzk-toast-msg \{ min-width: 0; overflow: hidden; text-overflow: ellipsis; \}/);
+  expect(normal).toMatch(/\.qzk-toast-action,\s*\.qzk-app:has\(\.qzk-main\.wl\.lc\) \.qzk-toast-close \{ flex: none; position: static; \}/);
+  expect(normal).toMatch(/:is\(:hover, :focus-within\)/);
+  // the normal-size rules are not written for a small window, which keeps the chip row above
+  expect(normal).not.toContain("max-width: 899px");
 });

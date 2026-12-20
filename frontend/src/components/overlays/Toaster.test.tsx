@@ -29,7 +29,7 @@ describe("Toaster", () => {
   it("renders queued toasts with their kind class", () => {
     useToasts.getState().push("done", "ok");
     render(<Toaster />);
-    const el = screen.getByText("done");
+    const el = screen.getByText("done").closest(".qzk-toast"); // the text sits in its own span (the chip row shortens it, never the buttons)
     expect(el).toHaveClass("qzk-toast");
     expect(el).toHaveClass("ok");
   });

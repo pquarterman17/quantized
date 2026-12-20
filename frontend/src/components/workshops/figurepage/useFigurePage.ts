@@ -23,7 +23,7 @@
 // usePagePreviewExport.ts — this hook was already at 483/500, flagged by
 // F3.5's log; see that module's header for what moved and why.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { docRenderable } from "../../../lib/figuredoc";
 import { PAGE_MAX_GRID, type PageLabelFormat, type PageLabelPosition } from "../../../lib/figurepage";
@@ -110,15 +110,10 @@ export function useFigurePage() {
   const layout = useMemo(() => sanitizeLayout(draft.layout), [draft.layout]); // F3.5; never a missing field (a seeded page may lack gaps)
   const free = layout.placement === "free";
 
-  const [selected, setSelectedState] = useState<number | null>(null);
-  const pickedNow = useRef<number | null>(null); // the newest pick, for a click that lands before the next render (assignToNext)
-  const setSelected = useCallback((a: SetStateAction<number | null>): void => {
-    pickedNow.current = typeof a === "function" ? a(pickedNow.current) : a;
-    setSelectedState(pickedNow.current);
-  }, []);
+  const [selected, setSelected] = useState<number | null>(null);
   useEffect(() => {
     if (selected !== null && selected >= slots.length) setSelected(null); // an undo that shrank the grid
-  }, [selected, setSelected, slots.length]);
+  }, [selected, slots.length]);
   // UX9-G: the grid auto-fits the panel count (1x2 to start, growing as
   // sources are assigned) until the user sets rows/cols themselves.
   const [gridTouched, setGridTouched] = useState(false);
@@ -346,7 +341,7 @@ export function useFigurePage() {
     // Judge the page as it is NOW (the store), not as this render saw it: two clicks that land before a re-render would
     // both see the same free slot, and the second would overwrite the first.
     const now = readPageSession()?.slots ?? slots;
-    const picked = pickedNow.current;
+    const picked = selected;
     const covered = coveredSlots(now, rows, cols);
     const free = (s: PageSlot, j: number) => s.source === null && !covered.has(j);
     const at = now.findIndex((s) => s.source?.kind === source.kind && s.source.id === source.id);
