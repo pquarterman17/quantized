@@ -24,6 +24,15 @@ export function transitionProblem(dataset: Dataset | null, xKey: number | null, 
   return null;
 }
 
+/** Two significant figures: a window, spacing or noise is known to about that, not to six. */
+export const sig2 = (v: number): string => (Number.isFinite(v) ? Number(v.toPrecision(2)).toString().replace(/^(\d)$/, "$1.0") : "—");
+
+/** Temperatures of a sweep's ends to the decimals its point spacing resolves (spacing 1.0 K: whole kelvin). */
+export function endText(v: number, spacing: number): string {
+  const dec = spacing > 0 ? Math.min(4, Math.max(0, Math.ceil(-Math.log10(spacing)))) : 2;
+  return v.toFixed(dec);
+}
+
 const sig = (v: number): string => {
   const a = Math.abs(v);
   return a >= 100 ? v.toFixed(1) : a >= 10 ? v.toFixed(2) : v.toFixed(3);

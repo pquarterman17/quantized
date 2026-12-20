@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TransitionResponse, TransitionRow } from "../../../lib/api/magneticTransition";
 import type { DataStruct, Dataset } from "../../../lib/types";
-import { markLabel, rowSentence, tcText, transitionMarks, transitionProblem, transitionTable } from "./transitionData";
+import { endText, markLabel, rowSentence, sig2, tcText, transitionMarks, transitionProblem, transitionTable } from "./transitionData";
 
 const row = (over: Partial<TransitionRow> = {}): TransitionRow => ({
   method: "steepest", label: "Steepest slope (extreme of dM/dT)", ok: true, t: 119.7, err: 2.34, code: "ok", reason: "", notes: [], ...over,
@@ -32,6 +32,19 @@ describe("transition text", () => {
   it("labels a mark with the symbol, value, error and method", () => {
     expect(markLabel(row(), "warming", false)).toMatch(/^Tc = .* ± .* K \(steepest slope\)$/);
     expect(markLabel(row({ method: "chi_peak", label: "Peak of the susceptibility" }), "cooling", true)).toMatch(/^TN = .*, cooling$/);
+  });
+});
+
+describe("precision of the setup numbers", () => {
+  it("shows two significant figures", () => {
+    expect(sig2(4.50172)).toBe("4.5");
+    expect(sig2(1.00038)).toBe("1.0");
+    expect(sig2(0.00661471)).toBe("0.0066");
+    expect(sig2(124.96)).toBe("120");
+  });
+  it("shows the ends of a sweep to what the spacing resolves", () => {
+    expect(endText(299.903289, 1.0)).toBe("300");
+    expect(endText(2.00318, 0.1)).toBe("2.0");
   });
 });
 

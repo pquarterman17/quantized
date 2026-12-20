@@ -4,6 +4,7 @@
 
 import { Button, Select } from "../../primitives";
 import { NumberField } from "../../primitives/NumberField";
+import ReopenBanner from "../resultcommit/ReopenBanner";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import TransitionBatch from "./TransitionBatch";
 import TransitionResult from "./TransitionResult";
@@ -32,6 +33,7 @@ export default function TransitionPane() {
   const label = t.active?.data.labels[t.yKey] ?? "the moment";
   return (
     <div style={{ marginTop: 12 }}>
+      <ReopenBanner tool="mag-transition" />
       <div className="qzk-helptext" style={{ color: "var(--text-faint)", marginBottom: 10 }}>
         Finds the transition temperature of {label} against temperature, with an error. A warming and a cooling sweep in one file
         are analysed separately. A curve with no transition, one at the edge of the data, or two of similar size gets no number.

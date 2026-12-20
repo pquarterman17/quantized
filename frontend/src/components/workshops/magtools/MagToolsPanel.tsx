@@ -63,6 +63,7 @@ export default function MagToolsPanel() {
   useReopenScope(MAG_REOPEN_TOOLS.units);
   useReopenScope(MAG_REOPEN_TOOLS.demag);
   useReopenScope(MAG_REOPEN_TOOLS["curie-weiss"]);
+  useReopenScope(MAG_REOPEN_TOOLS.transition);
   return <MagToolsBody key={key} />;
 }
 

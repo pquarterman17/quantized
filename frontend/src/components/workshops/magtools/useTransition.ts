@@ -14,7 +14,9 @@ import { applyTransitionMarks } from "../../../store/transitionMarksApply";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { useRunStamp } from "../workbench/useRunStamp";
+import { seedChoice, seedNumber, useReopenSeed } from "../resultcommit/useReopenSession";
 import { magColumns, resolveMagInputs } from "./magInputs";
+import { magChannelsExtra } from "./magReopen";
 import { currentRequestDataset, requestView, resolveCurrentRequest, resolvedSourceStillCurrent } from "./useMagTools";
 import {
   TRANSITION_PRODUCER, transitionCurves, transitionMarks, transitionProblem, transitionTable,
@@ -30,10 +32,12 @@ export function useTransition() {
   const seriesOrder = useApp((s) => s.seriesOrder);
   const datasets = useApp((s) => s.datasets);
   const yKey = active ? magColumns(active, xKey, yKeys, seriesOrder).yKey : 0;
-  const [choice, setChoice] = useState<MethodChoice>("auto");
-  const [compare, setCompare] = useState(false);
-  const [autoWindow, setAutoWindow] = useState(true);
-  const [window, setWindow] = useState(5);
+  // "Open in Transition": a saved result starts from its recorded method, comparison and window (read once, only on its source).
+  const seed = useReopenSeed(TRANSITION_PRODUCER.id, active?.id, true)?.settings;
+  const [choice, setChoice] = useState<MethodChoice>(() => seedChoice(seed?.["choice"], ["auto", ...ALL_METHODS], "auto"));
+  const [compare, setCompare] = useState(() => seed?.["compare"] === true);
+  const [autoWindow, setAutoWindow] = useState(() => seed?.["autoWindow"] !== false);
+  const [window, setWindow] = useState(() => seedNumber(seed?.["window"], 5));
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [out, setOut] = useState<{ res: TransitionResponse | null; owner: string | null; error: string | null }>({ res: null, owner: null, error: null });
@@ -96,7 +100,9 @@ export function useTransition() {
     const outcome = commitComputedOutput({
       producer: { ...TRANSITION_PRODUCER, id: kind === "table" ? TRANSITION_PRODUCER.id : `${TRANSITION_PRODUCER.id}-curve` },
       sources: [{ id: active.id, computedOn: analysisDataFingerprint(active) }],
-      settings: { methods, window: win, kind }, name, data, quiet: true,
+      settings: { choice, compare, autoWindow, window, methods, kind }, name, data, quiet: true,
+      reopenExtra: magChannelsExtra(active, magColumns(active, xKey, yKeys, seriesOrder).xKey, yKey),
+      xKey: magColumns(active, xKey, yKeys, seriesOrder).xKey,
       status: `added the worksheet "${name}" to the Library (Undo removes)`,
     });
     setStatus(outcome.kind === "refused" ? outcome.reason : `Added "${name}" to the Library.`);
