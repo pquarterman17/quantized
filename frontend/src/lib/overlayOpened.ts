@@ -25,6 +25,17 @@ export function openedChannels(ds: Dataset): { left: number[]; right: number } {
   return { left: all.filter((c) => !y2.has(c)), right: all.filter((c) => y2.has(c)).length };
 }
 
+/** What tells the channel labels apart: "counts per incident count ++" / "... --" read "++" / "--" in a legend
+ *  (the shared words are the same on every curve and make the entry too long to fit). Unchanged when nothing is shared. */
+export function distinctTails(labels: readonly string[]): string[] {
+  const first = labels[0] ?? "";
+  let n = 0;
+  while (n < first.length && labels.every((l) => l[n] === first[n])) n++;
+  const cut = first.slice(0, n).search(/\S*$/); // back to the start of the word the labels first differ in
+  const tails = labels.map((l) => l.slice(cut).trim());
+  return cut > 0 && tails.every((t) => t !== "") && new Set(tails).size === tails.length ? tails : [...labels];
+}
+
 export interface OverlayPlan {
   curves: LinkedCurve[];
   /** "log" only when EVERY source opens on log Y alone; null leaves the default (linear). */
@@ -48,7 +59,8 @@ export function planOverlay(sources: readonly Dataset[]): OverlayPlan {
     leftOut += right;
     if (left.length < 2) return mine;
     const own = curveX(ds, null);
-    return left.map((c) => ({ datasetId: ds.id, xKey: own[c] ?? null, yKey: c, label: `${ds.name}: ${ds.data.labels[c] ?? ""}`, labelFrom: "nameCol" as const }));
+    const names = distinctTails(left.map((c) => ds.data.labels[c] ?? ""));
+    return left.map((c, i) => ({ datasetId: ds.id, xKey: own[c] ?? null, yKey: c, label: `${ds.name}: ${names[i]}`, labelFrom: "nameCol" as const }));
   });
   const logs = sources.map((ds) => datasetViewDefaults(ds).yScale === "log");
   const scaleSplit = logs.some(Boolean) && !logs.every(Boolean) ? sources.filter((_, i) => !logs[i]).map((d) => d.name) : [];
