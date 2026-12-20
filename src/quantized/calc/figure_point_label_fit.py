@@ -2,8 +2,8 @@
 
 The twin of ``lib/pointLabelsDraw.ts``'s plain-label pass: a label sits up and to the right of
 its point as it always did, but goes above it, or left of it, where the right would run past the
-plot or cross a neighbour's stem (``calc.label_fit``, pinned by ``tests/fixtures/wire/label_fit.json``),
-and is left out where no slot is free. It runs at DRAW time, in the final transforms, with
+plot or cross a neighbour's stem (``calc.label_fit``, pinned by
+``tests/fixtures/wire/label_fit.json``), and is left out where no slot is free. It runs at DRAW time, in the final transforms, with
 this renderer's own text widths. The artist keeps its last result in ``fitted`` for tests.
 """
 
