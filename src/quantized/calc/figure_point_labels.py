@@ -18,6 +18,7 @@ from typing import Any
 
 from quantized.calc.figure_label_look import read_looks, text_kwargs
 from quantized.calc.figure_orient import horizontal_bars
+from quantized.calc.figure_point_label_fit import FittedLabels
 from quantized.calc.figure_point_label_place import PlacedLabels, avoid_options, footnote
 
 __all__ = ["MAX_POINT_LABELS", "apply_point_labels", "validate_point_labels"]
@@ -111,19 +112,25 @@ def apply_point_labels(
             )
         )
         points = [p for p in points if not p.get("av")] if len(placed) < len(points) else []
+    made: list[tuple[Mapping[str, Any], Any]] = []
     for p in points:
         kw: dict[str, Any] = {
             "xytext": (3, 3), "fontsize": "x-small", "color": _color(artists, p["s"]),
             **text_kwargs(looks.get(p["s"])),  # wave 53: the curve's own look, none = as ever
         }
-        ax.annotate(
+        made.append((p, ax.annotate(
             p["text"],
             (p["x"], p["y"]),
             textcoords="offset points",
             annotation_clip=True,
             clip_on=True,
             **kw,
-        )
+        )))
+    plain = [a for p, a in made if not looks.get(p["s"])]
+    if plain:  # S18 A-6: inside the plot and off every stem, at draw time (figure_point_label_fit)
+        stems = ov["point_labels"].get("stems", [])
+        stem_series = [i for i in stems if isinstance(i, int) and 0 <= i < len(artists)]
+        ax.add_artist(FittedLabels(ax, plain, [artists[i] for i in stem_series], note, foot))
     ax.set_xlim(xlim)
     ax.set_ylim(ylim)
     ax.set_autoscalex_on(auto_x)

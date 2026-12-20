@@ -23,6 +23,10 @@ export interface LabelLayout {
   points: LabelPoint[]; note: string | null; refusal: string | null;
   /** The spec's "Avoid overlaps" option, carried to the drawing code; absent = off. */
   avoid?: LabelAvoid;
+  /** Dataset channels drawn with drop lines down to the X axis (a stick spectrum): a plain label stays off their stems (lib/labelFit.ts). */
+  stems?: number[];
+  /** The same curves as indices among the drawn series (what the export names them by). */
+  stemSeries?: number[];
 }
 export const NO_LABELS: LabelLayout = { points: [], note: null, refusal: null };
 

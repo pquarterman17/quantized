@@ -1,0 +1,149 @@
+{
+  "_doc": "Pins calc/label_fit.py and frontend/src/lib/labelFit.ts to one rule (S18 A-6). y grows downward; a stem runs from [x, y] to the bottom of rect. Each label is judged alone: edge of the plot and stems; labels crowding each other is the grid thinning's (and Avoid overlaps') business.",
+  "opts": {
+    "gap": 3,
+    "pad": 1
+  },
+  "rect": {
+    "left": 0,
+    "top": 0,
+    "right": 100,
+    "bottom": 100
+  },
+  "cases": [
+    {
+      "name": "a label at the right edge turns to the left of its point",
+      "items": [
+        {
+          "ax": 95,
+          "ay": 50,
+          "w": 20,
+          "h": 10
+        }
+      ],
+      "stems": [],
+      "expect": [
+        [
+          72,
+          37
+        ]
+      ]
+    },
+    {
+      "name": "a label in the room to its right keeps the default slot",
+      "items": [
+        {
+          "ax": 20,
+          "ay": 50,
+          "w": 20,
+          "h": 10
+        }
+      ],
+      "stems": [],
+      "expect": [
+        [
+          23,
+          37
+        ]
+      ]
+    },
+    {
+      "name": "a label does not cross a neighbour's stem: it turns left",
+      "items": [
+        {
+          "ax": 50,
+          "ay": 40,
+          "w": 20,
+          "h": 10
+        }
+      ],
+      "stems": [
+        [
+          60,
+          30
+        ]
+      ],
+      "expect": [
+        [
+          27,
+          27
+        ]
+      ]
+    },
+    {
+      "name": "a stem that starts below the label is not in its way",
+      "items": [
+        {
+          "ax": 50,
+          "ay": 40,
+          "w": 20,
+          "h": 10
+        }
+      ],
+      "stems": [
+        [
+          60,
+          50
+        ]
+      ],
+      "expect": [
+        [
+          53,
+          27
+        ]
+      ]
+    },
+    {
+      "name": "stems on both sides leave the label out",
+      "items": [
+        {
+          "ax": 50,
+          "ay": 40,
+          "w": 20,
+          "h": 10
+        }
+      ],
+      "stems": [
+        [
+          60,
+          30
+        ],
+        [
+          40,
+          30
+        ]
+      ],
+      "expect": [
+        null
+      ]
+    },
+    {
+      "name": "two labels on top of each other both keep their slot (crowding is not this rule's business)",
+      "items": [
+        {
+          "ax": 10,
+          "ay": 50,
+          "w": 15,
+          "h": 10
+        },
+        {
+          "ax": 12,
+          "ay": 50,
+          "w": 15,
+          "h": 10
+        }
+      ],
+      "stems": [],
+      "expect": [
+        [
+          13,
+          37
+        ],
+        [
+          15,
+          37
+        ]
+      ]
+    }
+  ]
+}
