@@ -30,6 +30,7 @@ from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_findxy import find_x, find_y
 from quantized.calc.fit_holds import check_start_rows, check_vector_lengths
 from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
+from quantized.calc.fit_peak_range import flag_peak_off_range
 from quantized.calc.fit_scan import scan_models
 from quantized.calc.fit_start_fallback import fit_with_start_fallback, flag_stalled_user_start
 from quantized.calc.fitting import curve_fit
@@ -167,6 +168,8 @@ def fit(req: FitRequest, response: Response) -> dict[str, Any]:
         if not (req.fixed and any(req.fixed)):
             # A fit that ended with its poles on top of each other is not converged.
             result = flag_pole_collapse(req.model, result, x, y)
+        # A peak fitted where the data are not (centre outside the x range, or wider than it).
+        result = flag_peak_off_range(req.model, result, x)
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     out = fit_response(result, (x, y), weights, req.return_residuals, req.display_points)

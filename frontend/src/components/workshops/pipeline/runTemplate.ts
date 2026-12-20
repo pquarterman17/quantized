@@ -56,6 +56,8 @@ import {
   type Binding,
 } from "../../../lib/recipePreflight";
 import { excludedSet } from "../../../lib/rowstate";
+import { bindForBatch, conformForBatch, type BatchBind, type MatchBy } from "../../../lib/recipeBatchBind";
+import type { Dataset } from "../../../lib/types";
 import { inputSegment } from "../../../lib/recipeExpect";
 import type { AnalysisResultValue } from "../../../lib/analysisResult";
 import { recordedInputs } from "../../../lib/resultInputsRecord";
@@ -71,38 +73,88 @@ import { nextDatasetId, useApp } from "../../../store/useApp";
 const inputOf = (d: { data: { metadata?: Record<string, unknown>; labels: string[] } } | null | undefined): Pick<BatchRow, "input"> =>
   d ? { input: { metadata: d.data.metadata ?? {}, labels: d.data.labels } } : {};
 
-/** Run template `t` against the loaded dataset `targetId`. Step failures are
- *  isolated (a flagged row, never a throw); the report emission is best-effort
- *  and can't turn a successful analysis into a failed one. */
+export interface RunTemplateOptions {
+  /** How each file's columns are matched to the recipe's (lib/recipeBatchBind.ts). Default: by name. */
+  matchBy?: MatchBy;
+}
+
+/** A failed row: nothing ran on this file, so no fit and no report. */
+const refusedRow = (t: AnalysisTemplate, displayName: string, target: Dataset | null, why: string, bind?: BatchBind): BatchRow => ({
+  file: displayName,
+  ...inputOf(target),
+  values: extractOutputs(t.outputs, undefined),
+  failed: why,
+  ...(bind ? { notes: bind.notes, matching: bind.matching } : {}),
+});
+
+/** Run template `t` against the loaded dataset `targetId`. Before any step runs the file's columns are bound to
+ *  the recipe's recorded ones (lib/recipeBatchBind.ts, the same matcher as Apply…): a file that lacks a column,
+ *  has it twice, or has it in another unit is a FAILED row with the reason, and nothing runs on it. Step failures
+ *  are isolated (a flagged row, never a throw); the report emission is best-effort and can't turn a successful
+ *  analysis into a failed one. */
 export async function runTemplateOnDataset(
   t: AnalysisTemplate,
   targetId: string,
   displayName: string,
   signal?: AbortSignal,
+  opts: RunTemplateOptions = {},
 ): Promise<BatchRow> {
   signal?.throwIfAborted();
   const before = useApp.getState();
-  const target = before.datasets.find((dataset) => dataset.id === targetId) ?? null;
-  const preflight = analyzePipeline(t.steps, target, before.datasets);
+  const listed = before.datasets.find((dataset) => dataset.id === targetId) ?? null;
+  let target: Dataset | null = listed;
+  try {
+    target = (await before.resolveDataset(targetId)) ?? listed;
+  } catch (e) {
+    return refusedRow(t, displayName, listed, `couldn't load full data — ${e instanceof Error ? e.message : "error"}`);
+  }
+  if (target?.pending) return refusedRow(t, displayName, listed, "its full data could not be loaded");
+  const bind = target ? bindForBatch(t, target, new Set(useApp.getState().datasets.map((d) => d.id)), opts.matchBy ?? "name") : null;
+  if (bind?.refusal) return refusedRow(t, displayName, target, bind.refusal, bind);
+  const conformed = target && bind?.conform ? conformForBatch(t, target.data, bind) : null;
+  const preflight = analyzePipeline(t.steps, target && conformed ? { ...target, data: conformed.data } : target, before.datasets);
   if (!preflight.canRun) {
     const failures = preflight.steps
       .filter((step) => step.state === "invalid")
       .map((step) => step.issue ?? "invalid step");
-    return {
-      file: displayName,
-      ...inputOf(target),
-      values: extractOutputs(t.outputs, undefined),
-      failed: failures.join("; ") || "template preflight failed",
-    };
+    return refusedRow(t, displayName, target, failures.join("; ") || "template preflight failed", bind ?? undefined);
   }
+  // The columns are not where the recipe recorded them: the steps run on a copy laid out like the recording
+  // input, so every recorded position means what it meant. The file itself is never reordered.
+  let runId = targetId;
+  if (target && conformed) {
+    const filter = conformFilter(target.filter, conformed);
+    const errorRoles = conformErrorRoles(target.errorRoles, conformed);
+    const excluded = [...excludedSet(target)].sort((a, b) => a - b);
+    runId = nextDatasetId();
+    useApp.getState().addDataset({
+      id: runId,
+      name: `${target.name} (${t.name} input)`,
+      data: { ...conformed.data, metadata: { ...conformed.data.metadata, recipe_working_copy: { recipe: t.name, of: { id: target.id, name: target.name } } } },
+      ...(excluded.length ? { excludedRows: excluded } : {}),
+      ...(filter ? { filter } : {}),
+      ...(errorRoles ? { errorRoles } : {}),
+    });
+  }
+  const work = runId === targetId ? [] : [runId];
   // A transform step (P2.5) moves the run onto its output, so the fit report
   // cites the dataset the fit actually ran on (`fitTargets`), not the input.
-  const run = await executeSteps(t.steps, targetId, undefined, signal);
+  let run: Awaited<ReturnType<typeof executeSteps>>;
+  try {
+    run = await executeSteps(t.steps, runId, undefined, signal, conformed ? { allowPositionFallback: true } : undefined);
+  } catch (e) {
+    throw e instanceof PipelineCancelledError && work.length ? new PipelineCancelledError([...work, ...e.created]) : e;
+  }
   const { fits, fitTargets, log } = run;
-  if (signal?.aborted) throw new PipelineCancelledError(run.created);
+  if (signal?.aborted) throw new PipelineCancelledError([...work, ...run.created]);
   const failedSteps = Object.values(log).filter((l) => l.status === "failed");
+  const flaggedFits = t.steps.filter((s) => s.kind === "fit" && log[s.id]?.status === "warn").map((s) => log[s.id]?.note ?? "fit flagged");
   const lastFit = fits[fits.length - 1];
-  const fitOn = fitTargets[fitTargets.length - 1] ?? targetId;
+  // The copy is kept only when it holds something the user may want (a corrected or derived sheet): a fit-only
+  // recipe's copy is scaffolding, and its report cites the file itself.
+  const keepWork = work.length > 0 && failedSteps.length === 0 && (run.created.length > 0 || t.steps.some((s) => s.enabled && s.kind !== "fit" && s.kind !== "ui" && s.kind !== "import"));
+  let fitOn = fitTargets[fitTargets.length - 1] ?? runId;
+  if (fitOn === runId && work.length && !keepWork) fitOn = targetId;
   const fitName = fitOn === targetId ? displayName : (useApp.getState().datasets.find((d) => d.id === fitOn)?.name ?? displayName);
 
   if (lastFit) {
@@ -119,23 +171,24 @@ export async function runTemplateOnDataset(
         title: `${t.name} — ${displayName}`,
         source_refs: [{ kind: "dataset", id: fitOn, name: fitName }],
       });
-      if (signal?.aborted) throw new PipelineCancelledError(run.created);
+      if (signal?.aborted) throw new PipelineCancelledError([...work, ...run.created]);
       addReportWithProvenance(`${t.name} — ${displayName}`, report, fitOn);
     } catch {
       // Report generation is best-effort, but cancellation is control flow:
       // swallowing it here would let the batch continue to the next file.
-      if (signal?.aborted) throw new PipelineCancelledError(run.created);
+      if (signal?.aborted) throw new PipelineCancelledError([...work, ...run.created]);
       /* offline / report route down — the extracted row still lands */
     }
   }
+  if (work.length && !keepWork) useApp.setState((st) => removeDatasetsPatch(st, work));
 
+  const problems = [...failedSteps.map((l) => l.note ?? "step failed"), ...(failedSteps.length ? [] : flaggedFits)];
   return {
     file: displayName,
     ...inputOf(before.datasets.find((dataset) => dataset.id === targetId) ?? target),
     values: extractOutputs(t.outputs, lastFit),
-    ...(failedSteps.length
-      ? { failed: failedSteps.map((l) => l.note ?? "step failed").join("; ") }
-      : {}),
+    ...(problems.length ? { failed: problems.join("; ") } : {}),
+    ...(bind ? { notes: bind.notes, matching: bind.matching } : {}),
   };
 }
 

@@ -29,6 +29,7 @@ import {
   type AnalysisTemplate,
   type BatchRow,
 } from "../../../lib/template";
+import type { MatchBy } from "../../../lib/recipeBatchBind";
 import { deriveExpectations } from "../../../lib/recipeExpect";
 import { canonicalJson } from "../../../lib/canonicalJson";
 import { definitionKey } from "../../../lib/templatesProject";
@@ -62,7 +63,7 @@ export interface TemplatesState {
   remove: (name: string) => void;
   exportFile: (name: string) => void;
   importFile: (file: File) => Promise<string | null>;
-  runBatch: (name: string, files: File[], xChoice?: SummaryXChoice) => Promise<void>;
+  runBatch: (name: string, files: File[], xChoice?: SummaryXChoice, matchBy?: MatchBy) => Promise<void>;
 }
 
 /** The declared outputs for a step list: the LAST fit step's parameter names
@@ -182,7 +183,7 @@ export function useTemplates(): TemplatesState {
   }, []);
 
   const runBatch = useCallback(
-    async (name: string, files: File[], xChoice: SummaryXChoice = INDEX_X) => {
+    async (name: string, files: File[], xChoice: SummaryXChoice = INDEX_X, matchBy: MatchBy = "name") => {
       const t = loadTemplates().find((x) => x.name === name);
       if (!t || files.length === 0) return;
       setPipelineRunning(true);
@@ -208,7 +209,7 @@ export function useTemplates(): TemplatesState {
               const input = useApp.getState().datasets.find((d) => d.id === importedId);
               if (input) importedInputs.set(importedId, input);
               // Shared core: steps + output extraction + the per-file #36 report.
-              const row = await runTemplateOnDataset(t, importedId, file.name, signal);
+              const row = await runTemplateOnDataset(t, importedId, file.name, signal, { matchBy });
               rows.push(row);
               if (row.failed) failures.push(file.name);
               // This file is complete. A later Cancel keeps completed files;
@@ -244,10 +245,12 @@ export function useTemplates(): TemplatesState {
         });
         if (completed) {
           const blank = templateSummaryX(rows, xChoice).missing;
+          const how = [...new Set(rows.flatMap((r) => (r.matching && r.matching !== "name" ? [r.matching] : [])))];
           toast(
             (failures.length
               ? `batch done — ${failures.length}/${files.length} file(s) flagged`
               : `batch done — ${files.length} file(s)`)
+              + (how.length ? `; columns matched by ${how.join(" / ")}` : "")
               + (blank.length ? `; X left blank for ${blank.length}: ${blank.join("; ")}` : ""),
             failures.length || blank.length ? "danger" : undefined,
           );

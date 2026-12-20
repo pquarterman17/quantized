@@ -16,7 +16,7 @@ from typing import Any
 
 from quantized.datastruct import DataStruct
 
-__all__ = ["expectation_warnings", "resample_params", "sigop_params"]
+__all__ = ["UNRECORDED_NOTE", "input_check", "resample_params", "sigop_params"]
 
 _RESAMPLE_METHODS = ("linear", "pchip", "spline", "makima")
 _SIGOP_METHODS = (
@@ -103,25 +103,80 @@ def sigop_params(raw: Mapping[str, Any]) -> tuple[str, list[int], dict[str, Any]
     return method, [int(c) for c in channels], dict(args)
 
 
-def expectation_warnings(expects: Any, data: DataStruct) -> list[str]:
-    """What differs between the input and the recipe's recorded ``expects``
-    (``lib/recipeExpect.ts``): a required column whose name or unit is not the
-    one at that position. Headless replay reads columns BY POSITION, as the
-    recording did, so these are reported, never rebound."""
+UNRECORDED_NOTE = "columns matched by position: this recipe has no recorded column names"
+
+
+def _norm(v: Any) -> str:
+    return str(v).strip().lower()
+
+
+def _show(name: str, unit: str) -> str:
+    return f"{name} ({unit})" if unit else name
+
+
+def input_check(
+    expects: Any, data: DataStruct, match: str = "name"
+) -> tuple[list[str], list[str]]:
+    """``(problems, notes)`` for running a recipe on ``data`` (``lib/recipeBatchBind.ts``).
+
+    Recorded steps read columns BY POSITION, so a file whose column there is
+    another quantity would be read wrong with no error. ``match="name"``
+    (default): every required column must have the recorded name AND unit at
+    its recorded position, present once, and X must have the recorded name and
+    unit; anything else is a PROBLEM (the input fails, nothing is written for
+    it; units are never converted). A column found under its name elsewhere is
+    named as "in another order": the app's Batch... reorders such a file, the
+    headless run does not. ``match="position"``: names are not compared (they
+    legitimately differ per file), units still are; the pairs are a NOTE. A
+    recipe with no recorded input runs by position and says so in a note.
+    """
     if not isinstance(expects, Mapping) or not isinstance(expects.get("columns"), list):
-        return []
-    out: list[str] = []
+        return [], [UNRECORDED_NOTE]
+    problems: list[str] = []
+    notes: list[str] = []
+    renamed: list[str] = []
     for i, col in enumerate(expects["columns"]):
         if not isinstance(col, Mapping) or col.get("required") is not True:
             continue
         name, unit = str(col.get("name", "")), str(col.get("unit", ""))
+        want = _show(name, unit)
         if i >= data.n_channels:
-            out.append(f'column {i + 1} ("{name}") is missing: the input has {data.n_channels}')
+            problems.append(
+                f"needs {want} as column {i + 1}; this file has only {data.n_channels} column(s)"
+            )
             continue
         got, got_unit = data.labels[i], data.units[i]
-        if got != name or (unit and got_unit and unit != got_unit):
-            out.append(
-                f'column {i + 1} is "{got}" [{got_unit}], the recipe was recorded on '
-                f'"{name}" [{unit}]; it is read by position'
+        if match == "name":
+            twice = [k + 1 for k, lbl in enumerate(data.labels) if _norm(lbl) == _norm(name)]
+            if len(twice) > 1:
+                problems.append(
+                    f'has "{name}" {len(twice)} times (columns {twice}): cannot tell which'
+                )
+            elif _norm(got) != _norm(name):
+                where = f' (it has "{name}" as column {twice[0]}: another order)' if twice else ""
+                problems.append(
+                    f"needs {want} as column {i + 1}; this file has {_show(got, got_unit)}{where}"
+                )
+                continue
+        elif _norm(got) != _norm(name):
+            renamed.append(f'"{got}" as "{name}"')
+        if unit.strip() and got_unit.strip() and unit.strip() != got_unit.strip():
+            problems.append(f"needs {want}; this file has {_show(got, got_unit)}")
+    x = expects.get("x")
+    if isinstance(x, Mapping):
+        xn, xu = str(x.get("name", "")), str(x.get("unit", ""))
+        meta = data.metadata or {}
+        have_n = str(meta.get("x_column_name") or meta.get("x_column_long") or "x")
+        have_u = str(meta.get("x_column_unit") or "")
+        if (match == "name" and _norm(have_n) != _norm(xn)) or (
+            xu.strip() and have_u.strip() and xu.strip() != have_u.strip()
+        ):
+            problems.append(
+                f"needs X column {_show(xn, xu)}; this file has X column {_show(have_n, have_u)}"
             )
-    return out
+    if match == "position":
+        notes.append(
+            "columns matched by position (names not compared)"
+            + (": " + ", ".join(renamed) if renamed else "")
+        )
+    return problems, notes

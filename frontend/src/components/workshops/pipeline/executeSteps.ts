@@ -56,6 +56,14 @@ export interface ExecuteResult {
   lastOutputs: string[];
 }
 
+/** A fit step's log entry: a fit the fitter itself flags (did not converge, a peak where the data are not: its
+ *  `warnings`, exitFlag 0) is a WARNING with the reason, never a clean "ok" - the numbers are kept. */
+function fitLog(r: CalcResult, note: string): StepLogEntry {
+  if (r.exitFlag !== 0) return { status: "ok", note };
+  const why = Array.isArray(r.warnings) ? r.warnings.filter((w): w is string => typeof w === "string").join("; ") : "";
+  return { status: "warn", note: `${note} - flagged: ${why || "the fit did not converge"}` };
+}
+
 /** Cancellation carries the exact derived datasets created before the abort,
  * so a batch can remove its own partial work without diffing the whole store
  * (which could catch an unrelated concurrent import). */
@@ -199,7 +207,7 @@ export async function executeSteps(
             fits.push(r);
             fitTargets.push(target);
             const r2 = typeof r.R2 === "number" ? ` R²=${r.R2.toFixed(4)}` : "";
-            log[step.id] = { status: "ok", note: `fit${r2}${notes.map((n) => ` (${n})`).join("")}` };
+            log[step.id] = fitLog(r, `fit${r2}${notes.map((n) => ` (${n})`).join("")}`);
             break;
           }
           const spec = fitSpecFromStepParams(step.params);
@@ -257,7 +265,7 @@ export async function executeSteps(
           fits.push(r);
           fitTargets.push(target);
           const r2 = typeof r.R2 === "number" ? ` R²=${r.R2.toFixed(4)}` : "";
-          log[step.id] = { status: "ok", note: `fit${r2}${wnote}${gapNote}` };
+          log[step.id] = fitLog(r, `fit${r2}${wnote}${gapNote}`);
           break;
         }
         case "transform": {

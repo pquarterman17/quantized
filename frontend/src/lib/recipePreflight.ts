@@ -39,6 +39,7 @@
 
 import { addedColumnNames, derivesOutput, hasMetadata, hasTimeUnitX, inputSegment, editsInPlace, recordedXUnit, type ExpectedColumn, type RecipeExpectations } from "./recipeExpect";
 import type { ErrorBinding } from "./errorRoles";
+import { xOf } from "./recipeExpectX";
 import { splitColumnRefusal } from "./splitTextColumn";
 import type { PipelineStep } from "./pipeline";
 import type { ColumnFilter, DataStruct, Dataset } from "./types";
@@ -61,13 +62,26 @@ export type PreflightKind =
   | "blank-column"
   | "corrections"
   | "not-time-unit"
-  | "x-unit-mismatch";
+  | "x-unit-mismatch"
+  | "x-column-unit"
+  | "x-column-name";
 
 export interface PreflightIssue {
   kind: PreflightKind;
   text: string;
   /** True: the recipe will not run on this dataset. */
   blocking: boolean;
+  /** The expected column (index into `expects.columns`) a column issue is about. */
+  col?: number;
+  /** The target column bound to it, for a unit mismatch. */
+  bound?: number;
+}
+
+export interface PreflightOptions {
+  /** A different X column NAME refuses (a file batch, which cannot ask) instead of only noting it. */
+  xNameBlocks?: boolean;
+  /** Columns are matched by position, so names are not compared (units still are). */
+  ignoreNames?: boolean;
 }
 
 export interface Preflight {
@@ -152,9 +166,11 @@ export function preflightRecipe(
   bindings: readonly Binding[],
   workspaceIds: ReadonlySet<string>,
   ackUnits: boolean,
+  opts: PreflightOptions = {},
 ): Preflight {
   const issues: PreflightIssue[] = [];
-  const push = (kind: PreflightKind, text: string, blocking: boolean) => issues.push({ kind, text, blocking });
+  const push = (kind: PreflightKind, text: string, blocking: boolean, extra: Partial<PreflightIssue> = {}) =>
+    issues.push({ kind, text, blocking, ...extra });
   const d = ds.data;
   const runnable = runnableSteps(recipe.steps);
   if (!runnable.length) push("no-steps", "the recipe has no steps to run", true);
@@ -180,18 +196,32 @@ export function preflightRecipe(
   (recipe.expects?.columns ?? []).forEach((c, i) => {
     const b = bound(bindings[i], d);
     if (b === null) {
-      push("missing-column", `no column ${colText(c)} — bind one of this dataset's columns to it`, c.required);
+      push("missing-column", `no column ${colText(c)} — bind one of this dataset's columns to it`, c.required, { col: i });
     } else if (b === "blank") {
-      if (c.required) push("blank-required", `${colText(c)} is bound to a blank column, but a step reads it`, true);
+      if (c.required) push("blank-required", `${colText(c)} is bound to a blank column, but a step reads it`, true, { col: i });
       else push("blank-column", `${colText(c)} is left blank (no step reads it)`, false);
     } else {
       const unit = (d.units[b] ?? "").trim();
       if (c.required && c.unit.trim() && unit && unit !== c.unit.trim()) {
         unitMismatch = true;
-        push("unit-mismatch", `“${d.labels[b]}” is in ${unit}; the recipe was recorded with ${colText(c)}`, !ackUnits);
+        push("unit-mismatch", `“${d.labels[b]}” is in ${unit}; the recipe was recorded with ${colText(c)}`, !ackUnits, { col: i, bound: b });
       }
     }
   });
+  const wantX = recipe.expects?.x;
+  if (wantX) {
+    // X is `data.time`, not a channel: it cannot be rebound, so its unit joins the same acknowledgement as a
+    // channel's, and a different name is refused only where nobody can look (`xNameBlocks`, a file batch).
+    const haveX = xOf(ds);
+    const shown = (e: { name: string; unit: string }) => (e.unit ? `${e.name} (${e.unit})` : e.name);
+    if (wantX.unit && haveX.unit && wantX.unit !== haveX.unit) {
+      unitMismatch = true;
+      push("x-column-unit", `x is ${shown(haveX)}; the recipe was recorded with x ${shown(wantX)}`, !ackUnits);
+    }
+    if (!opts.ignoreNames && norm(wantX.name) !== norm(haveX.name)) {
+      push("x-column-name", `x is “${haveX.name}”; the recipe was recorded with x “${wantX.name}”`, opts.xNameBlocks === true);
+    }
+  }
   for (const path of recipe.expects?.metadata ?? []) {
     if (!hasMetadata(ds, path)) push("missing-metadata", `no metadata “${path.join(" › ")}”`, true);
   }

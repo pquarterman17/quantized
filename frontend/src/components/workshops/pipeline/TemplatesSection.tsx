@@ -14,6 +14,7 @@ import { useMemo, useRef, useState } from "react";
 import { NumberField } from "../../primitives/NumberField";
 import { Button, Select } from "../../primitives";
 import SummaryXPicker from "../analysisselection/SummaryXPicker";
+import type { MatchBy } from "../../../lib/recipeBatchBind";
 import { INDEX_X, type SummaryXChoice } from "../../../lib/batchSummaryX";
 import ApplyRecipeSection from "./ApplyRecipeSection";
 import { useTemplates } from "./useTemplates";
@@ -28,6 +29,8 @@ export default function TemplatesSection() {
   const [applying, setApplying] = useState(false);
   // The batch summary's X (index, or a parameter read off each file).
   const [xChoice, setXChoice] = useState<SummaryXChoice>(INDEX_X);
+  // How Batch matches each file's columns to the recipe's (lib/recipeBatchBind.ts).
+  const [matchBy, setMatchBy] = useState<MatchBy>("name");
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
@@ -165,7 +168,7 @@ export default function TemplatesSection() {
             hidden
             onChange={(e) => {
               const files = Array.from(e.target.files ?? []);
-              if (files.length && picked && !pipelineRunning) void t.runBatch(picked, files, xChoice);
+              if (files.length && picked && !pipelineRunning) void t.runBatch(picked, files, xChoice, matchBy);
               e.target.value = "";
             }}
           />
@@ -174,6 +177,20 @@ export default function TemplatesSection() {
       {t.templates.length > 0 && picked && (
         <div style={{ marginTop: 4 }}>
           <SummaryXPicker typed choice={xChoice} onChange={setXChoice} disabled={pipelineRunning} />
+          <label className="qzk-field-lbl" style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
+            Match columns by
+            <Select
+              aria-label="Match columns by"
+              title="name: each file must have the recipe's columns by name and unit, or it is refused. position: use the recorded column positions; names are not compared (units still are)"
+              options={[{ value: "name", label: "name (default)" }, { value: "position", label: "position" }]}
+              value={matchBy}
+              disabled={pipelineRunning}
+              onChange={(e) => setMatchBy(e.target.value === "position" ? "position" : "name")}
+            />
+          </label>
+          {!recipe?.expects && (
+            <div className="qzk-helptext" style={{ whiteSpace: "normal" }}>This recipe has no recorded column names: files are matched by position and every row says so.</div>
+          )}
           <div className="qzk-helptext" style={{ whiteSpace: "normal" }}>Batch puts this on the summary worksheet X; a file without it is left blank and reported.</div>
         </div>
       )}

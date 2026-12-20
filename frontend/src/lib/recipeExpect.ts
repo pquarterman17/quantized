@@ -30,7 +30,9 @@
 // columns are exactly the ones the recipe adds, in order, they are left out.
 
 import { referencedColumns } from "./formula";
+import { correctionChannels, correctionTouchesY, stepsReadX, xOf, type ExpectedX } from "./recipeExpectX";
 import { metaValue, isPresent, type MetaPath } from "./metadataKeys";
+import { errorRoleViewDefaults } from "./errorbars";
 import type { PipelineStep } from "./pipeline";
 import { stepNeedsXUnit, stepXUnit } from "./signalXUnit";
 import { sanitizeSignalAnalysisRecipe, signalRecipeNeedsXUnit } from "./signalRecipe";
@@ -50,6 +52,9 @@ export interface RecipeExpectations {
   metadata: MetaPath[];
   /** The dataset the expectations were read from (display only). */
   example?: string;
+  /** The recording input's X column (name and unit), recorded when a step reads X (a fit, an x correction,
+   *  a formula using `x`, a resample ...). Absent on recipes saved before it existed: X is then not checked. */
+  x?: ExpectedX;
   /** A sims step calibrates WITHOUT a stated time-unit override, so the
    *  target's OWN recorded x unit must already be a time unit (finding 6). */
   needsTimeUnitX?: boolean;
@@ -133,8 +138,11 @@ function simsColumnNames(step: PipelineStep): string[] {
 export function inputColumnRefs(
   steps: readonly PipelineStep[],
   labels: readonly string[] = [],
+  /** The channel a Curve Fit template step (no recorded yKey) fits on the example: the first non-error one. */
+  templateY = 0,
 ): { all: boolean; cols: Set<number> } {
   const cols = new Set<number>();
+  let correctsY = false;
   const add = (v: unknown) => ints(v).forEach((c) => c >= 0 && cols.add(c));
   for (const s of inputSegment(steps)) {
     const p = s.params;
@@ -142,9 +150,16 @@ export function inputColumnRefs(
       const { letters, valid } = referencedColumns(String(p.expr ?? ""));
       if (!valid) return { all: true, cols };
       for (const l of letters) add(letterIndex(l));
+    } else if (s.kind === "correction") {
+      // A correction edits every channel of the sheet, in the units those channels have: a y offset recorded on
+      // counts must not run on kilocounts. The channels it matters for are the ones the other steps read; a
+      // `signalChannels` subset is named outright.
+      add(correctionChannels(s));
+      if (correctionTouchesY(s)) correctsY = true;
     } else if (s.kind === "fit") {
-      // A legacy {model}-only step fits values[0] (executeSteps).
-      add(typeof p.yKey === "number" ? p.yKey : 0);
+      // A legacy {model}-only step fits values[0] (executeSteps); a Curve Fit template step fits the first
+      // non-error channel (lib/fitTemplateReplay.ts).
+      add(typeof p.yKey === "number" ? p.yKey : p.fitTemplate ? templateY : 0);
       add(p.xKey);
       add((p.weight as { errKey?: unknown } | undefined)?.errKey); // a weighted fit's σ column
     } else if (derivesOutput(s)) {
@@ -188,7 +203,8 @@ export function inputColumnRefs(
       }
     }
   }
-  return { all: false, cols };
+  // A correction nobody else reads a channel after has nothing narrower to be checked against: every channel.
+  return { all: correctsY && cols.size === 0, cols };
 }
 
 //: The header text detected recorded time units the parser writes
@@ -290,7 +306,7 @@ export function deriveExpectations(steps: readonly PipelineStep[], example: Data
   const tail = formulas.slice(formulas.length - added.length);
   const own = added.length > 0 && tail.length === added.length && tail.every((n, i) => n === added[i]);
   const width = d.labels.length - (own ? added.length : 0);
-  const refs = inputColumnRefs(steps, d.labels);
+  const refs = inputColumnRefs(steps, d.labels, templateChannel(example));
   const inRange = [...refs.cols].filter((c) => c < width);
   const last = refs.all ? width - 1 : inRange.length ? Math.max(...inRange) : -1;
   const columns = d.labels.slice(0, last + 1).map((name, i) => ({
@@ -304,10 +320,23 @@ export function deriveExpectations(steps: readonly PipelineStep[], example: Data
     columns,
     metadata: metadataRefs(steps),
     example: example.name,
+    ...(stepsReadX(inputSegment(steps)) ? { x: xOf(example) } : {}),
     ...(needsTimeUnitX(steps) ? { needsTimeUnitX: true } : {}),
     ...(scaleUnit !== undefined ? { scaleInputUnit: scaleUnit } : {}),
     ...(signalUnit !== undefined ? { signalInputUnit: signalUnit } : {}),
   };
+}
+
+function sanitizeX(v: unknown): ExpectedX | undefined {
+  const r = (v ?? {}) as Record<string, unknown>;
+  return typeof r.name === "string" && typeof r.unit === "string" ? { name: r.name, unit: r.unit } : undefined;
+}
+
+/** The channel a Curve Fit template step fits on `example` (the first that is not an error column). */
+function templateChannel(example: Dataset): number {
+  const hidden = new Set(errorRoleViewDefaults(example).hiddenChannels);
+  const k = example.data.labels.findIndex((_, i) => !hidden.has(i));
+  return k < 0 ? 0 : k;
 }
 
 /** Validate an expectations block read from storage, a file or a `.dwk`
@@ -331,6 +360,7 @@ export function sanitizeExpectations(v: unknown): RecipeExpectations | undefined
     columns,
     metadata,
     ...(typeof o.example === "string" ? { example: o.example } : {}),
+    ...(sanitizeX(o.x) ? { x: sanitizeX(o.x) } : {}),
     ...(o.needsTimeUnitX === true ? { needsTimeUnitX: true } : {}),
     ...(typeof o.scaleInputUnit === "string" ? { scaleInputUnit: o.scaleInputUnit.trim() } : {}),
     ...(typeof o.signalInputUnit === "string" ? { signalInputUnit: o.signalInputUnit.trim() } : {}),
@@ -343,6 +373,7 @@ export function expectationsText(e: RecipeExpectations | undefined): string {
   const cols = e.columns.filter((c) => c.required).map((c) => (c.unit ? `${c.name} (${c.unit})` : c.name));
   const meta = e.metadata.map((p) => p.join(" › "));
   const parts = [cols.length ? `columns ${cols.join(", ")}` : "no specific columns"];
+  if (e.x) parts.push(`x ${e.x.unit ? `${e.x.name} (${e.x.unit})` : e.x.name}`);
   if (meta.length) parts.push(`metadata ${meta.join(", ")}`);
   if (e.scaleInputUnit !== undefined) parts.push(`x unit ${e.scaleInputUnit || "unknown"}`);
   if (e.signalInputUnit !== undefined) parts.push(`signal x unit ${e.signalInputUnit || "unknown"}`);

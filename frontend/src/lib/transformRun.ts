@@ -441,7 +441,7 @@ export async function runTransform(
     params: { ...p, ...recordedProvenance(primary, inputIsTarget, outputs) },
   });
   // "Repeat last action" (Ctrl+Backspace): the single-input transforms re-run with these settings.
-  const repeat = repeatableTransform(s, p, c.preview.title, runTransform);
+  const repeat = repeatableTransform(s, p, c.preview.title, runTransform, primary);
   if (repeat) rememberRepeat(repeat);
   s().setStatus(`created ${c.name}${recordedNote(c.preview.warnings)}`);
   // A linked signal output is a durable analysis result wherever it was made —

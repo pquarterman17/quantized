@@ -241,6 +241,10 @@ export interface BatchRow {
   input?: { metadata: Record<string, unknown>; labels: string[] };
   values: number[]; // aligned with the template's outputs
   failed?: string; // failure note — the row stays, flagged, never crashes the batch
+  /** Said about this row though it ran (columns matched by position, a unit the file does not state). */
+  notes?: string[];
+  /** How this file's columns were matched to the recipe's: "name", "position", "position (no recorded names)". */
+  matching?: string;
 }
 
 /** The summary X of `rows` per `choice` (lib/batchSummaryX). */
@@ -274,9 +278,17 @@ export function summaryDataset(
       source: `template batch: ${templateName}`,
       files: rows.map((r) => r.file),
       failures: rows.flatMap((r, i) => (r.failed ? [`${i + 1}: ${r.file} — ${r.failed}`] : [])),
+      ...matchingMeta(rows),
       ...batchInputs(sources),
     },
   };
+}
+
+/** How the files' columns were matched to the recipe's, and what was said per row (omitted when nothing was matched). */
+function matchingMeta(rows: readonly BatchRow[]): Record<string, unknown> {
+  const how = [...new Set(rows.flatMap((r) => (r.matching ? [r.matching] : [])))];
+  const notes = rows.flatMap((r, i) => (r.notes ?? []).map((n) => `${i + 1}: ${r.file} — ${n}`));
+  return how.length ? { column_matching: how.join("; "), ...(notes.length ? { row_notes: notes } : {}) } : {};
 }
 
 /** `{ inputs }` for a batch summary: every worksheet the template ran on, as recorded for any
