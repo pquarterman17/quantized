@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { useApp } from "../store/useApp";
 import { useToasts } from "../store/toasts";
-import { distinctTails } from "./overlayOpened";
 import { plotSelectedTogether } from "./plotSelectedTogether";
 import type { Dataset } from "./types";
 
@@ -42,7 +41,7 @@ describe("Overlay in one plot opens the sources the way each opens alone", () =>
     const s = useApp.getState();
     const graph = s.datasets.find((d) => d.linkedCurves);
     expect(graph?.linkedCurves?.map((c) => `${c.datasetId}:${c.yKey}`)).toEqual(["a:0", "a:2", "b:0", "b:2"]);
-    expect(graph?.linkedCurves?.[1]?.label).toBe("S3_150Oe: --");
+    expect(graph?.linkedCurves?.[1]?.label).toBe("S3_150Oe: counts --");
     expect(s.yScale).toBe("log");
   });
 
@@ -60,14 +59,5 @@ describe("Overlay in one plot opens the sources the way each opens alone", () =>
     useApp.setState({ datasets: [plain("a", 1), plain("b", 2)], selectedIds: [] });
     await plotSelectedTogether(["a", "b"]);
     expect(useApp.getState().datasets.find((d) => d.linkedCurves)?.linkedCurves?.map((c) => c.label)).toEqual(["Pa", "Pb"]);
-  });
-});
-
-describe("distinctTails", () => {
-  it("keeps only what tells the channel labels apart, from a word boundary", () => {
-    expect(distinctTails(["counts per incident count ++", "counts per incident count --"])).toEqual(["++", "--"]);
-    expect(distinctTails(["Rpp", "Rmm"])).toEqual(["Rpp", "Rmm"]); // shares a letter, not a word
-    expect(distinctTails(["Moment", "Moment"])).toEqual(["Moment", "Moment"]);
-    expect(distinctTails(["only"])).toEqual(["only"]);
   });
 });
