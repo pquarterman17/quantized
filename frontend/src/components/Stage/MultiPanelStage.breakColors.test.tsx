@@ -8,7 +8,7 @@
 // A HIDDEN channel is not drawn on any break panel either (the export drops
 // it); it stays in the panel's payload with `show: false`, as on the flat canvas.
 
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFigureDocument } from "../../lib/figureDocument";
@@ -122,6 +122,7 @@ beforeEach(() => {
   PAINT.forEach((c, i) => document.documentElement.style.setProperty(`--series-${i + 1}`, c));
 });
 afterEach(() => {
+  cleanup(); // unmount while the stubs still stand: a late lazy chunk re-renders what is mounted
   vi.unstubAllGlobals();
   PAINT.forEach((_c, i) => document.documentElement.style.removeProperty(`--series-${i + 1}`));
   useApp.setState({ plotWindows: [], focusedWindowId: null, composition: null, hiddenChannels: [], seriesStyles: {} });

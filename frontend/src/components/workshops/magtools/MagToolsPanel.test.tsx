@@ -223,7 +223,7 @@ describe("MagToolsPanel — Units tab: explicit-basis sample normalization (MAIN
     fireEvent.change(screen.getByLabelText("Width"), { target: { value: "5" } });
     fireEvent.change(screen.getByLabelText("Width unit"), { target: { value: "mm" } });
     fireEvent.click(screen.getByRole("button", { name: "Use metadata values" })); // sets a readout
-    expect(screen.getByText(/states no sample mass or geometry/)).toBeInTheDocument();
+    expect(screen.getByText(/states no sample volume or geometry/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: "Background" }));
     expect(screen.queryByLabelText("Normalization basis")).not.toBeInTheDocument();
@@ -233,7 +233,7 @@ describe("MagToolsPanel — Units tab: explicit-basis sample normalization (MAIN
     expect(screen.getByLabelText("Output moment unit")).toHaveValue("kA/m");
     expect(screen.getByLabelText("Width")).toHaveValue("50");
     expect(screen.getByLabelText("Width unit")).toHaveValue("mm");
-    expect(screen.getByText(/states no sample mass or geometry/)).toBeInTheDocument();
+    expect(screen.getByText(/states no sample volume or geometry/)).toBeInTheDocument();
   });
 
   it("labels the magnetic-film thickness as distinct from the substrate", () => {

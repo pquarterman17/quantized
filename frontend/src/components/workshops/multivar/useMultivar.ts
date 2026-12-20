@@ -14,7 +14,7 @@
 // Residual (item 6, booked in JMP_GAP_PLAN #10): matplotlib export parity
 // (a `figure_multivar` renderer) is explicitly NOT attempted in this pass.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { type CorrelationResponse, type PCAResponse, statsCorrelation, statsPCA } from "../../../lib/api";
 import {
@@ -89,7 +89,11 @@ export function useMultivar(): MultivarState {
   // Reset the selection when the ACTIVE DATASET changes (a new dataset's
   // channel set is unrelated to the old one's) — but not on every data edit,
   // so a mid-session correction doesn't silently drop the user's picks.
+  // Not on the first mount either (the state starts from the same default): it would wipe a pick made before the effect runs.
+  const resetFor = useRef(active?.id);
   useEffect(() => {
+    if (resetFor.current === active?.id) return;
+    resetFor.current = active?.id;
     setSelected(defaultContinuousColumns(active));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id]);

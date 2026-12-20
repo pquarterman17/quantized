@@ -6,7 +6,7 @@
 // channel's flat display position, so the two agree channel for channel —
 // including when two panels hold different channels.
 
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFigureDocument } from "../../lib/figureDocument";
@@ -103,6 +103,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", MockResizeObserver);
 });
 afterEach(() => {
+  cleanup(); // unmount while the stubs still stand: a late lazy chunk re-renders what is mounted
   vi.unstubAllGlobals();
   useApp.setState({ autoSeriesStyles: false, plotWindows: [], focusedWindowId: null, composition: null });
 });

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from quantized.calc import magnetometry_normalization as norm
 from quantized.calc import sample_geometry as geo
+from quantized.calc.magnetometry_unit_names import canonical_unit, is_known_unit
 
 FIXTURE = (
     Path(__file__).resolve().parents[1]
@@ -26,3 +27,12 @@ def test_python_unit_tables_match_shared_fixture() -> None:
     assert geo.LENGTH_TO_CM == f["length_to_cm"]
     assert geo.AREA_TO_CM2 == f["area_to_cm2"]
     assert geo.VOLUME_TO_CM3 == f["volume_to_cm3"]
+
+
+def test_unit_spellings_match_shared_fixture() -> None:
+    """The canonicaliser's answers are the frontend's (lib/magUnitNames.ts reads the same list)."""
+    for spelling, canonical in json.loads(FIXTURE.read_text(encoding="utf-8"))["unit_spellings"]:
+        if canonical is None:
+            assert not is_known_unit(spelling), spelling
+        else:
+            assert canonical_unit(spelling) == canonical, spelling

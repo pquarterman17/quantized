@@ -77,17 +77,31 @@ function classicWeightOffer(instrument: Record<string, unknown> | null): Metadat
   };
 }
 
+/** A header's `SAMPLE_VOLUME`: the number is offered for the Volume basis, the unit is not guessed. */
+function classicVolumeOffer(instrument: Record<string, unknown> | null): MetadataFill | null {
+  const raw = instrument?.SAMPLE_VOLUME;
+  const volume = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() ? Number(raw) : Number.NaN;
+  if (!(Number.isFinite(volume) && volume > 0)) return null;
+  return {
+    kind: "offer",
+    message: `The Quantum Design header lists SAMPLE_VOLUME ${String(raw).trim()} but the file states no unit for it, so nothing was filled. Choose "Direct volume" as the geometry and type the volume with the unit you know (cm³ and mm³ are both used).`,
+  };
+}
+
 /** The profile with metadata-stated fields applied, a refusal naming why a
  *  present value could not be used, or null when nothing usable is stated.
  *  `momentUnit` is the plotted moment channel's unit. `current` is never
  *  mutated. */
 export function profileFromMetadata(
-  metadata: Record<string, unknown>, current: SampleProfile, momentUnit = "",
+  metadata: Record<string, unknown>, current: SampleProfile, momentUnit = "", basis: "mass" | "volume" | "area" = "mass",
 ): MetadataFill | null {
   const stored = fromStoredProfile(metadata.sample_profile, current)
     ?? fromStoredProfile(asRecord(metadata.magnetometry_normalization)?.profile, current);
   if (stored) return stored;
   const instrument = asRecord(metadata.instrument);
+  // The sample mass is the MASS basis's quantity. The volume basis takes a volume (direct, or from the film's size), which the
+  // header may state: offered, never filled, because the header gives no unit for it either.
+  if (basis !== "mass") return basis === "volume" ? classicVolumeOffer(instrument) : null;
   const raw = instrument?.SAMPLE_MASS;
   const mass = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() ? Number(raw) : Number.NaN;
   if (!(Number.isFinite(mass) && mass > 0)) return classicWeightOffer(instrument);

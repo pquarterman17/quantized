@@ -110,6 +110,7 @@ const PageTextLayer = lazyRegion(() => import("./PageTextLayer"), "Page labels")
 const PanelArrangeLayer = lazyRegion(() => import("./PanelArrangeLayer"), "Arrange panels");
 const StatPanelCell = lazyRegion(() => import("./StatPanelCell"), "Statistics panel");
 const PanelLayers = lazyRegion(() => import("./PanelLayers"), "Layers");
+const PanelRangeNotice = lazyRegion(() => import("./PanelRangeNotice"), "Plot"); // a fixed axis range with no point inside it, for the whole view
 
 export interface MultiPanelStageProps {
   /** The effective arrangement to render — L4 (review round 3): derived
@@ -205,7 +206,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const spatial = spatialPanels && spatialWin ? { panels: spatialPanels, datasets, windows: spatialWin.windows } : null;
   const onPanelBox = usePanelBoxSelect({ composition: shown, view: rows, sheet: active, rowRange, xKey, hiddenChannels, split: !!encodedFacets || groupKey !== null, encoded: encodedFacets?.panels ?? null, spatial });
   const otherSheets = spatialPanels && rowRange ? spatialPanels.some((p, i) => p.datasetId !== active?.id && !spatialWin?.windows[i]?.own) : false;
-  const { hostRef, hostStyle, readout, tool, spatialLegends, statCells, pageText, plots } = useMultiPanelStage({
+  const { hostRef, hostStyle, readout, tool, spatialLegends, statCells, pageText, plots, stackPayload, spatialPayloads } = useMultiPanelStage({
     active: stackActive,
     datasets: spatialSheets,
     composition: spatialWin?.composition ?? drawn,
@@ -276,6 +277,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
           )
         : null}
       <FacetRefusalNote note={textNote} />
+      {!encodedFacets && <PanelRangeNotice composition={spatialWin?.composition ?? drawn} stack={stackPayload?.payload ?? null} stackChannels={stackPayload?.channels ?? []} spatialPanels={spatialPanels ? labelled : null} spatialPayloads={spatialPayloads} defaultTrace={defaultTrace} />}
       <PanelLayers plots={plots} composition={spatialWin?.composition ?? drawn} facetCount={encodedFacets?.panels.length} onNote={setLayerNote} />
       {spatialWin && <PanelRowChips windows={spatialWin.windows} lifted={!!rowRange} panelSheet={(i) => datasets.find((d) => d.id === spatialPanels?.[i]?.datasetId)} />}
       <PlotRowRangeChip alt note={otherSheets ? "panels of other sheets draw every row" : undefined} />

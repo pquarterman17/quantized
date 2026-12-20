@@ -17,6 +17,8 @@ import type { PanelBoxHandler } from "./panelBoxSelect";
 import type { FacetEncodingRender } from "./useFacetEncoding";
 import type { SpatialLegendEntry } from "./SpatialPanelLegend";
 import type { SpatialPanel } from "../../lib/multipanel";
+import type { PlotPayload } from "../../lib/plotdata";
+import type { SpatialFetch } from "./spatialPanelFetch";
 
 export interface SpatialLegendPortal {
   key: string;
@@ -56,6 +58,9 @@ export interface MultiPanelStageState {
   pageText: PageTextTarget | null;
   /** The panels' uPlot instances, in panel order (rebuilt with the panels; read it fresh). */
   plots: RefObject<uPlot[]>;
+  /** What the stack and the page grid draw from (the fixed-range notice reads them; null / empty while loading). */
+  stackPayload: { payload: PlotPayload; channels: number[] } | null;
+  spatialPayloads: readonly (SpatialFetch | null)[];
 }
 
 export interface MultiPanelStageParams {

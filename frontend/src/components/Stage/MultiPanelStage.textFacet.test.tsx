@@ -7,7 +7,7 @@
 // `df.groupby("grp")` (rows, in file order); a blank cell belongs to no panel; excluded rows follow the same
 // partition as any facet; a column the sheet no longer has fails closed (no facet, never another column).
 
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { runFacetByColumn } from "../../commands/plotLayoutCommands";
@@ -69,6 +69,7 @@ beforeEach(() => {
   setDs(TEXT_GROUP_DS);
 });
 afterEach(() => {
+  cleanup(); // unmount while the stubs still stand: a late lazy chunk re-renders what is mounted
   vi.unstubAllGlobals();
   useApp.setState({ facetKey: null, composition: null });
 });

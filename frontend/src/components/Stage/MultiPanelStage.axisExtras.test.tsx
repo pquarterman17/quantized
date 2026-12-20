@@ -5,7 +5,7 @@
 // that opened straight into panels drew an unbroken, undivided axis while the
 // export drew the break. The stage now loads it and rebuilds.
 
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFigureDocument } from "../../lib/figureDocument";
@@ -86,6 +86,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", MockResizeObserver);
 });
 afterEach(() => {
+  cleanup(); // unmount while the stubs still stand: a late lazy chunk re-renders what is mounted
   vi.unstubAllGlobals();
   useApp.setState({ plotWindows: [], focusedWindowId: null, composition: null, yFmt: { mode: "auto", digits: 2 } });
 });

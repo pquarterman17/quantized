@@ -58,7 +58,11 @@ export function useCluster(m: MultivarState): ClusterState {
   const [done, setDone] = useState<string | null>(null);
   const seq = useRef(0);
   useEffect(() => () => void seq.current++, []);
+  // Another worksheet resets the options; not the first mount, which could wipe a pick made before this effect runs (useMultivarExt).
+  const resetFor = useRef(active?.id);
   useEffect(() => {
+    if (resetFor.current === active?.id) return;
+    resetFor.current = active?.id;
     seq.current++;
     setOpts(DEFAULT_CLUSTER_OPTIONS); setRanBy({}); setError(null); setDone(null); setBusy(false);
   }, [active?.id]);

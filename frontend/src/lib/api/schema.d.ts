@@ -13676,6 +13676,8 @@ export interface components {
         };
         /** HysteresisBgRequest */
         HysteresisBgRequest: {
+            /** Fit Rows */
+            fit_rows?: boolean[] | null;
             /** H */
             h: number[];
             /**
@@ -20618,6 +20620,8 @@ export interface components {
                 number,
                 number
             ] | null;
+            /** Fit Rows */
+            fit_rows?: boolean[] | null;
             /** Moment */
             moment: number[];
             /** Temperature */

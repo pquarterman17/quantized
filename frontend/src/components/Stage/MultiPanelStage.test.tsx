@@ -6,7 +6,7 @@
 // right NUMBER of panels get built, without throwing) can run headlessly.
 // jsdom also has no ResizeObserver, so it's stubbed too.
 
-import { act, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { breakPanelsOf, facetPanelsOf, spatialComposition } from "../../lib/composition";
@@ -108,6 +108,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup(); // unmount while the stubs still stand: a late lazy chunk re-renders what is mounted
   vi.unstubAllGlobals();
 });
 
