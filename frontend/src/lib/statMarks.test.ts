@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { seriesStat } from "./barMatrix";
-import { sanitizePlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import { sanitizeStatMarks } from "./plotviewSanitize";
 import {
   axisStyleWire,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PIE_DEFAULTS, pieKeys, pieWire, readPieOptions, wedgeAt, withPieSlice, type PieWedge } from "./pieOptions";
-import { sanitizePlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 
 describe("readPieOptions: a saved value is validated when it is read", () => {
   it("keeps a well-formed set", () => {

@@ -22,7 +22,8 @@ import type { PlotPayload } from "./plotdata";
 import { buildPlotMenu, type PlotMenuContext } from "./plotMenu";
 import type { FigureDocument } from "./figureDocument";
 import { withValidFigureLayers, withValidLayers } from "./graphLayersSanitize";
-import { defaultPlotView, sanitizePlotView, type PlotWindow } from "./plotview";
+import { defaultPlotView, type PlotWindow } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import { buildOpts } from "./uplotOpts";
 import { orientArgs, orientAxes } from "./uplotOrient";
 

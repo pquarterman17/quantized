@@ -6,7 +6,8 @@ import { sanitizePanelViews } from "./panelViewsSanitize";
 import { sanitizeFrozenBundle } from "./plotsnapshotSanitize";
 import { sanitizePanelCells } from "./panelChannelCells";
 import { DEFAULT_HEIGHT, DEFAULT_WIDTH, MAX_LINK_GROUP } from "./plotWindows";
-import { num, sanitizePlotView, strOrDefault, type PlotBg, type PlotWindow, type WindowKind, type WinState } from "./plotview";
+import { num, strOrDefault, type PlotBg, type PlotWindow, type WindowKind, type WinState } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 
 /** A panel window's stored cell views, when it holds any (each is validated where it is read, lib/panelViews.ownPanelView). */
 const cellViewsOf = (v: unknown): { cellViews?: import("./panelViews").PanelViews } => {
