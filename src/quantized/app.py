@@ -69,12 +69,14 @@ from quantized.routes import (
     fitting_robust,
     fitting_standard_curve,
     fitting_stats,
+    force_curve,
     growth,
     import_template,
     import_wizard,
     jobs_api,
     magnetic,
     magnetic_derived,
+    magnetic_transition,
     magnetometry,
     map_analysis,
     map_grid,
@@ -346,6 +348,7 @@ def create_app(
     application.include_router(superconductor.router)
     application.include_router(magnetic.router)
     application.include_router(magnetic_derived.router)
+    application.include_router(magnetic_transition.router)
     application.include_router(aggregate.router)
     application.include_router(map_ops.router)
     application.include_router(map_stack_fit.router)
@@ -356,6 +359,7 @@ def create_app(
     application.include_router(sims.router)
     application.include_router(surface_fit.router)
     application.include_router(optical_gap.router)
+    application.include_router(force_curve.router)
     application.include_router(sans.router)
     application.include_router(curve_measure.router)
     application.include_router(math_extras.router)

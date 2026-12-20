@@ -251,3 +251,12 @@ describe("MagToolsPanel — Units tab: explicit-basis sample normalization (MAIN
     expect(new Set(names).size).toBe(names.length);
   });
 });
+
+describe("MagToolsPanel — transition tab", () => {
+  it("is a tab of the window and offers the search on an M(T) worksheet", () => {
+    load("mt.dat", "Temperature", "K");
+    render(<MagToolsPanel />);
+    fireEvent.click(screen.getByRole("radio", { name: "Transition" }));
+    expect(screen.getByRole("button", { name: /Find the transition/ })).toBeEnabled();
+  });
+});

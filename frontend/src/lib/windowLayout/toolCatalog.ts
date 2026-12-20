@@ -20,6 +20,7 @@ export const LAYOUT_TOOLS: Readonly<Record<string, readonly string[]>> = {
   "ellipse-fit": ["ellipse-fit"],
   sans: ["sans"],
   "curve-measure": ["curve-measure"],
+  "force-curve": ["force-curve"],
   "math-extras": ["math-extras"],
   hysteresis: ["hysteresis"],
   magtools: ["magtools"],

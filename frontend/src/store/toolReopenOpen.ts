@@ -32,7 +32,7 @@ import { useApp } from "./useApp";
 const EXTRAS: readonly string[] = ["surface-fit", "optical-gap", "sans", "ellipse-fit", "curve-measure", "math-extras", "map-analysis"] satisfies AnalysisExtra[];
 
 /** Tools that run on the ACTIVE dataset's plotted X/Y (the batch tools in every picked dataset; the Magnetometry tabs): reopening plots the recorded channels. */
-const CHANNEL_TOOLS: readonly string[] = ["peak-batch", "peak-batch-integrate", "peak-align", "mag-normalization", "mag-demag", "curie-weiss", "mag-background", "hysteresis-background"];
+const CHANNEL_TOOLS: readonly string[] = ["peak-batch", "peak-batch-integrate", "peak-align", "mag-normalization", "mag-demag", "curie-weiss", "mag-transition", "mag-background", "hysteresis-background"];
 
 /** Whether each tool is open (the session ends when it closes: lane RO2). */
 const isToolOpen = (tool: string): boolean => {
@@ -43,7 +43,7 @@ const isToolOpen = (tool: string): boolean => {
     case "peak-batch": return app.peakWizardOpen;
     case "peak-batch-integrate": case "peak-align": return app.peaksOpen;
     case "spin-asymmetry": return app.reflectivityOpen;
-    case "mag-normalization": case "mag-demag": case "curie-weiss": case "mag-background": return app.magToolsOpen;
+    case "mag-normalization": case "mag-demag": case "curie-weiss": case "mag-transition": case "mag-background": return app.magToolsOpen;
     case "hysteresis-background": return app.hysteresisOpen;
     case "fit-band": return app.curveFitOpen;
     case "fft-thickness": case "reflectivity-fft": case "pawley": return app.reductionsOpen;
@@ -130,7 +130,7 @@ function openPlannedResult(resultId: string): boolean {
     app.setPeakWizardOpen(true);
   } else if (plan.tool === "peak-batch-integrate" || plan.tool === "peak-align") {
     app.setPeaksOpen(true);
-  } else if (plan.tool === "mag-normalization" || plan.tool === "mag-demag" || plan.tool === "curie-weiss" || plan.tool === "mag-background") {
+  } else if (plan.tool === "mag-normalization" || plan.tool === "mag-demag" || plan.tool === "curie-weiss" || plan.tool === "mag-transition" || plan.tool === "mag-background") {
     app.setMagToolsOpen(true);
   } else if (plan.tool === "hysteresis-background") {
     // A reviewed (frozen) selection would override the recorded source and channels: open on the live ones.

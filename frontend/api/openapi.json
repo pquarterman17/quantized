@@ -13156,6 +13156,865 @@
         "title": "FolderSearchResponse",
         "type": "object"
       },
+      "ForceBranchResponse": {
+        "properties": {
+          "baseline": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Baseline",
+            "type": "array"
+          },
+          "baseline_z": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Z"
+          },
+          "deflection": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Deflection",
+            "type": "array"
+          },
+          "force": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Force"
+          },
+          "n_dropped": {
+            "title": "N Dropped",
+            "type": "integer"
+          },
+          "name": {
+            "enum": [
+              "approach",
+              "retract"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "separation": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Separation"
+          },
+          "z": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Z",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "z",
+          "deflection",
+          "baseline",
+          "separation",
+          "force",
+          "baseline_z",
+          "n_dropped"
+        ],
+        "title": "ForceBranchResponse",
+        "type": "object"
+      },
+      "ForceFigureRequest": {
+        "properties": {
+          "baseline": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "window",
+              "off"
+            ],
+            "title": "Baseline",
+            "type": "string"
+          },
+          "baseline_window": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Window"
+          },
+          "contact": {
+            "default": "crossing",
+            "enum": [
+              "crossing",
+              "line",
+              "typed",
+              "fit"
+            ],
+            "title": "Contact",
+            "type": "string"
+          },
+          "contact_z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Z"
+          },
+          "defl_unit": {
+            "default": "V",
+            "title": "Defl Unit",
+            "type": "string"
+          },
+          "dpi": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dpi"
+          },
+          "filename": {
+            "default": "force-curve",
+            "title": "Filename",
+            "type": "string"
+          },
+          "fit_max_indent_nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit Max Indent Nm"
+          },
+          "fmt": {
+            "default": "png",
+            "enum": [
+              "png",
+              "pdf",
+              "svg"
+            ],
+            "title": "Fmt",
+            "type": "string"
+          },
+          "half_angle_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Half Angle Deg"
+          },
+          "layout": {
+            "default": "trace",
+            "enum": [
+              "trace",
+              "columns"
+            ],
+            "title": "Layout",
+            "type": "string"
+          },
+          "model": {
+            "default": "none",
+            "enum": [
+              "none",
+              "hertz",
+              "sneddon"
+            ],
+            "title": "Model",
+            "type": "string"
+          },
+          "poisson": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poisson"
+          },
+          "sensitivity": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensitivity"
+          },
+          "sensitivity_from_contact": {
+            "default": false,
+            "title": "Sensitivity From Contact",
+            "type": "boolean"
+          },
+          "sensitivity_source": {
+            "default": "",
+            "title": "Sensitivity Source",
+            "type": "string"
+          },
+          "single_role": {
+            "default": "approach",
+            "enum": [
+              "approach",
+              "retract"
+            ],
+            "title": "Single Role",
+            "type": "string"
+          },
+          "spring_constant": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spring Constant"
+          },
+          "spring_source": {
+            "default": "",
+            "title": "Spring Source",
+            "type": "string"
+          },
+          "style": {
+            "default": "default",
+            "title": "Style",
+            "type": "string"
+          },
+          "tip_radius_nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tip Radius Nm"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "turn_row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Row"
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Y",
+            "type": "array"
+          },
+          "y_retract": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Retract"
+          },
+          "z": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Z",
+            "type": "array"
+          },
+          "z_direction": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "toward",
+              "away"
+            ],
+            "title": "Z Direction",
+            "type": "string"
+          },
+          "z_retract": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z Retract"
+          },
+          "z_unit": {
+            "default": "nm",
+            "title": "Z Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "z",
+          "y"
+        ],
+        "title": "ForceFigureRequest",
+        "type": "object"
+      },
+      "ForceHeaderRequest": {
+        "properties": {
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          }
+        },
+        "required": [
+          "metadata"
+        ],
+        "title": "ForceHeaderRequest",
+        "type": "object"
+      },
+      "ForceHeaderResponse": {
+        "properties": {
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "sensitivity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForceHintOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "spring_constant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForceHintOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "spring_constant",
+          "sensitivity",
+          "notes"
+        ],
+        "title": "ForceHeaderResponse",
+        "type": "object"
+      },
+      "ForceHintOut": {
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "source"
+        ],
+        "title": "ForceHintOut",
+        "type": "object"
+      },
+      "ForceQuantityOut": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "error",
+          "unit",
+          "source",
+          "note"
+        ],
+        "title": "ForceQuantityOut",
+        "type": "object"
+      },
+      "ForceRequest": {
+        "properties": {
+          "baseline": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "window",
+              "off"
+            ],
+            "title": "Baseline",
+            "type": "string"
+          },
+          "baseline_window": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Window"
+          },
+          "contact": {
+            "default": "crossing",
+            "enum": [
+              "crossing",
+              "line",
+              "typed",
+              "fit"
+            ],
+            "title": "Contact",
+            "type": "string"
+          },
+          "contact_z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Z"
+          },
+          "defl_unit": {
+            "default": "V",
+            "title": "Defl Unit",
+            "type": "string"
+          },
+          "fit_max_indent_nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit Max Indent Nm"
+          },
+          "half_angle_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Half Angle Deg"
+          },
+          "layout": {
+            "default": "trace",
+            "enum": [
+              "trace",
+              "columns"
+            ],
+            "title": "Layout",
+            "type": "string"
+          },
+          "model": {
+            "default": "none",
+            "enum": [
+              "none",
+              "hertz",
+              "sneddon"
+            ],
+            "title": "Model",
+            "type": "string"
+          },
+          "poisson": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poisson"
+          },
+          "sensitivity": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensitivity"
+          },
+          "sensitivity_from_contact": {
+            "default": false,
+            "title": "Sensitivity From Contact",
+            "type": "boolean"
+          },
+          "sensitivity_source": {
+            "default": "",
+            "title": "Sensitivity Source",
+            "type": "string"
+          },
+          "single_role": {
+            "default": "approach",
+            "enum": [
+              "approach",
+              "retract"
+            ],
+            "title": "Single Role",
+            "type": "string"
+          },
+          "spring_constant": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spring Constant"
+          },
+          "spring_source": {
+            "default": "",
+            "title": "Spring Source",
+            "type": "string"
+          },
+          "tip_radius_nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tip Radius Nm"
+          },
+          "turn_row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Row"
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Y",
+            "type": "array"
+          },
+          "y_retract": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Retract"
+          },
+          "z": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Z",
+            "type": "array"
+          },
+          "z_direction": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "toward",
+              "away"
+            ],
+            "title": "Z Direction",
+            "type": "string"
+          },
+          "z_retract": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z Retract"
+          },
+          "z_unit": {
+            "default": "nm",
+            "title": "Z Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "z",
+          "y"
+        ],
+        "title": "ForceRequest",
+        "type": "object"
+      },
+      "ForceResponse": {
+        "properties": {
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/ForceBranchResponse"
+            },
+            "title": "Branches",
+            "type": "array"
+          },
+          "checks": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Checks",
+            "type": "object"
+          },
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          },
+          "noise": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Noise"
+          },
+          "noise_unit": {
+            "title": "Noise Unit",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "quantities": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ForceQuantityOut"
+            },
+            "title": "Quantities",
+            "type": "object"
+          },
+          "runs": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "turn_row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Row"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "z_direction": {
+            "enum": [
+              "toward",
+              "away"
+            ],
+            "title": "Z Direction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit",
+          "z_direction",
+          "branches",
+          "quantities",
+          "notes",
+          "warnings",
+          "noise",
+          "noise_unit",
+          "events",
+          "checks",
+          "turn_row",
+          "runs"
+        ],
+        "title": "ForceResponse",
+        "type": "object"
+      },
       "FormulaRequest": {
         "properties": {
           "dataset": {
@@ -36603,6 +37462,505 @@
         "title": "TransformResult",
         "type": "object"
       },
+      "TransitionBranch": {
+        "properties": {
+          "curve": {
+            "$ref": "#/components/schemas/TransitionCurve"
+          },
+          "direction": {
+            "enum": [
+              "warming",
+              "cooling"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "n_points": {
+            "title": "N Points",
+            "type": "integer"
+          },
+          "n_rows": {
+            "title": "N Rows",
+            "type": "integer"
+          },
+          "noise": {
+            "title": "Noise",
+            "type": "number"
+          },
+          "noise_relative": {
+            "title": "Noise Relative",
+            "type": "number"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/TransitionRow"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "spacing_k": {
+            "title": "Spacing K",
+            "type": "number"
+          },
+          "suggested_method": {
+            "enum": [
+              "steepest",
+              "chi_peak",
+              "fisher",
+              "two_tangent",
+              "sc_step"
+            ],
+            "title": "Suggested Method",
+            "type": "string"
+          },
+          "suggestion_reason": {
+            "title": "Suggestion Reason",
+            "type": "string"
+          },
+          "t_max": {
+            "title": "T Max",
+            "type": "number"
+          },
+          "t_min": {
+            "title": "T Min",
+            "type": "number"
+          },
+          "window_auto": {
+            "title": "Window Auto",
+            "type": "boolean"
+          },
+          "window_k": {
+            "title": "Window K",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "direction",
+          "n_points",
+          "n_rows",
+          "t_min",
+          "t_max",
+          "window_k",
+          "window_auto",
+          "spacing_k",
+          "noise",
+          "noise_relative",
+          "suggested_method",
+          "suggestion_reason",
+          "results",
+          "curve"
+        ],
+        "title": "TransitionBranch",
+        "type": "object"
+      },
+      "TransitionCandidate": {
+        "properties": {
+          "relative_size": {
+            "title": "Relative Size",
+            "type": "number"
+          },
+          "t": {
+            "title": "T",
+            "type": "number"
+          }
+        },
+        "required": [
+          "t",
+          "relative_size"
+        ],
+        "title": "TransitionCandidate",
+        "type": "object"
+      },
+      "TransitionCurve": {
+        "properties": {
+          "dmdt": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Dmdt",
+            "type": "array"
+          },
+          "m": {
+            "items": {
+              "type": "number"
+            },
+            "title": "M",
+            "type": "array"
+          },
+          "t": {
+            "items": {
+              "type": "number"
+            },
+            "title": "T",
+            "type": "array"
+          }
+        },
+        "required": [
+          "t",
+          "m",
+          "dmdt"
+        ],
+        "title": "TransitionCurve",
+        "type": "object"
+      },
+      "TransitionHysteresis": {
+        "properties": {
+          "branches": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Branches",
+            "type": "array"
+          },
+          "delta": {
+            "title": "Delta",
+            "type": "number"
+          },
+          "err": {
+            "title": "Err",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "steepest",
+              "chi_peak",
+              "fisher",
+              "two_tangent",
+              "sc_step"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "significant": {
+            "title": "Significant",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "method",
+          "label",
+          "delta",
+          "err",
+          "branches",
+          "significant"
+        ],
+        "title": "TransitionHysteresis",
+        "type": "object"
+      },
+      "TransitionRequest": {
+        "properties": {
+          "methods": {
+            "items": {
+              "enum": [
+                "auto",
+                "steepest",
+                "chi_peak",
+                "fisher",
+                "two_tangent",
+                "sc_step"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Methods",
+            "type": "array"
+          },
+          "temperature": {
+            "description": "Kelvin",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2000000,
+            "title": "Temperature",
+            "type": "array"
+          },
+          "value": {
+            "description": "M or chi, any unit",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2000000,
+            "title": "Value",
+            "type": "array"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window"
+          }
+        },
+        "required": [
+          "temperature",
+          "value"
+        ],
+        "title": "TransitionRequest",
+        "type": "object"
+      },
+      "TransitionResponse": {
+        "properties": {
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/TransitionBranch"
+            },
+            "title": "Branches",
+            "type": "array"
+          },
+          "hysteresis": {
+            "items": {
+              "$ref": "#/components/schemas/TransitionHysteresis"
+            },
+            "title": "Hysteresis",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "suggested_method": {
+            "anyOf": [
+              {
+                "enum": [
+                  "steepest",
+                  "chi_peak",
+                  "fisher",
+                  "two_tangent",
+                  "sc_step"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Method"
+          },
+          "suggestion_reason": {
+            "title": "Suggestion Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branches",
+          "hysteresis",
+          "notes",
+          "suggested_method",
+          "suggestion_reason"
+        ],
+        "title": "TransitionResponse",
+        "type": "object"
+      },
+      "TransitionRow": {
+        "properties": {
+          "candidates": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TransitionCandidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "chosen_automatically": {
+            "default": false,
+            "title": "Chosen Automatically",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "err": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Err"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "steepest",
+              "chi_peak",
+              "fisher",
+              "two_tangent",
+              "sc_step"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "onset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onset"
+          },
+          "onset_err": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onset Err"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "snr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snr"
+          },
+          "t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T"
+          },
+          "t10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T10"
+          },
+          "t10_err": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T10 Err"
+          },
+          "t90": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T90"
+          },
+          "t90_err": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T90 Err"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "width_err": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width Err"
+          },
+          "window_k": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window K"
+          }
+        },
+        "required": [
+          "method",
+          "label",
+          "ok",
+          "code"
+        ],
+        "title": "TransitionRow",
+        "type": "object"
+      },
       "TwoCountsRequest": {
         "properties": {
           "alpha": {
@@ -43699,6 +45057,130 @@
         ]
       }
     },
+    "/api/force-curve/analyze": {
+      "post": {
+        "description": "Baseline, contact point, separation, force, adhesion and (optionally) the modulus.",
+        "operationId": "analyze_api_force_curve_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Analyze",
+        "tags": [
+          "force-curve"
+        ]
+      }
+    },
+    "/api/force-curve/figure": {
+      "post": {
+        "description": "The force-distance figure (PNG, PDF or SVG) of the same analysis.",
+        "operationId": "figure_api_force_curve_figure_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForceFigureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Figure",
+        "tags": [
+          "force-curve"
+        ]
+      }
+    },
+    "/api/force-curve/header": {
+      "post": {
+        "description": "The spring constant and deflection sensitivity the file's own header holds.",
+        "operationId": "header_api_force_curve_header_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForceHeaderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForceHeaderResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Header",
+        "tags": [
+          "force-curve"
+        ]
+      }
+    },
     "/api/growth/bauer": {
       "post": {
         "description": "Growth-mode verdict across a gamma_int range (Bauer inequality).",
@@ -45092,6 +46574,48 @@
           }
         },
         "summary": "Susceptibility Route",
+        "tags": [
+          "magnetic"
+        ]
+      }
+    },
+    "/api/magnetic/transition-temperature": {
+      "post": {
+        "description": "Tc / T_N / superconducting Tc per temperature sweep and method, each with an error or a reason for none.",
+        "operationId": "transition_temperature_route_api_magnetic_transition_temperature_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransitionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Transition Temperature Route",
         "tags": [
           "magnetic"
         ]
