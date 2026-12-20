@@ -89,6 +89,7 @@ function MagToolsBody() {
           { value: "units", label: "Units" },
           { value: "demag", label: "Internal field" },
           { value: "curie-weiss", label: "Curie–Weiss" },
+          { value: "transition", label: "Transition" },
           { value: "compare", label: "Compare" },
           { value: "derived", label: "Derived" },
           { value: "isotherms", label: "Isotherms" },
