@@ -3278,6 +3278,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/magnetic/transition-temperature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transition Temperature Route
+         * @description Tc / T_N / superconducting Tc per temperature sweep and method, each with an error or a reason for none.
+         */
+        post: operations["transition_temperature_route_api_magnetic_transition_temperature_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/magnetometry/convert-units": {
         parameters: {
             query?: never;
@@ -9752,6 +9772,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** Candidate */
+        Candidate: {
+            /** Relative Size */
+            relative_size: number;
+            /** T */
+            t: number;
+        };
         /** CapabilityRequest */
         CapabilityRequest: {
             /**
@@ -13755,6 +13782,24 @@ export interface components {
             location: string;
             /** Snippet */
             snippet: string;
+        };
+        /** Hysteresis */
+        Hysteresis: {
+            /** Branches */
+            branches: string[];
+            /** Delta */
+            delta: number;
+            /** Err */
+            err: number;
+            /** Label */
+            label: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "steepest" | "chi_peak" | "fisher" | "two_tangent" | "sc_step";
+            /** Significant */
+            significant: boolean;
         };
         /** HysteresisBgRequest */
         HysteresisBgRequest: {
@@ -21737,6 +21782,141 @@ export interface components {
              */
             y_unit?: string;
         };
+        /** TransitionBranch */
+        TransitionBranch: {
+            curve: components["schemas"]["TransitionCurve"];
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "warming" | "cooling";
+            /** Label */
+            label: string;
+            /** N Points */
+            n_points: number;
+            /** N Rows */
+            n_rows: number;
+            /** Noise */
+            noise: number;
+            /** Noise Relative */
+            noise_relative: number;
+            /** Results */
+            results: components["schemas"]["TransitionRow"][];
+            /** Spacing K */
+            spacing_k: number;
+            /**
+             * Suggested Method
+             * @enum {string}
+             */
+            suggested_method: "steepest" | "chi_peak" | "fisher" | "two_tangent" | "sc_step";
+            /** Suggestion Reason */
+            suggestion_reason: string;
+            /** T Max */
+            t_max: number;
+            /** T Min */
+            t_min: number;
+            /** Window Auto */
+            window_auto: boolean;
+            /** Window K */
+            window_k: number;
+        };
+        /** TransitionCurve */
+        TransitionCurve: {
+            /** Dmdt */
+            dmdt: number[];
+            /** M */
+            m: number[];
+            /** T */
+            t: number[];
+        };
+        /** TransitionRequest */
+        TransitionRequest: {
+            /** Methods */
+            methods?: ("auto" | "steepest" | "chi_peak" | "fisher" | "two_tangent" | "sc_step")[];
+            /**
+             * Temperature
+             * @description Kelvin
+             */
+            temperature: number[];
+            /**
+             * Value
+             * @description M or chi, any unit
+             */
+            value: number[];
+            /** Window */
+            window?: number | null;
+        };
+        /** TransitionResponse */
+        TransitionResponse: {
+            /** Branches */
+            branches: components["schemas"]["TransitionBranch"][];
+            /** Hysteresis */
+            hysteresis: components["schemas"]["Hysteresis"][];
+            /** Notes */
+            notes: string[];
+            /** Suggested Method */
+            suggested_method: ("steepest" | "chi_peak" | "fisher" | "two_tangent" | "sc_step") | null;
+            /** Suggestion Reason */
+            suggestion_reason: string;
+        };
+        /** TransitionRow */
+        TransitionRow: {
+            /**
+             * Candidates
+             * @default []
+             */
+            candidates?: components["schemas"]["Candidate"][];
+            /**
+             * Chosen Automatically
+             * @default false
+             */
+            chosen_automatically?: boolean;
+            /** Code */
+            code: string;
+            /** Err */
+            err?: number | null;
+            /** Label */
+            label: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "steepest" | "chi_peak" | "fisher" | "two_tangent" | "sc_step";
+            /**
+             * Notes
+             * @default []
+             */
+            notes?: string[];
+            /** Ok */
+            ok: boolean;
+            /** Onset */
+            onset?: number | null;
+            /** Onset Err */
+            onset_err?: number | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
+            /** Snr */
+            snr?: number | null;
+            /** T */
+            t?: number | null;
+            /** T10 */
+            t10?: number | null;
+            /** T10 Err */
+            t10_err?: number | null;
+            /** T90 */
+            t90?: number | null;
+            /** T90 Err */
+            t90_err?: number | null;
+            /** Width */
+            width?: number | null;
+            /** Width Err */
+            width_err?: number | null;
+            /** Window K */
+            window_k?: number | null;
+        };
         /** TwoCountsRequest */
         TwoCountsRequest: {
             /**
@@ -27744,6 +27924,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transition_temperature_route_api_magnetic_transition_temperature_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransitionResponse"];
                 };
             };
             /** @description Validation Error */
