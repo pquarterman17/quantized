@@ -147,8 +147,15 @@ describe("the wire fixture", () => {
     for (const [name, layout, extra] of [["an x-break row", "break", {}], ["a facet grid", "facet", {}], ["a facet grid with the default legend font", "facet", { legendFont: undefined }]] as const) {
       setup(layout, extra);
       const view = render(<Arranged />);
-      await waitFor(() => expect(legends().length).toBeGreaterThan(0));
-      cases.push({ name, request: request(), screen: { titles: titles(), legends: legends(), legendPx: legendPx() } });
+      // Checked and snapshot in ONE step: a rebuild of the panels takes the legend away with its old cell and
+      // `PanelFigureText` puts it back in the new one, so a legend seen by a wait can be gone one await later.
+      const screen = await waitFor(() => {
+        const seen = { titles: titles(), legends: legends(), legendPx: legendPx() };
+        expect(seen.legends).toHaveLength(layout === "break" ? 1 : 2);
+        expect(seen.titles).toHaveLength(1);
+        return seen;
+      });
+      cases.push({ name, request: request(), screen });
       view.unmount();
     }
     const now = JSON.parse(JSON.stringify({ cases })) as unknown;
