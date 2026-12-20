@@ -26,7 +26,7 @@ Rule (active-set, applied until nothing changes)
 A parameter on a bound keeps its column when its linearisation is sound (a
 background at zero is linear in R, so its leak into the others is real) but
 gets no error of its own. Measured 2026-12-20 on synthetic Nickelate fits with
-known truth (80 noise copies, ``tools``-style study kept in the lane notes):
+known truth (80 noise copies):
 holding at-bound parameters as well under-reported the thickness errors by
 13-29 % against the real scatter, this rule is within -18 % to +70 %, and the
 old covariance over-reported them 1.5-3x (and 20x with a roughness near 0).
