@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { reflectivityFft } from "../../../lib/api/reductions";
@@ -35,7 +35,7 @@ async function compute(result: ReflectivityFftResult) {
   vi.mocked(reflectivityFft).mockResolvedValue(result);
   render(<ReflectivityFftSection />);
   fireEvent.click(screen.getByRole("button", { name: "Compute" }));
-  await waitFor(() => expect(reflectivityFft).toHaveBeenCalled());
+  await screen.findByText("→ Library");
 }
 
 describe("Reflectivity FFT: peaks at noise level", () => {
