@@ -78,7 +78,7 @@ describe("PeaksPanel — Label peaks entry point", () => {
 
     await waitFor(() => expect(useApp.getState().annotations).toHaveLength(2));
     const xs = useApp.getState().annotations.map((a) => a.x).sort((a, b) => a - b);
-    expect(xs).toEqual([1, 3]);
+    xs.forEach((x, i) => expect(x).toBeCloseTo([1, 3][i]!, 0)); // beside its peak: a dot may stand off it where the text then clears the curve
   });
 
   it("once a fit result exists, the button switches to naming the FITTED set", async () => {
@@ -215,7 +215,7 @@ describe("PeaksPanel — peak row selection (RULING 1/3)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Label 1 selected detected peak…" }));
 
     await waitFor(() => expect(useApp.getState().annotations).toHaveLength(1));
-    expect(useApp.getState().annotations[0].x).toBe(3);
+    expect(useApp.getState().annotations[0].x).toBeCloseTo(3, 0); // beside its peak: the dot may stand off it where the text then clears the curve
   });
 
   it("clicking Label with NO selection still labels ALL peaks (default unchanged)", async () => {
