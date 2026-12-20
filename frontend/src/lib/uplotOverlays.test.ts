@@ -1035,6 +1035,30 @@ describe("annotationPlugin — pointer-mode interactive (MAIN #18)", () => {
     expect(onMove).toHaveBeenCalledWith("a1", 60, 30);
   });
 
+  it("dragging the TEXT of a note that stands off its dot moves the text (its offset), not the dot; the dot still moves the dot", async () => {
+    const { u, over } = makeInteractiveU();
+    const onMove = vi.fn();
+    const { useApp: store } = await import("../store/useApp");
+    const off = ann({ look: { dx: 3, dy: 2 } });
+    store.setState({ annotations: [off] }); // 11 px font: the text's pivot is 33 px right of and 22 px above the dot (50, 70)
+    const plugin = annotationPlugin([off], "#fff", "11px mono", { interactive: true, selectedId: null, onSelect: vi.fn(), onMove });
+    readyAnn(plugin, u);
+    over.dispatchEvent(annMouse("mousedown", 86, 44)); // on the text
+    document.dispatchEvent(annMouse("mousemove", 96, 34));
+    document.dispatchEvent(annMouse("mouseup", 96, 34));
+    expect(onMove).not.toHaveBeenCalled();
+    const { useApp } = await import("../store/useApp");
+    await vi.waitFor(() => {
+      const look = useApp.getState().annotations.find((x) => x.id === "a1")?.look;
+      expect(look?.dx).toBeCloseTo(3 + 10 / 11, 6); // right 10 px
+      expect(look?.dy).toBeCloseTo(2 + 10 / 11, 6); // up 10 px
+    });
+    over.dispatchEvent(annMouse("mousedown", 50, 70)); // on the dot
+    document.dispatchEvent(annMouse("mousemove", 60, 70));
+    document.dispatchEvent(annMouse("mouseup", 60, 70));
+    expect(onMove).toHaveBeenCalledWith("a1", 60, 30);
+  });
+
   // MAIN #21: a page-anchored annotation has no data scale to drag through —
   // the delta accumulates in CANVAS px (divided by canvas dims) instead of
   // posToVal's data-space delta. makeInteractiveU's canvas is 100x100 and

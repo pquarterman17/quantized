@@ -8,7 +8,7 @@
 // (PlotStage today; a future PlotWindowFrame) can drive toolbar/context-menu
 // actions (reset view, save PNG, copy data, …) over the same uPlot instance —
 // see `usePlotStageActions`.
-
+import { noteLivePlot } from "../../lib/livePlot";
 import { maskNonPositiveOnLog } from "../../lib/logMask";
 import { useEffect, useMemo, useRef, useState } from "react";
 import uPlot from "uplot";
@@ -263,7 +263,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     // increments it draws, offered to an export as a hint (lib/liveTickSteps.ts).
     if (args.onViewChange) opts.plugins = [...(opts.plugins ?? []), liveTicksPlugin()];
     const plot = new uPlot(opts, plotData, host);
-    plotRef.current = plot;
+    plotRef.current = noteLivePlot(plot);
     const unregister = syncKey ? registerSyncPlot(syncKey, plot) : null;
     const unregisterY = ySyncKey ? registerSyncPlot(ySyncKey, plot) : null;
 
