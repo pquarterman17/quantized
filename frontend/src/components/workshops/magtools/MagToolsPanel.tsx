@@ -27,6 +27,7 @@ import {
 import MagInputSummary from "./MagInputSummary";
 import DemagCorrectionPane from "./DemagCorrectionPane";
 import CurieWeissPane from "./CurieWeissPane";
+import TransitionPane from "./TransitionPane";
 import MagComparePane from "./MagComparePane";
 import MagDerivedPane from "./MagDerivedPane";
 import MagIsothermPane from "./MagIsothermPane";
@@ -82,7 +83,7 @@ function MagToolsBody() {
   return (
     <ToolWindow id="magtools" title="Magnetometry" width={560} onClose={() => setOpen(false)}>
       <SegmentedControl<MagTab>
-        className="qz-seg-wrap" // seven tabs: wrap to a second row rather than clip at the window edge
+        className="qz-seg-wrap" // eight tabs: wrap to a second row rather than clip at the window edge
         options={[
           { value: "background", label: "Background" },
           { value: "units", label: "Units" },
@@ -102,7 +103,7 @@ function MagToolsBody() {
         </div>
       )}
 
-      {m.active && m.tab !== "compare" && m.tab !== "isotherms" && <MagInputSummary use={m.tab === "curie-weiss" ? "analysis" : m.tab === "background" ? "background" : "convert"} fitRows={m.fitRows} />}
+      {m.active && m.tab !== "compare" && m.tab !== "isotherms" && <MagInputSummary use={m.tab === "curie-weiss" || m.tab === "transition" ? "analysis" : m.tab === "background" ? "background" : "convert"} fitRows={m.fitRows} />}
 
       {m.tab === "background" ? (
         <div style={{ marginTop: 12 }}>
@@ -184,7 +185,7 @@ function MagToolsBody() {
         </div>
       ) : m.tab === "units" ? (
         <NormalizationPane n={norm} />
-      ) : m.tab === "demag" ? <DemagCorrectionPane /> : m.tab === "compare" ? <MagComparePane /> : m.tab === "derived" ? <MagDerivedPane d={derived} /> : m.tab === "isotherms" ? <MagIsothermPane s={isotherms} /> : <CurieWeissPane />}
+      ) : m.tab === "demag" ? <DemagCorrectionPane /> : m.tab === "compare" ? <MagComparePane /> : m.tab === "derived" ? <MagDerivedPane d={derived} /> : m.tab === "isotherms" ? <MagIsothermPane s={isotherms} /> : m.tab === "transition" ? <TransitionPane /> : <CurieWeissPane />}
 
       {m.tab === "background" && m.warning && (
         <div className="qzk-ds-meta" style={{ marginTop: 10, color: "var(--warn)" }}>

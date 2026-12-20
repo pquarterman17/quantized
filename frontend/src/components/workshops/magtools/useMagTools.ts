@@ -46,7 +46,7 @@ import { resolveMagInputs } from "./magInputs";
 import { magChannelsExtra, reopenedMagTab } from "./magReopen";
 import { fitRowFlags, fitRowsSentence, type MagFitRows } from "./magRows";
 
-export type MagTab = "background" | "units" | "demag" | "curie-weiss" | "compare" | "derived" | "isotherms";
+export type MagTab = "background" | "units" | "demag" | "curie-weiss" | "transition" | "compare" | "derived" | "isotherms";
 
 /** Which background routine runs: `mt` = one-sided high-T fit, `mh` = both
  *  saturated tails + re-centre. `auto` follows {@link detectMagXKind}. */
