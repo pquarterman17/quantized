@@ -13777,6 +13777,11 @@ export interface components {
              * @default true
              */
             analyse?: boolean;
+            /**
+             * Field Unit
+             * @default
+             */
+            field_unit?: string;
             /** H */
             h: number[];
             /** Held */
@@ -13796,6 +13801,11 @@ export interface components {
         };
         /** HysteresisRequest */
         HysteresisRequest: {
+            /**
+             * Field Unit
+             * @default
+             */
+            field_unit?: string;
             /** H */
             h: number[];
             /** M */

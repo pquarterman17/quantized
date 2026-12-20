@@ -31,6 +31,9 @@ def _summary(r: dict[str, Any]) -> dict[str, Any]:
     return {
         "Hc": [_f(v) for v in r["Hc"]],
         "HcMean": _f(r["HcMean"]),
+        "HShift": _f(r["HShift"]),
+        "HcUncertainty": _f(r["HcUncertainty"]),
+        "MShift": _f(r["MShift"]),
         "Mr": [_f(v) for v in r["Mr"]],
         "MrMean": _f(r["MrMean"]),
         "Ms": [_f(v) for v in r["Ms"]],

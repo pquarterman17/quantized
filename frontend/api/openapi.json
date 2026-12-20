@@ -14527,6 +14527,11 @@
             "title": "Analyse",
             "type": "boolean"
           },
+          "field_unit": {
+            "default": "",
+            "title": "Field Unit",
+            "type": "string"
+          },
           "h": {
             "items": {
               "type": "number"
@@ -14568,6 +14573,11 @@
       },
       "HysteresisRequest": {
         "properties": {
+          "field_unit": {
+            "default": "",
+            "title": "Field Unit",
+            "type": "string"
+          },
           "h": {
             "items": {
               "type": "number"

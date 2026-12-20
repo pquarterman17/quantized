@@ -74,6 +74,12 @@ def _interp_crossing(x: NDArray[np.float64], y: NDArray[np.float64], target_y: f
     return found[int(np.argmax([c[1] for c in found]))][0]
 
 
+def _gap(x: NDArray[np.float64], i0: int, i1: int) -> float:
+    if i1 - i0 > 1:  # a reading exactly on the target: the crossing is measured, not interpolated
+        return 0.0
+    return float(abs(x[i1] - x[i0]))
+
+
 @dataclass(frozen=True)
 class CrossingChoice:
     """The chosen crossing and what was rejected or left ambiguous."""
@@ -87,6 +93,8 @@ class CrossingChoice:
     others: tuple[float, ...]
     #: every crossing was noise-like; the steepest single step was used
     fell_back: bool = False
+    #: field (x) distance between the two readings the chosen crossing lies between
+    spacing: float = float("nan")
 
 
 def robust_crossing(
@@ -105,7 +113,7 @@ def robust_crossing(
         return CrossingChoice(float("nan"), 0, 0, ())
     dy = y - target_y
     win = 3
-    real: list[tuple[float, float]] = []
+    real: list[tuple[float, float, int, int]] = []
     for xc, slope, i0, i1 in found:
         left = dy[max(0, i0 - win + 1) : i0 + 1]
         right = dy[i1 : i1 + win]
@@ -114,14 +122,18 @@ def robust_crossing(
             continue
         if np.median(left) * np.median(right) >= 0:
             continue  # the sign comes straight back: a spike, not a switching
-        real.append((xc, slope))
+        real.append((xc, slope, i0, i1))
     n_noise = len(found) - len(real)
     if not real:
         steepest = max(found, key=lambda c: c[1])
-        return CrossingChoice(steepest[0], 0, n_noise, (), fell_back=True)
+        return CrossingChoice(
+            steepest[0], 0, n_noise, (), fell_back=True, spacing=_gap(x, steepest[2], steepest[3])
+        )
     best = max(range(len(real)), key=lambda k: real[k][1])
     others = tuple(real[k][0] for k in range(len(real)) if k != best)
-    return CrossingChoice(real[best][0], len(real), n_noise, others)
+    return CrossingChoice(
+        real[best][0], len(real), n_noise, others, spacing=_gap(x, real[best][2], real[best][3])
+    )
 
 
 def crossing_notes(branch: str, pick: CrossingChoice) -> list[str]:
