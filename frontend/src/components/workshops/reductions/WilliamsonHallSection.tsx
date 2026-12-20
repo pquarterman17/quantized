@@ -21,11 +21,15 @@ import { lazyRegion } from "../../../lib/lazyRegion";
 import { NO_INSTRUMENT_WIDTH, williamsonHallWarnings } from "../../../lib/williamsonHallWarnings";
 import { williamsonHallInWindow, williamsonHallWindowProblem } from "../../../lib/williamsonHallWindow";
 import { useWilliamsonHall } from "./useWilliamsonHall";
+import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
 
 const WilliamsonHallPresetBar = lazyRegion(() => import("./WilliamsonHallPresetBar"), "Presets");
 const WilliamsonHallBatchSection = lazy(() => import("./WilliamsonHallBatchSection"));
 
 const ROW_COLS = "1fr 1fr 20px";
+
+/** A fitted peak position or width has 8 or more digits; the box shows four decimals so it is not cut (the row keeps the full value for the fit). */
+const shortDigits = (v: number): string => (Number.isFinite(v) ? String(Number(v.toFixed(4))) : String(v));
 
 export default function WilliamsonHallSection() {
   const t = useWilliamsonHall();
@@ -55,6 +59,7 @@ export default function WilliamsonHallSection() {
     canSaveResult,
     saveResult,
   } = t;
+  const reveal = useRevealAfterRun(result, busy);
   const cautions = result ? williamsonHallWarnings(williamsonHallInWindow(rows, twoThetaWindow), result, instrumentalBroadening) : [];
 
   return (
@@ -105,13 +110,13 @@ export default function WilliamsonHallSection() {
               row 3's FWHM from row 4's. */}
           <NumberField
             aria-label={`peak ${i + 1} 2θ`}
-            value={row.twoTheta}
+            value={shortDigits(row.twoTheta)}
             width={90}
             onChange={(v) => updateRow(i, { twoTheta: Number(v) || 0 })}
           />
           <NumberField
             aria-label={`peak ${i + 1} FWHM`}
-            value={row.fwhm}
+            value={shortDigits(row.fwhm)}
             width={90}
             step={0.001}
             onChange={(v) => updateRow(i, { fwhm: Number(v) || 0 })}
@@ -175,7 +180,7 @@ export default function WilliamsonHallSection() {
         size="sm"
         style={{ marginTop: 12 }}
         disabled={busy || !canCompute}
-        onClick={() => void compute()}
+        onClick={() => { reveal.arm(); void compute(); }}
       >
         {busy ? "Fitting…" : "Fit"}
       </Button>
@@ -192,7 +197,7 @@ export default function WilliamsonHallSection() {
       )}
 
       {result && (
-        <div style={{ marginTop: 12 }}>
+        <div ref={reveal.ref} style={{ marginTop: 12 }}>
           <DataTable
             columns={["result", "value"]}
             rows={[
