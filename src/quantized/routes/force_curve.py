@@ -51,7 +51,7 @@ class ForceRequest(BaseModel):
     fit_max_indent_nm: float | None = None
 
 
-class QuantityOut(BaseModel):
+class ForceQuantityOut(BaseModel):
     value: float | None
     error: float | None
     unit: str
@@ -59,7 +59,7 @@ class QuantityOut(BaseModel):
     note: str
 
 
-class BranchResponse(BaseModel):
+class ForceBranchResponse(BaseModel):
     name: Literal["approach", "retract"]
     z: list[float]
     deflection: list[float]  # the work unit, as measured
@@ -73,8 +73,8 @@ class BranchResponse(BaseModel):
 class ForceResponse(BaseModel):
     unit: str
     z_direction: Literal["toward", "away"]
-    branches: list[BranchResponse]
-    quantities: dict[str, QuantityOut]
+    branches: list[ForceBranchResponse]
+    quantities: dict[str, ForceQuantityOut]
     notes: list[str]
     warnings: list[str]
     noise: float | None
@@ -85,21 +85,21 @@ class ForceResponse(BaseModel):
     runs: list[tuple[int, int]]
 
 
-class HeaderRequest(BaseModel):
+class ForceHeaderRequest(BaseModel):
     metadata: dict[str, Any]
 
 
-class HintOut(BaseModel):
+class ForceHintOut(BaseModel):
     value: float
     source: str
 
 
-class HeaderResponse(BaseModel):
-    spring_constant: HintOut | None
-    sensitivity: HintOut | None
+class ForceHeaderResponse(BaseModel):
+    spring_constant: ForceHintOut | None
+    sensitivity: ForceHintOut | None
 
 
-class FigureRequest(ForceRequest):
+class ForceFigureRequest(ForceRequest):
     fmt: Literal["png", "pdf", "svg"] = "png"
     title: str = ""
     style: str = "default"
@@ -158,7 +158,7 @@ def analyze(req: ForceRequest) -> ForceResponse:
     """Baseline, contact point, separation, force, adhesion and (optionally) the modulus."""
     res, cols = _run(req)
     branches = [
-        BranchResponse(
+        ForceBranchResponse(
             name=b.name,  # type: ignore[arg-type]
             z=_lst(b.z),
             deflection=_lst(b.u),
@@ -175,7 +175,7 @@ def analyze(req: ForceRequest) -> ForceResponse:
         z_direction=res.z_direction,  # type: ignore[arg-type]
         branches=branches,
         quantities={
-            k: QuantityOut(value=v.value, error=v.error, unit=v.unit, source=v.source, note=v.note)
+            k: ForceQuantityOut(value=v.value, error=v.error, unit=v.unit, source=v.source, note=v.note)
             for k, v in res.q.items()
         },
         notes=[*cols.notes, *res.notes],
@@ -189,19 +189,19 @@ def analyze(req: ForceRequest) -> ForceResponse:
     )
 
 
-@router.post("/header", response_model=HeaderResponse)
-def header(req: HeaderRequest) -> HeaderResponse:
+@router.post("/header", response_model=ForceHeaderResponse)
+def header(req: ForceHeaderRequest) -> ForceHeaderResponse:
     """The spring constant and deflection sensitivity the file's own header holds."""
     hints = header_hints(req.metadata)
     sc, se = hints.get("spring_constant"), hints.get("sensitivity")
-    return HeaderResponse(
-        spring_constant=None if sc is None else HintOut(value=sc.value, source=sc.source),
-        sensitivity=None if se is None else HintOut(value=se.value, source=se.source),
+    return ForceHeaderResponse(
+        spring_constant=None if sc is None else ForceHintOut(value=sc.value, source=sc.source),
+        sensitivity=None if se is None else ForceHintOut(value=se.value, source=se.source),
     )
 
 
 @router.post("/figure")
-def figure(req: FigureRequest) -> Response:
+def figure(req: ForceFigureRequest) -> Response:
     """The force-distance figure (PNG, PDF or SVG) of the same analysis."""
     with heavy_imports("quantized.calc.force_figure"):  # matplotlib is heavy
         from quantized.calc.force_figure import render_force_figure

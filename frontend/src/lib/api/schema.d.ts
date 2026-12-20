@@ -8832,7 +8832,7 @@ export interface components {
         };
         /** AnimationFrame */
         AnimationFrame: {
-            figure: components["schemas"]["quantized__routes__export_figures__FigureRequest"];
+            figure: components["schemas"]["FigureRequest"];
             /**
              * Label
              * @default
@@ -9718,31 +9718,6 @@ export interface components {
             y_max: number;
             /** Y Min */
             y_min: number;
-        };
-        /** BranchResponse */
-        BranchResponse: {
-            /** Baseline */
-            baseline: number[];
-            /** Baseline Z */
-            baseline_z: [
-                number,
-                number
-            ] | null;
-            /** Deflection */
-            deflection: number[];
-            /** Force */
-            force: number[] | null;
-            /** N Dropped */
-            n_dropped: number;
-            /**
-             * Name
-             * @enum {string}
-             */
-            name: "approach" | "retract";
-            /** Separation */
-            separation: number[] | null;
-            /** Z */
-            z: number[];
         };
         /** BuiltInPotentialRequest */
         BuiltInPotentialRequest: {
@@ -12327,7 +12302,7 @@ export interface components {
         /** FigureBatchRequest */
         FigureBatchRequest: {
             /** Figures */
-            figures: components["schemas"]["quantized__routes__export_figures__FigureRequest"][];
+            figures: components["schemas"]["FigureRequest"][];
             /**
              * Filename
              * @default figures
@@ -12514,6 +12489,205 @@ export interface components {
             svg_text_as_paths?: boolean;
             /** Width In */
             width_in?: number | null;
+        };
+        /** FigureRequest */
+        FigureRequest: {
+            /**
+             * Analysis Overlays
+             * @description Per-plotted-series flag, aligned to `y_keys` (gap audit 6 lane K): true marks an ANALYSIS OVERLAY the client appended -- a fit curve, its band edges, an estimated baseline or peak markers (`frontend/src/lib/figureSpecOverlays.ts`). It is drawn and named in the legend like any series, but never feeds an automatic Y / Y2 title: the canvas titles its axes from the plotted channels alone, so a fitted 'signal' exported as 'signal, fit, 95% CI low'. Absent = no overlays; otherwise exactly one flag per `y_keys` entry (422 if not). See `routes.export_figures_labels.solo_axis_label`.
+             */
+            analysis_overlays?: boolean[] | null;
+            /**
+             * Axis Label Offsets
+             * @description Per-axis dragged title offset `[dx, dy]` in screen CSS px (x right, y DOWN), read as points like every other screen-px size on this request.
+             */
+            axis_label_offsets?: {
+                [key: string]: [
+                    number,
+                    number
+                ];
+            } | null;
+            /**
+             * Axis Label Styles
+             * @description Per-axis title Format (size / bold / italic), as the canvas draws it.
+             */
+            axis_label_styles?: {
+                [key: string]: components["schemas"]["AxisLabelStyle"];
+            } | null;
+            /**
+             * Curve Offsets
+             * @description Per-plotted-series offset and factor, aligned to `y_keys` (Origin's Offset tab): curve i is drawn at x * x_factor + x_offset and y * y_factor + y_offset. RESOLVED client-side (`frontend/src/lib/curveOffsets.ts`): on a log axis the user's decades are already folded into the factor and the offset is 0. `dataset` keeps the true values; error spans scale with the factor. Never sent with a waterfall, a group split, facets or an encoding. A missing or non-finite entry is the identity. See `calc.plot_curve_offsets`.
+             */
+            curve_offsets?: (components["schemas"]["CurveOffset"] | null)[] | null;
+            /** Dataset */
+            dataset?: {
+                [key: string]: unknown;
+            } | null;
+            /** Dataset Handle */
+            dataset_handle?: string | null;
+            /**
+             * Dpi
+             * @default 200
+             */
+            dpi?: number;
+            encoding?: components["schemas"]["FigureEncoding"] | null;
+            /** Error Spans */
+            error_spans?: ({
+                [key: string]: unknown;
+            } | null)[] | null;
+            /**
+             * Excluded Rows
+             * @description Rows of `dataset` the plot window does not draw as data (excluded, or dropped by the Data Filter). With `encoding`: the split takes its levels over every row, then these rows are blanked in each series. With `facets`: each panel names its `rows`, and these rows are blanked in its series (a split panel keeps only the series with a row left).
+             */
+            excluded_rows?: number[] | null;
+            /** Facets */
+            facets?: components["schemas"]["FigureFacet"][] | null;
+            /**
+             * Filename
+             * @default figure
+             */
+            filename?: string;
+            /**
+             * Fmt
+             * @default pdf
+             */
+            fmt?: string;
+            /**
+             * Grey Excluded
+             * @description With `excluded_rows`: also draw those rows as one grey, line-free '(left out)' marker series per series, after all the series (per panel on a facet grid; one per Y channel on a split one).
+             * @default false
+             */
+            grey_excluded?: boolean;
+            /**
+             * Greyscale
+             * @default false
+             */
+            greyscale?: boolean;
+            /** Group Col */
+            group_col?: number | null;
+            /** Height In */
+            height_in?: number | null;
+            /**
+             * Log Offsets
+             * @description Per-plotted-series offset in whole DECADES, aligned to `y_keys` (audit P2.3): series i is drawn at y * 10**k_i -- a rigid shift of k_i decades on a log y axis, where an additive stagger means nothing -- and its legend name gains ' ×10^k' before the unit, exactly as the canvas shows it (`frontend/src/lib/logOffset.ts`). `dataset` keeps the true values. A non-integer, non-finite or |k| > 30 entry is no offset. UNUSED on the `group_col` and `facets` branches, which the client never sends it for (the canvas does not offset those either). See `calc.plot_log_offsets.apply_log_offsets`.
+             */
+            log_offsets?: number[] | null;
+            /** @description An Origin page: every size that is Origin's (series `origin_sized`, notes and shapes `origin_pt`, the text sizes) is drawn at its points times export width / `ref_width_in`. None = a plot that is not Origin's, drawn as before. */
+            origin_page?: components["schemas"]["OriginFigureSpec"] | null;
+            /** Overrides */
+            overrides?: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Render a G15 plot (parallel / density2d / pareto / bland_altman). */
+            plots2?: components["schemas"]["Plots2Spec"] | null;
+            /** @description Render a polar figure (x = angle, y = radius) instead of an XY plot. Only `/api/export/figure` renders it; XY-only fields are refused with it. */
+            polar?: components["schemas"]["PolarFigureSpec"] | null;
+            /**
+             * Rasterize Dense Markers
+             * @default false
+             */
+            rasterize_dense_markers?: boolean;
+            /**
+             * Series Styles
+             * @description Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to "o" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` ("under" or `{"vs": <channel>}`, MAIN #13; an imported Origin fill adds `above` / `below`, `#rrggbb` or `#rrggbbaa`); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` ("pre"/"post"/"mid", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / `pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent); `fill_base` (`"axis"` or a Y value a fill-under runs down to), `stack_percent` (a 100 % stack), `bar_side` / `bar_gap` (bars side by side: `calc.figure_bar_kinds`). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.
+             */
+            series_styles?: ({
+                [key: string]: unknown;
+            } | null)[] | null;
+            /**
+             * Style
+             * @default default
+             */
+            style?: string;
+            /**
+             * Svg Text As Paths
+             * @description SVG only (ignored for pdf/png/tiff): write every glyph -- mathtext included -- as a path outline instead of live `<text>` (matplotlib `svg.fonttype = "path"` for this render; the default `false` keeps the export-wide `"none"`, i.e. editable text). The outlined SVG needs no installed font, which is what the Copy Figure clipboard SVG asks for: a paste target lacking the render's fonts (DejaVu Sans, cmsy10) would otherwise substitute its own. On `/api/export/figure-page` the PAGE request's flag applies; a nested panel `figure`'s own flag is unused. See `calc.figure_render.savefig_bytes`.
+             * @default false
+             */
+            svg_text_as_paths?: boolean;
+            /**
+             * Text Fonts
+             * @description The legend and plot title font (size in points / bold / italic), as the canvas draws it (`PlotView.legendFont` / `titleFont`).
+             */
+            text_fonts?: {
+                [key: string]: components["schemas"]["TextFontStyle"];
+            } | null;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Transparent
+             * @default false
+             */
+            transparent?: boolean;
+            /**
+             * Waterfall Offsets
+             * @description Per-plotted-series vertical offset in Y data units, aligned to `y_keys`: the stagger a waterfall view draws on screen, which used to reach no export path at all (the exported figure overlaid the curves the canvas had separated). RESOLVED client-side (`frontend/src/lib/waterfallOffset.ts`) rather than re-derived here, because the fraction the user sets is a share of the CANVAS y-range -- a range that includes hidden series and excluded rows this request never receives, and that a zoomed canvas measures over only the rows it fetched. `dataset` keeps the true, un-shifted values; None/absent renders exactly as it did before the field existed. UNUSED on the `group_col` branch (the per-level series it synthesizes do not align 1:1 with `y_keys`, so a single offset per channel cannot say how far to stagger each level -- unlike `series_styles`, which every level of a channel shares and which IS expanded there, BUG-016) and on the `facets` branch (which renders from its own panel payloads); the client omits it for both rather than sending an offset the renderer would mis-apply. See `calc.plotting.apply_waterfall_offsets`.
+             */
+            waterfall_offsets?: number[] | null;
+            /**
+             * Waterfall X Offsets
+             * @description Per-plotted-series HORIZONTAL offset in X data units, aligned to `y_keys`: the X step of a waterfall (Origin's waterfall has both an X and a Y offset; series i slides right by i*dx). RESOLVED client-side (`frontend/src/lib/waterfallOffset.ts`) for the same reason as `waterfall_offsets`: the fraction the user sets is a share of the canvas x-range. Laid out as one x block per series (`calc.plot_waterfall_x.apply_waterfall_x_offsets`), the canvas' own layout. None/absent/all-zero renders exactly as before the field existed; unused on the `group_col`/encoding/`facets` branches, which the client never sends it for.
+             */
+            waterfall_x_offsets?: number[] | null;
+            /** Width In */
+            width_in?: number | null;
+            x_cat?: components["schemas"]["CatAxis"] | null;
+            x_fmt?: components["schemas"]["TickFormatSpec"] | null;
+            /** X Key */
+            x_key?: number | string | null;
+            /** X Label */
+            x_label?: string | null;
+            /**
+             * X Log
+             * @default false
+             */
+            x_log?: boolean;
+            /** X Scale */
+            x_scale?: string | null;
+            /** X Step */
+            x_step?: number | null;
+            /** X Step Hint */
+            x_step_hint?: number | null;
+            x_time?: components["schemas"]["XTime"] | null;
+            y2_cat?: components["schemas"]["CatAxis"] | null;
+            y2_fmt?: components["schemas"]["TickFormatSpec"] | null;
+            /** Y2 Keys */
+            y2_keys?: (number | string)[] | null;
+            /** Y2 Label */
+            y2_label?: string | null;
+            /** Y2 Scale */
+            y2_scale?: string | null;
+            /** Y2 Step */
+            y2_step?: number | null;
+            /** Y2 Step Hint */
+            y2_step_hint?: number | null;
+            y2_time?: components["schemas"]["XTime"] | null;
+            /**
+             * Y Axes
+             * @description Y3, Y4, ... on the right, each pushed one 60 pt slot further out (Origin's multiple Y axes); null/empty = none.
+             */
+            y_axes?: components["schemas"]["ExtraYAxisSpec"][] | null;
+            y_cat?: components["schemas"]["CatAxis"] | null;
+            y_fmt?: components["schemas"]["TickFormatSpec"] | null;
+            /** Y Keys */
+            y_keys?: (number | string)[] | null;
+            /** Y Label */
+            y_label?: string | null;
+            /**
+             * Y Log
+             * @default false
+             */
+            y_log?: boolean;
+            /** Y Scale */
+            y_scale?: string | null;
+            /** Y Step */
+            y_step?: number | null;
+            /** Y Step Hint */
+            y_step_hint?: number | null;
+            y_time?: components["schemas"]["XTime"] | null;
         };
         /** FileMatchOut */
         FileMatchOut: {
@@ -13159,6 +13333,179 @@ export interface components {
             /** Truncated */
             truncated: string | null;
         };
+        /** ForceBranchResponse */
+        ForceBranchResponse: {
+            /** Baseline */
+            baseline: number[];
+            /** Baseline Z */
+            baseline_z: [
+                number,
+                number
+            ] | null;
+            /** Deflection */
+            deflection: number[];
+            /** Force */
+            force: number[] | null;
+            /** N Dropped */
+            n_dropped: number;
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "approach" | "retract";
+            /** Separation */
+            separation: number[] | null;
+            /** Z */
+            z: number[];
+        };
+        /** ForceFigureRequest */
+        ForceFigureRequest: {
+            /**
+             * Baseline
+             * @default auto
+             * @enum {string}
+             */
+            baseline?: "auto" | "window" | "off";
+            /** Baseline Window */
+            baseline_window?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Contact
+             * @default crossing
+             * @enum {string}
+             */
+            contact?: "crossing" | "line" | "typed" | "fit";
+            /** Contact Z */
+            contact_z?: number | null;
+            /**
+             * Defl Unit
+             * @default V
+             */
+            defl_unit?: string;
+            /** Dpi */
+            dpi?: number | null;
+            /**
+             * Filename
+             * @default force-curve
+             */
+            filename?: string;
+            /** Fit Max Indent Nm */
+            fit_max_indent_nm?: number | null;
+            /**
+             * Fmt
+             * @default png
+             * @enum {string}
+             */
+            fmt?: "png" | "pdf" | "svg";
+            /** Half Angle Deg */
+            half_angle_deg?: number | null;
+            /**
+             * Layout
+             * @default trace
+             * @enum {string}
+             */
+            layout?: "trace" | "columns";
+            /**
+             * Model
+             * @default none
+             * @enum {string}
+             */
+            model?: "none" | "hertz" | "sneddon";
+            /** Poisson */
+            poisson?: number | null;
+            /** Sensitivity */
+            sensitivity?: number | null;
+            /**
+             * Sensitivity From Contact
+             * @default false
+             */
+            sensitivity_from_contact?: boolean;
+            /**
+             * Sensitivity Source
+             * @default
+             */
+            sensitivity_source?: string;
+            /**
+             * Single Role
+             * @default approach
+             * @enum {string}
+             */
+            single_role?: "approach" | "retract";
+            /** Spring Constant */
+            spring_constant?: number | null;
+            /**
+             * Spring Source
+             * @default
+             */
+            spring_source?: string;
+            /**
+             * Style
+             * @default default
+             */
+            style?: string;
+            /** Tip Radius Nm */
+            tip_radius_nm?: number | null;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /** Turn Row */
+            turn_row?: number | null;
+            /** Y */
+            y: number[];
+            /** Y Retract */
+            y_retract?: number[] | null;
+            /** Z */
+            z: number[];
+            /**
+             * Z Direction
+             * @default auto
+             * @enum {string}
+             */
+            z_direction?: "auto" | "toward" | "away";
+            /** Z Retract */
+            z_retract?: number[] | null;
+            /**
+             * Z Unit
+             * @default nm
+             */
+            z_unit?: string;
+        };
+        /** ForceHeaderRequest */
+        ForceHeaderRequest: {
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+        };
+        /** ForceHeaderResponse */
+        ForceHeaderResponse: {
+            sensitivity: components["schemas"]["ForceHintOut"] | null;
+            spring_constant: components["schemas"]["ForceHintOut"] | null;
+        };
+        /** ForceHintOut */
+        ForceHintOut: {
+            /** Source */
+            source: string;
+            /** Value */
+            value: number;
+        };
+        /** ForceQuantityOut */
+        ForceQuantityOut: {
+            /** Error */
+            error: number | null;
+            /** Note */
+            note: string;
+            /** Source */
+            source: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | null;
+        };
         /** ForceRequest */
         ForceRequest: {
             /**
@@ -13255,7 +13602,7 @@ export interface components {
         /** ForceResponse */
         ForceResponse: {
             /** Branches */
-            branches: components["schemas"]["BranchResponse"][];
+            branches: components["schemas"]["ForceBranchResponse"][];
             /** Checks */
             checks: {
                 [key: string]: number;
@@ -13270,7 +13617,7 @@ export interface components {
             notes: string[];
             /** Quantities */
             quantities: {
-                [key: string]: components["schemas"]["QuantityOut"];
+                [key: string]: components["schemas"]["ForceQuantityOut"];
             };
             /** Runs */
             runs: [
@@ -13647,18 +13994,6 @@ export interface components {
              */
             filename?: string;
         };
-        /** HeaderRequest */
-        HeaderRequest: {
-            /** Metadata */
-            metadata: {
-                [key: string]: unknown;
-            };
-        };
-        /** HeaderResponse */
-        HeaderResponse: {
-            sensitivity: components["schemas"]["HintOut"] | null;
-            spring_constant: components["schemas"]["HintOut"] | null;
-        };
         /**
          * HeldColumn
          * @description A column that is held per loop (temperature, ...), one value per row of ``h``.
@@ -13695,13 +14030,6 @@ export interface components {
             standardize?: "none" | "zscore" | "range";
             /** X */
             x: number[][];
-        };
-        /** HintOut */
-        HintOut: {
-            /** Source */
-            source: string;
-            /** Value */
-            value: number;
         };
         /**
          * HistFixed
@@ -16138,7 +16466,7 @@ export interface components {
              * @default 1
              */
             col_span?: number;
-            figure?: components["schemas"]["quantized__routes__export_figures__FigureRequest"] | null;
+            figure?: components["schemas"]["FigureRequest"] | null;
             frame?: components["schemas"]["PanelFrameSpec"] | null;
             /**
              * Hide X
@@ -18026,19 +18354,6 @@ export interface components {
             unit?: string;
             /** Value */
             value?: number | null;
-        };
-        /** QuantityOut */
-        QuantityOut: {
-            /** Error */
-            error: number | null;
-            /** Note */
-            note: string;
-            /** Source */
-            source: string;
-            /** Unit */
-            unit: string;
-            /** Value */
-            value: number | null;
         };
         /**
          * RadarSpec
@@ -22430,205 +22745,6 @@ export interface components {
             /** Temperature */
             temperature: number | number[];
         };
-        /** FigureRequest */
-        quantized__routes__export_figures__FigureRequest: {
-            /**
-             * Analysis Overlays
-             * @description Per-plotted-series flag, aligned to `y_keys` (gap audit 6 lane K): true marks an ANALYSIS OVERLAY the client appended -- a fit curve, its band edges, an estimated baseline or peak markers (`frontend/src/lib/figureSpecOverlays.ts`). It is drawn and named in the legend like any series, but never feeds an automatic Y / Y2 title: the canvas titles its axes from the plotted channels alone, so a fitted 'signal' exported as 'signal, fit, 95% CI low'. Absent = no overlays; otherwise exactly one flag per `y_keys` entry (422 if not). See `routes.export_figures_labels.solo_axis_label`.
-             */
-            analysis_overlays?: boolean[] | null;
-            /**
-             * Axis Label Offsets
-             * @description Per-axis dragged title offset `[dx, dy]` in screen CSS px (x right, y DOWN), read as points like every other screen-px size on this request.
-             */
-            axis_label_offsets?: {
-                [key: string]: [
-                    number,
-                    number
-                ];
-            } | null;
-            /**
-             * Axis Label Styles
-             * @description Per-axis title Format (size / bold / italic), as the canvas draws it.
-             */
-            axis_label_styles?: {
-                [key: string]: components["schemas"]["AxisLabelStyle"];
-            } | null;
-            /**
-             * Curve Offsets
-             * @description Per-plotted-series offset and factor, aligned to `y_keys` (Origin's Offset tab): curve i is drawn at x * x_factor + x_offset and y * y_factor + y_offset. RESOLVED client-side (`frontend/src/lib/curveOffsets.ts`): on a log axis the user's decades are already folded into the factor and the offset is 0. `dataset` keeps the true values; error spans scale with the factor. Never sent with a waterfall, a group split, facets or an encoding. A missing or non-finite entry is the identity. See `calc.plot_curve_offsets`.
-             */
-            curve_offsets?: (components["schemas"]["CurveOffset"] | null)[] | null;
-            /** Dataset */
-            dataset?: {
-                [key: string]: unknown;
-            } | null;
-            /** Dataset Handle */
-            dataset_handle?: string | null;
-            /**
-             * Dpi
-             * @default 200
-             */
-            dpi?: number;
-            encoding?: components["schemas"]["FigureEncoding"] | null;
-            /** Error Spans */
-            error_spans?: ({
-                [key: string]: unknown;
-            } | null)[] | null;
-            /**
-             * Excluded Rows
-             * @description Rows of `dataset` the plot window does not draw as data (excluded, or dropped by the Data Filter). With `encoding`: the split takes its levels over every row, then these rows are blanked in each series. With `facets`: each panel names its `rows`, and these rows are blanked in its series (a split panel keeps only the series with a row left).
-             */
-            excluded_rows?: number[] | null;
-            /** Facets */
-            facets?: components["schemas"]["FigureFacet"][] | null;
-            /**
-             * Filename
-             * @default figure
-             */
-            filename?: string;
-            /**
-             * Fmt
-             * @default pdf
-             */
-            fmt?: string;
-            /**
-             * Grey Excluded
-             * @description With `excluded_rows`: also draw those rows as one grey, line-free '(left out)' marker series per series, after all the series (per panel on a facet grid; one per Y channel on a split one).
-             * @default false
-             */
-            grey_excluded?: boolean;
-            /**
-             * Greyscale
-             * @default false
-             */
-            greyscale?: boolean;
-            /** Group Col */
-            group_col?: number | null;
-            /** Height In */
-            height_in?: number | null;
-            /**
-             * Log Offsets
-             * @description Per-plotted-series offset in whole DECADES, aligned to `y_keys` (audit P2.3): series i is drawn at y * 10**k_i -- a rigid shift of k_i decades on a log y axis, where an additive stagger means nothing -- and its legend name gains ' ×10^k' before the unit, exactly as the canvas shows it (`frontend/src/lib/logOffset.ts`). `dataset` keeps the true values. A non-integer, non-finite or |k| > 30 entry is no offset. UNUSED on the `group_col` and `facets` branches, which the client never sends it for (the canvas does not offset those either). See `calc.plot_log_offsets.apply_log_offsets`.
-             */
-            log_offsets?: number[] | null;
-            /** @description An Origin page: every size that is Origin's (series `origin_sized`, notes and shapes `origin_pt`, the text sizes) is drawn at its points times export width / `ref_width_in`. None = a plot that is not Origin's, drawn as before. */
-            origin_page?: components["schemas"]["OriginFigureSpec"] | null;
-            /** Overrides */
-            overrides?: {
-                [key: string]: unknown;
-            } | null;
-            /** @description Render a G15 plot (parallel / density2d / pareto / bland_altman). */
-            plots2?: components["schemas"]["Plots2Spec"] | null;
-            /** @description Render a polar figure (x = angle, y = radius) instead of an XY plot. Only `/api/export/figure` renders it; XY-only fields are refused with it. */
-            polar?: components["schemas"]["PolarFigureSpec"] | null;
-            /**
-             * Rasterize Dense Markers
-             * @default false
-             */
-            rasterize_dense_markers?: boolean;
-            /**
-             * Series Styles
-             * @description Per-series style, aligned to the plotted `y_keys` order. Keys: `color`/`width`/`line`/`marker`/`marker_size`; `marker_shape` (a `MarkerShape` name -> `calc.figure._plot_kwargs`'s `_MARKER` table, falling back to "o" -- before it existed all eight on-screen marker shapes exported as filled circles while the canvas drew them correctly); `fill` ("under" or `{"vs": <channel>}`, MAIN #13; an imported Origin fill adds `above` / `below`, `#rrggbb` or `#rrggbbaa`); `color_by`/`colormap` (channel indices, MAIN #14 -- resolved against `dataset` by `calc.plotting.resolve_style_channels`, called from `_figure_series`); `step` ("pre"/"post"/"mid", GAP_PLOTTYPES' Graph Builder step mark -> matplotlib `drawstyle`); and `legend` (BUG-014), the user's legend rename for that series, rendered verbatim instead of having the channel's unit appended to it a second time; `row_colors`/`row_markers` (G24 row states: one `#rrggbb` / `MarkerShape` name or null per row of the request's dataset, drawn over the series' own line by `calc.figure_row_states`; an array of any other length is ignored); `symbol_gap` / `double_line` (points, 0-50: the line stops that far short of each symbol / is drawn as two strokes that far apart) and `line_front` (true: the line over its symbols), for a plain line only (`calc.figure_line_style`); `fill_color` / `fill_alpha` / `fill_pattern` / `pattern_color` / `pattern_width` / `pattern_gap` / `edge_color` / `edge_width` / `bar_width` (the look of a bar or an area: `calc.figure_bar_look`, `calc.figure_patterns`; a bad value reads as absent); `fill_base` (`"axis"` or a Y value a fill-under runs down to), `stack_percent` (a 100 % stack), `bar_side` / `bar_gap` (bars side by side: `calc.figure_bar_kinds`). An entry is a loose dict (never a strict pydantic sub-model): a bad or unrecognized value in ANY key degrades gracefully -- dropped, or rendered with matplotlib's default -- rather than 422ing the whole export. Under `group_col` (BUG-016) each entry is expanded onto the synthetic per-level series its channel produces, so every level of a grouped channel draws with that channel's style, exactly as the canvas draws it; `color_by`/`colormap` are dropped and a `fill` reference is re-indexed there (see `calc.figure_group_styles`), and a client that wants the levels to keep cycling colours omits `color` rather than sending the channel's own palette slot.
-             */
-            series_styles?: ({
-                [key: string]: unknown;
-            } | null)[] | null;
-            /**
-             * Style
-             * @default default
-             */
-            style?: string;
-            /**
-             * Svg Text As Paths
-             * @description SVG only (ignored for pdf/png/tiff): write every glyph -- mathtext included -- as a path outline instead of live `<text>` (matplotlib `svg.fonttype = "path"` for this render; the default `false` keeps the export-wide `"none"`, i.e. editable text). The outlined SVG needs no installed font, which is what the Copy Figure clipboard SVG asks for: a paste target lacking the render's fonts (DejaVu Sans, cmsy10) would otherwise substitute its own. On `/api/export/figure-page` the PAGE request's flag applies; a nested panel `figure`'s own flag is unused. See `calc.figure_render.savefig_bytes`.
-             * @default false
-             */
-            svg_text_as_paths?: boolean;
-            /**
-             * Text Fonts
-             * @description The legend and plot title font (size in points / bold / italic), as the canvas draws it (`PlotView.legendFont` / `titleFont`).
-             */
-            text_fonts?: {
-                [key: string]: components["schemas"]["TextFontStyle"];
-            } | null;
-            /**
-             * Title
-             * @default
-             */
-            title?: string;
-            /**
-             * Transparent
-             * @default false
-             */
-            transparent?: boolean;
-            /**
-             * Waterfall Offsets
-             * @description Per-plotted-series vertical offset in Y data units, aligned to `y_keys`: the stagger a waterfall view draws on screen, which used to reach no export path at all (the exported figure overlaid the curves the canvas had separated). RESOLVED client-side (`frontend/src/lib/waterfallOffset.ts`) rather than re-derived here, because the fraction the user sets is a share of the CANVAS y-range -- a range that includes hidden series and excluded rows this request never receives, and that a zoomed canvas measures over only the rows it fetched. `dataset` keeps the true, un-shifted values; None/absent renders exactly as it did before the field existed. UNUSED on the `group_col` branch (the per-level series it synthesizes do not align 1:1 with `y_keys`, so a single offset per channel cannot say how far to stagger each level -- unlike `series_styles`, which every level of a channel shares and which IS expanded there, BUG-016) and on the `facets` branch (which renders from its own panel payloads); the client omits it for both rather than sending an offset the renderer would mis-apply. See `calc.plotting.apply_waterfall_offsets`.
-             */
-            waterfall_offsets?: number[] | null;
-            /**
-             * Waterfall X Offsets
-             * @description Per-plotted-series HORIZONTAL offset in X data units, aligned to `y_keys`: the X step of a waterfall (Origin's waterfall has both an X and a Y offset; series i slides right by i*dx). RESOLVED client-side (`frontend/src/lib/waterfallOffset.ts`) for the same reason as `waterfall_offsets`: the fraction the user sets is a share of the canvas x-range. Laid out as one x block per series (`calc.plot_waterfall_x.apply_waterfall_x_offsets`), the canvas' own layout. None/absent/all-zero renders exactly as before the field existed; unused on the `group_col`/encoding/`facets` branches, which the client never sends it for.
-             */
-            waterfall_x_offsets?: number[] | null;
-            /** Width In */
-            width_in?: number | null;
-            x_cat?: components["schemas"]["CatAxis"] | null;
-            x_fmt?: components["schemas"]["TickFormatSpec"] | null;
-            /** X Key */
-            x_key?: number | string | null;
-            /** X Label */
-            x_label?: string | null;
-            /**
-             * X Log
-             * @default false
-             */
-            x_log?: boolean;
-            /** X Scale */
-            x_scale?: string | null;
-            /** X Step */
-            x_step?: number | null;
-            /** X Step Hint */
-            x_step_hint?: number | null;
-            x_time?: components["schemas"]["XTime"] | null;
-            y2_cat?: components["schemas"]["CatAxis"] | null;
-            y2_fmt?: components["schemas"]["TickFormatSpec"] | null;
-            /** Y2 Keys */
-            y2_keys?: (number | string)[] | null;
-            /** Y2 Label */
-            y2_label?: string | null;
-            /** Y2 Scale */
-            y2_scale?: string | null;
-            /** Y2 Step */
-            y2_step?: number | null;
-            /** Y2 Step Hint */
-            y2_step_hint?: number | null;
-            y2_time?: components["schemas"]["XTime"] | null;
-            /**
-             * Y Axes
-             * @description Y3, Y4, ... on the right, each pushed one 60 pt slot further out (Origin's multiple Y axes); null/empty = none.
-             */
-            y_axes?: components["schemas"]["ExtraYAxisSpec"][] | null;
-            y_cat?: components["schemas"]["CatAxis"] | null;
-            y_fmt?: components["schemas"]["TickFormatSpec"] | null;
-            /** Y Keys */
-            y_keys?: (number | string)[] | null;
-            /** Y Label */
-            y_label?: string | null;
-            /**
-             * Y Log
-             * @default false
-             */
-            y_log?: boolean;
-            /** Y Scale */
-            y_scale?: string | null;
-            /** Y Step */
-            y_step?: number | null;
-            /** Y Step Hint */
-            y_step_hint?: number | null;
-            y_time?: components["schemas"]["XTime"] | null;
-        };
         /** GuessRequest */
         quantized__routes__fitting__GuessRequest: {
             /** Dataset */
@@ -22652,122 +22768,6 @@ export interface components {
             y?: number[] | null;
             /** Y Channel */
             y_channel?: number | null;
-        };
-        /** FigureRequest */
-        quantized__routes__force_curve__FigureRequest: {
-            /**
-             * Baseline
-             * @default auto
-             * @enum {string}
-             */
-            baseline?: "auto" | "window" | "off";
-            /** Baseline Window */
-            baseline_window?: [
-                number,
-                number
-            ] | null;
-            /**
-             * Contact
-             * @default crossing
-             * @enum {string}
-             */
-            contact?: "crossing" | "line" | "typed" | "fit";
-            /** Contact Z */
-            contact_z?: number | null;
-            /**
-             * Defl Unit
-             * @default V
-             */
-            defl_unit?: string;
-            /** Dpi */
-            dpi?: number | null;
-            /**
-             * Filename
-             * @default force-curve
-             */
-            filename?: string;
-            /** Fit Max Indent Nm */
-            fit_max_indent_nm?: number | null;
-            /**
-             * Fmt
-             * @default png
-             * @enum {string}
-             */
-            fmt?: "png" | "pdf" | "svg";
-            /** Half Angle Deg */
-            half_angle_deg?: number | null;
-            /**
-             * Layout
-             * @default trace
-             * @enum {string}
-             */
-            layout?: "trace" | "columns";
-            /**
-             * Model
-             * @default none
-             * @enum {string}
-             */
-            model?: "none" | "hertz" | "sneddon";
-            /** Poisson */
-            poisson?: number | null;
-            /** Sensitivity */
-            sensitivity?: number | null;
-            /**
-             * Sensitivity From Contact
-             * @default false
-             */
-            sensitivity_from_contact?: boolean;
-            /**
-             * Sensitivity Source
-             * @default
-             */
-            sensitivity_source?: string;
-            /**
-             * Single Role
-             * @default approach
-             * @enum {string}
-             */
-            single_role?: "approach" | "retract";
-            /** Spring Constant */
-            spring_constant?: number | null;
-            /**
-             * Spring Source
-             * @default
-             */
-            spring_source?: string;
-            /**
-             * Style
-             * @default default
-             */
-            style?: string;
-            /** Tip Radius Nm */
-            tip_radius_nm?: number | null;
-            /**
-             * Title
-             * @default
-             */
-            title?: string;
-            /** Turn Row */
-            turn_row?: number | null;
-            /** Y */
-            y: number[];
-            /** Y Retract */
-            y_retract?: number[] | null;
-            /** Z */
-            z: number[];
-            /**
-             * Z Direction
-             * @default auto
-             * @enum {string}
-             */
-            z_direction?: "auto" | "toward" | "away";
-            /** Z Retract */
-            z_retract?: number[] | null;
-            /**
-             * Z Unit
-             * @default nm
-             */
-            z_unit?: string;
         };
         /** GuessRequest */
         quantized__routes__import_wizard__GuessRequest: {
@@ -25072,7 +25072,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["quantized__routes__export_figures__FigureRequest"];
+                "application/json": components["schemas"]["FigureRequest"];
             };
         };
         responses: {
@@ -25171,7 +25171,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["quantized__routes__export_figures__FigureRequest"];
+                "application/json": components["schemas"]["FigureRequest"];
             };
         };
         responses: {
@@ -27041,7 +27041,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["quantized__routes__force_curve__FigureRequest"];
+                "application/json": components["schemas"]["ForceFigureRequest"];
             };
         };
         responses: {
@@ -27074,7 +27074,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HeaderRequest"];
+                "application/json": components["schemas"]["ForceHeaderRequest"];
             };
         };
         responses: {
@@ -27084,7 +27084,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HeaderResponse"];
+                    "application/json": components["schemas"]["ForceHeaderResponse"];
                 };
             };
             /** @description Validation Error */

@@ -10,9 +10,9 @@ type Schemas = components["schemas"];
 
 export type ForceBody = Schemas["ForceRequest"];
 export type ForceResult = Schemas["ForceResponse"];
-export type ForceBranch = Schemas["BranchResponse"];
-export type ForceQuantity = Schemas["QuantityOut"];
-export type ForceHeader = Schemas["HeaderResponse"];
+export type ForceBranch = Schemas["ForceBranchResponse"];
+export type ForceQuantity = Schemas["ForceQuantityOut"];
+export type ForceHeader = Schemas["ForceHeaderResponse"];
 export type ForceFigureFormat = "png" | "pdf" | "svg";
 
 export const forceAnalyze = (body: ForceBody): Promise<ForceResult> => postJSON("/api/force-curve/analyze", body);
