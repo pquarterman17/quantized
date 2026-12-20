@@ -192,8 +192,9 @@ describe("Pawley batch", () => {
     run("Pawley");
     await finished();
     expect(savedRows().map((r) => r.slice(0, 9))).toEqual([
-      ["a.xy", "Completed", 4, 5.42, 5.42, 5.42, 0.05, 0.5, 7],
-      ["b.xy", "Completed", 4, 5.42, 5.42, 5.42, 0.05, 0.5, 7],
+      // Rwp in percent, as the single run prints it (S19: the batch showed the fraction, 0.05)
+      ["a.xy", "Completed", 4, 5.42, 5.42, 5.42, 5, 50, 7],
+      ["b.xy", "Completed", 4, 5.42, 5.42, 5.42, 5, 50, 7],
     ]);
     expect(vi.mocked(pawleyRefine).mock.calls[1]![0]).toMatchObject({
       intensity: [10, 20, 30, 40], a: 5.43, symmetry: "P", tie: "abc", wavelength: 1.5406, refine_cell: true, min_two_theta: 20, max_two_theta: 50,
