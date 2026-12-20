@@ -21849,6 +21849,14 @@
             "title": "Parameters",
             "type": "array"
           },
+          "peak_range_notes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PeakRangeNoteOut"
+            },
+            "title": "Peak Range Notes",
+            "type": "array"
+          },
           "peaks": {
             "items": {
               "$ref": "#/components/schemas/PeakModelPeakOut"
@@ -22333,6 +22341,57 @@
           "area_stderr"
         ],
         "title": "PeakModelPeakOut",
+        "type": "object"
+      },
+      "PeakRangeNoteOut": {
+        "description": "A peak that is not where the fitted data are (outside the range, or wider than it).",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "hi": {
+            "title": "Hi",
+            "type": "number"
+          },
+          "lo": {
+            "title": "Lo",
+            "type": "number"
+          },
+          "param": {
+            "title": "Param",
+            "type": "string"
+          },
+          "peak": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "peak",
+          "param",
+          "value",
+          "lo",
+          "hi",
+          "text"
+        ],
+        "title": "PeakRangeNoteOut",
         "type": "object"
       },
       "PeakSeed": {

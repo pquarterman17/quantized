@@ -6,6 +6,7 @@
 
 import { StatusDot } from "../../primitives";
 import { fmtNum } from "../../../lib/format";
+import { peakRangeTexts } from "../../../lib/fitPeakNotes";
 import { peakFitStatus } from "../../../lib/peakFitStatus";
 import type { PeakReview } from "../../../lib/peakFitReview";
 import type { MultiFitResult, PeakTable } from "../../../lib/peakTable";
@@ -74,6 +75,9 @@ export default function PeakFitSummary({ metrics, paired, peakTable, modelFit, e
           />
         </div>
       )}
+      {peakRangeTexts(metrics).map((t) => (
+        <div key={t} role="note" aria-label="Peak outside the fitted range" style={{ marginTop: 2 }}>{t}</div>
+      ))}
     </div>
   );
 }

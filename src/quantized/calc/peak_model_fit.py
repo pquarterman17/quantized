@@ -58,6 +58,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc._bounded_lsq import pinv_covariance, solve_bounded
+from quantized.calc.fit_peak_range_paths import model_fit_notes
 from quantized.calc.peak_model import PeakModel, PeakParams, peak_area, peak_fwhm
 
 __all__ = ["DEGENERATE_RATIO", "OVERLAP_FWHM_FRACTION", "fit_peak_model"]
@@ -235,6 +236,9 @@ def fit_peak_model(
             "normalized_residual": None if ef is None else (resid / ef).tolist(),
         },
         "warnings": warnings,
+        # Each peak against the fitted range, machine-readable (additive: the centre case is
+        # also in `warnings`, as before; the width case is only here).
+        "peak_range_notes": model_fit_notes({"x_range": [xlo, xhi], "peaks": peaks}),
     }
 
 
