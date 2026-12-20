@@ -18,6 +18,13 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe("importFailureHeadline for a JPK force map", () => {
+  it("names the format in plain words, with no quoted file name or parser jargon", () => {
+    const technical = "map.jpk: 'map.jpk': a JPK force-map file (JPK / Bruker NanoWizard). Quantized does not read this format yet.";
+    expect(importFailureHeadline("map.jpk", technical)).toBe("Couldn't read map.jpk — a JPK force-map file (JPK / Bruker NanoWizard). Quantized does not read this format yet.");
+  });
+});
+
 describe("importFailureHeadline", () => {
   it("is plain language, with no parser jargon", () => {
     const h = importFailureHeadline("garbage.dat", NO_PARSER);

@@ -7261,6 +7261,11 @@
             "title": "Fit Range",
             "type": "array"
           },
+          "include_chi0": {
+            "default": false,
+            "title": "Include Chi0",
+            "type": "boolean"
+          },
           "molar_mass_g_mol": {
             "anyOf": [
               {
@@ -15787,6 +15792,11 @@
             "title": "Analyse",
             "type": "boolean"
           },
+          "field_unit": {
+            "default": "",
+            "title": "Field Unit",
+            "type": "string"
+          },
           "h": {
             "items": {
               "type": "number"
@@ -15828,6 +15838,11 @@
       },
       "HysteresisRequest": {
         "properties": {
+          "field_unit": {
+            "default": "",
+            "title": "Field Unit",
+            "type": "string"
+          },
           "h": {
             "items": {
               "type": "number"

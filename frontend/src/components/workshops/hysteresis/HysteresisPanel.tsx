@@ -37,11 +37,19 @@ export default function HysteresisPanel() {
 
   const sfd = (result?.SFD as Record<string, unknown> | undefined) ?? {};
   const warnings = (result?.warnings as string[] | undefined) ?? [];
+  const hc = Array.isArray(result?.Hc) ? (result.Hc as unknown[]).filter((v): v is number => typeof v === "number" && Number.isFinite(v)) : [];
+  const hcFinite = typeof result?.HcMean === "number" && Number.isFinite(result.HcMean);
   const rows: (string | number)[][] = result
     ? [
-        ["Hc (mean)", fmtNum(result.HcMean), h],
-        ["Mr (mean)", fmtNum(result.MrMean), m],
-        ["Ms (mean)", fmtNum(result.MsMean), m],
+        // Hc is half the distance between the two M = 0 crossings; the shift is their midpoint (exchange bias).
+        ["Hc", fmtNum(result.HcMean), h],
+        ...(typeof result.HcUncertainty === "number" && result.HcUncertainty > 0 ? [["Hc known to about", fmtNum(result.HcUncertainty), h]] : []),
+        // One crossing only: show it, and the notes say Hc cannot be told from a shift.
+        ...(!hcFinite && hc.length === 1 ? [["Only M = 0 crossing", fmtNum(hc[0]), h]] : []),
+        ["Loop shift", fmtNum(result.HShift), h],
+        ["Mr", fmtNum(result.MrMean), m],
+        ["Vertical shift", fmtNum(result.MShift), m],
+        ["Ms", fmtNum(result.MsMean), m],
         ["Squareness", fmtNum(result.squareness), ""],
         ["Loop area", fmtNum(result.loopArea), area],
         ["SFD peak H", fmtNum(sfd.peakH), h],

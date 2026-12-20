@@ -88,8 +88,8 @@ describe("HysteresisBatchSection", () => {
     expect(register).toHaveBeenCalledOnce();
     const result = register.mock.calls[0][0];
     expect(result.tables[0].rows).toEqual([
-      ["room-temperature.dat", "Completed", 24, 2, "Oe", 0.4, 1.1, "emu", 0.36, 5, "Oe·emu", 1.5, "1 gap rows were omitted."],
-      ["cold.dat", "Completed", 24, 2, "T", 0.4, 1.1, "A·m²", 0.36, 5, "T·A·m²", 1.5, null],
+      ["room-temperature.dat", "Completed", 24, 2, null, "Oe", 0.4, 1.1, null, "emu", 0.36, 5, "Oe·emu", 1.5, "1 gap rows were omitted."],
+      ["cold.dat", "Completed", 24, 2, null, "T", 0.4, 1.1, null, "A·m²", 0.36, 5, "T·A·m²", 1.5, null],
     ]);
     expect(result.warnings).toContain("room-temperature.dat: 1 gap rows were omitted.");
   });
@@ -187,8 +187,8 @@ describe("HysteresisBatchSection", () => {
     const saved = register.mock.calls[0][0] as { tables: { rows: unknown[][] }[] };
     const row = saved.tables[0].rows[1];
     expect(row.slice(0, 3)).toEqual(["short.dat", "Failed", 2]);
-    expect(row.slice(3, 12)).toEqual(Array(9).fill(null));
-    expect(row[12]).toBe("Only 2 finite field/moment pairs remain; hysteresis analysis needs at least 20.");
+    expect(row.slice(3, 14)).toEqual(Array(11).fill(null));
+    expect(row[14]).toBe("Only 2 finite field/moment pairs remain; hysteresis analysis needs at least 20.");
   });
 
   it("fails closed when a batch item has no declared field axis", async () => {
@@ -242,6 +242,6 @@ describe("HysteresisBatchSection", () => {
 
     expect(vi.mocked(hysteresisAnalysis).mock.calls[0][0].h).toEqual(field);
     const saved = register.mock.calls[0][0] as { tables: { rows: unknown[][] }[] };
-    expect(saved.tables[0].rows[0].slice(0, 5)).toEqual(["ownx.dat", "Completed", 24, 2, "Oe"]);
+    expect(saved.tables[0].rows[0].slice(0, 6)).toEqual(["ownx.dat", "Completed", 24, 2, null, "Oe"]);
   });
 });

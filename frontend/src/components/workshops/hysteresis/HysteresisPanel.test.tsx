@@ -49,9 +49,9 @@ beforeEach(() => {
 describe("HysteresisPanel — units", () => {
   it("shows the field unit beside Hc/SFD and the moment unit beside Mr/Ms", async () => {
     render(<HysteresisPanel />);
-    const hc = (await screen.findByText("Hc (mean)")).closest("tr") as HTMLElement;
+    const hc = (await screen.findByText("Hc")).closest("tr") as HTMLElement;
     expect(within(hc).getByText("Oe")).toBeInTheDocument();
-    const ms = screen.getByText("Ms (mean)").closest("tr") as HTMLElement;
+    const ms = screen.getByText("Ms").closest("tr") as HTMLElement;
     expect(within(ms).getByText("emu")).toBeInTheDocument();
     const area = screen.getByText("Loop area").closest("tr") as HTMLElement;
     expect(within(area).getByText("Oe·emu")).toBeInTheDocument();
