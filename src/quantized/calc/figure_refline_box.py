@@ -1,5 +1,5 @@
-"""The room a reference line's label keeps in the export: clear of the tick marks and the frame, on
-a backing in the plot's own colour, and a few points away from its own line.
+"""The room a reference line's label keeps in the export: clear of the tick marks and the
+frame, with a halo in the plot's own colour, and a few points away from its own line.
 
 The canvas twin is ``frontend/src/lib/refLabelBox.ts``; ``tests/fixtures/wire/refline_look.json``
 pins the shared numbers (the spec's px clearances) and both read ``PAD_EM``. Pure layer.
@@ -11,10 +11,11 @@ from collections.abc import Mapping
 from typing import Any
 
 from matplotlib.colors import to_rgba
+from matplotlib.patheffects import withStroke
 
-__all__ = ["PAD_EM", "ROW_GAP_PT", "backing", "inward_reach_pt", "offset_pt", "refresh_backing"]
+__all__ = ["PAD_EM", "ROW_GAP_PT", "halo", "inward_reach_pt", "offset_pt", "refresh_halo"]
 
-#: The backing's pad round the text, in font heights (the canvas draws the same share).
+#: The halo's reach round the text, in font heights (the canvas draws the same share).
 PAD_EM = 0.15
 #: The clear space between two rows of top labels, points.
 ROW_GAP_PT = 1.5
@@ -52,22 +53,26 @@ def _plot_colour(ax: Any) -> tuple[float, float, float, float]:
     return (0.0, 0.0, 0.0, 0.0)
 
 
-def backing(ax: Any) -> dict[str, Any]:
-    """The ``bbox`` of a label: the plot's own background colour, no edge, ``PAD_EM`` round the
-    text. Kept current by :func:`refresh_backing`."""
-    return {"boxstyle": f"square,pad={PAD_EM}", "fc": _plot_colour(ax), "ec": "none", "lw": 0}
+def _halo(ax: Any, fontsize: float) -> list[Any]:
+    """A stroke in the plot colour round the glyphs, ``PAD_EM`` of the font on every side."""
+    return [withStroke(linewidth=2 * PAD_EM * fontsize, foreground=_plot_colour(ax))]
 
 
-def refresh_backing(note: Any) -> None:
-    """Give the label's backing the plot's colour as it is while the figure is drawn: a transparent
-    export clears the plot's own colour only for the save, and the label's goes with it."""
-    patch = note.get_bbox_patch()
-    if patch is not None:
-        patch.set_facecolor(_plot_colour(note.axes))
+def halo(ax: Any, fontsize: float) -> list[Any]:
+    """The ``path_effects`` of a label: a halo in the plot's own colour (gridlines and ticks do not
+    show through the letters, a curve is hidden no more than the letters themselves hide it).
+    Kept current by :func:`refresh_halo`."""
+    return _halo(ax, fontsize)
+
+
+def refresh_halo(note: Any) -> None:
+    """Give the label's halo the plot's colour as it is while the figure is drawn: a transparent
+    export clears the plot's own colour only for the save, and the halo goes with it."""
+    note.set_path_effects(_halo(note.axes, note.get_fontsize()))
 
 
 def offset_pt(sp: Mapping[str, Any], fontsize: float, reach: float) -> tuple[float, float]:
-    """The label's offset from its anchor, points (y up): the spec's clearance, then the backing's
+    """The label's offset from its anchor, points (y up): the spec's clearance, then the halo's
     pad and the tick marks' reach, both pushed away from the frame or the line on the side the
     text is anchored to."""
     pad = PAD_EM * fontsize

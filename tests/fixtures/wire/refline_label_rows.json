@@ -1,5 +1,5 @@
 {
- "rule": "Labels of vertical reference lines without a place of their own: `lines` are [x, text width], `out` is [left edge, row]. Frame 10 to 110, gap 3.",
+ "rule": "Labels of vertical reference lines without a place of their own: `lines` are [x, text width], `out` is [left edge, row]. Frame 10 to 110, gap 3. A case may carry `blocked`: [x0, x1, row] places that lie on data (a box in that row overlapping x0..x1); the label then tries the other side of its line, then the next row, and with no free place stays where it would have.",
  "frame": [
   10,
   110
@@ -170,6 +170,92 @@
    "out": [
     [
      63,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "data under the first place: the other side of its line",
+   "lines": [
+    [
+     50,
+     15
+    ]
+   ],
+   "blocked": [
+    [
+     53,
+     68,
+     0
+    ]
+   ],
+   "out": [
+    [
+     32,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "data on both sides: the next row, same side",
+   "lines": [
+    [
+     50,
+     15
+    ]
+   ],
+   "blocked": [
+    [
+     53,
+     68,
+     0
+    ],
+    [
+     32,
+     47,
+     0
+    ]
+   ],
+   "out": [
+    [
+     53,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "data everywhere: it stays where it was",
+   "lines": [
+    [
+     50,
+     15
+    ]
+   ],
+   "blocked": [
+    [
+     10,
+     110,
+     0
+    ],
+    [
+     10,
+     110,
+     1
+    ],
+    [
+     10,
+     110,
+     2
+    ],
+    [
+     10,
+     110,
+     3
+    ]
+   ],
+   "out": [
+    [
+     53,
      0
     ]
    ]

@@ -91,9 +91,8 @@ def _check(fig: Any, lines: list[dict[str, Any]]) -> None:
             gap = min(abs(box.y0 - at[1]), abs(box.y1 - at[1]))
             assert not box.y0 < at[1] < box.y1, f"{name}: across its own line"
         assert gap / K >= MIN_GAP_PT - 1e-6, f"{name}: only {gap / K:.2f} pt from its line"
-        patch = note.get_bbox_patch()
-        assert patch is not None and patch.get_facecolor() == to_rgba(ax.get_facecolor()[:3])
-        assert patch.get_facecolor()[3] == 1.0
+        (fx,) = note.get_path_effects()
+        assert to_rgba(fx._gc["foreground"]) == to_rgba(ax.get_facecolor()[:3])  # noqa: SLF001
 
 
 @pytest.mark.parametrize("axis,value", [("x", 70.0), ("y", 4.0)])
@@ -153,3 +152,57 @@ def test_a_transparent_export_has_no_backing_colour() -> None:
     h = img.shape[0]
     corner = img[h - int(box.y1) + 1, int(box.x0) + 1]  # inside the pad, clear of the glyphs
     assert corner[3] == 0.0
+
+
+def _render(
+    series: list[float], lines: list[dict[str, Any]], dpi: float = DPI
+) -> tuple[Any, bytes]:
+    x = [30 + 90 * i / (len(series) - 1) for i in range(len(series))]
+    with to.capture() as caps:
+        png = render_figure(
+            x, [("I", series)], fmt="png", dpi=dpi,
+            overrides={"ref_lines": lines, "x_lim": [30, 120], "y_lim": [0, 8],
+                       "ticks": {"dir": "in", "len": 6}},
+        )
+    fig = caps[-1][0]
+    fig.set_dpi(DPI)
+    fig.canvas.draw()
+    return fig, png
+
+
+def test_a_top_label_over_a_curve_moves_to_a_free_place() -> None:
+    """The curve runs just under the top edge: the default row and the other side both lie on it."""
+    line = {"axis": "x", "value": 70.0, "label": "Tc = 9.0 K"}
+    fig, _ = _render([7.5] * 91, [line])
+    ax = fig.axes[0]
+    (_, box), = _boxes(fig)
+    curve_y = ax.transData.transform((70, 7.5))[1]
+    assert not box.y0 - 1.0 < curve_y < box.y1 + 1.0, "the label stands on the curve"
+    assert box.y1 < ax.get_window_extent().y1 - 6 * K  # it went down a row, below the ticks
+    _check(fig, [line])
+
+
+def test_with_no_free_place_the_label_keeps_a_halo_and_the_curve_stays_visible() -> None:
+    saw = [0.2 if i % 2 else 7.8 for i in range(91)]  # fills the plot from edge to edge
+    line = {"axis": "x", "value": 70.0, "label": "Tc = 9.0 K"}
+    fig, png = _render(saw, [line], dpi=DPI)
+    (note, box), = _boxes(fig)
+    assert note.get_path_effects(), "the halo stays"
+    _, bare = _render(saw, [{"axis": "x", "value": 70.0}], dpi=DPI)
+    import io
+
+    import matplotlib.image as mimg
+    import numpy as np
+
+    a, b = mimg.imread(io.BytesIO(png)), mimg.imread(io.BytesIO(bare))
+    h = a.shape[0]
+    changed = np.argwhere(np.any(np.abs(a - b) > 1e-3, axis=2))
+    assert len(changed)
+    reach = PAD_EM * note.get_fontsize() * K + 1.5  # the halo, and a pixel of antialiasing
+    ys = h - changed[:, 0]
+    xs = changed[:, 1]
+    assert xs.min() >= box.x0 - reach and xs.max() <= box.x1 + reach
+    assert ys.min() >= box.y0 - reach and ys.max() <= box.y1 + reach
+    # the box is not blanked: the halo takes a minor part of it (an opaque box took all of it)
+    area = (box.x1 - box.x0) * (box.y1 - box.y0)
+    assert len(changed) < 0.6 * area

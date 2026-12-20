@@ -18,7 +18,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from quantized.calc.figure_refline_box import backing, inward_reach_pt, offset_pt, refresh_backing
+from quantized.calc.figure_refline_box import halo, inward_reach_pt, offset_pt, refresh_halo
 from quantized.calc.figure_shape_look import DASHES_PT
 
 __all__ = [
@@ -90,7 +90,7 @@ def has_label_look(rl: Mapping[str, Any]) -> bool:
 def label_spec(axis: str, pos: str = "s", side: str = "a") -> dict[str, Any]:
     """Where a label stands: ``frac`` along the plot (x for a horizontal line, y up for a vertical
     one), ``dx`` / ``dy`` px clearances (canvas, y down) of the label's BOX (the text and its
-    backing pad) from its line or from the frame, ``ha`` / ``va`` and ``tick``, the frame side
+    halo pad) from its line or from the frame, ``ha`` / ``va`` and ``tick``, the frame side
     whose inward tick marks the box also stays clear of (``""`` for none).
     """
     if axis in ("y", "y2"):
@@ -120,7 +120,7 @@ def draw_ref_label(
     follow_ticks: bool = True,
 ) -> Any:
     """Draw the line's label (``label``, already resolved) where ``label_spec`` puts it, on a
-    backing in the plot's colour and clear of the tick marks as they are when the figure is drawn.
+    halo in the plot's colour and clear of the tick marks as they are when the figure is drawn.
     ``follow_ticks=False`` leaves the offset to the caller (``stand_in_rows``)."""
     text = rl.get("label")
     if not isinstance(text, str) or not text:
@@ -140,7 +140,7 @@ def draw_ref_label(
         fontsize=fontsize,
         color=color,
         alpha=float(rl["opacity"]) if rl.get("opacity") is not None else None,
-        bbox=backing(ax),
+        path_effects=halo(ax, fontsize),
         annotation_clip=False,
     )
     if follow_ticks:
@@ -149,7 +149,7 @@ def draw_ref_label(
         def settle(renderer: Any) -> None:
             if sp["tick"]:
                 note.xyann = offset_pt(sp, fontsize, inward_reach_pt(ax, sp["tick"]))
-            refresh_backing(note)
+            refresh_halo(note)
             place(renderer)
 
         note.update_positions = settle
