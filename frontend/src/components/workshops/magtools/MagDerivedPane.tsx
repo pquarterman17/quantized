@@ -1,5 +1,6 @@
 import { Button, Select } from "../../primitives";
 import { NumberField } from "../../primitives/NumberField";
+import { magUnitBasis } from "../../../lib/magUnitNames";
 import { MASS_UNITS, type MassUnit } from "../../../lib/sampleGeometry";
 import type { SusceptibilityOutput } from "../../../lib/api/magnetic";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
@@ -13,7 +14,7 @@ const OUTPUTS: { value: SusceptibilityOutput; label: string }[] = [
 ];
 
 export default function MagDerivedPane({ d }: { d: MagDerivedState }) {
-  const total = (d.active?.data.units[d.yKey] ?? "") === "emu" || (d.active?.data.units[d.yKey] ?? "") === "A·m²";
+  const total = magUnitBasis(d.active?.data.units[d.yKey] ?? "") === "none"; // emu, A·m², memu ... in any spelling
   const fu = d.quantity === "moment-fu";
   const needMass = fu ? total : d.output !== "volume" && total;
   const needVolume = !fu && d.output === "volume" && total;

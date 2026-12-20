@@ -1,3 +1,4 @@
+import { magUnitBasis } from "../../../lib/magUnitNames";
 import { useMemo, useState } from "react";
 
 import type { SusceptibilityOutput } from "../../../lib/api/magnetic";
@@ -34,11 +35,11 @@ export function useMagDerived() {
   const selected = choices.find((c) => fieldId(c) === fieldPick) ?? (choices.length === 1 ? choices[0]! : null);
   const sampleMassG = massInGrams(mass, massUnit) ?? 0;
   const liveKey = JSON.stringify([datasetInputsToken(active), xKey, yKey, quantity, output, system, selected && fieldId(selected), sampleMassG, volume, molarMass]);
-  const unitProblem = "The selected response has no declared unit; set it before deriving anything from it.";
+  const unitProblem = "The selected response has no declared unit, so none is assumed. State it in the Units tab (it makes a copy with the unit declared), then derive from that copy.";
   const momentProblem = !active ? "Select a dataset first."
     : !(active.data.units[yKey] ?? "").trim() ? unitProblem
       : !(molarMass > 0) ? "Enter the molar mass (g/mol) of the formula unit."
-        : (active.data.units[yKey] ?? "").trim() === "emu" && !(sampleMassG > 0) ? "A total moment (emu) needs the sample mass." : null;
+        : magUnitBasis(active.data.units[yKey] ?? "") === "none" && !(sampleMassG > 0) ? "A total moment needs the sample mass." : null;
   const problem = quantity === "moment-fu" ? momentProblem : !active ? "Select a dataset first."
     : !(active.data.units[yKey] ?? "").trim() ? unitProblem
       : choices.length === 0 ? "No declared applied field was found: the X axis is not a field and no field column exists."

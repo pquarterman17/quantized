@@ -5,6 +5,7 @@ import { restoreSubstituted, substituteGaps } from "../../../lib/api/finiteSubst
 import { demagCorrectField } from "../../../lib/api/magnetometry";
 import { analysisSeries } from "../../../lib/analysisInputs";
 import { detectMagXKind, stampXIdentity } from "../../../lib/magDataKind";
+import { isKnownMagUnit, magnetizationToAm } from "../../../lib/magUnitNames";
 import { ownXKey } from "../../../lib/perSeriesX";
 import type { ErrorBinding } from "../../../lib/errorRoles";
 import type { DataStruct, Dataset } from "../../../lib/types";
@@ -35,7 +36,6 @@ export const DEMAG_SHAPES = [
 ] as const;
 
 export type DemagShape = (typeof DEMAG_SHAPES)[number];
-const VOLUME_MAG_UNITS = new Set(["emu/cm³", "A/m", "kA/m"]);
 const CORRECTABLE_FIELD_UNITS = new Set(["Oe", "T", "mT", "A/m"]);
 
 interface DemagReadout {
@@ -65,11 +65,19 @@ function correctionProblem(
   const source = sourceUnits(ds, xKey, yKeys, seriesOrder);
   const detected = detectMagXKind(source.xLabel, source.xUnit);
   if (detected.kind !== "field") return `The plotted x axis is not a declared magnetic field (${detected.reason}).`;
-  if (!source.fromField || !CORRECTABLE_FIELD_UNITS.has(source.fromField)) {
-    return `Field unit ${source.fromField || "(blank)"} is not supported for this correction; convert it to Oe, T, mT, or A/m in the Units tab first.`;
+  if (!source.fromField) {
+    return "The field column has no unit, so none is assumed. State it in the Units tab (it makes a copy with the unit declared), then correct that copy.";
   }
-  if (!VOLUME_MAG_UNITS.has(source.fromMoment)) {
-    return `Magnetization must be volume-normalized; convert ${source.fromMoment || "the response"} to emu/cm³, A/m, or kA/m in the Units tab first.`;
+  if (!CORRECTABLE_FIELD_UNITS.has(source.fromField)) {
+    return `Field unit ${source.fromField} is not supported for this correction; convert it to Oe, T, mT, or A/m in the Units tab first.`;
+  }
+  if (!source.fromMoment) {
+    return "The magnetization column has no unit, so none is assumed. State it in the Units tab (it makes a copy with the unit declared), then correct that copy.";
+  }
+  if (magnetizationToAm(source.fromMoment) === null) {
+    return isKnownMagUnit(source.fromMoment)
+      ? `Magnetization must be volume-normalized; ${source.fromMoment} is not. Normalize by sample volume in the Units tab first (to emu/cm³, A/m or kA/m).`
+      : `The magnetization unit "${source.fromMoment}" is not one this tool knows, so the correction cannot read it. Use emu/cm³, A/m or kA/m (spellings such as emu/cm3 or emu/cc are fine).`;
   }
   const xProblem = fieldErrorProblem(ds, xKey, yKeys, seriesOrder, source.fromField);
   if (xProblem) return xProblem;

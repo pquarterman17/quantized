@@ -30,3 +30,9 @@ export function fitRowsSentence(ds: Dataset, used: number, total: number): strin
   const left = [excluded ? part(excluded, "excluded") : "", filtered ? part(filtered, "filtered-out") : ""].filter(Boolean).join(" and ");
   return `fitted on ${used} of ${total} rows (${left} left out)`;
 }
+
+/** The plotted columns' units with the ones the user DECLARED filled in where the column states none (a blank unit is
+ *  never assumed; `fromMoment` / `fromField` stay `""` until a unit is declared). */
+export function declaredUnits<T extends { fromMoment: string; fromField: string | null }>(src: T, moment: string, field: string): T {
+  return { ...src, fromMoment: src.fromMoment || moment, fromField: src.fromField === "" ? field : src.fromField };
+}

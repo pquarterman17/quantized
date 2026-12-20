@@ -17,7 +17,9 @@ import ReopenBanner from "../resultcommit/ReopenBanner";
 import { NormalizationSummaryView } from "./NormalizationSummaryView";
 import { QuantityRow } from "./QuantityRow";
 import { SavedProfilesRow } from "./SavedProfilesRow";
+import { DECLARABLE_MOMENT_UNITS } from "../../../lib/magUnitNames";
 import type { MagNormalizationState } from "./useMagNormalization";
+import { FIELD_UNITS } from "./useMagTools";
 
 const opts = (xs: readonly string[]) => xs.map((v) => ({ value: v, label: v }));
 const REASON_ID = "mag-norm-apply-reason";
@@ -31,6 +33,30 @@ export default function NormalizationPane({ n }: { n: MagNormalizationState }) {
       <ReopenBanner tool="mag-normalization" />
       {n.seedProblem && <div className="qzk-helptext" role="alert" style={{ color: "var(--warn)" }}>{n.seedProblem}</div>}
       <div className="qz-mag-norm-grid">
+        {n.momentUnitMissing && (
+          <>
+            <label className="qzk-field-lbl" htmlFor="mag-norm-declare-moment">Moment unit of this column</label>
+            <Select
+              id="mag-norm-declare-moment"
+              options={[{ value: "", label: "Choose the unit…" }, ...opts(DECLARABLE_MOMENT_UNITS)]}
+              value={n.declaredMoment}
+              title="The column states no moment unit, so none is assumed: say which unit it is in"
+              onChange={(e) => n.setDeclaredMoment(e.target.value)}
+            />
+          </>
+        )}
+        {n.fieldUnitMissing && (
+          <>
+            <label className="qzk-field-lbl" htmlFor="mag-norm-declare-field">Field unit of this column</label>
+            <Select
+              id="mag-norm-declare-field"
+              options={[{ value: "", label: "Choose the unit…" }, ...opts(FIELD_UNITS)]}
+              value={n.declaredField}
+              title="The column states no field unit, so none is assumed: say which unit it is in"
+              onChange={(e) => n.setDeclaredField(e.target.value)}
+            />
+          </>
+        )}
         <label className="qzk-field-lbl" htmlFor="mag-norm-field">
           {notField ? `x axis (${n.xUnit || "no unit"})` : `Field ${n.fromField ?? ""} →`}
         </label>
@@ -51,7 +77,7 @@ export default function NormalizationPane({ n }: { n: MagNormalizationState }) {
           onChange={(e) => n.setBasis(e.target.value as NormalizationBasis)}
         />
         <label className="qzk-field-lbl" htmlFor="mag-norm-output">
-          Moment {n.fromMoment} →
+          Moment {n.fromMoment || "(no unit)"} →
         </label>
         <Select
           id="mag-norm-output"

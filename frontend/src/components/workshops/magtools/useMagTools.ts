@@ -26,6 +26,7 @@ import { subtractHysteresisBackground, subtractMagBackground } from "../../../li
 import { analysisSeries } from "../../../lib/analysisInputs";
 import { magBackgroundSeed } from "../../../lib/backgroundReopenSeed";
 import { plottedYKey } from "../../../lib/fitselectionActions";
+import { canonicalMagUnit } from "../../../lib/magUnitNames";
 import { ownXKey } from "../../../lib/perSeriesX";
 import {
   detectMagXKind,
@@ -61,8 +62,11 @@ export type MagBgFit =
   | { kind: "mh"; slope: number; offset: number };
 
 /** The Units tab's SOURCE units, read from the data: the plotted x's own unit
- *  when it is a field (blank = QD's "Oe"), else `null` (never convert it), and
- *  the plotted moment channel's unit (blank = "emu"). */
+ *  when it is a field, else `null` (never convert it), and the plotted moment
+ *  channel's unit. A unit the column does not state is BLANK (`""`), never
+ *  assumed: the tools ask the user to declare it (Units) or refuse (the rest).
+ *  A unit spelled another way ("emu/cm3", "A m^2", "uemu") comes back in its
+ *  canonical spelling (lib/magUnitNames). */
 export function sourceUnits(
   ds: Dataset, xKey: number | null, yKeys: number[] | null, seriesOrder: number[] | null,
 ): { fromField: string | null; xLabel: string; xUnit: string; fromMoment: string } {
@@ -70,10 +74,10 @@ export function sourceUnits(
   const axis = magXAxis(ds.data, ownXKey(ds, xKey, yKey));
   const isField = detectMagXKind(axis.label, axis.unit).kind === "field";
   return {
-    fromField: isField ? axis.unit || "Oe" : null,
+    fromField: isField ? axis.unit.trim() : null,
     xLabel: axis.label,
     xUnit: axis.unit,
-    fromMoment: ds.data.units[yKey] || "emu",
+    fromMoment: canonicalMagUnit(ds.data.units[yKey] ?? ""),
   };
 }
 

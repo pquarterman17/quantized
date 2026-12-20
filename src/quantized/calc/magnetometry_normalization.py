@@ -36,6 +36,12 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
+from .magnetometry_unit_names import (
+    PER_EMU,
+    RAW_MOMENT_TO_EMU,
+    canonical_unit,
+    is_known_unit,
+)
 from .magnetometry_units import field_factor
 from .sample_geometry import GeometryDivisor, resolve_divisor
 
@@ -48,8 +54,9 @@ __all__ = [
     "normalize_mag_moment",
 ]
 
-#: Raw moment units accepted as a normalization source, in emu.
-RAW_MOMENT_TO_EMU: dict[str, float] = {"emu": 1.0, "A·m²": 1e3}
+# Raw moment units accepted as a normalization source, in emu: ``RAW_MOMENT_TO_EMU`` (emu, A·m² and
+# their SI-prefixed forms; imported above from ``magnetometry_unit_names``, which also owns every
+# unit's SPELLING: "emu/cm3", "A m^2", "µemu" ... are read through ``canonical_unit`` everywhere).
 
 #: Output units offered for each basis (first entry is the default).
 BASIS_OUTPUT_UNITS: dict[str, tuple[str, ...]] = {
@@ -59,13 +66,8 @@ BASIS_OUTPUT_UNITS: dict[str, tuple[str, ...]] = {
     "area": ("emu/cm²", "A·m²/m²"),
 }
 
-#: Output value for 1 emu per one canonical divisor unit (none / g / cm³ / cm²).
-OUTPUT_PER_EMU: dict[str, float] = {
-    "emu": 1.0, "A·m²": 1e-3,
-    "emu/g": 1.0, "A·m²/kg": 1.0,
-    "emu/cm³": 1.0, "A/m": 1e3, "kA/m": 1.0,
-    "emu/cm²": 1.0, "A·m²/m²": 10.0,
-}
+#: Value of 1 emu per one canonical divisor unit (none / g / cm³ / cm²), for every known unit.
+OUTPUT_PER_EMU: dict[str, float] = {unit: per_emu for unit, (_basis, per_emu) in PER_EMU.items()}
 
 _SYMBOL = {"none": "m", "mass": "σ", "volume": "M", "area": "m/A"}
 _DIVISOR_SYMBOL = {"mass": "mass", "volume": "V", "area": "A"}
@@ -84,12 +86,20 @@ def check_moment_request(from_moment: str, basis: str, to_moment: str) -> bool:
     """
     if basis not in BASIS_OUTPUT_UNITS:
         raise ValueError(f'Unknown normalization basis "{basis}"')
+    from_moment, to_moment = canonical_unit(from_moment), canonical_unit(to_moment)
     if basis == "none" and to_moment == from_moment:
         return True
+    if not is_known_unit(from_moment):
+        raise ValueError(
+            f'The moment unit "{from_moment}" is not one this tool knows, so it cannot be '
+            f"normalized or converted. Known raw moments: {', '.join(RAW_MOMENT_TO_EMU)}. "
+            "Check the spelling of the unit."
+        )
     if from_moment not in RAW_MOMENT_TO_EMU:
         raise ValueError(
             f'The source moment is already normalized ("{from_moment}"); only a raw moment '
-            f"({', '.join(RAW_MOMENT_TO_EMU)}) can be normalized or re-expressed here."
+            "(emu, A m^2 or an SI-prefixed form such as memu) can be normalized or "
+            "re-expressed here."
         )
     if to_moment not in BASIS_OUTPUT_UNITS[basis]:
         raise ValueError(
@@ -110,6 +120,7 @@ def moment_normalization_factor(
     """
     if check_moment_request(from_moment, basis, to_moment):
         return 1.0
+    from_moment, to_moment = canonical_unit(from_moment), canonical_unit(to_moment)
     scale = RAW_MOMENT_TO_EMU[from_moment] * OUTPUT_PER_EMU[to_moment]
     if basis == "none":
         return scale
@@ -162,6 +173,7 @@ def normalize_mag_moment(
     # Units first: an already-normalized source must be refused as such, not
     # as "Sample mass is required" for a profile it could never use.
     check_moment_request(from_moment, basis, to_moment)
+    from_moment, to_moment = canonical_unit(from_moment), canonical_unit(to_moment)
     geo = resolve_divisor(profile or {}, basis, geometry)
     factor = moment_normalization_factor(from_moment, basis, to_moment, geo.divisor)
 
