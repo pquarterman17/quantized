@@ -73,6 +73,8 @@ export function peakWindowTable(
   kind: "fitted" | "detected",
   d: DContext | null,
   flags: readonly (readonly PeakFlag[])[] | null = null,
+  /** The fit's own verdict when the window warns about it (lib/peakFitStatus `peakFitVerdict`), one cell on every row. */
+  verdict = "",
 ): { header: string[]; rows: string[][] } {
   const errCol = (name: string, key: "centerErr" | "fwhmErr" | "heightErr" | "areaErr"): Col[] =>
     peaks.some((p) => usable(p[key])) ? [[`${name}_1sigma`, (p) => num(p[key])]] : [];
@@ -91,6 +93,7 @@ export function peakWindowTable(
       : [["snr", (p) => num(p.localSNR)] as Col]),
     ...(flags?.some((f) => f.length > 0)
       ? [["review", (_p, i) => csvTextCell((flags[i] ?? []).map((f) => f.text).join("; "))] as Col] : []),
+    ...(verdict && kind === "fitted" ? [["fit_verdict", () => csvTextCell(verdict)] as Col] : []),
   ];
   return {
     header: cols.map(([h]) => h),

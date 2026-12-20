@@ -26,3 +26,17 @@ describe("the review column of the exported peak table", () => {
     expect(peakWindowTable(peaks, "fitted", null).header).not.toContain("review");
   });
 });
+
+describe("the fit verdict column of the exported peak table", () => {
+  it("repeats the fit's own warning on every row of a fitted table", () => {
+    const t = peakWindowTable(peaks, "fitted", null, null, "Poor fit (RMSE over 3x noise)");
+    expect(t.header.at(-1)).toBe("fit_verdict");
+    expect(t.rows.map((r) => r.at(-1))).toEqual(["Poor fit (RMSE over 3x noise)", "Poor fit (RMSE over 3x noise)"]);
+    expect(peakWindowTsv(t).split("\n")[1].split("\t")).toHaveLength(t.header.length);
+  });
+
+  it("is absent when the fit reads fine, and for detected peaks (no fit)", () => {
+    expect(peakWindowTable(peaks, "fitted", null, null, "").header).not.toContain("fit_verdict");
+    expect(peakWindowTable(peaks, "detected", null, null, "Poor fit").header).not.toContain("fit_verdict");
+  });
+});

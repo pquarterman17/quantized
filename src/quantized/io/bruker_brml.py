@@ -208,6 +208,7 @@ def import_bruker_brml(filepath: str | Path) -> DataStruct:
     # reconstructing it from Start + i*Increment if no column matches.
     intensity = data[:, -1]
     x = _resolve_abscissa(data[:, :-1], x_lo, x_hi, primary, len(rows))
+    absorber = _absorber_note(route, data)
 
     metadata: dict[str, Any] = {
         "source": str(path),
@@ -219,10 +220,50 @@ def import_bruker_brml(filepath: str | Path) -> DataStruct:
         "end_angle": x_hi,
         "scan_axes": [a.get("VisibleName") or a.get("AxisName") for a in axes],
         **_tube_meta(root),
+        **(absorber or {}),
     }
+    # The name stays "Intensity" with an absorber too (as ``io.xrdml`` does for its attenuator):
+    # presets, recipes and batches find the column by it, and a series often mixes both kinds of
+    # scan. ``notes`` says which values are counts times the absorber's factor.
     return DataStruct.create(
         x, intensity, labels=["Intensity"], units=["counts"], metadata=metadata
     )
+
+
+def _absorber_note(route: ET.Element, data: np.ndarray) -> dict[str, Any] | None:
+    """The absorber factors of a scan that had an absorber in the beam, else ``None``.
+
+    The file names a field ``AbsorptionFactor`` (``DataViews``): the attenuation of the
+    automatic absorber at each point. The recorded counter beside it is already multiplied by
+    it (FAIRmat_2thomega.brml: 8.3 at the strongest points, and ``value / factor`` is a whole
+    number at every point), so those values are corrected counts, not counted ones.
+    """
+    for view in route.findall("DataViews/RawDataView"):
+        if view.get("LogicName") != "AbsorptionFactor":
+            continue
+        try:
+            col = int(view.get("Start", "-1"))
+        except ValueError:
+            return None
+        if not 0 <= col < data.shape[1] - 1:
+            return None
+        factor = data[:, col]
+        if not np.all(np.isfinite(factor) & (factor > 0)):
+            return None
+        hit = int(np.count_nonzero(factor != 1.0))
+        if hit == 0:
+            return None
+        return {
+            "absorber_corrected": True,
+            "absorber_factor_range": [float(factor.min()), float(factor.max())],
+            "absorber_corrected_points": hit,
+            "notes": [
+                f"{hit} of {factor.size} points were measured through an absorber and are "
+                f"multiplied by its factor (up to {float(factor.max()):g}): corrected counts, "
+                "not counted ones."
+            ],
+        }
+    return None
 
 
 def _member_index(name: str) -> tuple[str, int]:

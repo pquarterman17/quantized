@@ -18,3 +18,22 @@ describe("scaleMismatchNote", () => {
     expect(scaleMismatchNote(curves("a", "b"), [sheet("a", [0.1, 0.8]), sheet("b", [86, 101], "Counts")])).toBe("");
   });
 });
+
+describe("scaleMismatchNote stays quiet for quantities that merely differ in size (S19 leftover 9)", () => {
+  const note = (a: Dataset, b: Dataset) => scaleMismatchNote(curves(a.name, b.name), [a, b]);
+  it("magnetisation of two samples: 0.8 emu beside 120 emu", () => {
+    expect(note(sheet("small", [0.1, 0.8], "Moment", "emu"), sheet("big", [30, 120], "Moment", "emu"))).toBe("");
+  });
+  it("counts and count rates, whatever their sizes", () => {
+    expect(note(sheet("weak", [0.2, 0.9], "Intensity", "counts"), sheet("strong", [900, 6000], "Intensity", "counts"))).toBe("");
+    expect(note(sheet("weak", [0.2, 0.9], "Intensity", "cps"), sheet("strong", [30, 99], "Intensity", "cps"))).toBe("");
+  });
+  it("a unitless column too, unless one curve is near 1 and the other near 100", () => {
+    expect(note(sheet("a", [0.1, 0.9], "Signal"), sheet("b", [10, 4000], "Signal"))).toBe(""); // 4000 is not a percentage
+    expect(note(sheet("a", [0.01, 0.2], "Signal"), sheet("b", [10, 99], "Signal"))).toBe(""); // 0.2 does not fill 0 to 1
+  });
+  it("still speaks for transmittance in percent beside a fraction, with or without a % unit", () => {
+    expect(note(sheet("frac", [0.1, 0.9]), sheet("pct", [10, 99]))).toContain("look like 0 to 1 and 0 to 100");
+    expect(note(sheet("frac", [0.1, 0.9], "Transmittance", "%"), sheet("pct", [10, 99], "Transmittance", "%"))).toContain("0 to 100");
+  });
+});

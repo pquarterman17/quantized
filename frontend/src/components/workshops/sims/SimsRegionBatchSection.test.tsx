@@ -39,14 +39,14 @@ function fake(body: SimsRegionRequest): Promise<SimsRegionResult> {
   } as SimsRegionResult);
 }
 
-function setup(datasets: Dataset[]) {
+function setup(datasets: Dataset[], species: string[] = ["B"]) {
   useApp.setState({
     datasets, activeId: datasets[0]!.id, selectedIds: datasets.map((d) => d.id), xKey: null, yKeys: [0], seriesOrder: null,
     errKeys: {}, selection: null, analysisResults: [], history: [], future: [], status: "", staleDatasets: [], staleFits: [],
     recalcMode: "manual",
     resolveDataset: async (id: string) => useApp.getState().datasets.find((d) => d.id === id),
   });
-  return render(<SimsRegionBatchSection form={form} species={["B"]} xUnit="nm" formError={null} />);
+  return render(<SimsRegionBatchSection form={{ ...form, species }} species={species} xUnit="nm" formError={null} />);
 }
 const openBatch = () => fireEvent.click(screen.getByRole("button", { name: /Batch over selected worksheets/ }));
 const run = () => fireEvent.click(screen.getByRole("button", { name: "Run SIMS region batch" }));
@@ -148,5 +148,52 @@ describe("SIMS region batch", () => {
     run();
     await waitFor(() => expect(useApp.getState().analysisResults.length).toBe(2));
     expect(useApp.getState().analysisResults[1]!.tables![0]!.rows[0]![1]).toBe("Completed");
+  });
+});
+
+describe("SIMS region batch: a species a profile does not have (S17 D1, S19)", () => {
+  const twoSpecies = () => setup([sheet("a", profile()), sheet("nosi", profile({ labels: ["B", "P"] }))], ["B", "Si"]);
+
+  it("fails that profile by default, as before", async () => {
+    twoSpecies();
+    openBatch();
+    run();
+    await finished();
+    const byName = Object.fromEntries(tableRows().map((r) => [r[0], r]));
+    expect(byName["nosi.csv"]![1]).toBe("Failed");
+    expect(String(byName["nosi.csv"]![byName["nosi.csv"]!.length - 1])).toContain('no species "Si"');
+  });
+
+  it("when ticked, measures the species it has, leaves the others blank and says so in the row", async () => {
+    twoSpecies();
+    openBatch();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Measure the species a profile has/ }));
+    run();
+    await finished();
+    const byName = Object.fromEntries(tableRows().map((r) => [r[0], r]));
+    expect(byName["nosi.csv"]![1]).toBe("Completed");
+    const cols = (useApp.getState().analysisResults[0] as AnalysisResult).tables![0]!.columns;
+    const at = (name: string) => cols.indexOf(name);
+    expect(byName["nosi.csv"]![at("B integral")]).toBe(1e-4); // measured
+    expect(byName["nosi.csv"]![at("Si integral")]).toBeNull(); // blank, never zero
+    expect(byName["nosi.csv"]![at("Si value unit")]).toBeNull();
+    expect(String(byName["nosi.csv"]![byName["nosi.csv"]!.length - 1])).toContain('no "Si": its cells are left blank');
+    expect(String(byName["a.csv"]![byName["a.csv"]!.length - 1])).not.toContain("left blank");
+    // the species list posted for it holds only what it has
+    expect(vi.mocked(measureSimsRegion).mock.calls.map((c) => c[0].columns)).toEqual([[0, 1], [0]]);
+  });
+
+  it("builds the summary with a blank (NaN) cell, not a units refusal", async () => {
+    twoSpecies();
+    openBatch();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Measure the species a profile has/ }));
+    run();
+    await finished();
+    fireEvent.click(screen.getByRole("button", { name: "Create summary worksheet" }));
+    const [out] = derived(["a", "nosi"]);
+    const si = out!.data.labels.indexOf("Si integral");
+    expect(Number.isNaN(out!.data.values[1]![si]!)).toBe(true);
+    expect(Number.isNaN(out!.data.values[0]![si]!)).toBe(false);
+    expect((out!.data.metadata.text_columns as { Warnings: string[] }).Warnings[1]).toContain("left blank");
   });
 });

@@ -1,4 +1,5 @@
 import type { DataStruct } from "../../../lib/types";
+import { withUnit } from "../../../lib/unitDisplay";
 
 function finiteRows(data: DataStruct, channel: number): (readonly [number, number])[] {
   return data.time
@@ -50,17 +51,18 @@ function boundsOf(rows: readonly (readonly [number, number])[]): Bounds {
 }
 
 /** Pixel position inside a pane `height` tall whose top edge sits at `top`. */
-function project(x: number, y: number, b: Bounds, width: number, height: number, top: number): [number, number] {
+function project(x: number, y: number, b: Bounds, width: number, height: number, top: number, reversed = false): [number, number] {
   const [xmin, xmax, ymin, ymax] = b;
+  const t = (x - xmin) / (xmax - xmin || 1);
   return [
-    8 + ((x - xmin) / (xmax - xmin || 1)) * (width - 16),
+    8 + (reversed ? 1 - t : t) * (width - 16),
     top + 8 + (1 - (y - ymin) / (ymax - ymin || 1)) * (height - 16),
   ];
 }
 
-function points(rows: (readonly [number, number])[], b: Bounds, width: number, height: number, top = 0): string {
+function points(rows: (readonly [number, number])[], b: Bounds, width: number, height: number, top = 0, reversed = false): string {
   return rows.map(([x, y]) => {
-    const [px, py] = project(x, y, b, width, height, top);
+    const [px, py] = project(x, y, b, width, height, top, reversed);
     return `${px.toFixed(1)},${py.toFixed(1)}`;
   }).join(" ");
 }
@@ -75,6 +77,14 @@ function needsOwnScale(a: Bounds, b: Bounds): boolean {
   if (!(sa > 0) || !(sb > 0)) return false;
   const ratio = sa < sb ? sa / sb : sb / sa;
   return ratio < 0.5;
+}
+
+/** The X the preview draws along, named and directed as the sheet draws it (an IR wavenumber axis runs high to low). */
+export function previewXAxis(data: DataStruct): { name: string; reversed: boolean } {
+  const m = data.metadata ?? {};
+  const name = String(m.x_column_long || m.x_column_name || "");
+  const unit = typeof m.x_column_unit === "string" ? m.x_column_unit : "";
+  return { name: name ? withUnit(name, unit) : "", reversed: m.x_reversed === true };
 }
 
 export default function SignalPreview({
@@ -94,6 +104,9 @@ export default function SignalPreview({
   flagged?: readonly (readonly [number, number])[];
 }) {
   const width = 460;
+  // The curve drawn is the original when it is shown, else the output (its own X, e.g. a frequency axis).
+  const xAxis = previewXAxis(showOriginal || !result ? source : result);
+  const rev = xAxis.reversed;
   const originalRows = showOriginal ? samplePreviewRows(finiteRows(source, channel)) : [];
   const processedRows = result ? samplePreviewRows(finiteRows(result, resultChannel)) : [];
   const origBounds = boundsOf([...originalRows, ...flagged]);
@@ -110,18 +123,19 @@ export default function SignalPreview({
     <div className="qz-signal-preview">
       <svg viewBox={`0 0 ${width} ${height}`} style={stacked ? { height: `${height}px` } : undefined} role="img" data-layout={stacked ? "stacked" : "overlay"} aria-label={showOriginal ? "Original and processed signal preview" : "Analysis output preview"}>
         <rect x="0" y="0" width={width} height={height} fill="var(--bg-1)" />
-        <polyline points={points(originalRows, ob, width, paneH)} fill="none" stroke="var(--text-faint)" strokeWidth="1.2" />
+        <polyline points={points(originalRows, ob, width, paneH, 0, rev)} fill="none" stroke="var(--text-faint)" strokeWidth="1.2" />
         {flagged.slice(0, 200).map(([x, y]) => {
-          const [cx, cy] = project(x, y, ob, width, paneH, 0);
+          const [cx, cy] = project(x, y, ob, width, paneH, 0, rev);
           return <circle key={`${x}:${y}`} cx={cx.toFixed(1)} cy={cy.toFixed(1)} r="3" fill="none" stroke="var(--danger)" strokeWidth="1.4" data-flagged="" />;
         })}
         {stacked && <line x1="0" x2={width} y1={paneH + 3} y2={paneH + 3} stroke="var(--border)" strokeWidth="1" />}
-        {result && <polyline points={points(processedRows, pb, width, paneH, procTop)} fill="none" stroke="var(--accent)" strokeWidth="1.8" />}
+        {result && <polyline points={points(processedRows, pb, width, paneH, procTop, rev)} fill="none" stroke="var(--accent)" strokeWidth="1.8" />}
       </svg>
       <div className="qz-signal-preview-key">
         <span className="qz-signal-preview-name">Preview: {result?.labels[resultChannel] ?? source.labels[channel] ?? `channel ${channel + 1}`}</span>
         {showOriginal && <span>Original</span>}<strong>{showOriginal ? "Processed" : "Output"}</strong>
         {stacked && <span>own Y scale</span>}
+        {xAxis.name && <span data-testid="signal-preview-x">X: {xAxis.name}{rev ? ", high to low" : ""}</span>}
       </div>
     </div>
   );

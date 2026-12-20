@@ -1,7 +1,9 @@
 // The 2-D map's ⤓ export (MapStage). Vector by default (CLAUDE.md: carry
 // over the MATLAB vector-output preference): PDF/SVG are rendered server-side
 // by /api/export/map-figure (calc.figure_map) from the SAME regridded payload
-// the canvas painted; PNG stays the on-screen canvas grab it always was.
+// the canvas painted. PNG is that same figure rasterised (its style's colours, size and dpi, the
+// markers and labels); the on-screen canvas grab is its own choice, "PNG of the screen" (S19: the
+// one name gave a dark, screen-sized, ~60 dpi picture while PDF and SVG gave the styled figure).
 //
 // What the body carries from the view, so the figure reads like the canvas:
 //   * the colormap, translated to matplotlib's name and orientation (the
@@ -273,6 +275,9 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
   };
 }
 
+/** The dialog's choice for the canvas grab (a "png" is the styled figure like the PDF and the SVG). */
+export const SCREEN_PNG = "screen-png";
+
 export interface RunMapExportArgs {
   canvas: HTMLCanvasElement | null;
   payload: MapPayload | null;
@@ -302,8 +307,9 @@ export async function runMapExport({ canvas, payload, loading, view, stem, setSt
       label: "Format",
       type: "select",
       default: "pdf",
-      options: ["pdf", "svg", "png"],
-      hint: "PDF / SVG are vector; PNG saves the on-screen canvas (a 3-D view: the server render)",
+      options: ["pdf", "svg", "png", SCREEN_PNG],
+      optionLabels: { pdf: "pdf", svg: "svg", png: "png", [SCREEN_PNG]: "PNG of the screen" },
+      hint: "PDF, SVG and PNG are the same figure, in the chosen style. \"PNG of the screen\" saves the canvas as it looks now, at its screen size",
     },
     {
       key: "view", label: "View", type: "select", default: v3 ? MAP3D_LABELS[v3.kind] : FLAT_CHOICE,
@@ -312,13 +318,14 @@ export async function runMapExport({ canvas, payload, loading, view, stem, setSt
     },
     { key: "elev", label: "Elevation (°)", type: "number", default: v3?.elev ?? 30, hint: "3-D views: -90 to 90" },
     { key: "azim", label: "Azimuth (°)", type: "number", default: v3?.azim ?? -60, hint: "3-D views: -360 to 360" },
-    ...(view.polygon && !v3 ? [{ key: "polygon", label: "Polygon outline", type: "select" as const, default: "No", options: ["No", "Yes"], hint: "Draw the polygon ROI over the map (PDF / SVG in data coordinates; a PNG strokes it on the canvas grab)" }] : []),
+    ...(view.polygon && !v3 ? [{ key: "polygon", label: "Polygon outline", type: "select" as const, default: "No", options: ["No", "Yes"], hint: "Draw the polygon ROI over the map (PDF / SVG / PNG in data coordinates; a PNG of the screen strokes it on the canvas)" }] : []),
     { key: "style", label: "Style", type: "select", default: v3?.style ?? "default", options: FIGURE_STYLES, optionLabels: presetLabels(FIGURE_STYLES) },
     { key: "title", label: "Title", type: "text", default: v3?.title ?? "" },
   ], { confirmLabel: "Export" });
   if (!params) return;
   const filename = `${stem}_map`;
-  const fmt = typeof params.fmt === "string" ? params.fmt : "pdf";
+  const chosen = typeof params.fmt === "string" ? params.fmt : "pdf";
+  const fmt = chosen === SCREEN_PNG ? "png" : chosen; // the figure's format; the screen grab is made below
   const style = typeof params.style === "string" ? params.style : "default";
   const title = typeof params.title === "string" ? params.title.trim() : "";
   const choice = choose3d(v3, {
@@ -334,7 +341,7 @@ export async function runMapExport({ canvas, payload, loading, view, stem, setSt
   const keep = () => {
     if (!sameMap3d(v3, next3d)) setView3d?.(next3d);
   };
-  if (fmt === "png" && !next3d) {
+  if (chosen === SCREEN_PNG && !next3d) {
     if (canvas && params.polygon === "Yes" && view.polygon) {
       // The canvas was painted for its host's CSS size (mapRender.paint).
       const host = { w: canvas.parentElement?.clientWidth || 600, h: canvas.parentElement?.clientHeight || 400 };
