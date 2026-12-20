@@ -155,6 +155,8 @@ export function assembleLinkedCurves(
       x_column_name: xName || "x",
       x_column_long: xName,
       x_column_unit: xUnit,
+      // Drawn high-to-low only when EVERY source's own X is (an IR overlay): one axis cannot run both ways.
+      ...(blocks.length > 0 && blocks.every((b) => b.xKey === null && b.ds.data.metadata?.x_reversed === true) ? { x_reversed: true } : {}),
       origin_column_names: withErrors ? [...names, ...names.map((n) => `${n}e`)] : names,
       column_comments: {
         ...Object.fromEntries(curves.map((c, i) => [names[i], src(i)?.labels[c.yKey] ?? "(missing)"])),
