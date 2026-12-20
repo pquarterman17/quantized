@@ -58,6 +58,10 @@ export interface AnalysisSelectionItem {
    *  here, and a result records the rows it used as `rowRuns`. */
   rowRange?: RowRange | null;
   roi: AnalysisRoiSelection | null;
+  /** How this worksheet's columns were matched to the first worksheet's (lib/analysisSelectionBind.ts). Absent:
+   *  the columns are the item's own (the first worksheet, or a saved selection's recorded columns). `by: "user"`:
+   *  picked by hand in Review inputs, never re-bound. A `refusal` means the worksheet is listed, not analysed. */
+  columnBinding?: { by: "name" | "position" | "user"; refusal?: string; notes?: string[] };
 }
 
 export interface AnalysisSelection {
@@ -65,6 +69,8 @@ export interface AnalysisSelection {
   source: AnalysisSelectionSource;
   createdAt: string;
   items: AnalysisSelectionItem[];
+  /** How the other worksheets' columns were matched to the first one's (default name). */
+  matchBy?: "name" | "position";
 }
 
 export interface AnalysisSelectionCapture {
@@ -239,6 +245,9 @@ export function captureAnalysisSelection(
     chosen.splice(chosen.indexOf(capture.activeId), 1);
     chosen.unshift(capture.activeId);
   }
+  // Worksheets other than the first carry their default channel here; a batch binds them to the first one's
+  // columns by name and unit when it reads the selection (lib/analysisSelectionBind.ts, in AnalysisBatchControls
+  // and Review inputs, kept out of this eager module).
   return {
     version: ANALYSIS_SELECTION_VERSION,
     source,
@@ -274,6 +283,11 @@ export function resolveAnalysisSelection(
       continue;
     }
     const width = dataset.data.labels.length;
+    if (selected.columnBinding?.refusal) {
+      issues.push({ datasetId: dataset.id, severity: "error", message: selected.columnBinding.refusal });
+      continue;
+    }
+    for (const note of selected.columnBinding?.notes ?? []) issues.push({ datasetId: dataset.id, severity: "warning", message: note });
     if (selected.xKey != null && !liveColumn(selected.xKey, width)) {
       issues.push({ datasetId: dataset.id, severity: "error", message: "The selected X column no longer exists." });
       continue;

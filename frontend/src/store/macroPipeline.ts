@@ -62,7 +62,7 @@ import {
   type PipelineStep,
   type StepKind,
 } from "../lib/pipelineStep";
-import { noteRecordingStarted, refreshRecordingSource } from "../lib/pipelineSource";
+import { clearPipelineSource, noteRecordingStarted, noteStepRecorded, refreshRecordingSource } from "../lib/pipelineSource";
 import type { AppState } from "./useApp";
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
@@ -107,28 +107,31 @@ export function createMacroPipelineSlice(set: SliceSet): MacroPipelineSlice {
     macroSteps: [],
     pipelineRunning: false,
 
-    // The sheet active when the recorder is armed is where the steps' column positions come from
-    // (lib/pipelineSource.ts: a Run on another sheet binds by name).
+    // Each recorded step is credited to the sheet it ACTED ON (recordMacro), not the sheet active when the recorder
+    // is armed: the column positions in a step come from that sheet (lib/pipelineSource.ts; a Run on another sheet
+    // binds by name).
     startMacro: () => set((s) => {
-      noteRecordingStarted(s.datasets.find((d) => d.id === s.activeId) ?? null);
+      noteRecordingStarted(s.macroSteps.length);
       return { macroRecording: true };
     }),
     stopMacro: () => set((s) => {
-      refreshRecordingSource(s.datasets.find((d) => d.id === s.activeId));
+      refreshRecordingSource(s.datasets);
       return { macroRecording: false };
     }),
-    clearMacro: () => set({ macroSteps: [], macroRecording: false }),
+    clearMacro: () => {
+      clearPipelineSource();
+      set({ macroSteps: [], macroRecording: false });
+    },
     recordMacro: (label, code, typed) =>
-      set((s) =>
-        s.macroRecording && !s.pipelineRunning
-          ? {
-              macroSteps: [
-                ...s.macroSteps,
-                makeStep(typed?.kind ?? "ui", label, code, typed?.params ?? {}),
-              ],
-            }
-          : {},
-      ),
+      set((s) => {
+        if (!s.macroRecording || s.pipelineRunning) return {};
+        const step = makeStep(typed?.kind ?? "ui", label, code, typed?.params ?? {});
+        // Credited to the sheet the step acted on (a transform names its input), else the active one: the user may
+        // switch sheets while still recording (lib/pipelineSource.ts).
+        const inputId = (typed?.params?.input as { id?: unknown } | undefined)?.id;
+        noteStepRecorded(step.id, s.datasets.find((d) => d.id === (typeof inputId === "string" ? inputId : s.activeId)) ?? null);
+        return { macroSteps: [...s.macroSteps, step] };
+      }),
     updateStepParams: (id, params, text) =>
       set((s) => ({
         macroSteps: s.macroSteps.map((st) =>

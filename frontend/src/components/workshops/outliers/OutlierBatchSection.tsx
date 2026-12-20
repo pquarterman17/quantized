@@ -5,7 +5,9 @@
 
 import { useCallback, useMemo } from "react";
 
-import { columnByName, columnValues, statsBatchData } from "../../../lib/statsBatchColumns";
+import { useActiveDataset } from "../../../store/useApp";
+
+import { columnByNameUnit, columnValues, statsBatchData, unitOfColumn } from "../../../lib/statsBatchColumns";
 import type { Dataset } from "../../../lib/types";
 import StatsBatchSection from "../analysisselection/StatsBatchSection";
 import { OUTLIER_SUMMARY_HEADERS, outlierParameters, screenSummary } from "./outlierRun";
@@ -14,12 +16,14 @@ import type { OutlierScreeningState } from "./useOutlierScreening";
 export default function OutlierBatchSection({ o }: { o: OutlierScreeningState }) {
   const { col, method, alpha, k, threshold } = o;
   const channel = o.columns.find((c) => c.index === col)?.label ?? null;
+  const active = useActiveDataset();
+  const unit = active && channel ? unitOfColumn(active.data, channel) : ""; // other-unit worksheets are error rows
   const settings = useMemo(() => ({ method, alpha, k, threshold }), [method, alpha, k, threshold]);
   const runItem = useCallback(async (dataset: Dataset) => {
     if (!channel) throw new Error("Pick a channel to screen first.");
     const data = statsBatchData(dataset);
-    return { values: await screenSummary(columnValues(data, columnByName(data, channel)), settings) };
-  }, [channel, settings]);
+    return { values: await screenSummary(columnValues(data, columnByNameUnit(data, channel, unit)), settings) };
+  }, [channel, unit, settings]);
   return (
     <StatsBatchSection
       toolId="outlier-screening"

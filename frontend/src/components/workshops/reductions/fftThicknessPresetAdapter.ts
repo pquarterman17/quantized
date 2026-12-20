@@ -16,6 +16,7 @@ import { recordLastUsed } from "../../../lib/presetLastUsed";
 import { FFT_THICKNESS_WINDOWS } from "./fftThicknessOptions";
 import { FFT_X_AXES } from "./xAxisKind";
 import type { FftThicknessState } from "./useFftThickness";
+import { defaultReductionColumn } from "./reductionColumns";
 
 export interface FftThicknessPreset {
   /** The intensity channel, by its label. */
@@ -81,7 +82,7 @@ export function createFftThicknessAdapter(panel: FftThicknessHandle): PresetAdap
     migrate: { 1: { run: (old) => ({ ...old, xAxis: "auto" }) } },
     columnFields: ["column"],
     fieldNames: { column: "intensity channel" },
-    defaults: () => ({ column: panel.columns[0]?.label ?? "Intensity", wavelength: 1.5406, twoThetaMin: null, twoThetaMax: null, windowFn: "hann", maxThicknessNm: 200, xAxis: "auto" }),
+    defaults: () => ({ column: defaultReductionColumn(panel.columns)?.label ?? "Intensity", wavelength: 1.5406, twoThetaMin: null, twoThetaMax: null, windowFn: "hann", maxThicknessNm: 200, xAxis: "auto" }),
     parse: parseSettings,
     capture: () => presetFromPanel(panel),
     apply(s): ApplyOutcome {

@@ -77,6 +77,9 @@ export interface ReflectivityFftResult {
   thickness_limits_nm?: [number, number];
   /** Peaks outside those limits, left out of the list, with the reason. */
   excluded_peaks?: { thickness_nm: number; reason: string }[];
+  /** Peaks at noise level (under `noise_level_factor` x the spectrum's median), not listed as thicknesses. */
+  unsupported_peaks?: { thickness_nm: number; level_over_noise: number | null }[];
+  noise_level_factor?: number;
   uncertainty_note?: string;
   warnings?: string[];
   /** The refraction correction (default path): the critical edge used and both numbers. */

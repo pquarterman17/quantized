@@ -7,9 +7,11 @@
 
 import { useCallback } from "react";
 
+import { useActiveDataset } from "../../../store/useApp";
+
 import { statsShapiro } from "../../../lib/api";
 import { statsDescriptive } from "../../../lib/api/statsDescriptive";
-import { columnByName, columnValues, statsBatchData } from "../../../lib/statsBatchColumns";
+import { columnByNameUnit, columnValues, statsBatchData, unitOfColumn } from "../../../lib/statsBatchColumns";
 import type { Dataset } from "../../../lib/types";
 import type { AnalysisBatchOutcome } from "../analysisselection/AnalysisBatchControls";
 import StatsBatchSection from "../analysisselection/StatsBatchSection";
@@ -21,9 +23,9 @@ const num = (value: unknown): number | null => (typeof value === "number" && Num
 
 /** One worksheet's row: throws (an error row) when the column is missing,
  *  ambiguous or has no finite value, or when the descriptive call fails. */
-export async function distributionBatchItem(dataset: Dataset, column: string): Promise<AnalysisBatchOutcome> {
+export async function distributionBatchItem(dataset: Dataset, column: string, unit = ""): Promise<AnalysisBatchOutcome> {
   const data = statsBatchData(dataset);
-  const values = columnValues(data, columnByName(data, column)).filter((v) => Number.isFinite(v));
+  const values = columnValues(data, columnByNameUnit(data, column, unit)).filter((v) => Number.isFinite(v));
   if (values.length === 0) throw new Error(`"${column}" has no finite values in this worksheet.`);
   const [desc, norm] = await Promise.allSettled([statsDescriptive(values), statsShapiro(values)]);
   if (desc.status === "rejected") throw desc.reason instanceof Error ? desc.reason : new Error("descriptive statistics failed");
@@ -37,12 +39,15 @@ export async function distributionBatchItem(dataset: Dataset, column: string): P
 }
 
 export default function DistributionBatchSection({ column }: { column: string | null }) {
+  const active = useActiveDataset();
+  // The panel's column unit: a worksheet whose column is in another unit is an error row (the table shows no units).
+  const unit = active && column ? unitOfColumn(active.data, column) : "";
   const runItem = useCallback(
     async (dataset: Dataset) => {
       if (!column) throw new Error("Pick a column to profile first.");
-      return distributionBatchItem(dataset, column);
+      return distributionBatchItem(dataset, column, unit);
     },
-    [column],
+    [column, unit],
   );
   return (
     <StatsBatchSection

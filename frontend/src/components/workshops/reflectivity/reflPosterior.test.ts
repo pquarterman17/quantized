@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { bandDatasets, R_BAND_LABELS, SLD_BAND_LABELS } from "./reflDreamBands";
 import { dreamResult, makeDataset, makeRecord } from "./reflFit.testkit";
 import { decodeRecord, encodeRecord, recordsFor, withFitRecord, withPosterior } from "./reflFitRecord";
-import { DREAM_DEFAULTS, decodePosterior, posteriorCaveat, posteriorSummary } from "./reflPosterior";
+import { DREAM_DEFAULTS, decodePosterior, misfitScaleNote, posteriorCaveat, posteriorSummary } from "./reflPosterior";
 
 const RAN = "2026-09-24T12:00:00.000Z";
 
@@ -119,5 +119,16 @@ describe("uncertainty-band datasets", () => {
     expect(r.data.metadata.band).toMatchObject({ percentiles: [2.5, 16, 50, 84, 97.5], draws: 200, ranAt: RAN, converged: false });
     expect(sld.data.labels).toEqual(SLD_BAND_LABELS);
     expect(sld.data.time).toEqual([-10, 0, 10]);
+  });
+});
+
+describe("misfitScaleNote", () => {
+  it("says the intervals are not scaled by the misfit and gives the factor", () => {
+    const note = misfitScaleNote(2.435);
+    expect(note).toMatch(/not\./);
+    expect(note).toContain("1.56");
+    expect(misfitScaleNote(null)).not.toMatch(/factor is/);
+    expect(misfitScaleNote(Number.NaN)).not.toMatch(/factor is/);
+    expect(misfitScaleNote(0)).not.toMatch(/factor is/);
   });
 });

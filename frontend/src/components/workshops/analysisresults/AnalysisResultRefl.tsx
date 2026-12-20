@@ -63,7 +63,7 @@ export default function AnalysisResultRefl({ result, record, datasets, view }: {
           return <tr key={parameter.name}>
             <td>{parameter.name}</td><td>{value(parameter.value)}</td><td>{value(parameter.stderr)}</td>
             <td>{sampled ? `${value(sampled.interval68[0])} to ${value(sampled.interval68[1])}` : "—"}</td>
-            <td>{parameter.tie ? `Tied: ${parameter.tie}` : parameter.vary ? "Fitted" : "Held"}{parameter.at_bound ? " · at bound" : ""}</td>
+            <td>{parameter.tie ? `Tied: ${parameter.tie}` : parameter.vary ? "Fitted" : "Held"}{parameter.not_determined ? " · not determined" : parameter.at_bound ? " · at bound" : ""}</td>
           </tr>;
         })}</tbody>
       </table></div>

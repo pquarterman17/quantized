@@ -65,13 +65,13 @@ describe("secondary-X Y in the peak tools", () => {
   it("batch integrate: names T2 as X and integrates R2 against T2's rows", () => {
     const ds = t1r1t2r2();
     const ch = integrateChannels(ds, null, [2], null);
-    expect(ch).toEqual({ xLabel: "T2", yLabel: "R2", xIndex: 1, yIndex: 2 });
+    expect(ch).toMatchObject({ xLabel: "T2", yLabel: "R2", xIndex: 1, yIndex: 2 });
     const s = seriesFor(ds, ch!);
     expect(s.x).toEqual(T2);
     expect(s.y).toEqual(R2);
   });
 
   it("peak wizard batch: the X it matches by name is T2", () => {
-    expect(batchChannels(t1r1t2r2(), null, [2], null)).toEqual({ xLabel: "T2", yLabel: "R2", xIndex: 1, yIndex: 2 });
+    expect(batchChannels(t1r1t2r2(), null, [2], null)).toMatchObject({ xLabel: "T2", yLabel: "R2", xIndex: 1, yIndex: 2 });
   });
 });
