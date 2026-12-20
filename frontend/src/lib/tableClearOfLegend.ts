@@ -21,6 +21,7 @@ type Pt = readonly [number, number];
 export function framePoints(points?: TablePoints | null): Pt[] {
   const pts: Pt[] = [];
   if (!points || points.x.length === 0) return pts;
+  if (points.frame) return points.x.map((x, i) => [x, points.y[i]!] as const);
   const xs = points.x.filter(Number.isFinite), ys = points.y.filter(Number.isFinite);
   if (xs.length === 0 || ys.length === 0) return pts;
   const x0 = Math.min(...xs), y0 = Math.min(...ys);
