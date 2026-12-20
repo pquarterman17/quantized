@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_LABEL_AVOID } from "./pointLabelAvoid";
 import { remapFigureViewChannels, remapPointLabels, remapViewChannels, type ViewChannelState } from "./channelRemap";
-import { defaultPlotView, sanitizePlotView } from "./plotview";
+import { defaultPlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import { pointLabelLayoutFor, pointLabelsOverride, type LabelContext } from "./figurePointLabels";
 import { buildFigureSpecFromDocument } from "./figureSpec";
 import { createFigureDocument } from "./figureDocument";

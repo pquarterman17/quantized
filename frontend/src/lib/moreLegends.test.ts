@@ -6,7 +6,8 @@ import { remapViewChannels, type ViewChannelState } from "./channelRemap";
 import { captureExtras } from "./graphFormatExtras";
 import { freshLegendId, MAX_MORE_LEGENDS, moreLegendRefusal, moreLegendsWire, readMoreLegends } from "./moreLegends";
 import { lookKeys } from "./legendLookWire";
-import { defaultPlotView, sanitizePlotView, snapshotView } from "./plotview";
+import { defaultPlotView, snapshotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 
 const ok = { id: "legend2", at: [0.1, 0.2], rows: [2, 0], title: "T", look: { frameWidth: 2, columns: 2 } };
 

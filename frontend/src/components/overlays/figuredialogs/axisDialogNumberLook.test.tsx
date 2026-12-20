@@ -4,7 +4,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import FigureDialogs from "./FigureDialogs";
-import { sanitizePlotView, defaultPlotView } from "../../../lib/plotview";
+import { defaultPlotView } from "../../../lib/plotview";
+import { sanitizePlotView } from "../../../lib/plotviewRead";
 import type { Dataset } from "../../../lib/types";
 import { openFigureDialog, useFigureDialog } from "../../../store/figureDialogs";
 import { useApp } from "../../../store/useApp";

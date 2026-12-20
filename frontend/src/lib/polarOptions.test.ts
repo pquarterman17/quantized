@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { angleLabel, polarCaption, polarWire, radiusPlace, readPolarOptions, resolvePolar, screenAngle } from "./polarOptions";
 import { niceTicks } from "./niceTicks";
 import { radiusNorm } from "./polar";
-import { sanitizePlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import { featuresV046Rc3WouldDrop } from "./workspaceForwardCompatV11";
 
 describe("readPolarOptions: a saved value is validated when it is read", () => {

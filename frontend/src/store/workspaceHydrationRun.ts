@@ -7,7 +7,7 @@
 // store/moreActionsReady.ts. store/moreActionsLazy.ts is the eager proxy;
 // store/workspaceHydration.ts keeps the interface, the doc comments and `docEpoch`.
 import { bookDefaultHiddenChannels, defaultErrKeys } from "../lib/errorbars";
-import { migrateGroupsToFolders } from "../lib/foldertree";
+import { migrateGroupsToFolders } from "../lib/foldertreeMigrate";
 import { sanitizeVisibleDetailsColumns } from "../lib/libraryDetailsColumnsSanitize";
 import { hydrateView } from "../lib/plotview";
 import { takeUnlistedFitRecords } from "../lib/unlistedFitRecords";

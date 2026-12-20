@@ -5,7 +5,8 @@
 // at startup. Drop-malformed-never-throw, exactly as before.
 
 import type { ErrorBinding, ErrorSide } from "./errorRoles";
-import { sanitizePlotView, type PlotView } from "./plotview";
+import { type PlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import type { QuickFigureLook } from "./quickFigureCommit";
 import type { QuickFigureMapping } from "./quickFigureMapping";
 import type { QuickPlotStyle } from "./quickFigurePreview";

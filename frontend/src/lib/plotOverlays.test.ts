@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { defaultPlotView, sanitizePlotView } from "./plotview";
+import { defaultPlotView } from "./plotview";
+import { sanitizePlotView } from "./plotviewRead";
 import { overlaysOn, overlaysWire, overlayViewRefusal, sanitizePlotOverlays } from "./plotOverlays";
 import { viewOverrides } from "./figureViewOverrides";
 
