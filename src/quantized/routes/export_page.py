@@ -122,6 +122,9 @@ class PagePanelSpec(BaseModel):
     # (the default) keeps the grid path byte-identical; row/col are then
     # still required by this schema but unused.
     page_rect: tuple[float, float, float, float] | None = None
+    # page_rect is the box the app gave this panel (the user never moved it): a free page may pull
+    # its frame in so its numbers and titles fit (calc.figure_page_text_fit). False = placed: kept.
+    rect_auto: bool = False
     # Link GROUPS (calc.figure_page_layout.group_share_targets): panels naming the same group
     # share that axis. None = none; the page-wide link_x / link_y below is one group of all.
     link_x: str | None = Field(default=None, pattern=r"^[A-Z]$")
@@ -240,7 +243,7 @@ def export_figure_page(req: FigurePageRequest) -> Response:
                     PagePanel(
                         x=[], series=(), row=spec.row, col=spec.col, row_span=spec.row_span,
                         col_span=spec.col_span, label=spec.label, page_rect=spec.page_rect,
-                        hide_x=spec.hide_x, origin_text=spec.origin_text,
+                        rect_auto=spec.rect_auto, hide_x=spec.hide_x, origin_text=spec.origin_text,
                         frame=spec.frame.model_dump() if spec.frame else None,
                         page_labels=[lb.model_dump(exclude_none=True) for lb in spec.page_labels]
                         or None,
@@ -314,6 +317,7 @@ def export_figure_page(req: FigurePageRequest) -> Response:
                     overrides=request_overrides(f),  # + the axis-title Format/drag
                     label=spec.label,
                     page_rect=spec.page_rect,
+                    rect_auto=spec.rect_auto,
                     # GUI_INTERACTION #12 slice 4c: a page panel with a
                     # secondary axis (`y2_keys`) now threads through to a
                     # real `Axes.twinx()` (calc.figure_page._draw_panel),

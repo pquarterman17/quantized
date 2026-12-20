@@ -16018,6 +16018,11 @@ export interface components {
                 number,
                 number
             ] | null;
+            /**
+             * Rect Auto
+             * @default false
+             */
+            rect_auto?: boolean;
             /** Row */
             row: number;
             /**
@@ -16545,6 +16550,11 @@ export interface components {
             n_excluded: number;
             /** Parameters */
             parameters: components["schemas"]["PeakModelParameterOut"][];
+            /**
+             * Peak Range Notes
+             * @default []
+             */
+            peak_range_notes?: components["schemas"]["PeakRangeNoteOut"][];
             /** Peaks */
             peaks: components["schemas"]["PeakModelPeakOut"][];
             /** Success */
@@ -16673,6 +16683,26 @@ export interface components {
             id: string;
             /** Shape */
             shape: string;
+        };
+        /**
+         * PeakRangeNoteOut
+         * @description A peak that is not where the fitted data are (outside the range, or wider than it).
+         */
+        PeakRangeNoteOut: {
+            /** Code */
+            code: string;
+            /** Hi */
+            hi: number;
+            /** Lo */
+            lo: number;
+            /** Param */
+            param: string;
+            /** Peak */
+            peak: string | null;
+            /** Text */
+            text: string;
+            /** Value */
+            value: number;
         };
         /** PeakSeed */
         PeakSeed: {
@@ -18046,6 +18076,16 @@ export interface components {
             max_nfev?: number;
             /** Parameters */
             parameters: components["schemas"]["ReflFitParameter"][];
+            /**
+             * Seed
+             * @default 0
+             */
+            seed?: number;
+            /**
+             * Starts
+             * @default 1
+             */
+            starts?: number;
             /**
              * Weighting
              * @default dr

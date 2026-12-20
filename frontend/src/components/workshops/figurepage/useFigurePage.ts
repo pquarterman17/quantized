@@ -418,6 +418,7 @@ export function useFigurePage() {
     preview: pv.preview,
     error: pv.error,
     linkNote: pv.linkNote,
+    renderNotes: pv.renderNotes,
     busy: pv.busy,
     buildSpec: pv.buildSpec,
     statSlots,

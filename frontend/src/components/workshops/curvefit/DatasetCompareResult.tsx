@@ -5,6 +5,7 @@
 import { Fragment } from "react";
 
 import { fmtNum as fmt } from "../../../lib/format";
+import FitPeakRangeNote from "./FitPeakRangeNote";
 import type { DatasetCompareResult as Comparison } from "../../../lib/api/globalFit";
 
 /** One fit's own warnings, minus the ones the headline already repeats as "<tag> fit: <text>". */
@@ -31,6 +32,7 @@ export default function DatasetCompareResult({ comparison }: { comparison: Compa
           ))}
         </div>
       ) : null}
+      <FitPeakRangeNote result={comparison.separateFit ?? null} also={comparison.sharedFit ?? null} />
       <div className="qzk-ds-meta" style={{ fontWeight: 600 }}>
         {withheld
           ? `No verdict: a fit above did not converge, so the test of one shared value of ${what} is not a result. Refit from a sound start.`

@@ -19,6 +19,7 @@ from fastapi import APIRouter, HTTPException, Response
 from numpy.typing import NDArray
 from pydantic import BaseModel, Field, model_validator
 
+from quantized.calc.fit_peak_range_paths import multi_peak_notes, single_peak_notes
 from quantized.calc.peak_align import DEFAULT_MIN_SNR, align_spectra
 from quantized.calc.peak_batch import batch_integrate_peaks
 from quantized.calc.peak_derivative import find_peaks_derivative
@@ -38,6 +39,8 @@ from quantized.routes._findresponse import find_response
 from quantized.routes._kalines import KaLinesFields
 from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes._payload import to_jsonable
+from quantized.routes._peakmodel_out import PeakModelFitResponse
+from quantized.routes._peakrange import attach_notes
 
 # Models accepted by the simultaneous fit (compositeEval branches).
 MULTI_MODELS = ("Lorentzian", "Gaussian", "Pseudo-Voigt", "Split Pearson VII", "TCH-pV")
@@ -159,6 +162,7 @@ def fit(req: FitPeakRequest, response: Response) -> dict[str, Any]:
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     out: dict[str, Any] = to_jsonable(result)
+    attach_notes(out, single_peak_notes(out, x, req.x_lo, req.x_hi))  # a note, never a failure
     return out
 
 
@@ -214,6 +218,7 @@ def fit_multi(req: FitMultiPeakRequest, response: Response) -> dict[str, Any]:
     )
     out: dict[str, Any] = to_jsonable(result)
     out["weighting"] = {"kind": req.weighting, "scaleKnown": req.count_scale is not None}
+    attach_notes(out, multi_peak_notes(out, x))
     return out
 
 
@@ -394,87 +399,6 @@ class PeakModelFitRequest(PeakModelProblem):
     x_max: FiniteFloat | None = None
     max_nfev: int = Field(default=1000, ge=1, le=10_000)
     deadline_s: float = Field(default=10.0, gt=0.0, le=MODEL_FIT_MAX_DEADLINE_S)
-
-
-class PeakModelParameterOut(BaseModel):
-    name: str
-    value: float | None
-    stderr: float | None
-    vary: bool
-    tie: str | None
-    at_bound: bool
-    tie_op: str | None = None
-    tie_coef: float | None = None
-    tie_coef_stderr: float | None = None
-    tie_coef_vary: bool = False
-
-
-class PeakModelPeakOut(BaseModel):
-    """Derived per-peak quantities with delta-method standard errors."""
-
-    id: str
-    shape: str
-    center: float | None
-    center_stderr: float | None
-    height: float | None
-    height_stderr: float | None
-    fwhm: float | None
-    fwhm_stderr: float | None
-    area: float | None
-    area_stderr: float | None
-
-
-class PeakModelBackgroundOut(BaseModel):
-    kind: str
-    x_ref: float
-
-
-class PeakModelMetrics(BaseModel):
-    """``chi2``/``reduced_chi2`` only for a weighted fit; ``ssr`` always."""
-
-    objective: Literal["ssr", "chi2"]
-    n_points: int
-    n_free: int
-    dof: int
-    ssr: float | None
-    reduced_ssr: float | None
-    chi2: float | None
-    reduced_chi2: float | None
-    r_squared: float | None
-    adj_r_squared: float | None
-    aic: float | None
-    bic: float | None
-
-
-class PeakModelCurves(BaseModel):
-    """On the fitted points; ``components`` are the peaks without background."""
-
-    x: Column
-    y: Column
-    y_err: Column | None
-    model: Column
-    background: Column
-    components: list[Column]
-    residual: Column
-    normalized_residual: Column | None
-
-
-class PeakModelFitResponse(BaseModel):
-    parameters: list[PeakModelParameterOut]
-    free: list[str]
-    correlation: list[list[float | None]]
-    peaks: list[PeakModelPeakOut]
-    background: PeakModelBackgroundOut
-    weighted: bool
-    metrics: PeakModelMetrics
-    success: bool
-    message: str
-    n_evaluations: int
-    x_range: list[float]
-    n_dropped: int
-    n_excluded: int
-    curves: PeakModelCurves
-    warnings: list[str]
 
 
 def _column(values: Column | None) -> list[float] | None:

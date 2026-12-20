@@ -53,6 +53,10 @@ export interface PageSlot {
   block?: Record<string, unknown>;
   /** Free placement only (`layout.placement === "free"`): this panel's frame on the page; absent = its grid cell's default. */
   rect?: PageRect;
+  /** `rect` is the box the app gave this panel when the page went free, not one the user placed: the export may pull its frame
+   *  in so the numbers and titles fit (`calc.figure_page_text_fit`). Cleared on the first move or resize; a saved page without it
+   *  is "placed" and kept exactly. */
+  rectAuto?: true;
   /** This panel stands at its `rect` on a grid page (lib/pageFreePlace.ts `isPinned`); every panel does on a free page. */
   pinned?: true;
   /** Link group letters for the X / Y axis (absent = none). */

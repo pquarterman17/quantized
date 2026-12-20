@@ -183,15 +183,19 @@ export async function applyRecipeWithChoices(recipe: PlotRecipe, datasetId: stri
   let takeBack: (() => void) | null = null;
   if (choices.transformName) {
     const name = choices.transformName;
-    const [{ loadTemplates }, { defaultBindings }, { applyRecipe }] = await Promise.all([
+    const [{ loadTemplates }, { defaultBindings }, { duplicated }, { applyRecipe }] = await Promise.all([
       import("../../../lib/template"),
       import("../../../lib/recipePreflight"),
+      import("../../../lib/recipeBatchBind"),
       import("../pipeline/runTemplate"),
     ]);
     const template = loadTemplates().find((t) => t.name === name);
     if (!template) throw new Error(`transformation “${name}” is no longer saved`);
     const ds = useApp.getState().datasets.find((d) => d.id === datasetId);
     if (!ds) throw new Error("that dataset is no longer loaded");
+    // No panel to rebind in here: a column present twice is refused, never bound to its first copy silently.
+    const twice = duplicated(template.expects?.columns ?? [], ds.data);
+    if (twice.length) throw new Error(`transformation “${name}” did not run: “${ds.name}” ${twice.join("; ")}`);
     const bindings = defaultBindings(template.expects?.columns ?? [], ds.data);
     const { history, future, activeId } = useApp.getState();
     const [result] = await applyRecipe(template, [{ datasetId, bindings }], { ackUnits: false });

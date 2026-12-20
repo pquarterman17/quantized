@@ -42,6 +42,7 @@ import { objectiveSummary, type RequestParam } from "./reflFitModel";
 import type { ChannelBinding, FitDataSettings, Spin, Weighting, XKind } from "./reflFitData";
 import type { ModelLayer, Radiation } from "./useReflectivity";
 import { Bad, encodeStored, index, isObj, list, need, needNullable, num, numOrNull, oneOf, str } from "./reflFitCodec";
+import { decodeJudgement } from "./reflFitVerdictCodec";
 import { decodePosterior, type SavedPosterior } from "./reflPosterior";
 import { SPLINE_METHODS, type GradedFitSpec } from "./reflGraded";
 
@@ -282,6 +283,7 @@ function decodeResult(v: unknown): SavedFitResult {
     n_evaluations: num(v.n_evaluations) ?? 0,
     weighting,
     warnings: Array.isArray(v.warnings) ? v.warnings.filter((w): w is string => typeof w === "string") : [],
+    ...decodeJudgement(v),
   };
   // The label is re-derived, never trusted from the file: only dR weighting
   // is a chi-square, and a hand-edited label must not say otherwise.

@@ -84,6 +84,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [linkNote, setLinkNote] = useState<string | null>(null);
+  const [renderNotes, setRenderNotes] = useState<string[]>([]); // what the preview render could not honour (text off or on text)
   const [busy, setBusy] = useState(false);
 
   // #8g: the store state the assigned panels render from (see
@@ -205,10 +206,12 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
             setPreview(null);
             return;
           }
-          const blob = await renderFigurePageBlob({ ...spec, fmt: "png", dpi: PREVIEW_DPI });
+          let notes: string[] = [];
+          const blob = await renderFigurePageBlob({ ...spec, fmt: "png", dpi: PREVIEW_DPI }, undefined, (n) => { notes = n; });
           const url = await blobToDataUrl(blob);
           if (!cancelled) {
             setPreview(url);
+            setRenderNotes(notes);
             setError(null);
           }
         } catch (e) {
@@ -352,5 +355,5 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
     if (!done.value) toast(failure, "danger");
   }
 
-  return { preview, error, linkNote, busy, buildSpec, exportNow, copyNow };
+  return { preview, error, linkNote, renderNotes, busy, buildSpec, exportNow, copyNow };
 }

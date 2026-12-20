@@ -11,6 +11,7 @@ import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import FitDataBinding from "./FitDataBinding";
 import FitParamTable from "./FitParamTable";
 import FitResults from "./FitResults";
+import FitStartsOption from "./FitStartsOption";
 import ReflFitPlots from "./ReflFitPlots";
 import { liveCurves } from "./reflFitCurves";
 import ReflUncertainty from "./ReflUncertainty";
@@ -37,7 +38,8 @@ export default function ReflFitView({ fit, blocked = null }: { fit: ReflFitState
       <div className="qzk-field-lbl" style={SECTION}>Parameters</div>
       <FitParamTable rows={fit.params} onChange={fit.setParam} />
 
-      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+      <FitStartsOption starts={fit.starts} onStarts={fit.setStarts} disabled={fit.busy} />
+      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
         <Button
           variant="primary"
           size="sm"

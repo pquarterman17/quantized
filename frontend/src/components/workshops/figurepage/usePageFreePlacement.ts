@@ -34,7 +34,8 @@ export function usePageFreePlacement(
       return {
         draft: { ...d, layout: { ...rest, placement: "free" } },
         // pin every placed panel where its grid cell puts it, so the page looks the same the moment it goes free
-        slots: s.map((slot, i) => (slot.source && !slot.rect ? { ...slot, rect: slotRect(slot, i, d.rows, d.cols) } : slot)),
+        // (the box is the app's default, so the export may fit its frame to the text: `rectAuto`, cleared by the first move)
+        slots: s.map((slot, i) => (slot.source && !slot.rect ? { ...slot, rect: slotRect(slot, i, d.rows, d.cols), rectAuto: true as const } : slot)),
       };
     });
   }
@@ -46,7 +47,7 @@ export function usePageFreePlacement(
     edit("panel position", key, (_d, s) => ({
       slots: s.map((slot, j) => {
         if (j !== i) return slot;
-        const { rect: _old, ...rest } = slot;
+        const { rect: _old, rectAuto: _auto, ...rest } = slot; // a placed box is the user's: never fitted again
         return rect ? { ...rest, rect: roundRect(rect) } : rest;
       }),
     }));
@@ -62,7 +63,7 @@ export function usePageFreePlacement(
     edit(on ? "pin panel" : "unpin panel", null, (d, s) => ({
       slots: s.map((q, j) => {
         if (j !== i) return q;
-        const { rect: _stale, pinned: _was, ...rest } = q;
+        const { rect: _stale, rectAuto: _auto, pinned: _was, ...rest } = q;
         // pinned: at its CELL's plot area (a rect left by an earlier free page is not where it stands now); unpinned: back to the cell
         return on ? { ...rest, pinned: true as const, rect: defaultRect(i, d.rows, d.cols, q.span) } : rest;
       }),
