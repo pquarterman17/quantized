@@ -38,7 +38,7 @@ export default function FitResults({ result }: { result: FitSummary }) {
         </span>
       </div>
 
-      {status.advice && (
+      {status.advice && !result.multistart && (
         <div className="qzk-ds-meta qzk-msg" role="note" data-testid="refl-fit-advice" style={{ color: "var(--warn)" }}>
           {status.advice} Turn on “Try several starting points” above Run fit.
         </div>

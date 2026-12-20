@@ -101,3 +101,10 @@ def test_fit_carries_a_verdict_and_a_wrong_minimum_is_not_green() -> None:
     p, c = _film((310.0, 2.9e-6))
     c[0].pop("dr")
     assert fit_reflectivity(p, c, weighting="log")["verdict"]["status"] == "unchecked"
+
+
+def test_texts_have_no_doubled_spaces() -> None:
+    for chi2, free in ((float(248), 2), (248 * 1.12, 1), (248 * 5.0, 2)):
+        v = fit_verdict(chi2=chi2, n_points=250, n_free=2, thickness_free=free)
+        for text in (v["message"], v["advice"] or ""):
+            assert "  " not in text

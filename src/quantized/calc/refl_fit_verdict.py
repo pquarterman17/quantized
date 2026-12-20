@@ -98,7 +98,7 @@ def fit_verdict(*, chi2: float | None, n_points: int, n_free: int,
             + (" and its chi-squared is high." if status == "poor" else
                (" and its chi-squared is above 1 by more than noise alone makes likely."
                 if p < ADVISE_P else
-                " in a model with several free thicknesses, which can end in a wrong "
+                " in a model with several free thicknesses, which can end in a wrong"
                 " fringe order."))
         )
     return {**base, "status": status, "reduced_chi2": red, "p_value": p,
