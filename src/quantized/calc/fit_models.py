@@ -19,8 +19,8 @@ from numpy.typing import ArrayLike, NDArray
 
 from .peakshapes import pseudo_voigt
 
-__all__ = ["FIT_MODELS", "default_fixed", "evaluate", "model_names", "register_model", "unregister_model",
-           "with_domain_bounds"]
+__all__ = ["FIT_MODELS", "default_fixed", "evaluate", "model_names", "register_model",
+           "unregister_model", "with_domain_bounds"]
 
 _INF = float("inf")
 _EPS = float(np.finfo(float).eps)

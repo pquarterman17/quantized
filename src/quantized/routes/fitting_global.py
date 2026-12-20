@@ -187,7 +187,7 @@ def _prepare(req: GlobalFitRequest) -> _Problem:
     if req.model is not None:
         lower, upper = with_domain_bounds(req.model, lower, upper)
 
-    held = held_rows(default_fixed(req.model, req.fixed) if req.fixed is None else req.fixed, k, n_par)
+    held = held_rows(req.fixed, k, n_par)
 
     def auto_rows() -> list[list[float]]:
         if req.model is not None:
@@ -310,6 +310,8 @@ def _checked(req: GlobalFitRequest) -> _Problem:
     """``_prepare`` plus the sharing-group and held-parameter checks (unknown
     parameter, out-of-range dataset, a shared parameter held in only some of
     its datasets), so both routes 422 before any fitting starts."""
+    if req.fixed is None:  # a request that gives no flags keeps the model's default holds
+        req = req.model_copy(update={"fixed": default_fixed(req.model, None)})
     try:
         prob = _prepare(req)
         if prob.members is None:

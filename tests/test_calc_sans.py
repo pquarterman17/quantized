@@ -388,11 +388,24 @@ def test_a_request_without_held_flags_holds_the_model_default() -> None:
     """A batch or a recipe that sends no flags must not free the contrast the window holds."""
     q = np.linspace(0.005, 0.3, 120)
     i = sphere_intensity(q, 0.01, 60.0, 3.0, 0.0, 0.02)
-    r = client.post("/api/fitting/fit", json={"model": "SANS sphere", "x": q.tolist(), "y": i.tolist()})
+    body = {"model": "SANS sphere", "x": q.tolist(), "y": i.tolist()}
+    r = client.post("/api/fitting/fit", json=body)
     assert r.status_code == 200, r.text
     body = r.json()
     names = FIT_MODELS["SANS sphere"]["paramNames"]
     k = names.index("contrast (1e-6 Å⁻²)")
     assert body["params"][k] == pytest.approx(3.0) and body["errors"][k] is None
     assert body["nFree"] == 3
-    assert all(e is not None and np.isfinite(e) for n, e in enumerate(body["errors"]) if n not in (2, 3))
+    free = [e for n, e in enumerate(body["errors"]) if n not in (2, 3)]
+    assert all(e is not None and np.isfinite(e) for e in free)
+
+
+def test_a_global_fit_without_held_flags_holds_the_model_default() -> None:
+    q = np.linspace(0.005, 0.3, 120)
+    sets = [{"x": q.tolist(), "y": sphere_intensity(q, 0.01, r, 3.0, 0.0, 0.02).tolist()}
+            for r in (55.0, 65.0)]
+    r = client.post("/api/fitting/global", json={"model": "SANS sphere", "datasets": sets})
+    assert r.status_code == 200, r.text
+    k = FIT_MODELS["SANS sphere"]["paramNames"].index("contrast (1e-6 Å⁻²)")
+    for row in r.json()["params"]:
+        assert row[k] == pytest.approx(3.0)
