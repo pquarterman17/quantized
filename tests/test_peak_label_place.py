@@ -51,7 +51,7 @@ def reading_violations(peaks: list[Peak], placed: list[Any]) -> dict[str, int]:
             continue
         box = a.box
         for j, q in enumerate(peaks):
-            if j == i:
+            if j == i or math.hypot(q.x - p.x, q.y - p.y) <= 5:  # weaker dot on this one
                 continue
             if box[0] - 5 < q.x < box[2] + 5 and box[1] - 5 < q.y < box[3] + 5:
                 out["box_on_dot"] += 1
@@ -91,3 +91,15 @@ def test_no_label_reads_as_another_peaks(case: dict[str, Any]) -> None:
     assert reading_violations(peaks, placed) == {
         "leader_near_dot": 0, "box_on_dot": 0, "too_far": 0, "order": 0, "end_to_end": 0,
     }
+
+
+def test_two_dots_on_top_of_each_other_label_the_stronger_and_leave_the_weaker_out() -> None:
+    case = next(c for c in CASES if "two dots" in c["name"])
+    ink = InkIndex([p[0] for p in case["ink"]], [p[1] for p in case["ink"]])
+    scene = Scene(frame=tuple(case["frame"]), ink=ink)  # type: ignore[arg-type]
+    peaks = [Peak(*p) for p in case["peaks"]]
+    _how, placed = place_set(peaks, scene)
+    assert placed[0] is not None  # the stronger of the two
+    assert placed[1] is None  # the weaker, 3 px beside it
+    assert placed[2] is not None
+    assert placed[3] is not None

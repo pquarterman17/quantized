@@ -94,6 +94,7 @@ class _Taken:
     boxes: list[Rect] = field(default_factory=list)
     leaders: list[list[Pt]] = field(default_factory=list)
     cols: list[tuple[float, float]] = field(default_factory=list)  # (peak x, box centre x)
+    dots: list[Pt] = field(default_factory=list)  # the dots of the placed peaks
 
 
 def _meets(a: Rect, b: Rect, p: float = 0.0) -> bool:
@@ -177,8 +178,19 @@ def _dist_to_segment(p: Pt, a: Pt, b: Pt) -> float:
 
 
 def _others_dots(peaks: Sequence[Peak], skip: int) -> list[Pt]:
-    """The dots of every peak but ``skip``, placed or not."""
-    return [(q.x, q.y) for j, q in enumerate(peaks) if j != skip]
+    """The dots of every peak but ``skip``, placed or not. A WEAKER peak whose dot lies within a
+    dot's clearance of this one's (two dots on top of each other) does not block it: the stronger
+    is placed, the weaker is then left out and its dot not drawn, so nothing can be misread."""
+    p = peaks[skip]
+    out: list[Pt] = []
+    for j, q in enumerate(peaks):
+        if j == skip:
+            continue
+        weaker = q.strength < p.strength or (q.strength == p.strength and q.x > p.x)
+        if weaker and math.hypot(q.x - p.x, q.y - p.y) <= DOT_CLEAR:
+            continue
+        out.append((q.x, q.y))
+    return out
 
 
 def _leader_hits_ink(path: Sequence[Pt], ink: InkIndex, pad: float) -> bool:
@@ -243,6 +255,12 @@ def _order(peaks: Sequence[Peak]) -> list[int]:
     return sorted(range(len(peaks)), key=lambda i: (-peaks[i].strength, peaks[i].x))
 
 
+def _under_placed(p: Peak, t: _Taken) -> bool:
+    """A peak whose dot lies on a placed (stronger) peak's dot is left out: two labels for one spot
+    cannot both be read."""
+    return any(math.hypot(d[0] - p.x, d[1] - p.y) <= DOT_CLEAR for d in t.dots)
+
+
 def _usual_box(p: Peak, s: Scene) -> Rect:
     left = p.x + 6 if p.x + 6 + p.w <= s.frame[2] else p.x - 6 - p.w
     return (left, p.y - GAP - p.h, left + p.w, p.y - GAP)
@@ -253,11 +271,14 @@ def _place_horizontal(peaks: Sequence[Peak], s: Scene) -> list[Placed | None]:
     out: list[Placed | None] = [None] * len(peaks)
     for i in _order(peaks):
         p = peaks[i]
+        if _under_placed(p, t):
+            continue
         box = _usual_box(p, s)
         gap = (max(s.pad, END_GAP * p.font_px), s.pad)
         if not _box_clear(box, s, t, _others_dots(peaks, i), gap):
             continue
         t.boxes.append(box)
+        t.dots.append((p.x, p.y))
         out[i] = Placed(box, box[0] - p.x, p.y - box[3], 0)
     return out
 
@@ -280,6 +301,8 @@ def _place_vertical(peaks: Sequence[Peak], s: Scene) -> list[Placed | None]:
     out: list[Placed | None] = [None] * len(peaks)
     for i in _order(peaks):
         p = peaks[i]
+        if _under_placed(p, t):
+            continue
         dots = _others_dots(peaks, i)
         gap = (s.pad, max(s.pad, END_GAP * p.font_px))
         reach = MAX_SIDEWAYS * p.h
@@ -322,6 +345,7 @@ def _place_vertical(peaks: Sequence[Peak], s: Scene) -> list[Placed | None]:
         if lead:
             t.leaders.append(lead)
         t.cols.append((p.x, (box[0] + box[2]) / 2))
+        t.dots.append((p.x, p.y))
         out[i] = Placed(box, box[2] - p.x, p.y - box[3], 90, lead)
     return out
 

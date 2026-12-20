@@ -120,10 +120,20 @@ function distToSegment(p: Pt, a: Pt, b: Pt): number {
   return Math.hypot(a.x + t * vx - p.x, a.y + t * vy - p.y);
 }
 
-/** The dots of every peak but `skip`, placed or not: a leader or a text over one reads as that peak's label. */
-const othersDots = (peaks: readonly PeakIn[], skip: number): Pt[] => peaks.flatMap((q, j) => (j === skip ? [] : [{ x: q.x, y: q.y }]));
+/** The dots of every peak but `skip`, placed or not: a leader or a text over one reads as that peak's label. A WEAKER peak whose dot lies
+ *  within a dot's clearance of this one's (two dots on top of each other) does not block it: the stronger is placed, and the weaker is
+ *  then left out, its dot not drawn, so nothing can be misread. A dot further away still blocks. */
+function othersDots(peaks: readonly PeakIn[], skip: number): Pt[] {
+  const p = peaks[skip]!;
+  return peaks.flatMap((q, j) => {
+    if (j === skip) return [];
+    const weaker = q.strength < p.strength || (q.strength === p.strength && q.x > p.x); // the order peaks are placed in
+    if (weaker && Math.hypot(q.x - p.x, q.y - p.y) <= DOT_CLEAR) return [];
+    return [{ x: q.x, y: q.y }];
+  });
+}
 
-interface Taken { boxes: Rect[]; leaders: Pt[][]; cols: { x: number; c: number }[] }
+interface Taken { boxes: Rect[]; leaders: Pt[][]; cols: { x: number; c: number }[]; dots: Pt[] }
 
 function leaderBlocked(path: readonly Pt[], own: Rect, t: Taken, s: Scene, dots: readonly Pt[]): boolean {
   for (const [a, b] of segs(path)) {
@@ -145,6 +155,9 @@ function boxClear(box: Rect, s: Scene, t: Taken, dots: readonly Pt[], gap: { x: 
     && !t.leaders.some((l) => segs(l).some(([a, b]) => segmentHitsRect(a, b, box)));
 }
 
+/** A peak whose dot lies on a placed (stronger) peak's dot is left out: two labels for one spot cannot both be read. */
+const underPlaced = (p: PeakIn, t: Taken): boolean => t.dots.some((d) => Math.hypot(d.x - p.x, d.y - p.y) <= DOT_CLEAR);
+
 /** The usual place for upright text: right of the dot (left when the right leaves the frame), its foot just above the dot. */
 export function usualBox(p: PeakIn, s: Scene): Rect {
   const left = p.x + 6 + p.w <= s.frame.x1 ? p.x + 6 : p.x - 6 - p.w;
@@ -155,14 +168,16 @@ export interface HorizontalPlan { placed: (Placed | null)[]; leftOut: number }
 
 /** Every label at its usual place: the horizontal set, or as many as are clear (the caller keeps it only when all are). */
 export function placeHorizontal(peaks: readonly PeakIn[], s: Scene): HorizontalPlan {
-  const t: Taken = { boxes: [], leaders: [], cols: [] };
+  const t: Taken = { boxes: [], leaders: [], cols: [], dots: [] };
   const placed: (Placed | null)[] = new Array(peaks.length).fill(null);
   order(peaks).forEach((i) => {
     const p = peaks[i]!;
+    if (underPlaced(p, t)) return;
     const box = usualBox(p, s);
     const pad = s.pad ?? 1.5;
     if (!boxClear(box, s, t, othersDots(peaks, i), { x: Math.max(pad, END_GAP * (p.em ?? p.h / LINE_PER_EM)), y: pad })) return;
     t.boxes.push(box);
+    t.dots.push({ x: p.x, y: p.y });
     placed[i] = { box, dx: box.x0 - p.x, dy: p.y - box.y1, rot: 0, leader: null };
   });
   return { placed, leftOut: placed.filter((v) => v === null).length };
@@ -183,11 +198,12 @@ function bottoms(p: PeakIn, f: Rect): number[] {
 
 /** The vertical set. `placed[i]` null = left out. */
 export function placeVertical(peaks: readonly PeakIn[], s: Scene): HorizontalPlan {
-  const t: Taken = { boxes: [], leaders: [], cols: [] };
+  const t: Taken = { boxes: [], leaders: [], cols: [], dots: [] };
   const placed: (Placed | null)[] = new Array(peaks.length).fill(null);
   const inkShift = s.inkShift ?? 0.277; // of the line height: the ink stands this far in from the box's right edge
   for (const i of order(peaks)) {
     const p = peaks[i]!;
+    if (underPlaced(p, t)) continue;
     const dots = othersDots(peaks, i);
     const gap = { x: s.pad ?? 1.5, y: Math.max(s.pad ?? 1.5, END_GAP * (p.em ?? p.h / LINE_PER_EM)) };
     const reach = MAX_SIDEWAYS * p.h;
@@ -222,6 +238,7 @@ export function placeVertical(peaks: readonly PeakIn[], s: Scene): HorizontalPla
     t.boxes.push(best.box);
     if (best.leader) t.leaders.push(best.leader);
     t.cols.push({ x: p.x, c: (best.box.x0 + best.box.x1) / 2 });
+    t.dots.push({ x: p.x, y: p.y });
     placed[i] = { box: best.box, dx: best.box.x1 - p.x, dy: p.y - best.box.y1, rot: 90, leader: best.leader };
   }
   return { placed, leftOut: placed.filter((v) => v === null).length };

@@ -45,7 +45,7 @@ describe("peak labels: the shared placement cases", () => {
         if (!a || a.rot !== 90) return;
         const p = peaks[i]!;
         peaks.forEach((q, j) => {
-          if (j === i) return;
+          if (j === i || Math.hypot(q.x - p.x, q.y - p.y) <= 5) return; // a weaker dot on this one is left out
           if (a.box.x0 - 5 < q.x && q.x < a.box.x1 + 5 && a.box.y0 - 5 < q.y && q.y < a.box.y1 + 5) v.boxOnDot++;
           const l = a.leader ?? [];
           for (let k = 0; k + 1 < l.length; k++) {
@@ -69,4 +69,11 @@ describe("peak labels: the shared placement cases", () => {
       expect(v).toEqual({ leaderNearDot: 0, boxOnDot: 0, tooFar: 0, order: 0, endToEnd: 0 });
     });
   }
+
+  it("two dots on top of each other: the stronger is labelled, the weaker left out", () => {
+    const c = (fixture as unknown as { cases: Case[] }).cases.find((k) => k.name.includes("two dots"))!;
+    const peaks: PeakIn[] = c.peaks.map(([x, y, dip, strength, w, h]) => ({ x, y, dip, strength, w, h }));
+    const plan = placeSet(peaks, { frame: { x0: c.frame[0]!, y0: c.frame[1]!, x1: c.frame[2]!, y1: c.frame[3]! }, ink: new InkIndex(c.ink.map((p) => p[0]!), c.ink.map((p) => p[1]!)) });
+    expect(plan.placed.map((p) => p !== null)).toEqual([true, false, true, true]);
+  });
 });
