@@ -18,6 +18,7 @@ import { datasetsInputsToken } from "../workbench/inputsKey";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import SummaryXPicker from "./SummaryXPicker";
 import BatchColumnMatch from "./BatchColumnMatch";
+import { bindingRefusals, statisticsSelection } from "./batchSelectionShapes";
 import { bindSelectionItems, itemColumnsText } from "../../../lib/analysisSelectionBind";
 import type { MatchBy } from "../../../lib/columnMatch";
 import { fmtInt } from "../../../lib/locale";
@@ -118,19 +119,6 @@ const dataKey = datasetsInputsToken;
 
 const displayStatus = (status: RunStatus): string => status[0].toUpperCase() + status.slice(1);
 
-/** The "statistics" input contract over a selection: analysis-view rows, no
- *  plot roles (every channel a candidate; the tool reads its columns by name). */
-function statisticsSelection(selection: AnalysisSelection, datasets: readonly Dataset[]): AnalysisSelection {
-  const width = new Map(datasets.map((dataset) => [dataset.id, dataset.data.labels.length]));
-  return {
-    ...selection,
-    items: selection.items.map((item) => ({
-      ...item, xKey: null, yKeys: Array.from({ length: width.get(item.datasetId) ?? 0 }, (_v, index) => index),
-      errorBindings: [], errorKeys: {}, factorKeys: [], rowIds: null, range: null, roi: null, columnBinding: undefined,
-    })),
-  };
-}
-
 /** Shared batch shell: honest preflight first, sequential execution so cancel
  * has a deterministic boundary, and one durable result even after a partial
  * failure/cancel. Scientific algorithms remain tool-owned via runItem. */
@@ -139,6 +127,8 @@ export default function AnalysisBatchControls({
   inputs = "selection", settingsKey, settingsChange = "drop", xKeyOf, onRunStart, options,
 }: Props) {
   const owned = useAnalysisSelection((state) => toolSelectionOf(state, toolId));
+  const matchBy: MatchBy = owned?.matchBy ?? "name"; // how other worksheets' columns follow the first one's
+  const setMatchBy = (m: MatchBy): void => useAnalysisSelection.getState().setMatchBy(toolId, m);
   const datasets = useApp((state) => state.datasets);
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [seenSignal, setSeenSignal] = useState(expandSignal);
@@ -158,7 +148,6 @@ export default function AnalysisBatchControls({
   // What the finished table was run with, for the "Out of date" marker below.
   const [ranWith, setRanWith] = useState<RanWith | null>(null);
   const [xChoice, setXChoice] = useState<SummaryXChoice>(INDEX_X);
-  const [matchBy, setMatchBy] = useState<MatchBy>("name"); // how other worksheets' columns follow the first one's
   // Set once the user touches the X picker: a deliberate choice (even "Input
   // order") is never replaced by the default below, in this run or a later one.
   const userPickedX = useRef(false);
@@ -167,8 +156,8 @@ export default function AnalysisBatchControls({
   const runningRef = useRef(false);
   const current = useMemo(
     // The row window of the active worksheet is every worksheet's window (lib/batchRowWindow).
-    () => owned && shareBatchRowWindow(inputs === "statistics" ? statisticsSelection(owned, datasets) : bindSelectionItems(owned, datasets, matchBy)),
-    [owned, inputs, datasets, matchBy],
+    () => owned && shareBatchRowWindow(inputs === "statistics" ? statisticsSelection(owned, datasets) : bindSelectionItems(owned, datasets, matchBy, toolId)),
+    [owned, inputs, datasets, matchBy, toolId],
   );
   const resolved = useMemo(
     () => current ? resolveAnalysisSelection(current, datasets) : { items: [], issues: [] },
@@ -196,7 +185,8 @@ export default function AnalysisBatchControls({
   const errorById = new Map(resolved.issues.filter((issue) => issue.severity === "error").map((issue) => [issue.datasetId, issue.message]));
   const readyById = new Map(resolved.items.map((item) => [item.selection.datasetId, item]));
   const exceedsBatchLimit = current.items.length > MAX_BATCH_INPUTS;
-  const blocked = errorById.size > 0 || resolved.items.length === 0 || exceedsBatchLimit || !!blockedReason;
+  const refusedById = bindingRefusals(current, resolved.issues);
+  const blocked = errorById.size > refusedById.size || resolved.items.length === 0 || exceedsBatchLimit || !!blockedReason;
 
   const runBatch = async (): Promise<void> => {
     if (runningRef.current || blocked) return;
@@ -206,7 +196,8 @@ export default function AnalysisBatchControls({
     const libraryIds = analysisBatchRuntime().datasets.map((d) => d.id);
     snapshot.items.sort((a, b) => libraryIds.indexOf(a.datasetId) - libraryIds.indexOf(b.datasetId));
     const start = resolveAnalysisSelection(snapshot, analysisBatchRuntime().datasets);
-    if (start.issues.some((issue) => issue.severity === "error") || start.items.length === 0) return;
+    const refused = bindingRefusals(snapshot, start.issues);
+    if (start.issues.filter((issue) => issue.severity === "error").length > refused.size || start.items.length === 0) return;
     const keyAtStart = settingsKey;
     onRunStart?.();
     cancelRef.current = false;
@@ -226,12 +217,14 @@ export default function AnalysisBatchControls({
         warning: selectionWarnings.length ? selectionWarnings.join(" ") : null,
       };
     });
+    // Worksheets whose columns do not match the first one's: Failed rows with the reason, after the ones that run.
+    for (const [id, why] of refused) rows.push({ datasetId: id, name: analysisBatchRuntime().datasets.find((d) => d.id === id)?.name ?? id, rows: 0, status: "failed", values: [], warning: why });
     setLastRows(rows.map((row) => ({ ...row })));
     const opId = beginOp(`${label}: 0/${rows.length}`, () => { cancelRef.current = true; });
     try {
       for (let index = 0; index < start.items.length; index++) {
         if (cancelRef.current) {
-          for (let rest = index; rest < rows.length; rest++) rows[rest].status = "cancelled";
+          for (let rest = index; rest < start.items.length; rest++) rows[rest].status = "cancelled";
           break;
         }
         updateOp(opId, `${label}: ${index + 1}/${rows.length}`);
@@ -376,7 +369,7 @@ export default function AnalysisBatchControls({
       <div className="qzk-analysis-input-review-actions">
         <span>{exceedsBatchLimit
           ? `Select ${fmtInt(MAX_BATCH_INPUTS)} or fewer worksheets for one batch.`
-          : errorById.size > 0 || resolved.items.length === 0
+          : errorById.size > refusedById.size || resolved.items.length === 0
             ? "Fix blocked inputs above before running."
           : blockedReason ? "Fix the configuration issue above before running."
             : "Cancel finishes the current worksheet, then marks the remaining inputs Cancelled."}</span>

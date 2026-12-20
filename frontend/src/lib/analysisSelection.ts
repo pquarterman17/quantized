@@ -10,7 +10,6 @@ import type { RoiPolygon } from "./roiPolygon";
 import type { Dataset, DataStruct } from "./types";
 import { rowRangeRefusal, type RowRange } from "./rowRange";
 import { ANALYSIS_SELECTION_VERSION } from "./analysisSelectionVersion";
-import { bindSelectionItems } from "./analysisSelectionBind";
 
 export { ANALYSIS_SELECTION_VERSION } from "./analysisSelectionVersion";
 
@@ -246,14 +245,15 @@ export function captureAnalysisSelection(
     chosen.splice(chosen.indexOf(capture.activeId), 1);
     chosen.unshift(capture.activeId);
   }
-  // Worksheets other than the first are bound to the first one's columns by name and unit, not by a default
-  // position (lib/analysisSelectionBind.ts).
-  return bindSelectionItems({
+  // Worksheets other than the first carry their default channel here; a batch binds them to the first one's
+  // columns by name and unit when it reads the selection (lib/analysisSelectionBind.ts, in AnalysisBatchControls
+  // and Review inputs, kept out of this eager module).
+  return {
     version: ANALYSIS_SELECTION_VERSION,
     source,
     createdAt,
     items: chosen.map((id) => itemFor(live.get(id)!, capture, id === capture.activeId)),
-  }, capture.datasets, "name");
+  };
 }
 
 /** Validate just before execution. Dataset ids are stable, while names and

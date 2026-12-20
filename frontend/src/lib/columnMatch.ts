@@ -32,7 +32,7 @@ export interface WantedColumn {
  *  compared; the unit still is). The one comparison every multi-sheet path uses (recipe batches, analysis
  *  batches, Fit all together): a refusal is the plain-words reason. Units are never converted; a unit one side
  *  does not state cannot disagree. */
-export function bindColumn(want: WantedColumn, d: DataStruct, matchBy: MatchBy, position: number): { col: number } | { refusal: string } {
+export function bindColumn(want: WantedColumn, d: DataStruct, matchBy: MatchBy, position: number, compareUnits = true): { col: number } | { refusal: string } {
   const have = fileColumnsText(d);
   let col: number;
   if (matchBy === "position") {
@@ -47,13 +47,13 @@ export function bindColumn(want: WantedColumn, d: DataStruct, matchBy: MatchBy, 
     col = at[0]!;
   }
   const unit = (d.units[col] ?? "").trim();
-  if (want.unit.trim() && unit && unit !== want.unit.trim()) return { refusal: `needs ${text(want)}; this sheet has ${text({ name: d.labels[col] ?? "", unit })}` };
+  if (compareUnits && want.unit.trim() && unit && unit !== want.unit.trim()) return { refusal: `needs ${text(want)}; this sheet has ${text({ name: d.labels[col] ?? "", unit })}` };
   return { col };
 }
 
 /** Why `have` cannot stand for the X column `want` (another unit; in name mode also another name), or null. */
-export function xRefusal(want: WantedColumn, have: WantedColumn, matchBy: MatchBy): string | null {
-  const unitBad = want.unit.trim() && have.unit.trim() && want.unit.trim() !== have.unit.trim();
+export function xRefusal(want: WantedColumn, have: WantedColumn, matchBy: MatchBy, compareUnits = true): string | null {
+  const unitBad = compareUnits && want.unit.trim() && have.unit.trim() && want.unit.trim() !== have.unit.trim();
   const nameBad = matchBy === "name" && norm(want.name) !== norm(have.name);
   return unitBad || nameBad ? `needs X column ${text(want)}; this sheet has X column ${text(have)}` : null;
 }

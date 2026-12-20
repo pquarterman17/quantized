@@ -27,24 +27,24 @@ export function itemColumnsText(item: AnalysisSelectionItem, ds: Dataset | undef
   return item.columnBinding?.refusal ? "—" : `X ${show(itemX(ds, item.xKey))}; Y ${ys || "—"}`;
 }
 
-function bindItem(ref: { ds: Dataset; item: AnalysisSelectionItem }, item: AnalysisSelectionItem, ds: Dataset, matchBy: MatchBy): AnalysisSelectionItem {
+function bindItem(ref: { ds: Dataset; item: AnalysisSelectionItem }, item: AnalysisSelectionItem, ds: Dataset, matchBy: MatchBy, units: boolean): AnalysisSelectionItem {
   if (item.columnBinding?.by === "user") return item;
   const refusals: string[] = [];
   const notes: string[] = [];
   // X: the reference's X column, as the worksheet reads it (its designated X channel, or its own X).
   let xKey = item.xKey;
   if (ref.item.xKey !== null) {
-    const hit = bindColumn(col(ref.ds, ref.item.xKey), ds.data, matchBy, ref.item.xKey);
+    const hit = bindColumn(col(ref.ds, ref.item.xKey), ds.data, matchBy, ref.item.xKey, units);
     if ("refusal" in hit) refusals.push(`X: ${hit.refusal}`);
     else xKey = hit.col;
   } else {
-    const why = xRefusal(itemX(ref.ds, null), itemX(ds, item.xKey), matchBy);
+    const why = xRefusal(itemX(ref.ds, null), itemX(ds, item.xKey), matchBy, units);
     if (why) refusals.push(why);
   }
   // Y: the reference's first Y is required; further ones are bound where the worksheet has them.
   const yKeys: number[] = [];
   ref.item.yKeys.forEach((k, i) => {
-    const hit = bindColumn(col(ref.ds, k), ds.data, matchBy, k);
+    const hit = bindColumn(col(ref.ds, k), ds.data, matchBy, k, units);
     if ("refusal" in hit) {
       if (i === 0) refusals.push(`Y: ${hit.refusal}`);
       else notes.push(`${col(ref.ds, k).name} is not bound on this worksheet and was left out (${hit.refusal})`);
@@ -57,7 +57,7 @@ function bindItem(ref: { ds: Dataset; item: AnalysisSelectionItem }, item: Analy
     const y = yKeys[i];
     const e = ref.item.errorKeys[k];
     if (y === undefined) return;
-    const hit = e === undefined ? null : bindColumn(col(ref.ds, e), ds.data, matchBy, e);
+    const hit = e === undefined ? null : bindColumn(col(ref.ds, e), ds.data, matchBy, e, units);
     if (hit && "col" in hit) errorKeys[y] = hit.col;
     else if (own[y] !== undefined) errorKeys[y] = own[y]!;
   });
@@ -65,8 +65,14 @@ function bindItem(ref: { ds: Dataset; item: AnalysisSelectionItem }, item: Analy
   return refusals.length ? { ...item, yKeys: [], errorKeys: {}, columnBinding } : { ...item, xKey, yKeys, errorKeys, columnBinding };
 }
 
-/** `selection` with every item after the first bound to the first one's columns (see the module note). */
-export function bindSelectionItems(selection: AnalysisSelection, datasets: readonly Dataset[], matchBy: MatchBy): AnalysisSelection {
+/** Tools whose batch carries each worksheet's own units through to its row (the magnetometry hysteresis batch converts
+ *  Oe/T and emu/A·m² per worksheet and shows them beside every row; optical gap flags a worksheet whose X unit differs
+ *  from the batch's): their worksheets are bound by name only. */
+const UNITS_PER_ROW: ReadonlySet<string> = new Set(["hysteresis", "optical-gap"]);
+
+/** `selection` with every item after the first bound to the first one's columns (see the module note). `toolId`:
+ *  the tool's own unit rule (above). */
+export function bindSelectionItems(selection: AnalysisSelection, datasets: readonly Dataset[], matchBy: MatchBy, toolId = ""): AnalysisSelection {
   if (selection.source === "result-rerun" || selection.items.length < 2) return selection;
   const first = selection.items[0]!;
   const refDs = datasets.find((d) => d.id === first.datasetId);
@@ -77,7 +83,7 @@ export function bindSelectionItems(selection: AnalysisSelection, datasets: reado
     matchBy,
     items: selection.items.map((item, i) => {
       const ds = i === 0 ? undefined : datasets.find((d) => d.id === item.datasetId);
-      return ds ? bindItem(ref, item, ds, matchBy) : item;
+      return ds ? bindItem(ref, item, ds, matchBy, !UNITS_PER_ROW.has(toolId)) : item;
     }),
   };
 }

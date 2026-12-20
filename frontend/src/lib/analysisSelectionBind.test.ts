@@ -18,9 +18,9 @@ const C = sheet("c", ["x", "cm"], [["signal", "kcts"]]);
 const D = sheet("d", ["T", "K"], [["R", "ohm"]]);
 const E = sheet("e", ["x", "mm"], [["signal", "cts"], ["Signal", "cts"]]);
 const ALL = [A, B, C, D, E];
-const capture = (ds: Dataset[]) => captureAnalysisSelection({ datasets: ds, activeId: "a", selectedIds: ds.map((d) => d.id), xKey: null, yKeys: [0], seriesOrder: null, errKeys: {}, selection: null, range: null }, "library");
+const capture = (ds: Dataset[]) => bindSelectionItems(captureAnalysisSelection({ datasets: ds, activeId: "a", selectedIds: ds.map((d) => d.id), xKey: null, yKeys: [0], seriesOrder: null, errKeys: {}, selection: null, range: null }, "library"), ds, "name");
 
-describe("captureAnalysisSelection binds other worksheets by name and unit", () => {
+describe("a batch selection binds other worksheets by name and unit", () => {
   const sel = capture(ALL);
   const item = (id: string) => sel.items.find((i) => i.datasetId === id)!;
 

@@ -69,7 +69,7 @@ describe("SurfaceFitBatchSection", () => {
 
   it("marks a worksheet without exactly two selected channels failed, with the reason", async () => {
     seed([sheet("a", ["Y", "Z"]), sheet("b", ["Y", "Z", "W"])], [0, 1]);
-    useAnalysisSelection.getState().updateItem("b", { yKeys: [0, 1, 2] });
+    useAnalysisSelection.getState().updateItem("b", { yKeys: [0, 1, 2], columnBinding: { by: "user" } }); // picked by hand, as Review inputs marks it
     render(<SurfaceFitBatchSection f={{ model: MODEL, lower: ["", ""], upper: ["", ""] }} />);
     run();
     await waitFor(() => expect(screen.getAllByText("Failed").length).toBeGreaterThan(0));

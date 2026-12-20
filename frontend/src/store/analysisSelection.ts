@@ -1,7 +1,6 @@
 import { create } from "zustand";
 
 import type { AnalysisSelection, AnalysisSelectionSource } from "../lib/analysisSelection";
-import { bindSelectionItems } from "../lib/analysisSelectionBind";
 import { captureAnalysisSelection, updateAnalysisSelectionItem } from "../lib/analysisSelection";
 import type { RowRange } from "../lib/rowRange";
 import { plotRangeSelection } from "../lib/plotRangeSelection";
@@ -25,6 +24,8 @@ interface AnalysisSelectionState {
   setSelection: (toolId: string, selection: AnalysisSelection) => void;
   /** Patch one item of the owner's selection, or of `toolId`'s own (parked) one. */
   updateItem: (datasetId: string, patch: Parameters<typeof updateAnalysisSelectionItem>[2], toolId?: string) => void;
+  /** How `toolId`'s batch worksheets follow the first worksheet's columns (name by default). */
+  setMatchBy: (toolId: string, matchBy: "name" | "position") => void;
   /** The window `toolId` was clicked or typed in: its selection becomes the shared one. */
   focusTool: (toolId: string) => void;
   clear: () => void;
@@ -68,13 +69,19 @@ export const useAnalysisSelection = create<AnalysisSelectionState>((set) => ({
   updateItem: (datasetId, patch, toolId) => set((state) => {
     if (toolId && toolId !== state.toolId) {
       const own = state.parked[toolId];
-      return own ? { parked: { ...state.parked, [toolId]: followFirst(updateAnalysisSelectionItem(own, datasetId, patch), datasetId, patch) } } : state;
+      return own ? { parked: { ...state.parked, [toolId]: updateAnalysisSelectionItem(own, datasetId, patch) } } : state;
     }
     return {
-      selection: state.selection ? followFirst(updateAnalysisSelectionItem(state.selection, datasetId, patch), datasetId, patch) : null,
+      selection: state.selection ? updateAnalysisSelectionItem(state.selection, datasetId, patch) : null,
       // Setting or clearing a range is an answer to the offer.
       offeredRanges: "rowRange" in patch ? withoutKey(state.offeredRanges, datasetId) : state.offeredRanges,
     };
+  }),
+  setMatchBy: (toolId, matchBy) => set((state) => {
+    const own = toolSelectionOf(state, toolId);
+    if (!own) return state;
+    const next = { ...own, matchBy };
+    return toolId === state.toolId ? { selection: next } : { parked: { ...state.parked, [toolId]: next } };
   }),
   focusTool: (toolId) => set((state) => {
     const own = state.parked[toolId];
@@ -82,12 +89,6 @@ export const useAnalysisSelection = create<AnalysisSelectionState>((set) => ({
   }),
   clear: () => set((state) => ({ toolId: null, selection: null, offeredRanges: offerLostRanges(state, null) })),
 }));
-
-/** `next` after a patch: when the FIRST worksheet's columns changed, the others follow them (lib/analysisSelectionBind). */
-function followFirst(next: AnalysisSelection, datasetId: string, patch: Parameters<typeof updateAnalysisSelectionItem>[2]): AnalysisSelection {
-  if (next.items[0]?.datasetId !== datasetId || !("yKeys" in patch || "xKey" in patch)) return next;
-  return bindSelectionItems(next, useApp.getState().datasets, next.matchBy ?? "name");
-}
 
 function currentSector(): RoiSector | null {
   const state = useApp.getState();
