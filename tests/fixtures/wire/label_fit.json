@@ -144,6 +144,33 @@
           37
         ]
       ]
+    },
+    {
+      "name": "a stem to the right puts the label straight above its point, not beside the neighbour on the left",
+      "items": [
+        {
+          "ax": 50,
+          "ay": 40,
+          "w": 20,
+          "h": 10
+        }
+      ],
+      "stems": [
+        [
+          65,
+          10
+        ],
+        [
+          25,
+          30
+        ]
+      ],
+      "expect": [
+        [
+          40,
+          27
+        ]
+      ]
     }
   ]
 }

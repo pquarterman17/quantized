@@ -11,8 +11,9 @@ Rules:
 * Each label is judged alone: which labels exist is the layout's (Top N by |y|, one per grid
   cell, the strongest first); labels crowding each other stay as they always were (Avoid
   overlaps places those).
-* Two slots, in order: up and right of the point (where a plain label always sat), then up and
-  left.
+* Three slots, in order: up and right of the point (where a plain label always sat), straight
+  above it, then up and left. Above comes before left: a label left of its point can stand
+  against the neighbour there and read as that point's.
 * The first slot whose box is inside ``rect`` and crosses no stem wins. A stem is a vertical
   line from a point down to the bottom of ``rect``, kept ``pad`` clear.
 * A label with no such slot is left out (``None``); the caller says how many.
@@ -49,7 +50,8 @@ def fit_labels(
     for it in items:
         top = it.ay - opts.gap - it.h
         slot: tuple[float, float] | None = None
-        for left in (it.ax + opts.gap, it.ax - opts.gap - it.w):  # up-right, then up-left
+        # up-right, above, up-left
+        for left in (it.ax + opts.gap, it.ax - it.w / 2.0, it.ax - opts.gap - it.w):
             box = Rect(left, top, left + it.w, top + it.h)
             inside = rect.left <= box.left and box.right <= rect.right
             inside = inside and rect.top <= box.top and box.bottom <= rect.bottom

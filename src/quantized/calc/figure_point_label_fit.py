@@ -1,9 +1,9 @@
 """Plain point labels that fit, in an export Axes (S18 A-6).
 
 The twin of ``lib/pointLabelsDraw.ts``'s plain-label pass: a label sits up and to the right of
-its point as it always did, but turns to the left of it where the right would run past the plot or
-cross a neighbour's stem (``calc.label_fit``, pinned by ``tests/fixtures/wire/label_fit.json``),
-and is left out where neither side is free. It runs at DRAW time, in the final transforms, with
+its point as it always did, but goes above it, or left of it, where the right would run past the
+plot or cross a neighbour's stem (``calc.label_fit``, pinned by ``tests/fixtures/wire/label_fit.json``),
+and is left out where no slot is free. It runs at DRAW time, in the final transforms, with
 this renderer's own text widths. The artist keeps its last result in ``fitted`` for tests.
 """
 
@@ -33,7 +33,7 @@ class FittedLabels(Artist):
     """Moves each plain label's annotation to the slot ``fit_labels`` picks, or hides it.
 
     The annotations are made as they always were (up and right, offset 3 pt); this artist draws
-    just before them and, in the final transforms, turns one to the left of its point or hides it.
+    just before them and, in the final transforms, moves one above or left of its point or hides it.
     """
 
     def __init__(
