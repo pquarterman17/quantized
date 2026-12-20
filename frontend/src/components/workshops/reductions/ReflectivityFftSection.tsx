@@ -195,7 +195,7 @@ export default function ReflectivityFftSection() {
             ])}
           /></div>
           {ft?.message && (
-            <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--danger)" }} data-testid="refl-fft-film-claim">
+            <div className="qzk-ds-meta" style={{ marginTop: 8 }} data-testid="refl-fft-film-claim">
               {ft.message}
             </div>
           )}

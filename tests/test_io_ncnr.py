@@ -137,21 +137,28 @@ def test_pnr_and_dat_spell_their_angstrom_units(fixtures_dir: Path) -> None:
 
 
 def test_ncnr_dat_polarization_from_extension(fixtures_dir: Path, tmp_path: Path) -> None:
-    # refl1d's order is A = "--", B = "-+", C = "+-", D = "++" (it read "++" for A before:
+    # A = "--", D = "++", B and C the two spin-flip sections (it read "++" for A before:
     # test_ncnr_dat_cross_section_is_the_one_in_the_raw_pnr proves it on the data)
     ds = import_ncnr_dat(fixtures_dir / "ncnr_s3.datA")
     assert ds.metadata["polarization"] == "--"
     assert ds.metadata["x_column_name"] == "Q"
-    for ext, pol in ((".datB", "-+"), (".datC", "+-"), (".datD", "++")):
+    for ext, pol, section in (
+        (".datB", "spin flip", "mp"),  # refl1d and the raw .pnr files name the flip in
+        (".datC", "spin flip", "pm"),  # opposite order, so neither sign order is claimed
+        (".datD", "++", "pp"),
+    ):
         copy = tmp_path / f"cross{ext}"
         copy.write_bytes((fixtures_dir / "ncnr_s3.datA").read_bytes())
-        assert import_ncnr_dat(copy).metadata["polarization"] == pol
+        meta = import_ncnr_dat(copy).metadata
+        assert (meta["polarization"], meta["refl1d_section"]) == (pol, section)
+        assert pol in meta["notes"][0]
 
 
-def test_ncnr_dat_cross_section_is_the_one_in_the_raw_pnr() -> None:
+@pytest.mark.realdata
+def test_ncnr_dat_cross_section_is_the_one_in_the_raw_pnr(corpus_dir: Path) -> None:
     """The proof the table rests on: a refl1d fit's .datA carries the measured R of the
     "--" cross section of the raw .pnr, .datD the "++" one (exactly, not approximately)."""
-    root = Path("C:/Users/patri/git/test-data/ncnr/reflectometry/PNR_SF")
+    root = corpus_dir / "ncnr" / "reflectometry" / "PNR_SF"
     pnr = root / "S11_Si_YIG_Co_mult_domain_abinitio-3-refl.datA"
     raw = root / "S11_300G_NSF.pnr"
     if not (pnr.exists() and raw.exists()):
