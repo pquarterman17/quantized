@@ -29,7 +29,7 @@ from quantized.calc.fit_equation import (
 from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_findxy import find_x, find_y
 from quantized.calc.fit_holds import check_start_rows, check_vector_lengths
-from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
+from quantized.calc.fit_models import FIT_MODELS, default_fixed, evaluate, with_domain_bounds
 from quantized.calc.fit_peak_range import attach_peak_range_notes
 from quantized.calc.fit_scan import scan_models
 from quantized.calc.fit_start_fallback import fit_with_start_fallback, flag_stalled_user_start
@@ -108,6 +108,7 @@ def autoguess(req: GuessRequest, response: Response) -> dict[str, Any]:
 def fit(req: FitRequest, response: Response) -> dict[str, Any]:
     """Bounded nonlinear least-squares fit of a named model to (x, y)."""
     _require_model(req.model)
+    req = req.model_copy(update={"fixed": default_fixed(req.model, req.fixed)})
     x, y, dy_col, w_col = source_xyw(req, response, req.dy_channel, req.weights_channel)
 
     def model_fcn(

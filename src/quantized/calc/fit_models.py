@@ -19,7 +19,7 @@ from numpy.typing import ArrayLike, NDArray
 
 from .peakshapes import pseudo_voigt
 
-__all__ = ["FIT_MODELS", "evaluate", "model_names", "register_model", "unregister_model",
+__all__ = ["FIT_MODELS", "default_fixed", "evaluate", "model_names", "register_model", "unregister_model",
            "with_domain_bounds"]
 
 _INF = float("inf")
@@ -71,6 +71,17 @@ def with_domain_bounds(
         return out
 
     return side(lower, -_INF), side(upper, _INF)
+
+
+def default_fixed(name: str | None, fixed: list[bool] | None) -> list[bool] | None:
+    """The request's held flags, or the model's default holds when the request gave none.
+
+    Every caller (the Curve Fit window, a batch, a saved recipe, a script) then fits a
+    model whose parameters cannot all be told apart the same way."""
+    spec = FIT_MODELS.get(name) if name else None
+    if fixed is not None or spec is None or not spec.get("hold"):
+        return fixed
+    return [i in spec["hold"] for i in range(spec["nParams"])]
 
 
 def unregister_model(name: str) -> None:

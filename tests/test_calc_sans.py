@@ -382,3 +382,17 @@ def test_derived_labels_say_no_intensity_unit_when_the_file_gave_none() -> None:
         "/api/sans/transform", json={"q": q.tolist(), "i": i.tolist(), "kind": "porod"}
     ).json()
     assert "cm" not in r["y_label"]
+
+
+def test_a_request_without_held_flags_holds_the_model_default() -> None:
+    """A batch or a recipe that sends no flags must not free the contrast the window holds."""
+    q = np.linspace(0.005, 0.3, 120)
+    i = sphere_intensity(q, 0.01, 60.0, 3.0, 0.0, 0.02)
+    r = client.post("/api/fitting/fit", json={"model": "SANS sphere", "x": q.tolist(), "y": i.tolist()})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    names = FIT_MODELS["SANS sphere"]["paramNames"]
+    k = names.index("contrast (1e-6 Å⁻²)")
+    assert body["params"][k] == pytest.approx(3.0) and body["errors"][k] is None
+    assert body["nFree"] == 3
+    assert all(e is not None and np.isfinite(e) for n, e in enumerate(body["errors"]) if n not in (2, 3))

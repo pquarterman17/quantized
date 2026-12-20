@@ -31,7 +31,7 @@ from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_equation import equation_model
 from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_holds import check_collapsed_bounds, check_held_starts
-from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
+from quantized.calc.fit_models import FIT_MODELS, default_fixed, evaluate, with_domain_bounds
 from quantized.calc.fit_peak_range_paths import global_peak_notes
 from quantized.calc.fitting import weights_from_dy
 from quantized.calc.global_curve_fit import (
@@ -187,7 +187,7 @@ def _prepare(req: GlobalFitRequest) -> _Problem:
     if req.model is not None:
         lower, upper = with_domain_bounds(req.model, lower, upper)
 
-    held = held_rows(req.fixed, k, n_par)
+    held = held_rows(default_fixed(req.model, req.fixed) if req.fixed is None else req.fixed, k, n_par)
 
     def auto_rows() -> list[list[float]]:
         if req.model is not None:
