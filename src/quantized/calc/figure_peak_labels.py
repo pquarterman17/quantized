@@ -20,13 +20,14 @@ from matplotlib.lines import Line2D
 from matplotlib.text import Text
 from matplotlib.transforms import IdentityTransform
 
+from quantized.calc.figure_note_hits import PEAK_LABEL_MARK, note_boxes
 from quantized.calc.figure_point_hits import ink_samples
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.calc.peak_label_place import InkIndex, Peak, Placed, Scene, leader_path, place_set
 
 __all__ = ["add_leader", "offset_kwargs", "place_marked_peak_labels", "mark_peak_label"]
 
-_MARK = "_qz_peak_label"
+_MARK = PEAK_LABEL_MARK
 _LEADER_PT = 0.5
 
 
@@ -158,6 +159,12 @@ def place_marked_peak_labels(ax: Any) -> None:
     if legend is not None and legend.get_visible():
         lb = legend.get_window_extent(rend)
         leg = (float(lb.x0), height - float(lb.y1), float(lb.x1), height - float(lb.y0))
+    # everything else over the plot that text must not cover: the results table, an inset or image,
+    # a fit-result box, a note the user wrote (the labels still to be laid out are not counted)
+    obstacles = tuple(
+        (float(b.x0), height - float(b.y1), float(b.x1), height - float(b.y0))
+        for b in note_boxes(fig)
+    )
     peaks: list[Peak] = []
     for n in notes:
         dot = ax.transData.transform(n.xy)
@@ -177,11 +184,13 @@ def place_marked_peak_labels(ax: Any) -> None:
         frame=(float(axbb.x0), height - float(axbb.y1), float(axbb.x1), height - float(axbb.y0)),
         ink=index,
         legend=leg,
+        obstacles=obstacles,
     )
     _how, placed = place_set(peaks, scene)
     pt = 72.0 / dpi
     for n, got in zip(notes, placed, strict=True):
         _apply(n, got, pt)
+        delattr(n, _MARK)  # laid out: from now on it is a note like any other (figure_note_hits)
     left_out = sum(1 for got in placed if got is None)
     if left_out:
         note_figure_warning(

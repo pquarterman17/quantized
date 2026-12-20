@@ -205,7 +205,7 @@ export function usePeakLabels(
       const placements = lp ? null : placeLabels(points, labels, xRange, yRange, st.yScale);
       const shown = kept.flatMap((_r, i) => (lp && !lp.notes[i] ? [] : [i]));
       if (lp && lp.leftOut > 0) {
-        toast(`${lp.leftOut} of ${kept.length} label${kept.length === 1 ? " was" : "s were"} left out: no room clear of the curve, the other labels, the legend and the frame (the weakest peaks go first). A larger Y range gives room.`, "danger");
+        toast(`${lp.leftOut} of ${kept.length} label${kept.length === 1 ? " was" : "s were"} left out: no room clear of the curve, the other labels, the legend, notes and tables, and the frame (the weakest peaks go first). A larger Y range gives room.`, "danger");
       }
       if (shown.length === 0) return;
 

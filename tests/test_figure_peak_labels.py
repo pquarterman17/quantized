@@ -118,3 +118,73 @@ def test_labels_left_out_are_reported_not_swallowed() -> None:
             X, [("T", y)], fmt="png", width_in=10.0, overrides={"annotations": _notes(y, 1.0)}
         )
     assert not any("peak labels left out" in n for n in wide)
+
+
+def _render_with(width_in: float, layers: list[dict[str, Any]], notes: list[dict[str, Any]]) -> Any:
+    captured: dict[str, Any] = {}
+    real = fig_mod.savefig_bytes
+
+    def grab(fig: Any, *a: Any, **k: Any) -> bytes:
+        captured["fig"] = fig
+        return real(fig, *a, **k)
+
+    y = _curve(1.0)
+    with patch.object(fig_mod, "savefig_bytes", grab):
+        render_figure(
+            X,
+            [("T", y)],
+            fmt="png",
+            width_in=width_in,
+            overrides={"annotations": _notes(y, 1.0) + notes, "layers": layers},
+        )
+    fig = captured["fig"]
+    fig.canvas.draw()
+    return fig
+
+
+_TABLE = {
+    "kind": "table",
+    "at": [0.62, 0.3, 0.35, 0.3],
+    "rows": [["Parameter", "Value"], ["A", "3.014 ± 0.010"], ["tau", "1.988 ± 0.018"]],
+    "header": True,
+}
+_USER_NOTE = {"x": 1500.0, "y": 60.0, "text": "sample 7, 300 K, measured twice", "dot": False}
+
+
+@pytest.mark.parametrize("width", [3.4, 6.5])
+def test_no_label_or_leader_lands_on_a_table_or_a_note_the_user_wrote(width: float) -> None:
+    from matplotlib.table import Table
+
+    fig = _render_with(width, [_TABLE], [_USER_NOTE])
+    ax = fig.axes[0]
+    rend = fig.canvas.get_renderer()
+    table = next(c for c in ax.get_children() if isinstance(c, Table)).get_window_extent(rend)
+    user = next(
+        Text.get_window_extent(t, rend) for t in ax.texts if t.get_text().startswith("sample 7")
+    )
+    labels = [
+        t
+        for t in ax.texts
+        if isinstance(t, Annotation) and t.get_visible() and t.get_text()[0].isdigit()
+    ]
+    assert len(labels) >= 8, "labels were still placed"
+    for t in labels:
+        box = Text.get_window_extent(t, rend)
+        assert not box.overlaps(table), f"{t.get_text()} on the table"
+        assert not box.overlaps(user), f"{t.get_text()} on the user's note"
+    for lead in [a for a in ax.get_children() if isinstance(a, _Leader)]:
+        lead.draw(rend)
+        xy = lead.get_xydata()
+        for a, b in zip(xy[:-1], xy[1:], strict=False):
+            for box in (table, user):
+                assert not _hits(a, b, box), "a leader crosses the table or the note"
+
+
+def _hits(a: Any, b: Any, box: Any) -> bool:
+    from quantized.calc.peak_label_place import _segment_hits_rect
+
+    return _segment_hits_rect(
+        (float(a[0]), float(a[1])),
+        (float(b[0]), float(b[1])),
+        (float(box.x0), float(box.y0), float(box.x1), float(box.y1)),
+    )

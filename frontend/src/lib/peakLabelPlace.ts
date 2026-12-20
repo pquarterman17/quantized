@@ -6,8 +6,8 @@
 // is always the weakest. One orientation for the whole set: horizontal at the usual place when every label is clear so, else all
 // vertical, centred on its own X. A vertical label tries, nearest first: at the tip; raised above the curve in its column; shifted
 // sideways (an elbow in its leader), keeping to the free space; for a dip below the tip first, else above the curve with the leader
-// running down inside the dip, where nothing is drawn. A text box may cross neither the drawn curves, another box, the legend nor
-// the frame; a leader neither another box, the legend nor another leader. READING RULES (a label that reads as another peak's is a
+// running down inside the dip, where nothing is drawn. A text box may cross neither the drawn curves, another box, the legend or
+// another obstacle (table, inset, note) nor the frame; a leader neither another box, an obstacle nor another leader. READING RULES (a label that reads as another peak's is a
 // wrong value, worse than a missing one): no leader passes within a dot radius + 2 px of ANOTHER peak's dot, and no box covers one;
 // a label stands at most 2.5 text heights sideways from its own dot; the labels keep the left-to-right order of their peaks; boxes
 // whose columns overlap are 0.8 em apart along the text (else "24.09" over "28.11" reads "24.0928.11"); a leader crosses the curve
@@ -36,6 +36,9 @@ export interface Scene {
   frame: Rect;
   ink: InkIndex;
   legend?: Rect | null;
+  /** Everything else drawn over the plot that text must not cover: a results table, an inset or image, a fit-result box, a note the
+   *  user wrote. Same rules as the legend: no text box meets one, no leader crosses one. */
+  obstacles?: readonly Rect[];
   /** Clearance from the curve and from other boxes. */
   pad?: number;
   /** Where the ink of a turned note's glyphs sits against its box's right edge, as a share of the font px (centres the ink on X). */
@@ -60,12 +63,15 @@ const MAX_SIDEWAYS = 2.5; // text heights
 const END_GAP = 0.8; // em, along the text between boxes whose columns overlap
 const LINE_PER_EM = 1.3;
 
+/** The legend and every other obstacle. */
+const blocks = (s: Scene): readonly Rect[] => (s.legend ? [s.legend, ...(s.obstacles ?? [])] : (s.obstacles ?? []));
+
 const meets = (a: Rect, b: Rect, p = 0): boolean => a.x0 - p < b.x1 && b.x0 - p < a.x1 && a.y0 - p < b.y1 && b.y0 - p < a.y1;
 const inside = (r: Rect, f: Rect): boolean => r.x0 >= f.x0 && r.x1 <= f.x1 && r.y0 >= f.y0 && r.y1 <= f.y1;
 
 const segs = (p: readonly Pt[]): [Pt, Pt][] => p.slice(1).map((q, i) => [p[i]!, q]);
 
-function segmentHitsRect(a: Pt, b: Pt, r: Rect): boolean {
+export function segmentHitsRect(a: Pt, b: Pt, r: Rect): boolean {
   let t0 = 0;
   let t1 = 1;
   const dx = b.x - a.x;
@@ -138,7 +144,7 @@ interface Taken { boxes: Rect[]; leaders: Pt[][]; cols: { x: number; c: number }
 function leaderBlocked(path: readonly Pt[], own: Rect, t: Taken, s: Scene, dots: readonly Pt[]): boolean {
   for (const [a, b] of segs(path)) {
     if (dots.some((d) => distToSegment(d, a, b) < DOT_CLEAR)) return true;
-    if (s.legend && segmentHitsRect(a, b, s.legend)) return true;
+    for (const r of blocks(s)) if (segmentHitsRect(a, b, r)) return true;
     for (const r of t.boxes) if (r !== own && segmentHitsRect(a, b, r)) return true;
     for (const l of t.leaders) for (const [c, d] of segs(l)) if (segmentsCross(a, b, c, d)) return true;
   }
@@ -149,7 +155,7 @@ function leaderBlocked(path: readonly Pt[], own: Rect, t: Taken, s: Scene, dots:
 function boxClear(box: Rect, s: Scene, t: Taken, dots: readonly Pt[], gap: { x: number; y: number }): boolean {
   const pad = s.pad ?? 1.5;
   // the curve is sampled every 4 px and snapped to a 4 px grid: a box nearer than that to a sample may still touch the line
-  return inside(box, s.frame) && !s.ink.hits(box, Math.max(pad, INK_PAD)) && !(s.legend && meets(box, s.legend))
+  return inside(box, s.frame) && !s.ink.hits(box, Math.max(pad, INK_PAD)) && !blocks(s).some((r) => meets(box, r))
     && !t.boxes.some((o) => o.x0 - gap.x < box.x1 && box.x0 - gap.x < o.x1 && o.y0 - gap.y < box.y1 && box.y0 - gap.y < o.y1)
     && !dots.some((d) => d.x > box.x0 - DOT_CLEAR && d.x < box.x1 + DOT_CLEAR && d.y > box.y0 - DOT_CLEAR && d.y < box.y1 + DOT_CLEAR)
     && !t.leaders.some((l) => segs(l).some(([a, b]) => segmentHitsRect(a, b, box)));
