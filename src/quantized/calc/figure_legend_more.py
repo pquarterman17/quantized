@@ -22,6 +22,7 @@ from typing import Any
 from quantized.calc.figure_legend_clear import clear_offsets
 from quantized.calc.figure_legend_keep import keep_anchor
 from quantized.calc.figure_legend_look import look_kwargs, style_look, validate_legend_look
+from quantized.calc.figure_legend_name import legend_name
 from quantized.calc.figure_legend_swatch import swatch_kwargs
 from quantized.heavy_import import heavy_imports
 
@@ -132,7 +133,7 @@ def draw_more_legends(
         if entry.get("title"):
             opts["title"] = str(entry["title"])
             opts["alignment"] = "left"
-        legend = clearing(host, listed, [h.get_label() for h in listed], **opts)
+        legend = clearing(host, listed, [legend_name(h) for h in listed], **opts)
         legend._qz_at = (fx, fy)
         legend._qz_before = list(before)  # the legends drawn before this one
         setattr(legend, MORE_ATTR, True)

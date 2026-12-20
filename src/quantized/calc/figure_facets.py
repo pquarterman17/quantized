@@ -40,6 +40,7 @@ from quantized.calc.figure_facets_grid import _grid_setup, _new_grid_figure
 from quantized.calc.figure_greyscale import greyscale_facet_panels
 from quantized.calc.figure_label_step import panel_hint
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_legend_name import plain_legend
 from quantized.calc.figure_marks import PANEL_MARKS_NOT_DRAWN, warn_marks_not_drawn
 from quantized.calc.figure_overrides import apply_axis_shape_overrides
 from quantized.calc.figure_render import render_scope, savefig_bytes
@@ -154,7 +155,8 @@ def draw_facet_grid(
         apply_cross(ax, "x", x_fmt, "bottom")
         apply_cross(ax, "y", y_fmt, "left")
         if len(series) > 1 or panel.get("key"):
-            leg = ax.legend(fontsize=max(6.0, st.legend_font_size - 2), frameon=st.legend_box)
+            size = max(6.0, st.legend_font_size - 2)
+            leg = plain_legend(ax, fontsize=size, frameon=st.legend_box)
             style_legend(leg, fonts)
     for j in range(n, len(axes)):
         axes[j].set_visible(False)
@@ -486,10 +488,8 @@ def render_categorical_facets_figure(
                 ax.grid(True, alpha=st.grid_alpha, axis="y")
         first_series = prepared[0][2]
         if show_legend and len(first_series) > 1:
-            axes[0].legend(
-                frameon=st.legend_box, fontsize=max(6.0, st.legend_font_size - 2),
-                loc=st.legend_location,
-            )
+            size = max(6.0, st.legend_font_size - 2)
+            plain_legend(axes[0], frameon=st.legend_box, fontsize=size, loc=st.legend_location)
         if title:
             fig.suptitle(title)
         supxlabel_above_caveat(fig, x_label, caveat)

@@ -37,6 +37,7 @@ from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, area_swatch
 from quantized.calc.figure_legend_look import legend_look, look_kwargs, select_rows
 from quantized.calc.figure_legend_marker_room import fit_kwargs
 from quantized.calc.figure_legend_more import draw_more_legends
+from quantized.calc.figure_legend_name import keep_name, legend_name, name_kept
 from quantized.calc.figure_legend_swatch import swatch_kwargs
 from quantized.calc.figure_stick_swatch import STICK_ATTR, stick_swatch
 from quantized.calc.figure_symbol_look import LOOK_ATTR, look_swatch
@@ -96,6 +97,7 @@ def tag_series_slots(artists: Sequence[Any], slots: Sequence[int] | None = None)
     renderer that draws a subset of the series on one axes (secondary axis)."""
     for i, artist in enumerate(artists):
         setattr(artist, _SLOT_ATTR, slots[i] if slots is not None else i)
+        keep_name(artist)
 
 
 def top_first_order(slots: Sequence[int | None], rows: int) -> list[int]:
@@ -180,7 +182,8 @@ def _draw_first(
     )
     swatched = any(_own_swatch(h) for h in (found if explicit else getattr(host, "lines", ())))
     mixed = any(_is_bar(h) for h in found) and not all(_is_bar(h) for h in found)
-    if not (explicit or swatched or rows >= 2 or chosen is not None or mixed or skip):
+    kept = any(name_kept(h) for h in found)  # a name matplotlib would drop: names handed over
+    if not (explicit or swatched or rows >= 2 or chosen is not None or mixed or skip or kept):
         merged = {**kw, **look_kwargs(look, len(found))}
         return _legend(
             ax, found, **{**merged, **fit_kwargs(found, merged), **swatch_kwargs(found)}
@@ -207,6 +210,6 @@ def _draw_first(
     merged = {**kw, **look_kwargs(look, len(listed))}
     return ax.legend(
         listed,
-        [h.get_label() for h in listed],
+        [legend_name(h) for h in listed],
         **{**merged, **fit_kwargs(listed, merged), **swatch_kwargs(listed)},
     )
