@@ -56,9 +56,8 @@ def _row(
 
 def _too_few(br: Branch, methods: list[str]) -> dict[str, Any]:
     reason = (
-        f"Only {br.t.size} distinct temperatures ({br.n_rows} rows; repeats at one temperature count "
-        "once); "
-        f"at least {MIN_DISTINCT} are needed to place a transition."
+        f"Only {br.t.size} distinct temperatures ({br.n_rows} rows; repeats at one temperature "
+        f"count once); at least {MIN_DISTINCT} are needed to place a transition."
     )
     rows = [
         _row("steepest" if k == "auto" else k, Fail("few", reason), None, [])
