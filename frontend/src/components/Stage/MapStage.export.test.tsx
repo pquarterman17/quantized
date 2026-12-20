@@ -89,6 +89,39 @@ describe("MapStage export", () => {
     expect(body.z_grid!.length).toBe(body.y_axis!.length);
   });
 
+  it("⤓ PNG is the same figure as the SVG and the PDF (S19: it was the dark, screen-sized canvas)", async () => {
+    render(<MapStage />);
+    await waitFor(() => expect(useApp.getState().status).toMatch(/offline grid/));
+    useApp.getState().setMapLogZ("scan", true);
+    const bodyFor = async (fmt: string) => {
+      vi.mocked(exportMapFigure).mockClear();
+      vi.mocked(exportCanvasPng).mockClear();
+      useApp.setState({ status: "" });
+      vi.mocked(askParams).mockResolvedValue({ fmt, style: "default", title: "" });
+      fireEvent.click(await screen.findByTitle(/^Export map/));
+      await waitFor(() => expect(useApp.getState().status).toMatch(/^exported /));
+      return vi.mocked(exportMapFigure).mock.calls[0]![0];
+    };
+    const png = await bodyFor("png");
+    expect(exportCanvasPng).not.toHaveBeenCalled(); // not the canvas grab
+    expect(useApp.getState().status).toBe("exported scan_map.png");
+    const svg = await bodyFor("svg");
+    expect({ ...png, fmt: "" }).toEqual({ ...svg, fmt: "" }); // one figure in every format
+    expect(png.fmt).toBe("png");
+  });
+
+  it("⤓ PNG of the screen is still the canvas as it looks, and sends nothing to the figure route", async () => {
+    render(<MapStage />);
+    await waitFor(() => expect(useApp.getState().status).toMatch(/offline grid/));
+    vi.mocked(exportMapFigure).mockClear();
+    vi.mocked(exportCanvasPng).mockClear();
+    vi.mocked(askParams).mockResolvedValue({ fmt: "screen-png", style: "default", title: "" });
+    fireEvent.click(await screen.findByTitle(/^Export map/));
+    await waitFor(() => expect(exportCanvasPng).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(exportCanvasPng).mock.calls[0]![1]).toBe("scan_map.png");
+    expect(exportMapFigure).not.toHaveBeenCalled();
+  });
+
   it("⤓ draws the polygon ROI only when the dialog says Yes (the real stage, store polygon)", async () => {
     render(<MapStage />);
     await waitFor(() => expect(useApp.getState().status).toMatch(/offline grid/));
@@ -111,7 +144,7 @@ describe("MapStage export", () => {
     expect(vi.mocked(askParams).mock.calls.at(-1)![1].some((f) => f.key === "polygon")).toBe(false);
   });
 
-  it("⤓ PNG strokes the polygon outline on a copy of the canvas only when the dialog says Yes (the real stage)", async () => {
+  it("⤓ PNG of the screen strokes the polygon outline on a copy of the canvas only when the dialog says Yes (the real stage)", async () => {
     render(<MapStage />);
     await waitFor(() => expect(useApp.getState().status).toMatch(/offline grid/));
     act(() => useApp.getState().setMapPolygon({ space: "map", axes: ["X", "Y"], points: [[0.5, 0.5], [2.5, 0.5], [0.5, 2.5]] }));
@@ -126,7 +159,7 @@ describe("MapStage export", () => {
     const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
     const exportPng = async (polygon: string) => {
       const saved = new Promise<HTMLCanvasElement>((resolve) => vi.mocked(exportCanvasPng).mockImplementationOnce((canvas) => resolve(canvas)));
-      vi.mocked(askParams).mockResolvedValue({ fmt: "png", style: "default", title: "", polygon });
+      vi.mocked(askParams).mockResolvedValue({ fmt: "screen-png", style: "default", title: "", polygon });
       fireEvent.click(await screen.findByTitle(/^Export map/));
       return saved; // the canvas the PNG saves
     };
