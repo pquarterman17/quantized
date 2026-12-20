@@ -22,12 +22,12 @@ describe("reportRowCount", () => {
     expect(stampReportRowCount(report(), [sheet(10, [])])).toEqual(report());
   });
   it("counts excluded rows against the total", () => {
-    expect(reportRowCountLine(sheet(10, [1, 2, 3]))).toBe("Rows used: 7 of 10 rows (3 excluded rows, 0 filtered-out rows) in s.csv");
+    expect(reportRowCountLine(sheet(10, [1, 2, 3]))).toBe("Worksheet rows: 7 of 10 active in s.csv when this report was made (3 excluded rows, 0 filtered-out rows).");
   });
   it("counts filtered-out rows and stamps the first section once", () => {
     const ds = sheet(10, [], [0, 1, 2, 3, 4]);
     const once = stampReportRowCount(report(), [ds]);
-    expect(once.sections[0]?.blocks[0]).toEqual({ type: "text", text: "Rows used: 5 of 10 rows (0 excluded rows, 5 filtered-out rows) in s.csv" });
+    expect(once.sections[0]?.blocks[0]).toEqual({ type: "text", text: "Worksheet rows: 5 of 10 active in s.csv when this report was made (0 excluded rows, 5 filtered-out rows)." });
     expect(stampReportRowCount(once, [ds])).toEqual(once);
   });
 });

@@ -1,24 +1,26 @@
-// Which rows a report was computed on. A report built from a worksheet that has
-// excluded rows or a Data filter says how many rows were used and how many were
-// dropped, in the words the panels use ("rowTally"), so a reader of the exported
-// Word or HTML file can tell a filtered analysis from an unfiltered one.
+// The row state of the worksheet a report came from. When rows are excluded or
+// filtered out, the report says so, in the words the panels use ("rowTally"), so
+// a reader of the exported Word or HTML file can tell a filtered worksheet from
+// an unfiltered one. It states the WORKSHEET, not the rows a tool used: a region
+// gadget, a saved fit or a tool that keeps excluded rows uses others, and
+// "Rows used: 53" would be false there.
 
 import { rowStateCounts, rowTally } from "./analysisInputs";
 import type { ReportSheet } from "./report";
 import type { Dataset } from "./types";
 
-const PREFIX = "Rows used: ";
+const PREFIX = "Worksheet rows: ";
 
-/** "Rows used: 53 of 105 rows (0 excluded rows, 52 filtered-out rows) in a.csv", or "" when no row is dropped. */
+/** "Worksheet rows: 53 of 105 active in a.csv when this report was made (0 excluded rows, 52 filtered-out rows).", or "" when no row is dropped. */
 export function reportRowCountLine(dataset: Dataset): string {
   const counts = rowStateCounts(dataset);
   if (counts.excludedCount + counts.filteredCount === 0) return "";
   const total = dataset.data.time.length;
-  const used = total - counts.excludedCount - counts.filteredCount;
-  return `${PREFIX}${used.toLocaleString()} of ${total.toLocaleString()} rows${rowTally(counts)} in ${dataset.name}`;
+  const active = total - counts.excludedCount - counts.filteredCount;
+  return `${PREFIX}${active.toLocaleString()} of ${total.toLocaleString()} active in ${dataset.name} when this report was made${rowTally(counts)}.`;
 }
 
-/** `report` with one "Rows used" text block per source worksheet that has dropped rows, at the top of the first section. */
+/** `report` with one "Worksheet rows" text block per source worksheet that has dropped rows, at the top of the first section. */
 export function stampReportRowCount(
   report: ReportSheet,
   datasets: readonly Dataset[],
