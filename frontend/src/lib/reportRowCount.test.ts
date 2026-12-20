@@ -11,7 +11,7 @@ function sheet(n: number, excluded: number[], filteredKeep?: number[]): Dataset 
     name: "s.csv",
     data: { time, values, labels: ["y", "keep"], units: ["", ""], metadata: {} },
     excludedRows: excluded,
-    ...(filteredKeep ? { filter: [{ col: 1, op: "eq", value: 1 }] } : {}),
+    ...(filteredKeep ? { filter: [{ col: 1, kind: "range", min: 1, max: 1 }] } : {}),
   } as unknown as Dataset;
 }
 const report = (): ReportSheet => ({ title: "t", sections: [{ title: "Results", blocks: [{ type: "text", text: "x" }] }], source_refs: [{ kind: "dataset", id: "d1" }] });
