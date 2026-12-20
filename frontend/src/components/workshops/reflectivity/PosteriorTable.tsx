@@ -31,7 +31,7 @@ export default function PosteriorTable({ posterior, ls }: { posterior: SavedPost
         const flagged = p.rhat_flag || p.rhat == null;
         return (
           <div key={p.name} role="row" style={ROW}>
-            <span role="rowheader" style={{ ...MONO, color: "var(--text-dim)" }}>
+            <span role="rowheader" style={{ ...MONO, color: "var(--text-dim)", minWidth: 0, overflowWrap: "anywhere" }}>
               {p.name}
               {p.tie ? ` = ${p.tie}` : ""}
             </span>

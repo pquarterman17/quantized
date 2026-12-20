@@ -355,3 +355,26 @@ def test_dq_and_resolution_together_are_refused() -> None:
 def test_a_channel_with_no_points_in_its_window_is_refused() -> None:
     with pytest.raises(ValueError, match="no usable points"):
         fit_reflectivity(bilayer(), [xrr_channel(), {**xrr_channel(), "q_min": 5.0}])
+
+
+def test_a_fit_that_ran_out_of_evaluations_says_which_setting_to_raise() -> None:
+    """Sweep S20 D3: 'did not converge' with only 'try several starts' as advice."""
+    q = np.linspace(0.01, 0.25, 120)
+    layers = np.array([[0, 0, 0, 0], [400.0, 5e-6, 0, 3.0], [0, 2.07e-6, 0, 3.0]])
+    r = parratt_refl(q, layers)
+    params = [
+        {"name": "L0.sld", "value": 0.0}, {"name": "L0.isld", "value": 0.0},
+        {"name": "L1.thickness", "value": 250.0, "vary": True, "min": 100.0, "max": 800.0},
+        {"name": "L1.sld", "value": 3e-6, "vary": True, "min": 1e-6, "max": 9e-6},
+        {"name": "L1.isld", "value": 0.0}, {"name": "L1.roughness", "value": 3.0},
+        {"name": "L2.sld", "value": 2.07e-6}, {"name": "L2.isld", "value": 0.0},
+        {"name": "L2.roughness", "value": 3.0},
+        {"name": "scale", "value": 1.0}, {"name": "background", "value": 0.0},
+    ]
+    ch = {"q": q, "r": r, "dr": 0.05 * r + 1e-9, "label": "c"}
+    short = fit_reflectivity(params, [ch], max_nfev=3)
+    assert not short["success"]
+    note = next(w for w in short["warnings"] if "without converging" in w)
+    assert "all 3 evaluations" in note and "raise Max. iterations" in note
+    full = fit_reflectivity(params, [ch], max_nfev=200)
+    assert not any("Max. iterations" in w for w in full["warnings"])

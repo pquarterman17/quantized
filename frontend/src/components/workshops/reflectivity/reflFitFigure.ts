@@ -66,6 +66,9 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
     return doc.id;
   };
 
+  // The uncertainty column of a curve dataset sits after R, R fit and the residual (reflFitCurves.ts).
+  const errKeys = (c: (typeof chans)[number]): Record<number, number> =>
+    c.dr && c.dr.length === c.q.length ? { 0: channelResiduals(c, weighting) !== null ? 3 : 2 } : {};
   const rRow = chans.map((c, i) =>
     make(
       src.ids[i],
@@ -76,6 +79,7 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
         xLim,
         xAxisLabel: Q_LABEL,
         yAxisLabel: "R",
+        errKeys: errKeys(c),
         seriesStyles: { 0: { ...POINTS } },
         seriesLabels: { 0: "data", 1: "model" },
       }),

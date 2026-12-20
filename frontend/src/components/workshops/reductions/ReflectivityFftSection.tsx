@@ -65,6 +65,7 @@ export default function ReflectivityFftSection() {
   }
 
   const sl = result?.superlattice;
+  const ft = result?.film_thickness;
 
   return (
     <div style={{ marginTop: 10 }}>
@@ -184,15 +185,20 @@ export default function ReflectivityFftSection() {
       {result && (
         <div ref={reveal.ref} style={{ marginTop: 12 }}>
           {stale && <OutOfDateNote block>the settings or rows changed after this result. Compute again.</OutOfDateNote>}
-          <DataTable
+          <div className="qzk-table-static"><DataTable
             columns={["thickness (nm)", "± (nm)", "amplitude", "label"]}
             rows={result.thicknesses_nm.map((t, i) => [
               fmt(t),
               result.thickness_uncertainties_nm?.[i] == null ? "—" : fmt(result.thickness_uncertainties_nm[i]),
               fmt(result.amplitudes[i]),
-              result.harmonic_labels[i] || "—",
+              result.harmonic_labels[i] || (i === 0 && ft?.claim === "interface_distance" ? "Interface distance" : "—"),
             ])}
-          />
+          /></div>
+          {ft?.message && (
+            <div className="qzk-ds-meta" style={{ marginTop: 8 }} data-testid="refl-fft-film-claim">
+              {ft.message}
+            </div>
+          )}
           {(result.unsupported_peaks?.length ?? 0) > 0 && (
             <div className="qzk-ds-meta" style={{ marginTop: 8 }} data-testid="refl-fft-noise-peaks">
               {result.unsupported_peaks?.length} more peak(s) left out of the list: under {result.noise_level_factor ?? 5}× the

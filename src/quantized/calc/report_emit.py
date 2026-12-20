@@ -14,6 +14,7 @@ import math
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from quantized.calc.refl_fit_verdict import fit_verdict
 from quantized.calc.report import (
     ReportSheet,
     params_block,
@@ -22,6 +23,7 @@ from quantized.calc.report import (
     text_block,
 )
 from quantized.calc.report_emit_fit import fit_report_blocks
+from quantized.calc.report_emit_refl_figures import refl_fit_figure_blocks
 
 __all__ = [
     "from_anova",
@@ -106,6 +108,30 @@ def _finite(v: Any) -> float | None:
     return float(v) if math.isfinite(v) else None
 
 
+def _refl_unit(name: str) -> str:
+    """The unit of a reflectivity-fit parameter, from its name (plain text for every export)."""
+    field = name.rsplit(".", 1)[-1]
+    if field in ("thickness", "roughness"):
+        return "Å"
+    if field in ("sld", "isld", "msld"):
+        return "1/Å²"
+    return ""  # scale and background have no unit
+
+
+def _refl_verdict(
+    result: Mapping[str, Any], params: Sequence[Mapping[str, Any]]
+) -> Mapping[str, Any]:
+    """The fit's verdict: the one the fit carried, else judged here from its chi-squared."""
+    stored = result.get("verdict")
+    if isinstance(stored, Mapping) and stored.get("message"):
+        return stored
+    chi2 = _finite(result.get("chi2")) if result.get("weighting") == "dr" else None
+    n_thick = sum(1 for p in params if p.get("vary") and not p.get("tie")
+                  and str(p.get("name", "")).endswith(".thickness"))
+    return fit_verdict(chi2=chi2, n_points=int(result.get("n_points") or 0),
+                       n_free=int(result.get("n_free") or 0), thickness_free=n_thick)
+
+
 def _refl_status(p: Mapping[str, Any]) -> str:
     if p.get("tie"):
         return f"tied to {p['tie']}"
@@ -128,7 +154,8 @@ def from_refl_fit(
     none: a fixed or tied parameter, one that ended on a bound, or one the
     data do not determine), a stats line (the objective under its honest
     label, points, free parameters, convergence) and one line per warning.
-    Fitted curves, if present, are ignored.
+    Saved curves (``result["curves"]``: channels with q, r, model, residual, dr and the
+    SLD profiles) become the picture: data with error bars and fit, residual, SLD profile.
 
     With a DREAM posterior summary in ``result["posterior"]`` (the shape of
     ``calc.refl_dream.sample_reflectivity``'s parameters and convergence, as a
@@ -147,13 +174,14 @@ def from_refl_fit(
     post = posterior if isinstance(posterior, Mapping) else None
     by_name = {str(q.get("name")): q for q in (post or {}).get("parameters") or []
                if isinstance(q, Mapping)}
-    columns = ["Parameter", "Value", "± stderr"]
+    columns = ["Parameter", "Value", "Unit", "± stderr"]
     if post is not None:
         columns += ["68% interval", "95% interval"]
     rows = []
     for p in params:
         err = _finite(p.get("stderr"))
-        row = [p.get("name", ""), _finite(p.get("value")), _NONE if err is None else err]
+        row = [p.get("name", ""), _finite(p.get("value")), _refl_unit(str(p.get("name", ""))),
+               _NONE if err is None else err]
         if post is not None:
             q = by_name.get(str(p.get("name")), {})
             row += [_interval_text(q.get("interval68")), _interval_text(q.get("interval95"))]
@@ -161,12 +189,18 @@ def from_refl_fit(
     label, key = _REFL_OBJECTIVE[weighting]
     value = _finite(result.get(key))
     shown = _NONE if value is None else format(value, ".6g")
-    converged = "yes" if result.get("success") else "no"
+    stopped = "yes" if result.get("success") else "no"
+    # "converged" read as "good": the optimiser stopping says nothing about whether the model
+    # describes the data, which is the verdict (calc.refl_fit_verdict), said first and in full.
     stats = (
         f"{label} = {shown} · points = {result.get('n_points')} · "
-        f"free parameters = {result.get('n_free')} · converged: {converged}"
+        f"free parameters = {result.get('n_free')} · optimizer stopped normally: {stopped}"
     )
-    blocks: list[dict[str, Any]] = [
+    verdict = _refl_verdict(result, params)
+    blocks: list[dict[str, Any]] = [text_block(f"Verdict: {verdict['message']}")]
+    if verdict.get("advice"):
+        blocks.append(text_block(f"Advice: {verdict['advice']}"))
+    blocks += [
         table_block([*columns, "Status"], rows, caption="Fitted parameters"),
         text_block(stats),
     ]
@@ -175,6 +209,9 @@ def from_refl_fit(
     blocks.extend(text_block(f"Warning: {w}") for w in result.get("warnings") or [])
     if post is not None:
         blocks.extend(_posterior_notes(post))
+    curves = result.get("curves")
+    if isinstance(curves, Mapping):  # the fit's picture: data and fit, residual, SLD profile
+        blocks.extend(refl_fit_figure_blocks(curves, str(weighting)))
     return ReportSheet(
         title=title,
         sections=(section("Fit results", blocks),),
