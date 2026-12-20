@@ -77,7 +77,10 @@ def _interp_crossing(x: NDArray[np.float64], y: NDArray[np.float64], target_y: f
 def _gap(x: NDArray[np.float64], i0: int, i1: int) -> float:
     if i1 - i0 > 1:  # a reading exactly on the target: the crossing is measured, not interpolated
         return 0.0
-    return float(abs(x[i1] - x[i0]))
+    # Field readback jitter can put the chosen pair close together by chance: the typical
+    # spacing around the crossing says how well the field is known there.
+    near = np.abs(np.diff(x[max(0, i0 - 4) : i1 + 5]))
+    return float(max(abs(x[i1] - x[i0]), np.median(near)))
 
 
 @dataclass(frozen=True)
@@ -93,7 +96,7 @@ class CrossingChoice:
     others: tuple[float, ...]
     #: every crossing was noise-like; the steepest single step was used
     fell_back: bool = False
-    #: field (x) distance between the two readings the chosen crossing lies between
+    #: field (x) distance between readings at the chosen crossing (0: read exactly on it)
     spacing: float = float("nan")
 
 

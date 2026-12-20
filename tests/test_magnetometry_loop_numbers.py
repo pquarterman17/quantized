@@ -69,6 +69,22 @@ def test_field_readback_jitter_does_not_cut_the_branch(jitter: float) -> None:
         assert not any("No M=0 crossing" in w for w in r["warnings"])
 
 
+@pytest.mark.parametrize("jitter", [1.0, 2.0, 4.0])
+def test_jitter_larger_than_the_field_step_keeps_both_branches(jitter: float) -> None:
+    """A 1 Oe step read back with 1 to 4 Oe of jitter: no single run is longer than the jitter."""
+    h, m = loop(hc=20.0, w=30.0, hmax=1000.0, step=1.0)
+    for seed in range(5):
+        r = hysteresis_analysis(h + np.random.default_rng(seed).normal(0, jitter, h.size), m)
+        assert r["HcMean"] == pytest.approx(20.0, abs=4.0), r["warnings"]
+
+
+def test_jitter_as_large_as_a_coarse_step_is_said() -> None:
+    h, m = loop(hc=20.0, w=30.0, hmax=1000.0, step=20.0)
+    for seed in range(5):
+        r = hysteresis_analysis(h + np.random.default_rng(seed).normal(0, 20.0, h.size), m)
+        assert any("only known to" in w for w in r["warnings"]), r["warnings"]
+
+
 def test_real_reversals_still_split() -> None:
     h = np.concatenate([np.arange(-5000, 3000, 50.0), np.arange(3000, 1000, -50.0),
                         np.arange(1000, 5000, 50.0), np.arange(5000, -5001, -50.0)])
@@ -79,13 +95,13 @@ def test_real_reversals_still_split() -> None:
 def test_coarse_field_step_is_said_with_unit_and_carried_as_uncertainty() -> None:
     h, m = loop(hc=20.0, w=30.0, step=100.0)
     r = hysteresis_analysis(h, m, field_unit="Oe")
-    assert any("two readings 100 Oe apart" in w for w in r["warnings"])
+    assert any("about 100 Oe apart" in w for w in r["warnings"])
     assert r["HcUncertainty"] == pytest.approx(50.0)
 
 
 def test_fine_field_step_has_no_resolution_note() -> None:
     r = hysteresis_analysis(*loop(step=5.0, w=100.0))
-    assert not any("interpolated between" in w for w in r["warnings"])
+    assert not any("only known to" in w for w in r["warnings"])
 
 
 SLOPES = [(4e-8, "too high"), (1e-8, "too high"), (-1e-8, "too low")]

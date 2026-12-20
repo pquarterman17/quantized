@@ -6,10 +6,11 @@ readback that jitters by a few Oe (a magnet settling, a Hall probe at low field)
 cut a branch into pieces: the longest piece then stopped short of M = 0 and the
 loop reported "No M=0 crossing" on a branch that does cross it.
 
-A run whose whole travel is within the size of the readback jitter (three times the
-median field step, between 1 % and 5 % of the field range) is not a reversal of the
-sweep. Such a run is joined to its neighbours. A real reversal (a minor loop, the
-turn at either field end) is far larger than that and still splits.
+The sweep has turned only once the field has come back from its extreme by more than
+the size of the readback jitter (six median field steps, between 1 % and 5 % of the
+field range). Measuring from the extreme, not run by run, also works when the jitter
+is larger than the step, where no single run is longer than the jitter. A real reversal
+(a minor loop, the turn at either field end) is far larger than that and still splits.
 """
 
 from __future__ import annotations
@@ -21,8 +22,8 @@ from numpy.typing import NDArray
 
 __all__ = ["Branches", "reversal_tolerance", "split_runs", "split_branches"]
 
-#: A run no longer than this many median field steps is jitter, not a sweep.
-_JITTER_STEPS = 3.0
+#: Coming back by no more than this many median field steps is jitter, not a turn.
+_JITTER_STEPS = 6.0
 #: ... and never less than this share of the field range ...
 _JITTER_SPAN = 0.01
 #: ... nor more than this, so a coarsely stepped loop does not lose its real turns.
@@ -30,7 +31,7 @@ _JITTER_CAP = 0.05
 
 
 def reversal_tolerance(h: NDArray[np.float64]) -> float:
-    """Field travel below which a run is readback jitter and not a reversal."""
+    """Field travel back from an extreme below which it is readback jitter and not a turn."""
     if h.size < 3:
         return 0.0
     step = np.abs(np.diff(h))
@@ -46,7 +47,7 @@ def _travel(h: NDArray[np.float64], a: int, b: int) -> float:
 
 
 def split_runs(h: NDArray[np.float64]) -> list[tuple[int, int]]:
-    """Runs ``[start, stop)`` of one field direction, jitter joined into its neighbours.
+    """Runs ``[start, stop)`` of one field direction; readback jitter does not start a run.
 
     The cut sits at the extreme itself (it starts the next run), as it always did, so a
     loop with a clean sweep is cut exactly where it was.
@@ -62,18 +63,23 @@ def split_runs(h: NDArray[np.float64]) -> list[tuple[int, int]]:
     tol = reversal_tolerance(h)
     if tol <= 0 or len(runs) < 3:
         return runs
-    out: list[tuple[int, int]] = []
-    for a, b in runs:
-        if out:
-            pa, pb = out[-1]
-            tiny = abs(_travel(h, a, b)) < tol
-            prev_tiny = abs(_travel(h, pa, pb)) < tol
-            same = _travel(h, pa, pb) * _travel(h, a, b) > 0
-            if tiny or prev_tiny or same:
-                out[-1] = (pa, b)
-                continue
-        out.append((a, b))
-    return out
+    turns = [0]
+    direction = 0
+    lo = hi = 0  # rows of the lowest and highest field since the last turn
+    for k in range(1, n):
+        if h[k] >= h[hi]:
+            hi = k
+        if h[k] < h[lo]:
+            lo = k
+        if direction >= 0 and h[hi] - h[k] >= tol:
+            if direction > 0:
+                turns.append(hi)
+            direction, lo = -1, k
+        elif direction <= 0 and h[k] - h[lo] >= tol:
+            if direction < 0:
+                turns.append(lo)
+            direction, hi = 1, k
+    return list(zip(turns, [*turns[1:], n], strict=True))
 
 
 @dataclass(frozen=True)

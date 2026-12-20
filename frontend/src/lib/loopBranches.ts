@@ -1,6 +1,6 @@
 // Does a hysteresis loop's field sweep hold both branches? The same split the backend makes
 // (`calc.magnetometry_branches`): the sweep direction of each step, a segment per
-// run of one direction (field readback jitter joined into its neighbours), the segment with the widest field span becoming that branch, and a
+// run of one direction (field readback jitter does not start one), the segment with the widest field span becoming that branch, and a
 // leading ascending run that starts near zero field being the virgin curve rather than a branch.
 // Coercivity and remanence are read off the two branches, so a subset range that leaves only
 // one is refused with the reason (never guessed). Pure: no store, no React.
@@ -10,7 +10,7 @@ export interface LoopBranches {
   descending: boolean;
 }
 
-/** Field travel below which a run is readback jitter and not a reversal: three median field steps, between 1 % and
+/** Field travel back from an extreme below which it is readback jitter and not a turn: six median field steps, between 1 % and
  *  5 % of the range (twin of `calc.magnetometry_branches.reversal_tolerance`). */
 export function reversalTolerance(h: readonly number[]): number {
   if (h.length < 3) return 0;
@@ -19,12 +19,12 @@ export function reversalTolerance(h: readonly number[]): number {
   const mid = steps.length >> 1;
   const median = steps.length % 2 ? steps[mid] : (steps[mid - 1] + steps[mid]) / 2;
   const span = Math.max(...h) - Math.min(...h);
-  return Math.min(Math.max(3 * median, 0.01 * span), 0.05 * span);
+  return Math.min(Math.max(6 * median, 0.01 * span), 0.05 * span);
 }
 
 const travel = (h: readonly number[], a: number, b: number): number => (b - a >= 2 ? h[b - 1] - h[a] : 0);
 
-/** The runs `[start, stop)` of one field direction; jitter is joined into its neighbours (twin of `split_runs`). */
+/** The runs `[start, stop)` of one field direction; readback jitter does not start one (twin of `split_runs`). */
 export function splitRuns(h: readonly number[]): [number, number][] {
   const n = h.length;
   if (n < 2) return [[0, n]];
@@ -36,19 +36,22 @@ export function splitRuns(h: readonly number[]): [number, number][] {
   const runs = bounds.slice(1).map((stop, k): [number, number] => [bounds[k], stop]);
   const tol = reversalTolerance(h);
   if (tol <= 0 || runs.length < 3) return runs;
-  const out: [number, number][] = [];
-  for (const [a, b] of runs) {
-    const prev = out[out.length - 1];
-    if (prev) {
-      const own = travel(h, a, b), before = travel(h, prev[0], prev[1]);
-      if (Math.abs(own) < tol || Math.abs(before) < tol || own * before > 0) {
-        prev[1] = b;
-        continue;
-      }
+  const turns = [0];
+  let direction = 0, lo = 0, hi = 0; // rows of the lowest and highest field since the last turn
+  for (let k = 1; k < n; k++) {
+    if (h[k] >= h[hi]) hi = k;
+    if (h[k] < h[lo]) lo = k;
+    if (direction >= 0 && h[hi] - h[k] >= tol) {
+      if (direction > 0) turns.push(hi);
+      direction = -1;
+      lo = k;
+    } else if (direction <= 0 && h[k] - h[lo] >= tol) {
+      if (direction < 0) turns.push(lo);
+      direction = 1;
+      hi = k;
     }
-    out.push([a, b]);
   }
-  return out;
+  return turns.map((start, k): [number, number] => [start, turns[k + 1] ?? n]);
 }
 
 /** The branches a field sweep `h` (finite values, in sweep order) contains. */

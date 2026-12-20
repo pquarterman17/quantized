@@ -47,7 +47,7 @@ def resolution_notes(
     notes: list[str] = []
     if wide > 0 and hc_half > 0 and err > 0.25 * hc_half:
         notes.append(
-            f"Hc is interpolated between two readings {_g(wide)}{unit_s} apart, "
-            f"so it is only known to about {_g(err)}{unit_s} ({err / hc_half * 100:.0f}% of Hc)."
+            f"The field readings at the crossing are about {_g(wide)}{unit_s} apart, "
+            f"so Hc is only known to about {_g(err)}{unit_s} ({err / hc_half * 100:.0f}% of Hc)."
         )
     return err, notes
