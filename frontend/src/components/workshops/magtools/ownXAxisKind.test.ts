@@ -41,8 +41,9 @@ describe("curieWeissProblem validates the fitted Y's own X", () => {
 
 describe("ownXChannels", () => {
   it("names the Y's own X column and index", () => {
-    expect(ownXChannels(sheet(), null, [2], null)).toEqual({ xLabel: "Temperature", yLabel: "M2", xIndex: 1, yIndex: 2 });
-    expect(ownXChannels(sheet(), null, [0], null)).toEqual({ xLabel: null, yLabel: "M1", xIndex: null, yIndex: 0 });
+    // toMatchObject: the channels also carry the recorded units and the source sheet (lib/channelBind.ts compares them).
+    expect(ownXChannels(sheet(), null, [2], null)).toMatchObject({ xLabel: "Temperature", yLabel: "M2", xIndex: 1, yIndex: 2 });
+    expect(ownXChannels(sheet(), null, [0], null)).toMatchObject({ xLabel: null, yLabel: "M1", xIndex: null, yIndex: 0 });
   });
 });
 

@@ -10,6 +10,7 @@
 //     lacking either column is listed as missing, never silently rebound to
 //     another column (the fail-closed rule the Origin bindings follow).
 
+import { bindColumn, xOf, xRefusal } from "../../../lib/columnMatch";
 import { dropGapRows, restoreGapRows, type FinitePairs } from "../../../lib/api/finitePairs";
 import type { GlobalFitResult } from "../../../lib/api/globalFit";
 import type { FitRangeInput } from "../../../lib/analysisRangeRule";
@@ -56,16 +57,21 @@ export function datasetMembers(
   xKey: number | null,
   yKey: number,
 ): { members: GlobalMember[]; missing: string[] } {
-  const xLabel = xKey == null ? null : active.data.labels[xKey];
-  const yLabel = active.data.labels[yKey];
   const members: GlobalMember[] = [];
   const missing: string[] = [];
+  const want = (k: number) => ({ name: active.data.labels[k] ?? "", unit: (active.data.units[k] ?? "").trim() });
   for (const ds of datasets) {
-    const own = ds.id === active.id;
-    const yi = own ? yKey : ds.data.labels.indexOf(yLabel ?? "");
-    const xi = own || xLabel == null ? xKey : ds.data.labels.indexOf(xLabel);
-    if (yi < 0 || (xi != null && xi < 0)) missing.push(ds.name);
-    else members.push({ datasetId: ds.id, xKey: xi, yKey: yi, label: ds.name });
+    if (ds.id === active.id) {
+      members.push({ datasetId: ds.id, xKey, yKey, label: ds.name });
+      continue;
+    }
+    // The active sheet's plotted X / Y found BY NAME AND UNIT (lib/columnMatch.ts, as every multi-sheet path): a
+    // sheet with the column missing, doubled or in another unit is listed with the reason, never silently rebound.
+    const y = bindColumn(want(yKey), ds.data, "name", yKey);
+    const x = xKey == null ? null : bindColumn(want(xKey), ds.data, "name", xKey);
+    const why = "refusal" in y ? y.refusal : x && "refusal" in x ? x.refusal : xKey == null ? xRefusal(xOf(active), xOf(ds), "name") : null;
+    if (why) missing.push(`${ds.name} (${why})`);
+    else members.push({ datasetId: ds.id, xKey: x && "col" in x ? x.col : null, yKey: (y as { col: number }).col, label: ds.name });
   }
   return { members, missing };
 }

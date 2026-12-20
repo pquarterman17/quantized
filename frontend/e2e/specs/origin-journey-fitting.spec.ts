@@ -104,11 +104,11 @@ test.describe("Origin journey: fitting and peaks", () => {
     await expect(page.locator(".qzk-stage .qzk-legend").first()).toContainText("95% confidence band");
   });
 
-  test("batch fit of three worksheets", async ({ page }) => {
+  test("batch fit of three matching worksheets; one of another quantity is refused with the reason", async ({ page }) => {
     test.setTimeout(60_000);
     await gotoApp(page);
     const library = page.locator(".qzk-library");
-    for (const [i, f] of ["dataset-a.csv", "dataset-b.csv", "linear-ramp.csv"].entries()) {
+    for (const [i, f] of ["linear-ramp.csv", "dataset-a.csv", "dataset-b.csv", "dataset-c.csv"].entries()) {
       await dropFileOnto(page, library, fixturePath(f));
       await waitForDatasetCount(page, i + 1);
     }
@@ -116,24 +116,27 @@ test.describe("Origin journey: fitting and peaks", () => {
     await rows.nth(0).click();
     await rows.nth(1).click({ modifiers: ["Control"] });
     await rows.nth(2).click({ modifiers: ["Control"] });
+    await rows.nth(3).click({ modifiers: ["Control"] });
     await runPaletteCommand(page, "Curve fit…");
     const panel = curveFit(page);
     await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Linear" });
     // Batch lives under the Advanced tab (UX-F).
     await panel.getByRole("tab", { name: "Advanced" }).click();
-    const toggle = panel.getByRole("button", { name: /Batch · 3 worksheets/ });
+    const toggle = panel.getByRole("button", { name: /Batch · 4 worksheets/ });
     await toggle.scrollIntoViewIfNeeded();
     // A multi-worksheet launch opens the batch already expanded (UX9-C).
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     const batch = panel.locator(".qzk-analysis-batch");
     await batch.getByRole("button", { name: "Run Curve Fit (Linear) batch" }).click();
-    // Every worksheet reaches a final status; none fails.
-    for (const name of ["dataset-a.csv", "dataset-b.csv", "linear-ramp.csv"]) {
+    // Every worksheet with the plotted column is fitted.
+    for (const name of ["dataset-a.csv", "dataset-b.csv", "dataset-c.csv"]) {
       await expect(batch.getByRole("row", { name: new RegExp(name.replace(".", "\\.")) })).toContainText("Completed", {
         timeout: 20_000,
       });
     }
-    await expect(batch.getByText(/Failed|Error/)).toHaveCount(0);
+    // The ramp holds "Signal (V)", not "Value (a.u.)": never fitted by its position, and the row says why.
+    await expect(batch.getByRole("row", { name: /linear-ramp\.csv/ })).toContainText("Failed");
+    await expect(batch.getByText(/needs Value \(a\.u\.\); this sheet has Time \(s\), Signal \(V\)/).first()).toBeVisible();
   });
 
   test("Peak analyzer wizard fits the two peaks (pseudo-Voigt, a 2θ scan's default)", async ({ page }) => {

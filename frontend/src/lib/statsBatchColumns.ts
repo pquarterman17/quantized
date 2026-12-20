@@ -34,6 +34,26 @@ export function columnByName(data: DataStruct, name: string): number {
   return matches[0]!;
 }
 
+/** The unit of the column named `name` in `data` ("" when it has none or the name does not resolve). */
+export function unitOfColumn(data: DataStruct, name: string): string {
+  try {
+    const index = columnByName(data, name);
+    return index < 0 ? String(data.metadata?.["x_column_unit"] ?? "").trim() : (data.units[index] ?? "").trim();
+  } catch {
+    return "";
+  }
+}
+
+/** `columnByName`, and the column's unit must be `unit` (the panel's column unit): the batch table shows N, mean,
+ *  bounds ... with no unit beside them, so a kcts worksheet next to a cts one would be read as the same scale. Units
+ *  are never converted; a unit one side does not state cannot disagree. */
+export function columnByNameUnit(data: DataStruct, name: string, unit: string): number {
+  const index = columnByName(data, name);
+  const have = unitOfColumn(data, name);
+  if (unit.trim() && have && have !== unit.trim()) throw new Error(`needs ${name} (${unit.trim()}); this sheet has ${name} (${have})`);
+  return index;
+}
+
 /** Column values as numbers; index -1 reads the X axis. */
 export function columnValues(data: DataStruct, index: number): number[] {
   return index < 0 ? data.time : data.values.map((row) => row[index]!);

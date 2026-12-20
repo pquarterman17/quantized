@@ -124,11 +124,11 @@ describe("CurveFitBatchSection - weights by channel", () => {
     expect(vi.mocked(fitModel)).not.toHaveBeenCalled();
     const bodies = fitBodies();
     expect(bodies).toHaveLength(2);
-    // The sigma column is the first worksheet's own (the selection carries
-    // errKeys per worksheet); the second runs unweighted, with no weights at all.
+    // The sigma column is the first worksheet's; the second worksheet's own column of the same name (and unit)
+    // is bound to it by name (lib/analysisSelectionBind.ts), so both name it and neither posts dy.
     expect(bodies[0]).toMatchObject({ dy_channel: 1, rows: [[0, 2], [3, 2]] });
     expect(bodies[0]).not.toHaveProperty("dy");
-    expect(bodies[1]).not.toHaveProperty("dy_channel");
+    expect(bodies[1]).toMatchObject({ dy_channel: 1 });
     expect(bodies[1]).not.toHaveProperty("dy");
   });
 });
