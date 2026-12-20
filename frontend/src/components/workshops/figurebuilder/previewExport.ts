@@ -106,7 +106,7 @@ export async function exportPreviewFigure(deps: PreviewExportDeps): Promise<void
               defaultLineWidth: useApp.getState().defaultLineWidth, staleFits: useApp.getState().staleFits, onDroppedOverlays,
             }), deps.tickHints);
             // An x-break row or a facet grid draws each layer on its own panel and names the ones it leaves out (lib/layerPanels).
-            const paneled = withPanelLayers(built, document.plot.view.layers);
+            const paneled = withPanelLayers(built, document.plot.view.layers, useApp.getState().datasets);
             if (paneled.note) onLeftOut(`— ${paneled.note}`);
             return paneled.spec;
           }),

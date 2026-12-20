@@ -64,7 +64,7 @@
 
 import "uplot/dist/uPlot.min.css";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { Composition } from "../../lib/composition";
@@ -72,7 +72,6 @@ import { breakPanelsOf, facetPanelsOf, spatialPanelsOf } from "../../lib/composi
 import { plainTextStyles } from "../../lib/facetTextRefusal";
 import { usePublishDockClearance } from "./useDockClearance";
 import FacetRefusalNote, { facetGridRefusal, NOTE_STRIP, withNoteStrip, withTitleBand } from "./FacetRefusalNote";
-import { LAYER_NOTE_STRIP } from "./layerNoteStrip";
 import { runExportSpatialPageCommand } from "../../lib/exportPageCommand";
 import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
 import { droppedRows } from "../../lib/rowstate";
@@ -253,13 +252,11 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const { inkColor, isDark: isDarkBg } = resolvePlotBg();
   const isBreak = !!breakPanelsOf(composition);
   // The plot's layers on their panels (Stage/PanelLayers): the note of what the view leaves out reserves a strip under the panels.
-  const hasMarks = useApp((s) => s.layers.length + s.annotations.length + s.shapes.length + s.regionShades.length > 0);
   const [layerNote, setLayerNote] = useState<string | null>(null);
-  const readPlots = useCallback(() => plots.current, [plots]);
 
   return (
     <div className="qzk-stage" onDoubleClick={spatialWin?.onDoubleClick}>
-      <div ref={hostRef} style={withTitleBand(layerNote ? { ...hostStyle, bottom: 8 + LAYER_NOTE_STRIP + (textNote ? NOTE_STRIP : 0) } : withNoteStrip(hostStyle, textNote), (isBreak || facetGrid) && plotTitle.trim() ? titleBandPx(titleFont) : 0)} />
+      <div ref={hostRef} style={withTitleBand(layerNote ? { ...hostStyle, bottom: 8 + NOTE_STRIP * (textNote ? 2.5 : 1.5) } : withNoteStrip(hostStyle, textNote), (isBreak || facetGrid) && plotTitle.trim() ? titleBandPx(titleFont) : 0)} />
       {((isBreak || facetGrid) && plotTitle.trim()) || (showLegend && (isBreak || facetGrid)) ? (
         <PanelFigureText hostRef={hostRef} composition={drawn} isDarkBg={isDarkBg} inkColor={inkColor} />
       ) : null}
@@ -279,7 +276,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
           )
         : null}
       <FacetRefusalNote note={textNote} />
-      {hasMarks && <PanelLayers plots={readPlots} composition={spatialWin?.composition ?? drawn} facetCount={encodedFacets?.panels.length} onNote={setLayerNote} />}
+      <PanelLayers plots={plots} composition={spatialWin?.composition ?? drawn} facetCount={encodedFacets?.panels.length} onNote={setLayerNote} />
       {spatialWin && <PanelRowChips windows={spatialWin.windows} lifted={!!rowRange} panelSheet={(i) => datasets.find((d) => d.id === spatialPanels?.[i]?.datasetId)} />}
       <PlotRowRangeChip alt note={otherSheets ? "panels of other sheets draw every row" : undefined} />
       {statCells.map((c) => {

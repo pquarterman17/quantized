@@ -10,8 +10,8 @@
 import { useState } from "react";
 
 import { DEFAULT_WANT, fitToCaps, TABLE_LIMIT, type FitTableWant } from "../../../lib/fitTableLayer";
-import type { TableOwner } from "../../../lib/tableOwners";
-import { addFitTableLayer, lastFitTable, noteTableOwner } from "../../../store/fitTableAdd";
+import type { TableOwner } from "../../../lib/graphLayersSanitize";
+import { addFitTableLayer, lastFitTable, tableOwnerFor } from "../../../store/fitTableAdd";
 import { layersOf, patchLayer } from "../../../store/graphLayerEdit";
 import { beginFitTableDrag, endFitTableDrag, focusedPlotArea } from "../../Stage/fitTableDrag";
 import { useApp } from "../../../store/useApp";
@@ -60,8 +60,9 @@ export default function FitTableControls({ sourceKey, build, stats = ["r2", "chi
     }
     const { rows, note } = cells();
     lastFitTable.set(sourceKey, { ...prior, rows: JSON.stringify(rows) });
-    patchLayer(prior.layerId, { rows }, "update fit results table", prior.windowId);
-    noteTableOwner(sourceKey, prior.layerId, owner); // the new fit may be of another channel
+    // the new fit may be of another channel: the owner follows it (cleared when it names none)
+    const made = tableOwnerFor(sourceKey, owner);
+    patchLayer(prior.layerId, { rows, curves: made ? [{ datasetId: made.datasetId, xKey: null, yKey: made.yKey, label: "" }] : undefined }, "update fit results table", prior.windowId);
     setStatus(`updated the results table on the graph${note}`);
   };
 

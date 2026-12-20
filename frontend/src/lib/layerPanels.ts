@@ -5,8 +5,8 @@
 // left out with a reason. The screen (`Stage/PanelLayers`) and the vector export
 // (`lib/layerPanelsSpec`, `lib/stackPageExport`) both read this plan, so they cannot disagree.
 //
-//   - A results table belongs to the panel that holds the fit curve it was made for (its recorded
-//     owner, lib/tableOwners): the stack's panel of that channel, a page's panel of that dataset and
+//   - A results table belongs to the panel that holds the fit curve it was made for (its saved `owner`; for
+//     a table without one, the one saved fit whose values its cells print, lib/tableOwnerInfer): the stack's panel of that channel, a page's panel of that dataset and
 //     channel. Its `at` is then a fraction of THAT panel's frame, exactly as the single plot's is of
 //     the plot's: an app-placed table finds its clear spot or goes beside the panel, a table the user
 //     placed keeps its place. An x-break row has one fitted series across every segment: its table
@@ -22,8 +22,9 @@
 //     A page whose panels sit at free page positions has no such division: its insets and images are
 //     left out.
 
-import type { GraphLayer, LayerAt } from "./graphLayersSanitize";
-import { tableOwnerOf, type TableOwner } from "./tableOwners";
+import type { GraphLayer, LayerAt, TableOwner } from "./graphLayersSanitize";
+import { inferTableOwner } from "./tableOwnerInfer";
+import type { Dataset } from "./types";
 
 export type ViewPanels =
   | { kind: "stack"; datasetId: string; channels: readonly number[] }
@@ -86,11 +87,17 @@ function cellOf(view: ViewPanels, i: number): LayerAt | null {
 const countOf = (view: ViewPanels): number =>
   view.kind === "stack" ? view.channels.length : view.kind === "grid" ? view.panels.length : view.count;
 
+/** The curve a table says it was made for (its one saved curve), when its column is still there. */
+export function savedOwner(layer: GraphLayer): TableOwner | undefined {
+  const c = layer.kind === "table" ? layer.curves?.[0] : undefined;
+  return c && c.datasetId && c.yKey >= 0 ? { datasetId: c.datasetId, yKey: c.yKey } : undefined;
+}
+
 /** The panel that holds the fit curve of `owner`, or why it is unknown. */
 function tablePanel(view: ViewPanels, owner: TableOwner | undefined): { panel: number } | { why: string } {
   if (view.kind === "break") return { panel: view.count - 1 };
   if (view.kind === "facet") return { why: "no panel of a facet grid holds the fitted curve" };
-  if (!owner) return { why: "it is not linked to a fit in this session, so its panel is unknown" };
+  if (!owner) return { why: "its fit is not recorded, so its panel is unknown" };
   if (view.kind === "stack") {
     const i = owner.datasetId === view.datasetId ? view.channels.indexOf(owner.yKey) : -1;
     return i >= 0 ? { panel: i } : { why: "the fitted curve is not one of the plotted channels" };
@@ -108,13 +115,13 @@ function inCell(at: LayerAt, cell: LayerAt): LayerAt | null {
 }
 
 /** Every layer's panel (and place in it) in `view`, or why it is left out. Input order is kept. */
-export function planLayers(layers: readonly GraphLayer[], view: ViewPanels): LayerPlan {
+export function planLayers(layers: readonly GraphLayer[], view: ViewPanels, datasets: readonly Dataset[] = []): LayerPlan {
   const plan: LayerPlan = { placed: [], leftOut: [] };
   const n = countOf(view);
   layers.forEach((layer, index) => {
     if (n === 0) return void plan.leftOut.push({ index, layer, why: "there is no panel to put it on" });
     if (layer.kind === "table") {
-      const found = tablePanel(view, tableOwnerOf(layer.id));
+      const found = tablePanel(view, savedOwner(layer) ?? inferTableOwner(layer, datasets));
       if ("why" in found) plan.leftOut.push({ index, layer, why: found.why });
       else plan.placed.push({ index, panel: found.panel, layer });
       return;

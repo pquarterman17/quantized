@@ -193,7 +193,7 @@ export function buildStageFigureSpec(
     : placeAnalysisOverlays(spec, ds, view, sources, { screen: st.excludedDisplay === "grey", wire: Boolean(o.greyExcluded) });
   extra.onDroppedOverlays?.(placed.dropped);
   // An x-break row or a facet grid draws each layer on its own panel, and says which ones it leaves out (lib/layerPanels).
-  const paneled = withPanelLayers(withLiveLegendCorner(placed.spec), view.layers); // an "auto" legend where the screen put it
+  const paneled = withPanelLayers(withLiveLegendCorner(placed.spec), view.layers, st.datasets); // an "auto" legend where the screen put it
   if (paneled.note) extra.onLeftOut?.(paneled.note);
   const overlaid = paneled.spec;
   return extra.transparent === undefined ? overlaid : { ...overlaid, transparent: extra.transparent };

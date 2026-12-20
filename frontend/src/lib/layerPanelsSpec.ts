@@ -51,7 +51,7 @@ export function breakSpans(x: readonly number[], breaks: readonly (readonly [num
 }
 
 /** `layers` is the plot's layer list the request's wire was made from (same order). A wire that no longer matches it is dropped whole. */
-export function withPanelLayers(spec: FigureSpec, layers: unknown): { spec: FigureSpec; note: string | null } {
+export function withPanelLayers(spec: FigureSpec, layers: unknown, datasets: readonly Dataset[] = []): { spec: FigureSpec; note: string | null } {
   const view = flatViewPanels(spec);
   const wire = spec.overrides?.layers;
   if (!view) return { spec, note: null };
@@ -63,7 +63,7 @@ export function withPanelLayers(spec: FigureSpec, layers: unknown): { spec: Figu
     delete rest.layers;
     return { spec: { ...spec, overrides: rest }, note: "Not drawn in this view: the plot's layers (they changed while the figure was being made)." };
   }
-  const plan = planLayers(sane, view);
+  const plan = planLayers(sane, view, datasets);
   const next: LayerWire[] = plan.placed.map((p) => ({ ...wire[p.index]!, at: [...p.layer.at], panel: p.panel }) as LayerWire);
   const overrides = { ...spec.overrides };
   if (next.length) overrides.layers = next;
@@ -73,12 +73,12 @@ export function withPanelLayers(spec: FigureSpec, layers: unknown): { spec: Figu
 
 /** A stack's or page's per-panel wire lists: `lists[p]` are the layers on panel `p` (their `at` in that panel), in layer order. */
 export function panelLayers(
-  wire: readonly LayerWire[] | undefined, layers: readonly GraphLayer[], view: ViewPanels,
+  wire: readonly LayerWire[] | undefined, layers: readonly GraphLayer[], view: ViewPanels, datasets: readonly Dataset[] = [],
 ): { lists: LayerWire[][]; plan: LayerPlan | null } {
   const n = view.kind === "stack" ? view.channels.length : view.kind === "grid" ? view.panels.length : view.count;
   const lists: LayerWire[][] = Array.from({ length: n }, () => []);
   if (!wire?.length || wire.length !== layers.length) return { lists, plan: wire?.length ? { placed: [], leftOut: layers.map((layer, index) => ({ index, layer, why: "the plot's layers changed while the figure was being made" })) } : null };
-  const plan = planLayers(layers, view);
+  const plan = planLayers(layers, view, datasets);
   for (const p of plan.placed) lists[p.panel]!.push({ ...wire[p.index]!, at: [...p.layer.at] } as LayerWire);
   return { lists, plan };
 }
@@ -93,14 +93,14 @@ export function withPageLayers(
   const wire = layersWire(sane, datasets);
   if (!wire || spec.panels.length !== panels.length) return { spec, note: null };
   const view: ViewPanels = { kind: "grid", free, panels: panels.map((p) => ({ datasetId: p.datasetId, yKeys: p.stat ? [] : p.yKeys, row: p.row, col: p.col })) };
-  const planned = planLayers(sane, view);
+  const planned = planLayers(sane, view, datasets);
   const onStat = planned.placed.filter((p) => panels[p.panel]?.stat);
   const plan: LayerPlan = {
     placed: planned.placed.filter((p) => !panels[p.panel]?.stat),
     leftOut: [...planned.leftOut, ...onStat.map(({ index, layer }) => ({ index, layer, why: "a statistics panel draws no layers" }))],
   };
   // a page's panels sit at their own positions: the table stays in its panel, on the screen and in the file (never beside it)
-  const lists = panelLayers(wire, sane, view).lists.map((l, i) => (panels[i]?.stat ? [] : l.map((w) => (w.kind === "table" ? { ...w, inside: true as const } : w))));
+  const lists = panelLayers(wire, sane, view, datasets).lists.map((l, i) => (panels[i]?.stat ? [] : l.map((w) => (w.kind === "table" ? { ...w, inside: true as const } : w))));
   const next = spec.panels.map((p, i) => {
     const own = lists[i] ?? [];
     return own.length ? { ...p, figure: { ...p.figure, overrides: { ...p.figure.overrides, layers: own } } } : p;

@@ -2,7 +2,7 @@
 // facet grid and a page grid (lib/layerPanels): on the screen and in the figure request the table sits on the SAME panel with the SAME
 // text, every layer a view cannot place is left out on both sides and said (a note under the panels, a toast), no two layers or notes
 // meet, and switching views back and forth, undo and a saved session leave the layers as they were. The pictures are the app's own
-// request re-posted at 6 in and 3.5 in (never the Export button), saved under .claude/shots for a look.
+// request re-posted at 6 in and 3.5 in (never the Export button), saved in the test's output folder for a look.
 
 import { writeFileSync } from "node:fs";
 
@@ -16,7 +16,6 @@ test.beforeEach(async ({ page }) => {
   await classicLayout(page);
 });
 
-const SHOTS = "../.claude/shots";
 const AT = { inset: [0.5, 0.4, 0.22, 0.18], image: [0.7, 0.06, 0.1, 0.1] };
 
 /** What each view must do with the layers above (lib/layerPanels): the panel the table is on (null = left out) and the kinds drawn. */
@@ -45,9 +44,9 @@ for (const view of Object.keys(EXPECTED) as View[]) {
     await fitWithLayers(page, want.fixture, AT);
     await showView(page, view);
     const screen = await screenLayers(page);
-    await page.screenshot({ path: `${SHOTS}/u11-final-${view}-screen.png` });
+    await page.screenshot({ path: test.info().outputPath(`${view}-screen.png`) });
     const sent: ExportLayers = await exportRequest(page);
-    writeFileSync(`${SHOTS}/u11-final-${view}-request.json`, JSON.stringify({ path: sent.path, body: sent.body }));
+    writeFileSync(test.info().outputPath(`${view}-request.json`), JSON.stringify({ path: sent.path, body: sent.body }));
 
     // The same layers, on the same panel, with the same text, on both sides.
     expect(screen.boxes.map((b) => b.kind).sort(), "drawn on the screen").toEqual([...want.kinds].sort());
@@ -78,7 +77,7 @@ for (const view of Object.keys(EXPECTED) as View[]) {
       const { png, warnings } = await render(page, sent, w, h);
       expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
       expect(warnings.filter((m) => /could not be placed/.test(m))).toEqual([]);
-      writeFileSync(`${SHOTS}/u11-final-${view}-${tag}.png`, png);
+      writeFileSync(test.info().outputPath(`${view}-${tag}.png`), png);
     }
   });
 }
@@ -87,6 +86,8 @@ test("switching views back and forth, undo and a saved session leave the layers 
   test.setTimeout(150_000);
   await fitWithLayers(page, "three-channel.csv", AT);
   const before = await layersJson(page);
+  const saved = (JSON.parse(before) as { kind: string; curves?: { datasetId: string; yKey: number }[] }[]).find((l) => l.kind === "table");
+  expect(saved?.curves, "the table keeps the fit curve it was made for").toHaveLength(1);
   for (const v of ["stack", "breakx", "single", "grid", "single", "stack", "breaky", "single"] as View[]) {
     await showView(page, v);
     expect(await layersJson(page), `layers after ${v}`).toBe(before);
@@ -95,7 +96,7 @@ test("switching views back and forth, undo and a saved session leave the layers 
   await undo(page); // the view switch is one undo step: the layers do not move with it
   expect(await layersJson(page)).toBe(before);
 
-  // A saved session reopens with the same layers; its table has no recorded fit in the new session, so a stack leaves it out and says so.
+  // A saved session reopens with the same layers, and the table still knows its fit: a stack puts it on the same panel again.
   await expect.poll(() => page.evaluate(() => new Promise<boolean>((resolve) => {
     const req = indexedDB.open("qz.autosave", 1);
     req.onerror = () => resolve(false);
@@ -111,9 +112,24 @@ test("switching views back and forth, undo and a saved session leave the layers 
   await expect.poll(() => layersJson(page), { timeout: 15_000 }).toBe(before);
   await showView(page, "stack");
   const screen = await screenLayers(page);
-  expect(screen.boxes.map((b) => b.kind)).not.toContain("table");
-  expect(screen.note?.text).toMatch(/results table \(it is not linked to a fit in this session, so its panel is unknown\)/);
+  const table = screen.boxes.find((b) => b.kind === "table");
+  expect(table, "the reopened table is drawn on its panel").toBeDefined();
+  expect(panelOf(screen.panels, table!.box)).toBe(0);
   const sent = await exportRequest(page);
-  expect(sent.layers.map((l) => l.layer.kind)).not.toContain("table");
+  expect(sent.layers.find((l) => l.layer.kind === "table")?.panel).toBe(0);
   expect(await layersJson(page)).toBe(before);
+
+  // A file saved before layers carried an owner: the table is on its panel only when exactly one saved fit printed its values, else
+  // left out and said, the same on the screen and in the request.
+  await page.evaluate(() => {
+    const app = (window as unknown as { __qz: { useApp: { getState: () => { layers: Record<string, unknown>[] }; setState: (p: unknown) => void } } }).__qz.useApp;
+    app.setState({ layers: app.getState().layers.map((l) => (l.kind === "table" ? (({ curves: _c, ...rest }) => rest)(l as { curves?: unknown }) : l)) });
+  });
+  await showView(page, "breakx");
+  await showView(page, "stack");
+  const old = await screenLayers(page);
+  const oldSent = await exportRequest(page);
+  const drawn = old.boxes.some((b) => b.kind === "table");
+  expect(oldSent.layers.some((l) => l.layer.kind === "table")).toBe(drawn);
+  if (!drawn) expect(old.note?.text).toMatch(/results table \(its fit is not recorded, so its panel is unknown\)/);
 });

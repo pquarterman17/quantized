@@ -15,17 +15,10 @@ export function panelHostStyle(
   gap: number,
 ): CSSProperties {
   if (mode.spatial) return { position: "absolute", inset: 8 };
-  if (mode.breakMode) return { position: "absolute", inset: 8, right: ROOM, display: "flex", flexDirection: "row" };
+  const box = { position: "absolute", inset: 8, right: ROOM } as const; // the panels give the room a table beside them takes
+  if (mode.breakMode) return { ...box, display: "flex", flexDirection: "row" };
   if (mode.facet) {
-    return {
-      position: "absolute",
-      inset: 8,
-      right: ROOM,
-      display: "grid",
-      gap,
-      gridTemplateRows: `repeat(${facetGrid.rows}, 1fr)`,
-      gridTemplateColumns: `repeat(${facetGrid.cols}, 1fr)`,
-    };
+    return { ...box, display: "grid", gap, gridTemplateRows: `repeat(${facetGrid.rows}, 1fr)`, gridTemplateColumns: `repeat(${facetGrid.cols}, 1fr)` };
   }
-  return { position: "absolute", inset: 8, right: ROOM, display: "flex", flexDirection: "column", gap: 8 };
+  return { ...box, display: "flex", flexDirection: "column", gap: 8 };
 }

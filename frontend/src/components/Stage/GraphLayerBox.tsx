@@ -25,6 +25,7 @@ import { layerNoun, patchLayer, removeLayer } from "../../store/graphLayerEdit";
 import type { PlotBg } from "../../lib/plotview";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import "../../store/tableOwnerClear"; // a results table whose dataset goes loses its curve
 import InsetLayerPlot from "./InsetLayerPlot";
 import { isDeleteKey } from "../../lib/deleteKey";
 

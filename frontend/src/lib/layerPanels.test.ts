@@ -2,11 +2,20 @@
 // place in the list; the other kinds follow the rectangle; what has no panel is left out with a reason.
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { GraphLayer, LayerAt } from "./graphLayers";
+import type { GraphLayer, LayerAt, TableOwner } from "./graphLayers";
+import type { LinkedCurve } from "./types";
 import { leftOutNote, planLayers, type ViewPanels } from "./layerPanels";
-import { rememberTableOwner, resetTableOwners } from "./tableOwners";
 
-const table = (id: string, at: LayerAt = [0.6, 0.1, 0.3, 0.2], auto = true): GraphLayer => ({ id, kind: "table", at, rows: [["a", "b"]], header: true, ...(auto ? { auto: true as const } : {}) });
+/** Test stand-in for a table layer's saved `owner`: remember it by id, and the builders below put it on the layer. */
+const owned = new Map<string, TableOwner>();
+const rememberTableOwner = (id: string, o: TableOwner): void => void owned.set(id, o);
+const resetTableOwners = (): void => owned.clear();
+const ownerOf = (id: string): { curves?: LinkedCurve[] } => {
+  const o = owned.get(id);
+  return o ? { curves: [{ datasetId: o.datasetId, xKey: null, yKey: o.yKey, label: "" }] } : {};
+};
+
+const table = (id: string, at: LayerAt = [0.6, 0.1, 0.3, 0.2], auto = true): GraphLayer => ({ id, kind: "table", at, rows: [["a", "b"]], header: true, ...(auto ? { auto: true as const } : {}), ...ownerOf(id) });
 const inset = (id: string, at: LayerAt): GraphLayer => ({
   id, kind: "inset", at, curves: [], mark: "line",
   x: { lim: null, scale: "linear", label: "", step: null }, y: { lim: null, scale: "linear", label: "", step: null },
@@ -35,7 +44,7 @@ describe("a results table", () => {
   it("with no recorded owner is left out of a stack, never put on the first or last panel", () => {
     const plan = planLayers([table("t1")], stack);
     expect(plan.placed).toEqual([]);
-    expect(plan.leftOut[0]!.why).toMatch(/not linked to a fit/);
+    expect(plan.leftOut[0]!.why).toMatch(/fit is not recorded/);
   });
 
   it("whose curve is of another dataset or a channel the stack does not plot is left out", () => {

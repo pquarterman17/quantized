@@ -45,6 +45,14 @@ export interface ImageLayer extends LayerBase {
    *  (matplotlib cannot read SVG). Absent for a PNG/JPEG. */
   raster?: string;
 }
+/** The curve a results table was made for, as `{ datasetId, yKey }` (read off the table's `curves`, lib/layerPanels). */
+export interface TableOwner {
+  datasetId: string;
+  yKey: number;
+}
+/** What a results table was made for: its dataset and the Y channel (column index) that was fitted. A stacked or paneled view puts the
+ *  table on the panel that holds that curve (lib/layerPanels). Kept as the table's `curves` (one `LinkedCurve`), so the column edits
+ *  that re-point an inset's curves (lib/graphLayerRemap) re-point it too, and -1 means the column went. */
 export interface TableLayer extends LayerBase {
   kind: "table";
   rows: string[][];
@@ -52,6 +60,9 @@ export interface TableLayer extends LayerBase {
   header: boolean;
   /** The app chose this place (a fit's results table), not the user: the export may move it off the data. Any move or resize clears it. */
   auto?: true;
+  /** The fit curve the table was made for (a single Curve Fit's results): one curve; absent = not recorded (an older file, a global or batch table).
+   *  A release before it drops the key on open (safe-drop). */
+  curves?: LinkedCurve[];
 }
 export type GraphLayer = InsetLayer | ImageLayer | TableLayer;
 export type LayerKind = GraphLayer["kind"];
@@ -125,8 +136,8 @@ export function sanitizeLayer(v: unknown): GraphLayer | null {
   const kind = o.kind;
   if (kind !== "inset" && kind !== "image" && kind !== "table") return null;
   const at = clampLayerAt(o.at, DEFAULT_LAYER_AT[kind]);
+  const curves = Array.isArray(o.curves) ? o.curves.map(sanitizeCurve).filter((c): c is LinkedCurve => !!c) : [];
   if (kind === "inset") {
-    const curves = Array.isArray(o.curves) ? o.curves.map(sanitizeCurve).filter((c): c is LinkedCurve => !!c) : [];
     const mark: LayerMark = o.mark === "scatter" || o.mark === "linesymbol" ? o.mark : "line";
     return { id: o.id, kind, at, curves, x: sanitizeAxis(o.x), y: sanitizeAxis(o.y), mark };
   }
@@ -145,7 +156,7 @@ export function sanitizeLayer(v: unknown): GraphLayer | null {
         (Array.isArray(r) ? r : []).slice(0, MAX_TABLE_COLS).map((c) => (typeof c === "string" ? c : finite(c) ? String(c) : "")),
       )
     : [];
-  return { id: o.id, kind, at, rows: rows.length ? rows : [[""]], header: o.header !== false, ...(o.auto === true ? { auto: true as const } : {}) };
+  return { id: o.id, kind, at, rows: rows.length ? rows : [[""]], header: o.header !== false, ...(o.auto === true ? { auto: true as const } : {}), ...(curves.length ? { curves: curves.slice(0, 1) } : {}) };
 }
 
 /** A persisted layer list, validated; ids unique (a repeat is dropped). */

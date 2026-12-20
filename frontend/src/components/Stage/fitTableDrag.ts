@@ -4,7 +4,7 @@
 // label reads) and the last pointer point is kept, because the drop lands through the shared graph drop
 // (Stage/graphDrop), which is handed the data and not the event. The drop is registered with the graph drop only while the drag goes, so the layer code stays out of the startup bundle.
 
-import type { TableOwner } from "../../lib/tableOwners";
+import type { TableOwner } from "../../lib/graphLayersSanitize";
 import { addFitTableLayer } from "../../store/fitTableAdd";
 import { FIT_TABLE_DND } from "../Library/dnd";
 import { setFitTableDrop } from "./graphDrop";
@@ -14,7 +14,7 @@ export interface FitTableDrag {
   /** The cells now (chosen statistics, cut to the caps) and the note on a cut. */
   make: () => { rows: string[][]; note: string };
   data?: { x: readonly number[]; y: readonly number[] };
-  /** The curve the table was made for (lib/tableOwners). */
+  /** The curve the table was made for (lib/layerPanels). */
   owner?: TableOwner | null;
 }
 

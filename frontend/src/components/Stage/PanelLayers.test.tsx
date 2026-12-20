@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Composition } from "../../lib/composition";
 import type { GraphLayer } from "../../lib/graphLayers";
-import { resetTableOwners } from "../../lib/tableOwners";
 import { useApp } from "../../store/useApp";
 import PanelLayers from "./PanelLayers";
 
@@ -38,7 +37,7 @@ function mount(onNote = vi.fn()) {
     Object.defineProperty(over, "clientHeight", { value: f.height, configurable: true });
     return { over, root: cell.appendChild(document.createElement("div")), data: [[0, 1, 2], [1, 2, 3]], scales: { x: { min: 0, max: 2 } } } as unknown as uPlot;
   });
-  render(<PanelLayers plots={() => plots} composition={row} onNote={onNote} />, { container: stage });
+  render(<PanelLayers plots={{ current: plots }} composition={row} onNote={onNote} />, { container: stage });
   return { stage, onNote };
 }
 
@@ -46,7 +45,6 @@ const initial = useApp.getState();
 beforeEach(() => useApp.setState({ layers: [], annotations: [], shapes: [], regionShades: [], history: [], future: [], focusedWindowId: null }));
 afterEach(() => {
   useApp.setState({ layers: initial.layers, annotations: initial.annotations, shapes: initial.shapes, regionShades: initial.regionShades });
-  resetTableOwners();
   document.body.replaceChildren();
 });
 

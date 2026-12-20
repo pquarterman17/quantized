@@ -44,6 +44,8 @@ import type { Dataset, DefaultTrace, SeriesStyle } from "./types";
 export interface StackExportView {
   /** The dataset the panels' channels belong to (a results table's owner is matched against it, lib/layerPanels). */
   datasetId?: string;
+  /** The library (a table without a saved owner is matched to the one saved fit that printed it, lib/tableOwnerInfer). */
+  datasets?: readonly Dataset[];
   /** The plot's graph layers, in the order of the request's `overrides.layers` (lib/layerPanelsSpec). */
   layers?: readonly GraphLayer[];
   channels: readonly number[];
@@ -98,7 +100,7 @@ const viewPanels = (view: StackExportView) => ({ kind: "stack" as const, dataset
 
 /** The sentence naming what the stack leaves out (layers with no panel, notes, shapes, shaded regions), or null. */
 export function stackLeftOutNote(flat: FigureSpec, view: StackExportView): string | null {
-  const { plan } = panelLayers(flat.overrides?.layers, view.layers ?? [], viewPanels(view));
+  const { plan } = panelLayers(flat.overrides?.layers, view.layers ?? [], viewPanels(view), view.datasets);
   return leftOutNote(plan ?? { placed: [], leftOut: [] }, unplacedMarks(flat.overrides));
 }
 
@@ -110,7 +112,7 @@ export function stackPageRequest(flat: FigureSpec, view: StackExportView): Figur
   const at = view.channels.map((ch) => flat.y_keys?.indexOf(ch) ?? -1);
   if (at.some((i) => i < 0)) return null;
   const n = view.channels.length;
-  const { lists } = panelLayers(flat.overrides?.layers, view.layers ?? [], viewPanels(view));
+  const { lists } = panelLayers(flat.overrides?.layers, view.layers ?? [], viewPanels(view), view.datasets);
   return {
     rows: n,
     cols: 1,
@@ -136,6 +138,7 @@ export function stackExportView(st: ReturnType<StoreGet>, ds: Dataset): StackExp
   return {
     datasetId: ds.id,
     layers: sanitizeLayers(st.layers),
+    datasets: st.datasets,
     channels: effectiveChannels(ds.data, st.yKeys, st.xKey, ds.channelRoles, st.seriesOrder).filter((c) => !st.hiddenChannels.includes(c)),
     seriesStyles: st.seriesStyles,
     seriesLabels: st.seriesLabels,

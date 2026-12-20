@@ -3,15 +3,24 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { FigureSpec } from "./api/figures";
-import type { GraphLayer, LayerAt } from "./graphLayers";
+import type { GraphLayer, LayerAt, TableOwner } from "./graphLayers";
+import type { LinkedCurve } from "./types";
 import { layersWire } from "./graphLayersWire";
 import { panelLayers, withPageLayers, withPanelLayers } from "./layerPanelsSpec";
-import { rememberTableOwner, resetTableOwners } from "./tableOwners";
 import type { Dataset } from "./types";
+
+/** Test stand-in for a table layer's saved `owner`: remember it by id, and the builders below put it on the layer. */
+const owned = new Map<string, TableOwner>();
+const rememberTableOwner = (id: string, o: TableOwner): void => void owned.set(id, o);
+const resetTableOwners = (): void => owned.clear();
+const ownerOf = (id: string): { curves?: LinkedCurve[] } => {
+  const o = owned.get(id);
+  return o ? { curves: [{ datasetId: o.datasetId, xKey: null, yKey: o.yKey, label: "" }] } : {};
+};
 
 afterEach(resetTableOwners);
 
-const table = (id: string): GraphLayer => ({ id, kind: "table", at: [0.6, 0.1, 0.3, 0.2], rows: [["p", "v"], ["m", "1"]], header: true, auto: true });
+const table = (id: string): GraphLayer => ({ id, kind: "table", at: [0.6, 0.1, 0.3, 0.2], rows: [["p", "v"], ["m", "1"]], header: true, auto: true, ...ownerOf(id) });
 const image = (id: string, at: LayerAt): GraphLayer => ({ id, kind: "image", at, src: "data:image/png;base64,iVBORw0KGgo=", name: "i" });
 const spec = (over: Partial<FigureSpec>, layers: GraphLayer[]): FigureSpec => {
   const wire = layersWire(layers, [] as Dataset[]);

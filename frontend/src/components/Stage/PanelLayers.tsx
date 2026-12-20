@@ -17,8 +17,8 @@ import { useActiveDataset, useApp } from "../../store/useApp";
 import GraphLayerBox from "./GraphLayerBox";
 
 /** A ref-like read of panel `i`'s uPlot (the panels are rebuilt, the instance is read fresh each frame). */
-const panelRef = (plots: { current: () => readonly uPlot[] }, i: number): RefObject<uPlot | null> => ({
-  get current() { return plots.current()[i] ?? null; },
+const panelRef = (plots: { current: RefObject<uPlot[]> }, i: number): RefObject<uPlot | null> => ({
+  get current() { return plots.current.current[i] ?? null; },
   set current(_v: uPlot | null) { /* read-only */ },
 }) as RefObject<uPlot | null>;
 
@@ -61,7 +61,8 @@ export function usePanelView(composition: Composition | null, facetCount: number
 }
 
 export default function PanelLayers({ plots, composition, facetCount, onNote }: {
-  plots: () => readonly uPlot[];
+  /** The stage's panels (the hook's ref: read fresh, they are rebuilt with the panels). */
+  plots: RefObject<uPlot[]>;
   composition: Composition | null;
   /** A facet grid split by a group has its own panel count. */
   facetCount?: number;
@@ -79,14 +80,14 @@ export default function PanelLayers({ plots, composition, facetCount, onNote }: 
   const layers = useMemo(() => sanitizeLayers(live), [live]);
   const { view, plotOf } = usePanelView(composition, facetCount);
   const plan = useMemo(() => {
-    const p = view ? planLayers(layers, view) : { placed: [], leftOut: [] };
+    const p = view ? planLayers(layers, view, datasets) : { placed: [], leftOut: [] };
     // A panel with no plot (a statistics panel) draws no layer.
     const onPlot = p.placed.filter((x) => plotOf(x.panel) >= 0);
     return {
       placed: onPlot,
       leftOut: [...p.leftOut, ...p.placed.filter((x) => plotOf(x.panel) < 0).map(({ index, layer }) => ({ index, layer, why: "a statistics panel draws no layers" }))],
     };
-  }, [layers, view, plotOf]);
+  }, [layers, view, plotOf, datasets]);
   const markKey = marks.map((m) => m[0]).join(",");
   const note = useMemo(() => (view ? leftOutNote(plan, marks) : null), [view, plan, markKey]); // eslint-disable-line react-hooks/exhaustive-deps -- `markKey` is the marks
   useEffect(() => onNote(note), [note, onNote]);

@@ -95,12 +95,10 @@ describe("graph layers on a stack", () => {
     ] }, ...over });
 
   it("rides the panel of the channel its fit curve was made for, and the image the panel that holds it", async () => {
-    const { rememberTableOwner, resetTableOwners } = await import("./tableOwners");
-    rememberTableOwner("t", { datasetId: "d1", yKey: 1 });
-    const page = stackPageRequest(wired(), view({ datasetId: "d1", layers: [tableLayer, imageLayer] }))!;
+    const owned = { ...tableLayer, curves: [{ datasetId: "d1", xKey: null, yKey: 1, label: "" }] };
+    const page = stackPageRequest(wired(), view({ datasetId: "d1", layers: [owned, imageLayer] }))!;
     expect(page.panels.map((p) => (p.figure.overrides?.layers ?? []).map((l) => l.kind))).toEqual([[], ["image"], ["table"]]);
     expect(page.panels[2]!.figure.overrides!.layers![0]).toMatchObject({ kind: "table", auto: true, at: [0.6, 0.1, 0.3, 0.2] });
-    resetTableOwners();
   });
 
   it("a plot with no layers posts the panels it always did", () => {
@@ -111,6 +109,6 @@ describe("graph layers on a stack", () => {
   it("names the layers it leaves out and the notes it does not draw", async () => {
     const { stackLeftOutNote } = await import("./stackPageExport");
     const note = stackLeftOutNote(wired(), view({ datasetId: "d1", layers: [tableLayer, imageLayer] }))!;
-    expect(note).toMatch(/^Not drawn in this view: results table \(it is not linked to a fit in this session, so its panel is unknown\); 1 note /);
+    expect(note).toMatch(/^Not drawn in this view: results table \(its fit is not recorded, so its panel is unknown\); 1 note /);
   });
 });

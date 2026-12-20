@@ -99,7 +99,7 @@ export function computeCanonicalReadiness(
       greyExcluded: ghosterFor(mode),
       defaultTrace,
       defaultLineWidth,
-    }), tickHints), document.plot.view.layers).spec; // each layer on its own panel of a break row or facet grid (lib/layerPanels)
+    }), tickHints), document.plot.view.layers, dataset ? [dataset] : []).spec; // each layer on its own panel of a break row or facet grid (lib/layerPanels)
     // A frozen document renders its own snapshot and never prunes, so only a
     // live one has a masked wire dataset worth keeping stable.
     const spec = dataset && document.data.mode !== "frozen"
