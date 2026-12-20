@@ -38,7 +38,7 @@ export default function WaterfallView() {
     const payload: PlotPayload = {
       data: [w.aligned.x, ...w.aligned.ys] as uPlot.AlignedData,
       series: w.traceLabels.map((label) => ({ label, unit: "" })),
-      xLabel: "x",
+      xLabel: w.xLabel, // the sheets' own X name and unit, not "x"
       xUnit: "",
     };
     const width = host.clientWidth || 380;
@@ -53,6 +53,7 @@ export default function WaterfallView() {
       onReadout: () => {},
       linearPaths: LINEAR_PATHS,
       pointsPaths: POINTS_PATHS,
+      xReversed: w.xReversed,
     });
     plotRef.current = new uPlot(opts, payload.data, host);
     const ro = new ResizeObserver(() =>
@@ -64,7 +65,7 @@ export default function WaterfallView() {
       plotRef.current?.destroy();
       plotRef.current = null;
     };
-  }, [w.aligned, w.traceLabels, w.logY, theme, accent, canPlot]);
+  }, [w.aligned, w.traceLabels, w.logY, w.xLabel, w.xReversed, theme, accent, canPlot]);
 
   return (
     <ToolWindow id="waterfall" title="Waterfall data export" y={80} width={460} dockable onClose={() => close(false)}>
