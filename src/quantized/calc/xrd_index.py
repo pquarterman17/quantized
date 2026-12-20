@@ -108,7 +108,7 @@ def _label(hkl: Sequence[int]) -> str:
     return f"({''.join(parts)})" if all(len(s) == 1 for s in parts) else f"({' '.join(parts)})"
 
 
-def _conventional_hkl(hkl: Sequence[int], system: str, rule: _Rule | None) -> list[int]:
+def conventional_hkl(hkl: Sequence[int], system: str, rule: _Rule | None) -> list[int]:
     """The textbook index for a reflection group, not plane_spacings' MATLAB
     tie-break representative (which prints Si (220) as (022)).
 
@@ -207,7 +207,7 @@ def cell_reflections(
     ):
         if math.isnan(tt) or not (two_theta_min <= tt <= two_theta_max):
             continue
-        conv = _conventional_hkl(hkl, system, rule)
+        conv = conventional_hkl(hkl, system, rule)
         rows.append(
             {"hkl": conv, "label": _label(conv), "d": d, "two_theta": tt, "multiplicity": mult}
         )

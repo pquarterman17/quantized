@@ -322,3 +322,17 @@ def test_a_search_that_runs_out_says_so() -> None:
     )
     assert r["converged"] is False
     assert r["iterations"] == 3
+
+
+@pytest.mark.parametrize(
+    ("cell", "first"),
+    [
+        ({"a": 3.6, "b": 3.6, "c": 3.6, "symmetry": "F"}, [[1, 1, 1], [2, 0, 0], [2, 2, 0]]),
+        # tetragonal: (0 0 2) and (2 0 0) are different planes and keep their names
+        ({"a": 3.6, "b": 3.6, "c": 3.9, "symmetry": "F"}, [[1, 1, 1], [0, 0, 2]]),
+    ],
+)
+def test_reflections_carry_their_textbook_index(cell: dict, first: list) -> None:
+    tt = np.linspace(30, 90, 600)
+    res = pawley_refine(tt, np.ones_like(tt), cell, refine_cell=False)
+    assert [p["hkl"] for p in res["peaks"]][: len(first)] == first

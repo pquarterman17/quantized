@@ -62,7 +62,7 @@ def crosses_box(pts: Any, box: tuple[float, float, float, float]) -> bool:
 
 
 def curve_hits(fig: Figure, bb: Any) -> int:
-    """How many curves (lines of seven points or more, or a named series, of any axes) pass
+    """How many curves (lines of seven points or more, a named series, or a reference line) pass
     through the box ``bb``."""
     n = 0
     box = (float(bb.x0), float(bb.y0), float(bb.x1), float(bb.y1))
@@ -74,7 +74,8 @@ def curve_hits(fig: Figure, bb: Any) -> int:
                 continue
             xy = _points(ln)
             name = str(ln.get_label() or "")
-            if len(xy) < 2 or (len(xy) <= _SHORT and (not name or name.startswith("_"))):
+            short = len(xy) <= _SHORT and (not name or name.startswith("_"))
+            if len(xy) < 2 or (short and not str(ln.get_gid() or "").startswith("refline:")):
                 continue
             with np.errstate(invalid="ignore", divide="ignore"):
                 pts = np.asarray(ln.get_transform().transform(xy), dtype=float)

@@ -180,7 +180,8 @@ def _part_columns(
 def _part_names(spec: ModelSpec, name: str, centred: bool) -> list[str]:
     f = spec.factor(name)
     if f.kind == CONTINUOUS:
-        return [f"({name}-{f.mean:.6g})" if centred else name]
+        sign = "-" if f.mean >= 0 else "+"  # x less a mean of -0.99 is (x+0.99)
+        return [f"({name}{sign}{abs(f.mean):.6g})" if centred else name]
     return [f"{name}[{lv}]" for lv in f.levels[:-1]]
 
 

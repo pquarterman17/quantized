@@ -5,8 +5,8 @@ The popup of a reference line writes ``RefLine.look`` on the screen
 ``width``, ``dash_style`` (``"solid"`` or a name of the shape dash list), ``opacity``,
 ``label_pos`` (``s``, ``m``, ``e``) and ``label_side`` (``a``, ``b``); the label text is already
 resolved on the wire. Every key absent draws the line as it always was: dashed black, 1 pt.
-A label is drawn only when the line says something about it (a place), so a figure exported
-before this existed has the same pixels.
+A label with no place of its own stands beside its line at the top of the plot, as on the
+canvas (``calc.figure_refline_labels``).
 ``tests/fixtures/wire/refline_look.json`` pins this module and the canvas to the same label
 placement and dash. Pure layer.
 """
@@ -82,7 +82,7 @@ def ref_line_style(
 
 
 def has_label_look(rl: Mapping[str, Any]) -> bool:
-    """Whether the line's label has a place of its own (else a label is not drawn, as before)."""
+    """Whether the line's label has a place of its own (else it stands where every label does)."""
     return rl.get("label_pos") is not None or rl.get("label_side") is not None
 
 
@@ -105,18 +105,18 @@ def label_spec(axis: str, pos: str = "s", side: str = "a") -> dict[str, Any]:
 
 def draw_ref_label(
     ax: Any, rl: Mapping[str, Any], value: float, color: str, fontsize: float
-) -> None:
+) -> Any:
     """Draw the line's label (``label``, already resolved) where ``label_spec`` puts it."""
     text = rl.get("label")
     if not isinstance(text, str) or not text:
-        return
+        return None
     sp = label_spec(str(rl["axis"]), rl.get("label_pos") or "s", rl.get("label_side") or "a")
     vertical = rl["axis"] == "x"
     xy = (value, sp["frac"]) if vertical else (sp["frac"], value)
     transform = ax.get_xaxis_transform() if vertical else ax.get_yaxis_transform()
     # canvas px -> points, y flipped (offsets grow upward); a font height is `fontsize` pt
     dy_pt = -(sp["dy"] * _PX_TO_PT + sp["dy_em"] * fontsize)
-    ax.annotate(
+    return ax.annotate(
         text,
         xy=xy,
         xycoords=transform,

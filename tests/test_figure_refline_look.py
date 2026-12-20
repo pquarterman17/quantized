@@ -97,9 +97,11 @@ def test_a_label_with_a_place_is_drawn_where_the_spec_says() -> None:
     assert note.get_color() == "#00aa00"
 
 
-def test_a_label_without_a_place_is_not_drawn_in_the_export_as_before() -> None:
+def test_a_label_without_a_place_is_drawn_as_on_screen() -> None:
+    """It was left out of the export, so the (hkl) of a phase showed on screen only."""
     fig = _render(ref_lines=[{"axis": "y", "value": 5.0, "label": "Tc"}])
-    assert [a for a in fig.axes[0].get_children() if isinstance(a, Annotation)] == []
+    notes = [a for a in fig.axes[0].get_children() if isinstance(a, Annotation)]
+    assert [a.get_text() for a in notes] == ["Tc"]
 
 
 def test_a_shade_opacity_is_a_field_with_todays_default() -> None:

@@ -79,6 +79,8 @@ _LATEX_REPL = {
     # command (``\input /etc/passwd``) when the .tex is compiled.
     "\\": r"\textbackslash{}",
     "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#", "_": r"\_",
+    # in LaTeX's default fonts these three print as other characters
+    "<": "$<$", ">": "$>$", "|": "$|$",
     "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}",
     "±": r"$\pm$", "×": r"$\times$", "·": r"$\cdot$", "²": r"$^2$", "³": r"$^3$",
     "χ": r"$\chi$", "η": r"$\eta$", "α": r"$\alpha$", "β": r"$\beta$",

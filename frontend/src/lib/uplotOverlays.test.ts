@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { regionDecorSettled } from "./regionDecorLoader";
 import { annotationPlugin, resetNoteClick } from "./uplotAnnotations";
+import { refLabelBoxes } from "./refLabelRows";
 import { refLinePlugin } from "./uplotRegionShades";
 
 // The error bars are drawn by the startup chunk (lib/uplotErrorDraw.ts).
@@ -68,7 +69,7 @@ function fakeU() {
     fillStyle: "",
     lineWidth: 0,
     font: "",
-    textAlign: "start",
+    textAlign: "right",
     textBaseline: "alphabetic",
   };
   // x: identity; y: 100 - value (so y grows downward like a real plot)
@@ -122,6 +123,8 @@ describe("refLinePlugin", () => {
     plugin.hooks.draw?.(u);
     expect(labels).toEqual(["(1 1 10)", "x", "(1 1 12)"]);
     expect(new Set(labelPositions.map((position) => position[1])).size).toBe(3);
+    expect(refLabelBoxes.get(u)?.map((b) => b.width)).toEqual([48, 6, 48]); // what an automatic legend keeps off
+    expect(u.ctx.textAlign).toBe("left"); // set by the plugin: the axis numbers leave it "right", across the line
     expect(u.ctx.font).toBe("18px Test Mono");
   });
 

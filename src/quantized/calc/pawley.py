@@ -46,6 +46,8 @@ from numpy.typing import NDArray
 
 from quantized.calc.crystallography import plane_spacings
 from quantized.calc.pawley_search import descend, start_search
+from quantized.calc.plane_spacings import _centering_allowed
+from quantized.calc.xrd_index import conventional_hkl
 
 __all__ = ["pawley_refine"]
 
@@ -278,7 +280,7 @@ def pawley_refine(
         "cell": cell_refined,
         "cell_initial": cell0,
         "scale": float("nan"),  # folded into per-peak intensity (scaffold)
-        "peaks": peaks,
+        "peaks": [{**p, "hkl": _textbook_hkl(p["hkl"], cell_refined, symmetry)} for p in peaks],
         "background": bg,
         "model": model_y,
         "residual": residual,
@@ -299,6 +301,22 @@ def _rwp(obs: NDArray[np.float64], residual: NDArray[np.float64]) -> float:
     num = float(np.sum(weights * residual**2))
     den = float(np.sum(weights * obs**2))
     return math.sqrt(num / den) if den > 0 else float("nan")
+
+
+def _textbook_hkl(hkl: list[int], cell: list[float], centering: str) -> list[int]:
+    """(2 0 0), not the equivalent (0 0 2), where the refined cell is cubic or hexagonal."""
+    a, b, c, al, be, ga = cell
+    same_ab = math.isclose(a, b, rel_tol=1e-9)
+    if al != 90.0 or be != 90.0 or not same_ab:
+        return hkl
+    cen = centering.upper()
+    if ga == 90.0 and math.isclose(a, c, rel_tol=1e-9):
+        return conventional_hkl(hkl, "cubic", None)
+    if ga == 120.0:
+        return conventional_hkl(
+            hkl, "hexagonal", lambda h, k, ll: _centering_allowed(h, k, ll, cen)
+        )
+    return hkl
 
 
 def _build_model(
