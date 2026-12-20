@@ -288,6 +288,37 @@ def _outside_page(run: _Run, ai: int) -> bool:
     )
 
 
+_PLACES = (
+    "upper right",
+    "upper left",
+    "lower right",
+    "lower left",
+    "center right",
+    "center left",
+    "upper center",
+    "lower center",
+    "center",
+)
+_INSIDE_SCALES = (1.0, 0.9, 0.8)  # the text as it is, then a little smaller
+
+
+def _clear_inside(run: _Run, ai: int, size: float) -> bool:
+    """An automatic legend that covers a curve although it fits inside the frame: the first place
+    inside that touches no curve, no symbol and no layer, with the text as it is and then a
+    little smaller (to 80 %). The legend stays at the last place tried when none is clear, so the
+    caller restores it."""
+    for s in _INSIDE_SCALES:
+        run.do(_best_op(ai, size * s), draw=False)
+        for loc in _PLACES:
+            run.do(_loc_op(ai, loc), draw=False)
+            bb, frame, page = run.box(ai)
+            if _outside(bb, frame, page):
+                continue
+            if curve_hits(run.fig, bb) + marker_hits(run.fig, bb) + obstacle_hits(run.fig, bb) < 1:
+                return True
+    return False
+
+
 def _fit_one(run: _Run, ai: int) -> int:
     fig = run.fig
     rend = fig.canvas.get_renderer()  # type: ignore[attr-defined]
@@ -308,6 +339,18 @@ def _fit_one(run: _Run, ai: int) -> int:
             return 1
         if labelled and not covered and _below(run, ai, size, rend):
             return 1  # no free corner: below the plot, before a label is hidden
+    if covered and not wide and not labelled:
+        # It fits its frame but a curve crosses it: a clear place inside, with the text a little
+        # smaller if that is what it takes; else below the plot (the plot keeps FLOOR of its
+        # height; not when the axes box is placed by hand or a table sits beside it); else it
+        # stays where it was, on its reading face (below).
+        leg0 = _leg(fig.axes[ai])
+        saved = (size, int(getattr(leg0, "_ncols", 1)), leg0._loc, leg0._bbox_to_anchor)
+        held = fig.__dict__.get("_qz_hand_margins") or fig.__dict__.get("_qz_beside_tables")
+        plot_is_free = not held
+        if _clear_inside(run, ai, size) or (plot_is_free and _below(run, ai, size, rend)):
+            return 1
+        run.do(_restore_op(ai, *saved))
     fitted = wide and _smaller(run, ai, size)
     if fitted and curve_hits(fig, run.box(ai)[0]) >= 1:
         # The smaller text fits its frame but lies over a curve: below the plot is clear. With no

@@ -273,6 +273,7 @@ def _apply_overrides(
             top=None if margins.get("top") is None else 1.0 - float(margins["top"]),
             bottom=margins.get("bottom"),
         )
+        fig.__dict__["_qz_hand_margins"] = True  # placed by hand: nothing may move the box
 
     # MAIN #27: shapes paint LAST -- on top of everything else this sweep
     # drew (annotations included), matching export intent: shapes mark up
