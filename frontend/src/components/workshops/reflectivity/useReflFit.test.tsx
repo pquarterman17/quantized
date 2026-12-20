@@ -526,6 +526,17 @@ describe("ReflFitView", () => {
 });
 
 describe("FitResults", () => {
+  it("names a parameter the data do not determine, with its reason, and shows no error for it", () => {
+    const res = fitResult();
+    const params = res.parameters.map((p) => (p.name === "L1.roughness" ? { ...p, at_bound: false, not_determined: true } : p));
+    render(<FitResults result={{ ...res, parameters: params }} />);
+    const rough = screen.getByRole("rowheader", { name: "L1.roughness" }).parentElement!;
+    expect(rough).toHaveTextContent("not determined");
+    expect(rough).not.toHaveTextContent("at bound");
+    expect(rough).toHaveTextContent("—");
+    expect(screen.getByText("not determined")).toHaveAttribute("title", expect.stringMatching(/computed with it held/));
+  });
+
   it("renders value ± stderr, a dash for a missing error, and the bound flag", () => {
     render(<FitResults result={fitResult()} />);
     expect(screen.getByText("reduced χ²")).toBeInTheDocument();

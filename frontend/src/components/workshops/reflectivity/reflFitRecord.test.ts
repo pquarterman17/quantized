@@ -33,6 +33,14 @@ describe("reflFitRecord — the stored form", () => {
     expect(back!.model.layers[0]).not.toHaveProperty("sldPending");
   });
 
+  it("keeps which parameters the data do not determine through a stored round trip", () => {
+    const rec = makeRecord();
+    rec.result.parameters[0] = { ...rec.result.parameters[0], stderr: null, not_determined: true };
+    const back = decodeRecord(JSON.parse(JSON.stringify(encodeRecord(rec))));
+    expect(back!.result.parameters[0]).toMatchObject({ stderr: null, not_determined: true });
+    expect(back!.result.parameters[1]).not.toHaveProperty("not_determined");
+  });
+
   it("round-trips through JSON with NaN, ±Infinity and -0 intact and null stderr still null", () => {
     const rec = makeRecord();
     rec.request.parameters[0].value = Number.NaN;

@@ -111,6 +111,8 @@ def _refl_status(p: Mapping[str, Any]) -> str:
         return f"tied to {p['tie']}"
     if not p.get("vary"):
         return "fixed"
+    if p.get("not_determined"):
+        return "not determined"
     return "at bound" if p.get("at_bound") else "free"
 
 
