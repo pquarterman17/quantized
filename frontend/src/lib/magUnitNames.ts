@@ -64,3 +64,19 @@ export function magnetizationToAm(unit: string): number | null {
 }
 /** The units a user may DECLARE for a column that has none: the raw moments people actually use, then the normalized ones. */
 export const DECLARABLE_MOMENT_UNITS: readonly string[] = ["emu", "A·m²", "memu", `${MICRO}emu`, "mA·m²", "emu/g", "A·m²/kg", "emu/cm³", "A/m", "kA/m", "emu/cm²", "A·m²/m²"];
+
+// --- applied-field units (mirror of `canonical_field_unit` / FIELD_TO_OE in calc/magnetometry_units.py) ---
+/** Oe per one of each field unit: 1 G = 1 Oe (CGS), 1 T = 1e4 G, 1 A/m = 4 pi / 1e3 Oe. */
+export const FIELD_TO_OE: Readonly<Record<string, number>> = {
+  Oe: 1, kOe: 1e3, G: 1, kG: 1e3, "µT": 1e-2, mT: 10, T: 1e4, "A/m": (4 * Math.PI) / 1e3, "kA/m": 4 * Math.PI,
+};
+// Case carries meaning ("kG" kilogauss, "kg" a kilogram, "g" a gram), so only these spellings are known.
+const FIELD_SPELLINGS: Readonly<Record<string, string>> = {
+  Oe: "Oe", oe: "Oe", OE: "Oe", kOe: "kOe", koe: "kOe", KOe: "kOe", G: "G", gauss: "G", Gauss: "G",
+  kG: "kG", kgauss: "kG", kGauss: "kG", T: "T", tesla: "T", Tesla: "T", mT: "mT", uT: "µT", "µT": "µT", "μT": "µT",
+  "A/m": "A/m", "Am-1": "A/m", "A m-1": "A/m", "A m^-1": "A/m", "A/M": "A/m",
+  "kA/m": "kA/m", "kAm-1": "kA/m", "kA m-1": "kA/m", "kA m^-1": "kA/m",
+};
+/** The canonical spelling of a known field unit, else the text as typed (trimmed). */
+export const canonicalFieldUnit = (unit: string): string => FIELD_SPELLINGS[unit.trim()] ?? unit.trim();
+export const isKnownFieldUnit = (unit: string): boolean => canonicalFieldUnit(unit) in FIELD_TO_OE;
