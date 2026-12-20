@@ -9,6 +9,7 @@ full problem's bounded minimum, which scipy confirms from several starts.
 
 from __future__ import annotations
 
+import itertools
 import math
 import time
 from typing import Any
@@ -154,7 +155,12 @@ def test_the_degree_follows_the_background_and_a_typed_one_is_kept() -> None:
     assert typed["bgDegree"] == 1 and typed["bgAuto"] is False  # never overridden
 
 
-def test_a_fit_that_is_cut_short_reports_no_uncertainty() -> None:
+def test_a_fit_that_is_cut_short_reports_no_uncertainty(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The clock is the test's own, one second on at every reading, so the limit always passes. A
+    # real 1 ms limit is a race: Windows' clock ticks every ~15 ms and the joint fit is always
+    # given at least 50 ms, so a fast machine finished the fit (seen in CI).
+    ticks = itertools.count()
+    monkeypatch.setattr(time, "monotonic", lambda: float(next(ticks)))
     x, y, seeds = _scan(3)
     r = fit_multi_peak(x, y, seeds, bg_degree=1, polish=True, deadline_s=0.001)
     assert r["converged"] is False and "time limit" in r["fitMessage"]
