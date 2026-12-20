@@ -1,6 +1,7 @@
 // The visual-verification seam (see the note in main.tsx): LAZY, imported only
 // under `?harness`, so it adds nothing to the eager bundle.
 
+import { livePlot } from "./lib/livePlot";
 import { spatialPanelsOf } from "./lib/composition";
 import { requestDatasetRemoval } from "./lib/datasetRemoval";
 import { defaultPlotView } from "./lib/plotview";
@@ -99,6 +100,8 @@ function harnessApplyWindows(
         requestDatasetRemoval: typeof requestDatasetRemoval;
         // The toast store's one entry point, so a spec can raise the toast shapes that are hard to cause (a long failure, the late-restore prompt).
         toast: typeof toast;
+        // The stage's live plot, so a spec can measure what is drawn (peak labels against the curve and the legend).
+        livePlot: typeof livePlot;
       };
     }
-  ).__qz = { useApp, harnessResetWindows, harnessApplyWindows, spatialPanelsOf, requestDatasetRemoval, toast };
+  ).__qz = { useApp, harnessResetWindows, harnessApplyWindows, spatialPanelsOf, requestDatasetRemoval, toast, livePlot };

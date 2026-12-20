@@ -16,6 +16,7 @@ import { cornerRows, type CornerRow } from "./annotationCorner";
 import { readNoteLook } from "./objectLookRead";
 import { noteRatio } from "./originTextSize";
 import { cornerFrac, notePivot, noteRotation } from "./noteRotate";
+import { offsetLayout } from "./noteOffset";
 import { annotationFont, annotationRichFont, fontFamily, fontPx } from "./annotationFont";
 import { keepInFrame, settleBox, type Box } from "./noteKeepInFrame";
 import type { Annotation, Shape } from "./types";
@@ -194,7 +195,8 @@ export function noteLookPx(a: Annotation, baseFont: string): number | undefined 
 }
 
 /** `l` with the note's rotation and the point it turns about (lib/noteRotate.ts) when it has one. */
-const withRot = (l: AnnotationLayout, a: Annotation, u: Partial<Pick<uPlot, "scales">>): AnnotationLayout => {
+const withRot = (l0: AnnotationLayout, a: Annotation, u: Partial<Pick<uPlot, "scales">>): AnnotationLayout => {
+  const l = offsetLayout(l0, a); // a note whose text stands off its dot (lib/noteOffset.ts)
   const rot = noteRotation({ look: readNoteLook(a.look) }, u.scales?.x?.ori === 1);
   return rot ? { ...l, rot, pivot: notePivot(a.corner, annotationBox(l)) } : l;
 };

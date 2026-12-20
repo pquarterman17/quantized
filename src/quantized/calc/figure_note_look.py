@@ -54,6 +54,13 @@ def with_look(ann: Mapping[str, Any]) -> Mapping[str, Any]:
     rot = look.get("rot")
     if _finite(rot) and rot != 0 and abs(rot) <= 3600:
         out.setdefault("rotate", rot)
+    for key in ("dx", "dy"):  # the text's offset from its dot, em (``lib/noteOffset.ts``)
+        v = look.get(key)
+        if _finite(v) and abs(v) <= 200:
+            out.setdefault(key, v)
+    auto = look.get("auto")  # placed by Label peaks: the peak's signed height over its background
+    if _finite(auto):
+        out.setdefault("auto", auto)
     rich = look.get("rich")  # the text with span tags (calc.rich_spans)
     if isinstance(rich, str) and 0 < len(rich) <= _MAX_RICH:
         out.setdefault("rich", rich)
@@ -75,6 +82,11 @@ def validate_note_looks(annotations: Any) -> None:
                 raise ValueError(f"annotation {key} must be true or false")
         if ann.get("rotate") is not None and not _finite(ann["rotate"]):
             raise ValueError("annotation rotate must be a finite number of degrees")
+        for key in ("dx", "dy"):
+            if ann.get(key) is not None and (not _finite(ann[key]) or abs(ann[key]) > 200):
+                raise ValueError(f"annotation {key} must be a number of em, at most 200 either way")
+        if ann.get("auto") is not None and not _finite(ann["auto"]):
+            raise ValueError("annotation auto must be a number")
         frame = ann.get("frame")
         width = frame.get("width") if isinstance(frame, Mapping) else None
         if width is not None and (not _finite(width) or not 0 <= width <= 50):
