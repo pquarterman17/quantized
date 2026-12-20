@@ -31,7 +31,7 @@ tested against hand-computed values:
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -191,6 +191,15 @@ def _finite_runs(mask: NDArray[np.bool_]) -> list[tuple[int, int]]:
     return list(zip(starts.tolist(), stops.tolist(), strict=True))
 
 
+def _uneven(x: NDArray[np.float64]) -> bool:
+    x = x[np.isfinite(x)]
+    if x.size <= 2:
+        return False
+    steps = np.abs(np.diff(x))
+    med = float(np.median(steps))
+    return med > 0 and float(np.max(np.abs(steps - med))) > 0.01 * med
+
+
 def smooth_profiles(
     x: NDArray[np.float64],
     values: NDArray[np.float64],
@@ -199,38 +208,48 @@ def smooth_profiles(
     window: int,
     poly_order: int = 2,
     skip: Sequence[int] = (),
+    measured: Mapping[int, NDArray[np.bool_]] | None = None,
 ) -> tuple[NDArray[np.float64], dict[str, Any], list[dict[str, Any]]]:
     """Smooth each column's finite runs separately. ``window`` is the half-width.
 
-    ``skip`` columns (e.g. categorical) pass through unchanged."""
+    ``skip`` columns (e.g. categorical) pass through unchanged. ``measured``
+    gives a column's measured rows (``quantized.sims_depths``): only those are
+    points of the window, and its other rows are interpolated again after."""
     if window < 1:
         raise ValueError("the smoothing half-width must be at least 1 point")
     mat = np.asarray(values, dtype=float)
     out = mat.copy()
+    xs = np.asarray(x, dtype=float)
+    own = measured or {}
+    uneven = False
     for c in range(mat.shape[1]):
         if c in skip:
             continue
-        col = mat[:, c]
+        rows = np.flatnonzero(own[c]) if c in own else np.arange(mat.shape[0])
+        col = mat[rows, c]
+        smoothed = col.copy()
         for start, stop in _finite_runs(np.isfinite(col)):
-            seg = col[start:stop]
-            out[start:stop, c] = smooth_data(
-                seg, method=method, window=window, poly_order=poly_order
+            smoothed[start:stop] = smooth_data(
+                col[start:stop], method=method, window=window, poly_order=poly_order
             )
+        out[rows, c] = smoothed
+        uneven = uneven or _uneven(xs[rows])
+        if c in own:
+            fill = np.isfinite(mat[:, c]) & ~own[c]
+            good = rows[np.isfinite(smoothed) & np.isfinite(xs[rows])]
+            good = good[np.argsort(xs[good], kind="stable")]
+            if good.size:
+                out[fill, c] = np.interp(xs[fill], xs[good], out[good, c])
     warnings: list[dict[str, Any]] = []
-    xs = np.asarray(x, dtype=float)
-    xs = xs[np.isfinite(xs)]
-    if xs.size > 2:
-        steps = np.abs(np.diff(xs))
-        med = float(np.median(steps))
-        if med > 0 and float(np.max(np.abs(steps - med))) > 0.01 * med:
-            warnings.append(
-                _warn(
-                    "non-uniform-grid",
-                    "the x grid is not evenly spaced: the smoothing window is a fixed number "
-                    "of points, so it spans a different depth in different places",
-                    info=True,
-                )
+    if uneven:
+        warnings.append(
+            _warn(
+                "non-uniform-grid",
+                "the x grid is not evenly spaced: the smoothing window is a fixed number "
+                "of points, so it spans a different depth in different places",
+                info=True,
             )
+        )
     prov: dict[str, Any] = {"stage": "smoothing", "method": method, "half_width": window}
     if method == "savitzky-golay":
         prov["poly_order"] = poly_order

@@ -110,9 +110,10 @@ def test_pnr_without_tabs_is_refused(tmp_path: Path) -> None:
         import_auto(path)
 
 
-def test_sims_corrupt_depth_range_is_refused_not_memoryerror(tmp_path: Path) -> None:
+def test_sims_wildly_different_depth_ranges_need_no_huge_grid(tmp_path: Path) -> None:
     # Element B's depth axis has a 1e-6 step while A spans 1e6: a union grid of
-    # 1e12 points used to raise MemoryError.
+    # 1e12 points used to raise MemoryError, then was refused. The rows are now the
+    # measured depths, so the file opens as measured, every value kept.
     lines = [
         "SIMS Analysis Laboratory",
         ":Sample X",
@@ -125,9 +126,10 @@ def test_sims_corrupt_depth_range_is_refused_not_memoryerror(tmp_path: Path) -> 
         "1000000,1e19,0.000001,1e19",
         "2000000,1e18,0.000002,1e18",
     ]
-    path = _write(tmp_path, "sims.csv", "\n".join(lines) + "\n")
-    with pytest.raises(ValueError):
-        import_auto(path)
+    ds = import_auto(_write(tmp_path, "sims.csv", "\n".join(lines) + "\n"))
+    assert ds.time.tolist() == [0.0, 1e-6, 2e-6, 1e6, 2e6]
+    assert ds.values[[0, 3, 4], 0].tolist() == [1e20, 1e19, 1e18]
+    assert ds.values[[0, 1, 2], 1].tolist() == [1e20, 1e19, 1e18]
 
 
 def test_empty_and_header_zeroed_mat_v5(tmp_path: Path) -> None:
