@@ -32,6 +32,7 @@ from quantized.calc.figure_table_legend import COVERS, keep_clear_of_legend
 from quantized.calc.figure_table_place import box_cost
 from quantized.calc.figure_table_refit import refit_table
 from quantized.calc.figure_warnings import note_figure_warning
+from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "fit_legends_around_layers",
@@ -233,7 +234,8 @@ def _place(
 def _legends_again(fig: Any) -> None:
     """The plots narrowed for a table: a legend fitted before that (to the wider plot) is fitted
     again, so it neither runs over its narrower plot nor onto an inset or image beside it."""
-    from quantized.calc.figure_legend_fit import fit_legends
+    with heavy_imports("quantized.calc.figure_legend_fit"):
+        from quantized.calc.figure_legend_fit import fit_legends
 
     fig.canvas.draw()
     fit_legends(fig)
@@ -242,8 +244,9 @@ def _legends_again(fig: Any) -> None:
 def fit_legends_around_layers(fig: Any) -> None:
     """The layout is final: an automatic legend that an inset graph or image now lies on is fitted
     again (``figure_legend_fit``). A figure with none of them is not touched."""
-    from quantized.calc.figure_layers import drop_tiny_insets
-    from quantized.calc.figure_note_hits import LAYER_MARK
+    with heavy_imports("quantized.calc.figure_layers", "quantized.calc.figure_note_hits"):
+        from quantized.calc.figure_layers import drop_tiny_insets
+        from quantized.calc.figure_note_hits import LAYER_MARK
 
     def layers() -> bool:
         return any(getattr(c, LAYER_MARK, False) for ax in fig.axes for c in ax.child_axes)
@@ -270,8 +273,14 @@ def place_beside_tables(fig: Any) -> None:
             # The final layout (a legend below the plot, a note) can leave an
             # app-placed table no clear place that it had when it was drawn: beside, as then.
             left, bottom, w, h = (float(v) for v in table._bbox)
-            if auto and box_cost(host, (left, bottom, w, h))[0] > 0:
-                if getattr(table, "_qz_inside", False):
+            table.set_visible(False)  # the table is not an obstacle to itself
+            try:
+                blocked = auto and box_cost(host, (left, bottom, w, h))[0] > 0
+            finally:
+                table.set_visible(True)
+            inside = bool(getattr(table, "_qz_inside", False))
+            if blocked or (inside and getattr(table, "_qz_unclear", False)):
+                if inside:
                     stay.append((host, table, cells, header, size, pr, False))
                 else:
                     beside = True
