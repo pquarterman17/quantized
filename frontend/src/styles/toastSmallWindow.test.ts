@@ -47,3 +47,13 @@ it("lets the status message, and only it, shrink to an ellipsis in the status ba
   expect(rule).toMatch(/overflow:\s*hidden/);
   expect(rule).toMatch(/text-overflow:\s*ellipsis/);
 });
+
+it("the window layout's rules say what the small-window rules say, so no toast stands on a plot window's axes", () => {
+  const WL = ".qzk-app.qzk-app:has(.qzk-main.wl)";
+  const small = rules(media, SMALL);
+  const wl = rules(css.replace(media, ""), WL);
+  expect(wl.size).toBe(small.size);
+  for (const [selector, body] of small) expect(wl.get(selector), selector).toBe(body);
+  // the blanked status text is scoped to this layout (the classic layout keeps its own placement and its status text)
+  expect(css).toContain(".qzk-app:has(.qzk-main.wl):has(.qzk-toast) .qzk-statusbar > * { opacity: 0; }");
+});
