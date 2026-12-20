@@ -12,6 +12,9 @@
 //                          "Counts", not "Intensity" — the batch matches
 //                          columns by name, so it is an ERROR ROW and the
 //                          other two still fit (failure isolation).
+//   two-peaks-kcts.csv     the shifted pattern with its Y in kcts, not cts:
+//                          the batch compares units too, so it is refused
+//                          with the plain reason (not tabulated beside cts).
 
 import { expect, test, type Page } from "@playwright/test";
 
@@ -59,6 +62,8 @@ test.describe("Peak analyzer batch", () => {
     await waitForDatasetCount(page, 2);
     await dropFileOnto(page, lib, fixturePath("two-peaks-counts.csv"));
     await waitForDatasetCount(page, 3);
+    await dropFileOnto(page, lib, fixturePath("two-peaks-kcts.csv"));
+    await waitForDatasetCount(page, 4);
 
     // The wizard's channels come from the ACTIVE dataset: make it the first.
     const all = await datasets(page);
@@ -80,7 +85,7 @@ test.describe("Peak analyzer batch", () => {
     await panel.getByRole("button", { name: "Run batch" }).click();
 
     const status = panel.getByRole("status", { name: "batch status" });
-    await expect(status).toContainText("done · fitted 2/3 datasets", { timeout: 45_000 });
+    await expect(status).toContainText("done · fitted 2/4 datasets", { timeout: 45_000 });
     // WorkbenchProgress (#904): a <progress> bar whose "2/2" count is in its container.
     const bar = panel.getByLabel("batch progress");
     await expect(bar).toHaveAttribute("value", "2");
@@ -89,13 +94,19 @@ test.describe("Peak analyzer batch", () => {
 
     const table = panel.getByRole("table", { name: "batch results" });
     const rows = table.locator("tbody tr");
-    await expect(rows).toHaveCount(5);
+    await expect(rows).toHaveCount(6);
     const statuses = await rows.evaluateAll((trs) => trs.map((tr) => tr.getAttribute("data-status")));
     expect(statuses.filter((s) => s === "converged")).toHaveLength(4);
     const rowsOf = (name: string) => rows.filter({ has: page.locator("td:first-child", { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }) });
     const bad = rowsOf(nameOf("two-peaks-counts"));
     await expect(bad).toHaveAttribute("data-status", "error");
-    await expect(bad).toContainText('no column named "Intensity"');
+    await expect(bad).toContainText("needs Intensity (cts); this sheet has");
+    // A kcts sheet is refused with the plain reason (unit compared), the others went on.
+    const kcts = rowsOf(nameOf("two-peaks-kcts"));
+    await expect(kcts).toHaveAttribute("data-status", "error");
+    await expect(kcts).toContainText("needs Intensity (cts); this sheet has Intensity (kcts)");
+    await test.info().attach("peak-batch-kcts-refused", { body: await panel.screenshot(), contentType: "image/png" });
+    await expect(panel.getByLabel("Match columns by (batch worksheets)")).toHaveValue("name");
 
     // Recovered centres (± a real error) and the recipe's stored shapes.
     const centre = async (name: string, peak: number) => {
@@ -122,11 +133,12 @@ test.describe("Peak analyzer batch", () => {
 
     // Into the library as a derived table naming the recipe and every source.
     await panel.getByRole("button", { name: "Add as table" }).click();
-    await waitForDatasetCount(page, 4);
+    await waitForDatasetCount(page, 5);
     const added = (await datasets(page)).find((d) => d.peakBatch !== null)!;
-    expect(added.name).toBe("Peak batch — e2e batch (3 datasets)");
-    const prov = added.peakBatch as { recipeName: string; sources: { name: string }[] };
+    expect(added.name).toBe("Peak batch — e2e batch (4 datasets)");
+    const prov = added.peakBatch as { recipeName: string; matchBy: string; sources: { name: string }[] };
     expect(prov.recipeName).toBe("e2e batch");
+    expect(prov.matchBy).toBe("name");
     expect(prov.sources.map((s) => s.name).sort()).toEqual(all.map((d) => d.name).sort());
   });
 });
