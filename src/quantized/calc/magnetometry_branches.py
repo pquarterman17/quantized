@@ -7,7 +7,7 @@ cut a branch into pieces: the longest piece then stopped short of M = 0 and the
 loop reported "No M=0 crossing" on a branch that does cross it.
 
 A run whose whole travel is within the size of the readback jitter (three times the
-median field step, and at least 1 % of the field range) is not a reversal of the
+median field step, between 1 % and 5 % of the field range) is not a reversal of the
 sweep. Such a run is joined to its neighbours. A real reversal (a minor loop, the
 turn at either field end) is far larger than that and still splits.
 """
@@ -23,8 +23,10 @@ __all__ = ["Branches", "reversal_tolerance", "split_runs", "split_branches"]
 
 #: A run no longer than this many median field steps is jitter, not a sweep.
 _JITTER_STEPS = 3.0
-#: ... and never less than this share of the field range.
+#: ... and never less than this share of the field range ...
 _JITTER_SPAN = 0.01
+#: ... nor more than this, so a coarsely stepped loop does not lose its real turns.
+_JITTER_CAP = 0.05
 
 
 def reversal_tolerance(h: NDArray[np.float64]) -> float:
@@ -35,7 +37,8 @@ def reversal_tolerance(h: NDArray[np.float64]) -> float:
     step = step[step > 0]
     if step.size == 0:
         return 0.0
-    return max(_JITTER_STEPS * float(np.median(step)), _JITTER_SPAN * float(np.ptp(h)))
+    span = float(np.ptp(h))
+    return min(max(_JITTER_STEPS * float(np.median(step)), _JITTER_SPAN * span), _JITTER_CAP * span)
 
 
 def _travel(h: NDArray[np.float64], a: int, b: int) -> float:
@@ -63,8 +66,8 @@ def split_runs(h: NDArray[np.float64]) -> list[tuple[int, int]]:
     for a, b in runs:
         if out:
             pa, pb = out[-1]
-            tiny = abs(_travel(h, a, b)) <= tol
-            prev_tiny = abs(_travel(h, pa, pb)) <= tol
+            tiny = abs(_travel(h, a, b)) < tol
+            prev_tiny = abs(_travel(h, pa, pb)) < tol
             same = _travel(h, pa, pb) * _travel(h, a, b) > 0
             if tiny or prev_tiny or same:
                 out[-1] = (pa, b)
