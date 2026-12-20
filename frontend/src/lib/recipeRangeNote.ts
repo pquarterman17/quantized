@@ -4,6 +4,7 @@
 // change to the range. Pure.
 
 import { effectiveChannels } from "./plotdata";
+import { lineEntersView } from "./rangeHidesAll";
 import type { PlotView } from "./plotview";
 import type { Dataset } from "./types";
 
@@ -60,20 +61,27 @@ export function hiddenRangeNote(
   view: Pick<PlotView, "xKey" | "yKeys" | "xLim" | "yLim"> & Partial<Pick<PlotView, "y2Keys" | "y2Lim" | "seriesOrder">>,
 ): string {
   const parts: string[] = [];
-  const how = (share: number) => (share >= 1 ? "all" : "most"); // "all" when not one point is inside
+  const plottedCh = effectiveChannels(dataset.data, view.yKeys, view.xKey, dataset.channelRoles, view.seriesOrder ?? null);
+  const rightCh = new Set(view.y2Keys ?? []);
+  // A line between two points can cross a view that holds none of them: then "all" would be wrong, and it says so.
+  const lineMayCross = (): boolean => {
+    const xs = [...column(dataset.data, view.xKey)];
+    return plottedCh.some((ch) => lineEntersView(xs, [...column(dataset.data, ch)], view.xLim, rightCh.has(ch) ? view.y2Lim : view.yLim));
+  };
+  const how = (share: number) => (share >= 1 ? (lineMayCross() ? "every point of this data (a line between two points may still cross it)" : "all of this data") : "most of this data");
   const lim = (l: readonly [number | null, number | null]) => `${l[0] ?? "auto"} to ${l[1] ?? "auto"}`;
   const xShare = view.xLim ? outsideShare(column(dataset.data, view.xKey), view.xLim) : 0;
-  if (view.xLim && xShare > HIDDEN_SHARE) parts.push(`its fixed X range ${lim(view.xLim)} hides ${how(xShare)} of this data`);
+  if (view.xLim && xShare > HIDDEN_SHARE) parts.push(`its fixed X range ${lim(view.xLim)} hides ${how(xShare)}`);
   const plotted = effectiveChannels(dataset.data, view.yKeys, view.xKey, dataset.channelRoles, view.seriesOrder ?? null);
   const right = new Set(view.y2Keys ?? []);
   const sideValues = (onRight: boolean) => plotted.filter((ch) => right.has(ch) === onRight).flatMap((ch) => [...column(dataset.data, ch)]);
   const yShare = view.yLim ? outsideShare(sideValues(false), view.yLim) : 0;
-  if (view.yLim && yShare > HIDDEN_SHARE) parts.push(`its fixed Y range ${lim(view.yLim)} hides ${how(yShare)} of this data`);
+  if (view.yLim && yShare > HIDDEN_SHARE) parts.push(`its fixed Y range ${lim(view.yLim)} hides ${how(yShare)}`);
   const y2Share = view.y2Lim ? outsideShare(sideValues(true), view.y2Lim) : 0;
-  if (view.y2Lim && y2Share > HIDDEN_SHARE) parts.push(`its fixed right Y range ${lim(view.y2Lim)} hides ${how(y2Share)} of this data`);
+  if (view.y2Lim && y2Share > HIDDEN_SHARE) parts.push(`its fixed right Y range ${lim(view.y2Lim)} hides ${how(y2Share)}`);
   // Each range alone leaves some points, but no point is inside all of them (a row must pass X and its own Y).
   if (parts.length === 0 && view.xLim && (view.yLim || view.y2Lim) && jointlyHidden(dataset, view, plotted, right)) {
-    parts.push("its fixed X and Y ranges together hide all of this data");
+    parts.push(`its fixed X and Y ranges together hide ${lineMayCross() ? "every point of this data (a line between two points may still cross them)" : "all of this data"}`);
   }
   return parts.join("; ");
 }

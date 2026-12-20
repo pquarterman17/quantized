@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { anyRangeFixed, fixedRangesHideEverything, type FixedRanges } from "../../lib/rangeHidesAll";
 import type { PlotPayload } from "../../lib/plotdata";
 import type { PlotView } from "../../lib/plotview";
+import type { DefaultTrace, SeriesStyle } from "../../lib/types";
 import { resetAxisRanges } from "../../store/axisRangeReset";
 import { useApp } from "../../store/useApp";
 
@@ -22,10 +23,24 @@ function describe(r: FixedRanges): string {
   return parts.join("; ");
 }
 
-export default function RangeHiddenNotice({ payload, view, windowId }: { payload: PlotPayload; view?: PlotView; windowId?: string }) {
-  const [lx, ly, l2] = [useApp((s) => s.xLim), useApp((s) => s.yLim), useApp((s) => s.y2Lim)];
-  const [xLim, yLim, y2Lim] = view ? [view.xLim, view.yLim, view.y2Lim] : [lx, ly, l2];
-  const hides = useMemo(() => fixedRangesHideEverything(payload, { xLim, yLim, y2Lim }), [payload, xLim, yLim, y2Lim]);
+interface Props {
+  payload: PlotPayload;
+  /** How the curves are drawn (see `InkContext`): the notice is silent whenever ink may reach the view some other way. */
+  styles?: readonly (SeriesStyle | undefined)[];
+  defaultTrace?: DefaultTrace;
+  /** Error bars, error spans or graph layers are on the plot. */
+  moreInk?: boolean;
+  view?: PlotView;
+  windowId?: string;
+}
+
+export default function RangeHiddenNotice({ payload, styles, defaultTrace, moreInk, view, windowId }: Props) {
+  const live = [useApp((s) => s.xLim), useApp((s) => s.yLim), useApp((s) => s.y2Lim), useApp((s) => s.xScale), useApp((s) => s.yScale), useApp((s) => s.y2Scale)] as const;
+  const [xLim, yLim, y2Lim, xScale, yScale, y2Scale] = view ? [view.xLim, view.yLim, view.y2Lim, view.xScale, view.yScale, view.y2Scale] : live;
+  const hides = useMemo(
+    () => fixedRangesHideEverything(payload, { xLim, yLim, y2Lim }, { styles, defaultTrace, moreInk, xScale, yScale, y2Scale }),
+    [payload, xLim, yLim, y2Lim, styles, defaultTrace, moreInk, xScale, yScale, y2Scale],
+  );
   if (!hides || !anyRangeFixed({ xLim, yLim, y2Lim })) return null;
   return (
     <div
@@ -34,7 +49,7 @@ export default function RangeHiddenNotice({ payload, view, windowId }: { payload
       className="qzk-glass"
       style={{ position: "absolute", top: "45%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 5, maxWidth: "80%", display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", fontSize: 12 }}
     >
-      <span>No point is inside the fixed axis range ({describe({ xLim, yLim, y2Lim })}), so the plot is blank.</span>
+      <span>No curve of this graph is inside the fixed axis range ({describe({ xLim, yLim, y2Lim })}).</span>
       <button type="button" className="qz-btn" onClick={() => resetAxisRanges(windowId)}>Reset to autoscale</button>
     </div>
   );

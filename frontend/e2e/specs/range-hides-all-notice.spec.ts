@@ -1,6 +1,10 @@
 // A fixed axis range that leaves not one point visible gives a blank plot. The plot says so, offers "Reset to autoscale"
 // (one undoable step), and the notice goes away when a point is visible again. The range is never changed by itself.
 
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { expect, test, type Page } from "@playwright/test";
 
 import { dropFileOnto } from "../utils/dnd";
@@ -25,7 +29,7 @@ test("a fixed range with no visible point says so, resets in one undoable step, 
   const a = app(page);
   await a.call("setXLim", [1e6, 2e6]); // far outside the data
   await expect(notice).toBeVisible();
-  await expect(notice).toContainText("No point is inside the fixed axis range");
+  await expect(notice).toContainText("No curve of this graph is inside the fixed axis range");
   await page.screenshot({ path: test.info().outputPath("u12-range-notice.png") });
   await notice.evaluate((n) => { n.style.visibility = "hidden"; }); // the plot as it was before the notice existed
   await page.screenshot({ path: test.info().outputPath("u12-range-before.png") });
@@ -48,4 +52,22 @@ test("a fixed range with no visible point says so, resets in one undoable step, 
   await a.call("backView"); // undoable
   expect(await a.get("xLim")).toEqual([1e6, 2e6]);
   await expect(notice).toBeVisible();
+});
+
+test("zooming between two points of a sparse line leaves the line in view and no notice", async ({ page }) => {
+  const file = path.join(mkdtempSync(path.join(tmpdir(), "qz-u12-")), "sparse-line.csv");
+  writeFileSync(file, "x,y\n0,0\n10,10\n");
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), file);
+  await waitForDatasetCount(page, 1);
+  const notice = page.locator("[data-range-hidden-notice]");
+  const a = app(page);
+  await a.call("setXLim", [4, 6]); // both points are outside the view; the line between them crosses it
+  await a.call("setYLim", [4, 6]);
+  await page.waitForTimeout(600);
+  await expect(notice).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("u12-sparse-line-zoom.png") });
+  await a.call("setYLim", [8, 9]); // the line passes below this box: now nothing of the graph is in view
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText("No curve of this graph is inside the fixed axis range");
 });

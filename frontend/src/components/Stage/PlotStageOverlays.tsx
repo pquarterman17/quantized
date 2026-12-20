@@ -92,6 +92,8 @@ export interface PlotStageOverlaysProps {
   onClearIntegral: () => void;
   onClearFwhm: () => void;
   gadget: GadgetChipState;
+  /** Error bars or spans are drawn: ink that is not at the points. */
+  errorInk?: boolean;
 }
 
 export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
@@ -158,7 +160,7 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
         <EmptyGraphNotice datasetId={p.active.id} staleY={staleY && p.plotted.length === 0} reason={emptyGraphReason(p.active) ?? (noCurves ? NO_RESOLVED_CURVES_REASON : void 0)} />
       )}
 
-      {p.displayPayload && <RangeHiddenNotice payload={p.displayPayload} />}
+      {p.displayPayload && <RangeHiddenNotice payload={p.displayPayload} styles={p.styleList} defaultTrace={p.defaultTrace} moreInk={hasLayers || p.errorInk} />}
 
       {readoutsReady && <PlotReadouts tool={p.tool} readout={p.readout} measurement={p.measurement} stats={p.stats} pointRow={pointRow} topLeftOut={p.topLeftOut} />}
       {resultChipsVisible({ integral: p.integral, fwhm: p.fwhm, gadget: p.gadget, armed: p.tool === "qfit" }) && (
