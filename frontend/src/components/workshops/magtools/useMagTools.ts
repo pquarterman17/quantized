@@ -35,6 +35,7 @@ import {
 } from "../../../lib/magDataKind";
 import type { Dataset, DataStruct } from "../../../lib/types";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
+import { carriedRowState } from "../../../lib/carriedRowState";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { useReopenSeed } from "../resultcommit/useReopenSession";
@@ -42,6 +43,7 @@ import { datasetInputsToken } from "../workbench/inputsKey";
 import { carryNote, sourceErrors, withCarriedErrors, type CarriedColumn } from "../../../lib/derivedErrorCarry";
 import { resolveMagInputs } from "./magInputs";
 import { magChannelsExtra, reopenedMagTab } from "./magReopen";
+import { fitRowFlags, fitRowsSentence, type MagFitRows } from "./magRows";
 
 export type MagTab = "background" | "units" | "demag" | "curie-weiss" | "compare" | "derived" | "isotherms";
 
@@ -149,9 +151,9 @@ const EMPTY_READOUT: Readout = { owners: [], key: null, fit: null, warning: null
  *  fraction is not an input). */
 export function bgRunKey(
   ds: Dataset | null, xKey: number | null, yKeys: number[] | null, seriesOrder: number[] | null,
-  path: MagBgPath | null, fraction: number,
+  path: MagBgPath | null, fraction: number, fitRows: MagFitRows = "analysis-view",
 ): string {
-  return JSON.stringify([datasetInputsToken(ds), xKey, yKeys, seriesOrder, path, fraction]);
+  return JSON.stringify([datasetInputsToken(ds), xKey, yKeys, seriesOrder, path, fraction, fitRows]);
 }
 
 export interface MagToolsState {
@@ -168,6 +170,10 @@ export interface MagToolsState {
   setAutoFraction: (v: number) => void;
   hiFraction: number;
   setHiFraction: (v: number) => void;
+  /** Which rows the fit reads: the analysis view (excluded and filtered-out rows left out, the default) or every row.
+   *  The subtraction is applied to every row either way. */
+  fitRows: MagFitRows;
+  setFitRows: (v: MagFitRows) => void;
   /** The plotted data's own units, for labelling the fit readout. */
   source: { fromField: string | null; xUnit: string; fromMoment: string } | null;
   fit: MagBgFit | null;
@@ -194,6 +200,7 @@ export function useMagTools(): MagToolsState {
   const [bgMode, setBgModeState] = useState<MagBgMode>(seeded?.path ?? "auto");
   const [autoFraction, setAutoFraction] = useState(seeded?.path === "mt" ? seeded.fraction : DEFAULT_AUTO_FRACTION);
   const [hiFraction, setHiFraction] = useState(seeded?.path === "mh" ? seeded.fraction : DEFAULT_HI_FRACTION);
+  const [fitRows, setFitRows] = useState<MagFitRows>(seeded?.fitRows ?? "analysis-view");
   const [busy, setBusy] = useState(false);
   // The readout (fit + warning + error) BELONGS to the datasets it was
   // computed from and wrote. Selecting a different dataset re-labels the
@@ -230,7 +237,7 @@ export function useMagTools(): MagToolsState {
 
   // On the corrected dataset the readout describes the dataset itself; on the
   // source it describes the run, so a moved input marks it.
-  const liveKey = bgRunKey(active, xKey, yKeys, seriesOrder, bgPath, bgPath === "mh" ? hiFraction : autoFraction);
+  const liveKey = bgRunKey(active, xKey, yKeys, seriesOrder, bgPath, bgPath === "mh" ? hiFraction : autoFraction, fitRows);
   const fitStale = visible.fit !== null && activeId === visible.owners[0] && visible.key !== liveKey;
 
   /** Switching path DISCARDS the previous readout. The two paths report
@@ -274,6 +281,16 @@ export function useMagTools(): MagToolsState {
       // Gaps out (a `null` in the body is a 422 per element), gaps back in at
       // the same rows afterwards — lib/api/finitePairs.ts.
       const pairs = dropGapRows(x, y);
+      // The fit reads the rows the user left in; the subtraction below still reaches every row (the output is row-aligned).
+      const fitFlags = fitRowFlags(ds, inputs.rowIds, pairs.keep, fitRows);
+      const fitCount = fitFlags ? fitFlags.filter(Boolean).length : pairs.keep.length;
+      if (fitCount < 3) {
+        setReadout({
+          owners, key: null, fit: null, warning: null,
+          error: `Only ${fitCount} of ${pairs.n} rows are left to fit after excluded and filtered-out rows are left out. Tick "Use excluded/filtered rows" to fit them too.`,
+        });
+        return;
+      }
       if (pairs.keep.length < 3) {
         setReadout({
           owners,
@@ -302,6 +319,7 @@ export function useMagTools(): MagToolsState {
           h: pairs.x,
           m: pairs.y,
           hi_fraction: hiFraction,
+          ...(fitFlags ? { fit_rows: fitFlags } : {}),
         });
         if (!resolvedSourceStillCurrent(request, ds.data)) return;
         corrected = restoreGapRows(res.corrected, pairs);
@@ -332,10 +350,12 @@ export function useMagTools(): MagToolsState {
           temperature: pairs.x,
           moment: pairs.y,
           auto_fraction: autoFraction,
+          ...(fitFlags ? { fit_rows: fitFlags } : {}),
         });
         if (!resolvedSourceStillCurrent(request, ds.data)) return;
         corrected = restoreGapRows(res.corrected, pairs);
         fit = { kind: "mt", slope: res.slope, intercept: res.intercept };
+        if (res.warning) warnings.push(res.warning);
         status = `subtracted high-T background (slope ${res.slope.toExponential(2)})`;
       }
       // Subtracting a fitted background shifts the moment and leaves each point's
@@ -346,6 +366,10 @@ export function useMagTools(): MagToolsState {
         role: c.role, label: c.label, unit: c.unit, values: c.values.map((v) => Math.abs(v)),
       }));
       const note = carryNote(found, "kept unchanged (background fit uncertainty not included)");
+      const usedSentence = fitRowsSentence(ds, fitCount, pairs.n);
+      if (usedSentence) status = `${status}; ${usedSentence}`;
+      const rowState = carriedRowState(ds, x.length);
+      if (rowState.note) status = `${status}; ${rowState.note}`;
       if (found.dropped.length) warnings.push(`Error column dropped: ${found.dropped.join("; ")}.`);
       if (note && !status.includes(note)) status = `${status}; ${note}`;
       const base: DataStruct = {
@@ -371,7 +395,8 @@ export function useMagTools(): MagToolsState {
       const outcome = commitComputedOutput({
         producer: MAG_BACKGROUND_PRODUCER,
         sources: [{ id: ds.id, computedOn: analysisDataFingerprint(ds) }],
-        settings: { path: bgPath, fraction, xKey: request.xKey, yKey },
+        settings: { path: bgPath, fraction, xKey: request.xKey, yKey, ...(fitRows === "analysis-view" ? { inputRows: "analysis-view" } : {}) },
+        patch: rowState.patch,
         reopenExtra: magChannelsExtra(ds, request.xKey, yKey),
         xKey: ownXKey(ds, request.xKey, yKey), // the X the data was read against (C9)
         name: `${stem()} (${suffix})`,
@@ -385,7 +410,7 @@ export function useMagTools(): MagToolsState {
       }
       setReadout({
         owners: [...owners, outcome.outputId],
-        key: bgRunKey(ds, request.xKey, request.yKeys, request.seriesOrder, bgPath, fraction),
+        key: bgRunKey(ds, request.xKey, request.yKeys, request.seriesOrder, bgPath, fraction, fitRows),
         fit,
         warning: warnings.length ? warnings.join(" ") : null,
         error: null,
@@ -415,6 +440,8 @@ export function useMagTools(): MagToolsState {
     setAutoFraction,
     hiFraction,
     setHiFraction,
+    fitRows,
+    setFitRows,
     source: src,
     fit: fitStale ? null : visible.fit,
     fitStale,

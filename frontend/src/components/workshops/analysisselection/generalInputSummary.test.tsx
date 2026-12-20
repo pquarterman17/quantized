@@ -70,10 +70,15 @@ describe("general tools show the shared summary", () => {
     expect(taucMock).not.toHaveBeenCalled();
   });
 
-  it("Magnetometry tools: Background states the full worksheet, Curie-Weiss the analysis view", () => {
+  it("Magnetometry tools: Background fits the analysis view and subtracts from every row, Units converts every row, Curie-Weiss the analysis view", () => {
     useApp.setState({ magToolsOpen: true } as never);
     render(<MagToolsPanel />);
+    expect(screen.getByLabelText("Analysis input")).toHaveTextContent("Excluded and filtered-out rows are left out (1 excluded row, 0 filtered-out rows).");
+    expect(screen.getByLabelText("Analysis input")).toHaveTextContent("subtracted from every row");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Use excluded/filtered rows" }));
     expect(screen.getByLabelText("Analysis input")).toHaveTextContent("Excluded and filtered-out rows are included (1 excluded row, 0 filtered-out rows).");
+    fireEvent.click(screen.getByRole("radio", { name: "Units" }));
+    expect(screen.getByLabelText("Analysis input")).toHaveTextContent("excluded and filtered-out rows stay excluded in the output");
     fireEvent.click(screen.getByRole("radio", { name: "Curie–Weiss" }));
     expect(screen.getByLabelText("Analysis input")).toHaveTextContent("Excluded and filtered-out rows are left out (1 excluded row");
   });

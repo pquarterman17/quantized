@@ -17,17 +17,20 @@ export interface MagBackgroundSeed {
   fraction: number;
   xKey: number | null;
   yKey: number;
+  /** Which rows the fit read. A record without `inputRows` (made before the option existed) read every row. */
+  fitRows: "analysis-view" | "all";
 }
 
 /** The Magnetometry Background tab's recorded run (`settings` of producer `mag-background` v2). */
 export function magBackgroundSeed(s: ReopenSeed | null | undefined): MagBackgroundSeed | null {
   if (!s) return null;
-  const { path, fraction, xKey, yKey } = s;
+  const { path, fraction, xKey, yKey, inputRows } = s;
   if (path !== "mt" && path !== "mh") return null;
   // The tab clamps its fraction to [0.01, 1]; anything else was not made by it.
   if (typeof fraction !== "number" || !Number.isFinite(fraction) || fraction < 0.01 || fraction > 1) return null;
   if (!isChannel(xKey) || !isIndex(yKey)) return null;
-  return { path, fraction, xKey, yKey };
+  if (inputRows !== undefined && inputRows !== "analysis-view") return null;
+  return { path, fraction, xKey, yKey, fitRows: inputRows === "analysis-view" ? "analysis-view" : "all" };
 }
 
 export interface HysteresisBackgroundSeed {

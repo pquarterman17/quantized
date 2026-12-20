@@ -9,6 +9,7 @@ import { ownXKey } from "../../../lib/perSeriesX";
 import type { ErrorBinding } from "../../../lib/errorRoles";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
+import { carriedRowState } from "../../../lib/carriedRowState";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { datasetInputsToken } from "../workbench/inputsKey";
@@ -273,14 +274,15 @@ export function useDemagCorrection() {
       };
       // One undo step, no duplicate on a repeat Apply, stale when the source
       // changes (store/analysisOutputCommit.ts).
+      const rowState = carriedRowState(ds, ds.data.time.length);
       const outcome = commitComputedOutput({
         producer: DEMAG_PRODUCER,
         sources: [{ id: ds.id, computedOn: analysisDataFingerprint(ds) }],
         settings: { shape, xKey: request.xKey, yKey },
         reopenExtra: magChannelsExtra(ds, request.xKey, yKey),
         xKey: ownXKey(ds, request.xKey, yKey), // the X the data was read against (C9)
-        name: `${ds.name.replace(/\.[^.]+$/, "")} (internal field)`, data, errorRoles,
-        status: `created internal-field dataset (N = ${response.n_factor.toPrecision(4)})`,
+        name: `${ds.name.replace(/\.[^.]+$/, "")} (internal field)`, data, errorRoles, patch: rowState.patch,
+        status: `created internal-field dataset (N = ${response.n_factor.toPrecision(4)})${rowState.note ? `; ${rowState.note}` : ""}`,
       });
       if (outcome.kind === "refused") {
         setReadout({ ...EMPTY, owners, error: outcome.reason });

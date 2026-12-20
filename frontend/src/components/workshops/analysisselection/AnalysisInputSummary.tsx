@@ -9,7 +9,8 @@ import { useAnalysisSelection, worksheetOwner, worksheetSelection } from "../../
 import { Button } from "../../primitives";
 import "./analysisInputReview.css";
 
-export default function AnalysisInputSummary({ inputs }: { inputs: AnalysisInputs }) {
+/** `note` rewrites the row-policy sentence for a tool whose rows are used in two ways (a fit on some rows, applied to all). */
+export default function AnalysisInputSummary({ inputs, note }: { inputs: AnalysisInputs; note?: (base: string) => string }) {
   const updateItem = useAnalysisSelection((state) => state.updateItem);
   // The range is narrowing this input, or emptied (a refusal): either way it can be cleared.
   const ranged = inputs.ok ? inputs.rowRange !== null : inputs.code === "no-rows" && inputs.dataset !== null;
@@ -20,7 +21,7 @@ export default function AnalysisInputSummary({ inputs }: { inputs: AnalysisInput
   return (
     <div className={`qzk-analysis-input-line${inputs.ok ? "" : " blocked"}`} aria-label="Analysis input" data-refusal={inputs.ok ? undefined : inputs.code}>
       <span>{analysisInputSummary(inputs)}</span>
-      <span className="qzk-analysis-input-line-note">{analysisRowPolicyNote(inputs)}</span>
+      <span className="qzk-analysis-input-line-note">{note ? note(analysisRowPolicyNote(inputs)) : analysisRowPolicyNote(inputs)}</span>
       {ranged && held && !inputs.policy.offered && datasetId !== null && (
         <Button size="sm" onClick={() => updateItem(datasetId, { rowRange: null }, worksheetOwner(useAnalysisSelection.getState()) ?? undefined)}>Clear row range</Button>
       )}

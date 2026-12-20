@@ -46,6 +46,7 @@ import {
 import { profileFromMetadata } from "../../../lib/sampleProfileMetadata";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
+import { carriedRowState } from "../../../lib/carriedRowState";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { profileFromRecord } from "../../../lib/sampleProfileSeed";
@@ -333,6 +334,7 @@ export function useMagNormalization(): MagNormalizationState {
       const { data, errorRoles } = withCarriedErrors(base, carriedCols);
       // One undo step, no duplicate on a repeat Apply, stale when the source
       // changes (store/analysisOutputCommit.ts).
+      const rowState = carriedRowState(ds, ds.data.time.length);
       const outcome = commitComputedOutput({
         producer: NORMALIZATION_PRODUCER,
         sources: [{ id: ds.id, computedOn: analysisDataFingerprint(ds) }],
@@ -342,8 +344,8 @@ export function useMagNormalization(): MagNormalizationState {
         },
         reopenExtra: magChannelsExtra(ds, request.xKey, yKey),
         xKey: ownXKey(ds, request.xKey, yKey), // the X the data was read against (C9)
-        name: `${ds.name.replace(/\.[^.]+$/, "")} (${res.y_unit})`, data, errorRoles,
-        status: `converted to ${res.x_unit} / ${res.y_unit}${note ? `; ${note}` : ""}`,
+        name: `${ds.name.replace(/\.[^.]+$/, "")} (${res.y_unit})`, data, errorRoles, patch: rowState.patch,
+        status: `converted to ${res.x_unit} / ${res.y_unit}${note ? `; ${note}` : ""}${rowState.note ? `; ${rowState.note}` : ""}`,
       });
       if (outcome.kind === "refused") return fail(outcome.reason);
       if (res.warning) warnings.push(res.warning);
