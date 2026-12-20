@@ -91,6 +91,11 @@ describe("buildParamRows", () => {
 
   it("uses sensible default bounds", () => {
     expect(defaultBounds("thickness", 200)).toEqual([100, 300]);
+    // no float noise: 2.007e-5 * 1.5 is 3.0104999999999997e-5 in binary arithmetic
+    expect(defaultBounds("thickness", 2.007e-5)[1]).toBe(3.0105e-5);
+    expect(defaultBounds("sld", 2.07e-6)).toEqual([1.035e-6, 3.105e-6]);
+    expect(defaultBounds("sld", 3.47e-6)).toEqual([1.735e-6, 5.205e-6]);
+    expect(defaultBounds("scale", 0.7)).toEqual([0.35, 2]);
     expect(defaultBounds("thickness", 0)).toEqual([0, 100]);
     expect(defaultBounds("roughness", 3)).toEqual([0, 15]);
     expect(defaultBounds("roughness", 10)).toEqual([0, 30]);
