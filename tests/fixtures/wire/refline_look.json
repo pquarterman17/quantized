@@ -1,5 +1,5 @@
 {
- "_doc": "A reference line's own look (plan item 56, P77). Screen: RefLine.look { c, w, ds, o, lp, la, sv } -> frontend/src/lib/refLineLook.ts + refLineLookWire.ts; export: calc/figure_refline_look.py reads the flat wire keys. Asserted by tests/test_figure_refline_look.py and frontend/src/lib/refLineLook.test.ts. 'labels' is where a label stands for a line axis, a place along it (s, m, e) and a side (a, b): frac of the plot (x for a horizontal line, y up for a vertical one), dx/dy canvas px (y down), dy_em font heights, ha/va. 'wire' maps a stored look (and a value) to the wire keys; the value label is four significant digits. 'legacy_dash' is the dash every line had.",
+ "_doc": "A reference line's own look (plan item 56, P77). Screen: RefLine.look { c, w, ds, o, lp, la, sv } -> frontend/src/lib/refLineLook.ts + refLineLookWire.ts; export: calc/figure_refline_look.py reads the flat wire keys. Asserted by tests/test_figure_refline_look.py and frontend/src/lib/refLineLook.test.ts. 'labels' is where a label stands for a line axis, a place along it (s, m, e) and a side (a, b): frac of the plot (x for a horizontal line, y up for a vertical one), dx/dy canvas px (y down) clearances of the label's BOX (text plus its backing pad, 0.15 font heights) from its line or the frame, ha/va, and tick, the frame side whose inward ticks the box also clears ('' none). 'wire' maps a stored look (and a value) to the wire keys; the value label is four significant digits. 'legacy_dash' is the dash every line had.",
  "legacy_dash": [
   5,
   4
@@ -12,10 +12,10 @@
    "spec": {
     "frac": 1.0,
     "ha": "left",
-    "va": "baseline",
-    "dx": 3,
-    "dy": 0,
-    "dy_em": 1
+    "va": "top",
+    "dx": 4,
+    "dy": 2,
+    "tick": "top"
    }
   },
   {
@@ -25,10 +25,10 @@
    "spec": {
     "frac": 1.0,
     "ha": "right",
-    "va": "baseline",
-    "dx": -3,
-    "dy": 0,
-    "dy_em": 1
+    "va": "top",
+    "dx": -4,
+    "dy": 2,
+    "tick": "top"
    }
   },
   {
@@ -39,9 +39,9 @@
     "frac": 0.5,
     "ha": "left",
     "va": "center",
-    "dx": 3,
+    "dx": 4,
     "dy": 0,
-    "dy_em": 0
+    "tick": ""
    }
   },
   {
@@ -52,9 +52,9 @@
     "frac": 0.5,
     "ha": "right",
     "va": "center",
-    "dx": -3,
+    "dx": -4,
     "dy": 0,
-    "dy_em": 0
+    "tick": ""
    }
   },
   {
@@ -64,10 +64,10 @@
    "spec": {
     "frac": 0.0,
     "ha": "left",
-    "va": "baseline",
-    "dx": 3,
-    "dy": -4,
-    "dy_em": 0
+    "va": "bottom",
+    "dx": 4,
+    "dy": -2,
+    "tick": "bottom"
    }
   },
   {
@@ -77,10 +77,10 @@
    "spec": {
     "frac": 0.0,
     "ha": "right",
-    "va": "baseline",
-    "dx": -3,
-    "dy": -4,
-    "dy_em": 0
+    "va": "bottom",
+    "dx": -4,
+    "dy": -2,
+    "tick": "bottom"
    }
   },
   {
@@ -91,9 +91,9 @@
     "frac": 0.0,
     "ha": "left",
     "va": "bottom",
-    "dx": 4,
-    "dy": -3,
-    "dy_em": 0
+    "dx": 2,
+    "dy": -4,
+    "tick": "left"
    }
   },
   {
@@ -104,9 +104,9 @@
     "frac": 0.0,
     "ha": "left",
     "va": "top",
-    "dx": 4,
-    "dy": 3,
-    "dy_em": 0
+    "dx": 2,
+    "dy": 4,
+    "tick": "left"
    }
   },
   {
@@ -118,8 +118,8 @@
     "ha": "center",
     "va": "bottom",
     "dx": 0,
-    "dy": -3,
-    "dy_em": 0
+    "dy": -4,
+    "tick": ""
    }
   },
   {
@@ -131,8 +131,8 @@
     "ha": "center",
     "va": "top",
     "dx": 0,
-    "dy": 3,
-    "dy_em": 0
+    "dy": 4,
+    "tick": ""
    }
   },
   {
@@ -143,9 +143,9 @@
     "frac": 1.0,
     "ha": "right",
     "va": "bottom",
-    "dx": -4,
-    "dy": -3,
-    "dy_em": 0
+    "dx": -2,
+    "dy": -4,
+    "tick": "right"
    }
   },
   {
@@ -156,9 +156,9 @@
     "frac": 1.0,
     "ha": "right",
     "va": "top",
-    "dx": -4,
-    "dy": 3,
-    "dy_em": 0
+    "dx": -2,
+    "dy": 4,
+    "tick": "right"
    }
   }
  ],

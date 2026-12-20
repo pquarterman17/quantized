@@ -14,11 +14,16 @@ from typing import Any
 
 from matplotlib.text import Text
 
-from quantized.calc.figure_refline_look import draw_ref_label
+from quantized.calc.figure_refline_box import (
+    PAD_EM,
+    ROW_GAP_PT,
+    inward_reach_pt,
+    offset_pt,
+    refresh_backing,
+)
+from quantized.calc.figure_refline_look import draw_ref_label, label_spec
 
 __all__ = ["default_label", "label_rows", "stand_in_rows"]
-
-_LINE_H = 1.25  # a row, in font heights, as on the canvas
 
 
 def label_rows(
@@ -63,26 +68,33 @@ def default_label(
     real = getattr(ax, "real", None)
     upright = (rl["axis"] == "x") is (real is None)
     drawn = {**rl, "axis": "x" if upright else "y"}
-    return draw_ref_label(real or ax, drawn, value, color, fontsize), upright
+    return draw_ref_label(real or ax, drawn, value, color, fontsize, follow_ticks=False), upright
 
 
 def stand_in_rows(notes: Sequence[Any]) -> None:
-    """Place ``notes`` (each an ``Annotation`` at an offset in points from the top of its vertical
-    line) by :func:`label_rows`, every time the figure is drawn."""
+    """Place ``notes`` (each an ``Annotation`` of the top of its vertical line) by
+    :func:`label_rows`, every time the figure is drawn: the first row below the tick marks, each
+    next row one backing lower."""
     if not notes:
         return
-    gap_pt, first = notes[0].xyann
+    sp = label_spec("x")
 
     def settle(index: int, place: Any, renderer: Any) -> None:
         note, k = notes[index], renderer.points_to_pixels(1.0)
+        pad = PAD_EM * note.get_fontsize() * k
         across = note.axes.get_xaxis_transform()
-        lines = [
-            (float(across.transform(n.xy)[0]), Text.get_window_extent(n, renderer).width)
-            for n in notes
-        ]
+        boxes = [Text.get_window_extent(n, renderer) for n in notes]
+        xs = [float(across.transform(n.xy)[0]) for n in notes]
+        lines = [(x, b.width + 2 * pad) for x, b in zip(xs, boxes, strict=True)]
         frame = note.axes.get_window_extent(renderer)
-        left, row = label_rows(lines, (frame.x0, frame.x1), gap_pt * k)[index]
-        note.xyann = ((left - lines[index][0]) / k, first - row * _LINE_H * note.get_fontsize())
+        gap_pt = abs(sp["dx"]) * 0.75
+        inset = gap_pt * k / 2  # the box stays off the frame line itself
+        left, row = label_rows(lines, (frame.x0 + inset, frame.x1 - inset), gap_pt * k)[index]
+        fs = note.get_fontsize()
+        _, first = offset_pt(sp, fs, inward_reach_pt(note.axes, sp["tick"]))
+        pitch = max(b.height for b in boxes) / k + 2 * PAD_EM * fs + ROW_GAP_PT
+        note.xyann = ((left + pad - lines[index][0]) / k, first - row * pitch)
+        refresh_backing(note)
         place(renderer)
 
     for i, note in enumerate(notes):
