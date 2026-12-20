@@ -1,8 +1,8 @@
 // Signal Processing's line of the shared input contract (lib/analysisInputs):
 // the active worksheet, its X/time axis, the picked signal columns and the row
-// policy of the single run. By default that is the FULL worksheet (excluded and
-// filtered-out rows are processed too, as this tool has always done); the
-// "Use excluded/filtered rows" option off switches to the analysis view.
+// policy of the single run. By default that is the analysis view (excluded and
+// filtered-out rows are left out, as in every other tool); the "Use
+// excluded/filtered rows" option on switches to the full worksheet.
 
 import { ROW_POLICY } from "../../../lib/analysisInputs";
 import { Checkbox } from "../../primitives/Checkbox";
