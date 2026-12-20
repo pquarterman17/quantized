@@ -43,6 +43,19 @@ describe("analysisUnavailableReason", () => {
     expect(analysisUnavailableReason("peaks", ctx(sheet({ rows: 2 })))).toBe("Needs at least 3 data rows");
   });
 
+  it("a weak scan of a few counts or a flat signal is a numeric Y; text codes and a column typed as levels are not", () => {
+    const of = (y: (i: number) => number, over: Partial<Dataset> = {}, data: Partial<Dataset["data"]> = {}): Dataset => {
+      const d = sheet({ rows: 120 });
+      return { ...d, data: { ...d.data, values: d.data.values.map((_r, i) => [y(i)]), ...data }, ...over };
+    };
+    for (const id of ["peaks", "curvefit"]) {
+      expect(analysisUnavailableReason(id, ctx(of((i) => (i * 7) % 6)))).toBeUndefined();
+      expect(analysisUnavailableReason(id, ctx(of(() => 5)))).toBeUndefined();
+      expect(analysisUnavailableReason(id, ctx(of((i) => i % 2, { channelTypes: { 0: "nominal" } })))).toBe("Needs a numeric Y column");
+      expect(analysisUnavailableReason(id, ctx(of((i) => i % 2, {}, { cat_levels: { 0: ["A", "B"] } })))).toBe("Needs a numeric Y column");
+    }
+  });
+
   it("needs 2 numeric columns for multivariate and 3 for surface fit", () => {
     // X + one response = two numeric columns.
     expect(analysisUnavailableReason("multivar", ctx(sheet()))).toBeUndefined();
