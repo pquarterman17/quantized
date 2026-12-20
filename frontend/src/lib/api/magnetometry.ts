@@ -17,6 +17,53 @@ export function hysteresisAnalysis(body: {
   return postJSON("/api/magnetometry/hysteresis", body);
 }
 
+/** One held column (temperature, ...): one value per row of `h`. */
+export interface HeldColumnBody { name: string; values: number[] }
+
+export interface HysteresisLoopSummary {
+  HcMean: number | null;
+  MrMean: number | null;
+  MsMean: number | null;
+  squareness: number | null;
+  loopArea: number | null;
+  SFD: { peakH: number | null; fwhm: number | null };
+  tailsOpen: boolean;
+  /** The high-field slope of a closed loop (a linear background), null when there is none. */
+  backgroundSlope: number | null;
+  /** Present when each loop's own background was removed first. */
+  chi?: number | null;
+  warnings: string[];
+}
+
+export interface HysteresisLoopEntry {
+  index: number;
+  /** Rows `[start, stop)` of the request's finite (h, m) pairs. */
+  start: number;
+  stop: number;
+  n: number;
+  /** "single" (the whole input), "held" (a held column steps) or "sweeps" (repeated full sweeps). */
+  how: string;
+  held: Record<string, number>;
+  cycle: number;
+  summary: HysteresisLoopSummary | null;
+  error: string | null;
+}
+
+export interface HysteresisLoopsResponse { loops: HysteresisLoopEntry[]; notes: string[] }
+
+/** Find the loops of one worksheet (a held column that steps, repeated field sweeps) and,
+ *  with `analyse`, analyse each on its own rows: Hc / Mr / Ms per loop. */
+export function hysteresisLoops(body: {
+  h: number[];
+  m: number[];
+  held?: HeldColumnBody[];
+  analyse?: boolean;
+  subtract_background?: boolean;
+  saturation_fraction?: number;
+}): Promise<HysteresisLoopsResponse> {
+  return postJSON("/api/magnetometry/hysteresis-loops", body);
+}
+
 /** Subtract a linear high-T background from M(T) -> corrected moment + fit.
  *  M-vs-T ONLY: the window is one-sided, so on a hysteresis loop the intercept
  *  it removes carries +Ms and the loop is sheared down by that much. Use
@@ -46,7 +93,11 @@ export function subtractHysteresisBackground(body: {
   min_points?: number;
   /** One flag per row: the rows the tails are found and fitted on (omitted = every row). */
   fit_rows?: boolean[] | null;
-}): Promise<{ corrected: (number | null)[]; slope: number; offset: number; warning?: string }> {
+}): Promise<{
+  corrected: (number | null)[]; slope: number; offset: number; warning?: string;
+  /** The tails the background was read from are still open (branches not merged): it is not reliable. */
+  tails_open?: boolean; tail_opening?: number | null; tail_message?: string;
+}> {
   return postJSON("/api/magnetometry/subtract-hysteresis-background", body);
 }
 

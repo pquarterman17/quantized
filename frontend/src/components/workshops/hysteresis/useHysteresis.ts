@@ -8,7 +8,8 @@
 import { useEffect, useState } from "react";
 
 import { dropGapRows, restoreGapRows } from "../../../lib/api/finitePairs";
-import { hysteresisAnalysis, subtractHysteresisBackground } from "../../../lib/api/magnetometry";
+import { hysteresisAnalysis, hysteresisLoops, subtractHysteresisBackground, type HysteresisLoopsResponse } from "../../../lib/api/magnetometry";
+import { hysteresisHeld } from "./hysteresisHeld";
 import { analysisSeries, resolveAnalysisInputs, ROW_POLICY } from "../../../lib/analysisInputs";
 import { fitRangeRecord, fitRangeRefusal, fitRangeSet } from "../../../lib/analysisRangeRule";
 import { analysisSubsetRows, placeOnSourceRows } from "../../../lib/rangeColumnWrite";
@@ -87,7 +88,22 @@ export interface HysteresisState {
   warning: string | null;
   error: string | null;
   bgBusy: boolean;
-  subtractBackground: () => Promise<void>;
+  /** `force` subtracts although the loop is still open at the field ends (the tails the background reads). */
+  subtractBackground: (force?: boolean) => Promise<void>;
+  /** Set when the worksheet holds several loops: one analysis per loop, never one branch pair across loops. */
+  loops: LoopsState | null;
+  /** Remove each loop's own linear background before analysing the loops. */
+  loopBackground: boolean;
+  setLoopBackground: (on: boolean) => void;
+  /** Set when a background subtraction was refused because the loop is open at the field ends. */
+  openTails: string | null;
+}
+
+export interface LoopsState extends HysteresisLoopsResponse {
+  /** Unit of each held column, by name. */
+  units: Record<string, string>;
+  hUnit: string;
+  mUnit: string;
 }
 
 export function useHysteresis(): HysteresisState {
@@ -112,6 +128,9 @@ export function useHysteresis(): HysteresisState {
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [bgBusy, setBgBusy] = useState(false);
+  const [loops, setLoops] = useState<LoopsState | null>(null);
+  const [loopBackground, setLoopBackground] = useState(false);
+  const [openTails, setOpenTails] = useState<string | null>(null);
   const plottedY = active ? plottedYKey(active, xKey, yKeys, seriesOrder) : null;
   const units = active
     ? {
@@ -124,6 +143,8 @@ export function useHysteresis(): HysteresisState {
   useEffect(() => {
     let cancelled = false;
     setResult(null);
+    setLoops(null);
+    setOpenTails(null);
     setError(null);
     setWarning(null);
     if (!active) return;
@@ -156,6 +177,19 @@ export function useHysteresis(): HysteresisState {
         if (pairs.x.length < MIN_LOOP_POINTS) {
           throw new Error(`This loop has ${pairs.x.length} usable points; hysteresis analysis needs at least ${MIN_LOOP_POINTS}.`);
         }
+        // One worksheet may hold several loops (a held temperature that steps, repeated sweeps): ask first,
+        // so the branches of different loops are never paired.
+        const held = hysteresisHeld(ds, xKey, input.yKey, selected, pairs.keep);
+        const heldBody = held.map(({ name, values }) => ({ name, values }));
+        const found = await hysteresisLoops({ h: pairs.x, m: pairs.y, held: heldBody, analyse: false });
+        if (cancelled) return;
+        if (found.loops.length > 1) {
+          const table = await hysteresisLoops({ h: pairs.x, m: pairs.y, held: heldBody, subtract_background: loopBackground });
+          if (cancelled) return;
+          setLoops({ ...table, units: Object.fromEntries(held.map((c) => [c.name, c.unit])), hUnit: axis.unit, mUnit: ds.data.units[input.yKey] ?? "" });
+          if (!pairs.complete) setWarning(`${pairs.n - pairs.keep.length} of ${pairs.n} rows are gaps; they were excluded from this analysis.`);
+          return;
+        }
         const r = await hysteresisAnalysis({ h: pairs.x, m: pairs.y });
         if (cancelled) return;
         if (!pairs.complete) {
@@ -173,12 +207,12 @@ export function useHysteresis(): HysteresisState {
     return () => {
       cancelled = true;
     };
-  }, [active, xKey, yKeys, seriesOrder, selected]);
+  }, [active, xKey, yKeys, seriesOrder, selected, loopBackground]);
 
   // Remove the linear dia/paramagnetic background fit to the high-field tails
   // and vertically centre the loop (per-tail slope + saturation-midpoint offset,
   // so no vertical shift remains). Writes an "(bg-sub)" dataset, never mutates.
-  async function subtractBackground(): Promise<void> {
+  async function subtractBackground(force = false): Promise<void> {
     if (!active) return;
     const sourceId = active.id;
     const startApp = useApp.getState();
@@ -201,6 +235,7 @@ export function useHysteresis(): HysteresisState {
     setBgBusy(true);
     setError(null);
     setWarning(null);
+    setOpenTails(null);
     try {
       // #38 deferred edge: resolve the active dataset's full data first.
       const ds = await startApp.resolveDataset(sourceId);
@@ -256,6 +291,12 @@ export function useHysteresis(): HysteresisState {
         );
       }
       const res = await subtractHysteresisBackground({ h: pairs.x, m: pairs.y });
+      // A background read from tails where the two branches have not merged removes real moment:
+      // refused unless the user says go on (the button then offers "Subtract anyway").
+      if (res.tails_open && !force) {
+        setOpenTails(res.tail_message ?? "The loop is still open at the field ends.");
+        return;
+      }
       if (ranged && res.slope === 0 && res.offset === 0) {
         setError("The hysteresis range holds no high-field tail to estimate the background from: widen it to include the field ends.");
         return;
@@ -303,7 +344,8 @@ export function useHysteresis(): HysteresisState {
         status: (res.slope === 0 && res.offset === 0
           ? "no high-field background found (too few tail points)"
           : `removed background (slope ${res.slope.toExponential(2)}` +
-              `, offset ${res.offset.toExponential(2)}) + centered loop`) + (note ? `; ${note}` : ""),
+              `, offset ${res.offset.toExponential(2)}) + centered loop`) + (note ? `; ${note}` : "")
+          + (res.tails_open ? "; WARNING: the loop was still open at the field ends, so this background is not reliable" : ""),
       });
       if (outcome.kind === "refused") setError(outcome.reason);
     } catch (e) {
@@ -313,5 +355,5 @@ export function useHysteresis(): HysteresisState {
     }
   }
 
-  return { active, result, units, busy, warning, error, bgBusy, subtractBackground };
+  return { active, result, units, busy, warning, error, bgBusy, subtractBackground, loops, loopBackground, setLoopBackground, openTails };
 }

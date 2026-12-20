@@ -383,6 +383,7 @@ export function useCurieWeiss() {
       if (sourceRows.length < full.x.length) notes.push(`${full.x.length - sourceRows.length} excluded or filtered rows remain gaps.`);
       if (keep.length < current.x.length) notes.push(`${current.x.length - keep.length} incomplete analysis rows remain gaps.`);
       if (result.excluded_nonpositive) warnings.push(`${result.excluded_nonpositive} non-positive susceptibility rows were excluded.`);
+      if (result.range_note) (result.range_note.includes("not Curie-Weiss values") ? warnings : notes).push(result.range_note);
       if (roles.length) notes.push("Response errors are shown but the linear fit is unweighted.");
       if ((dataset.errorRoles ?? []).some((role) => role.axis === "x" && role.target === -1)) {
         notes.push("Temperature uncertainty is not used by this ordinary least-squares fit.");
