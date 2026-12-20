@@ -28,7 +28,7 @@ const payload: PlotPayload = {
   series: [
     { label: "MH_010K", unit: "emu" },
     { label: "MH_040K", unit: "emu", legend: "renamed upstream" },
-    { label: "MH_010K (excluded)", unit: "emu", muted: true },
+    { label: "MH_010K (left out)", unit: "emu", muted: true },
   ],
   xLabel: "Field",
   xUnit: "Oe",

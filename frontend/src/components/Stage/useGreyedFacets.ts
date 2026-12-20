@@ -1,7 +1,7 @@
 // F4.2c (a) on the Stage's xy FACET grid — focused (`MultiPanelStage`) and
 // background (`BackgroundStackWindow`) windows alike: with the app-wide
 // "Excluded rows" mode on "greyed", each facet panel draws its own excluded /
-// filter-dropped rows as muted "(excluded)" companions, as the flat plot does
+// filter-dropped rows as muted "(left out)" companions, as the flat plot does
 // (`lib/facetExcluded.greyFacetPanels`, the rule the export shares). Returns
 // the composition unchanged for any other arrangement, the "hide" mode, or a
 // grid with nothing dropped. A SPLIT grid (`useFacetEncoding`) draws its own

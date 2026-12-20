@@ -136,7 +136,7 @@ def test_a_greyed_excluded_row_is_drawn_on_its_own_panel(monkeypatch: pytest.Mon
             "time": xs,
             "values": [[1, nan], [3, nan], [5, nan], [9, nan], [11, nan], [13, nan], [15, nan],
                        [nan, 7]],
-            "labels": ["y", "y (excluded)"], "units": ["", ""], "metadata": {},
+            "labels": ["y", "y (left out)"], "units": ["", ""], "metadata": {},
         },
         "y_keys": [0, 1],
         "series_styles": [None, {"color": "#9a9a9a", "line": "none", "width": 0, "marker": True}],

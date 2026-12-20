@@ -3,7 +3,7 @@
 // module) so it could take on F4.2c (a): each panel draws its dataset's
 // excluded and filter-dropped rows as every other plot does, following the
 // app-wide "Excluded rows" mode (`plotdata.maskExcludedPayload`: hidden, or
-// kept as muted "(excluded)" companions). It used to draw them as ordinary
+// kept as muted "(left out)" companions). It used to draw them as ordinary
 // data while "Export page…" left them out; the export now asks greyed or
 // omitted (`lib/exportPageCommand.ts`), so the page shows what it exports.
 

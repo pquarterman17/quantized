@@ -46,7 +46,7 @@ describe("withExcludedGhosts (F4.2c (a))", () => {
     expect(omit.dataset.time).toEqual([1, 3, 4]);
     expect(omit.y_keys).toEqual([0, 1]);
     expect(grey.y_keys).toEqual([0, 1, 3, 4]);
-    expect(grey.dataset.labels).toEqual(["M", "N", "X", "M (excluded)", "N (excluded)"]);
+    expect(grey.dataset.labels).toEqual(["M", "N", "X", "M (left out)", "N (left out)"]);
     expect(grey.dataset.units).toEqual(["emu", "emu", "T", "emu", "emu"]);
     // Kept rows first, in order, exactly where the omit export put them ...
     expect(grey.dataset.time).toEqual([1, 3, 4, 2]);
@@ -71,7 +71,7 @@ describe("withExcludedGhosts (F4.2c (a))", () => {
   it("a ghost follows its parent onto the secondary axis and keeps its legend rename", () => {
     const grey = build({ yKeys: [0, 1], y2Keys: [1], seriesLabels: { 0: "Moment" } }, "grey");
     expect(grey.y2_keys).toEqual([1, 4]);
-    expect(grey.series_styles?.[2]?.legend).toBe("Moment (excluded)");
+    expect(grey.series_styles?.[2]?.legend).toBe("Moment (left out)");
     expect(grey.series_styles?.[3]?.legend).toBeUndefined();
   });
 

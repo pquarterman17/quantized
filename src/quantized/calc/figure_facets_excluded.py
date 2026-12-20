@@ -3,7 +3,7 @@
 FIGURE_AUTHORING_WORKFLOW_PLAN F4.2c (a), the facet form of
 :mod:`quantized.calc.figure_excluded`. With the "Excluded rows" mode on
 "greyed", the Stage's facet grid draws each panel's excluded / filter-dropped
-rows as muted "(excluded)" companions of its series (``lib/facetExcluded.ts``).
+rows as muted "(left out)" companions of its series (``lib/facetExcluded.ts``).
 A greyed facet request carries each panel's FULL level rows, the dataset row
 behind each ``x`` entry (``rows``), and the request's mask; this module turns
 those panels into the plain panels ``calc.figure_facets.draw_facet_grid``
@@ -38,7 +38,7 @@ def channel_companions(
 ) -> list[dict[str, Any]]:
     """A SPLIT facet panel's greyed rows (``calc.plotting_encoded_facets``):
     ONE companion per Y channel holding the panel's ``dropped`` rows of every
-    level, named as the screen names it (``"<label> (<unit>) (excluded)"``,
+    level, named as the screen names it (``"<label> (<unit>) (left out)"``,
     ``lib/facetEncodedExcluded.ts``) and styled
     :data:`~quantized.calc.figure_excluded.EXCLUDED_GHOST_STYLE` -- never a
     level's colour. ``rows[j]`` is the dataset row behind panel position j."""
@@ -65,7 +65,7 @@ def facet_panels_with_excluded(
     grey: bool,
 ) -> list[dict[str, Any]]:
     """Blank each panel's ``excluded_rows`` (matched through its ``rows``) in
-    every series; with ``grey``, also append one ``"<label> (excluded)"``
+    every series; with ``grey``, also append one ``"<label> (left out)"``
     companion per series that draws only those rows. A series keeps its
     ``style``. Raises ``ValueError`` (the route's 422) for a panel whose
     ``rows`` are missing or do not line up with its ``x``."""

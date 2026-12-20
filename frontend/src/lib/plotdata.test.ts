@@ -750,7 +750,7 @@ describe("maskExcludedPayload", () => {
     expect(out.data[2]).toEqual([null, 20, null, null]); // ghost: dropped only
     expect(out.series).toHaveLength(2);
     expect(out.series[1]).toMatchObject({ kind: "points", muted: true });
-    expect(out.series[1].label).toContain("excluded");
+    expect(out.series[1].label).toContain("(left out)");
   });
 
   it("does not mutate the input payload", () => {

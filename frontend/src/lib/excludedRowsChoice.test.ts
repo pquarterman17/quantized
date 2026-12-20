@@ -85,7 +85,7 @@ describe("askExcludedRows", () => {
   it("states the question in visible text and confirms with Export, not Run", async () => {
     const p = askExcludedRows("grey");
     await vi.waitFor(() => expect(useParamDialog.getState().title).toBe("Excluded rows"));
-    expect(useParamDialog.getState().message).toMatch(/excluded rows/);
+    expect(useParamDialog.getState().message).toMatch(/excluded or filtered-out rows/);
     expect(useParamDialog.getState().confirmLabel).toBe("Export");
     await answer("Excluded rows", null);
     expect(await p).toBeNull();
@@ -107,7 +107,7 @@ describe("Copy figure asks about excluded rows (F4.2c (a))", () => {
     await run;
     const spec = vi.mocked(renderFigureBlob).mock.calls[0][0];
     expect(spec.y_keys).toEqual([0, 1, 2, 3]);
-    expect(spec.dataset.labels.slice(2)).toEqual(["M (excluded)", "N (excluded)"]);
+    expect(spec.dataset.labels.slice(2)).toEqual(["M (left out)", "N (left out)"]);
   });
 
   it("omits them when the user picks omit, even with the app greying", async () => {

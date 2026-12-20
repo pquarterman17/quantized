@@ -2,7 +2,7 @@
 // lib/uplotOpts.ts (its line pin) when UX audit 8 #8 gave them publication
 // style: no digit grouping ("60000", never "60,000" or a de-DE "60.000"), a
 // true minus (U+2212, as matplotlib draws it in the export), and on a linear
-// axis whose ticks are all below 1e-2 or reach 1e4 a common ×10ⁿ factor drawn
+// axis whose ticks are all below 1e-2 or reach 1e5 a common ×10ⁿ factor drawn
 // at the axis end -- where the export draws its offset text
 // (`calc/tick_multiplier.py`), so screen and PDF agree. The rule itself is
 // `autoTickExponent` below. Kept out of lib/tickFormat.ts: that module is the
@@ -23,10 +23,13 @@ export const timesTen = (n: number): string => `×10${sup(n)}`;
 
 /** UX audit 8 #8: the common ×10ⁿ factor of an AUTO linear axis. n is the
  *  order of magnitude of the largest |tick| drawn, used only when that is
- *  below 1e-2 or at least 1e4 (Origin's auto factor, matplotlib's offset
+ *  below 1e-2 or at least 1e5 (Origin's auto factor, matplotlib's offset
  *  text, Prism's "power of ten"); null = plain labels. The export half is
  *  `calc/tick_multiplier.py`'s `auto_tick_exponent`, pinned by the shared
  *  fixture tests/fixtures/wire/tick_multiplier.json. */
+/** Whole numbers keep their digits up to 99999 (a wavenumber axis reads 4000 ... 500, a field 60000); a factor from 1e5 on. */
+const BIG_EXPONENT = 5;
+
 export function autoTickExponent(ticks: readonly (number | null | undefined)[]): number | null {
   let max = 0, lo = Infinity, hi = -Infinity;
   for (const v of ticks) {
@@ -40,7 +43,7 @@ export function autoTickExponent(ticks: readonly (number | null | undefined)[]):
   // more than 5 digits, so no factor -- the export's offset text is off too.
   if (hi > lo && (hi - lo) / max < 1e-3) return null;
   const n = Math.floor(Math.log10(max) + 1e-9);
-  return n <= -3 || n >= 4 ? n : null;
+  return n <= -3 || n >= BIG_EXPONENT ? n : null;
 }
 
 /** Whether an axis' auto labels may take the ×10ⁿ factor: no explicit

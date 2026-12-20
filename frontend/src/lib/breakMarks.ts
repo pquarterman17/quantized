@@ -36,7 +36,7 @@ export function panelMarkSpecs(panel: BreakPanel, view: Dataset, styles: Record<
   return out;
 }
 
-/** The panels with each excluded / filtered-out row drawn as a muted "(excluded)" companion, as the flat plot does
+/** The panels with each excluded / filtered-out row drawn as a muted "(left out)" companion, as the flat plot does
  *  (`plotdata.maskExcludedPayload`). The panels are the FULL cut of the sheet (`breakPayloads` over every row), which
  *  is the export's own partition: its grey build appends the excluded rows as ghost channels and the break renderer
  *  panels every row's x (`calc/figure_break.py::_visible_bounds`). So a segment whose every row is excluded is a panel

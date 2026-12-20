@@ -1,4 +1,4 @@
-"""A grey "(excluded)" companion never names the automatic Y title (the screen says "Signal")."""
+"""A grey "(left out)" companion never names the automatic Y title (the screen says "Signal")."""
 
 from __future__ import annotations
 
@@ -13,18 +13,18 @@ def _s(label: str, unit: str = "mV") -> PlotSeries:
 
 
 def test_the_companion_is_not_counted() -> None:
-    series = [_s("Signal"), _s("Signal (excluded)")]
-    assert solo_axis_label(None, ["Signal", "Signal (excluded)"], series, 0) == "Signal"
+    series = [_s("Signal"), _s("Signal (left out)")]
+    assert solo_axis_label(None, ["Signal", "Signal (left out)"], series, 0) == "Signal"
 
 
 def test_two_real_series_still_share_a_title() -> None:
-    series = [_s("A"), _s("B"), _s("A (excluded)"), _s("B (excluded)")]
-    names = ["A", "B", "A (excluded)", "B (excluded)"]
+    series = [_s("A"), _s("B"), _s("A (left out)"), _s("B (left out)")]
+    names = ["A", "B", "A (left out)", "B (left out)"]
     assert solo_axis_label(None, names, series, 0) == "A, B (mV)"
 
 
 def test_the_companion_with_a_unit_is_not_counted() -> None:
-    # The suffix stays last in the companion's legend name ("Signal (mV) (excluded)").
-    series = [_s("Signal"), _s("Signal (excluded)")]
-    names = ["Signal (mV)", "Signal (mV) (excluded)"]
+    # The suffix stays last in the companion's legend name ("Signal (mV) (left out)").
+    series = [_s("Signal"), _s("Signal (left out)")]
+    names = ["Signal (mV)", "Signal (mV) (left out)"]
     assert solo_axis_label(None, names, series, 0) == "Signal (mV)"

@@ -39,6 +39,7 @@ from quantized.io._delimited_fast import (
 )
 from quantized.io._delimiter_vote import COMMENT_CHARS, tab_cell_lines, vote_lines
 from quantized.io._header_units import _extract_units as _extract_units  # re-export
+from quantized.io._index_axis import promote_distance
 from quantized.io._origin_ascii_header import (
     AMBIGUOUS_HEADER_NOTE,
     OriginAsciiRows,
@@ -247,6 +248,9 @@ def import_csv(
     time_idx = -1 if neg else resolve_column(time_column, col_headers)
     single = sc.is_single_column(time_idx, n_cols, time_column, data_columns)
     time_idx = -1 if single else time_idx  # one column: X is the row number
+    # a point counter beside a distance column (io/_index_axis.py): the distance is X
+    counter_col, time_idx = promote_distance(
+        time_column, data_columns, time_idx, col_headers, matrix)
 
     time_is_datetime = False
     # P1.4 (f1): a resolved time column that is neither numeric nor a
@@ -277,7 +281,7 @@ def import_csv(
     clock_cols = cc.convert_clock_columns(matrix, data_tokens, col_headers, time_idx)
     categorical_idx: list[int] = []
     if data_columns is None:
-        reserved = set() if time_promoted else {time_idx}
+        reserved = set() if time_promoted else {time_idx, counter_col}
         candidates = [c for c in range(n_cols) if c not in reserved]
         numeric_idx = [
             c for c in candidates if _numeric_column(matrix[:, c], data_tokens, c, n_rows)
@@ -306,18 +310,11 @@ def import_csv(
     # categorical, so it must actually happen regardless of how the OTHER
     # data columns were selected.
     #
-    # D6 (2026-08-27 bug hunt): guarded by `any(time_cells)` -- same test the
-    # sibling f2 branch above (and the `text_columns` sidecar loop below)
-    # already apply -- so an entirely BLANK x column (a leading delimiter,
-    # e.g. an Origin worksheet export whose first column is empty) is
-    # dropped as padding, not promoted to a categorical channel with ZERO
-    # levels. An empty `cat_levels[i]` tuple failed `DataStruct.create`'s
-    # invariant check and made the whole file unimportable, even though its
-    # other columns were perfectly good numeric data. Time already fell back
-    # to the synthetic 1..N row index above (`time_promoted`), so dropping
-    # the blank column here is consistent with how every other all-blank
-    # column in this file is handled -- it simply isn't represented in the
-    # output, same as a blank non-x column never reaches `text_columns`.
+    # D6 (2026-08-27 bug hunt): guarded by `any(time_cells)` like the f2 branch above and
+    # the `text_columns` loop below, so an entirely BLANK x column (a leading delimiter, e.g.
+    # an Origin export whose first column is empty) is dropped as padding, not promoted to a
+    # categorical channel with ZERO levels (an empty `cat_levels[i]` failed `DataStruct.create`
+    # and made the whole file unimportable). Time already fell back to the 1..N row index.
     if time_promoted:
         time_cells = [row[time_idx].strip() if time_idx < len(row) else "" for row in data_tokens]
         if ck.levels_only(time_cells):

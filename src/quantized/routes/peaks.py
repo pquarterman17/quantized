@@ -36,6 +36,7 @@ from quantized.calc.peak_model_fit import fit_peak_model
 from quantized.calc.peak_multifit import fit_multi_peak
 from quantized.calc.peak_multifit_polish import counts_sigma
 from quantized.calc.peak_neighbours import find_peaks_close
+from quantized.calc.peak_xrd_drops import report_dropped
 from quantized.calc.peaks import find_peaks_robust
 from quantized.routes._arrayresults import (
     require_fingerprint,
@@ -111,6 +112,9 @@ def find(req: FindPeaksRequest, response: Response) -> dict[str, Any]:
         finder = find_peaks_derivative
         extra = {"order": 1 if req.finder == "derivative1" else 2,
                  "smooth_window": req.smooth_window}
+    dropped: list[dict[str, Any]] = []
+    if req.finder == "residual":
+        extra["dropped"] = dropped  # the candidates a filter removed, reported below
     peaks, background = call_calc(find_directed,
         finder,
         x,
@@ -129,10 +133,18 @@ def find(req: FindPeaksRequest, response: Response) -> dict[str, Any]:
         bg_iterative=req.bg_iterative,
         **extra,
     )
-    return find_response(
+    body = find_response(
         x, y, peaks, background, return_background=req.return_background,
         display_points=req.display_points,
     )
+    # A maximum far above the noise that no peak was made of is told, with the filter's reason
+    # ("No peaks found." alone leaves a user with a clear band and no way to act on it).
+    rejected = report_dropped(dropped, peaks, [])
+    if rejected:
+        if req.direction == "down":
+            rejected = [{**r, "height": -r["height"]} for r in rejected]  # a dip is negative
+        body["rejected"] = to_jsonable(rejected)
+    return body
 
 
 class FitPeakRequest(XYSource, KaLinesFields):

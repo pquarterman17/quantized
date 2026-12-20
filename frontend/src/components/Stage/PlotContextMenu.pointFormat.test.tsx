@@ -44,7 +44,7 @@ const win = (id: string): PlotWindow => ({
 function open(x: number, y: number, ghost?: (number | null)[], extra: Partial<PlotPayload> = {}) {
   const payload = {
     data: [[0, 100, 200, 300, 400], [10, 20, 150, 40, 50], ...(ghost ? [ghost] : [])],
-    series: [{ label: "A", unit: "" }, ...(ghost ? [{ label: "A (excluded)", unit: "", kind: "points", muted: true }] : [])],
+    series: [{ label: "A", unit: "" }, ...(ghost ? [{ label: "A (left out)", unit: "", kind: "points", muted: true }] : [])],
     ...extra,
   } as unknown as PlotPayload;
   render(

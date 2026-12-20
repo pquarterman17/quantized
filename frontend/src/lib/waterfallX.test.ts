@@ -84,8 +84,8 @@ describe("expandWaterfallX — the canvas layout", () => {
     });
     // [x, A, B, A-ghost, B-ghost, fit, then one selection mark per column]
     expect(p.series.map((s) => s.label)).toEqual([
-      "A", "B", "A (excluded)", "B (excluded)", "fit",
-      "A (selected)", "B (selected)", "A (excluded) (selected)", "B (excluded) (selected)", "fit (selected)",
+      "A", "B", "A (left out)", "B (left out)", "fit",
+      "A (selected)", "B (selected)", "A (left out) (selected)", "B (left out) (selected)", "fit (selected)",
     ]);
     const c = cols(expandWaterfallX(p, 2, 0.5, companions).displayPayload);
     const block = (col: Col): number[] => [...new Set(col.flatMap((v, r) => (v == null ? [] : [Math.floor(r / 3)])))];

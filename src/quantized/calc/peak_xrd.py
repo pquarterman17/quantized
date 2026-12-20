@@ -26,6 +26,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.ndimage import median_filter
 
+from .ascending_x import ascending_x
 from .peak_ka2 import Ka2Spec, screen_ka2
 from .peak_ka2_measure import measure_ka2
 from .peak_noise import COUNT_FLOOR_REL, estimate_noise, poisson_noise_scale
@@ -71,6 +72,7 @@ def _l1(spec: Ka2Spec | None) -> float | None:
     return None if spec is None else spec.l1
 
 
+@ascending_x()
 def find_xrd_peaks(
     x: ArrayLike,
     y: ArrayLike,

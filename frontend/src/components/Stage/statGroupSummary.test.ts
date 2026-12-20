@@ -84,7 +84,7 @@ describe("buildGroupSummary", () => {
     expect(new Set(keys).size).toBe(keys.length);
     // lot L0 / wafer W0: rows 0 and 5 — 5 is NaN, so only row 0.
     expect(s.rows[0].rows).toEqual([0]);
-    // L1/W1: rows 4 (excluded) and 6.
+    // L1/W1: rows 4 (left out) and 6.
     expect(s.rows[3].rows).toEqual([6]);
   });
 

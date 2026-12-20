@@ -86,15 +86,23 @@ def test_ncnr_pnr_matches_matlab(
     ds = import_ncnr_pnr(fixtures_dir / "ncnr_s11_nsf.pnr")
     # Units compare in the file's ASCII (`header_units`); `.units` spell Å.
     raw_units = tuple(ds.metadata["header_units"][1:])
-    assert_golden(dataclasses.replace(ds, units=raw_units), "ncnr_s11_nsf_default.json")
+    # MATLAB renames the spin states in the column names (R++ -> Rpp); this import keeps the file's
+    # own names (test below), so the golden's names are compared through that one renaming.
+    matlab_names = tuple(
+        label.replace("++", "pp").replace("--", "mm").replace("+-", "pm").replace("-+", "mp")
+        for label in ds.labels
+    )
+    assert_golden(
+        dataclasses.replace(ds, units=raw_units, labels=matlab_names), "ncnr_s11_nsf_default.json"
+    )
 
 
-def test_ncnr_pnr_cleans_polarization_labels(fixtures_dir: Path) -> None:
+def test_ncnr_pnr_keeps_the_files_own_column_names(fixtures_dir: Path) -> None:
     ds = import_ncnr_pnr(fixtures_dir / "ncnr_s11_nsf.pnr")
     assert ds.metadata["variant"] == "NSF"
-    assert "Rpp" in ds.labels  # R++ -> Rpp
-    assert "Rmm" in ds.labels  # R-- -> Rmm
-    assert not any("+" in label for label in ds.labels)
+    assert ds.labels[:5] == ("dQ", "R++", "dR++", "R--", "dR--")
+    assert "T++" in ds.labels and "T--" in ds.labels
+    assert not any(label in ("Rpp", "Rmm") for label in ds.labels)
 
 
 def test_registry_routes_pnr(fixtures_dir: Path) -> None:

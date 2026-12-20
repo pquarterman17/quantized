@@ -39,7 +39,7 @@ describe("computeCanonicalReadiness — excluded rows", () => {
   it("greys masked rows as companions, or omits them, per the app mode", () => {
     const ds = live([1]);
     const grey = specOf(doc(), ds, "grey");
-    expect(grey.dataset.labels).toEqual(["M", "N", "M (excluded)"]);
+    expect(grey.dataset.labels).toEqual(["M", "N", "M (left out)"]);
     expect(grey.dataset.time).toEqual([0, 2, 3, 1]);
     expect(grey.y_keys).toEqual([0, 2]);
     const hide = specOf(doc(), ds, "hide");

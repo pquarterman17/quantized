@@ -349,6 +349,14 @@ export interface InputRule {
   offered?: boolean;
 }
 
+/** " (1 excluded row, 52 filtered-out rows)": the row state the panels and the reports state in the same words.
+ *  `counts` null = not known (empty); nothing dropped = " (none at present)". */
+export function rowTally(counts: { excludedCount: number; filteredCount: number } | null): string {
+  const rowsOf = (count: number, what: string) => `${count.toLocaleString()} ${what} row${count === 1 ? "" : "s"}`;
+  return !counts ? "" : counts.excludedCount + counts.filteredCount === 0 ? " (none at present)"
+    : ` (${rowsOf(counts.excludedCount, "excluded")}, ${rowsOf(counts.filteredCount, "filtered-out")})`;
+}
+
 /** THE input-rule sentence every analysis tool prints (UX10 P1-12): always the
  *  same three clauses in the same order and grammar, rows, then selected rows,
  *  then the X range, so neighbouring tools that differ say so in the same
@@ -358,9 +366,7 @@ export function inputRuleSentence(
   facts: { counts: { excludedCount: number; filteredCount: number } | null; rowsNarrowed?: boolean; rangeSet?: boolean; rowRange?: RowRange | null; rowRangeIgnored?: RowRange | null; curveRows?: CurveSpan | null; curveRowsIgnored?: CurveSpan | null },
 ): string {
   const { counts } = facts;
-  const rowsOf = (count: number, what: string) => `${count.toLocaleString()} ${what} row${count === 1 ? "" : "s"}`;
-  const tally = !counts ? "" : counts.excludedCount + counts.filteredCount === 0 ? " (none at present)"
-    : ` (${rowsOf(counts.excludedCount, "excluded")}, ${rowsOf(counts.filteredCount, "filtered-out")})`;
+  const tally = rowTally(counts);
   const rows = `Excluded and filtered-out rows are ${rule.exclusions === "drop" ? "left out" : "included"}${tally}.`;
   const selection = rule.selectedRows === "narrow"
     ? facts.rowsNarrowed ? "Only the selected rows are used." : rule.offered ? "Selected rows are used only when taken in the range section." : "Selected rows narrow the input when present."
