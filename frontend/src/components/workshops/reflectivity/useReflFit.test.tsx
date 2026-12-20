@@ -577,3 +577,20 @@ describe("useReflFit — try several starting points", () => {
     expect(vi.mocked(reflFit).mock.calls[1][0]).toMatchObject({ starts: 6, seed: 0 });
   });
 });
+
+describe("useReflFit — Max. iterations", () => {
+  it("sends nothing at the default and max_nfev once raised", async () => {
+    vi.mocked(reflFit).mockResolvedValue(fitResult());
+    const { result } = await mountHook();
+    expect(result.current.fit.maxNfev).toBe(200);
+    await act(async () => {
+      await result.current.fit.run();
+    });
+    expect(vi.mocked(reflFit).mock.calls[0][0]).not.toHaveProperty("max_nfev");
+    act(() => result.current.fit.setMaxNfev(800));
+    await act(async () => {
+      await result.current.fit.run();
+    });
+    expect(vi.mocked(reflFit).mock.calls[1][0]).toMatchObject({ max_nfev: 800 });
+  });
+});

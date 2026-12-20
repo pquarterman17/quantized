@@ -155,6 +155,10 @@ function rawBounds(field: LayerField | GlobalField, value: number): [number, num
   }
 }
 
+/** The optimiser's function-evaluation budget: the server's default and its ceiling (routes/reflectivity.py). */
+export const DEFAULT_MAX_NFEV = 200;
+export const MAX_NFEV = 2000;
+
 /** Whether a parameter varies before the user says otherwise: only the
  *  background. Left fixed, an unmodelled background floor is absorbed by the
  *  layer parameters instead — measured in slice-2 verification: substrate
