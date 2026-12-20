@@ -19,7 +19,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from quantized.calc.peak_integrate import integrate_peaks
+from quantized.calc.peak_integrate import integrate_windows
 from quantized.calc.spectral import cross_correlation
 
 __all__ = ["batch_integrate_peaks"]
@@ -69,7 +69,9 @@ def batch_integrate_peaks(
     feature lines up before integrating (regions are defined in the reference
     frame). Returns per-spectrum results and area/centroid/FWHM matrices
     ``(n_spectra, n_regions)``; a spectrum that fails integration gets an
-    ``error`` and an all-NaN row rather than aborting the batch.
+    ``error`` and an all-NaN row rather than aborting the batch; within a
+    spectrum each window is isolated the same way (``peaks[k].ok`` /
+    ``peaks[k].error``, NaN numbers), so one empty window never fails the rest.
     """
     if (x is None) == (xs is None):
         raise ValueError("pass exactly one of x or xs")
@@ -115,8 +117,15 @@ def batch_integrate_peaks(
                 shift = int(cross_correlation(ref, y)["peakLag"])
                 yi = _shift_samples(y, -shift)
                 row["shift_samples"], row["shift_x"] = shift, shift * dx
-            integ = integrate_peaks(grids[i], yi, regions, baseline=baseline)
-            row["ok"] = True
+            integ = integrate_windows(grids[i], yi, regions, baseline=baseline)
+            # Each window stands alone: an empty one is flagged in its own
+            # entry (``peaks[k].ok/error``) and the others still integrate.
+            # The row is ``ok`` only when every window did; ``error`` then names
+            # the windows that did not.
+            failed = [p["error"] for p in integ["peaks"] if not p["ok"]]
+            row["ok"] = not failed
+            if failed:
+                row["error"] = "; ".join(failed)
             row["total_area"] = integ["total_area"]
             row["peaks"] = integ["peaks"]
             area_m.append([p["area"] for p in integ["peaks"]])

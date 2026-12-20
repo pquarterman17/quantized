@@ -48,6 +48,7 @@ import {
   seriesXKey,
   trendStruct,
   windowsFromPeaks,
+  windowsLeftOut,
   windowsProblem,
   type BatchIntegrateRow,
   type IntegrateChannels,
@@ -173,7 +174,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
         fps.set(dsId, analysisDataFingerprint(ds));
         xKeys[dsId] = seriesXKey(ds, channels, matchBy);
         series.push({ name, x: s.x, y: s.y });
-        outcomes.push({ datasetId: dsId, name, ok: true, ...(s.notes.length ? { note: s.notes.join("; ") } : {}) });
+        outcomes.push({ datasetId: dsId, name, ok: true, leftOut: windowsLeftOut(ds, channels, ws, matchBy), ...(s.notes.length ? { note: s.notes.join("; ") } : {}) });
       } catch (e) {
         outcomes.push({ datasetId: dsId, name, ok: false, error: e instanceof Error ? e.message : "could not read the dataset" });
       }
