@@ -1,4 +1,5 @@
-import { channelModelingType, isCategorical } from "./modeling";
+import { isCategoricalChannel } from "./categorical";
+import { isCategorical } from "./modeling";
 import { canRenderMap, MAP_GATE_CHECKING, mapGateResolved } from "./mapdata";
 import { EXTRA_REQUIREMENTS } from "./analysisExtraRequirements";
 import { techniqueOf } from "./techniqueDefaults";
@@ -106,7 +107,10 @@ export function dimensions(dataset: Dataset): { rows: number; columns: number; n
   // when populated so X + one response correctly enables multivariate work.
   let numericResponses = 0;
   dataset.data.labels.forEach((_label, index) => {
-    if (!isCategorical(channelModelingType(dataset, index))) numericResponses += 1;
+    // Text codes and columns the user typed as levels are no response. A column that only LOOKS like levels (a weak scan
+    // of 0 to 7 counts, a flat signal) is still numbers: the guess picks defaults, it must not refuse a tool.
+    const typed = dataset.channelTypes?.[index];
+    if (typed ? !isCategorical(typed) : !isCategoricalChannel(dataset.data, index)) numericResponses += 1;
   });
   const hasX = dataset.data.time.length > 0;
   return {
