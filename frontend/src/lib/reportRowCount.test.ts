@@ -21,6 +21,10 @@ describe("reportRowCount", () => {
     expect(reportRowCountLine(sheet(10, []))).toBe("");
     expect(stampReportRowCount(report(), [sheet(10, [])])).toEqual(report());
   });
+  it("leaves a report without sections as it is", () => {
+    const bare = { title: "t" } as unknown as ReportSheet;
+    expect(stampReportRowCount(bare, [sheet(10, [1])], "d1")).toBe(bare);
+  });
   it("counts excluded rows against the total", () => {
     expect(reportRowCountLine(sheet(10, [1, 2, 3]))).toBe("Worksheet rows: 7 of 10 active in s.csv when this report was made (3 excluded rows, 0 filtered-out rows).");
   });

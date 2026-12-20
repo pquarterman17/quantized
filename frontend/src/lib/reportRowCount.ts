@@ -28,7 +28,7 @@ export function stampReportRowCount(
 ): ReportSheet {
   const ids = new Set((report.source_refs ?? []).filter((ref) => ref.kind === "dataset").map((ref) => ref.id));
   if (fallbackDatasetId) ids.add(fallbackDatasetId);
-  const first = report.sections[0];
+  const first = report.sections?.[0]; // a report with no section has no place for the line; it must still land
   if (!first || first.blocks.some((b) => b.type === "text" && b.text.startsWith(PREFIX))) return report;
   const lines = datasets.filter((d) => ids.has(d.id)).map(reportRowCountLine).filter(Boolean);
   if (lines.length === 0) return report;
