@@ -10,6 +10,7 @@ import { Button, Select, StatusDot } from "../../primitives";
 import ToolWindow from "../../overlays/ToolWindow";
 import { WorkbenchMessage } from "../workbench/WorkbenchParts";
 import BatchIntegrateResults from "./BatchIntegrateResults";
+import BatchColumnMatch from "../analysisselection/BatchColumnMatch";
 import BatchWindowsEditor from "./BatchWindowsEditor";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
@@ -39,6 +40,7 @@ function BatchIntegrateBody({ seedPeaks, onClose }: {
           : "Select a dataset whose Y is plotted: the batch integrates that column."}
       </div>
 
+      <div style={{ marginTop: 6 }}><BatchColumnMatch value={b.matchBy} onChange={b.setMatchBy} disabled={b.busy} /></div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 8 }}>
         <span className="qzk-field-lbl" style={{ margin: 0, flex: 1 }}>Datasets ({b.picked.length} picked)</span>
         <Button size="sm" disabled={b.busy || b.selectedIds.length === 0} onClick={() => b.setPicked([...b.selectedIds])}>

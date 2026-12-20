@@ -47,7 +47,7 @@ def test_multi_book_parsers_are_registered_parsers() -> None:
     assert set(registry._ALL_BOOKS) <= registered
     assert {p.__name__ for p in registry._ALL_BOOKS} == {
         "import_hdf5",
-        "import_mat",
+        "import_jcamp", "import_mat",
         "import_image",
     }
 

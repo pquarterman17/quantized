@@ -7,6 +7,7 @@
 import { analysisDataFingerprint } from "../lib/analysisResultFreshness";
 import { magneticMomentPerFormulaUnit, magneticSusceptibility, type SusceptibilityOutput } from "../lib/api/magnetic";
 import type { ErrorBinding } from "../lib/errorRoles";
+import { carriedRowState } from "../lib/carriedRowState";
 import { fieldChoices, fieldValues, uncertaintyProblem, type FieldChoice } from "../lib/magDerived";
 import { plottedYKey } from "../lib/fitselectionActions";
 import { stampXIdentity } from "../lib/magDataKind";
@@ -158,13 +159,14 @@ export async function runSusceptibility(request: DerivedRequest, p: Susceptibili
         },
       },
     };
+    const rowState = carriedRowState(ds, ds.data.time.length);
     const outcome = commitComputedOutput({
       producer: SUSCEPTIBILITY_PRODUCER,
       sources: [{ id: ds.id, computedOn: analysisDataFingerprint(ds) }],
       settings: { ...p, field: `${p.field.kind}:${p.field.index ?? "time"}`, xKey, yKey },
       xKey: own,
-      name: `${ds.name.replace(/\.[^.]+$/, "")} (susceptibility)`, data, errorRoles,
-      status: `created ${symbol} susceptibility in ${result.unit}`,
+      name: `${ds.name.replace(/\.[^.]+$/, "")} (susceptibility)`, data, errorRoles, patch: rowState.patch,
+      status: `created ${symbol} susceptibility in ${result.unit}${rowState.note ? `; ${rowState.note}` : ""}`,
     });
     if (outcome.kind === "refused") return fail(outcome.reason);
     const warnings: string[] = [];
@@ -244,13 +246,14 @@ export async function runMomentPerFormulaUnit(request: DerivedRequest, p: Moment
         },
       },
     };
+    const rowState = carriedRowState(ds, ds.data.time.length);
     const outcome = commitComputedOutput({
       producer: MOMENT_FU_PRODUCER,
       sources: [{ id: ds.id, computedOn: analysisDataFingerprint(ds) }],
       settings: { ...p, xKey, yKey },
       xKey: own,
-      name: `${ds.name.replace(/\.[^.]+$/, "")} (μB per f.u.)`, data, errorRoles,
-      status: "created moment per formula unit in μB/f.u.",
+      name: `${ds.name.replace(/\.[^.]+$/, "")} (μB per f.u.)`, data, errorRoles, patch: rowState.patch,
+      status: `created moment per formula unit in μB/f.u.${rowState.note ? `; ${rowState.note}` : ""}`,
     });
     if (outcome.kind === "refused") return fail(outcome.reason);
     const warnings: string[] = [];

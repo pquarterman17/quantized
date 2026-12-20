@@ -53,7 +53,12 @@ export function useMultivarExt(m: MultivarState): MultivarExtState {
   const [done, setDone] = useState<string | null>(null);
   const seq = useRef(0);
   useEffect(() => () => void seq.current++, []);
+  // Another worksheet resets the options. Not on the first mount: the tab is lazy, so a pick made right after it appears can come
+  // before this effect runs, and the defaults would wipe it.
+  const resetFor = useRef(active?.id);
   useEffect(() => {
+    if (resetFor.current === active?.id) return;
+    resetFor.current = active?.id;
     seq.current++;
     setOpts(DEFAULT_EXT_OPTIONS); setRanBy({}); setError(null); setDone(null); setBusy(false);
   }, [active?.id]);

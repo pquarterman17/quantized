@@ -9,7 +9,7 @@
 // can hold different channels and a positional list would dress the wrong
 // curve.
 
-import { render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { breakPanelsOf } from "../../lib/composition";
@@ -74,6 +74,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  cleanup(); // unmount while the stubs still stand: a late lazy chunk re-renders what is mounted
   vi.unstubAllGlobals();
   useApp.setState({ seriesStyles: {}, composition: null });
 });

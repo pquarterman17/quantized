@@ -2,7 +2,17 @@
   "_comment": "Unit tables shared by calc/magnetometry_normalization.py + calc/sample_geometry.py and the frontend preview (lib/sampleNormalization.ts, lib/sampleGeometry.ts). Both sides are tested against this file; regenerate it from the Python tables when they change.",
   "raw_moment_to_emu": {
     "emu": 1.0,
-    "A·m²": 1000.0
+    "A·m²": 1000.0,
+    "nemu": 1e-09,
+    "nA·m²": 1e-06,
+    "µemu": 1e-06,
+    "µA·m²": 0.001,
+    "memu": 0.001,
+    "mA·m²": 1.0,
+    "kemu": 1000.0,
+    "kA·m²": 1000000.0,
+    "Memu": 1000000.0,
+    "MA·m²": 1000000000.0
   },
   "basis_output_units": {
     "none": [
@@ -26,11 +36,23 @@
   "output_per_emu": {
     "emu": 1.0,
     "A·m²": 0.001,
+    "nemu": 1000000000.0,
+    "nA·m²": 1000000.0,
+    "µemu": 1000000.0,
+    "µA·m²": 1000.0,
+    "memu": 1000.0,
+    "mA·m²": 1.0,
+    "kemu": 0.001,
+    "kA·m²": 1e-06,
+    "Memu": 1e-06,
+    "MA·m²": 1e-09,
     "emu/g": 1.0,
     "A·m²/kg": 1.0,
     "emu/cm³": 1.0,
     "A/m": 1000.0,
+    "mA/m": 1000000.0,
     "kA/m": 1.0,
+    "MA/m": 0.001,
     "emu/cm²": 1.0,
     "A·m²/m²": 10.0
   },
@@ -61,5 +83,207 @@
     "µL": 0.001,
     "mL": 1.0,
     "m³": 1000000.0
-  }
+  },
+  "unit_spellings": [
+    [
+      "emu/cm3",
+      "emu/cm³"
+    ],
+    [
+      "emu/cc",
+      "emu/cm³"
+    ],
+    [
+      "emu/cm^3",
+      "emu/cm³"
+    ],
+    [
+      "emu cm-3",
+      "emu/cm³"
+    ],
+    [
+      "emu cm^-3",
+      "emu/cm³"
+    ],
+    [
+      "emu·cm⁻³",
+      "emu/cm³"
+    ],
+    [
+      "EMU/cc",
+      "emu/cm³"
+    ],
+    [
+      "emu / cm3",
+      "emu/cm³"
+    ],
+    [
+      "emu/cm³",
+      "emu/cm³"
+    ],
+    [
+      "A m^2",
+      "A·m²"
+    ],
+    [
+      "A·m²",
+      "A·m²"
+    ],
+    [
+      "Am2",
+      "A·m²"
+    ],
+    [
+      "A*m^2",
+      "A·m²"
+    ],
+    [
+      "A.m2",
+      "A·m²"
+    ],
+    [
+      "J/T",
+      "A·m²"
+    ],
+    [
+      "emu",
+      "emu"
+    ],
+    [
+      "EMU",
+      "emu"
+    ],
+    [
+      "Emu",
+      "emu"
+    ],
+    [
+      "memu",
+      "memu"
+    ],
+    [
+      "uemu",
+      "µemu"
+    ],
+    [
+      "µemu",
+      "µemu"
+    ],
+    [
+      "μemu",
+      "µemu"
+    ],
+    [
+      "nemu",
+      "nemu"
+    ],
+    [
+      "kemu",
+      "kemu"
+    ],
+    [
+      "mA·m²",
+      "mA·m²"
+    ],
+    [
+      "mAm2",
+      "mA·m²"
+    ],
+    [
+      "MA·m²",
+      "MA·m²"
+    ],
+    [
+      "MAm2",
+      "MA·m²"
+    ],
+    [
+      "µA m^2",
+      "µA·m²"
+    ],
+    [
+      "uAm2",
+      "µA·m²"
+    ],
+    [
+      "A/m",
+      "A/m"
+    ],
+    [
+      "Am-1",
+      "A/m"
+    ],
+    [
+      "kA/m",
+      "kA/m"
+    ],
+    [
+      "kA m^-1",
+      "kA/m"
+    ],
+    [
+      "MA/m",
+      "MA/m"
+    ],
+    [
+      "mA/m",
+      "mA/m"
+    ],
+    [
+      "emu/g",
+      "emu/g"
+    ],
+    [
+      "Am2/kg",
+      "A·m²/kg"
+    ],
+    [
+      "emu/cm2",
+      "emu/cm²"
+    ],
+    [
+      "emu cm-2",
+      "emu/cm²"
+    ],
+    [
+      "ma m2",
+      null
+    ],
+    [
+      "ma/m",
+      null
+    ],
+    [
+      "emu/cm-3",
+      null
+    ],
+    [
+      "emu/cm^-3",
+      null
+    ],
+    [
+      "cts",
+      null
+    ],
+    [
+      "cm³/mol",
+      null
+    ],
+    [
+      "",
+      null
+    ],
+    [
+      "Oe",
+      null
+    ],
+    [
+      "kg",
+      null
+    ],
+    [
+      "Memu",
+      "Memu"
+    ]
+  ]
 }

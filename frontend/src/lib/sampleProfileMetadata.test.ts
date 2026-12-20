@@ -79,3 +79,20 @@ describe("profileFromMetadata (the explicit 'Use metadata values' action)", () =
     expect(profileFromMetadata({ instrument: { SAMPLE_MASS: "-2" } }, emptySampleProfile())).toBeNull();
   });
 });
+
+describe("profileFromMetadata and the basis", () => {
+  const instrument = { instrument: { SAMPLE_MASS: "7.2", SAMPLE_VOLUME: "22.7", MOMENT_UNITS: "0" } };
+  const empty = emptySampleProfile();
+  it("offers the header's SAMPLE_VOLUME for the Volume basis (the number, never a unit), and fills no mass there", () => {
+    const got = profileFromMetadata(instrument, empty, "emu", "volume");
+    expect(got?.kind).toBe("offer");
+    expect(got && "message" in got ? got.message : "").toMatch(/SAMPLE_VOLUME 22\.7 .* no unit .*Direct volume/);
+  });
+  it("still fills the mass (mg, said) for the Mass basis", () => {
+    const got = profileFromMetadata(instrument, empty, "emu", "mass");
+    expect(got?.kind).toBe("fill");
+  });
+  it("has nothing for the Volume basis when the header states no volume", () => {
+    expect(profileFromMetadata({ instrument: { SAMPLE_MASS: "7.2", MOMENT_UNITS: "0" } }, empty, "emu", "volume")).toBeNull();
+  });
+});

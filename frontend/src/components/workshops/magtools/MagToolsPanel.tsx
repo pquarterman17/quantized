@@ -7,6 +7,7 @@
 // Thin — all state/logic lives in the hook; the math is golden in calc.magnetometry.
 
 import ToolWindow from "../../overlays/ToolWindow";
+import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
 import { Button, Select } from "../../primitives";
@@ -100,7 +101,7 @@ function MagToolsBody() {
         </div>
       )}
 
-      {m.active && m.tab !== "compare" && m.tab !== "isotherms" && <MagInputSummary analysisView={m.tab === "curie-weiss"} />}
+      {m.active && m.tab !== "compare" && m.tab !== "isotherms" && <MagInputSummary use={m.tab === "curie-weiss" ? "analysis" : m.tab === "background" ? "background" : "convert"} fitRows={m.fitRows} />}
 
       {m.tab === "background" ? (
         <div style={{ marginTop: 12 }}>
@@ -155,6 +156,9 @@ function MagToolsBody() {
               </>
             )}
           </div>
+          <div style={{ marginTop: 10 }}>
+            <Checkbox checked={m.fitRows === "all"} onChange={(on) => m.setFitRows(on ? "all" : "analysis-view")}>Use excluded/filtered rows</Checkbox>
+          </div>
           <div style={{ marginTop: 12 }}>
             <Button
               variant="primary"
@@ -175,7 +179,7 @@ function MagToolsBody() {
                 : `fit: slope ${fmtNum(m.fit.slope)}${perX}, intercept ${fmtNum(m.fit.intercept)}${inM}`}
             </div>
           )}
-          <MagBackgroundBatch active={m.active} bgMode={m.bgMode} autoFraction={m.autoFraction} hiFraction={m.hiFraction} />
+          <MagBackgroundBatch active={m.active} bgMode={m.bgMode} autoFraction={m.autoFraction} hiFraction={m.hiFraction} fitRows={m.fitRows} />
         </div>
       ) : m.tab === "units" ? (
         <NormalizationPane n={norm} />

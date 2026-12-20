@@ -31,6 +31,7 @@ from typing import Any
 import numpy as np
 
 from ..datastruct import DataStruct
+from ..sims_depths import OWN_DEPTHS_KEY, measured_masks
 from ..x_units import x_unit_of
 from .sims_correct import normalize_to_reference, smooth_profiles, subtract_background
 from .sims_depth import calibrate_depth, display_length
@@ -168,6 +169,7 @@ def process_sims(
     labels = list(data.labels)
     units = list(data.units)
     meta = dict(data.metadata)
+    measured = measured_masks(meta, labels, x)
     stages: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
 
@@ -195,6 +197,8 @@ def process_sims(
         meta["xUnit"] = depth_unit
         meta.pop("xColumnUnit", None)
         meta.pop("x_column_long", None)
+        if measured:  # the elements' own depths move with the axis
+            meta[OWN_DEPTHS_KEY] = {labels[i]: x[m].tolist() for i, m in measured.items()}
 
     if background is not None:
         skip = set(background.keep) | cats
@@ -223,7 +227,13 @@ def process_sims(
     if smoothing is not None:
         s = smoothing
         values, prov, w = smooth_profiles(
-            x, values, method=s.method, window=s.window, poly_order=s.poly_order, skip=sorted(cats)
+            x,
+            values,
+            method=s.method,
+            window=s.window,
+            poly_order=s.poly_order,
+            skip=sorted(cats),
+            measured=measured,
         )
         stages.append(prov)
         warnings += w

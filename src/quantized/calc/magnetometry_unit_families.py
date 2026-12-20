@@ -7,25 +7,15 @@ Built on :mod:`magnetometry_normalization` (``BASIS_OUTPUT_UNITS`` and
 
 from __future__ import annotations
 
-from .magnetometry_normalization import BASIS_OUTPUT_UNITS, OUTPUT_PER_EMU
+from .magnetometry_unit_names import BASIS_OF, canonical_unit
 
 __all__ = ["FAMILY_NAME", "canonical_unit", "unit_family"]
-
-_ALIASES = {"emu/cm3": "emu/cm³", "emu/cm2": "emu/cm²", "A m^2": "A·m²", "Am2": "A·m²"}
-_FAMILY = {unit: basis for basis, units in BASIS_OUTPUT_UNITS.items() for unit in units}
 
 FAMILY_NAME = {
     "none": "total moment", "mass": "per mass", "volume": "per volume", "area": "per area",
 }
 
 
-def canonical_unit(unit: str) -> str:
-    """The unit with common ASCII spellings mapped to the table's spelling."""
-    u = unit.strip()
-    return _ALIASES.get(u, u)
-
-
 def unit_family(unit: str) -> str | None:
     """"none" | "mass" | "volume" | "area" for a known unit, else ``None``."""
-    u = canonical_unit(unit)
-    return _FAMILY[u] if u in OUTPUT_PER_EMU else None
+    return BASIS_OF.get(canonical_unit(unit))

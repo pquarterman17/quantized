@@ -23,7 +23,7 @@ import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { useRunStamp } from "../workbench/useRunStamp";
 import { type ReflFftPreprocess, type ReflectivityFftSettings, criticalQProblem, gapProblem, reflectivityFftBody, xIsQ } from "./reductionRequests";
-import type { ReductionColumn } from "./useFftThickness";
+import { defaultReductionColumn, reductionColumns, type ReductionColumn } from "./reductionColumns";
 
 export type { ReflFftPreprocess };
 
@@ -78,15 +78,13 @@ export interface ReflectivityFftState {
 export function useReflectivityFft(): ReflectivityFftState {
   const active = useActiveDataset();
 
-  const columns: ReductionColumn[] = active
-    ? active.data.labels.map((lab, i) => ({ index: i, label: lab || `Column ${i + 1}` }))
-    : [];
+  const columns = reductionColumns(active);
 
   // "Open in Reflectivity FFT" (OPEN_ITEMS row 12): see useFftThickness.
   const reopened = useReopenSeed(REFL_FFT_PRODUCER.id, active?.id, true);
   const seed = reflectivityFftSeed(reopened?.settings);
   const holdSeed = useSeedHold(!!seed, [active?.id]);
-  const [col, setCol] = useState(seed?.col ?? 0);
+  const [col, setCol] = useState(seed?.col ?? defaultReductionColumn(columns)?.index ?? 0);
   const [isNeutron, setIsNeutron] = useState(() => seed?.isNeutron ?? xIsQ(active?.data));
   const [wavelength, setWavelength] = useState(seed?.wavelength ?? 1.5406);
   const [xMin, setXMin] = useState<number | null>(seed ? seed.xMin : null);
@@ -129,7 +127,7 @@ export function useReflectivityFft(): ReflectivityFftState {
     setResult(null);
     setRan(null);
     setError(null);
-    setCol(0);
+    setCol(defaultReductionColumn(columns)?.index ?? 0);
     setIsNeutron(xIsQ(active?.data));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-default per dataset, not per edit
   }, [active?.id]);

@@ -17,7 +17,10 @@ What separates them (checked against Parratt simulations in
   RISES back above the comb. A fading overtone series never does.
 
 So a superlattice is claimed only on that positive evidence (a peak T that is an
-integer N >= 3 times a peak L, and stands above every peak between them);
+integer N >= 3 times a peak L, stands above every peak between them, and the
+comb itself is present: peaks near k*T/N, ``refl_fft_comb``; two peaks with a
+near-integer ratio alone are what a stack of unlike layers produces by chance,
+measured on the PNR6 D data, 66.9 nm = 4.25 x 15.7 nm);
 a film only when the peaks are one fundamental plus fading overtones; anything
 else is left undecided and no claim is made. Two repeats cannot be told from a
 single film of the doubled thickness and are never claimed.
@@ -30,6 +33,8 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
+
+from quantized.calc.refl_fft_comb import has_comb
 
 __all__ = ["judge_peaks"]
 
@@ -93,6 +98,9 @@ def judge_peaks(
             top = float(np.max(amp[between])) if np.any(between) else 0.0
             if top == 0.0 or amp[j] < RISE * top:
                 continue
+            if not has_comb(thick, amp, float(thick[j]), n_rep, resolution_nm,
+                            NOISE_FACTOR * noise_amp):
+                continue  # two peaks 3+ repeats apart are not a comb: chance matches
             totals.add(int(j))
     if totals:
         t_idx = min(totals, key=lambda k: float(thick[k]))

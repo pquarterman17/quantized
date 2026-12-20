@@ -24,6 +24,8 @@
 // `segmentYErr`, so the rules match: none designated, or a zero/invalid
 // sigma, fits that dataset unweighted.
 
+import { bindChannels, bindX } from "../../../lib/channelBind";
+import type { MatchBy } from "../../../lib/columnMatch";
 import { ownXChannels, type OwnXChannels } from "../../../lib/ownXChannels";
 import { dropGapRows } from "../../../lib/api/finitePairs";
 import type { PeakBatchItem } from "../../../lib/api/peakBatch";
@@ -112,18 +114,13 @@ export function applyPointBudget(prepared: readonly PreparedItem[], cap: number)
 export type BatchChannels = OwnXChannels;
 export { ownXChannels as batchChannels };
 
-function columnOf(labels: readonly string[], label: string, preferred: number | null): number {
-  if (preferred !== null && labels[preferred] === label) return preferred;
-  return labels.indexOf(label);
-}
-
 /** The X column `batchSegment` reads in `ds` (resolved by name): null = the time axis,
  *  undefined when the channel cannot be found (no range recorded). */
-export function batchXKey(ds: Dataset, ch: BatchChannels): InputX {
+export function batchXKey(ds: Dataset, ch: BatchChannels, matchBy: MatchBy = "name"): InputX {
   if (ch.xLabel === null) return null;
   const data = analysisData(ds);
-  const xi = data ? columnOf(data.labels, ch.xLabel, ch.xIndex) : -1;
-  return xi < 0 ? undefined : xi;
+  const b = data ? bindX(data, ds.id, ch, matchBy) : null;
+  return !b || "refusal" in b || b.xi === null ? undefined : b.xi;
 }
 
 export interface BatchSegment {
@@ -134,6 +131,8 @@ export interface BatchSegment {
   yIndex: number;
   /** The analysis-view row of each segment point (how `dyForFit` indexes). */
   kept: number[];
+  /** What was not compared (channels recorded without units), said on the row. */
+  notes: string[];
 }
 
 /** `ds`'s own Y-error pairings (channel -> its error column): the live view's
@@ -151,17 +150,17 @@ export function batchErrKeys(
 /** `ds`'s analysis rows (exclusions and filters honoured) on the batch
  *  channels, range-cut and gap-free — the wizard's working segment. Throws
  *  an Error saying why when there is none. */
-export function batchSegment(ds: Dataset, ch: BatchChannels, range: PeakRecipe["range"]): BatchSegment {
+export function batchSegment(ds: Dataset, ch: BatchChannels, range: PeakRecipe["range"], matchBy: MatchBy = "name"): BatchSegment {
   const data = analysisData(ds);
   if (!data) throw new Error("no data");
-  const yi = columnOf(data.labels, ch.yLabel, ch.yIndex);
-  if (yi < 0) throw new Error(`no column named "${ch.yLabel}"`);
+  const bound = bindChannels(data, ds.id, ch, matchBy); // name (or position) AND unit, like every multi-sheet path
+  if ("refusal" in bound) throw new Error(bound.refusal);
+  const { yi } = bound;
   const limited = wholeSheetRowsRefusal(ds.id, yi, ds.data.time.length); // the plot's own limited curve (lib/curveRows.ts)
   if (limited) throw new Error(limited);
   let x = data.time;
-  if (ch.xLabel !== null) {
-    const xi = columnOf(data.labels, ch.xLabel, ch.xIndex);
-    if (xi < 0) throw new Error(`no column named "${ch.xLabel}"`);
+  if (bound.xi !== null) {
+    const xi = bound.xi;
     x = data.values.map((row) => row[xi]);
   }
   const y = data.values.map((row) => row[yi]);
@@ -173,7 +172,7 @@ export function batchSegment(ds: Dataset, ch: BatchChannels, range: PeakRecipe["
   }
   return {
     x: pairs.x, y: pairs.y, gapCount: pairs.n - pairs.keep.length,
-    yIndex: yi, kept: pairs.keep.map((i) => cut.kept[i]!),
+    yIndex: yi, kept: pairs.keep.map((i) => cut.kept[i]!), notes: bound.notes,
   };
 }
 
@@ -197,9 +196,10 @@ export async function prepareBatchItem(
   recipe: PeakRecipe,
   ch: BatchChannels,
   errKeys: Readonly<Record<number, number>> = {},
+  matchBy: MatchBy = "name",
 ): Promise<PreparedItem> {
   try {
-    const seg = batchSegment(ds, ch, recipeWindow(recipe)); // the fit range narrowed by the saved subset's X range
+    const seg = batchSegment(ds, ch, recipeWindow(recipe), matchBy); // the fit range narrowed by the saved subset's X range
     // Each dataset's own Y column decides which way its peaks point (a transmittance is searched for dips).
     const dir = resolvePeakDirection(recipe.find.point, ds.data, seg.yIndex).direction;
     const baseline = await recipeBaseline(seg.x, seg.y, recipe.baseline, dir);
@@ -215,7 +215,7 @@ export async function prepareBatchItem(
     const setup = buildSetup(peaks, recipe.fit, recipe.model, seg.x, workingY, dir);
     const problems = setupProblems(setup);
     if (problems.length > 0) return { ok: false, error: `parameter table: ${problems[0]}` };
-    const notes = seg.gapCount > 0 ? [`${seg.gapCount} gap rows in range were excluded`] : [];
+    const notes = [...seg.notes, ...(seg.gapCount > 0 ? [`${seg.gapCount} gap rows in range were excluded`] : [])];
     if (rest.length > 0) notes.push(`${peaks.length} of ${peaks.length + rest.length} found peaks fitted`);
     const yErr = segmentYErr(ds, seg.yIndex, errKeys[seg.yIndex], seg.kept);
     return { ok: true, item: modelFitBody(setup, seg.x, workingY, yErr, fitsWindowsOnly(rest.length, setAside) ? peaks : undefined), nPeaks: peaks.length, notes };

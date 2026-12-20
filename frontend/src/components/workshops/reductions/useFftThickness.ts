@@ -25,14 +25,10 @@ import { datasetInputsToken } from "../workbench/inputsKey";
 import { useRunStamp } from "../workbench/useRunStamp";
 import { type FftThicknessSettings, fftThicknessBody, gapProblem } from "./reductionRequests";
 import { type FftXAxis, fftXAxisOf } from "./xAxisKind";
+import { defaultReductionColumn, reductionColumns, type ReductionColumn } from "./reductionColumns";
 
 // Version 3: the x axis is read by name (2θ or Q) and recorded; a peak outside the resolvable range is skipped.
 const FFT_THICKNESS_PRODUCER = { id: "fft-thickness", label: "FFT thickness", version: 3 } as const;
-
-export interface ReductionColumn {
-  index: number;
-  label: string;
-}
 
 export interface FftThicknessState {
   active: Dataset | null;
@@ -78,9 +74,7 @@ export interface FftThicknessState {
 export function useFftThickness(): FftThicknessState {
   const active = useActiveDataset();
 
-  const columns: ReductionColumn[] = active
-    ? active.data.labels.map((lab, i) => ({ index: i, label: lab || `Column ${i + 1}` }))
-    : [];
+  const columns = reductionColumns(active);
 
   // "Open in Film thickness" (OPEN_ITEMS row 12): start from the recorded settings
   // (the opener checked the recorded column is still in place); the per-dataset
@@ -89,7 +83,7 @@ export function useFftThickness(): FftThicknessState {
   const reopened = useReopenSeed(FFT_THICKNESS_PRODUCER.id, active?.id, true);
   const seed = fftThicknessSeed(reopened?.settings);
   const holdSeed = useSeedHold(!!seed, [active?.id]);
-  const [col, setCol] = useState(seed?.col ?? 0);
+  const [col, setCol] = useState(seed?.col ?? defaultReductionColumn(columns)?.index ?? 0);
   const [wavelength, setWavelength] = useState(seed?.wavelength ?? 1.5406);
   const [twoThetaMin, setTwoThetaMin] = useState<number | null>(seed ? seed.twoThetaMin : null);
   const [twoThetaMax, setTwoThetaMax] = useState<number | null>(seed ? seed.twoThetaMax : null);
@@ -133,7 +127,7 @@ export function useFftThickness(): FftThicknessState {
     setBusy(false);
     setComputed(null);
     setError(null);
-    setCol(0);
+    setCol(defaultReductionColumn(columns)?.index ?? 0);
     setXAxisChoice(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset per dataset, not per render of the stamp
   }, [active?.id]);

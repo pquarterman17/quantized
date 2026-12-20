@@ -495,5 +495,5 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
 
   const hostStyle = panelHostStyle({ spatial, breakMode, facet }, facetGrid, GRID_GAP);
 
-  return { hostRef, hostStyle, readout, tool, spatialLegends, statCells, pageText, plots: plotsRef };
+  return { hostRef, hostStyle, readout, tool, spatialLegends, statCells, pageText, plots: plotsRef, stackPayload: payload, spatialPayloads };
 }

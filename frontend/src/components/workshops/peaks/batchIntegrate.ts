@@ -19,6 +19,8 @@
 // the same shape of record the Peak analyzer batch keeps in `peakBatch`.
 
 import { directionField, type PeakDirection } from "../../../lib/peakDirection";
+import { bindChannels, bindX } from "../../../lib/channelBind";
+import type { MatchBy } from "../../../lib/columnMatch";
 import { ownXChannels, type OwnXChannels } from "../../../lib/ownXChannels";
 import { dropGapRows } from "../../../lib/api/finitePairs";
 import type { IntegrateBatchRequest, IntegrateBatchResponse } from "../../../lib/api/peaks";
@@ -59,45 +61,40 @@ export function windowsProblem(windows: readonly IntegrateWindow[]): string | nu
 export type IntegrateChannels = OwnXChannels;
 export { ownXChannels as integrateChannels };
 
-function columnOf(labels: readonly string[], label: string, preferred: number | null): number {
-  if (preferred !== null && labels[preferred] === label) return preferred;
-  return labels.indexOf(label);
-}
-
 /** `ds`'s analysis rows (exclusions and filters honoured) on the batch
  *  channels, gap rows dropped. Throws an Error saying why when impossible. */
-export function seriesFor(ds: Dataset, ch: IntegrateChannels): { x: number[]; y: number[]; gaps: number } {
+export function seriesFor(ds: Dataset, ch: IntegrateChannels, matchBy: MatchBy = "name"): { x: number[]; y: number[]; gaps: number; notes: string[] } {
   const data = analysisData(ds);
   if (!data) throw new Error("no data");
-  const yi = columnOf(data.labels, ch.yLabel, ch.yIndex);
-  if (yi < 0) throw new Error(`no column named "${ch.yLabel}"`);
+  const bound = bindChannels(data, ds.id, ch, matchBy); // name (or position) AND unit, like every multi-sheet path
+  if ("refusal" in bound) throw new Error(bound.refusal);
+  const { yi } = bound;
   const limited = wholeSheetRowsRefusal(ds.id, yi, ds.data.time.length); // the plot's own limited curve (lib/curveRows.ts)
   if (limited) throw new Error(limited);
   let x = data.time;
-  if (ch.xLabel !== null) {
-    const xi = columnOf(data.labels, ch.xLabel, ch.xIndex);
-    if (xi < 0) throw new Error(`no column named "${ch.xLabel}"`);
+  if (bound.xi !== null) {
+    const xi = bound.xi;
     x = data.values.map((row) => row[xi]);
   }
   const pairs = dropGapRows(x, data.values.map((row) => row[yi]));
   if (pairs.x.length === 0) throw new Error("no finite X/Y pairs");
-  return { x: pairs.x, y: pairs.y, gaps: pairs.n - pairs.keep.length };
+  return { x: pairs.x, y: pairs.y, gaps: pairs.n - pairs.keep.length, notes: bound.notes };
 }
 
 /** The Y column `seriesFor` reads in `ds` (by name, like the series itself), or null. */
-export function seriesYKey(ds: Dataset, ch: IntegrateChannels): number | null {
+export function seriesYKey(ds: Dataset, ch: IntegrateChannels, matchBy: MatchBy = "name"): number | null {
   const data = analysisData(ds);
-  const yi = data ? columnOf(data.labels, ch.yLabel, ch.yIndex) : -1;
-  return yi < 0 ? null : yi;
+  const b = data ? bindChannels(data, ds.id, ch, matchBy) : null;
+  return !b || "refusal" in b ? null : b.yi;
 }
 
 /** The X column `seriesFor` reads in `ds` (resolved by name, like the series itself):
  *  null = the time axis, undefined when the channel cannot be found (no range recorded). */
-export function seriesXKey(ds: Dataset, ch: IntegrateChannels): InputX {
+export function seriesXKey(ds: Dataset, ch: IntegrateChannels, matchBy: MatchBy = "name"): InputX {
   if (ch.xLabel === null) return null;
   const data = analysisData(ds);
-  const xi = data ? columnOf(data.labels, ch.xLabel, ch.xIndex) : -1;
-  return xi < 0 ? undefined : xi;
+  const b = data ? bindX(data, ds.id, ch, matchBy) : null;
+  return !b || "refusal" in b || b.xi === null ? undefined : b.xi;
 }
 
 /** True when every x array is the same grid, point for point. */
@@ -148,7 +145,7 @@ export async function integrateByDirection(
 /** A picked dataset's client-side outcome, in the picked order. The ok ones
  *  were sent, in this order, as the request's spectra. */
 export type SourceOutcome =
-  | { datasetId: string; name: string; ok: true }
+  | { datasetId: string; name: string; ok: true; /** what was not compared (channels recorded without units) */ note?: string }
   | { datasetId: string; name: string; ok: false; error: string };
 
 export interface BatchIntegrateRow {
@@ -160,6 +157,8 @@ export interface BatchIntegrateRow {
   hi: number;
   status: "ok" | "error";
   error: string | null;
+  /** Said beside an ok row: what was not compared. */
+  note?: string | null;
   area: number | null;
   areaPct: number | null;
   centroid: number | null;
@@ -184,7 +183,7 @@ export function batchIntegrateRows(
       const p = error === null ? row?.peaks?.[k] : undefined;
       return {
         dataset: o.name, datasetId: o.datasetId, window: k + 1, lo: w.lo, hi: w.hi,
-        status: error === null ? "ok" : "error", error,
+        status: error === null ? "ok" : "error", error, note: error === null && o.ok ? (o.note ?? null) : null,
         area: fin(p?.area), areaPct: fin(p?.area_pct), centroid: fin(p?.centroid),
         fwhm: fin(p?.fwhm), height: fin(p?.height), shiftX: error === null ? fin(row?.shift_x) : null,
       };
@@ -209,6 +208,8 @@ export interface TrendProvenance {
   baseline: string;
   aligned: boolean;
   channels: { x: string | null; y: string };
+  /** How other sheets were bound to the channels ("name" by default, or "position"). */
+  matchBy?: MatchBy;
   ranAt: string;
 }
 
@@ -267,6 +268,7 @@ export function trendStruct(
           baseline: prov.baseline,
           aligned: prov.aligned,
           channels: prov.channels,
+          matchBy: prov.matchBy ?? "name",
           xField: field,
           sources: outcomes.map((o) => ({ id: o.datasetId, name: o.name })),
           skipped,

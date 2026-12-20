@@ -18,6 +18,7 @@ import { shownFieldKit } from "../../../lib/presetShownFields";
 import { cellVolumeFactor, PAWLEY_DEFAULT_FIELDS, parseField, type PawleyFields, type PawleyTie } from "./pawleyInputs";
 import { PAWLEY_CENTERING_OPTIONS, PAWLEY_TIE_OPTIONS } from "./pawleyOptions";
 import type { PawleyState } from "./usePawley";
+import { defaultReductionColumn } from "./reductionColumns";
 
 export interface PawleyPreset extends PawleyFields {
   /** The intensity channel, by its label. */
@@ -88,7 +89,7 @@ export function createPawleyAdapter(panel: PawleyHandle): PresetAdapter<PawleyPr
     schema: PAWLEY_SCHEMA,
     columnFields: ["column"],
     fieldNames: { column: "intensity channel" },
-    defaults: () => ({ ...DEFAULTS, column: panel.columns[0]?.label ?? "Intensity" }),
+    defaults: () => ({ ...DEFAULTS, column: defaultReductionColumn(panel.columns)?.label ?? "Intensity" }),
     parse: parseSettings,
     capture: () => kit.storable(presetFromPanel(panel), DEFAULTS),
     apply(raw): ApplyOutcome {

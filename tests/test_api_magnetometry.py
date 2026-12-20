@@ -150,7 +150,7 @@ def test_hysteresis_background_reports_an_offset_not_an_intercept(
     )
     assert loop_resp.status_code == 200
     loop_out = loop_resp.json()
-    assert set(loop_out) == {"corrected", "slope", "offset"}
+    assert set(loop_out) == {"corrected", "slope", "offset", "warning"}
     assert abs(loop_out["slope"] - chi) < 1e-5
     assert abs(loop_out["offset"] - shift) < 1e-2
     # The corrected loop is centred: its two saturated tails straddle zero.

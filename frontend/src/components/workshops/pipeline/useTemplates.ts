@@ -30,7 +30,7 @@ import {
   batchReportLines,
   type BatchRow,
 } from "../../../lib/template";
-import { noteTemplateLoaded } from "../../../lib/pipelineSource";
+import { noteTemplateLoaded } from "../../../lib/pipelineSourceLookup";
 import type { MatchBy } from "../../../lib/recipeBatchBind";
 import { deriveExpectations } from "../../../lib/recipeExpect";
 import { canonicalJson } from "../../../lib/canonicalJson";

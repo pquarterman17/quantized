@@ -32,6 +32,7 @@ __all__ = [
     "MAGNETOMETRY_MVSH",
     "MAGNETOMETRY_MVST",
     "REFLECTOMETRY",
+    "SANS",
     "SIMS",
     "SPECTROSCOPY",
     "TECHNIQUES",
@@ -51,6 +52,7 @@ MAGNETOMETRY_MVST = "magnetometry.mvst"  # M vs T (temperature sweep)
 XRD_POWDER = "xrd.powder"  # 1-D line scan (2theta vs intensity)
 XRD_RSM = "xrd.rsm"  # 2-D reciprocal-space / area-detector map
 REFLECTOMETRY = "reflectometry"  # X-ray/neutron reflectometry (any polarization)
+SANS = "sans"  # small-angle scattering I(Q) (canSAS / NXcanSAS), neutron or X-ray
 SIMS = "sims"  # secondary-ion mass spectrometry depth profile
 TRANSPORT = "transport"  # resistivity / Hall / other electrical transport
 SPECTROSCOPY = "spectroscopy"  # IR/Raman/UV-Vis/NMR/mass spectra
@@ -63,6 +65,7 @@ TECHNIQUES = frozenset(
         XRD_POWDER,
         XRD_RSM,
         REFLECTOMETRY,
+        SANS,
         SIMS,
         TRANSPORT,
         SPECTROSCOPY,
@@ -120,6 +123,15 @@ def _refine_xrdml(ds: DataStruct) -> str:
     return REFLECTOMETRY if ds.metadata.get("scan_kind") == "reflectivity" else XRD_POWDER
 
 
+def _refine_hdf5(ds: DataStruct) -> str:
+    """``sans`` for a canSAS / NXcanSAS ``SASdata`` I(Q) curve (``io/_cansas.py``
+    stamps ``cansas``); a 2-D detector image and every other HDF5 / NeXus file
+    stay generic."""
+    if ds.metadata.get("cansas") is True and not ds.metadata.get("is2D"):
+        return SANS
+    return GENERIC
+
+
 def _refine_refl1d(ds: DataStruct) -> str:
     """``reflectometry`` (log R) only for a reflectivity export on a Q axis.
     refl1d's profile/slabs/steps exports are SLD depth profiles (signed, often
@@ -165,6 +177,7 @@ _REFINED_TECHNIQUE_BY_PARSER: dict[str, TechniqueRefiner] = {
     "import_xrdml": _refine_xrdml,
     "import_bruker_brml": _refine_xrdml,  # 1-D line scan or multi-scan RSM map
     "import_refl1d_dat": _refine_refl1d,
+    "import_hdf5": _refine_hdf5,
 }
 
 
@@ -191,7 +204,7 @@ def stamp_technique(ds: DataStruct, parser: Callable[..., DataStruct]) -> DataSt
     metadata = dict(ds.metadata)
     metadata["parser_name"] = parser_name
     metadata["technique"] = resolve_technique(parser_name, ds)
-    if metadata["technique"] == SPECTROSCOPY and _is_ir_wavenumber(ds):
+    if metadata["technique"] == SPECTROSCOPY and _reads_high_to_low(ds):
         metadata["x_reversed"] = True
     return dataclasses.replace(ds, metadata=metadata)
 
@@ -199,10 +212,12 @@ def stamp_technique(ds: DataStruct, parser: Callable[..., DataStruct]) -> DataSt
 _WAVENUMBER_RE = re.compile(r"wavenumber|cm(\^?-1|⁻¹)|1/cm")
 
 
-def _is_ir_wavenumber(ds: DataStruct) -> bool:
-    """An IR/FTIR spectrum on a wavenumber axis -- drawn high-to-low by
-    convention, so the frontend's view defaults to a reversed x
-    (``metadata['x_reversed']``). Raman shift shares the unit but reads
-    ascending."""
+def _reads_high_to_low(ds: DataStruct) -> bool:
+    """An IR/FTIR spectrum on a wavenumber axis, or an NMR spectrum on a
+    chemical-shift axis (ppm) -- drawn high-to-low by convention, so the
+    frontend's view defaults to a reversed x (``metadata['x_reversed']``).
+    Raman shift shares the wavenumber unit but reads ascending."""
     axis = f"{ds.metadata.get('x_column_name', '')} {ds.metadata.get('x_column_unit', '')}".lower()
-    return bool(_WAVENUMBER_RE.search(axis)) and "raman" not in axis
+    return "chemical shift" in axis or (
+        bool(_WAVENUMBER_RE.search(axis)) and "raman" not in axis
+    )

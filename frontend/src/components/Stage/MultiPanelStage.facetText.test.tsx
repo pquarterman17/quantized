@@ -3,7 +3,7 @@
 // recording uPlot) and in the export request (`buildFigureSpecFromDocument` with the greying transform). The refused
 // grid draws the series' plain marker on both sides, never one literal letter on every point, and says why on the grid.
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { withExcludedGhosts } from "../../lib/excludedRowsExport";
@@ -58,6 +58,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  cleanup(); // unmount while the stubs still stand: a late lazy chunk re-renders what is mounted
   vi.unstubAllGlobals();
   useApp.setState({ facetKey: null, composition: null, groupKey: null, seriesStyles: {} });
   useApp.getState().setPref("excludedDisplay", "hide");

@@ -14452,6 +14452,20 @@
       },
       "HysteresisBgRequest": {
         "properties": {
+          "fit_rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "boolean"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit Rows"
+          },
           "h": {
             "items": {
               "type": "number"
@@ -32920,6 +32934,20 @@
               }
             ],
             "title": "Fit Range"
+          },
+          "fit_rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "boolean"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit Rows"
           },
           "moment": {
             "items": {

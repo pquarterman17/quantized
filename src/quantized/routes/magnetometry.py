@@ -22,11 +22,10 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from quantized.calc.magnetic import demag_named
-from quantized.calc.magnetometry import (
-    convert_mag_units,
-    hysteresis_analysis,
-    subtract_hysteresis_background,
-    subtract_mag_background,
+from quantized.calc.magnetometry import convert_mag_units, hysteresis_analysis
+from quantized.calc.magnetometry_background import (
+    subtract_hysteresis_background_rows,
+    subtract_mag_background_rows,
 )
 from quantized.calc.magnetometry_demag import demag_correct_field
 from quantized.calc.magnetometry_normalization import normalize_mag_moment
@@ -49,6 +48,9 @@ class SubtractBgRequest(BaseModel):
     moment: list[float]
     fit_range: tuple[float, float] | None = None
     auto_fraction: float = 0.1
+    # One flag per row: the rows the fit reads (None = every row). The subtraction is
+    # applied to every row either way, so the output stays row-aligned.
+    fit_rows: list[bool] | None = None
 
 
 class HysteresisBgRequest(BaseModel):
@@ -56,6 +58,7 @@ class HysteresisBgRequest(BaseModel):
     m: list[float]
     hi_fraction: float = 0.7
     min_points: int = 4
+    fit_rows: list[bool] | None = None
 
 
 class ConvertUnitsRequest(BaseModel):
@@ -126,9 +129,10 @@ def hysteresis(req: HysteresisRequest) -> dict[str, Any]:
 @router.post("/subtract-background")
 def subtract_background(req: SubtractBgRequest) -> dict[str, Any]:
     """Subtract a linear high-T background from M(T)."""
-    corrected, slope, intercept = call_calc(subtract_mag_background,
+    corrected, slope, intercept, warning = call_calc(subtract_mag_background_rows,
         req.temperature,
         req.moment,
+        fit_rows=req.fit_rows,
         fit_range=req.fit_range,
         auto_fraction=req.auto_fraction,
     )
@@ -136,6 +140,7 @@ def subtract_background(req: SubtractBgRequest) -> dict[str, Any]:
         "corrected": to_jsonable(corrected),
         "slope": to_jsonable(slope),
         "intercept": to_jsonable(intercept),
+        "warning": warning,
     }
 
 
@@ -144,13 +149,14 @@ def subtract_hysteresis_bg(req: HysteresisBgRequest) -> dict[str, Any]:
     """Remove a linear dia/paramagnetic background from an M-H loop and centre it
     vertically (per-tail slope + saturation-midpoint offset, so no vertical shift
     remains)."""
-    corrected, slope, offset = call_calc(subtract_hysteresis_background,
-        req.h, req.m, hi_fraction=req.hi_fraction, min_points=req.min_points
+    corrected, slope, offset, warning = call_calc(subtract_hysteresis_background_rows,
+        req.h, req.m, fit_rows=req.fit_rows, hi_fraction=req.hi_fraction, min_points=req.min_points
     )
     return {
         "corrected": to_jsonable(corrected),
         "slope": to_jsonable(slope),
         "offset": to_jsonable(offset),
+        "warning": warning,
     }
 
 

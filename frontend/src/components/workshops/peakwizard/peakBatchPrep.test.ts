@@ -49,7 +49,8 @@ const inten = (i: number) => 3 + 10 * Math.exp(-((i - 20) ** 2) / 6);
 const A = dataset("a", ["2theta", "I"], (i) => [tth(i), inten(i)]);
 // Same columns in another ORDER, plus an extra one.
 const B = dataset("b", ["I", "T", "2theta"], (i) => [inten(i) * 2, 300, tth(i)]);
-const CH: BatchChannels = { xLabel: "2theta", yLabel: "I", xIndex: 0, yIndex: 1 };
+// Units recorded as empty (the sheets state none): nothing to compare, and no "unit not compared" note.
+const CH: BatchChannels = { xLabel: "2theta", yLabel: "I", xIndex: 0, yIndex: 1, yUnit: "", xUnit: "" };
 const PEAK = { center: 25, height: 10, bg: 0, fwhm: 1, prominence: 10, localSNR: 30, area: null };
 
 const recipe = (over: Partial<PeakRecipe> = {}): PeakRecipe => ({ ...DEFAULT_RECIPE, name: "r", ...over });
@@ -62,10 +63,10 @@ beforeEach(() => {
 
 describe("batchChannels", () => {
   it("names the wizard's plotted X and primary Y", () => {
-    expect(batchChannels(A, 0, [1], null)).toEqual(CH);
+    expect(batchChannels(A, 0, [1], null)).toEqual({ ...CH, sourceId: "a" });
   });
   it("the time axis is a null x label", () => {
-    expect(batchChannels(A, null, [1], null)).toEqual({ xLabel: null, yLabel: "I", xIndex: null, yIndex: 1 });
+    expect(batchChannels(A, null, [1], null)).toEqual({ xLabel: null, yLabel: "I", xIndex: null, yIndex: 1, yUnit: "", xUnit: "", xName: "x", sourceId: "a" });
   });
   it("no dataset, no channels", () => {
     expect(batchChannels(null, 0, [1], null)).toBeNull();
@@ -80,7 +81,7 @@ describe("batchSegment", () => {
   });
   it("a missing column is a named error, never another column", () => {
     const C = dataset("c", ["2theta", "Counts"], (i) => [tth(i), inten(i)]);
-    expect(() => batchSegment(C, CH, { lo: null, hi: null })).toThrow('no column named "I"');
+    expect(() => batchSegment(C, CH, { lo: null, hi: null })).toThrow('needs I; this sheet has x, 2theta, Counts');
   });
   it("honours the range, excluded rows and drops gaps (counted)", () => {
     const D = dataset("d", ["2theta", "I"], (i) => [tth(i), i === 5 ? Number.NaN : inten(i)], { excludedRows: [6] });
@@ -121,7 +122,7 @@ describe("prepareBatchItem", () => {
     findMock.mockRejectedValueOnce(new Error("snr_threshold must be finite"));
     expect(await prepareBatchItem(A, recipe(), CH)).toEqual({ ok: false, error: "snr_threshold must be finite" });
     const C = dataset("c", ["2theta", "Counts"], (i) => [tth(i), inten(i)]);
-    expect(await prepareBatchItem(C, recipe(), CH)).toEqual({ ok: false, error: 'no column named "I"' });
+    expect(await prepareBatchItem(C, recipe(), CH)).toMatchObject({ ok: false, error: "needs I; this sheet has x, 2theta, Counts" });
   });
 
   it("a table the backend would refuse is an error row with the table's reason", async () => {

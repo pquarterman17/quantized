@@ -85,6 +85,15 @@ def test_parameter_table_reports_value_stderr_and_a_dash_for_none() -> None:
     assert [r[0] for r in table["rows"]] == [p["name"] for p in _result()["parameters"]]
 
 
+def test_a_parameter_the_data_do_not_determine_is_named_in_the_status() -> None:
+    res = _result()
+    for p in res["parameters"]:
+        if p["name"] == "L1.roughness":
+            p["not_determined"], p["at_bound"] = True, False
+    rows = {r[0]: r for r in _table(from_refl_fit(res).to_dict())["rows"]}
+    assert rows["L1.roughness"][3] == "not determined"
+
+
 def test_stats_line_names_the_chi_square_only_for_dr_weighting() -> None:
     texts = _texts(from_refl_fit(_result()).to_dict())
     assert "Reduced χ² = 1.25 · points = 60 · free parameters = 3 · converged: yes" in texts
