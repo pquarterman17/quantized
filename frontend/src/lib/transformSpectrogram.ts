@@ -69,7 +69,7 @@ export async function computeSpectrogram(
 /** `computeSpectrogram` over a dataset's analysis view read through the step's recorded range: the spectrogram of a
  *  subset is the subset's (scipy.signal.spectrogram on exactly those rows). */
 export function computeSpectrogramRanged(p: SpectrogramParams, dataset: Dataset, opts: { signal?: AbortSignal } = {}) {
-  const ranged = rangedInput(dataset, p.fitRange, Math.max(SPECTRAL_NEED, p.segment_len), "signal range");
+  const ranged = rangedInput(dataset, p.fitRange, Math.max(SPECTRAL_NEED, p.segment_len), "signal range", [p.channel]);
   return computeSpectrogram(p, { name: dataset.name, data: ranged.input }, opts);
 }
 

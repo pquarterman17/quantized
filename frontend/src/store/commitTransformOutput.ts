@@ -85,7 +85,7 @@ export async function commitTransformOutput(
   const warned = c.preview.warnings.length;
   const xWindow = p.op === "sigop" ? sigopXWindow(p) : p.op === "spectrogram" ? spectrogramXWindow(p) : undefined;
   // A signal op or Resample under a subset range read that subset: record those rows, not the whole analysis view.
-  const subset = (p.op === "sigop" || p.op === "resample" || p.op === "spectrogram") && p.fitRange ? rangedInput(primary, p.fitRange, 0).input : undefined;
+  const subset = (p.op === "sigop" || p.op === "resample" || p.op === "spectrogram") && p.fitRange ? rangedInput(primary, p.fitRange, 0, "signal range", p.op === "sigop" ? (p.channels.length ? p.channels : undefined) : p.op === "spectrogram" ? [p.channel] : undefined).input : undefined;
   const outcome = commitComputedOutput({
     producer: transformProducer(p.op),
     sources,

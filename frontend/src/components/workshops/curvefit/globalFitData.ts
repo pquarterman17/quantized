@@ -16,6 +16,7 @@ import type { GlobalFitResult } from "../../../lib/api/globalFit";
 import type { FitRangeInput } from "../../../lib/analysisRangeRule";
 import { errorBoundChannels } from "../../../lib/fitChannels";
 import { selectedFitData } from "../../../lib/fitselection";
+import { curvePointRows } from "../../../lib/measuredRows";
 import { ownXKey } from "../../../lib/perSeriesX";
 import type { RowRange } from "../../../lib/rowRange";
 import { activeRowIndices, analysisData, droppedRows, expandToFull } from "../../../lib/rowstate";
@@ -91,8 +92,9 @@ export interface MemberData {
 /** The member's analysis rows (exclusions/filters applied), gap rows dropped,
  *  narrowed to `range` (X values or worksheet rows) when one is set. */
 export function memberData(ds: Dataset, m: GlobalMember, range?: FitRangeInput | null): MemberData | null {
-  if (range && (range.range || range.rowRange)) {
-    const sel = selectedFitData(ds, m.xKey, [m.yKey], null, { rowIds: null, range: range.range ? { ...range.range, source: "manual" } : null, rowRange: range.rowRange ?? null });
+  // A SIMS element is read through the shared fit input path (its measured rows only), as a ranged member is.
+  if ((range && (range.range || range.rowRange)) || curvePointRows(ds.data, [m.xKey, m.yKey]).mask) {
+    const sel = selectedFitData(ds, m.xKey, [m.yKey], null, { rowIds: null, range: range?.range ? { ...range.range, source: "manual" } : null, rowRange: range?.rowRange ?? null });
     if (!sel) return null;
     const pairs = dropGapRows(sel.x, sel.y);
     return { xKey: sel.xKey, x: pairs.x, y: pairs.y, pairs, sourceRows: sel.sourceRows, analysisRows: sel.analysisRows };
