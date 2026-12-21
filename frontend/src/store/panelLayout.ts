@@ -9,8 +9,8 @@
 // Automatic defaults (only these two), applied to a panel the user has never
 // docked or collapsed by hand:
 //   1. narrow window: the Inspector is a strip below 1440 px, both below 1100 px;
-//   2. nothing selected: a strip Inspector stays shut until a curve, axis,
-//      legend or object is selected, then opens as a drop-over.
+//   2. nothing selected (any width): the Inspector is a strip. A new selection
+//      docks it again on a wide window, or opens it as a drop-over on a narrow one.
 // Pure rules here; the hook that applies them is components/Shell/usePanelLayout.
 
 import { create } from "zustand";
@@ -26,9 +26,10 @@ export const INSPECTOR_STRIP_BELOW = 1440;
 export const STRIP_WIDTH = 36;
 
 /** Whether `panel` is a strip for this choice at this window width. */
-export function resolveCollapsed(choice: PanelChoice, panel: Panel, width: number): boolean {
+export function resolveCollapsed(choice: PanelChoice, panel: Panel, width: number, hasSelection = true): boolean {
   if (choice === "docked") return false;
   if (choice === "strip") return true;
+  if (panel === "right" && !hasSelection) return true;
   return width < (panel === "left" ? LIBRARY_STRIP_BELOW : INSPECTOR_STRIP_BELOW);
 }
 

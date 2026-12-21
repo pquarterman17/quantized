@@ -1,43 +1,77 @@
 /* "Classic (Origin-like)" look: the same components as the default quiet look,
    restyled through CSS only (data-look="classic" on .qzk-app, switched from
    View > Classic look and remembered in qz.panelPrefs). No function differs
-   between looks. Lazy: loaded only when the look is on. Tokens only.
-   Covers the shell: menu and toolbar rows, Library (Project Explorer), Inspector
-   (Object Manager), the icon strips and the framed plot page. */
+   between looks. Lazy: loaded only when the look is on, so it costs no eager
+   bytes. Tokens only. Shell scope: window chrome, menu and toolbar rows,
+   Library (Project Explorer), Inspector (Object Manager), the icon strips and
+   the framed plot page. Square corners everywhere in the chrome. */
 
-/* Menu bar and toolbar: two clearly separated rows with a visible button frame. */
-.qzk-app[data-look="classic"] .qzk-menubar { background: var(--surface-2); border-bottom: 1px solid var(--border); }
-.qzk-app[data-look="classic"] .qzk-titlebar { background: var(--surface-2); border-bottom: 1px solid var(--border-strong); }
-.qzk-app[data-look="classic"] .qzk-titlebar .qz-icon-btn { border: 1px solid var(--border-soft); background: var(--surface-1); color: var(--text-dim); }
-.qzk-app[data-look="classic"] .qzk-titlebar .qz-icon-btn:hover { border-color: var(--border-strong); background: var(--surface-3); color: var(--text); }
-.qzk-app[data-look="classic"] .qzk-titlebar .qz-icon-btn.qz-active { border-color: var(--accent); }
+.qzk-app[data-look="classic"] {
+  /* Light-gray window chrome (a darker gray in the dark theme: it derives from the surface tokens). */
+  --cl-chrome: color-mix(in srgb, var(--surface-3) 80%, var(--surface-1));
+  --cl-bar: linear-gradient(var(--surface-3), color-mix(in srgb, var(--surface-3) 78%, var(--border-strong)));
+  --cl-desk: color-mix(in srgb, var(--surface-3) 70%, var(--text) 10%);
+  --cl-edge: var(--border-strong);
+  --radius: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  background: var(--cl-chrome);
+}
 
-/* Library as a Project Explorer: a title bar, framed list, row rules. */
-.qzk-app[data-look="classic"] .qzk-library { padding-top: 0; gap: 0; background: var(--surface-1); border-right: 1px solid var(--border-strong); }
-.qzk-app[data-look="classic"] .qzk-lib-head { margin: 0 calc(-1 * var(--pad)) var(--pad); padding: 4px var(--pad); top: 0; background: var(--surface-3); border-bottom: 1px solid var(--border); }
-.qzk-app[data-look="classic"] .qzk-lib-title { text-transform: none; letter-spacing: 0; font-size: var(--font-size); color: var(--text); }
+/* Square corners on buttons, inputs, selects, cards and the Library's rows. */
+.qzk-app[data-look="classic"] :is(.qz-btn, .qz-icon-btn, .qz-input, .qz-select, .qz-card, .qzk-strip-btn, .qzk-tool-btn, .qzk-lib-view-switch, .qzk-lib-view-option, .qzk-menu-btn, .qzk-glass, [data-lib-row], [data-ds-id], .qzk-library-focus, .qzk-toast, .qzk-pill) { border-radius: 0; }
+
+/* Menu bar and toolbar: two gray rows. The toolbar has framed buttons, tight, with separators between groups. */
+.qzk-app[data-look="classic"] .qzk-menubar { background: var(--cl-chrome); border-bottom: 1px solid var(--cl-edge); }
+.qzk-app[data-look="classic"] .qzk-titlebar { background: var(--cl-bar); border-bottom: 1px solid var(--cl-edge); box-shadow: inset 0 1px 0 color-mix(in srgb, white 35%, transparent); }
+.qzk-app[data-look="classic"] .qzk-tbar-right { gap: 0; }
+.qzk-app[data-look="classic"] .qzk-tbar-right > * { border-left: 1px solid var(--border-soft); }
+.qzk-app[data-look="classic"] .qzk-tbar-right > :first-child { border-left: 0; }
+.qzk-app[data-look="classic"] .qzk-titlebar .qz-icon-btn { width: 26px; height: 24px; border: 1px solid transparent; background: transparent; color: var(--text-dim); }
+.qzk-app[data-look="classic"] .qzk-titlebar .qz-icon-btn:hover { border-color: var(--cl-edge); background: var(--surface-1); color: var(--text); }
+.qzk-app[data-look="classic"] .qzk-titlebar .qz-icon-btn.qz-active { border-color: var(--accent); background: var(--surface-1); }
+
+/* The plot's own tool dock: a flat framed bar, not a glass pill. */
+.qzk-app[data-look="classic"] .qzk-float-tools { backdrop-filter: none; background: var(--cl-chrome); border: 1px solid var(--cl-edge); box-shadow: none; gap: 0; padding: 2px 4px; }
+.qzk-app[data-look="classic"] .qzk-tool-btn { min-width: 26px; height: 26px; border: 1px solid transparent; }
+.qzk-app[data-look="classic"] .qzk-tool-btn:hover { border-color: var(--cl-edge); background: var(--surface-1); }
+.qzk-app[data-look="classic"] .qzk-tool-group { padding: 0 4px; border-left: 1px solid var(--border-soft); }
+.qzk-app[data-look="classic"] .qzk-tool-group:first-child { border-left: 0; }
+
+/* Panel headers are raised gray bars with a bottom border. */
+.qzk-app[data-look="classic"] :is(.qzk-lib-head, .qzk-insp-head) { background: var(--cl-bar); border-bottom: 1px solid var(--cl-edge); box-shadow: inset 0 1px 0 color-mix(in srgb, white 35%, transparent); }
+.qzk-app[data-look="classic"] :is(.qzk-lib-title, .qzk-insp-title) { text-transform: none; letter-spacing: 0; font-size: var(--font-size); font-weight: 600; color: var(--text); }
+
+/* Library as a Project Explorer: a plain tree, no cards. One header row. */
+.qzk-app[data-look="classic"] .qzk-library { padding-top: 0; gap: 0; background: var(--surface-1); border-right: 1px solid var(--cl-edge); }
+.qzk-app[data-look="classic"] .qzk-lib-head { flex-wrap: nowrap; margin: 0 calc(-1 * var(--pad)) var(--pad); padding: 3px var(--pad); top: 0; }
+.qzk-app[data-look="classic"] .qzk-lib-head .qz-icon-btn { width: 20px; height: 20px; }
+.qzk-app[data-look="classic"] .qzk-lib-view-switch { grid-template-columns: repeat(3, 20px); margin-left: auto; margin-right: 4px; }
 .qzk-app[data-look="classic"] .qzk-library > * + * { margin-top: var(--pad); }
-.qzk-app[data-look="classic"] .qzk-library [data-lib-row] { border-bottom: 1px solid var(--border-soft); border-radius: 0; }
+.qzk-app[data-look="classic"] .qzk-library :is([data-lib-row], [data-ds-id]) { background: transparent; border-color: transparent; border-bottom: 1px solid var(--border-soft); box-shadow: none; }
+.qzk-app[data-look="classic"] .qzk-library :is([data-lib-row], [data-ds-id]):hover { background: var(--surface-3); }
+.qzk-app[data-look="classic"] .qzk-library :is([data-lib-row], [data-ds-id])[aria-selected="true"], .qzk-app[data-look="classic"] .qzk-library [data-ds-id].active { background: var(--accent-soft); border-color: var(--accent); }
 .qzk-app[data-look="classic"] .qzk-library-explorer-controls { padding-bottom: 4px; border-bottom: 1px solid var(--border-soft); }
 
-/* Inspector as an Object Manager: a titled list whose sections read as header bars. */
-.qzk-app[data-look="classic"] .qzk-inspector { gap: 0; padding: 0; background: var(--surface-1); border-left: 1px solid var(--border-strong); }
-.qzk-app[data-look="classic"] .qzk-insp-head { padding: 4px var(--pad); background: var(--surface-3); border-bottom: 1px solid var(--border); }
-.qzk-app[data-look="classic"] .qzk-insp-title { text-transform: none; letter-spacing: 0; font-size: var(--font-size); color: var(--text); }
-.qzk-app[data-look="classic"] .qzk-inspector .qz-card { border-width: 0 0 1px; border-radius: 0; background: var(--surface-1); padding: 0 var(--pad) var(--pad); }
-.qzk-app[data-look="classic"] .qzk-inspector .qz-card > summary { margin: 0 calc(-1 * var(--pad)) var(--pad); padding: 3px var(--pad); background: var(--surface-2); border-bottom: 1px solid var(--border-soft); }
-.qzk-app[data-look="classic"] .qzk-inspector .qz-card:not([open]) > summary { margin-bottom: 0; border-bottom: 0; }
-.qzk-app[data-look="classic"] .qzk-inspector .qzk-inspector-group { margin: 0; padding: 4px var(--pad); background: var(--surface-3); }
+/* Inspector as an Object Manager: sections are header bars over flat panes. */
+.qzk-app[data-look="classic"] .qzk-inspector { gap: 0; padding: 0; background: var(--surface-1); border-left: 1px solid var(--cl-edge); }
+.qzk-app[data-look="classic"] .qzk-insp-head { padding: 3px var(--pad); }
+.qzk-app[data-look="classic"] .qzk-inspector > :not(.qzk-insp-head):not(details) { margin-inline: var(--pad); }
+.qzk-app[data-look="classic"] .qzk-inspector .qz-card { border-width: 0 0 1px; background: var(--surface-1); padding: 0 var(--pad) var(--pad); }
+.qzk-app[data-look="classic"] .qzk-inspector .qz-card > summary { margin: 0 calc(-1 * var(--pad)) var(--pad); padding: 3px var(--pad); background: var(--cl-bar); border-bottom: 1px solid var(--cl-edge); color: var(--text-dim); }
+.qzk-app[data-look="classic"] .qzk-inspector .qz-card:not([open]) > summary { margin-bottom: 0; }
+.qzk-app[data-look="classic"] .qzk-inspector .qzk-inspector-group { margin: 0; padding: 3px var(--pad); background: var(--cl-chrome); border-bottom: 1px solid var(--cl-edge); }
 
-/* The icon strips: a raised toolbar column with framed buttons. */
-.qzk-app[data-look="classic"] .qzk-strip { background: var(--surface-2); }
-.qzk-app[data-look="classic"] .qzk-strip-left { border-right-color: var(--border-strong); }
-.qzk-app[data-look="classic"] .qzk-strip-right { border-left-color: var(--border-strong); }
-.qzk-app[data-look="classic"] .qzk-strip-btn { border: 1px solid var(--border-soft); background: var(--surface-1); color: var(--text-dim); }
-.qzk-app[data-look="classic"] .qzk-strip-btn:hover { border-color: var(--border-strong); background: var(--surface-3); color: var(--text); }
-.qzk-app[data-look="classic"] .qzk-strip-btn[aria-pressed="true"], .qzk-app[data-look="classic"] .qzk-strip-btn[aria-expanded="true"] { border-color: var(--accent); }
+/* The icon strips: gray toolbar columns with bordered edges and framed buttons. */
+.qzk-app[data-look="classic"] .qzk-strip { background: var(--cl-chrome); }
+.qzk-app[data-look="classic"] .qzk-strip-left { border-right-color: var(--cl-edge); }
+.qzk-app[data-look="classic"] .qzk-strip-right { border-left-color: var(--cl-edge); }
+.qzk-app[data-look="classic"] .qzk-strip-btn { border: 1px solid transparent; }
+.qzk-app[data-look="classic"] .qzk-strip-btn:hover { border-color: var(--cl-edge); background: var(--surface-1); }
+.qzk-app[data-look="classic"] .qzk-strip-btn[aria-pressed="true"], .qzk-app[data-look="classic"] .qzk-strip-btn[aria-expanded="true"] { border-color: var(--accent); background: var(--surface-1); }
 
-/* The plot page: a grey desk with the page framed on it. */
-.qzk-app[data-look="classic"] .qzk-stage-cell { background: var(--surface-3); padding: 6px; }
-.qzk-app[data-look="classic"] .qzk-stage-cell > .qzk-stage-panel { border: 1px solid var(--border-strong); background: var(--surface-0); box-shadow: var(--shadow-sm); }
-.qzk-app[data-look="classic"] .qzk-lib-head { flex-wrap: wrap; }
+/* The plot page: a slightly darker surround with the page framed on it. */
+.qzk-app[data-look="classic"] .qzk-stage-cell { background: var(--cl-desk); padding: 8px; }
+.qzk-app[data-look="classic"] .qzk-stage-cell > .qzk-stagebar { margin: -8px -8px 8px; background: var(--cl-chrome); border-bottom: 1px solid var(--cl-edge); }
+.qzk-app[data-look="classic"] .qzk-stage-cell > .qzk-stage-panel { border: 1px solid var(--cl-edge); background: var(--surface-0); box-shadow: 2px 2px 0 color-mix(in srgb, black 18%, transparent); }

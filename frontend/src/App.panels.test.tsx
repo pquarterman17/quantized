@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { panelPrefsSlot } from "./lib/panelPrefs";
 import { resetPanelOverlayForTests, usePanelOverlay } from "./store/panelLayout";
+import { usePlotSelection } from "./store/plotSelection";
 import { useApp } from "./store/useApp";
 import App from "./App";
 
@@ -46,6 +47,7 @@ const classes = () => [...main().classList].filter((c) => ["lc", "rc", "lo", "ro
 
 beforeEach(() => {
   localStorage.clear();
+  usePlotSelection.setState({ sel: null });
   resetPanelOverlayForTests();
   useApp.setState({
     layoutMode: "classic",
@@ -69,6 +71,8 @@ describe("side panels", () => {
     expect(classes()).toEqual(["lc", "rc"]);
     expect(await screen.findByRole("navigation", { name: "Library strip" })).toBeInTheDocument();
     setWidth(1600);
+    expect(classes()).toEqual(["rc"]); // nothing selected: the Inspector stays a strip even on a wide window
+    act(() => usePlotSelection.setState({ sel: { kind: "legend" } }));
     expect(classes()).toEqual([]);
     expect(screen.queryByRole("navigation", { name: /strip/ })).toBeNull();
   });
@@ -129,6 +133,7 @@ describe("side panels", () => {
 
   it("Ctrl+B toggles the Library and Ctrl+Alt+B the Inspector", () => {
     setWidth(1600);
+    usePlotSelection.setState({ sel: { kind: "legend" } });
     render(<App />);
     fireEvent.keyDown(document.body, { key: "b", code: "KeyB", ctrlKey: true });
     expect(classes()).toEqual(["lc"]);

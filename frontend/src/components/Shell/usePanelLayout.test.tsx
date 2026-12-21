@@ -46,7 +46,33 @@ describe("usePanelLayout", () => {
     setWidth(1000);
     expect(useApp.getState()).toMatchObject({ leftCollapsed: true, rightCollapsed: true });
     setWidth(1600);
-    expect(useApp.getState()).toMatchObject({ leftCollapsed: false, rightCollapsed: false });
+    expect(useApp.getState()).toMatchObject({ leftCollapsed: false, rightCollapsed: true }); // nothing selected: still a strip
+  });
+
+  it("nothing selected: a strip at every width; a selection docks it on a wide window, not on a narrow one", () => {
+    setWidth(1920);
+    renderHook(() => usePanelLayout(true));
+    expect(useApp.getState().rightCollapsed).toBe(true);
+    act(() => selectPlotObject({ kind: "legend" }));
+    expect(useApp.getState().rightCollapsed).toBe(false);
+    expect(usePanelOverlay.getState().panel).toBeNull();
+    act(() => clearAllSelection());
+    expect(useApp.getState().rightCollapsed).toBe(true);
+    setWidth(1280);
+    act(() => selectPlotObject({ kind: "legend" }));
+    expect(useApp.getState().rightCollapsed).toBe(true); // narrow: a drop-over instead
+    expect(usePanelOverlay.getState().panel).toBe("right");
+  });
+
+  it("an Inspector the user collapsed by hand stays collapsed when something is selected", () => {
+    setWidth(1920);
+    renderHook(() => usePanelLayout(true));
+    act(() => selectPlotObject({ kind: "legend" }));
+    act(() => useApp.getState().toggleRight());
+    expect(panelPrefsSlot.load().right).toBe("strip");
+    act(() => clearAllSelection());
+    act(() => selectPlotObject({ kind: "axis", axis: "x" }));
+    expect(useApp.getState().rightCollapsed).toBe(true);
   });
 
   it("a hand-made dock wins: the choice is stored and a resize does not undo it", () => {

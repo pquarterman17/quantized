@@ -11,8 +11,8 @@ let applying = false;
 
 /** Put the strip flags where the user's choices (or, for "auto", the rules at
  *  this window width) say. Not recorded as a user choice. */
-export function applyPanelRules(left: PanelChoice, right: PanelChoice, width: number): void {
-  const want = { leftCollapsed: resolveCollapsed(left, "left", width), rightCollapsed: resolveCollapsed(right, "right", width) };
+export function applyPanelRules(left: PanelChoice, right: PanelChoice, width: number, hasSelection: boolean): void {
+  const want = { leftCollapsed: resolveCollapsed(left, "left", width), rightCollapsed: resolveCollapsed(right, "right", width, hasSelection) };
   const s = useApp.getState();
   if (s.leftCollapsed === want.leftCollapsed && s.rightCollapsed === want.rightCollapsed) return;
   applying = true;

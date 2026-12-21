@@ -7,6 +7,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { panelPrefsSlot } from "./lib/panelPrefs";
+import { usePlotSelection } from "./store/plotSelection";
 import { useApp } from "./store/useApp";
 import App from "./App";
 
@@ -35,9 +36,10 @@ vi.mock("./lib/api", async (importOriginal) => ({ ...(await importOriginal<objec
 
 beforeEach(() => {
   loaded.clear();
-  // A wide window with no stored panel choice: both panels are columns (narrower windows start the
+  // A wide window with a selection and no stored panel choice: both panels are columns (narrower windows start the
   // Inspector, then the Library, as icon strips; see App.panels.test.tsx).
   localStorage.clear();
+  usePlotSelection.setState({ sel: { kind: "legend" } }); // something selected, so the Inspector column is docked
   Object.defineProperty(window, "innerWidth", { value: 1600, configurable: true, writable: true });
   useApp.setState({ quickFigureBuilderDatasetId: null, leftCollapsed: false, rightCollapsed: false });
 });

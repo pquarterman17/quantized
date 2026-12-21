@@ -42,9 +42,13 @@ export function usePanelLayout(inspectorAvailable: boolean): void {
   const prefs = panelPrefsSlot.use();
   const cls = useSyncExternalStore(subscribeResize, widthClass, () => 2);
 
+  // Automatic strip + a new selection: open the Inspector over the plot.
+  const selected = useApp((s) => (s.selectedAnnotationId ? `a:${s.selectedAnnotationId}` : s.selectedShapeId ? `s:${s.selectedShapeId}` : ""));
+  const plotSelected = usePlotSelection((s) => selectionKey(s.sel));
+  const token = selected || plotSelected;
   // A flip nobody on this page asked the rules for is the user's own.
   useEffect(() => watchPanelChoices(), []);
-  useLayoutEffect(() => applyPanelRules(prefs.left, prefs.right, CLASS_WIDTH[cls]), [prefs.left, prefs.right, cls]);
+  useLayoutEffect(() => applyPanelRules(prefs.left, prefs.right, CLASS_WIDTH[cls], token !== ""), [prefs.left, prefs.right, cls, token]);
 
   // A drop-over of a docked panel has nothing to drop.
   const leftCollapsed = useApp((s) => s.leftCollapsed);
@@ -54,10 +58,6 @@ export function usePanelLayout(inspectorAvailable: boolean): void {
     if ((overlay === "left" && !leftCollapsed) || (overlay === "right" && (!rightCollapsed || !inspectorAvailable))) closePanelOverlay();
   }, [overlay, leftCollapsed, rightCollapsed, inspectorAvailable]);
 
-  // Automatic strip + a new selection: open the Inspector over the plot.
-  const selected = useApp((s) => (s.selectedAnnotationId ? `a:${s.selectedAnnotationId}` : s.selectedShapeId ? `s:${s.selectedShapeId}` : ""));
-  const plotSelected = usePlotSelection((s) => selectionKey(s.sel));
-  const token = selected || plotSelected;
   const lastToken = useRef(token);
   useEffect(() => {
     const was = lastToken.current;
