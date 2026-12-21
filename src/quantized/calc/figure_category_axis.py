@@ -180,7 +180,7 @@ def nested_tiers(labels: Sequence[str]) -> tuple[list[str], list[tuple[str, int,
     return inner, _runs_from_outers(outers)
 
 
-def _axis_metrics(ax: Any, n_slots: int) -> tuple[Callable[[str], float], float, float]:
+def _axis_metrics(ax: Any, n_slots: float) -> tuple[Callable[[str], float], float, float]:
     """``(measure, font size, slot pitch)`` for ``ax``'s tick labels, all in
     points, from the figure's OWN renderer (``Figure._get_renderer``: the Agg
     renderer ``new_figure`` attaches, or the one matplotlib makes for a bare

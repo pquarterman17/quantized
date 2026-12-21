@@ -70,9 +70,10 @@ def raise_legends(axes: Sequence[Any]) -> None:
             if legend is None or getattr(legend, _RELAYED, False):
                 continue
             setattr(legend, _RELAYED, True)
-            legend._auto_legend_data = merged(legend)  # noqa: SLF001
+            leg: Any = legend  # matplotlib's Legend stubs know neither attribute set here
+            leg._auto_legend_data = merged(legend)  # noqa: SLF001
             original = legend.draw
-            legend.draw = lambda renderer: None  # the relay draws it
+            leg.draw = lambda renderer: None  # the relay draws it
             relay = _Relay(legend, original)
             relay.set_figure(ax.figure)
             relay.set_in_layout(False)

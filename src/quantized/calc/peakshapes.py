@@ -98,7 +98,7 @@ def pseudo_voigt(
     u = (xv - x0) / fwhm
     lorentz = 1.0 / (1.0 + 4.0 * u**2)
     gauss = np.exp(-4.0 * _LN2 * u**2)
-    return height * (eta * lorentz + (1.0 - eta) * gauss) + bg
+    return np.asarray(height * (eta * lorentz + (1.0 - eta) * gauss) + bg, dtype=np.float64)
 
 
 def voigt(
@@ -139,7 +139,7 @@ def split_pearson_vii(x: NDArray[np.float64], params: Params) -> NDArray[np.floa
     k_r = 2.0 ** (1.0 / m_r) - 1.0
     y[mask_l] = height * (1.0 + k_l * ((xv[mask_l] - center) / w_l) ** 2) ** (-m_l)
     y[mask_r] = height * (1.0 + k_r * ((xv[mask_r] - center) / w_r) ** 2) ** (-m_r)
-    return y + baseline
+    return np.asarray(y + baseline, dtype=np.float64)
 
 
 def tch_pseudo_voigt(x: NDArray[np.float64], params: Params) -> NDArray[np.float64]:
