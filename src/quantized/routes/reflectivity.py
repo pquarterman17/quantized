@@ -29,7 +29,7 @@ from quantized.calc.refl_graded import MAX_KNOTS, MAX_SLICES, default_slices
 from quantized.calc.refl_model import layer_field
 from quantized.calc.refl_multistart import MAX_STARTS, multistart_reflectivity
 from quantized.calc.refl_strategy import DE_BUDGET_S, fringe_seed_fit, global_search_fit
-from quantized.calc.reflectivity import parratt_refl
+from quantized.calc.reflectivity import SMEAR_SAMPLES, parratt_refl
 from quantized.calc.sld import refl_sld_presets, sld_profile
 from quantized.extras_hint import install_hint
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
@@ -121,11 +121,11 @@ FIT_MAX_POINTS = 20_000
 # 600: a refl1d slab table of ~90 layers is 5 fields a layer (loaded from the fit window).
 FIT_MAX_PARAMETERS = 600
 FIT_MAX_CHANNELS = 4
-FIT_MAX_EVAL_UNITS = 4_000_000  # points x layers x (21 if smeared), summed
+FIT_MAX_EVAL_UNITS = 4_000_000  # points x layers x (SMEAR_SAMPLES if smeared), summed
 FIT_DEADLINE_S = 30.0
 MULTISTART_DEADLINE_S = 120.0  # screening + all starts; starts not begun by then are skipped
 FIT_MAX_GRADED = 16  # graded (spline) layers per model; each is `slices` rows
-_SMEAR_SAMPLES = 21
+_SMEAR_SAMPLES = SMEAR_SAMPLES
 
 FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]
 

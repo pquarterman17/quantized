@@ -250,7 +250,8 @@ export function resolveAnalysisInputs(request: AnalysisInputRequest): AnalysisIn
   const curveSpan = policy.rowRange === "narrow" ? curve.span : null;
   // A SIMS element with its own depths is a curve through its measured rows only, as the plot draws it and the SIMS window measures
   // it: the rows filled between them (or blank outside its range) are not its points (lib/measuredRows.curvePointRows).
-  const points = policy.rowRange === "narrow" ? curvePointRows(dataset.data, [xKey, ...yKeys]) : { mask: null, refusal: null };
+  // This is not a user row range, so it holds under EVERY row policy ("ignore" only says the tool keeps its own range).
+  const points = curvePointRows(dataset.data, [xKey, ...yKeys]);
   if (points.refusal) return refuse("no-rows", points.refusal, dataset);
   const own = points.mask;
   const windowAt = rowRange || curveSpan || own

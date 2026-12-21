@@ -15,9 +15,9 @@
 // breaks) a formula keeps both in sync.
 
 import { applyFormulasWithErrors, baseColumns, channelLetter } from "../lib/formula";
-import { EXTENSION_PENDING, formulaExtension, loadFormulaExtension, onFormulaExtension } from "../lib/formulaExt";
+import { loadFormulaExtension, onFormulaExtension } from "../lib/formulaExt";
 import { FIT_CALL_RE } from "../lib/fitCallPattern";
-import type { DerivedSpec, SheetBinding } from "../lib/formulaTypes";
+import type { DerivedSpec } from "../lib/formulaTypes";
 import type { ComputedColumn, DataStruct, Dataset } from "../lib/types";
 import { LINKED_GRAPH_EDIT_NOTICE } from "../lib/rederived";
 import { PROTECTED_NOTICE } from "../lib/sheetProtection";
@@ -58,7 +58,7 @@ export interface ComputedColumnsSlice {
 }
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
-type SliceGet = () => AppState;
+export type SliceGet = () => AppState;
 
 /** The channel letter a dataset's `index`-th formula occupies (LIBRARY_
  *  WORKBOOK_UX_PLAN PR K): formulas are appended positionally after every
@@ -85,20 +85,6 @@ export function withRecomputedFormulas(
   return { data, formulaErrors: Object.keys(errors).length ? errors : undefined };
 }
 
-/** `withRecomputedFormulas`, plus `forced` merged in (winning over whatever
- *  `lib/formula.ts`'s own evaluation independently produced) — `removeFormula`
- *  (DEFECT A, Sol audit P1-3) uses this so a forced "references removed
- *  column X" message is never masked by a generic "unknown variable" one. */
-export function withRecomputedFormulasAnd(
-  base: DataStruct,
-  formulas: ComputedColumn[],
-  forced: Record<string, string>,
-): { data: DataStruct; formulaErrors: Record<string, string> | undefined } {
-  const recomputed = withRecomputedFormulas(base, formulas);
-  if (!Object.keys(forced).length) return recomputed;
-  return { data: recomputed.data, formulaErrors: { ...(recomputed.formulaErrors ?? {}), ...forced } };
-}
-
 /** P2.5 fitted-value use: after `id`'s saved fit changed, OR an add/edit may
  *  have introduced a fit()/fitval() reference with no snapshot yet (finding
  *  4), re-resolve its columns' fitted values (store/derivedColumnRun, lazy —
@@ -111,24 +97,6 @@ export function refreshFitRefsLater(id: string, get: SliceGet): void {
   void import("./fitRefsRun")
     .then((m) => m.refreshFitRefsFor(id))
     .catch((e) => get().setStatus(`could not refresh fitted-value columns: ${e instanceof Error ? e.message : "error"}`, "danger"));
-}
-
-/** The worksheets `expr`'s `sheet("Name", …)` calls are linked to (by id —
- *  lib/sheetRefs.ts), or why the formula must be refused: an unknown or
- *  ambiguous name, a worksheet reading itself, one that has not loaded its
- *  full data, or a link that would close a circle of worksheets. `sheets` is
- *  undefined when the formula reads no other worksheet. */
-export function linkSheets(
-  get: SliceGet,
-  id: string,
-  expr: string,
-  prior?: readonly SheetBinding[],
-  priorRanges?: readonly SheetBinding[],
-  target?: string,
-): { sheets: SheetBinding[] | undefined; ranges?: SheetBinding[] } | { error: string } {
-  if (!/\b(sheet|rng)\s*\(/.test(expr)) return { sheets: undefined };
-  const ext = formulaExtension();
-  return ext ? ext.linkSheets(expr, get().datasets, id, prior, priorRanges, target) : { error: EXTENSION_PENDING };
 }
 
 /** `d` with its computed columns re-evaluated (values + `formulaErrors`). */

@@ -41,18 +41,8 @@ import { createPageDocument } from "../lib/pageDocumentActions";
 import { defaultPlotView } from "../lib/plotview";
 import type { ReportEntry } from "../lib/report";
 import type { Dataset } from "../lib/types";
-import {
-  byteSize,
-  dataStructByteEstimate,
-  datasetByteEstimate,
-  editableFigureByteEstimate,
-  evictTrash,
-  trashEntryId,
-  TRASH_MAX_AGE_MS,
-  TRASH_MAX_ENTRIES,
-  type DatasetTrashEntry,
-  type TrashEntry,
-} from "./trash";
+import { byteSize, dataStructByteEstimate, datasetByteEstimate, evictTrash, trashEntryId, TRASH_MAX_AGE_MS, TRASH_MAX_ENTRIES, type DatasetTrashEntry, type TrashEntry } from "./trash";
+import { editableFigureByteEstimate } from "./trashFigures";
 import { useApp } from "./useApp";
 
 const ds = (id: string): Dataset => ({

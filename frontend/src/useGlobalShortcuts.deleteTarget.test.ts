@@ -5,7 +5,8 @@ import { fireEvent, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildEditClipboardCommands } from "./commands/editClipboardCommands";
-import { selectPlotObject, usePlotSelection } from "./store/plotSelection";
+import { usePlotSelection } from "./store/plotSelection";
+import { selectPlotObject } from "./store/plotSelectionHooks";
 import { useApp } from "./store/useApp";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
 

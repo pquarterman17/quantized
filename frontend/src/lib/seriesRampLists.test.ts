@@ -2,7 +2,7 @@
 // lists draws as before (same style object, same cycle answer).
 import { describe, expect, it } from "vitest";
 
-import { sanitizeSeriesRamp } from "./seriesRamp";
+import { sanitizeSeriesRamp } from "./seriesRampRead";
 import { cleanLists, rampSeriesStyles } from "./seriesRampImpl";
 import { defaultPlotView } from "./plotview";
 import { windowCyclesSeriesStyles } from "./seriesStyleCycle";

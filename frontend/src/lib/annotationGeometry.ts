@@ -9,7 +9,8 @@
 import type uPlot from "uplot";
 import { canvasToOverCss } from "./annotationHit";
 import { canvasToView } from "./uplotTurnView";
-import { richLines, spanAst } from "./richSpans";
+import { spanAst } from "./richSpans";
+import { richLines } from "./richSpansEdit";
 import { richLabelAst, type RichNode } from "./richtext";
 import { measureRich } from "./richtextCanvas";
 import { cornerRows, type CornerRow } from "./annotationCorner";
