@@ -1457,6 +1457,23 @@ describe("XRD map colour scale", () => {
     expect(linear.mapViews?.[id]?.logZ ?? false).toBe(false);
   });
 
+  it("opens a small-angle (canSAS) detector map on a log colour scale, by its recorded format", async () => {
+    // The 2-D canSAS import is tagged generic (it is not an I(Q) curve), so the
+    // default must key on what the import recorded, not on the technique tag.
+    const sans = { ...map("generic"), metadata: { technique: "generic", is2D: true, cansas: true } };
+    vi.mocked(importFile).mockResolvedValue(sans);
+    await useApp.getState().importPaths(["/data/sans_2d.h5"]);
+    const s = useApp.getState();
+    expect(s.mapViews[s.datasets[0].id]).toEqual({ ...DEFAULT_MAP_VIEW, logZ: true });
+  });
+
+  it("leaves a 1-D canSAS curve and other maps alone", async () => {
+    const curve = { ...map("sans"), metadata: { technique: "sans", cansas: true } };
+    vi.mocked(importFile).mockResolvedValue(curve);
+    await useApp.getState().importPaths(["/data/sans_1d.h5"]);
+    expect(useApp.getState().mapViews).toEqual({});
+  });
+
   it("leaves other maps and 1-D scans alone", async () => {
     vi.mocked(importFile).mockResolvedValueOnce(map("generic")).mockResolvedValueOnce(payload("xrd.rsm"));
     await useApp.getState().importPaths(["/data/a.dat", "/data/b.dat"]);

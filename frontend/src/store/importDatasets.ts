@@ -294,7 +294,7 @@ function addFromPayload(
     }));
     for (const dsInput of inputs) {
       get().addDataset(dsInput, historyToken);
-      // RSM / pole-figure intensities span decades: open on a log colour scale.
+      // RSM / pole-figure / small-angle (canSAS) detector maps span decades: log.
       // Stored as an ENTRY (not a technique-aware absent default), so it saves
       // with the document, a later switch to linear saves and reloads as linear,
       // and an older .dwk's untouched maps load exactly as they did. The tag,
@@ -302,7 +302,7 @@ function addFromPayload(
       // lib/mapdata, lib/mapView's DEFAULT_MAP_VIEW — the test pins the view
       // equal to it): each import grew this lazy chunk's eager preload lists.
       const md = dsInput.data.metadata;
-      if (md?.technique === "xrd.rsm" && md.is2D === true) {
+      if ((md?.technique === "xrd.rsm" || md?.cansas === true) && md.is2D === true) {
         set((s) => ({
           mapViews: { ...s.mapViews, [dsInput.id]: { colormap: "viridis", logZ: true, colorLimits: null, slices: [], annotations: [] } },
         }));

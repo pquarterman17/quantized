@@ -142,7 +142,7 @@ def _bar_legend(ax: Any, bc: Any, font_size: float) -> None:
 def render_ext_figure(
     kind: str, x_axis: ArrayLike, y_axis: ArrayLike, z_grid: ArrayLike | None, *,
     ext: Mapping[str, Any], contour_source: str, z_values: ArrayLike | None,
-    log_decade_ticks: Callable[[float, float], list[tuple[int, str]]],
+    log_decade_ticks: Callable[[float, float], list[tuple[float, str]]],
     title: str, x_label: str, y_label: str, z_label: str, fmt: str, style: str,
     cmap: str, colorbar: bool, width_in: float | None, height_in: float | None,
     dpi: int | None, view_elev: float, view_azim: float, view_zoom: float,
