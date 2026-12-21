@@ -210,7 +210,7 @@ export default function FitDataBinding({ fit }: { fit: ReflFitState }) {
       </div>
       {flipCurves.length > 0 && (
         <div className="qzk-helptext qzk-msg" role="note">
-          Spin-flip curves ({flipCurves.join(", ")}) are not fitted. The model keeps the magnetization along the field, so only the ++ and -- curves can be fitted.
+          Spin-flip curves ({[...new Set(flipCurves.map((l) => /[+-]{2}\s*$/.exec(l)?.[0].trim() ?? l))].join(", ")}) are not fitted. The model keeps the magnetization along the field, so only the ++ and -- curves can be fitted.
         </div>
       )}
       {lambdaMissing && (
