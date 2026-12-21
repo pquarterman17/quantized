@@ -16,7 +16,7 @@ export interface MarkGroup {
 
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
-/** `draft` with one marker series per group, and a bar series (legend entry "<label>, error") when a point has an x error. */
+/** `draft` with one marker series per group, and a bar series (legend entry "± error", since the marker label already carries the value) when a point has an x error. */
 export function withMarkSeries(draft: StatisticalResultFigureDraft, groups: readonly MarkGroup[]): StatisticalResultFigureDraft {
   const live = groups.filter((g) => g.points.some((p) => finite(p.x) && finite(p.y)));
   if (!live.length) return draft;
@@ -29,7 +29,7 @@ export function withMarkSeries(draft: StatisticalResultFigureDraft, groups: read
     const bars = pts.filter((p) => finite(p.xErr) && p.xErr > 0);
     if (bars.length) {
       extraCols.push({
-        label: `${g.label}, error`, style: { width: 4, marker: false, color: g.color, explicit: true },
+        label: "± error", style: { width: 4, marker: false, color: g.color, explicit: true },
         rows: bars.flatMap((p) => [[p.x - p.xErr!, p.y], [p.x + p.xErr!, p.y], [p.x + p.xErr!, Number.NaN]] as [number, number][]),
       });
     }

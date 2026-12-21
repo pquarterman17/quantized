@@ -112,7 +112,7 @@ describe("Film thickness (FFT)", () => {
     expect(src.draft?.data.time.slice(0, 4)).toEqual([0, 20, 40, 60]);
     // the window's result mark: the peak at the thickness, with a legend entry and a bar for the error
     const d = src.draft!;
-    expect(d.data.labels.slice(1)).toEqual(["Thickness = 41.2 ± 0.8 nm", "Thickness = 41.2 ± 0.8 nm, error"]);
+    expect(d.data.labels.slice(1)).toEqual(["Thickness = 41.2 ± 0.8 nm", "± error"]);
     expect(d.data.time[4]).toBe(41.2);
     expect(d.data.values[4]).toEqual([Number.NaN, 3, Number.NaN]);
     expect(d.view.showLegend).toBe(true);
@@ -167,7 +167,7 @@ describe("Transition", () => {
     expect(params(src)[0]).toEqual({ name: "Warming: Tc (Steepest slope)", value: 119.7, error: 2.3, unit: "K" });
     // the mark carries the window's own label, and the ± is a bar (a line series) from 117.4 to 122 K
     const d = src.draft!;
-    expect(d.data.labels).toEqual(["M", "Tc = 119.7 ± 2.3 K (steepest slope)", "Tc = 119.7 ± 2.3 K (steepest slope), error"]);
+    expect(d.data.labels).toEqual(["M", "Tc = 119.7 ± 2.3 K (steepest slope)", "± error"]);
     expect(d.data.time.slice(0, 3)).toEqual([100, 119, 140]);
     expect(d.data.time.slice(3)).toEqual([119.7, 117.4, 122, 122]);
     expect(d.data.values[3]).toEqual([Number.NaN, 0.5, Number.NaN]);
