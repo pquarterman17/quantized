@@ -321,7 +321,15 @@ export function isolatedPoints(u: uPlot, sidx: number): number[] | null {
   const x = u.data[0] as ArrayLike<number | null | undefined>;
   const y = u.data[sidx] as ArrayLike<number | null | undefined>;
   const ok = (k: number): boolean => k >= 0 && k < y.length && y[k] != null && Number.isFinite(y[k]) && Number.isFinite(x[k] as number);
+  // An `undefined` neighbour is filler the line is drawn across (a curve's own rows, lib/measuredRows), not a gap: look past it.
   let out: number[] | null = null;
-  for (let k = 0; k < y.length; k++) if (ok(k) && !ok(k - 1) && !ok(k + 1)) (out ??= []).push(k);
+  let prev = -1; // the last row that is not filler
+  let next = 0; // the first row at or after k + 1 that is not filler
+  for (let k = 0; k < y.length; k++) {
+    if (y[k] === undefined) continue;
+    if (next <= k) for (next = k + 1; next < y.length && y[next] === undefined; next++);
+    if (ok(k) && !ok(prev) && !ok(next)) (out ??= []).push(k);
+    prev = k;
+  }
   return out;
 }

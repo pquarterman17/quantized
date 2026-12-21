@@ -52,6 +52,7 @@ export function drawnPoints(u: uPlot): [number, number][] {
     for (let i = 0; i < xs.length; i += stride) {
       const x = xs[i];
       const y = ys[i];
+      if (y === undefined) continue; // filler (lib/measuredRows): the line is drawn across it, so it neither counts nor breaks the curve
       if (x == null || y == null || !Number.isFinite(x) || !Number.isFinite(y)) {
         prev = null;
         continue;
@@ -195,6 +196,28 @@ function stickyCorner(u: uPlot, stage: HTMLElement, w: number, h: number): strin
   return same ? stage.dataset.lc : undefined;
 }
 
+/** Where the auto legend last moved aside FOR: the plotted data and the stage width. */
+const asideFor = new WeakMap<HTMLElement, { data: unknown; stageW: number }>();
+/** Under this many drawn points under the best spot, the legend stays in the frame (a corner a curve only grazes). */
+const CROWDED = 3;
+
+/** A legend that every corner and edge spot would put on a curve goes in a column beside the frame instead (`data-lg-out`,
+ *  shell.css), the way an auto legend of more than eight series does. Re-decided only when the data or the stage width changes:
+ *  the narrower frame it leaves cannot judge what the whole one would have held. */
+export function moveAside(u: uPlot, stage: HTMLElement, box: HTMLElement, whole: number, stageW: number, best: number): void {
+  const on = stage.hasAttribute("data-lg-out");
+  const prev = asideFor.get(stage);
+  if (on) {
+    if (prev && prev.data === u.data && Math.abs(prev.stageW - stageW) < 1) return; // the stage's own width: the frame's changes with the column
+    stage.removeAttribute("data-lg-out"); // the whole frame is measured again on the next draw
+    return;
+  }
+  const shown = u.series.filter((s, k) => k > 0 && s.show !== false).length;
+  if (best < CROWDED || shown < 2 || whole < 520 || box.offsetWidth > 0.4 * whole) return;
+  asideFor.set(stage, { data: u.data, stageW });
+  stage.setAttribute("data-lg-out", "");
+}
+
 /** Place the stage's auto legend (corner), size its outside column, and pick
  *  the tool readout's corner (`data-rc`; shell.css does the placing). Also
  *  records `data-lc-fresh`, the least-covered corner with no stickiness at
@@ -206,7 +229,8 @@ export function placeLegend(u: uPlot, stage: HTMLElement): void {
   // legend (shell.css `--qz-plot-right`) and a results table beside the plot (`--qz-table-room`) took, as they stood when it was measured.
   // That is the stage's own size, so it does not move with this decision. Read from the frame itself, a compact (narrower) outside
   // legend widened the frame past the threshold, the full legend narrowed it again, and the plot was rebuilt for ever.
-  const taken = (out ? (parseFloat(stage.style.getPropertyValue("--qz-out-w")) || 200) + 16 : 0) + (parseFloat(stage.style.getPropertyValue("--qz-table-room")) || 0);
+  const aside = out ?? (stage.hasAttribute("data-lg-out") ? stage.querySelector<HTMLElement>(":scope > .qzk-legend.auto") : null); // an auto legend that moved aside (below) takes the column the same way
+  const taken = (aside ? (parseFloat(stage.style.getPropertyValue("--qz-out-w")) || 200) + 16 : 0) + (parseFloat(stage.style.getPropertyValue("--qz-table-room")) || 0);
   const whole = r.width + taken;
   // A plot just rebuilt has no frame yet (width 0): that says nothing about the stage, and acting on it set "tiny", which resized the
   // legend column, which rebuilt the plot, which measured 0 again.
@@ -216,7 +240,7 @@ export function placeLegend(u: uPlot, stage: HTMLElement): void {
   }
   const pts = drawnPoints(u);
   pts.push(...notePoints(u), ...barPoints(u));
-  if (out) stage.style.setProperty("--qz-out-w", `${out.offsetWidth}px`);
+  if (aside) stage.style.setProperty("--qz-out-w", `${aside.offsetWidth}px`);
   // Any in-frame legend: a fixed corner keeps `data-lc` current for a later switch to auto.
   const box = stage.querySelector<HTMLElement>(":scope > .qzk-legend:not(.out)");
   // The readout may not be showing yet (it appears on hover): size it from its rows.
@@ -237,6 +261,7 @@ export function placeLegend(u: uPlot, stage: HTMLElement): void {
     // Every corner crossed by a curve or covered by the table: the middle of an edge, when it is clear (lib/legendCenterPlace).
     const mid = withObstacles(centerCounts(pts, r.width, r.height, lw, lh), obstacles, r.width, r.height, lw, lh);
     const lc: string = stage.dataset.lgPin ?? pickCenter(mid, counts[corner]) ?? corner; // a pin: where a results table's fit put it (Stage/tableLegendLive)
+    if (box.classList.contains("auto") && !stage.dataset.lgPin) moveAside(u, stage, box, whole, stage.clientWidth, Math.min(counts[corner], ...Object.values(mid)));
     if (stage.dataset.lc !== lc) stage.dataset.lc = lc;
     const fresh: string = pickCenter(mid, counts[cfresh]) ?? cfresh;
     if (stage.dataset.lcFresh !== fresh) stage.dataset.lcFresh = fresh;

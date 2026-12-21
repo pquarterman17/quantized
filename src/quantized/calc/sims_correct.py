@@ -71,9 +71,12 @@ def subtract_background(
     hi: float,
     labels: Sequence[str],
     skip: Sequence[int] = (),
+    measured: Mapping[int, NDArray[np.bool_]] | None = None,
 ) -> tuple[NDArray[np.float64], dict[str, Any], list[dict[str, Any]]]:
     """Subtract each species' mean over ``lo <= x <= hi``. Returns
-    (values, provenance, warnings). ``skip`` columns pass through unchanged."""
+    (values, provenance, warnings). ``skip`` columns pass through unchanged.
+    ``measured`` gives a column's measured rows (``quantized.sims_depths``):
+    only those enter its mean."""
     if not (math.isfinite(lo) and math.isfinite(hi)):
         raise ValueError("the background region needs finite limits")
     bad_skip = [c for c in skip if not 0 <= c < np.shape(values)[1]]
@@ -91,7 +94,8 @@ def subtract_background(
         if c in skip:
             continue
         col = mat[:, c]
-        pts = col[in_region & np.isfinite(col)]
+        own = measured.get(c) if measured else None
+        pts = col[in_region & np.isfinite(col) & (True if own is None else own)]
         if pts.size == 0:
             empty.append(_name(labels, c))
             levels[_name(labels, c)] = None

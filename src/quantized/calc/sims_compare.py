@@ -31,6 +31,7 @@ from typing import Any
 import numpy as np
 
 from ..datastruct import DataStruct
+from ..sims_depths import OWN_DEPTHS_KEY, measured_masks
 from ..x_units import x_unit_of
 from ._warn import warn as _warn
 from .sims_depth import display_length, is_length_unit, length_ratio
@@ -80,12 +81,14 @@ def compare_profiles(
     xs: list[np.ndarray] = []
     cols: list[tuple[int, np.ndarray, str, str]] = []  # (block, values, label, unit)
     traces: list[dict[str, Any]] = []
+    own_depths: list[list[float] | None] = []  # per trace: the depths it was measured at
     missing: list[str] = []
     start = 0
     for p, ((pname, d), f) in enumerate(zip(profiles, factors, strict=True)):
         x = np.asarray(d.time, dtype=float) * f
         values = np.asarray(d.values, dtype=float).reshape(d.n_points, d.n_channels)
         cats = set(d.cat_levels or {})
+        measured = measured_masks(d.metadata, list(d.labels), np.asarray(d.time, dtype=float))
         for s in names:
             if s not in d.labels:
                 missing.append(f"{s} in {pname}")
@@ -96,6 +99,7 @@ def compare_profiles(
             unit = d.units[c] if c < len(d.units) else ""
             label = f"{s} — {_stem(pname)}" if multi else s
             cols.append((p, values[:, c], label, unit))
+            own_depths.append(x[measured[c]].tolist() if c in measured else None)
             traces.append({
                 "label": label, "profile": pname, "species": s, "unit": unit,
                 "rows": [start, start + d.n_points],
@@ -112,6 +116,10 @@ def compare_profiles(
         labels.append(lab if seen[lab] == 1 else f"{lab} #{seen[lab]}")
     for t, lab in zip(traces, labels, strict=True):
         t["label"] = lab
+    # The record follows each trace to its final label (a repeated label got a
+    # "#n" suffix above), so the plot and every measure still read only the
+    # depths a trace was measured at.
+    own_by_label = {lab: d for lab, d in zip(labels, own_depths, strict=True) if d is not None}
     bounds = np.cumsum([0] + [len(x) for x in xs])
     out = np.full((int(bounds[-1]), len(cols)), np.nan)
     for j, (p, v, _, _) in enumerate(cols):
@@ -160,6 +168,8 @@ def compare_profiles(
             "traces": traces,
         },
     }
+    if own_by_label:
+        meta[OWN_DEPTHS_KEY] = own_by_label
     data = DataStruct.create(
         np.concatenate(xs),
         out,

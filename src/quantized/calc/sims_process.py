@@ -205,7 +205,8 @@ def process_sims(
         if normalization is not None:
             skip.add(normalization.reference)
         values, prov, w = subtract_background(
-            x, values, lo=background.lo, hi=background.hi, labels=labels, skip=sorted(skip)
+            x, values, lo=background.lo, hi=background.hi, labels=labels, skip=sorted(skip),
+            measured=measured,
         )
         stages.append(prov)
         warnings += w

@@ -24,7 +24,7 @@ import type { StoreGet } from "./exportActive";
 import { figureDocumentToPlotView, type FigureDocument } from "./figureDocument";
 import { resolveFigureDocumentData } from "./figureDocumentData";
 export { resolveFigureDocumentData }; // its home moved to ./figureDocumentData
-import { figureRows, withSkipRows } from "./figureCurveRows";
+import { figureRows, withJoinedRows } from "./figureMeasuredRows";
 import { resolveFacetsOrThrow, withFacetRows } from "./figureSpecFacets";
 import {
   exportErrorSpans,
@@ -428,7 +428,7 @@ function buildFigureSpecForView(
     withDefaultTrace(texted, categoryXTrace(o.defaultTrace, data, st.xKey), st.seriesStyles),
     extras.publicationSeriesStyles === null ? undefined : canvasLineWidth(st.plotTemplate, o.defaultLineWidth),
   ), st.seriesStyles, plotted, st.annotations, st.shapes, st.pageSetup); // an imported Origin page at its own sizes (F-530)
-  const joined = withSkipRows(traced, st, data, extras.liveDataset, channelRoles); // "every n-th row": the line joins the kept points (lib/figureCurveRows.ts)
+  const joined = withJoinedRows(traced, st, data, extras.liveDataset, channelRoles); // "every n-th row" and a curve's own measured rows: the line joins the kept points (lib/figureMeasuredRows.ts)
   return o.greyExcluded && extras.liveDataset ? o.greyExcluded(joined, data, dropped, facet, hiddenOnPlot(extras.liveDataset)) : joined;
 }
 

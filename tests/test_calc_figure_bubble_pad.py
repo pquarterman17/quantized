@@ -63,10 +63,52 @@ def test_explicit_limits_are_untouched() -> None:
     assert ax.get_ylim() == (0.0, 10.0)
 
 
-def test_a_log_axis_is_not_padded() -> None:
+def test_a_log_axis_is_padded_in_decades() -> None:
+    ax = _log({"x": [1.0, 10.0, 100.0]}, SPEC)
+    lo, hi = ax.get_xlim()
+    assert lo < 1.0 and hi > 100.0
+    per_decade = ax.bbox.width * 72.0 / ax.figure.dpi / (np.log10(hi) - np.log10(lo))
+    assert (0.0 - np.log10(lo)) * per_decade >= 7.0 - 1e-6  # the edge bubble (14 pt) fits
+
+
+def _log(_unused: dict[str, list[float]], spec: dict[str, object], **kw: object):
     fig, ax = plt.subplots(figsize=(6, 4))
     draw_series_axes(
         fig, ax, np.array([1.0, 10.0, 100.0]), [("A", [1.0, 10.0, 100.0])], st=figure_style("aps"),
-        ov={}, x_scale="log", series_styles=[SPEC],
+        ov={}, x_scale="log", series_styles=[spec], **kw,
     )
-    assert ax.get_xlim() == (1.0, 100.0)
+    return ax
+
+
+def _marker_room_pts(ax, axis: str, log: bool) -> float:
+    """Points between the outermost marker centre and the nearer frame edge."""
+    line = ax.lines[0]
+    lo, hi = ax.get_xlim() if axis == "x" else ax.get_ylim()
+    v = np.asarray(line.get_xdata() if axis == "x" else line.get_ydata(), dtype=float)
+    v = v[np.isfinite(v)]
+    f = np.log10 if log else (lambda t: t)
+    size = (ax.bbox.width if axis == "x" else ax.bbox.height) * 72.0 / ax.figure.dpi
+    per = size / (f(hi) - f(lo))
+    return min((f(v.min()) - f(lo)) * per, (f(hi) - f(v.max())) * per)
+
+
+@pytest.mark.parametrize("scale", ["linear", "log"])
+def test_the_outermost_marker_is_fully_inside_the_frame(scale: str) -> None:
+    spec = {"color": "#ff0000", "marker": "circle", "marker_size": 9.0}
+    fig, ax = plt.subplots(figsize=(6, 4))
+    x = np.array([1.0, 10.0, 100.0]) if scale == "log" else X
+    y = [1.0, 10.0, 100.0] if scale == "log" else Y
+    draw_series_axes(fig, ax, x, [("A", y)], st=figure_style("aps"), ov={}, x_scale=scale,
+                     y_scale=scale, series_styles=[spec])
+    marker = ax.lines[0]
+    radius = marker.get_markersize() / 2.0 + marker.get_markeredgewidth() / 2.0
+    assert radius >= 4.0
+    spine = max(sp.get_linewidth() for sp in ax.spines.values()) / 2.0
+    for axis in ("x", "y"):  # the marker and half the frame line's width are both inside
+        assert _marker_room_pts(ax, axis, scale == "log") >= radius + spine - 1e-6
+
+
+def test_explicit_limits_stay_with_markers() -> None:
+    spec = {"color": "#ff0000", "marker": "circle", "marker_size": 9.0}
+    ax = _axes(spec, ov={"x_lim": [0.0, 10.0], "y_lim": [0.0, 10.0]})
+    assert ax.get_xlim() == (0.0, 10.0) and ax.get_ylim() == (0.0, 10.0)

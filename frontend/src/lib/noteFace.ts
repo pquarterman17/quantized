@@ -12,7 +12,38 @@ type Ticked = { _qzTicks?: Record<string, Box[]> };
 export const rememberTicks = (u: uPlot, key: string, rects: Box[]): void => {
   const t = u as unknown as Ticked;
   (t._qzTicks ??= {})[key] = rects;
+  const used = labelReach.get(u);
+  if (used && !sameReach(used, tickReach(u))) {
+    // The reference line labels were placed before these ticks were drawn (the plugins run in turn): paint once more with them known.
+    queueMicrotask(() => {
+      const had = labelReach.get(u);
+      if (had && !sameReach(had, tickReach(u))) { try { u.redraw(false, false); } catch { /* the plot is gone */ } }
+    });
+  }
 };
+
+/** How far the inward tick marks reach into the plot from each frame side, canvas px. */
+export interface Reach { top: number; bottom: number; left: number; right: number }
+/** The reach the reference line labels of a plot cleared when they were last drawn. */
+export const labelReach = new WeakMap<object, Reach>();
+const sameReach = (a: Reach, b: Reach): boolean => a.top === b.top && a.bottom === b.bottom && a.left === b.left && a.right === b.right;
+
+/** The inward reach of the tick marks the plot's axes drew last, per frame side (a mark is the part of a tick that lies inside the plot). */
+export function tickReach(u: uPlot): Reach {
+  const { left, top, width, height } = u.bbox;
+  const r: Reach = { top: 0, bottom: 0, left: 0, right: 0 };
+  for (const b of ticksOf(u)) {
+    const right = b.left + b.width, bottom = b.top + b.height;
+    if (b.height >= b.width && b.left >= left - 1 && right <= left + width + 1) { // a vertical mark: a tick of a horizontal axis
+      if (b.top <= top + 1 && bottom > top) r.top = Math.max(r.top, Math.min(bottom, top + height) - top);
+      if (bottom >= top + height - 1 && b.top < top + height) r.bottom = Math.max(r.bottom, top + height - Math.max(b.top, top));
+    } else if (b.width > b.height && b.top >= top - 1 && bottom <= top + height + 1) {
+      if (b.left <= left + 1 && right > left) r.left = Math.max(r.left, Math.min(right, left + width) - left);
+      if (right >= left + width - 1 && b.left < left + width) r.right = Math.max(r.right, left + width - Math.max(b.left, left));
+    }
+  }
+  return r;
+}
 
 export const meets = (a: Box, b: Box): boolean => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 
