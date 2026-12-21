@@ -93,11 +93,12 @@ export function fitPlotPanels(curves: CurvesLike, weighting: Weighting): FitPlot
   const mixed = curves.sld.some((p) => p.stack);
   const tag = (base: string, spin: string | null, i: number) => (many ? `${base} (${spin ?? `channel ${i + 1}`})` : base);
   const q = onUnion(chans.map((c) => c.q));
-  const qPayload = (cols: Col[], series: PlotSeriesSpec[]): PlotPayload => ({
+  const qPayload = (cols: Col[], series: PlotSeriesSpec[], yTitle?: string): PlotPayload => ({
     data: [q.x, ...cols],
     series,
     xLabel: "Q",
     xUnit: "Å⁻¹",
+    ...(yTitle ? { yTitle } : {}),
   });
 
   let reflectivity: PlotPayload | null = null;
@@ -110,6 +111,7 @@ export function fitPlotPanels(curves: CurvesLike, weighting: Weighting): FitPlot
         { label: tag("R", c.spin, i), unit: "", kind: "points" },
         { label: tag(mixed ? "mixed model" : "model", c.spin, i), unit: "", kind: "line" },
       ]),
+      mixed ? "R" : undefined, // four differently named curves would otherwise title the axis "4 channels"
     );
     const res = chans.map((c) => channelResiduals(c, weighting));
     if (res.every((r) => r !== null)) {

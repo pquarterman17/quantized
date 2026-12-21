@@ -107,6 +107,7 @@ describe("mixture of two stacks", () => {
     const panels = fitPlotPanels(liveCurves(res), "dr");
     expect(panels.sld?.series.map((s) => s.label)).toEqual(["SLD (stack 1 · 92.0 %)", "SLD (stack 2 · 8.0 %)"]);
     expect(panels.sld?.yTitle).toBe("SLD (Å⁻²)"); // the stacks go in a key, not a long axis title
+    expect(panels.reflectivity?.yTitle).toBe("R");
     expect(panels.reflectivity?.series.map((s) => s.label)).toContain("mixed model");
   });
 
