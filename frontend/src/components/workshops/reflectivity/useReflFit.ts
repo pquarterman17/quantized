@@ -353,7 +353,7 @@ export function useReflFit(model: ReflModelHandle): ReflFitState {
         seq: 0,
         fittedAt: new Date().toISOString(),
         request: { parameters: sentParams, channels: saved, settings: { ...settings }, weighting, ...graded },
-        model: { layers: fitBasis.layers, radiation: fitBasis.radiation },
+        model: { layers: fitBasis.layers, radiation: fitBasis.radiation, ...(mix?.snapshot ? { mixture: { layers: mix.snapshot.layers, fraction: mix.snapshot.fraction } } : {}) },
         result: savedResult(res),
         curves: savedCurves(res),
       });
@@ -393,6 +393,7 @@ export function useReflFit(model: ReflModelHandle): ReflFitState {
     replaceLayers(setup.layers);
     setRadiation(setup.radiation);
     setOverrides(setup.overrides);
+    mix?.restore(setup.mixture);
     setGlobals(setup.globals);
     setChannels(setup.channels);
     setSettingsState(setup.settings);

@@ -26,6 +26,10 @@ export interface MixtureHandle {
   /** Takes the edit when `name` is the mixture's (returns true), else false. */
   setParam: (name: string, patch: Partial<ParamSettings> & { value?: number }, presets: SldPreset[], radiation: Radiation) => boolean;
   apply: (params: { name: string; value: number }[], presets: SldPreset[], radiation: Radiation) => void;
+  /** The second stack and its share while the option is on (what a saved fit keeps), else null. */
+  snapshot: MixtureModel | null;
+  /** Put the option back as a saved fit had it (null: off). */
+  restore: (m: MixtureModel | null) => void;
   /** Bumped by every change, so the fit's rows are rebuilt. */
   version: number;
 }
@@ -53,6 +57,11 @@ export function useReflMixture(): ReflMixtureState {
     on,
     layers: m.layers,
     version,
+    snapshot: on ? m : null,
+    restore: (next) => {
+      setOnState(next !== null);
+      set(next ?? INITIAL);
+    },
     setOn: (value, first, how) => {
       setOnState(value);
       if (value && m.layers.length === 0) set({ ...m, layers: startLayers(first, how) });

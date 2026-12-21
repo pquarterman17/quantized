@@ -124,4 +124,34 @@ describe("mixture of two stacks", () => {
     const rows = mixtureRows({ layers: [], fraction: 0.2, overrides: {} }, 3, TEST_PRESETS, "neutron", false);
     expect(rows).toEqual([expect.objectContaining({ name: "mix.fraction", min: 0, max: 1, vary: true })]);
   });
+
+  it("a run stores the second stack with the fit; Restore fit setup brings the option back", async () => {
+    vi.mocked(reflFit).mockResolvedValue(fitResponse());
+    const { result } = await mount();
+    act(() => result.current.mixture.setOn(true, result.current.refl.layers, "bare"));
+    act(() => result.current.fit.setParam("mix.fraction", { value: 0.3, min: 0.1, max: 0.5 }));
+    await act(async () => {
+      await result.current.fit.run();
+    });
+    expect(result.current.fit.liveRecord?.model.mixture).toMatchObject({ fraction: 0.3 });
+    act(() => result.current.mixture.setOn(false, result.current.refl.layers, "bare"));
+    expect(result.current.mixture.on).toBe(false);
+    act(() => result.current.fit.history.restore());
+    await waitFor(() => expect(result.current.mixture.on).toBe(true));
+    const row = result.current.fit.params.find((p) => p.name === "mix.fraction");
+    expect(row).toMatchObject({ value: 0.3, min: 0.1, max: 0.5, vary: true });
+    expect(result.current.mixture.layers).toHaveLength(2);
+  });
+
+  it("the second stack offers no graded layers and says so", () => {
+    const layers = [
+      { preset: "Air / Vacuum", thickness: 0, roughness: 0, sld: 0 },
+      { preset: "Nickel", thickness: 5, roughness: 1, sld: 0 },
+      { preset: "Silicon", thickness: 0, roughness: 1, sld: 0 },
+    ];
+    const mixture = { on: true, layers, setOn: vi.fn(), updateLayer: vi.fn(), removeLayer: vi.fn(), addLayer: vi.fn() } as unknown as Parameters<typeof FitMixtureOption>[0]["mixture"];
+    render(<FitMixtureOption mixture={mixture} first={[]} presets={TEST_PRESETS} radiation="neutron" disabled={false} />);
+    expect(screen.queryByRole("option", { name: "Graded (spline)" })).toBeNull();
+    expect(screen.getByText(/flat layers only/)).toBeTruthy();
+  });
 });

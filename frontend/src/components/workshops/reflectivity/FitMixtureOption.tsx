@@ -57,6 +57,7 @@ export default function FitMixtureOption({
             radiation={radiation}
             onUpdate={mixture.updateLayer}
             onRemove={mixture.removeLayer}
+            allowGraded={false}
           />
           <button type="button" className="qzk-ds-meta" style={{ marginTop: 4 }} onClick={mixture.addLayer} disabled={disabled}>
             + Add layer to the second stack
@@ -64,7 +65,7 @@ export default function FitMixtureOption({
           <div className="qzk-helptext" style={{ marginTop: 6, color: "var(--text-faint)" }}>
             The second stack covers the share <code>mix.fraction</code> of the beam footprint and the first stack the rest.
             Parameters starting with <code>B.</code> belong to the second stack; its substrate and incident medium are tied to the
-            first stack&apos;s until you change the tie.
+            first stack&apos;s until you change the tie. The second stack takes flat layers only: graded layers are not offered here, and a graded layer of the first stack is copied as a flat layer.
           </div>
         </div>
       )}
