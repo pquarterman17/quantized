@@ -50,7 +50,7 @@ function rowsFor(d: DiagnosticsResult, result: CalcResult): string[][] {
     ["adj. R²", fmt(adjR2)],
     ["reduced χ²", fmt(result.chiSqRed)],
     ...(weighted ? [["weighted χ²", fmt(result.chiSq)]] : []),
-    ["RMSE (y units)", fmt(own(result, "RMSE", c.rmse))],
+    ["RMSE (divided by N, y units)", fmt(own(result, "RMSE", c.rmse))],
     ["AIC", fmt(own(result, "AIC", c.aic))],
     ["AICc", fmt(own(result, "AICc", c.aicc))],
     ["BIC", fmt(own(result, "BIC", c.bic))],
@@ -118,7 +118,7 @@ export default function FitDiagnosticsSection({ result, fitData }: Props) {
         <div style={{ marginTop: 6 }}>
           <DataTable columns={["diagnostic", "value"]} rows={rowsFor(diag, result)} />
           <div className="qzk-helptext" style={{ marginTop: 4, color: "var(--text-faint)" }}>
-            AIC = 2k − 2 ln L (Gaussian likelihood on the fit&apos;s weighted χ²), the same value the fit reports.
+            AIC = 2k − 2 ln L, as the fit reports it.
           </div>
         </div>
       )}

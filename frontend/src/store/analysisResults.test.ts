@@ -282,7 +282,7 @@ describe("analysis result output actions", () => {
     expect(await sendAnalysisInlineTableToReport(inline.id, 1)).toBe(true);
     expect(reportEmit).toHaveBeenLastCalledWith(expect.objectContaining({
       title: "Smooth · Trace · Histogram", columns: ["center", "count"], caption: "",
-      records: [{ center: 1, count: 2 }, { center: 2, count: 1 }],
+      rows: [[1, 2], [2, 1]], // the grid as it is (same-named columns stay apart)
     }));
     expect(useApp.getState().reports.at(-1)?.name).toBe("Smooth · Trace · Histogram");
     expect(await sendAnalysisInlineTableToReport(inline.id, 2)).toBe(false);

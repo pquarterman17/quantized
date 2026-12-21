@@ -9,6 +9,7 @@ import { useId, useMemo } from "react";
 import type uPlot from "uplot";
 
 import type { RefLine } from "../../../lib/types";
+import { StatusChips } from "../../primitives/StatusChips";
 import FitPlot from "../SmallUPlot";
 import type { CurvesLike } from "./reflFitCurves";
 import type { Weighting } from "./reflFitData";
@@ -31,9 +32,7 @@ export default function ReflFitPlots({ curves, weighting }: { curves: CurvesLike
       {panels.residual ? (
         <>
           <FitPlot payload={panels.residual} label="residuals" height={120} refLines={ZERO} link={link} compact />
-          <div className="qzk-ds-meta" style={NOTE}>
-            Residual = {RESIDUAL_MEANING[weighting]}; zooming Q in either panel zooms both.
-          </div>
+          <StatusChips label="Residual definition" chips={[{ label: `Residual: ${RESIDUAL_MEANING[weighting]}` }]} />
         </>
       ) : (
         panels.residualNote && (
@@ -43,6 +42,16 @@ export default function ReflFitPlots({ curves, weighting }: { curves: CurvesLike
         )
       )}
       {panels.sld && <FitPlot payload={panels.sld} label="SLD profile" height={130} compact />}
+      {panels.sld && curves.sld.some((p) => p.stack) && (
+        <div className="qzk-ds-meta" aria-label="SLD profile key" style={{ display: "flex", flexWrap: "wrap", gap: "2px 14px" }}>
+          {curves.sld.map((p, i) => (
+            <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+              <span aria-hidden style={{ width: 14, height: 3, background: `var(--series-${(i % 8) + 1})` }} />
+              {p.stack}{p.spin ? ` (${p.spin})` : ""}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

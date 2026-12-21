@@ -165,6 +165,7 @@ export function reportRecords(r: GlobalFitResult, members: readonly GlobalMember
       rec[`± ${p}`] = r.errors[i]?.[j] ?? null;
     });
     rec["R²"] = r.R2[i] ?? null;
+    rec["RMSE (divided by N, y units)"] = r.RMSE?.[i] ?? null; // the window's per-series table shows it
     return rec;
   });
 }

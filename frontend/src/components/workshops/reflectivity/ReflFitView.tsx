@@ -11,6 +11,8 @@ import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import FitDataBinding from "./FitDataBinding";
 import FitParamTable from "./FitParamTable";
 import FitResults from "./FitResults";
+import FitMixtureOption from "./FitMixtureOption";
+import FitSlabsLoad from "./FitSlabsLoad";
 import FitMaxIterations from "./FitMaxIterations";
 import FitStrategyOption from "./FitStrategyOption";
 import FitStartsOption from "./FitStartsOption";
@@ -19,12 +21,22 @@ import { liveCurves } from "./reflFitCurves";
 import ReflUncertainty from "./ReflUncertainty";
 import SavedFit, { FitHistoryPicker } from "./SavedFit";
 import type { ReflFitState } from "./useReflFit";
+import type { ReflMixtureState } from "./useReflMixture";
+import type { ModelLayer, Radiation } from "./useReflectivity";
+import type { SldPreset } from "../../../lib/types";
 
 const SECTION = { marginTop: 12, marginBottom: 6 } as const;
 
 /** `blocked`: why this model cannot be fitted (a graded layer it cannot
  *  slice, reflGraded.ts `gradedFitBlock`), shown as a note. */
-export default function ReflFitView({ fit, blocked = null }: { fit: ReflFitState; blocked?: string | null }) {
+export interface MixtureProps {
+  mixture: ReflMixtureState;
+  first: ModelLayer[];
+  presets: SldPreset[];
+  radiation: Radiation;
+}
+
+export default function ReflFitView({ fit, blocked = null, mix, onLoadSlabs }: { fit: ReflFitState; blocked?: string | null; mix?: MixtureProps; onLoadSlabs?: (layers: ModelLayer[]) => void }) {
   const lambdaMissing = fit.settings.xKind === "twotheta" && fit.lambda == null;
   const h = fit.history;
   const live = fit.result != null && (h.pickedId === null || h.pickedId === fit.liveRecord?.id);
@@ -36,6 +48,9 @@ export default function ReflFitView({ fit, blocked = null }: { fit: ReflFitState
     <div>
       <div className="qzk-field-lbl" style={SECTION}>Data</div>
       <FitDataBinding fit={fit} />
+
+      {onLoadSlabs && <FitSlabsLoad label="Load layers from refl1d slabs" disabled={fit.busy} onLoad={onLoadSlabs} />}
+      {mix && <FitMixtureOption {...mix} disabled={fit.busy} />}
 
       <div className="qzk-field-lbl" style={SECTION}>Parameters</div>
       <FitParamTable rows={fit.params} onChange={fit.setParam} />
@@ -101,9 +116,6 @@ export default function ReflFitView({ fit, blocked = null }: { fit: ReflFitState
               Apply is unavailable: {fit.applyBlocked}.
             </div>
           )}
-          <div className="qzk-helptext" style={{ marginTop: 6, color: "var(--text-faint)" }}>
-            The fitted curve of channel 1 is overlaid on its dataset; the fit curves add every channel and SLD profile.
-          </div>
           {liveRecord && <ReflUncertainty dream={fit.dream} record={liveRecord} />}
         </>
       )}

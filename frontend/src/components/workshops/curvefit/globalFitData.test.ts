@@ -76,3 +76,12 @@ describe("globalFitData", () => {
     expect(shareConstraints(["A", "σ"], [false, true], 3)).toEqual([{ param_name: "σ", datasets: [0, 1, 2] }]);
   });
 });
+
+describe("reportRecords", () => {
+  it("carries the per-series RMSE the window's table shows", async () => {
+    const { reportRecords } = await import("./globalFitData");
+    const fit = { paramNames: ["a"], params: [[1.5]], errors: [[0.1]], R2: [0.99], RMSE: [0.25], datasetModels: null } as never;
+    const rows = reportRecords(fit, [{ label: "s1" }] as never);
+    expect(rows[0]).toMatchObject({ dataset: "s1", a: 1.5, "± a": 0.1, "R²": 0.99, "RMSE (divided by N, y units)": 0.25 });
+  });
+});

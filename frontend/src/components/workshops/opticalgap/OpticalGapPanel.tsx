@@ -72,7 +72,7 @@ function OpticalGapPanelBody() {
 
           {g.signal === "absorbance" && (
             <div className="qzk-helptext" style={{ marginTop: 8 }}>
-              The gap does not depend on the scale of α, so absorbance works as is. Give a thickness to put α in 1/cm.
+              Absorbance works as is; give a thickness to put α in 1/cm.
               <div style={{ marginTop: 6 }}>
                 <label className="qzk-field-lbl">Thickness (nm), optional</label>
                 <NumberField aria-label="Film thickness (nm)" value={g.thickness} width={84} onChange={g.setThickness} />
@@ -90,7 +90,7 @@ function OpticalGapPanelBody() {
                 <Select aria-label="Transmittance scale" options={[...TAUC_SCALE_OPTIONS]} value={g.percent ? "percent" : "fraction"} onChange={(e) => g.setPercent(e.target.value === "percent")} />
               </div>
               <div className="qzk-helptext" style={{ flex: 1, minWidth: 160 }}>
-                α = −ln(T) / d. Use a reflection-corrected T when reflection is not negligible.
+                α = −ln(T) / d.
               </div>
             </div>
           )}
@@ -114,7 +114,7 @@ function OpticalGapPanelBody() {
             </Button>
           </div>
           <div className="qzk-helptext" style={{ marginTop: 6 }}>
-            Leave the range empty to detect the straight section of the edge. For the best gap, choose the window by eye on the plot.
+            Leave the range empty to detect the straight section of the edge.
           </div>
 
           {g.error && (

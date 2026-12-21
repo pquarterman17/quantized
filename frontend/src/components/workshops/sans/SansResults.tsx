@@ -10,6 +10,7 @@ import { csvBlob } from "../../../lib/csvCell";
 import { saveBlob } from "../../../lib/download";
 import { fmtNum as fmt } from "../../../lib/format";
 import { useApp } from "../../../store/useApp";
+import { StatusChips } from "../../primitives/StatusChips";
 import SmallUPlot from "../SmallUPlot";
 import { lengthUnit, qLabel } from "./sansInput";
 import { derivedPayload, guinierPayload, guinierResidualPayload, powerLawPayload } from "./sansPlots";
@@ -29,6 +30,7 @@ export default function SansResults({ s }: { s: SansState }) {
       return {
         head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
         notes: [...r.warnings, ...r.notes],
+        smeared: false,
         reading: "",
         payload: guinierPayload(r, run.data.q, run.data.i, s.qUnit),
         second: guinierResidualPayload(r, s.qUnit),
@@ -41,6 +43,7 @@ export default function SansResults({ s }: { s: SansState }) {
       return {
         head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
         notes: r.warnings,
+        smeared: false,
         reading: r.reading,
         payload: powerLawPayload(r, run.data.q, run.data.i, s.qUnit),
         second: null,
@@ -50,7 +53,8 @@ export default function SansResults({ s }: { s: SansState }) {
     }
     return {
       head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
-      notes: run.res.slit_smeared ? ["These data are slit smeared (dQl). The plot shows the smeared curve; it is not desmeared."] : [],
+      notes: [] as string[],
+      smeared: run.res.slit_smeared,
       reading: "",
       payload: derivedPayload(run.res),
       second: null,
@@ -85,9 +89,6 @@ export default function SansResults({ s }: { s: SansState }) {
           <DataTable columns={["quantity", "value", "± error", "unit"]} rows={rowsToCells(rows)} />
         </div>
       )}
-      {run.mode === "guinier" && run.res.weighted === false && (
-        <div className="qzk-ds-meta" style={{ marginTop: 6 }}>No errors were given, so ± comes from the scatter of the points about the line.</div>
-      )}
       {run.mode === "guinier" && run.res.chi2_red !== null && run.res.size_err_scaled !== null && run.res.size_err_scaled !== run.res.size_err && (
         <div className="qzk-ds-meta" style={{ marginTop: 6 }}>
           If the errors are too small, the radius error would be about {fmt(run.res.size_err_scaled)} {lengthUnit(s.qUnit)} (scaled by the reduced chi-squared).
@@ -106,9 +107,11 @@ export default function SansResults({ s }: { s: SansState }) {
         {rows && <Button size="sm" onClick={() => void copy()}>Copy table</Button>}
         {rows && <Button size="sm" onClick={save}>Save table (CSV)</Button>}
       </div>
-      <div className="qzk-helptext" style={{ marginTop: 8 }}>
-        {`Q in ${qLabel(s.qUnit)}. Sphere, shell and cylinder form-factor models are in Curve fit (category SANS); they are not smeared by the instrument resolution.`}
-      </div>
+      <StatusChips label="Result conditions" chips={[
+        { label: `Q in ${qLabel(s.qUnit)}` },
+        view.smeared && { label: "Smeared: dQl", title: "The plot shows the smeared curve, not a desmeared one." },
+        run.mode === "guinier" && run.res.weighted === false && { label: "± from scatter", title: "No errors were given." },
+      ]} />
     </div>
   );
 }

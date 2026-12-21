@@ -100,7 +100,7 @@ describe("SansPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
     await screen.findByTestId("sans-headline");
     fireEvent.change(screen.getByLabelText("Q maximum"), { target: { value: "0.05" } });
-    expect(await screen.findByText(/Run again/)).toBeInTheDocument();
+    expect(await screen.findByText(/run again/)).toBeInTheDocument();
     expect(screen.queryByTestId("sans-headline")).toBeNull();
   });
 });

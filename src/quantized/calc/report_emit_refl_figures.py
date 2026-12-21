@@ -55,6 +55,7 @@ def refl_fit_figure_blocks(curves: Mapping[str, Any], weighting: str) -> list[di
     profiles = [p for p in curves.get("sld") or [] if isinstance(p, Mapping)]
     blocks: list[dict[str, Any]] = []
     many = len(channels) > 1
+    mixed = any(p.get("stack") for p in profiles)
     for i, c in enumerate(channels):
         q, r, model = _clean(c.get("q")), _clean(c.get("r")), _clean(c.get("model"))
         if not q or len(r) != len(q) or len(model) != len(q):
@@ -66,7 +67,8 @@ def refl_fit_figure_blocks(curves: Mapping[str, Any], weighting: str) -> list[di
         tag = _suffix(c.get("spin"), i, many)
         blocks.append(figure_block(
             f"Data and fit{tag}",
-            spec=_spec(q, [r, model], ["data", "fit"], y_scale="log", x_label="Q (Å⁻¹)",
+            spec=_spec(q, [r, model], ["data", "mixed fit" if mixed else "fit"],
+                       y_scale="log", x_label="Q (Å⁻¹)",
                        y_label="R", error_spans=spans, series_styles=[{"marker": True,
                        "width": 0}, None], overrides={"legend": {"show": True}}),
             caption=f"Measured reflectivity{' with its uncertainty' if len(dr) == len(q) else ''}"
@@ -82,13 +84,43 @@ def refl_fit_figure_blocks(curves: Mapping[str, Any], weighting: str) -> list[di
                            series_styles=[{"marker": True, "width": 0}]),
                 caption="What the model misses, point by point. A good fit scatters around zero.",
             ))
-    many_sld = len(profiles) > 1
+    for tag, z, cols, names in _sld_groups(profiles):
+        blocks.append(figure_block(
+            f"SLD profile{tag}",
+            spec=_spec(z, cols, names, x_label="z (Å)", y_label="SLD (Å⁻²)",
+                       **({"overrides": {"legend": {"show": True}}} if len(cols) > 1 or
+                          names[0] != "SLD" else {})),
+            caption="Scattering length density against depth, as fitted."
+                    + (" The two stacks do not interfere; each is named with the share of "
+                       "the beam footprint it covers." if names[0] != "SLD" else ""),
+        ))
+    return blocks
+
+
+def _sld_groups(profiles: list[Mapping[str, Any]]
+                ) -> list[tuple[str, list[float | None], list[list[float | None]], list[str]]]:
+    """One figure per spin state; the stacks of a mixture share it (same depth axis)."""
+    many = len(profiles) > 1
+    groups: list[tuple[Any, list[float | None], list[list[float | None]], list[str]]] = []
     for j, p in enumerate(profiles):
         z, sld = _clean(p.get("z")), _clean(p.get("sld"))
-        if z and len(sld) == len(z):
-            blocks.append(figure_block(
-                f"SLD profile{_suffix(p.get('spin'), j, many_sld)}",
-                spec=_spec(z, [sld], ["SLD"], x_label="z (Å)", y_label="SLD (Å⁻²)"),
-                caption="Scattering length density against depth, as fitted.",
-            ))
-    return blocks
+        if not z or len(sld) != len(z):
+            continue
+        stack = p.get("stack") if isinstance(p.get("stack"), str) else None
+        for g in groups:
+            if stack and g[0] == ("spin", p.get("spin")) and g[1] == z and g[3][0] != "SLD":
+                g[2].append(sld)
+                g[3].append(stack)
+                break
+        else:
+            key = ("spin", p.get("spin")) if stack else ("solo", j)
+            groups.append((key, z, [sld], [stack or "SLD"]))
+    out = []
+    for key, z, cols, names in groups:
+        spin = key[1] if key[0] == "spin" else profiles[key[1]].get("spin")
+        if key[0] == "spin":
+            tag = f" ({spin})" if spin else ""
+        else:
+            tag = _suffix(spin, key[1], many)
+        out.append((tag, z, cols, names))
+    return out

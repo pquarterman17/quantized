@@ -46,7 +46,7 @@ describe("BaselineBatchSection", () => {
   it("states that the batch table and the single Estimate share one row rule (excluded rows always left out)", () => {
     render(<BaselineBatchSection b={{ method: "als", params }} />);
     expect(screen.getByTestId("baseline-batch-rows-note")).toHaveTextContent(
-      /left out of the batch table, the single Estimate and .Apply to N selected. alike/,
+      /Excluded and filtered-out rows are left out of the batch/,
     );
     expect(screen.getByRole("button", { name: /^Input for batch runs/ })).toBeInTheDocument();
   });

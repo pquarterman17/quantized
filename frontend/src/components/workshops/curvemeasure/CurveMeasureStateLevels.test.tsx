@@ -70,7 +70,7 @@ describe("rise time plateau method, saved and reopened", () => {
     expect(JSON.stringify(st().analysisResults[0])).not.toContain("plateauMethod");
     act(() => { expect(openCommittedResultInTool(st().analysisResults[0]!.id)).toBe(true); });
     render(<CurveMeasurePanel />);
-    expect(screen.getByText(/band estimate, saved before state levels/)).toBeInTheDocument();
+    expect(screen.getByText(/Band estimate, saved before state levels/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Measure" }));
     await screen.findByText(/Rise time/);
     expect(step).toHaveBeenLastCalledWith(expect.objectContaining({ plateau_method: "band" }));

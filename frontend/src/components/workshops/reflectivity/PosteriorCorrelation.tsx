@@ -52,7 +52,7 @@ export default function PosteriorCorrelation({ posterior }: { posterior: SavedPo
       Parameter correlation · {strongest ? `strongest |r| ${Math.abs(strongest.r).toFixed(2)}` : "no finite pairs"}
     </summary>
     <p className="qzk-helptext">
-      Large |r| means the posterior lets two parameters trade off; it is a model-identifiability warning, not evidence that one parameter causes the other.
+      Large |r| flags parameters that trade off.
     </p>
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
       <Button size="sm" onClick={() => void copy()}>Copy matrix</Button>
@@ -83,7 +83,7 @@ export default function PosteriorCorrelation({ posterior }: { posterior: SavedPo
         </div>)}
       </div>
     </div> : <p className="qzk-ds-meta" role="note">
-      The {diagnostic.labels.length} × {diagnostic.labels.length} matrix is too large for a useful inline grid. Copy or export the complete matrix instead.
+      {diagnostic.labels.length} × {diagnostic.labels.length} is too large to show; copy or export it.
     </p>}
     <div style={{ marginTop: 8 }}>
       <div className="qzk-ds-meta">Strong trade-offs (|r| ≥ {POSTERIOR_CORRELATION_THRESHOLD})</div>
