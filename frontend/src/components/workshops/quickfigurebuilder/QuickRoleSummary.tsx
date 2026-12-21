@@ -30,7 +30,7 @@ export default function QuickRoleSummary({ dataset, mapping, labelBlock }: Props
           {levels > 0
             ? `Grouped by "${data.labels[g]}": ${levels} level${levels === 1 ? "" : "s"} per Y series in the legend`
             : `"${data.labels[g]}" has no finite levels — the figure stays ungrouped`}
-          {mapping.errorBindings.length > 0 ? ". Error bars are not drawn while a Group by column is set (they stay bound)." : ""}
+          {mapping.errorBindings.length > 0 ? "; error bars are not drawn while a Group by column is set (they stay bound)." : ""}
         </p>
       )}
       {labelBlock && (

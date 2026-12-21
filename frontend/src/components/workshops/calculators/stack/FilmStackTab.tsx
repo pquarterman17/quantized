@@ -88,14 +88,7 @@ export default function FilmStackTab() {
           </Button>
         </div>
         <div className="qzk-helptext" style={{ marginTop: 6 }}>
-          The first row sits on the substrate. Blank c means c = a. Each layer matches the in-plane lattice
-          of the one below as grown (cube-on-cube, scalar a); a layer thicker than its Matthews–Blakeslee h_c
-          is shown fully relaxed, a simple limit. h_c uses 60° dislocations with b = a/√2 (FCC-type slip), so
-          for perovskites read it as an order of magnitude. Elasticity is isotropic (ν). CTE in 10⁻⁶/K; the
-          thermal strain is the clamped film's on cooling to 300 K (a higher-CTE layer ends up tensile).
-          → Reflectivity opens a new Parratt model (substrate last, nm → Å): an SLD is computed only from a
-          layer's formula + density (X-ray at λ); with either blank it is left unset and flagged there.
-          Interface roughness is not planned here, so it starts at the workshop's 3 Å and is marked to fit.
+          The first row sits on the substrate; blank c means c = a, and each layer is cube-on-cube on the one below.
         </div>
         {resultLine(s.card.result)}
       </Card>

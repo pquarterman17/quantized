@@ -27,8 +27,7 @@ export function BlockingOptions({ d }: { d: DoeState }) {
       )}
       {s.blocks !== "1" && (
         <div className="qzk-ds-meta" style={{ ...hint, flexBasis: "100%" }}>
-          The generators (and their products) are confounded with blocks and cannot be estimated; the worksheet gets a Block column,
-          and Analyze design fits Block as a fixed effect.
+          Generators and their products are confounded with blocks, so they cannot be estimated; Analyze design fits Block as a fixed effect.
         </div>
       )}
     </div>
@@ -61,8 +60,7 @@ export function OptimalOptions({ d }: { d: DoeState }) {
         <NumberField id="doe-opt-seed" aria-label="Seed" value={s.optSeed} width={72} onChange={(v) => update({ optSeed: v })} />
       </div>
       <div className="qzk-ds-meta" style={{ ...hint, flexBasis: "100%" }}>
-        Picks the runs that maximize det(X'X) for the model, from random starts with a fixed seed (also used to shuffle the run order), and reports the D-efficiency.
-        Give a factor a comma-separated list of levels (e.g. air, N2, Ar) to make it categorical.
+        Picks runs maximizing det(X'X) and reports D-efficiency; give a factor comma-separated levels (e.g. air, N2, Ar) to make it categorical.
       </div>
     </div>
   );

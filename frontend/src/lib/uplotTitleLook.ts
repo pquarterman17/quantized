@@ -8,7 +8,8 @@ import type { RichNode } from "./richtext";
 import { flatText, spanAst } from "./richSpans";
 import { ASCENT_EM, DESCENT_EM, drawRich, measureRich, measureRichBox, type RichFont } from "./richtextCanvas";
 import { onLoadFailure, runLazy } from "./runLazy";
-import { defaultRot, lookOf, turnedBox } from "./titleLook";
+import { defaultRot, lookOf } from "./titleLook";
+import { turnedBox } from "./titleLookCss";
 import type { AxisKey, AxisLabelStyle, AxisLabelStyles } from "./types";
 
 const KEYS: readonly AxisKey[] = ["x", "y", "y2"];

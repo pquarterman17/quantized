@@ -18,13 +18,23 @@ import pytest
 
 from opju_fixture import CELLS_END, cell_num, dataset, project
 from quantized.io.origin_project import opju_blocks, tree_opju
-from quantized.io.origin_project.opju_memo import import_scope, last_call
+from quantized.io.origin_project.opju_memo import clear_memos, import_scope, last_call
 from test_io_origin_figures_opju import _opju_page_header
 
 
 def _col(name: str, *vals: float) -> bytes:
     cells = b"".join(cell_num(v) for v in vals) + CELLS_END
     return dataset(name, cells, kind=0x61, total=len(vals), used=len(vals), size=10)
+
+
+@pytest.fixture(autouse=True)
+def _empty_memos() -> None:
+    """Start each count from an empty memo, as a real import does (the memos are
+    dropped when the last import scope ends). A unit test elsewhere in the same
+    xdist worker may call a reader outside any scope and leave larger streams
+    cached; the eviction rule then drops this file's small "project" stream
+    every round (13 scans instead of 1, seen on CI shard 3/4)."""
+    clear_memos()
 
 
 def _streams() -> tuple[bytes, list[bytes]]:

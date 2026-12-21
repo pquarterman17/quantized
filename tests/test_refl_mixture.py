@@ -83,7 +83,7 @@ def test_bad_mixtures_are_refused(bad, text) -> None:
         model_curves(bad(model()), list(Q), [None])
 
 
-def test_route_fits_a_mixture_and_refuses_dream(client) -> None:
+def test_route_fits_a_mixture_and_queues_dream(client) -> None:
     (truth,) = model_curves(model(0.25), list(Q), [None])
     body = {"parameters": model(0.2, t1=295.0, vary=True),
             "channels": [{"q": Q.tolist(), "r": truth.tolist(), "dr": (0.02 * truth).tolist()}]}
@@ -91,8 +91,9 @@ def test_route_fits_a_mixture_and_refuses_dream(client) -> None:
     assert res.status_code == 200, res.text
     fitted = {p["name"]: p["value"] for p in res.json()["parameters"]}
     assert abs(fitted["mix.fraction"] - 0.25) < 0.01
-    dream = client.post("/api/reflectivity/dream", json=body)
-    assert dream.status_code == 422 and "mixture" in dream.json()["detail"]
+    # DREAM samples the mixture too (it used to be refused; tests/test_refl_dream_mixture.py).
+    dream = client.post("/api/reflectivity/dream", json={**body, "samples": 600, "burn": 10})
+    assert dream.status_code == 200, dream.text
 
 
 def test_both_stacks_share_one_depth_axis_and_one_sld_figure() -> None:
@@ -124,3 +125,21 @@ def test_report_blocks_split_by_spin_and_keep_unmixed_profiles_alone() -> None:
     plain = [{"spin": None, "z": z, "sld": [1e-6, 2e-6]}]
     assert [b["name"] for b in refl_fit_figure_blocks({"channels": [], "sld": plain}, "dr")] == [
         "SLD profile"]
+
+
+def test_depth_axis_reaches_every_drawn_stacks_plateaus() -> None:
+    """A rough substrate interface (stack 1's, and stack 2's tied to it) reaches far beyond the
+    50 A padding: the SLD figure's depth axis ends where every drawn profile is flat again, at the
+    ambient's SLD before the film and the substrate's after it (both stacks, one shared axis)."""
+    ps = [{**p, "value": 30.0} if p["name"] == "L2.roughness" else p for p in model(0.3)]
+    ps = [{**p, "vary": True, "min": 0.0, "max": 1.0} if p["name"] == "mix.fraction" else p
+          for p in ps]
+    (r,) = model_curves(ps, list(Q), [None])
+    out = fit_reflectivity(ps, [{"q": Q, "r": r, "dr": 0.03 * r}])
+    profiles = out["sld_profiles"]
+    assert len(profiles) == 2
+    assert len({(p["z"][0], p["z"][-1]) for p in profiles}) == 1  # one shared depth axis
+    tol = 1e-3 * SI
+    for p in profiles:
+        assert abs(p["sld"][0] - 0.0) < tol, f"{p['stack']}: the ambient is cut off"
+        assert abs(p["sld"][-1] - SI) < tol, f"{p['stack']}: the substrate is cut off"

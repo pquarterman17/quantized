@@ -188,7 +188,7 @@ export default function StatisticalResultsWorkspace({
                   </section>
                 ))}
                 {result.tables && result.tables.length > previews.length && (
-                  <p className="qzk-stats-more">Showing {previews.length} of {result.tables.length} tables. Open the full result to inspect every table.</p>
+                  <p className="qzk-stats-more">Showing {previews.length} of {result.tables.length} tables; open the full result to see every table.</p>
                 )}
                 <div className="qzk-stats-result-actions">
                   <Button variant="primary" size="sm" onClick={() => onOpen(result.id)}>Open full result</Button>

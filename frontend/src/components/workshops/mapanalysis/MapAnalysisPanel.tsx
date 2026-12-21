@@ -22,7 +22,7 @@ function PeakFields({ m }: { m: MapAnalysisState }) {
   const set = m.setForm;
   return (
     <>
-      <div className="qzk-helptext">Finds the brightest local maxima, then fits each with a 2-D peak model. Volume is the model&apos;s integral above its background.</div>
+      <div className="qzk-helptext">Finds the brightest local maxima and fits each with a 2-D peak model.</div>
       <div style={grid2}>
         <div>
           <label className="qzk-field-lbl">Peak model</label>
@@ -52,7 +52,7 @@ function PeakFields({ m }: { m: MapAnalysisState }) {
       <div style={gap}>
         <Checkbox checked={f.rotate} onChange={(v) => set({ rotate: v })}>Allow the peak to rotate (fit an angle)</Checkbox>
       </div>
-      <div className="qzk-helptext" style={{ ...gap, ...faint }}>Threshold is a fraction of the smoothed map&apos;s range. An unreadable peak stays in the table, marked failed.</div>
+      <div className="qzk-helptext" style={{ ...gap, ...faint }}>Threshold is a fraction of the smoothed map&apos;s range; an unreadable peak stays in the table, marked failed.</div>
     </>
   );
 }
@@ -115,7 +115,7 @@ function MapAnalysisBody() {
           {m.columns.length + 1 >= 3 /* `columns` are the Y channels; X is the dataset's own time column */ && (
             <>
               <div className="qzk-helptext" style={{ ...gap, ...faint }}>
-                This worksheet is plain X, Y, Z columns with no map grid. Open map in window can draw it, but a map analysis needs a gridded map. Grid it first, then select the new map.
+                This worksheet is plain X, Y, Z columns, not a gridded map; grid it first, then select the new map.
               </div>
               <Button size="sm" style={gap} onClick={() => useAnalysisExtras.getState().show("map-grid")}>Open Map gridding</Button>
             </>

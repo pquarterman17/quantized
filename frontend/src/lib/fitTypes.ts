@@ -37,6 +37,8 @@ export interface FitWeighting {
  *  (recompute then falls back to the live plotted selection). */
 export interface FitSpec {
   model: string;
+  /** A small-angle fit that was smeared: by which column, and how (lib/fitResolution). A replay smears the same way or refuses. */
+  smearing?: { kind: "pinhole" | "slit"; column: string };
   /** Plotted X channel at fit time (`null` = the dataset's `time` axis). */
   xKey?: number | null;
   /** Primary plotted Y channel that was fit. */

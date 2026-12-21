@@ -247,8 +247,8 @@ export interface ReflPosteriorResult {
   };
   /** R(Q) percentiles per channel, on the fitted points. */
   r_bands: ({ label: string; spin: "+" | "-" | null; q: number[]; r: number[]; dr: number[] | null } & Percentiles)[];
-  /** SLD(z) percentiles per spin state, on one z grid. */
-  sld_bands: ({ spin: "+" | "-" | null; z: number[] } & Percentiles)[];
+  /** SLD(z) percentiles per spin state (and per stack of a mixture), on one z grid. */
+  sld_bands: ({ spin: "+" | "-" | null; stack?: string; z: number[] } & Percentiles)[];
   warnings: string[];
 }
 

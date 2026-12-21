@@ -267,7 +267,7 @@ export default function BatchFigureBuilder({ seedDatasetIds, onClose }: { seedDa
   return (
     <ToolWindow id="batch-figure-builder" title="Batch figure builder" width={780} x={180} y={80} onClose={onClose}>
       <div className="qzk-helptext">
-        Repeat one Plot Recipe across several datasets. Quantized checks every mapping first; incompatible datasets are never silently dropped.
+        Repeat one Plot Recipe across several datasets; every mapping is checked first and none is silently dropped.
       </div>
 
       <label className="qzk-field">
@@ -355,7 +355,7 @@ export default function BatchFigureBuilder({ seedDatasetIds, onClose }: { seedDa
           <label className="qzk-field">
             <span className="qzk-field-lbl">Figure names</span>
             <input className="qz-input" value={namePattern} disabled={busy} onChange={(event) => setNamePattern(event.target.value)} aria-label="Figure name pattern" />
-            <span className="qzk-ds-meta">Use {"{dataset}"} and {"{recipe}"}. Existing names are numbered, never overwritten.</span>
+            <span className="qzk-ds-meta">Use {"{dataset}"} and {"{recipe}"}; existing names are numbered, never overwritten.</span>
           </label>
           <Checkbox checked={createPage} disabled={busy} onChange={setCreatePage}>Also create an editable multi-panel Figure Page</Checkbox>
           {createPage && (

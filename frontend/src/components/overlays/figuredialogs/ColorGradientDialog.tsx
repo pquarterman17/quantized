@@ -13,7 +13,8 @@ import { useMemo, useState } from "react";
 
 import { effectiveChannels } from "../../../lib/plotdata";
 import { loadMyLists, saveMyLists } from "../../../lib/myCurveLists";
-import { RAMP_MAPS, sanitizeSeriesRamp, type RampMap, type SeriesRamp } from "../../../lib/seriesRamp";
+import { RAMP_MAPS, type RampMap, type SeriesRamp } from "../../../lib/seriesRamp";
+import { sanitizeSeriesRamp } from "../../../lib/seriesRampRead";
 import { cleanLists, rampApplies, rampColor, rampSeriesStyles, valueRanks } from "../../../lib/seriesRampImpl";
 import { resolveToHex } from "../../../lib/color";
 import { documentPinsSeriesStyles, SERIES_VARS, seriesColor } from "../../../lib/seriesStyleCycle";

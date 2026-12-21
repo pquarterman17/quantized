@@ -9,6 +9,7 @@ import { Checkbox } from "../../primitives/Checkbox";
 import { IconButton } from "../../primitives/IconButton";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
 import { formatNum } from "./reflFitModel";
+import { spinFlipCurves } from "./reflSpinGuard";
 import { MAX_CHANNELS, type ChannelBinding, type Spin, type XKind } from "./reflFitData";
 import type { ReflFitState } from "./useReflFit";
 
@@ -114,6 +115,10 @@ export default function FitDataBinding({ fit }: { fit: ReflFitState }) {
   }
   const allDr = fit.channels.every((c) => c.drCol != null);
   const allDq = fit.channels.length > 0 && fit.channels.every((c) => c.dqCol != null);
+  const flipCurves = [...new Set(fit.channels.map((c) => c.datasetId))].flatMap((id) => {
+    const d = fit.datasets.find((x) => x.id === id);
+    return d ? spinFlipCurves(d.data.metadata, d.data.labels ?? []) : [];
+  });
   const lambdaMissing = settings.xKind === "twotheta" && fit.lambda == null;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -203,6 +208,11 @@ export default function FitDataBinding({ fit }: { fit: ReflFitState }) {
           onValue={(v) => fit.setSettings({ resolution: v ?? 0 })}
         />
       </div>
+      {flipCurves.length > 0 && (
+        <div className="qzk-helptext qzk-msg" role="note">
+          Spin-flip curves ({[...new Set(flipCurves.map((l) => /[+-]{2}\s*$/.exec(l)?.[0].trim() ?? l))].join(", ")}) are not fitted: the model keeps the magnetization along the field.
+        </div>
+      )}
       {lambdaMissing && (
         <div className="qzk-helptext qzk-msg" role="alert" style={{ color: "var(--danger)" }}>
           The X-ray wavelength is unknown for this dataset — enter λ to convert 2θ to Q.

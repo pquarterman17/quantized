@@ -106,7 +106,7 @@ export default function CurveFitResults(p: Props) {
     <>
       {saved && (
         <div className="qzk-ds-meta" role="status" style={{ marginTop: 10, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-          <span>Saved {saved.model} fit. Press Fit to see its statistics again.</span>
+          <span>Saved {saved.model} fit; press Fit to see its statistics again.</span>
           <Button size="sm" variant="ghost" title="Delete this fit's saved recipe and Library result, and its curve in this window (other figures keep their saved copy; Undo restores)" onClick={p.onRemoveFit}>
             Remove fit
           </Button>
@@ -145,6 +145,11 @@ export default function CurveFitResults(p: Props) {
               Use {fitData.weightSummary.match(/uncertainty (.+) was not/)?.[1] ?? "it"} as weights and refit
             </Button>
           )}
+        </div>
+      )}
+      {done && fitData?.resolutionNote && (
+        <div className="qzk-ds-meta" role="status" data-testid="fit-smearing" style={{ marginTop: 6, ...(fitData.resolutionNote.startsWith("Not smeared") ? { color: "var(--warn)" } : {}) }}>
+          {fitData.resolutionNote}
         </div>
       )}
       {view?.notes.map((n) => (

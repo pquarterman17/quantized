@@ -227,6 +227,7 @@ export async function executeSteps(
           let x: number[];
           let y: number[];
           let dy: number[] | null | undefined;
+          let analysisRowsOf: number[] | undefined;
           let wnote = "";
           if (spec.yKey === undefined) {
             // Legacy {model}-only step (pre-#6 templates): fit time vs values[0]
@@ -249,6 +250,7 @@ export async function executeSteps(
             x = sel.x;
             y = sel.y;
             dy = sel.dy;
+            analysisRowsOf = sel.analysisRows;
             if (spec.weight && spec.weight.mode !== "none" && sel.dy === null) {
               // Weighting was recorded but the target's error column can't
               // resolve; fit unweighted and SAY SO — folder batches need it.
@@ -260,9 +262,13 @@ export async function executeSteps(
           const tooFew = spec.yKey === undefined ? null : fitReplayRefusal(ds, spec, pairs.x.length);
           if (tooFew) throw new Error(tooFew);
           const finiteDy = dy ? pairs.keep.map((i) => dy![i]!) : undefined;
+          // A smeared small-angle step smears again by its recorded column on THIS worksheet, or the step fails.
+          const { replayResolution } = await import("../../../lib/fitResolution");
+          const smear = replayResolution(ds, spec, pairs.keep.map((i) => analysisRowsOf?.[i] ?? i));
           const gapNote = pairs.complete ? "" : ` (${pairs.n - pairs.keep.length} gap rows excluded)`;
           const request = {
             model: spec.model, x: pairs.x, y: pairs.y,
+            ...smear,
             ...(finiteDy ? weightRequestFields(spec.weight, finiteDy) : {}),
             // The recorded starts / bounds / holds, sent as the interactive
             // Curve Fit sent them (useCurveFit), so this run and the exported

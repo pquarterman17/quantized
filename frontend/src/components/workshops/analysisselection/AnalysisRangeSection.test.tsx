@@ -72,6 +72,23 @@ describe("two range tools open at once", () => {
   });
 });
 
+describe("an open-ended X range", () => {
+  it("a lower limit alone runs to the last row, an upper limit alone from the first, and the hint says so", () => {
+    render(<Windows />);
+    click("alpha", /Alpha range/);
+    expect(win("alpha").getByText(/Leave an end empty/)).toBeTruthy();
+    typeIn("alpha", "X from", "5");
+    expect(toolSelectionOf(useAnalysisSelection.getState(), "alpha")!.items[0]!.range).toMatchObject({ lo: 5, hi: 29 });
+    typeIn("alpha", "X from", "");
+    typeIn("alpha", "X to", "12");
+    expect(toolSelectionOf(useAnalysisSelection.getState(), "alpha")!.items[0]!.range).toMatchObject({ lo: 0, hi: 12 });
+    // the empty end stays empty in its box, so emptying the other one too is "whole data" again
+    expect((win("alpha").getByLabelText("X from") as HTMLInputElement).value).toBe("");
+    typeIn("alpha", "X to", "");
+    expect(toolSelectionOf(useAnalysisSelection.getState(), "alpha")!.items[0]!.range).toBeNull();
+  });
+});
+
 describe("a tool with no X role", () => {
   it("offers Rows only: no X switch, no drag, and the rows narrow the selection", () => {
     render(<Windows rowsOnlyBeta />);

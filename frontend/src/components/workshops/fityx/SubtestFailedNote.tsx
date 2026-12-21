@@ -12,7 +12,7 @@ export default function SubtestFailedNote({ test, reason }: { test: string; reas
   return (
     <div className="qzk-ds-meta" role="note" style={{ marginTop: 10, color: "var(--warn)" }}>
       {few
-        ? `${test} not run: every group needs at least ${few[1]} observations, and one group has fewer (see n in the group table). Exclude or merge that level to run it.`
+        ? `${test} not run: every group needs at least ${few[1]} observations; exclude or merge the smallest level (see n in the group table).`
         : `${test} failed: ${reason}`}
     </div>
   );

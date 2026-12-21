@@ -103,6 +103,39 @@ if (hasDom) {
   }
 }
 
+// jsdom 31.3 added `window.matchMedia` and its OS is LIGHT: "(prefers-color-scheme: light)" matches. Before, there was no
+// matchMedia and `systemTheme()` fell back to dark, so a fresh store booted dark and every test of the plot colours, the
+// theme tokens and the default look was written against dark (46 tests in 13 files failed on 31.3 for this one reason).
+// Put the test OS back in dark mode and leave every other query to jsdom's own answer. A test of the light OS stubs
+// `window.matchMedia` itself (store/themeMode.test.ts), which replaces this wrapper.
+if (hasDom && typeof window.matchMedia === "function") {
+  const native = window.matchMedia.bind(window);
+  window.matchMedia = ((query: string) => {
+    const mq = native(query);
+    if (!/prefers-color-scheme:\s*light/.test(query)) return mq;
+    return new Proxy(mq, { get: (t, k) => (k === "matches" ? false : Reflect.get(t, k, t) instanceof Function ? (Reflect.get(t, k, t) as (...a: unknown[]) => unknown).bind(t) : Reflect.get(t, k, t)) });
+  }) as typeof window.matchMedia;
+}
+
+// jsdom 31.3 made pointer capture strict, as every browser is: setPointerCapture / releasePointerCapture throw NotFoundError
+// for a pointer id that is not active. A synthetic `fireEvent.pointerDown` never makes a pointer active, so each drag test
+// of a handle that captures the pointer died in the handler. Tolerate that one error here and keep every other (a missing
+// element, a wrong type) loud; real Chromium holds the strict behaviour in e2e/.
+if (hasDom) {
+  for (const name of ["setPointerCapture", "releasePointerCapture"] as const) {
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called back with the element as `this` below
+    const native = Element.prototype[name];
+    if (typeof native !== "function") continue;
+    Element.prototype[name] = function (this: Element, id: number) {
+      try {
+        native.call(this, id);
+      } catch (e) {
+        if (!(e instanceof DOMException && e.name === "NotFoundError")) throw e;
+      }
+    };
+  }
+}
+
 // jsdom (30) implements no `inert` at all — measured 2026-09-25: the
 // property is absent from HTMLElement.prototype and `focus()` still lands
 // inside an inert subtree. Every engine the SPA ships to has it (R12, see

@@ -4,6 +4,7 @@ import { Button, Select } from "../../primitives";
 import { DataTable } from "../../primitives/DataTable";
 import { NumberField } from "../../primitives/NumberField";
 import ToolInputSummary from "../analysisselection/ToolInputSummary";
+import AddToReportButton from "../windowreport/AddToReportButton";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import StructurePresetPicker from "../structures/StructurePresetPicker";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
@@ -147,6 +148,7 @@ export default function PawleySection() {
           />
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
             <Button size="sm" onClick={s.toLibrary} disabled={!!s.addDisabledReason} title={s.addDisabledReason ?? undefined}>→ Library</Button>
+            <AddToReportButton disabled={!s.reportSource} build={() => s.reportSource?.() ?? null} />
             <Button size="sm" disabled={!!s.referenceLinesBlockedReason}
               title={s.referenceLinesBlockedReason ?? "Add calculated reflection positions as vertical lines on the current plot."}
               onClick={s.addReferenceLines}>Add phase reference lines</Button>

@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { centralRange, clampAt, DEFAULT_INSET_AT, insetConnectors, insetWire, type UpRect } from "./inset";
 import { defaultPlotView } from "./plotview";
 import { sanitizePlotView } from "./plotviewRead";
-import { sanitizeInset } from "./plotviewDecor";
+import { sanitizeInset } from "./plotviewDecorRead";
 
 describe("centralRange", () => {
   it("returns the centred fraction of the span", () => {

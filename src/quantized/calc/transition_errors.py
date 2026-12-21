@@ -5,7 +5,8 @@ Pure calc layer. The stated error of every temperature is the quadrature sum of
 * the scatter of the result when noise of the measured size is added again to the
   smoothed curve (a parametric bootstrap, ``BOOTSTRAP`` draws, robust scatter);
 * how far the result moves when the smoothing window is narrowed by 30 % or widened by
-  40 %, so the window cannot move Tc by more than the error quoted;
+  40 %, so the window cannot move Tc by more than the error quoted (the SAME feature is
+  searched for each time: another feature appearing at a wider window is not a shift of this Tc);
 * for the two-tangent and superconducting methods, how far it moves when the stretches the
   straight lines are fitted to are moved nearer or farther (x0.6, x1.6);
 * the sampling: a feature can be placed no better than the point spacing / sqrt(12);
@@ -47,7 +48,7 @@ def _smoothing_bias(an: Analyzer, method: str, point: Point, h_deriv: float) -> 
     result in proportion to the window (the bias at ``2h`` is twice that at ``h``), so the move
     from ``h`` to ``2h`` equals the bias the result already carries.
     """
-    wide = an.locate(method, an.m, 2.0 * h_deriv)
+    wide = an.locate(method, an.m, 2.0 * h_deriv, near=point)
     if isinstance(wide, Fail):
         return {}
     a, b = _values(point), _values(wide)
@@ -90,7 +91,7 @@ def uncertainty(
         )
     shift = {k: 0.0 for k in nominal}
     for f in _WINDOW_FACTORS:
-        r = an.locate(method, an.m, h_deriv * f)
+        r = an.locate(method, an.m, h_deriv * f, near=point)
         if isinstance(r, Fail):
             continue
         for k, v in _values(r).items():

@@ -111,7 +111,9 @@ export async function displayFit<R extends { y: number[]; x: number[] }>(
   source?: FitSource,
   weighting?: FitWeighting,
 ): Promise<CalcResult> {
-  const body = { ...req, ...fitTransport(req.x.length) };
+  // A smeared small-angle fit keeps its full curve: the lean display / by-id curve re-evaluates the unsmeared model.
+  const smeared = "resolution" in req && Array.isArray((req as { resolution?: unknown }).resolution);
+  const body = { ...req, ...(smeared ? { return_residuals: true as never } : fitTransport(req.x.length)) };
   const weights = weighting && weightColsOf(weighting);
   const raw = await postBySource("/api/fitting/fit", body, source, rows, () => fit(body), { weights });
   return withCurveSource(withResiduals(raw, req.y), model, req.x, rows);

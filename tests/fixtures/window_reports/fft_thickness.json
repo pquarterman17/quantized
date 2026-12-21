@@ -1,0 +1,69 @@
+{
+  "title": "Film thickness (FFT) - film.xy",
+  "sections": [
+    {
+      "title": "Result",
+      "blocks": [
+        {
+          "type": "params",
+          "caption": "Result",
+          "params": [
+            {
+              "name": "Thickness",
+              "value": 41.2,
+              "error": 0.8,
+              "unit": "nm"
+            },
+            {
+              "name": "Fringes below the peaks",
+              "value": 41,
+              "error": 1.1,
+              "unit": "nm"
+            },
+            {
+              "name": "Points used",
+              "value": 1200
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Resolvable range: 5 to 200 nm (2π/Q range to π/dQ)"
+        },
+        {
+          "type": "text",
+          "text": "Fringes above the peaks: not used: too few fringes"
+        }
+      ]
+    },
+    {
+      "title": "Method and settings",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Worksheet: film.xy."
+        },
+        {
+          "type": "text",
+          "text": "1200 points used."
+        },
+        {
+          "type": "text",
+          "text": "Film thickness from the periodicity of the fringes (Fourier transform) of the \"Intensity\" channel."
+        },
+        {
+          "type": "text",
+          "text": "X axis: 2θ (°). Wavelength (Å): 1.5406. Range: 20 to end (2θ (°)). Max thickness (nm): 200. Window: hann."
+        }
+      ]
+    }
+  ],
+  "source_refs": [
+    {
+      "kind": "dataset",
+      "id": "ds1",
+      "name": "film.xy"
+    }
+  ],
+  "created": "2026-12-20T10:00:00+00:00"
+}

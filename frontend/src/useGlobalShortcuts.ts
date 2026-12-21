@@ -185,6 +185,14 @@ export function useGlobalShortcuts(): void {
         }
       }
       if (!(e.metaKey || e.ctrlKey)) return;
+      // Ctrl/Cmd+Alt+B: the Inspector's twin of Ctrl+B (the Library). By `code`: Option+B types another letter on a Mac.
+      if (e.altKey && !e.shiftKey && e.code === "KeyB") {
+        if (!isEditingTarget(e.target)) {
+          e.preventDefault();
+          toggleInspector();
+        }
+        return;
+      }
       const s = useApp.getState();
       switch (e.key.toLowerCase()) {
         case "k":

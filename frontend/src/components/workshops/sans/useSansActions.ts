@@ -18,8 +18,9 @@ import { lengthUnit } from "./sansInput";
 import { sansFigureDocument } from "./sansFigure";
 import { sansSheet } from "./sansOutput";
 import { sansReportSheet } from "./sansReport";
-import { guinierRows, powerRows, type SansRow } from "./sansTable";
-import { sansHeadline } from "./sansHeadline";
+import { guinierRows, modelRows, powerRows, type SansRow } from "./sansTable";
+import { sansHeadline, smearingLine } from "./sansHeadline";
+import { dqRange } from "./sansResolution";
 import type { SansState } from "./useSans";
 
 const REPORT_DPI = 300;
@@ -30,6 +31,7 @@ export function sansRows(s: Pick<SansState, "run" | "qUnit" | "iUnit">): SansRow
   if (!run) return null;
   if (run.mode === "guinier") return guinierRows(run.res, s.qUnit, s.iUnit);
   if (run.mode === "power") return powerRows(run.res, s.qUnit, s.iUnit);
+  if (run.mode === "model") return modelRows(run.res, s.qUnit, s.iUnit);
   return null;
 }
 
@@ -41,8 +43,14 @@ function settingLines(s: SansState): string[] {
     lines.push(`Guinier form: ${run.res.form}. Range ${run.res.q_first.toPrecision(4)} to ${run.res.q_last.toPrecision(4)} ${q}, ${run.res.n_points} points, ${run.res.auto ? "chosen automatically" : "chosen by hand"}.`);
   } else if (run.mode === "power") {
     lines.push(`Power law over ${run.res.q_first.toPrecision(4)} to ${run.res.q_last.toPrecision(4)} ${q}, ${run.res.n_points} points. Background ${run.res.background_fitted ? "fitted" : "held"}${run.res.exponent_fixed ? ", exponent held" : ""}.`);
+  } else if (run.mode === "model") {
+    const r = run.res;
+    lines.push(`Model: ${r.model}, ${r.n_points} points. Held: ${r.param_names.filter((_, k) => r.fixed[k]).join(", ") || "nothing"}.`);
   } else {
     lines.push(`Plot: ${run.res.name}.`);
+  }
+  if (run.mode === "power" || run.mode === "model") {
+    lines.push(smearingLine(run.res.smearing ?? "none", run.data.slit, q, dqRange(run.data, run.res.used_indices)));
   }
   lines.push(`Errors: ${run.data.di ? "from the error column" : "none given; ± comes from the scatter of the points"}.`);
   if (s.iUnit === "") lines.push("The intensity column gave no unit, so none is stated.");
@@ -87,7 +95,7 @@ export function useSansActions(s: SansState) {
       const block = figureBlockFromSpec(spec, made.stem, `${made.stem}: data as points with error bars, fit as a line.`);
       await attachSpecPreview(block, spec);
       const head = sansHeadline(run, s.qUnit, lengthUnit(s.qUnit));
-      const notes = run.mode === "guinier" ? [...run.res.warnings, ...run.res.notes] : run.mode === "power" ? [...run.res.warnings, run.res.reading].filter(Boolean) : [];
+      const notes = run.mode === "guinier" ? [...run.res.warnings, ...run.res.notes] : run.mode === "power" ? [...run.res.warnings, run.res.reading].filter(Boolean) : run.mode === "model" ? run.res.warnings.filter((w) => !w.startsWith("Not smeared")) : [];
       const title = `Small-angle scattering — ${s.active.name}`;
       const report = sansReportSheet({
         title, headline: head, rows: sansRows(s), settings: settingLines(s), notes, figure: block,

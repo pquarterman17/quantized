@@ -57,7 +57,7 @@ export default function ReduceXYSection({ onClose }: { onClose: () => void }) {
   return (
     <div aria-label="Reduce rows" role="group">
       <div className="qzk-ds-meta" style={{ marginBottom: 6, whiteSpace: "normal" }}>
-        Makes a new, smaller dataset from <strong>{active.name}</strong> ({fmtInt(source.time.length)} rows). Rows are never re-sorted.
+        Makes a new, smaller dataset from <strong>{active.name}</strong> ({fmtInt(source.time.length)} rows); rows are never re-sorted.
       </div>
       <label className="qzk-field-lbl">Reduce by</label>
       <Select aria-label="Reduce by" value={method} options={REDUCE_OPTIONS} onChange={(e) => setMethod(e.target.value as ReduceMethod)} />

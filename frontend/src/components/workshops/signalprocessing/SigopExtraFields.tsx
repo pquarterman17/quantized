@@ -59,7 +59,7 @@ export default function SigopExtraFields({ method, form, set, dataset, xUnit }: 
           <label>Phase is in
             <Select aria-label="Phase is in" value={form.phaseUnit} options={[{ value: "radians", label: "Radians" }, { value: "degrees", label: "Degrees" }]} onChange={(e) => set({ phaseUnit: e.target.value as SigopForm["phaseUnit"] })} />
           </label>
-          <p className="qz-muted">Removes jumps of 2π (or 360°) between neighbouring rows, in row order. Blank rows stay blank.</p>
+          <p className="qz-muted">Removes jumps of 2π (or 360°) between neighbouring rows, in row order; blank rows stay blank.</p>
         </>
       );
     case "percentile":
@@ -86,7 +86,7 @@ export default function SigopExtraFields({ method, form, set, dataset, xUnit }: 
             <Select aria-label="Interpolation" value={form.envInterpolation} options={[{ value: "spline", label: "Cubic spline" }, { value: "linear", label: "Linear" }]} onChange={(e) => set({ envInterpolation: e.target.value as SigopForm["envInterpolation"] })} />
           </label>
           <Field label="Minimum distance between extrema (rows)" min={1} step={1} value={form.envMinDistance} onChange={(envMinDistance) => set({ envMinDistance })} />
-          <p className="qz-muted">Curve through the local maxima / minima; needs an increasing X. Raise the distance to skip noise ripples.</p>
+          <p className="qz-muted">Curve through the local maxima / minima (needs an increasing X); raise the distance to skip noise ripples.</p>
         </>
       );
     case "coherence":
@@ -97,7 +97,7 @@ export default function SigopExtraFields({ method, form, set, dataset, xUnit }: 
           </label>
           <Field label="Segment length (rows)" min={4} step={1} value={form.segmentLen} onChange={(segmentLen) => set({ segmentLen })} />
           <Field label="Overlap (fraction, 0 to <1)" min={0} step="any" value={form.overlap} onChange={(overlap) => set({ overlap })} />
-          <p className="qz-muted">Tick exactly two signal columns. Magnitude-squared coherence by Welch averaging, 0 to 1 against frequency; needs a uniform X. Many segments are needed for a trustworthy value near 0.</p>
+          <p className="qz-muted">Tick exactly two signal columns; needs a uniform X, and many segments for a trustworthy value near 0.</p>
         </>
       );
     case "decimate-aa":
@@ -109,7 +109,7 @@ export default function SigopExtraFields({ method, form, set, dataset, xUnit }: 
           </label>
           <Field label="Filter order (blank = default)" min={1} step={1} value={form.aaOrder} onChange={(aaOrder) => set({ aaOrder })} />
           <Checkbox checked={form.zeroPhase} onChange={(zeroPhase) => set({ zeroPhase })}>Zero-phase (no shift)</Checkbox>
-          <p className="qz-muted">Low-passes below the new Nyquist rate, then keeps every Nth row, so fast content cannot alias. Differs from “Keep every Nth row”, which does not filter. Needs a uniform X and no blank rows.</p>
+          <p className="qz-muted">Low-passes, then keeps every Nth row so fast content cannot alias; needs a uniform X and no blank rows.</p>
         </>
       );
     case "zoom-fft": {
@@ -124,7 +124,7 @@ export default function SigopExtraFields({ method, form, set, dataset, xUnit }: 
           </label>
           <Checkbox checked={form.removeMean} onChange={(removeMean) => set({ removeMean })}>Remove the mean first</Checkbox>
           <p className="qz-muted">
-            Amplitude spectrum sampled finely on a band (chirp-z). It shows peaks a plain FFT samples too coarsely; resolution is still set by the record length.
+            Amplitude spectrum sampled finely on a band; the resolution is still set by the record length.
             {nyquist !== null && ` Highest usable frequency here: ${nyquist.toPrecision(4)}.`}
           </p>
         </>

@@ -24,6 +24,7 @@
 // the recalc graph refits a spec on its own, which would silently replace a
 // shared-parameter result with an independent fit.
 
+import { fitResolution } from "../../../lib/fitResolution";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -322,7 +323,11 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
         ...(multi
           ? { dataset_models: modelList.map((m) => memberSpec(m, model, parsed, edited, startsEdited)) }
           : model.equation ? { equation: model.equation } : { model: model.name }),
-        datasets: data.map(({ d }, i) => ({ x: d.x, y: d.y, ...(plan.dy ? { dy: plan.dy[i] } : {}) })),
+        datasets: data.map(({ ds, d }, i) => ({
+          x: d.x, y: d.y, ...(plan.dy ? { dy: plan.dy[i] } : {}),
+          // A small-angle model: each series smeared by its own worksheet's bound X uncertainty (lib/fitResolution).
+          ...(!multi && !model.equation ? fitResolution(ds, (model as FitModel).category, d.pairs.keep.map((j) => d.analysisRows?.[j] ?? j)) ?? {} : {}),
+        })),
         ...(plan.dy && !weighting.scaleErrors ? { scale_errors: false } : {}),
         // Compare tests the ticked parameters; none ticked tests them all.
         constraints: shareConstraints(

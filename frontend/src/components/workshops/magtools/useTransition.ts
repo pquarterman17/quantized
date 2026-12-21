@@ -15,6 +15,8 @@ import { useActiveDataset, useApp } from "../../../store/useApp";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { useRunStamp } from "../workbench/useRunStamp";
 import { seedChoice, seedNumber, useReopenSeed } from "../resultcommit/useReopenSession";
+import type { WindowReportSource } from "../../../store/windowReportSend";
+import { transitionReportSource } from "./transitionReport";
 import { magColumns, resolveMagInputs } from "./magInputs";
 import { magChannelsExtra } from "./magReopen";
 import { currentRequestDataset, requestView, resolveCurrentRequest, resolvedSourceStillCurrent } from "./useMagTools";
@@ -40,7 +42,7 @@ export function useTransition() {
   const [window, setWindow] = useState(() => seedNumber(seed?.["window"], 5));
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  const [out, setOut] = useState<{ res: TransitionResponse | null; owner: string | null; error: string | null }>({ res: null, owner: null, error: null });
+  const [out, setOut] = useState<{ res: TransitionResponse | null; owner: string | null; error: string | null; series?: { t: number[]; v: number[] } }>({ res: null, owner: null, error: null });
   const [status, setStatus] = useState<string | null>(null);
 
   const methods: TransitionMethod[] = compare ? [...ALL_METHODS] : [choice];
@@ -72,7 +74,7 @@ export function useTransition() {
       const res = await magneticTransitionTemperature({ temperature, value, methods, window: win });
       if (!resolvedSourceStillCurrent(request, dataset.data)) return;
       stamp.record(JSON.stringify([datasetInputsToken(currentRequestDataset(dataset.id)), request.xKey, magColumns(dataset, request.xKey, request.yKeys, request.seriesOrder).yKey, methods, win]));
-      setOut({ res, owner: dataset.id, error: null });
+      setOut({ res, owner: dataset.id, error: null, series: { t: temperature, v: value } });
     } catch (e) {
       setOut({ res: null, owner: request.sourceId, error: e instanceof Error ? e.message : "The transition search failed." });
     } finally {
@@ -110,6 +112,12 @@ export function useTransition() {
 
   return {
     active, yKey, problem, choice, setChoice, compare, setCompare, autoWindow, setAutoWindow, window, setWindow,
+    reportSource: active && shown.res && shown.series && !stale ? (): WindowReportSource => transitionReportSource({
+      sourceId: active.id, sourceName: active.name, response: active.data.labels[yKey] ?? "M", unit: active.data.units[yKey] ?? "",
+      series: shown.series!, res: shown.res!,
+      methodText: compare ? "Every method side by side." : `Method: ${choice === "auto" ? "suggested for this curve" : choice}.`,
+      windowText: autoWindow ? "Smoothing window chosen from the noise and the point spacing." : `Smoothing window ± ${window} K.`,
+    }) : null,
     busy, run, res: shown.res, error: shown.error, stale, status, markOnPlot, commit,
   };
 }

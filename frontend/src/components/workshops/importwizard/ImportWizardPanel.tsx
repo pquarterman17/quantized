@@ -147,8 +147,8 @@ export default function ImportWizardPanel() {
 
       {!w.file ? (
         <div className="qzk-helptext" style={faint}>
-          Pick a delimited text file to preview and import under adjustable settings — delimiter,
-          header/units lines, and per-column name / unit / role.
+          Pick a delimited text file to preview and import — delimiter, header/units lines,
+          and per-column name / unit / role.
         </div>
       ) : (
         <>

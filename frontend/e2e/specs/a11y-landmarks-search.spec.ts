@@ -66,7 +66,10 @@ test.describe("accessibility structure (UX9-H)", () => {
     const headBox = await head.boundingBox();
     expect(headBox!.y).toBeGreaterThanOrEqual(libBox!.y - 1);
     expect(headBox!.y).toBeLessThanOrEqual(libBox!.y + 2);
-    await expect(head.getByText("Library", { exact: true })).toBeInViewport();
+    // The header stays in view; its "Library" title hides on a narrow panel
+    // (one-row header), so the panel's name comes from its aria-label.
+    await expect(head).toBeInViewport();
+    await expect(page.getByRole("complementary", { name: "Library" })).toHaveCount(1);
   });
 
   test("typing a model search shows a real list", async ({ page }) => {

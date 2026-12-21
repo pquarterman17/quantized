@@ -92,7 +92,7 @@ export default function AnalysisResultRefl({ result, record, datasets, view }: {
       <div><dt>Saved curves</dt><dd>{record.curves ? `${record.curves.channels.length} reflectivity · ${record.curves.sld.length} SLD` : "Not stored"}</dd></div>
       <div><dt>Posterior</dt><dd>{record.posterior ? `${fmtInt(record.posterior.convergence.n_draws)} draws` : "Not estimated"}</dd></div>
     </dl>
-    {issues.changed.length > 0 && <p className="qz-analysis-caption">The source data changed after this fit. Restore the setup and re-fit before using these values.</p>}
+    {issues.changed.length > 0 && <p className="qz-analysis-caption">The source data changed after this fit; restore the setup and re-fit before using these values.</p>}
     {caveat && <p className="qz-analysis-caption">{caveat}</p>}
   </>;
 }

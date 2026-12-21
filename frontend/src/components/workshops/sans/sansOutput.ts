@@ -26,6 +26,9 @@ export interface SansFigureLook {
   xScale: "linear" | "log";
   yScale: "linear" | "log";
   xLim: [number | null, number | null] | null;
+  yLim?: [number | null, number | null] | null;
+  /** The corner of the plot the fewest points reach, for the legend. */
+  legendPos?: "ne" | "nw" | "se" | "sw";
   title: string;
 }
 
@@ -34,12 +37,54 @@ export interface SansSheet {
   data: DataStruct;
   errorRoles: ErrorBinding[];
   look: SansFigureLook;
+  /** Q values of points left off the figure's axis (still in the sheet). */
+  detached?: number[];
 }
 
 const POINTS: Partial<SeriesStyle> = { marker: true, width: 0 };
-const LINE: Partial<SeriesStyle> = { marker: false, width: 2 };
+const LINE: Partial<SeriesStyle> = { marker: false, width: 3 }; // drawn over dense markers: thick enough to read
 const DASHED: Partial<SeriesStyle> = { marker: false, width: 1.5, line: "dashed" };
 const NAN = Number.NaN;
+
+/** The Q span a log figure shows. A point far below the rest (over a decade under its neighbour: a beam-centre
+ *  bin, a Q near zero) stays in the sheet but is left off the axis, which would otherwise spend most of its length
+ *  on it; `detached` lists those Q values so the window can say so. */
+export function figureSpan(qs: readonly number[]): { lo: number; hi: number; detached: number[] } | null {
+  const s = [...qs].filter((v) => v > 0).sort((a, b) => a - b);
+  if (s.length === 0) return null;
+  let from = 0;
+  while (from < s.length - 3 && s[from + 1]! / s[from]! > 10) from++;
+  return { lo: s[from]!, hi: s[s.length - 1]!, detached: s.slice(0, from) };
+}
+
+/** The corner box (40 % of the width, 30 % of the height) holding the fewest points of a log-log plot. */
+export function emptiestCorner(q: readonly number[], i: readonly number[], rows: readonly number[]): "ne" | "nw" | "se" | "sw" {
+  const x = rows.map((k) => Math.log10(q[k]!));
+  const y = rows.map((k) => Math.log10(i[k]!));
+  const [x0, x1, y0, y1] = [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)];
+  const fx = (v: number): number => (x1 > x0 ? (v - x0) / (x1 - x0) : 0.5);
+  const fy = (v: number): number => (y1 > y0 ? (v - y0) / (y1 - y0) : 0.5);
+  const count = (right: boolean, top: boolean): number => x.filter((v, n) => (right ? fx(v) > 0.6 : fx(v) < 0.4) && (top ? fy(y[n]!) > 0.7 : fy(y[n]!) < 0.3)).length;
+  const order: ["ne" | "nw" | "se" | "sw", number][] = [["sw", count(false, false)], ["ne", count(true, true)], ["se", count(true, false)], ["nw", count(false, true)]];
+  return order.reduce((best, c) => (c[1] < best[1] ? c : best))[0];
+}
+
+/** The log-log figure's axes from the points it shows: Q from the span, I from those points (a little room each side). */
+function logLooks(q: readonly number[], i: readonly number[], rows: readonly number[]): Pick<SansFigureLook, "xLim" | "yLim" | "legendPos"> & { detached: number[] } {
+  const span = figureSpan(rows.map((k) => q[k]!));
+  if (!span) return { xLim: null, yLim: null, detached: [] };
+  const shown = rows.filter((k) => q[k]! >= span.lo);
+  const ys = shown.map((k) => i[k]!);
+  return { xLim: [span.lo / 1.25, span.hi * 1.25], yLim: [Math.min(...ys) / 1.5, Math.max(...ys) * 1.5], legendPos: emptiestCorner(q, i, shown), detached: span.detached };
+}
+
+/** Said beside a log figure that leaves points off its Q axis ([] when it leaves none). */
+export function detachedNote(q: readonly number[], i: readonly number[]): string[] {
+  const span = figureSpan(q.filter((v, k) => v > 0 && i[k]! > 0));
+  if (!span || span.detached.length === 0) return [];
+  const n = span.detached.length;
+  return [`${n} point${n === 1 ? "" : "s"} below Q = ${span.lo.toExponential(1)} (at ${span.detached.map((v) => v.toExponential(1)).join(", ")}) lie far from the rest and are left off the figure's Q axis. They are still in the worksheet.`];
+}
 
 const sq = (u: QUnit): string => qLabel(u).replace("¹", "²");
 const withUnit = (name: string, unit: string): string => (unit ? `${name} (${unit})` : name);
@@ -103,12 +148,14 @@ export function sansSheet(run: SansRun, sourceName: string, unit: QUnit, iUnit: 
     const used = new Set(r.used_indices);
     const model = (x: number): number => r.constant * x ** -r.exponent + r.background;
     const lineAt = di ? 2 : 1;
+    const axes = logLooks(q, i, valid);
     return {
       name: `${sourceName} (power law)`,
+      detached: axes.detached,
       errorRoles: roles(1),
       data: {
         time: valid.map((k) => q[k]!),
-        values: valid.map((k) => [i[k]!, ...(di ? [di[k]!] : []), used.has(k) ? model(q[k]!) : NAN]),
+        values: valid.map((k) => [i[k]!, ...(di ? [di[k]!] : []), used.has(k) && r.describes_data !== false ? model(q[k]!) : NAN]),
         labels: ["I", ...(di ? ["I error"] : []), "P·Q^-n + B"],
         units: [iUnit, ...(di ? [iUnit] : []), iUnit],
         metadata: {
@@ -117,8 +164,32 @@ export function sansSheet(run: SansRun, sourceName: string, unit: QUnit, iUnit: 
         },
       },
       look: {
-        yKeys: [0, lineAt], styles: { 0: POINTS, [lineAt]: LINE }, seriesLabels: { 0: "data", [lineAt]: "power-law fit" },
-        xLabel: withUnit("Q", qLabel(unit)), yLabel: withUnit("I", iUnit), xScale: "log", yScale: "log", xLim: null, title: "",
+        yKeys: r.describes_data === false ? [0] : [0, lineAt], styles: { 0: POINTS, [lineAt]: LINE }, seriesLabels: { 0: "data", [lineAt]: "power-law fit" }, // no curve: no legend entry for it
+        xLabel: withUnit("Q", qLabel(unit)), yLabel: withUnit("I", iUnit), xScale: "log", yScale: "log", xLim: axes.xLim, yLim: axes.yLim, legendPos: axes.legendPos, title: "",
+      },
+    };
+  }
+
+  if (run.mode === "model") {
+    const r = run.res;
+    const used = new Map(r.used_indices.map((idx, k) => [idx, k] as const));
+    const lineAt = di ? 2 : 1;
+    const fitted = r.param_names.map((n, k) => `${n}=${r.params[k]}`);
+    const axes = logLooks(q, i, valid);
+    return {
+      name: `${sourceName} (${r.model})`,
+      detached: axes.detached,
+      errorRoles: roles(1),
+      data: {
+        time: valid.map((k) => q[k]!),
+        values: valid.map((k) => [i[k]!, ...(di ? [di[k]!] : []), used.has(k) && r.describes_data !== false ? r.curve[used.get(k)!]! : NAN]),
+        labels: ["I", ...(di ? ["I error"] : []), r.smearing === "none" ? "model" : "model, smeared"],
+        units: [iUnit, ...(di ? [iUnit] : []), iUnit],
+        metadata: { x_column_name: "Q", x_column_unit: qLabel(unit), sans_model: { model: r.model, smearing: r.smearing, fitted } },
+      },
+      look: {
+        yKeys: r.describes_data === false ? [0] : [0, lineAt], styles: { 0: POINTS, [lineAt]: LINE }, seriesLabels: { 0: "data", [lineAt]: r.smearing === "none" ? "fit" : "smeared fit" },
+        xLabel: withUnit("Q", qLabel(unit)), yLabel: withUnit("I", iUnit), xScale: "log", yScale: "log", xLim: axes.xLim, yLim: axes.yLim, legendPos: axes.legendPos, title: "",
       },
     };
   }

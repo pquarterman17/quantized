@@ -15,12 +15,14 @@ export function sansFigureDocument(id: string, name: string, datasetId: string, 
     xScale: look.xScale,
     yScale: look.yScale,
     xLim: look.xLim,
+    yLim: look.yLim ?? null,
     xAxisLabel: look.xLabel,
     yAxisLabel: look.yLabel,
     plotTitle: look.title,
     seriesStyles: look.styles,
     seriesLabels: look.seriesLabels,
     showLegend: look.yKeys.length > 1,
+    legendPos: look.legendPos ?? "sw", // the corner the data leave empty (a Guinier plot: the curves fall, so the lower left)
   };
   return createFigureDocument({ id, name, datasetId, view, errors });
 }

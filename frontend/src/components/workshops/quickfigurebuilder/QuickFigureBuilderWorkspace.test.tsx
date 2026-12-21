@@ -398,7 +398,7 @@ describe("QuickFigureBuilderWorkspace — G1 shell", () => {
     useApp.setState({ datasets: [] });
     render(<QuickFigureBuilderWorkspace />);
     expect(screen.getByRole("heading", { name: "Worksheet unavailable" })).toBeInTheDocument();
-    expect(screen.getByText("The source worksheet was removed. Nothing was changed.")).toBeInTheDocument();
+    expect(screen.getByText("The source worksheet was removed; nothing was changed.")).toBeInTheDocument();
   });
 });
 

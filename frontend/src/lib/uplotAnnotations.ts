@@ -45,7 +45,15 @@ let lastClick: { id: string | null; time: number } = { id: null, time: 0 };
 /** The canvas-px boxes of the notes the last draw put on a plot: the auto legend keeps clear of them (lib/legendAutoPlace). */
 export const noteBoxes = new WeakMap<object, { left: number; top: number; width: number; height: number }[]>();
 /** Forget the last click (a test of one plugin must not see another test's press). */
-export const resetNoteClick = (): void => { lastClick = { id: null, time: 0 }; };
+export const resetNoteClick = (): void => { lastClick = { id: null, time: 0 }; lastEditAt = -Infinity; };
+// When the last double-click opened an editor. Playwright's and a real double-click's SECOND press lands on the plot too (the
+// editor is not mounted yet); its release must not count as a fresh click, or the next press within DBLCLICK_MS reads as a
+// second double-click and the drag the user meant is lost.
+let lastEditAt = -Infinity;
+const DBLCLICK_MS = 400;
+/** The click a release leaves behind for the next press to pair with: none after a drag, or in the tail of a double-click. */
+const clickAfter = (id: string, moved: boolean, at: number): { id: string | null; time: number } =>
+  moved || at - lastEditAt < DBLCLICK_MS ? { id: null, time: 0 } : { id, time: at };
 
 /** A dragged text's new offset, written to the note (the plot hands in no callback for it: this chunk is lazy, the wiring would not be). */
 function commitOffset(id: string, dx: number, dy: number): void {
@@ -72,7 +80,6 @@ export function annotationPlugin(
   // Double-click-to-edit tracking (see the mousedown handler's doc for why
   // this isn't a native "dblclick" listener).
   let lastEmptyClickTime = 0;
-  const DBLCLICK_MS = 400;
 
   const redrawSoon = (u: uPlot) =>
     requestAnimationFrame(() => {
@@ -264,7 +271,7 @@ export function annotationPlugin(
                   // gesture) sidesteps the race entirely.
                   const now = e.timeStamp; // the event's own time, not the clock at handling
                   const isDblClick = lastClick.id === hit && now - lastClick.time < DBLCLICK_MS;
-                  if (isDblClick) lastClick = { id: null, time: 0 }; // else the release below records a plain click
+                  if (isDblClick) { lastClick = { id: null, time: 0 }; lastEditAt = now; } // else the release below records a plain click
                   if (isDblClick) {
                     const g = gs.find((x) => x.id === hit)!;
                     const k = rect.width / u.ctx.canvas.width; // canvas px to client px
@@ -289,7 +296,7 @@ export function annotationPlugin(
                       document.removeEventListener(MOVE, onMoveText);
                       document.removeEventListener(UP, onUpText);
                       const moved = Math.hypot(ev.clientX - rect.left - down.x, ev.clientY - rect.top - down.y) >= CLICK_PX;
-                      lastClick = moved ? { id: null, time: 0 } : { id: hit, time: ev.timeStamp };
+                      lastClick = clickAfter(hit, moved, ev.timeStamp);
                       if (dragText && moved) commitOffset(dragText.id, dragText.dx, dragText.dy);
                       dragText = null;
                       u.redraw();
@@ -342,7 +349,7 @@ export function annotationPlugin(
                     // actual drag) commits nothing — avoids a no-op store write
                     // + uPlot rebuild on every simple select click.
                     const moved = Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX;
-                    lastClick = moved ? { id: null, time: 0 } : { id: hit, time: ev.timeStamp }; // only a press that was a click can start a double-click
+                    lastClick = clickAfter(hit, moved, ev.timeStamp); // only a press that was a click can start a double-click
                     if (dragMove && moved) {
                       o.onMove?.(dragMove.id, dragMove.x, dragMove.y);
                     }

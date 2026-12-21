@@ -70,7 +70,7 @@ describe("QuickFigureBuilderWorkspace — Group by and Point labels roles", () =
     expect(zones).toHaveTextContent("Group bysample");
     expect(zones).toHaveTextContent("Point labelsrun");
     expect(screen.getByText(/Grouped by "sample": 2 levels per Y series in the legend/)).toBeInTheDocument();
-    expect(screen.getByText(/Error bars are not drawn while a Group by column is set/)).toBeInTheDocument();
+    expect(screen.getByText(/error bars are not drawn while a Group by column is set/)).toBeInTheDocument();
     // Row 3's NaN run value gets no label: 3 labels, first three shown.
     expect(screen.getByText('3 point labels from "run" (11, 12, 13)')).toBeInTheDocument();
 

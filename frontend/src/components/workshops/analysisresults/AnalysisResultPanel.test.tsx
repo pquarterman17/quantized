@@ -143,7 +143,7 @@ describe("AnalysisResultPanel", () => {
     render(<AnalysisResultPanel />);
     expect(screen.getByText("Current")).toBeInTheDocument();
     expect(screen.getByText("Reflectivity Fit")).toBeInTheDocument();
-    expect(screen.queryByText(/Rerun as new preserves/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Rerun as new keeps/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: /Diagnostics/ }));
     expect(screen.getByText(/parameters ended on a bound/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open fit workbench" }));
@@ -290,7 +290,7 @@ describe("AnalysisResultPanel", () => {
     expect(screen.getByText("31.2")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: "Figures" }));
-    expect(screen.getByText(/plot the recorded source curve only/)).toBeInTheDocument();
+    expect(screen.getByText(/plot the recorded source curve;/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Build source figure" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Edit / Re-fit…" }));

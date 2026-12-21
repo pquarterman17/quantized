@@ -49,7 +49,7 @@ describe("MapAnalysisPanel", () => {
     useAnalysisExtras.getState().hide("map-grid");
     useApp.setState({ datasets: [{ id: "t", name: "grid.csv", data: { ...grid(), metadata: {} } }], activeId: "t" });
     render(<MapAnalysisPanel />);
-    expect(screen.getByText(/plain X, Y, Z columns with no map grid/)).toBeInTheDocument();
+    expect(screen.getByText(/plain X, Y, Z columns, not a gridded map/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open Map gridding" }));
     expect(useAnalysisExtras.getState().open).toContain("map-grid");
   });

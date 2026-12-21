@@ -112,7 +112,7 @@ export default function SigopWaveletFields({ method, form, set, xUnit }: Props) 
           <label>Output
             <Select aria-label="Output" value={form.cwtOutput} options={[{ value: "scalogram", label: "Scalogram map (|coefficients|)" }, { value: "ridge", label: "Ridge (strongest scale per X)" }]} onChange={(e) => set({ cwtOutput: e.target.value as SigopForm["cwtOutput"] })} />
           </label>
-          <p className="qz-muted">Pick one signal column. Needs an increasing, uniform X. The scalogram is a map dataset (X by {form.cwtAxis}); blank limits mean automatic. Broad real wavelets (Mexican hat, Gaussian) smear the ridge; Morlet is the accurate one. Coefficients are L2-normalised (each scale is divided by √scale, scales in samples), as PyWavelets and OriginPro do.</p>
+          <p className="qz-muted">Pick one signal column with an increasing, uniform X; the scalogram is a map dataset (X by {form.cwtAxis}), blank limits mean automatic.</p>
         </>
       );
     }
@@ -120,7 +120,7 @@ export default function SigopWaveletFields({ method, form, set, xUnit }: Props) 
       return (
         <>
           <DiscreteFields form={form} set={set} />
-          <p className="qz-muted">One column per level: the approximation cA and the details cD, coarse to fine. Shorter levels are padded blank; the sheet records how to rebuild the signal. Needs a uniform X and no blank values.</p>
+          <p className="qz-muted">One column per level (cA, then the details cD, coarse to fine); needs a uniform X and no blank values.</p>
         </>
       );
     case "wavelet-reconstruct":
@@ -128,7 +128,7 @@ export default function SigopWaveletFields({ method, form, set, xUnit }: Props) 
         <>
           <DiscreteFields form={form} set={set} />
           <LevelBoxes level={levels} withApprox isOn={(t) => !levelTokens(form.reconOff).includes(t)} toggle={(t) => set({ reconOff: toggled(form.reconOff, t) })} />
-          <p className="qz-muted">Rebuilds the signal from the ticked components only (the rest are set to zero). All ticked gives the input back.</p>
+          <p className="qz-muted">Rebuilds the signal from the ticked components only; all ticked gives the input back.</p>
         </>
       );
     case "wavelet-smooth":
@@ -137,7 +137,7 @@ export default function SigopWaveletFields({ method, form, set, xUnit }: Props) 
           <DiscreteFields form={form} set={set} />
           <LevelBoxes level={levels} withApprox={false} isOn={(t) => levelTokens(form.smoothZero).includes(t)} toggle={(t) => set({ smoothZero: toggled(form.smoothZero, t) })} />
           <Field label="Origin cutoff (% of detail coefficients)" min={0} step="any" placeholder="off" value={form.smoothCutoff} onChange={(smoothCutoff) => set({ smoothCutoff })} />
-          <p className="qz-muted">Tick the detail levels to remove; D1 is the finest. The approximation and the other levels are kept. Or fill the cutoff (OriginPro's wtsmooth): that share of the detail coefficients is zeroed, finest level first and from the last index back, and the ticks are ignored. Pair it with the origin-periodic edge extension to match Origin.</p>
+          <p className="qz-muted">Tick the detail levels to remove (D1 is the finest), or fill the cutoff to zero that share of the details; the ticks are then ignored.</p>
         </>
       );
     case "wavelet-denoise":
@@ -154,7 +154,7 @@ export default function SigopWaveletFields({ method, form, set, xUnit }: Props) 
           <label>Noise estimate
             <Select aria-label="Noise estimate" value={form.denoiseScope} options={[{ value: "global", label: "One value, from the finest level" }, { value: "per-level", label: "Per level (coloured noise)" }]} onChange={(e) => set({ denoiseScope: e.target.value as SigopForm["denoiseScope"] })} />
           </label>
-          <p className="qz-muted">Noise σ = median |finest detail| / 0.6745. The estimated σ and thresholds are listed under the preview. The percent rule is OriginPro's custom threshold: one hard threshold for every level, no noise estimate. The sqtwolog rule is OriginPro's too: one hard threshold, sqrt(2 log10 M) for M detail coefficients, that does not depend on the data; it needs the origin-periodic edge extension, as Origin's own transform uses.</p>
+          <p className="qz-muted">Noise σ = median |finest detail| / 0.6745; the estimated σ and thresholds are listed under the preview.</p>
         </>
       );
   }

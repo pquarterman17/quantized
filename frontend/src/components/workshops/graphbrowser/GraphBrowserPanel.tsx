@@ -86,7 +86,7 @@ export default function GraphBrowserPanel() {
               </div>
               <div className="qzk-ds-meta" style={note}>
                 {b.column.ok ? `${"width" in b.column && b.column.width > 1 ? `Columns ${b.column.position} to ${b.column.position + b.column.width - 1}` : `Column ${b.column.position}`} of ${b.column.count} ${"width" in b.column && b.column.width > 1 ? "are" : "is"} next. ` : `${b.column.why} `}
-                Alt+Up / Alt+Down step the column; Alt+Shift steps the sheet. The first step makes the graph a live graph.
+                Alt+Up / Alt+Down step the column, Alt+Shift the sheet; the first step makes the graph live.
               </div>
             </div>
           )}
@@ -99,7 +99,7 @@ export default function GraphBrowserPanel() {
               <Scroller axis="y" b={b} />
               {b.hasY2 && <Scroller axis="y2" b={b} />}
               {b.extraAxes.map((a) => <Scroller key={a} axis={a} b={b} />)}
-              <div className="qzk-ds-meta" style={note}>Moves the zoomed window across the data, in the axis' own coordinates (a log axis in decades, a reciprocal one in 1/x, a probability one in quantiles); one drag is one Back-view step.</div>
+              <div className="qzk-ds-meta" style={note}>Drag to move the zoomed window across the data; one drag is one Back-view step.</div>
             </div>
           )}
           {section("filter", "Filter to the plotted range")}

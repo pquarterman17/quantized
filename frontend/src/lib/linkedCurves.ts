@@ -30,7 +30,8 @@ import { curveErrorCols } from "./linkedCurvesErrors";
 import { hasFiniteValue } from "./ownXSeries";
 import { curveX } from "./perSeriesX";
 import { droppedRows } from "./rowstate";
-import { overlayXTitle, sharedAxisTitle } from "./sharedAxisTitle";
+import { sharedAxisTitle } from "./sharedAxisTitle";
+import { overlayXTitle } from "./overlayXTitle";
 import type { Dataset, DataStruct, LinkedCurve } from "./types";
 
 /** The display name (and unit) of a source's X column. */

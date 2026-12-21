@@ -87,7 +87,7 @@ describe("Clustering tab", () => {
     await openCluster();
     fireEvent.click(screen.getByRole("radio", { name: "Hierarchical" }));
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
-    expect(await screen.findByText(/Cophenetic correlation 0.88/)).toBeInTheDocument();
+    expect(await screen.findByText(/cophenetic correlation 0.88/)).toBeInTheDocument();
     const svg = screen.getByRole("img", { name: "Dendrogram" });
     expect(within(svg).getAllByTestId("dendrogram-link")).toHaveLength(2);
     expect(within(svg).getAllByTestId("dendrogram-leaf")).toHaveLength(3);

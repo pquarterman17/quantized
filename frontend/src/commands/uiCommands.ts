@@ -7,6 +7,7 @@
 // own module. Behavior is unchanged — this is a verbatim move.
 
 import type { StoreGet } from "../lib/exportActive";
+import { panelPrefsSlot, resetPanelChoices, setPanelLook } from "../lib/panelPrefs";
 import { toast } from "../store/toasts";
 import { inspectorShown, toggleInspector } from "../store/inspectorToggle";
 import { openHelp, useHelp } from "../store/help";
@@ -81,6 +82,23 @@ export function buildUiCommands(s: StoreGet): Action[] {
       checked: () => inspectorShown(),
       shortcut: "⌘]",
       run: () => toggleInspector(),
+    },
+    {
+      id: "panels-auto",
+      group: "View",
+      section: "Panels & workspace",
+      label: "Panels: automatic",
+      // On while neither panel holds a choice of the user's: the window width and the selection decide.
+      checked: () => panelPrefsSlot.load().left === "auto" && panelPrefsSlot.load().right === "auto",
+      run: resetPanelChoices,
+    },
+    {
+      id: "look-classic",
+      group: "View",
+      section: "Appearance",
+      label: "Classic look",
+      checked: () => panelPrefsSlot.load().look === "classic",
+      run: () => setPanelLook(panelPrefsSlot.load().look === "classic" ? "quiet" : "classic"),
     },
     {
       id: "column-switcher",

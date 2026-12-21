@@ -25,7 +25,7 @@ import { axisLabelRect, hitAxisLabel, type LabelRect } from "./axisLabelHit";
 import type { RichNode } from "./richtext";
 import { ASCENT_EM, DESCENT_EM, drawRich, measureRich } from "./richtextCanvas";
 import { textFontCss } from "./textFontCss";
-import { runCss } from "./richSpans";
+import { runCss } from "./richSpansEdit";
 import { lookOf } from "./titleLook";
 import { drawTopTitle, drawTurned, enableTitleDrag, familyOf, fitTitleBands, rotOf, styleTitleEl, styleTopTitle, weightOf, withSpans } from "./uplotTitleLook";
 import type { AxisKey, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles } from "./types";

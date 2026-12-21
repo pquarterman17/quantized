@@ -87,7 +87,7 @@ function TabulatePanelBody() {
 
           {!t.groupIsCategorical && t.rows.length > 30 && (
             <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--warn, var(--text-faint))" }}>
-              {t.rows.length} rows — one of the group columns looks continuous. Pick
+              {t.rows.length} rows — one of the group columns looks continuous; pick
               categorical columns to group by.
             </div>
           )}

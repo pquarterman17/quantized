@@ -11,12 +11,13 @@
 // hook) supply the plotted channel order (`effectiveChannels`) and decide how
 // to commit the returned patch.
 
-import { portableTitleStyles } from "./titleLook";
+import { portableTitleStyles } from "./titleLookCss";
 import { isAxisScale } from "./plotviewAxis";
 import type { LegendPos, PlotView } from "./plotview";
 import type { ExportSeriesStyle } from "./publicationStyles";
 import type { SeriesStyle } from "./seriesStyleTypes";
-import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRamp";
+import { type SeriesRamp } from "./seriesRamp";
+import { sanitizeSeriesRamp } from "./seriesRampRead";
 import { validDash } from "./dashList";
 import { validLineAlpha } from "./lineAlpha";
 import { validDoubleKind, cleanLineStyle, validLength } from "./lineStyleSanitize";

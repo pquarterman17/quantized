@@ -31,6 +31,7 @@ export const RANGE_TOOLS: ReadonlySet<string> = new Set([
   "variability",
   "tabulate",
   "time-series",
+  "sans",
 ]);
 
 /** Drop the pre-picked range and rows from a fresh capture, then carry the user's

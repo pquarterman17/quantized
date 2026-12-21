@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { hiddenTitleStyles } from "./originHiddenTitles";
-import { labelFor, portableTitleStyles, readTitleLook, titleHidden, turnedBox, withLook } from "./titleLook";
+import { labelFor, readTitleLook, titleHidden, withLook } from "./titleLook";
+import { portableTitleStyles, turnedBox } from "./titleLookCss";
 import { fontStyleOrNull } from "./plotviewDecor";
 
 describe("readTitleLook", () => {

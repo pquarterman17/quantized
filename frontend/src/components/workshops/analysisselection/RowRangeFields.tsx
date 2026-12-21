@@ -42,7 +42,7 @@ export default function RowRangeFields({ range, rows, onChange }: Props) {
       {range?.named && (
         <p className="qzk-analysis-input-issue" role="status">
           {range.refused !== undefined
-            ? `Following named range ${range.namedAs ?? ""}: not read (${range.refused}). Fix the named range, or type rows below to use them instead.`
+            ? `Following named range ${range.namedAs ?? ""}: not read (${range.refused}); fix the named range, or type rows below instead.`
             : `Following named range ${range.namedAs ?? ""} (${rowRangeLabel(range)}); typing rows below stops following it.`}
         </p>
       )}

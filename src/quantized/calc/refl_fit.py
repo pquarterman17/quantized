@@ -60,7 +60,7 @@ from quantized.calc.refl_model import (
     layer_field,
 )
 from quantized.calc.reflectivity import parratt_refl
-from quantized.calc.sld import sld_profile
+from quantized.calc.sld import plateau_range, sld_profile
 
 __all__ = ["channel_model", "channel_residuals", "fit_reflectivity", "model_curves"]
 
@@ -244,11 +244,12 @@ def fit_reflectivity(
     profiles = []
     for spin in sorted({c.spin for c in chans}):
         shown = stack.profiles(params, v, spin)
-        # The stacks of a mixture share one depth axis (the deepest stack's), so a bare
-        # substrate is a step drawn against the film, not a separate short profile.
-        depth = [float(np.sum(r[1:-1, 0])) for _, r in shown]
+        # The stacks of a mixture share one depth axis, so a bare substrate is a step drawn
+        # against the film, not a separate short profile; it reaches every stack's ambient
+        # and substrate plateau, a rough interface's tail included (calc.sld.plateau_range).
+        z_range = plateau_range([r for _, r in shown])
         for name, rows in shown:
-            z, sld = sld_profile(rows, n_points=sld_points, z_range=(-50.0, max(depth) + 50.0))
+            z, sld = sld_profile(rows, n_points=sld_points, z_range=z_range)
             profiles.append({"spin": {0: None, 1: "+", -1: "-"}[spin],
                              **({"stack": name} if name else {}),
                              "z": np.asarray(z).tolist(), "sld": np.asarray(sld).tolist()})

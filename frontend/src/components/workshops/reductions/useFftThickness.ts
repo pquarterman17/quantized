@@ -10,6 +10,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import type { WindowReportSource } from "../../../store/windowReportSend";
+import { fftThicknessReportSource } from "./fftThicknessReport";
 import { fftThickness } from "../../../lib/api/reductions";
 import type { FftThicknessResult } from "../../../lib/reductionTypes";
 import { analysisData } from "../../../lib/rowstate";
@@ -68,6 +70,8 @@ export interface FftThicknessState {
   /** Why "→ Library" is disabled (already added, or nothing to add). */
   addDisabledReason: string | null;
   clear: () => void;
+  /** What "Add to report" sends; null until a current result is shown. */
+  reportSource: (() => WindowReportSource) | null;
   /** The section started from a reopened result (the preset bar then says so). */
   fromResult: boolean;
 }
@@ -235,6 +239,10 @@ export function useFftThickness(): FftThicknessState {
     toLibrary,
     addDisabledReason: stale ? "Out of date: the settings or rows changed since this result. Compute again." : commit.disabledReason,
     clear,
+    reportSource: computed && !stale ? () => fftThicknessReportSource({
+      result: computed.res, sourceId: computed.sourceId, sourceName: computed.sourceName,
+      channel: columns.find((c) => c.index === col)?.label ?? "intensity", xAxis, settings,
+    }) : null,
     fromResult: !!seed,
   };
 }
