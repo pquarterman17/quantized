@@ -12,6 +12,7 @@ same contract as the DREAM job in test_api_fitting_bumps.py.
 
 from __future__ import annotations
 
+import threading
 import time
 from typing import Any
 
@@ -165,25 +166,29 @@ def test_scan_job_invalid_input_becomes_a_job_error_not_a_422() -> None:
 def test_scan_job_cancel_via_jobs_api_ends_cancelled_with_no_result(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # scan_models has no artificial slowdown knob (unlike DREAM's `samples`);
-    # slow each candidate down deterministically so the cancel reliably lands
-    # mid-scan instead of racing a sub-millisecond default-candidate-set run.
+    # Hold the first candidate on an event until the cancel has been posted.
+    # A fixed sleep raced on a loaded machine: the whole scan finished first
+    # and the job ended "done". The gate makes the order deterministic.
     real_run_candidate = fit_scan._run_candidate
+    started = threading.Event()
+    release = threading.Event()
 
-    def slow_run_candidate(*args: Any, **kwargs: Any) -> dict[str, Any]:
-        time.sleep(0.05)
+    def gated_run_candidate(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        started.set()
+        release.wait(timeout=10)
         return real_run_candidate(*args, **kwargs)
 
-    monkeypatch.setattr(fit_scan, "_run_candidate", slow_run_candidate)
+    monkeypatch.setattr(fit_scan, "_run_candidate", gated_run_candidate)
 
     payload = {**_payload(), "models": ["Linear", "Gaussian", "Lorentzian", "Quadratic"]}
     r = client.post(SCAN_JOB, json=payload)
     assert r.status_code == 200
     job_id = r.json()["job_id"]
 
-    time.sleep(0.05)  # let the first candidate or two start
+    assert started.wait(timeout=10), "the scan never started a candidate"
     r = client.post(f"/api/jobs/{job_id}/cancel")
     assert r.status_code == 200
+    release.set()
 
     snaps = _poll_terminal(job_id)
     assert snaps[-1]["status"] == "cancelled"
