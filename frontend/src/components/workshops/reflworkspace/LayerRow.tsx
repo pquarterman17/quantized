@@ -1,0 +1,169 @@
+// Model pane: one row of the layer table (and, when open, the graded editor
+// under it). Stateless: every edit goes back through the callbacks.
+
+import { Fragment } from "react";
+
+import { IconButton } from "../../primitives/IconButton";
+import { lazyRegion } from "../../../lib/lazyRegion";
+import ParamCell from "./ParamCell";
+import { BADGE_LABEL, FIELD_LABEL, fieldApplies, roleLabel, type RowBadge } from "./modelPaneView";
+import type { LayerField, SampleId, WsGradedProfile, WsLayer } from "./reflWsTypes";
+
+const GradedLayerEditor = lazyRegion(() => import("../reflectivity/GradedLayerEditor"), "Graded layer");
+
+export interface RowEdits {
+  select: (id: string) => void;
+  rename: (id: string, name: string) => void;
+  value: (id: string, field: LayerField, value: number, sample: SampleId) => void;
+  vary: (id: string, field: LayerField, vary: boolean, sample: SampleId) => void;
+  clear: (id: string, field: LayerField, sample: SampleId) => void;
+  move: (id: string, toIndex: number) => void;
+  add: (afterId: string) => void;
+  remove: (id: string) => void;
+  graded: (id: string, graded: WsGradedProfile | undefined) => void;
+}
+
+export default function LayerRow({
+  layer,
+  index,
+  count,
+  fields,
+  extraSamples,
+  selected,
+  badges,
+  open,
+  onToggleOpen,
+  edits,
+}: {
+  layer: WsLayer;
+  index: number;
+  count: number;
+  fields: LayerField[];
+  extraSamples: SampleId[];
+  selected: boolean;
+  badges: ReadonlyArray<RowBadge>;
+  open: boolean;
+  onToggleOpen: (id: string) => void;
+  edits: RowEdits;
+}) {
+  const end = index === 0 || index === count - 1;
+  const graded = end ? undefined : layer.graded;
+  const span = 2 + fields.length * (1 + extraSamples.length) + 1;
+  const toggleGraded = () => {
+    if (graded) {
+      onToggleOpen(layer.id);
+      return;
+    }
+    edits.graded(layer.id, { knots: [layer.sld.value, layer.sld.value], method: "pchip" });
+    if (!open) onToggleOpen(layer.id);
+  };
+
+  return (
+    <Fragment>
+      <tr aria-selected={selected} data-layer-id={layer.id} onClick={() => edits.select(layer.id)}>
+        <th scope="row" className="qzk-ws-name">
+          <input
+            className="qz-input qzk-ws-name-input"
+            aria-label={`Name of ${layer.name}`}
+            title={`${roleLabel(index, count)}: ${layer.name}`}
+            value={layer.name}
+            onChange={(e) => edits.rename(layer.id, e.target.value)}
+            onFocus={() => edits.select(layer.id)}
+          />
+          {badges.length > 0 && (
+            <span className="qzk-ws-badges">
+              {badges.map((b, i) => (
+                <span key={i} className={`qzk-ws-badge qzk-ws-badge-${b.kind}`}>
+                  {BADGE_LABEL[b.kind]}
+                  {b.field ? ` · ${FIELD_LABEL[b.field]}` : ""}
+                </span>
+              ))}
+            </span>
+          )}
+        </th>
+        {fields.map((f) => (
+          <td key={f}>
+            <ParamCell
+              field={f}
+              label={`${layer.name} ${FIELD_LABEL[f]}`}
+              param={layer[f]}
+              disabled={!fieldApplies(f, index, count) || (graded !== undefined && (f === "sld" || f === "isld"))}
+              onValue={(v) => edits.value(layer.id, f, v, "S1")}
+              onVary={(v) => edits.vary(layer.id, f, v, "S1")}
+            />
+          </td>
+        ))}
+        {extraSamples.flatMap((s) =>
+          fields.map((f) => (
+            <td key={`${s}-${f}`} className="qzk-ws-sample">
+              <ParamCell
+                field={f}
+                label={`${s} ${layer.name} ${FIELD_LABEL[f]}`}
+                param={layer.perSample[s]?.[f]}
+                same={layer[f]}
+                disabled={!fieldApplies(f, index, count) || graded !== undefined}
+                onValue={(v) => edits.value(layer.id, f, v, s)}
+                onVary={(v) => edits.vary(layer.id, f, v, s)}
+                onClear={() => edits.clear(layer.id, f, s)}
+              />
+            </td>
+          )),
+        )}
+        <td>
+          <span className="qzk-ws-actions">
+          {!end && (
+            <>
+              <span className="qzk-ws-move">
+                <IconButton
+                  aria-label={`Move ${layer.name} up`}
+                  title="Move up"
+                  disabled={index <= 1}
+                  onClick={() => edits.move(layer.id, index - 1)}
+                >
+                  ▲
+                </IconButton>
+                <IconButton
+                  aria-label={`Move ${layer.name} down`}
+                  title="Move down"
+                  disabled={index >= count - 2}
+                  onClick={() => edits.move(layer.id, index + 1)}
+                >
+                  ▼
+                </IconButton>
+              </span>
+              <IconButton
+                aria-label={`${graded ? "Graded profile of" : "Make graded:"} ${layer.name}`}
+                title={graded ? "Show the graded profile" : "Make this layer graded"}
+                active={graded !== undefined && open}
+                onClick={toggleGraded}
+              >
+                ∿
+              </IconButton>
+            </>
+          )}
+          {index < count - 1 && (
+            <IconButton aria-label={`Add a layer after ${layer.name}`} title="Add a layer below" onClick={() => edits.add(layer.id)}>
+              +
+            </IconButton>
+          )}
+          {!end && (
+            <IconButton aria-label={`Remove ${layer.name}`} title="Remove layer" disabled={count <= 2} onClick={() => edits.remove(layer.id)}>
+              ✕
+            </IconButton>
+          )}
+          </span>
+        </td>
+      </tr>
+      {graded && open && (
+        <tr className="qzk-ws-graded">
+          <td colSpan={span}>
+            <GradedLayerEditor layer={index} graded={graded} onChange={(g) => edits.graded(layer.id, g)} />
+            <button type="button" className="qzk-ws-link" onClick={() => edits.graded(layer.id, undefined)}>
+              Make this layer a plain slab
+            </button>
+          </td>
+        </tr>
+      )}
+    </Fragment>
+  );
+}
