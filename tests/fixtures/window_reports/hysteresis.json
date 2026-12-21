@@ -1,0 +1,107 @@
+{
+  "title": "Hysteresis - loop.dat",
+  "sections": [
+    {
+      "title": "Result",
+      "blocks": [
+        {
+          "type": "params",
+          "caption": "Result",
+          "params": [
+            {
+              "name": "Hc",
+              "value": 120.5,
+              "unit": "Oe"
+            },
+            {
+              "name": "Hc known to about",
+              "value": 3.2,
+              "unit": "Oe"
+            },
+            {
+              "name": "Loop shift",
+              "value": -4,
+              "unit": "Oe"
+            },
+            {
+              "name": "Mr",
+              "value": 0.8,
+              "unit": "emu"
+            },
+            {
+              "name": "Vertical shift",
+              "value": 0,
+              "unit": "emu"
+            },
+            {
+              "name": "Ms",
+              "value": 1.1,
+              "unit": "emu"
+            },
+            {
+              "name": "Squareness",
+              "value": 0.73
+            },
+            {
+              "name": "Loop area",
+              "value": 250,
+              "unit": "Oe·emu"
+            },
+            {
+              "name": "SFD peak H",
+              "value": 118,
+              "unit": "Oe"
+            },
+            {
+              "name": "SFD FWHM",
+              "value": 40,
+              "unit": "Oe"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Method and settings",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Worksheet: loop.dat."
+        },
+        {
+          "type": "text",
+          "text": "3 points analysed."
+        },
+        {
+          "type": "text",
+          "text": "Loop parameters from the two branches of the M-H loop: Hc and the shift from the M = 0 crossings, Mr from the H = 0 crossings, Ms from the high-field plateau."
+        },
+        {
+          "type": "text",
+          "text": "Field: Field (Oe). Moment: Moment (emu)."
+        },
+        {
+          "type": "text",
+          "text": "Range: the whole worksheet."
+        }
+      ]
+    },
+    {
+      "title": "Warnings",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Hc is only known to about 3 Oe."
+        }
+      ]
+    }
+  ],
+  "source_refs": [
+    {
+      "kind": "dataset",
+      "id": "ds1",
+      "name": "loop.dat"
+    }
+  ],
+  "created": "2026-12-20T10:00:00+00:00"
+}
