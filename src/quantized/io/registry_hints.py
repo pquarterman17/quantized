@@ -55,7 +55,6 @@ _SPM_WAY = (
     "Images belong in FermiViewer."
 )
 _SPM_NAMES = {
-    ".nid": "a Nanosurf file (.nid)",
     ".gwy": "a Gwyddion file (.gwy)",
     ".gsf": "a Gwyddion simple field (.gsf), which holds one image",
     ".sxm": "a Nanonis scan image (.sxm)",

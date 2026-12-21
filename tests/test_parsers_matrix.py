@@ -113,6 +113,15 @@ _KNOWN_GAPS: dict[str, str] = {
     ): "3-D wave refused: layer choice",
     "asylum/afm/pycroscopy_IgorIBWReader_ImageStack_BTFO_DSO.ibw": "3-D wave refused: layer choice",
     "4dstem/test_data.h5": "only a 3-D dataset: slice choice",
+    # Nanosurf scan images: refused by contract (images belong in FermiViewer); the
+    # spectroscopy and thermal .nid files import (test_io_nanosurf_nid.py).
+    "nanosurf/afm/nsfopen_MoS2.nid": "scan image: refused, open in FermiViewer",
+    "nanosurf/afm/nsfopen_SBS-PMMA.nid": "scan image: refused, open in FermiViewer",
+    "nanosurf/afm/nsfopen_circles.nid": "scan image: refused, open in FermiViewer",
+    "nanosurf/afm/nsfopen_circles_holes.nid": "scan image: refused, open in FermiViewer",
+    "nanosurf/afm/nsfopen_grid.nid": "scan image: refused, open in FermiViewer",
+    "nanosurf/afm/nsfopen_sapphire.nid": "scan image: refused, open in FermiViewer",
+    "nanosurf/afm/nsfopen_squares_holes.nid": "scan image: refused, open in FermiViewer",
 }
 
 
