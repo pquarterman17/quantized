@@ -3,7 +3,18 @@ import { reportEmit, type IntegrateResponse } from "../../lib/api";
 import { fmtNum } from "../../lib/format";
 import type { CalcResult, Dataset } from "../../lib/types";
 import { addReportWithProvenance } from "../../store/addReportWithProvenance";
-import type { GadgetMode } from "../../lib/quickfit";
+import { gadgetCurve, type GadgetMode } from "../../lib/quickfit";
+import { unitOfColumn } from "../../lib/gadgetMeasure";
+import { useApp } from "../../store/useApp";
+
+/** The axis units of the curve the gadget ran on (the plotted curve, on its own x), blank ones left out. */
+export function gadgetAxisUnits(active: Dataset): { xUnit?: string; yUnit?: string } {
+  const curve = gadgetCurve(active, useApp.getState());
+  if (!curve) return {};
+  const xUnit = unitOfColumn(active, curve.xKey).trim();
+  const yUnit = unitOfColumn(active, curve.xKey, curve.yKey).trim();
+  return { ...(xUnit ? { xUnit } : {}), ...(yUnit ? { yUnit } : {}) };
+}
 
 interface GadgetReportInput {
   active: Dataset;
@@ -19,7 +30,8 @@ const STATS_COLUMNS = ["N", "mean", "std", "min", "max"] as const;
 
 export async function addGadgetReport(input: GadgetReportInput): Promise<void> {
   const { active, roi, mode, model, fitResult, integrateResult, statsResult } = input;
-  const caption = `region ${fmtNum(minOf(roi))}–${fmtNum(maxOf(roi))}`;
+  const units = gadgetAxisUnits(active);
+  const caption = `region ${fmtNum(minOf(roi))}–${fmtNum(maxOf(roi))}${units.xUnit ? ` ${units.xUnit}` : ""}${units.yUnit ? `, y in ${units.yUnit}` : ""}`;
   const source_refs = [{ kind: "dataset", id: active.id, name: active.name }];
   if (mode === "fit" && fitResult) {
     const params = (fitResult.params as number[] | undefined) ?? [];
@@ -38,7 +50,7 @@ export async function addGadgetReport(input: GadgetReportInput): Promise<void> {
     const title = `Integrate — ${active.name}`;
     const { report } = await reportEmit({
       kind: "integrate",
-      result: integrateResult as unknown as Record<string, unknown>,
+      result: { ...(integrateResult as unknown as Record<string, unknown>), ...units },
       title,
       caption,
       source_refs,

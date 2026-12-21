@@ -79,7 +79,7 @@ def from_curve_fit(
     blocks.append(
         _gof_table(result, [
             ("R²", "R2"), ("Reduced χ²", "chiSqRed"),
-            ("RMSE", "RMSE"), ("AIC", "AIC"),
+            ("RMSE (divided by N)", "RMSE"), ("AIC", "AIC"),
             ("Free params", "nFree"), ("Points", "nPoints"),
         ])
     )

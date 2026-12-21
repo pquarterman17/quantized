@@ -49,7 +49,7 @@ describe("FitDiagnosticsSection", () => {
     expect(valueOf("AIC")).toContain("-7.25");
     expect(valueOf("AICc")).toContain("4.75");
     expect(valueOf("BIC")).toContain("-8.5");
-    expect(valueOf("RMSE (y units)")).toContain("0.158");
+    expect(valueOf("RMSE (divided by N, y units)")).toContain("0.158");
     expect(valueOf("weighted χ²")).toContain("3");
     // R² is the fit's own (weighted), not the route's unweighted 0.9; adj. R²
     // follows from it on the residual dof n - p (Origin / statsmodels / the

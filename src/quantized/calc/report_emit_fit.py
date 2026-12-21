@@ -83,7 +83,8 @@ def fit_report_blocks(
         ["Statistic", "Value"],
         [["Number of points", s["n"]], ["Degrees of freedom", s["dof"]],
          ["Residual sum of squares", s["rss"]], ["Reduced χ²", s["reducedChiSq"]],
-         ["R² (COD)", s["R2"]], ["Adj. R²", s["adjR2"]], ["Root-MSE (SD)", s["rootMSE"]]],
+         ["R² (COD)", s["R2"]], ["Adj. R²", s["adjR2"]],
+         ["Root-MSE (divided by degrees of freedom)", s["rootMSE"]]],
         caption="Statistics" + (" (weighted)" if weights is not None else ""),
     )
     anova = table_block(

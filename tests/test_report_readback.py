@@ -102,3 +102,29 @@ def test_batch_integration_names_the_shift_unit_and_why_a_spectrum_failed() -> N
     lines = _docx_lines(_emit({"kind": "batch_integrate", "result": result}))
     assert any(ln.startswith("Spectrum | Shift (samples) | 40") for ln in lines)
     assert "Spectrum b: no points in the region" in lines
+
+
+def test_sims_report_says_how_far_each_integral_reached() -> None:
+    species = {
+        "name": "H", "unit": "atoms/cc", "points": 4, "blank": 0, "integral": 9.0e15,
+        "integral_unit": "atoms/cm^2", "integral_kind": "areal-dose", "integrated_from": 1.19,
+        "integrated_to": 3.73, "peak": 4.4e22, "peak_depth": 2.88, "mean": 3.4e22,
+        "threshold": 2.2e22, "junction_depth": None, "junction_direction": None,
+    }
+    result = {"species": [species], "region": [0.63, 4.16], "x_name": "Depth", "x_unit": "nm",
+              "rows_in_region": 36, "method": {"threshold_mode": "fraction", "threshold": 0.5},
+              "warnings": []}
+    lines = _docx_lines(_emit({"kind": "sims_region", "result": result}))
+    assert any("Integrated from (nm)" in ln and "Integrated to (nm)" in ln for ln in lines)
+    assert any(ln.startswith("H | atoms/cc | 4 | 9e+15 | atoms/cm^2 | areal-dose | 1.19 | 3.73")
+               for ln in lines)
+
+
+def test_curve_fit_names_both_root_mean_squares_plainly() -> None:
+    fit = {"params": [2.0, 1.0], "errors": [0.1, 0.2], "R2": 0.99, "RMSE": 0.0262,
+           "residuals": [0.01, -0.02, 0.03, -0.01, 0.02], "yFit": [1.0, 2.0, 3.0, 4.0, 5.0],
+           "nFree": 2, "nPoints": 5, "ciLevel": 0.95,
+           "covar": [[0.01, 0.0], [0.0, 0.04]]}
+    lines = _docx_lines(_emit({"kind": "curve_fit", "result": fit, "param_names": ["a", "b"]}))
+    assert any(ln.startswith("RMSE (divided by N) | ") for ln in lines)
+    assert any(ln.startswith("Root-MSE (divided by degrees of freedom) | ") for ln in lines)
