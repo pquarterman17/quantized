@@ -173,3 +173,17 @@ describe("the log figures (power law and model fit)", () => {
     expect(sheet.look.xLabel).toBe("Q (Å⁻¹)");
   });
 });
+
+describe("a fit that does not describe the data", () => {
+  it("is left out of the figure altogether, so no legend entry names a curve that is not there", () => {
+    const base = {
+      model: "SANS sphere", param_names: ["scale"], params: [1], errors: [0.1], fixed: [false], chi2_red: 1, r2: 0.9, weighted: true,
+      n_points: 2, used_indices: [0, 1], curve: [1e-3, 1e-3], curve_unsmeared: [1e-3, 1e-3], residuals: [1, 1], smearing: "none" as const, warnings: [],
+    };
+    const data = { q: [0.01, 0.02], i: [5, 4], di: null, slit: null, dq: null };
+    const bad = sansSheet({ mode: "model", res: { ...base, describes_data: false }, data }, "s", "1/A", "");
+    expect(bad.look.yKeys).toEqual([0]);
+    const good = sansSheet({ mode: "model", res: { ...base, describes_data: true }, data }, "s", "1/A", "");
+    expect(good.look.yKeys).toEqual([0, 1]);
+  });
+});

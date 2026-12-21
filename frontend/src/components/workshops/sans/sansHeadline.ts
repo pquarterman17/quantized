@@ -13,7 +13,7 @@ export function sansHeadline(run: SansRun, _unit: QUnit, length: string): string
   if (run.mode === "power") {
     const r = run.res;
     const n = r.exponent_fixed ? fmtNum(r.exponent) : fmtPm(r.exponent, r.exponent_err);
-    return `n = ${n}, P = ${fmtPm(r.constant, r.constant_err)}, B = ${fmtPm(r.background, r.background_fitted ? r.background_err : null)}`;
+    return `${r.describes_data === false ? "No usable fit. " : ""}n = ${n}, P = ${fmtPm(r.constant, r.constant_err)}, B = ${fmtPm(r.background, r.background_fitted ? r.background_err : null)}`;
   }
   if (run.mode === "model") {
     const r = run.res;
@@ -21,7 +21,7 @@ export function sansHeadline(run: SansRun, _unit: QUnit, length: string): string
     const j = k >= 0 ? k : r.fixed.findIndex((f) => !f);
     const nm = (r.param_names[j] ?? "").replace(/\s*\(.*\)\s*$/, "");
     const unit = /\(([^)]*)\)\s*$/.exec(r.param_names[j] ?? "")?.[1] ?? "";
-    return `${nm} = ${fmtPm(r.params[j], r.errors[j])} ${unit}, reduced chi-squared ${r.chi2_red === null ? "—" : fmtNum(r.chi2_red)}`;
+    return `${r.describes_data === false ? "No usable fit. " : ""}${nm} = ${fmtPm(r.params[j], r.errors[j])} ${unit}, reduced chi-squared ${r.chi2_red === null ? "—" : fmtNum(r.chi2_red)}`;
   }
   return `${run.res.name} plot, ${run.res.x.length} points`;
 }

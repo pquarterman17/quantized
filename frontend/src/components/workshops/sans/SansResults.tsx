@@ -43,7 +43,7 @@ export default function SansResults({ s }: { s: SansState }) {
       return {
         head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
         notes: [...r.warnings, ...resolutionWarnings(run.data, r.used_indices), ...detachedNote(run.data.q, run.data.i)],
-        reading: r.reading,
+        reading: r.describes_data === false ? "" : r.reading, // no reading of the slope of a fit that failed
         smear: smearingLine(r.smearing ?? "none", run.data.slit, qLabel(s.qUnit), dqRange(run.data, r.used_indices)),
         payload: powerLawPayload(r, run.data.q, run.data.i, s.qUnit),
         second: null,
