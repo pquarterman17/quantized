@@ -49,7 +49,7 @@ export default function SimsOffsets() {
   return (
     <div role="group" aria-label="Decade offsets">
       <div className="qzk-ds-meta" style={{ ...faint, marginBottom: 4 }}>
-        {active.name}: each series is drawn at y × 10<sup>k</sup> — k decades up on a log axis. The data are unchanged.
+        {active.name}: each series is drawn at y × 10<sup>k</sup>, k decades up; the data are unchanged.
       </div>
       {!drawn && (
         <div className="qzk-ds-meta" role="note" style={{ color: "var(--warn)" }}>

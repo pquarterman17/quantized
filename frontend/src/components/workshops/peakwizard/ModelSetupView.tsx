@@ -138,8 +138,7 @@ export default function ModelSetupView({ w }: { w: PeakWizardState }) {
           )}
           {/* Wraps: .qzk-ds-meta alone is one ellipsized line (re-audit #16). */}
           <div className="qzk-helptext" style={{ ...faint, marginTop: 6, whiteSpace: "normal" }}>
-            Seeded from the detected peaks; your edits save with the recipe. Blank min/max = open
-            (widths stay positive, η in [0, 1]).
+            Seeded from the detected peaks; your edits save with the recipe.
           </div>
         </>
       )}

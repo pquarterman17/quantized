@@ -156,8 +156,7 @@ function Background({ r }: { r: SimsState }) {
         ))}
       </div>
       <div className="qzk-ds-meta" style={{ ...faint, marginTop: 4 }}>
-        Each other species' mean in this region is subtracted{r.form.calOn ? " (region in depth, after calibration)" : ""}.
-        The normalization reference is always left alone.
+        Each other species' mean is subtracted{r.form.calOn ? " (region in depth, after calibration)" : ""}; the reference is left alone.
       </div>
     </div>
   );

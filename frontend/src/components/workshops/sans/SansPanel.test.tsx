@@ -104,7 +104,7 @@ describe("SansPanel", () => {
     await screen.findByTestId("sans-headline");
     act(() => useAnalysisSelection.setState({ toolId: null, selection: null, parked: {} }));
     expect(screen.getByTestId("sans-headline")).toBeInTheDocument();
-    expect(screen.queryByText(/Run again/)).toBeNull();
+    expect(screen.queryByText(/run again/)).toBeNull();
   });
 
   it("says when the settings changed after a result", async () => {
@@ -112,7 +112,7 @@ describe("SansPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
     await screen.findByTestId("sans-headline");
     fireEvent.change(screen.getByLabelText("Guinier form"), { target: { value: "rod" } });
-    expect(await screen.findByText(/Run again/)).toBeInTheDocument();
+    expect(await screen.findByText(/run again/)).toBeInTheDocument();
     expect(screen.queryByTestId("sans-headline")).toBeNull();
   });
 });

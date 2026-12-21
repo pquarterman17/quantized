@@ -30,8 +30,7 @@ export default function SurfaceFitBatchSection({ f }: { f: Pick<SurfaceFitState,
   return <>
     <AnalysisInputReview toolId="surface-fit" supportsBatch />
     <p className="qzk-ds-meta">
-      The batch fits each worksheet's selected X, Y and Z columns with this model and these bounds; start values are
-      estimated for each worksheet.
+      Each worksheet's X, Y and Z columns are fitted with this model and these bounds.
     </p>
     <AnalysisBatchControls
       toolId="surface-fit"

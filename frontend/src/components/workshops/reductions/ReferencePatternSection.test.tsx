@@ -77,7 +77,7 @@ describe("ReferencePatternSection", () => {
 
   it("says the built-in phase select is not part of the presets (acceptance 14, U-b)", async () => {
     render(<ReferencePatternSection />);
-    expect((await screen.findByTestId("xrd-phase-not-in-preset")).textContent).toMatch(/not saved in presets/);
+    expect((await screen.findByTestId("xrd-phase-not-in-preset")).textContent).toMatch(/Not saved in presets/);
     expect(screen.getByLabelText("Phase")).toHaveAttribute("title", expect.stringMatching(/Not part of the reference-pattern presets/));
   });
 });

@@ -35,9 +35,7 @@ export default function TransitionPane() {
     <div style={{ marginTop: 12 }}>
       <ReopenBanner tool="mag-transition" />
       <div className="qzk-helptext" style={{ color: "var(--text-faint)", marginBottom: 10 }}>
-        Finds the transition temperature of {label} against temperature, with an error. A warming and a cooling sweep in one file
-        are analysed separately. A curve with no transition, one at the edge of the data, or two of similar size gets no number.
-        Tc from M(H) isotherms (Arrott plot) is in the Isotherms tab.
+        Finds the transition temperature of {label} against temperature, with an error.
       </div>
       <label className="qzk-field-lbl" htmlFor="tc-method">Method</label>
       <Select id="tc-method" options={OPTIONS} value={t.choice} onChange={(e) => t.setChoice(e.target.value as MethodChoice)} />

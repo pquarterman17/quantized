@@ -99,7 +99,7 @@ export default function PhaseSearchPanel({ inputs, onUse, onOverlay }: {
   return (
     <div style={{ marginTop: 10 }} data-testid="xrd-phase-search">
       <div className="qzk-helptext" style={hint}>
-        Match: rank the built-in phases and the reference patterns on the plot against these peaks (positions; intensities where a pattern has them).
+        Match: rank the built-in phases and reference patterns against these peaks.
       </div>
       {!wavelengthFromFile && (
         <Checkbox checked={confirmed} onChange={(on) => setConfirmedFor(on ? wavelength : null)}>
@@ -171,7 +171,7 @@ function MatchResults({ result, wider, onUse, onOverlay }: {
         <div className="qzk-ds-meta" style={hint}>† no atomic basis tabulated: only lattice-centering absences applied.</div>
       )}
       <div className="qzk-ds-meta" style={hint}>
-        FOM = peaks explained × strong lines observed × mean of position (and intensity) agreement (provisional, owner to confirm). Built-in phases carry no intensities; a pattern without λ is assumed to share the scan's.
+        FOM = peaks explained × strong lines observed × mean agreement.
       </div>
     </>
   );

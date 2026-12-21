@@ -23,3 +23,17 @@ export function resolutionWarnings(data: SansData, used: readonly number[]): str
   if (!r || r[1] <= 0.3) return [];
   return [`The resolution dQ is ${Math.round(100 * r[1])} % of Q at its widest. A Gaussian is a crude description of the instrument there; start the Q range higher if it matters.`];
 }
+
+export type Smear = "pinhole" | "slit" | "none";
+
+/** The result-conditions chip for how a fit or plot was smeared (null: smearing does not apply to it). */
+export function smearChip(how: Smear | null | undefined): { label: string; title: string } | null {
+  if (how === "pinhole") return { label: "Smeared: dQ", title: "The model is averaged over the Gaussian resolution of each point." };
+  if (how === "slit") return { label: "Smeared: dQl", title: "The model, or the plot, is the slit-smeared curve, not a desmeared one." };
+  if (how === "none") return { label: "Not smeared", title: "No resolution column was picked." };
+  return null;
+}
+
+/** The one-sentence warning that a fit was compared with the data as if the instrument were perfect. */
+export const notSmeared = (how: Smear | null | undefined): string[] =>
+  how === "none" ? ["Not smeared: no resolution column (dQ or dQl) was picked."] : [];

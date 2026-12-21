@@ -6,6 +6,7 @@
 
 import ToolWindow from "../../overlays/ToolWindow";
 import { Button, Select } from "../../primitives";
+import { StatusChips } from "../../primitives/StatusChips";
 import { useAnalysisExtras } from "../../../store/analysisExtras";
 import { useApp } from "../../../store/useApp";
 import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
@@ -71,17 +72,13 @@ function SansPanelBody() {
           </div>
           {s.qUnitAssumed && (
             <div className="qzk-helptext" role="status" style={{ marginTop: 6 }}>
-              The Q column gives no unit, so Q is assumed to be in {s.qUnit === "1/A" ? "1/Å" : "1/nm"}. Check it: the radius comes out in its inverse.
+              Q has no unit; assumed {s.qUnit === "1/A" ? "1/Å" : "1/nm"}.
             </div>
           )}
-          {s.iUnit === "" && (
-            <div className="qzk-helptext" style={{ marginTop: 6 }}>The intensity column gives no unit, so none is stated in the results.</div>
-          )}
-          {s.picks.di === null && (
-            <div className="qzk-helptext" style={{ marginTop: 6 }}>
-              Without an error column every point counts alike on the log scale, and the errors below come from the scatter of the points.
-            </div>
-          )}
+          <StatusChips label="Input conditions" chips={[
+            s.iUnit === "" && { label: "No intensity unit", title: "None is stated in the results." },
+            s.picks.di === null && { label: "Unweighted", title: "Every point counts alike on the log scale." },
+          ]} />
           <SansSettings s={s} />
           <AnalysisRangeSection toolId="sans" active={s.active} noun="Q range" xOnly testId="sans-range"
             xName={columnName(s.active, s.picks.q)} dragDisabled={plotXMismatch(s.active, s.picks.q, plotX)} />
@@ -95,7 +92,7 @@ function SansPanelBody() {
           )}
           {s.stale && !s.error && (
             <div className="qzk-ds-meta" role="status" style={{ marginTop: 10 }}>
-              The settings or the data changed after the last result. Run again.
+              The inputs changed since the last result; run again.
             </div>
           )}
           <SansResults s={s} />

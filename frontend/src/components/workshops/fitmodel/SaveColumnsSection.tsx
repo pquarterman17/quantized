@@ -28,8 +28,7 @@ export default function SaveColumnsSection({ m }: { m: FitModelState }) {
   return (
     <div>
       <p className="qz-result-book-note">
-        Adds a worksheet with the predicted values (and the options below), one row per fitted row, keyed by the
-        worksheet row number. The prediction formula is stored in its metadata as text.
+        Adds a worksheet of the predicted values, one row per fitted row.
       </p>
       <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <Checkbox checked disabled>Predicted values</Checkbox>

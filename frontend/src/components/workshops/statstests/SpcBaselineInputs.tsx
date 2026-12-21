@@ -57,8 +57,7 @@ export default function SpcBaselineInputs({ t }: { t: StatsTestsState }) {
       </div>
       {f && (
         <div className="qzk-helptext" role="note" style={{ marginTop: 6, color: "var(--text-faint)" }}>
-          Frozen limit set r{f.revision}: {f.chart}, center {f.center}, sigma-hat {f.sigma_hat}, from {f.source.dataset_name ?? "?"} ({f.source.row_scope ?? "?"}).
-          {b.mode === "frozen" ? " Applied to every point as Phase II; nothing is recomputed." : " Switch the baseline to Phase II to apply it."}
+          Frozen limit set r{f.revision}: {f.chart}, center {f.center}, sigma-hat {f.sigma_hat}, from {f.source.dataset_name ?? "?"} ({f.source.row_scope ?? "?"}){b.mode === "frozen" ? "; applied as Phase II." : "; switch the baseline to Phase II to apply it."}
         </div>
       )}
     </div>

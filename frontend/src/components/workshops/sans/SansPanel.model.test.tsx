@@ -1,7 +1,7 @@
 // SansPanel — the model fit, the resolution column and the Q range that the plot's handles and the typed
 // boxes share. The backend is mocked (the numbers are tested in tests/test_calc_sans_resolution.py).
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ModelFitResult } from "../../../lib/api/sans";
@@ -72,7 +72,7 @@ describe("the model fit", () => {
     expect(modelMock).toHaveBeenCalledWith(expect.objectContaining({
       model: "SANS sphere", p0: [null, 45, 3, 0, null], fixed: [false, false, true, true, false], dq: Q.map((q) => 0.1 * q),
     }));
-    expect(screen.getByTestId("sans-smearing")).toHaveTextContent(/averaged over the Gaussian dQ/);
+    expect(within(screen.getByRole("group", { name: "Result conditions" })).getByText("Smeared: dQ")).toHaveAttribute("title", expect.stringMatching(/Gaussian resolution/));
     expect(screen.getByRole("img", { name: "Model residuals" })).toBeInTheDocument();
   });
 
@@ -83,7 +83,8 @@ describe("the model fit", () => {
     await screen.findByLabelText("Start value of radius (Å)");
     fireEvent.change(screen.getByLabelText("Resolution column"), { target: { value: "none" } });
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
-    expect(await screen.findByTestId("sans-smearing")).toHaveTextContent(/^Not smeared/);
+    expect(await screen.findByText("Not smeared: no resolution column (dQ or dQl) was picked.")).toBeInTheDocument(); // the warning sentence
+    expect(within(screen.getByRole("group", { name: "Result conditions" })).getByText("Not smeared")).toBeInTheDocument(); // and the chip
     expect(modelMock.mock.calls[0]![0].dq).toBeUndefined();
   });
 

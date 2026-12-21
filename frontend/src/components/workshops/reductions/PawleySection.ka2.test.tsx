@@ -24,7 +24,7 @@ beforeEach(() => useApp.setState({ datasets: [], activeId: null }));
 describe("Pawley: the Kα2 line", () => {
   it("says plainly that only Kα1 is used when the file has a Kα2 line", () => {
     show({ wavelength_a: 1.540598, alpha2: 1.544426 });
-    expect(screen.getByText(/Only the Kα1 line \(1\.5406 Å\) is used\. This file also has a Kα2 line, which the fit does not model\./)).toBeInTheDocument();
+    expect(screen.getByText(/Only the Kα1 line \(1\.5406 Å\) is used; the file's Kα2 line is not modelled\./)).toBeInTheDocument();
   });
 
   it("says nothing when the file has no second line", () => {

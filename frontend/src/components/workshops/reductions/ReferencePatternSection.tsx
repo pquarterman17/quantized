@@ -149,7 +149,7 @@ export default function ReferencePatternSection() {
       />
       <BuiltInPhaseIndexer />
       <div className="qzk-helptext" style={hint}>
-        Or import a trusted 2θ/intensity stick pattern (CSV, TSV, XY, or text). Raw data are not changed.
+        Or import a 2θ/intensity stick pattern (CSV, TSV, XY or text).
       </div>
       <label className="qzk-field-lbl" style={{ display: "flex", gap: 6, marginTop: 10 }}>
         <input type="checkbox" checked={axisMode === "two-theta"} onChange={(e) => changeAxisMode(e.target.checked ? "two-theta" : "auto")} />

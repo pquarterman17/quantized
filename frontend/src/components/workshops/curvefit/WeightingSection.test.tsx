@@ -51,7 +51,7 @@ describe("WeightingSection", () => {
 
   it("says an unweighted fit ignores the plot's Y error column", () => {
     setup("none", true, true);
-    expect(screen.getByText(/will not be used/)).toBeInTheDocument();
+    expect(screen.getByText(/is not used with "None"/)).toBeInTheDocument();
   });
   it("says nothing when there is no error column or the fit is weighted", () => {
     setup("none");

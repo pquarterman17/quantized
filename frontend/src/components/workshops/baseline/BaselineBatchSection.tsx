@@ -41,8 +41,7 @@ export default function BaselineBatchSection({ b }: { b: Pick<BaselineState, "me
   return <>
     <AnalysisInputReview toolId="baseline" singleY supportsBatch heading="Input for batch runs" />
     <p className="qzk-analysis-input-line-note" data-testid="baseline-batch-rows-note">
-      Excluded and filtered-out rows are left out of the batch table, the single Estimate and
-      “Apply to N selected” alike; a baseline range, when set, narrows all three.
+      Excluded and filtered-out rows are left out of the batch.
     </p>
     {blocked && <p className="qzk-analysis-input-issue error">{blocked}</p>}
     <AnalysisBatchControls
