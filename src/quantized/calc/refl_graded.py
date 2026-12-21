@@ -34,6 +34,7 @@ and may not vary.
 
 from __future__ import annotations
 
+import copy
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -45,11 +46,13 @@ from numpy.typing import NDArray
 from quantized.calc.refl_mixture import Mixture, split_mixture, stack_labels
 from quantized.calc.refl_model import (
     ReflParams,
+    has_expr,
     knot_field,
     layer_param_name,
     layer_stack,
     validate_model,
 )
+from quantized.calc.refl_sets import PRIMARY, SetParams, Sets, split_sets
 from quantized.calc.sld import spline_sld
 
 __all__ = ["MAX_KNOTS", "MAX_SLICES", "METHODS", "GradedLayer", "ReflStack", "default_slices",
@@ -86,6 +89,28 @@ class ReflStack:
         self.graded = {g.layer: g for g in graded}
         # A second, non-interfering stack (calc.refl_mixture); None = one stack.
         self.mixture: Mixture | None = None
+        # The other samples of a joint fit (calc.refl_sets); None = one sample. ``sample`` is
+        # the one this stack object builds rows for (see for_sample).
+        self.sets: Sets | None = None
+        self.sample = PRIMARY
+
+    def for_sample(self, sample: str) -> ReflStack:
+        """The same model read through one sample's parameters (``S2.L1.sld`` where given)."""
+        if sample == self.sample:
+            return self
+        if sample != PRIMARY and (self.sets is None or sample not in self.sets.ids):
+            raise ValueError(f"sample {sample} is not part of the model")
+        view = copy.copy(self)
+        view.sample = sample
+        return view
+
+    def for_channel(self, ch: Any) -> ReflStack:
+        """The stack that builds ``ch``'s rows: its sample's."""
+        return self.for_sample(ch.sample)
+
+    def samples(self) -> list[str]:
+        """Every sample the model has: the first, then the others."""
+        return [PRIMARY, *(self.sets.ids if self.sets else [])]
 
     @property
     def n_rows(self) -> int:
@@ -94,6 +119,8 @@ class ReflStack:
 
     def build(self, params: ReflParams, v: NDArray[np.float64], spin: int) -> NDArray[np.float64]:
         """(M, 4) engine rows for one spin state (0 = none, ±1)."""
+        if self.sample != PRIMARY:
+            params = SetParams(params, self.sample)  # type: ignore[assignment]
         base = layer_stack(params, v, self.n_layers, spin)
         if not self.graded:
             return base
@@ -145,6 +172,7 @@ def model_stack(
     """Validate the whole model (``validate_model`` plus the graded layers) and
     return its stack. Raises ``ValueError`` naming the first problem."""
     parameters, mixture = split_mixture(parameters, channels)
+    parameters, sets = split_sets(parameters, channels)
     specs = list(graded or [])
     ids: list[int] = []
     for g in specs:
@@ -165,13 +193,17 @@ def model_stack(
                              f"{kf[0]} graded)")
         knots.setdefault(kf[0], {"sld": [], "isld": []})[kf[2]].append(kf[1])
     n = validate_model(parameters, channels, graded=ids)
+    if sets is not None:
+        sets.validate(parameters, channels, n, ids)
     stack = ReflStack(n, [_graded(g, n, by_name, knots.get(g["layer"], {})) for g in specs])
     stack.mixture = mixture
+    stack.sets = sets
     return stack
 
 
 def _varies(p: dict[str, Any] | None) -> bool:
-    return p is not None and bool(p.get("vary")) and p.get("tie") in (None, "")
+    return (p is not None and bool(p.get("vary")) and p.get("tie") in (None, "")
+            and not has_expr(p))
 
 
 def _graded(g: dict[str, Any], n: int, by_name: dict[str, dict[str, Any]],

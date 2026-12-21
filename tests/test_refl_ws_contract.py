@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from quantized.app import app
 from quantized.calc.reflectivity import parratt_refl
-from quantized.routes.reflectivity_models import NOT_AVAILABLE, ReflFitResponse
+from quantized.routes.reflectivity_models import ReflFitResponse
 
 client = TestClient(app)
 FIX = Path(__file__).parent / "fixtures"
@@ -47,19 +47,6 @@ def test_mock_fit_validates_and_has_two_samples_by_two_spins() -> None:
         ("S1", "+"), ("S1", "-"), ("S2", "+"), ("S2", "-")]
     assert {p.set for p in out.sld_profiles} == {"S1", "S2"}
     assert any(p.derived for p in out.parameters)
-
-
-@pytest.mark.parametrize("route", ["fit", "fit/job", "dream"])
-@pytest.mark.parametrize("edit", ["expr", "stack"])
-def test_expressions_and_stacks_are_refused_for_now(route: str, edit: str) -> None:
-    body = _body()
-    if edit == "expr":
-        body["parameters"][1] = {"name": "L1.sld", "value": 4e-6, "expr": "L1.thickness*2"}
-    else:
-        body["channels"][0]["stack"] = "S2"
-    resp = client.post(f"/api/reflectivity/{route}", json=body)
-    assert resp.status_code == 422
-    assert resp.json()["detail"] == NOT_AVAILABLE
 
 
 def test_bad_stack_name_is_a_schema_error() -> None:

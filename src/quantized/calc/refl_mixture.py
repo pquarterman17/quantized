@@ -33,6 +33,7 @@ first stack only.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -43,6 +44,7 @@ from quantized.calc.refl_model import (
     LAYER_FIELDS,
     ReflChannel,
     ReflParams,
+    has_expr,
     layer_field,
     layer_stack,
     validate_model,
@@ -119,11 +121,14 @@ def split_mixture(
         raise ValueError(f"the second stack needs its share of the area ({MIX_FRACTION})")
     if not second:
         raise ValueError(f"{MIX_FRACTION} is given but there is no second stack (B.L0.sld, ...)")
+    if any(c.get("stack") for c in channels) or any(
+            re.match(r"^S[0-9]+\.", str(p["name"])) for p in parameters):
+        raise ValueError("a mixture of two stacks cannot be combined with several samples")
     f = frac[0]
     value = float(f["value"])
     if not 0.0 <= value <= 1.0:
         raise ValueError(f"{MIX_FRACTION} must lie between 0 and 1")
-    varies = bool(f.get("vary")) and f.get("tie") in (None, "")
+    varies = bool(f.get("vary")) and f.get("tie") in (None, "") and not has_expr(f)
     if varies and not (f.get("min") is not None and f.get("max") is not None
                        and 0.0 <= float(f["min"]) and float(f["max"]) <= 1.0):
         raise ValueError(f"{MIX_FRACTION} needs bounds inside 0 to 1 to vary")
