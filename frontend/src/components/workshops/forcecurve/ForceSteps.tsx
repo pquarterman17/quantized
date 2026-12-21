@@ -7,8 +7,15 @@ import type { ForceState } from "./useForceCurve";
 
 type Opt = { value: string; label: string };
 
+// The label stays in its own column and the controls wrap inside theirs, so a second
+// control (or a narrow window) never drops under the label or off the window.
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", marginTop: 8 }}><span className="qzk-field-lbl" style={{ minWidth: 92 }}>{label}</span>{children}</div>;
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 8 }}>
+      <span className="qzk-field-lbl" style={{ flex: "0 0 92px", paddingTop: 5 }}>{label}</span>
+      <div className="qzk-force-row" style={{ display: "flex", gap: 6, alignItems: "flex-end", flexWrap: "wrap", minWidth: 0, flex: "1 1 0" }}>{children}</div>
+    </div>
+  );
 }
 
 export default function ForceSteps({ g }: { g: ForceState }) {
@@ -25,18 +32,22 @@ export default function ForceSteps({ g }: { g: ForceState }) {
         </Row>
       )}
       <Row label="Z direction">
-        {sel("Z direction", s.zDirection, [{ value: "auto", label: "work it out" }, { value: "toward", label: "Z grows toward the sample" }, { value: "away", label: "Z grows away from the sample" }], (v) => set({ zDirection: v as typeof s.zDirection }))}
+        {sel("Z direction", s.zDirection, [{ value: "auto", label: "work it out" }, { value: "toward", label: "Z grows toward sample" }, { value: "away", label: "Z grows away from sample" }], (v) => set({ zDirection: v as typeof s.zDirection }))}
       </Row>
       <Row label="Baseline">
-        {sel("Baseline", s.baseline, [{ value: "auto", label: "straight line, found automatically" }, { value: "window", label: "straight line on a Z range" }, { value: "off", label: "none (deflection as measured)" }], (v) => set({ baseline: v as typeof s.baseline }))}
-        {s.baseline === "auto" && sel("Baseline wave", s.baselineWave, [{ value: "auto", label: "fit a sine wave when the line fails" }, { value: "off", label: "straight line only" }], (v) => set({ baselineWave: v as typeof s.baselineWave }))}
+        {sel("Baseline", s.baseline, [{ value: "auto", label: "straight line, auto" }, { value: "window", label: "line on a Z range" }, { value: "off", label: "none, as measured" }], (v) => set({ baseline: v as typeof s.baseline }))}
         {s.baseline === "window" && <>
           <NumberField aria-label="Baseline from Z" value={s.baseFrom} width={76} placeholder="Z from" onChange={(v) => set({ baseFrom: v })} />
           <NumberField aria-label="Baseline to Z" value={s.baseTo} width={76} placeholder="Z to" onChange={(v) => set({ baseTo: v })} />
         </>}
       </Row>
+      {s.baseline === "auto" && (
+        <Row label="If the line fails">
+          {sel("Baseline wave", s.baselineWave, [{ value: "auto", label: "fit a sine wave" }, { value: "off", label: "keep the straight line" }], (v) => set({ baselineWave: v as typeof s.baselineWave }))}
+        </Row>
+      )}
       <Row label="Contact point">
-        {sel("Contact method", s.contact, [{ value: "crossing", label: "baseline crossing" }, { value: "line", label: "line through the rise (hard sample)" }, { value: "fit", label: "Hertz or Sneddon fit" }, { value: "typed", label: "typed Z" }], (v) => set({ contact: v as typeof s.contact, ...(v === "fit" && s.model === "none" ? { model: "hertz" as const } : {}) }))}
+        {sel("Contact method", s.contact, [{ value: "crossing", label: "baseline crossing" }, { value: "line", label: "line through the rise" }, { value: "fit", label: "Hertz or Sneddon fit" }, { value: "typed", label: "typed Z" }], (v) => set({ contact: v as typeof s.contact, ...(v === "fit" && s.model === "none" ? { model: "hertz" as const } : {}) }))}
         {s.contact === "typed" && <NumberField aria-label="Contact Z" value={s.contactZ} width={76} placeholder="Z (nm)" onChange={(v) => set({ contactZ: v })} />}
       </Row>
       <Row label="Soft contact">

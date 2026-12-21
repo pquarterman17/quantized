@@ -20,7 +20,7 @@ from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.refl_fit import channel_model
 from quantized.calc.refl_graded import ReflStack
 from quantized.calc.refl_model import ReflChannel, ReflParams
-from quantized.calc.sld import sld_profile
+from quantized.calc.sld import plateau_range, sld_profile
 
 __all__ = ["PERCENTILES", "posterior_bands"]
 
@@ -47,7 +47,11 @@ def posterior_bands(
     models: list[list[NDArray[np.float64]]] = [[] for _ in chans]
     spins = sorted({c.spin for c in chans})
     Profile = tuple[NDArray[np.float64], NDArray[np.float64]]
-    profiles: dict[int, list[Profile]] = {s: [] for s in spins}
+    # One list per (spin, stack): a mixture of two stacks has two profiles per spin, named
+    # stack 1 / stack 2 (the share of the area is the mix.fraction posterior): the first alone
+    # is not the sample.
+    profiles: dict[tuple[int, int], list[Profile]] = {}
+    names: dict[tuple[int, int], str | None] = {}
     for j, x in enumerate(xs):
         if abort_check is not None and abort_check():
             raise DreamCancelled("cancelled while computing the bands")
@@ -57,8 +61,14 @@ def posterior_bands(
         for c, m, acc in zip(chans, masks, models, strict=True):
             acc.append(channel_model(c, params, v, stack, m))
         for s in spins:
-            z, sld = sld_profile(stack.build(params, v, s), n_points=sld_points)
-            profiles[s].append((np.asarray(z, dtype=float), np.asarray(sld, dtype=float)))
+            shown = stack.profiles(params, v, s)
+            # The stacks of a mixture share one depth axis, as in the fit result.
+            z_range = plateau_range([r for _, r in shown]) if len(shown) > 1 else None
+            for k, (name, rows) in enumerate(shown):
+                z, sld = sld_profile(rows, n_points=sld_points, z_range=z_range)
+                profiles.setdefault((s, k), []).append(
+                    (np.asarray(z, dtype=float), np.asarray(sld, dtype=float)))
+                names[(s, k)] = None if name is None else f"stack {k + 1}"
     r_bands = [{
         "label": c.label, "spin": c.spin_label,
         "q": c.q_all[m].tolist(), "r": c.r_all[m].tolist(),
@@ -66,13 +76,14 @@ def posterior_bands(
         **_percentile_rows(np.vstack(acc)),
     } for c, m, acc in zip(chans, masks, models, strict=True)]
     sld_bands = []
-    for s in spins:
-        lo = min(float(z[0]) for z, _ in profiles[s])
-        hi = max(float(z[-1]) for z, _ in profiles[s])
+    for s, k in sorted(profiles):
+        lo = min(float(z[0]) for z, _ in profiles[(s, k)])
+        hi = max(float(z[-1]) for z, _ in profiles[(s, k)])
         grid = np.linspace(lo, hi, sld_points)
         # Outside a draw's own range its profile is flat (ambient / substrate),
         # which is exactly what np.interp's end-value hold gives.
-        on_grid = np.vstack([np.interp(grid, z, sld) for z, sld in profiles[s]])
-        sld_bands.append({"spin": {0: None, 1: "+", -1: "-"}[s], "z": grid.tolist(),
-                          **_percentile_rows(on_grid)})
+        on_grid = np.vstack([np.interp(grid, z, sld) for z, sld in profiles[(s, k)]])
+        sld_bands.append({"spin": {0: None, 1: "+", -1: "-"}[s],
+                          **({"stack": names[(s, k)]} if names[(s, k)] else {}),
+                          "z": grid.tolist(), **_percentile_rows(on_grid)})
     return r_bands, sld_bands

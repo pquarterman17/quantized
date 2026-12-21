@@ -372,11 +372,6 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
     clamp.
     """
     _check_units(req, "run")
-    if any(p.name.startswith("B.") or p.name == "mix.fraction" for p in req.parameters):
-        raise HTTPException(
-            status_code=422,
-            detail="the posterior cannot be sampled for a mixture of two stacks yet; "
-                   "turn the mixture off to estimate uncertainty")
     if not bumps_available():
         raise HTTPException(
             status_code=422,

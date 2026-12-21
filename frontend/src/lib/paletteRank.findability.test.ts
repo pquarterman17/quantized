@@ -24,6 +24,7 @@ const CASES: [string, string, string[]][] = [
   ["parameter vs", "curvefit", []],
   ["tau vs T", "curvefit", []],
   ["batch fit", "curvefit", []],
+  ["pipeline studio", "pipeline", []],
 ];
 
 describe("single-letter terms (UX9-J)", () => {

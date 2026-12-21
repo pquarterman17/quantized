@@ -55,3 +55,10 @@ export function spinRefusal(
   }
   return null;
 }
+
+/** The measured spin-flip curves of a dataset (R+-, R-+, counts +-, or the single `R`
+ *  column of a refl1d .datB/.datC), by column label. They are never fitted, so the fit
+ *  panel names them rather than leaving them out without a word. */
+export function spinFlipCurves(metadata: Record<string, unknown> | undefined, labels: readonly string[]): string[] {
+  return labels.filter((l) => /^(R($|[\s+-])|counts)/.test(l.trim()) && declaredSpin(metadata, l) === "flip");
+}

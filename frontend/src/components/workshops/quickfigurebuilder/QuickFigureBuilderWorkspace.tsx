@@ -30,6 +30,7 @@ import { seriesXKey, usesPerSeriesX } from "../../../lib/quickFigureSeriesX";
 import type { QuickPlotTemplateScope } from "../../../lib/quickPlotTemplates";
 import type { Dataset } from "../../../lib/types";
 import { askParams } from "../../overlays/ParamDialog";
+import HelpButton from "../../primitives/HelpButton";
 import "../../../store/moreActionsReady"; // the Create button reads the result of the commit action on its first click
 import { useApp } from "../../../store/useApp";
 import QuickErrorSuggestions from "./QuickErrorSuggestions";
@@ -155,7 +156,10 @@ function BuilderForDataset({ dataset, seed, close }: { dataset: Dataset; seed: Q
           <p>Choose how this worksheet becomes an editable figure; the source data stays unchanged.</p>
           {windowsMode && <p role="status">Your windows are kept as they were; Cancel brings them back.</p>}
         </div>
-        <button type="button" className="qz-btn" onClick={close}>Cancel</button>
+        <div className="qzk-quick-builder-head-actions">
+          <HelpButton topic="Quick Figure Builder" label="Quick Figure Builder" />
+          <button type="button" className="qz-btn" onClick={close}>Cancel</button>
+        </div>
       </header>
 
       <div className="qzk-quick-builder-grid">
