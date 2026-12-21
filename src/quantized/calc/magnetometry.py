@@ -352,7 +352,7 @@ def hysteresis_analysis(
         mr[1] = _interp_crossing(desc_m, desc_h, 0.0)
         if math.isnan(mr[1]):
             warnings.append("No H=0 crossing on descending branch")
-    mr_mean, v_shift = _size_and_shift(mr, warnings, "Mr")
+    mr_mean, v_shift = _size_and_shift(mr, warnings, "Mr", _MR_BRANCHES)
 
     hmax = float(np.max(np.abs(hv)))
     sat_thresh = saturation_fraction * hmax
@@ -365,7 +365,7 @@ def hysteresis_analysis(
         lo = asc_h < -sat_thresh
         if int(lo.sum()) >= 3:
             ms[1] = float(np.mean(asc_m[lo]))
-    ms_mean, ms_mid = _size_and_shift(ms, warnings, "Ms")
+    ms_mean, ms_mid = _size_and_shift(ms, warnings, "Ms", _MS_BRANCHES)
     if not math.isfinite(v_shift):
         v_shift = ms_mid
 
@@ -396,7 +396,11 @@ def hysteresis_analysis(
             )
     else:
         squareness = float("nan")
-        why = "no H=0 crossing (Mr)" if not math.isfinite(mr_mean) else "no saturation (Ms)"
+        which, vals = ("Mr", mr) if not math.isfinite(mr_mean) else ("Ms", ms)
+        if int(np.isfinite(vals).sum()) == 1:  # one branch read: its own warning names it
+            why = f"{which} is not known from both branches"
+        else:
+            why = "no H=0 crossing (Mr)" if which == "Mr" else "no saturation (Ms)"
         warnings.append(f"Squareness undefined: {why}")
 
     sfd = {"peakH": float("nan"), "peakdMdH": float("nan"), "fwhm": float("nan")}
@@ -459,16 +463,34 @@ def hysteresis_analysis(
     }
 
 
-def _size_and_shift(v: NDArray[np.float64], warnings: list[str], name: str) -> tuple[float, float]:
-    """Half the distance of the two branch values and their midpoint (NaN midpoint on one side)."""
+#: The branch each of the two values of Mr and of Ms is read on, in the order of the arrays.
+_MR_BRANCHES = ("ascending branch", "descending branch")
+_MS_BRANCHES = ("descending branch at positive field", "ascending branch at negative field")
+
+
+def _size_and_shift(
+    v: NDArray[np.float64], warnings: list[str], name: str, branches: tuple[str, str]
+) -> tuple[float, float]:
+    """Half the distance of the two branch values and their midpoint.
+
+    With one branch only the value is NOT passed on as the loop's: a vertical offset of the
+    moment (sample holder, background) adds to it as much as the quantity itself, and only
+    the two branches together separate them (half the distance keeps ``M``, the midpoint is
+    the offset). So both numbers are NaN, and the one value that exists is named, with its
+    branch, in the warning. ``branches`` names the branch of ``v[0]`` and ``v[1]``.
+    """
     half, mid = half_and_mid(float(v[0]), float(v[1]))
     if math.isfinite(half):
         return half, mid
-    one = v[np.isfinite(v)]
+    one = np.flatnonzero(np.isfinite(v))
     if one.size == 0:
         return float("nan"), float("nan")
-    warnings.append(f"{name} is read on one side only: it cannot be told from a vertical shift.")
-    return float(abs(one[0])), float("nan")
+    k = int(one[0])
+    warnings.append(
+        f"{name} is known from the {branches[k]} only ({float(v[k]):.4g} as read). Without the "
+        f"other one an offset of the moment cannot be told from {name}, so none is reported."
+    )
+    return float("nan"), float("nan")
 
 
 def smooth_data_savgol(m: NDArray[np.float64], window: int) -> NDArray[np.float64]:

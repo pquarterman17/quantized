@@ -48,13 +48,13 @@ export function fitStatsLabels(spec: Pick<FitSpec, "statsVersion" | "weight">): 
       legacy: false,
       method: "Current (v2)",
       errors: "Covariance (JᵀWJ)⁻¹ · s²",
-      rmse: "RMSE (y units)",
+      rmse: "RMSE (divided by N, y units)",
     };
   }
   return {
     legacy: true,
     method: "Legacy (v1, before 2026-11)",
     errors: "Hessian of the weighted SSR",
-    rmse: spec.weight && spec.weight.mode !== "none" ? "RMSE (weighted, unitless)" : "RMSE (y units)",
+    rmse: spec.weight && spec.weight.mode !== "none" ? "RMSE (weighted, unitless)" : "RMSE (divided by N, y units)",
   };
 }

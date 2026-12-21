@@ -98,6 +98,7 @@ export interface SavedChannelCurve {
 /** One SLD profile as stored, `total` as above. */
 export interface SavedSldProfile {
   spin: "+" | "-" | null;
+  stack?: string;
   z: number[];
   sld: (number | null)[];
   total: number;
@@ -126,7 +127,8 @@ export interface ReflFitRecord {
     graded?: GradedFitSpec[];
   };
   /** The layer model the parameter NAMES refer to (the Apply guard's basis). */
-  model: { layers: ModelLayer[]; radiation: Radiation };
+  /** `mixture`: the second stack and its starting share, when the fit was a mixture of two stacks (absent on older records). */
+  model: { layers: ModelLayer[]; radiation: Radiation; mixture?: { layers: ModelLayer[]; fraction: number } };
   result: SavedFitResult;
   /** Absent on a record written before P2.2 slice 3's follow-up. */
   curves?: SavedCurves;
@@ -330,12 +332,25 @@ function decodeCurves(v: unknown): SavedCurves | undefined {
       }),
       sld: list(v.sld, (p) => {
         if (!isObj(p)) throw new Bad("sld");
-        const out = { spin: spinOf(p.spin), z: nums(p.z), sld: gappy(p.sld), total: num(p.total) ?? 0 };
+        const out = { spin: spinOf(p.spin), ...(str(p.stack) ? { stack: str(p.stack) as string } : {}), z: nums(p.z), sld: gappy(p.sld), total: num(p.total) ?? 0 };
         return sized(out, [out.z.length, out.sld.length]);
       }),
     };
   } catch (e) {
     if (e instanceof Bad) return undefined;
+    throw e;
+  }
+}
+
+/** The stored second stack, or nothing (an older record, or one whose second stack is unreadable). */
+function decodeMixture(v: unknown): { mixture?: { layers: ModelLayer[]; fraction: number } } {
+  if (!isObj(v)) return {};
+  try {
+    const layers = list(v.layers, decodeLayer);
+    const fraction = num(v.fraction);
+    return layers.length >= 2 && fraction !== undefined && fraction >= 0 && fraction <= 1 ? { mixture: { layers, fraction } } : {};
+  } catch (e) {
+    if (e instanceof Bad) return {};
     throw e;
   }
 }
@@ -369,7 +384,7 @@ export function decodeRecord(v: unknown): ReflFitRecord | null {
         weighting: oneOf<Weighting>(req.weighting, ["dr", "log"]),
         ...(req.graded !== undefined ? { graded: list(req.graded, decodeGradedSpec) } : {}),
       },
-      model: { layers, radiation: oneOf<Radiation>(model.radiation, ["xray", "neutron"]) },
+      model: { layers, radiation: oneOf<Radiation>(model.radiation, ["xray", "neutron"]), ...decodeMixture(model.mixture) },
       result: decodeResult(v.result),
     };
   } catch (e) {

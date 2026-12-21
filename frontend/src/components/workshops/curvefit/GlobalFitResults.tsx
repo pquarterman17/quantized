@@ -55,7 +55,7 @@ export default function GlobalFitResults({ s }: { s: GlobalFitState }) {
             <th>series</th>
             {fit.datasetModels && <th>model</th>}
             <th>R²</th>
-            <th title="Unweighted root-mean-square residual, in the units of y">RMSE (y units)</th>
+            <th title="Unweighted root-mean-square residual, in the units of y">RMSE (divided by N, y units)</th>
             <th />
           </tr>
         </thead>

@@ -84,7 +84,7 @@ describe("Hysteresis By", () => {
     const results = useApp.getState().analysisResults;
     expect(results).toHaveLength(1);
     expect(results[0]!.parameters).toMatchObject({ toolId: "hysteresis", byColumn: "Sweep", hUnit: "Oe", mUnit: "emu" });
-    expect(results[0]!.tables![0]!.rows[0]!.slice(0, 6)).toEqual(["0", "Completed", 30, 721.3, null, "Oe"]);
+    expect(results[0]!.tables![0]!.rows[0]!.slice(0, 7)).toEqual(["0", "Completed", 30, 721.3, null, null, "Oe"]);
     expect(snapshotResultState(results[0]!, useApp.getState().datasets)).toBe("current");
     await waitFor(() => expect(save).toBeDisabled());
     useApp.getState().undo();

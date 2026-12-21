@@ -66,7 +66,7 @@ function rowsOf(i: ReportSheetInput): Row[] {
   const s = rep.stats;
   for (const [item, v] of [
     ["Number of points", s.n], ["Degrees of freedom", s.dof], ["Residual sum of squares", s.rss], ["Reduced χ²", s.reducedChiSq],
-    ["R² (COD)", s.R2], ["Adj. R²", s.adjR2], ["Root-MSE (SD)", s.rootMSE],
+    ["R² (COD)", s.R2], ["Adj. R²", s.adjR2], ["Root-MSE (divided by degrees of freedom)", s.rootMSE],
   ] as const) rows.push({ section: i.weighted ? "Statistics (weighted)" : "Statistics", item, nums: [num(v)] });
   for (const a of rep.anova) {
     for (const [what, v] of [["DF", a.df], ["Sum of Squares", a.ss], ["Mean Square", a.ms], ["F Value", a.f], ["Prob>F", a.prob]] as const) {

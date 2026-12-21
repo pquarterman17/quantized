@@ -104,7 +104,10 @@ export interface ReflFitResult {
   n_evaluations: number;
   weighting: "dr" | "log";
   curves: ReflFitCurve[];
-  sld_profiles: { spin: "+" | "-" | null; z: number[]; sld: (number | null)[] }[];
+  /** `stack` names the stack and its share of the area in a mixture of two stacks. */
+  sld_profiles: { spin: "+" | "-" | null; stack?: string; z: number[]; sld: (number | null)[] }[];
+  /** Present when the fit was a mixture of two stacks (calc/refl_mixture.py). */
+  mixture?: { fraction: number; stderr: number | null; stacks: [string, string] };
   warnings: string[];
   /** Does the model describe the data (calc/refl_fit_verdict.py)? `success`
    *  only says the optimiser stopped normally. Absent on a fit saved before it existed. */

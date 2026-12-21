@@ -19214,6 +19214,8 @@ export interface components {
             result?: {
                 [key: string]: unknown;
             } | null;
+            /** Rows */
+            rows?: unknown[][] | null;
             /**
              * Source Refs
              * @default []
