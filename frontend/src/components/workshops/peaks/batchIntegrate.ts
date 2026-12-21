@@ -27,9 +27,8 @@ import type { IntegrateBatchRequest, IntegrateBatchResponse } from "../../../lib
 import { parseQuantity } from "../../../lib/metadataCleanup";
 import { metaValue, pathLabel, type MetaPath } from "../../../lib/metadataKeys";
 import type { InputX } from "../../../lib/resultInputsRecord";
-import { sliceDataStruct } from "../../../lib/datasetsplit";
-import { measuredViewPositions } from "../../../lib/measuredRows";
-import { analysisData, analysisRowIds, excludedSet, filteredOutSet } from "../../../lib/rowstate";
+import { measuredCut } from "../../../lib/measuredCut";
+import { analysisData, excludedSet, filteredOutSet } from "../../../lib/rowstate";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { csvTextCell } from "../../../lib/csvCell";
 import { wholeSheetRowsRefusal } from "../../../lib/curveRowsGate";
@@ -73,9 +72,8 @@ export function seriesFor(ds: Dataset, ch: IntegrateChannels, matchBy: MatchBy =
   const { yi } = bound;
   const limited = wholeSheetRowsRefusal(ds.id, yi, ds.data.time.length); // the plot's own limited curve (lib/curveRows.ts)
   if (limited) throw new Error(limited);
-  const measured = measuredViewPositions(ds.data, analysisRowIds(ds), [bound.xi, yi]); // a SIMS element: its own measured rows only
-  if (measured.refusal) throw new Error(measured.refusal);
-  const read = measured.positions ? sliceDataStruct(data, measured.positions) : data;
+  const measured = measuredCut(ds, data, [bound.xi, yi]); // a SIMS element: its own measured rows only
+  const read = measured.data;
   let x = read.time;
   if (bound.xi !== null) {
     const xi = bound.xi;

@@ -32,9 +32,8 @@ import type { PeakBatchItem } from "../../../lib/api/peakBatch";
 import { errorRoleViewDefaults } from "../../../lib/errorbars";
 import { cutRange, subtractBaseline, type PeakRecipe } from "../../../lib/peakwizard";
 import type { InputX } from "../../../lib/resultInputsRecord";
-import { sliceDataStruct } from "../../../lib/datasetsplit";
-import { measuredViewPositions } from "../../../lib/measuredRows";
-import { analysisData, analysisRowIds } from "../../../lib/rowstate";
+import { measuredCut } from "../../../lib/measuredCut";
+import { analysisData } from "../../../lib/rowstate";
 import { recipeSubsetBatchBlock, recipeWindow } from "../../../lib/peakRecipeRange";
 import type { Dataset } from "../../../lib/types";
 import { segmentYErr } from "./modelFitWeights";
@@ -160,9 +159,8 @@ export function batchSegment(ds: Dataset, ch: BatchChannels, range: PeakRecipe["
   const { yi } = bound;
   const limited = wholeSheetRowsRefusal(ds.id, yi, ds.data.time.length); // the plot's own limited curve (lib/curveRows.ts)
   if (limited) throw new Error(limited);
-  const measured = measuredViewPositions(ds.data, analysisRowIds(ds), [bound.xi, yi]); // a SIMS element: its own measured rows only
-  if (measured.refusal) throw new Error(measured.refusal);
-  const read = measured.positions ? sliceDataStruct(data, measured.positions) : data;
+  const measured = measuredCut(ds, data, [bound.xi, yi]); // a SIMS element: its own measured rows only
+  const read = measured.data;
   let x = read.time;
   if (bound.xi !== null) {
     const xi = bound.xi;

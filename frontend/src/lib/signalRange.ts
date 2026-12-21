@@ -18,7 +18,7 @@ import { fitRangeRecord, fitRangeRefusal, fitRangeSet } from "./analysisRangeRul
 import { ROWS_MOVED_REASON, recordedRowsMoved } from "./recordedRangeShift";
 import { sliceDataStruct } from "./datasetsplit";
 import { analysisSubsetRows, placeOnSourceRows } from "./rangeColumnWrite";
-import { wholeColumnsRefusal } from "./measuredRows";
+import { wholeColumnsRefusal } from "./measuredCut";
 import { analysisView } from "./rowstate";
 import type { DataStruct, Dataset } from "./types";
 

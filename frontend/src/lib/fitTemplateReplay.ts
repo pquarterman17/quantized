@@ -22,7 +22,7 @@ import { boundsForWire } from "./fitBoundsWire";
 import type { FitTemplateSettings } from "./fitTemplates";
 import { dyForFit, weightRequestFields } from "./fitweights";
 import { fitRangeRefusal } from "./analysisRangeRule";
-import { measuredViewPositions } from "./measuredRows";
+import { measuredViewPositions } from "./measuredCut";
 import { analysisData, analysisView } from "./rowstate";
 import type { Dataset, FitWeighting } from "./types";
 

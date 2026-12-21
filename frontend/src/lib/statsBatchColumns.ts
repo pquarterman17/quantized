@@ -7,7 +7,7 @@
 // columns of that name, is an error row for that worksheet, never a guess by
 // position. Index -1 is the worksheet's X / time axis (its `x_column_name`).
 
-import { wholeColumnsRefusal } from "./measuredRows";
+import { wholeColumnsRefusal } from "./measuredCut";
 import { analysisData } from "./rowstate";
 import type { Dataset, DataStruct } from "./types";
 

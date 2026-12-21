@@ -10,7 +10,7 @@ import { batchSegment } from "../components/workshops/peakwizard/peakBatchPrep";
 import { seriesFor } from "../components/workshops/peaks/batchIntegrate";
 import { memberData } from "../components/workshops/curvefit/globalFitData";
 import { peakInputs } from "../components/workshops/peaks/peakInputs";
-import { measuredViewPositions, wholeColumnsRefusal } from "./measuredRows";
+import { measuredViewPositions, wholeColumnsRefusal } from "./measuredCut";
 import { rangedInput } from "./signalRange";
 import { statsBatchData } from "./statsBatchColumns";
 import type { Dataset } from "./types";
@@ -91,9 +91,9 @@ describe("the measured-rows rule holds under every row policy", () => {
 
 describe("a tool that reads whole columns refuses a SIMS element, in one sentence", () => {
   it("Signal Processing's input, Resample and the batch columns", () => {
-    expect(() => rangedInput(sims(), undefined, 2)).toThrow(/N, O were measured at depths of their own/);
-    expect(() => rangedInput(sims(), undefined, 2, "signal range", [0])).toThrow(/N was measured at depths of its own/);
-    expect(() => statsBatchData(sims())).toThrow(/profile: N, O were measured/);
+    expect(() => rangedInput(sims(), undefined, 2)).toThrow(/N, O: measured at depths of its own/);
+    expect(() => rangedInput(sims(), undefined, 2, "signal range", [0])).toThrow(/N: measured at depths of its own/);
+    expect(() => statsBatchData(sims())).toThrow(/profile: N, O: measured/);
     expect(wholeColumnsRefusal(sims().data, [])).toBeNull();
   });
 });

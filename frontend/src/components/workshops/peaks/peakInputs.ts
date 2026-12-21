@@ -8,8 +8,7 @@ import { resolveFitInputs } from "../../../lib/fitselection";
 import { dropGapRows } from "../../../lib/api/finitePairs";
 import { fullPlottedX } from "../../../lib/fitselectionActions";
 import { curveX } from "../../../lib/perSeriesX";
-import { sliceDataStruct } from "../../../lib/datasetsplit";
-import { measuredViewPositions } from "../../../lib/measuredRows";
+import { measuredCut } from "../../../lib/measuredCut";
 import { activeRowIndices, analysisData, droppedRows } from "../../../lib/rowstate";
 import type { Dataset, OverlayBinding } from "../../../lib/types";
 import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
@@ -143,15 +142,15 @@ export function peakInputs(
     return { x: [], y: [], fullX, xKeyUsed: null, yKeyUsed: null, fallback: true, gapCount: 0, sourceCount: 0 };
   }
   const xUsed = own[ch] ?? null; // its own X (nearest preceding X column), else time
-  const view = analysisData(ds) ?? ds.data;
   const viewRows = activeRowIndices(ds.data.time.length, droppedRows(ds));
-  // A SIMS element is read through its own measured rows, never the rows filled between them (lib/measuredRows).
-  const own_ = measuredViewPositions(ds.data, viewRows, [xUsed, ch]);
-  if (own_.refusal) {
-    return { x: [], y: [], fullX, xKeyUsed: null, yKeyUsed: null, gapCount: 0, sourceCount: 0, refusal: own_.refusal };
+  let cut: ReturnType<typeof measuredCut>;
+  try {
+    cut = measuredCut(ds, analysisData(ds) ?? ds.data, [xUsed, ch]); // a SIMS element: its own measured rows only
+  } catch (e) {
+    return { x: [], y: [], fullX, xKeyUsed: null, yKeyUsed: null, gapCount: 0, sourceCount: 0, refusal: (e as Error).message };
   }
-  const d = own_.positions ? sliceDataStruct(view, own_.positions) : view;
-  const baseRows = own_.positions ? own_.positions.map((i) => viewRows[i]!) : undefined;
+  const d = cut.data;
+  const baseRows = cut.positions ? cut.positions.map((i) => viewRows[i]!) : undefined;
   const pairs = dropGapRows(xUsed === null ? d.time : d.values.map((row) => row[xUsed]), d.values.map((row) => row[ch]));
   return {
     x: pairs.x,
