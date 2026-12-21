@@ -186,6 +186,8 @@ def fit(req: FitRequest, response: Response) -> dict[str, Any]:
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     out = fit_response(result, (x, y), weights, req.return_residuals, req.display_points)
+    # What each value in `params` is called.
+    out["paramNames"] = list(FIT_MODELS[req.model]["paramNames"])
     out["statsVersion"] = req.stats_version
     out.update(smearing_fields(req.model, smear))  # a small-angle fit says if it was smeared
     return out
