@@ -28005,6 +28005,21 @@
             ],
             "title": "Result"
           },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {},
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
           "source_refs": {
             "default": [],
             "items": {

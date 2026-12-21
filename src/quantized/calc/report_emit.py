@@ -32,6 +32,7 @@ __all__ = [
     "from_integrate",
     "from_refl_fit",
     "from_stats_table",
+    "from_table",
 ]
 
 
@@ -302,6 +303,34 @@ def from_stats_table(
     )
 
 
+def from_table(
+    columns: Sequence[str],
+    rows: Sequence[Sequence[Any]],
+    *,
+    title: str,
+    section_title: str = "Results",
+    caption: str | None = None,
+    source_refs: Sequence[Mapping[str, Any]] | None = None,
+) -> ReportSheet:
+    """Build a report from a header row and rows of cells, exactly as given.
+
+    The records path (:func:`from_stats_table`) keys every cell by its column
+    name, so two columns with the same heading (or two blank ones) collapse
+    into one and the second repeats the first's value. A saved result table
+    can have such headings; this path keeps every cell where it was.
+    """
+    if not columns:
+        raise ValueError("from_table needs at least one column")
+    if not rows:
+        raise ValueError("from_table needs at least one row")
+    headers = [_STATS_COLUMNS.get(str(c), str(c)) if str(c) else "row" for c in columns]
+    return ReportSheet(
+        title=title,
+        sections=(section(section_title, [table_block(headers, rows, caption=caption)]),),
+        source_refs=tuple(dict(r) for r in (source_refs or ())),
+    )
+
+
 def from_anova(
     result: Mapping[str, Any],
     *,
@@ -325,11 +354,20 @@ def from_integrate(
     title: str = "Peak integration",
     source_refs: Sequence[Mapping[str, Any]] | None = None,
 ) -> ReportSheet:
-    """Build a report from a ``calc.peak_integrate.integrate_peaks`` result."""
+    """Build a report from a ``calc.peak_integrate.integrate_peaks`` result.
+
+    Optional ``xUnit`` / ``yUnit`` in ``result`` head the columns with the
+    integrated axes' units (area is x times y), as the peak-fit tables do.
+    """
     peaks = list(result.get("peaks", []))
     if not peaks:
         raise ValueError("from_integrate needs a result with peaks")
-    cols = ["Region", "Area", "% area", "Centroid", "Height", "Position", "FWHM"]
+    xu = str(result.get("xUnit") or "").strip()
+    yu = str(result.get("yUnit") or "").strip()
+    unit = {"Region": xu, "Centroid": xu, "Position": xu, "FWHM": xu, "Height": yu,
+            "Area": f"{xu}·{yu}" if xu and yu else ""}
+    base = ["Region", "Area", "% area", "Centroid", "Height", "Position", "FWHM"]
+    cols = [f"{c} ({unit[c]})" if unit.get(c) else c for c in base]
     rows = []
     for i, pk in enumerate(peaks, start=1):
         region = pk.get("region")
@@ -339,9 +377,13 @@ def from_integrate(
             pk.get("height"), pk.get("position"), pk.get("fwhm"),
         ])
     caption = f"{len(peaks)} region(s), {result.get('baseline')} baseline"
+    total = _finite(result.get("total_area"))
+    total_text = _NONE if total is None else format(total, ".6g")
+    if unit["Area"]:
+        total_text += f" {unit['Area']}"
     blocks = [
         table_block(cols, rows, caption=caption),
-        text_block(f"Total net area: {result.get('total_area')}"),
+        text_block(f"Total net area: {total_text}"),
     ]
     return ReportSheet(
         title=title,
@@ -367,7 +409,7 @@ def from_batch_integrate(
         raise ValueError("from_batch_integrate needs results and regions")
     area_m = result.get("area_matrix", [])
     region_cols = [f"{r[0]:g}–{r[1]:g}" for r in regions]
-    header = ["Spectrum", *(["Shift"] if result.get("aligned") else []), *region_cols]
+    header = ["Spectrum", *(["Shift (samples)"] if result.get("aligned") else []), *region_cols]
     rows = []
     for i, row in enumerate(results):
         cells: list[Any] = [row.get("label", i)]
@@ -379,8 +421,14 @@ def from_batch_integrate(
     caption = f"{len(results)} spectra × {len(regions)} region(s)"
     if n_failed:
         caption += f" ({n_failed} failed)"
+    # A spectrum that failed shows blank areas; say why, or the blanks read as zero-width peaks.
+    blocks = [table_block(header, rows, caption=caption)]
+    blocks.extend(
+        text_block(f"Spectrum {row.get('label', i)}: {row['error']}")
+        for i, row in enumerate(results) if row.get("error")
+    )
     return ReportSheet(
         title=title,
-        sections=(section("Area trends", [table_block(header, rows, caption=caption)]),),
+        sections=(section("Area trends", blocks),),
         source_refs=tuple(dict(r) for r in (source_refs or ())),
     )

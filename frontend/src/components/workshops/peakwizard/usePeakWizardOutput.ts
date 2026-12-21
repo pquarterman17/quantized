@@ -112,7 +112,7 @@ export function usePeakWizardOutput(inp: Inputs) {
       if (report.mode === "integrate" && integrateResult) {
         const { report: sheet } = await reportEmit({
           kind: "integrate",
-          result: integrateResult as unknown as Record<string, unknown>,
+          result: { ...(integrateResult as unknown as Record<string, unknown>), ...units },
           title: `Peak integration — ${active.name}`,
           source_refs: refs,
         });
