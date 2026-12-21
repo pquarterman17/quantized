@@ -449,9 +449,9 @@ test("an import toast never covers the plot stage", async ({ page }) => {
       rectOf(page.locator(".qzk-toaster")),
     ]);
     expect(overlaps(t, s), `toast covers the plot stage at ${where}`).toBe(false);
-    // A collapsed panel gives its width to the stage (both at once, too).
-    if (c.lc) expect(s.left, `library still open at ${where}`).toBeLessThanOrEqual(1);
-    if (c.rc) expect(s.right, `inspector still open at ${where}`).toBeGreaterThanOrEqual(c.size.width - 1);
+    // A collapsed panel gives its width to the stage, all but its 36 px icon strip (both at once, too).
+    if (c.lc) expect(s.left, `library still open at ${where}`).toBeLessThanOrEqual(37);
+    if (c.rc) expect(s.right, `inspector still open at ${where}`).toBeGreaterThanOrEqual(c.size.width - 37);
     // Inside the window AND the stack's own box (a full chip row clips at its edge).
     const inside = t.left >= Math.max(0, box.left - 0.5) && t.right <= Math.min(c.size.width, box.right + 0.5);
     expect(inside && t.top >= 0 && t.bottom <= c.size.height, `newest toast clipped at ${where}`).toBe(true);
