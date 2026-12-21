@@ -72,6 +72,10 @@ export interface ReflFitParamResult {
    *  degenerate with others): no error is reported and the other errors were computed with it
    *  held (calc/refl_errors.py). Absent in fits saved before this field existed. */
   not_determined?: boolean;
+  /** Set by an expression (a derived value): it has no error bar of its own. Absent when the fit used none. */
+  derived?: boolean | null;
+  /** The expression a derived value was set to. */
+  expr?: string | null;
 }
 
 /** One channel's fitted points — only the points the fit used, in row order. */
@@ -83,6 +87,11 @@ export interface ReflFitCurve {
   dr: number[] | null;
   model: (number | null)[];
   residual: (number | null)[];
+  /** The sample whose stack this curve was fitted against ("S1".."S8"); absent on older fits. */
+  set?: string | null;
+  /** This curve's own chi-squared (dr weighting only) and point count; absent on older fits. */
+  chi2?: number | null;
+  n_points?: number | null;
 }
 
 /** The fit response. The route's OpenAPI response is an untyped dict, so this
@@ -105,7 +114,7 @@ export interface ReflFitResult {
   weighting: "dr" | "log";
   curves: ReflFitCurve[];
   /** `stack` names the stack and its share of the area in a mixture of two stacks. */
-  sld_profiles: { spin: "+" | "-" | null; stack?: string; z: number[]; sld: (number | null)[] }[];
+  sld_profiles: { spin: "+" | "-" | null; stack?: string; set?: string | null; z: number[]; sld: (number | null)[] }[];
   /** Present when the fit was a mixture of two stacks (calc/refl_mixture.py). */
   mixture?: { fraction: number; stderr: number | null; stacks: [string, string] };
   warnings: string[];
@@ -248,7 +257,7 @@ export interface ReflPosteriorResult {
   /** R(Q) percentiles per channel, on the fitted points. */
   r_bands: ({ label: string; spin: "+" | "-" | null; q: number[]; r: number[]; dr: number[] | null } & Percentiles)[];
   /** SLD(z) percentiles per spin state (and per stack of a mixture), on one z grid. */
-  sld_bands: ({ spin: "+" | "-" | null; stack?: string; z: number[] } & Percentiles)[];
+  sld_bands: ({ spin: "+" | "-" | null; stack?: string; set?: string | null; z: number[] } & Percentiles)[];
   warnings: string[];
 }
 

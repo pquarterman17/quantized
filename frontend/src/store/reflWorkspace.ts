@@ -8,14 +8,17 @@
 // Selectors must return stored references, never fresh objects.
 
 import { create } from "zustand";
-import type {
-  LayerField,
-  SampleId,
-  WsConstraint,
-  WsLayer,
-  WsModel,
-  WsParam,
-} from "../lib/reflWsModel";
+import type { LayerField, Radiation, SampleId, WsConstraint, WsData, WsModel, WsParam } from "../lib/reflWsModel";
+import {
+  appendSample,
+  clearSampleOverride,
+  deleteLayer,
+  dropSample,
+  insertLayer,
+  patchLayerParam,
+  renameLayer,
+  reorderLayer,
+} from "../lib/reflWsLayerOps";
 
 export const MAX_SAMPLES = 8;
 
@@ -38,26 +41,15 @@ interface ReflWorkspaceState {
   /** Add, or replace by `id`, a constraint. */
   setConstraint: (constraint: WsConstraint) => void;
   removeConstraint: (id: string) => void;
+  /** Make a sample's cell follow the primary again. */
+  clearOverride: (layerId: string, field: LayerField, sample: SampleId) => void;
+  renameLayer: (id: string, name: string) => void;
+  setGlobal: (field: "scale" | "background", patch: Partial<WsParam>) => void;
+  setRadiation: (radiation: Radiation) => void;
+  /** Replace the bound data sets (each names the sample it is fitted against). */
+  setData: (data: WsData[]) => void;
   selectLayer: (id: string | null) => void;
   selectSample: (id: SampleId) => void;
-}
-
-const same = (a: WsParam, b: WsParam): boolean =>
-  a.value === b.value && a.vary === b.vary && a.min === b.min && a.max === b.max;
-
-function nextLayerId(layers: WsLayer[]): string {
-  let n = layers.length;
-  const used = new Set(layers.map((l) => l.id));
-  while (used.has(`layer-${n}`)) n++;
-  return `layer-${n}`;
-}
-
-function nextSampleId(ids: SampleId[]): SampleId | null {
-  for (let k = 2; k <= MAX_SAMPLES; k++) {
-    const id = `S${k}` as SampleId;
-    if (!ids.includes(id)) return id;
-  }
-  return null;
 }
 
 export const useReflWorkspace = create<ReflWorkspaceState>((set, get) => {
@@ -80,90 +72,55 @@ export const useReflWorkspace = create<ReflWorkspaceState>((set, get) => {
       set({ model, selectedLayerId: null, selectedSample: "S1" });
     },
 
-    updateLayerParam: (layerId, field, patch, sample = "S1") =>
+    updateLayerParam: (layerId, field, patch, sample = "S1") => change((m) => patchLayerParam(m, layerId, field, patch, sample)),
+
+    clearOverride: (layerId, field, sample) => change((m) => clearSampleOverride(m, layerId, field, sample)),
+
+    renameLayer: (id, name) => change((m) => renameLayer(m, id, name)),
+
+    setGlobal: (field, patch) =>
       change((m) => {
-        const at = m.layers.findIndex((l) => l.id === layerId);
-        if (at < 0) return m;
-        const layer = m.layers[at];
-        const current = sample === "S1" ? layer[field] : (layer.perSample[sample]?.[field] ?? layer[field]);
-        const merged: WsParam = { ...current, ...patch };
-        if (same(current, merged) && (sample === "S1" || layer.perSample[sample]?.[field])) return m;
-        const updated: WsLayer =
-          sample === "S1"
-            ? { ...layer, [field]: merged }
-            : { ...layer, perSample: { ...layer.perSample, [sample]: { ...layer.perSample[sample], [field]: merged } } };
-        return { ...m, layers: m.layers.map((l, i) => (i === at ? updated : l)) };
+        const cur = m.globals[field];
+        const next = { ...cur, ...patch };
+        if (next.value === cur.value && next.vary === cur.vary && next.min === cur.min && next.max === cur.max) return m;
+        return { ...m, globals: { ...m.globals, [field]: next } };
       }),
 
-    addLayer: (afterId) =>
-      change(
-        (m) => {
-          const at = m.layers.findIndex((l) => l.id === afterId);
-          if (at < 0) return m;
-          const index = Math.min(at + 1, m.layers.length - 1); // never after the substrate
-          const template = m.layers[Math.max(1, Math.min(at, m.layers.length - 2))];
-          const fresh: WsLayer = {
-            ...template,
-            id: nextLayerId(m.layers),
-            name: "New layer",
-            perSample: {},
-            graded: undefined,
-          };
-          const layers = [...m.layers.slice(0, index), fresh, ...m.layers.slice(index)];
-          return { ...m, layers };
-        },
-        (next) => ({ selectedLayerId: next.layers.find((l) => !get().model?.layers.some((o) => o.id === l.id))?.id ?? null }),
-      ),
+    setRadiation: (radiation) => change((m) => (m.radiation === radiation ? m : { ...m, radiation })),
+
+    setData: (data) => change((m) => (data === m.data ? m : { ...m, data })),
+
+    addLayer: (afterId) => {
+      let added: string | null = null;
+      change((m) => {
+        const r = insertLayer(m, afterId);
+        added = r?.id ?? null;
+        return r?.model ?? m;
+      });
+      if (added) set({ selectedLayerId: added });
+    },
 
     removeLayer: (id) =>
       change(
-        (m) => {
-          const at = m.layers.findIndex((l) => l.id === id);
-          if (at <= 0 || at >= m.layers.length - 1) return m;
-          return { ...m, layers: m.layers.filter((_, i) => i !== at) };
-        },
+        (m) => deleteLayer(m, id),
         () => (get().selectedLayerId === id ? { selectedLayerId: null } : {}),
       ),
 
-    moveLayer: (id, toIndex) =>
-      change((m) => {
-        const from = m.layers.findIndex((l) => l.id === id);
-        if (from <= 0 || from >= m.layers.length - 1) return m;
-        const to = Math.max(1, Math.min(m.layers.length - 2, Math.trunc(toIndex)));
-        if (to === from) return m;
-        const layers = [...m.layers];
-        const [row] = layers.splice(from, 1);
-        layers.splice(to, 0, row);
-        return { ...m, layers };
-      }),
+    moveLayer: (id, toIndex) => change((m) => reorderLayer(m, id, toIndex)),
 
-    addSample: () =>
-      change(
-        (m) => {
-          const id = nextSampleId(m.samples.map((s) => s.id));
-          if (!id) return m;
-          return { ...m, samples: [...m.samples, { id, label: `Sample ${id.slice(1)}` }] };
-        },
-        (next) => ({ selectedSample: next.samples[next.samples.length - 1].id }),
-      ),
+    addSample: () => {
+      let added: SampleId | null = null;
+      change((m) => {
+        const r = appendSample(m);
+        added = r?.id ?? null;
+        return r?.model ?? m;
+      });
+      if (added) set({ selectedSample: added });
+    },
 
     removeSample: (id) =>
       change(
-        (m) => {
-          if (id === "S1" || !m.samples.some((s) => s.id === id)) return m;
-          const strip = (l: WsLayer): WsLayer => {
-            if (!(id in l.perSample)) return l;
-            const { [id]: _gone, ...rest } = l.perSample;
-            return { ...l, perSample: rest };
-          };
-          return {
-            ...m,
-            samples: m.samples.filter((s) => s.id !== id),
-            layers: m.layers.map(strip),
-            data: m.data.map((d) => (d.sample === id ? { ...d, sample: "S1" as SampleId } : d)),
-            constraints: m.constraints.filter((c) => !c.target.startsWith(`${id}.`)),
-          };
-        },
+        (m) => dropSample(m, id),
         () => (get().selectedSample === id ? { selectedSample: "S1" as SampleId } : {}),
       ),
 
