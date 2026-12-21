@@ -21,6 +21,8 @@ export function reportEmit(body: {
   kind: "curve_fit" | "multipeak_fit" | "peak_model_fit" | "refl_fit" | "integrate" | "batch_integrate" | "anova" | "stats_table" | "sims_region";
   result?: Record<string, unknown>;
   records?: Record<string, unknown>[];
+  /** With `columns`: a grid of cells kept exactly as given (a table whose headings repeat cannot go through `records`). */
+  rows?: unknown[][];
   title?: string;
   model_name?: string;
   param_names?: string[];

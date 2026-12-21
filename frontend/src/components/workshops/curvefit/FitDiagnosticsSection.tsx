@@ -50,7 +50,7 @@ function rowsFor(d: DiagnosticsResult, result: CalcResult): string[][] {
     ["adj. R²", fmt(adjR2)],
     ["reduced χ²", fmt(result.chiSqRed)],
     ...(weighted ? [["weighted χ²", fmt(result.chiSq)]] : []),
-    ["RMSE (y units)", fmt(own(result, "RMSE", c.rmse))],
+    ["RMSE (divided by N, y units)", fmt(own(result, "RMSE", c.rmse))],
     ["AIC", fmt(own(result, "AIC", c.aic))],
     ["AICc", fmt(own(result, "AICc", c.aicc))],
     ["BIC", fmt(own(result, "BIC", c.bic))],

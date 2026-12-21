@@ -723,7 +723,7 @@ describe("AnalysisResultPanel", () => {
     useApp.setState({ datasets: [current], analysisResults: [fitResult], openAnalysisResultId: fitResult.id });
     render(<AnalysisResultPanel />);
     expect(screen.getByText("Current (v2)")).toBeInTheDocument();
-    expect(screen.getByText("RMSE (y units)")).toBeInTheDocument();
+    expect(screen.getByText("RMSE (divided by N, y units)")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Update statistics" })).toBeNull();
     // The weighting reads in the Curve Fit panel's words, not the wire enum.
     expect(screen.getByText("Y error column")).toBeInTheDocument();

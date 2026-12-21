@@ -35,7 +35,7 @@ export function statisticsTable(rep: FitReportResult, weighted: boolean): Result
       ["Reduced χ²", s.reducedChiSq],
       ["R² (COD)", s.R2],
       ["Adj. R²", s.adjR2],
-      ["Root-MSE (SD)", s.rootMSE],
+      ["Root-MSE (divided by degrees of freedom)", s.rootMSE],
     ],
   };
 }

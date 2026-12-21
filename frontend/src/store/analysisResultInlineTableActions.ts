@@ -100,7 +100,8 @@ export async function sendAnalysisInlineTableToReport(id: string, tableIndex?: n
   try {
     const { report } = await reportEmit({
       kind: "stats_table",
-      records: table.rows.map((row) => Object.fromEntries(table.columns.map((column, index) => [column || "row", row[index]]))),
+      // The grid goes as it is: keyed records would merge two columns with the same heading into one.
+      rows: table.rows,
       columns: table.columns.map((column) => column || "row"),
       title,
       // The interpretation describes the summary (first) table; a later table
