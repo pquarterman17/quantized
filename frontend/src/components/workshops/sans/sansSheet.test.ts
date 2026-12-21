@@ -6,7 +6,7 @@ import type { GuinierResult, PowerLawResult } from "../../../lib/api/sans";
 import { sansHeadline } from "./sansHeadline";
 import { sansFigureDocument } from "./sansFigure";
 import { modelPayload } from "./sansPlots";
-import { detachedNote, sansSheet } from "./sansOutput";
+import { detachedNote, emptiestCorner, sansSheet } from "./sansOutput";
 import { sansReportSheet } from "./sansReport";
 import { fmtPm, guinierRows, powerRows, rowsToText } from "./sansTable";
 import type { SansRun } from "./useSans";
@@ -165,6 +165,12 @@ describe("the log figures (power law and model fit)", () => {
     expect((payload.data[3] as (number | null)[]).every((v) => v === null)).toBe(true);
     const ok = modelPayload(fit, q, i, "1/A");
     expect((ok.data[3] as (number | null)[]).filter((v) => v !== null)).toEqual(fit.curve);
+  });
+
+  it("puts the legend in the corner the data leave empty", () => {
+    const a = [0.01, 0.02, 0.04, 0.08, 0.16, 0.32];
+    expect(emptiestCorner(a, [100, 80, 50, 20, 5, 1], [0, 1, 2, 3, 4, 5])).toBe("sw"); // a falling curve: low Q is high, high Q is low
+    expect(["se", "nw"]).toContain(emptiestCorner(a, [1, 5, 20, 50, 80, 100], [0, 1, 2, 3, 4, 5])); // a rising one: both off-diagonal corners are empty
   });
 
   it("puts the unit in the axis titles", () => {

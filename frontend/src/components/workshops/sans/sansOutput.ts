@@ -27,6 +27,8 @@ export interface SansFigureLook {
   yScale: "linear" | "log";
   xLim: [number | null, number | null] | null;
   yLim?: [number | null, number | null] | null;
+  /** The corner of the plot the fewest points reach, for the legend. */
+  legendPos?: "ne" | "nw" | "se" | "sw";
   title: string;
 }
 
@@ -55,13 +57,25 @@ export function figureSpan(qs: readonly number[]): { lo: number; hi: number; det
   return { lo: s[from]!, hi: s[s.length - 1]!, detached: s.slice(0, from) };
 }
 
+/** The corner box (40 % of the width, 30 % of the height) holding the fewest points of a log-log plot. */
+export function emptiestCorner(q: readonly number[], i: readonly number[], rows: readonly number[]): "ne" | "nw" | "se" | "sw" {
+  const x = rows.map((k) => Math.log10(q[k]!));
+  const y = rows.map((k) => Math.log10(i[k]!));
+  const [x0, x1, y0, y1] = [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)];
+  const fx = (v: number): number => (x1 > x0 ? (v - x0) / (x1 - x0) : 0.5);
+  const fy = (v: number): number => (y1 > y0 ? (v - y0) / (y1 - y0) : 0.5);
+  const count = (right: boolean, top: boolean): number => x.filter((v, n) => (right ? fx(v) > 0.6 : fx(v) < 0.4) && (top ? fy(y[n]!) > 0.7 : fy(y[n]!) < 0.3)).length;
+  const order: ["ne" | "nw" | "se" | "sw", number][] = [["sw", count(false, false)], ["ne", count(true, true)], ["se", count(true, false)], ["nw", count(false, true)]];
+  return order.reduce((best, c) => (c[1] < best[1] ? c : best))[0];
+}
+
 /** The log-log figure's axes from the points it shows: Q from the span, I from those points (a little room each side). */
-function logLooks(q: readonly number[], i: readonly number[], rows: readonly number[]): Pick<SansFigureLook, "xLim" | "yLim"> & { detached: number[] } {
+function logLooks(q: readonly number[], i: readonly number[], rows: readonly number[]): Pick<SansFigureLook, "xLim" | "yLim" | "legendPos"> & { detached: number[] } {
   const span = figureSpan(rows.map((k) => q[k]!));
   if (!span) return { xLim: null, yLim: null, detached: [] };
   const shown = rows.filter((k) => q[k]! >= span.lo);
   const ys = shown.map((k) => i[k]!);
-  return { xLim: [span.lo / 1.25, span.hi * 1.25], yLim: [Math.min(...ys) / 1.5, Math.max(...ys) * 1.5], detached: span.detached };
+  return { xLim: [span.lo / 1.25, span.hi * 1.25], yLim: [Math.min(...ys) / 1.5, Math.max(...ys) * 1.5], legendPos: emptiestCorner(q, i, shown), detached: span.detached };
 }
 
 /** Said beside a log figure that leaves points off its Q axis ([] when it leaves none). */
@@ -151,7 +165,7 @@ export function sansSheet(run: SansRun, sourceName: string, unit: QUnit, iUnit: 
       },
       look: {
         yKeys: r.describes_data === false ? [0] : [0, lineAt], styles: { 0: POINTS, [lineAt]: LINE }, seriesLabels: { 0: "data", [lineAt]: "power-law fit" }, // no curve: no legend entry for it
-        xLabel: withUnit("Q", qLabel(unit)), yLabel: withUnit("I", iUnit), xScale: "log", yScale: "log", xLim: axes.xLim, yLim: axes.yLim, title: "",
+        xLabel: withUnit("Q", qLabel(unit)), yLabel: withUnit("I", iUnit), xScale: "log", yScale: "log", xLim: axes.xLim, yLim: axes.yLim, legendPos: axes.legendPos, title: "",
       },
     };
   }
@@ -175,7 +189,7 @@ export function sansSheet(run: SansRun, sourceName: string, unit: QUnit, iUnit: 
       },
       look: {
         yKeys: r.describes_data === false ? [0] : [0, lineAt], styles: { 0: POINTS, [lineAt]: LINE }, seriesLabels: { 0: "data", [lineAt]: r.smearing === "none" ? "fit" : "smeared fit" },
-        xLabel: withUnit("Q", qLabel(unit)), yLabel: withUnit("I", iUnit), xScale: "log", yScale: "log", xLim: axes.xLim, yLim: axes.yLim, title: "",
+        xLabel: withUnit("Q", qLabel(unit)), yLabel: withUnit("I", iUnit), xScale: "log", yScale: "log", xLim: axes.xLim, yLim: axes.yLim, legendPos: axes.legendPos, title: "",
       },
     };
   }

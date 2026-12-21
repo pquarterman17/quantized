@@ -22,7 +22,7 @@ export function sansFigureDocument(id: string, name: string, datasetId: string, 
     seriesStyles: look.styles,
     seriesLabels: look.seriesLabels,
     showLegend: look.yKeys.length > 1,
-    legendPos: "sw", // the curves start high at low Q and fall: the lower left is the empty corner
+    legendPos: look.legendPos ?? "sw", // the corner the data leave empty (a Guinier plot: the curves fall, so the lower left)
   };
   return createFigureDocument({ id, name, datasetId, view, errors });
 }
