@@ -18,8 +18,7 @@ export default function ReflView() {
     <ToolWindow id="reflview" title="Reflectometry" x={130} y={70} width={480} onClose={() => close(false)}>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div className="qzk-ds-meta">
-          Data + model on top, SLD profile below. Pairs a refl1d <code>-refl.dat</code> with its{" "}
-          <code>-profile.dat</code>.
+          Pairs a refl1d <code>-refl.dat</code> with its <code>-profile.dat</code>.
         </div>
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

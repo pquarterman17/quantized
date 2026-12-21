@@ -13,8 +13,7 @@ export default function FitConvergenceWarning({ result }: { result: CalcResult |
     : [];
   return (
     <div className="qzk-ds-meta qzk-msg" role="alert" style={{ marginTop: 10, color: "var(--danger)" }}>
-      Fit did not converge — displayed parameters and statistics may be unreliable. Adjust the model,
-      starting values, bounds, or fit range and try again.
+      Fit did not converge; the parameters and statistics may be unreliable.
       {details.map((w) => (
         <div key={w} style={{ marginTop: 4 }}>
           {w}

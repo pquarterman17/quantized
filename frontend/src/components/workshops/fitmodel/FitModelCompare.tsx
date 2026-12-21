@@ -52,7 +52,7 @@ export default function FitModelCompare({ fit, factors }: { fit: FitModelRespons
         <BookTable table={compareTable(current.result)} restNote="" />
         <p className="qz-analysis-caption">
           {current.result.pairs} pair(s) of {current.result.cells} cells on {current.result.df} error df;
-          {method === "student" ? " p values are not adjusted for the number of pairs." : " p values and intervals are adjusted for all pairs."}
+          {method === "student" ? " p values unadjusted for pairs." : " p values and intervals adjusted for all pairs."}
         </p>
       </>}
     </div>

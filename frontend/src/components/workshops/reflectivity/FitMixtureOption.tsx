@@ -65,9 +65,7 @@ export default function FitMixtureOption({
             + Add layer to the second stack
           </button>
           <div className="qzk-helptext" style={{ marginTop: 6, color: "var(--text-faint)" }}>
-            The second stack covers the share <code>mix.fraction</code> of the beam footprint and the first stack the rest.
-            Parameters starting with <code>B.</code> belong to the second stack; its substrate and incident medium are tied to the
-            first stack&apos;s until you change the tie. The second stack takes flat layers only: graded layers are not offered here, and a graded layer of the first stack is copied as a flat layer.
+            Parameters starting with <code>B.</code> belong to the second stack (share <code>mix.fraction</code>, flat layers only).
           </div>
         </div>
       )}

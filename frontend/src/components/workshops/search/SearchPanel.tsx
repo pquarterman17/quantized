@@ -126,8 +126,7 @@ export default function SearchPanel() {
         <FolderSearch query={query} />
       ) : query.trim() === "" ? (
         <div className="qzk-helptext" style={{ marginTop: 8, color: "var(--text-faint)" }}>
-          Searches every dataset — including columns, notes and text cells inside
-          datasets you do not have open.
+          Searches every dataset, including datasets you do not have open.
         </div>
       ) : nothing ? (
         <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--text-faint)" }}>

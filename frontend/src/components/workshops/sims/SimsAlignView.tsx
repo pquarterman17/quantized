@@ -34,7 +34,7 @@ function Preview({ r }: { r: SimsAlignState }) {
       <div style={gap} aria-label="Alignment preview" role="group">
         <SimsPreviewPlot data={res.data} />
         <div className="qzk-ds-meta" style={{ marginTop: 4 }}>
-          Provisional: one combined worksheet (owner to confirm). Depth in {res.depthUnit || "unrecorded unit"}.
+          One combined worksheet; depth in {res.depthUnit || "unrecorded unit"}.
         </div>
         <ul className="qzk-ds-meta" aria-label="Depth shifts" style={{ margin: "4px 0 0", paddingLeft: 16 }}>
           {res.shifts.map((s) => (
@@ -88,8 +88,7 @@ export default function SimsAlignView({ active }: { active: boolean }) {
         </div>
       )}
       <div className="qzk-ds-meta" style={{ ...faint, marginTop: 2 }}>
-        Depths come from the Region tab's measures over each profile's whole depth range; a profile with no
-        peak or junction, a missing species or a different depth unit refuses.
+        Depths come from the Region tab; a profile missing a peak, junction, species or depth unit is refused.
       </div>
       <label className="qzk-field-lbl" style={gap}>Also include</label>
       <div role="group" aria-label="Also include" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>

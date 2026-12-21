@@ -75,8 +75,8 @@ export default function WeightingSection(p: Props) {
       {p.weightMode === "none" && p.hasYErr && (
         <div className="qzk-helptext" style={{ marginTop: 6 }}>
           {p.yErrIssue
-            ? `This plot has a Y uncertainty column, but it cannot weight the fit: ${p.yErrIssue}. The fit uses equal weights.`
-            : 'This plot has a Y uncertainty column, but "None" fits with equal weights, so it will not be used. Choose "Y error column" to weight by it.'}
+            ? `The Y uncertainty column cannot weight the fit (${p.yErrIssue}); equal weights are used.`
+            : 'The Y uncertainty column is not used with "None".'}
         </div>
       )}
       {p.weightNote && (

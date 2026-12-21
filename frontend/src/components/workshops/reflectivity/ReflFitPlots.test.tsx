@@ -100,7 +100,7 @@ describe("the live fit's linked data/model/residual/SLD view", () => {
     const residualCall = vi.mocked(buildOpts).mock.calls.find(([p]) => p.series[0]?.label === "residual")!;
     expect(residualCall[0].series[0].unit).toBe("σ");
     expect(residualCall[1].refLines).toEqual([{ id: "zero", axis: "y", value: 0 }]);
-    expect(screen.getByText(/Residual = \(R fit − R\) \/ dR/)).toBeTruthy();
+    expect(screen.getByText("Residual: (R fit − R) / dR")).toBeTruthy();
   });
 
   it("shares the Q axis between data/model and residuals, but not with the SLD depth axis", async () => {
