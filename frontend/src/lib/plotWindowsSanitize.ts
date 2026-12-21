@@ -4,7 +4,7 @@
 import { sanitizePanelLayout } from "./panelWindowModel";
 import { sanitizePanelViews } from "./panelViewsSanitize";
 import { sanitizeFrozenBundle } from "./plotsnapshotSanitize";
-import { sanitizePanelCells } from "./panelChannelCells";
+import { sanitizePanelCells } from "./panelChannelCellsRead";
 import { DEFAULT_HEIGHT, DEFAULT_WIDTH, MAX_LINK_GROUP } from "./plotWindows";
 import { num, strOrDefault, type PlotBg, type PlotWindow, type WindowKind, type WinState } from "./plotview";
 import { sanitizePlotView } from "./plotviewRead";

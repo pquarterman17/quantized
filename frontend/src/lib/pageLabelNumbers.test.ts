@@ -5,7 +5,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { clearLabelOfNumbers, clearOfNumbers, numberBoxes, numberBoxesOf } from "./pageLabelNumbers";
+import { clearOfNumbers, numberBoxesOf } from "./pageLabelNumbers";
+import { clearLabelOfNumbers, numberBoxes } from "./pageLabelNumbersEdit";
 import type { FrameRect } from "./panelLayout";
 
 const F = JSON.parse(

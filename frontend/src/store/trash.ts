@@ -92,15 +92,6 @@ export function dataStructByteEstimate(d: DataStruct): number {
   return cells * APPROX_CHARS_PER_NUMBER + d.labels.join("").length + d.units.join("").length;
 }
 
-/** Size estimate for an `editableFigure` entry: the exact size of the
- *  document WITHOUT its frozen snapshot, plus the snapshot's estimate. A
- *  live document has no snapshot and is measured exactly. */
-export function editableFigureByteEstimate(document: FigureDocument): number {
-  const snapshot = document.data.snapshot;
-  if (!snapshot) return byteSize(document);
-  return byteSize({ ...document, data: { mode: document.data.mode } }) + dataStructByteEstimate(snapshot);
-}
-
 /** Same rule for a legacy `figureDoc` entry (`dataSnapshot`). */
 export function figureDocByteEstimate(doc: FigureDoc): number {
   const { dataSnapshot, ...rest } = doc;
@@ -275,8 +266,8 @@ export interface TrashSlice {
 
 export type RestoreResult = { ok: true; note?: string } | { ok: false; reason: string };
 
-type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
-type SliceGet = () => AppState;
+export type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
+export type SliceGet = () => AppState;
 
 // Every kind's restore rule — the dependency-aware rule for a live-mode
 // `editableFigure`/`figureDoc` whose bound dataset is gone (restore the
@@ -344,25 +335,4 @@ export function createTrashSlice(set: SliceSet, get: SliceGet): TrashSlice {
     purgeTrash: (entryId) =>
       set((s) => ({ trash: entryId ? s.trash.filter((e) => trashEntryId(e) !== entryId) : [] })),
   };
-}
-
-/** `removeReport`/`removeFigureDoc`: the dataset model
- *  (`removeDatasetsWithTrash`): record one undo step, capture to trash, then
- *  remove. Both collections live in the undo snapshot, so a delete that
- *  recorded nothing let an undo of any OLDER edit resurrect the item (undo
- *  audit). An unknown id records, trashes and writes nothing. */
-export function removeReportWithTrash(get: SliceGet, set: SliceSet, id: string): void {
-  const report = get().reports.find((r) => r.id === id);
-  if (!report) return;
-  get().recordHistory("delete report");
-  get().sendEntriesToTrash([{ kind: "report", at: Date.now(), bytes: byteSize(report), report }]);
-  set((s) => ({ reports: s.reports.filter((r) => r.id !== id), openReportId: s.openReportId === id ? null : s.openReportId }));
-}
-
-export function removeFigureDocWithTrash(get: SliceGet, set: SliceSet, id: string): void {
-  const doc = get().figureDocs.find((f) => f.id === id);
-  if (!doc) return;
-  get().recordHistory("delete figure");
-  get().sendEntriesToTrash([{ kind: "figureDoc", at: Date.now(), bytes: figureDocByteEstimate(doc), doc }]);
-  set((s) => ({ figureDocs: s.figureDocs.filter((f) => f.id !== id) }));
 }

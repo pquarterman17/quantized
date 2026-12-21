@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { resolveHalfLim, sanitizeHalfLim } from "./axisLim";
+import { resolveHalfLim } from "./axisLim";
+import { sanitizeHalfLim } from "./axisLimRead";
 import { limOr, parseLimFields } from "./axisLimFields";
 
 describe("parseLimFields", () => {

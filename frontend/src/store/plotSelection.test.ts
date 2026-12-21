@@ -2,7 +2,8 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { clearAllSelection, parseSelectionKey, selectPlotObject, selectionKey, usePlotSelection } from "./plotSelection";
+import { selectionKey, usePlotSelection } from "./plotSelection";
+import { clearAllSelection, parseSelectionKey, selectPlotObject } from "./plotSelectionHooks";
 import { useApp } from "./useApp";
 
 beforeEach(() => {

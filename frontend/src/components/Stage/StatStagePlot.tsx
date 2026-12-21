@@ -20,7 +20,7 @@ import type { StatDrawData } from "./statRender";
 import StatInsetBox from "./StatInsetBox";
 import { sharedRidgeXTitle, singleRidgeLegend, withoutRidgeXTitle } from "./statFacetRidge";
 import { openFigureDialog } from "../../store/figureDialogs";
-import { titleLookCss } from "../../lib/titleLook";
+import { titleLookCss } from "../../lib/titleLookCss";
 import type { LookTarget } from "./statLookHit";
 import StatStageCanvas from "./StatStageCanvas";
 import type { StatGroupSelection } from "./useStatGroupSelection";
