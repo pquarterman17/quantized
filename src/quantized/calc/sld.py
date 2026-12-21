@@ -69,16 +69,28 @@ def plateau_range(
     :func:`sld_profile`) is flat again at both ends: ``padding`` beyond the deepest film, wider
     where an interface is rough enough that its error function has not settled there
     (``PLATEAU_SIGMAS`` widths of its roughness, the same 0.5 A floor :func:`sld_profile` uses).
-    Two stacks of a mixture drawn on this one axis both reach their ambient and substrate."""
+    Two stacks of a mixture drawn on this one axis both reach their ambient and substrate.
+
+    The reach past an interface is capped at three times the thickest drawn film stack (never
+    below ``padding``): an interface rougher than that is wider than the film, and drawing its
+    whole tail would spread the fixed point count thin over an axis the film never fills.
+    Empty, one-layer or malformed stacks are skipped (they add no interface)."""
     lo, hi = -padding, padding
+    stacks_ok = []
     for layers in stacks:
         lay = np.asarray(layers, dtype=float)
-        d, sigma = lay[:, 0], np.maximum(lay[:, 3], 0.5)
+        if lay.ndim == 2 and lay.shape[0] >= 1 and lay.shape[1] >= 4:
+            stacks_ok.append(lay)
+    thickest = max((float(np.sum(lay[1:-1, 0])) for lay in stacks_ok), default=0.0)
+    cap = max(padding, 3.0 * thickest)
+    for lay in stacks_ok:
+        d = lay[:, 0]
+        sigma = np.maximum(np.nan_to_num(lay[:, 3], nan=0.5), 0.5)
         total = float(np.sum(d[1:-1]))
         hi = max(hi, total + padding)
         # interface j (above layer j) lies at the summed thickness of the films above it
         at = np.concatenate([[0.0], np.cumsum(d[1:-1])])[: max(lay.shape[0] - 1, 0)]
-        reach = PLATEAU_SIGMAS * sigma[1:]
+        reach = np.minimum(PLATEAU_SIGMAS * sigma[1:], cap)
         if at.size:
             lo = min(lo, float(np.min(at - reach)))
             hi = max(hi, float(np.max(at + reach)))
