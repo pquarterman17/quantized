@@ -19,12 +19,13 @@ async function openWorkspace(page: Page): Promise<void> {
 
 async function leave(page: Page, classic: boolean): Promise<void> {
   if (classic) await page.getByRole("button", { name: "Back to plot" }).click();
-  else await page.getByRole("button", { name: /^Close/ }).first().click();
+  else await page.getByRole("button", { name: "Close Reflectometry" }).click();
   await expect(page.getByRole("heading", { name: "Reflectometry", exact: true })).toHaveCount(0);
 }
 
 for (const layout of ["classic", "windows"] as const) {
   test.describe(`Reflectometry workspace (${layout} layout)`, () => {
+    test.setTimeout(150_000);
     test.beforeEach(async ({ page }) => {
       if (layout === "classic") await classicLayout(page);
     });

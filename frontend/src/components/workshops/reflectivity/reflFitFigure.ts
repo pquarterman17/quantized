@@ -168,6 +168,7 @@ function offsetPage(
       xLim,
       xAxisLabel: Q_LABEL,
       yAxisLabel: "R (each data set x10^-k)",
+      legendPos: "ne", // R falls with Q: the high-Q, high-R corner is the empty one
       errKeys: Object.fromEntries(sets.flatMap((s) => (s.errKey == null ? [] : [[s.dataKey, s.errKey]]))),
       seriesStyles: Object.fromEntries(sets.flatMap((s) => [[s.dataKey, style(s, true)], [s.fitKey, style(s, false)]])),
       seriesLabels: Object.fromEntries(sets.flatMap((s) => [[s.dataKey, s.label], [s.fitKey, `${s.label} fit`]])),

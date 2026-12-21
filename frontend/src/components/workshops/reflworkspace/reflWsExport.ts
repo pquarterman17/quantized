@@ -54,8 +54,12 @@ export function offsetExport(curves: { channels: readonly object[]; sld: readonl
     units.push(unit);
     return cols.length - 1;
   };
+  // The legend sits inside the plot, so a name every curve shares ("film.refl · ") is left to the page title.
+  const full = input.curves.map((_c, i) => dataSetName(input.curves, i));
+  const head = full[0].includes(" · ") ? full[0].slice(0, full[0].indexOf(" · ") + 3) : "";
+  const short = head && full.every((n) => n.startsWith(head)) ? full.map((n) => n.slice(head.length)) : full;
   const sets: OffsetSet[] = input.curves.map((_c, i) => {
-    const name = dataSetName(input.curves, i);
+    const name = short[i];
     const dataKey = push(`${name} data`, "", r.payload.data[1 + 2 * i] as (number | null)[]);
     const fitKey = push(`${name} fit`, "", r.payload.data[2 + 2 * i] as (number | null)[]);
     return { label: i === 0 ? name : `${name} x10^-${i}`, index: paletteIndex(i), dataKey, fitKey, residualKey: null, errKey: null, exponent: i };
