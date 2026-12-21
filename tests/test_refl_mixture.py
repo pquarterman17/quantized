@@ -83,7 +83,7 @@ def test_bad_mixtures_are_refused(bad, text) -> None:
         model_curves(bad(model()), list(Q), [None])
 
 
-def test_route_fits_a_mixture_and_refuses_dream(client) -> None:
+def test_route_fits_a_mixture_and_queues_dream(client) -> None:
     (truth,) = model_curves(model(0.25), list(Q), [None])
     body = {"parameters": model(0.2, t1=295.0, vary=True),
             "channels": [{"q": Q.tolist(), "r": truth.tolist(), "dr": (0.02 * truth).tolist()}]}
@@ -91,8 +91,9 @@ def test_route_fits_a_mixture_and_refuses_dream(client) -> None:
     assert res.status_code == 200, res.text
     fitted = {p["name"]: p["value"] for p in res.json()["parameters"]}
     assert abs(fitted["mix.fraction"] - 0.25) < 0.01
-    dream = client.post("/api/reflectivity/dream", json=body)
-    assert dream.status_code == 422 and "mixture" in dream.json()["detail"]
+    # DREAM samples the mixture too (it used to be refused; tests/test_refl_dream_mixture.py).
+    dream = client.post("/api/reflectivity/dream", json={**body, "samples": 600, "burn": 10})
+    assert dream.status_code == 200, dream.text
 
 
 def test_both_stacks_share_one_depth_axis_and_one_sld_figure() -> None:

@@ -10,7 +10,7 @@
 import type { ReflPosteriorResult } from "../../../lib/api/reflectivity";
 import type { Dataset, SeriesStyle } from "../../../lib/types";
 import { curveDatasetFor, type CurveDataset } from "./reflFitCurves";
-import { DEPTH_AXIS, Q_AXIS } from "./reflAxisMeta";
+import { DEPTH_AXIS, Q_AXIS, sldTag } from "./reflAxisMeta";
 import type { ReflFitRecord } from "./reflFitRecord";
 
 /** R band columns: the measured R, then the model's percentiles. */
@@ -48,16 +48,16 @@ export function bandDatasets(
         metadata: out.metadata({ ...Q_AXIS, spin: b.spin, channel: i + 1, band }),
       },
     })),
-    ...res.sld_bands.map((b) => ({
+    ...res.sld_bands.map((b, i) => ({
       part: "sld-band" as const,
-      name: `${out.base} SLD band${b.spin ? ` (${b.spin})` : ""}`,
+      name: `${out.base} SLD band${sldTag(b, i, res.sld_bands.length > 1)}`,
       placement: out.placement,
       data: {
         time: b.z,
         values: b.z.map((_, k) => [nan(b.median[k]), nan(b.lo95[k]), nan(b.hi95[k]), nan(b.lo68[k]), nan(b.hi68[k])]),
         labels: [...SLD_BAND_LABELS],
         units: SLD_BAND_LABELS.map(() => "Å⁻²"),
-        metadata: out.metadata({ ...DEPTH_AXIS, spin: b.spin, band }),
+        metadata: out.metadata({ ...DEPTH_AXIS, spin: b.spin, ...(b.stack ? { stack: b.stack } : {}), band }),
       },
     })),
   ];
