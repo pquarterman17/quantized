@@ -243,6 +243,7 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
     <aside
       ref={panelRef}
       className={`qzk-library${dragging ? " dragover" : ""}`}
+      aria-label="Library"
       inert={collapsed || undefined} // a strip (Ctrl+B): nothing in it may take focus
       {...dropProps}
       onFocusCapture={rememberLibraryFocus}
