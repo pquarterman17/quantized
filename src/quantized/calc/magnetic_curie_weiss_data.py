@@ -203,5 +203,8 @@ def _chi0_block(
         slope, icpt = np.polyfit(t[hot], inv[hot], 1)
         if slope > 0:
             hot_half = (float(-icpt / slope), line_errors(t[hot], inv[hot])["theta_err"])
-    note = curvature_note(float(result["theta_cw"]), plain["theta_err"], fitted, hot_half)
+    note = curvature_note(
+        float(result["theta_cw"]), plain["theta_err"], fitted, hot_half,
+        n_fit=int(t.size), n_hot=int(hot.sum()),
+    )
     return plain, fitted, note
