@@ -1,14 +1,14 @@
 /* Reflectometry workspace: plot, SLD and results panes. Tokens only. */
 .qzk-wsp { display: flex; flex-direction: column; gap: 6px; height: 100%; min-height: 0; min-width: 0; padding: 6px 8px; box-sizing: border-box; overflow: auto; }
 .qzk-wsp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; flex: none; }
-.qzk-wsp-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 1px 7px; border: 1px solid var(--border); border-radius: 10px; font-size: var(--font-size-sm); color: var(--text); background: var(--surface); line-height: 18px; }
+.qzk-wsp-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 1px 7px; border: 1px solid var(--border); border-radius: 10px; font-size: var(--font-size-sm); color: var(--text); background: var(--surface-1); line-height: 18px; }
 .qzk-wsp-chip > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qzk-wsp-swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 .qzk-wsp-plot { flex: none; min-width: 0; }
 .qzk-wsp-note { flex: none; color: var(--text-faint); font-size: var(--font-size-sm); }
 .qzk-wsp-empty { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-faint); text-align: center; padding: 12px; }
 .qzk-wsr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; }
-.qzk-wsr-status { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: var(--font-size-sm); }
+.qzk-wsr-status { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); font-size: var(--font-size-sm); }
 .qzk-wsr-dot { width: 8px; height: 8px; border-radius: 50%; }
 .qzk-wsr-msgs { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: var(--font-size-sm); }
 .qzk-wsr-grid { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: var(--font-size-sm); color: var(--text-dim); }
