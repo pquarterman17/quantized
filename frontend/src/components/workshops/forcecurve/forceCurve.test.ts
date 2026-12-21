@@ -45,6 +45,12 @@ describe("force curve window helpers", () => {
     expect(b).not.toHaveProperty("sensitivity");
   });
 
+  it("sends the baseline wave and the DMT model as chosen", () => {
+    expect(forceBody(DEFAULT_SETTINGS, [1], [1], null)).toMatchObject({ baseline_wave: "auto" });
+    const b = forceBody({ ...DEFAULT_SETTINGS, baselineWave: "off", model: "dmt", radius: "20", poisson: "0.3" }, [1], [1], null);
+    expect(b).toMatchObject({ baseline_wave: "off", model: "dmt", tip_radius_nm: 20, poisson: 0.3 });
+  });
+
   it("tabulates every quantity with its source or reason", () => {
     const rows = forceRows(RES);
     expect(rows.map((r) => r.key)).toEqual(["adhesion_force", "adhesion_energy", "contact_point", "spring_constant"]);

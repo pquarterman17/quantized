@@ -27,21 +27,33 @@ def mechanics(ctx: Ctx) -> None:
         ctx.q["modulus"] = quantity(None, None, "MPa", "", why or "")
         return
     scale = ctx.nm_per_u
+    start = max(0, c.index - 25)
+    d_nm = ctx.d_rel["approach"] * scale
+    if model == "dmt":
+        # the tip jumps in at the bottom of a dip that can lie well before the crossing
+        bl = ctx.bl["approach"]
+        lo = bl.i1 if bl.ok else 0
+        top = int(np.argmax(d_nm))
+        if top > lo:
+            start = min(start, max(0, lo + int(np.argmin(d_nm[lo : top + 1])) - 3))
     fit = force_mechanics.fit_mechanics(
-        s * prep.approach.z, ctx.d_rel["approach"] * scale, prep.k, ctx.sigma * scale, c.p0,
-        model, st.tip_radius_nm, st.half_angle_deg, st.poisson, max(0, c.index - 25),
-        st.fit_max_indent_nm,
+        s * prep.approach.z, d_nm, prep.k, ctx.sigma * scale, c.p0,
+        model, st.tip_radius_nm, st.half_angle_deg, st.poisson, start, st.fit_max_indent_nm,
     )  # fmt: skip
     if not fit.ok:
         ctx.q["modulus"] = quantity(None, None, "MPa", "", fit.reason or "")
         ctx.warns.append(f"no modulus: {fit.reason}")
         return
-    label = "Hertz sphere" if model == "hertz" else "Sneddon cone"
+    label = {"hertz": "Hertz sphere", "dmt": "DMT sphere"}.get(model, "Sneddon cone")
     ctx.q["modulus"] = quantity(
         fit.modulus_mpa, fit.modulus_se_mpa, "MPa",
         f"{label}, Young's modulus, {fit.n} points, indentation to {fit.max_indent_nm:.3g} nm",
         fit.reason or "",
     )  # fmt: skip
+    if fit.adhesion_nn is not None:
+        ctx.q["adhesion_dmt"] = quantity(
+            fit.adhesion_nn, fit.adhesion_se_nn, "nN", f"{label} fit: the pull-in force"
+        )
     ctx.q["contact_point_fit"] = quantity(s * fit.p0, fit.p0_se, "nm", f"{label} fit")
     if fit.reason:
         ctx.warns.append(fit.reason)

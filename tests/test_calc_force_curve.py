@@ -102,7 +102,8 @@ def test_tilted_baseline_is_removed() -> None:
 
 def test_waves_are_flagged_and_widen_the_errors() -> None:
     flat = _run(simulate(k=1.0, sens=50.0, fa=10.0, noise_nm=0.2, seed=6), 1.0, 50.0)
-    wavy = _run(simulate(k=1.0, sens=50.0, fa=10.0, noise_nm=0.2, wave_nm=1.5, seed=6), 1.0, 50.0)
+    sim = simulate(k=1.0, sens=50.0, fa=10.0, noise_nm=0.2, wave_nm=1.5, seed=6)
+    wavy = _run(sim, 1.0, 50.0, baseline_wave="off")  # the straight line: the old behaviour
     assert any("slow waves" in w for w in wavy.warnings)
     assert not any("slow waves" in w for w in flat.warnings)
     assert wavy.q["adhesion_force"].error > 2 * flat.q["adhesion_force"].error

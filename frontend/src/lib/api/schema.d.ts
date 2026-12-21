@@ -13451,6 +13451,12 @@ export interface components {
              * @enum {string}
              */
             baseline?: "auto" | "window" | "off";
+            /**
+             * Baseline Wave
+             * @default auto
+             * @enum {string}
+             */
+            baseline_wave?: "auto" | "off";
             /** Baseline Window */
             baseline_window?: [
                 number,
@@ -13497,7 +13503,7 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            model?: "none" | "hertz" | "sneddon";
+            model?: "none" | "hertz" | "dmt" | "sneddon";
             /** Poisson */
             poisson?: number | null;
             /** Sensitivity */
@@ -13601,6 +13607,12 @@ export interface components {
              * @enum {string}
              */
             baseline?: "auto" | "window" | "off";
+            /**
+             * Baseline Wave
+             * @default auto
+             * @enum {string}
+             */
+            baseline_wave?: "auto" | "off";
             /** Baseline Window */
             baseline_window?: [
                 number,
@@ -13634,7 +13646,7 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            model?: "none" | "hertz" | "sneddon";
+            model?: "none" | "hertz" | "dmt" | "sneddon";
             /** Poisson */
             poisson?: number | null;
             /** Sensitivity */

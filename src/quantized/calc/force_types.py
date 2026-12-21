@@ -28,10 +28,11 @@ class ForceSettings:
     z_direction: str = "auto"  # auto | toward | away
     baseline: str = "auto"  # auto | window | off
     baseline_window: tuple[float, float] | None = None  # Z range, nm
+    baseline_wave: str = "auto"  # auto (tilt + sine when the line fails) | off (line only)
     contact: str = "crossing"  # crossing | line | typed | fit
     contact_z: float | None = None  # nm
     time_ordered: bool = True
-    model: str = "none"  # none | hertz | sneddon
+    model: str = "none"  # none | hertz | dmt (Hertz + adhesion) | sneddon
     tip_radius_nm: float | None = None
     half_angle_deg: float | None = None
     poisson: float | None = None

@@ -27,11 +27,12 @@ export interface ForceSettings {
   sensFromContact: boolean;
   zDirection: "auto" | "toward" | "away";
   baseline: "auto" | "window" | "off";
+  baselineWave: "auto" | "off";
   baseFrom: string;
   baseTo: string;
   contact: "crossing" | "line" | "typed" | "fit";
   contactZ: string;
-  model: "none" | "hertz" | "sneddon";
+  model: "none" | "hertz" | "dmt" | "sneddon";
   radius: string;
   angle: string;
   poisson: string;
@@ -41,7 +42,7 @@ export interface ForceSettings {
 export const DEFAULT_SETTINGS: ForceSettings = {
   layout: "trace", singleRole: "approach", turnRow: "", zUnit: "nm", deflUnit: "V",
   spring: { text: "", source: "typed", from: "" }, sens: { text: "", source: "typed", from: "" },
-  sensFromContact: false, zDirection: "auto", baseline: "auto", baseFrom: "", baseTo: "",
+  sensFromContact: false, zDirection: "auto", baseline: "auto", baselineWave: "auto", baseFrom: "", baseTo: "",
   contact: "crossing", contactZ: "", model: "none", radius: "", angle: "", poisson: "", maxIndent: "",
 };
 
@@ -76,6 +77,7 @@ export function forceBody(
     spring_source: s.spring.source === "file" ? s.spring.from : "typed",
     sensitivity_source: s.sens.source === "file" ? s.sens.from : "typed",
     sensitivity_from_contact: s.sensFromContact, z_direction: s.zDirection, baseline: s.baseline,
+    baseline_wave: s.baselineWave,
     contact: s.contact, model: s.model,
   };
   if (yRetract && s.layout === "columns") body.y_retract = yRetract;
