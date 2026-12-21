@@ -7,6 +7,10 @@ import type { PlotWindow } from "./plotview";
 import { parkOldStatWindows } from "./statAxesFile";
 import { sanitizeDocumentBackedPlotWindows } from "./windowDocumentPersistence";
 import { parseWindowPages, type WindowPageRefs } from "./workspaceWindowPages";
+import { migrateSimsWindows } from "./simsViewMigrate";
+import type { Dataset } from "./types";
+
+export { migrateSimsFigure } from "./simsViewMigrate"; // a saved Library figure gets the same migration (lib/workspace.ts)
 
 /** The warning for a window whose Exchange X-Y axes had to be turned off (it cannot combine with the graph's other layout). */
 export const noExchange = (name: string): string =>
@@ -18,9 +22,12 @@ export function parseWorkspaceWindows(
   figures: readonly OriginFigureEntry[],
   warnings: string[],
   viewport?: { width: number; height: number },
+  datasets: readonly Dataset[] = [],
 ): { plotWindows: PlotWindow[]; focusedWindowId: string | null; windowPages: WindowPageRefs | undefined } {
   const parsedWindows = sanitizeDocumentBackedPlotWindows(o.plotWindows, dsIds, warnings, viewport);
-  const plotWindows = parkOldStatWindows(parsedWindows.map(withValidLayers)); // an older file's statistics window parks its X-Y range and titles (lib/statAxesFile)
+  // An older file's statistics window parks its X-Y range and titles (lib/statAxesFile); a SIMS view from before its sparse
+  // elements showed markers gets them, its own styling kept (lib/simsViewMigrate).
+  const plotWindows = migrateSimsWindows(parkOldStatWindows(parsedWindows.map(withValidLayers)), datasets);
   for (const [i, w] of plotWindows.entries()) {
     if (parsedWindows[i].view.exchangeXY && !w.view.exchangeXY) warnings.push(noExchange(`graph "${w.title || `Graph ${i + 1}`}"`));
   }
