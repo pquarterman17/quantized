@@ -127,7 +127,7 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
     const [a, b] = boxes();
     setXLo(a);
     setXHi(b);
-  }, [r.range?.lo, r.range?.hi]);
+  }, [r.range?.lo, r.range?.hi]); // eslint-disable-line react-hooks/exhaustive-deps -- `boxes` only reads the latest range and the typed ref
   useEffect(() => {
     setRowFrom(text(r.rowRange?.from, 1));
     setRowTo(text(r.rowRange?.to, 1));
