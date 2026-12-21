@@ -109,3 +109,23 @@ def test_the_measuring_copy_places_its_own_labels() -> None:
     (real,) = _labels(fig)
     (copy,) = _labels(probe)
     assert abs(real.x0 - copy.x0) < 0.5 and abs(real.y0 - copy.y0) < 0.5
+
+
+def test_the_search_runs_once_per_layout(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The legend's scoring reads every label's box several times per draw; the search (every
+    curve point, four candidates) runs again only when the layout changes."""
+    import quantized.calc.figure_refline_flat as flat
+
+    fig = _draw(START, [{"axis": "y", "value": 4.0, "label": "Ms saturation"}])
+    calls: list[int] = []
+    real = flat.curves_of
+    monkeypatch.setattr(flat, "curves_of", lambda ax, k: calls.append(1) or real(ax, k))
+    rend = fig.canvas.get_renderer()
+    note = next(t for t in fig.axes[0].texts if isinstance(t, Annotation))
+    for _ in range(5):
+        note.get_window_extent(rend)
+    assert calls == []  # the drawn layout is already settled
+    fig.axes[0].set_ylim(0, 9)
+    note.get_window_extent(rend)
+    note.get_window_extent(rend)
+    assert len(calls) == 1

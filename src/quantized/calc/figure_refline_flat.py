@@ -50,6 +50,7 @@ class _Settle:
 
     def __init__(self, group: list[Any], index: int, value: float, place: Any) -> None:
         self.group, self.index, self.value, self.place = group, index, value, place
+        self.memo: tuple[Any, tuple[str, str]] | None = None
 
     def box(self, renderer: Any) -> Any:
         note = self.group[self.index]
@@ -60,10 +61,24 @@ class _Settle:
         note = self.group[self.index]
         ax, k = note.axes, renderer.points_to_pixels(1.0)
         frame = ax.get_window_extent(renderer)
-        curves = curves_of(ax, k)
         before = [s.box(renderer) for s in (n.update_positions for n in self.group[: self.index])
                   if isinstance(s, _Settle)]
+        # Every input the place depends on: the search (every curve point, four candidates) runs
+        # again only when one changes, not on each of the legend's scorings of the same layout.
+        key = (frame.bounds, k, ax.get_xlim(), ax.get_ylim(), len(ax.lines), len(ax.collections),
+               note.get_text(), note.get_fontsize(), tuple(b.bounds for b in before))
+        if self.memo is not None and self.memo[0] == key:
+            pos, side = self.memo[1]
+        else:
+            pos, side = self._search(note, frame, before, curves_of(ax, k), renderer)
+            self.memo = (key, (pos, side))
+        _set(note, self.value, pos, side, renderer)
+        refresh_halo(note)
+        self.place(renderer)
 
+    def _search(
+        self, note: Any, frame: Any, before: list[Any], curves: Any, renderer: Any
+    ) -> tuple[str, str]:
         def blocked(pos: str, side: str) -> bool:
             _set(note, self.value, pos, side, renderer)
             self.place(renderer)
@@ -74,10 +89,7 @@ class _Settle:
                 return True
             return bool(curves) and crosses(curves, b.x0, b.y0, b.x1, b.y1)
 
-        pos, side = flat_place(blocked)
-        _set(note, self.value, pos, side, renderer)
-        refresh_halo(note)
-        self.place(renderer)
+        return flat_place(blocked)
 
 
 def flat_labels(notes: Sequence[Any]) -> None:
