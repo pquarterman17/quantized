@@ -1,0 +1,156 @@
+// Model pane: pure helpers shared by the layer table, the stack picture and the
+// constraints editor (no React, no store). Wire names are the positional names
+// the fit route reads (`L{i}.{field}`, `S{k}.L{i}.{field}`); the pane shows
+// layer names instead and converts at the edit boundary.
+
+import type { LayerField, SampleId, WsModel } from "./reflWsTypes";
+
+export const FIELD_LABEL: Record<LayerField, string> = {
+  thickness: "thickness",
+  sld: "SLD",
+  isld: "iSLD",
+  roughness: "roughness",
+  msld: "mSLD",
+};
+
+export const FIELD_UNIT: Record<LayerField, string> = {
+  thickness: "Å",
+  sld: "10⁻⁶ Å⁻²",
+  isld: "10⁻⁶ Å⁻²",
+  roughness: "Å",
+  msld: "10⁻⁶ Å⁻²",
+};
+
+/** SLD-type values are stored in Å⁻² and shown in 10⁻⁶ Å⁻², as the legacy table does. */
+const SCALE: Record<LayerField, number> = { thickness: 1, sld: 1e6, isld: 1e6, roughness: 1, msld: 1e6 };
+
+export function toShown(field: LayerField, v: number): number {
+  return Number((v * SCALE[field]).toPrecision(12));
+}
+
+export function fromShown(field: LayerField, v: number): number {
+  return Number((v / SCALE[field]).toPrecision(12));
+}
+
+/** Row badges come from the caller (fit results, freshness), never from stored text. */
+export type BadgeKind = "rhat" | "bound" | "undetermined" | "derived" | "stale";
+
+export interface RowBadge {
+  kind: BadgeKind;
+  /** The field the badge is about, when it is about one. */
+  field?: LayerField;
+}
+
+/** Badges by layer id. */
+export type RowBadges = Readonly<Record<string, ReadonlyArray<RowBadge>>>;
+
+export const BADGE_LABEL: Record<BadgeKind, string> = {
+  rhat: "R-hat poor",
+  bound: "At a bound",
+  undetermined: "Not determined",
+  derived: "Derived",
+  stale: "Stale",
+};
+
+/** True when any curve is spin-resolved, so the magnetic SLD column applies. */
+export function isPolarized(model: WsModel): boolean {
+  return model.data.some((d) => d.channel.spin !== "none");
+}
+
+/** The fields shown as columns: mSLD only for polarized data. */
+export function visibleFields(polarized: boolean): LayerField[] {
+  return polarized ? ["thickness", "sld", "isld", "roughness", "msld"] : ["thickness", "sld", "isld", "roughness"];
+}
+
+/** Whether a field means anything on this row (the ambient and the substrate
+ *  have no thickness; the ambient has no roughness). */
+export function fieldApplies(field: LayerField, index: number, count: number): boolean {
+  if (field === "thickness") return index > 0 && index < count - 1;
+  if (field === "roughness") return index > 0;
+  return true;
+}
+
+export function roleLabel(index: number, count: number): string {
+  if (index === 0) return "Ambient";
+  if (index === count - 1) return "Substrate";
+  return "Layer";
+}
+
+/** The sample ids that hold an override of `field` on a layer. */
+export function overrideSamples(
+  layer: WsModel["layers"][number],
+  field: LayerField,
+  samples: SampleId[],
+): SampleId[] {
+  return samples.filter((s) => s !== "S1" && layer.perSample[s]?.[field] !== undefined);
+}
+
+// ── constraint names ────────────────────────────────────────────────────────
+
+const WIRE = /\b(?:(S[1-8])\.)?L(\d+)\.(thickness|sld|isld|roughness|msld)\b/g;
+
+function slug(name: string): string {
+  const s = name.trim().replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
+  if (!s) return "";
+  return /^[A-Za-z_]/.test(s) ? s : `_${s}`;
+}
+
+/** One unique, expression-safe friendly name per layer row (duplicates get a suffix). */
+export function layerAliases(model: WsModel): string[] {
+  const seen = new Map<string, number>();
+  return model.layers.map((l, i) => {
+    const base = slug(l.name) || `layer${i}`;
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    return n === 1 ? base : `${base}_${n}`;
+  });
+}
+
+/** `L2.thickness` -> `Film.thickness` (and `S2.L2.sld` -> `S2.Film.sld`). */
+export function toFriendly(text: string, model: WsModel): string {
+  const alias = layerAliases(model);
+  return text.replace(WIRE, (whole, sample: string | undefined, idx: string, field: string) => {
+    const a = alias[Number(idx)];
+    return a === undefined ? whole : `${sample ? `${sample}.` : ""}${a}.${field}`;
+  });
+}
+
+/** The inverse of `toFriendly`; text that names no layer is left as typed. */
+export function toWire(text: string, model: WsModel): string {
+  const alias = layerAliases(model);
+  return text.replace(
+    /\b(?:(S[1-8])\.)?([A-Za-z_][A-Za-z0-9_]*)\.(thickness|sld|isld|roughness|msld)\b/g,
+    (whole, sample: string | undefined, name: string, field: string) => {
+      const at = alias.indexOf(name);
+      return at < 0 ? whole : `${sample ? `${sample}.` : ""}L${at}.${field}`;
+    },
+  );
+}
+
+export interface TargetOption {
+  /** The wire name stored on the constraint. */
+  value: string;
+  label: string;
+}
+
+/** Every parameter a constraint may set: layer fields per sample, then the globals. */
+export function targetOptions(model: WsModel, polarized: boolean): TargetOption[] {
+  const out: TargetOption[] = [];
+  const fields = visibleFields(polarized);
+  for (const s of model.samples) {
+    const prefix = s.id === "S1" ? "" : `${s.id}.`;
+    model.layers.forEach((l, i) => {
+      for (const f of fields) {
+        if (!fieldApplies(f, i, model.layers.length)) continue;
+        out.push({ value: `${prefix}L${i}.${f}`, label: `${s.id === "S1" ? "" : `${s.id} `}${l.name} ${FIELD_LABEL[f]}` });
+      }
+    });
+  }
+  out.push({ value: "scale", label: "Scale" }, { value: "background", label: "Background" });
+  return out;
+}
+
+/** A readable name for a stored wire target (falls back to the wire text). */
+export function targetLabel(target: string, model: WsModel, polarized: boolean): string {
+  return targetOptions(model, polarized).find((o) => o.value === target)?.label ?? toFriendly(target, model);
+}
