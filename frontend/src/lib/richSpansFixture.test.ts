@@ -8,7 +8,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { parseSpans, richFor, spanAst, stripSpans, wrapSpan, flatText } from "./richSpans";
+import { parseSpans, richFor, spanAst, stripSpans, flatText } from "./richSpans";
+import { wrapSpan } from "./richSpansEdit";
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "tests", "fixtures", "wire", "rich_spans.json");
 

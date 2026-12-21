@@ -42,7 +42,8 @@ import { DATA_SECTION, PLOT_CARDS, PLOT_TAB_ORDER } from "../../lib/inspectorSec
 import { PanelPinButton } from "../Shell/PanelPinButton";
 import { usePanelOverlay } from "../../store/panelLayout";
 import { CardStateContext } from "../primitives/cardState";
-import { selectionKey, useExclusiveSelection, usePlotSelection, useSelectionGuards } from "../../store/plotSelection";
+import { selectionKey, usePlotSelection } from "../../store/plotSelection";
+import { useExclusiveSelection, useSelectionGuards } from "../../store/plotSelectionHooks";
 import { useActiveDataset, useApp } from "../../store/useApp";
 
 // Lazy: it only has something to say after an import that made a decision.

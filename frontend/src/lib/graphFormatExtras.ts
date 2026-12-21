@@ -5,7 +5,8 @@
 //
 // Pure.
 
-import { sanitizeHalfLim, type HalfLim } from "./axisLim";
+import { type HalfLim } from "./axisLim";
+import { sanitizeHalfLim } from "./axisLimRead";
 import { fontStyleOrNull, legendXYOrNull } from "./plotviewDecor";
 import { sanitizeLegendSize } from "./plotviewSanitize";
 import type { LegendLook } from "./legendLookRead";

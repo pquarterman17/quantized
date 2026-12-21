@@ -46,12 +46,3 @@ export function resolveHalfLim(lim: HalfLim | null | undefined, auto: readonly [
   const crossed = !(r[0] < r[1]);
   return { range: crossed ? null : r, crossed };
 }
-
-/** Restore a persisted limit: a fixed pair, a half-open pair (one finite
- *  side, the other `null`), or `null`. Anything else is dropped to auto. */
-export function sanitizeHalfLim(v: unknown): HalfLim | null {
-  const ok = (x: unknown) => x === null || (typeof x === "number" && Number.isFinite(x));
-  return Array.isArray(v) && v.length === 2 && ok(v[0]) && ok(v[1]) && (v[0] !== null || v[1] !== null)
-    ? [v[0] as number | null, v[1] as number | null]
-    : null;
-}
