@@ -8,7 +8,7 @@
 .qzk-wsp-note { flex: none; color: var(--text-faint); font-size: var(--font-size-sm); }
 .qzk-wsp-empty { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-faint); text-align: center; padding: 12px; }
 .qzk-wsr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; }
-.qzk-wsr-status { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: var(--font-size-sm); cursor: pointer; }
+.qzk-wsr-status { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: var(--font-size-sm); }
 .qzk-wsr-dot { width: 8px; height: 8px; border-radius: 50%; }
 .qzk-wsr-msgs { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: var(--font-size-sm); }
 .qzk-wsr-grid { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: var(--font-size-sm); color: var(--text-dim); }
