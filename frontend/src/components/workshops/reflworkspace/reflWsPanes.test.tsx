@@ -1,0 +1,99 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import mock from "../../../../../tests/fixtures/refl_ws_mock_fit.json";
+import type { ReflFitResult } from "../../../lib/api/reflectivity";
+import { searchHelpItems } from "../../../lib/helpContent";
+import { WINDOW_HELP_ITEMS } from "../../../lib/windowHelp";
+import PlotsPane from "./PlotsPane";
+import ResultsPane from "./ResultsPane";
+import SldPane from "./SldPane";
+import { STATUS_HELP_TOPIC } from "./StatusChip";
+import { fromFitResult, type WsResultLike } from "./reflWsPlots";
+
+const { plots, MockUPlot } = vi.hoisted(() => {
+  const plots: InstanceType<typeof MockUPlot>[] = [];
+  class MockUPlot {
+    scales = { x: { min: 0, max: 1 } };
+    label: string;
+    constructor(
+      public opts: { series: { stroke?: unknown }[]; bands?: unknown[]; legend?: { show?: boolean }; axes?: { splits?: () => number[] }[] },
+      public data: unknown[],
+      host: HTMLElement,
+    ) {
+      this.label = host.getAttribute("aria-label") ?? "";
+      plots.push(this);
+    }
+    setScale() {}
+    setSize() {}
+    destroy() {
+      plots.splice(plots.indexOf(this), 1);
+    }
+  }
+  return { plots, MockUPlot };
+});
+vi.mock("uplot", () => ({ default: MockUPlot }));
+
+const input = fromFitResult(mock as unknown as WsResultLike);
+const result = mock as unknown as ReflFitResult;
+const ctx = { layerIds: ["a", "b", "c"], layerNames: ["Air", "Ni", "Si"] };
+
+describe("PlotsPane", () => {
+  it("draws the data sets on one plot with the residual strip under it, and a chip per data set", () => {
+    render(<PlotsPane input={input} />);
+    const chips = screen.getAllByTestId("ws-plot-chip");
+    expect(chips.map((c) => c.getAttribute("title"))).toEqual(["S1 ++", "S1 -- x10^-1", "S2 ++ x10^-2", "S2 -- x10^-3"]);
+    const rPlot = plots.find((p) => p.label === "data and model")!;
+    const strip = plots.find((p) => p.label === "residuals")!;
+    expect(rPlot.data).toHaveLength(1 + 8);
+    expect(strip.data).toHaveLength(1 + 4);
+    expect(rPlot.opts.legend?.show).toBe(false); // nothing in the plot names the curves: the chips do
+    expect(strip.opts.axes?.[1].splits?.()).toHaveLength(4);
+    expect(screen.getByText(/each set is shifted by 6 σ, zero lines marked/)).toBeTruthy();
+  });
+
+  it("says what to do before a fit", () => {
+    render(<PlotsPane input={null} />);
+    expect(screen.getByText(/Run the fit/)).toBeTruthy();
+  });
+});
+
+describe("SldPane", () => {
+  it("draws one profile per spin and sample, keyed by chips", () => {
+    render(<SldPane input={input} />);
+    expect(screen.getAllByTestId("ws-plot-chip")).toHaveLength(4);
+    expect(plots.find((p) => p.label === "SLD profile")!.data).toHaveLength(1 + 4);
+  });
+});
+
+describe("ResultsPane", () => {
+  it("shows derived parameters without an error and opens the messages from the one chip", () => {
+    render(<ResultsPane result={result} running={false} stale={false} error={null} context={ctx} />);
+    const rows = screen.getAllByTestId("ws-param-row");
+    expect(rows).toHaveLength(4);
+    const errs = screen.getAllByTestId("ws-param-err").map((e) => e.textContent);
+    expect(errs[0]).toMatch(/^± /);
+    expect(errs[3]).toBe("derived");
+    const chip = screen.getByTestId("ws-status-chip");
+    expect(chip.getAttribute("data-state")).toBe("good");
+    expect(screen.queryByTestId("ws-messages")).toBeNull();
+    fireEvent.click(chip);
+    expect(within(screen.getByTestId("ws-messages")).getAllByRole("listitem").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Help for fit status/ })).toHaveLength(1);
+  });
+
+  it("marks a stale fit and disables what would use it", () => {
+    render(<ResultsPane result={result} running={false} stale error={null} context={ctx} actions={{ onApply: () => undefined }} />);
+    expect(screen.getByTestId("ws-status-chip").getAttribute("data-state")).toBe("stale");
+    expect((screen.getByRole("button", { name: "Apply to model" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("help", () => {
+  it("finds the four workspace notes from the window's help", () => {
+    const found = searchHelpItems(WINDOW_HELP_ITEMS, STATUS_HELP_TOPIC).map((h) => h.key);
+    expect(found).toContain("window-note.refl-status");
+    const all = searchHelpItems(WINDOW_HELP_ITEMS, "Reflectivity").map((h) => h.key);
+    for (const id of ["refl-model", "refl-constraints", "refl-status", "refl-results"]) expect(all).toContain(`window-note.${id}`);
+  });
+});

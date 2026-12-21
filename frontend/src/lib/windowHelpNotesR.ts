@@ -1,0 +1,36 @@
+// Window help topics: the reflectometry workspace (model, constraints, status,
+// results). Assembled with the other topic files in windowHelp.ts;
+// docs/window-notes.md carries the same text. One sentence each.
+
+import type { WindowNote } from "./windowHelpTypes";
+
+export const WINDOW_NOTES_R: readonly WindowNote[] = [
+  {
+    id: "refl-model",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Layer model",
+    detail: "Rows run from the incident medium to the substrate; a value that differs per sample gets its own column.",
+  },
+  {
+    id: "refl-constraints",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Constraints",
+    detail: "A constraint sets one parameter from others with an expression, such as L2.thickness = 500 - L1.thickness.",
+  },
+  {
+    id: "refl-status",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Fit status",
+    detail: "Good or poor says whether the model matches the data; not converged means the optimiser gave up; click the chip for details.",
+  },
+  {
+    id: "refl-results",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Fit results",
+    detail: "Each data set is drawn a decade below the last; derived parameters follow an expression and have no error bar.",
+  },
+];

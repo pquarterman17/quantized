@@ -12,9 +12,26 @@ import "uplot/dist/uPlot.min.css";
 
 import type { PlotPayload } from "../../lib/plotdata";
 import type { RefLine } from "../../lib/types";
+import { seriesColor } from "../../lib/seriesStyleCycle";
 import { buildOpts } from "../../lib/uplotOpts";
+import { translucent } from "../../lib/uplotFill";
 import { LINEAR_PATHS, POINTS_PATHS } from "../../lib/uplotPaths";
 import { useApp } from "../../store/useApp";
+
+/** How one series is drawn: `index` is its palette position (the colour a header chip shows).
+ *  `edge` draws nothing itself: it only bounds a band. Index-aligned with `payload.series`. */
+export interface SeriesLook {
+  index: number;
+  edge?: boolean;
+}
+
+/** A shaded band between two series (indices into `payload.series`). */
+export interface BandSpec {
+  hi: number;
+  lo: number;
+  index: number;
+  alphaPct: number;
+}
 
 interface PlotProps {
   payload: PlotPayload;
@@ -29,6 +46,13 @@ interface PlotProps {
   /** A diagnostic plot in a narrow panel: smaller text, thin axis bands and
    *  small markers, so the data area keeps most of a ~160 px height. */
   compact?: boolean;
+  /** Per-series palette colours (and band edges); default is the plot's own cycle. */
+  looks?: readonly SeriesLook[];
+  bands?: readonly BandSpec[];
+  /** The left axis shows ticks only at these values, each worded as given. */
+  yTicks?: { at: readonly number[]; text: readonly string[] };
+  /** A fixed Y range (data units); default autoranges. */
+  yRange?: readonly [number, number];
 }
 
 /** Compact axis bands (px): the x tick row and an axis title. `buildOpts`
@@ -37,7 +61,7 @@ interface PlotProps {
  *  markers with one tick. */
 const COMPACT = { fontSize: 10, xTicks: 28, title: 18, titleLine: 13, marker: 4 } as const;
 
-export default function SmallUPlot({ payload, label, height, yLog = false, xLog = false, refLines, link, compact = false }: PlotProps) {
+export default function SmallUPlot({ payload, label, height, yLog = false, xLog = false, refLines, link, compact = false, looks, bands, yTicks, yRange }: PlotProps) {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -79,6 +103,31 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
     opts.series.forEach((s, i) => {
       if (i > 0 && payload.series[i - 1]?.kind !== "points") s.spanGaps = true;
     });
+    looks?.forEach((look, i) => {
+      const sr = opts.series[i + 1];
+      if (!sr) return;
+      const colour = seriesColor(look.index);
+      if (look.edge) {
+        sr.stroke = "transparent";
+        sr.width = 0;
+        sr.points = { show: false };
+        sr.fill = undefined;
+        return;
+      }
+      sr.stroke = colour;
+      if (sr.points?.show !== false) sr.points = { ...sr.points, stroke: colour, fill: colour };
+    });
+    if (bands?.length) {
+      opts.bands = [
+        ...(opts.bands ?? []),
+        ...bands.map((b) => ({ series: [b.hi + 1, b.lo + 1] as [number, number], fill: translucent(seriesColor(b.index), b.alphaPct) })),
+      ];
+    }
+    if (yTicks && opts.axes?.[1]) {
+      opts.axes[1].splits = () => [...yTicks.at];
+      opts.axes[1].values = () => [...yTicks.text];
+    }
+    if (yRange && opts.scales?.y) opts.scales.y = { ...opts.scales.y, range: () => [yRange[0], yRange[1]] };
     if (link) {
       opts.cursor = { ...opts.cursor, sync: { key: link.key } };
       opts.hooks = { ...opts.hooks, setScale: [...(opts.hooks?.setScale ?? []), link.onScale] };
@@ -92,7 +141,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
       link?.group.delete(plot);
       plot.destroy();
     };
-  }, [payload, label, height, yLog, xLog, refLines, link, compact, theme, accent]);
+  }, [payload, label, height, yLog, xLog, refLines, link, compact, looks, bands, yTicks, yRange, theme, accent]);
 
   return <div ref={hostRef} role="img" aria-label={label} style={{ width: "100%", height }} />;
 }

@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+
+import mock from "../../../../../tests/fixtures/refl_ws_mock_fit.json";
+import { wsFitState, wsMessages, wsStatusChip, type WsStatusInput } from "./reflWsStatus";
+
+const good = mock as unknown as NonNullable<WsStatusInput["result"]>;
+const base: WsStatusInput = { running: false, result: good, stale: false, error: null };
+const poor = { ...good, verdict: { ...good.verdict!, status: "poor" as const } };
+
+describe("fit status chip", () => {
+  it("covers the six states", () => {
+    expect(wsFitState({ ...base, result: null })).toBe("idle");
+    expect(wsFitState({ ...base, running: true })).toBe("running");
+    expect(wsFitState(base)).toBe("good");
+    expect(wsFitState({ ...base, result: poor })).toBe("poor");
+    expect(wsFitState({ ...base, result: { ...good, success: false } })).toBe("not-converged");
+    expect(wsFitState({ ...base, stale: true })).toBe("stale");
+  });
+
+  it("orders them: running, then stale, then not converged, then the verdict", () => {
+    expect(wsFitState({ ...base, running: true, stale: true })).toBe("running");
+    expect(wsFitState({ ...base, stale: true, result: { ...poor, success: false } })).toBe("stale");
+    expect(wsFitState({ ...base, result: { ...poor, success: false } })).toBe("not-converged");
+    expect(wsFitState({ ...base, stale: true, result: null })).toBe("idle");
+  });
+
+  it("never calls an unjudged fit good", () => {
+    const unjudged = { ...good, verdict: { ...good.verdict!, status: "unchecked" as const } };
+    const chip = wsStatusChip({ ...base, result: unjudged });
+    expect(chip.label).toBe("Converged");
+    expect(chip.tone).toBe("muted");
+    expect(wsStatusChip(base).label).toBe("Good fit");
+    expect(wsStatusChip(base).tone).toBe("ok");
+  });
+
+  it("lists the messages, errors and staleness first", () => {
+    const msgs = wsMessages({ ...base, stale: true, error: "boom", result: { ...poor, warnings: ["w1"] } });
+    expect(msgs[0]).toEqual({ tone: "danger", text: "boom" });
+    expect(msgs[1].text).toMatch(/changed since this fit ran/);
+    expect(msgs.map((m) => m.text)).toContain("w1");
+    expect(wsMessages({ ...base, result: null })).toEqual([]);
+  });
+});

@@ -1,0 +1,78 @@
+// Reflectometry workspace: the ONE status chip of a fit and the messages its
+// click opens. Pure: no React, no store.
+//
+// States: idle (nothing fitted), running, good / poor (the verdict of
+// calc/refl_fit_verdict.py), not converged (the optimiser gave up), stale (the
+// result no longer matches the model or data). Running beats everything, stale
+// beats the verdict (an out-of-date verdict is not a verdict), and a fit whose
+// optimiser failed is "not converged" whatever its residuals say.
+
+import type { ReflFitResult } from "../../../lib/api/reflectivity";
+import { fitStatus, type Tone } from "../reflectivity/reflFitStatus";
+
+export type WsFitState = "idle" | "running" | "good" | "poor" | "not-converged" | "stale";
+
+export interface WsStatusInput {
+  running: boolean;
+  /** The fit on show, or null. */
+  result: Pick<ReflFitResult, "success" | "message" | "verdict" | "warnings" | "strategy" | "multistart"> | null;
+  /** The fit's model, bindings, settings or data changed since it ran. */
+  stale: boolean;
+  error: string | null;
+}
+
+export interface WsStatusChip {
+  state: WsFitState;
+  label: string;
+  tone: Tone;
+  /** One sentence for the tooltip. */
+  title: string;
+}
+
+const CHIP: Record<WsFitState, Omit<WsStatusChip, "state">> = {
+  idle: { label: "Not run", tone: "muted", title: "No fit yet. Run the fit to see how well the model describes the data." },
+  running: { label: "Running", tone: "muted", title: "The fit is running." },
+  good: { label: "Good fit", tone: "ok", title: "The model describes the data within its uncertainties." },
+  poor: { label: "Poor fit", tone: "danger", title: "The model does not describe the data." },
+  "not-converged": { label: "Not converged", tone: "warn", title: "The optimiser stopped without settling on a minimum." },
+  stale: { label: "Out of date", tone: "warn", title: "The model or data changed since this fit ran." },
+};
+
+export function wsFitState(inp: WsStatusInput): WsFitState {
+  if (inp.running) return "running";
+  if (!inp.result) return "idle";
+  if (inp.stale) return "stale";
+  if (!inp.result.success) return "not-converged";
+  return inp.result.verdict?.status === "poor" ? "poor" : "good";
+}
+
+export function wsStatusChip(inp: WsStatusInput): WsStatusChip {
+  const state = wsFitState(inp);
+  const chip = { state, ...CHIP[state] };
+  // A converged fit nobody judged (log weighting, or a record from before the verdict) is not called good.
+  if (state === "good" && inp.result?.verdict?.status !== "good") {
+    return { ...chip, label: "Converged", tone: "muted", title: "The optimiser stopped normally; the fit was not judged against the data's uncertainties." };
+  }
+  return chip;
+}
+
+export interface WsMessage {
+  tone: Tone;
+  text: string;
+}
+
+/** What the chip's click lists, most important first. */
+export function wsMessages(inp: WsStatusInput): WsMessage[] {
+  const out: WsMessage[] = [];
+  if (inp.error) out.push({ tone: "danger", text: inp.error });
+  if (inp.stale && inp.result) out.push({ tone: "warn", text: "The model, bindings, settings or data changed since this fit ran. Run it again to refresh it." });
+  const r = inp.result;
+  if (!r) return out;
+  const status = fitStatus(r);
+  out.push(status.quality, status.optimiser);
+  if (status.advice) out.push({ tone: "warn", text: `${status.advice} Turn on several starting points.` });
+  if (r.strategy) out.push({ tone: "muted", text: r.strategy.message });
+  if (r.multistart) out.push({ tone: "muted", text: `Tried ${r.multistart.completed} of ${r.multistart.starts} starting points.` });
+  for (const w of r.warnings) out.push({ tone: "warn", text: w });
+  return out;
+}
