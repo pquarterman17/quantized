@@ -27322,6 +27322,11 @@
             "title": "Channels",
             "type": "array"
           },
+          "global_search": {
+            "default": false,
+            "title": "Global Search",
+            "type": "boolean"
+          },
           "graded": {
             "items": {
               "$ref": "#/components/schemas/ReflGradedLayer"
@@ -27352,6 +27357,11 @@
             "minimum": 0.0,
             "title": "Seed",
             "type": "integer"
+          },
+          "seed_from_fringes": {
+            "default": false,
+            "title": "Seed From Fringes",
+            "type": "boolean"
           },
           "starts": {
             "default": 1,

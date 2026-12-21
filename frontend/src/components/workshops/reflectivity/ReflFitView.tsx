@@ -12,6 +12,7 @@ import FitDataBinding from "./FitDataBinding";
 import FitParamTable from "./FitParamTable";
 import FitResults from "./FitResults";
 import FitMaxIterations from "./FitMaxIterations";
+import FitStrategyOption from "./FitStrategyOption";
 import FitStartsOption from "./FitStartsOption";
 import ReflFitPlots from "./ReflFitPlots";
 import { liveCurves } from "./reflFitCurves";
@@ -39,7 +40,8 @@ export default function ReflFitView({ fit, blocked = null }: { fit: ReflFitState
       <div className="qzk-field-lbl" style={SECTION}>Parameters</div>
       <FitParamTable rows={fit.params} onChange={fit.setParam} />
 
-      <FitStartsOption starts={fit.starts} onStarts={fit.setStarts} disabled={fit.busy} />
+      <FitStartsOption starts={fit.starts} onStarts={(n) => { fit.setStarts(n); if (n > 1) fit.setStrategy("none"); }} disabled={fit.busy} />
+      <FitStrategyOption value={fit.strategy} onValue={(c) => { fit.setStrategy(c); if (c !== "none") fit.setStarts(1); }} disabled={fit.busy} />
       <FitMaxIterations value={fit.maxNfev} onValue={fit.setMaxNfev} disabled={fit.busy} />
       <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
         <Button
