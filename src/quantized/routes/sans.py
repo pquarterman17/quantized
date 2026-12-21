@@ -1,8 +1,9 @@
 """Thin small-angle scattering routes: Guinier, power law / Porod, derived plots.
 
 Wraps ``calc.sans_guinier`` / ``calc.sans_powerlaw`` / ``calc.sans_transforms``.
-Slit-smeared data (a ``dQl`` column) are refused for Guinier and power-law fits:
-the slit changes the curve and nothing here desmears it.
+Slit-smeared data (a ``dQl`` column) are refused for a Guinier fit (the slit changes the
+curve and nothing here desmears it); the power law and the model fit smear the MODEL instead.
+A ``dq`` column (Gaussian sigma per point) smears the power law and the models the same way.
 """
 
 from __future__ import annotations
@@ -13,7 +14,9 @@ import numpy as np
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from quantized.calc.fit_models import FIT_MODELS
 from quantized.calc.sans_guinier import guinier_fit
+from quantized.calc.sans_model_fit import fit_sans_model
 from quantized.calc.sans_powerlaw import power_law_fit
 from quantized.calc.sans_transforms import KINDS, transform
 from quantized.routes._errors import CALC_ERRORS
@@ -33,6 +36,9 @@ class SansCurve(BaseModel):
     i_unit: str = ""  # blank = the file gave none; nothing is assumed
     # The data carry a slit-smearing width (dQl). Fit routes refuse them.
     slit_length: float | None = None
+    # Pinhole resolution: the Gaussian sigma of Q at each point, same unit as ``q``. Smears the
+    # power law and the models. Absent: not smeared.
+    dq: list[float] | None = None
 
 
 class GuinierRequest(SansCurve):
@@ -111,6 +117,7 @@ class PowerLawResult(BaseModel):
     used_indices: list[int]
     curve: list[float]
     warnings: list[str]
+    smearing: Literal["none", "pinhole", "slit"] = "none"
 
 
 class TransformRequest(SansCurve):
@@ -143,6 +150,14 @@ def _arrays(req: SansCurve) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
     )
 
 
+def _dq(req: SansCurve, n: int) -> np.ndarray | None:
+    if req.dq is None:
+        return None
+    if len(req.dq) != n:
+        raise HTTPException(status_code=422, detail="q and dQ must have the same length")
+    return np.asarray(req.dq, dtype=float)
+
+
 def _refuse_slit(req: SansCurve, what: str) -> None:
     if req.slit_length is not None:
         unit = req.q_unit
@@ -153,7 +168,8 @@ def _refuse_slit(req: SansCurve, what: str) -> None:
                 f"{what} from slit-smeared data "
                 "is not the value for the sample unless the data are desmeared first, and this "
                 "tool does not desmear. "
-                "Desmear the data (for example in SasView or IGOR) or fit a slit-smeared model."
+                "Use the power law or a model fit here (they smear the model by the slit), "
+                "or desmear the data (for example in SasView or IGOR)."
             ),
         )
 
@@ -184,11 +200,11 @@ def guinier(req: GuinierRequest) -> GuinierResult:
 @router.post("/power-law", response_model=PowerLawResult)
 def power_law(req: PowerLawRequest) -> PowerLawResult:
     """``I = P Q^-n + B`` over a Q range (n = 4 held gives the Porod constant)."""
-    _refuse_slit(req, "A power-law exponent")
     q, i, di = _arrays(req)
     try:
         r = power_law_fit(
-            q, i, di, req.q_min, req.q_max, req.n_fixed, req.background, req.fit_background
+            q, i, di, req.q_min, req.q_max, req.n_fixed, req.background, req.fit_background,
+            _dq(req, q.size), req.slit_length,
         )
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -219,3 +235,73 @@ def derived_plot(req: TransformRequest) -> TransformResult:
     r["used_indices"] = [int(offset[k]) for k in r["used_indices"]]
     assert req.kind in KINDS
     return TransformResult(**r, slit_smeared=req.slit_length is not None)
+
+
+class ModelFitRequest(SansCurve):
+    model: str
+    q_min: float | None = None
+    q_max: float | None = None
+    p0: list[float] | None = None
+    fixed: list[bool] | None = None
+    lower: list[float | None] | None = None
+    upper: list[float | None] | None = None
+
+
+class ModelFitResult(BaseModel):
+    model: str
+    param_names: list[str]
+    params: list[float]
+    errors: list[float | None]
+    fixed: list[bool]
+    chi2_red: float | None
+    r2: float | None
+    weighted: bool
+    n_points: int
+    used_indices: list[int]
+    curve: list[float]
+    curve_unsmeared: list[float]
+    residuals: list[float]
+    smearing: Literal["none", "pinhole", "slit"]
+    warnings: list[str]
+
+
+def _fin(v: float) -> float | None:
+    return float(v) if np.isfinite(v) else None
+
+
+@router.post("/model-fit", response_model=ModelFitResult)
+def model_fit(req: ModelFitRequest) -> ModelFitResult:
+    """A sphere, shell or cylinder model fitted to I(Q), smeared by ``dq`` or the slit."""
+    if req.model not in FIT_MODELS:
+        raise HTTPException(status_code=422, detail=f"unknown model: {req.model}")
+    q, i, di = _arrays(req)
+    try:
+        r = fit_sans_model(
+            req.model, q, i, di, _dq(req, q.size), req.slit_length, req.q_min, req.q_max,
+            req.p0, req.fixed, req.lower, req.upper,
+        )
+    except CALC_ERRORS as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    warnings = [str(w) for w in r.get("warnings", [])]
+    if r["smearing"] == "none":
+        warnings.append(
+            "Not smeared: no resolution column was given, so the model is compared with the "
+            "data as if the instrument had perfect resolution."
+        )
+    return ModelFitResult(
+        model=req.model,
+        param_names=r["paramNames"],
+        params=[float(v) for v in r["params"]],
+        errors=[_fin(v) for v in r["errors"]],
+        fixed=r["fixed"],
+        chi2_red=_fin(r["chiSqRed"]),
+        r2=_fin(r["R2"]),
+        weighted=r["weighted"],
+        n_points=len(r["used_indices"]),
+        used_indices=r["used_indices"],
+        curve=[float(v) for v in r["curve"]],
+        curve_unsmeared=[float(v) for v in r["curve_unsmeared"]],
+        residuals=[float(v) for v in (i[r["used_indices"]] - np.asarray(r["curve"]))],
+        smearing=r["smearing"],
+        warnings=warnings,
+    )

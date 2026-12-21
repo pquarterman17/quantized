@@ -14853,6 +14853,20 @@
             ],
             "title": "Di"
           },
+          "dq": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dq"
+          },
           "form": {
             "default": "sphere",
             "enum": [
@@ -20185,6 +20199,316 @@
           }
         },
         "title": "ModPolyRequest",
+        "type": "object"
+      },
+      "ModelFitRequest": {
+        "properties": {
+          "di": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Di"
+          },
+          "dq": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dq"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "boolean"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed"
+          },
+          "i": {
+            "items": {
+              "type": "number"
+            },
+            "title": "I",
+            "type": "array"
+          },
+          "i_unit": {
+            "default": "",
+            "title": "I Unit",
+            "type": "string"
+          },
+          "lower": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "p0": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P0"
+          },
+          "q": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Q",
+            "type": "array"
+          },
+          "q_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q Max"
+          },
+          "q_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q Min"
+          },
+          "q_unit": {
+            "default": "1/A",
+            "enum": [
+              "1/A",
+              "1/nm"
+            ],
+            "title": "Q Unit",
+            "type": "string"
+          },
+          "slit_length": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slit Length"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper"
+          }
+        },
+        "required": [
+          "q",
+          "i",
+          "model"
+        ],
+        "title": "ModelFitRequest",
+        "type": "object"
+      },
+      "ModelFitResult": {
+        "properties": {
+          "chi2_red": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chi2 Red"
+          },
+          "curve": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Curve",
+            "type": "array"
+          },
+          "curve_unsmeared": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Curve Unsmeared",
+            "type": "array"
+          },
+          "errors": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "fixed": {
+            "items": {
+              "type": "boolean"
+            },
+            "title": "Fixed",
+            "type": "array"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "n_points": {
+            "title": "N Points",
+            "type": "integer"
+          },
+          "param_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Param Names",
+            "type": "array"
+          },
+          "params": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Params",
+            "type": "array"
+          },
+          "r2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "R2"
+          },
+          "residuals": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Residuals",
+            "type": "array"
+          },
+          "smearing": {
+            "enum": [
+              "none",
+              "pinhole",
+              "slit"
+            ],
+            "title": "Smearing",
+            "type": "string"
+          },
+          "used_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Used Indices",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "weighted": {
+            "title": "Weighted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "model",
+          "param_names",
+          "params",
+          "errors",
+          "fixed",
+          "chi2_red",
+          "r2",
+          "weighted",
+          "n_points",
+          "used_indices",
+          "curve",
+          "curve_unsmeared",
+          "residuals",
+          "smearing",
+          "warnings"
+        ],
+        "title": "ModelFitResult",
         "type": "object"
       },
       "MomentConvertRequest": {
@@ -25937,6 +26261,20 @@
             ],
             "title": "Di"
           },
+          "dq": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dq"
+          },
           "fit_background": {
             "default": true,
             "title": "Fit Background",
@@ -26092,6 +26430,16 @@
           },
           "reading": {
             "title": "Reading",
+            "type": "string"
+          },
+          "smearing": {
+            "default": "none",
+            "enum": [
+              "none",
+              "pinhole",
+              "slit"
+            ],
+            "title": "Smearing",
             "type": "string"
           },
           "used_indices": {
@@ -37296,6 +37644,20 @@
               }
             ],
             "title": "Di"
+          },
+          "dq": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dq"
           },
           "i": {
             "items": {
@@ -50431,6 +50793,48 @@
           }
         },
         "summary": "Guinier",
+        "tags": [
+          "sans"
+        ]
+      }
+    },
+    "/api/sans/model-fit": {
+      "post": {
+        "description": "A sphere, shell or cylinder model fitted to I(Q), smeared by ``dq`` or the slit.",
+        "operationId": "model_fit_api_sans_model_fit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelFitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelFitResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Model Fit",
         "tags": [
           "sans"
         ]
