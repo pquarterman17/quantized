@@ -259,7 +259,19 @@ _LOG_BAR = json.loads(
 @pytest.mark.parametrize("case", _LOG_BAR, ids=[c["name"] for c in _LOG_BAR])
 def test_log_decade_ticks_match_the_canvas_colour_bar(case: dict[str, Any]) -> None:
     ticks = log_decade_ticks(math.log10(case["lo"]), math.log10(case["hi"]))
-    assert [label for _k, label in ticks] == case["labels"]
+    assert [label for _k, label in ticks] == (case["labels"] or case.get("export_labels", []))
+
+
+def test_log_colour_bar_inside_one_decade_still_exports_numbers() -> None:
+    """Small-angle detector counts sit inside one decade (1.04e7 to 2.36e7): no
+    decade tick, so the bar used to export with no number at all."""
+    x, y, _z = _demo_grid()
+    z = np.tile(np.linspace(math.log10(1.04e7), math.log10(2.36e7), x.size), (y.size, 1))
+    svg = render_map_figure(
+        x, y, z, kind="heatmap", fmt="svg", z_label="I (1/cm) \N{EM DASH} log", colorbar_log10=True
+    ).decode("utf-8")
+    for label in ("1.04e+7", "2.36e+7"):
+        assert f">{label}<" in svg or f"<!-- {label} -->" in svg
 
 
 def test_log_colour_bar_exports_values_not_exponents() -> None:
