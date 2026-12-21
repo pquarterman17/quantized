@@ -50,7 +50,7 @@ describe("HysteresisPanel loop table as a deliverable", () => {
     fireEvent.click(within(table).getByRole("button", { name: "Save loop table" }));
     const saved = useApp.getState().analysisResults[0]!;
     const batch = saved.tables![0]!;
-    expect(batch.columns.slice(0, 7)).toEqual(["Level", "Status", "Rows", "Temperature (K)", "Hc", "Loop shift", "H unit"]);
+    expect(batch.columns.slice(0, 8)).toEqual(["Level", "Status", "Rows", "Temperature (K)", "Hc", "Hc error", "Loop shift", "H unit"]);
     expect(batch.rows.map((row) => [row[0], row[3], row[4]])).toEqual([["Temperature = 2.00 K", 2, 10930], ["Temperature = 4.00 K", 4, 10890]]);
     expect(saved.parameters).toMatchObject({ hysteresisTrend: { label: "Temperature", unit: "K", column: "Temperature (K)" } });
   });
