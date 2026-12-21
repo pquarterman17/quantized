@@ -56,3 +56,32 @@ def test_covariance_errors_match_the_scatter() -> None:
         thetas.append(r["theta_cw"])
         errs.append(r["theta_err"])
     assert np.std(thetas) == pytest.approx(np.median(errs), rel=0.3)
+
+
+def _bent_note_rate(n: int, noise: float, trials: int, chi0: float = 0.0, seed: int = 0) -> float:
+    """Share of simulated 1/chi lines (chi0 added to chi) that get the bent-line note."""
+    rng = np.random.default_rng(seed)
+    t = np.linspace(100.0, 300.0, n)
+    fired = 0
+    for _ in range(trials):
+        chi = (1.0 / (t + 20.0) + chi0) * (1 + noise * rng.standard_normal(n))
+        r = curie_weiss_data_fit(
+            t.tolist(), chi.tolist(), response_basis="molar_susceptibility",
+            fit_range=(100.0, 300.0),
+        )
+        fired += r["curvature_note"] != ""
+    return fired / trials
+
+
+@pytest.mark.parametrize(("n", "noise"), [(20, 0.003), (20, 0.03), (50, 0.01)])
+def test_bent_note_false_alarm_rate_on_straight_lines_is_at_most_one_percent(
+    n: int, noise: float
+) -> None:
+    # The old fixed 3-sigma rule fired on 1.3-2.6 % of 20-point lines (measured, 1000 lines).
+    assert _bent_note_rate(n, noise, 500, seed=n) <= 0.01
+
+
+@pytest.mark.parametrize("chi0", [3e-4, 1e-3])
+def test_bent_note_still_fires_on_real_curvature(chi0: float) -> None:
+    # a temperature-independent term of 10 % (3e-4) or more of chi at 300 K bends 1/chi
+    assert _bent_note_rate(50, 0.003, 40, chi0=chi0, seed=7) >= 0.95

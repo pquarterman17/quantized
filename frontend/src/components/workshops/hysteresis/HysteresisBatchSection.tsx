@@ -96,7 +96,7 @@ export default function HysteresisBatchSection() {
       values: [
         ...(axisEnabled ? [trendValueById[dataset.id]] : []),
         ...hysteresisColumnValues({
-          hc: metric(result, "HcMean"), shift: metric(result, "HShift"), mr: metric(result, "MrMean"), ms: metric(result, "MsMean"),
+          hc: metric(result, "HcMean"), hcErr: metric(result, "HcUncertainty"), shift: metric(result, "HShift"), mr: metric(result, "MrMean"), ms: metric(result, "MsMean"),
           vshift: metric(result, "MShift"), squareness: metric(result, "squareness"), area: metric(result, "loopArea"), peakH,
         }, hUnit, mUnit),
       ],
