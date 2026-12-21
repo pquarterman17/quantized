@@ -39,7 +39,7 @@ __all__ = ["DE_BUDGET_S", "DE_SEED", "fringe_seed_fit", "global_search_fit"]
 
 DE_SEED = 0
 DE_BUDGET_S = 90.0
-_HOPS = (-2, -1, 1, 2)  # fringe periods tried either side
+_HOPS = (-4, -3, -2, -1, 1, 2, 3, 4)  # fringe periods tried either side
 _MIN_POINTS = 20
 
 
@@ -147,8 +147,9 @@ def fringe_seed_fit(
         shifted = float(big["value"]) + (stack_a - total)
         if not (big.get("min") is not None and big.get("max") is not None
                 and float(big["min"]) <= shifted <= float(big["max"])):
-            stack_a, why2 = None, (f"the fringes put {big['name']} at {shifted:.0f} Å, outside "
-                                   "its bounds")
+            why2 = (f"the strongest fringe peak, {stack_a:.0f} Å, would put {big['name']} at "
+                    f"{shifted:.0f} Å, outside its bounds, so it is not read as the whole stack")
+            stack_a = None
     if stack_a is None or big is None or arrays is None:
         info["message"] = (f"The fringes gave no usable thickness ({why2 or why}); "
                            "the fit used your starting values.")
