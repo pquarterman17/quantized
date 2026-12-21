@@ -29,7 +29,7 @@ export function sansHeadline(run: SansRun, _unit: QUnit, length: string): string
 /** What smearing the result used, in one plain sentence (power law and model fits). */
 export function smearingLine(smearing: "none" | "pinhole" | "slit", slit: number | null, qUnit: string, dqOverQ: [number, number] | null): string {
   if (smearing === "pinhole") {
-    const span = dqOverQ ? ` (dQ/Q from ${fmtNum(100 * dqOverQ[0])} to ${fmtNum(100 * dqOverQ[1])} %)` : "";
+    const span = dqOverQ ? ` (dQ/Q from ${pct(dqOverQ[0])} to ${pct(dqOverQ[1])} %)` : "";
     return `Smeared by the instrument resolution: the model is averaged over the Gaussian dQ of each point${span}.`;
   }
   if (smearing === "slit") {
@@ -37,3 +37,5 @@ export function smearingLine(smearing: "none" | "pinhole" | "slit", slit: number
   }
   return "Not smeared: no resolution column (dQ or dQl) was picked, so the model is compared with the data as if the instrument were perfect.";
 }
+
+const pct = (v: number): string => String(Number((100 * v).toPrecision(2)));
