@@ -23,6 +23,8 @@ from .sans_resolution import pinhole_nodes, slit_nodes, smear
 __all__ = ["fit_sans_model", "model_size", "smeared_curve"]
 
 F64 = NDArray[np.float64]
+# A smeared evaluation is costly; data with no particle in them would run to the default 5000.
+_ITER_PER_PARAM = 150
 
 
 def model_size(model: str, p: F64 | list[float]) -> float:
@@ -123,7 +125,16 @@ def fit_sans_model(
         return smeared_curve(model, x, p, rv, slit_length)
 
     res = curve_fit(
-        qv, iv, fcn, start, lower=lo, upper=hi, weights=weights, fixed=fix, scale_errors=dv is None
+        qv,
+        iv,
+        fcn,
+        start,
+        lower=lo,
+        upper=hi,
+        weights=weights,
+        fixed=fix,
+        scale_errors=dv is None,
+        max_iter_per_param=_ITER_PER_PARAM,
     )
     curve = smeared_curve(model, qv, res["params"], rv, slit_length)
     unsmeared = smeared_curve(model, qv, res["params"]) if smearing != "none" else curve

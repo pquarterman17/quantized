@@ -11,7 +11,7 @@ from quantized.app import app
 from quantized.calc.sans_form_factors import sphere_intensity
 from quantized.calc.sans_model_fit import smeared_curve
 from quantized.calc.sans_powerlaw import power_law_fit
-from quantized.calc.sans_resolution import pinhole_nodes, slit_nodes, smear
+from quantized.calc.sans_resolution import n_nodes, pinhole_nodes, slit_nodes, smear
 
 
 def _sphere(r: float):
@@ -148,3 +148,9 @@ def test_guinier_still_refuses_slit_data_and_points_to_the_smeared_fits(client: 
         "/api/sans/guinier", json={"q": q.tolist(), "i": (1 / q).tolist(), "slit_length": 0.1}
     )
     assert r.status_code == 422 and "power law" in r.json()["detail"]
+
+
+def test_node_counts_come_from_a_short_ladder_so_a_fit_step_never_pays_for_new_ones() -> None:
+    # A fit moves the radius a little each step; every new node count costs a Gauss-Legendre solve.
+    counts = {n_nodes(0.117, float(r)) for r in np.linspace(50, 5000, 400)}
+    assert len(counts) <= 60 and max(counts) <= 1600

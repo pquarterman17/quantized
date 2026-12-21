@@ -21,6 +21,7 @@ enough nodes per ring. ``size = 0`` is for smooth models (a power law).
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import lru_cache
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -30,13 +31,21 @@ __all__ = ["pinhole_nodes", "slit_nodes", "smear", "Nodes", "n_nodes"]
 F64 = NDArray[np.float64]
 Nodes = tuple[F64, F64]  # (q' of every point, weights): both (n_points, n_nodes)
 _FLOOR = 1e-2  # lowest q' as a fraction of q
-_N_MIN, _N_MAX = 64, 1600
+_N_MIN, _N_MAX, _N_STEP = 40, 1600, 32
+
+
+@lru_cache(maxsize=64)
+def _legendre(n: int) -> tuple[F64, F64]:
+    """Gauss-Legendre nodes and weights (cached: finding 1000 of them is slow)."""
+    t, w = np.polynomial.legendre.leggauss(n)
+    return np.asarray(t, dtype=float), np.asarray(w, dtype=float)
 
 
 def n_nodes(span: float, size: float) -> int:
     """Nodes for an integration range ``span`` in Q, for a model ringing with period pi/size."""
     cycles = max(size, 0.0) * max(span, 0.0) / np.pi
-    return int(min(max(np.ceil(12.0 * cycles) + _N_MIN, _N_MIN), _N_MAX))
+    n = int(np.ceil((5.0 * cycles + _N_MIN) / _N_STEP)) * _N_STEP  # few distinct n: each is cached
+    return min(n, _N_MAX)
 
 
 def pinhole_nodes(q: ArrayLike, dq: ArrayLike, size: float = 0.0, n_sigma: float = 3.0) -> Nodes:
@@ -53,7 +62,7 @@ def pinhole_nodes(q: ArrayLike, dq: ArrayLike, size: float = 0.0, n_sigma: float
     lo = np.maximum(qa - n_sigma * d, _FLOOR * qa)
     hi = qa + n_sigma * d
     n = n_nodes(float(np.max(hi - lo, initial=0.0)), size)
-    t, wt = np.polynomial.legendre.leggauss(n)
+    t, wt = _legendre(n)
     nodes = 0.5 * (hi - lo)[:, None] * t[None, :] + 0.5 * (hi + lo)[:, None]
     gauss = np.exp(-0.5 * ((nodes - qa[:, None]) / np.where(ok, d, 1.0)[:, None]) ** 2)
     w = 0.5 * (hi - lo)[:, None] * wt[None, :] * gauss
@@ -77,7 +86,7 @@ def slit_nodes(q: ArrayLike, length: float, size: float = 0.0) -> Nodes:
     smax = np.arcsinh(length / qa)
     top = np.sqrt(qa**2 + length**2)
     n = n_nodes(float(np.max(top - qa)), size)
-    t, wt = np.polynomial.legendre.leggauss(n)
+    t, wt = _legendre(n)
     s = 0.5 * smax[:, None] * (t[None, :] + 1.0)
     nodes = qa[:, None] * np.cosh(s)
     w = 0.5 * smax[:, None] * wt[None, :] * nodes / length  # du = q cosh(s) ds
