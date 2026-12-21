@@ -26,7 +26,7 @@ export default function HistoryBar({
         <label htmlFor="ws-history-pick" className="qzk-field-lbl" style={{ margin: 0 }}>
           Saved fits
         </label>
-        <select id="ws-history-pick" value={selected?.id ?? ""} onChange={(e) => history.pick(e.target.value || null)}>
+        <select id="ws-history-pick" className="qz-select" value={selected?.id ?? ""} onChange={(e) => history.pick(e.target.value || null)}>
           {records.map((r) => (
             <option key={r.id} value={r.id}>
               #{r.seq} · {when(r.fittedAt)}
