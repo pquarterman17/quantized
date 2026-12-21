@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import mock from "../../../../../tests/fixtures/refl_ws_mock_fit.json";
-import { fittedValues, parseResultName, resultBadges, resultGroups, type WsParamResult } from "./reflWsResults";
+import { fittedValues, formatFitted, parseResultName, resultBadges, resultGroups, type WsParamResult } from "./reflWsResults";
 import type { SavedPosterior } from "../reflectivity/reflPosterior";
 
 const params = mock.parameters as unknown as WsParamResult[];
@@ -67,5 +67,24 @@ describe("apply to model", () => {
     expect(v["L1.thickness"]).toBeCloseTo(310.002, 6);
     expect(v["S2.L1.roughness"]).toBeUndefined();
     expect(v.scale).toBe(1);
+  });
+});
+
+describe("formatted rows", () => {
+  const rows = resultGroups(params, ctx).flatMap((g) => g.rows);
+  const row = (name: string) => rows.find((r) => r.name === name)!;
+
+  it("rounds the error to two figures and the value to the same place", () => {
+    expect(row("L1.thickness")).toMatchObject({ valueText: "310.002", errorText: "± 0.013", unit: "Å" });
+    expect(formatFitted("L1.thickness", 312.2, 15.4, false)).toMatchObject({ valueText: "312", errorText: "± 15" });
+  });
+
+  it("shows SLD-type fields in 10⁻⁶ Å⁻² without e-notation", () => {
+    expect(row("L1.msld")).toMatchObject({ valueText: "1.0034", errorText: "± 0.0026", unit: "10⁻⁶ Å⁻²" });
+  });
+
+  it("fails closed: no error is a dash, never a number; derived says derived", () => {
+    for (const e of [null, Number.NaN, Infinity, 0, -1]) expect(formatFitted("L1.thickness", 310, e, false).errorText).toBe("–");
+    expect(row("S2.L1.roughness").errorText).toBe("derived");
   });
 });

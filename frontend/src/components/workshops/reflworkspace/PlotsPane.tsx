@@ -67,7 +67,7 @@ export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
       )}
       <div className="qzk-wsp-note">
         {strip
-          ? `${RESIDUAL_MEANING[input.weighting]} in ${strip.unit}; sets are shifted by ${strip.step}, zero lines marked 0`
+          ? `Residual ${RESIDUAL_MEANING[input.weighting]} in ${strip.unit}; each set is shifted by ${strip.step} ${strip.unit}, zero lines marked.`
           : null}
       </div>
     </div>

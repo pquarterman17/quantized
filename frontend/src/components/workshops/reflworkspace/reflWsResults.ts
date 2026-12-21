@@ -9,6 +9,7 @@
 // `badges` prop takes.
 
 import type { ReflFitParamResult } from "../../../lib/api/reflectivity";
+import { roundToError, sigFigs, timesTen } from "../../../lib/fitValueFormat";
 import type { LayerField } from "../../../lib/reflWsModel";
 import type { SavedPosterior } from "../reflectivity/reflPosterior";
 
@@ -42,6 +43,9 @@ export interface ResultRow {
   derived: boolean;
   expr: string | null;
   tie: string | null;
+  /** The value as text (rounded with its error), the error as text ("–" when not determined; "derived" for an expression), and the unit. */
+  valueText: string;
+  errorText: string;
   unit: string;
   flags: BadgeKind[];
 }
@@ -64,7 +68,27 @@ export interface ResultsContext {
 
 const FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld"];
 const FIELD_WORD: Record<string, string> = { thickness: "thickness", sld: "SLD", isld: "absorption", roughness: "roughness", msld: "magnetic SLD" };
-const FIELD_UNIT: Record<string, string> = { thickness: "Å", roughness: "Å", sld: "Å⁻²", isld: "Å⁻²", msld: "Å⁻²" };
+const FIELD_UNIT: Record<string, string> = { thickness: "Å", roughness: "Å" };
+/** SLD-type fields are shown in 10⁻⁶ Å⁻², like the model table. */
+const SLD_FIELDS = new Set(["sld", "isld", "msld"]);
+export const SLD_UNIT = `${timesTen(-6).slice(1)} Å⁻²`;
+const DASH = "–";
+
+/** "value" and "± error" for one fitted parameter: the error to 2 significant figures (1 above 3.54), the value to the
+ *  same decimal place (lib/fitValueFormat roundToError). No usable error: the value alone and "–". */
+export function formatFitted(name: string, value: number, stderr: number | null, derived: boolean): { valueText: string; errorText: string; unit: string } {
+  const field = parseResultName(name).field;
+  const sld = SLD_FIELDS.has(field);
+  const k = sld ? 1e6 : 1;
+  const unit = sld ? SLD_UNIT : (FIELD_UNIT[field] ?? "");
+  const v = value * k;
+  const plainValue = sigFigs(v, 5);
+  if (derived) return { valueText: plainValue, errorText: "derived", unit };
+  if (stderr == null || !Number.isFinite(stderr) || stderr <= 0) return { valueText: plainValue, errorText: DASH, unit };
+  const r = roundToError(v, stderr * k);
+  if (!r) return { valueText: plainValue, errorText: `± ${sigFigs(stderr * k, 2)}`, unit };
+  return { valueText: r.mag === 0 ? r.value : `${r.value}e${r.mag}`, errorText: `± ${r.mag === 0 ? r.error : `${r.error}e${r.mag}`}`, unit };
+}
 const NAME = /^(?:(S[1-8])\.)?L(\d+)\.(.+)$/;
 
 export const SHARED = "shared";
@@ -114,7 +138,7 @@ export function resultGroups(params: readonly WsParamResult[], ctx: ResultsConte
       derived: !!p.derived,
       expr: p.expr ?? null,
       tie: p.tie,
-      unit: FIELD_UNIT[at.field] ?? "",
+      ...formatFitted(p.name, p.value, p.stderr, !!p.derived),
       flags: flagsOf(p, post),
     };
     groups.set(at.group, [...(groups.get(at.group) ?? []), row]);

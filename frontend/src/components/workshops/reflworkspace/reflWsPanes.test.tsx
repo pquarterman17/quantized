@@ -49,7 +49,7 @@ describe("PlotsPane", () => {
     expect(strip.data).toHaveLength(1 + 4);
     expect(rPlot.opts.legend?.show).toBe(false); // nothing in the plot names the curves: the chips do
     expect(strip.opts.axes?.[1].splits?.()).toHaveLength(4);
-    expect(screen.getByText(/sets are shifted by 6/)).toBeTruthy();
+    expect(screen.getByText(/each set is shifted by 6 σ, zero lines marked/)).toBeTruthy();
   });
 
   it("says what to do before a fit", () => {

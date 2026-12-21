@@ -115,7 +115,7 @@ export function chipColour(k: number): string {
   return `var(--series-${paletteIndex(k) + 1})`;
 }
 
-const spinText = (spin: "+" | "-" | null): string => (spin ? `(${spin})` : "");
+const spinText = (spin: "+" | "-" | null): string => (spin ? spin.repeat(2) : "");
 
 export interface HeaderChip {
   key: string;
@@ -153,7 +153,10 @@ export function sldColourIndex(input: WsPlotInput, set: string, spin: "+" | "-" 
   return paletteIndex(k >= 0 ? k : input.curves.length + ownPosition);
 }
 
+/** An SLD profile is named as its data set is in the R(Q) chips ("S1 ++"); a profile with no data set says its sample and spin. */
 export function sldName(input: WsPlotInput, p: WsSldProfile): string {
+  const k = input.curves.findIndex((c) => c.set === p.set && c.spin === p.spin);
+  if (k >= 0 && !p.stack) return dataSetName(input.curves, k);
   const many = new Set(input.sld.map((x) => x.set)).size > 1;
   return [many ? p.set : "", spinText(p.spin), p.stack ?? ""].filter(Boolean).join(" ") || p.set;
 }

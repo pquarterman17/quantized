@@ -82,11 +82,13 @@ export default function ResultsPane({
                 {r.label}
               </span>
               <span role="cell" className="qzk-wsr-num">
-                {formatNum(r.value)}
-                {r.unit ? ` ${r.unit}` : ""}
+                {r.valueText}
               </span>
               <span role="cell" className="qzk-wsr-num" title={r.expr ? `= ${r.expr}` : undefined} data-testid="ws-param-err">
-                {r.derived ? "derived" : r.stderr == null ? "—" : `± ${formatNum(r.stderr)}`}
+                {r.errorText}
+              </span>
+              <span role="cell" style={{ color: "var(--text-faint)" }}>
+                {r.unit}
               </span>
               <span role="cell" className="qzk-wsr-flag">
                 {r.flags.filter((f) => f !== "derived").map((f) => BADGE_TEXT[f]).join(", ")}

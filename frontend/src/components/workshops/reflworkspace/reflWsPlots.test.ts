@@ -124,7 +124,7 @@ describe("SLD", () => {
     const panel = sldPanel(input)!;
     expect(panel.payload.series).toHaveLength(4);
     const chips = sldChips(input);
-    expect(chips.map((c) => c.text)).toEqual(["S1 (-)", "S1 (+)", "S2 (-)", "S2 (+)"]);
+    expect(chips.map((c) => c.text)).toEqual(["S1 --", "S1 ++", "S2 --", "S2 ++"]);
     // curves are ++ and -- of S1 then S2: S1(+) is data set 0, S1(-) is 1, S2(+) 2, S2(-) 3
     expect(chips.map((c) => c.index)).toEqual([1, 0, 3, 2]);
     expect(panel.looks.map((l) => l.index)).toEqual([1, 0, 3, 2]);
