@@ -1,0 +1,99 @@
+// WHICH ROWS OF A SHEET WERE REALLY MEASURED FOR A CURVE (SIMS elements with their own depths).
+//
+// A paired SIMS export gives every element its own depths; a sheet has one x column, so the importer (`io/sims.py`) uses
+// every measured depth as a row and fills an element's other rows on the straight line between its own neighbours. The
+// element's own depths ride in `metadata.sims_own_depths` ({ label: depths }, `quantized/sims_depths.py`). A row whose depth
+// is not one of them is FILLER for that element: it is neither a measured point nor part of the curve.
+//
+// The plot draws each element through its own measured points: filler rows are `undefined` in the payload (the line joins the
+// kept points, as it does across the rows a curve's "every n-th row" leaves out, `lib/plotRowWindow.ts`), and in an export
+// they are named in the curve's `skip_rows` (`lib/figureMeasuredRows.ts`). A genuinely missing cell is not filler and still
+// breaks the line.
+//
+// The matching rule is the backend's (`sims_depths.measured_masks`): depths, not row numbers, so it survives sorted or deleted
+// rows; a column with no record, a label that is not unique, or a record most of whose in-range depths are gone is not
+// matched, and every row of it counts as a point.
+
+import { mapColumn } from "./plotColumnOps";
+import type { PlotPayload } from "./plotdata";
+import type { DataStruct } from "./types";
+
+export const OWN_DEPTHS_KEY = "sims_own_depths";
+
+/** Fewer measured points than this across a curve and its markers are drawn by default (the line alone hides where they are). */
+export const SPARSE_POINTS = 40;
+
+const cache = new WeakMap<DataStruct, Map<number, Uint8Array> | null>();
+
+/** Channel -> its measured rows (1 = measured), for the channels the sheet's record still fits; null when none. */
+export function measuredRows(data: DataStruct | null | undefined): Map<number, Uint8Array> | null {
+  if (!data) return null;
+  if (cache.has(data)) return cache.get(data) ?? null;
+  const own = data.metadata?.[OWN_DEPTHS_KEY];
+  let out: Map<number, Uint8Array> | null = null;
+  if (own && typeof own === "object" && !Array.isArray(own)) {
+    const x = data.time;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const v of x) {
+      if (Number.isFinite(v)) {
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+    }
+    const have = new Set<number>();
+    for (const v of x) if (Number.isFinite(v)) have.add(v);
+    const found = new Map<number, Uint8Array>();
+    data.labels.forEach((label, c) => {
+      const depths = (own as Record<string, unknown>)[label];
+      if (!Array.isArray(depths) || data.labels.indexOf(label) !== data.labels.lastIndexOf(label)) return;
+      const want = new Set<number>(depths.filter((d): d is number => typeof d === "number"));
+      let inRange = 0;
+      let hit = 0;
+      for (const d of want) {
+        if (d >= lo && d <= hi) {
+          inRange++;
+          if (have.has(d)) hit++;
+        }
+      }
+      if (hit < 2 || 2 * hit <= inRange) return;
+      found.set(c, Uint8Array.from(x, (v) => (want.has(v) ? 1 : 0)));
+    });
+    out = found.size ? found : null;
+  }
+  cache.set(data, out);
+  return out;
+}
+
+/** The payload with each plotted curve's filler rows `undefined` (drawn across, never a point), or the same object when no
+ *  curve has any. `plotted[s]` is the channel of payload series `s`; overlays after them are untouched. Fails closed: a payload
+ *  whose rows cannot be mapped back to the sheet is returned as it is. */
+export function bridgeUnmeasured(payload: PlotPayload, plotted: readonly number[], data: DataStruct | null | undefined): PlotPayload {
+  const masks = measuredRows(data);
+  if (!masks || payload.blockRows) return payload;
+  const cols = payload.data as ArrayLike<number | null>[];
+  const n = cols[0]?.length ?? 0;
+  if (!payload.rowIds && n !== data!.time.length) return payload;
+  const rowIds = payload.rowIds;
+  let changed = false;
+  const next = cols.map((col, j) => {
+    const mask = j > 0 && j - 1 < plotted.length && !payload.series[j - 1]?.overlay ? masks.get(plotted[j - 1]) : undefined;
+    if (!mask) return col;
+    changed = true;
+    return mapColumn(col, (v, i) => (v === null || v === undefined || mask[rowIds ? rowIds[i] : i] ? v : (undefined as unknown as null)));
+  });
+  return changed ? { ...payload, data: next as PlotPayload["data"] } : payload;
+}
+
+/** The channels whose measured points are few enough (under `SPARSE_POINTS`) that their markers should show by default. */
+export function sparseChannels(data: DataStruct | null | undefined): number[] {
+  const masks = measuredRows(data);
+  if (!masks) return [];
+  const out: number[] = [];
+  for (const [c, mask] of masks) {
+    let n = 0;
+    for (let r = 0; r < mask.length; r++) if (mask[r] && Number.isFinite(data!.values[r]?.[c])) n++;
+    if (n > 0 && n < SPARSE_POINTS) out.push(c);
+  }
+  return out.sort((a, b) => a - b);
+}

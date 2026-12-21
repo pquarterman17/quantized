@@ -18,7 +18,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["OWN_DEPTHS_KEY", "measured_masks"]
+__all__ = ["OWN_DEPTHS_KEY", "measured_masks", "measured_values"]
 
 #: ``metadata`` key: element label -> the depths it was measured at.
 OWN_DEPTHS_KEY = "sims_own_depths"
@@ -50,3 +50,24 @@ def measured_masks(
         if found >= 2 and 2 * found > in_range.size:
             out[c] = mask
     return out
+
+
+def measured_values(
+    metadata: Mapping[str, Any],
+    labels: Sequence[str],
+    x: NDArray[np.float64],
+    values: NDArray[np.float64],
+) -> tuple[NDArray[np.float64], dict[int, NDArray[np.bool_]]]:
+    """``(values, masks)``: ``values`` with every cell that is on the sheet only
+    because the elements' depths were merged set to NaN, and the masks it used.
+
+    A calculation that counts points (a dose, a mean, a background level) reads
+    this, so a row that no instrument ever measured for that element never
+    counts. Columns without a record come back untouched."""
+    masks = measured_masks(metadata, labels, x)
+    if not masks:
+        return values, masks
+    out = np.array(values, dtype=float, copy=True)
+    for c, m in masks.items():
+        out[~m, c] = np.nan
+    return out, masks

@@ -62,7 +62,9 @@ def test_the_limits_are_those_of_a_straight_line(
     want_x, want_y = _limits(monkeypatch, {}, y)
     got_x, got_y = _limits(monkeypatch, style, y)
     assert got_x == pytest.approx(want_x, abs=1e-12)
-    assert got_x == pytest.approx((0, 7), abs=1e-9)  # the screen starts and ends on the data
+    # The series draws markers ("marker": True): the axis leaves their room on both sides, as the
+    # screen does (lib/bubblePad.ts padMarkerScales), and no more (even, under 0.2 units).
+    assert -0.2 < got_x[0] < 0 and got_x[1] - 7 == pytest.approx(-got_x[0], abs=1e-9)
     # A B-spline stays inside the hull of its points; the others may overshoot in Y by the curve.
     if style["connect"] in ("segments2", "segments3", "bspline"):
         assert got_y == pytest.approx(want_y, abs=1e-9)
