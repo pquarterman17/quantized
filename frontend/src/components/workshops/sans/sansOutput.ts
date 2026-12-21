@@ -139,7 +139,7 @@ export function sansSheet(run: SansRun, sourceName: string, unit: QUnit, iUnit: 
         metadata: { x_column_name: "Q", x_column_unit: qLabel(unit), sans_model: { model: r.model, smearing: r.smearing, fitted } },
       },
       look: {
-        yKeys: [0, lineAt], styles: { 0: POINTS, [lineAt]: LINE }, seriesLabels: { 0: "data", [lineAt]: r.smearing === "none" ? "model" : "model (smeared)" },
+        yKeys: [0, lineAt], styles: { 0: POINTS, [lineAt]: LINE }, seriesLabels: { 0: "data", [lineAt]: r.smearing === "none" ? "fit" : "smeared fit" },
         xLabel: withUnit("Q", qLabel(unit)), yLabel: withUnit("I", iUnit), xScale: "log", yScale: "log", xLim: null, title: "",
       },
     };

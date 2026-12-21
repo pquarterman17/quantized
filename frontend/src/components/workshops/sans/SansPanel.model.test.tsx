@@ -47,8 +47,8 @@ beforeEach(() => {
 });
 
 describe("the resolution column", () => {
-  it("is found by name and belongs to the mean-Q column, not the nominal x", () => {
-    expect(guessPicks(NG7)).toEqual({ q: 3, i: 0, di: 1, dql: null, dq: 2 });
+  it("is found by name; Q stays the plotted X so the range handles work", () => {
+    expect(guessPicks(NG7)).toEqual({ q: -1, i: 0, di: 1, dql: null, dq: 2 });
   });
 
   it("measures dQ/Q over the used points and warns when it is wide", () => {

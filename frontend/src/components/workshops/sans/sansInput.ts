@@ -45,8 +45,7 @@ export function guessPicks(d: DataStruct): SansPicks {
   if (i < 0) i = 0;
   const qCol = find(/^q(mean|\b)/i);
   const xName = String(d.metadata?.["x_column_name"] ?? "");
-  // A resolution column (Qdev) belongs to the file's mean-Q column, not to the nominal x.
-  const qIsX = (/^q\b|wave\s*vector|momentum/i.test(xName) && !(dq !== null && qCol !== null)) || qCol === null;
+  const qIsX = /^q\b|wave\s*vector|momentum/i.test(xName) || qCol === null;
   return { q: qIsX ? -1 : (qCol as number), i, di, dql, dq };
 }
 

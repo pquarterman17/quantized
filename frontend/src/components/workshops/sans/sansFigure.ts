@@ -21,6 +21,7 @@ export function sansFigureDocument(id: string, name: string, datasetId: string, 
     seriesStyles: look.styles,
     seriesLabels: look.seriesLabels,
     showLegend: look.yKeys.length > 1,
+    legendPos: "ne", // the curves fall with Q: the upper right is the empty corner
   };
   return createFigureDocument({ id, name, datasetId, view, errors });
 }

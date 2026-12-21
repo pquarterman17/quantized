@@ -80,7 +80,12 @@ export function useSans() {
   // The Q range is the window's range on the main plot (typed boxes and drag handles are one thing). Each analysis
   // keeps its own: the Guinier range is not the power-law range.
   const own = useToolAnalysisSelection("sans");
-  const range = active ? own?.items.find((entry) => entry.datasetId === active.id)?.range ?? null : null;
+  const sheetItem = active ? own?.items.find((entry) => entry.datasetId === active.id) : undefined;
+  // The plot's selection moves to the sheet or figure this window just made and drops the item of the worksheet it ran
+  // on: the range it ran with is then remembered, so the result does not go out of date by itself.
+  const remembered = useRef<{ id: string; range: { lo: number; hi: number } | null } | null>(null);
+  if (active && sheetItem) remembered.current = { id: active.id, range: sheetItem.range ? { lo: sheetItem.range.lo, hi: sheetItem.range.hi } : null };
+  const range = sheetItem ? sheetItem.range ?? null : active && remembered.current?.id === active.id ? remembered.current.range : null;
   const qMin = range ? String(range.lo) : "";
   const qMax = range ? String(range.hi) : "";
   useSeedRecordedRange("sans", active?.id, seed && text(seed.qMin) && text(seed.qMax) ? { x: [Number(seed.qMin), Number(seed.qMax)] } : undefined, own);
