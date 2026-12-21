@@ -30,11 +30,11 @@ const fitBody = (): Record<string, unknown> => JSON.parse(String(fetchMock.mock.
 function load(data: DataStruct, answer: Record<string, unknown>): void {
   const roles = [{ channel: 1, target: 0, axis: "y" as const, side: "both" as const }, ...(data.labels.length > 2 ? [{ channel: 2, target: -1, axis: "x" as const, side: "both" as const }] : [])];
   const ds: Dataset = { id: "d1", name: "s.h5", data, errorRoles: roles };
-  // eslint-disable-next-line @typescript-eslint/no-misused-promises -- a fetch stub answers with a promise
   // Residual plots also asks for diagnostics wherever `window.matchMedia` exists (jsdom 31.3 added it): answer that
   // request in its own shape, and every other one with the fit.
   const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } }));
   const diagnostics = { compare: { R2: 0.99, adjR2: 0.98, aic: 0, aicc: 0, bic: 0, rmse: 0, n: 8, p: 3 }, residuals: { qqX: [], qqY: [], durbinWatson: 2, runsTestZ: 0, runsTestP: 1, nRuns: 1, skewness: 0, kurtosis: 0 } };
+  // eslint-disable-next-line @typescript-eslint/no-misused-promises -- a fetch stub answers with a promise
   fetchMock.mockImplementation((path: unknown) => (path === "/api/fitting/diagnostics" ? json(diagnostics)
     : json({ params: [0.01, 50, 3, 0, 0], errors: [0, 1, null, null, 0], yFit: I, residuals: Q.map(() => 0), R2: 0.99, chiSqRed: 1, nFree: 3, nPoints: 8, exitFlag: 1, ...answer })));
   useApp.setState({ datasets: [ds], activeId: "d1", xKey: null, yKeys: [0], seriesOrder: null, errKeys: { 0: 1 }, fitOverlay: null, curveFitOpen: true, xLim: null, plotTool: "pointer", regionPicked: null, qfitRoi: null, integral: null, selection: null });
