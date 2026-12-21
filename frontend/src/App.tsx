@@ -11,6 +11,7 @@ import MenuBar from "./components/Shell/MenuBar";
 import StatusBar from "./components/Shell/StatusBar";
 import TitleBar from "./components/Shell/TitleBar";
 import WorkspaceErrorBoundary from "./components/Shell/WorkspaceErrorBoundary";
+import { usePanelLayout } from "./components/Shell/usePanelLayout";
 import { LibraryWorkspace, QuickFigureBuilderWorkspace } from "./components/Shell/workspaceSeams";
 import Stage from "./components/Stage/Stage";
 import CommandPalette from "./components/overlays/CommandPaletteGate";
@@ -21,6 +22,7 @@ import { health } from "./lib/api";
 import { lazyRegion } from "./lib/lazyRegion";
 import { onDemand } from "./lib/onDemand";
 import { onLoadFailure, runLazy } from "./lib/runLazy";
+import { panelPrefsSlot } from "./lib/panelPrefs";
 import { hasDesktopShell } from "./lib/desktopBridge";
 import {
   loadLibraryViewMode,
@@ -30,6 +32,7 @@ import {
 import { BACKEND_UNREACHABLE, recordBackendHealth } from "./store/backendHealth";
 import { useProjectLock } from "./store/projectLock";
 import { toast } from "./store/toasts";
+import { usePanelOverlay } from "./store/panelLayout";
 import { dockColumnWidth, refreshToolDock, useToolDock } from "./store/toolDock";
 import { useApp } from "./store/useApp";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
@@ -57,12 +60,16 @@ const WindowFileDrop = lazyRegion(() => import("./components/Shell/WindowFileDro
 // in windows mode only, so classic users never fetch it.
 const LayoutHost = lazyRegion(() => import("./components/workshops/windowlayout/LayoutHost"), "Window layout");
 
+// The strips a collapsed panel leaves, and the Esc / click-away handling of a drop-over: both only
+// matter once a panel is a strip or dropped over the plot, so neither is in the eager bundle.
+const PanelStrip = lazyRegion(() => import("./components/Shell/PanelStrips"), "Side panels", null);
+const PanelOverlayDismiss = lazyRegion(() => import("./components/Shell/PanelOverlayDismiss"), "Side panels", null);
+
 // The full curated list (adds the Analyze group); loaded once, right after mount.
 const fullCommands = onDemand(() => import("./appCommands"));
 
 export default function App() {
   const leftCollapsed = useApp((s) => s.leftCollapsed);
-  const toggleLeft = useApp((s) => s.toggleLeft);
   const rightCollapsed = useApp((s) => s.rightCollapsed);
   const windowsMode = useApp((s) => s.layoutMode === "windows");
   // UX-F: a docked analysis window takes the Inspector's column (store/toolDock.ts).
@@ -250,22 +257,28 @@ export default function App() {
   // is part of that test, so re-check when it collapses or is resized.
   const libraryPanelWidth = useApp((s) => s.libraryPanelWidth);
   useEffect(refreshToolDock, [leftCollapsed, libraryPanelWidth]);
-  const mainCls = `qzk-main${layoutHost ? " wl" : rightCollapsed ? " rc" : ""}${leftCollapsed ? " lc" : ""}${docked ? " tooldock" : ""}`;
+  // Side panels: the stored choice / automatic rules, and a strip icon's drop-over
+  // (store/panelLayout.ts). `.lo` / `.ro` only mean something while that panel is a strip.
+  const inspectorAvailable = !layoutHost && !docked;
+  usePanelLayout(inspectorAvailable);
+  const look = panelPrefsSlot.use().look;
+  const overlay = usePanelOverlay((o) => o.panel);
+  // The Classic look is one more stylesheet over the same components; nothing loads for the default look.
+  useEffect(() => {
+    if (look === "classic") void runLazy("Loading the Classic look…", () => import("./styles/classicLook")).then(() => {}, onLoadFailure);
+  }, [look]);
+  const mainCls = `qzk-main${layoutHost ? " wl" : rightCollapsed ? " rc" : ""}${leftCollapsed ? " lc" : ""}${docked ? " tooldock" : ""}${leftCollapsed && overlay === "left" ? " lo" : ""}${rightCollapsed && inspectorAvailable && overlay === "right" ? " ro" : ""}`;
   const mainStyle = docked ? ({ "--dock-w": dockColumnWidth(dock.width, leftCollapsed) } as CSSProperties) : undefined;
 
   return (
-    <div className="qzk-app" {...appRootFocusProps}>
+    <div className="qzk-app" data-look={look} {...appRootFocusProps}>
       {/* DOM (tab) order: menus first, then the title bar's icon buttons; CSS pins the visual rows. */}
       <MenuBar actions={actions} onOpenPalette={() => setCmdk(true)} />
       <TitleBar />
       <WorkspaceErrorBoundary resetKey={workspaceResetKey}>
         <main className={mainCls} style={mainStyle}>
           <Library viewMode={libraryViewMode} onViewModeChange={changeLibraryViewMode} />
-          {leftCollapsed && layoutHost && (
-            <button type="button" className="qzk-lib-rail" title="Show the Library panel." onClick={toggleLeft}>
-              ▸ Library
-            </button>
-          )}
+          {leftCollapsed && <PanelStrip side="left" viewMode={libraryViewMode} onViewMode={changeLibraryViewMode} />}
           {layoutHost ? (
             <LayoutHost />
           ) : quickFigureBuilderDatasetId ? (
@@ -276,6 +289,8 @@ export default function App() {
             <Stage />
           )}
           {!layoutHost && <Inspector />}
+          {rightCollapsed && inspectorAvailable && <PanelStrip side="right" viewMode={libraryViewMode} onViewMode={changeLibraryViewMode} />}
+          {overlay !== null && <PanelOverlayDismiss />}
           {/* The docked window sits over this slot (overlays/useToolWindowDock.ts). */}
           {docked && <div className="qzk-tooldock-slot" aria-hidden="true" />}
         </main>

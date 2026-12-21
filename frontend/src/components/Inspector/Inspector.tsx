@@ -38,6 +38,9 @@ import { useInspectorCardState } from "./useInspectorCardState";
 import { lazyRegion } from "../../lib/lazyRegion";
 import { folderPathLabel } from "../../lib/foldertree";
 import { objectEditorIsPopup } from "../../lib/objectEditorMode";
+import { DATA_SECTION, PLOT_CARDS, PLOT_TAB_ORDER } from "../../lib/inspectorSections";
+import { PanelPinButton } from "../Shell/PanelPinButton";
+import { usePanelOverlay } from "../../store/panelLayout";
 import { CardStateContext } from "../primitives/cardState";
 import { selectionKey, useExclusiveSelection, usePlotSelection, useSelectionGuards } from "../../store/plotSelection";
 import { useActiveDataset, useApp } from "../../store/useApp";
@@ -46,11 +49,6 @@ import { useActiveDataset, useApp } from "../../store/useApp";
 const ImportExplanationCard = lazyRegion(() => import("./ImportExplanationCard"), "import notes");
 const MapStyleCard = lazyRegion(() => import("../workshops/windowlayout/MapStyleCard"), "2-D map");
 
-/** Cards that edit the plot, not the data: hidden off the Plot / Map tabs. */
-const PLOT_CARDS = new Set(["Plot objects", "Axes", "Titles & labels", "Reference lines", "Region shades", "Annotations", "Shapes", "Series style", "Fit overlays"]);
-/** The Plot tab's own order: the plot's series list and the plot cards first;
- *  every other card follows under a "Data" heading. */
-const PLOT_TAB_ORDER = ["Channels", "Plot objects", "Axes", "Titles & labels", "Series style", "Fit overlays", "Reference lines", "Region shades", "Annotations", "Shapes"];
 /** Rank of a card after every PLOT_TAB_ORDER entry: the data cards. */
 const DATA_RANK = 99;
 
@@ -60,6 +58,16 @@ export default function Inspector() {
       <InspectorBody />
       <InspectorResizer />
     </>
+  );
+}
+
+/** The title row: the name and the pin that docks the Inspector or folds it to its strip. */
+function InspectorHead() {
+  return (
+    <div className="qzk-insp-head">
+      <span className="qzk-insp-title">Inspector</span>
+      <PanelPinButton panel="right" />
+    </div>
   );
 }
 
@@ -87,7 +95,10 @@ function InspectorBody() {
   // and scrolled into view. A legend's controls sit in the Selection section.
   // Plan item 50: in popup mode a curve or axis has no card of its own to hoist.
   const popup = objectEditorIsPopup();
-  const focus = !plotTab
+  // A strip icon asks for one section (store/panelLayout.ts): that card is hoisted and opened the same way.
+  const requested = usePanelOverlay((o) => (o.panel === "right" ? o.section : null));
+  const requestSeq = usePanelOverlay((o) => o.seq);
+  const selectionFocus = !plotTab
     ? null
     : annotationId
       ? "Annotations"
@@ -100,12 +111,21 @@ function InspectorBody() {
             : sel?.kind === "axis"
               ? "Axes"
               : null;
-  const focusKey = plotTab ? (annotationId ? `a:${annotationId}` : shapeId ? `s:${shapeId}` : selectionKey(sel)) : "";
+  const focus = requested && requested !== DATA_SECTION ? requested : selectionFocus;
+  const selectionKeyed = plotTab ? (annotationId ? `a:${annotationId}` : shapeId ? `s:${shapeId}` : selectionKey(sel)) : "";
+  const focusKey = requested ? `request:${requestSeq}` : selectionKeyed;
   const cardState = useInspectorCardState(ctx, focus, focusKey);
   // A new selection: bring a selected curve's style row into view — "nearest",
   // so the panel moves only when the row is out of view (the hoisted card's
   // own reveal does the same for its header). Runs after the cards' effects.
   const asideRef = useRef<HTMLElement>(null);
+  // A strip icon's drop-over: Data goes to its heading, the rest to the top, where the card was hoisted.
+  useEffect(() => {
+    const aside = asideRef.current;
+    if (!requested || !aside) return;
+    if (requested === DATA_SECTION) aside.querySelector(".qzk-inspector-group")?.scrollIntoView?.({ block: "start" });
+    else aside.scrollTop = 0;
+  }, [requested, requestSeq]);
   useEffect(() => {
     if (focusKey) asideRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: "nearest" });
   }, [focusKey]);
@@ -113,6 +133,7 @@ function InspectorBody() {
   if (!hasData) {
     return (
       <aside className="qzk-inspector" aria-label="Inspector">
+        <InspectorHead />
         <section className="qzk-inspector-empty" aria-label="Nothing to inspect">
           <strong>Nothing to inspect yet</strong>
           <p className="qzk-helptext">
@@ -168,6 +189,7 @@ function InspectorBody() {
   return (
     <aside ref={asideRef} className="qzk-inspector" aria-label="Inspector" data-context={ctx}>
       <CardStateContext.Provider value={cardState}>
+        <InspectorHead />
         {breadcrumb && (
           <div className="qzk-ds-breadcrumb" title={breadcrumb}>
             {breadcrumb}

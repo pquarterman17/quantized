@@ -6,6 +6,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { panelPrefsSlot } from "./lib/panelPrefs";
 import { useApp } from "./store/useApp";
 import App from "./App";
 
@@ -34,7 +35,11 @@ vi.mock("./lib/api", async (importOriginal) => ({ ...(await importOriginal<objec
 
 beforeEach(() => {
   loaded.clear();
-  useApp.setState({ quickFigureBuilderDatasetId: null, leftCollapsed: false });
+  // A wide window with no stored panel choice: both panels are columns (narrower windows start the
+  // Inspector, then the Library, as icon strips; see App.panels.test.tsx).
+  localStorage.clear();
+  Object.defineProperty(window, "innerWidth", { value: 1600, configurable: true, writable: true });
+  useApp.setState({ quickFigureBuilderDatasetId: null, leftCollapsed: false, rightCollapsed: false });
 });
 
 describe("App and layoutMode", () => {
@@ -67,18 +72,24 @@ describe("App and layoutMode", () => {
     expect(await screen.findByTestId("classic-stage")).toBeInTheDocument();
   });
 
-  it("in the window layout a collapsed Library leaves a labelled Library button that expands it", async () => {
-    useApp.setState({ layoutMode: "windows", leftCollapsed: true });
+  it("in the window layout a collapsed Library leaves a 36 px icon strip whose pin docks it again", async () => {
+    panelPrefsSlot.save({ ...panelPrefsSlot.load(), left: "strip" });
+    useApp.setState({ layoutMode: "windows" });
     render(<App />);
-    fireEvent.click(await screen.findByRole("button", { name: /Library/ }));
+    expect(useApp.getState().leftCollapsed).toBe(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Dock the Library" }));
     expect(useApp.getState().leftCollapsed).toBe(false);
-    expect(screen.queryByRole("button", { name: /Library/ })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Library strip" })).toBeNull();
   });
 
-  it("the classic layout keeps a collapsed Library at zero width: no rail button", async () => {
-    useApp.setState({ layoutMode: "classic", leftCollapsed: true });
-    render(<App />);
+  // Changed on purpose (side-panel strips, owner decision 2026-12-20): a collapsed Library used to take
+  // zero width in the classic layout, with no way back but a menu or Ctrl+B. It now leaves the same icon strip.
+  it("the classic layout leaves a collapsed Library as an icon strip, not zero width", async () => {
+    panelPrefsSlot.save({ ...panelPrefsSlot.load(), left: "strip" });
+    useApp.setState({ layoutMode: "classic" });
+    const { container } = render(<App />);
     expect(await screen.findByTestId("classic-stage")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Library/ })).toBeNull();
+    expect(await screen.findByRole("navigation", { name: "Library strip" })).toBeInTheDocument();
+    expect(container.querySelector(".qzk-main")?.className).toBe("qzk-main lc");
   });
 });

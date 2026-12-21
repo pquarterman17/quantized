@@ -3,7 +3,7 @@
 
 /* In windows mode App drops the Inspector column: Library | host. */
 .qzk-main.wl { grid-template-columns: var(--lw, 210px) 1fr; }
-.qzk-main.wl.lc { grid-template-columns: 28px 1fr; }
+.qzk-main.wl.lc { grid-template-columns: var(--strip-w) 1fr; }
 
 .qzk-wl { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; background: var(--surface-0); }
 
