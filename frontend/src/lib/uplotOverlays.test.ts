@@ -123,7 +123,7 @@ describe("refLinePlugin", () => {
     plugin.hooks.draw?.(u);
     expect(labels).toEqual(["(1 1 10)", "x", "(1 1 12)"]);
     expect(new Set(labelPositions.map((position) => position[1])).size).toBe(3);
-    expect(refLabelBoxes.get(u)?.map((b) => b.width)).toEqual([48, 6, 48]); // what an automatic legend keeps off
+    expect(refLabelBoxes.get(u)?.map((b) => Math.round(b.width * 10) / 10)).toEqual([53.4, 11.4, 53.4]); // what an automatic legend keeps off: the text plus the backing's pad (0.15 x 18 px, both sides)
     expect(u.ctx.textAlign).toBe("left"); // set by the plugin: the axis numbers leave it "right", across the line
     expect(u.ctx.font).toBe("18px Test Mono");
   });

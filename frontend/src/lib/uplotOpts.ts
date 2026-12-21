@@ -847,7 +847,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     // Dragging in the non-gesture tools (pointer/zoom/cursor); pan/measure/
     // region own the pointer-drag, so reference lines stay static there.
     const interactive = tool === "pointer" || tool === "zoom" || tool === "cursor";
-    plugins.push(decorMod.refLinePlugin(refLines, inkDimColor, { onMove: args.onRefLineMove, interactive, font: canvasFont }));
+    plugins.push(decorMod.refLinePlugin(refLines, inkDimColor, { onMove: args.onRefLineMove, interactive, font: canvasFont, paper: axesBg }));
     // The range tools' two edge lines get grip handles and a move bar once the tool-dock chunk is in (they then drag there).
     const handles = interactive ? toolPlugins()?.rangeHandlesFor(refLines, accentColor) : undefined;
     if (handles) plugins.push(handles);
