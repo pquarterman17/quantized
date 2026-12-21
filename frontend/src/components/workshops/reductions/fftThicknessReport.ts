@@ -7,6 +7,8 @@ import type { FftThicknessResult } from "../../../lib/reductionTypes";
 import type { StatisticalResultFigureDraft } from "../../../lib/statisticalResultFigures";
 import type { WindowReportRow } from "../../../lib/windowReport";
 import type { WindowReportSource } from "../../../store/windowReportSend";
+import { valueWithError } from "../../../lib/fitTableLayer";
+import { withMarkSeries } from "../../../lib/windowReportMarks";
 import { thicknessSpectrumData } from "./thicknessSpectrumData";
 import { FFT_X_AXES, type FftXAxis } from "./xAxisKind";
 import type { FftThicknessSettings } from "./reductionRequests";
@@ -52,6 +54,12 @@ export function fftThicknessReportSource(i: FftReportInput): WindowReportSource 
   };
   const range = s.twoThetaMin == null && s.twoThetaMax == null ? "the whole scan"
     : `${s.twoThetaMin ?? "start"} to ${s.twoThetaMax ?? "end"} (${axisLabel})`;
+  // The window's result mark: the peak at the thickness, labelled as the window prints it, the ± as a bar.
+  const at = r.thickness_axis.reduce((best, x, k) => (Math.abs(x - r.thickness_nm) < Math.abs(r.thickness_axis[best]! - r.thickness_nm) ? k : best), 0);
+  const marked = withMarkSeries(draft, [{
+    label: `Thickness = ${valueWithError(r.thickness_nm, r.uncertainty_nm)} nm`, color: REPORT_COLOR.fit,
+    points: [{ x: r.thickness_nm, y: r.fft_magnitude[at] ?? Number.NaN, xErr: r.uncertainty_nm }],
+  }]);
   return {
     title: name, window: "fft-thickness", rows: fftThicknessRows(r),
     settings: [
@@ -59,7 +67,7 @@ export function fftThicknessReportSource(i: FftReportInput): WindowReportSource 
       `X axis: ${axisLabel}.${axis === "two_theta_deg" ? ` Wavelength (Å): ${s.wavelength}.` : ""} Range: ${range}. Max thickness (nm): ${s.maxThicknessNm}. Window: ${s.windowFn}.`,
     ],
     warnings: [], source: { name: i.sourceName, rows: `${r.n_points} points used.` },
-    draft, datasetId: i.sourceId, figureCaption: "FFT spectrum of the fringes; the peak is the film thickness.",
+    draft: marked, datasetId: i.sourceId, figureCaption: "FFT spectrum of the fringes; the peak is the film thickness.",
     refs: [{ kind: "dataset", id: i.sourceId, name: i.sourceName }],
   };
 }

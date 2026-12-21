@@ -109,13 +109,19 @@ describe("Film thickness (FFT)", () => {
     expect(params(src)[0]).toEqual({ name: "Thickness", value: 41.2, error: 0.8, unit: "nm" });
     expect(fftThicknessRows(result).map((x) => x.name)).toEqual(["Thickness", "Resolvable range", "Fringes below the peaks", "Fringes above the peaks", "Points used"]);
     expect(sheetText(src)).toContain("Fringes above the peaks: not used: too few fringes");
-    expect(src.draft?.data.time).toEqual([0, 20, 40, 60]);
+    expect(src.draft?.data.time.slice(0, 4)).toEqual([0, 20, 40, 60]);
+    // the window's result mark: the peak at the thickness, with a legend entry and a bar for the error
+    const d = src.draft!;
+    expect(d.data.labels.slice(1)).toEqual(["Thickness = 41.2 ± 0.8 nm", "Thickness = 41.2 ± 0.8 nm, error"]);
+    expect(d.data.time[4]).toBe(41.2);
+    expect(d.data.values[4]).toEqual([Number.NaN, 3, Number.NaN]);
+    expect(d.view.showLegend).toBe(true);
   });
   it("pins the sheet", () => pin("fft_thickness", src));
 });
 
 describe("Hysteresis", () => {
-  const result = { HcMean: 120.5, HcUncertainty: 3.2, HShift: -4, MrMean: 0.8, MShift: 0, MsMean: 1.1, squareness: 0.73, loopArea: 250, SFD: { peakH: 118, fwhm: 40 }, Hc: [-120, 121], warnings: [] };
+  const result = { Mr: [0.8], Ms: [1.1], HcMean: 120.5, HcUncertainty: 3.2, HShift: -4, MrMean: 0.8, MShift: 0, MsMean: 1.1, squareness: 0.73, loopArea: 250, SFD: { peakH: 118, fwhm: 40 }, Hc: [-120, 121], warnings: [] };
   const src = hysteresisReportSource({
     sourceId: "ds1", sourceName: "loop.dat", result, warnings: ["Hc is only known to about 3 Oe."], gapWarning: null, rangeText: "Range: the whole worksheet.",
     loop: { h: [-1, 0, 1], m: [-1, 0, 1], fieldName: "Field", momentName: "Moment", hUnit: "Oe", mUnit: "emu" },
@@ -126,6 +132,12 @@ describe("Hysteresis", () => {
     expect(params(src).find((x) => x.name === "Hc")).toEqual({ name: "Hc", value: 120.5, unit: "Oe" });
     expect(src.warnings).toEqual(["Hc is only known to about 3 Oe."]);
     expect(src.draft?.view.xAxisLabel).toBe("Field (Oe)");
+    // Hc where M = 0, Mr where H = 0, Ms at the field ends, one legend entry each
+    const d = src.draft!;
+    expect(d.data.labels).toEqual(["Moment", "Hc: -120, 121 Oe", "Mr: 0.8 emu", "Ms: 1.1 emu"]);
+    const hc = d.data.labels.indexOf("Hc: -120, 121 Oe");
+    const rows = d.data.time.map((x, k) => [x, d.data.values[k]![hc]!]).filter(([, y]) => Number.isFinite(y));
+    expect(rows).toEqual([[-120, 0], [121, 0]]);
   });
   it("pins the sheet", () => pin("hysteresis", src));
 });
@@ -153,9 +165,14 @@ describe("Transition", () => {
   const src = transitionReportSource({ sourceId: "ds1", sourceName: "mvst.dat", response: "M", unit: "emu", series: { t: [100, 119, 140], v: [1, 0.5, 0.1] }, res, methodText: "Method: suggested for this curve.", windowText: "Smoothing window chosen from the noise and the point spacing." });
   it("carries Tc with its error and marks it on the figure with an x error bar", () => {
     expect(params(src)[0]).toEqual({ name: "Warming: Tc (Steepest slope)", value: 119.7, error: 2.3, unit: "K" });
-    expect(src.draft?.errors).toEqual([{ channel: 2, target: 1, axis: "x", side: "both" }]);
-    expect(src.draft?.data.time).toEqual([100, 119, 140, 119.7]);
-    expect(src.draft?.data.values[3]).toEqual([Number.NaN, 0.5, 2.3]);
+    // the mark carries the window's own label, and the ± is a bar (a line series) from 117.4 to 122 K
+    const d = src.draft!;
+    expect(d.data.labels).toEqual(["M", "Tc = 119.7 ± 2.3 K (steepest slope)", "Tc = 119.7 ± 2.3 K (steepest slope), error"]);
+    expect(d.data.time.slice(0, 3)).toEqual([100, 119, 140]);
+    expect(d.data.time.slice(3)).toEqual([119.7, 117.4, 122, 122]);
+    expect(d.data.values[3]).toEqual([Number.NaN, 0.5, Number.NaN]);
+    expect(d.data.values[4]).toEqual([Number.NaN, Number.NaN, 0.5]);
+    expect(d.view.seriesStyles[2]?.width).toBeGreaterThan(2);
   });
   it("pins the sheet", () => pin("transition", src));
 });

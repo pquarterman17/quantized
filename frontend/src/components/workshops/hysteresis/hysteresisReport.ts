@@ -1,6 +1,7 @@
 // Hysteresis window: the result rows (shared by the panel's table and "Add to report", so the labels cannot
 // drift) and what "Add to report" sends (pure): the table as shown, the warnings, the range and the loop figure.
 
+import { withMarkSeries } from "../../../lib/windowReportMarks";
 import { defaultPlotView } from "../../../lib/plotview";
 import { REPORT_COLOR } from "../../../lib/windowReportColors";
 import type { StatisticalResultFigureDraft } from "../../../lib/statisticalResultFigures";
@@ -37,8 +38,23 @@ export function hysteresisRows(result: CalcResult, h: string, m: string): Window
 
 export interface LoopFigureInput { h: number[]; m: number[]; fieldName: string; momentName: string; hUnit: string; mUnit: string }
 
-function loopDraft(name: string, l: LoopFigureInput): StatisticalResultFigureDraft {
+const nums = (v: unknown): number[] => (Array.isArray(v) ? v.filter((x): x is number => typeof x === "number" && Number.isFinite(x)) : []);
+const fmt = (v: number): string => String(Number(v.toPrecision(4)));
+const list = (v: number[], unit: string): string => `${v.map(fmt).join(", ")}${unit ? ` ${unit}` : ""}`;
+
+function loopDraft(name: string, l: LoopFigureInput, result: CalcResult): StatisticalResultFigureDraft {
   const u = (s: string): string => (s ? ` (${s})` : "");
+  const reach = Math.max(...l.h.map(Math.abs));
+  const hc = nums(result.Hc), mr = nums(result.Mr), ms = nums(result.Ms);
+  // The loop's result marks, each with a legend entry: Hc where M = 0, Mr where H = 0, Ms read at the field ends.
+  return withMarkSeries(loopCurve(name, l, u), [
+    { label: `Hc: ${list(hc, l.hUnit)}`, color: REPORT_COLOR.fit, points: hc.map((x) => ({ x, y: 0 })) },
+    { label: `Mr: ${list(mr, l.mUnit)}`, color: REPORT_COLOR.other, points: mr.map((y) => ({ x: 0, y })) },
+    { label: `Ms: ${list(ms, l.mUnit)}`, color: REPORT_COLOR.grey, points: ms.map((y) => ({ x: y > 0 ? reach : -reach, y })) },
+  ]);
+}
+
+function loopCurve(name: string, l: LoopFigureInput, u: (s: string) => string): StatisticalResultFigureDraft {
   return {
     key: "hysteresis-loop", name, description: "The loop analysed: moment against field.", mark: "line",
     data: { time: l.h, values: l.m.map((v) => [v]), labels: [l.momentName], units: [l.mUnit], metadata: { x_column_name: l.fieldName, x_column_unit: l.hUnit, frozenFromAnalysisResult: true } },
@@ -63,7 +79,7 @@ export function hysteresisReportSource(i: HysteresisReportInput): WindowReportSo
     ],
     warnings: [...(i.gapWarning ? [i.gapWarning] : []), ...i.warnings],
     source: { name: i.sourceName, rows: `${i.loop.h.length} points analysed.` },
-    draft: loopDraft(name, i.loop), datasetId: i.sourceId,
+    draft: loopDraft(name, i.loop, i.result), datasetId: i.sourceId,
     figureCaption: "The loop analysed, moment against field.",
     refs: [{ kind: "dataset", id: i.sourceId, name: i.sourceName }],
   };

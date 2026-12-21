@@ -8,7 +8,8 @@ import { defaultPlotView } from "../../../lib/plotview";
 import type { StatisticalResultFigureDraft } from "../../../lib/statisticalResultFigures";
 import type { WindowReportRow } from "../../../lib/windowReport";
 import type { WindowReportSource } from "../../../store/windowReportSend";
-import { endText, rowSentence, SYMBOL, sig2, tcText } from "./transitionData";
+import { withMarkSeries } from "../../../lib/windowReportMarks";
+import { endText, markLabel, rowSentence, SYMBOL, sig2, tcText } from "./transitionData";
 
 export interface TransitionReportInput {
   sourceId: string; sourceName: string; response: string; unit: string;
@@ -33,31 +34,30 @@ export function transitionRows(res: TransitionResponse): WindowReportRow[] {
 }
 
 function transitionDraft(name: string, i: TransitionReportInput): StatisticalResultFigureDraft {
-  const marks = i.res.branches.flatMap((b) => {
+  const found = i.res.branches.flatMap((b, k) => {
     const r = b.results.find((x) => x.ok && x.t != null);
-    return r && r.t != null ? [{ t: r.t, err: r.err ?? Number.NaN }] : [];
+    return r && r.t != null ? [{ t: r.t, err: r.err, row: r, branch: b.label, k }] : [];
   });
   const at = (t: number): number => { // the curve's value at the temperature, from its nearest point
     let best = 0;
     i.series.t.forEach((x, k) => { if (Math.abs(x - t) < Math.abs(i.series.t[best]! - t)) best = k; });
     return i.series.v[best] ?? Number.NaN;
   };
-  const n = i.series.t.length;
-  const time = [...i.series.t, ...marks.map((m) => m.t)];
-  const values = [
-    ...i.series.v.map((v) => [v, Number.NaN, Number.NaN]),
-    ...marks.map((m) => [Number.NaN, at(m.t), m.err]),
-  ];
-  return {
+  const curve: StatisticalResultFigureDraft = {
     key: "transition", name, description: "The curve with the transition temperatures marked.", mark: "line",
-    data: { time, values, labels: [i.response, "Transition temperature", "T error"], units: [i.unit, "", "K"], metadata: { x_column_name: "Temperature", x_column_unit: "K", frozenFromAnalysisResult: true, curve_rows: n } },
-    errors: [{ channel: 2, target: 1, axis: "x", side: "both" }],
+    data: { time: [...i.series.t], values: i.series.v.map((v) => [v]), labels: [i.response], units: [i.unit], metadata: { x_column_name: "Temperature", x_column_unit: "K", frozenFromAnalysisResult: true } },
     view: {
       ...defaultPlotView(), plotTitle: name, xAxisLabel: "Temperature (K)", yAxisLabel: `${i.response}${i.unit ? ` (${i.unit})` : ""}`,
-      xKey: null, yKeys: [0, 1], showLegend: marks.length > 0,
-      seriesStyles: { 0: { width: 1.5, marker: false, color: REPORT_COLOR.data, explicit: true }, 1: { width: 0, marker: true, markerSize: 8, color: REPORT_COLOR.fit, explicit: true } },
+      xKey: null, yKeys: [0], showLegend: false,
+      seriesStyles: { 0: { width: 1.5, marker: false, color: REPORT_COLOR.data, explicit: true } },
     },
   };
+  // One mark per sweep, labelled as the window labels it (symbol = value ± error), the ± drawn as a bar.
+  const colours = [REPORT_COLOR.fit, REPORT_COLOR.other, REPORT_COLOR.grey, REPORT_COLOR.data];
+  return withMarkSeries(curve, found.map((f) => ({
+    label: markLabel(f.row, f.branch, found.length > 1), color: colours[f.k % colours.length]!,
+    points: [{ x: f.t, y: at(f.t), xErr: f.err }],
+  })));
 }
 
 export function transitionReportSource(i: TransitionReportInput): WindowReportSource {
