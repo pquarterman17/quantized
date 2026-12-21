@@ -73,16 +73,14 @@ export function transitionMarks(res: TransitionResponse, datasetId: string): { l
     const row = b.results.find((r) => r.ok && r.t != null);
     return row && row.t != null ? [{ b, k, row, t: row.t }] : [];
   });
-  const order = [...found].sort((p, q) => p.t - q.t);
+  // No label place of its own: the shared reference-line placement keeps the labels off the curves,
+  // off each other and off the ticks (calc/figure_refline_labels.label_rows and its screen twin).
   found.forEach(({ b, k, row, t }) => {
     const colour = colours[k % colours.length]!;
-    const frac = (t - b.t_min) / Math.max(b.t_max - b.t_min, 1e-9);
-    const rank = order.findIndex((o) => o.k === k);
-    const left = order.length === 1 ? frac > 0.5 : rank < order.length / 2;
     lines.push({
       axis: "x", value: t, label: markLabel(row, b.label, res.branches.length > 1),
       groupId: `transition:${datasetId}`, groupLabel: `Transition temperature (${SHORT_METHOD[row.method] ?? row.label})`,
-      look: { c: colour, w: 1.2, ds: "dashed", lp: "s", la: left ? "b" : "a" },
+      look: { c: colour, w: 1.2, ds: "dashed" },
     });
     if (row.err != null && row.err > 0) {
       shades.push({ x1: t - row.err, x2: t + row.err, y1: 0, y2: 0, fill: colour, fullHeight: true, opacity: 0.18 });
