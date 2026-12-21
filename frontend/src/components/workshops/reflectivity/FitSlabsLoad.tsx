@@ -27,7 +27,7 @@ export default function FitSlabsLoad({
   }
   return (
     <div style={{ marginTop: 6 }}>
-      <Button size="sm" disabled={disabled} onClick={() => input.current?.click()} title="Reads a refl1d slabs file (*-slabs.dat) into the layer table below. Nothing changes until you pick a file.">
+      <Button size="sm" disabled={disabled} onClick={() => input.current?.click()} title="Reads a refl1d slabs file (*-slabs.dat) into the layer table below, and nothing changes until you pick a file.">
         {label}
       </Button>
       <input
