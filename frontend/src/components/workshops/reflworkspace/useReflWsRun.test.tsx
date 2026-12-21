@@ -9,6 +9,9 @@ import { recordsFor } from "../reflectivity/reflFitRecord";
 import { xrrDataset } from "../reflectivity/reflFit.testkit";
 import { DEFAULT_SETTINGS } from "../reflectivity/reflFitData";
 import { useApp } from "../../../store/useApp";
+import { starterModel } from "./reflWsModelOps";
+import { TEST_PRESETS } from "../reflectivity/reflFit.testkit";
+import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsRun, type ReflWsRunPlan } from "./useReflWsRun";
 
 vi.mock("uplot", async () => ({ default: (await import("../reflectivity/reflFit.testkit")).UPlotStub }));
@@ -51,6 +54,7 @@ function serve(statuses: string[] = ["done"]) {
 }
 
 beforeEach(() => {
+  useReflWsLive.getState().clear();
   useApp.setState({ datasets: [xrrDataset()], pages: [], editableFigures: [] });
   reportEmit.mockReset();
   reportEmit.mockResolvedValue({ report: { sections: [] } });
@@ -78,6 +82,26 @@ describe("useReflWsRun", () => {
     expect(result.current.liveRecord?.curves?.channels).toHaveLength(4);
     expect(recordsFor(useApp.getState().datasets[0])).toHaveLength(1);
     expect(result.current.busy).toBe(false);
+  });
+
+  it("saves a fit of two samples as a version 2 record that names each channel's sample, and keeps it when the workspace is left and reopened", async () => {
+    serve();
+    const model = starterModel(TEST_PRESETS, "neutron");
+    const ws = { ...model, samples: [...model.samples, { id: "S2" as const, label: "Sample 2" }], data: [{ channel: bind, sample: "S1" as const }, { channel: bind, sample: "S2" as const }] };
+    const compiled = { params: [{ name: "L1.thickness", value: 300, vary: true, min: 100, max: 400, tie: null }], channels: [{ binding: bind, stack: null }, { binding: bind, stack: "S2" as const }] };
+    const p = plan({ workspace: { model: ws, compiled } });
+    const first = renderHook(() => useReflWsRun(p));
+    await act(async () => void (await first.result.current.run()));
+    expect(first.result.current.error).toBeNull();
+    const rec = first.result.current.liveRecord!;
+    expect(rec.version).toBe(2);
+    expect(rec.request.channels.map((c) => (c as { sample?: string }).sample)).toEqual(["S1", "S2"]);
+    expect(rec.curves?.channels.map((c) => c.set)).toEqual(["S1", "S1", "S2", "S2"]);
+    first.unmount();
+    const again = renderHook(() => useReflWsRun(p));
+    expect(again.result.current.result?.n_points).toBe(480);
+    expect(again.result.current.liveRecord?.id).toBe(rec.id);
+    expect(again.result.current.stale).toBe(false);
   });
 
   it("sends several starts or the global search instead of the fringe seed", async () => {
@@ -121,6 +145,7 @@ describe("useReflWsRun", () => {
     const values = result.current.applyToModel();
     expect(values?.["L1.thickness"]).toBeCloseTo(310.002, 6);
     expect(values).not.toHaveProperty("S2.L1.roughness"); // derived
+    rerender(); // the applied model is what the result now describes: the stamp moves to it
     current = plan({ request: { parameters: [{ ...PARAMS[0], value: 250 }], channels: [{}, { stack: "S2" }] } } as Partial<ReflWsRunPlan>);
     rerender();
     expect(result.current.stale).toBe(true);

@@ -19,10 +19,12 @@ import { useReflWsSession } from "./useReflWsSession";
 import type { Radiation } from "./reflWsTypes";
 import "./reflWorkspace.css";
 
-export default function ReflWorkspace({ onClose }: { onClose: () => void }) {
+export default function ReflWorkspace({ onClose, hosted = false }: { onClose: () => void; hosted?: boolean }) {
   const s = useReflWsSession();
   const selectedLayerId = useReflWorkspace((st) => st.selectedLayerId);
+  // A window never closes on Escape; the Stage tab does, like the other workspaces.
   useEscapeSurface("workspace", () => {
+    if (hosted) return false;
     onClose();
     return true;
   });
@@ -44,7 +46,7 @@ export default function ReflWorkspace({ onClose }: { onClose: () => void }) {
           </>
         )}
         <HelpButton topic="refl-workspace" label="the reflectometry workspace" />
-        <button type="button" className="qz-btn" onClick={onClose}>Back to plot</button>
+        {!hosted && <button type="button" className="qz-btn" onClick={onClose}>Back to plot</button>}
       </header>
       {!model ? (
         <div className="qzk-wsd-note" style={{ padding: 16 }}>Loading the materials…</div>

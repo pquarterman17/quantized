@@ -19,6 +19,7 @@
 //   worksheet target. Explicit opens (New Workbook, Open as worksheet, Go to Source)
 //   call the intent directly and never come through here. A sheet the open Data window
 //   already shows gets that window raised instead of a second one (store/dataWindowShows.ts);
+// - "reflectometry": the reflectometry workspace's own window (./openReflWorkspace: one window, raised when open);
 // - any other view the layout does not host: `onPending(view)`, the toolbar's notice that
 //   offers the classic layout (fail closed instead of silently doing nothing).
 
@@ -31,6 +32,7 @@ import { reopenRef } from "../../../store/windowLayoutActions";
 import { setWorksheetWindowHandler } from "../../../store/worksheetOpen";
 import { openMapWindow } from "./openMapWindow";
 import { openOriginReview } from "./openOriginReview";
+import { openReflWorkspace } from "./openReflWorkspace";
 import { openWorksheetWindow } from "./openWorksheetWindow";
 
 export function useStageTabAdapter(onPending: (view: string) => void): void {
@@ -60,6 +62,11 @@ export function useStageTabAdapter(onPending: (view: string) => void): void {
     if (stageTab === "analysis" || (stageTab === "technique" && !review)) {
       reopenRef("analysis");
       setStageTab("plot");
+      return;
+    }
+    if (stageTab === "reflectometry") {
+      setStageTab("plot");
+      openReflWorkspace(!restoring);
       return;
     }
     if (stageTab === "map") {

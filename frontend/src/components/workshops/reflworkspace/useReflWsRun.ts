@@ -21,7 +21,11 @@ import { strategyFields, type StrategyChoice } from "../reflectivity/FitStrategy
 import { effectiveWeighting, type ChannelBinding, type FitDataSettings } from "../reflectivity/reflFitData";
 import { DEFAULT_MAX_NFEV } from "../reflectivity/reflFitModel";
 import { savedCurves } from "../reflectivity/reflFitCurves";
-import { recordGone, recordId, savedResult, type ReflFitRecord, type SavedParam } from "../reflectivity/reflFitRecord";
+import { buildFitRecord, needsWorkspaceRecord } from "../reflectivity/reflFitRecordBuild";
+import { useReflWsLive } from "./useReflWsLive";
+import type { WsModel } from "../../../lib/reflWsModel";
+import type { Compiled } from "./reflWsCompile";
+import { recordGone, recordId, savedResult, type ReflFitRecord } from "../reflectivity/reflFitRecord";
 import { prepareRunChannels } from "../reflectivity/reflFitRunPrep";
 import type { RestoredSetup } from "../reflectivity/reflFitRestore";
 import { useReflDream, type ReflDreamState } from "../reflectivity/useReflDream";
@@ -40,7 +44,9 @@ export interface ReflWsRunPlan {
   bindings: ChannelBinding[];
   settings: FitDataSettings;
   /** The layer model the parameter names refer to, for the fit's stored record. */
-  model: { layers: ModelLayer[]; radiation: Radiation };
+  model: { layers: ModelLayer[]; radiation: Radiation; mixture?: { layers: ModelLayer[]; fraction: number } };
+  /** The workspace model and what it compiled to: a fit of several samples or with constraints saves a version 2 record. */
+  workspace?: { model: WsModel; compiled: Pick<Compiled, "params" | "channels"> };
 }
 
 export interface ReflWsRun {
@@ -85,9 +91,11 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
   const [maxNfev, setMaxNfev] = useState(DEFAULT_MAX_NFEV);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<ReflFitResult | null>(null);
-  const [liveRecord, setLiveRecord] = useState<ReflFitRecord | null>(null);
-  const [curveIds, setCurveIds] = useState<string[]>([]);
+  // The fit on show lives in a store: leaving the workspace and coming back finds it.
+  const result = useReflWsLive((s) => s.result);
+  const liveRecord = useReflWsLive((s) => s.record);
+  const curveIds = useReflWsLive((s) => s.curveIds);
+  const setCurveIds = (ids: string[]): void => useReflWsLive.getState().set({ curveIds: ids });
   const abortRef = useRef<AbortController | null>(null);
   const runIdRef = useRef(0);
 
@@ -121,6 +129,12 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
     ownOverlay: NO_OVERLAY,
     setOverlay: noop,
   });
+  // Back in the workspace with a fit on show: stamp it with the settings it was launched under.
+  useEffect(() => {
+    const launched = useReflWsLive.getState().launched;
+    if (launched && useReflWsLive.getState().result) fresh.record(launched);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, []);
   const stale = result !== null && fresh.stale;
 
   const dream = useReflDream(datasets);
@@ -135,9 +149,7 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
 
   function clearResult(): void {
     fresh.forget();
-    setResult(null);
-    setLiveRecord(null);
-    setCurveIds([]);
+    useReflWsLive.getState().clear();
     setError(null);
   }
 
@@ -173,25 +185,28 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
       };
       const res = await reflFit(body, controller.signal, (f, m, st) => (st === "pending" ? op.queued() : op.progress(f, m)));
       if (id !== runIdRef.current) return;
-      setResult(res);
       fresh.record(launched);
-      const stored = history.publish({
-        version: 1,
+      const ws = plan.workspace;
+      const keepSet = ws ? needsWorkspaceRecord(ws.compiled) : false;
+      const record = buildFitRecord({
         id: recordId(nextDatasetId),
         seq: 0,
         fittedAt: new Date().toISOString(),
-        request: {
-          parameters: plan.request.parameters as unknown as SavedParam[],
-          channels: prepared.saved,
-          settings: { ...settings },
-          weighting,
-          ...(plan.request.graded?.length ? { graded: plan.request.graded } : {}),
-        },
-        model: { layers: plan.model.layers, radiation: plan.model.radiation },
+        parameters: (ws?.compiled.params ?? plan.request.parameters) as never,
+        channels: prepared.saved,
+        settings: { ...settings },
+        weighting,
+        graded: (plan.request.graded ?? []) as never,
+        layers: plan.model.layers,
+        radiation: plan.model.radiation,
+        ...(plan.model.mixture ? { mixture: plan.model.mixture } : {}),
         result: savedResult(res),
-        curves: savedCurves(res),
-      } as ReflFitRecord);
-      setLiveRecord(stored);
+        curves: savedCurves(res, undefined, keepSet),
+        workspace: ws ?? { model: undefined as never, compiled: { params: [], channels: [] } },
+      });
+      // Stored FIRST, so no render ever sees a live record the library lacks.
+      const stored = history.publish(record);
+      useReflWsLive.getState().set({ result: res, record: stored, launched });
       setStatus(`reflectivity fit: ${res.success ? "the optimiser stopped normally" : "did not converge"} after ${res.n_evaluations} evaluations`);
     } catch (e) {
       if (id !== runIdRef.current) return;
@@ -240,6 +255,7 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
 
   function applyToModel(): Record<string, number> | null {
     if (!result) return null;
+    if (!stale) fresh.rebase();
     if (stale) {
       setError("The fit is out of date: its model, data or settings changed since it ran. Run it again before applying.");
       return null;

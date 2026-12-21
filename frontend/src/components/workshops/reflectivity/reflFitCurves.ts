@@ -45,18 +45,19 @@ function pick<T>(xs: readonly T[], idx: number[] | null): T[] {
 }
 
 /** The fit response's curves in their stored form, decimated if needed. */
-export function savedCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles">, max = MAX_CURVE_POINTS): SavedCurves {
+export function savedCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles">, max = MAX_CURVE_POINTS, keepSet = false): SavedCurves {
   return {
     channels: res.curves.map((c): SavedChannelCurve => {
       const idx = decimateIndices(c.q.length, max);
       const out: SavedChannelCurve = { label: c.label, spin: c.spin, q: pick(c.q, idx), r: pick(c.r, idx), model: pick(c.model, idx), total: c.q.length };
+      if (keepSet && c.set) out.set = c.set;
       if (c.residual.length === c.q.length) out.residual = pick(c.residual, idx);
       if (c.dr && c.dr.length === c.q.length) out.dr = pick(c.dr, idx);
       return out;
     }),
     sld: res.sld_profiles.map((p): SavedSldProfile => {
       const idx = decimateIndices(p.z.length, max);
-      return { spin: p.spin, ...(p.stack ? { stack: p.stack } : {}), z: pick(p.z, idx), sld: pick(p.sld, idx), total: p.z.length };
+      return { spin: p.spin, ...(p.stack ? { stack: p.stack } : {}), ...(keepSet && p.set ? { set: p.set } : {}), z: pick(p.z, idx), sld: pick(p.sld, idx), total: p.z.length };
     }),
   };
 }

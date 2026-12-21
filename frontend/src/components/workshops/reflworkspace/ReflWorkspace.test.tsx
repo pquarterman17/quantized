@@ -10,6 +10,7 @@ import mock from "../../../../../tests/fixtures/refl_ws_mock_fit.json";
 import { TEST_PRESETS, xrrDataset } from "../reflectivity/reflFit.testkit";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { useApp } from "../../../store/useApp";
+import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsSettings } from "./useReflWsSettings";
 import ReflWorkspace from "./ReflWorkspace";
 
@@ -20,6 +21,7 @@ let bodies: { url: string; body?: unknown }[] = [];
 
 beforeEach(() => {
   bodies = [];
+  useReflWsLive.getState().clear();
   vi.stubGlobal(
     "fetch",
     vi.fn((url: RequestInfo | URL, init?: RequestInit) => {

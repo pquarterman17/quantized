@@ -28,6 +28,7 @@ import { applyFitted, starterModel, toModelLayers, withMaterial, withRadiation }
 import { shownPlotInput } from "./reflWsShown";
 import { resultBadges, type ResultsContext, type WsParamResult } from "./reflWsResults";
 import { compileConstraintCheck } from "./reflWsValidate";
+import { useReflWsEntry } from "./useReflWsEntry";
 import { useReflWsPreview } from "./useReflWsPreview";
 import { useReflWsRun, type ReflWsRunPlan } from "./useReflWsRun";
 import { useReflWsSettings } from "./useReflWsSettings";
@@ -61,6 +62,8 @@ export function useReflWsSession() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the presets arrive
   }, [presets]);
+
+  useReflWsEntry(model, presets);
 
   const bindDataset = useCallback(
     (id: string) => {
@@ -107,7 +110,12 @@ export function useReflWsSession() {
       },
       bindings: channels,
       settings,
-      model: { layers: toModelLayers(model.layers, presets, model.radiation), radiation: model.radiation },
+      model: {
+        layers: toModelLayers(model.layers, presets, model.radiation),
+        radiation: model.radiation,
+        ...(model.mixture ? { mixture: { layers: toModelLayers(model.mixture.layers, presets, model.radiation), fraction: model.mixture.fraction.value } } : {}),
+      },
+      workspace: { model, compiled },
     };
   }, [model, compiled, presets, channels, settings]);
 
