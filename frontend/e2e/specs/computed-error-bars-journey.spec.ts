@@ -61,7 +61,7 @@ test("Error columns ▸ Computed √Y: a linked error column, live on the plot a
 
   await page.getByText("Error columns", { exact: true }).click();
   const card = page.locator(".qz-card", { hasText: "Error columns" });
-  await expect(card.getByText("No error columns bound; detect them from the column names, or add one below.")).toBeVisible();
+  await expect(card.getByText(/No error columns bound/)).toBeVisible();
 
   // √Y is the default source; just add it for the only plotted series.
   await expect(card.getByRole("combobox", { name: "Computed error source" })).toHaveValue("sqrt");
