@@ -21,6 +21,7 @@ import { activeCorrectionNames, fitSpecFrom, fullPlottedX } from "../../../lib/f
 import { bindFitRowIdentity } from "../../../lib/fitRowIdentity";
 import { autoStartRows, boundsForWire, rowsAreDefault, type FitParamRow } from "../../../lib/fitParams";
 import { dyForFit, weightRequestFields } from "../../../lib/fitweights";
+import { fitResolution, smearingSentence } from "../../../lib/fitResolution";
 import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { rememberCurveFitOverlay } from "../../../store/curveFitOverlay";
 import { recordRecentModel } from "../../../lib/fitModelPicker";
@@ -120,10 +121,13 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   const tooFew = fitRangeRefusal(p.runSelection, n, { points: pairs.x.length, free: (model?.paramNames.length ?? parsed.p0.length) - parsed.fixed.filter(Boolean).length });
   if (tooFew) throw new FitRefusal(tooFew);
   const custom = !rowsAreDefault(a.paramRows, model);
+  // A small-angle model on data with a bound X uncertainty is smeared by it (lib/fitResolution).
+  const resolution = fitResolution(ds, model?.category, keep);
   const r = await displayFit(fitModel, {
     model: modelName,
     x: pairs.x,
     y: pairs.y,
+    ...(resolution ?? {}),
     ...(finiteDy ? weightRequestFields(weight, finiteDy) : {}),
     ...(custom
       ? {
@@ -153,6 +157,7 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
       ...(weightSummary ? { weightSummary } : {}),
       x: pairs.x, y: pairs.y, xKey: fitXKey, yKey: localXy.yKey, ...fittedWeighting(weight.mode, finiteDy),
       weightMode: finiteDy ? weight.mode : "none", scaleErrors: weight.scaleErrors !== false,
+      ...(smearingSentence(r.smearing, r.smearedBy) ? { resolutionNote: smearingSentence(r.smearing, r.smearedBy)! } : {}),
       ...(custom && parsed.fixed.some(Boolean) ? { fixed: parsed.fixed } : {}),
     },
     datasetId: ds.id,
@@ -215,7 +220,8 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   if (column) {
     const plain: FitOverlay = { datasetId: ds.id, binding: { yKey: localXy.yKey, xKey: fitXKey }, ...column, curveFit: true, ...(fitOverlayName(modelName) ? { name: fitOverlayName(modelName) } : {}) };
     // The model again on a dense grid, drawn in place of the polyline through the rows (lib/fitDense.ts).
-    const overlay = await withDenseModel(plain, fullPlottedX(ds.data, fitXKey), { model: modelName, params: (r.params as number[] | undefined) ?? [] });
+    // A smeared curve is only known at the data's Q: the dense grid would draw the unsmeared model, so it keeps the rows.
+    const overlay = resolution ? plain : await withDenseModel(plain, fullPlottedX(ds.data, fitXKey), { model: modelName, params: (r.params as number[] | undefined) ?? [] });
     rememberCurveFitOverlay(overlay);
     useApp.getState().setFitOverlay(overlay);
     retainFitted(done, useApp.getState().datasets.find((d) => d.id === ds.id) ?? null, overlay);

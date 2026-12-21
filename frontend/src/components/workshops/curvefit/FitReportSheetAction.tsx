@@ -29,7 +29,7 @@ export default function FitReportSheetAction({ dataset, model, paramNames, resul
   const blocked = useApp((s) => (existing ? replaceBlockedReason(existing, s.datasets.find((x) => x.id === existing.outputs[0]?.datasetId)) : null));
   const write = () => {
     if (!rep) return;
-    commitFitReportSheet({ dataset, model, paramNames, params: (result.params as number[] | undefined) ?? [], yKey: fitData.yKey, xKey: fitData.xKey, rep, weighted, existing, blocked });
+    commitFitReportSheet({ dataset, model, paramNames, params: (result.params as number[] | undefined) ?? [], yKey: fitData.yKey, xKey: fitData.xKey, rep, weighted, existing, blocked, ...(fitData.resolutionNote ? { resolution: fitData.resolutionNote } : {}) });
   };
   return (
     <Button size="sm" disabled={!rep} onClick={write}

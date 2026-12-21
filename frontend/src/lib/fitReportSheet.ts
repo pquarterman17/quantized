@@ -40,6 +40,8 @@ export interface ReportSheetInput {
   paramNames: readonly string[];
   weighted: boolean;
   rep: FitReportResult;
+  /** What a small-angle fit was smeared by (or that it was not): one sentence, absent for other models. */
+  resolution?: string;
   /** Calendar date of the report, YYYY-MM-DD. */
   date: string;
 }
@@ -55,6 +57,7 @@ function rowsOf(i: ReportSheetInput): Row[] {
     { section: "Notes", item: "Equation", text: i.equation, nums: [] },
     { section: "Notes", item: "Data", text: `${i.sourceName} (x: ${i.xName}, y: ${i.yName})`, nums: [] },
     { section: "Notes", item: "Weighting", text: i.weighted ? "weighted" : "unweighted", nums: [] },
+    ...(i.resolution ? [{ section: "Notes", item: "Resolution", text: i.resolution, nums: [] as number[] }] : []),
     { section: "Notes", item: "Date", text: i.date, nums: [] },
   ];
   rep.parameters.forEach((p, k) => rows.push({

@@ -268,14 +268,16 @@ def test_guinier_route_returns_a_typed_result() -> None:
     assert nm["length_unit"] == "nm" and nm["size"] == pytest.approx(body["size"] / 10, rel=0.03)
 
 
-def test_slit_smeared_data_get_no_radius_and_no_exponent() -> None:
+def test_slit_smeared_data_get_no_radius_and_the_power_law_is_smeared() -> None:
+    # Changed on purpose (resolution lane): the power law no longer refuses slit data, it
+    # smears the model by the slit (tests/test_calc_sans_resolution.py); Guinier still refuses.
     q, i, _ = _sphere_data(50.0)
-    for path in ("guinier", "power-law"):
-        r = client.post(
-            f"/api/sans/{path}", json={"q": q.tolist(), "i": i.tolist(), "slit_length": 0.117}
-        )
-        assert r.status_code == 422
-        assert "slit smeared" in r.json()["detail"] and "0.117" in r.json()["detail"]
+    body = {"q": q.tolist(), "i": i.tolist(), "slit_length": 0.117}
+    r = client.post("/api/sans/guinier", json=body)
+    assert r.status_code == 422
+    assert "slit smeared" in r.json()["detail"] and "0.117" in r.json()["detail"]
+    p = client.post("/api/sans/power-law", json=body)
+    assert p.status_code == 200 and p.json()["smearing"] == "slit"
     t = client.post(
         "/api/sans/transform",
         json={"q": q.tolist(), "i": i.tolist(), "slit_length": 0.117, "kind": "kratky"},

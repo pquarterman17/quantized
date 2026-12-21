@@ -16,6 +16,8 @@ export interface SansPicks {
   i: number;
   di: number | null;
   dql: number | null;
+  /** The pinhole resolution (Gaussian sigma of Q at each point), e.g. NG7's Qdev. */
+  dq: number | null;
 }
 
 const name = (d: DataStruct, k: number): string => d.labels[k] ?? "";
@@ -28,7 +30,7 @@ export function guessQUnit(unit: string, label: string): QUnit | null {
   return null;
 }
 
-/** The Q, I, dI and dQl columns of a worksheet, by name. */
+/** The Q, I, dI, dQl (slit) and dQ (pinhole) columns of a worksheet, by name. */
 export function guessPicks(d: DataStruct): SansPicks {
   const labels = d.labels;
   const find = (re: RegExp): number | null => {
@@ -36,14 +38,15 @@ export function guessPicks(d: DataStruct): SansPicks {
     return k >= 0 ? k : null;
   };
   const dql = find(/^dQl$/i);
+  const dq = find(/^(q\s*dev|d\s*q|dq\s*(x|mean)?|sigma[\s_]*q|σ[\s_]*q|q\s*sigma|q\s*res(olution)?|dqres)$/i);
   const di = find(/^(i\s*dev|di|d\s*i|err(or)?|sigma|σ|stdev|i\s*err(or)?|std)$/i);
   let i = find(/^(i|i\(q\)|intensity|i\s*abs|counts)$/i);
-  if (i === null) i = labels.findIndex((_, k) => k !== di && k !== dql && !/^(q|dq)/i.test(name(d, k)));
+  if (i === null) i = labels.findIndex((_, k) => k !== di && k !== dql && k !== dq && !/^(q|dq)/i.test(name(d, k)));
   if (i < 0) i = 0;
   const qCol = find(/^q(mean|\b)/i);
   const xName = String(d.metadata?.["x_column_name"] ?? "");
   const qIsX = /^q\b|wave\s*vector|momentum/i.test(xName) || qCol === null;
-  return { q: qIsX ? -1 : (qCol as number), i, di, dql };
+  return { q: qIsX ? -1 : (qCol as number), i, di, dql, dq };
 }
 
 /** The slit length of data that carry a dQl column (largest value), else null. */

@@ -69,7 +69,7 @@ export const WINDOW_NOTES: readonly WindowNote[] = [
     windowTitle: "Small-angle scattering",
     topic: "Result conditions",
     detail:
-      "The result shows the Q unit it was read in and, for slit-smeared data, a \"Smeared: dQl\" chip: the plot shows the smeared curve and it is not desmeared. When no errors were given, the ± comes from the scatter of the points about the line (chip \"± from scatter\"). Sphere, shell and cylinder form-factor models are in Curve fit (category SANS); they are not smeared by the instrument resolution.",
+      "The result shows the Q unit it was read in and how it was smeared. \"Smeared: dQ\": the model is averaged over the Gaussian resolution of each point (the dQ column). \"Smeared: dQl\": it is averaged over the slit length of USANS data, so the result is for the sample; the plot is the slit-smeared curve, not a desmeared one, and the slit width is not used. \"Not smeared\": no resolution column was picked, so the model is compared with the data as if the instrument were perfect. The power law and the model fit are smeared; Guinier and the derived plots use the data as measured. When no errors were given, the ± comes from the scatter of the points about the line (chip \"± from scatter\"). The same models in Curve fit (category SANS) are smeared by the X uncertainty bound to the data, or by a column named dQl.",
   },
   {
     id: "sans-q-unit",

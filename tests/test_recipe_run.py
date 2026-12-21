@@ -89,6 +89,12 @@ def test_every_unreplayable_step_is_listed_up_front() -> None:
         run_recipe(parse_recipe(_recipe(*steps)), qz.DataStruct.create([0.0], [1.0]))
 
 
+def test_a_smeared_small_angle_fit_is_refused_not_run_unsmeared() -> None:
+    smeared = {"model": "SANS sphere", "yKey": 0, "smearing": {"kind": "pinhole", "column": "Qdev"}}
+    probs = recipe_problems(parse_recipe(_recipe(_step("fit", "Sphere", smeared))))
+    assert len(probs) == 1 and "smeared small-angle fit" in probs[0]
+
+
 def test_one_background_file_per_background_step_in_order() -> None:
     def bg_step(interp: str) -> dict[str, Any]:
         bg = {"datasetId": "d", "interp": interp}
@@ -265,7 +271,10 @@ def test_input_position_match_notes_names_but_still_compares_units() -> None:
 def test_input_x_column_and_missing_recorded_names() -> None:
     recipe = _expects_recipe({**_MOMENT, "x": {"name": "T", "unit": "K"}})
     d = qz.DataStruct.create(
-        [0.0, 1.0, 2.0], [1.0, 2.0, 3.5], labels=["Moment"], units=["emu"],
+        [0.0, 1.0, 2.0],
+        [1.0, 2.0, 3.5],
+        labels=["Moment"],
+        units=["emu"],
         metadata={"x_column_name": "T", "x_column_unit": "mK"},
     )
     with pytest.raises(ValueError, match="needs X column T .K.; this file has X column T .mK."):

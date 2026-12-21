@@ -42,9 +42,10 @@ class ForceRequest(BaseModel):
     z_direction: Literal["auto", "toward", "away"] = "auto"
     baseline: Literal["auto", "window", "off"] = "auto"
     baseline_window: tuple[float, float] | None = None
+    baseline_wave: Literal["auto", "off"] = "auto"
     contact: Literal["crossing", "line", "typed", "fit"] = "crossing"
     contact_z: float | None = None
-    model: Literal["none", "hertz", "sneddon"] = "none"
+    model: Literal["none", "hertz", "dmt", "sneddon"] = "none"
     tip_radius_nm: float | None = None
     half_angle_deg: float | None = None
     poisson: float | None = None
@@ -120,6 +121,7 @@ def _settings(req: ForceRequest, cols: Columns) -> ForceSettings:
         z_direction=req.z_direction,
         baseline=req.baseline,
         baseline_window=req.baseline_window,
+        baseline_wave=req.baseline_wave,
         contact=req.contact,
         contact_z=req.contact_z,
         time_ordered=cols.time_ordered,

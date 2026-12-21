@@ -1,7 +1,7 @@
 // Small-angle scattering window: the results table (pure). One row per quantity with its
 // error and unit; the same rows are shown, copied as TSV and saved as CSV.
 
-import type { GuinierResult, PowerLawResult } from "../../../lib/api/sans";
+import type { GuinierResult, ModelFitResult, PowerLawResult } from "../../../lib/api/sans";
 import { fmtNum } from "../../../lib/format";
 import { lengthUnit, qLabel, type QUnit } from "./sansInput";
 
@@ -68,6 +68,27 @@ export function powerRows(r: PowerLawResult, unit: QUnit, iUnit: string): SansRo
     { quantity: "points in the range", value: r.n_points, error: null, unit: "" },
     { quantity: "reduced chi-squared", value: num(r.chi2_red), error: null, unit: "" },
   ];
+}
+
+/** Parameter names carry their unit in brackets: "radius (Å)" is the quantity "radius" in Å. */
+export function modelRows(r: ModelFitResult, unit: QUnit, iUnit: string): SansRow[] {
+  const q = qLabel(unit);
+  const rows: SansRow[] = r.param_names.map((full, k) => {
+    const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(full);
+    const held = r.fixed[k] === true;
+    return {
+      quantity: `${m ? m[1] : full}${held ? " (held)" : ""}`, value: num(r.params[k]),
+      error: held ? null : num(r.errors[k]), unit: m ? m[2]! : "",
+    };
+  });
+  rows.push(
+    { quantity: "smearing", value: null, error: null, unit: r.smearing === "none" ? "not smeared" : r.smearing === "pinhole" ? "pinhole (dQ)" : "slit (dQl)" },
+    { quantity: "points in the range", value: r.n_points, error: null, unit: "" },
+    { quantity: "reduced chi-squared", value: num(r.chi2_red), error: null, unit: "" },
+    { quantity: "intensity unit", value: null, error: null, unit: iUnit || "not given" },
+    { quantity: "Q unit", value: null, error: null, unit: q },
+  );
+  return rows;
 }
 
 export const rowsToCells = (rows: readonly SansRow[]): string[][] =>
