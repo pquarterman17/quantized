@@ -2,7 +2,7 @@
 // strings its fields hold, so the popup can be tested without rendering it. Sizes are typed in points; the store keeps CSS px
 // (`size`, `frame.pad`) as it always did, and the line width in points (`look.bw`).
 import { readNoteLook } from "../../../../lib/objectLookRead";
-import { richLines, splitNoteSource } from "../../../../lib/richSpans";
+import { richLines, splitNoteSource } from "../../../../lib/richSpansEdit";
 import type { Annotation } from "../../../../lib/types";
 
 export const DEFAULT_NOTE_PT = 9; // the plot's note size, 12 px

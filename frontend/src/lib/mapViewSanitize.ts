@@ -1,7 +1,7 @@
 // The `.dwk` reader of lib/mapView.ts, moved verbatim (bundle diet slice 40): only the workspace parse
 // and the load body call it, both from lazy chunks, so it ships with them. Importers name this module
 // directly.
-import { sanitizeHalfLim } from "./axisLim";
+import { sanitizeHalfLim } from "./axisLimRead";
 import type { ColormapName } from "./colormap";
 import type { MapLook } from "./mapLook";
 import type { MapScaleBar } from "./mapScaleBarOptions";

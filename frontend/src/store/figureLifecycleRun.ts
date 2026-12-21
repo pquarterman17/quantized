@@ -14,7 +14,7 @@ import { SESSION_BUSY_MSG, nextFigureId, type FigureLifecycleSlice, type FigureP
 import { figurePublicationSourceUnavailable, resolveLibraryApply } from "./figurePublicationLibrary";
 import { liveWindowDocument } from "./liveWindowDocument";
 import { toast } from "./toasts";
-import { editableFigureByteEstimate } from "./trash";
+import { editableFigureByteEstimate } from "./trashFigures";
 import type { AppState } from "./useApp";
 import { withPlotWindowDocument } from "./windowDocuments";
 

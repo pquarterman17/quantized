@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { panelPrefsSlot, resetPanelChoices } from "../../lib/panelPrefs";
 import { resetPanelOverlayForTests, resolveCollapsed, usePanelOverlay } from "../../store/panelLayout";
-import { clearAllSelection, selectPlotObject } from "../../store/plotSelection";
+import { clearAllSelection, selectPlotObject } from "../../store/plotSelectionHooks";
 import { useApp } from "../../store/useApp";
 import { usePanelLayout } from "./usePanelLayout";
 

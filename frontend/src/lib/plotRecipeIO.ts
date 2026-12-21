@@ -12,7 +12,7 @@
 // route through the same per-field validators, so "strict throw" and
 // "tolerant drop" never silently diverge on what counts as well-formed.
 
-import { sanitizeYAxes } from "./multiYModel";
+import { sanitizeYAxes } from "./multiYRead";
 
 import {
   legendXYOrNull,
@@ -24,7 +24,7 @@ import {
   type LegendPos,
 } from "./plotview";
 import { sanitizeLegendSize, sanitizeRegionShades } from "./plotviewSanitize";
-import { sanitizeHalfLim } from "./axisLim";
+import { sanitizeHalfLim } from "./axisLimRead";
 import { PLOT_MARKS, type PlotMark } from "./plotspec";
 import { isString, keyedRecord } from "./sanitizeRecord";
 import type { SignatureErrorRole } from "./quickPlotTemplates";
