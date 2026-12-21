@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
-from typing import Any
+from typing import Any, TypeVar
 
 from matplotlib.text import Text
 
@@ -24,10 +24,24 @@ from quantized.calc.figure_refline_box import (
 from quantized.calc.figure_refline_curves import crosses, curves_of
 from quantized.calc.figure_refline_look import draw_ref_label, label_spec
 
-__all__ = ["MAX_ROWS", "default_label", "label_rows", "stand_in_rows"]
+__all__ = ["MAX_ROWS", "default_label", "first_free", "label_rows", "stand_in_rows"]
 
 #: Rows of top labels tried before a label stays on the data.
 MAX_ROWS = 4
+
+S = TypeVar("S")
+R = TypeVar("R")
+
+
+def first_free(
+    sides: Sequence[S], rows: Sequence[R], free: Callable[[S, R], bool]
+) -> tuple[S, R] | None:
+    """The first ``(side, row)`` that is ``free``, in the order every reference-line label tries:
+    the first row on each side in turn (the preferred side first), then the next row, and so on;
+    ``None`` when none is. Vertical labels try both sides of their line in rows down from the top
+    (:func:`label_rows`); horizontal ones both ends of the plot, above and then below their line
+    (``calc.figure_refline_flat``). The canvas twin is ``firstFree`` (``lib/refLabelRows.ts``)."""
+    return next(((a, r) for r in rows for a in sides if free(a, r)), None)
 
 
 def label_rows(
@@ -69,14 +83,16 @@ def label_rows(
         spot = (near, row)
         if hits is not None:
             sides = [near] + ([far] if far != near else [])
-            free = (
-                (a, r)
-                for r in range(MAX_ROWS)
-                for a in sides
-                if inside(a, width) and not crossed(a, width)
-                and not taken(r, a, width) and not hits(index, a, r)
-            )
-            spot = next(free, spot)
+            blocked = hits
+
+            def free(
+                a: float, r: int, i: int = index, w: float = width,
+                on_data: Callable[[int, float, int], bool] = blocked,
+            ) -> bool:
+                return (inside(a, w) and not crossed(a, w) and not taken(r, a, w)
+                        and not on_data(i, a, r))
+
+            spot = first_free(sides, range(MAX_ROWS), free) or spot
         while len(rows) <= spot[1]:
             rows.append([])
         rows[spot[1]].append((spot[0], spot[0] + width))
