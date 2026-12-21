@@ -1,4 +1,5 @@
-// Reflectivity fit — the two "where do I start" options, both off by default
+// Reflectivity fit — the two "where do I start" options: the fringe seed is ON by default in the fit
+// window (owner decision 2026-12-20: a local fit cannot hop fringes), global search is off
 // (calc/refl_strategy.py). A local fit cannot hop between fringe minima: a film
 // thickness a few percent off ends in a wrong minimum. "Start the thickness from
 // the fringes" reads it off the data; "Global search" tries the whole bound box.

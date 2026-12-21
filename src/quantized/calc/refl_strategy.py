@@ -1,5 +1,5 @@
 r"""Two ways to start a reflectivity fit where a local search cannot: fringe seeding
-and global search (both options, off by default).
+and global search (both off in the API; the fit window turns the fringe seed on by default).
 
 A local fit cannot hop between fringe minima: a film thickness more than about
 ``2*pi/Q_max`` from the truth ends in a neighbouring minimum (measured on the

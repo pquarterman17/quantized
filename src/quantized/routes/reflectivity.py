@@ -183,7 +183,8 @@ class ReflFitRequest(BaseModel):
     # points": the user's start plus seeded, bounded ones (calc.refl_multistart).
     starts: int = Field(default=1, ge=1, le=MAX_STARTS)
     seed: int = Field(default=0, ge=0, le=2**32 - 1)
-    # Options, off by default (calc.refl_strategy). Fringe seeding starts the film
+    # Options (calc.refl_strategy); off for API callers, while the fit window sends the fringe
+    # seed by default (owner decision 2026-12-20). Fringe seeding starts the film
     # thickness from the Kiessig fringes; global search is differential evolution
     # with a fixed seed. Job only; not together with several starts or each other.
     seed_from_fringes: bool = False

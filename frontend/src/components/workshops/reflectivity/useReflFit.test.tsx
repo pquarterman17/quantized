@@ -578,6 +578,25 @@ describe("useReflFit — try several starting points", () => {
   });
 });
 
+describe("useReflFit — start the thickness from the fringes", () => {
+  it("is on by default (owner 2026-12-20), and several starting points replace it in the request", async () => {
+    vi.mocked(reflFit).mockResolvedValue(fitResult());
+    const { result } = await mountHook();
+    expect(result.current.fit.strategy).toBe("fringes");
+    await act(async () => {
+      await result.current.fit.run();
+    });
+    expect(vi.mocked(reflFit).mock.calls[0][0]).toMatchObject({ seed_from_fringes: true });
+    act(() => result.current.fit.setStarts(6));
+    await act(async () => {
+      await result.current.fit.run();
+    });
+    const second = vi.mocked(reflFit).mock.calls[1][0];
+    expect(second).toMatchObject({ starts: 6 });
+    expect(second).not.toHaveProperty("seed_from_fringes"); // the route refuses the two together
+  });
+});
+
 describe("useReflFit — Max. iterations", () => {
   it("sends nothing at the default and max_nfev once raised", async () => {
     vi.mocked(reflFit).mockResolvedValue(fitResult());

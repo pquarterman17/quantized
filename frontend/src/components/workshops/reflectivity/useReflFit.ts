@@ -103,7 +103,7 @@ export interface ReflFitState {
   /** "Try several starting points": 1 = off (the default), else the number of starts. */
   starts: number;
   setStarts: (starts: number) => void;
-  /** "Start the thickness from the fringes" / "Global search": both off by default. */
+  /** "Start the thickness from the fringes" (ON by default, owner 2026-12-20) / "Global search" (off). */
   strategy: StrategyChoice;
   setStrategy: (c: StrategyChoice) => void;
   /** "Max. iterations": the optimiser's function-evaluation budget (DEFAULT_MAX_NFEV unless raised). */
@@ -147,7 +147,7 @@ export function useReflFit(model: ReflModelHandle): ReflFitState {
   const [overrides, setOverrides] = useState<ParamOverrides>({ layerCount: layers.length, byName: {} });
   const [globals, setGlobals] = useState<FitGlobals>({ scale: 1, background: 0 });
   const [starts, setStarts] = useState(1);
-  const [strategy, setStrategy] = useState<StrategyChoice>("none");
+  const [strategy, setStrategy] = useState<StrategyChoice>("fringes");
   const [maxNfev, setMaxNfev] = useState(DEFAULT_MAX_NFEV);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -329,7 +329,7 @@ export function useReflFit(model: ReflModelHandle): ReflFitState {
       if (controller.signal.aborted) return;
       const launched = fresh.launch(channels, settings, sentParams, sentGraded);
       const res = await reflFit(
-        { parameters: sentParams, channels: built.map((b) => b.channel), weighting, ...graded, ...(starts > 1 ? { starts, seed: 0 } : {}), ...strategyFields(strategy), ...(maxNfev !== DEFAULT_MAX_NFEV ? { max_nfev: maxNfev } : {}) },
+        { parameters: sentParams, channels: built.map((b) => b.channel), weighting, ...graded, ...(starts > 1 ? { starts, seed: 0 } : strategyFields(strategy)), ...(maxNfev !== DEFAULT_MAX_NFEV ? { max_nfev: maxNfev } : {}) },
         controller.signal,
         (f, m, st) => (st === "pending" ? op.queued() : op.progress(f, m)),
       );
