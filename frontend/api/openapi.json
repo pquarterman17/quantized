@@ -13266,6 +13266,15 @@
             "title": "Baseline",
             "type": "string"
           },
+          "baseline_wave": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "off"
+            ],
+            "title": "Baseline Wave",
+            "type": "string"
+          },
           "baseline_window": {
             "anyOf": [
               {
@@ -13376,6 +13385,7 @@
             "enum": [
               "none",
               "hertz",
+              "dmt",
               "sneddon"
             ],
             "title": "Model",
@@ -13666,6 +13676,15 @@
             "title": "Baseline",
             "type": "string"
           },
+          "baseline_wave": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "off"
+            ],
+            "title": "Baseline Wave",
+            "type": "string"
+          },
           "baseline_window": {
             "anyOf": [
               {
@@ -13750,6 +13769,7 @@
             "enum": [
               "none",
               "hertz",
+              "dmt",
               "sneddon"
             ],
             "title": "Model",
