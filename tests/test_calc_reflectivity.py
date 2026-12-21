@@ -28,7 +28,8 @@ def test_parratt_resolution_matches_matlab(
     g = load_golden("calc_parratt_res.json")
     q = np.asarray(g["input"]["Q"], dtype=float)
     layers = np.asarray(g["input"]["layers"], dtype=float)
-    r = parratt_refl(q, layers, resolution=float(g["input"]["resolution"]))
+    r = parratt_refl(q, layers, resolution=float(g["input"]["resolution"]),
+                    smear_sigmas=3.0)
     assert_allclose(r, np.asarray(g["output"], dtype=float), rtol=1e-9, atol=1e-12)
 
 
