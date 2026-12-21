@@ -17,6 +17,10 @@ the result is exactly what matplotlib computes; only an identical repeat is
 skipped. The digest costs one transform plus one hash pass per series, against
 the 18 O(n) passes per series a scoring costs.
 
+With labels on the plot (a reference line's, an annotation) the scoring is
+``figure_legend_labels.best_clear_of_labels``: each label it would cover costs
+more than any data, and their boxes join the key.
+
 Pure layer: no fastapi/pydantic.
 """
 
@@ -33,6 +37,7 @@ from matplotlib.legend import Legend
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch, Rectangle
 
+from quantized.calc.figure_legend_labels import best_clear_of_labels, label_boxes
 from quantized.calc.figure_note_hits import PEAK_LABEL_MARK
 
 __all__ = ["memoize_best_legends"]
@@ -67,11 +72,18 @@ def _memoized(original: Callable[..., tuple[float, float]]) -> Callable[..., tup
     def find_best_position(
         self: Legend, width: float, height: float, renderer: Any
     ) -> tuple[float, float]:
+        boxes = label_boxes(self, renderer)  # labels cost more than data (figure_legend_labels)
         key = _digest(self, width, height, renderer)
+        if boxes:
+            key += np.asarray([b.bounds for b in boxes], dtype=np.float64).tobytes()
         cache: dict[bytes, tuple[float, float]] = self.__dict__.setdefault(_CACHE_ATTR, {})
         hit = cache.get(key)
         if hit is None:
-            hit = cache[key] = original(self, width, height, renderer)
+            hit = cache[key] = (
+                best_clear_of_labels(self, width, height, renderer, boxes)
+                if boxes
+                else original(self, width, height, renderer)
+            )
         return hit
 
     setattr(find_best_position, _MARK, True)
