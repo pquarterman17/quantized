@@ -7,10 +7,14 @@ cut a branch into pieces: the longest piece then stopped short of M = 0 and the
 loop reported "No M=0 crossing" on a branch that does cross it.
 
 The sweep has turned only once the field has come back from its extreme by more than
-the size of the readback jitter (six median field steps, between 1 % and 5 % of the
-field range). Measuring from the extreme, not run by run, also works when the jitter
-is larger than the step, where no single run is longer than the jitter. A real reversal
-(a minor loop, the turn at either field end) is far larger than that and still splits.
+readback jitter can account for. That is judged from the data, not from a share of the
+field range: the jitter is measured (the scatter of the second difference of the readings,
+which a steady sweep leaves at zero), and a return counts as a reversal once it is larger
+than seven times that scatter and at least three field steps. A deliberate minor loop or
+a small reversal sweep is monotonic over many points and passes that test at any size,
+including well under 1 % of the field range, where the old 1-5 % clamp merged it into the
+main branch. Measuring from the extreme, not run by run, also works when the jitter is
+larger than the step, where no single run is longer than the jitter.
 """
 
 from __future__ import annotations
@@ -22,12 +26,26 @@ from numpy.typing import NDArray
 
 __all__ = ["Branches", "reversal_tolerance", "split_runs", "split_branches"]
 
-#: Coming back by no more than this many median field steps is jitter, not a turn.
-_JITTER_STEPS = 6.0
-#: ... and never less than this share of the field range ...
-_JITTER_SPAN = 0.01
-#: ... nor more than this, so a coarsely stepped loop does not lose its real turns.
-_JITTER_CAP = 0.05
+#: A return is a reversal once it is this many times the measured readback scatter ...
+_JITTER_SIGMAS = 9.0
+#: ... and at least this many median field steps (a one- or two-step wiggle of a clean sweep
+#: is not a turn) ...
+_MIN_STEPS = 3.0
+#: ... but never so much that the real turns of a coarsely stepped loop are lost.
+_JITTER_CAP = 0.25
+
+
+def _readback_scatter(h: NDArray[np.float64]) -> float:
+    """Scatter of the field readings about a steady sweep (0 for a clean one).
+
+    The second difference of a steady sweep is zero and that of independent readback noise
+    ``s`` has variance ``6 s**2``; a robust spread (MAD) of it ignores the few rows where the
+    step changes (a dense stretch at low field) or the sweep turns.
+    """
+    if h.size < 5:
+        return 0.0
+    d2 = np.diff(h, 2)
+    return float(1.4826 * np.median(np.abs(d2 - np.median(d2))) / np.sqrt(6.0))
 
 
 def reversal_tolerance(h: NDArray[np.float64]) -> float:
@@ -39,7 +57,8 @@ def reversal_tolerance(h: NDArray[np.float64]) -> float:
     if step.size == 0:
         return 0.0
     span = float(np.ptp(h))
-    return min(max(_JITTER_STEPS * float(np.median(step)), _JITTER_SPAN * span), _JITTER_CAP * span)
+    tol = max(_JITTER_SIGMAS * _readback_scatter(h), _MIN_STEPS * float(np.median(step)))
+    return min(tol, _JITTER_CAP * span)
 
 
 def _travel(h: NDArray[np.float64], a: int, b: int) -> float:

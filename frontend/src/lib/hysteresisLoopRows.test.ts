@@ -55,7 +55,7 @@ describe("loopLevel and the saved columns", () => {
   it("lists Hc, loop shift, Mr, Ms and the vertical shift under the names the trend figures read", () => {
     const cells = hysteresisColumnValues(summaryMetrics(loops[0]!), "Oe", "emu");
     expect(HYSTERESIS_COLUMNS.map((name, i) => [name, cells[i]])).toEqual([
-      ["Hc", 10], ["Loop shift", 2], ["H unit", "Oe"], ["Mr", 1], ["Ms", 3], ["Vertical shift", 0.1], ["M unit", "emu"],
+      ["Hc", 10], ["Hc error", null], ["Loop shift", 2], ["H unit", "Oe"], ["Mr", 1], ["Ms", 3], ["Vertical shift", 0.1], ["M unit", "emu"],
       ["Squareness", 0.3], ["Loop area", 5], ["Area unit", "Oe·emu"], ["SFD peak H", 7],
     ]);
   });

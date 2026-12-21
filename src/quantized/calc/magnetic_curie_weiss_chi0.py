@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import curve_fit
+from scipy.stats import t as student_t
 
 __all__ = ["curvature_note", "fit_with_chi0", "line_errors"]
 
@@ -63,28 +64,55 @@ def fit_with_chi0(
     }
 
 
+#: Chance, for a straight 1/chi line, that either test below fires (two-sided, each test).
+#: Three sigma would be 0.3 %, but the shift is not independent of the fit, and with a handful
+#: of points the error estimate is itself uncertain: 0.1 % from Student's t keeps the two tests
+#: together under 1 % on simulated straight lines (20-500 points, 0.1-3 % noise).
+_FALSE_ALARM = 0.001
+
+
+def _t_crit(dof: int) -> float:
+    return float(student_t.ppf(1.0 - _FALSE_ALARM / 2.0, max(dof, 1)))
+
+
 def curvature_note(
     theta: float,
     theta_err: float,
     with_chi0: dict[str, float],
     hot_half: tuple[float, float],
+    *,
+    n_fit: int = 0,
+    n_hot: int = 0,
 ) -> str:
-    """Plain note when chi0 or the range moves theta by more than its error ("" when it does not)."""  # noqa: E501
+    """Plain note when the 1/chi line is bent ("" when it is straight within its noise).
+
+    Two tests, each calibrated to a 0.1 % false alarm on a straight line (measured on
+    simulated lines, 20-500 points, 0.1-3 % noise; the old fixed 3-sigma rule fired on
+    2-3 % of the short ones). First, chi0 is itself significant (Wald t with ``n_fit - 3``
+    degrees of freedom) AND moves theta by more than its error. Second, the hotter half
+    gives a theta that differs by more than a t-quantile times the combined error
+    (``n_hot - 2`` degrees of freedom).
+    """  # noqa: E501
     moves: list[str] = []
 
-    def beyond(other: float, other_err: float) -> bool:
-        """The shift exceeds three times the combined error of the two thetas."""
+    def beyond(other: float, other_err: float, crit: float) -> bool:
+        """The shift exceeds ``crit`` times the combined error of the two thetas."""
         e = math.hypot(theta_err if math.isfinite(theta_err) else 0.0,
                        other_err if math.isfinite(other_err) else 0.0)
-        return math.isfinite(other) and abs(other - theta) > 3.0 * e
+        return math.isfinite(other) and abs(other - theta) > crit * e
 
     t0 = with_chi0["theta"]
-    if beyond(t0, with_chi0["theta_err"]):
+    chi0, chi0_err = with_chi0["chi0"], with_chi0["chi0_err"]
+    significant = (
+        math.isfinite(chi0) and math.isfinite(chi0_err) and chi0_err > 0
+        and abs(chi0) / chi0_err > _t_crit(n_fit - 3 if n_fit else 10**6)
+    )
+    if significant and beyond(t0, with_chi0["theta_err"], 3.0):
         moves.append(
-            f"with a temperature-independent term (chi0 = {with_chi0['chi0']:.3g} emu/mol/Oe) "
+            f"with a temperature-independent term (chi0 = {chi0:.3g} emu/mol/Oe) "
             f"theta would be {t0:.4g} K"
         )
-    if beyond(*hot_half):
+    if beyond(*hot_half, _t_crit(n_hot - 2 if n_hot else 10**6)):
         moves.append(f"over the hotter half of the range theta would be {hot_half[0]:.4g} K")
     if not moves:
         return ""

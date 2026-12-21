@@ -135,17 +135,29 @@ interface MetricGroup {
   title: string;
   metrics: string[];
   unitColumn: string | null;
+  /** The column holding the error bar of the (first) metric, when the table has one. */
+  errorColumn?: string;
 }
 
 const METRIC_GROUPS: readonly MetricGroup[] = [
   // "Mean |Hc|" and friends: the names saved results carried before Hc became half the crossing distance.
-  { key: "fields", title: "Coercivity and loop shift", metrics: ["Hc", "Mean |Hc|", "Loop shift"], unitColumn: "H unit" },
+  // Hc and the loop shift are different quantities on very different scales (a shift of tens of Oe under an Hc of
+  // thousands): on one axis the shift is a flat line at zero, so each has its own figure.
+  { key: "fields", title: "Coercivity", metrics: ["Hc", "Mean |Hc|"], unitColumn: "H unit", errorColumn: "Hc error" },
+  { key: "shift", title: "Loop shift", metrics: ["Loop shift"], unitColumn: "H unit" },
   { key: "peak", title: "Switching-field peak", metrics: ["SFD peak H"], unitColumn: "H unit" },
   { key: "moments", title: "Magnetic response", metrics: ["Mr", "Ms", "Mean |Mr|", "Mean |Ms|"], unitColumn: "M unit" },
   { key: "vshift", title: "Vertical shift", metrics: ["Vertical shift"], unitColumn: "M unit" },
   { key: "squareness", title: "Squareness", metrics: ["Squareness"], unitColumn: null },
   { key: "loop-area", title: "Loop area", metrics: ["Loop area"], unitColumn: "Area unit" },
 ];
+
+/** An axis range a twentieth of the span wider than the data on each side (a single value gets +-1). */
+function padLim(values: readonly number[]): [number, number] {
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const pad = hi > lo ? (hi - lo) / 20 : 1;
+  return [lo - pad, hi + pad];
+}
 
 const unitKey = (unit: string): string => unit.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "undeclared";
 
@@ -181,11 +193,16 @@ export function hysteresisBatchResultFigures(result: AnalysisResult): Statistica
       const rows = unitRows.filter((row) => series.some((metric) => finite(row[metric.index])))
         .sort((left, right) => (left[xIndex] as number) - (right[xIndex] as number));
       if (rows.length < 2) continue;
+      const errIndex = group.errorColumn ? columnIndex(table, group.errorColumn) : null;
+      const hasErr = errIndex !== null && rows.some((row) => finite(row[errIndex]) && (row[errIndex] as number) > 0);
       const data: DataStruct = {
         time: rows.map((row) => row[xIndex] as number),
-        values: rows.map((row) => series.map((metric) => finite(row[metric.index]) ? row[metric.index] as number : Number.NaN)),
-        labels: series.map((metric) => metric.label),
-        units: series.map(() => unit),
+        values: rows.map((row) => [
+          ...series.map((metric) => finite(row[metric.index]) ? row[metric.index] as number : Number.NaN),
+          ...(hasErr ? [finite(row[errIndex!]) ? row[errIndex!] as number : Number.NaN] : []),
+        ]),
+        labels: [...series.map((metric) => metric.label), ...(hasErr ? [group.errorColumn!] : [])],
+        units: [...series.map(() => unit), ...(hasErr ? [unit] : [])],
         metadata: {
           frozenFromAnalysisResult: true,
           x_column_name: axis.label,
@@ -201,14 +218,17 @@ export function hysteresisBatchResultFigures(result: AnalysisResult): Statistica
       drafts.push({
         key,
         name: title,
-        description: `${group.title} across completed loop analyses using the explicitly recorded ${axis.label} values${unit ? `; Y units are ${unit}` : "; Y units were not declared"}.`,
+        description: `${group.title} across completed loop analyses using the explicitly recorded ${axis.label} values${unit ? `; Y units are ${unit}` : "; Y units were not declared"}${hasErr ? "; error bars are the field resolution at the zero crossings" : ""}.`,
         data,
+        ...(hasErr ? { errors: [{ channel: series.length, target: 0, axis: "y", side: "both" } as const] } : {}),
         mark: "line",
         view: {
           ...defaultPlotView(),
           plotTitle: title,
           xAxisLabel: axis.unit ? `${axis.label} (${axis.unit})` : axis.label,
           yAxisLabel: `${group.title}${suffix}`,
+          // Pad the temperature axis: the first and last points sit on the frame and their markers were cut in half.
+          xLim: padLim(data.time),
           xKey: null,
           yKeys: series.map((_metric, index) => index),
           showLegend: series.length > 1,
