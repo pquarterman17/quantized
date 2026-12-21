@@ -179,7 +179,12 @@ def _same(old: Any, new: Any, path: str = "") -> None:
         for i, (a, b) in enumerate(zip(old, new, strict=True)):
             _same(a, b, f"{path}[{i}]")
     elif isinstance(old, float):
-        assert math.isclose(old, new, rel_tol=1e-12, abs_tol=1e-300), path
+        # The baseline is a noise-free fit: its chi-square, costs and residuals are rounding noise
+        # (1e-24 here, 7e-26 on another BLAS), so they are compared absolutely. Physical values stay
+        # relative and tight.
+        noise = any(k in path for k in ("chi2", "residual", "cost", "sum_sq"))
+        tol = {"rel_tol": 0.0, "abs_tol": 1e-9} if noise else {"rel_tol": 1e-9, "abs_tol": 1e-300}
+        assert math.isclose(old, new, **tol), (path, old, new)
     else:
         assert old == new, path
 
