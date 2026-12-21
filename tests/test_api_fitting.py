@@ -283,8 +283,11 @@ def test_fit_names_each_parameter() -> None:
     """The quick-fit chip and report name the values; p0/p1 were the stand-in
     because /fit did not say what `params` holds."""
     x = list(np.linspace(0, 10, 50))
-    for model, names in (("Linear", ["m", "b"]), ("Gaussian", ["A", "μ", "σ"]), ("Exponential Decay", ["A", "τ", "C"])):
-        y = [2.0 * v + 1.0 for v in x] if model == "Linear" else [float(np.exp(-v / 3) + 0.1) for v in x]
+    line = [2.0 * v + 1.0 for v in x]
+    decay = [float(np.exp(-v / 3) + 0.1) for v in x]
+    cases = (("Linear", ["m", "b"], line), ("Gaussian", ["A", "μ", "σ"], decay),
+             ("Exponential Decay", ["A", "τ", "C"], decay))
+    for model, names, y in cases:
         out = client.post("/api/fitting/fit", json={"model": model, "x": x, "y": y}).json()
         assert out["paramNames"] == names
         assert len(out["params"]) == len(names)
