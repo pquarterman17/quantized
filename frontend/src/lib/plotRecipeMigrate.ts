@@ -22,7 +22,7 @@
 // The v2/v3 fields' sanitizers live here, beside the steps that introduced
 // them, so plotRecipeIO.ts (near its line ceiling) only wires them in.
 
-import { sanitizeHalfLim } from "./axisLim";
+import { sanitizeHalfLim } from "./axisLimRead";
 import { COLORMAP_NAMES } from "./mapView";
 import { sanitizeMap3d } from "./mapView3d";
 import type { ColormapName } from "./colormap";

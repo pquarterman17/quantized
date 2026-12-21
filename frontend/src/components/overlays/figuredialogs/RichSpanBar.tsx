@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { fetchFigureFonts, type FigureFonts } from "../../../lib/api/figureRenderInfo";
-import { wrapSpan } from "../../../lib/richSpans";
+import { wrapSpan } from "../../../lib/richSpansEdit";
 import { TITLE_FAMILY } from "../../../lib/titleLook";
 
 const NO_COLOR = "#808080";

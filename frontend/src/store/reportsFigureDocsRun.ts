@@ -7,7 +7,7 @@ import { docRenderable, type FigureDoc } from "../lib/figuredoc";
 import { nextFigureDocId } from "./idSeq";
 import type { ReportsFigureDocsSlice } from "./reportsFigureDocs";
 import { toast } from "./toasts";
-import { removeFigureDocWithTrash, removeReportWithTrash } from "./trash";
+import { removeFigureDocWithTrash, removeReportWithTrash } from "./trashFigures";
 import type { AppState } from "./useApp";
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;

@@ -15,13 +15,8 @@ import { useMemo } from "react";
 import { objectEditorIsPopup } from "../../lib/objectEditorMode";
 import { effectiveChannels } from "../../lib/plotdata";
 import type { Dataset } from "../../lib/types";
-import {
-  clearAllSelection,
-  parseSelectionKey,
-  selectPlotObject,
-  selectionKey,
-  usePlotSelection,
-} from "../../store/plotSelection";
+import { selectionKey, usePlotSelection } from "../../store/plotSelection";
+import { clearAllSelection, parseSelectionKey, selectPlotObject } from "../../store/plotSelectionHooks";
 import { openFigureDialog, type FigureDialog } from "../../store/figureDialogs";
 import { useEffectiveComposition } from "../Stage/useEffectiveComposition";
 import { useApp } from "../../store/useApp";

@@ -78,9 +78,9 @@
 // must not flip that spec to version 2.
 
 import type { Annotation, AxisFormat, AxisScale, LineStyle, MarkerShape, Shape, StepMode, TickMode } from "./types";
-import { sanitizeHalfLim, type HalfLim } from "./axisLim";
+import { sanitizeHalfLim, type HalfLim } from "./axisLimRead";
 import { validateSeriesDisplay } from "./plotspecSeriesDisplay";
-import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRamp";
+import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRampRead";
 import { PANEL_FITS, type PanelFit } from "./panelLayout";
 import { sanitizePageSetup, type PageSetup } from "./pagesetup";
 import { LEGEND_POS, legendXYOrNull, sanitizeAnnotations, sanitizeShapes, type LegendPos } from "./plotview";

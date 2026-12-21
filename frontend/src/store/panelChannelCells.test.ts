@@ -4,7 +4,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { cellChannelList, resolvedCells } from "../lib/panelCells";
-import { panelCellCount, sanitizePanelCells } from "../lib/panelChannelCells";
+import { panelCellCount } from "../lib/panelChannelCells";
+import { sanitizePanelCells } from "../lib/panelChannelCellsRead";
 import type { Dataset } from "../lib/types";
 import { parseWorkspace, serializeWorkspace } from "../lib/workspace";
 import { setPanelChannelSplit } from "./panelChannelSplit";

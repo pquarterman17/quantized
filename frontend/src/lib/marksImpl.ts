@@ -4,7 +4,7 @@
 import type { ColorScatterSpec } from "./colorscatter";
 import { cleanColorScale, resolveColorScale } from "./colorScale";
 import { fmtNum } from "./format";
-import { padBubbleScales } from "./bubblePad"; // bubble axis padding
+import { padBubbleScales } from "./bubbleScalePad"; // bubble axis padding
 import { buildSizeKey, sizeDiameter, sizeLegendEntries } from "./sizescatter";
 import type { DataStruct, SeriesStyle } from "./types";
 
