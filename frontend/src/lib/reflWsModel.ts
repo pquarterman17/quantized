@@ -1,0 +1,117 @@
+// Reflectometry workspace: the model types (day-0 contract, lane R1).
+//
+// Lives in lib/ so store/reflWorkspace.ts (a lower layer that may not import
+// components/) can use it; components/workshops/reflworkspace/reflWsTypes.ts
+// re-exports it and proves the three structural copies below equal the
+// component types they stand in for. Types only: no runtime code.
+//
+// One immutable `WsModel` is the single source of truth for the workspace. The
+// model compiles (lane B, reflWsCompile) to the positional wire names the fit
+// route reads (`L{i}.{field}`, `S{k}.L{i}.{field}`, `scale`, ...), so layer
+// order lives in the array and identity lives in `WsLayer.id`: reordering rows
+// can never re-map a per-layer setting onto a different layer.
+
+export type Radiation = "xray" | "neutron";
+
+/** Structural copy of workshops/reflectivity/reflGraded `GradedProfile`. */
+export interface WsGradedProfile {
+  knots: number[];
+  method: "pchip" | "spline" | "makima" | "linear";
+  isld?: number[];
+  positions?: number[];
+}
+
+/** Structural copy of workshops/reflectivity/reflFitData `ChannelBinding`: one
+ *  measured curve, which dataset and which of its columns. */
+export interface WsChannelBinding {
+  datasetId: string;
+  rCol: number;
+  drCol: number | null;
+  dqCol: number | null;
+  dqIsFwhm: boolean;
+  spin: "none" | "+" | "-";
+}
+
+/** One fit parameter: its value, whether the fit may move it, and its bounds
+ *  (null = no bound on that side, filled by `defaultBounds` at compile time). */
+export interface WsParam {
+  value: number;
+  vary: boolean;
+  min: number | null;
+  max: number | null;
+}
+
+/** The per-layer fields a sample may override. `msld` is the magnetic SLD that
+ *  spin-polarised data read (sld +/- msld); `isld` is positive = absorption. */
+export type LayerField = "thickness" | "sld" | "isld" | "roughness" | "msld";
+
+/** The samples a model can hold: S1 is the primary, S2..S8 are additional. */
+export type SampleId = "S1" | "S2" | "S3" | "S4" | "S5" | "S6" | "S7" | "S8";
+
+/** One layer row. The first row is the incident medium (ambient) and the last
+ *  the substrate; both stay fixed in place. Rows hold the PRIMARY sample's
+ *  values; `perSample[Sk][field]` is a value that differs for sample k. A
+ *  missing entry means "same as the primary" (a tied copy on the wire). */
+export interface WsLayer {
+  /** Stable for the life of the row (never a position); survives reorder. */
+  id: string;
+  name: string;
+  /** SLD preset name; "" = the manual values below. */
+  preset: string;
+  /** Film only: a spline SLD(z) profile instead of a slab. Primary sample only. */
+  graded?: WsGradedProfile;
+  thickness: WsParam;
+  sld: WsParam;
+  isld: WsParam;
+  roughness: WsParam;
+  msld: WsParam;
+  perSample: Partial<Record<SampleId, Partial<Record<LayerField, WsParam>>>>;
+}
+
+/** A sample: its own layer values (per-layer overrides) but shared layer rows. */
+export interface WsSample {
+  id: SampleId;
+  label: string;
+}
+
+/** One measured curve and the sample it is fitted against. */
+export interface WsData {
+  channel: WsChannelBinding;
+  sample: SampleId;
+}
+
+/** A derived parameter: `target` (a wire name, e.g. "L3.thickness") is set to
+ *  `expr`, a safe arithmetic expression of other wire names (calc/refl_expr.py;
+ *  grammar fixtures in tests/fixtures/refl_expr_cases.json). */
+export interface WsConstraint {
+  id: string;
+  target: string;
+  expr: string;
+}
+
+/** The scale and background every curve shares. */
+export interface WsGlobals {
+  scale: WsParam;
+  background: WsParam;
+}
+
+/** A second, non-interfering stack (calc/refl_mixture.py). Refused together
+ *  with several samples in v1. */
+export interface WsMixture {
+  layers: WsLayer[];
+  fraction: WsParam;
+}
+
+export interface WsModel {
+  /** Collinear (non-spin-flip) engine; the literal leaves a seam for spin flip. */
+  engine: "collinear";
+  radiation: Radiation;
+  /** Ambient first, substrate last, at least two rows. */
+  layers: WsLayer[];
+  /** S1 first; at most eight. */
+  samples: WsSample[];
+  data: WsData[];
+  constraints: WsConstraint[];
+  globals: WsGlobals;
+  mixture?: WsMixture;
+}

@@ -1,0 +1,312 @@
+{
+ "_doc": "Shared grammar conformance cases for calc/refl_expr.py and the TypeScript evaluator. Numbers compare with rel 1e-12. Grammar: numbers (1, 1.5, 1e-6), names [A-Za-z_][A-Za-z0-9_.]*, + - * / **, unary minus, parentheses, functions min/max (1 or more args), abs/sqrt (exactly 1). ** is right-associative and binds tighter than a unary minus on its left (-2**2 = -4); its exponent may carry a unary minus (2**-1). A non-finite result or division by zero or sqrt of a negative is 'domain'. Errors: syntax (tokens/structure/arity), unknown (name or function not defined), domain, cycle (systems only).",
+ "cases": [
+  {
+   "expr": "1+2*3",
+   "vars": {},
+   "value": 7
+  },
+  {
+   "expr": "(1+2)*3",
+   "vars": {},
+   "value": 9
+  },
+  {
+   "expr": "2**3**2",
+   "vars": {},
+   "value": 512
+  },
+  {
+   "expr": "-2**2",
+   "vars": {},
+   "value": -4
+  },
+  {
+   "expr": "(-2)**2",
+   "vars": {},
+   "value": 4
+  },
+  {
+   "expr": "2**-1",
+   "vars": {},
+   "value": 0.5
+  },
+  {
+   "expr": "10/4",
+   "vars": {},
+   "value": 2.5
+  },
+  {
+   "expr": "1e-6*2",
+   "vars": {},
+   "value": 2e-06
+  },
+  {
+   "expr": "1.5e3",
+   "vars": {},
+   "value": 1500
+  },
+  {
+   "expr": "L2.thickness + L3.thickness",
+   "vars": {
+    "L2.thickness": 10,
+    "L3.thickness": 20
+   },
+   "value": 30
+  },
+  {
+   "expr": "S2.L1.sld*2",
+   "vars": {
+    "S2.L1.sld": 3e-06
+   },
+   "value": 6e-06
+  },
+  {
+   "expr": "  1 +\t2 ",
+   "vars": {},
+   "value": 3
+  },
+  {
+   "expr": "min(1,2)",
+   "vars": {},
+   "value": 1
+  },
+  {
+   "expr": "max(1,2,3)",
+   "vars": {},
+   "value": 3
+  },
+  {
+   "expr": "abs(-3)",
+   "vars": {},
+   "value": 3
+  },
+  {
+   "expr": "sqrt(16)",
+   "vars": {},
+   "value": 4
+  },
+  {
+   "expr": "max(min(5,3),abs(-4))",
+   "vars": {},
+   "value": 4
+  },
+  {
+   "expr": "sqrt(abs(-9))+1",
+   "vars": {},
+   "value": 4
+  },
+  {
+   "expr": "2*-3",
+   "vars": {},
+   "value": -6
+  },
+  {
+   "expr": "- -3",
+   "vars": {},
+   "value": 3
+  },
+  {
+   "expr": "a-b-c",
+   "vars": {
+    "a": 10,
+    "b": 3,
+    "c": 2
+   },
+   "value": 5
+  },
+  {
+   "expr": "a/b/c",
+   "vars": {
+    "a": 8,
+    "b": 2,
+    "c": 2
+   },
+   "value": 2
+  },
+  {
+   "expr": "-a",
+   "vars": {
+    "a": 5
+   },
+   "value": -5
+  },
+  {
+   "expr": "_x1 + y_2",
+   "vars": {
+    "_x1": 1,
+    "y_2": 2
+   },
+   "value": 3
+  },
+  {
+   "expr": "1+",
+   "vars": {},
+   "error": "syntax"
+  },
+  {
+   "expr": "",
+   "vars": {},
+   "error": "syntax"
+  },
+  {
+   "expr": "(1+2",
+   "vars": {},
+   "error": "syntax"
+  },
+  {
+   "expr": "1+2)",
+   "vars": {},
+   "error": "syntax"
+  },
+  {
+   "expr": "1 $ 2",
+   "vars": {},
+   "error": "syntax"
+  },
+  {
+   "expr": "2 3",
+   "vars": {},
+   "error": "syntax"
+  },
+  {
+   "expr": "min()",
+   "vars": {},
+   "error": "syntax"
+  },
+  {
+   "expr": "abs(1,2)",
+   "vars": {},
+   "error": "syntax"
+  },
+  {
+   "expr": "sqrt(1,2)",
+   "vars": {},
+   "error": "syntax"
+  },
+  {
+   "expr": "foo",
+   "vars": {},
+   "error": "unknown"
+  },
+  {
+   "expr": "sin(1)",
+   "vars": {},
+   "error": "unknown"
+  },
+  {
+   "expr": "a+b",
+   "vars": {
+    "a": 1
+   },
+   "error": "unknown"
+  },
+  {
+   "expr": "sqrt(-1)",
+   "vars": {},
+   "error": "domain"
+  },
+  {
+   "expr": "1/0",
+   "vars": {},
+   "error": "domain"
+  },
+  {
+   "expr": "a/(b-b)",
+   "vars": {
+    "a": 1,
+    "b": 2
+   },
+   "error": "domain"
+  },
+  {
+   "expr": "(-8)**0.5",
+   "vars": {},
+   "error": "domain"
+  },
+  {
+   "expr": "1e308*10",
+   "vars": {},
+   "error": "domain"
+  }
+ ],
+ "systems": [
+  {
+   "name": "topological order",
+   "system": {
+    "A": "B+1",
+    "B": "2*C"
+   },
+   "vars": {
+    "C": 3
+   },
+   "values": {
+    "A": 7,
+    "B": 6
+   }
+  },
+  {
+   "name": "sum constraint",
+   "system": {
+    "L3.thickness": "total - L1.thickness - L2.thickness"
+   },
+   "vars": {
+    "total": 100,
+    "L1.thickness": 30,
+    "L2.thickness": 20
+   },
+   "values": {
+    "L3.thickness": 50
+   }
+  },
+  {
+   "name": "chain across samples",
+   "system": {
+    "S2.L1.thickness": "L1.thickness*1.1",
+    "S3.L1.thickness": "S2.L1.thickness*1.1"
+   },
+   "vars": {
+    "L1.thickness": 100
+   },
+   "values": {
+    "S2.L1.thickness": 110.00000000000001,
+    "S3.L1.thickness": 121.00000000000003
+   }
+  },
+  {
+   "name": "two-cycle",
+   "system": {
+    "A": "B",
+    "B": "A"
+   },
+   "vars": {},
+   "error": "cycle"
+  },
+  {
+   "name": "self reference",
+   "system": {
+    "A": "A+1"
+   },
+   "vars": {},
+   "error": "cycle"
+  },
+  {
+   "name": "three-cycle",
+   "system": {
+    "A": "B+1",
+    "B": "C+1",
+    "C": "A+1"
+   },
+   "vars": {},
+   "error": "cycle"
+  },
+  {
+   "name": "unknown name in a system",
+   "system": {
+    "A": "Z+1"
+   },
+   "vars": {},
+   "error": "unknown"
+  }
+ ]
+}

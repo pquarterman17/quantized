@@ -226,19 +226,25 @@ def fit_reflectivity(
         # degenerate direction); no error is reported and the other errors were
         # computed with it held (calc.refl_errors).
         "not_determined": bool(not_determined[params.root[i]] or undetermined[params.root[i]]),
+        "derived": False,  # expression parameters arrive with calc.refl_expr
+        "expr": None,
     } for i, n in enumerate(params.names)]
 
     curves = []
     for c, m in zip(chans, masks, strict=True):
         model = channel_model(c, params, v, stack, m)
+        resid_c = channel_residuals(c, model, m, weighting)
         curves.append({
+            "set": "S1",  # the primary sample; per-sample stacks arrive with calc.refl_sets
+            "chi2": float(np.sum(resid_c**2)) if weighting == "dr" else None,
+            "n_points": int(m.sum()),
             "label": c.label,
             "spin": c.spin_label,
             "q": c.q_all[m].tolist(),
             "r": c.r_all[m].tolist(),
             "dr": None if c.dr is None else c.dr[m].tolist(),
             "model": model.tolist(),
-            "residual": channel_residuals(c, model, m, weighting).tolist(),
+            "residual": resid_c.tolist(),
         })
 
     profiles = []
@@ -250,7 +256,7 @@ def fit_reflectivity(
         z_range = plateau_range([r for _, r in shown])
         for name, rows in shown:
             z, sld = sld_profile(rows, n_points=sld_points, z_range=z_range)
-            profiles.append({"spin": {0: None, 1: "+", -1: "-"}[spin],
+            profiles.append({"set": "S1", "spin": {0: None, 1: "+", -1: "-"}[spin],
                              **({"stack": name} if name else {}),
                              "z": np.asarray(z).tolist(), "sld": np.asarray(sld).tolist()})
 

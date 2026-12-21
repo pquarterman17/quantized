@@ -2792,6 +2792,33 @@ describe("the Origin-apply half stays lazily reachable (BUNDLE_HEADROOM slice 1)
   });
 });
 
+// Reflectometry workspace lazy region (lane R1 contract, 2026-12-21). The
+// workspace is a Stage tab loaded through `lazyRegion`; its model types and
+// store must not be reachable from the entry chunk. Only files inside
+// workshops/reflworkspace/ (and the store's own test) may import the store, and
+// nothing outside that directory may import it statically except the allowlist
+// below (the lazy host, added by the shell lane).
+describe("the reflectometry workspace stays a lazy region (R1 contract)", () => {
+  const INSIDE = "/components/workshops/reflworkspace/";
+  const STORE_IMPORTERS = ["/store/reflWorkspace.test.ts"];
+  const pattern = /from "[^"]*\/(reflworkspace\/|store\/reflWorkspace"|reflWorkspace"|lib\/reflWsModel")/;
+
+  it("scans the modules it claims to", () => {
+    const paths = sources().map(([p]) => p);
+    expect(paths.some((p) => p.endsWith("/store/reflWorkspace.ts"))).toBe(true);
+    expect(paths.some((p) => p.endsWith(`${INSIDE}reflWsTypes.ts`))).toBe(true);
+  });
+
+  it("nothing outside the workspace directory imports it statically", () => {
+    const offenders = sources()
+      .filter(([p]) => !p.includes(INSIDE) && !STORE_IMPORTERS.some((a) => p.endsWith(a)))
+      .filter(([p]) => !p.endsWith("/store/reflWorkspace.ts"))
+      .filter(([, src]) => pattern.test(src))
+      .map(([p]) => p);
+    expect(offenders, "reach the workspace through a lazyRegion/dynamic import(), or allowlist a proven-lazy importer").toEqual([]);
+  });
+});
+
 // KaTeX (the equation preview, audit P2.7 stretch) is a lazy-only dependency.
 // lib/katexRender.ts is the one module that value-imports it (and its
 // stylesheet), and lib/katexLazy.ts reaches THAT only through a dynamic

@@ -14,7 +14,7 @@ spline knots are fit parameters (``calc.refl_graded``).
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal
+from typing import Any
 
 import numpy as np
 from fastapi import APIRouter, HTTPException
@@ -25,9 +25,9 @@ from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.fit_bumps import bumps_available
 from quantized.calc.refl_dream import plan_sampling, sample_reflectivity
 from quantized.calc.refl_fit import fit_reflectivity
-from quantized.calc.refl_graded import MAX_KNOTS, MAX_SLICES, default_slices
+from quantized.calc.refl_graded import default_slices
 from quantized.calc.refl_model import layer_field
-from quantized.calc.refl_multistart import MAX_STARTS, multistart_reflectivity
+from quantized.calc.refl_multistart import multistart_reflectivity
 from quantized.calc.refl_strategy import DE_BUDGET_S, fringe_seed_fit, global_search_fit
 from quantized.calc.reflectivity import SMEAR_SAMPLES, parratt_refl
 from quantized.calc.sld import refl_sld_presets, sld_profile
@@ -35,6 +35,12 @@ from quantized.extras_hint import install_hint
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._errors import call_calc
 from quantized.routes._payload import to_jsonable
+from quantized.routes.reflectivity_models import (
+    ReflDreamRequest,
+    ReflFitRequest,
+    ReflFitResponse,
+    refuse_unimplemented,
+)
 
 router = APIRouter(prefix="/api/reflectivity", tags=["reflectivity"])
 
@@ -117,79 +123,10 @@ def sld_profile_route(req: SldProfileRequest) -> dict[str, Any]:
 # measured 2026-09-24), and a fit makes ~(n_free + 1) evaluations per TRF
 # step. The per-evaluation cap keeps one evaluation near a second; the
 # deadline stops any fit at a wall-clock budget and returns its best point.
-FIT_MAX_POINTS = 20_000
-# 600: a refl1d slab table of ~90 layers is 5 fields a layer (loaded from the fit window).
-FIT_MAX_PARAMETERS = 600
-FIT_MAX_CHANNELS = 4
 FIT_MAX_EVAL_UNITS = 4_000_000  # points x layers x (SMEAR_SAMPLES if smeared), summed
 FIT_DEADLINE_S = 30.0
 MULTISTART_DEADLINE_S = 120.0  # screening + all starts; starts not begun by then are skipped
-FIT_MAX_GRADED = 16  # graded (spline) layers per model; each is `slices` rows
 _SMEAR_SAMPLES = SMEAR_SAMPLES
-
-FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]
-
-
-class ReflFitParameter(BaseModel):
-    """One model parameter: ``L{i}.{thickness|sld|isld|roughness|msld}``,
-    ``scale``, ``background`` or a per-channel scale/background name."""
-
-    name: str = Field(min_length=1, max_length=64)
-    value: FiniteFloat
-    vary: bool = False
-    min: FiniteFloat | None = None
-    max: FiniteFloat | None = None
-    tie: str | None = Field(default=None, max_length=64)
-
-
-class ReflFitChannel(BaseModel):
-    """One measured curve. ``dq`` is a per-point 1-sigma resolution unless
-    ``dq_is_fwhm``; ``resolution`` is a constant 1-sigma dQ/Q, used instead of
-    ``dq`` (never together)."""
-
-    q: list[FiniteFloat] = Field(min_length=2, max_length=FIT_MAX_POINTS)
-    r: list[FiniteFloat] = Field(min_length=2, max_length=FIT_MAX_POINTS)
-    dr: list[FiniteFloat] | None = Field(default=None, max_length=FIT_MAX_POINTS)
-    dq: list[FiniteFloat] | None = Field(default=None, max_length=FIT_MAX_POINTS)
-    dq_is_fwhm: bool = False
-    resolution: float | None = Field(default=None, ge=0.0, le=0.5, allow_inf_nan=False)
-    spin: Literal["+", "-"] | None = None
-    q_min: FiniteFloat | None = None
-    q_max: FiniteFloat | None = None
-    scale: str = Field(default="scale", max_length=64)
-    background: str = Field(default="background", max_length=64)
-    label: str | None = Field(default=None, max_length=120)
-
-
-class ReflGradedLayer(BaseModel):
-    """A graded (spline) film layer whose knots ``L{layer}.knot{j}.sld`` (and
-    optionally ``.isld``) are fit parameters (``calc.refl_graded``).
-    ``positions`` are the knots' depths as fractions of the layer thickness
-    (default evenly spaced); ``slices`` is the fixed slab count (default ~2 Å
-    per slab at the starting thickness)."""
-
-    layer: int = Field(ge=1, le=FIT_MAX_PARAMETERS)
-    positions: list[FiniteFloat] | None = Field(default=None, min_length=2, max_length=MAX_KNOTS)
-    method: Literal["pchip", "spline", "makima", "linear"] = "pchip"
-    slices: int | None = Field(default=None, ge=1, le=MAX_SLICES)
-
-
-class ReflFitRequest(BaseModel):
-    parameters: list[ReflFitParameter] = Field(min_length=1, max_length=FIT_MAX_PARAMETERS)
-    channels: list[ReflFitChannel] = Field(min_length=1, max_length=FIT_MAX_CHANNELS)
-    weighting: Literal["dr", "log"] = "dr"
-    max_nfev: int = Field(default=200, ge=1, le=2000)
-    graded: list[ReflGradedLayer] = Field(default_factory=list, max_length=FIT_MAX_GRADED)
-    # 1 = the single local fit (the default). More = "try several starting
-    # points": the user's start plus seeded, bounded ones (calc.refl_multistart).
-    starts: int = Field(default=1, ge=1, le=MAX_STARTS)
-    seed: int = Field(default=0, ge=0, le=2**32 - 1)
-    # Options (calc.refl_strategy); off for API callers, while the fit window sends the fringe
-    # seed by default (owner decision 2026-12-20). Fringe seeding starts the film
-    # thickness from the Kiessig fringes; global search is differential evolution
-    # with a fixed seed. Job only; not together with several starts or each other.
-    seed_from_fringes: bool = False
-    global_search: bool = False
 
 
 def _eval_units(req: ReflFitRequest | ReflDreamRequest) -> int:
@@ -235,9 +172,10 @@ def _fit_kwargs(req: ReflFitRequest) -> dict[str, Any]:
     }
 
 
-@router.post("/fit")
+@router.post("/fit", response_model=ReflFitResponse, response_model_exclude_unset=True)
 def fit_route(req: ReflFitRequest) -> dict[str, Any]:
     """Fit the layer model to one or more measured reflectivity curves."""
+    refuse_unimplemented(req)
     _check_units(req, "fit")
     if req.starts > 1 or req.seed_from_fringes or req.global_search:
         raise HTTPException(status_code=422,
@@ -266,6 +204,7 @@ def fit_job_route(req: ReflFitRequest) -> dict[str, Any]:
     would refuse for size is a 422 here too; one the optimiser refuses
     (too few points, ...) ends the job as an error with ``/fit``'s message.
     """
+    refuse_unimplemented(req)
     _check_units(req, "fit")
     if req.seed_from_fringes + req.global_search + (req.starts > 1) > 1:
         raise HTTPException(status_code=422,
@@ -342,24 +281,6 @@ DREAM_MAX_GENERATION_UNITS = 40_000_000
 DREAM_DEADLINE_S = 300.0
 
 
-class ReflDreamRequest(BaseModel):
-    """A completed fit's parameters and channels (as sent to /fit), the fitted
-    values to start the population about, and the sampling budget. ``pop`` is
-    chains per free parameter; ``burn`` and the kept length are generations;
-    ``seed`` makes the run reproducible."""
-
-    parameters: list[ReflFitParameter] = Field(min_length=1, max_length=FIT_MAX_PARAMETERS)
-    channels: list[ReflFitChannel] = Field(min_length=1, max_length=FIT_MAX_CHANNELS)
-    weighting: Literal["dr", "log"] = "dr"
-    centre: dict[str, FiniteFloat] | None = Field(default=None, max_length=FIT_MAX_PARAMETERS)
-    samples: int = Field(default=10_000, ge=100, le=200_000)
-    burn: int = Field(default=100, ge=0, le=5_000)
-    pop: int = Field(default=10, ge=1, le=20)
-    thin: int = Field(default=1, ge=1, le=100)
-    seed: int | None = Field(default=None, ge=0, le=2**32 - 1)
-    band_draws: int = Field(default=200, ge=10, le=1_000)
-    graded: list[ReflGradedLayer] = Field(default_factory=list, max_length=FIT_MAX_GRADED)
-
 
 @router.post("/dream")
 def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
@@ -371,6 +292,7 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
     queued. ``plan`` carries the sizes, including the band draws after the
     clamp.
     """
+    refuse_unimplemented(req)
     _check_units(req, "run")
     if not bumps_available():
         raise HTTPException(
