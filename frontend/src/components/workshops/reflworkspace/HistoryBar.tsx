@@ -11,11 +11,14 @@ export default function HistoryBar({
   history,
   onApply,
   onRestore,
+  pickerOnly = false,
 }: {
   history: ReflFitHistory;
   /** Gets the saved fit's fitted values by wire name; the store owner applies them. */
   onApply?: (values: Record<string, number>) => void;
   onRestore?: (setup: RestoredSetup) => void;
+  /** The live fit has its own buttons under its results: show only the picker and the data notice. */
+  pickerOnly?: boolean;
 }) {
   const { records, selected } = history;
   if (records.length === 0) return null;
@@ -39,7 +42,7 @@ export default function HistoryBar({
           {history.issues.missing.length > 0 ? "Some of this fit's data is no longer in the library." : "The data changed since this fit."}
         </div>
       )}
-      {selected && (
+      {selected && !pickerOnly && (
         <div className="qzk-wsr-actions">
           <button type="button" className="qz-btn" disabled={!onApply} onClick={() => onApply?.(fittedValues(selected.result.parameters as WsParamResult[]))}>
             Apply to model

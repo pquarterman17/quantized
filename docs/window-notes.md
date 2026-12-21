@@ -24,6 +24,10 @@ When Apply is unavailable, Restore fit setup loads the layer model this fit ran 
 
 The second stack covers the share mix.fraction of the beam footprint and the first stack the rest. Parameters starting with B. belong to the second stack; its substrate and incident medium are tied to the first stack's until you change the tie. The second stack takes flat layers only: graded layers are not offered here, and a graded layer of the first stack is copied as a flat layer.
 
+### Workspace
+
+Pick the data and the layer model, press Run fit, and read the curves, the SLD profile and the results side by side.
+
 ### Layer model
 
 Rows run from the incident medium to the substrate; a value that differs per sample gets its own column.

@@ -6,6 +6,13 @@ import type { WindowNote } from "./windowHelpTypes";
 
 export const WINDOW_NOTES_R: readonly WindowNote[] = [
   {
+    id: "refl-workspace",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Workspace",
+    detail: "Pick the data and the layer model, press Run fit, and read the curves, the SLD profile and the results side by side.",
+  },
+  {
     id: "refl-model",
     window: "reflectivity",
     windowTitle: "Reflectivity",

@@ -1,0 +1,37 @@
+/* Reflectometry workspace shell: fixed panes in a grid, nothing over a plot. Tokens only. */
+.qzk-wsw { container-type: inline-size; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--surface-0); overflow: auto; }
+.qzk-wsw-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; border-bottom: 1px solid var(--border); flex: none; }
+.qzk-wsw-head h1 { margin: 0; font-size: var(--type-body); font-weight: var(--weight-semibold); flex: 1; min-width: 160px; }
+.qzk-wsw-grid { flex: 1; min-height: 0; display: grid; gap: 1px; background: var(--border); grid-template-columns: minmax(340px, 1.15fr) minmax(320px, 1.4fr) minmax(210px, 0.75fr) minmax(250px, 0.9fr); grid-template-rows: minmax(0, 1fr); }
+.qzk-wsw-grid > section, .qzk-wsw-grid > div { background: var(--surface-0); min-width: 0; min-height: 0; overflow: auto; }
+.qzk-wsw-col { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.qzk-wsw-title { margin: 0; font-size: var(--font-size-sm); font-weight: 600; flex: 1; }
+.qzk-wsw-sub { display: flex; align-items: center; gap: 6px; }
+.qzk-wsw-problems { margin: 0; padding-left: 16px; color: var(--warn); font-size: var(--font-size-sm); }
+.qzk-wsd { display: flex; flex-direction: column; gap: 6px; font-size: var(--font-size-sm); }
+.qzk-wsd-row { display: flex; flex-direction: column; gap: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.qzk-wsd-line { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.qzk-wsd-line > select { flex: 1; min-width: 90px; }
+.qzk-wsd-cols { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px 6px; align-items: center; }
+.qzk-wsd-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; align-items: center; }
+.qzk-wsd-pair { display: inline-flex; gap: 6px; align-items: center; }
+.qzk-wsd-dash { color: var(--text-faint); }
+.qzk-wsd-note { color: var(--text-dim); font-size: var(--font-size-sm); }
+.qzk-wsd-bad { color: var(--danger); }
+.qzk-wsm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qzk-wsw-grid > .qzk-wsw-plots { overflow: hidden; }
+
+@container (max-width: 1280px) {
+  .qzk-wsw-grid { grid-template-columns: minmax(340px, 1fr) minmax(320px, 1.3fr); grid-template-rows: 560px 380px auto; flex: none; }
+  .qzk-wsw-grid > .qzk-wsw-left { grid-row: 1 / span 3; max-height: 1000px; }
+  .qzk-wsw-grid > .qzk-wsw-plots { grid-column: 2; grid-row: 1; }
+  .qzk-wsw-grid > .qzk-wsw-sld { grid-column: 2; grid-row: 2; }
+  .qzk-wsw-grid > .qzk-wsw-results { grid-column: 2; grid-row: 3; overflow: visible; }
+}
+@container (max-width: 760px) {
+  .qzk-wsw-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .qzk-wsw-grid > .qzk-wsw-left, .qzk-wsw-grid > .qzk-wsw-plots, .qzk-wsw-grid > .qzk-wsw-sld, .qzk-wsw-grid > .qzk-wsw-results { grid-column: 1; grid-row: auto; }
+  .qzk-wsw-grid > .qzk-wsw-left { max-height: none; }
+  .qzk-wsw-grid > .qzk-wsw-plots { height: 560px; }
+  .qzk-wsw-grid > .qzk-wsw-sld { height: 380px; }
+}

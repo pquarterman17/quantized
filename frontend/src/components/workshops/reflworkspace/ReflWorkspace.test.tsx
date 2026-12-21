@@ -1,0 +1,80 @@
+// The workspace shell through the real store: starter model, the data it binds,
+// the preview before any fit, a fit through the stubbed server, the fitted
+// values applied to the model.
+
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import mock from "../../../../../tests/fixtures/refl_ws_mock_fit.json";
+import { TEST_PRESETS, xrrDataset } from "../reflectivity/reflFit.testkit";
+import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { useApp } from "../../../store/useApp";
+import { useReflWsSettings } from "./useReflWsSettings";
+import ReflWorkspace from "./ReflWorkspace";
+
+vi.mock("uplot", async () => ({ default: (await import("../reflectivity/reflFit.testkit")).UPlotStub }));
+
+const fake = (body: unknown): Response => ({ ok: true, status: 200, statusText: "OK", headers: new Headers(), json: () => Promise.resolve(body) }) as unknown as Response;
+let bodies: { url: string; body?: unknown }[] = [];
+
+beforeEach(() => {
+  bodies = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
+      const u = String(url);
+      bodies.push({ url: u, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (u.endsWith("/presets")) return Promise.resolve(fake({ presets: TEST_PRESETS }));
+      if (u.endsWith("/simulate")) return Promise.resolve(fake({ q: [0.01, 0.06], r: [1, 0.01] }));
+      if (u.endsWith("/sld-profile")) return Promise.resolve(fake({ z: [0, 1], sld: [0, 1e-5] }));
+      if (u.endsWith("/fit/job")) return Promise.resolve(fake({ job_id: "j1" }));
+      if (u.endsWith("/result")) return Promise.resolve(fake({ result: mock }));
+      return Promise.resolve(fake({ id: "j1", status: "done", progress: 1, message: "" }));
+    }),
+  );
+  useReflWorkspace.setState({ model: null, selectedLayerId: null, selectedSample: "S1" });
+  useReflWsSettings.getState().reset();
+  useApp.setState({ datasets: [xrrDataset()], activeId: "xrr", pages: [], editableFigures: [] });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("ReflWorkspace", () => {
+  it("opens on a starter model with the active data set bound, and plots the data before any fit", async () => {
+    render(<ReflWorkspace onClose={() => undefined} />);
+    await screen.findByLabelText("Layers");
+    expect(useReflWorkspace.getState().model?.layers.map((l) => l.name)).toEqual(["Air / Vacuum", "Nickel", "Silicon"]);
+    await waitFor(() => expect(useReflWorkspace.getState().model?.data).toHaveLength(1));
+    expect(await screen.findByTestId("ws-r-plot")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Run fit" })).toBeEnabled();
+  });
+
+  it("runs the fit with the compiled model and applies the fitted values to the store", async () => {
+    const user = userEvent.setup();
+    render(<ReflWorkspace onClose={() => undefined} />);
+    await waitFor(() => expect(useReflWorkspace.getState().model?.data).toHaveLength(1));
+    await user.click(screen.getByRole("button", { name: "Run fit" }));
+    const chip = await screen.findByTestId("ws-status-chip");
+    await waitFor(() => expect(chip.getAttribute("data-state")).not.toBe("idle"));
+    const sent = bodies.find((b) => b.url.endsWith("/fit/job"))?.body as { parameters: { name: string }[]; channels: unknown[] };
+    expect(sent.parameters.map((p) => p.name)).toContain("L1.thickness");
+    expect(sent.channels).toHaveLength(1);
+    const before = useReflWorkspace.getState().model;
+    await act(async () => {
+      await user.click(screen.getByRole("button", { name: "Apply to model" }));
+    });
+    expect(useReflWorkspace.getState().model).not.toBe(before);
+  });
+
+  it("blocks the run and says why when the model cannot be sent", async () => {
+    render(<ReflWorkspace onClose={() => undefined} />);
+    await waitFor(() => expect(useReflWorkspace.getState().model?.data).toHaveLength(1));
+    act(() => useReflWorkspace.getState().setConstraint({ id: "c", target: "L1.thickness", expr: "L9.thickness + 1" }));
+    const list = await screen.findByLabelText("why the fit cannot run");
+    expect(within(list).getAllByRole("listitem").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Run fit" })).toBeDisabled();
+  });
+});

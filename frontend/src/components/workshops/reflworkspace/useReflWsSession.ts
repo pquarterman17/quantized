@@ -1,0 +1,211 @@
+// Reflectometry workspace: everything the shell wires together. The model
+// (store), the library's data sets, the data settings, the compiled request,
+// the run (useReflWsRun), the badges and the preview. The shell draws from the
+// returned object and holds no logic of its own.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { reflPresets } from "../../../lib/api/reflectivity";
+import type { SldPreset } from "../../../lib/types";
+import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { useActiveDataset, useApp } from "../../../store/useApp";
+import {
+  channelLambda,
+  defaultChannels,
+  defaultXKind,
+  DEFAULT_SETTINGS,
+  effectiveWeighting,
+  MAX_CHANNELS,
+  probeRadiation,
+  type ChannelBinding,
+  type FitDataSettings,
+} from "../reflectivity/reflFitData";
+import type { Radiation, SampleId, WsData, WsModel } from "./reflWsTypes";
+import type { DataEdits } from "./DataPane";
+import { compile } from "./reflWsCompile";
+import { fromRecord } from "./reflWsFromLegacy";
+import { applyFitted, starterModel, toModelLayers, withMaterial, withRadiation } from "./reflWsModelOps";
+import { shownPlotInput } from "./reflWsShown";
+import { resultBadges, type ResultsContext, type WsParamResult } from "./reflWsResults";
+import { compileConstraintCheck } from "./reflWsValidate";
+import { useReflWsPreview } from "./useReflWsPreview";
+import { useReflWsRun, type ReflWsRunPlan } from "./useReflWsRun";
+import { useReflWsSettings } from "./useReflWsSettings";
+
+const blank = (datasetId: string): ChannelBinding => ({ datasetId, rCol: 0, drCol: null, dqCol: null, dqIsFwhm: false, spin: "none" });
+
+export function useReflWsSession() {
+  const model = useReflWorkspace((s) => s.model);
+  const setModel = useReflWorkspace((s) => s.setModel);
+  const datasets = useApp((s) => s.datasets);
+  const resolveDataset = useApp((s) => s.resolveDataset);
+  const setStatus = useApp((s) => s.setStatus);
+  const active = useActiveDataset();
+  const settings = useReflWsSettings((s) => s.settings);
+  const [presets, setPresets] = useState<SldPreset[] | null>(null);
+  const datasetsRef = useRef(datasets);
+  datasetsRef.current = datasets;
+
+  useEffect(() => {
+    let off = false;
+    reflPresets().then((r) => !off && setPresets(r.presets)).catch(() => !off && setPresets([]));
+    return () => {
+      off = true;
+    };
+  }, []);
+
+  // The first visit builds the starter model; later visits find the store's.
+  useEffect(() => {
+    if (presets && !useReflWorkspace.getState().model) {
+      setModel(starterModel(presets, probeRadiation(active?.data.metadata) ?? "xray"));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the presets arrive
+  }, [presets]);
+
+  const bindDataset = useCallback(
+    (id: string) => {
+      const ds = datasetsRef.current.find((d) => d.id === id);
+      if (!ds || !useReflWorkspace.getState().model) return;
+      const next = defaultChannels(ds);
+      const channels = next.length ? next : [blank(ds.id)];
+      useReflWorkspace.getState().setData(channels.map((channel) => ({ channel, sample: "S1" as SampleId })));
+      useReflWsSettings.getState().reset({ ...DEFAULT_SETTINGS, xKind: defaultXKind(ds.data) });
+      const probe = probeRadiation(ds.data.metadata);
+      const cur = useReflWorkspace.getState().model;
+      if (probe && cur && presets) useReflWorkspace.getState().setModel(withRadiation(cur, probe, presets));
+    },
+    [presets],
+  );
+
+  // An empty data list follows the library's active data set (a file just imported or selected).
+  const empty = model !== null && model.data.length === 0;
+  useEffect(() => {
+    if (empty && active && presets) bindDataset(active.id);
+  }, [empty, active?.id, active?.data.labels.length, presets, bindDataset]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const data: WsData[] = useMemo(() => model?.data ?? [], [model]);
+  const channels = useMemo(() => data.map((d) => d.channel), [data]);
+  const weighting = effectiveWeighting(settings.weighting, channels);
+  const firstData = datasets.find((d) => d.id === channels[0]?.datasetId)?.data;
+  const lambda = channelLambda(settings, firstData);
+  const compiled = useMemo(() => (model ? compile(model) : null), [model]);
+
+  const problems = useMemo(() => {
+    const out = [...(compiled?.problems ?? [])];
+    if (data.length === 0) out.push("Choose the data to fit.");
+    if (settings.xKind === "twotheta" && lambda == null) out.push("The X-ray wavelength is unknown: enter λ to convert 2θ to Q.");
+    return out;
+  }, [compiled, data.length, settings.xKind, lambda]);
+
+  const plan = useMemo<ReflWsRunPlan | null>(() => {
+    if (!model || !compiled || !presets) return null;
+    return {
+      request: {
+        parameters: compiled.params as unknown as ReflWsRunPlan["request"]["parameters"],
+        ...(compiled.graded.length ? { graded: compiled.graded as unknown as ReflWsRunPlan["request"]["graded"] } : {}),
+        channels: compiled.channels.map((c) => ({ stack: c.stack })),
+      },
+      bindings: channels,
+      settings,
+      model: { layers: toModelLayers(model.layers, presets, model.radiation), radiation: model.radiation },
+    };
+  }, [model, compiled, presets, channels, settings]);
+
+  const restoreRef = useRef<() => void>(() => undefined);
+  const run = useReflWsRun(plan, () => restoreRef.current());
+
+  /** "Restore setup": the saved fit's model, samples, constraints and data, back in the workspace. */
+  restoreRef.current = () => {
+    const rec = run.history.selected;
+    if (!rec || !presets) return;
+    const got = fromRecord(rec, datasetsRef.current, presets);
+    if (typeof got === "string") return setStatus(got, "warn");
+    setModel(got.model);
+    useReflWsSettings.getState().reset(rec.request.settings);
+    if (got.skipped.length) setStatus(`restored without: ${got.skipped.join("; ")}`, "warn");
+  };
+
+  const apply = useCallback(
+    (values: Record<string, number> | null) => {
+      const cur = useReflWorkspace.getState().model;
+      if (!values || !cur) return;
+      const next = applyFitted(cur, values);
+      if (next !== cur) useReflWorkspace.setState({ model: next });
+    },
+    [],
+  );
+
+  const resultParams = (run.result?.parameters ?? run.history.selected?.result.parameters) as WsParamResult[] | undefined;
+  const ctx: ResultsContext = useMemo(
+    () => ({
+      layerIds: model?.layers.map((l) => l.id) ?? [],
+      layerNames: model?.layers.map((l) => l.name) ?? [],
+      samples: model?.samples ?? [],
+      posterior: run.liveRecord?.posterior ?? run.history.selected?.posterior ?? null,
+      stale: run.stale,
+    }),
+    [model, run.liveRecord, run.history.selected, run.stale],
+  );
+  const badges = useMemo(() => (resultParams ? resultBadges(resultParams, ctx) : {}), [resultParams, ctx]);
+
+  const bands = run.liveRecord ? run.dream.bandsFor(run.liveRecord) : null;
+  const fitted = shownPlotInput(run.result, bands, run.history.selected);
+  const preview = useReflWsPreview({ model, compiled, settings, weighting, datasets, resolve: resolveDataset });
+  const plotInput = fitted ?? preview;
+
+  const keepSelection = (fn: (m: WsModel) => WsModel): void => {
+    const st = useReflWorkspace.getState();
+    if (!st.model) return;
+    const next = fn(st.model);
+    if (next === st.model) return;
+    useReflWorkspace.setState({ model: next });
+  };
+
+  const setData = (next: WsData[]): void => useReflWorkspace.getState().setData(next);
+  const dataEdits: DataEdits = {
+    patchChannel: (i, patch) => {
+      const cur = data[i];
+      if (!cur) return;
+      let channel: ChannelBinding = { ...cur.channel, ...patch };
+      if (patch.datasetId && patch.datasetId !== cur.channel.datasetId) {
+        const ds = datasets.find((d) => d.id === patch.datasetId);
+        const sugs = ds ? defaultChannels(ds) : [];
+        const sug = sugs.find((s) => s.spin === cur.channel.spin) ?? sugs[0];
+        channel = sug ? { ...sug, spin: cur.channel.spin } : { ...blank(patch.datasetId), spin: cur.channel.spin };
+      }
+      setData(data.map((d, k) => (k === i ? { ...d, channel } : d)));
+    },
+    setSample: (i, sample) => setData(data.map((d, k) => (k === i ? { ...d, sample } : d))),
+    remove: (i) => setData(data.filter((_, k) => k !== i)),
+    add: () => {
+      if (data.length === 0 || data.length >= MAX_CHANNELS) return;
+      const last = data[data.length - 1];
+      const spin = last.channel.spin === "none" ? "+" : last.channel.spin;
+      const head = data.map((d, k) => (k === data.length - 1 ? { ...d, channel: { ...d.channel, spin } } : d));
+      setData([...head, { sample: last.sample, channel: { ...last.channel, spin: spin === "+" ? ("-" as const) : ("+" as const) } }]);
+    },
+    pickDataset: bindDataset,
+    settings: (patch: Partial<FitDataSettings>) => useReflWsSettings.getState().patch(patch),
+  };
+
+  return {
+    model,
+    presets: presets ?? [],
+    ready: model !== null && presets !== null,
+    datasets,
+    settings,
+    lambda,
+    weighting,
+    problems,
+    run,
+    badges,
+    ctx,
+    plotInput,
+    dataEdits,
+    validate: (expr: string, target: string): string | null => (model ? compileConstraintCheck(model, expr, target) : null),
+    setRadiation: (r: Radiation) => keepSelection((m) => withRadiation(m, r, presets ?? [])),
+    setMaterial: (layerId: string, name: string) => keepSelection((m) => withMaterial(m, layerId, name, presets ?? [])),
+    applyToModel: () => apply(run.applyToModel()),
+    applyValues: apply,
+  };
+}
