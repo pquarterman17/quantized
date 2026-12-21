@@ -56,6 +56,14 @@ export const WINDOW_NOTES: readonly WindowNote[] = [
       "When Apply is unavailable, Restore fit setup loads the layer model this fit ran on.",
   },
   {
+    id: "refl-mixture",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Mixture of two stacks",
+    detail:
+      "The second stack covers the share mix.fraction of the beam footprint and the first stack the rest. Parameters starting with B. belong to the second stack; its substrate and incident medium are tied to the first stack's until you change the tie. The second stack takes flat layers only: graded layers are not offered here, and a graded layer of the first stack is copied as a flat layer.",
+  },
+  {
     id: "sans-conditions",
     window: "sans",
     windowTitle: "Small-angle scattering",
