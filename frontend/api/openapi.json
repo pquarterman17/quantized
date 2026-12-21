@@ -27683,6 +27683,18 @@
               }
             ],
             "title": "Spin"
+          },
+          "stack": {
+            "anyOf": [
+              {
+                "pattern": "^S[2-8]$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stack"
           }
         },
         "required": [
@@ -27692,9 +27704,129 @@
         "title": "ReflFitChannel",
         "type": "object"
       },
+      "ReflFitCurveOut": {
+        "additionalProperties": true,
+        "properties": {
+          "chi2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chi2"
+          },
+          "dr": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dr"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "model": {
+            "default": [],
+            "items": {
+              "type": "number"
+            },
+            "title": "Model",
+            "type": "array"
+          },
+          "n_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Points"
+          },
+          "q": {
+            "default": [],
+            "items": {
+              "type": "number"
+            },
+            "title": "Q",
+            "type": "array"
+          },
+          "r": {
+            "default": [],
+            "items": {
+              "type": "number"
+            },
+            "title": "R",
+            "type": "array"
+          },
+          "residual": {
+            "default": [],
+            "items": {
+              "type": "number"
+            },
+            "title": "Residual",
+            "type": "array"
+          },
+          "set": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set"
+          },
+          "spin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spin"
+          }
+        },
+        "title": "ReflFitCurveOut",
+        "type": "object"
+      },
       "ReflFitParameter": {
         "description": "One model parameter: ``L{i}.{thickness|sld|isld|roughness|msld}``,\n``scale``, ``background`` or a per-channel scale/background name.",
         "properties": {
+          "expr": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expr"
+          },
           "max": {
             "anyOf": [
               {
@@ -27750,6 +27882,92 @@
           "value"
         ],
         "title": "ReflFitParameter",
+        "type": "object"
+      },
+      "ReflFitParameterOut": {
+        "additionalProperties": true,
+        "properties": {
+          "derived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derived"
+          },
+          "expr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expr"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "stderr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stderr"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "vary": {
+            "default": false,
+            "title": "Vary",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "ReflFitParameterOut",
+        "type": "object"
+      },
+      "ReflFitProfileOut": {
+        "additionalProperties": true,
+        "properties": {
+          "set": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set"
+          },
+          "spin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spin"
+          }
+        },
+        "title": "ReflFitProfileOut",
         "type": "object"
       },
       "ReflFitRequest": {
@@ -27826,6 +28044,105 @@
           "channels"
         ],
         "title": "ReflFitRequest",
+        "type": "object"
+      },
+      "ReflFitResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "chi2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chi2"
+          },
+          "curves": {
+            "items": {
+              "$ref": "#/components/schemas/ReflFitCurveOut"
+            },
+            "title": "Curves",
+            "type": "array"
+          },
+          "n_free": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Free"
+          },
+          "n_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Points"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/ReflFitParameterOut"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "sld_bands": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReflFitProfileOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sld Bands"
+          },
+          "sld_profiles": {
+            "items": {
+              "$ref": "#/components/schemas/ReflFitProfileOut"
+            },
+            "title": "Sld Profiles",
+            "type": "array"
+          },
+          "success": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "parameters",
+          "curves",
+          "sld_profiles"
+        ],
+        "title": "ReflFitResponse",
         "type": "object"
       },
       "ReflGradedLayer": {
@@ -50051,9 +50368,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Fit Route Api Reflectivity Fit Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ReflFitResponse"
                 }
               }
             },

@@ -18964,6 +18964,45 @@ export interface components {
             scale?: string;
             /** Spin */
             spin?: ("+" | "-") | null;
+            /** Stack */
+            stack?: string | null;
+        };
+        /** ReflFitCurveOut */
+        ReflFitCurveOut: {
+            /** Chi2 */
+            chi2?: number | null;
+            /** Dr */
+            dr?: number[] | null;
+            /** Label */
+            label?: string | null;
+            /**
+             * Model
+             * @default []
+             */
+            model?: number[];
+            /** N Points */
+            n_points?: number | null;
+            /**
+             * Q
+             * @default []
+             */
+            q?: number[];
+            /**
+             * R
+             * @default []
+             */
+            r?: number[];
+            /**
+             * Residual
+             * @default []
+             */
+            residual?: number[];
+            /** Set */
+            set?: string | null;
+            /** Spin */
+            spin?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * ReflFitParameter
@@ -18971,6 +19010,8 @@ export interface components {
          *     ``scale``, ``background`` or a per-channel scale/background name.
          */
         ReflFitParameter: {
+            /** Expr */
+            expr?: string | null;
             /** Max */
             max?: number | null;
             /** Min */
@@ -18986,6 +19027,35 @@ export interface components {
              * @default false
              */
             vary?: boolean;
+        };
+        /** ReflFitParameterOut */
+        ReflFitParameterOut: {
+            /** Derived */
+            derived?: boolean | null;
+            /** Expr */
+            expr?: string | null;
+            /** Name */
+            name: string;
+            /** Stderr */
+            stderr?: number | null;
+            /** Value */
+            value: number;
+            /**
+             * Vary
+             * @default false
+             */
+            vary?: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ReflFitProfileOut */
+        ReflFitProfileOut: {
+            /** Set */
+            set?: string | null;
+            /** Spin */
+            spin?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** ReflFitRequest */
         ReflFitRequest: {
@@ -19026,6 +19096,32 @@ export interface components {
              * @enum {string}
              */
             weighting?: "dr" | "log";
+        };
+        /** ReflFitResponse */
+        ReflFitResponse: {
+            /** Chi2 */
+            chi2?: number | null;
+            /** Curves */
+            curves: components["schemas"]["ReflFitCurveOut"][];
+            /** N Free */
+            n_free?: number | null;
+            /** N Points */
+            n_points?: number | null;
+            /** Parameters */
+            parameters: components["schemas"]["ReflFitParameterOut"][];
+            /** Sld Bands */
+            sld_bands?: components["schemas"]["ReflFitProfileOut"][] | null;
+            /** Sld Profiles */
+            sld_profiles: components["schemas"]["ReflFitProfileOut"][];
+            /** Success */
+            success?: boolean | null;
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings?: string[];
+        } & {
+            [key: string]: unknown;
         };
         /**
          * ReflGradedLayer
@@ -31252,9 +31348,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ReflFitResponse"];
                 };
             };
             /** @description Validation Error */

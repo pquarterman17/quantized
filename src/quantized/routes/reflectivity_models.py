@@ -1,0 +1,177 @@
+"""Request and response models for ``/api/reflectivity`` fit routes.
+
+Split from ``routes/reflectivity.py`` (500-line ceiling). The response models
+declare only what the reflectometry workspace reads; ``extra="allow"`` keeps every
+other field of ``calc.refl_fit``'s dict flowing through unchanged.
+
+Contract freeze (lane R1): ``ReflFitParameter.expr`` and ``ReflFitChannel.stack``
+are accepted by the schema but refused at the routes until the backend lane
+implements them (``refuse_unimplemented``, fail closed).
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+from quantized.calc.refl_graded import MAX_KNOTS, MAX_SLICES
+from quantized.calc.refl_multistart import MAX_STARTS
+
+# 600: a refl1d slab table of ~90 layers is 5 fields a layer (loaded from the fit window).
+FIT_MAX_POINTS = 20_000
+FIT_MAX_PARAMETERS = 600
+FIT_MAX_CHANNELS = 4
+FIT_MAX_GRADED = 16  # graded (spline) layers per model; each is `slices` rows
+
+FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]
+
+class ReflFitParameter(BaseModel):
+    """One model parameter: ``L{i}.{thickness|sld|isld|roughness|msld}``,
+    ``scale``, ``background`` or a per-channel scale/background name."""
+
+    name: str = Field(min_length=1, max_length=64)
+    value: FiniteFloat
+    vary: bool = False
+    min: FiniteFloat | None = None
+    max: FiniteFloat | None = None
+    tie: str | None = Field(default=None, max_length=64)
+    # A derived parameter: a safe arithmetic expression of other parameters
+    # (calc.refl_expr). Not available yet: the routes refuse it.
+    expr: str | None = Field(default=None, max_length=200)
+
+
+class ReflFitChannel(BaseModel):
+    """One measured curve. ``dq`` is a per-point 1-sigma resolution unless
+    ``dq_is_fwhm``; ``resolution`` is a constant 1-sigma dQ/Q, used instead of
+    ``dq`` (never together)."""
+
+    q: list[FiniteFloat] = Field(min_length=2, max_length=FIT_MAX_POINTS)
+    r: list[FiniteFloat] = Field(min_length=2, max_length=FIT_MAX_POINTS)
+    dr: list[FiniteFloat] | None = Field(default=None, max_length=FIT_MAX_POINTS)
+    dq: list[FiniteFloat] | None = Field(default=None, max_length=FIT_MAX_POINTS)
+    dq_is_fwhm: bool = False
+    resolution: float | None = Field(default=None, ge=0.0, le=0.5, allow_inf_nan=False)
+    spin: Literal["+", "-"] | None = None
+    q_min: FiniteFloat | None = None
+    q_max: FiniteFloat | None = None
+    scale: str = Field(default="scale", max_length=64)
+    background: str = Field(default="background", max_length=64)
+    label: str | None = Field(default=None, max_length=120)
+    # Which sample's layer stack this curve is fitted against: None = the primary
+    # (S1); "S2".."S8" read params ``S{k}.L{i}.{field}``. Not available yet.
+    stack: str | None = Field(default=None, pattern=r"^S[2-8]$")
+
+
+class ReflGradedLayer(BaseModel):
+    """A graded (spline) film layer whose knots ``L{layer}.knot{j}.sld`` (and
+    optionally ``.isld``) are fit parameters (``calc.refl_graded``).
+    ``positions`` are the knots' depths as fractions of the layer thickness
+    (default evenly spaced); ``slices`` is the fixed slab count (default ~2 Å
+    per slab at the starting thickness)."""
+
+    layer: int = Field(ge=1, le=FIT_MAX_PARAMETERS)
+    positions: list[FiniteFloat] | None = Field(default=None, min_length=2, max_length=MAX_KNOTS)
+    method: Literal["pchip", "spline", "makima", "linear"] = "pchip"
+    slices: int | None = Field(default=None, ge=1, le=MAX_SLICES)
+
+
+class ReflFitRequest(BaseModel):
+    parameters: list[ReflFitParameter] = Field(min_length=1, max_length=FIT_MAX_PARAMETERS)
+    channels: list[ReflFitChannel] = Field(min_length=1, max_length=FIT_MAX_CHANNELS)
+    weighting: Literal["dr", "log"] = "dr"
+    max_nfev: int = Field(default=200, ge=1, le=2000)
+    graded: list[ReflGradedLayer] = Field(default_factory=list, max_length=FIT_MAX_GRADED)
+    # 1 = the single local fit (the default). More = "try several starting
+    # points": the user's start plus seeded, bounded ones (calc.refl_multistart).
+    starts: int = Field(default=1, ge=1, le=MAX_STARTS)
+    seed: int = Field(default=0, ge=0, le=2**32 - 1)
+    # Options (calc.refl_strategy); off for API callers, while the fit window sends the fringe
+    # seed by default (owner decision 2026-12-20). Fringe seeding starts the film
+    # thickness from the Kiessig fringes; global search is differential evolution
+    # with a fixed seed. Job only; not together with several starts or each other.
+    seed_from_fringes: bool = False
+    global_search: bool = False
+
+
+
+class ReflDreamRequest(BaseModel):
+    """A completed fit's parameters and channels (as sent to /fit), the fitted
+    values to start the population about, and the sampling budget. ``pop`` is
+    chains per free parameter; ``burn`` and the kept length are generations;
+    ``seed`` makes the run reproducible."""
+
+    parameters: list[ReflFitParameter] = Field(min_length=1, max_length=FIT_MAX_PARAMETERS)
+    channels: list[ReflFitChannel] = Field(min_length=1, max_length=FIT_MAX_CHANNELS)
+    weighting: Literal["dr", "log"] = "dr"
+    centre: dict[str, FiniteFloat] | None = Field(default=None, max_length=FIT_MAX_PARAMETERS)
+    samples: int = Field(default=10_000, ge=100, le=200_000)
+    burn: int = Field(default=100, ge=0, le=5_000)
+    pop: int = Field(default=10, ge=1, le=20)
+    thin: int = Field(default=1, ge=1, le=100)
+    seed: int | None = Field(default=None, ge=0, le=2**32 - 1)
+    band_draws: int = Field(default=200, ge=10, le=1_000)
+    graded: list[ReflGradedLayer] = Field(default_factory=list, max_length=FIT_MAX_GRADED)
+
+
+
+NOT_AVAILABLE = "Expressions and per-sample stacks are not available yet."
+
+
+def refuse_unimplemented(req: ReflFitRequest | ReflDreamRequest) -> None:
+    """422 a request that uses expressions or per-sample stacks (fail closed)."""
+    if any(p.expr is not None for p in req.parameters) or any(
+            c.stack is not None for c in req.channels):
+        raise HTTPException(status_code=422, detail=NOT_AVAILABLE)
+
+
+# ── responses (declared for the schema; the routes still return calc's dict) ──
+
+
+class ReflFitCurveOut(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    set: str | None = None  # sample id, "S1".."S8"
+    chi2: float | None = None  # this curve's share (dr weighting only)
+    n_points: int | None = None
+    label: str | None = None
+    spin: str | None = None
+    q: list[float] = []
+    r: list[float] = []
+    dr: list[float] | None = None
+    model: list[float] = []
+    residual: list[float] = []
+
+
+class ReflFitProfileOut(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    set: str | None = None
+    spin: str | None = None
+
+
+class ReflFitParameterOut(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    value: float
+    stderr: float | None = None
+    vary: bool = False
+    derived: bool | None = None  # True: computed from `expr`, no error bar
+    expr: str | None = None
+
+
+class ReflFitResponse(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    parameters: list[ReflFitParameterOut]
+    curves: list[ReflFitCurveOut]
+    sld_profiles: list[ReflFitProfileOut]
+    sld_bands: list[ReflFitProfileOut] | None = None  # DREAM results only
+    chi2: float | None = None
+    n_points: int | None = None
+    n_free: int | None = None
+    success: bool | None = None
+    warnings: list[str] = []
+
