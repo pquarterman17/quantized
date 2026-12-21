@@ -173,7 +173,15 @@ def _same(old: Any, new: Any, path: str = "") -> None:
     if isinstance(old, dict):
         for k, v in old.items():
             assert k in new, f"{path}.{k} missing"
-            _same(v, new[k], f"{path}.{k}")
+            if k == "stderr" and v is not None:
+                # Rounding noise too on a noise-free fit (4e-14 on a 300 A layer, 1e-14 on another
+                # BLAS), so it is held to the size of the value it belongs to.
+                assert new[k] is not None, f"{path}.{k}"
+                assert abs(v - new[k]) <= 1e-9 * abs(old["value"]), (f"{path}.{k}", v, new[k])
+            elif k == "n_evaluations":  # how long the optimiser polishes noise depends on the BLAS
+                assert new[k] > 0, f"{path}.{k}"
+            else:
+                _same(v, new[k], f"{path}.{k}")
     elif isinstance(old, list):
         assert len(old) == len(new), path
         for i, (a, b) in enumerate(zip(old, new, strict=True)):
