@@ -51,10 +51,11 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: "⌘ B", desc: "Toggle the Library panel" },
       { keys: "F6", desc: "Window layout: focus the next window; ⇧ F6 the previous one" },
       { keys: "⌘ ]", desc: "Toggle the Inspector panel" },
+      { keys: "⌘ ⌥ B", desc: "Toggle the Inspector panel" },
       { keys: "⌘ ⇧ L", desc: "Toggle light / dark theme" },
       { keys: "?", desc: "Show this shortcuts sheet" },
       { keys: "Delete", desc: "Delete the selection: worksheet cells, a plot object, or the selected dataset(s)" },
-      { keys: "Esc", desc: "Close a dialog / menu / palette" },
+      { keys: "Esc", desc: "Close a dialog / menu / palette / panel dropped over the plot" },
     ],
   },
   {

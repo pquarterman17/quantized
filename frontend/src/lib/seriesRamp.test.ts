@@ -10,7 +10,8 @@ import { resolveDrawColor } from "./contrastColor";
 import { captureGraphFormat, graphFormatPatch, sanitizeGraphFormat } from "./graphFormat";
 import { defaultPlotView } from "./plotview";
 import { sanitizePlotView } from "./plotviewRead";
-import { RAMP_MAPS, sanitizeSeriesRamp } from "./seriesRamp";
+import { RAMP_MAPS } from "./seriesRamp";
+import { sanitizeSeriesRamp } from "./seriesRampRead";
 import { rampApplies, rampColor, rampSeriesStyles, valueRanks, windowRampApplies } from "./seriesRampImpl";
 import { seriesColor, windowCyclesSeriesStyles } from "./seriesStyleCycle";
 

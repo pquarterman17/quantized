@@ -11,6 +11,8 @@ export type GuinierBody = Schemas["GuinierRequest"];
 export type GuinierResult = Schemas["GuinierResult"];
 export type PowerLawBody = Schemas["PowerLawRequest"];
 export type PowerLawResult = Schemas["PowerLawResult"];
+export type ModelFitBody = Schemas["ModelFitRequest"];
+export type ModelFitResult = Schemas["ModelFitResult"];
 export type SansTransformBody = Schemas["TransformRequest"];
 export type SansTransformResult = Schemas["TransformResult"];
 
@@ -20,3 +22,5 @@ export const sansPowerLaw = (body: PowerLawBody): Promise<PowerLawResult> => pos
 
 export const sansTransform = (body: SansTransformBody): Promise<SansTransformResult> =>
   postJSON("/api/sans/transform", body);
+
+export const sansModelFit = (body: ModelFitBody): Promise<ModelFitResult> => postJSON("/api/sans/model-fit", body);

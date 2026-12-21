@@ -5,7 +5,8 @@ import type uPlot from "uplot";
 import { describe, expect, it } from "vitest";
 
 import type { ColorScatterSpec } from "./colorscatter";
-import { maxBubbleRadius, padBubbleScales, padForRadius } from "./bubblePad";
+import { padForRadius } from "./bubblePad";
+import { maxBubbleRadius, padBubbleScales } from "./bubbleScalePad";
 
 const spec = (diam: (number | null)[]): ColorScatterSpec => ({ channel: 1, z: [], colormap: "viridis", lo: 0, hi: 1, flat: true, diam });
 

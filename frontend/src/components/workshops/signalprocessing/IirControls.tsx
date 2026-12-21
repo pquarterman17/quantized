@@ -42,7 +42,7 @@ export default function IirControls({ settings, setSettings, frequencyUnit }: {
       </Checkbox>
       <p className="qz-signal-note">
         {settings.iirZeroPhase ? "Zero-phase filtering is non-causal: it uses future samples." : "Causal filtering delays the signal (see the phase plot)."}
-        {" "}Cutoffs must lie below Nyquist. Chebyshev II and elliptic cutoffs are the stop-band and pass-band edges respectively.
+        {" "}Cutoffs must lie below Nyquist (Chebyshev II and elliptic: stop-band and pass-band edges).
       </p>
     </>
   );

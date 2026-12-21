@@ -17,8 +17,7 @@ export default function HomeTab({ onPick }: { onPick: (tab: CalcTab) => void }) 
           fontSize: "var(--font-size-sm)",
         }}
       >
-        Materials-science calculators. Pick a domain to begin — every result is
-        saved to History, and you can pin the ones you reuse to Favorites.
+        Materials-science calculators: pick a domain; results save to History, pin reused ones to Favorites.
       </p>
 
       {TAB_GROUPS.filter((g) => g.group !== "Session").map((g) => (

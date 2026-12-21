@@ -15,13 +15,8 @@ import { useMemo } from "react";
 import { objectEditorIsPopup } from "../../lib/objectEditorMode";
 import { effectiveChannels } from "../../lib/plotdata";
 import type { Dataset } from "../../lib/types";
-import {
-  clearAllSelection,
-  parseSelectionKey,
-  selectPlotObject,
-  selectionKey,
-  usePlotSelection,
-} from "../../store/plotSelection";
+import { selectionKey, usePlotSelection } from "../../store/plotSelection";
+import { clearAllSelection, parseSelectionKey, selectPlotObject } from "../../store/plotSelectionHooks";
 import { openFigureDialog, type FigureDialog } from "../../store/figureDialogs";
 import { useEffectiveComposition } from "../Stage/useEffectiveComposition";
 import { useApp } from "../../store/useApp";
@@ -90,6 +85,14 @@ export default function InspectorSelection({ active }: { active: Dataset }) {
           ? { kind: "axis", axis: sel.axis }
           : { kind: "legend" };
 
+  // Short empty-state line; the full sentence is its tooltip.
+  const hintShort = onCanvas ? (popup ? "Click a curve, axis or legend, then Edit…" : "Click a curve, axis or legend.") : "Nothing to select in this view.";
+  const hintLong = onCanvas
+    ? popup
+      ? "Click a curve, axis or legend on the plot (Pointer tool), then Edit… (or double-click it)."
+      : "Click a curve, axis or legend on the plot (Pointer tool) to edit it here."
+    : "This view has no on-plot selection; its settings are in the cards below.";
+
   return (
     <section className="qzk-inspector-selection" aria-label="Selection" data-selected={name ? value : undefined}>
       <div className="qzk-sel-head">
@@ -115,12 +118,8 @@ export default function InspectorSelection({ active }: { active: Dataset }) {
         }}
       />
       {!name && (
-        <p className="qzk-ds-meta qzk-sel-hint">
-          {onCanvas
-            ? popup
-              ? "Click a curve, axis or legend on the plot (Pointer tool), then Edit… (or double-click it)."
-              : "Click a curve, axis or legend on the plot (Pointer tool) to edit it here."
-            : "This view has no on-plot selection; its settings are in the cards below."}
+        <p className="qzk-ds-meta qzk-sel-hint" title={hintLong}>
+          {hintShort}
         </p>
       )}
       {popup && popupOf && (

@@ -21,6 +21,8 @@ interface PlotProps {
   label: string;
   height: number;
   yLog?: boolean;
+  /** Log Q axis (a small-angle fit plotted as the main plot is). */
+  xLog?: boolean;
   refLines?: RefLine[];
   /** Plots sharing the Q axis: the cursor is synced and an x zoom is copied. */
   link?: { key: string; group: Set<uPlot>; onScale: (u: uPlot, key: string) => void };
@@ -35,7 +37,7 @@ interface PlotProps {
  *  markers with one tick. */
 const COMPACT = { fontSize: 10, xTicks: 28, title: 18, titleLine: 13, marker: 4 } as const;
 
-export default function SmallUPlot({ payload, label, height, yLog = false, refLines, link, compact = false }: PlotProps) {
+export default function SmallUPlot({ payload, label, height, yLog = false, xLog = false, refLines, link, compact = false }: PlotProps) {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -48,7 +50,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, refLi
       width,
       height,
       yScale: yLog ? "log" : "linear",
-      xScale: "linear",
+      xScale: xLog ? "log" : "linear",
       showGrid: true,
       tool: "zoom",
       onReadout: () => {},
@@ -90,7 +92,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, refLi
       link?.group.delete(plot);
       plot.destroy();
     };
-  }, [payload, label, height, yLog, refLines, link, compact, theme, accent]);
+  }, [payload, label, height, yLog, xLog, refLines, link, compact, theme, accent]);
 
   return <div ref={hostRef} role="img" aria-label={label} style={{ width: "100%", height }} />;
 }

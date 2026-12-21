@@ -9,7 +9,7 @@ import ContextMenu from "../overlays/ContextMenuLazy";
 import { openInPlaceText } from "../../store/inPlaceText";
 import { nearestFrame } from "./pageLabelPlace";
 import { sameBoxes, titleBoxes } from "./pageTitleBoxes";
-import { clearLabelOfNumbers, numberBoxes } from "../../lib/pageLabelNumbers";
+import { clearLabelOfNumbers, numberBoxes } from "../../lib/pageLabelNumbersEdit";
 import { clearLabelAt, pageLabelXY, type FrameRect, type PageLabel } from "../../lib/panelLayout";
 import type { SpatialPanel } from "../../lib/multipanel";
 

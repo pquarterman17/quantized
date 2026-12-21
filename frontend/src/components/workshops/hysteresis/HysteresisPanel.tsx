@@ -16,6 +16,8 @@ import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import AnalysisInputReview from "../analysisselection/AnalysisInputReview";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
+import AddToReportButton from "../windowreport/AddToReportButton";
+import { hysteresisReportSource, hysteresisRows } from "./hysteresisReport";
 import HysteresisBatchSection from "./HysteresisBatchSection";
 import HysteresisByLevel from "./HysteresisByLevel";
 import HysteresisLoops from "./HysteresisLoops";
@@ -27,35 +29,15 @@ export default function HysteresisPanel() {
   const plotYs = useApp((s) => s.yKeys);
   const order = useApp((s) => s.seriesOrder);
   useReopenScope("hysteresis-background");
-  const { active, result, units, busy, warning, error, bgBusy, subtractBackground, loops, loopBackground, setLoopBackground, openTails } =
+  const { active, result, loop, rangeText, units, busy, warning, error, bgBusy, subtractBackground, loops, loopBackground, setLoopBackground, openTails } =
     useHysteresis();
   const { h, m } = units;
   // The loop's field is the plotted Y's OWN X (a per-series X), which a drag on the plot may not be.
   const yKey = active ? plottedYKey(active, plotX, plotYs, order) : null;
   const fieldKey = active && yKey !== null ? { own: ownXKey(active, plotX, yKey) } : null;
-  const area = h && m ? `${h}·${m}` : "";
 
-  const sfd = (result?.SFD as Record<string, unknown> | undefined) ?? {};
   const warnings = (result?.warnings as string[] | undefined) ?? [];
-  const hc = Array.isArray(result?.Hc) ? (result.Hc as unknown[]).filter((v): v is number => typeof v === "number" && Number.isFinite(v)) : [];
-  const hcFinite = typeof result?.HcMean === "number" && Number.isFinite(result.HcMean);
-  const rows: (string | number)[][] = result
-    ? [
-        // Hc is half the distance between the two M = 0 crossings; the shift is their midpoint (exchange bias).
-        ["Hc", fmtNum(result.HcMean), h],
-        ...(typeof result.HcUncertainty === "number" && result.HcUncertainty > 0 ? [["Hc known to about", fmtNum(result.HcUncertainty), h]] : []),
-        // One crossing only: show it, and the notes say Hc cannot be told from a shift.
-        ...(!hcFinite && hc.length === 1 ? [["Only M = 0 crossing", fmtNum(hc[0]), h]] : []),
-        ["Loop shift", fmtNum(result.HShift), h],
-        ["Mr", fmtNum(result.MrMean), m],
-        ["Vertical shift", fmtNum(result.MShift), m],
-        ["Ms", fmtNum(result.MsMean), m],
-        ["Squareness", fmtNum(result.squareness), ""],
-        ["Loop area", fmtNum(result.loopArea), area],
-        ["SFD peak H", fmtNum(sfd.peakH), h],
-        ["SFD FWHM", fmtNum(sfd.fwhm), h],
-      ]
-    : [];
+  const rows: (string | number)[][] = result ? hysteresisRows(result, h, m).map((r) => [r.name, fmtNum(r.value), r.unit ?? ""]) : [];
 
   return (
     <ToolWindow id="hysteresis" title="Hysteresis" width={560} dockable busy={busy} onClose={() => {
@@ -97,6 +79,11 @@ export default function HysteresisPanel() {
             </div>
           )}
           <DataTable columns={["parameter", "value", "unit"]} rows={rows} />
+          {active && loop && (
+            <AddToReportButton style={{ marginTop: 8 }} build={() => hysteresisReportSource({
+              sourceId: active.id, sourceName: active.name, result: result!, loop, warnings, gapWarning: warning, rangeText,
+            })} />
+          )}
         </>
       )}
       {active && openTails && (

@@ -120,6 +120,15 @@ describe("uncertainty-band datasets", () => {
     expect(sld.data.labels).toEqual(SLD_BAND_LABELS);
     expect(sld.data.time).toEqual([-10, 0, 10]);
   });
+
+  it("a mixture gets one SLD band per stack, each with its own name", () => {
+    const res = dreamResult();
+    const one = res.sld_bands[0];
+    const out = bandDatasets({ ...res, sld_bands: [{ ...one, stack: "stack 1" }, { ...one, stack: "stack 2" }] },
+      makeRecord(), [makeDataset("xrr")], RAN);
+    expect(out.filter((o) => o.part === "sld-band").map((o) => o.name)).toEqual([
+      "xrr.refl — refl fit #1 SLD band (stack 1)", "xrr.refl — refl fit #1 SLD band (stack 2)"]);
+  });
 });
 
 describe("misfitScaleNote", () => {

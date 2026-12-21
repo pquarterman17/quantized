@@ -10,14 +10,8 @@ import { formulaExtension } from "../lib/formulaExt";
 import { lit } from "../lib/macro";
 import { recalcNodes, wouldCreateCycle } from "../lib/recalc";
 import type { ComputedColumn, Dataset } from "../lib/types";
-import {
-  formulaLetter,
-  linkSheets,
-  refreshFitRefsLater,
-  refuseLinkedGraph,
-  withRecomputedFormulas,
-  type ComputedColumnsSlice,
-} from "./computedColumns";
+import { formulaLetter, refreshFitRefsLater, refuseLinkedGraph, withRecomputedFormulas, type ComputedColumnsSlice } from "./computedColumns";
+import { linkSheets } from "./computedColumnsHelpers";
 import { resolvePendingEdit } from "./pendingEdit";
 import type { AppState } from "./useApp";
 

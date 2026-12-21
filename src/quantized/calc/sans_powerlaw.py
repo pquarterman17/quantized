@@ -18,6 +18,9 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import least_squares
 
+from .sans_fit_check import curve_describes_data, dominant_error_note
+from .sans_resolution import pinhole_nodes, slit_nodes, smear
+
 __all__ = ["power_law_fit", "exponent_reading"]
 
 F64 = NDArray[np.float64]
@@ -59,8 +62,15 @@ def power_law_fit(
     n_fixed: float | None = None,
     background: float | None = None,
     fit_background: bool = True,
+    dq: F64 | None = None,
+    slit_length: float | None = None,
 ) -> dict[str, Any]:
     """Fit ``P * Q^-n + B`` over ``[q_min, q_max]``.
+
+    ``dq`` (the Gaussian sigma of each point, pinhole) or ``slit_length`` (USANS, dQl) make the
+    fit use the power law AVERAGED over that resolution, so ``n`` is the sample's and not the
+    smeared curve's (a slit-smeared power law is about one power shallower at Q far below the
+    slit length). The result's ``smearing`` says which was done.
 
     ``background`` is the value to hold (or the start when ``fit_background``);
     ``fit_background=False`` with
@@ -73,6 +83,9 @@ def power_law_fit(
     d = None if di is None else np.asarray(di, dtype=float)
     if q.shape != i.shape or (d is not None and d.shape != q.shape):
         raise ValueError("q, I and dI must have the same length")
+    dqa = None if dq is None else np.asarray(dq, dtype=float)
+    if dqa is not None and dqa.shape != q.shape:
+        raise ValueError("q and dQ must have the same length")
     ok = np.isfinite(q) & np.isfinite(i) & (q > 0)
     if d is not None:
         ok &= np.isfinite(d) & (d > 0)
@@ -91,6 +104,12 @@ def power_law_fit(
         )
     qv, iv = q[idx], i[idx]
     dv = None if d is None else d[idx]
+    nodes = None
+    smearing = "none"
+    if slit_length is not None:
+        nodes, smearing = slit_nodes(qv, float(slit_length)), "slit"
+    elif dqa is not None and np.any(np.isfinite(dqa[idx]) & (dqa[idx] > 0)):
+        nodes, smearing = pinhole_nodes(qv, dqa[idx]), "pinhole"
     if qv[-1] / qv[0] < 1.5:
         raise ValueError("the Q range is too narrow (less than a factor of 1.5) for a power law")
     b_hold = 0.0 if background is None else float(background)
@@ -123,7 +142,9 @@ def power_law_fit(
 
     def model(theta: F64) -> F64:
         lp, n, b = unpack(theta)
-        return np.asarray(np.exp(lp) * qv ** (-n) + b, dtype=float)
+        if nodes is None:
+            return np.asarray(np.exp(lp) * qv ** (-n) + b, dtype=float)
+        return np.asarray(smear(lambda t: np.exp(lp) * t ** (-n), nodes) + b, dtype=float)
 
     def resid(theta: F64) -> F64:
         m = model(theta)
@@ -186,7 +207,18 @@ def power_law_fit(
         )
     if (n_fixed is None) and (n < 0 or n > 6):
         warnings.append("The exponent is outside 0 to 6; check the range.")
+    curve_out = model(sol.x)
+    describes = curve_describes_data(curve_out, iv)
+    note = dominant_error_note(dv)
+    if note:
+        warnings.append(note)
+    if not describes:
+        warnings.append(
+            "The fitted curve leaves the range of the data, so this fit does not describe them. "
+            "No curve is drawn."
+        )
     return {
+        "describes_data": describes,
         "exponent": n,
         "exponent_err": se_n,
         "exponent_fixed": n_fixed is not None,
@@ -203,6 +235,7 @@ def power_law_fit(
         "weighted": dv is not None,
         "reading": exponent_reading(n, se_n) if n_fixed is None else "",
         "used_indices": [int(k2) for k2 in idx],
-        "curve": [float(v) for v in model(sol.x)],
+        "curve": [float(v) for v in curve_out],
+        "smearing": smearing,
         "warnings": warnings,
     }

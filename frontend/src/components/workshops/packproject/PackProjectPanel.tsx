@@ -99,7 +99,7 @@ export default function PackProjectPanel() {
       {phase === "awaiting_confirmation" && preview && (
         <>
           <p style={{ marginTop: 0 }}>
-            Review what will be copied. Your open project and original data files will not be changed.
+            Review what will be copied; your open project and original data files stay unchanged.
           </p>
           <MetaRow label="Project" value={preview.projectName} />
           <MetaRow label="Destination" value={preview.destination.bundleDir} title={preview.destination.bundleDir} />
@@ -108,7 +108,7 @@ export default function PackProjectPanel() {
             value={`${preview.manifest.summary.datasets} datasets · ${preview.manifest.summary.sources} source files · ${bytes(preview.manifest.summary.total_bytes)}`}
           />
           {preview.destination.exists && (
-            <p id={existsId} role="alert" className="qzk-ds-meta qzk-msg" style={{ color: "var(--warn)" }}>A folder already exists at the destination. Packing will refuse to overwrite it.</p>
+            <p id={existsId} role="alert" className="qzk-ds-meta qzk-msg" style={{ color: "var(--warn)" }}>A folder already exists at the destination, and packing will not overwrite it.</p>
           )}
           {preview.warnings.length > 0 && (
             <section aria-labelledby="pack-warnings"><h3 id="pack-warnings">Needs attention</h3>

@@ -20,7 +20,8 @@ import type uPlot from "uplot";
 
 import { useEscapeSurface } from "../../lib/escapeStack";
 import type { PlotTool } from "../../lib/uplotOpts";
-import { selectPlotObject, selectionKey, usePlotSelection, useSelectionGuards } from "../../store/plotSelection";
+import { selectionKey, usePlotSelection } from "../../store/plotSelection";
+import { selectPlotObject, useSelectionGuards } from "../../store/plotSelectionHooks";
 import { useApp } from "../../store/useApp";
 import { haloGeometry, haloKey, pickAt } from "./plotPick";
 import "./plotSelection.css";

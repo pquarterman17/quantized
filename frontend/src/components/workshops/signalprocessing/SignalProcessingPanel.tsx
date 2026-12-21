@@ -262,7 +262,7 @@ export default function SignalProcessingPanel() {
   return (
     <ToolWindow id="signal-processing" title="Signal processing" width={620} y={90} dockable onClose={close}>
       <div className="qz-signal-workbench">
-        <p className="qz-signal-intro">Transform selected signals with a live preview. Apply creates a new worksheet linked to its source; the source is never overwritten.</p>
+        <p className="qz-signal-intro">Transform selected signals with a live preview; Apply creates a new linked worksheet and never overwrites the source.</p>
         <AnalysisRangeSection toolId={SIGNAL_TOOL} active={active} noun="Signal range" testId="signal-range" {...guard} />
         {!active ? <p className="qz-error">Select a dataset to begin.</p> : sigop ? <SigopBody active={active} method={sigop} onPick={pick} onClose={close} /> : spectrogram ? <SpectrogramBody key={spectrogramScope} active={active} onPick={pick} onClose={close} /> : (
           <>

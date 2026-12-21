@@ -82,9 +82,8 @@ export const worstMismatchPct = (fu: number, fv: number): number | null =>
 function CoherenceWarning({ worst }: { worst: number }) {
   return (
     <div role="note" aria-label="coherent growth warning" className="qzk-helptext" style={{ marginTop: 4, color: "var(--warn)" }}>
-      |mismatch| = {fmtNum(worst)} % is above {COHERENT_MISMATCH_LIMIT_PCT} %: coherent (fully strained) growth is not physical at this
-      mismatch, so the film is likely domain-matched or relaxed, and the strain numbers above do not describe it. Try Search supercells
-      below for a rotated or multiple-cell match.
+      |mismatch| = {fmtNum(worst)} % is above {COHERENT_MISMATCH_LIMIT_PCT} %: coherent growth is not physical, so the strains above
+      do not apply (likely relaxed); try Search supercells below.
     </div>
   );
 }
@@ -195,8 +194,7 @@ export default function OrientedMismatchCard() {
         </Button>
       </div>
       <div className="qzk-helptext" style={{ marginTop: 6 }}>
-        Compare: the two reduced in-plane lattices, centering included, with their axes aligned. A
-        rotated or supercell match (e.g. GaN on c-plane sapphire, √3×√3 R30°) needs the search below.
+        Compare: the two reduced in-plane lattices with axes aligned; a rotated or supercell match needs the search below.
       </div>
       {resultLine(card.result)}
       {card.result != null && !("err" in card.result) && oop != null && <OutOfPlaneLines oop={oop} />}

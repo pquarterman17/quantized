@@ -3,7 +3,7 @@
 // (lib/annotationGeometry.ts) places it with the same line height every annotation uses, and the export draws the
 // same box (`calc/figure_note_text.py`; the shared case is `tests/fixtures/wire/note_corner.json`).
 // Lazy: only the annotation chunk imports it.
-import { lineAst } from "./richSpans";
+import { lineAst } from "./richSpansEdit";
 import type { RichNode } from "./richtext";
 import { measureRich, type RichFont } from "./richtextCanvas";
 

@@ -7,6 +7,22 @@ export const refLabelBoxes = new WeakMap<object, { left: number; top: number; wi
 
 export interface RefLabelPlace { left: number; row: number }
 
+/** The first `[side, row]` that is `free`, in the order every reference-line label tries: the first row on each side in turn (the preferred
+ *  side first), then the next row, and so on; `null` when none is. Vertical labels try both sides of their line in rows down from the top
+ *  (`refLabelRows`), horizontal ones both ends of the plot, above and then below their line (`flatLabelPlace`). The export's twin is
+ *  `first_free` (`calc/figure_refline_labels.py`). */
+export function firstFree<S, R>(sides: readonly S[], rows: readonly R[], free: (side: S, row: R) => boolean): [S, R] | null {
+  for (const r of rows) for (const a of sides) if (free(a, r)) return [a, r];
+  return null;
+}
+
+/** A horizontal line's label with no place of its own: `[label_pos, label_side]`, the first place in `firstFree` order (the plot's start,
+ *  then its end; above the line, then below) that is not `blocked`, else the start, above. The export's twin is `flat_place`
+ *  (`calc/figure_refline_flat.py`); `tests/fixtures/wire/refline_flat_labels.json` pins both. */
+export function flatLabelPlace(blocked: (pos: "s" | "e", side: "a" | "b") => boolean): ["s" | "e", "a" | "b"] {
+  return firstFree(["s", "e"] as const, ["a", "b"] as const, (p, sd) => !blocked(p, sd)) ?? ["s", "a"];
+}
+
 /** Rows of top labels tried before a label stays on the data (the export's `MAX_ROWS`). */
 export const MAX_REF_ROWS = 4;
 
@@ -29,11 +45,8 @@ export function refLabelRows(lines: readonly { x: number; width: number }[], fra
     let spot: RefLabelPlace = { left: near, row };
     if (hits) {
       const sides = far === near ? [near] : [near, far];
-      search: for (let r = 0; r < MAX_REF_ROWS; r++) {
-        for (const a of sides) {
-          if (inside(a) && !crossed(a) && !taken(r, a, width) && !hits(index, a, r)) { spot = { left: a, row: r }; break search; }
-        }
-      }
+      const free = firstFree(sides, Array.from({ length: MAX_REF_ROWS }, (_, r) => r), (a, r) => inside(a) && !crossed(a) && !taken(r, a, width) && !hits(index, a, r));
+      if (free) spot = { left: free[0], row: free[1] };
     }
     (rows[spot.row] ??= []).push([spot.left, spot.left + width]);
     return spot;

@@ -9,6 +9,7 @@
 @import "./spacing.css";
 @import "./components.css";
 @import "./shell.css";
+@import "./panelStrips.css";
 @import "./platform.css";
 
 html,

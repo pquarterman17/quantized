@@ -18,9 +18,8 @@ export default function DreamConvergence({ posterior }: { posterior?: BumpsPoste
           role="alert"
           style={{ color: "var(--danger)", marginBottom: 6 }}
         >
-          DREAM did not converge (R-hat {fmt(rHatMax)} ≥ 1.1) — the posterior
-          medians and intervals may be unreliable. Increase the sample/burn
-          budget, widen the parameter bounds, or reconsider the model.
+          DREAM did not converge (R-hat {fmt(rHatMax)} ≥ 1.1), so posterior intervals
+          may be unreliable; raise the sample/burn budget or widen the bounds.
         </div>
       )}
       <DataTable

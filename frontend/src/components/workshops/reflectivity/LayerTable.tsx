@@ -117,7 +117,7 @@ export default function LayerTable({
             </div>
             {row.sldPending && (
               <div className="qzk-ds-meta" role="note" style={{ color: "var(--warn)" }}>
-                ⚠ {roleLabel(i, layers.length)}: SLD not computed (no composition + density in the stack). Pick a material.
+                ⚠ {roleLabel(i, layers.length)}: SLD not computed (no composition + density in the stack); pick a material.
               </div>
             )}
             {graded && (

@@ -151,7 +151,8 @@ describe("U2: collapsing the Library gives its width to the stage", () => {
   // follow the desk, so no stored size holds the old width.
   it("the window layout's grid gives the collapsed Library's column to the desk, not to a fixed size", () => {
     const css = readFileSync(join(__dirname, "..", "components", "workshops", "windowlayout", "windowlayout.css"), "utf8");
-    expect(css).toMatch(/\.qzk-main\.wl\.lc\s*\{\s*grid-template-columns:\s*28px 1fr/);
+    // Changed on purpose: a collapsed Library leaves the shared 36px icon strip (--strip-w), no longer a 28px rail.
+    expect(css).toMatch(/\.qzk-main\.wl\.lc\s*\{\s*grid-template-columns:\s*var\(--strip-w\) 1fr/);
     expect(css).toMatch(/\.qzk-main\.wl\s*\{\s*grid-template-columns:\s*var\(--lw, 210px\) 1fr/);
   });
 

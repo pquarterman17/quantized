@@ -6,6 +6,7 @@
 // Fit report chunk that already exists, so a new lazy chunk is not added to the eager bundle's file map. The store
 // is passed in (`get`), not imported, for the same reason as the dependencies below.
 
+import { smearingSentence } from "../../../lib/fitResolution";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import type { AnalysisResult } from "../../../lib/analysisResult";
 import { listFitModels } from "../../../lib/api/curvefit";
@@ -35,6 +36,8 @@ export interface FitReportCommit {
   xKey: number | null;
   rep: FitReportResult;
   weighted: boolean;
+  /** What a small-angle fit was smeared by (or that it was not): written to the report's notes. */
+  resolution?: string;
   /** This fit's earlier report result, replaced in place unless `blocked`. */
   existing: AnalysisResult | null;
   /** Why `existing` cannot be replaced (it was edited): a new sheet is added beside it. */
@@ -45,7 +48,7 @@ export function commitFitReportSheet(i: FitReportCommit): void {
   const { dataset, model, rep } = i;
   const d = dataset.data;
   const data = reportSheetData({
-    sourceName: dataset.name, sheetName: `${model} fit report${d.labels.length > 1 ? ` (${d.labels[i.yKey] ?? "y"})` : ""}`, model, equation: equationPlain(model, i.paramNames), paramNames: i.paramNames, weighted: i.weighted, rep,
+    sourceName: dataset.name, sheetName: `${model} fit report${d.labels.length > 1 ? ` (${d.labels[i.yKey] ?? "y"})` : ""}`, model, equation: equationPlain(model, i.paramNames), paramNames: i.paramNames, weighted: i.weighted, rep, ...(i.resolution ? { resolution: i.resolution } : {}),
     xName: i.xKey == null ? String(d.metadata?.["x_column_name"] || "x") : (d.labels[i.xKey] ?? "x"),
     yName: d.labels[i.yKey] ?? "y",
     date: localDate(),
@@ -121,6 +124,7 @@ export async function updateFitReportSheet(get: StoreGet, target: ReportUpdateTa
     commitFitReportSheet({
       dataset: now.datasets.find((d) => d.id === sourceId)!, model: spec.model, paramNames: paramNames.length ? paramNames : params.map((_, i) => `p${i + 1}`),
       params: spec.params ?? params, yKey: spec.yKey, xKey: spec.xKey, rep, weighted: dy != null, existing, blocked: null,
+      ...(spec.smearing ? { resolution: smearingSentence(spec.smearing.kind, spec.smearing.column) ?? undefined } : {}),
     });
     return { ok: true };
   } catch (e) {

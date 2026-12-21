@@ -37,7 +37,7 @@ function Preview({ output }: { output: Dataset }) {
         </tbody>
       </table>
     </div>
-    {output.data.time.length > rows && <p className="qz-analysis-caption">Showing the first {fmtInt(rows)} of {fmtInt(output.data.time.length)} rows. Export CSV includes every row.</p>}
+    {output.data.time.length > rows && <p className="qz-analysis-caption">Showing the first {fmtInt(rows)} of {fmtInt(output.data.time.length)} rows; Export CSV includes every row.</p>}
   </>;
 }
 

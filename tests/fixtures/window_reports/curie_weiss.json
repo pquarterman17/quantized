@@ -1,0 +1,92 @@
+{
+  "title": "Curie-Weiss - mvst.dat",
+  "sections": [
+    {
+      "title": "Result",
+      "blocks": [
+        {
+          "type": "params",
+          "caption": "Result",
+          "params": [
+            {
+              "name": "θCW",
+              "value": -12.3,
+              "error": 0.9,
+              "unit": "K"
+            },
+            {
+              "name": "C",
+              "value": 0.375,
+              "error": 0.004,
+              "unit": "cm³·K/mol"
+            },
+            {
+              "name": "μeff",
+              "value": 1.73,
+              "unit": "μB"
+            },
+            {
+              "name": "R²",
+              "value": 0.9991
+            },
+            {
+              "name": "n",
+              "value": 40
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Method and settings",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Worksheet: mvst.dat."
+        },
+        {
+          "type": "text",
+          "text": "Fits 1/χ against temperature: 1/χ = (T - θ) / C."
+        },
+        {
+          "type": "text",
+          "text": "Response: Chi (cm3/mol); basis: molar_susceptibility."
+        },
+        {
+          "type": "text",
+          "text": "Fit T range (K): 200 to 300."
+        },
+        {
+          "type": "text",
+          "text": "Temperature-independent term χ₀ fitted: no."
+        }
+      ]
+    },
+    {
+      "title": "Warnings",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "The fitted Curie constant is non-positive."
+        }
+      ]
+    },
+    {
+      "title": "Notes",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Response errors are shown but the linear fit is unweighted."
+        }
+      ]
+    }
+  ],
+  "source_refs": [
+    {
+      "kind": "dataset",
+      "id": "ds1",
+      "name": "mvst.dat"
+    }
+  ],
+  "created": "2026-12-20T10:00:00+00:00"
+}

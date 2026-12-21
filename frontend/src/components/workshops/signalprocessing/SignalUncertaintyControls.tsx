@@ -40,12 +40,12 @@ export default function SignalUncertaintyControls({
           : blocked && propagates
             ? // Blocked although the operation propagates: the input is an
               // earlier step's correlated output (the alert below says so).
-              `The bound uncertainty of ${boundLabels.join(", ")} came out of an earlier linear step, so it can't be propagated again. Drop it for this output to continue.`
+              `The bound uncertainty of ${boundLabels.join(", ")} came out of an earlier linear step and can't be propagated again; drop it for this output to continue.`
             : blocked || !propagates
-            ? `The bound uncertainty of ${boundLabels.join(", ")} cannot be propagated through this operation. Drop it for this output to continue.`
+            ? `The bound uncertainty of ${boundLabels.join(", ")} cannot be propagated through this operation; drop it for this output to continue.`
             : operation.startsWith("normalize")
               ? `The bound uncertainty of ${boundLabels.join(", ")} is scaled with the signal.`
-              : `The bound uncertainty of ${boundLabels.join(", ")} is propagated through this linear operation (squared weights; input points assumed independent). The result is the diagonal only: neighbouring output points are correlated, so a further smoothing, derivative or integral of this output cannot reuse it.`}
+              : `The bound uncertainty of ${boundLabels.join(", ")} is propagated (points independent); its errors are correlated, so later smoothing cannot reuse them.`}
       </div>
     </div>
   );

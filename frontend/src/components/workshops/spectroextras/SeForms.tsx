@@ -42,7 +42,7 @@ export default function SeForms({ t }: { t: SpectroExtrasState }) {
             <Pick label="Apodization" value={opts.fsd.apodization} onChange={(v) => patch("fsd", { apodization: v })}
               options={[{ value: "triangular", label: "Triangular" }, { value: "bessel", label: "Bessel-type (1 - u²)²" }]} />
           </div>
-          <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--text-faint)" }}>Needs an evenly spaced X and no blanks. Narrower lines keep their position and area; apodization limits the noise gain.</div>
+          <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--text-faint)" }}>Needs an evenly spaced X and no blanks; narrower lines keep their position and area.</div>
         </>
       )}
       {t.tab === "corr2d" && (
@@ -58,7 +58,7 @@ export default function SeForms({ t }: { t: SpectroExtrasState }) {
             <Num label="X min" optional value={opts.corr.xMin} onValue={(v) => patch("corr", { xMin: v })} hint="Crop the spectral axis (the map has one cell per X pair)" />
             <Num label="X max" optional value={opts.corr.xMax} onValue={(v) => patch("corr", { xMax: v })} />
           </div>
-          <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--text-faint)" }}>Each ticked column is one spectrum, in perturbation order (left to right). Mean-centred (dynamic) spectra; equally spaced perturbation is assumed.</div>
+          <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--text-faint)" }}>Each ticked column is one spectrum, in perturbation order (left to right), assumed equally spaced.</div>
         </>
       )}
       {t.tab === "onset" && (

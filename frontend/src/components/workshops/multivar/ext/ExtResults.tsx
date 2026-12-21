@@ -37,7 +37,7 @@ function PlsSummary({ r, meta }: { r: Extract<ExtResult, { tool: "pls" }>; meta:
             <td style={mono}>{fmt(c.reduce<number>((s, v) => s + (v ?? 0), 0) / c.length)}</td><td style={mono}>{fmt(d.cv.q2_mean[i])}</td>
           </tr>))}</tbody>
       </table>
-      <div className="qzk-ds-meta" style={faint}>Bold row: the component count with the smallest cross-validated PRESS. Q² = 1 − PRESS/SST.</div>
+      <div className="qzk-ds-meta" style={faint}>Bold row: smallest cross-validated PRESS (Q² = 1 − PRESS/SST).</div>
     </>
   );
 }
@@ -49,7 +49,7 @@ function LdaSummary({ r }: { r: Extract<ExtResult, { tool: "lda" }> }) {
     <>
       <div className="qzk-ds-meta">
         {d.classes.length} classes, {d.p} variables, n = {d.n}; resubstitution accuracy {pct(d.accuracy)}
-        {d.cv ? `; ${d.cv.folds}-fold CV accuracy ${pct(d.cv.accuracy)} (seed ${d.cv.seed})` : ""}. Priors: {d.priors_mode}.
+        {d.cv ? `; ${d.cv.folds}-fold CV accuracy ${pct(d.cv.accuracy)} (seed ${d.cv.seed})` : ""}; priors: {d.priors_mode}.
       </div>
       <table className="qzk-rsm-table" style={{ width: "100%", fontSize: 11, marginTop: 4 }}>
         <thead><tr><th style={{ ...th, textAlign: "left" }}>true \ predicted</th>{d.classes.map((c) => <th key={c} style={th}>{c}</th>)}</tr></thead>

@@ -4,6 +4,7 @@ import { fmtNum } from "../../lib/format";
 import type { CalcResult, Dataset } from "../../lib/types";
 import { addReportWithProvenance } from "../../store/addReportWithProvenance";
 import { gadgetCurve, type GadgetMode } from "../../lib/quickfit";
+import { qfitParamNames } from "../../lib/quickfitChip";
 import { unitOfColumn } from "../../lib/gadgetMeasure";
 
 /** The plot view the gadget curve is picked from (the same fields `gadgetCurve` reads). */
@@ -37,12 +38,11 @@ export async function addGadgetReport(input: GadgetReportInput): Promise<void> {
   const caption = `region ${fmtNum(minOf(roi))}–${fmtNum(maxOf(roi))}${units.xUnit ? ` ${units.xUnit}` : ""}${units.yUnit ? `, y in ${units.yUnit}` : ""}`;
   const source_refs = [{ kind: "dataset", id: active.id, name: active.name }];
   if (mode === "fit" && fitResult) {
-    const params = (fitResult.params as number[] | undefined) ?? [];
     const title = `${model} quick-fit — ${active.name}`;
     const { report } = await reportEmit({
       kind: "curve_fit",
       result: fitResult as Record<string, unknown>,
-      param_names: params.map((_, index) => `p${index}`),
+      param_names: qfitParamNames(fitResult),
       model_name: model,
       title,
       caption,

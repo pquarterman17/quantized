@@ -3,7 +3,7 @@
 import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
 import { Select } from "../../primitives";
-import { qLabel } from "./sansInput";
+import SansModelSettings from "./SansModelSettings";
 import type { BackgroundMode, DerivedKind, GuinierForm, SansState } from "./useSans";
 
 const FORMS: { value: GuinierForm; label: string }[] = [
@@ -27,7 +27,6 @@ const BACKGROUNDS: { value: BackgroundMode; label: string }[] = [
 ];
 
 export default function SansSettings({ s }: { s: SansState }) {
-  const q = qLabel(s.qUnit);
   return (
     <div style={{ marginTop: 8 }}>
       {s.mode === "guinier" && (
@@ -59,6 +58,7 @@ export default function SansSettings({ s }: { s: SansState }) {
           )}
         </div>
       )}
+      {s.mode === "model" && <SansModelSettings m={s.model} />}
       {s.mode === "derived" && (
         <>
           <label className="qzk-field-lbl">Plot</label>
@@ -77,16 +77,6 @@ export default function SansSettings({ s }: { s: SansState }) {
           )}
         </>
       )}
-      <div style={{ display: "flex", gap: 10, marginTop: 8, alignItems: "flex-end" }}>
-        <div>
-          <label className="qzk-field-lbl">{`Q from (${q})`}</label>
-          <NumberField aria-label="Q minimum" value={s.qMin} width={84} placeholder="all" onChange={s.setQMin} />
-        </div>
-        <div>
-          <label className="qzk-field-lbl">{`to (${q})`}</label>
-          <NumberField aria-label="Q maximum" value={s.qMax} width={84} placeholder="all" onChange={s.setQMax} />
-        </div>
-      </div>
     </div>
   );
 }

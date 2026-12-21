@@ -87,7 +87,7 @@ export function StepRangeBaseline({ w }: { w: PeakWizardState }) {
       )}
       {w.autoBaseline && (
         <div className="qzk-ds-meta" style={{ ...faint, marginTop: 6 }}>
-          {w.autoBaseline.toUpperCase()} was chosen because the data is log-scaled or decays. Choose None to fit
+          {w.autoBaseline.toUpperCase()} was chosen because the data is log-scaled or decays; choose None to fit
           the raw signal.
         </div>
       )}

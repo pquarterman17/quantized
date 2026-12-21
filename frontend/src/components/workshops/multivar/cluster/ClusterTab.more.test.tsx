@@ -120,7 +120,7 @@ describe("hierarchical distances", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Hierarchical" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Distance" }), { target: { value: metric } });
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
-    await screen.findByText(/Cophenetic correlation/);
+    await screen.findByText(/cophenetic correlation/);
     expect(api.statsHierarchical.mock.calls[0][0]).toMatchObject({ metric });
     // Centroids and within SS are listed per cluster.
     expect(screen.getByText("within SS")).toBeInTheDocument();

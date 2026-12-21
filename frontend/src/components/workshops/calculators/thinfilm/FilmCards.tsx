@@ -26,6 +26,8 @@ import {
   useCard,
   withTouch,
 } from "../shared";
+import AddToReportButton from "../../windowreport/AddToReportButton";
+import { scherrerReportSource, type ScherrerRun } from "./scherrerReport";
 
 /** Card 6 — Kiessig thickness. */
 export function KiessigCard() {
@@ -282,6 +284,7 @@ export function ScherrerCard() {
   const [wavelength, setWavelength] = useState("1.5406");
   const [twoTheta, setTwoTheta] = useState("33");
   const c12 = useCard("Thin Film");
+  const [done, setDone] = useState<ScherrerRun | null>(null);
 
   return (
     <Card title="Scherrer grain size">
@@ -298,6 +301,7 @@ export function ScherrerCard() {
               `FWHM=${fwhm} ° 2θ, λ=${wavelength} Å, 2θ=${twoTheta} °`,
               async () => {
               const r = await thinFilmScherrer(Number(fwhm), Number(wavelength), Number(twoTheta));
+              setDone({ fwhm: Number(fwhm), wavelength: Number(wavelength), twoTheta: Number(twoTheta), ...r });
               return dual`D = ${r.D} Å · ${r.D_nm} nm`;
               },
             )
@@ -307,6 +311,9 @@ export function ScherrerCard() {
         </Button>
       </div>
       {resultLine(c12.result)}
+      {done && c12.result && !("err" in c12.result) && (
+        <AddToReportButton build={() => scherrerReportSource(done)} />
+      )}
     </Card>
   );
 }

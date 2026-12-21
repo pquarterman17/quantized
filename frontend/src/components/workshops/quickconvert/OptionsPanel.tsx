@@ -93,7 +93,7 @@ export default function OptionsPanel(p: Props) {
       <Checkbox checked={p.overwrite} onChange={p.onOverwrite} disabled={p.disabled}>
         Replace existing files
       </Checkbox>
-      <p className="qzk-qc-note">Off: a result whose file already exists is skipped and listed. An input file is never overwritten.</p>
+      <p className="qzk-qc-note">Off: results whose file already exists are skipped and listed; an input file is never overwritten.</p>
       <Checkbox checked={p.metadata} onChange={p.onMetadata} disabled={p.disabled}>
         Include metadata (header lines in CSV / .xy, a sheet in Excel)
       </Checkbox>

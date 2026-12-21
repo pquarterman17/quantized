@@ -13,6 +13,7 @@
 import { analysisCurveRowsGate } from "./curveRowsGate";
 import type { CurveRowsInput } from "./curveRows";
 import { ownXKey } from "./perSeriesX";
+import { curvePointRows } from "./measuredRows";
 import { fitCandidateChannels } from "./fitChannels";
 import { activeRowIndices, analysisData, droppedRows } from "./rowstate";
 import type { CalcResult, Dataset, FitSpec, OverlayBinding } from "./types";
@@ -62,6 +63,9 @@ export function selectRoiRows(
   // A limited curve (lib/curveRows.ts): the gadget reads the rows the plot draws for it, nothing else (and none when they are past the end).
   const curve = analysisCurveRowsGate(curveRows, active.id, [col], n);
   if (curve.refusal) return empty;
+  // A SIMS element with its own depths: only its measured rows are points (lib/measuredRows.curvePointRows), as the SIMS window reads it.
+  const points = curvePointRows(active.data, [xCol, col]);
+  if (points.refusal) return empty;
   const lo = Math.min(roi[0], roi[1]);
   const hi = Math.max(roi[0], roi[1]);
   const x: number[] = [];
@@ -73,6 +77,7 @@ export function selectRoiRows(
     if (xv == null || !Number.isFinite(xv) || xv < lo || xv > hi) continue;
     if (yv == null || !Number.isFinite(yv)) continue;
     if (curve.span && !curve.span.has(kept[i] ?? i)) continue;
+    if (points.mask && !points.mask[kept[i] ?? i]) continue;
     x.push(xv);
     y.push(yv);
     rows.push(kept[i] ?? i);

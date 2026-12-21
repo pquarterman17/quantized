@@ -35,7 +35,7 @@ export default function FitPreviewControls({ on, setOn, state, rows, setRow }: F
       )}
       {on && state.drawn && (
         <div className="qzk-ds-meta" style={{ color: "var(--text-faint)", marginTop: 4 }}>
-          Dotted “initial guess” curve: not a fit. Nudge: ‹ › {STEP_FRACTION.fine * 100} %, « » {STEP_FRACTION.coarse * 100} %.
+          Dotted “initial guess” curve, not a fit; nudge ‹ › {STEP_FRACTION.fine * 100} %, « » {STEP_FRACTION.coarse * 100} %.
         </div>
       )}
       {on &&

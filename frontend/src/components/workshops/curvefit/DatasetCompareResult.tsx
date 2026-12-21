@@ -35,7 +35,7 @@ export default function DatasetCompareResult({ comparison }: { comparison: Compa
       <FitPeakRangeNote result={comparison.separateFit ?? null} also={comparison.sharedFit ?? null} />
       <div className="qzk-ds-meta" style={{ fontWeight: 600 }}>
         {withheld
-          ? `No verdict: a fit above did not converge, so the test of one shared value of ${what} is not a result. Refit from a sound start.`
+          ? `No verdict: a fit above did not converge, so the shared-value test of ${what} is not a result; refit from a sound start.`
           : separateWins
             ? `Reject one shared value of ${what} — the series differ (p = ${fmt(test.p)})`
             : `One shared value of ${what} is adequate (p = ${fmt(test.p)})`}

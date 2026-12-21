@@ -28,7 +28,7 @@ The second stack covers the share mix.fraction of the beam footprint and the fir
 
 ### Result conditions
 
-The result shows the Q unit it was read in and, for slit-smeared data, a "Smeared: dQl" chip: the plot shows the smeared curve and it is not desmeared. When no errors were given, the ± comes from the scatter of the points about the line (chip "± from scatter"). Sphere, shell and cylinder form-factor models are in Curve fit (category SANS); they are not smeared by the instrument resolution.
+The result shows the Q unit it was read in and how it was smeared. "Smeared: dQ": the model is averaged over the Gaussian resolution of each point (the dQ column). "Smeared: dQl": it is averaged over the slit length of USANS data, so the result is for the sample; the plot is the slit-smeared curve, not a desmeared one, and the slit width is not used. "Not smeared": no resolution column was picked, so the model is compared with the data as if the instrument were perfect. The power law and the model fit are smeared; Guinier and the derived plots use the data as measured. When no errors were given, the ± comes from the scatter of the points about the line (chip "± from scatter"). The same models in Curve fit (category SANS) are smeared by the X uncertainty bound to the data, or by a column named dQl.
 
 ### Q unit assumed
 
@@ -96,6 +96,26 @@ When a fit does not converge its parameters and statistics may be unreliable. Ad
 
 AIC = 2k − 2 ln L, with the Gaussian likelihood taken on the fit's weighted χ²; it is the same value the fit reports.
 
+### Fit annotation
+
+The fit annotation is a text box placed over the emptiest corner of the data. Drag, resize or edit it like any annotation; it follows re-fits while this panel is open.
+
+### Initial guess preview
+
+The dotted initial guess curve is a preview of the model at the start values, not a fit. The nudge buttons move a start value by a fine step (‹ ›) or a coarse step (« »), given as a percentage of the value.
+
+### York line fit
+
+York et al. (2004): every point is weighted by its own X and Y error. An MSWD near 1 means the errors explain the scatter.
+
+### Standard curve
+
+The plotted X and Y values are the standards. Type the responses of your unknowns to read their concentrations.
+
+### DREAM convergence
+
+When DREAM does not converge (R-hat of 1.1 or more), the posterior medians and intervals may be unreliable. Increase the sample and burn budget, widen the parameter bounds, or reconsider the model.
+
 ## Statistical tests
 
 ### Control chart targets
@@ -105,6 +125,10 @@ The defaults are provisional. A blank target or sigma is estimated from this sam
 ### Frozen control limits
 
 A frozen limit set is applied to every point as Phase II and nothing is recomputed; switch the baseline to Phase II to apply it.
+
+### Seasonal trend
+
+Each season needs at least 2 years; thinner seasons are left out and listed. The seasons are treated as independent: there is no covariance correction for serial correlation between seasons.
 
 ## SIMS depth profile
 
@@ -221,3 +245,405 @@ Search covers every dataset, including columns, notes and text cells inside data
 ### Layout
 
 The data and model are on top and the SLD profile below. A refl1d -refl.dat file is paired with its -profile.dat file.
+
+## Analysis result
+
+### Result figures
+
+Figures from statistical and result tables are frozen from the saved tables. They remain reproducible if the source changes, and open as ordinary editable Quantized figures. For a fit result, Open plot and Send to report regenerate the fitted curve from the saved model and parameters. Build source figure starts an editable draft from the recorded source curve, and the saved figure keeps the fitted curve on pages and in exports. For a peak-table result, the actions plot the recorded source curve only: the peak table and CSV preserve the fitted values, but a reusable fitted curve is not stored in the result. For other results, figures use the result's recorded output (or source) and channels; Build figure opens an editable draft, and Send to report captures the configured plot.
+
+### Fit statistics and recalculation
+
+A fit saved before the 2026-11 statistics change keeps its original definitions when you Recalculate. Update statistics recomputes it with the current definitions: the fitted values stay the same, but the errors (and, for a weighted fit, RMSE and AIC) change meaning. Values are read live from the source worksheet's saved fit. Recalculate updates this result in place; Edit / Re-fit opens the recorded model and channels.
+
+### Linked results
+
+A fitted peak table result reads its values live from the source worksheet's fitted peak table. Editing or re-fitting updates this result, and deleting the Library item keeps the scientific table. Other results stay linked to their source: Recalculate updates the output in place, while Rerun as new preserves it and creates another result.
+
+### Long tables
+
+Result tables show only the first rows on screen (100 for a snapshot table). Export and Export CSV always include every row, and the full result can be opened to inspect every table.
+
+## Export animation
+
+### Animation formats
+
+Step a saved figure through its By levels, or through several datasets, and export the steps as an animated GIF or APNG, or as a ZIP of PNG frames. No ffmpeg is needed. The number of frames is limited to a fixed maximum shown in the window.
+
+## Batch figure builder
+
+### Mapping checks and names
+
+Repeat one Plot Recipe across several datasets. Quantized checks every mapping first, and incompatible datasets are never silently dropped. Figure names use {dataset} and {recipe}; existing names are numbered and never overwritten.
+
+## Calculators
+
+### Bond angle inputs
+
+Enter fractional coordinates as x y z, as decimals or simple fractions like 1/3. Nearest-image mode applies lattice translations; the result reports those image shifts and flags a genuinely ambiguous (equidistant) image.
+
+### Composition flux ratios
+
+Molar flux ratios are scaled so the smallest is 1. Each source is matched to its first non-oxygen element found in the target.
+
+### Critical thickness models
+
+A blank Burgers vector b uses a_film/√2, which is the assumption of the parity card; enter the Burgers vector of your slip system instead. This is an extension to the parity model above, which is unchanged.
+
+### Oriented mismatch
+
+Compare uses the two reduced in-plane lattices, centering included, with their axes aligned. A rotated or supercell match (for example GaN on c-plane sapphire, √3×√3 R30°) needs the supercell search below. When |mismatch| is above the coherent-growth limit, coherent (fully strained) growth is not physical at that mismatch: the film is likely domain-matched or relaxed, and the strain numbers do not describe it. Try Search supercells for a rotated or multiple-cell match.
+
+### Plane spacing table
+
+The table uses the lattice above. Max hkl is 1 to 10. The 2θ column shows a dash when λ/2d is greater than 1, because that reflection is out of reach at the chosen wavelength.
+
+### Film stack assumptions
+
+The first row sits on the substrate. A blank c means c = a. Each layer matches the in-plane lattice of the one below as grown (cube-on-cube, scalar a); a layer thicker than its Matthews–Blakeslee h_c is shown fully relaxed, a simple limit. h_c uses 60° dislocations with b = a/√2 (FCC-type slip), so for perovskites read it as an order of magnitude. Elasticity is isotropic (ν). CTE is in 10⁻⁶/K; the thermal strain is the clamped film's on cooling to 300 K (a higher-CTE layer ends up tensile). The Reflectivity button opens a new Parratt model (substrate last, nm to Å): an SLD is computed only from a layer's formula and density (X-ray at λ); with either blank it is left unset and flagged there. Interface roughness is not planned here, so it starts at the reflectivity workshop's 3 Å and is marked to fit.
+
+### Stack reciprocal-space positions
+
+Q = 2π/d, as in the RSM workshop. A coherent layer shares the substrate's Qx; a relaxed one sits at its own. A dash means out of reach at this λ or not reachable in that geometry.
+
+### Non-cubic film phases
+
+For a non-cubic film phase, the listed a is its conventional cell's a, which may not be the in-plane repeat the film matches on (orthorhombic and rhombohedral perovskites, for example, match on a pseudocubic ≈ a/√2). The scalar mismatch assumes a cube-on-cube match; check the epitaxial relationship before trusting it.
+
+### Bauer growth-mode criterion
+
+Enter all energies in one unit (for example J/m²); nothing is looked up. Δ = γ_film + γ_int − γ_sub. The ± value is the combined uncertainty on Δ: points within it of a boundary are reported indeterminate. A strain term greater than 0 (a rise of Δ at large thickness) is needed for Stranski-Krastanov growth; a strain term of 0 never shows it.
+
+### History and Favorites
+
+Every calculator result is saved to History, and you can pin the ones you reuse to Favorites.
+
+## SQLite query
+
+### Connection limits
+
+The connection is read-only and accepts SELECT and CTE statements only. There is a 5-second hard timeout, and the path is confined to allowed roots. The database's contents are never modified (a WAL-mode database may gain -wal and -shm sidecar files, which SQLite needs even to read it).
+
+## Design of experiments
+
+### Effects in a fractional design
+
+In a fractional design an effect is the sum of its aliases.
+
+### Blocked designs
+
+The generators (and their products) are confounded with blocks and cannot be estimated. The worksheet gets a Block column, and Analyze design fits Block as a fixed effect.
+
+### Optimal designs
+
+An optimal design picks the runs that maximize det(X'X) for the model, from random starts with a fixed seed (also used to shuffle the run order), and reports the D-efficiency. Give a factor a comma-separated list of levels (for example air, N2, Ar) to make it categorical.
+
+### Center points and run order
+
+Response-surface designs start with the published number of center points (NIST e-Handbook Table 3.28) and two-level designs with none. The run order is randomized, with the seed recorded so a design can be regenerated.
+
+## Figure builder
+
+### Axis overrides
+
+An axis with its own line, tick or opposite-side look (axis popup, Line & ticks) keeps it over the tick direction, tick length and spines set in this panel.
+
+### Apply, Cancel and Close
+
+When editing a saved figure, Apply updates it (or creates and saves a new editable figure for a detached draft). Cancel closes the preview and, after you confirm, discards unpublished changes; Close closes the preview when there is nothing to discard.
+
+### Grouped reference lines
+
+A grouped stick pattern is edited in the live plot Inspector, not in this panel.
+
+## Multi-panel export
+
+### Saving a page
+
+Export works now. To save this page, first save its unsaved plots as editable figures (the title-bar Save button; hover for which). A page that was never saved is kept in the project file as a draft while this window is open; closing the window asks first, then discards it.
+
+### Filling the page
+
+Click sources in order to fill the page. Library › Panel: side by side only arranges windows on screen; this dialog builds the labelled (a)/(b) export page.
+
+## Fit model
+
+### Leverage plots
+
+A leverage plot shows one effect of the model. The solid line is the fitted effect and the dashed line is no effect. The tighter the points hug the solid line rather than the dashed one, the stronger the effect. The caption gives the effect's Prob > F.
+
+## Fit Y by X
+
+### Sub-test not run: small group
+
+A sub-test such as Tukey HSD or Levene does not run when a group has fewer observations than it needs. Every group needs at least the stated number of observations, and one group has fewer (see n in the group table). Exclude or merge that level to run the test.
+
+## Graph browser
+
+### Stepping columns and sheets
+
+Alt+Up and Alt+Down step the plotted column; Alt+Shift steps the sheet. The first step makes the graph a live graph.
+
+### Scrolling the zoomed window
+
+The scroller moves the zoomed window across the data, in the axis' own coordinates: a log axis moves in decades, a reciprocal axis in 1/x, and a probability axis in quantiles. One drag is one Back-view step.
+
+### Picking points
+
+A click picks the nearest point of any plotted curve, and the list names the curve each point came from. Values come from the source rows, with the source row recorded. Masked points cannot be picked.
+
+## Ellipse fit
+
+### Geometric and algebraic fits
+
+The geometric fit minimises the distance from each point to the curve and gives standard errors. The algebraic fit is the quick starting estimate and is biased on short arcs.
+
+### Short arcs and convergence
+
+If the refinement stops before converging, treat the result with care. When the points cover only part of the ellipse, a short arc fits many ellipses almost equally well, so trust the standard errors, not just the fitted values.
+
+## Import wizard
+
+### Repeated metadata keys
+
+When the file preamble repeats a metadata key, the last value in the file is used.
+
+## Reorder levels
+
+### Display order
+
+Move levels up or down to set the display order used everywhere this column is grouped, faceted, or axis-labeled. The underlying codes never change. For a categorical channel, double-click a name to rename it.
+
+## Map analysis
+
+### Peak finding
+
+The tool finds the brightest local maxima, then fits each with a 2-D peak model. Volume is the model's integral above its background. The threshold is a fraction of the smoothed map's range. An unreadable peak stays in the table, marked failed.
+
+### Worksheets without a map grid
+
+A worksheet of plain X, Y, Z columns has no map grid. Open map in window can draw it, but a map analysis needs a gridded map. Grid it first with Map gridding, then select the new map.
+
+## Map gridding
+
+### Kriging
+
+Ordinary kriging uses the 32 nearest points, and the model is fitted to the empirical variogram. The surface passes through every data point (variance 0 there).
+
+### Shepard options
+
+The radius is a fraction of the data extent; leave it empty to adapt to the local point spacing. With quadratic nodal functions off, the result is the classic modified Shepard value blend.
+
+### Renka-Cline
+
+Renka-Cline is a C1 cubic over a Delaunay triangulation (the Clough-Tocher interpolant). It is not the same as natural neighbour.
+
+### Blank cells and refused input
+
+Cells outside the convex hull of the points stay blank unless you fill them. Fewer than three points, or points on one line, are refused. A log-spaced map is not uniform, so crop and FFT map operations will refuse it.
+
+### Map formula
+
+In a map formula, x and y are each cell's coordinates and z is its value. Operators: + - * / // % ^ **. Constants: pi, e, nan. Functions: sin, cos, exp, log, log10, sqrt, abs, atan2, hypot, min, max. Comparisons, conditionals and column names are refused. The result is a new map; the original is untouched.
+
+### Sampling maps at a location
+
+Bilinear interpolation is used between the four surrounding cells, in the order listed. A location outside a map, or next to a blank cell, gives a blank value for that map, never a guess.
+
+## Map operations
+
+### FFT
+
+The FFT gives a centered spectrum on frequency axes in cycles per axis unit (1/nm for nm axes). It needs evenly spaced axes and no blank cells. Phase is measured from the first cell.
+
+### FFT filter
+
+Radial cutoffs are in reciprocal axis units (the 2-D FFT axes). Edge softness is a Gaussian transition width in the same units; 0 is a hard edge. The map is treated as periodic, so edges can ring. X and Y units must match.
+
+### Image filters
+
+Filter sizes are in pixels (scipy.ndimage). Blank cells are refused. Sobel and Laplacian results are per pixel and unnormalized.
+
+### Wavelet denoise and smooth
+
+Denoise shrinks every detail band (horizontal, vertical, diagonal) of every level, never the approximation. The automatic threshold is sigma x sqrt(2 ln N), with sigma = median |finest diagonal band| / 0.6745 and N the number of cells; a typed threshold is in the map's value unit, and 0 changes nothing. Smooth zeroes the chosen detail levels (1 is the finest). Wavelets need PyWavelets (pip install quantized-lab[wavelets]) and no blank cells.
+
+### Plane subtraction
+
+A least-squares plane is fitted over the finite cells and subtracted. The fitted tilt is recorded on the result.
+
+### Map arithmetic grids
+
+Without interpolation the two maps must be on the same grid; otherwise nothing is created. Cells of A outside B come out blank.
+
+## Map stack fit
+
+### Choosing the stack
+
+A stack needs at least 3 maps on the same grid, for example a series at different temperatures, times or fields. Load them, then open this tool again. Tick the maps of the stack, one per value of the variable.
+
+### Equation and start values
+
+In the equation, x is the variable of each map and every other name is a fitted parameter. The equation is parsed safely and never executed. Leave Start blank to start each pixel from its own auto-guess; blank bounds use the model's own.
+
+### Error and weight maps
+
+Pick, for each ticked map, the map holding its errors or weights (on the same grid). A map named like the layer plus _err, _sigma or d is picked for you when it is the only one; change any pick. A pixel whose error is missing, zero or negative fails and is counted.
+
+## Math extras
+
+### Polygon area
+
+The curve is joined from its last point back to its first by a straight edge. The area is the polygon through the points in order.
+
+### Resampling along a path
+
+The curve is a path in the (X, Y) plane, so X may double back. Points are equal steps of arc length from the first point to the last.
+
+### Smoothing spline
+
+Smoothing 0 passes through every point; above 0 it is the largest allowed sum of squared residuals. Repeated X values are averaged.
+
+### Scattered points to a map
+
+Every row with numbers in all of the chosen columns is one point. The worksheet is recorded as a source of the result. Duplicate points are averaged. Linear leaves points outside the data blank; thin-plate spline extrapolates smoothly (up to 5,000 points).
+
+### Map cross-correlation
+
+Subtracting each map's mean is on by default; off matches Origin's corr2 (plain correlation over the whole-map norms). Blank cells are left out, never an error, and offsets overlapping fewer cells than the smallest overlap are blank in the result. Both maps need the same cell size. The result is a new map of the correlation against the offset, with the peak and its offset in the card.
+
+### Root in a bracket
+
+The expression language is the same as the custom fit: x is the unknown and any other name needs a value above. Every root in the bracket is listed; a jump across a pole is not a root.
+
+### Minimum over a box
+
+Every name in the expression, x included, is a variable and needs bounds. Several starting points are tried from a fixed seed, so a rerun gives the same answer.
+
+### System of equations
+
+Write one equation per line, as lhs = rhs (or an expression meaning = 0). There must be as many equations as unknown names, and each unknown needs a starting value. The tool reports the residual norm and says when it did not converge. Another start can reach another solution.
+
+### Constrained minimisation
+
+A constraint is lhs <= rhs, lhs >= rhs or lhs = rhs. A name with bounds and no starting value starts mid-bounds. The result lists which constraints are active (binding) at the solution.
+
+## Multivariate
+
+### Dendrogram
+
+Leaves are the variables; links inside a group are coloured, links above the dashed cut are grey. A correlation does not depend on scaling.
+
+### Spectra on one X grid
+
+Each selected column is one spectrum on this worksheet's X grid, so the grids match by construction. The server refuses spectra on different grids unless resampling is requested explicitly.
+
+### PLS component count
+
+The bold row is the component count with the smallest cross-validated PRESS. Q² = 1 − PRESS/SST.
+
+### LDA summary
+
+The summary lists the number of classes, the number of variables and the number of rows, then the resubstitution accuracy (the accuracy on the same rows the model was trained on), the cross-validated accuracy when cross-validation was requested, and the class priors used.
+
+## Named ranges
+
+### Using a named range
+
+Select cells in a worksheet and type a name in the Name box. Then use the name in a formula, for example mean(rng("Name")), or plot or analyze it from this manager.
+
+## Pipeline studio
+
+### Transform steps
+
+A transform step derives a new dataset from the current one, and later steps continue on it. A second input is the recorded dataset, matched by id: the step fails if that dataset is no longer in this workspace.
+
+## Quick convert
+
+### Output file names
+
+The output keeps the input's full name plus the new extension (for example data.dat gives data.dat.csv), so an input and a same-named file of another type never share an output. This naming is provisional and awaits the owner's confirmation.
+
+## Quick Figure Builder
+
+### Column roles
+
+Drag columns into X, Y, Group by, Point labels or Ignore, or use each column’s role menu. Error roles always name their target.
+
+### Per-series X
+
+Each series plots against its own X in acquisition order. An X error column pairs with the shared X, or with the one series it belongs to.
+
+## Relink sources
+
+### Sources claimed twice
+
+A source that would relink onto a file another dataset also claims is excluded from Relink until you choose which dataset keeps each file. The other datasets stay as recorded.
+
+### Sources changed since import
+
+A source whose content changed since import is excluded from Relink. Import it as a new version instead; the original is left untouched.
+
+### Sources not checksum-verified
+
+A source that could not be checksum-verified this session is excluded from Relink. Use "Use anyway" on a row to include it, or reopen with content-read consent granted.
+
+### Typed new folder
+
+When the new folder was typed rather than chosen with Browse…, the matches shown are unverified: they compare size and date only, with no content check. Use Browse… and Preview again to verify content.
+
+## Spectroscopy extras
+
+### Self-deconvolution
+
+Fourier self-deconvolution needs an evenly spaced X and no blanks. Narrower lines keep their position and area; apodization limits the noise gain.
+
+### 2-D correlation
+
+Each ticked column is one spectrum, in perturbation order (left to right). The spectra are mean-centred (dynamic spectra), and equally spaced perturbation is assumed. The result is a pair of maps (synchronous and asynchronous); "Add as worksheet" writes both as map datasets, which you plot with the map plot. In Φ·Ψ terms, the same sign means the change at X1 comes before X2 (Noda's rule).
+
+## Time series
+
+### Stationarity tests
+
+ADF: the null hypothesis is a unit root. KPSS: the null hypothesis is stationarity. A p-value beyond the printed table range is shown as a bound.
+
+### Seasonal decomposition
+
+Seasonal strength is the share of the detrended variation that the cycle explains. The first and last half-period of trend values are undefined because the trend is a centered average; they are not extrapolated.
+
+## Signal processing
+
+### Two-input operations
+
+Correlation and other two-input operations use the finite rows in the shared X range of both worksheets. A worksheet with a row window reads its analysis view (excluded and filtered rows left out); the other follows the Use excluded/filtered rows choice. Both sources remain linked for recalculation.
+
+### IIR filter cutoffs
+
+Cutoffs must lie below the Nyquist frequency. For Chebyshev II and elliptic filters the cutoffs are the stop-band and pass-band edges respectively. Zero-phase filtering is non-causal and uses future samples; causal filtering delays the signal (see the phase plot).
+
+### Bound uncertainty
+
+The uncertainty bound to a signal is propagated through a linear operation with squared weights, assuming the input points are independent. The result is the diagonal only: neighbouring output points are correlated, so a further smoothing, derivative or integral of this output cannot reuse it. Drop the uncertainty for the output to continue when it cannot be propagated.
+
+### Unwrap, envelope, coherence, decimate, zoom FFT
+
+Unwrap removes jumps of 2π (or 360°) between neighbouring rows, in row order; blank rows stay blank. Envelope draws a curve through the local maxima and minima and needs an increasing X; raise the minimum distance to skip noise ripples. Coherence is the magnitude-squared coherence by Welch averaging, from 0 to 1 against frequency; it needs exactly two signal columns and a uniform X, and many segments are needed for a trustworthy value near 0. Anti-aliased decimation low-passes below the new Nyquist rate and then keeps every Nth row, so fast content cannot alias; it differs from Keep every Nth row, which does not filter. Zoom FFT is an amplitude spectrum sampled finely on a band (chirp-z): it shows peaks a plain FFT samples too coarsely, but the resolution is still set by the record length.
+
+### Inverse FFT
+
+Run Spectrum · FFT with Output = Magnitude + phase and Window = none, optionally edit the Magnitude column (zero a band, notch a line), then invert it. Spectra from other sources are refused: the scale and length come from the FFT's own record.
+
+### Wavelet operations
+
+Continuous wavelet transform: pick one signal column; it needs an increasing, uniform X. The scalogram is a map dataset; blank limits mean automatic. Broad real wavelets (Mexican hat, Gaussian) smear the ridge; Morlet is the accurate one. Coefficients are L2-normalised (each scale is divided by √scale, scales in samples), as PyWavelets and OriginPro do. Discrete decomposition: one column per level, the approximation cA and the details cD, coarse to fine; shorter levels are padded blank and the sheet records how to rebuild the signal. It needs a uniform X and no blank values. Reconstruct: rebuilds the signal from the ticked components only (the rest are set to zero); all ticked gives the input back. Smooth: tick the detail levels to remove (D1 is the finest); the approximation and the other levels are kept. Or fill the cutoff (OriginPro's wtsmooth): that share of the detail coefficients is zeroed, finest level first and from the last index back, and the ticks are ignored; pair it with the origin-periodic edge extension to match Origin. Denoise: the noise σ = median |finest detail| / 0.6745, and the estimated σ and thresholds are listed under the preview. The percent rule is OriginPro's custom threshold: one hard threshold for every level, no noise estimate. The sqtwolog rule is OriginPro's too: one hard threshold, sqrt(2 log10 M) for M detail coefficients, that does not depend on the data; it needs the origin-periodic edge extension, as Origin's own transform uses.
+
+### Spectral analysis and spectrogram
+
+Resampling is never automatic. For correlation, different worksheet grids need the explicit opt-in and the coarser spacing is used over their overlap. Closed or repeated sweeps must be split before spectral analysis. Frequency is in cycles per X unit, and the X axis must be evenly spaced unless resampling is on. The spectrogram reads the included rows in their original order, never overwrites the source, and Add creates a map worksheet you can open in the Map tab.
+
+## Technique workspace
+
+### Where the workflow comes from
+
+The workflow follows the technique recorded when the worksheet was imported. A worksheet with no recorded technique shows general-purpose tools instead of a guess. Every action stays optional and editable, and Browse analysis tools lists everything else.

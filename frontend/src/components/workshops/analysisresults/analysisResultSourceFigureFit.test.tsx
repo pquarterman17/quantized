@@ -44,7 +44,7 @@ function openResult(dataset: Dataset): void {
 describe("Build source figure keeps the fit", () => {
   it("says so, and the figure created from the builder carries the regenerated curve", async () => {
     openResult(fitted);
-    expect(screen.getByText(/the saved figure keeps the fitted curve/)).toBeInTheDocument();
+    expect(screen.getByText(/Build source figure starts a draft that keeps it/)).toBeInTheDocument();
     expect(screen.queryByText(/do not yet store fit overlays/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Build source figure" }));
     await waitFor(() => expect(useApp.getState().quickFigureBuilderDatasetId).toBe("source"));

@@ -5,6 +5,7 @@
 import { Button } from "../../primitives";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { fmtNum as fmt } from "../../../lib/format";
+import { smearingSentence } from "../../../lib/fitResolution";
 import FitConvergenceWarning from "./FitConvergenceWarning";
 import FitPeakRangeNote from "./FitPeakRangeNote";
 import { globalFitTable } from "../../../lib/fitTableLayer";
@@ -22,6 +23,10 @@ export default function GlobalFitResults({ s }: { s: GlobalFitState }) {
       {s.stale && <OutOfDateNote block>the series, shared parameters, start / bound table, weighting or data changed after this fit. Fit again to plot, report or export it.</OutOfDateNote>}
       <FitConvergenceWarning result={{ exitFlag: fit.exitFlag, warnings: fit.warnings }} />
       <FitPeakRangeNote result={fit} />
+      {fit.smearing?.map((how, i) => {
+        const line = smearingSentence(how, fit.smearedBy?.[i]);
+        return line ? <div key={i} className="qzk-ds-meta" role="status" style={{ marginTop: 4 }}>{`${members[i]?.label ?? `Series ${i + 1}`}: ${line}`}</div> : null;
+      })}
       <div style={{ maxHeight: 220, overflowY: "auto", marginTop: 6 }}>
         <table className="qz-table" aria-label="Global fit parameters">
           <thead>

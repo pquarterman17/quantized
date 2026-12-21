@@ -191,6 +191,8 @@ def _step_problem(step: Mapping[str, Any]) -> str | None:
             return "the fit model was not recorded"
         if isinstance(p.get("rowIds"), list):
             return "it fitted an explicit row selection"
+        if p.get("smearing"):
+            return "a smeared small-angle fit has no headless equivalent yet"
         if p.get("weight") and not (
             isinstance(p["weight"], Mapping) and p["weight"].get("mode") == "none"
         ):

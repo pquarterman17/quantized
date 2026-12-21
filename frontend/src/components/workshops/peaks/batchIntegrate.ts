@@ -27,6 +27,7 @@ import type { IntegrateBatchRequest, IntegrateBatchResponse } from "../../../lib
 import { parseQuantity } from "../../../lib/metadataCleanup";
 import { metaValue, pathLabel, type MetaPath } from "../../../lib/metadataKeys";
 import type { InputX } from "../../../lib/resultInputsRecord";
+import { measuredCut } from "../../../lib/measuredCut";
 import { analysisData, excludedSet, filteredOutSet } from "../../../lib/rowstate";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { csvTextCell } from "../../../lib/csvCell";
@@ -71,12 +72,14 @@ export function seriesFor(ds: Dataset, ch: IntegrateChannels, matchBy: MatchBy =
   const { yi } = bound;
   const limited = wholeSheetRowsRefusal(ds.id, yi, ds.data.time.length); // the plot's own limited curve (lib/curveRows.ts)
   if (limited) throw new Error(limited);
-  let x = data.time;
+  const measured = measuredCut(ds, data, [bound.xi, yi]); // a SIMS element: its own measured rows only
+  const read = measured.data;
+  let x = read.time;
   if (bound.xi !== null) {
     const xi = bound.xi;
-    x = data.values.map((row) => row[xi]);
+    x = read.values.map((row) => row[xi]);
   }
-  const pairs = dropGapRows(x, data.values.map((row) => row[yi]));
+  const pairs = dropGapRows(x, read.values.map((row) => row[yi]));
   if (pairs.x.length === 0) throw new Error("no finite X/Y pairs");
   return { x: pairs.x, y: pairs.y, gaps: pairs.n - pairs.keep.length, notes: bound.notes };
 }

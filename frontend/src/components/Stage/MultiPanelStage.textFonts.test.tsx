@@ -13,7 +13,7 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FigureSpec } from "../../lib/api/figures";
 import { createFigureDocument } from "../../lib/figureDocument";
@@ -49,6 +49,37 @@ const { created, sizes, MockUPlot } = vi.hoisted(() => {
   return { created, sizes, MockUPlot };
 });
 vi.mock("uplot", () => ({ default: MockUPlot }));
+
+// A stage REBUILDS its panels when an on-demand plot part lands after the first build (useLazyPlotParts): the tool-dock plugin
+// chunk (lib/axisExtrasHook.ts `loadToolPlugins`, wanted by the default tool) is cold in the FIRST stage a worker draws, so that
+// stage makes 2 panels, then 2 more, whenever the import finishes, i.e. depending on machine load. Counting `created` against a
+// fixed 2 (`waitFor(length).toBe(2)`) flaked under load: a rebuild landing before the first poll left 4 for ever. So the suite
+// warms the chunk first (beforeAll: the app's steady state), asserts on the LIVE panels (the last generation) inside the wait, and
+// the gate lets one test hold the chunk back to force the late landing deterministically.
+const gate = vi.hoisted(() => {
+  let settled: Promise<void> = Promise.resolve();
+  let release = (): void => {};
+  const g = {
+    held: false,
+    waiting: 0, // loads parked at the gate
+    async pass(): Promise<void> {
+      if (!g.held) return;
+      g.waiting += 1;
+      await settled;
+    },
+    hold(): void { g.held = true; g.waiting = 0; settled = new Promise<void>((r) => { release = r; }); },
+    release(): void { g.held = false; release(); },
+  };
+  return g;
+});
+vi.mock("../../lib/axisExtrasHook", async (original) => {
+  const real = await original<typeof import("../../lib/axisExtrasHook")>();
+  return {
+    ...real,
+    toolPlugins: () => (gate.held ? null : real.toolPlugins()),
+    loadToolPlugins: async () => { await gate.pass(); return real.loadToolPlugins(); },
+  };
+});
 
 class MockResizeObserver {
   observe(): void {}
@@ -123,13 +154,16 @@ function panelTitleFont(opts: Made["opts"]): Drawn {
   const el = document.createElement("div");
   el.className = "u-title";
   root.appendChild(el);
-  for (const p of opts.plugins ?? []) p.hooks?.init?.({ root });
+  for (const p of opts.plugins ?? []) p.hooks?.init?.({ root, over: document.createElement("div") });
   return {
     size: el.style.fontSize ? (parseFloat(el.style.fontSize) * 3) / 4 : null,
     bold: el.style.fontWeight === "700",
     italic: el.style.fontStyle === "italic",
   };
 }
+
+/** The panels the stage is showing now: its last generation (a rebuild creates all `n` together, in one effect). */
+const live = (n = 2): Made[] => created.slice(-n);
 
 function stage(c: Case): void {
   const view = viewOf(c);
@@ -155,12 +189,17 @@ function stage(c: Case): void {
   } as never);
 }
 
+beforeAll(async () => {
+  // the chunks a first stage would otherwise wait for are in, whatever the load on the machine
+  await Promise.all([(await import("../../lib/axisExtrasHook")).loadToolPlugins(), (await import("../../lib/richLabelsLoader")).richLabelsSettled]);
+});
 beforeEach(() => {
   created.length = 0;
   sizes.length = 0;
   vi.stubGlobal("ResizeObserver", MockResizeObserver);
 });
 afterEach(() => {
+  gate.release(); // never leave a held chunk to the next test
   vi.unstubAllGlobals();
   useApp.setState({
     plotWindows: [], focusedWindowId: null, composition: null, facetKey: null, legendFont: null, titleFont: null,
@@ -181,27 +220,48 @@ describe("legend and plot-title fonts on the facet grid and the x-break figure",
   it.each(FACETS)("screen: $name", async (c) => {
     stage(c);
     render(<MultiPanelStage />);
-    await waitFor(() => expect(created.length).toBe(2));
-    // Every panel's title (the facet level) carries the title font, as the export's panel titles do.
-    for (const made of created) expect(panelTitleFont(made.opts)).toEqual(c.drawn.title);
-    // A grid panel draws no legend on screen (uPlot's is off, PlotLegend is not mounted): the legend font is export-only here.
-    for (const made of created) expect((made.opts as { legend?: { show?: boolean } }).legend?.show).toBe(false);
+    await waitFor(() => {
+      expect(created.length).toBeGreaterThanOrEqual(2);
+      // Every panel's title (the facet level) carries the title font, as the export's panel titles do.
+      for (const made of live()) expect(panelTitleFont(made.opts)).toEqual(c.drawn.title);
+      // A grid panel draws no legend on screen (uPlot's is off, PlotLegend is not mounted): the legend font is export-only here.
+      for (const made of live()) expect((made.opts as { legend?: { show?: boolean } }).legend?.show).toBe(false);
+    });
+  });
+
+  it("forced: a stage built BEFORE the tool plugins land is rebuilt after, and the live panels carry the font", async () => {
+    const c = FACETS[0];
+    gate.hold();
+    stage(c);
+    render(<MultiPanelStage />);
+    await waitFor(() => expect(created.length).toBeGreaterThanOrEqual(2)); // built with the plugins pending
+    await waitFor(() => expect(gate.waiting).toBeGreaterThan(0)); // the load is parked at the gate
+    const before = created.length;
+    gate.release(); // the late landing, at the worst moment: after the first build, before any assertion
+    await waitFor(() => expect(created.length).toBeGreaterThanOrEqual(before + 2)); // the rebuild this file used to race against
+    // (the old `waitFor(() => expect(created.length).toBe(2))` can never pass now: more than 2 panels were made)
+    expect(created.length).toBeGreaterThan(2);
+    for (const made of live()) expect(panelTitleFont(made.opts)).toEqual(c.drawn.title);
   });
 
   it("a big title font takes its room from the panel's plot, never from the title band", async () => {
     const c = FACETS[0];
     stage(c);
     render(<MultiPanelStage />);
-    await waitFor(() => expect(created.length).toBe(2));
     const growth = titleBandPx(c.view.titleFont) - titleBandPx(undefined);
     expect(growth).toBeGreaterThan(0);
-    const withFont = created[0].opts.height;
+    await waitFor(() => expect(created.length).toBeGreaterThanOrEqual(2));
     cleanup();
     created.length = 0;
     stage({ ...c, view: { ...c.view, titleFont: undefined } });
     render(<MultiPanelStage />);
-    await waitFor(() => expect(created.length).toBe(2));
-    expect(withFont).toBe(created[0].opts.height - growth);
+    await waitFor(() => expect(created.length).toBeGreaterThanOrEqual(2));
+    const without = live()[0].opts.height;
+    cleanup();
+    created.length = 0;
+    stage(c);
+    render(<MultiPanelStage />);
+    await waitFor(() => expect(live()[0]?.opts.height).toBe(without - growth));
   });
 
   it.each(BROKEN)("screen: $name draws no title and no legend, so there is no font to style", async (c) => {

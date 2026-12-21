@@ -112,7 +112,7 @@ export default function SpectralControls({
       <Checkbox checked={settings.resample} onChange={(checked) => set("resample", checked)}>
         {operation === "correlation" ? "Align/resample X grids when needed" : "Resample an irregular monotonic X grid"}
       </Checkbox>
-      <p className="qz-signal-note">Resampling is never automatic. {operation === "correlation" ? "Different worksheet grids require this explicit opt-in; the coarser spacing is used over their overlap. " : ""}Closed or repeated sweeps must be split before spectral analysis.</p>
+      <p className="qz-signal-note">Resampling is never automatic; {operation === "correlation" ? "different worksheet grids need this opt-in (the coarser spacing is used over their overlap), and " : ""}closed or repeated sweeps must be split first.</p>
     </div>
   );
 }

@@ -75,7 +75,7 @@ export default function FitAnnotationSection({ fitId, input, stale, data, tableK
           {a.onGraph && <Button size="sm" variant="ghost" onClick={a.remove}>Remove from graph</Button>}
         </div>
         <div className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
-          A text box over the data's emptiest corner. Drag, resize or edit it like any annotation; it follows re-fits while this panel is open.
+          A text box over the data's emptiest corner; drag, resize or edit it, and it follows re-fits while this panel is open.
         </div>
       </div>
     </details>

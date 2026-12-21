@@ -5261,6 +5261,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sans/model-fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Model Fit
+         * @description A sphere, shell or cylinder model fitted to I(Q), smeared by ``dq`` or the slit.
+         */
+        post: operations["model_fit_api_sans_model_fit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sans/power-law": {
         parameters: {
             query?: never;
@@ -13336,6 +13356,19 @@ export interface components {
             model: string;
             /** P0 */
             p0?: number[] | null;
+            /** Resolution */
+            resolution?: number[] | null;
+            /**
+             * Resolution Kind
+             * @default pinhole
+             * @enum {string}
+             */
+            resolution_kind?: "pinhole" | "slit";
+            /**
+             * Resolution Name
+             * @default
+             */
+            resolution_name?: string;
             /**
              * Return Residuals
              * @default true
@@ -13451,6 +13484,12 @@ export interface components {
              * @enum {string}
              */
             baseline?: "auto" | "window" | "off";
+            /**
+             * Baseline Wave
+             * @default auto
+             * @enum {string}
+             */
+            baseline_wave?: "auto" | "off";
             /** Baseline Window */
             baseline_window?: [
                 number,
@@ -13497,7 +13536,7 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            model?: "none" | "hertz" | "sneddon";
+            model?: "none" | "hertz" | "dmt" | "sneddon";
             /** Poisson */
             poisson?: number | null;
             /** Sensitivity */
@@ -13601,6 +13640,12 @@ export interface components {
              * @enum {string}
              */
             baseline?: "auto" | "window" | "off";
+            /**
+             * Baseline Wave
+             * @default auto
+             * @enum {string}
+             */
+            baseline_wave?: "auto" | "off";
             /** Baseline Window */
             baseline_window?: [
                 number,
@@ -13634,7 +13679,7 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            model?: "none" | "hertz" | "sneddon";
+            model?: "none" | "hertz" | "dmt" | "sneddon";
             /** Poisson */
             poisson?: number | null;
             /** Sensitivity */
@@ -13881,6 +13926,19 @@ export interface components {
         GlobalSeries: {
             /** Dy */
             dy?: number[] | null;
+            /** Resolution */
+            resolution?: number[] | null;
+            /**
+             * Resolution Kind
+             * @default pinhole
+             * @enum {string}
+             */
+            resolution_kind?: "pinhole" | "slit";
+            /**
+             * Resolution Name
+             * @default
+             */
+            resolution_name?: string;
             /** X */
             x: number[];
             /** Y */
@@ -14027,6 +14085,8 @@ export interface components {
             auto?: boolean;
             /** Di */
             di?: number[] | null;
+            /** Dq */
+            dq?: number[] | null;
             /**
              * Form
              * @default sphere
@@ -16051,6 +16111,85 @@ export interface components {
             y?: number[] | null;
             /** Y Channel */
             y_channel?: number | null;
+        };
+        /** ModelFitRequest */
+        ModelFitRequest: {
+            /** Di */
+            di?: number[] | null;
+            /** Dq */
+            dq?: number[] | null;
+            /** Fixed */
+            fixed?: boolean[] | null;
+            /** I */
+            i: number[];
+            /**
+             * I Unit
+             * @default
+             */
+            i_unit?: string;
+            /** Lower */
+            lower?: (number | null)[] | null;
+            /** Model */
+            model: string;
+            /** P0 */
+            p0?: (number | null)[] | null;
+            /** Q */
+            q: number[];
+            /** Q Max */
+            q_max?: number | null;
+            /** Q Min */
+            q_min?: number | null;
+            /**
+             * Q Unit
+             * @default 1/A
+             * @enum {string}
+             */
+            q_unit?: "1/A" | "1/nm";
+            /** Slit Length */
+            slit_length?: number | null;
+            /** Upper */
+            upper?: (number | null)[] | null;
+        };
+        /** ModelFitResult */
+        ModelFitResult: {
+            /** Chi2 Red */
+            chi2_red: number | null;
+            /** Curve */
+            curve: number[];
+            /** Curve Unsmeared */
+            curve_unsmeared: number[];
+            /**
+             * Describes Data
+             * @default true
+             */
+            describes_data?: boolean;
+            /** Errors */
+            errors: (number | null)[];
+            /** Fixed */
+            fixed: boolean[];
+            /** Model */
+            model: string;
+            /** N Points */
+            n_points: number;
+            /** Param Names */
+            param_names: string[];
+            /** Params */
+            params: number[];
+            /** R2 */
+            r2: number | null;
+            /** Residuals */
+            residuals: number[];
+            /**
+             * Smearing
+             * @enum {string}
+             */
+            smearing: "none" | "pinhole" | "slit";
+            /** Used Indices */
+            used_indices: number[];
+            /** Warnings */
+            warnings: string[];
+            /** Weighted */
+            weighted: boolean;
         };
         /** MomentConvertRequest */
         MomentConvertRequest: {
@@ -18291,6 +18430,8 @@ export interface components {
             background?: number | null;
             /** Di */
             di?: number[] | null;
+            /** Dq */
+            dq?: number[] | null;
             /**
              * Fit Background
              * @default true
@@ -18338,6 +18479,11 @@ export interface components {
             curve: number[];
             /** Decades */
             decades: number;
+            /**
+             * Describes Data
+             * @default true
+             */
+            describes_data?: boolean;
             /** Exponent */
             exponent: number;
             /** Exponent Err */
@@ -18352,6 +18498,12 @@ export interface components {
             q_last: number;
             /** Reading */
             reading: string;
+            /**
+             * Smearing
+             * @default none
+             * @enum {string}
+             */
+            smearing?: "none" | "pinhole" | "slit";
             /** Used Indices */
             used_indices: number[];
             /** Warnings */
@@ -22390,6 +22542,8 @@ export interface components {
         TransformRequest: {
             /** Di */
             di?: number[] | null;
+            /** Dq */
+            dq?: number[] | null;
             /** I */
             i: number[];
             /** I0 */
@@ -31769,6 +31923,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuinierResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    model_fit_api_sans_model_fit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelFitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelFitResult"];
                 };
             };
             /** @description Validation Error */
