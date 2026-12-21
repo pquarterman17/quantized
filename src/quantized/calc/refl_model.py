@@ -32,6 +32,8 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.refl_expr import Expr, ExprError, compile_expr, topological_order
+
 __all__ = [
     "FWHM_TO_SIGMA",
     "LAYER_FIELDS",
@@ -53,6 +55,11 @@ _LAYER_NAME = re.compile(r"^L(0|[1-9][0-9]*)\.([a-z]+)$", re.ASCII)
 _NON_NEGATIVE = ("thickness", "roughness")
 # A graded layer's knot (calc.refl_graded): "L2.knot0.sld", "L2.knot0.isld".
 _KNOT_NAME = re.compile(r"^L(0|[1-9][0-9]*)\.knot(0|[1-9][0-9]*)\.(sld|isld)$", re.ASCII)
+
+
+def has_expr(spec: dict[str, Any]) -> bool:
+    """True for a derived parameter (an expression, ``calc.refl_expr``)."""
+    return spec.get("expr") not in (None, "")
 
 
 def layer_param_name(layer: int, field: str) -> str:
@@ -97,11 +104,14 @@ class ReflParams:
             if t == n:
                 raise ValueError(f"parameter {n} is tied to itself")
         self.root = [self._resolve(i) for i in range(len(specs))]
+        self.expr: list[str | None] = [
+            (str(sp["expr"]) if has_expr(sp) else None) for sp in specs]
+        self._derived = self._compile_derived(specs)
         self.free: list[int] = []
         lo_l: list[float] = []
         hi_l: list[float] = []
         for i, s in enumerate(specs):
-            if not bool(s.get("vary", False)) or self.tie[i] is not None:
+            if not bool(s.get("vary", False)) or self.tie[i] is not None or self.expr[i]:
                 continue
             lo_raw, hi_raw = s.get("min"), s.get("max")
             lo = -math.inf if lo_raw is None else float(lo_raw)
@@ -115,6 +125,52 @@ class ReflParams:
             hi_l.append(hi)
         self.lo = np.array(lo_l, dtype=float)
         self.span = np.array(hi_l, dtype=float) - self.lo
+        if self._derived:  # the start values of derived parameters are what they evaluate to
+            v = self.values.copy()
+            if self.free:
+                v[self.free] = self.values[self.free]
+            self._eval_derived(v)
+            for i, _tree, _row in self._derived:
+                lf = layer_field(self.names[i])
+                if lf and lf[1] in _NON_NEGATIVE and v[i] < 0:
+                    raise ValueError(f"parameter {self.names[i]} starts at {v[i]:g}, but a "
+                                     f"{lf[1]} cannot be negative")
+            self.values = v
+
+    def _compile_derived(
+        self, specs: list[dict[str, Any]]
+    ) -> list[tuple[int, Expr, list[tuple[str, int]]]]:
+        """Derived parameters in evaluation order: (index, expression, [(name, index)])."""
+        trees: dict[int, Expr] = {}
+        for i, text in enumerate(self.expr):
+            if text is None:
+                continue
+            n = self.names[i]
+            if self.tie[i] is not None:
+                raise ValueError(f"parameter {n} has both an expression and a tie; use one")
+            if bool(specs[i].get("vary", False)):
+                raise ValueError(f"parameter {n} is derived from an expression, so it cannot "
+                                 "also vary")
+            try:
+                trees[i] = compile_expr(text)
+            except ExprError as exc:
+                raise ValueError(f"parameter {n}: {exc}") from exc
+        deps: dict[int, list[tuple[str, int]]] = {}
+        for i, tree in trees.items():
+            row = []
+            for name in sorted(tree.names):
+                if name not in self.index:
+                    raise ValueError(f"parameter {self.names[i]}: the expression uses {name}, "
+                                     "which is not a parameter of the model")
+                row.append((name, self.root[self.index[name]]))
+            deps[i] = row
+        try:
+            order = topological_order({self.names[i]: [self.names[j] for _, j in row]
+                                       for i, row in deps.items()})
+        except ExprError as exc:
+            raise ValueError(f"derived parameters refer to each other in a loop "
+                             f"({str(exc).split(': ')[-1]})") from exc
+        return [(self.index[n], trees[self.index[n]], deps[self.index[n]]) for n in order]
 
     def _resolve(self, i: int) -> int:
         seen = {i}
@@ -135,7 +191,15 @@ class ReflParams:
         v = self.values.copy()
         if self.free:
             v[self.free] = self.lo + x * self.span
+        self._eval_derived(v)
         return np.asarray(v[self.root], dtype=float)
+
+    def _eval_derived(self, v: NDArray[np.float64]) -> None:
+        for i, tree, row in self._derived:
+            try:
+                v[i] = tree.evaluate({n: float(v[j]) for n, j in row})
+            except ExprError as exc:
+                raise ValueError(f"parameter {self.names[i]} = {tree.text}: {exc}") from exc
 
     def get(self, v: NDArray[np.float64], name: str, default: float) -> float:
         i = self.index.get(name)
@@ -195,7 +259,7 @@ def validate_model(
     polarised = any(c.get("spin") in ("+", "-") for c in channels)
     for s in specs:
         name = str(s["name"])
-        varies = bool(s.get("vary")) and s.get("tie") in (None, "")
+        varies = bool(s.get("vary")) and s.get("tie") in (None, "") and not has_expr(s)
         lf = layer_field(name)
         if name in meaningless and varies:
             raise ValueError(f"{name} has no effect on the model and cannot be fitted")
@@ -205,7 +269,8 @@ def validate_model(
             raise ValueError(f"{name} cannot be fitted without a polarised (+/-) channel")
         if lf and lf[1] in _NON_NEGATIVE:
             lo = s.get("min")
-            if float(s["value"]) < 0 or (varies and lo is not None and float(lo) < 0):
+            if (float(s["value"]) < 0 and not has_expr(s)) or (
+                    varies and lo is not None and float(lo) < 0):
                 raise ValueError(f"{name} must be non-negative (value and min)")
     return n
 
@@ -254,6 +319,7 @@ class ReflChannel:
         if spin not in spin_map:
             raise ValueError(f"channel {index}: spin must be null, '+' or '-'")
         self.spin: int = spin_map[spin]
+        self.sample = str(spec.get("stack") or "S1")  # calc.refl_sets
         self.scale_name = str(spec.get("scale", "scale"))
         self.background_name = str(spec.get("background", "background"))
         self.label = str(spec.get("label") or f"channel {index}")

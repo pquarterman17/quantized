@@ -69,7 +69,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.dream_seed import DreamCancelled, seed_reproducible, seeded_dream
-from quantized.calc.refl_dream_bands import PERCENTILES, posterior_bands
+from quantized.calc.refl_dream_bands import PERCENTILES, derived_posteriors, posterior_bands
 from quantized.calc.refl_fit import channel_model, channel_residuals
 from quantized.calc.refl_graded import ReflStack, model_stack
 from quantized.calc.refl_model import ReflChannel, ReflParams
@@ -424,6 +424,8 @@ def sample_reflectivity(
                         "the parameter) for: " + ", ".join(edge))
     out_params = [{"name": n, "tie": params.tie[i], **stats[params.root[i]]}
                   for i, n in enumerate(params.names) if params.root[i] in stats]
+    out_params += derived_posteriors(params, kept.reshape(-1, n_free),
+                                     np.asarray(best_x, dtype=float))
 
     with np.errstate(invalid="ignore", divide="ignore"):
         corr = np.corrcoef(draws.T) if draws.shape[0] > 1 else np.full((n_free, n_free), np.nan)

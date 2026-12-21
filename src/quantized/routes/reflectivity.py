@@ -24,10 +24,11 @@ from quantized.calc._bounded_lsq import FitAborted
 from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.fit_bumps import bumps_available
 from quantized.calc.refl_dream import plan_sampling, sample_reflectivity
-from quantized.calc.refl_fit import fit_reflectivity
+from quantized.calc.refl_fit import check_model, fit_reflectivity
 from quantized.calc.refl_graded import default_slices
 from quantized.calc.refl_model import layer_field
 from quantized.calc.refl_multistart import multistart_reflectivity
+from quantized.calc.refl_sets import PRIMARY, sample_name
 from quantized.calc.refl_strategy import DE_BUDGET_S, fringe_seed_fit, global_search_fit
 from quantized.calc.reflectivity import SMEAR_SAMPLES, parratt_refl
 from quantized.calc.sld import refl_sld_presets, sld_profile
@@ -39,7 +40,6 @@ from quantized.routes.reflectivity_models import (
     ReflDreamRequest,
     ReflFitRequest,
     ReflFitResponse,
-    refuse_unimplemented,
 )
 
 router = APIRouter(prefix="/api/reflectivity", tags=["reflectivity"])
@@ -129,8 +129,15 @@ MULTISTART_DEADLINE_S = 120.0  # screening + all starts; starts not begun by the
 _SMEAR_SAMPLES = SMEAR_SAMPLES
 
 
-def _eval_units(req: ReflFitRequest | ReflDreamRequest) -> int:
+def _rows(req: ReflFitRequest | ReflDreamRequest, sample: str) -> int:
+    """Engine rows of one sample's stack, from the layer indices its parameters name."""
+    # Every sample has the first sample's layer rows (calc.refl_sets); a cell of its own that
+    # names a further row is charged here and refused when the model is checked.
     idx = [lf[0] for p in req.parameters if (lf := layer_field(p.name))]
+    prefix = f"{sample}."
+    if sample != PRIMARY:
+        idx += [lf[0] for p in req.parameters
+                if p.name.startswith(prefix) and (lf := layer_field(p.name[len(prefix):]))]
     idx += [g.layer for g in req.graded]
     # A second stack (calc.refl_mixture) costs its own rows on every evaluation.
     second = [lf[0] for p in req.parameters
@@ -142,11 +149,15 @@ def _eval_units(req: ReflFitRequest | ReflDreamRequest) -> int:
         (g.slices or default_slices(values.get(f"L{g.layer}.thickness", 0.0))) - 1
         for g in req.graded
     )
-    layers += mixed
+    return layers + mixed
+
+
+def _eval_units(req: ReflFitRequest | ReflDreamRequest) -> int:
+    rows = {s: _rows(req, s) for s in {sample_name(c.stack) for c in req.channels}}
     units = 0
     for ch in req.channels:
         smeared = ch.dq is not None or (ch.resolution or 0.0) > 0
-        units += len(ch.q) * layers * (_SMEAR_SAMPLES if smeared else 1)
+        units += len(ch.q) * rows[sample_name(ch.stack)] * (_SMEAR_SAMPLES if smeared else 1)
     return units
 
 
@@ -175,7 +186,6 @@ def _fit_kwargs(req: ReflFitRequest) -> dict[str, Any]:
 @router.post("/fit", response_model=ReflFitResponse, response_model_exclude_unset=True)
 def fit_route(req: ReflFitRequest) -> dict[str, Any]:
     """Fit the layer model to one or more measured reflectivity curves."""
-    refuse_unimplemented(req)
     _check_units(req, "fit")
     if req.starts > 1 or req.seed_from_fringes or req.global_search:
         raise HTTPException(status_code=422,
@@ -204,7 +214,6 @@ def fit_job_route(req: ReflFitRequest) -> dict[str, Any]:
     would refuse for size is a 422 here too; one the optimiser refuses
     (too few points, ...) ends the job as an error with ``/fit``'s message.
     """
-    refuse_unimplemented(req)
     _check_units(req, "fit")
     if req.seed_from_fringes + req.global_search + (req.starts > 1) > 1:
         raise HTTPException(status_code=422,
@@ -213,7 +222,10 @@ def fit_job_route(req: ReflFitRequest) -> dict[str, Any]:
     params = [p.model_dump() for p in req.parameters]
     chans = [c.model_dump() for c in req.channels]
     kwargs = _fit_kwargs(req)
-    per_iteration = 1 + sum(1 for p in req.parameters if p.vary and not p.tie)
+    # A model the fit would refuse (a bad expression, a loop, a sample without data) is a 422
+    # here, not a job that ends in an error.
+    call_calc(check_model, params, chans, kwargs["graded"])
+    per_iteration = 1 + sum(1 for p in req.parameters if p.vary and not p.tie and not p.expr)
 
     def run_job(progress: ProgressFn, abort_check: AbortFn) -> Any:
         def on_evaluation(n: int) -> None:  # raises JobCancelled after a cancel
@@ -292,7 +304,6 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
     queued. ``plan`` carries the sizes, including the band draws after the
     clamp.
     """
-    refuse_unimplemented(req)
     _check_units(req, "run")
     if not bumps_available():
         raise HTTPException(

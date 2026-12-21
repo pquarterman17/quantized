@@ -63,6 +63,8 @@ def _channel_arrays(channels: list[dict[str, Any]]) -> tuple[np.ndarray, np.ndar
     """Q and R of the longest channel inside its Q window, R > 0, sorted by Q."""
     best: tuple[np.ndarray, np.ndarray] | None = None
     for c in channels:
+        if c.get("stack"):  # the fringe seed reads the first sample only (calc.refl_sets)
+            continue
         q = np.asarray(c["q"], dtype=float)
         r = np.asarray(c["r"], dtype=float)
         m = np.isfinite(q) & np.isfinite(r) & (q > 0) & (r > 0)
@@ -132,11 +134,13 @@ def fringe_seed_fit(
     n_fits = 1
     info: dict[str, Any] = {"method": "fringe seed", "seeded_from_fringes": False, "fits": 1}
     layers, total = _thickness_layers(parameters)
-    free = [p for p in layers if p.get("vary") and not p.get("tie")]
+    free = [p for p in layers if p.get("vary") and not p.get("tie") and not p.get("expr")]
     arrays = _channel_arrays(channels)
     why = ""
     if fit_kwargs.get("graded"):
         why = "graded layers are present; their thickness is not seeded"
+    elif any(p.get("expr") for p in layers):
+        why = "a layer thickness is derived from an expression; the stack is not re-seeded"
     elif not free:
         why = "no interior layer thickness is free"
     elif arrays is None:
