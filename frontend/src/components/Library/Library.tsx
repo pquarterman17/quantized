@@ -18,6 +18,8 @@ import { useLibraryFocus } from "./useLibraryFocus";
 import { libraryResizeKeys, useLibraryResize } from "./useLibraryResize";
 import { LIBRARY_PANEL_WIDTH_MAX, LIBRARY_PANEL_WIDTH_MIN } from "../../store/prefs";
 import { useRevealImported } from "./useRevealImported";
+import { PanelPinButton } from "../Shell/PanelPinButton";
+import { usePanelOverlay } from "../../store/panelLayout";
 import { expandLibraryAncestors } from "../../lib/libraryReveal";
 import { useLibraryViewTransition } from "./useLibraryViewTransition";
 import { useFileDropTarget } from "../../lib/fileDrop";
@@ -64,7 +66,10 @@ interface LibraryProps {
 
 export default function Library({ viewMode: controlledViewMode, onViewModeChange }: LibraryProps = {}) {
   const libraryPanelWidth = useApp((s) => s.libraryPanelWidth);
-  const collapsed = useApp((s) => s.leftCollapsed);
+  // A strip Library is hidden and inert, except while a strip icon has dropped it over the plot.
+  const strip = useApp((s) => s.leftCollapsed);
+  const droppedOver = usePanelOverlay((o) => o.panel === "left");
+  const collapsed = strip && !droppedOver;
   const datasets = useApp((s) => s.datasets);
   const activeId = useApp((s) => s.activeId);
   const selectedIds = useApp((s) => s.selectedIds);
@@ -238,7 +243,8 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
     <aside
       ref={panelRef}
       className={`qzk-library${dragging ? " dragover" : ""}`}
-      inert={collapsed || undefined} // collapsed (Ctrl+B): nothing in it may take focus
+      aria-label="Library"
+      inert={collapsed || undefined} // a strip (Ctrl+B): nothing in it may take focus
       {...dropProps}
       onFocusCapture={rememberLibraryFocus}
       onContextMenu={background.onContextMenu}
@@ -246,7 +252,9 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
       {background.node}
       <div className="qzk-lib-head">
         <span className="qzk-lib-title">Library</span>
+        <LibraryViewSelector mode={viewMode} onChange={changeViewMode} />
         <div style={{ display: "flex", gap: 4 }}>
+          <PanelPinButton panel="left" />
           <button
             className="qz-icon-btn"
             aria-label="New folder"
@@ -263,8 +271,6 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
           </button>
         </div>
       </div>
-
-      <LibraryViewSelector mode={viewMode} onChange={changeViewMode} />
 
       <div style={{ display: "flex", gap: 4 }}>
         <input

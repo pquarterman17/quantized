@@ -82,7 +82,7 @@ export default function TitleBar() {
         <button aria-label="Library" className="qz-icon-btn" title="Toggle library (Ctrl+B)" onClick={toggleLeft}>
           <ToolbarIcon glyph={GLYPHS.libraryToggle} />
         </button>
-        <button aria-label="Inspector" className="qz-icon-btn" title="Toggle inspector" onClick={toggleInspector}>
+        <button aria-label="Inspector" className="qz-icon-btn" title="Toggle inspector (Ctrl+Alt+B)" onClick={toggleInspector}>
           <ToolbarIcon glyph={GLYPHS.inspectorToggle} />
         </button>
       </div>

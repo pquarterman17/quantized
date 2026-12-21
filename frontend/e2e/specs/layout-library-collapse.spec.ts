@@ -2,9 +2,9 @@
 // its width to the stage and leave the right column alone. The bug was grid
 // auto-placement (the hidden Library and the rail both want cell 1/1), which jsdom
 // cannot see: the stage / desk was squeezed into a 28 px or 296 px column.
-//   - classic layout: the Library takes 0 px and the stage starts at 0;
-//   - window layout: the Library leaves a 28 px rail and the desk starts at 28,
-//     both reach the right edge of the window.
+//   - both layouts: a collapsed Library leaves a 36 px icon strip (side-panel strips,
+//     2026-12-20; it was 0 px in classic and a 28 px rail in the window layout) and the
+//     stage / desk starts at 36 and reaches the right edge of the window.
 
 import { expect, type Page, test } from "@playwright/test";
 
@@ -47,12 +47,13 @@ for (const windows of [false, true]) {
       for (const how of ["Ctrl+B", "toggle"] as const) {
         if (how === "Ctrl+B") await page.keyboard.press("Control+b");
         else await page.getByRole("button", { name: "Library", exact: true }).first().click();
-        // Wait on state: the Library's own width settles at 0 (classic) or the 28 px rail (windows).
-        await expect.poll(() => width(page, ".qzk-library"), { message: `Library never collapsed (${how})` }).toBeLessThanOrEqual(28);
-        expect(await left(page, surface), `${surface} left edge after ${how}`).toBe(windows ? 28 : 0);
+        // Wait on state: the strip column appears at 36 px and the Library itself is hidden.
+        await expect.poll(() => width(page, ".qzk-strip-left"), { message: `Library never collapsed (${how})` }).toBe(36);
+        await expect(page.locator(".qzk-library")).toBeHidden();
+        expect(await left(page, surface), `${surface} left edge after ${how}`).toBe(36);
         expect(await right(page, surface), `${surface} right edge after ${how}`).toBe(rightEdge);
         if (!windows) expect(await left(page, ".qzk-inspector"), "inspector moved").toBe(rightEdge);
-        else expect(await width(page, ".qzk-wl-toolbar"), "toolbar squeezed").toBe(size.width - 28);
+        else expect(await width(page, ".qzk-wl-toolbar"), "toolbar squeezed").toBe(size.width - 36);
 
         if (how === "Ctrl+B") await page.keyboard.press("Control+b");
         else await page.getByRole("button", { name: "Library", exact: true }).first().click();

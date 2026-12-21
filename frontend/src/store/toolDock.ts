@@ -19,6 +19,8 @@
 
 import { useSyncExternalStore } from "react";
 
+import { STRIP_WIDTH } from "./panelLayout";
+
 export const TOOL_DOCK_KEY = "qz.toolDock";
 
 /** Narrowest docked column (px): a tool window's own minimum (lib/toolwindow
@@ -57,11 +59,11 @@ const widths = new Map<string, number>();
 const listeners = new Set<() => void>();
 let snapshot: DockState = { owner: null, width: 0 };
 
-/** The Library's live width: 0 while collapsed, else the --lw the Library
+/** The Library's live width: its icon strip while collapsed, else the --lw the Library
  *  pref / resize grip writes inline on <html> (a cheap read, no style pass). */
 export function libraryWidth(): number {
   if (typeof document === "undefined") return 210;
-  if (document.querySelector(".qzk-main")?.classList.contains("lc")) return 0;
+  if (document.querySelector(".qzk-main")?.classList.contains("lc")) return STRIP_WIDTH;
   const v = parseFloat(document.documentElement.style.getPropertyValue("--lw"));
   return Number.isFinite(v) && v > 0 ? v : 210;
 }
@@ -203,7 +205,7 @@ export function resetToolDockForTests(): void {
  *  that the stage drops below DOCK_STAGE_MIN beside the Library (its live --lw,
  *  or nothing while it is collapsed), and never narrower than DOCK_MIN_WIDTH. */
 export function dockColumnWidth(width: number, libraryCollapsed = false): string {
-  const library = libraryCollapsed ? "0px" : "var(--lw, 210px)";
+  const library = libraryCollapsed ? `${STRIP_WIDTH}px` : "var(--lw, 210px)";
   return `min(${width}px, max(${DOCK_MIN_WIDTH}px, calc(100vw - ${library} - ${DOCK_STAGE_MIN}px)))`;
 }
 
