@@ -9,7 +9,7 @@ import PlotsPane from "./PlotsPane";
 import ResultsPane from "./ResultsPane";
 import SldPane from "./SldPane";
 import { STATUS_HELP_TOPIC } from "./StatusChip";
-import { fromFitResult, type WsResultLike } from "./reflWsPlots";
+import { fromFitResult, sldChips, sldPanel, type WsResultLike } from "./reflWsPlots";
 
 const { plots, MockUPlot } = vi.hoisted(() => {
   const plots: InstanceType<typeof MockUPlot>[] = [];
@@ -49,7 +49,7 @@ describe("PlotsPane", () => {
     expect(strip.data).toHaveLength(1 + 4);
     expect(rPlot.opts.legend?.show).toBe(false); // nothing in the plot names the curves: the chips do
     expect(strip.opts.axes?.[1].splits?.()).toHaveLength(4);
-    expect(screen.getByText(/each set is shifted by 6 σ, zero lines marked/)).toBeTruthy();
+    expect(screen.getByTestId("ws-residual-chip").textContent).toBe("residual σ · offset 6");
   });
 
   it("says what to do before a fit", () => {
@@ -67,6 +67,17 @@ describe("SldPane", () => {
 });
 
 describe("ResultsPane", () => {
+  it("names the two stacks of a mixture, with their shares, in the SLD profile key", () => {
+    const stacked = { ...input, sld: [{ ...input.sld[0], stack: "stack 1 · 74.5 %" }, { ...input.sld[0], stack: "stack 2 · 25.5 %" }] };
+    render(<SldPane input={stacked} />);
+    const chips = screen.getAllByTestId("ws-plot-chip").map((c) => c.textContent);
+    expect(chips.some((t) => /stack 1 · 74\.5 %/.test(t ?? ""))).toBe(true);
+    expect(chips.some((t) => /stack 2 · 25\.5 %/.test(t ?? ""))).toBe(true);
+    const keyed = sldChips(stacked).map((c) => c.index);
+    expect(new Set(keyed).size).toBe(2);
+    expect(sldPanel(stacked)!.looks.map((x) => x.index)).toEqual(keyed);
+  });
+
   it("shows derived parameters without an error and opens the messages from the one chip", () => {
     render(<ResultsPane result={result} running={false} stale={false} error={null} context={ctx} />);
     const rows = screen.getAllByTestId("ws-param-row");

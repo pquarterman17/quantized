@@ -27,7 +27,7 @@ export const LAYOUT_TOOLS: Readonly<Record<string, readonly string[]>> = {
   peaks: ["peaks"],
   baseline: ["baseline"],
   peakwizard: ["peak-wizard"],
-  reflectivity: ["reflectivity"],
+  "spin-asymmetry": ["spin-asymmetry"],
   reflview: ["reflview"],
   rsm: ["rsm"],
   "roi-cuts": ["roi-cuts"],
@@ -49,6 +49,9 @@ export const LAYOUT_TOOLS: Readonly<Record<string, readonly string[]>> = {
   // The Origin migration review (WORKBENCH gap audit 2.3): not an Analyze command, so it opens from the
   // stage-tab adapter (components/workshops/windowlayout/openOriginReview) and never from a menu.
   "origin-review": [],
+  // The reflectometry workspace (a wide window, opened by the stage-tab adapter; store/reflWsWindow): no Analyze command opens it by id.
+  // Like origin-review its window is session-only: an older release drops the unknown `tool:` placement with the usual warning.
+  "refl-workspace": [],
 };
 
 /** Every layout tool id (the saved-layout sanitizer's `toolIds`). */

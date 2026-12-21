@@ -48,6 +48,7 @@ export const ANALYSIS_TOOL_METADATA: Readonly<Record<string, AnalysisToolMetadat
   // Lab XRR line scans arrive through XRDML/Bruker RAW as xrd.powder; keep
   // these explicit tools available without recommending them for powder XRD.
   reflectivity: { category: "XRD & reflectivity", requiredInputs: "a reflectometry curve", requirement: "continuous", techniques: ["reflectometry", "xrd.powder"], recommendedFor: ["reflectometry"] },
+  "spin-asymmetry": { category: "XRD & reflectivity", requiredInputs: "two measured polarised-neutron spin channels", requirement: "continuous", techniques: ["reflectometry"], recommendedFor: ["reflectometry"] },
   reflview: { category: "XRD & reflectivity", requiredInputs: "reflectometry data plus a model or SLD profile", requirement: "continuous", techniques: ["reflectometry", "xrd.powder"], recommendedFor: ["reflectometry"] },
   rsm: { category: "XRD & reflectivity", requiredInputs: "a 2-D reciprocal-space map", requirement: "map", techniques: ["xrd.rsm"], recommendedFor: ["xrd.rsm"] },
   "map-ops": { category: "Data preparation", requiredInputs: "a 2-D map (RSM, contour or image map); a second map for map arithmetic", requirement: "map" },

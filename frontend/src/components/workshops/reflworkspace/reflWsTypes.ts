@@ -5,7 +5,7 @@
 
 import type { ChannelBinding } from "../reflectivity/reflFitData";
 import type { GradedProfile } from "../reflectivity/reflGraded";
-import type { Radiation as ComponentRadiation } from "../reflectivity/useReflectivity";
+import type { Radiation as ComponentRadiation } from "../reflectivity/reflModelTypes";
 import type { Radiation, WsChannelBinding, WsGradedProfile } from "../../../lib/reflWsModel";
 
 export type {

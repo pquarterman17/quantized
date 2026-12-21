@@ -2,14 +2,12 @@
 // green and says so; no verdict (old saved fit) is never green; multi-start
 // advice and the solutions list render; the verdict survives a stored round trip.
 
-import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { ReflFitVerdict, ReflMultistart } from "../../../lib/api/reflectivity";
-import FitResults from "./FitResults";
-import { fitResponse, makeRecord } from "./reflFit.testkit";
+import { makeRecord } from "./reflFit.testkit";
 import { decodeRecord, encodeRecord } from "./reflFitRecord";
-import { fitStatus, TONE_COLOUR } from "./reflFitStatus";
+import { fitStatus } from "./reflFitStatus";
 
 const POOR: ReflFitVerdict = {
   status: "poor", reduced_chi2: 60, dof: 248, p_value: 0, limit: 1.22, p_poor: 0.01, advise_multistart: true,
@@ -52,34 +50,6 @@ const MS: ReflMultistart = {
     { objective: 600, reduced: 2.4, delta_chi2: 350, hits: 3, equivalent: false, parameters: { "L1.thickness": 90 } },
   ],
 };
-
-describe("FitResults", () => {
-  it("a poor fit renders in the danger colour with the plain-words text and the advice", () => {
-    const { curves: _c, sld_profiles: _s, ...res } = fitResponse({ success: true, verdict: POOR });
-    render(<FitResults result={res} />);
-    const q = screen.getByTestId("refl-fit-quality");
-    expect(q).toHaveAttribute("data-status", "poor");
-    expect(q.style.color).toBe(TONE_COLOUR.danger);
-    expect(q.textContent).toMatch(/does not describe the data/);
-    expect(screen.getByTestId("refl-fit-advice").textContent).toMatch(/Try several starting points/);
-    expect(screen.getByTestId("refl-fit-status").style.color).not.toBe(TONE_COLOUR.ok);
-  });
-  it("a good fit is the only green one", () => {
-    const { curves: _c, sld_profiles: _s, ...res } = fitResponse({ verdict: GOOD });
-    render(<FitResults result={res} />);
-    expect(screen.getByTestId("refl-fit-quality").style.color).toBe(TONE_COLOUR.ok);
-    expect(screen.queryByTestId("refl-fit-advice")).toBeNull();
-  });
-  it("lists the solutions the data cannot tell apart, never picking silently", () => {
-    const { curves: _c, sld_profiles: _s, ...res } = fitResponse({ verdict: { ...GOOD, advice: null }, multistart: MS });
-    render(<FitResults result={res} />);
-    const box = screen.getByTestId("refl-fit-multistart");
-    expect(box.textContent).toMatch(/3 of 8 starting points reached the best fit/);
-    expect(box.textContent).toMatch(/2 different solutions about equally well/);
-    expect(box.textContent).toMatch(/fits about as well/);
-    expect(box.textContent).toMatch(/clearly worse/);
-  });
-});
 
 describe("stored round trip", () => {
   it("keeps the verdict and multistart; a malformed verdict costs only the verdict", () => {

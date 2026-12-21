@@ -17,7 +17,7 @@ import {
   type SavedParam,
 } from "./reflFitRecord";
 import type { GradedFitSpec } from "./reflGraded";
-import type { ModelLayer, Radiation } from "./useReflectivity";
+import type { ModelLayer, Radiation } from "./reflModelTypes";
 
 /** Does this compiled model need the version 2 record? True when a curve is fitted against another
  *  sample, a parameter is set per sample, or a parameter is set by an expression. A plain tie does not. */

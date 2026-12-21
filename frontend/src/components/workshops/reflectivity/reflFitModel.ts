@@ -20,7 +20,7 @@
 
 import type { ReflFitParamResult, ReflFitResult } from "../../../lib/api/reflectivity";
 import type { SldPreset } from "../../../lib/types";
-import type { ModelLayer, Radiation } from "./useReflectivity";
+import type { ModelLayer, Radiation } from "./reflModelTypes";
 
 export type LayerField = "thickness" | "sld" | "isld" | "roughness" | "msld";
 export type GlobalField = "scale" | "background";

@@ -8,19 +8,19 @@
 // Store access is by selector plus `useApp.setState` — no imperative store
 // snapshot reads (architecture.test.ts's getState file-count ratchet).
 
+import type { SldPreset } from "../../../lib/types";
 import { useEffect, useRef, useState } from "react";
 
 import { reportEmit } from "../../../lib/api/report";
 import type { Dataset } from "../../../lib/types";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
 import { useApp } from "../../../store/useApp";
-import { curveDatasetFor, curveDatasets, existingFitDatasetIds, presentIds, savedOverlay, sldGroups } from "./reflFitCurves";
+import { curveDatasetFor, curveDatasets, existingFitDatasetIds, expectedCurveDatasets, presentIds, savedOverlay } from "./reflFitCurves";
 import { applyBlockedReason, applyResults, fittedGlobals, type FitGlobals } from "./reflFitModel";
 import { nextSeq, recordDatasetIds, recordsFor, withFitRecord, type ReflFitRecord } from "./reflFitRecord";
 import { recordIssues, restoreSetup, type RecordIssues, type RestoredSetup } from "./reflFitRestore";
 import { publishReflectivityFitAnalysisResult } from "./reflFitAnalysisResultPublish";
-import type { ModelLayer, Radiation } from "./useReflectivity";
-import type { ReflModelHandle } from "./useReflFit";
+import type { ModelLayer, Radiation } from "./reflModelTypes";
 import { useReflFitFigure } from "./useReflFitFigure";
 import { commitReflFitOutputs, REFL_CURVES_PRODUCER } from "./reflFitOutputsCommit";
 
@@ -63,6 +63,15 @@ export interface HistoryDeps {
   loadSetup: (setup: RestoredSetup) => void;
   setGlobals: (fn: (g: FitGlobals) => FitGlobals) => void;
   setError: (message: string | null) => void;
+}
+
+/** The slice of the layer model the history reads and writes (Apply, Restore setup). */
+export interface ReflModelHandle {
+  layers: ModelLayer[];
+  presets: SldPreset[];
+  radiation: Radiation;
+  replaceLayers: (layers: ModelLayer[]) => void;
+  setRadiation: (radiation: Radiation) => void;
 }
 
 const NO_ISSUES: RecordIssues = { missing: [], changed: [] };
@@ -177,7 +186,7 @@ export function useReflFitHistory(deps: HistoryDeps): ReflFitHistory {
     if (!selected?.curves) return [];
     const done = addedFor[selected.id];
     if (done && presentIds(done, datasets)) return done;
-    const earlier = existingFitDatasetIds(selected.id, datasets, selected.curves.channels.length + sldGroups(selected.curves.sld).length);
+    const earlier = existingFitDatasetIds(selected.id, datasets, expectedCurveDatasets(selected.curves));
     if (earlier) {
       setAddedFor((m) => ({ ...m, [selected.id]: earlier }));
       setStatus(`the curves of reflectivity fit #${selected.seq} are already added; nothing was duplicated`);

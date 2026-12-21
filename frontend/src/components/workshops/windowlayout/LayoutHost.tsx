@@ -43,6 +43,8 @@ import { useColumnRefit } from "./useColumnRefit";
 import { useLayoutSync } from "./useLayoutSync";
 import ToolWindowsSync from "./ToolWindowsSync";
 import OriginReview from "./OriginReviewWindow";
+import ReflWorkspaceWindow from "./ReflWorkspaceWindow";
+import { useReflWindowOpen } from "../../../store/reflWsWindow";
 import PageOpeningSign from "../../Stage/PageOpeningSign";
 import { useMoveMode } from "./useMoveMode";
 import { useNarrowTile } from "./useNarrowTile";
@@ -185,6 +187,7 @@ export default function LayoutHost() {
   // The mounted tool windows (their titles; a tool's window shows only while it is open).
   const tools = useLayoutTools();
   const reviewOpen = useOriginReview().open;
+  const reflOpen = useReflWindowOpen();
   const titleOf = useCallback((ref: WindowRef) => windowTitle(ref, plotWindows, datasets, tools), [plotWindows, datasets, tools]);
   // D6: tile while the viewport is narrower than the user's tile width (off by default).
   useNarrowTile(layout, tools);
@@ -225,6 +228,7 @@ export default function LayoutHost() {
           <Desk layout={layout} titleOf={titleOf} />
           <ToolWindowsSync />
           {reviewOpen && <OriginReview />}
+          {reflOpen && <ReflWorkspaceWindow />}
         </>
       )}
       <PageOpeningSign />

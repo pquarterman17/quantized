@@ -116,12 +116,12 @@ describe("useApp axis-box default", () => {
 });
 
 describe("useApp reflectivity seed (SLD→reflectivity hook)", () => {
-  beforeEach(() => useApp.setState({ reflectivitySeed: null, reflectivityOpen: false }));
+  beforeEach(() => useApp.setState({ reflectivitySeed: null, stageTab: "plot" }));
 
   it("seedReflectivityLayer stores the seed and opens the workshop", () => {
     useApp.getState().seedReflectivityLayer({ sld: 3.47e-6, label: "SiO2 neutron" });
     expect(useApp.getState().reflectivitySeed).toEqual({ sld: 3.47e-6, label: "SiO2 neutron" });
-    expect(useApp.getState().reflectivityOpen).toBe(true);
+    expect(useApp.getState().stageTab).toBe("reflectometry");
   });
 
   it("clearReflectivitySeed removes the pending seed", () => {

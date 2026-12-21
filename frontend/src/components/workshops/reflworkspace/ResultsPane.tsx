@@ -4,21 +4,26 @@
 // "derived" and has no error bar. Rows carry the badges the model pane shows
 // by layer id (`resultBadges`). The actions on the fit sit under the table.
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import { formatNum, objectiveSummary } from "../reflectivity/reflFitModel";
 import { TONE_COLOUR } from "../reflectivity/reflFitStatus";
+import MultistartList from "./MultistartList";
 import StatusChip from "./StatusChip";
 import { BADGE_TEXT, resultGroups, type ResultsContext, type WsParamResult } from "./reflWsResults";
 import { wsMessages, wsStatusChip } from "./reflWsStatus";
 import "./reflWsPanes.css";
+
+const NOT_DETERMINED = "The data do not determine this parameter (its error would exceed its allowed range): no error is shown, and the other errors were computed with it held at its fitted value.";
 
 export interface ResultsActions {
   onApply?: () => void;
   onAddToReport?: () => void;
   onAddCurves?: () => void;
   onSendToFigure?: () => void;
+  onOpenLogPlot?: () => void;
+  onOverlay?: () => void;
   applyBlocked?: string | null;
   reporting?: boolean;
   curvesAdded?: boolean;
@@ -29,18 +34,28 @@ export default function ResultsPane({
   running,
   stale,
   error,
+  blocked = null,
   context,
   actions = {},
+  uncertainty,
+  live = true,
 }: {
-  result: ReflFitResult | null;
+  /** The fit on show: the live one, or a saved one (which keeps no curves). */
+  result: Omit<ReflFitResult, "curves" | "sld_profiles"> | null;
   running: boolean;
   stale: boolean;
   error: string | null;
+  /** Why the model cannot run now (compile problem). */
+  blocked?: string | null;
   context: ResultsContext;
   actions?: ResultsActions;
+  /** The DREAM estimate for the fit on show (ReflUncertainty), drawn under the actions. */
+  uncertainty?: ReactNode;
+  /** The buttons that act on the live fit; a saved fit has its own under the history picker. */
+  live?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const input = { running, result, stale, error };
+  const input = { running, result, stale, error, blocked };
   const chip = wsStatusChip(input);
   const messages = wsMessages(input);
   const params = result?.parameters as WsParamResult[] | undefined;
@@ -73,6 +88,7 @@ export default function ResultsPane({
           <span className="qzk-wsr-num">{result.n_evaluations}</span>
         </div>
       )}
+      {result?.multistart && <MultistartList multistart={result.multistart} weighted={result.weighting === "dr"} />}
       {groups.map((g) => (
         <div key={g.id} role="table" aria-label={`parameters ${g.label}`}>
           {(groups.length > 1 || g.id !== "S1") && <div className="qzk-wsr-group">{g.label}</div>}
@@ -90,15 +106,15 @@ export default function ResultsPane({
               <span role="cell" style={{ color: "var(--text-faint)" }}>
                 {r.unit}
               </span>
-              <span role="cell" className="qzk-wsr-flag">
-                {r.flags.filter((f) => f !== "derived").map((f) => BADGE_TEXT[f]).join(", ")}
+              <span role="cell" className="qzk-wsr-flag" title={r.flags.includes("undetermined") ? NOT_DETERMINED : r.flags.includes("bound") ? "Ended on a bound: widen it or fix the parameter." : undefined}>
+                {[r.tie ? `= ${r.tie}` : "", ...r.flags.filter((f) => f !== "derived").map((f) => BADGE_TEXT[f])].filter(Boolean).join(", ")}
               </span>
             </div>
           ))}
         </div>
       ))}
       {!result && !running && <div className="qzk-wsp-empty">No fit yet.</div>}
-      {result && (
+      {result && live && (
         <div className="qzk-wsr-actions">
           <button type="button" className="qz-btn" disabled={!actions.onApply || stale || !!actions.applyBlocked} title={actions.applyBlocked ?? undefined} onClick={actions.onApply}>
             Apply to model
@@ -112,8 +128,15 @@ export default function ResultsPane({
           <button type="button" className="qz-btn" disabled={!actions.onSendToFigure || stale} onClick={actions.onSendToFigure}>
             Send to figure page
           </button>
+          <button type="button" className="qz-btn" disabled={!actions.onOpenLogPlot || stale} onClick={actions.onOpenLogPlot}>
+            Open log-Y plot
+          </button>
+          <button type="button" className="qz-btn" disabled={!actions.onOverlay || stale} title="Draw the fitted curve over the data on its plot." onClick={actions.onOverlay}>
+            Overlay on data
+          </button>
         </div>
       )}
+      {uncertainty}
     </div>
   );
 }

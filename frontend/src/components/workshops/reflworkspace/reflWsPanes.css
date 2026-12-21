@@ -12,8 +12,13 @@
 .qzk-wsr-dot { width: 8px; height: 8px; border-radius: 50%; }
 .qzk-wsr-msgs { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: var(--font-size-sm); }
 .qzk-wsr-grid { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: var(--font-size-sm); color: var(--text-dim); }
-.qzk-wsr-row { display: grid; grid-template-columns: minmax(70px, 1fr) 68px 74px 58px auto; text-align: left; gap: 2px 6px; font-size: var(--font-size-sm); align-items: baseline; }
+.qzk-wsr-row { display: grid; grid-template-columns: minmax(70px, 1fr) 68px 74px 58px; text-align: left; gap: 2px 6px; font-size: var(--font-size-sm); align-items: baseline; }
+/* A tie or a flag ("= L2.roughness", "at bound") sits on its own line under the numbers, so every row's columns line up. */
+.qzk-wsr-row > .qzk-wsr-flag { grid-column: 1 / -1; text-align: right; }
+.qzk-wsr-row > .qzk-wsr-flag:empty { display: none; }
 .qzk-wsr-group { margin-top: 4px; font-size: var(--font-size-sm); color: var(--text-faint); text-transform: none; }
 .qzk-wsr-num { font-variant-numeric: tabular-nums; }
 .qzk-wsr-flag { color: var(--warn); font-size: var(--font-size-sm); }
+.qzk-wsr-multi { display: flex; flex-direction: column; gap: 4px; }
+.qzk-wsr-multi ul { margin: 0; padding-left: 16px; }
 .qzk-wsr-actions { display: flex; flex-wrap: wrap; gap: 4px; flex: none; }

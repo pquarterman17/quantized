@@ -48,7 +48,7 @@ export function kindOf(ref: WindowRef): WindowKind {
 /** Owner decision 2026-12-17: EVERY analysis tool in the layout catalog, but not the Origin migration review (Peak analyzer, Baseline, Signal processing, ...)
  *  opens docked on the right like Curve Fit, with the same larger share; none opens at the bottom.
  *  Saved layouts are untouched (a restored placement wins over this default). */
-export const isRightDockedTool = (ref: WindowRef): boolean => kindOf(ref) === "tool" && ref !== "tool:origin-review" && LAYOUT_TOOL_IDS.has(ref.slice("tool:".length));
+export const isRightDockedTool = (ref: WindowRef): boolean => kindOf(ref) === "tool" && ref !== "tool:origin-review" && ref !== "tool:refl-workspace" && LAYOUT_TOOL_IDS.has(ref.slice("tool:".length));
 
 /** Where a window that was never placed docks: plots in the centre, Data /
  *  Analysis / Style on the right, tools at the bottom (plan P4), except the

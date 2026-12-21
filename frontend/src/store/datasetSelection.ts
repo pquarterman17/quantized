@@ -163,7 +163,7 @@ export function createDatasetSelectionSlice(set: SliceSet, get: SliceGet): Datas
       // follow Library selection. Route through the normal rebind so their
       // summary receives the new active worksheet, then restore the surface;
       // explicit plot actions still call setActive and reveal Plot/Map.
-      if (s.stageTab === "technique" || s.stageTab === "analysis") {
+      if (s.stageTab === "technique" || s.stageTab === "analysis" || s.stageTab === "reflectometry") {
         if (ds && !focusWindowShowing(s, id)) retargetPassiveRebind(s, id, undefined, { protectEdits: true }); // figures audit B1, below
         get().setActive(id);
         set({ stageTab: s.stageTab });

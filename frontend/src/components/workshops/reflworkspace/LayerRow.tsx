@@ -5,6 +5,7 @@ import { Fragment } from "react";
 
 import { IconButton } from "../../primitives/IconButton";
 import { lazyRegion } from "../../../lib/lazyRegion";
+import KnotRows, { type KnotEdits } from "./KnotRows";
 import ParamCell from "./ParamCell";
 import { BADGE_LABEL, FIELD_LABEL, fieldApplies, roleLabel, type RowBadge } from "./modelPaneView";
 import type { LayerField, SampleId, WsGradedProfile, WsLayer } from "./reflWsTypes";
@@ -21,6 +22,8 @@ export interface RowEdits {
   add: (afterId: string) => void;
   remove: (id: string) => void;
   graded: (id: string, graded: WsGradedProfile | undefined) => void;
+  /** Fit controls of a graded layer's knots (absent: none are offered). */
+  knots?: KnotEdits;
 }
 
 export default function LayerRow({
@@ -34,6 +37,7 @@ export default function LayerRow({
   open,
   onToggleOpen,
   edits,
+  allowGraded = true,
 }: {
   layer: WsLayer;
   index: number;
@@ -45,9 +49,11 @@ export default function LayerRow({
   open: boolean;
   onToggleOpen: (id: string) => void;
   edits: RowEdits;
+  /** The second stack of a mixture takes flat layers only. */
+  allowGraded?: boolean;
 }) {
   const end = index === 0 || index === count - 1;
-  const graded = end ? undefined : layer.graded;
+  const graded = end || !allowGraded ? undefined : layer.graded;
   const span = 2 + fields.length * (1 + extraSamples.length) + 1;
   const toggleGraded = () => {
     if (graded) {
@@ -131,14 +137,14 @@ export default function LayerRow({
                   ▼
                 </IconButton>
               </span>
-              <IconButton
+              {allowGraded && <IconButton
                 aria-label={`${graded ? "Graded profile of" : "Make graded:"} ${layer.name}`}
                 title={graded ? "Show the graded profile" : "Make this layer graded"}
                 active={graded !== undefined && open}
                 onClick={toggleGraded}
               >
                 ∿
-              </IconButton>
+              </IconButton>}
             </>
           )}
           {index < count - 1 && (
@@ -158,6 +164,7 @@ export default function LayerRow({
         <tr className="qzk-ws-graded">
           <td colSpan={span}>
             <GradedLayerEditor layer={index} graded={graded} onChange={(g) => edits.graded(layer.id, g)} />
+            {edits.knots && <KnotRows layer={layer} edits={edits.knots} />}
             <button type="button" className="qzk-ws-link" onClick={() => edits.graded(layer.id, undefined)}>
               Make this layer a plain slab
             </button>

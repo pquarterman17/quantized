@@ -28,6 +28,22 @@ export function toShown(field: LayerField, v: number): number {
   return Number((v * SCALE[field]).toPrecision(12));
 }
 
+/** Every value cell shows at most this many characters ("-12.346", "-1.2e-7"). */
+export const PARAM_CELL_CHARS = 7;
+/** The input's width in px: PARAM_CELL_CHARS digits of the tabular face (7 px) and the box's padding (14 px). */
+export const PARAM_CELL_WIDTH = PARAM_CELL_CHARS * 7 + 15;
+
+/** The value as a cell shows it: the most significant digits (5 at most) that still fit the cell's characters.
+ *  The stored number is untouched, the tooltip has it whole, and an edit that leaves the text as shown writes nothing. */
+export function displayValue(field: LayerField, v: number): number {
+  const shown = toShown(field, v);
+  for (let digits = 5; digits > 1; digits--) {
+    const n = Number(shown.toPrecision(digits));
+    if (String(n).length <= PARAM_CELL_CHARS) return n;
+  }
+  return Number(shown.toPrecision(1));
+}
+
 export function fromShown(field: LayerField, v: number): number {
   return Number((v / SCALE[field]).toPrecision(12));
 }

@@ -10,7 +10,7 @@ import { buildChannel, channelLambda, type ChannelBinding, type FitDataSettings 
 import { applyResults, type FitGlobals, type ParamOverrides } from "./reflFitModel";
 import { channelDigest, type ReflFitRecord, type SavedChannel } from "./reflFitRecord";
 import { isMixtureName, type MixtureModel } from "./reflMixture";
-import type { ModelLayer, Radiation } from "./useReflectivity";
+import type { ModelLayer, Radiation } from "./reflModelTypes";
 
 /** The column now carrying `label`, preferring the saved index. null when the
  *  label is gone or ambiguous — a restore never guesses a column. */

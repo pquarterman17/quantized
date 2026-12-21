@@ -33,7 +33,7 @@ const OWN_NOTES: readonly WindowNote[] = [
     windowTitle: "Reflectivity",
     topic: "Fit curves",
     detail:
-      "The fitted curve of channel 1 is overlaid on its dataset; the fit curves added to the Library hold every channel and the SLD profile.",
+      "Overlay on data draws the fitted curve of channel 1 over its dataset; the fit curves added to the Library hold every channel and the SLD profile.",
   },
   {
     id: "refl-correlation",
@@ -47,9 +47,9 @@ const OWN_NOTES: readonly WindowNote[] = [
     id: "refl-saved-fit",
     window: "reflectivity",
     windowTitle: "Reflectivity",
-    topic: "Saved fit: Apply and Restore fit setup",
+    topic: "Saved fit: Apply and Restore setup",
     detail:
-      "When Apply is unavailable, Restore fit setup loads the layer model this fit ran on.",
+      "When Apply is unavailable, Restore setup loads the layer model this fit ran on.",
   },
   {
     id: "refl-mixture",
@@ -57,7 +57,7 @@ const OWN_NOTES: readonly WindowNote[] = [
     windowTitle: "Reflectivity",
     topic: "Mixture of two stacks",
     detail:
-      "The second stack covers the share mix.fraction of the beam footprint and the first stack the rest. Parameters starting with B. belong to the second stack; its substrate and incident medium are tied to the first stack's until you change the tie. The second stack takes flat layers only: graded layers are not offered here, and a graded layer of the first stack is copied as a flat layer.",
+      "The second stack covers the share mix.fraction of the beam footprint and the first stack the rest. Parameters starting with B. belong to the second stack; its substrate and incident medium are tied to the first stack's until you delete the constraint that ties them. The second stack takes flat layers only: graded layers are not offered here, and a graded layer of the first stack is copied as a flat layer.",
   },
   {
     id: "sans-conditions",

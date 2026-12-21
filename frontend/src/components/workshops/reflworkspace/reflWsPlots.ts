@@ -52,6 +52,8 @@ export interface WsPlotInput {
   rBands: WsRBand[];
   sldBands: WsSldBand[];
   weighting: Weighting;
+  /** The data and the model before any fit: no residuals exist yet. */
+  preview?: boolean;
 }
 
 /** The fit response as far as the plots read it (the workspace's extra `set` is optional). */
@@ -147,10 +149,12 @@ export function rChips(input: WsPlotInput): HeaderChip[] {
   });
 }
 
-/** Which data set an SLD profile belongs to (same sample and spin), for its colour; else a free colour. */
-export function sldColourIndex(input: WsPlotInput, set: string, spin: "+" | "-" | null, ownPosition: number): number {
-  const k = input.curves.findIndex((c) => c.set === set && c.spin === spin);
-  return paletteIndex(k >= 0 ? k : input.curves.length + ownPosition);
+/** The colour of SLD profile `i`: its data set's (same sample and spin). A second profile of that data set
+ *  (a mixture's second stack) takes a free colour, so the two curves can be told apart. */
+export function sldColourIndex(input: WsPlotInput, i: number): number {
+  const same = (x: { set: string; spin: "+" | "-" | null }) => x.set === input.sld[i].set && x.spin === input.sld[i].spin;
+  const k = input.curves.findIndex(same);
+  return paletteIndex(k >= 0 && input.sld.findIndex(same) === i ? k : input.curves.length + i);
 }
 
 /** An SLD profile is named as its data set is in the R(Q) chips ("S1 ++"); a profile with no data set says its sample and spin. */
@@ -165,7 +169,7 @@ export function sldName(input: WsPlotInput, p: WsSldProfile): string {
 export function sldChips(input: WsPlotInput): HeaderChip[] {
   return input.sld.map((p, i) => {
     const name = sldName(input, p);
-    return { key: `sld-${i}`, index: sldColourIndex(input, p.set, p.spin, i), name, exponent: null, text: name };
+    return { key: `sld-${i}`, index: sldColourIndex(input, i), name, exponent: null, text: name };
   });
 }
 
@@ -343,7 +347,7 @@ export function sldPanel(input: WsPlotInput): PanelSpec | null {
   const bands: BandSpec[] = [];
   const sameLength = input.sldBands.length === sld.length;
   sld.forEach((p, i) => {
-    const index = sldColourIndex(input, p.set, p.spin, i);
+    const index = sldColourIndex(input, i);
     const b = (() => {
       const named = input.sldBands.find((x) => x.set !== undefined && x.set === p.set && x.spin === p.spin && x.stack === p.stack);
       return named ?? (sameLength && input.sldBands[i]?.set === undefined ? input.sldBands[i] : null);

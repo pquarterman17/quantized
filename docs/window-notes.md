@@ -10,19 +10,27 @@ The residual is (R fit − R) / dR when the fit is weighted by dR, or log10 R fi
 
 ### Fit curves
 
-The fitted curve of channel 1 is overlaid on its dataset; the fit curves added to the Library hold every channel and the SLD profile.
+Overlay on data draws the fitted curve of channel 1 over its dataset; the fit curves added to the Library hold every channel and the SLD profile.
 
 ### Parameter correlation
 
 Large |r| means the posterior lets two parameters trade off. It is a model-identifiability warning, not evidence that one parameter causes the other. A matrix too large for the inline grid is copied or exported whole instead.
 
-### Saved fit: Apply and Restore fit setup
+### Saved fit: Apply and Restore setup
 
-When Apply is unavailable, Restore fit setup loads the layer model this fit ran on.
+When Apply is unavailable, Restore setup loads the layer model this fit ran on.
 
 ### Mixture of two stacks
 
-The second stack covers the share mix.fraction of the beam footprint and the first stack the rest. Parameters starting with B. belong to the second stack; its substrate and incident medium are tied to the first stack's until you change the tie. The second stack takes flat layers only: graded layers are not offered here, and a graded layer of the first stack is copied as a flat layer.
+The second stack covers the share mix.fraction of the beam footprint and the first stack the rest. Parameters starting with B. belong to the second stack; its substrate and incident medium are tied to the first stack's until you delete the constraint that ties them. The second stack takes flat layers only: graded layers are not offered here, and a graded layer of the first stack is copied as a flat layer.
+
+### Workspace
+
+Pick the data and the layer model, press Run fit, and read the curves, the SLD profile and the results side by side.
+
+### Plots
+
+Each data set sits one decade below the last; residuals are fit minus data over dR, one zero line per set, spaced by the offset on the chip.
 
 ### Layer model
 
