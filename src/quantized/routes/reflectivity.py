@@ -28,6 +28,7 @@ from quantized.calc.refl_fit import fit_reflectivity
 from quantized.calc.refl_graded import MAX_KNOTS, MAX_SLICES, default_slices
 from quantized.calc.refl_model import layer_field
 from quantized.calc.refl_multistart import MAX_STARTS, multistart_reflectivity
+from quantized.calc.refl_strategy import DE_BUDGET_S, fringe_seed_fit, global_search_fit
 from quantized.calc.reflectivity import parratt_refl
 from quantized.calc.sld import refl_sld_presets, sld_profile
 from quantized.extras_hint import install_hint
@@ -182,6 +183,12 @@ class ReflFitRequest(BaseModel):
     # points": the user's start plus seeded, bounded ones (calc.refl_multistart).
     starts: int = Field(default=1, ge=1, le=MAX_STARTS)
     seed: int = Field(default=0, ge=0, le=2**32 - 1)
+    # Options (calc.refl_strategy); off for API callers, while the fit window sends the fringe
+    # seed by default (owner decision 2026-12-20). Fringe seeding starts the film
+    # thickness from the Kiessig fringes; global search is differential evolution
+    # with a fixed seed. Job only; not together with several starts or each other.
+    seed_from_fringes: bool = False
+    global_search: bool = False
 
 
 def _eval_units(req: ReflFitRequest | ReflDreamRequest) -> int:
@@ -226,9 +233,10 @@ def _fit_kwargs(req: ReflFitRequest) -> dict[str, Any]:
 def fit_route(req: ReflFitRequest) -> dict[str, Any]:
     """Fit the layer model to one or more measured reflectivity curves."""
     _check_units(req, "fit")
-    if req.starts > 1:
+    if req.starts > 1 or req.seed_from_fringes or req.global_search:
         raise HTTPException(status_code=422,
-                            detail="several starting points run as a job: use /fit/job")
+                            detail="several starting points, fringe seeding and global search "
+                                   "run as a job: use /fit/job")
     out = call_calc(
         fit_reflectivity,
         [p.model_dump() for p in req.parameters],
@@ -253,6 +261,10 @@ def fit_job_route(req: ReflFitRequest) -> dict[str, Any]:
     (too few points, ...) ends the job as an error with ``/fit``'s message.
     """
     _check_units(req, "fit")
+    if req.seed_from_fringes + req.global_search + (req.starts > 1) > 1:
+        raise HTTPException(status_code=422,
+                            detail="choose one of: several starting points, fringe seeding, "
+                                   "global search")
     params = [p.model_dump() for p in req.parameters]
     chans = [c.model_dump() for c in req.channels]
     kwargs = _fit_kwargs(req)
@@ -277,6 +289,22 @@ def fit_job_route(req: ReflFitRequest) -> dict[str, Any]:
             except FitAborted as exc:
                 raise JobCancelled(str(exc)) from exc
             return to_jsonable(multi)
+        # A queued job, like multistart: it gets the job's budget, not the single fit's 30 s, or a
+        # seeded run that hops fringes is cut before its best start finishes.
+        job_kwargs = {**kwargs, "deadline_s": MULTISTART_DEADLINE_S}
+        try:
+            if req.seed_from_fringes:
+                progress(0.02, "reading the film thickness from the fringes")
+                return to_jsonable(fringe_seed_fit(
+                    params, chans, abort_check=abort_check, on_evaluation=on_evaluation,
+                    **job_kwargs))
+            if req.global_search:
+                return to_jsonable(global_search_fit(
+                    params, chans, budget_s=DE_BUDGET_S, abort_check=abort_check,
+                    on_evaluation=on_evaluation, progress=lambda f: progress(f, "global search"),
+                    **job_kwargs))
+        except FitAborted as exc:
+            raise JobCancelled(str(exc)) from exc
         out = fit_reflectivity(params, chans, on_evaluation=on_evaluation, **kwargs)
         return to_jsonable(out)
 

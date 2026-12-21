@@ -6,6 +6,7 @@
 
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import FitMultistart from "./FitMultistart";
+import { FitStrategyNote } from "./FitStrategyOption";
 import { formatNum, objectiveSummary } from "./reflFitModel";
 import { fitStatus, TONE_COLOUR } from "./reflFitStatus";
 
@@ -50,6 +51,7 @@ export default function FitResults({ result }: { result: FitSummary }) {
           {status.advice} Turn on “Try several starting points” above Run fit.
         </div>
       )}
+      {result.strategy && <FitStrategyNote strategy={result.strategy} />}
       {result.multistart && <FitMultistart multistart={result.multistart} weighted={result.weighting === "dr"} />}
 
       {result.warnings.length > 0 && (

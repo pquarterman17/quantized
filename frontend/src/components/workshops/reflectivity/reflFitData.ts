@@ -11,6 +11,7 @@
 import type { ReflFitChannel, ReflFitCurve } from "../../../lib/api/reflectivity";
 import { inferErrorBindings } from "../../../lib/errorRoles";
 import type { DataStruct, Dataset, ErrorBinding } from "../../../lib/types";
+import { declaredSpin, spinRefusal } from "./reflSpinGuard";
 
 // ── the X-ray wavelength recorded in a dataset's metadata ───────────────────
 //
@@ -114,6 +115,8 @@ export function buildChannel(
   label: string,
 ): BuiltChannel {
   const twoTheta = s.xKind === "twotheta";
+  const refusal = spinRefusal(data.metadata, data.labels?.[b.rCol] ?? "", b.spin, label || "this channel");
+  if (refusal) throw new Error(refusal);
   if (twoTheta && (lambda == null || !(lambda > 0))) {
     throw new Error(`${label}: the X-ray wavelength is unknown — enter λ to convert 2θ to Q`);
   }
@@ -254,9 +257,15 @@ export function defaultChannels(ds: Dataset): ChannelBinding[] {
     dqIsFwhm: false,
     spin,
   });
-  const spun = measured.filter((i) => spinFromLabel(labels[i]) !== "none");
-  if (spun.length) return spun.slice(0, MAX_CHANNELS).map((i) => make(i, spinFromLabel(labels[i])));
-  return [make(measured[0], "none")];
+  const spinOf = (i: number): Spin => {
+    const d = declaredSpin(data.metadata, labels[i] ?? "");
+    return d === "+" || d === "-" ? d : "none";
+  };
+  const spun = measured.filter((i) => spinOf(i) !== "none");
+  if (spun.length) return spun.slice(0, MAX_CHANNELS).map((i) => make(i, spinOf(i)));
+  // Spin-flip columns are not fitted: prefer a column the model can describe.
+  const fittable = measured.filter((i) => declaredSpin(data.metadata, labels[i] ?? "") !== "flip");
+  return [make((fittable.length ? fittable : measured)[0], "none")];
 }
 
 /** Q (Å⁻¹ or nm⁻¹) or 2θ from the dataset's own description of its x axis. */

@@ -18839,6 +18839,11 @@ export interface components {
         ReflFitRequest: {
             /** Channels */
             channels: components["schemas"]["ReflFitChannel"][];
+            /**
+             * Global Search
+             * @default false
+             */
+            global_search?: boolean;
             /** Graded */
             graded?: components["schemas"]["ReflGradedLayer"][];
             /**
@@ -18853,6 +18858,11 @@ export interface components {
              * @default 0
              */
             seed?: number;
+            /**
+             * Seed From Fringes
+             * @default false
+             */
+            seed_from_fringes?: boolean;
             /**
              * Starts
              * @default 1

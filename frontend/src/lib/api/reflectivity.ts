@@ -111,6 +111,15 @@ export interface ReflFitResult {
   verdict?: ReflFitVerdict;
   /** Present when "try several starting points" ran (calc/refl_multistart.py). */
   multistart?: ReflMultistart;
+  /** Present when fringe seeding or global search ran (calc/refl_strategy.py). */
+  strategy?: ReflStrategy;
+}
+
+export interface ReflStrategy {
+  method: "fringe seed" | "global search";
+  message: string;
+  seconds: number;
+  seeded_from_fringes?: boolean;
 }
 
 /** The judgement of one fit. `unchecked`: no real uncertainties (log weighting),
