@@ -59,15 +59,22 @@ jobs:
       - name: Type check
         run: uv run mypy src
 
-  # The backend suite, split into BACKEND_SHARDS parallel jobs per (os,
-  # python) leg (2026-12-21: one Windows leg took 16-21 min). Every shard
-  # collects the WHOLE suite exactly like a plain `pytest` run (same files,
-  # markers and corpus skips), then `tests/_ci_shard.py` keeps the test files
-  # assigned to it (balanced by tools/ci/pytest_durations.json) and reports
-  # the rest as deselected. Each shard uploads a report of what it collected
-  # and selected; the `backend` aggregator below proves the shards together
-  # ran every collected test. A shard count change must change both the
-  # matrix and BACKEND_SHARDS in the aggregator.
+  # The backend suite, split into 4 parallel shard jobs per (os, python) leg
+  # (2026-12-21: one Windows leg took 16-21 min as a single job). Every
+  # shard collects the WHOLE suite exactly like a plain `pytest` run (same
+  # files, markers and corpus skips), then `tests/_ci_shard.py` keeps the
+  # test files assigned to it (balanced by tools/ci/pytest_durations.json)
+  # and reports the rest as deselected. Each shard uploads a report of what
+  # it collected and selected; the `backend` aggregator below proves the
+  # shards of a leg together ran every collected test. Changing the shard
+  # count means changing both shard matrices, the `/4` in the names and env,
+  # and BACKEND_SHARDS in the aggregator.
+  #
+  # Two jobs share these steps. `backend-tests` is the required leg alone
+  # (Windows 3.13), so the required `backend (windows-latest, 3.13)` check
+  # depends on that job's own result and nothing else; `backend-tests-more`
+  # holds every other leg (main pushes add 3.11; nightly and manual runs add
+  # every OS and 3.14).
   backend-tests:
     name: backend tests (${{ matrix.os }}, ${{ matrix.python }}, ${{ matrix.shard }}/4)
     if: >-
@@ -78,30 +85,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Windows only on PRs and main pushes; every OS nightly and on a
-        # manual run (see `schedule` above).
-        os: >-
-          ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-          && '["ubuntu-latest", "windows-latest", "macos-latest"]'
-          || '["windows-latest"]') }}
-        # 3.11 = supported floor (requires-python), 3.13 = latest. PRs run
-        # 3.13 only (owner decision 2026-11-27: dev speed first). A lane
-        # wave queues on Windows runners, and the 3.11 leg was half of them.
-        # PRs still check the floor statically: ruff (target-version py311)
-        # and mypy (python_version 3.11) run in `backend-static`. A 3.11-only
-        # runtime break is caught by the main-push and nightly runs, which
-        # keep both legs; it is fixed forward from their result.
-        # 3.14 = the next interpreter, nightly and manual runs only (owner
-        # decision 2026-11-27, OG19): it costs PRs nothing and catches
-        # interpreter drift early (#1120 found a 3.13/3.14 CDF tail
-        # difference by hand). Not a required check.
-        python: >-
-          ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-          && '["3.11", "3.13", "3.14"]'
-          || (github.event_name == 'pull_request' && '["3.13"]')
-          || '["3.11", "3.13"]') }}
+        os: [windows-latest]
+        python: ["3.13"]
         shard: [1, 2, 3, 4]
-    steps:
+    steps: &backend-test-steps
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
@@ -114,13 +101,15 @@ jobs:
       # -n auto (pytest-xdist): parallelizes across the runner's cores.
       # --dist worksteal: idle workers steal queued tests from busy ones, so
       # a few multi-second tests no longer leave cores idle at the tail.
+      # --junitxml: per-test times for tools/ci/update_pytest_durations.py
+      # (the shard-balance record); it changes nothing about the run.
       - name: Tests (shard ${{ matrix.shard }}/4)
         env:
           QZ_PYTEST_SHARD: ${{ matrix.shard }}/4
           QZ_PYTEST_SHARD_REPORT: ${{ runner.temp }}/shard-report
-        # --junitxml: per-test times for tools/ci/update_pytest_durations.py
-        # (the shard-balance record); it changes nothing about the run.
         run: uv run pytest -q -n auto --dist worksteal --junitxml=${{ runner.temp }}/junit/backend.xml
+      # overwrite: a "re-run failed jobs" attempt re-uploads under the same
+      # name (artifacts are run-scoped across attempts).
       - name: Upload junit timings
         if: always()
         uses: actions/upload-artifact@v7
@@ -128,36 +117,75 @@ jobs:
           name: backend-junit-${{ matrix.os }}-${{ matrix.python }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/junit/
           if-no-files-found: ignore
+          overwrite: true
           retention-days: 14
-      # Uploaded only when the shard passed: a missing report is how the
-      # aggregator sees a failed, cancelled or skipped shard of its own leg.
       - name: Upload shard report
         uses: actions/upload-artifact@v7
         with:
           name: backend-shard-${{ matrix.os }}-${{ matrix.python }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/shard-report/
           if-no-files-found: error
+          overwrite: true
           retention-days: 7
+
+  backend-tests-more:
+    name: backend tests (${{ matrix.os }}, ${{ matrix.python }}, ${{ matrix.shard }}/4)
+    if: >-
+      github.event_name == 'push' || github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows only on main pushes; every OS nightly and on a manual run
+        # (see `schedule` above).
+        os: >-
+          ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+          && '["ubuntu-latest", "windows-latest", "macos-latest"]'
+          || '["windows-latest"]') }}
+        # 3.11 = supported floor (requires-python), 3.13 = latest. PRs run
+        # 3.13 only (owner decision 2026-11-27: dev speed first), so this
+        # job does not run on PRs. PRs still check the floor statically:
+        # ruff (target-version py311) and mypy (python_version 3.11) run in
+        # `backend-static`. A 3.11-only runtime break is caught by the
+        # main-push and nightly runs; it is fixed forward from their result.
+        # 3.14 = the next interpreter, nightly and manual runs only (owner
+        # decision 2026-11-27, OG19): it costs PRs nothing and catches
+        # interpreter drift early (#1120 found a 3.13/3.14 CDF tail
+        # difference by hand). Not a required check.
+        python: >-
+          ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+          && '["3.11", "3.13", "3.14"]'
+          || '["3.11", "3.13"]') }}
+        shard: [1, 2, 3, 4]
+        # The required leg runs in `backend-tests`.
+        exclude:
+          - os: windows-latest
+            python: "3.13"
+    steps: *backend-test-steps
 
   # Branch protection pins the literal `backend (windows-latest, 3.13)`
   # context. This job keeps that name (job id `backend`, matrix keys `os`
-  # then `python`, nothing else) and turns it into a fail-closed aggregate
-  # of the sharded run: `always()` makes it run even when a prerequisite
-  # failed, and it is red unless every shard of ITS leg uploaded a report
-  # (a shard uploads only on success), the reports add up to every
-  # collected test, and (Windows 3.13 leg) backend-static succeeded.
+  # then `python`, nothing else) and is a fail-closed aggregate: `always()`
+  # makes it run even when a prerequisite failed, and a leg is red unless
+  # its shard job succeeded as a whole (`backend-tests` for Windows 3.13,
+  # `backend-tests-more` for the rest), every shard's report is present and
+  # the reports add up to every collected test, and (Windows 3.13 leg)
+  # backend-static succeeded. Job results, not artifacts, decide pass/fail,
+  # so a report left over from an earlier attempt can never turn a failed
+  # shard green.
   backend:
     if: >-
       always() &&
       (github.event_name == 'push' || github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && github.event.pull_request.draft == false))
-    needs: [backend-static, backend-tests]
+    needs: [backend-static, backend-tests, backend-tests-more]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # Must match backend-tests' os/python axes exactly.
+        # Every leg the two shard jobs run, and nothing else.
         os: >-
           ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
           && '["ubuntu-latest", "windows-latest", "macos-latest"]'
@@ -173,14 +201,27 @@ jobs:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: tools/ci
-      - name: Require backend static checks (Windows 3.13 leg)
-        if: matrix.os == 'windows-latest' && matrix.python == '3.13'
+      - name: Require this leg's shard job (and static checks on Windows 3.13)
         env:
+          REQUIRED_LEG: ${{ matrix.os == 'windows-latest' && matrix.python == '3.13' }}
           STATIC_RESULT: ${{ needs.backend-static.result }}
+          TESTS_RESULT: ${{ needs.backend-tests.result }}
+          MORE_RESULT: ${{ needs.backend-tests-more.result }}
         run: |
           echo "backend-static: $STATIC_RESULT"
-          if [[ "$STATIC_RESULT" != "success" ]]; then
-            echo "Backend gate failed because backend static checks did not succeed."
+          echo "backend-tests (windows-latest, 3.13): $TESTS_RESULT"
+          echo "backend-tests-more (other legs): $MORE_RESULT"
+          if [[ "$REQUIRED_LEG" == "true" ]]; then
+            leg="$TESTS_RESULT"
+            if [[ "$STATIC_RESULT" != "success" ]]; then
+              echo "Backend gate failed because backend static checks did not succeed."
+              exit 1
+            fi
+          else
+            leg="$MORE_RESULT"
+          fi
+          if [[ "$leg" != "success" ]]; then
+            echo "Backend gate failed because a test shard of this leg did not succeed."
             exit 1
           fi
       - name: Download this leg's shard reports
