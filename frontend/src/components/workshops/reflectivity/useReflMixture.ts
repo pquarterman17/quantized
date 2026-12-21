@@ -39,6 +39,8 @@ export interface ReflMixtureState extends MixtureHandle {
   layers: ModelLayer[];
   setOn: (on: boolean, first: ModelLayer[], how: MixtureStart) => void;
   updateLayer: (index: number, patch: Partial<ModelLayer>) => void;
+  /** Replace the second stack's layers (a loaded slab table). */
+  loadLayers: (layers: ModelLayer[]) => void;
   addLayer: () => void;
   removeLayer: (index: number) => void;
 }
@@ -81,6 +83,7 @@ export function useReflMixture(): ReflMixtureState {
     apply: (params, presets, radiation) => {
       if (on) set(applySecond(m, presets, radiation, params));
     },
+    loadLayers: (layers) => set({ ...m, layers, overrides: {} }),
     updateLayer: (index, patch) => set({ ...m, layers: m.layers.map((l, i) => (i === index ? { ...l, ...patch } : l)) }),
     addLayer: () => {
       const film: ModelLayer = { preset: "Silicon Oxide", thickness: 50, roughness: 3, sld: 0 };

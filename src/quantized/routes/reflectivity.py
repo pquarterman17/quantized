@@ -118,7 +118,8 @@ def sld_profile_route(req: SldProfileRequest) -> dict[str, Any]:
 # step. The per-evaluation cap keeps one evaluation near a second; the
 # deadline stops any fit at a wall-clock budget and returns its best point.
 FIT_MAX_POINTS = 20_000
-FIT_MAX_PARAMETERS = 200
+# 600: a refl1d slab table of ~90 layers is 5 fields a layer (loaded from the fit window).
+FIT_MAX_PARAMETERS = 600
 FIT_MAX_CHANNELS = 4
 FIT_MAX_EVAL_UNITS = 4_000_000  # points x layers x (21 if smeared), summed
 FIT_DEADLINE_S = 30.0

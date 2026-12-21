@@ -97,6 +97,10 @@ export default function ReflectivityPanel() {
               fit={fit}
               blocked={gradedFitBlock(layers) ?? seededModelBlock(layers, radiation)}
               mix={{ mixture, first: layers, presets, radiation }}
+              onLoadSlabs={(ls) => {
+                refl.replaceLayers(ls);
+                setRadiation("neutron");
+              }}
             />
           ) : (
             <>

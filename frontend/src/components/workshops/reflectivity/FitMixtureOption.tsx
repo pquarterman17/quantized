@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Checkbox } from "../../primitives/Checkbox";
 import { Select } from "../../primitives";
 import type { SldPreset } from "../../../lib/types";
+import FitSlabsLoad from "./FitSlabsLoad";
 import LayerTable from "./LayerTable";
 import type { MixtureStart } from "./reflMixture";
 import type { ReflMixtureState } from "./useReflMixture";
@@ -51,6 +52,7 @@ export default function FitMixtureOption({
       {mixture.on && (
         <div style={{ marginTop: 6 }}>
           <div className="qzk-field-lbl">Second stack</div>
+          <FitSlabsLoad label="Load second stack from refl1d slabs" disabled={disabled} onLoad={mixture.loadLayers} />
           <LayerTable
             layers={mixture.layers}
             presets={presets}

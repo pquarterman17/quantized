@@ -12,6 +12,7 @@ import FitDataBinding from "./FitDataBinding";
 import FitParamTable from "./FitParamTable";
 import FitResults from "./FitResults";
 import FitMixtureOption from "./FitMixtureOption";
+import FitSlabsLoad from "./FitSlabsLoad";
 import FitMaxIterations from "./FitMaxIterations";
 import FitStrategyOption from "./FitStrategyOption";
 import FitStartsOption from "./FitStartsOption";
@@ -35,7 +36,7 @@ export interface MixtureProps {
   radiation: Radiation;
 }
 
-export default function ReflFitView({ fit, blocked = null, mix }: { fit: ReflFitState; blocked?: string | null; mix?: MixtureProps }) {
+export default function ReflFitView({ fit, blocked = null, mix, onLoadSlabs }: { fit: ReflFitState; blocked?: string | null; mix?: MixtureProps; onLoadSlabs?: (layers: ModelLayer[]) => void }) {
   const lambdaMissing = fit.settings.xKind === "twotheta" && fit.lambda == null;
   const h = fit.history;
   const live = fit.result != null && (h.pickedId === null || h.pickedId === fit.liveRecord?.id);
@@ -48,6 +49,7 @@ export default function ReflFitView({ fit, blocked = null, mix }: { fit: ReflFit
       <div className="qzk-field-lbl" style={SECTION}>Data</div>
       <FitDataBinding fit={fit} />
 
+      {onLoadSlabs && <FitSlabsLoad label="Load layers from refl1d slabs" disabled={fit.busy} onLoad={onLoadSlabs} />}
       {mix && <FitMixtureOption {...mix} disabled={fit.busy} />}
 
       <div className="qzk-field-lbl" style={SECTION}>Parameters</div>
