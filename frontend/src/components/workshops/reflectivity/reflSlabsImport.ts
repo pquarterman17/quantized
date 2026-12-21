@@ -41,7 +41,8 @@ export function parseSlabs(text: string): SlabsResult {
   if (rows.length < 2) return { error: "the file needs at least two rows (substrate and ambient)" };
   const bad = rows.findIndex((r) => r.length !== cols.length || r.some((v) => !Number.isFinite(v)));
   if (bad >= 0) return { error: `row ${bad + 1} does not have ${cols.length} finite numbers: nothing was loaded` };
-  const value = (r: number[], name: string): number => (at(name) < 0 ? 0 : r[at(name)] * UNITS[name].scale);
+  // 6 significant digits (refl1d writes 15): a longer value is clipped in the parameter table's fields.
+  const value = (r: number[], name: string): number => (at(name) < 0 ? 0 : Number((r[at(name)] * UNITS[name].scale).toPrecision(6)));
   const theta = at("theta");
   if (theta >= 0 && at("rhoM") >= 0) {
     const off = rows.find((r) => value(r, "rhoM") !== 0 && Math.abs(((r[theta] % 360) + 360) % 360 - ALONG_FIELD_DEG) > 1e-6);
@@ -63,6 +64,6 @@ export function parseSlabs(text: string): SlabsResult {
   const magnetic = layers.some((l) => (l.msld ?? 0) !== 0);
   return {
     layers,
-    note: `${layers.length} layers loaded, listed from the ambient down (thickness and roughness in Å, SLD in Å⁻², converted from 1e-6 Å⁻²${magnetic ? "; the magnetic SLD is for a moment along the field" : ""}).`,
+    note: `${layers.length} layers loaded, listed from the ambient down (values to 6 significant digits; thickness and roughness in Å, SLD in Å⁻², converted from 1e-6 Å⁻²${magnetic ? "; the magnetic SLD is for a moment along the field" : ""}).`,
   };
 }

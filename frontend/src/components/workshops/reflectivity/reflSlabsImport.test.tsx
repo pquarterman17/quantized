@@ -60,9 +60,9 @@ describe.skipIf(!existsSync(join(corpus, "nbau_pnr-0-slabs.dat")))("realdata: nb
     if ("error" in a || "error" in b) throw new Error("nbau slabs refused");
     expect(a.layers).toHaveLength(91);
     expect(a.layers[0]).toMatchObject({ sld: 0, thickness: 0 });
-    expect(a.layers.at(-1)).toMatchObject({ sld: 2.069e-6, roughness: 29.893422841699 });
+    expect(a.layers.at(-1)).toMatchObject({ sld: 2.069e-6, roughness: 29.8934 });
     expect(a.layers.some((l) => (l.msld ?? 0) < 0)).toBe(true);
     expect(b.layers).toHaveLength(3);
-    expect(b.layers[1]).toMatchObject({ sld: 3.49e-6, thickness: 59.9192271641378 });
+    expect(b.layers[1]).toMatchObject({ sld: 3.49e-6, thickness: 59.9192 });
   });
 });
