@@ -228,6 +228,11 @@
    "expr": "1e308*10",
    "vars": {},
    "error": "domain"
+  },
+  {
+   "expr": "1e999",
+   "vars": {},
+   "error": "domain"
   }
  ],
  "systems": [

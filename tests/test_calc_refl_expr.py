@@ -52,3 +52,9 @@ def test_no_python_is_executed() -> None:
 
 def test_topological_order_is_dependency_first() -> None:
     assert topological_order({"a": ["b"], "b": ["c"], "c": []}) == ["c", "b", "a"]
+
+
+def test_a_number_too_large_to_hold_is_refused() -> None:
+    # 1e999 overflows to inf as a float: a literal must be finite, like every result.
+    with pytest.raises(ExprError):
+        evaluate("1e999")

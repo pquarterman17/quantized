@@ -152,7 +152,10 @@ class _Parser:
         kind, text = tok
         self.i += 1
         if kind == "num":
-            return ("num", float(text))
+            value = float(text)
+            if not math.isfinite(value):
+                raise ExprError("domain", f"{text} is too large a number")
+            return ("num", value)
         if kind == "name":
             return self.call(text) if self.peek() == ("op", "(") else ("var", text)
         if text == "(":
