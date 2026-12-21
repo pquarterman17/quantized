@@ -112,3 +112,15 @@ def test_a_lone_y2_curve_of_a_multi_sheet_page_exports_without_its_sheet_prefix(
     svg = _svg(payload)
     assert "absorption (cm)" in svg
     assert "Book2: absorption" not in svg
+
+
+def test_a_long_list_of_one_quantity_exports_its_stem_not_a_count() -> None:
+    # SLD uncertainty bands: five curves too long to list, one quantity, one unit.
+    labels = ["SLD median", "SLD 2.5%", "SLD 97.5%", "SLD 16%", "SLD 84%"]
+    payload = _payload(["Å⁻²"] * 5, labels)
+    payload["dataset"]["values"] = [[float(i + j) for j in range(5)] for i in range(3)]
+    payload["y_keys"] = [0, 1, 2, 3, 4]
+    payload["series_styles"] = [{"legend": f"s{i}"} for i in range(5)]
+    svg = _svg(payload)
+    assert "SLD (Å⁻²)" in svg or "SLD (Å" in svg
+    assert "channels" not in svg
