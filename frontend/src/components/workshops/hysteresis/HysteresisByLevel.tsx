@@ -69,7 +69,7 @@ export default function HysteresisByLevel() {
     const sfd = r.SFD && typeof r.SFD === "object" ? r.SFD as Record<string, unknown> : {};
     const peak = typeof sfd.peakH === "number" && Number.isFinite(sfd.peakH) ? sfd.peakH : null;
     return hysteresisColumnValues({
-      hc: num(r, "HcMean"), shift: num(r, "HShift"), mr: num(r, "MrMean"), ms: num(r, "MsMean"), vshift: num(r, "MShift"),
+      hc: num(r, "HcMean"), hcErr: num(r, "HcUncertainty"), shift: num(r, "HShift"), mr: num(r, "MrMean"), ms: num(r, "MsMean"), vshift: num(r, "MShift"),
       squareness: num(r, "squareness"), area: num(r, "loopArea"), peakH: peak,
     }, hUnit, mUnit);
   }, [active, xKey, yKey, hUnit, mUnit]);

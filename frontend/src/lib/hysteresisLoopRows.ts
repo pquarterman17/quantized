@@ -70,18 +70,18 @@ export function loopCells(loop: HysteresisLoopEntry): (number | string | null)[]
 /** The saved comparison table's result columns, in order. The same names for a worksheet batch, a By run and a loop
  *  table, so one set of trend figures reads them all (`hysteresisTrend.ts`). */
 export const HYSTERESIS_COLUMNS = [
-  "Hc", "Loop shift", "H unit", "Mr", "Ms", "Vertical shift", "M unit", "Squareness", "Loop area", "Area unit", "SFD peak H",
+  "Hc", "Hc error", "Loop shift", "H unit", "Mr", "Ms", "Vertical shift", "M unit", "Squareness", "Loop area", "Area unit", "SFD peak H",
 ] as const;
 
 export interface HysteresisMetrics {
-  hc: number | null; shift: number | null; mr: number | null; ms: number | null; vshift: number | null;
+  hc: number | null; hcErr?: number | null; shift: number | null; mr: number | null; ms: number | null; vshift: number | null;
   squareness: number | null; area: number | null; peakH: number | null;
 }
 
 /** One row of `HYSTERESIS_COLUMNS`. */
 export function hysteresisColumnValues(m: HysteresisMetrics, hUnit: string, mUnit: string): (number | string | null)[] {
   return [
-    m.hc, m.shift, hUnit || null, m.mr, m.ms, m.vshift, mUnit || null, m.squareness, m.area,
+    m.hc, m.hcErr ?? null, m.shift, hUnit || null, m.mr, m.ms, m.vshift, mUnit || null, m.squareness, m.area,
     hUnit && mUnit ? `${hUnit}·${mUnit}` : null, m.peakH,
   ];
 }
@@ -90,7 +90,7 @@ export function hysteresisColumnValues(m: HysteresisMetrics, hUnit: string, mUni
 export function summaryMetrics(loop: HysteresisLoopEntry): HysteresisMetrics {
   const s = loop.summary;
   return {
-    hc: s?.HcMean ?? null, shift: s?.HShift ?? null, mr: s?.MrMean ?? null, ms: s?.MsMean ?? null, vshift: s?.MShift ?? null,
+    hc: s?.HcMean ?? null, hcErr: s?.HcUncertainty ?? null, shift: s?.HShift ?? null, mr: s?.MrMean ?? null, ms: s?.MsMean ?? null, vshift: s?.MShift ?? null,
     squareness: s?.squareness ?? null, area: s?.loopArea ?? null, peakH: s?.SFD.peakH ?? null,
   };
 }
