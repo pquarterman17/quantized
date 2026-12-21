@@ -5,11 +5,13 @@ import type { CalcResult, Dataset } from "../../lib/types";
 import { addReportWithProvenance } from "../../store/addReportWithProvenance";
 import { gadgetCurve, type GadgetMode } from "../../lib/quickfit";
 import { unitOfColumn } from "../../lib/gadgetMeasure";
-import { useApp } from "../../store/useApp";
+
+/** The plot view the gadget curve is picked from (the same fields `gadgetCurve` reads). */
+export type GadgetView = Parameters<typeof gadgetCurve>[1];
 
 /** The axis units of the curve the gadget ran on (the plotted curve, on its own x), blank ones left out. */
-export function gadgetAxisUnits(active: Dataset): { xUnit?: string; yUnit?: string } {
-  const curve = gadgetCurve(active, useApp.getState());
+export function gadgetAxisUnits(active: Dataset, view: GadgetView): { xUnit?: string; yUnit?: string } {
+  const curve = gadgetCurve(active, view);
   if (!curve) return {};
   const xUnit = unitOfColumn(active, curve.xKey).trim();
   const yUnit = unitOfColumn(active, curve.xKey, curve.yKey).trim();
@@ -24,13 +26,14 @@ interface GadgetReportInput {
   fitResult: CalcResult | null;
   integrateResult: IntegrateResponse | null;
   statsResult: CalcResult | null;
+  view: GadgetView;
 }
 
 const STATS_COLUMNS = ["N", "mean", "std", "min", "max"] as const;
 
 export async function addGadgetReport(input: GadgetReportInput): Promise<void> {
-  const { active, roi, mode, model, fitResult, integrateResult, statsResult } = input;
-  const units = gadgetAxisUnits(active);
+  const { active, roi, mode, model, fitResult, integrateResult, statsResult, view } = input;
+  const units = gadgetAxisUnits(active, view);
   const caption = `region ${fmtNum(minOf(roi))}–${fmtNum(maxOf(roi))}${units.xUnit ? ` ${units.xUnit}` : ""}${units.yUnit ? `, y in ${units.yUnit}` : ""}`;
   const source_refs = [{ kind: "dataset", id: active.id, name: active.name }];
   if (mode === "fit" && fitResult) {

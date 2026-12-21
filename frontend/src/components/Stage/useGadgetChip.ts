@@ -86,6 +86,10 @@ export function useGadgetChip(): GadgetChipState {
   const qfitError = useApp((s) => s.qfitError);
   const integrateResult = useApp((s) => s.gadgetIntegrateResult);
   const statsResult = useApp((s) => s.gadgetStatsResult);
+  const xKey = useApp((s) => s.xKey);
+  const yKeys = useApp((s) => s.yKeys);
+  const seriesOrder = useApp((s) => s.seriesOrder);
+  const hiddenChannels = useApp((s) => s.hiddenChannels);
   const derivResult = useApp((s) => s.gadgetDerivResult);
   const fftPreview = useApp((s) => s.gadgetFftPreview);
   const cursorResult = useApp((s) => s.gadgetCursorResult);
@@ -113,7 +117,8 @@ export function useGadgetChip(): GadgetChipState {
       // PlotStage is eager; reporting and lineage stay behind the deliberate
       // Report action rather than becoming startup code.
       const { addGadgetReport } = await import("./gadgetReport");
-      await addGadgetReport({ active, roi, mode, model, fitResult, integrateResult, statsResult });
+      const view = { xKey, yKeys, seriesOrder, hiddenChannels };
+      await addGadgetReport({ active, roi, mode, model, fitResult, integrateResult, statsResult, view });
     } catch (e) {
       toast(`could not add to report — ${e instanceof Error ? e.message : "unknown error"}`, "danger");
     } finally {
