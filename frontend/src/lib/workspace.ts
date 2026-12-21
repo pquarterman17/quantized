@@ -25,7 +25,7 @@ import { deserializeRois } from "../store/roisCodec";
 import type { MapViewMap } from "./mapView";
 import { sanitizeMapViews } from "./mapViewSanitize";
 import { cleanMapViews } from "./mapViewClean";
-import { noExchange, parseWorkspaceWindows } from "./workspaceWindowsParse";
+import { migrateSimsFigure, noExchange, parseWorkspaceWindows } from "./workspaceWindowsParse";
 import type { WindowPageRefs, WindowPagesSource } from "./workspaceWindowPages";
 import { parsePageDraft, type PageDraftFields } from "./pageDraft";
 import { librarySelectionLiveIds, parseLibrarySelection, parseWorkbookLastChild } from "./workspaceLibraryPanel";
@@ -389,12 +389,12 @@ export function parseWorkspace(
   const figureDocs = sanitizeFigureDocs(o.figureDocs, dsIds);
   // Graph layers are validated in full here (origin gap audit 3 #15).
   const parsedFigures = parseEditableFigures(o.editableFigures, dsIds, migrationWarnings);
-  const editableFigures = parsedFigures.map(withValidFigureLayers);
+  const editableFigures = parsedFigures.map((f) => migrateSimsFigure(withValidFigureLayers(f), datasets)); // lib/simsViewMigrate
   for (const [i, f] of editableFigures.entries()) {
     if (parsedFigures[i].plot.view.exchangeXY && !f.plot.view.exchangeXY) migrationWarnings.push(noExchange(`figure "${f.name}"`));
   }
   const pages = sanitizePageDocuments(o.pages);
-  const { plotWindows, focusedWindowId, windowPages } = parseWorkspaceWindows(o, dsIds, originFigures, migrationWarnings, viewport);
+  const { plotWindows, focusedWindowId, windowPages } = parseWorkspaceWindows(o, dsIds, originFigures, migrationWarnings, viewport, datasets);
   const toolWindowLayout = sanitizeToolWindowLayout(o.toolWindowLayout, viewport);
   const savedPlotSpecs = sanitizeSavedPlotSpecs(o.savedPlotSpecs);
   const workbookIds = new Set(workbooks.map((w) => w.id)); // PR E2 — hoisted for the H-review dangling-scope prune below
