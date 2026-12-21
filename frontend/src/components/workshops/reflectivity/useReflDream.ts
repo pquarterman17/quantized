@@ -50,7 +50,10 @@ export interface ReflDreamState {
   /** The live run's bands are available for this record's stored posterior. */
   hasBands: (record: ReflFitRecord) => boolean;
   bandsAdded: (record: ReflFitRecord) => boolean;
-  run: (record: ReflFitRecord) => Promise<void>;
+  /** `stacks`: each channel's sample stack (null = the primary), for a record whose channels do not store it. */
+  run: (record: ReflFitRecord, stacks?: readonly (string | null)[]) => Promise<void>;
+  /** The live run's R(Q) and SLD percentile bands for this record, or null. */
+  bandsFor: (record: ReflFitRecord) => Pick<ReflPosteriorResult, "r_bands" | "sld_bands"> | null;
   cancel: () => Promise<void>;
   addBands: (record: ReflFitRecord) => string[];
   openBandPlot: (record: ReflFitRecord) => void;
@@ -133,7 +136,7 @@ export function useReflDream(datasets: Dataset[]): ReflDreamState {
     return live != null && live.recordId === record.id && record.posterior?.ranAt === live.ranAt;
   }
 
-  async function run(record: ReflFitRecord): Promise<void> {
+  async function run(record: ReflFitRecord, stacks?: readonly (string | null)[]): Promise<void> {
     if (busy) return;
     const why = dreamBlocked(record);
     if (why) {
@@ -157,7 +160,8 @@ export function useReflDream(datasets: Dataset[]): ReflDreamState {
       else cancelEarly.current = true;
     });
     try {
-      const channels = await rebuildChannels(record, resolveDataset);
+      const rebuilt = await rebuildChannels(record, resolveDataset);
+      const channels = rebuilt.map((c, i) => (stacks?.[i] ? { ...c, stack: stacks[i] } : c));
       const centre = Object.fromEntries(record.result.parameters.filter((p) => p.vary && !p.tie).map((p) => [p.name, p.value]));
       const { job_id } = await reflDream({
         parameters: record.request.parameters,
@@ -267,6 +271,7 @@ export function useReflDream(datasets: Dataset[]): ReflDreamState {
     errorFor: failure?.recordId ?? null,
     blocked: dreamBlocked,
     hasBands,
+    bandsFor: (record) => (live != null && hasBands(record) ? { r_bands: live.result.r_bands, sld_bands: live.result.sld_bands } : null),
     bandsAdded: (record) => live != null && hasBands(record) && bandIds(live.ranAt) != null,
     run,
     cancel,
