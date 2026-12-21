@@ -1,0 +1,61 @@
+/* Reflectometry workspace: the model pane. Compact, no overlays. */
+.qzk-ws-model { display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: var(--font-size-sm); }
+.qzk-ws-head { display: flex; align-items: center; gap: 6px; }
+.qzk-ws-head h2, .qzk-ws-head h3 { margin: 0; font-size: var(--font-size-sm); font-weight: 600; flex: 1; }
+.qzk-ws-section { display: flex; flex-direction: column; gap: 6px; }
+.qzk-ws-samples { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.qzk-ws-sample-name { flex: 1; min-width: 80px; }
+
+.qzk-ws-stack { display: block; width: 100%; max-width: 260px; user-select: none; touch-action: none; }
+.qzk-ws-stack-layer { cursor: grab; outline: none; }
+.qzk-ws-stack-layer.qzk-ws-fixed { cursor: default; }
+.qzk-ws-stack-layer rect { fill: var(--surface-2); stroke: var(--border); stroke-width: 1; }
+.qzk-ws-stack-layer text { fill: var(--text); font-family: var(--font-ui); font-size: 11px; pointer-events: none; }
+.qzk-ws-stack-layer .qzk-ws-stack-t { fill: var(--text-dim); font-variant-numeric: tabular-nums; }
+.qzk-ws-stack-layer.qzk-ws-sel rect, .qzk-ws-stack-layer:focus-visible rect { stroke: var(--accent); stroke-width: 2; }
+.qzk-ws-stack-layer.qzk-ws-drag { cursor: grabbing; opacity: 0.8; }
+.qzk-ws-drop { stroke: var(--accent); stroke-width: 2; }
+
+.qzk-ws-tablewrap {
+  overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px;
+  /* A shadow on the right edge while more columns are hidden there (the cover scrolls away at the end). */
+  background:
+    linear-gradient(to left, var(--bg), var(--bg)) right / 14px 100% no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.35), transparent) right / 10px 100% no-repeat scroll;
+}
+/* The layer name column stays put while the value columns scroll; its edge shadow says there is more. */
+.qzk-ws-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); box-shadow: 2px 0 3px -2px var(--border-strong); }
+.qzk-ws-table tr[aria-selected="true"] th:first-child { background: var(--bg) linear-gradient(var(--accent-soft), var(--accent-soft)); }
+.qzk-ws-table { border-collapse: collapse; width: 100%; }
+.qzk-ws-table th, .qzk-ws-table td { padding: 2px 3px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; white-space: nowrap; }
+.qzk-ws-table thead th { color: var(--text-dim); font-weight: 500; }
+.qzk-ws-table tr[aria-selected="true"] { background: var(--accent-soft); }
+.qzk-ws-table .qzk-ws-sample { border-left: 1px solid var(--border); }
+.qzk-ws-name { font-weight: 400; min-width: 92px; white-space: normal; }
+.qzk-ws-name-input { width: 84px; text-overflow: ellipsis; } /* a cut name says so; the full name is its tooltip */
+.qzk-ws-badges { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 2px; }
+.qzk-ws-cell { display: inline-flex; align-items: center; gap: 2px; }
+.qzk-ws-na { color: var(--text-faint); padding: 0 8px; }
+.qzk-ws-fit { border: 1px solid var(--border); border-radius: var(--radius-sm); background: transparent; color: var(--text-faint); font-size: 10px; padding: 0; width: 22px; height: 18px; cursor: pointer; }
+.qzk-ws-fit[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
+.qzk-ws-actions { display: flex; align-items: center; gap: 0; }
+.qzk-ws-actions .qz-icon-btn { width: 20px; height: 20px; padding: 0; }
+.qzk-ws-move { display: inline-flex; flex-direction: column; }
+.qzk-ws-move .qz-icon-btn { height: 12px; font-size: 8px; }
+.qzk-ws-badge { border-radius: 8px; padding: 0 6px; font-size: 10px; background: var(--surface-3); color: var(--text-dim); }
+.qzk-ws-badge-rhat, .qzk-ws-badge-bound, .qzk-ws-badge-undetermined { background: color-mix(in oklab, var(--warn) 22%, transparent); color: var(--text); }
+.qzk-ws-badge-stale { background: color-mix(in oklab, var(--danger) 16%, transparent); color: var(--text); }
+.qzk-ws-graded td { padding: 4px 4px 8px 20px; }
+.qzk-ws-link { background: none; border: 0; color: var(--accent-text); cursor: pointer; padding: 2px 0; text-decoration: underline; font: inherit; }
+
+.qzk-ws-bounds { display: flex; flex-direction: column; gap: 3px; padding: 6px 4px; }
+.qzk-ws-bound-row { display: flex; align-items: center; gap: 6px; }
+.qzk-ws-bound-name { width: 150px; }
+.qzk-ws-empty { color: var(--text-faint); margin: 0; }
+
+.qzk-ws-constraints { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.qzk-ws-constraint-row { display: flex; align-items: center; gap: 4px; }
+.qzk-ws-constraint-row .qz-select { max-width: 45%; }
+.qzk-ws-expr { flex: 1; }
+.qzk-ws-msg { color: var(--danger); padding: 0 2px; }
+.qzk-ws-sample input::placeholder { font-style: italic; }
