@@ -27,7 +27,7 @@ function Fields({ m }: { m: MapOpsState }) {
     case "crop":
       return (
         <>
-          <div className="qzk-helptext">Keep the cells inside the rectangle (inclusive). Leave a bound empty for no limit.</div>
+          <div className="qzk-helptext">Keep the cells inside the rectangle (inclusive); leave a bound empty for no limit.</div>
           {m.ranges && (
             <div className="qzk-helptext" style={faint}>
               {m.ranges.x}
@@ -85,7 +85,7 @@ function Fields({ m }: { m: MapOpsState }) {
             </Checkbox>
           </div>
           <div className="qzk-helptext" style={{ ...gap, ...faint }}>
-            Least-squares fit over the finite cells, subtracted. Fitted tilt is recorded on the result.
+            Least-squares fit over the finite cells, subtracted; the fitted tilt is recorded on the result.
           </div>
         </>
       );
@@ -117,7 +117,7 @@ function Fields({ m }: { m: MapOpsState }) {
                 </Checkbox>
               </div>
               <div className="qzk-helptext" style={{ ...gap, ...faint }}>
-                Without interpolation the two maps must be on the same grid; otherwise nothing is created. Cells of A outside B come out blank.
+                Without interpolation both maps must share a grid, or nothing is created; cells of A outside B are blank.
               </div>
             </>
           ) : (

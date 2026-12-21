@@ -44,7 +44,7 @@ export default function SeasonalInputs({ t }: { t: StatsTestsState }) {
         </div>
       )}
       <div className="qzk-ds-meta" style={{ ...faint, marginTop: 8 }}>
-        Each season needs at least 2 years; thinner seasons are left out and listed. The seasons are treated as independent (no covariance correction for serial correlation between seasons).
+        Each season needs 2+ years (thinner seasons are listed and left out); seasons are treated as independent.
       </div>
     </>
   );

@@ -207,7 +207,7 @@ export default function PropertyPanels({
         <Checkbox checked={overrides.spines?.right ?? true} onChange={(right) => patch({ spines: { ...overrides.spines, right } })}>right spine</Checkbox>
         {(tickFormats?.xFmt.lines || tickFormats?.yFmt.lines) && (
           <div className="qzk-helptext" style={{ width: "100%" }}>
-            An axis with its own line, tick or opposite-side look (axis popup, Line &amp; ticks) keeps it over the tick direction, tick length and spines above.
+            An axis with its own line, tick or opposite-side look (axis popup) overrides the tick direction, length and spines above.
           </div>
         )}
         <Checkbox checked={overrides.grid ?? false} onChange={(grid) => patch({ grid: grid || undefined })}>grid</Checkbox>

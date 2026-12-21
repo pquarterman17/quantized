@@ -102,7 +102,7 @@ export default function SigopFields({ method, form, set, dataset, xUnit }: Props
           <label>Phase column (degrees)
             <Select aria-label="Phase column" value={String(form.phaseChannel)} options={options} onChange={(e) => set({ phaseChannel: Number(e.target.value) })} />
           </label>
-          <p className="qz-muted">Run Spectrum · FFT with Output = Magnitude + phase and Window = none, optionally edit the Magnitude column (zero a band, notch a line), then invert it. Spectra from other sources are refused: the scale and length come from the FFT's own record.</p>
+          <p className="qz-muted">Needs a Spectrum · FFT result (Output = Magnitude + phase, Window = none); spectra from other sources are refused.</p>
         </>
       );
     }

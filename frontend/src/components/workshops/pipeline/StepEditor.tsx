@@ -32,7 +32,7 @@ export default function StepEditor({
         <code className="qzk-step-code">{step.code}</code>
         {step.kind === "correction" && (
           <div className="qzk-helptext" style={faint}>
-            Re-runs these corrections on the active dataset. Edit by re-recording.
+            Re-runs these corrections on the active dataset; edit by re-recording.
           </div>
         )}
         {step.kind === "transform" && (
@@ -40,7 +40,7 @@ export default function StepEditor({
             <div className="qzk-ds-meta" style={faint}>
               {typeof step.params.op === "string" && IN_PLACE_OPS.has(step.params.op)
                 ? "Edits the current dataset in place (a metadata factor column, or its metadata); later steps continue on it."
-                : "Derives a new dataset from the current one; later steps continue on it. A second input is the recorded dataset (matched by id — the step fails if it is no longer in this workspace)."}
+                : "Derives a new dataset from the current one; later steps continue on it, and a second input must still be in this workspace."}
             </div>
             <Suspense fallback={null}>
               <TransformStepEditor step={step} onApply={onParams} />

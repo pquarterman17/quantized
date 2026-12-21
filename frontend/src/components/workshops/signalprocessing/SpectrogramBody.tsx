@@ -141,7 +141,7 @@ export default function SpectrogramBody({ active, onPick, onClose }: {
           Resample an uneven {xUnit ? `${xUnit} ` : ""}axis onto an even grid
         </Checkbox>
         <div className="qz-signal-note">
-          Frequency is in cycles per {xUnit || "X unit"}. The X axis must be evenly spaced unless resampling is on.
+          Frequency is in cycles per {xUnit || "X unit"}; the X axis must be evenly spaced unless resampling is on.
         </div>
       </div>
       <SignalRangeFields value={form} onChange={set} />
@@ -150,9 +150,8 @@ export default function SpectrogramBody({ active, onPick, onClose }: {
       </WorkbenchPreviewFrame>
       <div className="qz-signal-note">
         Reads the {fmtInt(source.time.length)} included rows in their original order
-        {dropped ? ` (${fmtInt(dropped)} excluded or filtered rows are left out)` : ""}; the source is never overwritten.
+        {dropped ? ` (${fmtInt(dropped)} excluded or filtered rows are left out)` : ""}; Add creates a map worksheet and never overwrites the source.
         {rangeNote && <> {rangeNote}</>}
-        Add creates a map worksheet you can open in the Map tab.
       </div>
       <WorkbenchMessage refusal={validation} error={spacingError} />
       <WorkbenchActions

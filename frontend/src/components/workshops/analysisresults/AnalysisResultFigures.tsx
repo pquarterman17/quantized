@@ -138,15 +138,15 @@ export default function AnalysisResultFigures({ result, disabled = false, disabl
         result.producer.id.startsWith("williamson-hall") ||
         (result.producer.id === "analysis-batch" && result.parameters?.toolId === "hysteresis")
           ? "result" : "statistical"
-      } tables. They remain reproducible if the source changes, and open as ordinary editable Quantized figures.</p>
+      } tables and open as editable figures.</p>
       {disabledReason && <p className="qz-analysis-missing" role="note">{disabledReason}</p>}
       {drafts.map((draft) => <StatisticalFigureCard key={draft.key} draft={draft} disabled={disabled} disabledReason={disabledReason} onCreate={onCreateStatistical} />)}
     </>}
     {!!bindings.length && <><p className="qz-analysis-caption">{sourceOnly
-      ? "These actions plot the recorded source curve only. The peak table and CSV preserve fitted values; a reusable fitted curve is not stored in this result."
+      ? "These actions plot the recorded source curve; the fitted curve is not stored (the peak table and CSV keep fitted values)."
       : fitted
-        ? "Open plot and Send to report regenerate the fitted curve from the saved model and parameters. Build source figure starts an editable draft from the recorded source curve, and the saved figure keeps the fitted curve on pages and in exports."
-      : `Figures use the result’s recorded ${result.outputs.length ? "output" : "source"} and channels. Build figure opens an editable draft; Send to report captures the configured plot.`}</p>
+        ? "Open plot and Send to report redraw the fitted curve; Build source figure starts a draft that keeps it."
+      : `Figures use the result’s recorded ${result.outputs.length ? "output" : "source"} and channels; Build figure opens a draft, Send to report captures the plot.`}</p>
     {bindings.map((binding, index) => <FigureCard key={`${binding.datasetId}-${index}`} result={result} index={index} savedBinding={binding} onOpen={onOpen} onBuild={onBuild} onReport={onReport} onRefit={onRefit} />)}</>}
   </div>;
 }

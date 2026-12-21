@@ -33,7 +33,7 @@ export function GraphBrowserPick({ armed, arm }: { armed: boolean; arm: (on: boo
         <Button size="sm" variant="primary" disabled={points.length === 0} onClick={() => void makePickedWorksheet(name)}>Make worksheet</Button>
       </div>
       <div className="qzk-ds-meta" style={{ marginTop: 4, color: "var(--text-faint)" }}>
-        A click picks the nearest point of any plotted curve; the list names the curve each point came from. Values come from the source rows, with the source row recorded; masked points cannot be picked.
+        A click picks the nearest point of any plotted curve; masked points cannot be picked.
       </div>
     </div>
   );

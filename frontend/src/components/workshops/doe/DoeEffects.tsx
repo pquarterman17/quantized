@@ -50,10 +50,9 @@ function EffectsView({ out }: { out: DoeEffectsResponse }) {
   return (
     <div>
       <div className="qzk-ds-meta" style={hint}>
-        {out.n_runs} runs.{" "}
+        {out.n_runs} runs; in a fraction an effect is the sum of its aliases.{" "}
         {out.pse !== null ? `Lenth PSE ${fmtNum(out.pse)}, margin of error ${fmtNum(out.me ?? NaN)}, simultaneous ${fmtNum(out.sme ?? NaN)}.`
-          : "Too few effects for a Lenth estimate."}{" "}
-        In a fraction an effect is the sum of its aliases.
+          : "Too few effects for a Lenth estimate."}
       </div>
       <table className="qzk-ds-meta" aria-label="Effects" style={{ borderCollapse: "collapse", width: "100%", marginTop: 4 }}>
         <thead><tr><th align="left">Term</th><th align="right">Effect</th><th align="right">t (Lenth)</th><th style={{ width: "40%" }}>|effect|</th></tr></thead>

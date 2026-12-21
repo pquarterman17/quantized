@@ -48,7 +48,7 @@ export default function ResultBook({
   const inputs = useMemo(() => model ? resultBookInputs(model, source, state, recordedRowWindow(result.parameters, undefined, source?.id)) : null, [model, source, state, result.parameters]);
   const actions = useResultBookActions(result, busy, setBusy, onClose);
   if (!model) {
-    return <p className="qz-analysis-empty">This saved result has no readable recipe, so it has no result book. The other tabs still show it.</p>;
+    return <p className="qz-analysis-empty">No result book: this saved result has no readable recipe (the other tabs still show it).</p>;
   }
   // One recovery description feeds the note AND the button, so they agree.
   const recovery = snapshotRecovery(state, recipeReady, result.producer.label, source?.name, snapshotColumnIssues(result, source));

@@ -100,9 +100,9 @@ describe("SignalProcessingPanel", () => {
 
     const create = screen.getByRole("button", { name: "Create new worksheet" });
     await waitFor(() => expect(create).toBeEnabled());
-    expect(screen.getByRole("group", { name: "Bound uncertainty" })).toHaveTextContent("propagated through this linear operation");
+    expect(screen.getByRole("group", { name: "Bound uncertainty" })).toHaveTextContent("is propagated (points independent)");
     // The caveat is on screen, not only in the code.
-    expect(screen.getByRole("group", { name: "Bound uncertainty" })).toHaveTextContent(/diagonal only.*neighbouring output points are correlated/);
+    expect(screen.getByRole("group", { name: "Bound uncertainty" })).toHaveTextContent(/its errors are correlated, so later smoothing cannot reuse them/);
     expect(correctionMock).toHaveBeenLastCalledWith(expect.objectContaining({
       params: expect.not.objectContaining({ dropYUncertainty: true }),
       error_bindings: [{ channel: 1, target: 0, axis: "y", side: "both" }],

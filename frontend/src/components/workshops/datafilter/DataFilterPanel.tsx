@@ -80,8 +80,8 @@ export default function DataFilterPanel() {
         <>
           {f.mismatched > 0 && (
             <div role="status" className="qzk-ds-meta" style={{ marginBottom: 10, color: "var(--warn)" }}>
-              {f.mismatched} saved filter {f.mismatched === 1 ? "rule is" : "rules are"} paused because the column type changed.
-              Change the type back to restore {f.mismatched === 1 ? "it" : "them"}, edit that column to replace it, or Clear all filters.
+              {f.mismatched} saved filter {f.mismatched === 1 ? "rule is" : "rules are"} paused because the column type changed;
+              change the type back, edit that column, or Clear all filters.
             </div>
           )}
           {f.sheet && f.entries.length > 0 && (

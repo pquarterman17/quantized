@@ -141,7 +141,7 @@ function MatchResults({ result, wider, onUse, onOverlay }: {
       <div className="qzk-ds-meta" style={hint} data-testid="xrd-match-accepted">
         {result.phases.length === 0
           ? wider
-            ? `No phase reaches FOM ${ppos(result.min_fom)} at ±${fmtNum(result.tolerance)}°. At ±${fmtNum(wider.tolerance)}° ${nameList(wider.names)} ${wider.names.length === 1 ? "matches" : "match"}; widen the tolerance to see ${wider.names.length === 1 ? "it" : "them"}.`
+            ? `No phase reaches FOM ${ppos(result.min_fom)} at ±${fmtNum(result.tolerance)}°; at ±${fmtNum(wider.tolerance)}° ${nameList(wider.names)} ${wider.names.length === 1 ? "matches" : "match"}, so widen the tolerance to see ${wider.names.length === 1 ? "it" : "them"}.`
             : `No phase reaches FOM ${ppos(result.min_fom)}: the peaks are unexplained.`
           : result.phases.map((p) => `${p.step}. ${nameList([p.name, ...(p.ties ?? [])], "or")} (FOM ${ppos(p.fom)}): ${p.matches.map((m) => `${m.two_theta.toFixed(3)}${m.label ? ` ${m.label}` : ""}`).join(", ")}`).join(" | ")}
       </div>

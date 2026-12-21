@@ -172,8 +172,8 @@ export default function BuiltInPhaseIndexer() {
   return (
     <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: "1px solid var(--border-subtle)" }}>
       <div className="qzk-helptext" style={hint}>
-        Built-in phase: index peak positions against a phase-database cell, or label its reflections on the plot.{" "}
-        <span data-testid="xrd-phase-not-in-preset">(Not saved in presets.)</span>
+        Built-in phase: index peaks against a phase-database cell, or label its reflections on the plot{" "}
+        <span data-testid="xrd-phase-not-in-preset">(not saved in presets)</span>
       </div>
       <div style={grid}>
         <label className="qzk-field-lbl" htmlFor="qz-xrd-phase">Phase</label>

@@ -77,7 +77,7 @@ export default function TrashPanel() {
           ))}
           <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--text-faint)" }}>
             Keeps the {TRASH_MAX_ENTRIES} most recent, up to {days} days old and
-            {" "}{maxMiB} MiB total. Raw source files are never touched.
+            {" "}{maxMiB} MiB total; raw source files are never touched.
           </div>
         </>
       )}

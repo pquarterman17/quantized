@@ -97,8 +97,7 @@ export default function FileRow({ file, preview, entry, status, formats, outDir,
           )}
           {outputs.some((n) => n.startsWith(`${file.name}.`)) && (
             <p className="qzk-qc-dim">
-              Note: the output keeps the input&apos;s full name plus the new extension ({file.name} gives {outputs[0]}), so{" "}
-              {file.name} and a same-named file of another type never share an output. Provisional, owner to confirm.
+              The output keeps the input&apos;s full name plus the new extension ({file.name} gives {outputs[0]}), so same-named files of other types never collide.
             </p>
           )}
           {[...(preview?.notes ?? []), ...(entry?.notes ?? []), ...(entry?.books.flatMap((b) => b.notes) ?? [])].map((n, i) => (

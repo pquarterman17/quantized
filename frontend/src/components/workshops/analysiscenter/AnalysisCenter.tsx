@@ -90,7 +90,7 @@ export default function AnalysisCenter({ onClose, onBack }: { onClose: () => voi
         <div>
           <div className="qzk-analysis-eyebrow">Workflow</div>
           <h1 id="analysis-center-title" ref={titleRef} tabIndex={-1}>Analysis Center</h1>
-          <p>Find the right analysis without guessing. Nothing runs until you explicitly open a tool.</p>
+          <p>Find the right analysis; nothing runs until you open a tool.</p>
         </div>
         <div className="qzk-analysis-head-actions">
           <Button onClick={onBack}>Technique workflow</Button>

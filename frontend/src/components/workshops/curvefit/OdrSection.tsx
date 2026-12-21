@@ -55,7 +55,7 @@ export default function OdrSection() {
             ]}
           />
           <div className="qzk-ds-meta" style={{ marginTop: 4, color: "var(--text-faint)" }}>
-            York et al. (2004): every point is weighted by its own X and Y error. MSWD near 1 means the errors explain the scatter.
+            York (2004): every point is weighted by its own X and Y error; MSWD near 1 means the errors explain the scatter.
           </div>
         </div>
       )}

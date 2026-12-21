@@ -153,7 +153,7 @@ function OpticalGapPanelBody() {
               )}
               {r.r2 !== null && r.r2 < 0.98 && (
                 <div className="qzk-ds-meta" role="status" style={{ marginTop: 6, color: "var(--warn)" }}>
-                  The line fits the window poorly (R² {fmt(r.r2)}). Narrow the range to the straight part of the edge.
+                  The line fits the window poorly (R² {fmt(r.r2)}); narrow the range to the straight part of the edge.
                 </div>
               )}
               <div style={{ marginTop: 10 }}>

@@ -72,7 +72,7 @@ export default function CompareDistributionsTable({
       <div className="qzk-ds-meta" style={{ color: "var(--text-faint)", marginBottom: 4 }}>
         {rankingMetric === "aicc"
           ? "Ranked by AICc (lower is better) — click a row to overlay it."
-          : "AICc unavailable for this sample — ranked by KS p (higher is better) instead. Click a row to overlay it."}
+          : "AICc unavailable for this sample: ranked by KS p (higher is better); click a row to overlay it."}
       </div>
       <div style={{ overflowX: "auto" }}>
         <DataTable columns={["distribution", "params", "KS D", "KS p", "AICc"]} rows={rows} />

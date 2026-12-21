@@ -55,8 +55,7 @@ export default function OriginBulkRecoveryWindow({
     >
       <section className="qzk-origin-bulk-recovery" aria-label={`Resolve repeated source ${book}`}>
         <p>
-          Choose one imported workbook for the saved source <strong>{book || "Unknown book"}</strong>.
-          Nothing is changed until you review the complete scope and apply it.
+          Choose one imported workbook for the saved source <strong>{book || "Unknown book"}</strong>; nothing changes until you review and apply it.
         </p>
         <div className="qzk-origin-bulk-targets" aria-label="Affected Origin graph layers">
           <strong>{targets.length} affected layer{targets.length === 1 ? "" : "s"}</strong>
@@ -93,7 +92,7 @@ export default function OriginBulkRecoveryWindow({
             <p>
               {selected.preview.canApply
                 ? `${selected.dataset.name} will replace ${book} for ${selected.preview.bindingCount} saved bindings across ${selected.preview.entryIds.length} layers.`
-                : `${selected.preview.incompatible.length} saved bindings cannot be reproduced from ${selected.dataset.name}. Nothing will be applied.`}
+                : `${selected.preview.incompatible.length} saved bindings cannot be reproduced from ${selected.dataset.name}; nothing will be applied.`}
             </p>
             {selected.preview.incompatible.length > 0 && (
               <ul>{selected.preview.incompatible.map((binding, index) => (

@@ -78,7 +78,7 @@ describe("TrashPanel", () => {
     render(<TrashPanel />);
     expect(screen.getByText(/most recent, up to/)).toBeInTheDocument();
     expect(screen.getByText(/MiB total/)).toBeInTheDocument();
-    expect(screen.getByText(/Raw source files are never touched/)).toBeInTheDocument();
+    expect(screen.getByText(/raw source files are never touched/)).toBeInTheDocument();
   });
 
   it("shows a summary line naming counts/kinds and total size", () => {

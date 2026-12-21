@@ -35,7 +35,7 @@ export function WaveletFields({ f, set }: Props) {
         </div>
       )}
       <div className="qzk-helptext" style={{ ...gap, ...faint }}>
-        Denoise shrinks every detail band (horizontal, vertical, diagonal) of every level, never the approximation. Automatic threshold: sigma x sqrt(2 ln N), with sigma = median |finest diagonal band| / 0.6745 and N the number of cells; a typed threshold is in the map&apos;s value unit, and 0 changes nothing. Smooth zeroes the chosen detail levels (1 is the finest). Needs PyWavelets (pip install quantized-lab[wavelets]) and no blank cells.
+        Denoise shrinks the detail bands, Smooth zeroes the chosen levels (1 is the finest); needs PyWavelets and no blank cells.
       </div>
     </>
   );

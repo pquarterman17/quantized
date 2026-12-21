@@ -93,8 +93,7 @@ export default function ExtForms({ x, m }: { x: MultivarExtState; m: MultivarSta
       <Checkbox checked={opts.spectra.center} onChange={() => patch("spectra", { center: !opts.spectra.center })}>Mean-centre</Checkbox>
       <Checkbox checked={opts.spectra.scale} onChange={() => patch("spectra", { scale: !opts.spectra.scale })}>Scale each grid point to unit variance</Checkbox>
       <div className="qzk-ds-meta" style={{ color: "var(--text-faint)", flexBasis: "100%" }}>
-        Each selected column is one spectrum on this worksheet's X grid (so the grids match by construction).
-        The server refuses spectra on different grids unless resampling is requested explicitly.
+        Each selected column is one spectrum on this worksheet's X grid; spectra on different grids are refused unless you resample.
       </div>
     </div>
   );

@@ -119,7 +119,7 @@ export default function QuickMappingPanel({ data, mapping, onAssign, onUseAcquis
           );
         })}
       </ul>
-      <p className="qzk-quick-builder-help">Drag columns into X, Y, Group by, Point labels, or Ignore, or use each column’s role menu. Error roles always name their target.</p>
+      <p className="qzk-quick-builder-help">Drag columns into X, Y, Group by, Point labels or Ignore, or use each column’s role menu.</p>
     </>
   );
 }

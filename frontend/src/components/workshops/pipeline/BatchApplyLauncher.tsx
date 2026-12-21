@@ -70,7 +70,7 @@ export default function BatchApplyLauncher({
         Apply to selected sheets…
       </Button>
       {open && !away && built.error && <p className="qz-error" role="alert">{built.error}</p>}
-      {open && away && recipe && <p className="qzk-ds-meta">{`This keeps the setup of “${activeName}”. Close the panel and open it again to use the sheet now shown.`}</p>}
+      {open && away && recipe && <p className="qzk-ds-meta">{`This keeps the setup of “${activeName}”; close and reopen the panel to use the sheet now shown.`}</p>}
       {open && recipe && (
         <Suspense fallback={<div className="qzk-ds-meta">Loading…</div>}>
           <ApplyRecipeSection recipe={recipe} onClose={() => setOpen(false)} disabled={running || Boolean(blocked)} disabledReason={blocked || undefined} keepActive groupName={groupName} />
