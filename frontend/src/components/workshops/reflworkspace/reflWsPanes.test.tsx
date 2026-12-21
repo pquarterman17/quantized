@@ -9,7 +9,7 @@ import PlotsPane from "./PlotsPane";
 import ResultsPane from "./ResultsPane";
 import SldPane from "./SldPane";
 import { STATUS_HELP_TOPIC } from "./StatusChip";
-import { fromFitResult, type WsResultLike } from "./reflWsPlots";
+import { fromFitResult, sldChips, sldPanel, type WsResultLike } from "./reflWsPlots";
 
 const { plots, MockUPlot } = vi.hoisted(() => {
   const plots: InstanceType<typeof MockUPlot>[] = [];
@@ -73,6 +73,9 @@ describe("ResultsPane", () => {
     const chips = screen.getAllByTestId("ws-plot-chip").map((c) => c.textContent);
     expect(chips.some((t) => /stack 1 · 74\.5 %/.test(t ?? ""))).toBe(true);
     expect(chips.some((t) => /stack 2 · 25\.5 %/.test(t ?? ""))).toBe(true);
+    const keyed = sldChips(stacked).map((c) => c.index);
+    expect(new Set(keyed).size).toBe(2);
+    expect(sldPanel(stacked)!.looks.map((x) => x.index)).toEqual(keyed);
   });
 
   it("shows derived parameters without an error and opens the messages from the one chip", () => {
