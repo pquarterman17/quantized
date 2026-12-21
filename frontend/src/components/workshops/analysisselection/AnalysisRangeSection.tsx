@@ -8,7 +8,7 @@
 // in the tool's window makes it the focused range tool: its edge lines are the ones
 // drawn on the main plot and its selection is the shared one.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "../../primitives";
 import type { Dataset } from "../../../lib/types";
@@ -85,6 +85,14 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
   const [rowFrom, setRowFrom] = useState(text(r.rowRange?.from, 1));
   const [rowTo, setRowTo] = useState(text(r.rowRange?.to, 1));
   const focus = r.focus;
+  // A range written from the boxes with an end left empty: that end stays empty in its box (it means the data's edge).
+  const typed = useRef<{ lo: number; hi: number; blankLo: boolean; blankHi: boolean } | null>(null);
+  const boxes = (): [string, string] => {
+    const t = typed.current;
+    const mine = !!t && !!r.range && r.range.lo === t.lo && r.range.hi === t.hi;
+    if (!mine) typed.current = null;
+    return [mine && t.blankLo ? "" : text(r.range?.lo), mine && t.blankHi ? "" : text(r.range?.hi)];
+  };
   const headline = !narrowedBy ? r.label : r.label.endsWith(": all data") ? `${noun}: ${narrowedBy}` : `${r.label} · ${narrowedBy}`;
   const moved = useRangeEdgeUndo(() => lastEdgeMove(toolId, r.range) !== null);
   // The window last clicked or typed in is the focused range tool (a new window is the newest). Listening on
@@ -109,14 +117,16 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
       setXLo(text(Number(live.lo.toPrecision(6))));
       setXHi(text(Number(live.hi.toPrecision(6))));
     } else {
-      setXLo(text(r.range?.lo));
-      setXHi(text(r.range?.hi));
+      const [a, b] = boxes();
+      setXLo(a);
+      setXHi(b);
     }
   }, [!live, live?.lo, live?.hi]); // eslint-disable-line react-hooks/exhaustive-deps
   // A change from outside the boxes (a drag, an offer, a template, Whole data) shows in them.
   useEffect(() => {
-    setXLo(text(r.range?.lo));
-    setXHi(text(r.range?.hi));
+    const [a, b] = boxes();
+    setXLo(a);
+    setXHi(b);
   }, [r.range?.lo, r.range?.hi]);
   useEffect(() => {
     setRowFrom(text(r.rowRange?.from, 1));
@@ -138,7 +148,13 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
     setXLo(lo);
     setXHi(hi);
     if (lo.trim() === "" && hi.trim() === "") return r.clearX();
-    if (lo.trim() !== "" && hi.trim() !== "" && Number.isFinite(Number(lo)) && Number.isFinite(Number(hi))) r.setX(Number(lo), Number(hi));
+    // A blank end is the data's edge (the boxes' "first" / "last"), so a lower limit alone is a range.
+    const a = lo.trim() === "" ? r.extent?.[0] : Number(lo);
+    const b = hi.trim() === "" ? r.extent?.[1] : Number(hi);
+    if (a !== undefined && b !== undefined && Number.isFinite(a) && Number.isFinite(b)) {
+      typed.current = { lo: a, hi: b, blankLo: lo.trim() === "", blankHi: hi.trim() === "" };
+      r.setX(a, b);
+    }
   };
   const typedRows = (from: string, to: string) => {
     setRowFrom(from);
@@ -152,7 +168,7 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
   const shown = rowsOnly ? "rows" : mode;
   const pending = (shown === "x" ? [xLo, xHi] : [rowFrom, rowTo]).some((v) => v.trim() !== "");
   const unapplied = !live && pending && (shown === "x"
-    ? !(r.range && String(r.range.lo) === xLo.trim() && String(r.range.hi) === xHi.trim())
+    ? !(r.range && (xLo.trim() === "" || String(r.range.lo) === xLo.trim()) && (xHi.trim() === "" || String(r.range.hi) === xHi.trim()))
     : !(r.rowRange && String(r.rowRange.from + 1) === rowFrom.trim() && String(r.rowRange.to + 1) === rowTo.trim()));
 
   return (
@@ -178,7 +194,8 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
           {shown === "x"
             ? <Pair label="X" shown={xName ? `X (${xName})` : "X"} lo={xLo} hi={xHi} step="any" onChange={typedX} />
             : <Pair label="Row" lo={rowFrom} hi={rowTo} step="1" onChange={typedRows} />}
-          {unapplied && !r.problem && <div style={note}>Not applied yet: enter both ends.</div>}
+          {unapplied && !r.problem && <div style={note}>Not applied yet: enter a number.</div>}
+          {shown === "x" && <div style={note}>Leave an end empty to start or stop at the edge of the data.</div>}
           <div style={box}>
             {!rowsOnly && <Button size="sm" disabled={!!dragDisabled} title={dragDisabled ?? "Drag across the data on the main plot; the X From / To boxes take the drag"} onClick={r.arm}>Drag on plot</Button>}
             {r.armed && <span role="status" style={note}>Drag across the data on the plot… <Button size="sm" variant="ghost" onClick={r.cancel}>Cancel</Button></span>}

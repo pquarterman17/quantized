@@ -15,13 +15,14 @@ export function sansFigureDocument(id: string, name: string, datasetId: string, 
     xScale: look.xScale,
     yScale: look.yScale,
     xLim: look.xLim,
+    yLim: look.yLim ?? null,
     xAxisLabel: look.xLabel,
     yAxisLabel: look.yLabel,
     plotTitle: look.title,
     seriesStyles: look.styles,
     seriesLabels: look.seriesLabels,
     showLegend: look.yKeys.length > 1,
-    legendPos: "ne", // the curves fall with Q: the upper right is the empty corner
+    legendPos: "sw", // the curves start high at low Q and fall: the lower left is the empty corner
   };
   return createFigureDocument({ id, name, datasetId, view, errors });
 }

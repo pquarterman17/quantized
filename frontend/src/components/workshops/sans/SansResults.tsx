@@ -17,6 +17,7 @@ import { rowsToCells, rowsToText } from "./sansTable";
 import { sansHeadline, smearingLine } from "./sansHeadline";
 import { sansRows, useSansActions } from "./useSansActions";
 import { dqRange, resolutionWarnings } from "./sansResolution";
+import { detachedNote, undrawnCurveNote } from "./sansOutput";
 import type { SansState } from "./useSans";
 
 export default function SansResults({ s }: { s: SansState }) {
@@ -41,7 +42,7 @@ export default function SansResults({ s }: { s: SansState }) {
       const r = run.res;
       return {
         head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
-        notes: [...r.warnings, ...resolutionWarnings(run.data, r.used_indices)],
+        notes: [...r.warnings, ...resolutionWarnings(run.data, r.used_indices), ...undrawnCurveNote(r.curve), ...detachedNote(run.data.q, run.data.i)],
         reading: r.reading,
         smear: smearingLine(r.smearing ?? "none", run.data.slit, qLabel(s.qUnit), dqRange(run.data, r.used_indices)),
         payload: powerLawPayload(r, run.data.q, run.data.i, s.qUnit),
@@ -54,7 +55,7 @@ export default function SansResults({ s }: { s: SansState }) {
       const r = run.res;
       return {
         head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
-        notes: [...r.warnings.filter((w) => !w.startsWith("Not smeared")), ...resolutionWarnings(run.data, r.used_indices)],
+        notes: [...r.warnings.filter((w) => !w.startsWith("Not smeared")), ...resolutionWarnings(run.data, r.used_indices), ...detachedNote(run.data.q, run.data.i)],
         reading: "",
         smear: smearingLine(r.smearing ?? "none", run.data.slit, qLabel(s.qUnit), dqRange(run.data, r.used_indices)),
         payload: modelPayload(r, run.data.q, run.data.i, s.qUnit),
@@ -75,6 +76,7 @@ export default function SansResults({ s }: { s: SansState }) {
   }, [run, s.qUnit, s.iUnit]);
 
   if (!run || !view) return null;
+  const logAxes = run.mode === "power" || run.mode === "model";
   const rows = view.rows;
   const copy = async (): Promise<void> => {
     if (!rows) return;
@@ -93,9 +95,9 @@ export default function SansResults({ s }: { s: SansState }) {
       {"smear" in view && view.smear && <div className="qzk-ds-meta" style={{ marginTop: 6 }} data-testid="sans-smearing">{view.smear}</div>}
       {view.reading && <div className="qzk-ds-meta" style={{ marginTop: 6 }}>{view.reading}</div>}
       <div style={{ marginTop: 10 }}>
-        <SmallUPlot payload={view.payload} label={view.label} height={230} />
+        <SmallUPlot payload={view.payload} label={view.label} height={230} xLog={logAxes} yLog={logAxes} />
       </div>
-      {view.second && <div style={{ marginTop: 6 }}><SmallUPlot payload={view.second} label={run.mode === "model" ? "Model residuals" : "Guinier residuals"} height={150} /></div>}
+      {view.second && <div style={{ marginTop: 6 }}><SmallUPlot payload={view.second} label={run.mode === "model" ? "Model residuals" : "Guinier residuals"} height={150} xLog={run.mode === "model"} /></div>}
       {rows && (
         <div style={{ marginTop: 10 }}>
           <DataTable columns={["quantity", "value", "± error", "unit"]} rows={rowsToCells(rows)} />
