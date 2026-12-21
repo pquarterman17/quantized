@@ -6,6 +6,7 @@ import { Button, Select } from "../../primitives";
 import { NumberField } from "../../primitives/NumberField";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
+import AddToReportButton from "../windowreport/AddToReportButton";
 import TransitionBatch from "./TransitionBatch";
 import TransitionResult from "./TransitionResult";
 import { useTransition, type MethodChoice } from "./useTransition";
@@ -71,6 +72,7 @@ export default function TransitionPane() {
             <Button size="sm" onClick={t.markOnPlot} title="Draws a line, a label and an error band at each sweep's temperature">Mark on the plot</Button>
             <Button size="sm" onClick={() => t.commit("table")}>Create table worksheet →</Button>
             <Button size="sm" onClick={() => t.commit("curves")}>Create dM/dT worksheet →</Button>
+            <AddToReportButton build={() => t.reportSource?.() ?? null} />
           </div>
         </>
       )}

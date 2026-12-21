@@ -5,6 +5,7 @@ import { MASS_UNITS, type MassUnit } from "../../../lib/sampleGeometry";
 import { useApp } from "../../../store/useApp";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import ReopenBanner from "../resultcommit/ReopenBanner";
+import AddToReportButton from "../windowreport/AddToReportButton";
 import CurieWeissBatch from "./CurieWeissBatch";
 import { useCurieWeiss } from "./useCurieWeiss";
 import type { CurieWeissBasisChoice } from "./curieWeissData";
@@ -96,6 +97,7 @@ export default function CurieWeissPane() {
         θ<sub>CW</sub> = {fmtNum(c.theta)}{c.thetaErr != null && ` ± ${fmtNum(c.thetaErr)}`} K · C = {fmtNum(c.curie ?? Number.NaN)}{c.curieErr != null && ` ± ${fmtNum(c.curieErr)}`} cm³·K/mol ·{c.chi0 != null && <> χ₀ = {fmtNum(c.chi0)} cm³/mol ·</>}
         μ<sub>eff</sub> = {fmtNum(c.moment ?? Number.NaN)} μ<sub>B</sub> · R² = {fmtNum(c.r2 ?? Number.NaN)} · n = {c.nFit}
       </div>}
+      {c.reportSource && <div style={{ marginTop: 8 }}><AddToReportButton build={() => c.reportSource?.() ?? null} /></div>}
       {c.notes && <div className="qzk-ds-meta" data-cw-notes="" style={{ marginTop: 8, color: "var(--text-faint)" }}>{c.notes}</div>}
       {c.error && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--danger)" }}>{c.error}</div>}
       <CurieWeissBatch active={c.active} yKey={c.yKey} plotXKey={plotXKey} basisChoice={c.basisChoice} fitMin={c.fitMin} fitMax={c.fitMax} />

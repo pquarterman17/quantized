@@ -17,6 +17,7 @@ import { nextAnalysisResultId } from "../../../store/idSeq";
 import { useApp } from "../../../store/useApp";
 import { loopsPlotData } from "../../../lib/hysteresisLoopsPlot";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
+import AddToReportButton from "../windowreport/AddToReportButton";
 import type { LoopsState } from "./useHysteresis";
 
 interface Props {
@@ -106,6 +107,19 @@ export default function HysteresisLoops({ active, loops, background, onBackgroun
         <Button size="sm" disabled={saved} onClick={save} title="Save this table as one Library result.">
           {saved ? "Saved" : "Save loop table"}
         </Button>{" "}
+        <AddToReportButton build={() => ({
+          title: `Hysteresis loops - ${active.name}`, window: "hysteresis-loops", rows: [],
+          tables: [{
+            caption: `${loops.loops.length} loops, each analysed on its own rows`, columns: ["Loop", ...headers],
+            rows: loops.loops.map((loop) => [loopLabel(loop, loops.units), ...loopCells(loop).slice(0, 6).map((c) => (typeof c === "number" || typeof c === "string" ? c : null))]),
+          }],
+          settings: [
+            `${loops.loops.length} loops found in this worksheet${loops.notes.length > 0 ? ` (${loops.notes.join(" ")})` : ""}, each analysed on its own rows.`,
+            `Remove each loop's own linear background first: ${background ? "yes" : "no"}.`,
+          ],
+          warnings: notes, source: { name: active.name }, draft: null, datasetId: active.id,
+          refs: [{ kind: "dataset", id: active.id, name: active.name }],
+        })} />{" "}
         <Button size="sm" onClick={plotSeparately} title="Add a worksheet with one series per loop, named by its level, so each loop has its own colour and legend entry.">
           Plot loops separately
         </Button>
