@@ -30,6 +30,7 @@ import { resultBadges, type ResultsContext, type WsParamResult } from "./reflWsR
 import { compileConstraintCheck } from "./reflWsValidate";
 import { disableMixture, enableMixture, type MixtureStart } from "./reflWsMixtureOps";
 import { useReflWsLive } from "./useReflWsLive";
+import { gradedFitBlock } from "../reflectivity/reflGraded";
 import { applyBlockedReason } from "../reflectivity/reflFitModel";
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
 import { useReflWsEntry } from "./useReflWsEntry";
@@ -99,10 +100,15 @@ export function useReflWsSession() {
 
   const problems = useMemo(() => {
     const out = [...(compiled?.problems ?? [])];
+    // A graded layer the fit cannot slice (no thickness, bad knots) is refused before it is sent, as the legacy window did.
+    if (model && presets) {
+      const graded = gradedFitBlock(toModelLayers(model.layers, presets, model.radiation));
+      if (graded) out.push(graded);
+    }
     if (data.length === 0) out.push("Choose the data to fit.");
     if (settings.xKind === "twotheta" && lambda == null) out.push("The X-ray wavelength is unknown: enter λ to convert 2θ to Q.");
     return out;
-  }, [compiled, data.length, settings.xKind, lambda]);
+  }, [compiled, model, presets, data.length, settings.xKind, lambda]);
 
   const plan = useMemo<ReflWsRunPlan | null>(() => {
     if (!model || !compiled || !presets) return null;

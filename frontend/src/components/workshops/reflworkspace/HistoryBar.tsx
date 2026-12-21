@@ -2,6 +2,7 @@
 // one to show it in the plots and results; apply its values, add it to the
 // report, add its curves or send it to a figure page without re-running it.
 
+import { formatNum } from "../reflectivity/reflFitModel";
 import { decimationNote } from "../reflectivity/reflFitCurves";
 import { fittedValues, type WsParamResult } from "./reflWsResults";
 import type { RestoredSetup } from "../reflectivity/reflFitRestore";
@@ -36,11 +37,16 @@ export default function HistoryBar({
         <select id="ws-history-pick" className="qz-select" value={selected?.id ?? ""} onChange={(e) => history.pick(e.target.value || null)}>
           {records.map((r) => (
             <option key={r.id} value={r.id}>
-              #{r.seq} · {when(r.fittedAt)}
+              #{r.seq} · {when(r.fittedAt)} · {r.result.objective.label} {formatNum(r.result.objective.value)}
             </option>
           ))}
         </select>
       </div>
+      {selected && !pickerOnly && (
+        <div className="qzk-wsp-note">
+          Saved fit #{selected.seq}: {selected.request.channels.length} {selected.request.channels.length === 1 ? "channel" : "channels"}, {selected.model.radiation === "xray" ? "X-ray" : "neutron"}
+        </div>
+      )}
       {selected && (history.issues.missing.length > 0 || history.issues.changed.length > 0) && (
         <div className="qzk-wsr-flag" role="note">
           {history.issues.missing.length > 0 ? "Some of this fit's data is no longer in the library." : "The data changed since this fit."}
