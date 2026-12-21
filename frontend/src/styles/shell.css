@@ -1748,6 +1748,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 
 .qzk-quick-builder { container-type: inline-size; min-width: 0; min-height: 0; overflow: auto; padding: clamp(18px, 2.4vw, 34px); background: var(--surface-0); }
 .qzk-quick-builder-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 20px; }
+.qzk-force-row select, .qzk-force-row input { max-width: 100%; min-width: 0; }
 .qzk-quick-builder-head-actions { display: flex; align-items: center; gap: 8px; }
 .qzk-quick-builder-eyebrow { margin-bottom: 4px; color: var(--accent); font-size: var(--type-label); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-label); text-transform: uppercase; }
 .qzk-quick-builder h1 { margin: 0 0 6px; overflow-wrap: anywhere; font-size: clamp(20px, 2.2vw, 30px); font-weight: var(--weight-semibold); }
