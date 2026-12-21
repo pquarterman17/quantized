@@ -67,6 +67,14 @@ describe("SldPane", () => {
 });
 
 describe("ResultsPane", () => {
+  it("names the two stacks of a mixture, with their shares, in the SLD profile key", () => {
+    const stacked = { ...input, sld: [{ ...input.sld[0], stack: "stack 1 · 74.5 %" }, { ...input.sld[0], stack: "stack 2 · 25.5 %" }] };
+    render(<SldPane input={stacked} />);
+    const chips = screen.getAllByTestId("ws-plot-chip").map((c) => c.textContent);
+    expect(chips.some((t) => /stack 1 · 74\.5 %/.test(t ?? ""))).toBe(true);
+    expect(chips.some((t) => /stack 2 · 25\.5 %/.test(t ?? ""))).toBe(true);
+  });
+
   it("shows derived parameters without an error and opens the messages from the one chip", () => {
     render(<ResultsPane result={result} running={false} stale={false} error={null} context={ctx} />);
     const rows = screen.getAllByTestId("ws-param-row");

@@ -78,6 +78,9 @@ describe("ReflWorkspace", () => {
     const box = screen.getByRole("checkbox", { name: /Mixture of two stacks/ });
     await user.click(box);
     expect(await screen.findByLabelText("Second stack layers")).toBeTruthy();
+    // the second stack takes flat layers only: no graded toggle in its table
+    expect(within(screen.getByLabelText("Second stack layers")).queryByRole("button", { name: /Make graded/ })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /Make graded/ }).length).toBeGreaterThan(0); // the first stack has them
     const frac = screen.getByLabelText("mix.fraction") as HTMLInputElement;
     await user.clear(frac);
     await user.type(frac, "0.35{Enter}");

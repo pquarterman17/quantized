@@ -87,6 +87,17 @@ describe("repeat Add", () => {
     expect(useApp.getState().datasets).toHaveLength(2);
   });
 
+  it("a repeat SLD profile adds nothing, and a changed model still adds", async () => {
+    vi.mocked(reflSldProfile).mockResolvedValue({ z: [-50, 0], sld: [0, 3e-6] });
+    const m = starterModel(TEST_PRESETS, "xray");
+    await sldProfileToLibrary(m, TEST_PRESETS);
+    await sldProfileToLibrary(m, TEST_PRESETS);
+    expect(useApp.getState().datasets).toHaveLength(1);
+    vi.mocked(reflSldProfile).mockResolvedValue({ z: [-50, 0], sld: [0, 4e-6] });
+    await sldProfileToLibrary(m, TEST_PRESETS);
+    expect(useApp.getState().datasets).toHaveLength(2);
+  });
+
   it("Add is one undo step and works again after Undo", async () => {
     vi.mocked(reflSimulate).mockResolvedValue({ q: [0.01, 0.02], r: [1, 0.5] });
     const m = starterModel(TEST_PRESETS, "xray");

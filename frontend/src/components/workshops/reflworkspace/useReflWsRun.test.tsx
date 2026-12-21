@@ -120,6 +120,17 @@ describe("useReflWsRun", () => {
     expect(last.body).toMatchObject({ global_search: true });
   });
 
+  it("sends no iteration budget at the default and max_nfev once raised", async () => {
+    const calls = serve();
+    const { result } = renderHook(() => useReflWsRun(plan()));
+    await act(async () => void (await result.current.run()));
+    expect(calls.find((c) => c.url.endsWith("/fit/job"))!.body).not.toHaveProperty("max_nfev");
+    act(() => result.current.setMaxNfev(500));
+    await act(async () => void (await result.current.run()));
+    const last = [...calls].reverse().find((c) => c.url.endsWith("/fit/job"))!;
+    expect(last.body).toMatchObject({ max_nfev: 500 });
+  });
+
   it("cancels the server's job and ends without a result", async () => {
     const calls = serve(["running"]);
     const { result } = renderHook(() => useReflWsRun(plan()));
