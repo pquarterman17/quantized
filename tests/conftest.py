@@ -194,3 +194,8 @@ def assert_golden(
         np.testing.assert_allclose(ds.values, ref_values, rtol=rtol, atol=atol)
 
     return _assert
+
+
+# CI sharding hook (ci.yml backend-tests): a no-op unless QZ_PYTEST_SHARD is
+# set. Re-exported here so pytest registers it; the logic lives in _ci_shard.
+from _ci_shard import pytest_collection_modifyitems  # noqa: E402,F401
