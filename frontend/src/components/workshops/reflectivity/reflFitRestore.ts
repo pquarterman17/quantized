@@ -9,6 +9,7 @@ import type { Dataset, SldPreset } from "../../../lib/types";
 import { buildChannel, channelLambda, type ChannelBinding, type FitDataSettings } from "./reflFitData";
 import { applyResults, type FitGlobals, type ParamOverrides } from "./reflFitModel";
 import { channelDigest, type ReflFitRecord, type SavedChannel } from "./reflFitRecord";
+import { isMixtureName, type MixtureModel } from "./reflMixture";
 import type { ModelLayer, Radiation } from "./useReflectivity";
 
 /** The column now carrying `label`, preferring the saved index. null when the
@@ -83,6 +84,8 @@ export interface RestoredSetup {
   globals: FitGlobals;
   channels: ChannelBinding[];
   settings: FitDataSettings;
+  /** The second stack as it was (layers, share, and the settings of its rows), null for a fit without one. */
+  mixture: MixtureModel | null;
   /** Channels that could not be restored, with the reason. */
   skipped: string[];
 }
@@ -107,6 +110,10 @@ export function restoreSetup(
   if (channels.length === 0) return `cannot restore this fit: ${skipped.join("; ")}`;
   const byName: ParamOverrides["byName"] = {};
   for (const p of record.request.parameters) byName[p.name] = { vary: p.vary, min: p.min, max: p.max, tie: p.tie ?? "" };
+  const saved = record.model.mixture;
+  const mixture: MixtureModel | null = saved
+    ? { layers: saved.layers, fraction: saved.fraction, overrides: Object.fromEntries(Object.entries(byName).filter(([n]) => isMixtureName(n))) }
+    : null;
   const value = (n: string, d: number): number => record.request.parameters.find((p) => p.name === n)?.value ?? d;
   return {
     layers: presets.length ? applyResults(layers, presets, radiation, record.request.parameters) : layers,
@@ -114,6 +121,7 @@ export function restoreSetup(
     overrides: { layerCount: layers.length, byName },
     globals: { scale: value("scale", 1), background: value("background", 0) },
     channels,
+    mixture,
     settings: { ...record.request.settings },
     skipped,
   };
