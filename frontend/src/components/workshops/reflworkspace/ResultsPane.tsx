@@ -4,7 +4,7 @@
 // "derived" and has no error bar. Rows carry the badges the model pane shows
 // by layer id (`resultBadges`). The actions on the fit sit under the table.
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import { formatNum, objectiveSummary } from "../reflectivity/reflFitModel";
@@ -20,6 +20,8 @@ export interface ResultsActions {
   onAddToReport?: () => void;
   onAddCurves?: () => void;
   onSendToFigure?: () => void;
+  onOpenLogPlot?: () => void;
+  onOverlay?: () => void;
   applyBlocked?: string | null;
   reporting?: boolean;
   curvesAdded?: boolean;
@@ -30,18 +32,28 @@ export default function ResultsPane({
   running,
   stale,
   error,
+  blocked = null,
   context,
   actions = {},
+  uncertainty,
+  live = true,
 }: {
-  result: ReflFitResult | null;
+  /** The fit on show: the live one, or a saved one (which keeps no curves). */
+  result: Omit<ReflFitResult, "curves" | "sld_profiles"> | null;
   running: boolean;
   stale: boolean;
   error: string | null;
+  /** Why the model cannot run now (compile problem). */
+  blocked?: string | null;
   context: ResultsContext;
   actions?: ResultsActions;
+  /** The DREAM estimate for the fit on show (ReflUncertainty), drawn under the actions. */
+  uncertainty?: ReactNode;
+  /** The buttons that act on the live fit; a saved fit has its own under the history picker. */
+  live?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const input = { running, result, stale, error };
+  const input = { running, result, stale, error, blocked };
   const chip = wsStatusChip(input);
   const messages = wsMessages(input);
   const params = result?.parameters as WsParamResult[] | undefined;
@@ -93,14 +105,14 @@ export default function ResultsPane({
                 {r.unit}
               </span>
               <span role="cell" className="qzk-wsr-flag">
-                {r.flags.filter((f) => f !== "derived").map((f) => BADGE_TEXT[f]).join(", ")}
+                {[r.tie ? `= ${r.tie}` : "", ...r.flags.filter((f) => f !== "derived").map((f) => BADGE_TEXT[f])].filter(Boolean).join(", ")}
               </span>
             </div>
           ))}
         </div>
       ))}
       {!result && !running && <div className="qzk-wsp-empty">No fit yet.</div>}
-      {result && (
+      {result && live && (
         <div className="qzk-wsr-actions">
           <button type="button" className="qz-btn" disabled={!actions.onApply || stale || !!actions.applyBlocked} title={actions.applyBlocked ?? undefined} onClick={actions.onApply}>
             Apply to model
@@ -114,8 +126,15 @@ export default function ResultsPane({
           <button type="button" className="qz-btn" disabled={!actions.onSendToFigure || stale} onClick={actions.onSendToFigure}>
             Send to figure page
           </button>
+          <button type="button" className="qz-btn" disabled={!actions.onOpenLogPlot || stale} onClick={actions.onOpenLogPlot}>
+            Open log-Y plot
+          </button>
+          <button type="button" className="qz-btn" disabled={!actions.onOverlay || stale} title="Draw the fitted curve over the data on its plot." onClick={actions.onOverlay}>
+            Overlay on data
+          </button>
         </div>
       )}
+      {uncertainty}
     </div>
   );
 }

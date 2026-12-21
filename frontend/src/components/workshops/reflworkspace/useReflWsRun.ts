@@ -73,6 +73,7 @@ export interface ReflWsRun {
   runDream: (record: ReflFitRecord) => Promise<void>;
   addToReport: () => Promise<void>;
   addCurves: () => string[];
+  openLogPlot: () => void;
   sendToFigure: () => void;
   /** The fitted values by wire name, or null (with `error` set) when the fit is out of date. */
   applyToModel: () => Record<string, number> | null;
@@ -236,16 +237,20 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
     radiation: plan?.model.radiation ?? "xray",
   });
 
-  /** DREAM rebuilds channels from a record's bindings, which keep no sample; only the live fit knows its stacks. */
+  /** Each channel's sample stack: a version 2 record names it; the live fit knows it; any other record has one sample. */
+  function stacksOf(record: ReflFitRecord): (string | null)[] | undefined {
+    if (record.version === 2) return record.request.channels.map((c) => ((c as { sample?: string }).sample && (c as { sample?: string }).sample !== "S1" ? (c as { sample: string }).sample : null));
+    return record.id === liveRecord?.id && hasStacks ? stacks : undefined;
+  }
+
   function dreamBlocked(record: ReflFitRecord): string | null {
-    if (hasStacks && record.id !== liveRecord?.id) return "The uncertainty estimate for a fit of several samples needs the fit you just ran.";
     return dream.blocked(record);
   }
 
   async function runDream(record: ReflFitRecord): Promise<void> {
     const why = dreamBlocked(record);
     if (why) return setError(why);
-    await dream.run(record, hasStacks ? stacks : undefined);
+    await dream.run(record, stacksOf(record));
   }
 
   async function addToReport(): Promise<void> {
@@ -284,6 +289,7 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
     runDream,
     addToReport,
     addCurves: actions.addCurves,
+    openLogPlot: actions.openLogPlot,
     sendToFigure: actions.sendToFigure,
     applyToModel,
     curvesAdded: curveIds.length > 0,

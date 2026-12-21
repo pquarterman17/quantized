@@ -8,26 +8,37 @@ import type { SldPreset } from "../../../lib/types";
 import type { WsModel } from "./reflWsTypes";
 import { fromSlabsText } from "./reflWsFromLegacy";
 
-export default function SlabsImport({ model, presets, onLoad }: { model: WsModel; presets: SldPreset[]; onLoad: (next: WsModel) => void }) {
+export default function SlabsImport({
+  label = "Load layers from refl1d slabs",
+  radiation = "neutron",
+  presets,
+  onLoad,
+}: {
+  label?: string;
+  radiation?: "xray" | "neutron";
+  presets: SldPreset[];
+  /** The model the file describes (its layers are a first or a second stack). */
+  onLoad: (loaded: WsModel) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   async function pick(file: File | undefined): Promise<void> {
     if (!file) return;
-    const res = fromSlabsText(await file.text(), "neutron", presets);
+    const res = fromSlabsText(await file.text(), radiation, presets);
     if ("error" in res) return setMessage({ text: `${file.name}: ${res.error}`, error: true });
-    onLoad({ ...res.model, data: model.data });
+    onLoad(res.model);
     setMessage({ text: `${file.name}: ${res.note}`, error: false });
   }
   return (
     <div className="qzk-wsm" aria-label="refl1d slabs">
       <button type="button" className="qz-btn" title="Reads a refl1d slabs file (*-slabs.dat) as the layer model; nothing changes until you pick a file." onClick={() => input.current?.click()}>
-        Load layers from refl1d slabs
+        {label}
       </button>
       <input
         ref={input}
         type="file"
         accept=".dat,.txt"
-        aria-label="Load layers from refl1d slabs"
+        aria-label={label}
         hidden
         onChange={(e) => {
           void pick(e.target.files?.[0]);

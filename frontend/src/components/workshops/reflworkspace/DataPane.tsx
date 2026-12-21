@@ -11,6 +11,7 @@ import type { Dataset } from "../../../lib/types";
 import type { SampleId, WsData, WsSample } from "./reflWsTypes";
 import { effectiveWeighting, MAX_CHANNELS, type ChannelBinding, type FitDataSettings, type Spin, type XKind } from "../reflectivity/reflFitData";
 import { formatNum } from "../reflectivity/reflFitModel";
+import RowsLeftOutLines from "../analysisselection/RowsLeftOutLines";
 import { spinFlipCurves } from "../reflectivity/reflSpinGuard";
 
 const NONE = "__none__";
@@ -96,6 +97,8 @@ export default function DataPane({
       ) : (
         data.map((d, i) => <Row key={i} d={d} i={i} datasets={datasets} samples={samples} edits={edits} />)
       )}
+      {/* The fit reads each data set's analysis view: excluded and filtered-out rows are left out, then the Q window narrows it. */}
+      <RowsLeftOutLines ids={[...new Set(channels.map((c) => c.datasetId))]} />
       {data.length > 0 && (
         <button type="button" className="qz-btn" disabled={data.length >= MAX_CHANNELS} onClick={edits.add}>
           Add data set

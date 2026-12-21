@@ -20,6 +20,13 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
     detail: "Each data set sits one decade below the last; residuals are fit minus data over dR, one zero line per set, spaced by the offset on the chip.",
   },
   {
+    id: "refl-mixture",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Mixture of two stacks",
+    detail: "Two stacks that cover different parts of the beam add their reflectivities, weighted by the share each covers; B. names the second stack.",
+  },
+  {
     id: "refl-model",
     window: "reflectivity",
     windowTitle: "Reflectivity",

@@ -34,6 +34,7 @@ export default function LayerRow({
   open,
   onToggleOpen,
   edits,
+  allowGraded = true,
 }: {
   layer: WsLayer;
   index: number;
@@ -45,9 +46,11 @@ export default function LayerRow({
   open: boolean;
   onToggleOpen: (id: string) => void;
   edits: RowEdits;
+  /** The second stack of a mixture takes flat layers only. */
+  allowGraded?: boolean;
 }) {
   const end = index === 0 || index === count - 1;
-  const graded = end ? undefined : layer.graded;
+  const graded = end || !allowGraded ? undefined : layer.graded;
   const span = 2 + fields.length * (1 + extraSamples.length) + 1;
   const toggleGraded = () => {
     if (graded) {
@@ -131,14 +134,14 @@ export default function LayerRow({
                   ▼
                 </IconButton>
               </span>
-              <IconButton
+              {allowGraded && <IconButton
                 aria-label={`${graded ? "Graded profile of" : "Make graded:"} ${layer.name}`}
                 title={graded ? "Show the graded profile" : "Make this layer graded"}
                 active={graded !== undefined && open}
                 onClick={toggleGraded}
               >
                 ∿
-              </IconButton>
+              </IconButton>}
             </>
           )}
           {index < count - 1 && (

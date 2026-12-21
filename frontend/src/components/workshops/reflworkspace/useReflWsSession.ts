@@ -28,6 +28,10 @@ import { applyFitted, starterModel, toModelLayers, withMaterial, withRadiation }
 import { shownPlotInput } from "./reflWsShown";
 import { resultBadges, type ResultsContext, type WsParamResult } from "./reflWsResults";
 import { compileConstraintCheck } from "./reflWsValidate";
+import { disableMixture, enableMixture, type MixtureStart } from "./reflWsMixtureOps";
+import { useReflWsLive } from "./useReflWsLive";
+import { applyBlockedReason } from "../reflectivity/reflFitModel";
+import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
 import { useReflWsEntry } from "./useReflWsEntry";
 import { useReflWsPreview } from "./useReflWsPreview";
 import { useReflWsRun, type ReflWsRunPlan } from "./useReflWsRun";
@@ -158,7 +162,8 @@ export function useReflWsSession() {
 
   const bands = run.liveRecord ? run.dream.bandsFor(run.liveRecord) : null;
   const fitted = shownPlotInput(run.result, bands, run.history.selected);
-  const preview = useReflWsPreview({ model, compiled, settings, weighting, datasets, resolve: resolveDataset });
+  const grid = useReflWsSettings((s) => s.grid);
+  const preview = useReflWsPreview({ model, compiled, settings, weighting, datasets, resolve: resolveDataset, grid });
   const plotInput = fitted ?? preview;
 
   const keepSelection = (fn: (m: WsModel) => WsModel): void => {
@@ -212,6 +217,23 @@ export function useReflWsSession() {
     dataEdits,
     validate: (expr: string, target: string): string | null => (model ? compileConstraintCheck(model, expr, target) : null),
     loadModel: (next: WsModel) => setModel(next),
+    /** Why a saved fit cannot be written into the model as it is now (its layers or radiation differ), or null. */
+    savedApplyBlocked: (record: ReflFitRecord | null): string | null =>
+      record && model && presets ? applyBlockedReason(record.model, toModelLayers(model.layers, presets, model.radiation), model.radiation) : null,
+    editModel: keepSelection,
+    hasStash: useReflWsLive((s) => s.mixtureStash !== null),
+    /** Turn the mixture on (the second stack comes back from the stash if there is one) or off (it goes to the stash). */
+    toggleMixture: (on: boolean, how: MixtureStart): void =>
+      keepSelection((m) => {
+        if (on) {
+          const stash = useReflWsLive.getState().mixtureStash;
+          useReflWsLive.getState().set({ mixtureStash: null });
+          return enableMixture(m, stash, how);
+        }
+        const off = disableMixture(m);
+        if (off.stash) useReflWsLive.getState().set({ mixtureStash: off.stash });
+        return off.model;
+      }),
     setRadiation: (r: Radiation) => keepSelection((m) => withRadiation(m, r, presets ?? [])),
     setMaterial: (layerId: string, name: string) => keepSelection((m) => withMaterial(m, layerId, name, presets ?? [])),
     applyToModel: () => apply(run.applyToModel()),

@@ -177,12 +177,17 @@ describe("useReflWsRun", () => {
     expect(useApp.getState().pages).toHaveLength(1);
   });
 
-  it("blocks DREAM for a fit of several samples unless it is the live fit", async () => {
+  it("DREAM for a saved version 2 fit takes each channel's sample from the record, so a reopened multi-sample fit can be sampled", async () => {
     serve();
-    const { result } = renderHook(() => useReflWsRun(plan()));
+    const model = starterModel(TEST_PRESETS, "neutron");
+    const ws = { ...model, samples: [...model.samples, { id: "S2" as const, label: "Sample 2" }], data: [{ channel: bind, sample: "S1" as const }, { channel: bind, sample: "S2" as const }] };
+    const compiled = { params: [{ name: "L1.thickness", value: 300, vary: true, min: 100, max: 400, tie: null }], channels: [{ binding: bind, stack: null }, { binding: bind, stack: "S2" as const }] };
+    const { result } = renderHook(() => useReflWsRun(plan({ workspace: { model: ws, compiled } })));
     await act(async () => void (await result.current.run()));
     const live = result.current.liveRecord!;
+    expect(live.version).toBe(2);
     expect(result.current.dreamBlocked(live)).toBeNull();
-    expect(result.current.dreamBlocked({ ...live, id: "other" })).toMatch(/several samples/);
+    expect(result.current.dreamBlocked({ ...live, id: "other" })).toBeNull(); // the record carries its samples
+    expect((live.request.channels as { sample?: string }[]).map((c) => c.sample)).toEqual(["S1", "S2"]);
   });
 });

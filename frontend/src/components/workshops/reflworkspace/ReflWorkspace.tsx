@@ -7,14 +7,19 @@ import { useEscapeSurface } from "../../../lib/escapeStack";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
 import HelpButton from "../../primitives/HelpButton";
 import DataPane from "./DataPane";
+import GlobalsPane from "./GlobalsPane";
+import SimulatePane from "./SimulatePane";
 import HistoryBar from "./HistoryBar";
 import MaterialPicker from "./MaterialPicker";
+import MixturePane from "./MixturePane";
 import ModelPane from "./ModelPane";
 import SlabsImport from "./SlabsImport";
 import PlotsPane from "./PlotsPane";
+import ReflUncertainty from "./ReflUncertainty";
 import ResultsPane from "./ResultsPane";
 import RunBar from "./RunBar";
 import SldPane from "./SldPane";
+import { mixtureDefaultTies } from "../../../lib/reflWsLayerOps";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { useReflWsSession } from "./useReflWsSession";
 import type { Radiation } from "./reflWsTypes";
@@ -31,6 +36,8 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
   });
   const { model, run } = s;
   const why = s.problems[0] ?? null;
+  // The record the results describe: the live fit as the library holds it now (with any posterior), else the picked saved fit.
+  const shown = (run.result ? (run.history.records.find((r) => r.id === run.liveRecord?.id) ?? run.liveRecord) : run.history.selected) ?? null;
 
   return (
     <section className="qzk-wsw" aria-labelledby="refl-ws-title">
@@ -56,8 +63,11 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
           <div className="qzk-wsw-left qzk-wsw-col" aria-label="data and model">
             <DataPane data={model.data} datasets={s.datasets} samples={model.samples} settings={s.settings} lambda={s.lambda} edits={s.dataEdits} />
             <MaterialPicker model={model} selectedId={selectedLayerId} presets={s.presets} onPick={s.setMaterial} />
-            <SlabsImport model={model} presets={s.presets} onLoad={s.loadModel} />
+            <GlobalsPane />
+            <SimulatePane model={model} presets={s.presets} />
+            <SlabsImport presets={s.presets} onLoad={(loaded) => s.loadModel(model.mixture ? { ...loaded, data: model.data, mixture: model.mixture, constraints: mixtureDefaultTies(loaded.layers.length, model.mixture.layers.length) } : { ...loaded, data: model.data })} />
             <ModelPane badges={s.badges} validate={s.validate} />
+            <MixturePane model={model} presets={s.presets} hasStash={s.hasStash} edit={s.editModel} onToggle={s.toggleMixture} />
           </div>
           <div className="qzk-wsw-plots">
             <PlotsPane input={s.plotInput} />
@@ -74,18 +84,23 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
                 ))}
               </ul>
             )}
-            <HistoryBar history={run.history} onApply={s.applyValues} onRestore={() => run.history.restore()} pickerOnly={run.result !== null} />
+            <HistoryBar history={run.history} onApply={s.applyValues} onRestore={() => run.history.restore()} pickerOnly={run.result !== null} applyBlocked={s.savedApplyBlocked(run.history.selected)} />
             <ResultsPane
-              result={run.result}
+              result={run.result ?? run.history.selected?.result ?? null}
+              live={run.result !== null}
               running={run.busy}
               stale={run.stale}
               error={run.error}
+              blocked={s.problems[0] ?? null}
+              uncertainty={shown && <ReflUncertainty dream={run.dream} record={shown} runDream={run.runDream} blockedReason={run.dreamBlocked(shown)} />}
               context={s.ctx}
               actions={{
                 onApply: s.applyToModel,
                 onAddToReport: () => void run.addToReport(),
                 onAddCurves: run.addCurves,
                 onSendToFigure: run.sendToFigure,
+                onOpenLogPlot: run.openLogPlot,
+                onOverlay: run.history.showOverlay,
                 reporting: run.history.reporting,
                 curvesAdded: run.curvesAdded,
               }}

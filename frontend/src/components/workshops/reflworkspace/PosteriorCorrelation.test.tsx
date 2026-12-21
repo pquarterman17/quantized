@@ -2,9 +2,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { exportCorrelationHeatmapFigure } from "../../../lib/api";
-import { dreamResult } from "./reflFit.testkit";
+import { dreamResult } from "../reflectivity/reflFit.testkit";
 import PosteriorCorrelation from "./PosteriorCorrelation";
-import { DREAM_DEFAULTS, posteriorSummary } from "./reflPosterior";
+import { DREAM_DEFAULTS, posteriorSummary } from "../reflectivity/reflPosterior";
 
 vi.mock("../../../lib/api", () => ({ exportCorrelationHeatmapFigure: vi.fn() }));
 

@@ -10,9 +10,9 @@ import { WorkbenchProgress } from "../workbench/WorkbenchParts";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import PosteriorCorrelation from "./PosteriorCorrelation";
 import PosteriorTable from "./PosteriorTable";
-import type { ReflFitRecord } from "./reflFitRecord";
-import { misfitScaleNote, posteriorCaveat, type DreamSettings } from "./reflPosterior";
-import type { ReflDreamState } from "./useReflDream";
+import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
+import { misfitScaleNote, posteriorCaveat, type DreamSettings } from "../reflectivity/reflPosterior";
+import type { ReflDreamState } from "../reflectivity/useReflDream";
 
 const MONO = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 const FAINT = { color: "var(--text-faint)" } as const;
@@ -48,10 +48,22 @@ function Setting({ label, value, min, max, width = 64, disabled, onValue, option
   );
 }
 
-export default function ReflUncertainty({ dream, record }: { dream: ReflDreamState; record: ReflFitRecord }) {
+export default function ReflUncertainty({
+  dream,
+  record,
+  runDream,
+  blockedReason,
+}: {
+  dream: ReflDreamState;
+  record: ReflFitRecord;
+  /** Starts the estimate (the workspace passes the sample stacks of a multi-sample fit along). */
+  runDream?: (record: ReflFitRecord) => Promise<void>;
+  /** Why this record cannot be sampled, when the caller knows more than the record does. */
+  blockedReason?: string | null;
+}) {
   const s = dream.settings;
   const set = (k: keyof DreamSettings) => (v: number | null) => dream.setSettings({ [k]: v });
-  const blocked = dream.blocked(record);
+  const blocked = blockedReason !== undefined ? blockedReason : dream.blocked(record);
   const mine = dream.runningFor === record.id;
   const post = record.posterior;
   const caveat = post ? posteriorCaveat(post) : null;
@@ -72,7 +84,7 @@ export default function ReflUncertainty({ dream, record }: { dream: ReflDreamSta
             <Setting label="seed" value={s.seed} min={0} max={4_294_967_295} disabled={dream.busy} optional onValue={set("seed")} />
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <Button size="sm" variant="primary" disabled={dream.busy} onClick={() => void dream.run(record)}>
+            <Button size="sm" variant="primary" disabled={dream.busy} onClick={() => void (runDream ?? dream.run)(record)}>
               {mine ? "Sampling…" : post ? "Re-estimate uncertainty (DREAM)" : "Estimate uncertainty (DREAM)"}
             </Button>
             <Button size="sm" disabled={!mine} onClick={() => void dream.cancel()}>

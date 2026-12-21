@@ -10,7 +10,7 @@
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import { fitStatus, type Tone } from "../reflectivity/reflFitStatus";
 
-export type WsFitState = "idle" | "running" | "good" | "poor" | "not-converged" | "stale";
+export type WsFitState = "blocked" | "idle" | "running" | "good" | "poor" | "not-converged" | "stale";
 
 export interface WsStatusInput {
   running: boolean;
@@ -19,6 +19,8 @@ export interface WsStatusInput {
   /** The fit's model, bindings, settings or data changed since it ran. */
   stale: boolean;
   error: string | null;
+  /** Why the model cannot be run as it stands (a compile problem); shown while there is no fit on show. */
+  blocked?: string | null;
 }
 
 export interface WsStatusChip {
@@ -30,6 +32,7 @@ export interface WsStatusChip {
 }
 
 const CHIP: Record<WsFitState, Omit<WsStatusChip, "state">> = {
+  blocked: { label: "Cannot run", tone: "warn", title: "The model cannot be fitted as it stands. Click for the reason." },
   idle: { label: "Not run", tone: "muted", title: "No fit yet. Run the fit to see how well the model describes the data." },
   running: { label: "Running", tone: "muted", title: "The fit is running." },
   good: { label: "Good fit", tone: "ok", title: "The model describes the data within its uncertainties." },
@@ -40,7 +43,7 @@ const CHIP: Record<WsFitState, Omit<WsStatusChip, "state">> = {
 
 export function wsFitState(inp: WsStatusInput): WsFitState {
   if (inp.running) return "running";
-  if (!inp.result) return "idle";
+  if (!inp.result) return inp.blocked ? "blocked" : "idle";
   if (inp.stale) return "stale";
   if (!inp.result.success) return "not-converged";
   return inp.result.verdict?.status === "poor" ? "poor" : "good";
@@ -65,6 +68,7 @@ export interface WsMessage {
 export function wsMessages(inp: WsStatusInput): WsMessage[] {
   const out: WsMessage[] = [];
   if (inp.error) out.push({ tone: "danger", text: inp.error });
+  if (inp.blocked && !inp.result) out.push({ tone: "warn", text: inp.blocked });
   if (inp.stale && inp.result) out.push({ tone: "warn", text: "The model, bindings, settings or data changed since this fit ran. Run it again to refresh it." });
   const r = inp.result;
   if (!r) return out;

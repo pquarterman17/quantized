@@ -8,7 +8,7 @@ import FitResults from "./FitResults";
 import ReflFitPlots from "./ReflFitPlots";
 import { decimationNote } from "./reflFitCurves";
 import { formatNum } from "./reflFitModel";
-import ReflUncertainty from "./ReflUncertainty";
+import ReflUncertainty from "../reflworkspace/ReflUncertainty";
 import type { ReflFitRecord } from "./reflFitRecord";
 import type { ReflFitState } from "./useReflFit";
 import { fmtWhen } from "../../../lib/locale";

@@ -18,7 +18,7 @@ import FitStrategyOption from "./FitStrategyOption";
 import FitStartsOption from "./FitStartsOption";
 import ReflFitPlots from "./ReflFitPlots";
 import { liveCurves } from "./reflFitCurves";
-import ReflUncertainty from "./ReflUncertainty";
+import ReflUncertainty from "../reflworkspace/ReflUncertainty";
 import SavedFit, { FitHistoryPicker } from "./SavedFit";
 import type { ReflFitState } from "./useReflFit";
 import type { ReflMixtureState } from "./useReflMixture";

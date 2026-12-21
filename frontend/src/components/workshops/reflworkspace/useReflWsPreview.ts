@@ -11,6 +11,7 @@ import type { WsModel } from "../../../lib/reflWsModel";
 import type { FitDataSettings, Weighting } from "../reflectivity/reflFitData";
 import { prepareRunChannels } from "../reflectivity/reflFitRunPrep";
 import type { Compiled } from "./reflWsCompile";
+import type { QGrid } from "./reflWsSimulate";
 import type { WsCurve, WsPlotInput } from "./reflWsPlots";
 
 const N_POINTS = 1200;
@@ -39,27 +40,39 @@ export function useReflWsPreview(args: {
   weighting: Weighting;
   datasets: Dataset[];
   resolve: (id: string) => Promise<Dataset | undefined>;
+  /** With no data bound, the model alone is drawn on this grid. */
+  grid: QGrid;
 }): WsPlotInput | null {
-  const { model, compiled, settings, weighting, datasets, resolve } = args;
+  const { model, compiled, settings, weighting, datasets, resolve, grid } = args;
   const [out, setOut] = useState<WsPlotInput | null>(null);
   const live = useRef({ datasets, resolve });
   live.current = { datasets, resolve };
-  const key = model && compiled ? JSON.stringify([model.data, model.globals, settings, weighting, compiled.layers, compiled.params, compiled.problems]) : "";
+  const key = model && compiled ? JSON.stringify([model.data, model.globals, settings, weighting, compiled.layers, compiled.params, compiled.problems, model.data.length === 0 ? grid : null]) : "";
 
   useEffect(() => {
-    if (!model || !compiled || model.data.length === 0) {
+    if (!model || !compiled) {
       setOut(null);
       return;
     }
     let cancelled = false;
+    const noData = model.data.length === 0;
     const timer = setTimeout(() => {
       void (async () => {
         try {
+          if (noData) {
+            // No data yet: the model's own curve and SLD profile, so the plots are never empty.
+            if (compiled.problems.length > 0 || compiled.graded.length > 0 || grid.qMax <= grid.qMin) return void setOut(null);
+            const sim = await reflSimulate({ layers: compiled.layers, q_min: grid.qMin, q_max: grid.qMax, n_points: grid.nPoints, scale: model.globals.scale.value, background: model.globals.background.value, resolution: grid.resolution > 0 ? grid.resolution : null });
+            const prof = await reflSldProfile({ layers: compiled.layers });
+            if (cancelled) return;
+            setOut({ curves: [{ label: "Model", spin: null, set: "S1", q: sim.q, r: [], dr: null, model: sim.r }], weighting, rBands: [], sldBands: [], sld: [{ set: "S1", spin: null, z: prof.z, sld: prof.sld }], preview: true });
+            return;
+          }
           const { datasets: ds, resolve: res } = live.current;
           const prepared = await prepareRunChannels(model.data.map((d) => d.channel), ds, res, settings, weighting);
           const sim = compiled.problems.length === 0 && !compiled.graded.length;
           const first = prepared.built.flatMap((b) => b.channel.q);
-          const grid = sim && first.length ? await reflSimulate({
+          const simOut = sim && first.length ? await reflSimulate({
             layers: compiled.layers,
             q_min: Math.min(...first),
             q_max: Math.max(...first),
@@ -73,7 +86,7 @@ export function useReflWsPreview(args: {
           const curves: WsCurve[] = prepared.built.map((b, i) => {
             const d = model.data[i];
             const q = b.channel.q;
-            const plain = d.channel.spin === "none" && d.sample === "S1" && grid !== null;
+            const plain = d.channel.spin === "none" && d.sample === "S1" && simOut !== null;
             const spin = d.channel.spin === "none" ? null : d.channel.spin;
             const saved = prepared.saved[i];
             return {
@@ -83,7 +96,7 @@ export function useReflWsPreview(args: {
               q,
               r: b.channel.r,
               dr: b.channel.dr ?? null,
-              model: q.map((x) => (plain && grid ? interp(grid.q, grid.r, x) : null)),
+              model: q.map((x) => (plain && simOut ? interp(simOut.q, simOut.r, x) : null)),
             };
           });
           setOut({

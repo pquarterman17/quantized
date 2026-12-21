@@ -71,6 +71,26 @@ describe("ReflWorkspace", () => {
     expect(useReflWorkspace.getState().model).not.toBe(before);
   });
 
+  it("turns a second stack on and off without losing it, and shows the share and the second stack's layers", async () => {
+    const user = userEvent.setup();
+    render(<ReflWorkspace onClose={() => undefined} />);
+    await waitFor(() => expect(useReflWorkspace.getState().model?.data).toHaveLength(1));
+    const box = screen.getByRole("checkbox", { name: /Mixture of two stacks/ });
+    await user.click(box);
+    expect(await screen.findByLabelText("Second stack layers")).toBeTruthy();
+    const frac = screen.getByLabelText("mix.fraction") as HTMLInputElement;
+    await user.clear(frac);
+    await user.type(frac, "0.35{Enter}");
+    expect(useReflWorkspace.getState().model?.mixture?.fraction.value).toBe(0.35);
+    await user.click(screen.getByRole("button", { name: "mix.fraction fitted" }));
+    expect(useReflWorkspace.getState().model?.mixture?.fraction.vary).toBe(false);
+    await user.click(box);
+    expect(useReflWorkspace.getState().model?.mixture).toBeUndefined();
+    expect(screen.getByText(/Your second stack is kept/)).toBeTruthy();
+    await user.click(box);
+    expect(useReflWorkspace.getState().model?.mixture?.fraction).toMatchObject({ value: 0.35, vary: false });
+  });
+
   it("blocks the run and says why when the model cannot be sent", async () => {
     render(<ReflWorkspace onClose={() => undefined} />);
     await waitFor(() => expect(useReflWorkspace.getState().model?.data).toHaveLength(1));

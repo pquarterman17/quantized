@@ -2,6 +2,7 @@
 // one to show it in the plots and results; apply its values, add it to the
 // report, add its curves or send it to a figure page without re-running it.
 
+import { decimationNote } from "../reflectivity/reflFitCurves";
 import { fittedValues, type WsParamResult } from "./reflWsResults";
 import type { RestoredSetup } from "../reflectivity/reflFitRestore";
 import type { ReflFitHistory } from "../reflectivity/useReflFitHistory";
@@ -12,6 +13,7 @@ export default function HistoryBar({
   onApply,
   onRestore,
   pickerOnly = false,
+  applyBlocked = null,
 }: {
   history: ReflFitHistory;
   /** Gets the saved fit's fitted values by wire name; the store owner applies them. */
@@ -19,6 +21,8 @@ export default function HistoryBar({
   onRestore?: (setup: RestoredSetup) => void;
   /** The live fit has its own buttons under its results: show only the picker and the data notice. */
   pickerOnly?: boolean;
+  /** Why the picked fit cannot be applied to the model as it is now, or null. */
+  applyBlocked?: string | null;
 }) {
   const { records, selected } = history;
   if (records.length === 0) return null;
@@ -44,11 +48,14 @@ export default function HistoryBar({
       )}
       {selected && !pickerOnly && (
         <div className="qzk-wsr-actions">
-          <button type="button" className="qz-btn" disabled={!onApply} onClick={() => onApply?.(fittedValues(selected.result.parameters as WsParamResult[]))}>
+          <button type="button" className="qz-btn" disabled={!onApply || applyBlocked !== null} title={applyBlocked ?? undefined} onClick={() => onApply?.(fittedValues(selected.result.parameters as WsParamResult[]))}>
             Apply to model
           </button>
           <button type="button" className="qz-btn" disabled={history.reporting} onClick={() => void history.addToReport(selected)}>
             Add to report
+          </button>
+          <button type="button" className="qz-btn" disabled={!selected.curves} title="Draw the saved fitted curve over the data on its plot." onClick={history.showOverlay}>
+            Overlay on data
           </button>
           <button type="button" className="qz-btn" disabled={!selected.curves} onClick={() => history.addSavedCurves()}>
             {history.savedCurvesAdded ? "Fit curves added" : "Add fit curves"}
@@ -61,6 +68,16 @@ export default function HistoryBar({
               Restore setup
             </button>
           )}
+        </div>
+      )}
+      {selected && !pickerOnly && applyBlocked && (
+        <div className="qzk-wsr-flag" role="note">
+          Apply is unavailable: {applyBlocked}.
+        </div>
+      )}
+      {selected && !pickerOnly && (
+        <div className="qzk-wsp-note">
+          {selected.curves ? (decimationNote(selected.curves) ?? "The fit's curves are stored with it.") : "Fit curves were not stored with this fit. Restore its setup and run it again to plot them."}
         </div>
       )}
     </div>

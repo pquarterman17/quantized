@@ -8,12 +8,12 @@ import { correlationToTSV } from "../../../lib/multivar";
 import { runCancellable } from "../../../store/pendingOpActions";
 import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives";
-import type { SavedPosterior } from "./reflPosterior";
+import type { SavedPosterior } from "../reflectivity/reflPosterior";
 import {
   POSTERIOR_CORRELATION_GRID_LIMIT,
   POSTERIOR_CORRELATION_THRESHOLD,
   posteriorCorrelationDiagnostic,
-} from "./reflPosteriorCorrelation";
+} from "../reflectivity/reflPosteriorCorrelation";
 
 const MONO = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 

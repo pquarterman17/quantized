@@ -7,6 +7,7 @@
 
 import { create } from "zustand";
 
+import type { WsMixture } from "../../../lib/reflWsModel";
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
 
@@ -21,6 +22,8 @@ interface LiveState {
   record: ReflFitRecord | null;
   launched: LiveLaunch | null;
   curveIds: string[];
+  /** The second stack of a mixture that was turned off (kept, so turning it on again brings it back). */
+  mixtureStash: WsMixture | null;
   set: (patch: Partial<Omit<LiveState, "set" | "clear">>) => void;
   clear: () => void;
 }
@@ -30,6 +33,7 @@ export const useReflWsLive = create<LiveState>((set) => ({
   record: null,
   launched: null,
   curveIds: [],
+  mixtureStash: null,
   set: (patch) => set(patch),
   clear: () => set({ result: null, record: null, launched: null, curveIds: [] }),
 }));

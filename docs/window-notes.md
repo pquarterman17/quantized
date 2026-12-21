@@ -32,6 +32,10 @@ Pick the data and the layer model, press Run fit, and read the curves, the SLD p
 
 Each data set sits one decade below the last; residuals are fit minus data over dR, one zero line per set, spaced by the offset on the chip.
 
+### Mixture of two stacks
+
+Two stacks that cover different parts of the beam add their reflectivities, weighted by the share each covers; B. names the second stack.
+
 ### Layer model
 
 Rows run from the incident medium to the substrate; a value that differs per sample gets its own column.

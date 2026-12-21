@@ -17,12 +17,16 @@ export default function LayerTable({
   badges,
   edits,
   onBounds,
+  allowGraded = true,
+  label = "Layers",
 }: {
   model: WsModel;
   polarized: boolean;
   selectedLayerId: string | null;
   badges: RowBadges;
   edits: RowEdits;
+  allowGraded?: boolean;
+  label?: string;
   onBounds: (id: string, field: Parameters<RowEdits["vary"]>[1], sample: SampleId, bound: "min" | "max", v: number | null) => void;
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -39,7 +43,7 @@ export default function LayerTable({
   return (
     <>
       <div className="qzk-ws-tablewrap">
-      <table className="qzk-ws-table" aria-label="Layers">
+      <table className="qzk-ws-table" aria-label={label}>
         <thead>
           {extra.length > 0 && (
             <tr>
@@ -80,6 +84,7 @@ export default function LayerTable({
               open={open.has(layer.id)}
               onToggleOpen={toggle}
               edits={edits}
+              allowGraded={allowGraded}
             />
           ))}
         </tbody>
