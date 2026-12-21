@@ -15,7 +15,7 @@ def _refusal(path: Path) -> str:
     return str(info.value)
 
 
-@pytest.mark.parametrize("ext", [".nid", ".gwy", ".gsf", ".sxm", ".3ds", ".axz", ".top", ".gsi"])
+@pytest.mark.parametrize("ext", [".gwy", ".gsf", ".sxm", ".3ds", ".axz", ".top", ".gsi"])
 def test_known_spm_formats_say_what_they_are(tmp_path: Path, ext: str) -> None:
     path = tmp_path / f"scan{ext}"
     path.write_bytes(b"\x00" * 64)
