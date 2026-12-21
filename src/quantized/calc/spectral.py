@@ -44,7 +44,7 @@ def _make_window(name: str, n: int, kaiser_beta: float) -> NDArray[np.float64]:
     if name == "none":
         return np.ones(n)
     if name == "hanning":
-        return 0.5 * (1 - np.cos(_TWO_PI * idx / (n - 1)))
+        return np.asarray(0.5 * (1 - np.cos(_TWO_PI * idx / (n - 1))), dtype=np.float64)
     if name == "hamming":
         return 0.54 - 0.46 * np.cos(_TWO_PI * idx / (n - 1))
     if name == "blackman":

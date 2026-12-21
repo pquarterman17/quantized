@@ -181,7 +181,7 @@ def _parse_log_block(raw: bytes, flogoff: int) -> dict[str, Any] | None:
 
 
 def _y_from_ints(raw_ints: NDArray[np.integer[Any]], exp: int, bits: int) -> NDArray[np.float64]:
-    return np.asarray(raw_ints, dtype=float) * (2.0 ** (exp - bits))
+    return np.asarray(np.asarray(raw_ints, dtype=float) * (2.0 ** (exp - bits)), dtype=np.float64)
 
 
 def _read_subfile(
