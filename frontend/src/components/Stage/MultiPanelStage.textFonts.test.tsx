@@ -10,7 +10,7 @@
 //   TEXT_FONTS_LAYOUTS_WRITE=1 npx vitest run src/components/Stage/MultiPanelStage.textFonts.test.tsx
 
 import { cleanup, render, waitFor } from "@testing-library/react";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -194,8 +194,6 @@ beforeAll(async () => {
   await Promise.all([(await import("../../lib/axisExtrasHook")).loadToolPlugins(), (await import("../../lib/richLabelsLoader")).richLabelsSettled]);
 });
 beforeEach(() => {
-  (globalThis as any).__fsAppend = (m: string) => appendFileSync('C:/Users/patri/AppData/Local/Temp/probe4.txt', m);
-  appendFileSync('C:/Users/patri/AppData/Local/Temp/probe4.txt', '== test\n');
   created.length = 0;
   sizes.length = 0;
   vi.stubGlobal("ResizeObserver", MockResizeObserver);
