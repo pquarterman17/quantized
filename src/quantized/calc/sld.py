@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +19,10 @@ from scipy.special import erf
 
 from .resample import _interp_column
 
-__all__ = ["profile_to_layers", "refl_sld_presets", "sld_profile", "spline_sld"]
+__all__ = [
+    "PLATEAU_SIGMAS", "plateau_range", "profile_to_layers", "refl_sld_presets", "sld_profile",
+    "spline_sld",
+]
 
 _PRESETS_PATH = Path(__file__).parent / "refl_sld_presets.json"
 _PRESETS: list[dict[str, Any]] | None = None
@@ -52,6 +56,33 @@ def sld_profile(
         d_sld = sld_r[j] - sld_r[j - 1]
         sld = sld + d_sld * 0.5 * (1 + erf((z - interface_z[j - 1]) / (sig * math.sqrt(2))))
     return np.asarray(z, dtype=float), np.asarray(sld, dtype=float)
+
+
+#: Roughness widths an interface takes to reach its plateau: the step is within 3.2e-5 of done.
+PLATEAU_SIGMAS = 4.0
+
+
+def plateau_range(
+    stacks: Sequence[ArrayLike], *, padding: float = 50.0
+) -> tuple[float, float]:
+    """The depth range (z, A) on which every stack in ``stacks`` (each ``(N, 4)`` layers, as for
+    :func:`sld_profile`) is flat again at both ends: ``padding`` beyond the deepest film, wider
+    where an interface is rough enough that its error function has not settled there
+    (``PLATEAU_SIGMAS`` widths of its roughness, the same 0.5 A floor :func:`sld_profile` uses).
+    Two stacks of a mixture drawn on this one axis both reach their ambient and substrate."""
+    lo, hi = -padding, padding
+    for layers in stacks:
+        lay = np.asarray(layers, dtype=float)
+        d, sigma = lay[:, 0], np.maximum(lay[:, 3], 0.5)
+        total = float(np.sum(d[1:-1]))
+        hi = max(hi, total + padding)
+        # interface j (above layer j) lies at the summed thickness of the films above it
+        at = np.concatenate([[0.0], np.cumsum(d[1:-1])])[: max(lay.shape[0] - 1, 0)]
+        reach = PLATEAU_SIGMAS * sigma[1:]
+        if at.size:
+            lo = min(lo, float(np.min(at - reach)))
+            hi = max(hi, float(np.max(at + reach)))
+    return lo, hi
 
 
 def spline_sld(
