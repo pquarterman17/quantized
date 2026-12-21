@@ -131,7 +131,7 @@ export async function computeSigopRanged(
   dataset: Dataset,
   opts: { signal?: AbortSignal } = {},
 ): Promise<SigopComputed> {
-  const ranged = rangedInput(dataset, p.fitRange, SPECTRAL_NEED, "signal range");
+  const ranged = rangedInput(dataset, p.fitRange, SPECTRAL_NEED, "signal range", p.channels.length ? p.channels : undefined);
   const r = await computeSigop(p, { name: dataset.name, data: ranged.input }, opts);
   if (!ranged.positions || !ROW_KEEPING_SIGOP.has(p.method)) return r;
   if (!sameRows(ranged.input, r.data)) throw new Error(`"${p.method}" did not return the rows of the range, so it cannot be written blank outside it.`);

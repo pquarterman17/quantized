@@ -18,6 +18,7 @@ import { fitRangeRecord, fitRangeRefusal, fitRangeSet } from "./analysisRangeRul
 import { ROWS_MOVED_REASON, recordedRowsMoved } from "./recordedRangeShift";
 import { sliceDataStruct } from "./datasetsplit";
 import { analysisSubsetRows, placeOnSourceRows } from "./rangeColumnWrite";
+import { wholeColumnsRefusal } from "./measuredRows";
 import { analysisView } from "./rowstate";
 import type { DataStruct, Dataset } from "./types";
 
@@ -98,7 +99,9 @@ export interface RangedInput {
 
 /** The analysis view of `source` read through `range`. Throws the refusal (never the whole data) when the range
  *  cannot be applied or leaves fewer than `need` points. */
-export function rangedInput(source: Dataset, range: SignalRange | undefined, need: number, noun = "signal range"): RangedInput {
+export function rangedInput(source: Dataset, range: SignalRange | undefined, need: number, noun = "signal range", channels?: readonly number[]): RangedInput {
+  const filled = wholeColumnsRefusal(source.data, channels); // a SIMS element's filled rows are not measurements (lib/measuredRows)
+  if (filled) throw new Error(filled);
   const view = analysisView(source);
   const base = view.data ?? source.data;
   if (recordedRowsMoved(range)) throw new Error(`The ${noun} cannot be applied: ${ROWS_MOVED_REASON}.`);

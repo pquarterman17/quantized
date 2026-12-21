@@ -7,6 +7,7 @@
 // columns of that name, is an error row for that worksheet, never a guess by
 // position. Index -1 is the worksheet's X / time axis (its `x_column_name`).
 
+import { wholeColumnsRefusal } from "./measuredRows";
 import { analysisData } from "./rowstate";
 import type { Dataset, DataStruct } from "./types";
 
@@ -62,6 +63,8 @@ export function columnValues(data: DataStruct, index: number): number[] {
 /** A worksheet's analysis view (excluded and filtered-out rows dropped), the
  *  statistics tools' single-run row policy. Throws when nothing is left. */
 export function statsBatchData(dataset: Dataset): DataStruct {
+  const filled = wholeColumnsRefusal(dataset.data);
+  if (filled) throw new Error(`${dataset.name}: ${filled}`);
   const data = analysisData(dataset);
   if (!data || data.time.length === 0) throw new Error("No rows remain in this worksheet's analysis view.");
   return data;

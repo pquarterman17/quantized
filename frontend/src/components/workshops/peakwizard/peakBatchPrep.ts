@@ -32,7 +32,9 @@ import type { PeakBatchItem } from "../../../lib/api/peakBatch";
 import { errorRoleViewDefaults } from "../../../lib/errorbars";
 import { cutRange, subtractBaseline, type PeakRecipe } from "../../../lib/peakwizard";
 import type { InputX } from "../../../lib/resultInputsRecord";
-import { analysisData } from "../../../lib/rowstate";
+import { sliceDataStruct } from "../../../lib/datasetsplit";
+import { measuredViewPositions } from "../../../lib/measuredRows";
+import { analysisData, analysisRowIds } from "../../../lib/rowstate";
 import { recipeSubsetBatchBlock, recipeWindow } from "../../../lib/peakRecipeRange";
 import type { Dataset } from "../../../lib/types";
 import { segmentYErr } from "./modelFitWeights";
@@ -158,12 +160,15 @@ export function batchSegment(ds: Dataset, ch: BatchChannels, range: PeakRecipe["
   const { yi } = bound;
   const limited = wholeSheetRowsRefusal(ds.id, yi, ds.data.time.length); // the plot's own limited curve (lib/curveRows.ts)
   if (limited) throw new Error(limited);
-  let x = data.time;
+  const measured = measuredViewPositions(ds.data, analysisRowIds(ds), [bound.xi, yi]); // a SIMS element: its own measured rows only
+  if (measured.refusal) throw new Error(measured.refusal);
+  const read = measured.positions ? sliceDataStruct(data, measured.positions) : data;
+  let x = read.time;
   if (bound.xi !== null) {
     const xi = bound.xi;
-    x = data.values.map((row) => row[xi]);
+    x = read.values.map((row) => row[xi]);
   }
-  const y = data.values.map((row) => row[yi]);
+  const y = read.values.map((row) => row[yi]);
   const cut = cutRange(x, y, range.lo, range.hi);
   const pairs = dropGapRows(cut.x, cut.y);
   if (pairs.x.length === 0) throw new Error("no finite X/Y pairs in the recipe's range");
@@ -172,7 +177,7 @@ export function batchSegment(ds: Dataset, ch: BatchChannels, range: PeakRecipe["
   }
   return {
     x: pairs.x, y: pairs.y, gapCount: pairs.n - pairs.keep.length,
-    yIndex: yi, kept: pairs.keep.map((i) => cut.kept[i]!), notes: bound.notes,
+    yIndex: yi, kept: pairs.keep.map((i) => measured.positions ? measured.positions[cut.kept[i]!]! : cut.kept[i]!), notes: bound.notes,
   };
 }
 

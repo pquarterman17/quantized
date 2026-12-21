@@ -22,6 +22,7 @@ import { boundsForWire } from "./fitBoundsWire";
 import type { FitTemplateSettings } from "./fitTemplates";
 import { dyForFit, weightRequestFields } from "./fitweights";
 import { fitRangeRefusal } from "./analysisRangeRule";
+import { measuredViewPositions } from "./measuredRows";
 import { analysisData, analysisView } from "./rowstate";
 import type { Dataset, FitWeighting } from "./types";
 
@@ -55,8 +56,12 @@ export async function templateFitRequest(
   if (badRange) throw new Error(badRange);
   // A row range is worksheet rows (the view's source rows), so it replays as rows; an X range replays as values.
   const sourceRows = analysisView(ds).rowIds ?? d.time.map((_, i) => i);
+  // A SIMS element is fitted on its own measured rows, never the rows filled between them (lib/measuredRows).
+  const measured = measuredViewPositions(ds.data, analysisView(ds).rowIds, [null, yKey]);
+  if (measured.refusal) throw new Error(measured.refusal);
+  const own = measured.positions ? new Set(measured.positions) : null;
   const inRange = d.time.map((x, i) =>
-    (!t.range || (x >= t.range.lo && x <= t.range.hi)) &&
+    (!own || own.has(i)) && (!t.range || (x >= t.range.lo && x <= t.range.hi)) &&
     (!t.rowRange || (sourceRows[i]! >= t.rowRange.from && sourceRows[i]! <= t.rowRange.to)));
   const rows = d.time.flatMap((_, i) => (inRange[i] ? [i] : []));
   const pairs = dropGapRows(rows.map((i) => d.time[i]!), rows.map((i) => d.values[i]![yKey]!));
