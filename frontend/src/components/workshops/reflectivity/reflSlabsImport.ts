@@ -9,7 +9,7 @@
 // along the field (it enters as +/- msld for the two spin states), so an angle other than 270
 // degrees, refl1d's "along the field" for the ++/-- channels, is refused too.
 
-import type { ModelLayer } from "./useReflectivity";
+import type { ModelLayer } from "./reflModelTypes";
 
 export type SlabsResult = { layers: ModelLayer[]; note: string } | { error: string };
 

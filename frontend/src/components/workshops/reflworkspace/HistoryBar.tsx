@@ -47,10 +47,19 @@ export default function HistoryBar({
           Saved fit #{selected.seq}: {selected.request.channels.length} {selected.request.channels.length === 1 ? "channel" : "channels"}, {selected.model.radiation === "xray" ? "X-ray" : "neutron"}
         </div>
       )}
-      {selected && (history.issues.missing.length > 0 || history.issues.changed.length > 0) && (
-        <div className="qzk-wsr-flag" role="note">
-          {history.issues.missing.length > 0 ? "Some of this fit's data is no longer in the library." : "The data changed since this fit."}
-        </div>
+      {selected && history.issues.missing.length > 0 && (
+        <ul className="qzk-wsr-flag" role="alert">
+          {history.issues.missing.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      )}
+      {selected && history.issues.changed.length > 0 && (
+        <ul className="qzk-wsr-flag" role="note">
+          {history.issues.changed.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
       )}
       {selected && !pickerOnly && (
         <div className="qzk-wsr-actions">

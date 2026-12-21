@@ -11,7 +11,7 @@ import type { SldPreset } from "../../../lib/types";
 import type { LayerField, Radiation, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
 import { fromLegacy } from "./reflWsFromLegacy";
 import { resolveLayer } from "../reflectivity/reflFitModel";
-import type { ModelLayer } from "../reflectivity/useReflectivity";
+import type { ModelLayer } from "../reflectivity/reflModelTypes";
 
 /** A sensible starter stack: vacuum / 200 Å nickel film / silicon substrate. */
 export const STARTER_LAYERS: ModelLayer[] = [

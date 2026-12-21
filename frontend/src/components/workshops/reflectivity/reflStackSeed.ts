@@ -8,7 +8,7 @@
 // marked to fit; SLDs are only ever the stack's computed values, else blank.
 
 import type { StackSeed } from "../../../store/workshopFlags";
-import type { ModelLayer, Radiation } from "./useReflectivity";
+import type { ModelLayer, Radiation } from "./reflModelTypes";
 
 /** The roughness the workshop already uses for a new film (addLayer, SLD seed). */
 export const SEED_ROUGHNESS_A = 3;

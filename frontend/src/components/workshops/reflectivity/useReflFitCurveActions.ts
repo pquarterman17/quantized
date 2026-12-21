@@ -10,7 +10,7 @@ import { curveDatasetFor, curveDatasets, existingFitDatasetIds, expectedCurveDat
 import { commitReflFitOutputs, REFL_CURVES_PRODUCER } from "./reflFitOutputsCommit";
 import type { ReflFitRecord } from "./reflFitRecord";
 import { useReflFitFigure } from "./useReflFitFigure";
-import type { Radiation } from "./useReflectivity";
+import type { Radiation } from "./reflModelTypes";
 
 export interface ReflFitCurveInputs {
   result: ReflFitResult | null;

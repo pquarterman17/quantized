@@ -152,7 +152,7 @@ describe("a finished fit is stored and restored", () => {
     const rec = makeRecord({}, ["xrr", "gone"]);
     useApp.setState({ datasets: [xrrDataset("xrr", { reflFits: [encodeRecord(rec)] })] });
     render(<Harness />);
-    expect(await screen.findByText(/no longer in the library/)).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/channel 2: its dataset "gone.refl" is no longer in the library/);
   });
 });
 

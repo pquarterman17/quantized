@@ -32,7 +32,7 @@ import { useReflDream, type ReflDreamState } from "../reflectivity/useReflDream"
 import { useReflFitCurveActions } from "../reflectivity/useReflFitCurveActions";
 import { useReflFitFreshness } from "../reflectivity/useReflFitFreshness";
 import { useReflFitHistory, type ReflFitHistory } from "../reflectivity/useReflFitHistory";
-import type { ModelLayer, Radiation } from "../reflectivity/useReflectivity";
+import type { ModelLayer, Radiation } from "../reflectivity/reflModelTypes";
 import { fittedValues } from "./reflWsResults";
 
 /** What a run needs from the compile step. */
