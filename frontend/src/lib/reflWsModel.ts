@@ -66,6 +66,14 @@ export interface WsLayer {
   roughness: WsParam;
   msld: WsParam;
   perSample: Partial<Record<SampleId, Partial<Record<LayerField, WsParam>>>>;
+  /** Fit settings of a graded layer's knots, keyed "sld{j}" / "isld{j}" (the knot
+   *  VALUES live in `graded`; a knot with no entry is fixed, default bounds). */
+  knotSettings?: Record<string, Partial<Pick<WsParam, "vary" | "min" | "max">>>;
+  /** Film-stack seed: the SLD could not be computed. The model cannot be fitted
+   *  until a material is picked (compile reports it). */
+  sldPending?: boolean;
+  /** Film-stack seed: the radiation the seeded manual SLD was computed for. */
+  sldProbe?: Radiation;
 }
 
 /** A sample: its own layer values (per-layer overrides) but shared layer rows. */
