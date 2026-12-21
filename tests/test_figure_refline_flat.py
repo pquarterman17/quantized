@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import matplotlib
 import pytest
 from matplotlib.path import Path as MPath
 from matplotlib.text import Annotation, Text
@@ -102,13 +103,28 @@ def test_two_labels_do_not_overlap() -> None:
 
 def test_the_measuring_copy_places_its_own_labels() -> None:
     """The export looks for text collisions on a copy of the figure (``figure_probe``): its label
-    stands where the real figure's does, so the legend fit measures the box that is drawn."""
+    stands where the real figure's does, so the legend fit measures the box that is drawn.
+
+    Both are measured under ``render_scope`` (unhinted text, as every export draws). Outside it,
+    matplotlib's default hinting rounds each glyph advance to whole pixels, so a copy measured
+    fresh is ~2.7 px wider than the figure whose layout was cached under the scope; that is a
+    different font setting, not a placement fault, and it differs by platform's font files."""
+    from quantized.calc.figure_render import BASE_RC, render_scope
+
     fig = _draw(START, [{"axis": "y", "value": 4.0, "label": "Ms saturation"}])
-    probe = probe_of(fig)
-    probe.canvas.draw()
-    (real,) = _labels(fig)
-    (copy,) = _labels(probe)
-    assert abs(real.x0 - copy.x0) < 0.5 and abs(real.y0 - copy.y0) < 0.5
+    with render_scope():
+        assert matplotlib.rcParams["text.hinting"] == BASE_RC["text.hinting"]
+        probe = probe_of(fig)
+        probe.canvas.draw()
+        fig.canvas.draw()
+        (real,) = _labels(fig)
+        (copy,) = _labels(probe)
+        (a,) = (t for t in fig.axes[0].texts if isinstance(t, Annotation))
+        (b,) = (t for t in probe.axes[0].texts if isinstance(t, Annotation))
+        assert a.get_fontproperties() == b.get_fontproperties()
+        assert a.get_fontsize() == b.get_fontsize() and fig.dpi == probe.dpi
+    assert abs(real.x0 - copy.x0) < 0.5 and abs(real.x1 - copy.x1) < 0.5
+    assert abs(real.y0 - copy.y0) < 0.5 and abs(real.y1 - copy.y1) < 0.5
 
 
 def test_the_search_runs_once_per_layout(monkeypatch: pytest.MonkeyPatch) -> None:
