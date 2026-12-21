@@ -121,7 +121,7 @@ def _style_bar(
     bar: Mapping[str, Any],
     label: str,
     log10: bool,
-    log_ticks: Callable[[float, float], list[tuple[int, str]]],
+    log_ticks: Callable[[float, float], list[tuple[float, str]]],
 ) -> None:
     horizontal = bar["side"] in ("top", "bottom")
     axis = cb.ax.xaxis if horizontal else cb.ax.yaxis
@@ -165,7 +165,7 @@ def place_look_bar(
     label: str,
     *,
     log10: bool = False,
-    log_ticks: Callable[[float, float], list[tuple[int, str]]],
+    log_ticks: Callable[[float, float], list[tuple[float, str]]],
     contour: Mapping[str, Any] | None = None,
 ) -> None:
     """Draw the colour bar on ``bar["side"]`` of ``ax``, ``length`` percent of the plot's side and

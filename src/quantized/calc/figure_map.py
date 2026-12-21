@@ -14,7 +14,6 @@ publication path; interactive 3-D is deferred (#22).
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -24,6 +23,7 @@ import numpy as np
 from mpl_toolkits.mplot3d import Axes3D  # noqa: F401  (registers the 3d projection)
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.figure_bar_ticks import log_decade_ticks
 from quantized.calc.figure_cell_labels import check_cell_labels, draw_cell_labels
 from quantized.calc.figure_clabel import label_contours as clabel_kept
 from quantized.calc.figure_labels import safe_mathtext_label
@@ -404,21 +404,6 @@ def render_map_figure(
                 0.01, 0.005, safe_mathtext_label(note), fontsize=st.font_size * 0.7, va="bottom"
             )
         return savefig_bytes(fig, fmt, dpi=resolved_dpi)
-
-
-def log_decade_ticks(lo: float, hi: float) -> list[tuple[int, str]]:
-    """Colour-bar ticks for a log10 range ``[lo, hi]`` (exponents): every
-    decade inside, thinned evenly to at most six, each labelled with its
-    VALUE -- ``1e{k}`` from ``|k| >= 3``, plain digits nearer 1. The canvas
-    leg is ``mapColorbar.colorbarTicks``; both read
-    ``tests/fixtures/wire/map_log_colorbar.json``."""
-    k0 = math.ceil(lo)
-    n = math.floor(hi) - k0 + 1
-    if n <= 0:
-        return []
-    step = max(1, math.ceil(n / 6))
-    ks = [k0 + i * step for i in range(math.ceil(n / step))]
-    return [(k, f"1e{k}" if abs(k) >= 3 else f"{10.0**k:g}") for k in ks]
 
 
 def _draw(
