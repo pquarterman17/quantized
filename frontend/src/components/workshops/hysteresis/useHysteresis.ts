@@ -11,7 +11,7 @@ import { dropGapRows, restoreGapRows } from "../../../lib/api/finitePairs";
 import { hysteresisAnalysis, hysteresisLoops, subtractHysteresisBackground, type HysteresisLoopsResponse } from "../../../lib/api/magnetometry";
 import { hysteresisHeld } from "./hysteresisHeld";
 import { analysisSeries, resolveAnalysisInputs, ROW_POLICY } from "../../../lib/analysisInputs";
-import { fitRangeRecord, fitRangeRefusal, fitRangeSet } from "../../../lib/analysisRangeRule";
+import { fitRangeText, fitRangeRecord, fitRangeRefusal, fitRangeSet } from "../../../lib/analysisRangeRule";
 import { analysisSubsetRows, placeOnSourceRows } from "../../../lib/rangeColumnWrite";
 import { analysisView } from "../../../lib/rowstate";
 import { loopBranchRefusal } from "../../../lib/loopBranches";
@@ -29,6 +29,7 @@ import { useSeedRecordedRange } from "../analysisselection/useSeedRecordedRange"
 import { useReopenSeed } from "../resultcommit/useReopenSession";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
 import { magChannelsExtra } from "../magtools/magReopen";
+import type { LoopFigureInput } from "./hysteresisReport";
 import { carryHysteresisErrors } from "./hysteresisBgErrors";
 import { liveCurveRows } from "../../../store/curveRowsLive";
 
@@ -95,6 +96,10 @@ export interface HysteresisState {
   /** Remove each loop's own linear background before analysing the loops. */
   loopBackground: boolean;
   setLoopBackground: (on: boolean) => void;
+  /** The loop the result was computed from, for the report's figure; null with no result. */
+  loop: LoopFigureInput | null;
+  /** The reviewed range in words (blank: the whole worksheet). */
+  rangeText: string;
   /** Set when a background subtraction was refused because the loop is open at the field ends. */
   openTails: string | null;
 }
@@ -134,6 +139,7 @@ export function useHysteresis(): HysteresisState {
   const [warning, setWarning] = useState<string | null>(null);
   const [bgBusy, setBgBusy] = useState(false);
   const [loops, setLoops] = useState<LoopsState | null>(null);
+  const [loop, setLoop] = useState<LoopFigureInput | null>(null);
   const [loopBackground, setLoopBackground] = useState(false);
   const [openTails, setOpenTails] = useState<string | null>(null);
   const plottedY = active ? plottedYKey(active, xKey, yKeys, seriesOrder) : null;
@@ -148,6 +154,7 @@ export function useHysteresis(): HysteresisState {
   useEffect(() => {
     let cancelled = false;
     setResult(null);
+    setLoop(null);
     setLoops(null);
     setOpenTails(null);
     setError(null);
@@ -203,6 +210,7 @@ export function useHysteresis(): HysteresisState {
           );
         }
         setResult(r);
+        setLoop({ h: pairs.x, m: pairs.y, fieldName: axis.label, momentName: ds.data.labels[input.yKey] ?? "Moment", hUnit: axis.unit, mUnit: ds.data.units[input.yKey] ?? "" });
       } catch (e: unknown) {
         if (!cancelled) setError(e instanceof Error ? e.message : "analysis failed");
       } finally {
@@ -360,5 +368,6 @@ export function useHysteresis(): HysteresisState {
     }
   }
 
-  return { active, result, units, busy, warning, error, bgBusy, subtractBackground, loops, loopBackground, setLoopBackground, openTails };
+  const rangeText = `Range: ${fitRangeText(selected) ?? "the whole worksheet (excluded and filtered rows are left out)"}.`;
+  return { active, result, loop: result ? loop : null, rangeText, units, busy, warning, error, bgBusy, subtractBackground, loops, loopBackground, setLoopBackground, openTails };
 }

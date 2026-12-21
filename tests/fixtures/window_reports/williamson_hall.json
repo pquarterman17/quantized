@@ -1,0 +1,93 @@
+{
+  "title": "Williamson-Hall - film.xy",
+  "sections": [
+    {
+      "title": "Result",
+      "blocks": [
+        {
+          "type": "params",
+          "caption": "Result",
+          "params": [
+            {
+              "name": "Grain size",
+              "value": 52.3,
+              "unit": "nm"
+            },
+            {
+              "name": "Microstrain",
+              "value": 0.0012
+            },
+            {
+              "name": "R²",
+              "value": 0.97
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "caption": "Peaks entered (2θ and FWHM in degrees)",
+          "columns": [
+            "2θ (°)",
+            "FWHM (°)"
+          ],
+          "rows": [
+            [
+              28.4,
+              0.12
+            ],
+            [
+              47.3,
+              0.15
+            ],
+            [
+              56.1,
+              0.17
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Method and settings",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Worksheet: film.xy."
+        },
+        {
+          "type": "text",
+          "text": "Williamson-Hall fit of β cos θ against 4 sin θ, unweighted."
+        },
+        {
+          "type": "text",
+          "text": "Wavelength (Å): 1.5406. K factor: 0.9. Instrument broadening (°): 0.05."
+        },
+        {
+          "type": "text",
+          "text": "2θ window: all peaks."
+        },
+        {
+          "type": "text",
+          "text": "Peaks typed in by hand."
+        }
+      ]
+    },
+    {
+      "title": "Notes",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "The instrument width is taken off in quadrature (measured width squared minus instrument width squared). That is right for Gaussian peaks; for Lorentzian peaks it takes off too little, so the size reads too small."
+        }
+      ]
+    }
+  ],
+  "source_refs": [
+    {
+      "kind": "dataset",
+      "id": "ds1",
+      "name": "film.xy"
+    }
+  ],
+  "created": "2026-12-20T10:00:00+00:00"
+}

@@ -28,6 +28,8 @@ import {
 } from "./useMagTools";
 import { curieWeissHeaderDefaults, curieWeissHeaderNote } from "./curieWeissHeader";
 import { magColumns, resolveMagInputs } from "./magInputs";
+import type { WindowReportSource } from "../../../store/windowReportSend";
+import { curieWeissReportSource, type CurieWeissRun } from "./curieWeissReport";
 import { magChannelsExtra } from "./magReopen";
 import { seedChoice, seedNumber, useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 import { useReplaceLayoutBlock } from "../resultcommit/useReplaceLayoutBlock";
@@ -51,11 +53,13 @@ interface FitReadout {
   /** How the fit treated its inputs: true and recorded, but not a caution (neutral text). */
   notes: string | null;
   error: string | null;
+  /** The run's frozen inputs, for the report. */
+  run: CurieWeissRun | null;
 }
 
 const EMPTY: FitReadout = {
   owners: [], theta: null, curie: null, moment: null, r2: null, nFit: 0, thetaErr: null, curieErr: null, chi0: null,
-  warning: null, notes: null, error: null,
+  warning: null, notes: null, error: null, run: null,
 };
 
 function finiteRange(values: readonly number[]): [number, number] {
@@ -435,6 +439,13 @@ export function useCurieWeiss() {
         moment: result.mu_eff, r2: result.r2, nFit: result.n_fit,
         thetaErr: result.theta_err ?? null, curieErr: result.C_err ?? null, chi0: result.chi0_used ? result.chi0 ?? null : null,
         warning: warnings.length ? warnings.join(" ") : null, notes: notes.length ? notes.join(" ") : null, error: null,
+        run: {
+          sourceId: dataset.id, sourceName: dataset.name, response: dataset.data.labels[current.yKey] ?? "response",
+          responseUnit: dataset.data.units[current.yKey] ?? "", basis: currentBasis, fieldColumn: field?.label ?? null,
+          sampleMassG: currentBasis === "total_moment" ? runParams.sampleMassG : null,
+          molarMass: currentBasis === "molar_susceptibility" ? null : runParams.molarMass,
+          fitRange: result.fit_range_used, includeChi0: runParams.includeChi0, outputId: outcome.outputId,
+        },
       });
     } catch (error) {
       setReadout({ ...EMPTY, owners, error: error instanceof Error ? error.message : "Curie–Weiss fit failed" });
@@ -451,6 +462,10 @@ export function useCurieWeiss() {
     fitMin, setFitMin, fitMax, setFitMax, problem, busy, fit, seedProblem: seedProblem ?? fieldGone, headerNote,
     theta: visible.theta, curie: visible.curie, moment: visible.moment,
     r2: visible.r2, nFit: visible.nFit, thetaErr: visible.thetaErr, curieErr: visible.curieErr, chi0: visible.chi0,
+    reportSource: visible.run && visible.theta != null && !stale ? (): WindowReportSource => curieWeissReportSource(
+      visible.run!, { theta: visible.theta, thetaErr: visible.thetaErr, curie: visible.curie, curieErr: visible.curieErr, chi0: visible.chi0, moment: visible.moment, r2: visible.r2, nFit: visible.nFit },
+      visible.warning, visible.notes, datasets.find((d) => d.id === visible.run!.outputId),
+    ) : null,
     includeChi0, setIncludeChi0, warning: visible.warning, notes: visible.notes, error: visible.error, stale,
     /** The active sheet is this fit's own output worksheet (the commit focuses it): a result is shown, and a problem with
      *  fitting THAT sheet again says nothing about the result. */

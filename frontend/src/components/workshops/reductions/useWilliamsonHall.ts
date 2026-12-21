@@ -22,6 +22,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import type { WindowReportSource } from "../../../store/windowReportSend";
+import { williamsonHallReportSource } from "./williamsonHallReport";
 import { williamsonHall } from "../../../lib/api/reductions";
 import { includedPeaks, manualEditCount, peakTableMatchesData, peakTableXIsDegrees } from "../../../lib/peakTableFit";
 import type { WilliamsonHallResult } from "../../../lib/reductionTypes";
@@ -101,6 +103,8 @@ export interface WilliamsonHallState {
   clear: () => void;
   canSaveResult: boolean;
   saveResult: () => string | null;
+  /** What "Add to report" sends: the shown result with the inputs it was fitted from; null until a fit has run. */
+  reportSource: (() => WindowReportSource) | null;
   /** The section started from a saved result's inputs (the preset bar then says so). */
   fromResult: boolean;
 }
@@ -356,6 +360,7 @@ export function useWilliamsonHall(): WilliamsonHallState {
     clear,
     canSaveResult: !!result && !!completed && !saved,
     saveResult,
+    reportSource: result && completed ? () => williamsonHallReportSource(completed.source, completed.recipe, result, fittedSource) : null,
     fromResult,
   };
 }

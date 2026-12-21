@@ -20,6 +20,7 @@ import { fmtNum as fmt } from "../../../lib/format";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { INSTRUMENT_IN_QUADRATURE, NO_INSTRUMENT_WIDTH, williamsonHallWarnings } from "../../../lib/williamsonHallWarnings";
 import { williamsonHallInWindow, williamsonHallWindowProblem } from "../../../lib/williamsonHallWindow";
+import AddToReportButton from "../windowreport/AddToReportButton";
 import { useWilliamsonHall } from "./useWilliamsonHall";
 import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
 
@@ -58,6 +59,7 @@ export default function WilliamsonHallSection() {
     clear,
     canSaveResult,
     saveResult,
+    reportSource,
   } = t;
   const reveal = useRevealAfterRun(result, busy);
   const cautions = result ? williamsonHallWarnings(williamsonHallInWindow(rows, twoThetaWindow), result, instrumentalBroadening) : [];
@@ -230,6 +232,7 @@ export default function WilliamsonHallSection() {
             disabled={!canSaveResult} onClick={saveResult}>
             Save result
           </Button>
+          <AddToReportButton style={{ marginTop: 8, marginLeft: 6 }} disabled={!reportSource} build={() => reportSource?.() ?? null} />
         </div>
       )}
       <Suspense fallback={<div className="qzk-ds-meta" style={{ marginTop: 12 }}>Loading comparison tools…</div>}>

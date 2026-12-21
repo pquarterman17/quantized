@@ -1,0 +1,50 @@
+{
+  "title": "Scherrer grain size - 16.57 nm",
+  "sections": [
+    {
+      "title": "Result",
+      "blocks": [
+        {
+          "type": "params",
+          "caption": "Result",
+          "params": [
+            {
+              "name": "D",
+              "value": 165.71,
+              "unit": "Å"
+            },
+            {
+              "name": "D",
+              "value": 16.571,
+              "unit": "nm"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Method and settings",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Scherrer equation D = Kλ / (β cos θ), with θ = 2θ / 2."
+        },
+        {
+          "type": "text",
+          "text": "FWHM β (° 2θ): 0.5. Wavelength λ (Å): 1.5406. Peak position 2θ (°): 33. Shape factor K: 0.9."
+        }
+      ]
+    },
+    {
+      "title": "Notes",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "The FWHM is taken as already corrected for the instrument. The calculation gives no uncertainty."
+        }
+      ]
+    }
+  ],
+  "source_refs": [],
+  "created": "2026-12-20T10:00:00+00:00"
+}
