@@ -22,16 +22,23 @@ function touched(model: WsModel, presets: SldPreset[]): boolean {
   return JSON.stringify([model.layers, model.constraints, model.samples]) !== JSON.stringify([fresh.layers, fresh.constraints, fresh.samples]);
 }
 
-export function useReflWsEntry(model: WsModel | null, presets: SldPreset[] | null): void {
+export function useReflWsEntry(model: WsModel | null, presets: SldPreset[] | null, bindDataset: (id: string) => void): void {
   const seed = useApp((s) => s.reflectivitySeed);
   const clearSeed = useApp((s) => s.clearReflectivitySeed);
   const recordId = useApp((s) => s.reflectivityFitRecordId);
   const datasets = useApp((s) => s.datasets);
   const setStatus = useApp((s) => s.setStatus);
-  const clearRecord = useApp((s) => s.clearReflectivityFitRecord);
   const setModel = useReflWorkspace((s) => s.setModel);
   const token = useRef(0);
   const doneRecord = useRef<string | null>(null);
+
+  // Closing the workspace while a question is open: its answer does nothing.
+  useEffect(
+    () => () => {
+      token.current = -1;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!seed || !model || !presets) return;
@@ -65,8 +72,10 @@ export function useReflWsEntry(model: WsModel | null, presets: SldPreset[] | nul
     doneRecord.current = recordId;
     const got = fromRecord(hit, datasets, presets);
     if (typeof got === "string") {
-      setStatus(got, "warn");
-      clearRecord();
+      // The setup cannot be restored (a column was renamed): the fit is still there to look at, so the workspace
+      // binds the record's own data set and the history shows it; "Restore setup" says what is missing.
+      setStatus(`${got}. The saved fit is shown; its setup was not restored.`, "warn");
+      bindDataset(hit.request.channels[0].datasetId);
       return;
     }
     setModel(got.model);

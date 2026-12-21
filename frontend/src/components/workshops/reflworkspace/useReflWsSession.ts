@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { reflPresets } from "../../../lib/api/reflectivity";
-import type { SldPreset } from "../../../lib/types";
+import type { Dataset, SldPreset } from "../../../lib/types";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import {
@@ -51,6 +51,8 @@ export function useReflWsSession() {
   const [presets, setPresets] = useState<SldPreset[] | null>(null);
   const datasetsRef = useRef(datasets);
   datasetsRef.current = datasets;
+  const resolveDatasetRef = useRef(resolveDataset);
+  resolveDatasetRef.current = resolveDataset;
 
   useEffect(() => {
     let off = false;
@@ -68,12 +70,17 @@ export function useReflWsSession() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the presets arrive
   }, [presets]);
 
-  useReflWsEntry(model, presets);
-
   const bindDataset = useCallback(
-    (id: string) => {
-      const ds = datasetsRef.current.find((d) => d.id === id);
+    (id: string, given?: Dataset) => {
+      const ds = given ?? datasetsRef.current.find((d) => d.id === id);
       if (!ds || !useReflWorkspace.getState().model) return;
+      // A lazy (not yet fetched) data set has no columns to suggest from yet: fetch it, then bind again unless the user has bound another since.
+      if (ds.pending && !given) {
+        void resolveDatasetRef.current(id).then((full) => {
+          const now = useReflWorkspace.getState().model?.data;
+          if (full && !full.pending && now?.every((d) => d.channel.datasetId === id)) bindDataset(id, full);
+        });
+      }
       const next = defaultChannels(ds);
       const channels = next.length ? next : [blank(ds.id)];
       useReflWorkspace.getState().setData(channels.map((channel) => ({ channel, sample: "S1" as SampleId })));
@@ -84,6 +91,8 @@ export function useReflWsSession() {
     },
     [presets],
   );
+
+  useReflWsEntry(model, presets, bindDataset);
 
   // An empty data list follows the library's active data set (a file just imported or selected).
   const empty = model !== null && model.data.length === 0;
@@ -126,6 +135,7 @@ export function useReflWsSession() {
         ...(model.mixture ? { mixture: { layers: toModelLayers(model.mixture.layers, presets, model.radiation), fraction: model.mixture.fraction.value } } : {}),
       },
       workspace: { model, compiled },
+      blocked: compiled.problems[0] ?? null,
     };
   }, [model, compiled, presets, channels, settings]);
 
@@ -153,7 +163,9 @@ export function useReflWsSession() {
     [],
   );
 
-  const resultParams = (run.result?.parameters ?? run.history.selected?.result.parameters) as WsParamResult[] | undefined;
+  // The live fit is on show until another saved fit is picked from the history; then that one is.
+  const showingLive = run.result !== null && (run.history.pickedId === null || run.history.pickedId === run.liveRecord?.id);
+  const resultParams = ((showingLive ? run.result : null)?.parameters ?? run.history.selected?.result.parameters) as WsParamResult[] | undefined;
   const ctx: ResultsContext = useMemo(
     () => ({
       layerIds: model?.layers.map((l) => l.id) ?? [],
@@ -167,7 +179,7 @@ export function useReflWsSession() {
   const badges = useMemo(() => (resultParams ? resultBadges(resultParams, ctx) : {}), [resultParams, ctx]);
 
   const bands = run.liveRecord ? run.dream.bandsFor(run.liveRecord) : null;
-  const fitted = shownPlotInput(run.result, bands, run.history.selected);
+  const fitted = shownPlotInput(showingLive ? run.result : null, bands, run.history.selected);
   const grid = useReflWsSettings((s) => s.grid);
   const preview = useReflWsPreview({ model, compiled, settings, weighting, datasets, resolve: resolveDataset, grid });
   const plotInput = fitted ?? preview;
@@ -220,6 +232,7 @@ export function useReflWsSession() {
     badges,
     ctx,
     plotInput,
+    showingLive,
     dataEdits,
     validate: (expr: string, target: string): string | null => (model ? compileConstraintCheck(model, expr, target) : null),
     loadModel: (next: WsModel) => setModel(next),

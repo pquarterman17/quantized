@@ -86,9 +86,21 @@ describe("ReflWorkspace", () => {
     expect(useReflWorkspace.getState().model?.mixture?.fraction.vary).toBe(false);
     await user.click(box);
     expect(useReflWorkspace.getState().model?.mixture).toBeUndefined();
-    expect(screen.getByText(/Your second stack is kept/)).toBeTruthy();
+    expect(screen.getByText(/Your second stack is kept for when/)).toBeTruthy();
     await user.click(box);
     expect(useReflWorkspace.getState().model?.mixture?.fraction).toMatchObject({ value: 0.35, vary: false });
+  });
+
+  it("offers dR weighting only while every data set has a dR column, and says so", async () => {
+    const user = userEvent.setup();
+    render(<ReflWorkspace onClose={() => undefined} />);
+    await waitFor(() => expect(useReflWorkspace.getState().model?.data).toHaveLength(1));
+    const weighting = screen.getByLabelText("weighting") as HTMLSelectElement;
+    expect((weighting.querySelector('option[value="dr"]') as HTMLOptionElement).disabled).toBe(false);
+    await user.selectOptions(screen.getByLabelText("data set 1 dR column"), "__none__");
+    expect((weighting.querySelector('option[value="dr"]') as HTMLOptionElement).disabled).toBe(true);
+    expect(weighting.value).toBe("log");
+    expect(weighting.querySelector('option[value="dr"]')!.textContent).toMatch(/needs a dR column/);
   });
 
   it("blocks the run and says why when the model cannot be sent", async () => {

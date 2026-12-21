@@ -63,7 +63,7 @@ export default function HistoryBar({
           <button type="button" className="qz-btn" disabled={!selected.curves} title="Draw the saved fitted curve over the data on its plot." onClick={history.showOverlay}>
             Overlay on data
           </button>
-          <button type="button" className="qz-btn" disabled={!selected.curves} onClick={() => history.addSavedCurves()}>
+          <button type="button" className="qz-btn" disabled={!selected.curves || history.savedCurvesAdded} onClick={() => history.addSavedCurves()}>
             {history.savedCurvesAdded ? "Fit curves added" : "Add fit curves"}
           </button>
           <button type="button" className="qz-btn" disabled={!selected.curves} onClick={history.sendSavedToFigure}>
@@ -83,7 +83,7 @@ export default function HistoryBar({
       )}
       {selected && !pickerOnly && (
         <div className="qzk-wsp-note">
-          {selected.curves ? (decimationNote(selected.curves) ?? "The fit's curves are stored with it.") : "Fit curves were not stored with this fit. Restore its setup and run it again to plot them."}
+          {selected.curves ? (decimationNote(selected.curves) ?? "The fit's curves are stored with it.") : "This fit stored no curves: restore its setup and run it again to plot them."}
         </div>
       )}
     </div>

@@ -10,9 +10,10 @@ import { useApp } from "../../../store/useApp";
 import { savedCurves } from "./reflFitCurves";
 import { encodeRecord } from "./reflFitRecord";
 import { fitResponse, makeRecord, TEST_PRESETS, xrrDataset } from "./reflFit.testkit";
-import ReflFitView from "./ReflFitView";
-import { useReflFit } from "./useReflFit";
-import { useReflectivity } from "./useReflectivity";
+import { Harness } from "../reflworkspace/reflWsHarness.testkit";
+import { useReflWsLive } from "../reflworkspace/useReflWsLive";
+import { useReflWsSettings } from "../reflworkspace/useReflWsSettings";
+import { useReflWorkspace } from "../../../store/reflWorkspace";
 
 vi.mock("uplot", async () => ({ default: (await import("./reflFit.testkit")).UPlotStub }));
 vi.mock("../../../lib/api/reflectivity", () => ({
@@ -22,17 +23,14 @@ vi.mock("../../../lib/api/reflectivity", () => ({
   reflFit: vi.fn(),
 }));
 
-function Harness() {
-  const refl = useReflectivity();
-  const fit = useReflFit(refl);
-  return <ReflFitView fit={fit} />;
-}
-
 const realResolve = useApp.getState().resolveDataset;
 const SEND = { name: "Send to figure page" };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useReflWsLive.getState().clear();
+  useReflWsSettings.getState().reset();
+  useReflWorkspace.setState({ model: null, selectedLayerId: null, selectedSample: "S1" });
   vi.mocked(reflPresets).mockResolvedValue({ presets: TEST_PRESETS });
   useApp.setState({
     datasets: [xrrDataset("xrr")],
@@ -104,7 +102,7 @@ describe("Send to figure page", () => {
     const rec = { ...makeRecord(), curves: savedCurves(fitResponse()) };
     useApp.setState({ datasets: [xrrDataset("xrr", { reflFits: [encodeRecord(rec)] })] });
     render(<Harness />);
-    await screen.findByLabelText("saved fit");
+    await screen.findByText(/Saved fit #1/);
     fireEvent.click(screen.getByRole("button", SEND));
     await waitFor(() => expect(useApp.getState().pages).toHaveLength(1));
     expect(useApp.getState().editableFigures.map((f) => f.name)).toEqual([

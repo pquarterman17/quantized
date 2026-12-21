@@ -15,6 +15,8 @@ import { BADGE_TEXT, resultGroups, type ResultsContext, type WsParamResult } fro
 import { wsMessages, wsStatusChip } from "./reflWsStatus";
 import "./reflWsPanes.css";
 
+const NOT_DETERMINED = "The data do not determine this parameter (its error would exceed its allowed range): no error is shown, and the other errors were computed with it held at its fitted value.";
+
 export interface ResultsActions {
   onApply?: () => void;
   onAddToReport?: () => void;
@@ -104,7 +106,7 @@ export default function ResultsPane({
               <span role="cell" style={{ color: "var(--text-faint)" }}>
                 {r.unit}
               </span>
-              <span role="cell" className="qzk-wsr-flag">
+              <span role="cell" className="qzk-wsr-flag" title={r.flags.includes("undetermined") ? NOT_DETERMINED : r.flags.includes("bound") ? "Ended on a bound: widen it or fix the parameter." : undefined}>
                 {[r.tie ? `= ${r.tie}` : "", ...r.flags.filter((f) => f !== "derived").map((f) => BADGE_TEXT[f])].filter(Boolean).join(", ")}
               </span>
             </div>

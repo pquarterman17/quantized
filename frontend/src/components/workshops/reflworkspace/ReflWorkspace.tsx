@@ -37,7 +37,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
   const { model, run } = s;
   const why = s.problems[0] ?? null;
   // The record the results describe: the live fit as the library holds it now (with any posterior), else the picked saved fit.
-  const shown = (run.result ? (run.history.records.find((r) => r.id === run.liveRecord?.id) ?? run.liveRecord) : run.history.selected) ?? null;
+  const shown = (s.showingLive ? (run.history.records.find((r) => r.id === run.liveRecord?.id) ?? run.liveRecord) : run.history.selected) ?? null;
 
   return (
     <section className="qzk-wsw" aria-labelledby="refl-ws-title">
@@ -84,12 +84,12 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
                 ))}
               </ul>
             )}
-            <HistoryBar history={run.history} onApply={s.applyValues} onRestore={() => run.history.restore()} pickerOnly={run.result !== null} applyBlocked={s.savedApplyBlocked(run.history.selected)} />
+            <HistoryBar history={run.history} onApply={s.applyValues} onRestore={() => run.history.restore()} pickerOnly={s.showingLive} applyBlocked={s.savedApplyBlocked(run.history.selected)} />
             <ResultsPane
-              result={run.result ?? run.history.selected?.result ?? null}
-              live={run.result !== null}
+              result={(s.showingLive ? run.result : run.history.selected?.result) ?? null}
+              live={s.showingLive}
               running={run.busy}
-              stale={run.stale}
+              stale={s.showingLive && run.stale}
               error={run.error}
               blocked={s.problems[0] ?? null}
               uncertainty={shown && <ReflUncertainty dream={run.dream} record={shown} runDream={run.runDream} blockedReason={run.dreamBlocked(shown)} />}

@@ -2801,7 +2801,7 @@ describe("the Origin-apply half stays lazily reachable (BUNDLE_HEADROOM slice 1)
 // below (the lazy host, added by the shell lane).
 describe("the reflectometry workspace stays a lazy region (R1 contract)", () => {
   const INSIDE = "/components/workshops/reflworkspace/";
-  const STORE_IMPORTERS = ["/store/reflWorkspace.test.ts", "/store/reflWorkspace.identity.test.ts", "/reflectivity/reflFitRecordBuild.test.ts", "/reflectivity/reflFitCurves.ts", "/reflectivity/reflFitFigure.ts"];
+  const STORE_IMPORTERS = ["/store/reflWorkspace.test.ts", "/store/reflWorkspace.identity.test.ts", "/reflectivity/reflFitRecordBuild.test.ts", "/reflectivity/reflFitCurves.ts", "/reflectivity/reflFitFigure.ts", "/reflectivity/ReflFitView.tsx", "/reflectivity/SavedFit.tsx"];
   // reflFitCurves.ts and reflFitFigure.ts build the offset worksheet and figure of several data sets from reflworkspace/reflWsExport.ts (pure, no store); both are used only by the lazy fit chunk.
   // A type-only import is erased, so it cannot pull the region into another chunk.
   const pattern = /^import (?!type\b)[^;]*?from "[^"]*\/(reflworkspace\/|store\/reflWorkspace"|reflWorkspace"|lib\/reflWsModel")/m;

@@ -5,6 +5,7 @@ import { Fragment } from "react";
 
 import { IconButton } from "../../primitives/IconButton";
 import { lazyRegion } from "../../../lib/lazyRegion";
+import KnotRows, { type KnotEdits } from "./KnotRows";
 import ParamCell from "./ParamCell";
 import { BADGE_LABEL, FIELD_LABEL, fieldApplies, roleLabel, type RowBadge } from "./modelPaneView";
 import type { LayerField, SampleId, WsGradedProfile, WsLayer } from "./reflWsTypes";
@@ -21,6 +22,8 @@ export interface RowEdits {
   add: (afterId: string) => void;
   remove: (id: string) => void;
   graded: (id: string, graded: WsGradedProfile | undefined) => void;
+  /** Fit controls of a graded layer's knots (absent: none are offered). */
+  knots?: KnotEdits;
 }
 
 export default function LayerRow({
@@ -161,6 +164,7 @@ export default function LayerRow({
         <tr className="qzk-ws-graded">
           <td colSpan={span}>
             <GradedLayerEditor layer={index} graded={graded} onChange={(g) => edits.graded(layer.id, g)} />
+            {edits.knots && <KnotRows layer={layer} edits={edits.knots} />}
             <button type="button" className="qzk-ws-link" onClick={() => edits.graded(layer.id, undefined)}>
               Make this layer a plain slab
             </button>

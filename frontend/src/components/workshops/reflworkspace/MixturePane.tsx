@@ -75,10 +75,10 @@ export default function MixturePane({
           <Select aria-label="second stack starts as" options={START_OPTIONS} value={start} onChange={(e) => setStart(e.target.value as MixtureStart)} />
         </label>
       )}
-      {!mix && hasStash && <div className="qzk-wsd-note">Your second stack is kept. Turn the mixture on to use it again.</div>}
+      {!mix && hasStash && <div className="qzk-wsd-note">Your second stack is kept for when you turn the mixture on again.</div>}
       {mix && view && (
         <>
-          {several && <div className="qzk-wsd-note qzk-wsd-bad" role="note">A mixture cannot be fitted together with several samples. Give every data set the first sample, or turn the mixture off.</div>}
+          {several && <div className="qzk-wsd-note qzk-wsd-bad" role="note">A mixture cannot be fitted with several samples: give every data set the first sample or turn it off.</div>}
           <SlabsImport
             label="Load second stack from refl1d slabs"
             radiation={model.radiation}
@@ -109,7 +109,7 @@ export default function MixturePane({
             />
             <FitToggle label="mix.fraction" vary={mix.fraction.vary} onToggle={() => edit((m) => ops.setFraction(m, { vary: !mix.fraction.vary }))} />
           </div>
-          <div className="qzk-wsd-note">Parameters starting with B. belong to the second stack (flat layers only). Its incident medium and substrate follow the first stack until you delete the constraint that ties them.</div>
+          <div className="qzk-wsd-note">B. names the second stack's parameters; its ends follow the first stack until you delete their ties.</div>
         </>
       )}
     </section>

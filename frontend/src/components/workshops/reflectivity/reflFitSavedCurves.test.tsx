@@ -11,9 +11,10 @@ import { parseWorkspace, serializeWorkspace } from "../../../lib/workspace";
 import { useApp } from "../../../store/useApp";
 import { encodeRecord } from "./reflFitRecord";
 import { fitResponse, makeRecord, TEST_PRESETS, xrrDataset } from "./reflFit.testkit";
-import ReflFitView from "./ReflFitView";
-import { useReflFit } from "./useReflFit";
-import { useReflectivity } from "./useReflectivity";
+import { Harness, useBoth } from "../reflworkspace/reflWsHarness.testkit";
+import { useReflWsLive } from "../reflworkspace/useReflWsLive";
+import { useReflWsSettings } from "../reflworkspace/useReflWsSettings";
+import { useReflWorkspace } from "../../../store/reflWorkspace";
 
 vi.mock("uplot", async () => ({ default: (await import("./reflFit.testkit")).UPlotStub }));
 vi.mock("../../../lib/api/reflectivity", () => ({
@@ -23,21 +24,13 @@ vi.mock("../../../lib/api/reflectivity", () => ({
   reflFit: vi.fn(),
 }));
 
-function useBoth() {
-  const refl = useReflectivity();
-  const fit = useReflFit(refl);
-  return { refl, fit };
-}
-
-function Harness() {
-  const { fit } = useBoth();
-  return <ReflFitView fit={fit} />;
-}
-
 const realResolve = useApp.getState().resolveDataset;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useReflWsLive.getState().clear();
+  useReflWsSettings.getState().reset();
+  useReflWorkspace.setState({ model: null, selectedLayerId: null, selectedSample: "S1" });
   vi.mocked(reflPresets).mockResolvedValue({ presets: TEST_PRESETS });
   useApp.setState({
     datasets: [xrrDataset("xrr", { workbookId: "wb-x" })],
@@ -54,17 +47,20 @@ describe("a saved fit's stored curves", () => {
     vi.mocked(reflFit).mockResolvedValueOnce(fitResponse());
     const view = renderHook(() => useBoth());
     await waitFor(() => expect(view.result.current.refl.presets).toHaveLength(TEST_PRESETS.length));
+    await waitFor(() => expect(view.result.current.session.model?.data).toHaveLength(1));
     await act(async () => {
       await view.result.current.fit.run();
     });
     view.unmount();
+    useReflWsLive.getState().clear(); // the app forgets the live fit with the session
+    useReflWorkspace.setState({ model: null, selectedLayerId: null, selectedSample: "S1" });
 
     // Save and reopen the workspace; the live overlay is gone with the session.
     const reopened = parseWorkspace(serializeWorkspace({ datasets: useApp.getState().datasets })).datasets;
     useApp.setState({ datasets: reopened, fitOverlay: null });
 
     render(<Harness />);
-    expect(await screen.findByLabelText("saved fit")).toBeTruthy();
+    expect(await screen.findByText(/Saved fit #1/)).toBeTruthy();
     expect(screen.getByText("The fit's curves are stored with it.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Overlay on data" }));
     expect(useApp.getState().fitOverlay).toEqual({ datasetId: "xrr", binding: { yKey: 0, xKey: null }, y: [0.9, null, 0.4, null, 0.1, null] });
@@ -82,8 +78,8 @@ describe("a saved fit's stored curves", () => {
   it("a record from before curves were stored loads, and says re-run to plot", async () => {
     useApp.setState({ datasets: [xrrDataset("xrr", { reflFits: [encodeRecord(makeRecord())] })] });
     render(<Harness />);
-    expect(await screen.findByLabelText("saved fit")).toBeTruthy();
-    expect(screen.getByText(/not stored with this fit — re-run to plot/)).toBeTruthy();
+    expect(await screen.findByText(/Saved fit #1/)).toBeTruthy();
+    expect(screen.getByText(/stored no curves/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Overlay on data" })).toHaveProperty("disabled", true);
     expect(screen.getByRole("button", { name: "Add fit curves" })).toHaveProperty("disabled", true);
   });

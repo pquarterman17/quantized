@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { TEST_PRESETS } from "../reflectivity/reflFit.testkit";
 import { compile } from "./reflWsCompile";
 import { addSecondLayer, disableMixture, enableMixture, moveSecondLayer, patchSecond, removeSecondLayer, setFraction } from "./reflWsMixtureOps";
-import { starterModel } from "./reflWsModelOps";
+import { applyFitted, starterModel } from "./reflWsModelOps";
 
 const base = () => starterModel(TEST_PRESETS, "neutron");
 const names = (m: ReturnType<typeof base>) => compile(m).params.map((p) => p.name);
@@ -56,6 +56,15 @@ describe("mixture ops", () => {
     expect(m.mixture!.layers).toHaveLength(3);
     expect(tie(m, "B.L2.sld")).toBe("L2.sld");
     expect(compile(m).problems).toEqual([]);
+  });
+
+  it("bounds the share to 0..1 on the wire, and a fit writes the share and the second stack's values back", () => {
+    const m = enableMixture(base(), null, "copy");
+    expect(compile(m).params.find((p) => p.name === "mix.fraction")).toMatchObject({ value: 0.1, vary: true, min: 0, max: 1 });
+    const applied = applyFitted(m, { "mix.fraction": 0.4, "B.L1.thickness": 123 });
+    expect(applied.mixture?.fraction.value).toBe(0.4);
+    expect(applied.mixture?.layers[1].thickness.value).toBe(123);
+    expect(applied.layers[1].thickness.value).toBe(200); // the first stack is untouched
   });
 
   it("several samples refuse the mixture, in plain words", () => {

@@ -20,7 +20,7 @@ import { nextDatasetId, useApp } from "../../../store/useApp";
 import { strategyFields, type StrategyChoice } from "../reflectivity/FitStrategyOption";
 import { effectiveWeighting, type ChannelBinding, type FitDataSettings } from "../reflectivity/reflFitData";
 import { DEFAULT_MAX_NFEV } from "../reflectivity/reflFitModel";
-import { savedCurves } from "../reflectivity/reflFitCurves";
+import { presentIds, savedCurves } from "../reflectivity/reflFitCurves";
 import { buildFitRecord, needsWorkspaceRecord } from "../reflectivity/reflFitRecordBuild";
 import { useReflWsLive } from "./useReflWsLive";
 import type { WsModel } from "../../../lib/reflWsModel";
@@ -47,6 +47,8 @@ export interface ReflWsRunPlan {
   model: { layers: ModelLayer[]; radiation: Radiation; mixture?: { layers: ModelLayer[]; fraction: number } };
   /** The workspace model and what it compiled to: a fit of several samples or with constraints saves a version 2 record. */
   workspace?: { model: WsModel; compiled: Pick<Compiled, "params" | "channels"> };
+  /** Why the model cannot be fitted as it stands (a compile problem): a run or an apply says so instead of going ahead. */
+  blocked?: string | null;
 }
 
 export interface ReflWsRun {
@@ -163,6 +165,7 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
 
   async function run(): Promise<void> {
     if (busy || !plan || !settings) return;
+    if (plan.blocked) return setError(plan.blocked);
     if (bindings.length === 0) return setError("Choose the data to fit.");
     const id = ++runIdRef.current;
     const controller = new AbortController();
@@ -260,6 +263,10 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
 
   function applyToModel(): Record<string, number> | null {
     if (!result) return null;
+    if (plan?.blocked) {
+      setError(`cannot apply: ${plan.blocked}`);
+      return null;
+    }
     if (!stale) fresh.rebase();
     if (stale) {
       setError("The fit is out of date: its model, data or settings changed since it ran. Run it again before applying.");
@@ -292,6 +299,7 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
     openLogPlot: actions.openLogPlot,
     sendToFigure: actions.sendToFigure,
     applyToModel,
-    curvesAdded: curveIds.length > 0,
+    // Added only while every one of them is still in the library: a deleted one is made again.
+    curvesAdded: presentIds(curveIds, datasets),
   };
 }
