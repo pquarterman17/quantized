@@ -30,7 +30,7 @@ export default function ForcePairs({ g, loadPairs }: { g: ForceState; loadPairs:
   const shown = [0, 2, 5, 7, 9]; // adhesion, energy, contact point, sensitivity, slope
   return (
     <div style={{ marginTop: 10 }}>
-      <div className="qzk-ds-meta">This worksheet holds {pairs.length} approach and retract pairs. Analysing: {current >= 0 ? `${pairs[current]!.label} (pair ${current + 1} of ${pairs.length})` : "a pair of your own choosing"}.</div>
+      <div className="qzk-ds-meta">{pairs.length} approach and retract pairs; analysing: {current >= 0 ? `${pairs[current]!.label} (pair ${current + 1} of ${pairs.length})` : "a pair of your own choosing"}.</div>
       <div style={{ display: "flex", gap: 8, marginTop: 4, alignItems: "center", flexWrap: "wrap" }}>
         <Select aria-label="Pair" value={String(current)} options={pairs.map((p, i) => ({ value: String(i), label: `${i + 1}. ${p.label}` }))}
           onChange={(e) => { const p = pairs[Number(e.target.value)]!; g.setPicks({ defl: p.defl, retract: p.retract }); }} />

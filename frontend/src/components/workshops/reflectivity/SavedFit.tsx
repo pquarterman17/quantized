@@ -105,7 +105,7 @@ export default function SavedFit({ fit }: { fit: ReflFitState }) {
       </div>
       {h.applyBlocked && (
         <div className="qzk-ds-meta qzk-msg" role="note" style={{ ...NOTE, color: "var(--warn)" }}>
-          Apply is unavailable: {h.applyBlocked}. Restore fit setup loads the layer model this fit ran on.
+          Apply is unavailable: {h.applyBlocked}.
         </div>
       )}
       <div className="qzk-ds-meta" style={{ ...NOTE, color: "var(--text-faint)" }}>

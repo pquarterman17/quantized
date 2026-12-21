@@ -65,7 +65,7 @@ export default function PowerPanel() {
       </div>
       {f.test === "prop-exact" && (
         <div className="qzk-helptext" style={{ marginTop: 6, color: "var(--text-faint)" }}>
-          The exact test is discrete, so its power is not monotone in n: a larger n can have less power. Sample-size and detectable-effect answers are for the n they state.
+          Exact test: power is not monotone in n; answers are for the n stated.
         </div>
       )}
       <div style={row}>

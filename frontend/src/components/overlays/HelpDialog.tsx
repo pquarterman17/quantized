@@ -25,6 +25,7 @@ import {
 import { ORIGIN_TIPS, tipToHelpItem as originTipToHelpItem } from "../../lib/originTips";
 import { JMP_TIPS, tipToHelpItem as jmpTipToHelpItem } from "../../lib/jmpTips";
 import { LIBRARY_HELP_ITEMS } from "../../lib/libraryHelp";
+import { WINDOW_HELP_ITEMS } from "../../lib/windowHelp";
 import { isMacPlatform, shortcutGroupsFor } from "../../lib/shortcuts";
 import { Button } from "../primitives";
 import { useHelp, type HelpSection } from "../../store/help";
@@ -64,6 +65,7 @@ const STATIC_SEARCH_ITEMS = [
   ...ORIGIN_TIPS.map(originTipToHelpItem),
   ...JMP_TIPS.map(jmpTipToHelpItem),
   ...LIBRARY_HELP_ITEMS,
+  ...WINDOW_HELP_ITEMS,
 ];
 
 /** Formats grouped by category, in first-appearance order (for the browse tab). */

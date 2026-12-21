@@ -74,7 +74,7 @@ describe("PowerPanel with the added tests", () => {
     expect(api.statsPowerSolve.mock.calls.at(-1)![0]).toMatchObject({ test: "prop-exact", solve: "effect", n: 20, p0: 0.5 });
     expect(screen.getByText(/this detectable effect is for this exact n/)).toBeInTheDocument();
     // the static hint is on the panel for this test, before and after the answer
-    expect(screen.getAllByText(/exact test is discrete, so its power is not monotone in n/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Exact test: power is not monotone in n/).length).toBeGreaterThan(0);
   });
 
   it("shows the exact binomial's refusal when no proportion reaches the power", async () => {

@@ -117,8 +117,7 @@ export default function SpcInputs({ t }: { t: StatsTestsState }) {
             {num("Sigma (blank: from MR-bar)", p.chartSigma, (v) => set({ chartSigma: v ?? null }), 110)}
           </div>
           <div className="qzk-helptext" style={{ marginTop: 6, color: "var(--text-faint)" }}>
-            Defaults are provisional (owner to confirm). A blank target or sigma is estimated from this same data, which a
-            real shift inflates; set both from an in-control baseline for a true monitoring chart.
+            A blank target or sigma is estimated from this same data.
           </div>
         </>
       ) : isChart ? (
@@ -139,7 +138,7 @@ export default function SpcInputs({ t }: { t: StatsTestsState }) {
         {fromColumn.filled.length > 0 && (
           <div className="qzk-helptext" role="note" style={{ marginTop: 6, color: "var(--text-faint)" }}>
             Blank {fromColumn.filled.join(", ")} will use the spec limits of "{fromColumn.column}" (LSL {fromColumn.params.spc.lsl ?? "-"}, USL{" "}
-            {fromColumn.params.spc.usl ?? "-"}, Target {fromColumn.params.spc.target ?? "-"}); type a value to override. Provisional, owner to confirm.
+            {fromColumn.params.spc.usl ?? "-"}, Target {fromColumn.params.spc.target ?? "-"}); type a value to override.
           </div>
         )}
         </>

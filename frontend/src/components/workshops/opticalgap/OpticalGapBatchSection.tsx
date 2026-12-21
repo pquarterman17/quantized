@@ -37,7 +37,7 @@ export default function OpticalGapBatchSection({ g }: { g: TaucSettings }) {
   return <>
     <AnalysisInputReview toolId="optical-gap" singleY supportsBatch />
     <p className="qzk-ds-meta">
-      The batch applies this X unit, signal, transition and fit window to each worksheet's selected X and Y.
+      The batch applies these settings to each worksheet.
     </p>
     <AnalysisBatchControls
       toolId="optical-gap"

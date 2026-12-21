@@ -25,8 +25,7 @@ export default function DemagCorrectionPane() {
         onChange={(event) => d.setShape(event.target.value as DemagShape | "")}
       />
       <div className="qzk-ds-meta" style={{ marginTop: 10, color: "var(--text-faint)" }}>
-        Creates a new dataset using H<sub>internal</sub> = H<sub>applied</sub> − NM.
-        Magnetization must already be normalized by sample volume.
+        Creates a new dataset using H<sub>internal</sub> = H<sub>applied</sub> − NM; magnetization must already be normalized by sample volume.
       </div>
       <div style={{ marginTop: 12 }}>
         <Button
@@ -49,7 +48,6 @@ export default function DemagCorrectionPane() {
       {d.nFactor != null && (
         <div className="qzk-ds-meta" style={{ marginTop: 10, color: "var(--text-faint)" }}>
           Applied N = {fmtNum(d.nFactor)} (4πN = {fmtNum(d.nCgs ?? Number.NaN)}).
-          The geometry factor is treated as exact.
         </div>
       )}
       {d.warning && (
