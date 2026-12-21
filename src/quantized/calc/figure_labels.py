@@ -37,6 +37,7 @@ the matplotlib-free ``calc.render_lock``, so importing it here costs nothing.
 
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Sequence
 from functools import lru_cache
@@ -245,14 +246,30 @@ _MAX_TITLE_NAMES = 3
 _MAX_LIST_CHARS = 32  # a list of four or more names this long or shorter is printed whole
 
 
+def common_stem(names: Sequence[str]) -> str:
+    """The name stem every name starts with ("SLD" of "SLD median", "SLD 2.5%"; "R" of "R++"),
+    or "" when there is none. A stem ends at a word edge: "Rpp" and "Rmm" share none. Screen leg:
+    ``sharedAxisTitle.commonStem``."""
+    if len(names) < 2:
+        return ""
+    p = os.path.commonprefix(list(names))
+
+    def edge(n: str) -> bool:
+        return not p[-1:].isalnum() or not n[len(p) : len(p) + 1].isalnum()
+
+    while p and not all(edge(n) for n in names):
+        p = p[:-1]
+    return re.sub(r"(?:[^\w%)\]]|_)+$", "", p).strip()
+
+
 def quantity_text(shown: Sequence[str]) -> str:
     """One unit group's quantity text: every name joined while there are at most three or the list
-    fits ``_MAX_LIST_CHARS``, else "N channels". Never an ellipsis: printed in an export it reads as
-    a defect. Screen leg: ``sharedAxisTitle.quantityText``."""
+    fits ``_MAX_LIST_CHARS``, else the stem the names share, else "Value" -- never a count and never
+    an ellipsis (printed in an export it reads as a defect). Screen leg: ``sharedAxisTitle``."""
     joined = ", ".join(shown)
     if len(shown) <= _MAX_TITLE_NAMES or len(joined) <= _MAX_LIST_CHARS:
         return joined
-    return f"{len(shown)} channels"
+    return common_stem(shown) or "Value"
 
 
 _SOURCE_PREFIX = re.compile(r"^(.+?): (.+)$")
@@ -275,7 +292,7 @@ def shared_axis_title(series: Sequence[_Labelled], strip_source: bool = False) -
     """The auto title of a Y axis that carries several series: a JOINT title.
 
     Series are grouped by unit in first-appearance order; each group names
-    its distinct quantities ("R1, R2 (ohm)"; past three that do not fit, "7 channels (emu)")
+    its distinct quantities ("R1, R2 (ohm)"; past three that do not fit: their stem, else "Value")
     and groups are joined with " / " ("Resistance (ohm) / Voltage (V)"), so
     a mixed-unit axis is no longer blank (origin gap audit 2 #11). Every
     series sharing one quantity and unit keeps "Moment (emu)". Reads the

@@ -39,7 +39,7 @@ from quantized.io.origin_project import read_origin_project
 from quantized.io.orso import import_orso
 from quantized.io.qd import import_ppms, import_qd_vsm, is_ppms_dat, is_qd_file
 from quantized.io.refl1d import import_refl1d_dat, is_refl1d_dat
-from quantized.io.registry_hints import UNSUPPORTED_HINTS
+from quantized.io.registry_hints import UNSUPPORTED_HINTS, nanoscope_image_hint
 from quantized.io.rigaku import import_rigaku_raw, is_rigaku_raw
 from quantized.io.sims import import_sims, is_sims_file
 from quantized.io.spc import import_spc, is_spc
@@ -424,7 +424,7 @@ def resolve_parser(path: Path) -> Parser:
         return import_opus
     if ext[1:].isdigit() and is_bruker_force(path):  # a Nanoscope force curve is numbered too
         return import_bruker_force
-    reason = UNSUPPORTED_HINTS.get(ext)
+    reason = UNSUPPORTED_HINTS.get(ext) or nanoscope_image_hint(path)
     if reason is not None:
         raise ValueError(f"'{path.name}': {reason}")
     raise ValueError(f"no parser registered for '{path.name}' (extension '{ext}')")
