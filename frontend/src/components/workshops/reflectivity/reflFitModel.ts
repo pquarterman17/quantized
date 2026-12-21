@@ -169,7 +169,7 @@ export function defaultVary(field: LayerField | GlobalField): boolean {
   return field === "background";
 }
 
-function row(
+export function row(
   name: string,
   layer: number | null,
   field: LayerField | GlobalField,

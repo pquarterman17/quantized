@@ -33,13 +33,15 @@ def from_sims_region(
     d = f" ({xu})" if xu else ""
     method = dict(result.get("method") or {})
     cols = [
-        "Species", "Unit", "Integral", "Integral unit", "Kind", "Peak", f"Peak depth{d}",
+        "Species", "Unit", "Points", "Integral", "Integral unit", "Kind",
+        f"Integrated from{d}", f"Integrated to{d}", "Peak", f"Peak depth{d}",
         "Mean", "Threshold", f"Junction depth{d}", "Direction",
     ]
     rows = [
         [
-            s.get("name"), s.get("unit"), s.get("integral"), s.get("integral_unit"),
-            s.get("integral_kind"), s.get("peak"), s.get("peak_depth"), s.get("mean"),
+            s.get("name"), s.get("unit"), s.get("points"), s.get("integral"),
+            s.get("integral_unit"), s.get("integral_kind"), s.get("integrated_from"),
+            s.get("integrated_to"), s.get("peak"), s.get("peak_depth"), s.get("mean"),
             s.get("threshold"), s.get("junction_depth"), s.get("junction_direction"),
         ]
         for s in species
@@ -52,7 +54,9 @@ def from_sims_region(
     notes = [
         f"Region: {result.get('x_name', 'x')} {lo:g} to {hi:g}{' ' + xu if xu else ''} "
         f"({method.get('region', '')}), {result.get('rows_in_region')} rows.",
-        f"Integral: {method.get('integral', '')}.",
+        f"Integral: {method.get('integral', '')}. The integral runs between the first and last "
+        "sampled depth of each species inside the region (columns Integrated from / to), "
+        "which can be narrower than the region.",
         f"Mean: {method.get('mean', '')}.",
         f"Junction: {method.get('junction', '')}; threshold {thr}.",
     ]

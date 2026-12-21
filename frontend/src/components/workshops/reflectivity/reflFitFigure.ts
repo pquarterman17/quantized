@@ -25,8 +25,8 @@ import {
 } from "../../../lib/pageDocument";
 import { defaultPlotView } from "../../../lib/plotview";
 import type { PlotView } from "../../../lib/plotview";
-import type { CurvesLike } from "./reflFitCurves";
 import type { Weighting } from "./reflFitData";
+import { sldGroups, type CurvesLike } from "./reflFitCurves";
 import { channelResiduals, residualUnit } from "./reflFitResiduals";
 
 export interface FigureSources {
@@ -81,7 +81,7 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
         yAxisLabel: "R",
         errKeys: errKeys(c),
         seriesStyles: { 0: { ...POINTS } },
-        seriesLabels: { 0: "data", 1: "model" },
+        seriesLabels: { 0: "data", 1: curves.sld.some((p) => p.stack) ? "mixed model" : "model" },
       }),
     ),
   );
@@ -103,12 +103,19 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
         ),
       )
     : [];
-  const manySld = curves.sld.length > 1;
-  const sldRow = curves.sld.map((p, j) =>
+  const groups = sldGroups(curves.sld);
+  const manySld = groups.length > 1;
+  const sldRow = groups.map((g, j) =>
     make(
       src.ids[chans.length + j],
-      `${base} SLD${manySld ? ` (${p.spin ?? j + 1})` : ""}`,
-      view({ yKeys: [0], xAxisLabel: "z (Å)", yAxisLabel: "SLD (Å⁻²)", showLegend: false }),
+      `${base} SLD${g.stacked ? (g.spin ? ` (${g.spin})` : "") : manySld ? ` (${g.spin ?? j + 1})` : ""}`,
+      view({
+        yKeys: g.cols.map((_, k) => k),
+        xAxisLabel: "z (Å)",
+        yAxisLabel: "SLD (Å⁻²)",
+        showLegend: g.stacked,
+        ...(g.stacked ? { seriesLabels: Object.fromEntries(g.cols.map((c, k) => [k, c.label])) } : {}),
+      }),
     ),
   );
 
