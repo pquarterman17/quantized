@@ -168,12 +168,12 @@ jobs:
   # context. This job keeps that name (job id `backend`, matrix keys `os`
   # then `python`, nothing else) and is a fail-closed aggregate: `always()`
   # makes it run even when a prerequisite failed, and a leg is red unless
-  # its shard job succeeded as a whole (`backend-tests` for Windows 3.13,
-  # `backend-tests-more` for the rest), every shard's report is present and
-  # the reports add up to every collected test, and (Windows 3.13 leg)
-  # backend-static succeeded. Job results, not artifacts, decide pass/fail,
-  # so a report left over from an earlier attempt can never turn a failed
-  # shard green.
+  # all of its shard jobs succeeded (Windows 3.13: the `backend-tests` job
+  # result; other legs: their own shard jobs' latest results, read from the
+  # jobs API), its shard reports add up to every collected test, and
+  # (Windows 3.13 leg) backend-static succeeded. Job results, not
+  # artifacts, decide pass/fail, so a report left over from an earlier
+  # attempt can never turn a failed shard green.
   backend:
     if: >-
       always() &&
@@ -182,6 +182,10 @@ jobs:
       (github.event_name == 'pull_request' && github.event.pull_request.draft == false))
     needs: [backend-static, backend-tests, backend-tests-more]
     runs-on: ubuntu-latest
+    # actions: read lets a non-required leg read its own shard jobs' results.
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -201,8 +205,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: tools/ci
-      - name: Require this leg's shard job (and static checks on Windows 3.13)
+      - name: Require this leg's shard jobs (and static checks on Windows 3.13)
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          OS: ${{ matrix.os }}
+          PY: ${{ matrix.python }}
           REQUIRED_LEG: ${{ matrix.os == 'windows-latest' && matrix.python == '3.13' }}
           STATIC_RESULT: ${{ needs.backend-static.result }}
           TESTS_RESULT: ${{ needs.backend-tests.result }}
@@ -210,18 +219,30 @@ jobs:
         run: |
           echo "backend-static: $STATIC_RESULT"
           echo "backend-tests (windows-latest, 3.13): $TESTS_RESULT"
-          echo "backend-tests-more (other legs): $MORE_RESULT"
+          echo "backend-tests-more (all other legs): $MORE_RESULT"
           if [[ "$REQUIRED_LEG" == "true" ]]; then
-            leg="$TESTS_RESULT"
-            if [[ "$STATIC_RESULT" != "success" ]]; then
-              echo "Backend gate failed because backend static checks did not succeed."
+            if [[ "$STATIC_RESULT" != "success" || "$TESTS_RESULT" != "success" ]]; then
+              echo "Backend gate failed because backend static checks or a test shard did not succeed."
               exit 1
             fi
-          else
-            leg="$MORE_RESULT"
+            exit 0
           fi
-          if [[ "$leg" != "success" ]]; then
-            echo "Backend gate failed because a test shard of this leg did not succeed."
+          # Other legs share one matrix job, whose combined result would let
+          # one leg's failure redden every leg. Read this leg's own shard
+          # jobs instead: filter=latest gives each job's newest attempt, so
+          # an earlier attempt's result never counts.
+          if [[ "$MORE_RESULT" == "cancelled" || "$MORE_RESULT" == "skipped" ]]; then
+            echo "Backend gate failed because the shard jobs were $MORE_RESULT."
+            exit 1
+          fi
+          prefix="backend tests (${OS}, ${PY}, "
+          gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?filter=latest&per_page=100" \
+            --jq ".jobs[] | select(.name | startswith(\"${prefix}\")) | \"\(.name)\t\(.conclusion)\"" > legjobs.tsv
+          cat legjobs.tsv
+          total=$(wc -l < legjobs.tsv)
+          ok=$(awk -F'\t' '$2 == "success"' legjobs.tsv | wc -l)
+          if [[ "$total" -ne "$BACKEND_SHARDS" || "$ok" -ne "$BACKEND_SHARDS" ]]; then
+            echo "Backend gate failed: $ok of $BACKEND_SHARDS shard jobs of this leg succeeded ($total found)."
             exit 1
           fi
       - name: Download this leg's shard reports
