@@ -64,9 +64,8 @@ def _baselines(ctx: Ctx) -> None:
         wf = ctx.bl[b.name]
         if wf.ok and wf.omega > 0:
             ctx.notes.append(
-                f"{b.name}: a tilt plus a sine wave (period {wf.wave_period:.3g} nm, amplitude "
-                f"{wf.wave_amplitude:.3g} {ctx.unit}) was fitted to the baseline over "
-                f"{wf.i1} points and removed; set the baseline wave to off for a straight line"
+                f"{b.name}: baseline wave removed (sine, period {wf.wave_period:.3g} nm, "
+                f"amplitude {wf.wave_amplitude:.3g} {ctx.unit})."
             )
     for name, fit in list(ctx.bl.items()):
         if fit.ok:

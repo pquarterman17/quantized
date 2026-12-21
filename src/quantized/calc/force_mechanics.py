@@ -109,10 +109,7 @@ def fit_mechanics(
             p0_guess = float(pp[dip] - dd[dip])  # at the bottom of the dip the indentation is 0
         else:
             dmt = False
-            dip_note = (
-                "no pull-in of the lever is seen, so the adhesion cannot be fitted: this is "
-                "a Hertz modulus, too high if the tip is attracted to the sample"
-            )
+            dip_note = "no pull-in seen: the adhesion is not fitted, so this is a Hertz modulus."
     if np.count_nonzero(sel) < 12:
         return _fail(model, "too few points inside the indentation limit")
     n_par = 3 if dmt else 2
@@ -148,8 +145,8 @@ def fit_mechanics(
     if max_ind < 10.0 * sigma_nm:
         return _fail(
             model,
-            f"the sample indents by only {max_ind:.3g} nm, too little against the noise "
-            f"({sigma_nm:.3g} nm): too hard to read a modulus",
+            f"indents only {max_ind:.3g} nm against {sigma_nm:.3g} nm of noise: too hard for "
+            "a modulus; try a higher load.",
             max_ind,
             n,
         )
@@ -172,7 +169,8 @@ def fit_mechanics(
     if a_se > 0.5 * a:
         return _fail(
             model,
-            "the modulus is not determined by this curve (its error is more than half its value)",
+            "the modulus is not determined (error over half its value): try a higher load, "
+            "or DMT if the tip is attracted.",
             max_ind,
             n,
         )
@@ -183,8 +181,7 @@ def fit_mechanics(
     if dmt and rms > 5.0 * sigma_f:
         return _fail(
             model,
-            f"the DMT model leaves {rms:.3g} nN rms against {sigma_f:.3g} nN of noise: it does "
-            "not follow the data, so no modulus is given",
+            f"DMT leaves {rms:.3g} nN rms against {sigma_f:.3g} nN noise: no modulus given.",
             max_ind,
             n,
         )

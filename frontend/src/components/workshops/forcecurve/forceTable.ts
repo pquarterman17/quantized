@@ -106,7 +106,8 @@ export function forceSteps(res: ForceResult, fileName: string): string[] {
   const parts = [a ? `approach ${a.z.length} points` : "", r ? `retract ${r.z.length} points` : ""].filter(Boolean).join(", ");
   lines.push(`Segments: ${parts}. ${res.runs.length ? `Z turns at row ${res.turn_row! + 1}.` : "Each direction came as its own column."}`);
   const bl = res.branches.map((b) => (b.baseline_z ? `${b.name} Z ${fmtNum(b.baseline_z[0])} to ${fmtNum(b.baseline_z[1])} nm` : `${b.name} baseline borrowed or off`));
-  lines.push(`Baseline: a straight line on the part with no contact (${bl.join("; ")}). Noise ${fmtNum(res.noise)} ${res.noise_unit}.`);
+  const waved = res.notes.some((n) => n.includes("baseline wave removed"));
+  lines.push(`Baseline: a straight line${waved ? " plus a sine wave" : ""} on the part with no contact (${bl.join("; ")}). Noise ${fmtNum(res.noise)} ${res.noise_unit}.`);
   const cal = ["sensitivity", "spring_constant"].map((k) => (q[k] ? `${LABELS[k]!.toLowerCase()} ${fmtNum(q[k]!.value)} ${q[k]!.unit} (${q[k]!.source})` : `${LABELS[k]!.toLowerCase()} not given`));
   lines.push(`Calibration: ${cal.join("; ")}.`);
   const cp = q["contact_point"];

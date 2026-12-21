@@ -37,13 +37,13 @@ def test_baseline_wave_does_not_move_contact_or_adhesion(wave_nm: float, period:
         assert abs(c.value - sim.truth["z0"]) < 1.0, seed  # nm; the noise level is 0.2 nm
         assert abs(c.value - sim.truth["z0"]) < 3 * c.error, seed
         assert abs(a.value - 10.0) < 3 * a.error and abs(a.value - 10.0) < 1.0, seed
-        assert any("sine wave" in n for n in r.notes), seed  # it says what it did
+        assert any("baseline wave removed" in n for n in r.notes), seed  # it says what it did
 
 
 def test_wave_model_off_keeps_the_straight_line_and_its_warning() -> None:
     sim = _wavy(0, 4.0, 120.0)
     r = _run(sim, 1.0, 50.0, baseline_wave="off")
-    assert not any("sine wave" in n for n in r.notes)
+    assert not any("baseline wave removed" in n for n in r.notes)
     # the straight line cannot follow it: no contact, or at least a wrong one with a warning
     assert r.warnings
 
@@ -70,12 +70,12 @@ def test_wave_model_is_not_used_on_a_flat_or_a_soft_curve() -> None:
             1.0,
             50.0,
         )
-        assert not any("sine wave" in n for n in flat.notes), seed
+        assert not any("baseline wave removed" in n for n in flat.notes), seed
     a = (4 / 3) * (10.0 / 1000 / (1 - NU**2)) * np.sqrt(100.0)
     for seed in range(8):
         sim = simulate(k=0.5, sens=50.0, fa=0.0, noise_nm=0.1, soft_a=a, load_nn=30.0, seed=seed)
         soft = _run(sim, 0.5, 50.0)  # the foot of a soft contact is not a wave
-        assert not any("sine wave" in n for n in soft.notes), seed
+        assert not any("baseline wave removed" in n for n in soft.notes), seed
 
 
 def test_indentation_solves_the_force_balance() -> None:
@@ -156,7 +156,8 @@ def test_dmt_without_a_pull_in_says_the_adhesion_is_not_fitted() -> None:
     sim = _soft(10.0, 100.0, 0.0, 0.1, 0)
     r = _modulus(sim, "dmt", 100.0)
     assert "adhesion_dmt" not in r.q
-    assert "no pull-in" in r.q["modulus"].note and r.q["modulus"].value is not None
+    m = r.q["modulus"]
+    assert m.value is not None and "no pull-in" in m.note and len(m.note) <= 140
 
 
 def test_dmt_needs_a_tip_radius() -> None:
