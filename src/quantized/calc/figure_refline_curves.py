@@ -17,11 +17,17 @@ __all__ = ["Curves", "crosses", "curves_of"]
 Curves = list[tuple[np.ndarray[Any, Any], float]]
 
 
+def _shown(art: Any) -> bool:
+    """Whether the real figure draws ``art``: the copy the export measures on hides its data and
+    keeps what the real figure shows as ``_qz_shown`` (``calc.figure_probe``)."""
+    return bool(getattr(art, "_qz_shown", art.get_visible()))
+
+
 def curves_of(ax: Any, k: float) -> Curves:
     """The curves of ``ax`` in window px (``k`` px per point)."""
     out: Curves = []
     for line in ax.lines:
-        if str(line.get_gid() or "").startswith("refline") or not line.get_visible():
+        if str(line.get_gid() or "").startswith("refline") or not _shown(line):
             continue
         pts = np.asarray(line.get_transform().transform(line.get_xydata()), dtype=float)
         if len(pts) == 0:
@@ -34,7 +40,7 @@ def curves_of(ax: Any, k: float) -> Curves:
         segs = np.stack(ends, axis=1)
         out.append((segs, reach))
     for coll in ax.collections:
-        if not coll.get_visible() or not hasattr(coll, "get_offsets"):
+        if not _shown(coll) or not hasattr(coll, "get_offsets"):
             continue
         off = np.asarray(coll.get_offset_transform().transform(coll.get_offsets()), dtype=float)
         if off.ndim != 2 or len(off) == 0:

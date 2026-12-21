@@ -1,0 +1,11 @@
+{
+ "rule": "Labels of horizontal reference lines without a place of their own: `[label_pos, label_side]` is the start ('s') or the end ('e') of the plot, above ('a') or below ('b') the line. `blocked` lists the places a curve, the frame or an earlier label is in the way of. The order tried is the vertical labels' (first_free / firstFree): the start, above; the end, above; the start, below; the end, below. With every place blocked the label stays at the start, above.",
+ "cases": [
+  {"name": "nothing in the way: the start, above", "blocked": [], "out": ["s", "a"]},
+  {"name": "a curve at the start: the other end of the plot", "blocked": [["s", "a"]], "out": ["e", "a"]},
+  {"name": "both ends above taken: below the line at the start", "blocked": [["s", "a"], ["e", "a"]], "out": ["s", "b"]},
+  {"name": "only the end, below, is free", "blocked": [["s", "a"], ["e", "a"], ["s", "b"]], "out": ["e", "b"]},
+  {"name": "the end is taken but the start is free: stays", "blocked": [["e", "a"], ["e", "b"]], "out": ["s", "a"]},
+  {"name": "no free place: the start, above, on its halo", "blocked": [["s", "a"], ["e", "a"], ["s", "b"], ["e", "b"]], "out": ["s", "a"]}
+ ]
+}

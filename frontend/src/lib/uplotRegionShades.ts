@@ -23,10 +23,10 @@ import { pickRefLine, type RefLineHit } from "./refLineHit";
 import { readShadeOpacity } from "./objectLookRead";
 import { shadeBox } from "./regionShadeHit";
 import { openFigureDialog } from "../store/figureDialogs";
-import { labelMetrics, paintLabel, refLabelBox, REF_PAD_EM, REF_ROW_GAP } from "./refLabelBox";
-import { refLabelBoxes, refLabelRows } from "./refLabelRows";
+import { labelMetrics, paintLabel, refLabelBox, REF_PAD_EM, REF_ROW_GAP, type LabelBox } from "./refLabelBox";
+import { flatLabelPlace, refLabelBoxes, refLabelRows } from "./refLabelRows";
 import { labelReach, noteCrossed, tickReach, type Reach } from "./noteFace";
-import { hasLabelLook, refLabelSpec, refLabelText, refLineStyle } from "./refLineLook";
+import { hasLabelLook, refLabelSpec, refLabelText, refLineStyle, type RefLabelSpec } from "./refLineLook";
 import { drawReferenceStick } from "./referenceStickOverlay";
 import type { RefLine, RegionShade } from "./types";
 import { REGION_SHADE_ALPHA } from "./uplotOverlays";
@@ -111,19 +111,40 @@ function applyRefStyle(ctx: CanvasRenderingContext2D, ln: RefLine, ink: string):
 
 const pixelRatio = (): number => (globalThis as { devicePixelRatio?: number }).devicePixelRatio || 1;
 
-/** A label with a look of its own, or a horizontal line's label with none, where `refLabelSpec` puts it: a box clear of the ticks, the frame and its
- *  line, on the plot's paper (`lib/refLabelBox.ts`). `at` is the line's canvas px (x for a vertical line, y for a horizontal one). */
-function drawRefLabel(ctx: CanvasRenderingContext2D, ln: RefLine, at: number, bbox: { left: number; top: number; width: number; height: number }, fontPx: number, reach: Reach, paper: string | undefined): void {
-  const text = refLabelText(ln);
-  if (!text) return;
-  const sp = refLabelSpec(ln.axis, ln.look?.lp, ln.look?.la);
-  const pr = pixelRatio();
-  const vertical = ln.axis === "x";
+type Rect = { left: number; top: number; width: number; height: number };
+
+/** The box (canvas px) of a line's label where `sp` puts it: clear of the ticks, the frame and its line (`lib/refLabelBox.ts`). `at` is the
+ *  line's canvas px (x for a vertical line, y for a horizontal one). */
+function refLabelAt(ctx: CanvasRenderingContext2D, ln: RefLine, text: string, sp: RefLabelSpec, at: number, bbox: Rect, fontPx: number, reach: Reach): { box: LabelBox; ascent: number } {
   const m = labelMetrics(ctx, text, fontPx);
-  const anchor = vertical ? { x: at, y: bbox.top + (1 - sp.frac) * bbox.height } : { x: bbox.left + sp.frac * bbox.width, y: at };
+  const anchor = ln.axis === "x" ? { x: at, y: bbox.top + (1 - sp.frac) * bbox.height } : { x: bbox.left + sp.frac * bbox.width, y: at };
+  return { box: refLabelBox(sp, anchor, m.width, m.height, fontPx, reach, pixelRatio()), ascent: m.ascent };
+}
+
+const overlapsBox = (a: Rect, b: Rect): boolean => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+
+/** A label with a look of its own, or a horizontal line's label with none, on the plot's paper; returns its box (for the legend to keep off).
+ *  A horizontal line's label with no place of its own stands at the start of its line, above it, and when a curve, the frame or an earlier
+ *  such label is in the way there it tries the other end of the plot, then below the line (`flatLabelPlace`; the export's twin is
+ *  `calc/figure_refline_flat.py`). */
+function drawRefLabel(u: uPlot, ctx: CanvasRenderingContext2D, ln: RefLine, at: number, bbox: Rect, fontPx: number, reach: Reach, paper: string | undefined, flat: Rect[]): Rect | null {
+  const text = refLabelText(ln);
+  if (!text) return null;
+  let sp = refLabelSpec(ln.axis, ln.look?.lp, ln.look?.la);
+  if (ln.axis !== "x" && !hasLabelLook(ln)) {
+    const [pos, side] = flatLabelPlace((p, sd) => {
+      const b = refLabelAt(ctx, ln, text, refLabelSpec(ln.axis, p, sd), at, bbox, fontPx, reach).box;
+      const out = b.left < bbox.left || b.top < bbox.top || b.left + b.width > bbox.left + bbox.width || b.top + b.height > bbox.top + bbox.height;
+      return out || flat.some((o) => overlapsBox(b, o)) || (!!u.data && noteCrossed(u, b));
+    });
+    sp = refLabelSpec(ln.axis, pos, side);
+  }
+  const { box, ascent } = refLabelAt(ctx, ln, text, sp, at, bbox, fontPx, reach);
   ctx.save();
-  paintLabel(ctx, text, refLabelBox(sp, anchor, m.width, m.height, fontPx, reach, pr), m.ascent, fontPx, paper);
+  paintLabel(ctx, text, box, ascent, fontPx, paper);
   ctx.restore();
+  if (ln.axis !== "x" && !hasLabelLook(ln)) flat.push(box);
+  return box;
 }
 
 /** A line of the second Y axis has a place only on a plot that has one (a plot without it draws none, as the export does). */
@@ -266,7 +287,8 @@ export function refLinePlugin(
             }
           : undefined;
         const spots = refLabelRows(named, [left + gap / 2, left + width - gap / 2], gap, hits);
-        const boxes: { left: number; top: number; width: number; height: number }[] = [];
+        const boxes: Rect[] = []; // every label drawn: the automatic legend keeps off them (lib/legendAutoPlace)
+        const flat: Rect[] = []; // the labels of horizontal lines placed so far
         refLabelBoxes.set(u, boxes);
         for (const ln of lines) {
           // Use the live drag value for the line under the cursor.
@@ -286,7 +308,10 @@ export function refLinePlugin(
               ctx.moveTo(px, top);
               ctx.lineTo(px, top + height);
             }
-            if (!ln.stick && hasLabelLook(ln)) drawRefLabel(ctx, ln, px, { left, top, width, height }, fontPx, reach, opts?.paper);
+            if (!ln.stick && hasLabelLook(ln)) {
+              const box = drawRefLabel(u, ctx, ln, px, { left, top, width, height }, fontPx, reach, opts?.paper, flat);
+              if (box) boxes.push(box);
+            }
             else if (!ln.stick && ln.label) {
               const spot = spots[named.findIndex((n) => n.ln === ln)];
               const w = ctx.measureText(ln.label).width;
@@ -307,7 +332,10 @@ export function refLinePlugin(
             }
             ctx.moveTo(left, py);
             ctx.lineTo(left + width, py);
-            if (hasLabelLook(ln) || ln.label) drawRefLabel(ctx, ln, py, { left, top, width, height }, fontPx, reach, opts?.paper);
+            if (hasLabelLook(ln) || ln.label) {
+              const box = drawRefLabel(u, ctx, ln, py, { left, top, width, height }, fontPx, reach, opts?.paper, flat);
+              if (box) boxes.push(box);
+            }
           }
           ctx.stroke();
           ctx.globalAlpha = 1;
