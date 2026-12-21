@@ -99,6 +99,7 @@ class PowerLawRequest(SansCurve):
 
 
 class PowerLawResult(BaseModel):
+    describes_data: bool = True  # False: the curve leaves the data's range; none is drawn
     exponent: float
     exponent_err: float
     exponent_fixed: bool
@@ -248,6 +249,7 @@ class ModelFitRequest(SansCurve):
 
 
 class ModelFitResult(BaseModel):
+    describes_data: bool = True
     model: str
     param_names: list[str]
     params: list[float]
@@ -303,5 +305,6 @@ def model_fit(req: ModelFitRequest) -> ModelFitResult:
         curve_unsmeared=[float(v) for v in r["curve_unsmeared"]],
         residuals=[float(v) for v in (i[r["used_indices"]] - np.asarray(r["curve"]))],
         smearing=r["smearing"],
+        describes_data=r["describes_data"],
         warnings=warnings,
     )

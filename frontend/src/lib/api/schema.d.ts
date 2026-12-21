@@ -16146,6 +16146,11 @@ export interface components {
             curve: number[];
             /** Curve Unsmeared */
             curve_unsmeared: number[];
+            /**
+             * Describes Data
+             * @default true
+             */
+            describes_data?: boolean;
             /** Errors */
             errors: (number | null)[];
             /** Fixed */
@@ -18462,6 +18467,11 @@ export interface components {
             curve: number[];
             /** Decades */
             decades: number;
+            /**
+             * Describes Data
+             * @default true
+             */
+            describes_data?: boolean;
             /** Exponent */
             exponent: number;
             /** Exponent Err */

@@ -28,14 +28,16 @@ function fromColumn(ds: Dataset, channel: number, name: string, kind: "pinhole" 
   return { resolution: values.map(Math.abs), resolution_kind: kind, resolution_name: name };
 }
 
-/** The X uncertainty column bound to `ds` as a resolution over the analysis-view positions `keep` the fit read, or null:
+/** The X uncertainty column bound to `ds` (or a column named dQl) as a resolution over the analysis-view positions `keep` the fit read, or null:
  *  not a small-angle model, no X uncertainty bound, or a gap in it (a fit never smears by a partly missing column). */
 export function fitResolution(ds: Dataset, category: string | undefined, keep: readonly number[]): FitResolution | null {
   if (category !== "SANS") return null;
   const bound = figureSeedErrorBindings(ds).find((b) => b.axis === "x" && b.side === "both");
-  if (!bound) return null;
-  const name = ds.data.labels[bound.channel] ?? "";
-  return fromColumn(ds, bound.channel, name, SLIT.test(name) ? "slit" : "pinhole", keep);
+  // A column named dQl is the slit length by its name, as the Small-angle window picks it, bound or not (USANS files).
+  const channel = bound ? bound.channel : ds.data.labels.findIndex((l) => /^\s*dQl\s*$/i.test(l));
+  if (channel < 0) return null;
+  const name = ds.data.labels[channel] ?? "";
+  return fromColumn(ds, channel, name, SLIT.test(name) ? "slit" : "pinhole", keep);
 }
 
 /** A saved fit that was smeared, replayed: the column it recorded, read again. Throws when it is gone (a replay never

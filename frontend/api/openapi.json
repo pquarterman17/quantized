@@ -20465,6 +20465,11 @@
             "title": "Curve Unsmeared",
             "type": "array"
           },
+          "describes_data": {
+            "default": true,
+            "title": "Describes Data",
+            "type": "boolean"
+          },
           "errors": {
             "items": {
               "anyOf": [
@@ -26466,6 +26471,11 @@
           "decades": {
             "title": "Decades",
             "type": "number"
+          },
+          "describes_data": {
+            "default": true,
+            "title": "Describes Data",
+            "type": "boolean"
           },
           "exponent": {
             "title": "Exponent",

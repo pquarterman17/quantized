@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { GuinierResult, PowerLawResult } from "../../../lib/api/sans";
 import { sansHeadline } from "./sansHeadline";
 import { sansFigureDocument } from "./sansFigure";
-import { detachedNote, sansSheet, undrawnCurveNote } from "./sansOutput";
+import { modelPayload } from "./sansPlots";
+import { detachedNote, sansSheet } from "./sansOutput";
 import { sansReportSheet } from "./sansReport";
 import { fmtPm, guinierRows, powerRows, rowsToText } from "./sansTable";
 import type { SansRun } from "./useSans";
@@ -156,9 +157,14 @@ describe("the log figures (power law and model fit)", () => {
     expect(doc.plot.view.yLim).toEqual(sheet.look.yLim);
   });
 
-  it("says when the fitted curve cannot be drawn on a log axis", () => {
-    expect(undrawnCurveNote([3, 2, 1])).toEqual([]);
-    expect(undrawnCurveNote([3, -1, 0])[0]).toMatch(/zero or negative at 2 of 3 points/);
+  it("draws no curve for a fit that does not describe the data (it would be a wrong value made visible)", () => {
+    const off = { ...fit, curve: [1e-3, 2e-3, 1e-3, 2e-3], describes_data: false };
+    const sheet = sansSheet({ mode: "model", res: off, data }, "usans", "1/A", "1/cm");
+    expect(sheet.data.values.map((r) => r[2]!).every((v) => Number.isNaN(v))).toBe(true);
+    const payload = modelPayload(off, q, i, "1/A");
+    expect((payload.data[3] as (number | null)[]).every((v) => v === null)).toBe(true);
+    const ok = modelPayload(fit, q, i, "1/A");
+    expect((ok.data[3] as (number | null)[]).filter((v) => v !== null)).toEqual(fit.curve);
   });
 
   it("puts the unit in the axis titles", () => {

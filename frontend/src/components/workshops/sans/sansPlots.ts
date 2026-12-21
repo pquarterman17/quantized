@@ -60,7 +60,7 @@ export function powerLawPayload(r: PowerLawResult, q: readonly number[], i: read
     const at = used.get(k);
     rows.push(at === undefined
       ? [qv, i[k]!, null, null]
-      : [qv, null, i[k]!, r.curve[at]! > 0 ? r.curve[at]! : null]);
+      : [qv, null, i[k]!, r.describes_data !== false && r.curve[at]! > 0 ? r.curve[at]! : null]);
   });
   return build(rows, [
     { label: "I", unit: "", kind: "points", muted: true, legend: "other points" },
@@ -83,7 +83,7 @@ export function modelPayload(r: ModelFitResult, q: readonly number[], i: readonl
     if (!(qv > 0 && i[k]! > 0)) return;
     const at = used.get(k);
     const m = at === undefined ? 0 : r.curve[at]!;
-    rows.push(at === undefined ? [qv, i[k]!, null, null] : [qv, null, i[k]!, m > 0 ? m : null]);
+    rows.push(at === undefined ? [qv, i[k]!, null, null] : [qv, null, i[k]!, r.describes_data !== false && m > 0 ? m : null]);
   });
   const smeared = r.smearing !== "none";
   return build(rows, [

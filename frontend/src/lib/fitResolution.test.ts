@@ -18,6 +18,10 @@ describe("fitResolution", () => {
     const u = ds(["I", "Idev", "dQl"], [[1, 1, 0.117], [1, 1, 0.117]]);
     expect(fitResolution(u, "SANS", [0, 1])).toMatchObject({ resolution_kind: "slit", resolution_name: "dQl" });
   });
+  it("a column named dQl is the slit length even when no X uncertainty is bound (a USANS file)", () => {
+    const u: Dataset = { ...ds(["I", "Idev", "dQl", "dQw"], [[1, 1, 0.117, 0], [2, 1, 0.117, 0]]), errorRoles: [{ channel: 1, target: 0, axis: "y", side: "both" }] };
+    expect(fitResolution(u, "SANS", [0, 1])).toEqual({ resolution: [0.117, 0.117], resolution_kind: "slit", resolution_name: "dQl" });
+  });
   it("is nothing for another model, with no X uncertainty bound, or with a gap in it", () => {
     expect(fitResolution(sheet, "Peak", [0, 1])).toBeNull();
     expect(fitResolution(ds(["I", "Idev"], [[1, 1], [2, 1]]), "SANS", [0, 1])).toBeNull();

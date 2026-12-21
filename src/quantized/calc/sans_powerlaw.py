@@ -18,6 +18,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import least_squares
 
+from .sans_fit_check import curve_describes_data, dominant_error_note
 from .sans_resolution import pinhole_nodes, slit_nodes, smear
 
 __all__ = ["power_law_fit", "exponent_reading"]
@@ -206,7 +207,18 @@ def power_law_fit(
         )
     if (n_fixed is None) and (n < 0 or n > 6):
         warnings.append("The exponent is outside 0 to 6; check the range.")
+    curve_out = model(sol.x)
+    describes = curve_describes_data(curve_out, iv)
+    note = dominant_error_note(dv)
+    if note:
+        warnings.append(note)
+    if not describes:
+        warnings.append(
+            "The fitted curve leaves the range of the data, so this fit does not describe them. "
+            "No curve is drawn."
+        )
     return {
+        "describes_data": describes,
         "exponent": n,
         "exponent_err": se_n,
         "exponent_fixed": n_fixed is not None,
@@ -223,7 +235,7 @@ def power_law_fit(
         "weighted": dv is not None,
         "reading": exponent_reading(n, se_n) if n_fixed is None else "",
         "used_indices": [int(k2) for k2 in idx],
-        "curve": [float(v) for v in model(sol.x)],
+        "curve": [float(v) for v in curve_out],
         "smearing": smearing,
         "warnings": warnings,
     }

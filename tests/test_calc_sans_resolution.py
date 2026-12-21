@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from scipy.integrate import quad
 
 from quantized.app import app
+from quantized.calc.sans_fit_check import curve_describes_data, dominant_error_note
 from quantized.calc.sans_form_factors import sphere_intensity
 from quantized.calc.sans_model_fit import smeared_curve
 from quantized.calc.sans_powerlaw import power_law_fit
@@ -154,3 +155,48 @@ def test_node_counts_come_from_a_short_ladder_so_a_fit_step_never_pays_for_new_o
     # A fit moves the radius a little each step; every new node count costs a Gauss-Legendre solve.
     counts = {n_nodes(0.117, float(r)) for r in np.linspace(50, 5000, 400)}
     assert len(counts) <= 60 and max(counts) <= 1600
+
+
+def _flat_with_zero_counts():
+    """Flat data of about 4e5 with big errors, and a few zero counts that carry an error of 1."""
+    rng = np.random.default_rng(5)
+    q = np.geomspace(0.04, 0.13, 60)
+    i = rng.normal(4e5, 2e5, q.size).clip(2e4)
+    e = np.full(q.size, 2e5)
+    i[[10, 20, 30]], e[[10, 20, 30]] = 0.0, 1.0
+    return q, i, e
+
+
+def test_a_fit_dragged_off_the_data_by_tiny_errors_is_flagged_and_says_why() -> None:
+    q, i, e = _flat_with_zero_counts()
+    r = power_law_fit(q, i, e)
+    assert r["describes_data"] is False
+    assert any("does not describe them" in w for w in r["warnings"])
+    assert any("a thousandth of the typical one" in w for w in r["warnings"])
+    # own least squares from several starts finds nothing better: the optimum is off the data
+    from scipy.optimize import least_squares
+
+    fun = lambda t: (np.exp(t[0]) * q ** -t[1] + t[2] - i) / e  # noqa: E731
+    own = min(
+        (
+            least_squares(fun, [np.log(4e5) + n0 * np.log(0.08), n0, b0], method="lm")
+            for n0 in (0.0, 2.0, 4.0)
+            for b0 in (0.0, 4e5)
+        ),
+        key=lambda s: float(np.sum(s.fun**2)),
+    )
+    mine = float(np.sum(own.fun**2))
+    assert (
+        float(np.sum(((np.array(r["curve"]) - i) / e) ** 2)) <= mine * 1.001
+    )  # the app's optimum is no worse
+
+
+def test_an_honest_fit_describes_the_data_and_the_helpers_are_quiet() -> None:
+    q = np.geomspace(0.01, 0.2, 40)
+    y = 2.0 * q**-3.0 + 0.01
+    r = power_law_fit(q, y, 0.03 * y)
+    assert r["describes_data"] is True
+    assert curve_describes_data(r["curve"], y)
+    assert dominant_error_note(0.03 * y) is None
+    assert not curve_describes_data([1.0, -1.0], [1.0, 2.0])
+    assert not curve_describes_data([1e9], [1.0, 2.0])

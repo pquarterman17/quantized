@@ -72,13 +72,6 @@ export function detachedNote(q: readonly number[], i: readonly number[]): string
   return [`${n} point${n === 1 ? "" : "s"} below Q = ${span.lo.toExponential(1)} (at ${span.detached.map((v) => v.toExponential(1)).join(", ")}) lie far from the rest and are left off the figure's Q axis. They are still in the worksheet.`];
 }
 
-/** Said when part of a fitted curve is zero or below: a log axis cannot draw it, and the legend would still name it. */
-export function undrawnCurveNote(curve: readonly number[]): string[] {
-  const n = curve.filter((v) => !(v > 0)).length;
-  if (n === 0) return [];
-  return [`The fitted curve is zero or negative at ${n} of ${curve.length} points of the range, so the log plots cannot draw ${n === curve.length ? "it" : "all of it"}. The fit is not describing these data.`];
-}
-
 const sq = (u: QUnit): string => qLabel(u).replace("¹", "²");
 const withUnit = (name: string, unit: string): string => (unit ? `${name} (${unit})` : name);
 
@@ -148,7 +141,7 @@ export function sansSheet(run: SansRun, sourceName: string, unit: QUnit, iUnit: 
       errorRoles: roles(1),
       data: {
         time: valid.map((k) => q[k]!),
-        values: valid.map((k) => [i[k]!, ...(di ? [di[k]!] : []), used.has(k) ? model(q[k]!) : NAN]),
+        values: valid.map((k) => [i[k]!, ...(di ? [di[k]!] : []), used.has(k) && r.describes_data !== false ? model(q[k]!) : NAN]),
         labels: ["I", ...(di ? ["I error"] : []), "P·Q^-n + B"],
         units: [iUnit, ...(di ? [iUnit] : []), iUnit],
         metadata: {
@@ -175,7 +168,7 @@ export function sansSheet(run: SansRun, sourceName: string, unit: QUnit, iUnit: 
       errorRoles: roles(1),
       data: {
         time: valid.map((k) => q[k]!),
-        values: valid.map((k) => [i[k]!, ...(di ? [di[k]!] : []), used.has(k) ? r.curve[used.get(k)!]! : NAN]),
+        values: valid.map((k) => [i[k]!, ...(di ? [di[k]!] : []), used.has(k) && r.describes_data !== false ? r.curve[used.get(k)!]! : NAN]),
         labels: ["I", ...(di ? ["I error"] : []), r.smearing === "none" ? "model" : "model, smeared"],
         units: [iUnit, ...(di ? [iUnit] : []), iUnit],
         metadata: { x_column_name: "Q", x_column_unit: qLabel(unit), sans_model: { model: r.model, smearing: r.smearing, fitted } },

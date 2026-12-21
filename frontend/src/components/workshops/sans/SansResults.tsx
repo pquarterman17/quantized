@@ -17,7 +17,7 @@ import { rowsToCells, rowsToText } from "./sansTable";
 import { sansHeadline, smearingLine } from "./sansHeadline";
 import { sansRows, useSansActions } from "./useSansActions";
 import { dqRange, resolutionWarnings } from "./sansResolution";
-import { detachedNote, undrawnCurveNote } from "./sansOutput";
+import { detachedNote } from "./sansOutput";
 import type { SansState } from "./useSans";
 
 export default function SansResults({ s }: { s: SansState }) {
@@ -42,7 +42,7 @@ export default function SansResults({ s }: { s: SansState }) {
       const r = run.res;
       return {
         head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
-        notes: [...r.warnings, ...resolutionWarnings(run.data, r.used_indices), ...undrawnCurveNote(r.curve), ...detachedNote(run.data.q, run.data.i)],
+        notes: [...r.warnings, ...resolutionWarnings(run.data, r.used_indices), ...detachedNote(run.data.q, run.data.i)],
         reading: r.reading,
         smear: smearingLine(r.smearing ?? "none", run.data.slit, qLabel(s.qUnit), dqRange(run.data, r.used_indices)),
         payload: powerLawPayload(r, run.data.q, run.data.i, s.qUnit),

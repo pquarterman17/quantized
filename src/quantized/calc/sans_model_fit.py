@@ -18,6 +18,7 @@ from .fit_autoguess import auto_guess
 from .fit_guess_sans import SANS_MODELS
 from .fit_models import FIT_MODELS, default_fixed, with_domain_bounds
 from .fitting import curve_fit
+from .sans_fit_check import curve_describes_data, dominant_error_note
 from .sans_resolution import pinhole_nodes, slit_nodes, smear
 
 __all__ = ["fit_sans_model", "model_size", "smeared_curve"]
@@ -139,6 +140,20 @@ def fit_sans_model(
     curve = smeared_curve(model, qv, res["params"], rv, slit_length)
     unsmeared = smeared_curve(model, qv, res["params"]) if smearing != "none" else curve
     res = dict(res)
+    notes = list(res.get("warnings", []))
+    describes = curve_describes_data(curve, iv)
+    note = dominant_error_note(dv)
+    if note:
+        notes.append(note)
+    if not describes:
+        notes.append(
+            "The fitted curve leaves the range of the data, so this fit does not describe them. "
+            "No curve is drawn."
+        )
+    res.update(
+        warnings=notes,
+        describes_data=describes,
+    )
     res.update(
         {
             "paramNames": list(spec["paramNames"]),
