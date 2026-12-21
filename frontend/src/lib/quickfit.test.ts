@@ -113,6 +113,11 @@ describe("qfitSpec (provenance for a gadget commit, audit P1 #3)", () => {
 });
 
 describe("formatQfitParams", () => {
+  it("names each value as the model does, p0, p1… only when the result carries no names", () => {
+    expect(formatQfitParams({ params: [2, 1], errors: [0.1, 0.2], paramNames: ["m", "b"] })).toBe("m=2±0.1  b=1±0.2");
+    expect(formatQfitParams({ params: [2, 1], paramNames: ["m"] })).toBe("p0=2  p1=1");
+  });
+
   it("formats params with ± errors when present", () => {
     expect(formatQfitParams({ params: [1.2345, -0.5], errors: [0.01, 0.2] })).toBe(
       "p0=1.2345±0.01  p1=-0.5±0.2",
