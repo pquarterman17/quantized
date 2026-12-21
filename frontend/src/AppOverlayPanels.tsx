@@ -138,7 +138,7 @@ const CurveFitPanel = lazyPanel(() => import("./components/workshops/curvefit/Cu
 const HysteresisPanel = lazyPanel(() => import("./components/workshops/hysteresis/HysteresisPanel"), "HysteresisPanel");
 const MagToolsPanel = lazyPanel(() => import("./components/workshops/magtools/MagToolsPanel"), "MagToolsPanel");
 const PeaksPanel = lazyPanel(() => import("./components/workshops/peaks/PeaksPanel"), "PeaksPanel");
-const ReflectivityPanel = lazyPanel(() => import("./components/workshops/reflectivity/ReflectivityPanel"), "ReflectivityPanel");
+const SpinAsymmetryWindow = lazyPanel(() => import("./components/workshops/reflectivity/SpinAsymmetryWindow"), "SpinAsymmetryWindow");
 const ReductionsPanel = lazyPanel(() => import("./components/workshops/reductions/ReductionsPanel"), "ReductionsPanel");
 const RsmPanel = lazyPanel(() => import("./components/workshops/rsm/RsmPanel"), "RsmPanel");
 const RoiCutsPanel = lazyPanel(() => import("./components/workshops/roicuts/RoiCutsPanel"), "RoiCutsPanel");
@@ -264,7 +264,7 @@ function MainPanels() {
   const curveFitOpen = useApp((s) => s.curveFitOpen);
   const hysteresisOpen = useApp((s) => s.hysteresisOpen);
   const peaksOpen = useApp((s) => s.peaksOpen);
-  const reflectivityOpen = useApp((s) => s.reflectivityOpen);
+  const spinAsymmetryOpen = useApp((s) => s.spinAsymmetryOpen);
   const baselineOpen = useApp((s) => s.baselineOpen);
   const calculatorsOpen = useApp((s) => s.calculatorsOpen);
   const rsmOpen = useApp((s) => s.rsmOpen);
@@ -330,7 +330,7 @@ function MainPanels() {
       {curveFitOpen && <CurveFitPanel />}
       {hysteresisOpen && <HysteresisPanel />}
       {peaksOpen && <PeaksPanel />}
-      {reflectivityOpen && <ReflectivityPanel />}
+      {spinAsymmetryOpen && <SpinAsymmetryWindow />}
       {baselineOpen && <BaselinePanel />}
       {calculatorsOpen && <CalculatorsPanel />}
       {magToolsOpen && <MagToolsPanel />}

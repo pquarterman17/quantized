@@ -2420,6 +2420,7 @@ const HISTORY_EXCLUDED: Record<string, string> = {
   // workshop/dialog visibility flags (transient UI, all *Open)
   hysteresisOpen: "workshop/dialog visibility; UI state",
   reflectivityOpen: "workshop/dialog visibility; UI state",
+  spinAsymmetryOpen: "workshop/dialog visibility; UI state",
   baselineOpen: "workshop/dialog visibility; UI state",
   magToolsOpen: "workshop/dialog visibility; UI state",
   rsmOpen: "workshop/dialog visibility; UI state",

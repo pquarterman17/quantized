@@ -81,7 +81,7 @@ export function revealToolInput(toolId: string): void {
  *  plot (so the tool, its header and the title bar agree); the stage tab is
  *  left to `setActive`'s own rule. */
 export const TARGETING_TOOL_FLAGS = [
-  "distributionOpen", "tabulateOpen", "signalProcessingOpen", "reflectivityOpen", "magToolsOpen",
+  "distributionOpen", "tabulateOpen", "signalProcessingOpen", "spinAsymmetryOpen", "magToolsOpen",
 ] as const satisfies readonly (keyof AppState)[];
 
 /** The same, for the statistics tools that keep their open flag in their own store. */
