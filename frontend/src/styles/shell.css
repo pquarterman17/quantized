@@ -946,7 +946,8 @@ body {
 .qzk-stage[data-rc$="w"] > .qzk-tool-hud-strip { left: auto; right: calc(100% - var(--qz-frame-left, 0px) - var(--qz-frame-width, 100%) + 8px); }
 /* A narrow stage cut the HUD off at its edge (Esc cancels and all): only the hint gives way. */
 .qzk-tool-hud > * { flex-shrink: 0; }
-.qzk-tool-hud .hint { flex-shrink: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; } /* a hint wraps, never cut to "Drag a box to z..." in a 570 px frame */
+.qzk-tool-hud { flex-wrap: wrap; row-gap: 2px; }
+.qzk-tool-hud .hint { flex: 1 1 12em; min-width: min(12em, 100%); white-space: normal; overflow-wrap: break-word; } /* a hint wraps by words, never cut to "Drag a box to z..." in a 570 px frame; in a narrow frame it takes its own line instead of one letter per line */
 .qzk-tool-hud .g { color: var(--accent); font-size: 14px; }
 .qzk-tool-hud .name { color: var(--text); font-weight: var(--weight-semibold); }
 .qzk-tool-hud .sep,
