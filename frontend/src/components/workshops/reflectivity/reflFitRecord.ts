@@ -38,6 +38,7 @@
 
 import type { ReflFitParamResult, ReflFitResult, SplineMethod } from "../../../lib/api/reflectivity";
 import type { Dataset } from "../../../lib/types";
+import type { SampleId, WsModel } from "../../../lib/reflWsModel";
 import { objectiveSummary, type RequestParam } from "./reflFitModel";
 import type { ChannelBinding, FitDataSettings, Spin, Weighting, XKind } from "./reflFitData";
 import type { ModelLayer, Radiation } from "./useReflectivity";
@@ -45,8 +46,14 @@ import { Bad, encodeStored, index, isObj, list, need, needNullable, num, numOrNu
 import { decodeJudgement } from "./reflFitVerdictCodec";
 import { decodePosterior, type SavedPosterior } from "./reflPosterior";
 import { SPLINE_METHODS, type GradedFitSpec } from "./reflGraded";
+import { decodeWsModel } from "./reflFitWsCodec";
+import { decodeCurves, nums } from "./reflFitCurvesCodec";
 
+/** Version 1: one sample, ties only. Written for every fit that has no samples or expressions. */
 export const REFL_FIT_RECORD_VERSION = 1;
+/** Version 2: the fit used several samples or expressions; `model.ws` holds the workspace model.
+ *  A release that only knows version 1 skips such a record (`decodeRecord` returns null for a version it does not know). */
+export const REFL_FIT_RECORD_VERSION_WS = 2;
 /** Fits kept per dataset; older ones drop off the end. */
 export const HISTORY_LIMIT = 10;
 /** Of those, only the newest this many keep their stored curves. A curve is
@@ -57,7 +64,13 @@ export const HISTORY_LIMIT = 10;
 export const CURVE_HISTORY_LIMIT = 3;
 
 /** One parameter as it was SENT (the fit's starting point and constraints). */
-export type SavedParam = RequestParam;
+export type SavedParam = Omit<RequestParam, "min" | "max"> & {
+  /** Null on a derived row (version 2 only). */
+  min: number | null;
+  max: number | null;
+  /** The expression a derived row was set to (version 2 only). */
+  expr?: string;
+};
 
 /** One channel as it was bound, with what is needed to re-validate it. */
 export interface SavedChannel extends ChannelBinding {
@@ -69,6 +82,8 @@ export interface SavedChannel extends ChannelBinding {
   lambda: number | null;
   /** Digest of the points actually sent (`channelDigest`). */
   digest: string;
+  /** The sample this curve was fitted against (version 2 only). */
+  sample?: SampleId;
 }
 
 /** The fit response minus its curves (stored apart, in `SavedCurves`), plus
@@ -87,6 +102,8 @@ export interface SavedChannelCurve {
   q: number[];
   r: number[];
   model: (number | null)[];
+  /** The sample's stack the curve belongs to, "S1".. (version 2 only). */
+  set?: string;
   /** The fit's residuals on the same points (reflFitResiduals.ts). Absent on
    *  a record written before residuals were stored. */
   residual?: (number | null)[];
@@ -99,6 +116,8 @@ export interface SavedChannelCurve {
 export interface SavedSldProfile {
   spin: "+" | "-" | null;
   stack?: string;
+  /** The sample, "S1".. (version 2 only). */
+  set?: string;
   z: number[];
   sld: (number | null)[];
   total: number;
@@ -112,7 +131,7 @@ export interface SavedCurves {
 }
 
 export interface ReflFitRecord {
-  version: typeof REFL_FIT_RECORD_VERSION;
+  version: typeof REFL_FIT_RECORD_VERSION | typeof REFL_FIT_RECORD_VERSION_WS;
   id: string;
   /** Ordinal among the fits of its datasets — the "#n" in names. */
   seq: number;
@@ -128,7 +147,13 @@ export interface ReflFitRecord {
   };
   /** The layer model the parameter NAMES refer to (the Apply guard's basis). */
   /** `mixture`: the second stack and its starting share, when the fit was a mixture of two stacks (absent on older records). */
-  model: { layers: ModelLayer[]; radiation: Radiation; mixture?: { layers: ModelLayer[]; fraction: number } };
+  model: {
+    layers: ModelLayer[];
+    radiation: Radiation;
+    mixture?: { layers: ModelLayer[]; fraction: number };
+    /** Version 2: the workspace model the fit ran from (`layers` is its primary sample's rows). */
+    ws?: WsModel;
+  };
   result: SavedFitResult;
   /** Absent on a record written before P2.2 slice 3's follow-up. */
   curves?: SavedCurves;
@@ -174,13 +199,15 @@ export function encodeRecord(record: ReflFitRecord): unknown {
 
 function decodeParam(v: unknown): SavedParam {
   if (!isObj(v)) throw new Bad("param");
+  const expr = str(v.expr);
   return {
     name: need(str(v.name), "name"),
     value: need(num(v.value), "value"),
     vary: v.vary === true,
-    min: need(num(v.min), "min"),
-    max: need(num(v.max), "max"),
+    min: expr === null ? need(num(v.min), "min") : (numOrNull(v.min) ?? null),
+    max: expr === null ? need(num(v.max), "max") : (numOrNull(v.max) ?? null),
     tie: str(v.tie),
+    ...(expr !== null ? { expr } : {}),
   };
 }
 
@@ -199,6 +226,7 @@ function decodeChannel(v: unknown): SavedChannel {
     dqLabel: str(v.dqLabel),
     lambda: numOrNull(v.lambda) ?? null,
     digest: str(v.digest) ?? "",
+    ...(str(v.sample) ? { sample: oneOf<SampleId>(v.sample, ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"]) } : {}),
   };
 }
 
@@ -266,6 +294,8 @@ function decodeParamResult(v: unknown): ReflFitParamResult {
     tie: str(v.tie),
     at_bound: v.at_bound === true,
     ...(v.not_determined === true ? { not_determined: true } : {}),
+    ...(v.derived === true ? { derived: true } : {}),
+    ...(str(v.expr) ? { expr: str(v.expr) as string } : {}),
   };
 }
 
@@ -295,53 +325,6 @@ function decodeResult(v: unknown): SavedFitResult {
   return { ...res, objective: objectiveSummary(res) };
 }
 
-const spinOf = (v: unknown): "+" | "-" | null => (v === "+" || v === "-" ? v : null);
-const nums = (v: unknown): number[] => list(v, (x) => need(num(x), "number"));
-const gappy = (v: unknown): (number | null)[] => list(v, (x) => numOrNull(x) ?? null);
-
-function optional<T>(read: () => T): T | undefined {
-  try {
-    return read();
-  } catch (e) {
-    if (e instanceof Bad) return undefined;
-    throw e;
-  }
-}
-
-function sized<T extends { total: number }>(curve: T, lengths: number[]): T {
-  if (lengths.some((n) => n !== lengths[0])) throw new Bad("curve lengths");
-  if (!Number.isInteger(curve.total) || curve.total < lengths[0]) curve.total = lengths[0];
-  return curve;
-}
-
-/** Stored curves, or undefined when absent or unusable: a bad curve costs the
- *  record its curves, never the record itself. */
-function decodeCurves(v: unknown): SavedCurves | undefined {
-  if (!isObj(v)) return undefined;
-  try {
-    return {
-      channels: list(v.channels, (c) => {
-        if (!isObj(c)) throw new Bad("curve");
-        const out: SavedChannelCurve = { label: str(c.label) ?? "", spin: spinOf(c.spin), q: nums(c.q), r: nums(c.r), model: gappy(c.model), total: num(c.total) ?? 0 };
-        // A bad residual array costs the curve its residuals only.
-        const residual = optional(() => gappy(c.residual));
-        if (residual?.length === out.q.length) out.residual = residual;
-        const dr = optional(() => gappy(c.dr));
-        if (dr?.length === out.q.length) out.dr = dr;
-        return sized(out, [out.q.length, out.r.length, out.model.length]);
-      }),
-      sld: list(v.sld, (p) => {
-        if (!isObj(p)) throw new Bad("sld");
-        const out = { spin: spinOf(p.spin), ...(str(p.stack) ? { stack: str(p.stack) as string } : {}), z: nums(p.z), sld: gappy(p.sld), total: num(p.total) ?? 0 };
-        return sized(out, [out.z.length, out.sld.length]);
-      }),
-    };
-  } catch (e) {
-    if (e instanceof Bad) return undefined;
-    throw e;
-  }
-}
-
 /** The stored second stack, or nothing (an older record, or one whose second stack is unreadable). */
 function decodeMixture(v: unknown): { mixture?: { layers: ModelLayer[]; fraction: number } } {
   if (!isObj(v)) return {};
@@ -358,14 +341,22 @@ function decodeMixture(v: unknown): { mixture?: { layers: ModelLayer[]; fraction
 /** Validate one stored record, or null when it is unusable (unknown version,
  *  missing fields, wrong types). Never throws. */
 export function decodeRecord(v: unknown): ReflFitRecord | null {
+  return decodeRecordUpTo(v, REFL_FIT_RECORD_VERSION_WS);
+}
+
+/** `decodeRecord` for a reader that only knows versions up to `newestVersion` (a release that predates version 2 skips such a record). */
+export function decodeRecordUpTo(v: unknown, newestVersion: number): ReflFitRecord | null {
   try {
-    if (!isObj(v) || v.version !== REFL_FIT_RECORD_VERSION) return null;
+    if (!isObj(v) || (v.version !== REFL_FIT_RECORD_VERSION && v.version !== REFL_FIT_RECORD_VERSION_WS)) return null;
+    if ((v.version as number) > newestVersion) return null;
     const req = v.request;
     const model = v.model;
     if (!isObj(req) || !isObj(model)) return null;
     const channels = list(req.channels, decodeChannel);
     const layers = list(model.layers, decodeLayer);
     if (channels.length === 0 || layers.length < 2) return null;
+    const ws = v.version === REFL_FIT_RECORD_VERSION_WS ? decodeWsModel(model.ws) : undefined;
+    if (ws && ws.data.length !== channels.length) return null;
     const seq = num(v.seq);
     const curves = decodeCurves(v.curves);
     // Like the curves, a bad posterior costs the record its posterior only.
@@ -373,7 +364,7 @@ export function decodeRecord(v: unknown): ReflFitRecord | null {
     return {
       ...(curves ? { curves } : {}),
       ...(posterior ? { posterior } : {}),
-      version: REFL_FIT_RECORD_VERSION,
+      version: v.version as 1 | 2,
       id: need(str(v.id), "id"),
       seq: seq !== undefined && Number.isInteger(seq) && seq > 0 ? seq : 1,
       fittedAt: str(v.fittedAt) ?? "",
@@ -384,7 +375,7 @@ export function decodeRecord(v: unknown): ReflFitRecord | null {
         weighting: oneOf<Weighting>(req.weighting, ["dr", "log"]),
         ...(req.graded !== undefined ? { graded: list(req.graded, decodeGradedSpec) } : {}),
       },
-      model: { layers, radiation: oneOf<Radiation>(model.radiation, ["xray", "neutron"]), ...decodeMixture(model.mixture) },
+      model: { layers, radiation: oneOf<Radiation>(model.radiation, ["xray", "neutron"]), ...decodeMixture(model.mixture), ...(ws ? { ws } : {}) },
       result: decodeResult(v.result),
     };
   } catch (e) {
