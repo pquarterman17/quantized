@@ -6,6 +6,61 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-21
+
+This release covers PRs #1875 to #1962 since v0.56.1. It comes from a data pass over every instrument family in the test corpus, which found results that were wrong in earlier versions: please recheck the ones listed first. It also makes the side panels and window text much less intrusive. Workspace files are unchanged: this build reads and writes `.dwk` versions up to 13, like v0.56.1; a saved SIMS view from an earlier version gains its element markers on opening, with its own styling kept.
+
+### Recheck results made with earlier versions
+
+- **Batch and Pipeline Run results.** Pipeline > Batch and the Curve Fit, peak, integration and statistics batches could fit or measure another sheet's first channel when column names or units differed, with no flag. They now bind by name and unit and say when they cannot (#1880, #1888).
+- **Reflectivity fit standard errors** on thick, rough films could be up to 3.6 times too small: resolution smearing stopped at 3σ. Refit for the right error bars (#1954). A near-zero roughness also inflated the other errors about fivefold, and refl1d spin states were read wrongly (#1890, #1926).
+- **Film thickness from the FFT** was wrong on Q axes and could call a single film a superlattice (#1877, #1890, #1907).
+- **Transition temperature error** from the window and reports could be far too wide (9.8 ± 8.8 K on one MPMS file; right: 9.84 ± 0.99 K) (#1945).
+- **SIMS files.** Paired depths were resampled and surface points lost (one carbon dose was 18 % low): re-import SIMS files (#1887). Tools could also read an element's filled rows, between its own measured depths, as data (#1944, #1955).
+- **Peak searches on FTIR and Raman spectra** found almost nothing: the width limit was a fixed 10 x-units, and transmittance dips were not searched (#1897). Find peaks found nothing when x was stored high to low (#1903).
+- **XRD thickness, strain, crystallite size and their error bars** (#1922).
+- **Coercive field (Hc)** of shifted or jittery loops; Ms and Hc now say when they are uncertain (#1894, #1927).
+- **M(T) and M(H) background fits** included excluded rows (one test slope was 134 times off) (#1891).
+- **The on-plot integral (∫)** over excluded or filtered-out rows dropped the segments next to each such row; it now integrates across them as the line is drawn (#1944).
+- **Force curves on a wavy baseline**: contact point and adhesion are now found under a tilt-plus-wave baseline (#1942).
+
+### Added
+
+- **Side panels** fold to icon strips, with automatic defaults for a narrow window or nothing selected; your own pin or collapse wins. A Classic look is one switch away (#1949).
+- **Reflectometry:** fit a mixture of two stacks, load layers from refl1d slabs, fringe-seeded start (on in the window), global search, spin bound from the file, DREAM uncertainty with a mixture (#1935, #1937, #1956).
+- **Small-angle scattering:** resolution smearing (pinhole dQ and slit dQl) in the window and in Curve Fit's SANS models; canSAS files keep their Q, errors and resolution; 2-D maps open on a log colour scale (#1886, #1948, #1962).
+- **Nanosurf `.nid` force spectroscopy** and thermal tunes import (#1961). Unread scanning-probe files say what they are and where they go (#1960).
+- **Small-angle scattering window** (Guinier, power law, derived plots) and form-factor fit models (#1928).
+- **AFM force curves** from deflection and Z to force-distance, adhesion and modulus (#1929).
+- **Transition temperature** from M(T), with its error, marks, tables and batch (#1930).
+- **Add to report** from the XRD and magnetometry windows (#1945).
+- **Force curves:** wave baseline and DMT model options (#1942).
+- **Peak labels with leader lines**, a peak marker option for exports (off by default), and a `review` column (#1904, #1905, #1916, #1917, #1921).
+- Results tables go beside the plot in panel windows and on the Figure Page, and are drawn in stacked, broken and faceted views (#1876, #1883).
+- Every JCAMP spectrum in a compound file becomes a sheet; WSxM `.curves` import (#1889, #1910).
+
+### Changed
+
+- **Window text** is one short sentence per note, with a (?) to the full help (#1941, #1950). Quick figure builder and Technique workspace gained their (?) (#1957).
+- A plot with several Y channels names their shared quantity ("SLD (Å⁻²)", "R") instead of a count (#1959).
+- Reference-line labels keep clear of ticks, curves and their own line; the automatic legend keeps off labels, short series and steep peak sides (#1908, #1918, #1933, #1943).
+- Signal processing and background fits leave excluded rows out by default; the legend says what was left out (#1882, #1891, #1901, #1902).
+- Quick fit names its parameters (m, b; A, μ, σ) instead of p0, p1 (#1957).
+- Magnetometry: one-branch Mr/Ms, real reversals, Hc trend figure, Curie-Weiss checks (#1927, #1934). Reports match the window (#1936).
+- About 12 minutes per CI run instead of 22 (#1938). Dependencies updated, including jsdom 31.3, mypy 2.5 and bumps 1.1.0 (#1940, #1946, #1947, #1744).
+
+### Fixed
+
+- A drag right after double-clicking an annotation was lost (#1958).
+- Error bars and fit names survive derived data and reopening; fit curves cross excluded rows (#1878, #1879).
+- Broad spectral bands are found, and noise at scan ends no longer makes false peaks (#1923, #1924).
+- What you see right after opening a file: sensible first plot, layer tables, stacked views (#1892, #1893).
+- A four-cross-section reflectivity file silently left out its spin-flip curves; the fit now says they are not fitted (#1956).
+- A small-angle fit that does not describe the data is not drawn (#1948).
+- Pipeline studio is found from the command palette; force-curve controls fit a narrow window (#1957).
+- The armed-tool strip in a narrow plot wraps by words instead of one letter per line (#1949).
+- Export colour bars inside one decade print their range (#1962).
+
 ## [0.56.1] - 2026-12-19
 
 This release covers PRs #1868-#1873 since v0.56.0. It corrects a wrong slope in Deming fits, makes the joint peak fit converge on real powder scans, and keeps results that used to be lost on reopening or in corrections. **If you have Deming fits of data that decrease with x, run them again: versions up to 0.56.0 could report the wrong slope.** Workspace files are unchanged.
