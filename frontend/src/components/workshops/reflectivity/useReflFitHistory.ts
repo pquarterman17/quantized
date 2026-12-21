@@ -14,7 +14,7 @@ import { reportEmit } from "../../../lib/api/report";
 import type { Dataset } from "../../../lib/types";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
 import { useApp } from "../../../store/useApp";
-import { curveDatasetFor, curveDatasets, existingFitDatasetIds, presentIds, savedOverlay } from "./reflFitCurves";
+import { curveDatasetFor, curveDatasets, existingFitDatasetIds, presentIds, savedOverlay, sldGroups } from "./reflFitCurves";
 import { applyBlockedReason, applyResults, fittedGlobals, type FitGlobals } from "./reflFitModel";
 import { nextSeq, recordDatasetIds, recordsFor, withFitRecord, type ReflFitRecord } from "./reflFitRecord";
 import { recordIssues, restoreSetup, type RecordIssues, type RestoredSetup } from "./reflFitRestore";
@@ -177,7 +177,7 @@ export function useReflFitHistory(deps: HistoryDeps): ReflFitHistory {
     if (!selected?.curves) return [];
     const done = addedFor[selected.id];
     if (done && presentIds(done, datasets)) return done;
-    const earlier = existingFitDatasetIds(selected.id, datasets, selected.curves.channels.length + selected.curves.sld.length);
+    const earlier = existingFitDatasetIds(selected.id, datasets, selected.curves.channels.length + sldGroups(selected.curves.sld).length);
     if (earlier) {
       setAddedFor((m) => ({ ...m, [selected.id]: earlier }));
       setStatus(`the curves of reflectivity fit #${selected.seq} are already added; nothing was duplicated`);

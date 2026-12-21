@@ -19,6 +19,7 @@
 
 import { plottedYKey } from "../../../lib/fitselectionActions";
 import { ERR_COLUMNS, ERR_FIELDS, type MultiFitResult, type PeakTable, type PeakTableEntry } from "../../../lib/peakTable";
+import { peakFitVerdict } from "../../../lib/peakFitStatus";
 import { xChannelIdentity } from "../../../lib/peakTableFit";
 import type { Dataset } from "../../../lib/types";
 
@@ -68,7 +69,9 @@ export function peakReportResult(
 ): Record<string, unknown> {
   const p = table?.provenance;
   if (!table || !p || p.producer !== "model_fit" || p.datasetId !== datasetId) {
-    return fit as unknown as Record<string, unknown>;
+    // The window's own warning about the fit (a poor or unconverged one) rides along, as it does on the table export.
+    const verdict = fit.solver && p?.method !== "independent" ? peakFitVerdict(fit) : "";
+    return { ...fit, ...(verdict ? { verdict } : {}) } as unknown as Record<string, unknown>;
   }
   return {
     ...fit,

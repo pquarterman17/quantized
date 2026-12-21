@@ -27027,7 +27027,7 @@
                 "additionalProperties": {
                   "type": "number"
                 },
-                "maxProperties": 200,
+                "maxProperties": 600,
                 "type": "object"
               },
               {
@@ -27057,7 +27057,7 @@
             "items": {
               "$ref": "#/components/schemas/ReflFitParameter"
             },
-            "maxItems": 200,
+            "maxItems": 600,
             "minItems": 1,
             "title": "Parameters",
             "type": "array"
@@ -27346,7 +27346,7 @@
             "items": {
               "$ref": "#/components/schemas/ReflFitParameter"
             },
-            "maxItems": 200,
+            "maxItems": 600,
             "minItems": 1,
             "title": "Parameters",
             "type": "array"
@@ -27391,7 +27391,7 @@
         "description": "A graded (spline) film layer whose knots ``L{layer}.knot{j}.sld`` (and\noptionally ``.isld``) are fit parameters (``calc.refl_graded``).\n``positions`` are the knots' depths as fractions of the layer thickness\n(default evenly spaced); ``slices`` is the fixed slab count (default ~2 \u00c5\nper slab at the starting thickness).",
         "properties": {
           "layer": {
-            "maximum": 200.0,
+            "maximum": 600.0,
             "minimum": 1.0,
             "title": "Layer",
             "type": "integer"
@@ -28004,6 +28004,21 @@
               }
             ],
             "title": "Result"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {},
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
           },
           "source_refs": {
             "default": [],

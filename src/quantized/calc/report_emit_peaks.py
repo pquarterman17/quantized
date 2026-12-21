@@ -108,6 +108,8 @@ def from_multipeak_fit(
     caption = f"{len(peaks)} peak(s)" + (f", {n_edited} edited by hand" if n_edited else "")
     caption += f", {n_excluded} excluded" if n_excluded else ""
     gof = [("RMSE", "rmse"), ("Peaks", "nPeaks")]
+    if not model_fit:
+        gof.insert(0, ("R²", "R2"))  # the window's headline number; a model fit adds its own below
     if model_fit:
         chi2 = objective == "chi2"
         gof += [("weighted R²" if chi2 else "R²", "R2"), ("SSR", "ssr")]
@@ -116,6 +118,7 @@ def from_multipeak_fit(
         table_block(cols, rows, caption=caption),
         _gof_table(result, gof),
     ]
+    blocks.extend(_classic_fit_notes(result, model_fit))
     if has_err:
         blocks.append(text_block(_PEAK_ERR_NOTE))
     return ReportSheet(
@@ -123,6 +126,26 @@ def from_multipeak_fit(
         sections=(section("Peak fit", blocks),),
         source_refs=tuple(dict(r) for r in (source_refs or ())),
     )
+
+
+def _classic_fit_notes(result: Mapping[str, Any], model_fit: bool) -> list[dict[str, Any]]:
+    """What the Peaks window says about a simultaneous fit beside its table: the
+    background it fitted, how the data were weighted, and its quality verdict
+    (``verdict``, sent by the window when it warns; a fit that did not converge
+    says so even without one). A model fit's table carries its own."""
+    if model_fit:
+        return []
+    notes: list[str] = []
+    deg = result.get("bgDegree")
+    if isinstance(deg, int) and not isinstance(deg, bool):
+        notes.append(f"Background: polynomial of degree {deg}"
+                     + (" (chosen from the data)" if result.get("bgAuto") else ""))
+    verdict = str(result.get("verdict") or "").strip()
+    if verdict:
+        notes.append(f"Warning: {verdict}")
+    elif result.get("converged") is False:
+        notes.append("Warning: the fit did not converge; no uncertainties are reported.")
+    return [text_block(n) for n in notes]
 
 
 # The mixed-shape peak model's objective under its honest label: chi-square only

@@ -204,7 +204,7 @@ def test_region_result_emits_a_report_sheet() -> None:
     report = res.json()["report"]
     assert report["title"] == "SIMS region — implant"
     table = report["sections"][0]["blocks"][0]
-    assert table["columns"][:3] == ["Species", "Unit", "Integral"]
+    assert table["columns"][:3] == ["Species", "Unit", "Points"]
     assert [r[0] for r in table["rows"]] == ["B", "Si"]
     texts = " ".join(b["text"] for b in report["sections"][0]["blocks"][1:])
     assert "Depth 0 to 40 nm" in texts and "50% of each species' peak" in texts

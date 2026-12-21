@@ -227,8 +227,8 @@ describe("useGlobalFit — channels of the active dataset", () => {
     const body = vi.mocked(reportEmit).mock.calls[0]![0];
     expect(body.kind).toBe("stats_table");
     expect(body.records).toEqual([
-      { dataset: "A", m: 2, "± m": 0.1, b: 1, "± b": 0.05, "R²": 0.99 },
-      { dataset: "B", m: 3, "± m": 0.2, b: 1, "± b": 0.05, "R²": 0.98 },
+      { dataset: "A", m: 2, "± m": 0.1, b: 1, "± b": 0.05, "R²": 0.99, "RMSE (divided by N, y units)": 0.1 },
+      { dataset: "B", m: 3, "± m": 0.2, b: 1, "± b": 0.05, "R²": 0.98, "RMSE (divided by N, y units)": 0.2 },
     ]);
     expect(body.caption).toMatch(/shared: b/);
     expect(body.source_refs).toEqual([{ kind: "dataset", id: "d1", name: "run1.dat" }]);

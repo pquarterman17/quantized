@@ -44,6 +44,7 @@ import { useReflFitCurveActions } from "./useReflFitCurveActions";
 import { useReflFitHistory, type ReflFitHistory } from "./useReflFitHistory";
 import { seededModelBlock } from "./reflStackSeed";
 import { useSeedHandoffSync } from "./useSeedHandoffSync";
+import type { MixtureHandle } from "./useReflMixture";
 import {
   DEFAULT_MAX_NFEV,
   applyBlockedReason,
@@ -72,6 +73,8 @@ export interface ReflModelHandle {
   seedEpoch?: number; // film-stack hand-off hooks (optional), see useSeedHandoffSync
   fitOverridesDirty?: { current: boolean };
   setRadiation: (radiation: Radiation) => void;
+  /** The optional second stack (a mixture that does not interfere); its rows join the table. */
+  mixture?: MixtureHandle;
 }
 
 export interface ReflFitState {
@@ -129,7 +132,7 @@ function initialChannels(ds: Dataset | undefined): ChannelBinding[] {
 }
 
 export function useReflFit(model: ReflModelHandle): ReflFitState {
-  const { layers, presets, radiation, replaceLayers, setRadiation } = model;
+  const { layers, presets, radiation, replaceLayers, setRadiation, mixture: mix } = model;
   const datasets = useApp((s) => s.datasets);
   const activeId = useApp((s) => s.activeId);
   const resolveDataset = useApp((s) => s.resolveDataset);
@@ -173,8 +176,12 @@ export function useReflFit(model: ReflModelHandle): ReflFitState {
   const weighting = effectiveWeighting(settings.weighting, channels);
   const withMsld = channels.some((c) => c.spin !== "none");
   const params = useMemo(
-    () => buildParamRows(layers.map((l) => resolveLayer(l, presets, radiation)), overrides, globals, withMsld),
-    [layers, presets, radiation, overrides, globals, withMsld],
+    () => [
+      ...buildParamRows(layers.map((l) => resolveLayer(l, presets, radiation)), overrides, globals, withMsld),
+      ...(mix?.rows(layers.length, presets, radiation, withMsld) ?? []),
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `mix` is rebuilt every render; its version is the change
+    [layers, presets, radiation, overrides, globals, withMsld, mix?.version],
   );
   const firstData = datasets.find((d) => d.id === channels[0]?.datasetId)?.data;
   const lambda = channelLambda(settings, firstData);
@@ -282,6 +289,7 @@ export function useReflFit(model: ReflModelHandle): ReflFitState {
   }
 
   function setParam(name: string, patch: Partial<ParamSettings> & { value?: number }): void {
+    if (mix?.setParam(name, patch, presets, radiation)) return;
     const { value, ...rest } = patch;
     if (value !== undefined && Number.isFinite(value)) {
       if (name === "scale" || name === "background") setGlobals((g) => ({ ...g, [name]: value }));
@@ -345,7 +353,7 @@ export function useReflFit(model: ReflModelHandle): ReflFitState {
         seq: 0,
         fittedAt: new Date().toISOString(),
         request: { parameters: sentParams, channels: saved, settings: { ...settings }, weighting, ...graded },
-        model: { layers: fitBasis.layers, radiation: fitBasis.radiation },
+        model: { layers: fitBasis.layers, radiation: fitBasis.radiation, ...(mix?.snapshot ? { mixture: { layers: mix.snapshot.layers, fraction: mix.snapshot.fraction } } : {}) },
         result: savedResult(res),
         curves: savedCurves(res),
       });
@@ -385,6 +393,7 @@ export function useReflFit(model: ReflModelHandle): ReflFitState {
     replaceLayers(setup.layers);
     setRadiation(setup.radiation);
     setOverrides(setup.overrides);
+    mix?.restore(setup.mixture);
     setGlobals(setup.globals);
     setChannels(setup.channels);
     setSettingsState(setup.settings);
@@ -442,6 +451,7 @@ export function useReflFit(model: ReflModelHandle): ReflFitState {
     }
     const next = applyResults(layers, presets, radiation, result.parameters);
     replaceLayers(next);
+    mix?.apply(result.parameters, presets, radiation);
     // Applying turns moved-SLD rows manual; the result still describes this
     // (same-order) stack, so re-applying stays allowed.
     setBasis({ layers: next, radiation });

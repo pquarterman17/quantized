@@ -159,8 +159,8 @@ describe("statistics version of a saved fit (review item 10)", () => {
   });
 
   it("labels old and new numbers differently", () => {
-    expect(fitStatsLabels({ statsVersion: 2, weight: { mode: "yerr" } })).toMatchObject({ legacy: false, rmse: "RMSE (y units)" });
+    expect(fitStatsLabels({ statsVersion: 2, weight: { mode: "yerr" } })).toMatchObject({ legacy: false, rmse: "RMSE (divided by N, y units)" });
     expect(fitStatsLabels({ weight: { mode: "yerr" } })).toMatchObject({ legacy: true, rmse: "RMSE (weighted, unitless)" });
-    expect(fitStatsLabels({})).toMatchObject({ legacy: true, rmse: "RMSE (y units)" });
+    expect(fitStatsLabels({})).toMatchObject({ legacy: true, rmse: "RMSE (divided by N, y units)" });
   });
 });
