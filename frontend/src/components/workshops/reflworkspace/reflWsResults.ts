@@ -31,7 +31,7 @@ export interface ResultBadge {
 export type ResultBadges = Readonly<Record<string, ReadonlyArray<ResultBadge>>>;
 
 /** A fitted parameter as the workspace's response carries it (`derived`/`expr` are additive). */
-export type WsParamResult = ReflFitParamResult & { derived?: boolean; expr?: string | null };
+export type WsParamResult = ReflFitParamResult & { derived?: boolean | null; expr?: string | null };
 
 export interface ResultRow {
   name: string;
