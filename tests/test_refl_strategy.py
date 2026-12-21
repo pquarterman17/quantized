@@ -78,3 +78,38 @@ def test_route_rejects_the_options_on_the_sync_route_and_together() -> None:
     assert c.post("/api/reflectivity/fit", json=body).status_code == 422
     both = {**body, "global_search": True}
     assert c.post("/api/reflectivity/fit/job", json=both).status_code == 422
+
+
+@pytest.mark.parametrize("option", ["seed_from_fringes", "global_search"])
+def test_job_options_get_the_job_budget_not_the_single_fit_deadline(
+    option: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import time
+
+    from quantized.routes import reflectivity as route
+
+    seen: dict[str, Any] = {}
+
+    def fake(params: Any, chans: Any, **kw: Any) -> dict[str, Any]:
+        seen.update(kw)
+        return fit_reflectivity(params, chans, max_nfev=5)
+
+    monkeypatch.setattr(route, "fringe_seed_fit", fake)
+    monkeypatch.setattr(route, "global_search_fit", fake)
+    ps, ch = _problem()
+    body = {
+        "parameters": ps,
+        "channels": [{k: ch[0][k].tolist() for k in ("q", "r", "dr")}],
+        option: True,
+    }
+    c = TestClient(create_app())
+    job_id = c.post("/api/reflectivity/fit/job", json=body).json()["job_id"]
+    end = time.monotonic() + 60.0
+    snap: dict[str, Any] = {}
+    while time.monotonic() < end:
+        snap = c.get(f"/api/jobs/{job_id}").json()
+        if snap["status"] in ("done", "error", "cancelled"):
+            break
+        time.sleep(0.05)
+    assert snap["status"] == "done", c.get(f"/api/jobs/{job_id}/result").text
+    assert seen["deadline_s"] == route.MULTISTART_DEADLINE_S > route.FIT_DEADLINE_S

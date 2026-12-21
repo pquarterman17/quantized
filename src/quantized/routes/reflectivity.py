@@ -288,16 +288,20 @@ def fit_job_route(req: ReflFitRequest) -> dict[str, Any]:
             except FitAborted as exc:
                 raise JobCancelled(str(exc)) from exc
             return to_jsonable(multi)
+        # A queued job, like multistart: it gets the job's budget, not the single fit's 30 s, or a
+        # seeded run that hops fringes is cut before its best start finishes.
+        job_kwargs = {**kwargs, "deadline_s": MULTISTART_DEADLINE_S}
         try:
             if req.seed_from_fringes:
                 progress(0.02, "reading the film thickness from the fringes")
                 return to_jsonable(fringe_seed_fit(
-                    params, chans, abort_check=abort_check, on_evaluation=on_evaluation, **kwargs))
+                    params, chans, abort_check=abort_check, on_evaluation=on_evaluation,
+                    **job_kwargs))
             if req.global_search:
                 return to_jsonable(global_search_fit(
                     params, chans, budget_s=DE_BUDGET_S, abort_check=abort_check,
                     on_evaluation=on_evaluation, progress=lambda f: progress(f, "global search"),
-                    **kwargs))
+                    **job_kwargs))
         except FitAborted as exc:
             raise JobCancelled(str(exc)) from exc
         out = fit_reflectivity(params, chans, on_evaluation=on_evaluation, **kwargs)
