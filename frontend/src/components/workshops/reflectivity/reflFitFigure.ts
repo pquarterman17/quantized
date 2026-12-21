@@ -25,9 +25,8 @@ import {
 } from "../../../lib/pageDocument";
 import { defaultPlotView } from "../../../lib/plotview";
 import type { PlotView } from "../../../lib/plotview";
-import type { CurvesLike } from "./reflFitCurves";
 import type { Weighting } from "./reflFitData";
-import { sldTag } from "./reflAxisMeta";
+import { sldGroups, type CurvesLike } from "./reflFitCurves";
 import { channelResiduals, residualUnit } from "./reflFitResiduals";
 
 export interface FigureSources {
@@ -104,12 +103,19 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
         ),
       )
     : [];
-  const manySld = curves.sld.length > 1;
-  const sldRow = curves.sld.map((p, j) =>
+  const groups = sldGroups(curves.sld);
+  const manySld = groups.length > 1;
+  const sldRow = groups.map((g, j) =>
     make(
       src.ids[chans.length + j],
-      `${base} SLD${sldTag(p, j, manySld)}`,
-      view({ yKeys: [0], xAxisLabel: "z (Å)", yAxisLabel: "SLD (Å⁻²)", showLegend: p.stack != null, ...(p.stack ? { seriesLabels: { 0: p.stack } } : {}) }),
+      `${base} SLD${g.stacked ? (g.spin ? ` (${g.spin})` : "") : manySld ? ` (${g.spin ?? j + 1})` : ""}`,
+      view({
+        yKeys: g.cols.map((_, k) => k),
+        xAxisLabel: "z (Å)",
+        yAxisLabel: "SLD (Å⁻²)",
+        showLegend: g.stacked,
+        ...(g.stacked ? { seriesLabels: Object.fromEntries(g.cols.map((c, k) => [k, c.label])) } : {}),
+      }),
     ),
   );
 

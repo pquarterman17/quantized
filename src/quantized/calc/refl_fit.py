@@ -243,8 +243,12 @@ def fit_reflectivity(
 
     profiles = []
     for spin in sorted({c.spin for c in chans}):
-        for name, rows in stack.profiles(params, v, spin):
-            z, sld = sld_profile(rows, n_points=sld_points)
+        shown = stack.profiles(params, v, spin)
+        # The stacks of a mixture share one depth axis (the deepest stack's), so a bare
+        # substrate is a step drawn against the film, not a separate short profile.
+        depth = [float(np.sum(r[1:-1, 0])) for _, r in shown]
+        for name, rows in shown:
+            z, sld = sld_profile(rows, n_points=sld_points, z_range=(-50.0, max(depth) + 50.0))
             profiles.append({"spin": {0: None, 1: "+", -1: "-"}[spin],
                              **({"stack": name} if name else {}),
                              "z": np.asarray(z).tolist(), "sld": np.asarray(sld).tolist()})

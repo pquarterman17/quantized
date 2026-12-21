@@ -95,11 +95,32 @@ def test_route_fits_a_mixture_and_refuses_dream(client) -> None:
     assert dream.status_code == 422 and "mixture" in dream.json()["detail"]
 
 
-def test_report_figures_name_both_stacks() -> None:
+def test_both_stacks_share_one_depth_axis_and_one_sld_figure() -> None:
     from quantized.calc.report_emit_refl_figures import refl_fit_figure_blocks
 
-    curves = {"channels": [], "sld": [
-        {"spin": None, "stack": "stack 1 · 90.0 %", "z": [0, 1], "sld": [1e-6, 2e-6]},
-        {"spin": None, "stack": "stack 2 · 10.0 %", "z": [0, 1], "sld": [1e-6, 2e-6]}]}
-    titles = [b["title"] if "title" in b else str(b) for b in refl_fit_figure_blocks(curves, "dr")]
-    assert any("stack 1" in t for t in titles) and any("stack 2" in t for t in titles)
+    (truth,) = model_curves(model(0.25), list(Q), [None])
+    out = fit_reflectivity(model(0.25), [{"q": Q, "r": truth, "dr": 0.03 * truth}])
+    first, second = out["sld_profiles"]
+    assert first["z"] == second["z"]  # the bare substrate is a step on the film's axis
+    assert second["sld"][0] == pytest.approx(0.0, abs=1e-12)
+    assert second["sld"][-1] == pytest.approx(SI)
+    blocks = [b for b in refl_fit_figure_blocks(
+        {"channels": out["curves"], "sld": out["sld_profiles"]}, "dr") if "SLD" in b["name"]]
+    assert len(blocks) == 1  # one figure, both stacks
+    data = blocks[0]["spec"]["dataset"]
+    assert data["labels"] == [first["stack"], second["stack"]]
+    assert [row[1] for row in data["values"]][-1] == pytest.approx(SI)
+    assert blocks[0]["spec"]["overrides"]["legend"]["show"] is True
+
+
+def test_report_blocks_split_by_spin_and_keep_unmixed_profiles_alone() -> None:
+    from quantized.calc.report_emit_refl_figures import refl_fit_figure_blocks
+
+    z = [0.0, 1.0]
+    prof = [{"spin": s, "stack": f"stack {k} · 50.0 %", "z": z, "sld": [1e-6, 2e-6]}
+            for s in ("+", "-") for k in (1, 2)]
+    names = [b["name"] for b in refl_fit_figure_blocks({"channels": [], "sld": prof}, "dr")]
+    assert names == ["SLD profile (+)", "SLD profile (-)"]
+    plain = [{"spin": None, "z": z, "sld": [1e-6, 2e-6]}]
+    assert [b["name"] for b in refl_fit_figure_blocks({"channels": [], "sld": plain}, "dr")] == [
+        "SLD profile"]

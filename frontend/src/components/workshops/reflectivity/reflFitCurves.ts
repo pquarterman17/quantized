@@ -151,6 +151,29 @@ export function liveCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles">):
   return { channels: res.curves, sld: res.sld_profiles };
 }
 
+/** One SLD figure/dataset: a profile, or the stacks of a mixture that share a depth axis (one per spin). */
+export interface SldGroup {
+  spin: "+" | "-" | null;
+  z: number[];
+  /** One column per profile: "SLD", or the stack's name with its share of the area. */
+  cols: { label: string; sld: (number | null)[] }[];
+  stacked: boolean;
+  /** The group's profile as `sldTag` names it, for a single profile. */
+  tag: string;
+  total?: number;
+}
+
+/** The SLD profiles grouped for drawing and export: the two stacks of a mixture go on one depth axis. */
+export function sldGroups(sld: CurvesLike["sld"]): SldGroup[] {
+  const out: SldGroup[] = [];
+  sld.forEach((p, i) => {
+    const g = p.stack ? out.find((o) => o.stacked && o.spin === p.spin && o.z.length === p.z.length && o.z.every((v, k) => v === p.z[k])) : undefined;
+    if (g && p.stack) g.cols.push({ label: p.stack, sld: p.sld });
+    else out.push({ spin: p.spin, z: p.z, cols: [{ label: p.stack ?? "SLD", sld: p.sld }], stacked: p.stack != null, tag: sldTag(p, i, false), total: p.total });
+  });
+  return out;
+}
+
 export interface CurveDataset {
   name: string;
   /** Which part of the fit (or band run) this worksheet holds: the envelope's
@@ -203,16 +226,16 @@ export function curveDatasets(
         },
       };
     }),
-    ...curves.sld.map((p, i) => ({
+    ...sldGroups(curves.sld).map((g) => ({
       part: "sld" as const,
-      name: `${base} SLD${sldTag(p, i, false)}`,
+      name: `${base} SLD${g.stacked ? (g.spin ? ` (${g.spin})` : "") : g.tag}`,
       placement,
       data: {
-        time: p.z,
-        values: p.sld.map((v) => [v ?? Number.NaN]),
-        labels: ["SLD"],
-        units: ["Å⁻²"],
-        metadata: meta({ ...DEPTH_AXIS, spin: p.spin, ...(p.stack ? { stack: p.stack } : {}), ...thinned(p.z.length, p.total) }),
+        time: g.z,
+        values: g.z.map((_, k) => g.cols.map((c) => c.sld[k] ?? Number.NaN)),
+        labels: g.cols.map((c) => c.label),
+        units: g.cols.map(() => "Å⁻²"),
+        metadata: meta({ ...DEPTH_AXIS, spin: g.spin, ...(g.stacked ? { stacks: g.cols.map((c) => c.label) } : {}), ...thinned(g.z.length, g.total) }),
       },
     })),
   ];
