@@ -2800,8 +2800,9 @@ describe("the Origin-apply half stays lazily reachable (BUNDLE_HEADROOM slice 1)
 // below (the lazy host, added by the shell lane).
 describe("the reflectometry workspace stays a lazy region (R1 contract)", () => {
   const INSIDE = "/components/workshops/reflworkspace/";
-  const STORE_IMPORTERS = ["/store/reflWorkspace.test.ts"];
-  const pattern = /from "[^"]*\/(reflworkspace\/|store\/reflWorkspace"|reflWorkspace"|lib\/reflWsModel")/;
+  const STORE_IMPORTERS = ["/store/reflWorkspace.test.ts", "/store/reflWorkspace.identity.test.ts", "/reflectivity/reflFitRecordBuild.test.ts"];
+  // A type-only import is erased, so it cannot pull the region into another chunk.
+  const pattern = /^import (?!type\b)[^;]*?from "[^"]*\/(reflworkspace\/|store\/reflWorkspace"|reflWorkspace"|lib\/reflWsModel")/m;
 
   it("scans the modules it claims to", () => {
     const paths = sources().map(([p]) => p);

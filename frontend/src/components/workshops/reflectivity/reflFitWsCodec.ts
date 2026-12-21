@@ -1,0 +1,112 @@
+// Reflectivity fit record, version 2: the stored form of the workspace model
+// (lib/reflWsModel.ts `WsModel`) a fit with several samples or constraints ran
+// from. Read-side validation only (the write side is the shared `encodeStored`).
+// A record that fails here is skipped like any malformed record.
+
+import type { SampleId, WsConstraint, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
+import type { SplineMethod } from "../../../lib/api/reflectivity";
+import { Bad, index, isObj, list, need, needNullable, num, numOrNull, oneOf, str } from "./reflFitCodec";
+import { SPLINE_METHODS } from "./reflGraded";
+
+const SAMPLE_IDS: readonly SampleId[] = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"];
+const FIELDS = ["thickness", "sld", "isld", "roughness", "msld"] as const;
+const nums = (v: unknown): number[] => list(v, (x) => need(num(x), "number"));
+
+function param(v: unknown): WsParam {
+  if (!isObj(v)) throw new Bad("param");
+  return { value: need(num(v.value), "value"), vary: v.vary === true, min: numOrNull(v.min) ?? null, max: numOrNull(v.max) ?? null };
+}
+
+function layer(v: unknown): WsLayer {
+  if (!isObj(v)) throw new Bad("layer");
+  const perSample: WsLayer["perSample"] = {};
+  if (v.perSample !== undefined) {
+    if (!isObj(v.perSample)) throw new Bad("perSample");
+    for (const [sid, cells] of Object.entries(v.perSample)) {
+      const id = oneOf<SampleId>(sid, SAMPLE_IDS);
+      if (!isObj(cells)) throw new Bad("cells");
+      perSample[id] = Object.fromEntries(FIELDS.filter((f) => cells[f] !== undefined).map((f) => [f, param(cells[f])]));
+    }
+  }
+  const out: WsLayer = {
+    id: need(str(v.id), "id"),
+    name: str(v.name) ?? "",
+    preset: str(v.preset) ?? "",
+    thickness: param(v.thickness),
+    sld: param(v.sld),
+    isld: param(v.isld),
+    roughness: param(v.roughness),
+    msld: param(v.msld),
+    perSample,
+  };
+  if (v.graded !== undefined) {
+    const g = v.graded;
+    if (!isObj(g)) throw new Bad("graded");
+    out.graded = {
+      knots: nums(g.knots),
+      method: oneOf<SplineMethod>(g.method, SPLINE_METHODS),
+      ...(g.isld !== undefined ? { isld: nums(g.isld) } : {}),
+      ...(g.positions !== undefined ? { positions: nums(g.positions) } : {}),
+    };
+  }
+  if (v.knotSettings !== undefined) {
+    if (!isObj(v.knotSettings)) throw new Bad("knotSettings");
+    out.knotSettings = Object.fromEntries(
+      Object.entries(v.knotSettings).map(([k, s]) => {
+        if (!isObj(s)) throw new Bad("knot");
+        const min = num(s.min);
+        const max = num(s.max);
+        return [k, { ...(typeof s.vary === "boolean" ? { vary: s.vary } : {}), ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) }];
+      }),
+    );
+  }
+  if (v.sldPending === true) out.sldPending = true;
+  if (v.sldProbe === "xray" || v.sldProbe === "neutron") out.sldProbe = v.sldProbe;
+  return out;
+}
+
+function constraint(v: unknown): WsConstraint {
+  if (!isObj(v)) throw new Bad("constraint");
+  return { id: need(str(v.id), "id"), target: need(str(v.target), "target"), expr: need(str(v.expr), "expr") };
+}
+
+/** The stored model, or throws `Bad`. */
+export function decodeWsModel(v: unknown): WsModel {
+  if (!isObj(v) || v.engine !== "collinear") throw new Bad("ws model");
+  const layers = list(v.layers, layer);
+  const samples = list(v.samples, (s) => {
+    if (!isObj(s)) throw new Bad("sample");
+    return { id: oneOf<SampleId>(s.id, SAMPLE_IDS), label: str(s.label) ?? "" };
+  });
+  if (layers.length < 2 || samples.length === 0 || samples[0].id !== "S1") throw new Bad("ws shape");
+  const g = v.globals;
+  if (!isObj(g)) throw new Bad("globals");
+  const out: WsModel = {
+    engine: "collinear",
+    radiation: oneOf(v.radiation, ["xray", "neutron"] as const),
+    layers,
+    samples,
+    data: list(v.data, (d) => {
+      if (!isObj(d) || !isObj(d.channel)) throw new Bad("data");
+      const c = d.channel;
+      return {
+        sample: oneOf<SampleId>(d.sample, SAMPLE_IDS),
+        channel: {
+          datasetId: need(str(c.datasetId), "datasetId"),
+          rCol: need(index(c.rCol), "rCol"),
+          drCol: needNullable(index(c.drCol), "drCol"),
+          dqCol: needNullable(index(c.dqCol), "dqCol"),
+          dqIsFwhm: c.dqIsFwhm === true,
+          spin: oneOf(c.spin, ["none", "+", "-"] as const),
+        },
+      };
+    }),
+    constraints: list(v.constraints, constraint),
+    globals: { scale: param(g.scale), background: param(g.background) },
+  };
+  if (v.mixture !== undefined) {
+    if (!isObj(v.mixture)) throw new Bad("mixture");
+    out.mixture = { layers: list(v.mixture.layers, layer), fraction: param(v.mixture.fraction) };
+  }
+  return out;
+}

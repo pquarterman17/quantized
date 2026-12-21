@@ -109,7 +109,8 @@ export function restoreSetup(
   });
   if (channels.length === 0) return `cannot restore this fit: ${skipped.join("; ")}`;
   const byName: ParamOverrides["byName"] = {};
-  for (const p of record.request.parameters) byName[p.name] = { vary: p.vary, min: p.min, max: p.max, tie: p.tie ?? "" };
+  // Version 2 rows for another sample or set by an expression belong to the workspace model, not to the layer panel.
+  for (const p of record.request.parameters.filter((q) => q.expr === undefined && !/^S[1-8]\./.test(q.name))) byName[p.name] = { vary: p.vary, min: p.min ?? undefined, max: p.max ?? undefined, tie: p.tie ?? "" };
   const saved = record.model.mixture;
   const mixture: MixtureModel | null = saved
     ? { layers: saved.layers, fraction: saved.fraction, overrides: Object.fromEntries(Object.entries(byName).filter(([n]) => isMixtureName(n))) }
