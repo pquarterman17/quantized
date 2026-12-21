@@ -147,6 +147,11 @@ export default function CurveFitResults(p: Props) {
           )}
         </div>
       )}
+      {done && fitData?.resolutionNote && (
+        <div className="qzk-ds-meta" role="status" data-testid="fit-smearing" style={{ marginTop: 6, ...(fitData.resolutionNote.startsWith("Not smeared") ? { color: "var(--warn)" } : {}) }}>
+          {fitData.resolutionNote}
+        </div>
+      )}
       {view?.notes.map((n) => (
         <div key={n} className="qzk-ds-meta" role="status" style={{ marginTop: 6, color: "var(--warn)" }}>{n}</div>
       ))}

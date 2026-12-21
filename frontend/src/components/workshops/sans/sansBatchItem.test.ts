@@ -12,7 +12,7 @@ const sheet = (units: string, extra: Record<string, unknown> = {}): Dataset => (
   id: "a", name: "a",
   data: { time: [0.01, 0.02, 0.03, 0.04], values: [[10, 1, 0], [9, 1, 0], [8, 1, 0], [7, 1, 0]], labels: ["I", "Idev", "dQl"], units: ["", "", ""], metadata: { x_column_name: "Q", x_column_unit: units, ...extra } },
 });
-const S: SansBatchSettings = { mode: "guinier", qName: "Q", iName: "I", diName: "Idev", dqlName: null, qUnit: "1/A", form: "sphere", auto: true, qMin: null, qMax: null, nFixed: null, bgMode: "fit", bgValue: null };
+const S: SansBatchSettings = { mode: "guinier", qName: "Q", iName: "I", diName: "Idev", dqlName: null, dqName: null, qUnit: "1/A", form: "sphere", auto: true, qMin: null, qMax: null, nFixed: null, bgMode: "fit", bgValue: null };
 
 beforeEach(() => {
   guinierMock.mockReset();
