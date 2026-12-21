@@ -396,8 +396,11 @@ def hysteresis_analysis(
             )
     else:
         squareness = float("nan")
-        which = "Mr" if not math.isfinite(mr_mean) else "Ms"
-        why = f"{which} is not known from both branches"
+        which, vals = ("Mr", mr) if not math.isfinite(mr_mean) else ("Ms", ms)
+        if int(np.isfinite(vals).sum()) == 1:  # one branch read: its own warning names it
+            why = f"{which} is not known from both branches"
+        else:
+            why = "no H=0 crossing (Mr)" if which == "Mr" else "no saturation (Ms)"
         warnings.append(f"Squareness undefined: {why}")
 
     sfd = {"peakH": float("nan"), "peakdMdH": float("nan"), "fwhm": float("nan")}
