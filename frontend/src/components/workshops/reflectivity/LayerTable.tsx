@@ -30,17 +30,20 @@ export default function LayerTable({
   radiation,
   onUpdate,
   onRemove,
+  allowGraded = true,
 }: {
   layers: ModelLayer[];
   presets: SldPreset[];
   radiation: Radiation;
   onUpdate: (index: number, patch: Partial<ModelLayer>) => void;
   onRemove: (index: number) => void;
+  /** False for the mixture's second stack, which takes flat layers only. */
+  allowGraded?: boolean;
 }) {
   // "" = a manual SLD row (seeded from the SLD calculator, or written by the
   // fit's "Apply to model" when a fitted SLD left its preset's value).
   const options = [{ value: "", label: "Manual SLD" }, ...presets.map((p) => ({ value: p.name, label: p.name }))];
-  const filmOptions = [...options, { value: GRADED, label: "Graded (spline)" }];
+  const filmOptions = allowGraded ? [...options, { value: GRADED, label: "Graded (spline)" }] : options;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>

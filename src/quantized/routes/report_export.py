@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -26,7 +27,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
 from quantized.calc import report_emit, report_emit_peaks, report_emit_sims
-from quantized.calc.report import ReportSheet, validate_report
+from quantized.calc.report import ReportSheet, text_block, validate_report
 from quantized.io.report_export import (
     ReportExportError,
     figure_target,
@@ -57,6 +58,8 @@ class ReportEmitRequest(BaseModel):
     kind: str
     result: dict[str, Any] | None = None
     records: list[dict[str, Any]] | None = None  # stats_table input
+    # table input: with ``columns`` it is a grid of cells kept exactly as given
+    rows: list[list[Any]] | None = None
     title: str | None = None
     model_name: str | None = None
     param_names: list[str] | None = None
@@ -70,6 +73,11 @@ def _emit_sheet(req: ReportEmitRequest) -> ReportSheet:
     """Dispatch to the matching pure emitter (no eval — explicit table)."""
     kind = req.kind
     refs = req.source_refs
+    if kind == "stats_table" and req.rows is not None:
+        return report_emit.from_table(
+            req.columns or [], req.rows, title=req.title or "Statistics",
+            caption=req.caption, source_refs=refs,
+        )
     if kind == "stats_table":
         if not req.records:
             raise ValueError("stats_table needs non-empty 'records'")
@@ -102,10 +110,26 @@ def _emit_sheet(req: ReportEmitRequest) -> ReportSheet:
     return simple[kind](req.result, **kwargs)
 
 
+def _with_context(sheet: ReportSheet, caption: str | None) -> ReportSheet:
+    """``sheet`` with the caller's context line (the region a quick fit or
+    integration ran on) as the first line of its first section.
+
+    Only the table path used ``caption``; every other kind dropped it, so a
+    region report never said which region it measured."""
+    if not caption or not sheet.sections:
+        return sheet
+    first, *rest = sheet.sections
+    lead = dict(first)
+    lead["blocks"] = [text_block(caption), *first.get("blocks", [])]
+    return replace(sheet, sections=(lead, *rest))
+
+
 @router.post("/emit")
 def emit_report(req: ReportEmitRequest) -> dict[str, Any]:
     """Result dict + kind -> a validated #36 report sheet (JSON)."""
     sheet = call_calc(_emit_sheet, req)
+    if req.kind != "stats_table":  # a table carries its caption on the table itself
+        sheet = _with_context(sheet, req.caption)
     payload = sheet.to_dict()
     # calc stays deterministic/pure; the route stamps the creation time.
     payload["created"] = datetime.now(UTC).isoformat(timespec="seconds")

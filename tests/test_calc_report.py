@@ -314,7 +314,8 @@ def test_from_multipeak_fit_prints_voigt_widths_only_when_a_row_has_them() -> No
 
 def test_from_multipeak_fit_classic_table_is_unchanged_by_error_support() -> None:
     # The whole sheet, pinned: a classic (legacy) fit's report must stay
-    # byte-identical to the one emitted before model-fit errors were added.
+    # the one emitted before model-fit errors were added, except that it now also
+    # carries the R² the Peaks window shows (changed on purpose, p54 report audit).
     result = {
         "peaks": [
             {"model": "pseudo-voigt", "center": 10.0, "fwhm": 1.2, "height": 100.0,
@@ -332,7 +333,7 @@ def test_from_multipeak_fit_classic_table_is_unchanged_by_error_support() -> Non
              "rows": [[1, "pseudo-voigt", 10.0, 1.2, 100.0, 150.0, 0.3, "fit"],
                       [2, "pseudo-voigt", 20.0, 1.4, 50.0, 90.0, 0.5, "edited by hand"]]},
             {"type": "table", "caption": "Goodness of fit", "columns": ["Metric", "Value"],
-             "rows": [["RMSE", 2.5], ["Peaks", 2]]},
+             "rows": [["R²", 0.99], ["RMSE", 2.5], ["Peaks", 2]]},
         ],
     }]
 
@@ -371,7 +372,7 @@ def test_from_batch_integrate_trend_table() -> None:
     rep = from_batch_integrate(result)
     validate_report(rep.to_dict())
     table = next(b for b in rep.iter_blocks() if b["type"] == "table")
-    assert table["columns"][0] == "Spectrum" and "Shift" in table["columns"]  # aligned run
+    assert table["columns"][0] == "Spectrum" and "Shift (samples)" in table["columns"]
     assert [row[0] for row in table["rows"]] == ["300K", "10K"]
 
 
