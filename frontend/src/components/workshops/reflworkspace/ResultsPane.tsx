@@ -1,0 +1,119 @@
+// Reflectometry workspace: the results pane. The one status chip (click: the
+// messages, in flow), the fit's objective, then the fitted parameters per
+// sample with their standard errors. A parameter set by an expression reads
+// "derived" and has no error bar. Rows carry the badges the model pane shows
+// by layer id (`resultBadges`). The actions on the fit sit under the table.
+
+import { useMemo, useState } from "react";
+
+import type { ReflFitResult } from "../../../lib/api/reflectivity";
+import { formatNum, objectiveSummary } from "../reflectivity/reflFitModel";
+import { TONE_COLOUR } from "../reflectivity/reflFitStatus";
+import StatusChip from "./StatusChip";
+import { BADGE_TEXT, resultGroups, type ResultsContext, type WsParamResult } from "./reflWsResults";
+import { wsMessages, wsStatusChip } from "./reflWsStatus";
+import "./reflWsPanes.css";
+
+export interface ResultsActions {
+  onApply?: () => void;
+  onAddToReport?: () => void;
+  onAddCurves?: () => void;
+  onSendToFigure?: () => void;
+  applyBlocked?: string | null;
+  reporting?: boolean;
+  curvesAdded?: boolean;
+}
+
+export default function ResultsPane({
+  result,
+  running,
+  stale,
+  error,
+  context,
+  actions = {},
+}: {
+  result: ReflFitResult | null;
+  running: boolean;
+  stale: boolean;
+  error: string | null;
+  context: ResultsContext;
+  actions?: ResultsActions;
+}) {
+  const [open, setOpen] = useState(false);
+  const input = { running, result, stale, error };
+  const chip = wsStatusChip(input);
+  const messages = wsMessages(input);
+  const params = result?.parameters as WsParamResult[] | undefined;
+  const groups = useMemo(() => (params ? resultGroups(params, { ...context, stale }) : []), [params, context, stale]);
+  const obj = result ? objectiveSummary(result) : null;
+  return (
+    <div className="qzk-wsp" aria-label="fit results">
+      <div className="qzk-wsr-bar">
+        <StatusChip chip={chip} open={open} count={messages.length} onToggle={() => setOpen((o) => !o)} />
+      </div>
+      {open && (
+        <ul className="qzk-wsr-msgs" aria-label="fit messages" data-testid="ws-messages">
+          {messages.length === 0 && <li style={{ color: "var(--text-faint)" }}>Nothing to report yet.</li>}
+          {messages.map((m, i) => (
+            <li key={i} style={{ color: TONE_COLOUR[m.tone] }}>
+              {m.text}
+            </li>
+          ))}
+        </ul>
+      )}
+      {result && obj && (
+        <div className="qzk-wsr-grid">
+          <span>{obj.label}</span>
+          <span className="qzk-wsr-num" data-testid="ws-objective">{formatNum(obj.value)}</span>
+          <span>points / free</span>
+          <span className="qzk-wsr-num">
+            {result.n_points} / {result.n_free}
+          </span>
+          <span>evaluations</span>
+          <span className="qzk-wsr-num">{result.n_evaluations}</span>
+        </div>
+      )}
+      {groups.map((g) => (
+        <div key={g.id} role="table" aria-label={`parameters ${g.label}`}>
+          {(groups.length > 1 || g.id !== "S1") && <div className="qzk-wsr-group">{g.label}</div>}
+          {g.rows.map((r) => (
+            <div key={r.name} role="row" className="qzk-wsr-row" data-testid="ws-param-row">
+              <span role="rowheader" style={{ color: "var(--text-dim)", overflowWrap: "anywhere" }} title={r.name}>
+                {r.label}
+              </span>
+              <span role="cell" className="qzk-wsr-num">
+                {r.valueText}
+              </span>
+              <span role="cell" className="qzk-wsr-num" title={r.expr ? `= ${r.expr}` : undefined} data-testid="ws-param-err">
+                {r.errorText}
+              </span>
+              <span role="cell" style={{ color: "var(--text-faint)" }}>
+                {r.unit}
+              </span>
+              <span role="cell" className="qzk-wsr-flag">
+                {r.flags.filter((f) => f !== "derived").map((f) => BADGE_TEXT[f]).join(", ")}
+              </span>
+            </div>
+          ))}
+        </div>
+      ))}
+      {!result && !running && <div className="qzk-wsp-empty">No fit yet.</div>}
+      {result && (
+        <div className="qzk-wsr-actions">
+          <button type="button" className="qz-btn" disabled={!actions.onApply || stale || !!actions.applyBlocked} title={actions.applyBlocked ?? undefined} onClick={actions.onApply}>
+            Apply to model
+          </button>
+          <button type="button" className="qz-btn" disabled={!actions.onAddToReport || stale || actions.reporting} onClick={actions.onAddToReport}>
+            Add to report
+          </button>
+          <button type="button" className="qz-btn" disabled={!actions.onAddCurves || stale} onClick={actions.onAddCurves}>
+            {actions.curvesAdded ? "Fit curves added" : "Add fit curves"}
+          </button>
+          <button type="button" className="qz-btn" disabled={!actions.onSendToFigure || stale} onClick={actions.onSendToFigure}>
+            Send to figure page
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
