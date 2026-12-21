@@ -6,7 +6,7 @@
 .qzk-ws-samples { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .qzk-ws-sample-name { flex: 1; min-width: 80px; }
 
-.qzk-ws-stack { display: block; max-height: 220px; user-select: none; touch-action: none; }
+.qzk-ws-stack { display: block; width: 100%; max-width: 260px; user-select: none; touch-action: none; }
 .qzk-ws-stack-layer { cursor: grab; outline: none; }
 .qzk-ws-stack-layer.qzk-ws-fixed { cursor: default; }
 .qzk-ws-stack-layer rect { fill: var(--surface-2); stroke: var(--border); stroke-width: 1; }
@@ -16,9 +16,18 @@
 .qzk-ws-stack-layer.qzk-ws-drag { cursor: grabbing; opacity: 0.8; }
 .qzk-ws-drop { stroke: var(--accent); stroke-width: 2; }
 
-.qzk-ws-tablewrap { overflow-x: auto; }
+.qzk-ws-tablewrap {
+  overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px;
+  /* A shadow on the right edge while more columns are hidden there (the cover scrolls away at the end). */
+  background:
+    linear-gradient(to left, var(--bg), var(--bg)) right / 14px 100% no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.35), transparent) right / 10px 100% no-repeat scroll;
+}
+/* The layer name column stays put while the value columns scroll; its edge shadow says there is more. */
+.qzk-ws-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); box-shadow: 2px 0 3px -2px var(--border-strong); }
+.qzk-ws-table tr[aria-selected="true"] th:first-child { background: var(--bg) linear-gradient(var(--accent-soft), var(--accent-soft)); }
 .qzk-ws-table { border-collapse: collapse; width: 100%; }
-.qzk-ws-table th, .qzk-ws-table td { padding: 2px 4px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; white-space: nowrap; }
+.qzk-ws-table th, .qzk-ws-table td { padding: 2px 3px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; white-space: nowrap; }
 .qzk-ws-table thead th { color: var(--text-dim); font-weight: 500; }
 .qzk-ws-table tr[aria-selected="true"] { background: var(--accent-soft); }
 .qzk-ws-table .qzk-ws-sample { border-left: 1px solid var(--border); }
@@ -27,7 +36,7 @@
 .qzk-ws-badges { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 2px; }
 .qzk-ws-cell { display: inline-flex; align-items: center; gap: 2px; }
 .qzk-ws-na { color: var(--text-faint); padding: 0 8px; }
-.qzk-ws-fit { border: 1px solid var(--border); border-radius: var(--radius-sm); background: transparent; color: var(--text-faint); font-size: 10px; padding: 0; width: 24px; height: 18px; cursor: pointer; }
+.qzk-ws-fit { border: 1px solid var(--border); border-radius: var(--radius-sm); background: transparent; color: var(--text-faint); font-size: 10px; padding: 0; width: 22px; height: 18px; cursor: pointer; }
 .qzk-ws-fit[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
 .qzk-ws-actions { display: flex; align-items: center; gap: 0; }
 .qzk-ws-actions .qz-icon-btn { width: 20px; height: 20px; padding: 0; }

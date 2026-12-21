@@ -37,7 +37,7 @@ export default function ParamCell({
         aria-label={label}
         value={param ? toShown(field, param.value) : undefined}
         placeholder={same ? String(toShown(field, same.value)) : undefined}
-        width={50}
+        width={46}
         onValue={(v) => (v === undefined ? onClear?.() : onValue(fromShown(field, v)))}
         required={onClear === undefined}
       />

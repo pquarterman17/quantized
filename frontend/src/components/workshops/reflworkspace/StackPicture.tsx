@@ -8,20 +8,35 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 
 import type { WsLayer } from "./reflWsTypes";
 
-const W = 220;
+const W = 260;
 const GAP = 2;
-const END_H = 24;
+const END_H = 18;
+const MIN_H = 16;
+/** Height budget of the whole picture (about six layers); more layers grow it. */
+const CAP = 132;
 const SERIES = 8;
+const CHAR_W = 6.6; // generous width of one 11 px label character
 
-/** Drawn height of a layer: ambient and substrate fixed, films by thickness. */
-export function layerHeight(layer: WsLayer, index: number, count: number): number {
-  if (index === 0 || index === count - 1) return END_H;
-  return Math.round(Math.min(64, 18 + 14 * Math.log10(1 + Math.max(0, layer.thickness.value))));
+/** Drawn heights: ambient and substrate fixed, films share what is left of the
+ *  cap roughly by thickness (compressed), never below the minimum block. */
+export function layerHeights(layers: WsLayer[]): number[] {
+  const n = layers.length;
+  const films = layers.slice(1, n - 1);
+  const avail = CAP - 2 * END_H - GAP * (n - 1);
+  const w = films.map((l) => Math.pow(Math.max(1, l.thickness.value), 0.6));
+  const sum = w.reduce((a, b) => a + b, 0) || 1;
+  const h = w.map((x) => Math.max(MIN_H, Math.round((avail * x) / sum)));
+  const excess = h.reduce((a, b) => a + b, 0) - avail;
+  if (excess > 0) {
+    const room = h.reduce((a, b) => a + (b - MIN_H), 0);
+    if (room > 0) for (let i = 0; i < h.length; i++) h[i] -= Math.floor(((h[i] - MIN_H) * Math.min(excess, room)) / room);
+  }
+  return [END_H, ...h, END_H];
 }
 
 function tops(layers: WsLayer[]): { y: number[]; h: number[]; total: number } {
   const y: number[] = [];
-  const h = layers.map((l, i) => layerHeight(l, i, layers.length));
+  const h = layerHeights(layers);
   let at = 0;
   h.forEach((hh) => {
     y.push(at);
@@ -40,8 +55,10 @@ export function dropIndex(layers: WsLayer[], from: number, centre: number): numb
   return 1 + before;
 }
 
-function shortName(name: string): string {
-  return name.length > 20 ? `${name.slice(0, 19)}…` : name;
+/** The name cut to the room left beside the thickness text. */
+function shortName(name: string, room: number): string {
+  const max = Math.max(3, Math.floor(room / CHAR_W));
+  return name.length > max ? `${name.slice(0, max - 1)}…` : name;
 }
 
 export default function StackPicture({
@@ -142,6 +159,7 @@ export default function StackPicture({
             onPointerDown={(e) => down(e, i)}
             onKeyDown={(e) => onKey(e, i)}
           >
+            <title>{layer.name}</title>
             <rect
               x={0}
               y={y[i]}
@@ -151,7 +169,7 @@ export default function StackPicture({
               style={end ? undefined : { fill: `color-mix(in oklab, var(--series-${(i % SERIES) + 1}) 30%, var(--surface-1))` }}
             />
             <text x={8} y={y[i] + h[i] / 2} dominantBaseline="central">
-              {shortName(layer.name)}
+              {shortName(layer.name, W - 24 - (t ? t.length * CHAR_W : 0))}
             </text>
             {t && (
               <text x={W - 8} y={y[i] + h[i] / 2} dominantBaseline="central" textAnchor="end" className="qzk-ws-stack-t">

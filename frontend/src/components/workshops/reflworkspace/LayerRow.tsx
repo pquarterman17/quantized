@@ -65,7 +65,7 @@ export default function LayerRow({
           <input
             className="qz-input qzk-ws-name-input"
             aria-label={`Name of ${layer.name}`}
-            title={roleLabel(index, count)}
+            title={`${roleLabel(index, count)}: ${layer.name}`}
             value={layer.name}
             onChange={(e) => edits.rename(layer.id, e.target.value)}
             onFocus={() => edits.select(layer.id)}
