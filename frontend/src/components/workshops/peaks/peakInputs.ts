@@ -8,6 +8,7 @@ import { resolveFitInputs } from "../../../lib/fitselection";
 import { dropGapRows } from "../../../lib/api/finitePairs";
 import { fullPlottedX } from "../../../lib/fitselectionActions";
 import { curveX } from "../../../lib/perSeriesX";
+import { measuredCut } from "../../../lib/measuredCut";
 import { activeRowIndices, analysisData, droppedRows } from "../../../lib/rowstate";
 import type { Dataset, OverlayBinding } from "../../../lib/types";
 import type { AnalysisSelectionItem } from "../../../lib/analysisSelection";
@@ -141,7 +142,15 @@ export function peakInputs(
     return { x: [], y: [], fullX, xKeyUsed: null, yKeyUsed: null, fallback: true, gapCount: 0, sourceCount: 0 };
   }
   const xUsed = own[ch] ?? null; // its own X (nearest preceding X column), else time
-  const d = analysisData(ds) ?? ds.data;
+  const viewRows = activeRowIndices(ds.data.time.length, droppedRows(ds));
+  let cut: ReturnType<typeof measuredCut>;
+  try {
+    cut = measuredCut(ds, analysisData(ds) ?? ds.data, [xUsed, ch]); // a SIMS element: its own measured rows only
+  } catch (e) {
+    return { x: [], y: [], fullX, xKeyUsed: null, yKeyUsed: null, gapCount: 0, sourceCount: 0, refusal: (e as Error).message };
+  }
+  const d = cut.data;
+  const baseRows = cut.positions ? cut.positions.map((i) => viewRows[i]!) : undefined;
   const pairs = dropGapRows(xUsed === null ? d.time : d.values.map((row) => row[xUsed]), d.values.map((row) => row[ch]));
   return {
     x: pairs.x,
@@ -152,7 +161,7 @@ export function peakInputs(
     fallback: true,
     gapCount: pairs.n - pairs.keep.length,
     sourceCount: pairs.n,
-    rows: rowsOf(ds, pairs.keep),
+    rows: rowsOf(ds, pairs.keep, baseRows),
   };
 }
 
