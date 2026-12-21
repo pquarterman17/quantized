@@ -54,8 +54,8 @@ function RootBoxFields({ m }: { m: MathExtrasState }) {
       )}
       <div className="qzk-helptext" style={faint}>
         {root
-          ? "Same expression language as the custom fit: x is the unknown, any other name needs a value above. Every root in the bracket is listed; a jump across a pole is not a root."
-          : "Every name in the expression, x included, is a variable and needs bounds. Several starting points are tried from a fixed seed, so a rerun gives the same answer."}
+          ? "x is the unknown, any other name needs a value above; every root in the bracket is listed."
+          : "Every name in the expression, x included, needs bounds; starts use a fixed seed, so a rerun gives the same answer."}
       </div>
     </>
   );
@@ -72,7 +72,7 @@ function SystemFields({ m }: { m: MathExtrasState }) {
         <Select aria-label="System method" options={[{ value: "hybr", label: "Powell hybrid" }, { value: "lm", label: "Levenberg-Marquardt" }]} value={f.sysMethod} onChange={(e) => m.setForm({ sysMethod: e.target.value as "hybr" | "lm" })} />
       </div>
       <div className="qzk-helptext" style={faint}>
-        One equation per line, as lhs = rhs (or an expression meaning = 0). There must be as many equations as unknown names, and each unknown needs a starting value. It reports the residual norm and says when it did not converge. Another start can reach another solution.
+        One equation per line, as lhs = rhs; there must be as many equations as unknowns, each with a starting value.
       </div>
     </>
   );
@@ -95,7 +95,7 @@ function ConstrainedFields({ m }: { m: MathExtrasState }) {
         <Select aria-label="Solver" options={[{ value: "SLSQP", label: "SLSQP" }, { value: "trust-constr", label: "Trust region (trust-constr)" }]} value={f.solver} onChange={(e) => m.setForm({ solver: e.target.value as "SLSQP" | "trust-constr" })} />
       </div>
       <div className="qzk-helptext" style={faint}>
-        A constraint is lhs {"<="} rhs, lhs {">="} rhs or lhs = rhs. A name with bounds and no starting value starts mid-bounds. The result lists which constraints are active (binding) at the solution.
+        A constraint is lhs {"<="} rhs, lhs {">="} rhs or lhs = rhs; a name with bounds and no starting value starts mid-bounds.
       </div>
     </>
   );

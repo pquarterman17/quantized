@@ -79,7 +79,7 @@ export default function AnimationExportDialog({ seedDatasetIds, onClose }: { see
   return (
     <ToolWindow id="animation-export" title="Export animation" width={620} x={200} y={90} onClose={() => { controller.current?.abort(); onClose(); }}>
       <div className="qzk-helptext">
-        Step a saved figure through its By levels, or through several datasets, as an animated GIF / APNG or a PNG-frame ZIP (no ffmpeg). Up to {MAX_ANIMATION_FRAMES} frames.
+        Step a saved figure through its By levels or several datasets as a GIF, APNG or PNG ZIP, up to {MAX_ANIMATION_FRAMES} frames.
       </div>
       <label className="qzk-field">
         <span className="qzk-field-lbl">Frames from</span>

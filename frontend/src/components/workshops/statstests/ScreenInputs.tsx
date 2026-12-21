@@ -29,7 +29,7 @@ export default function ScreenInputs({ t }: { t: StatsTestsState }) {
       </div>
       <div style={{ marginTop: 8 }}>
         <div className="qzk-field-lbl">Factors (X)</div>
-        <div className="qzk-ds-meta" style={faint}>Continuous: regression. Nominal: t-test (2 levels) or ANOVA.</div>
+        <div className="qzk-ds-meta" style={faint}>Continuous: regression; nominal: t-test (2 levels) or ANOVA.</div>
         <div style={list} role="group" aria-label="Factors (X)">
           {t.columns.map((c) => (
             <div key={c.index} style={{ display: "flex", gap: 10, alignItems: "center" }}>

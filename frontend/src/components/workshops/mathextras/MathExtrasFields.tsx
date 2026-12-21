@@ -54,7 +54,7 @@ function CurveFields({ m }: { m: MathExtrasState }) {
       <ColumnPicks m={m} labels={["X", "Y"]} />
       {m.mode === "polygon-area" && (
         <div className="qzk-helptext" style={faint}>
-          The curve is joined from its last point back to its first by a straight edge. The area is the polygon through the points in order.
+          The curve is closed by a straight edge from the last point to the first, then the polygon area is taken.
         </div>
       )}
       {m.mode === "trace" && (
@@ -70,7 +70,7 @@ function CurveFields({ m }: { m: MathExtrasState }) {
             <Checkbox checked={f.periodic} onChange={(v) => m.setForm({ periodic: v })}>Closed path</Checkbox>
           </div>
           <div className="qzk-helptext" style={faint}>
-            The curve is a path in the (X, Y) plane, so X may double back. Points are equal steps of arc length from the first point to the last.
+            The curve is a path in the (X, Y) plane, so X may double back; points are equal arc-length steps.
           </div>
         </>
       )}
@@ -82,7 +82,7 @@ function CurveFields({ m }: { m: MathExtrasState }) {
             <NumberField aria-label="Smoothing" placeholder="Smoothing" width={120} value={f.smoothing} onChange={(v) => m.setForm({ smoothing: v })} />
           </div>
           <div className="qzk-helptext" style={faint}>
-            Smoothing 0 passes through every point; above 0 it is the largest allowed sum of squared residuals. Repeated X values are averaged.
+            Smoothing 0 passes through every point; above 0 it is the largest allowed sum of squared residuals.
           </div>
         </>
       )}
@@ -135,7 +135,7 @@ function ScatterFields({ m }: { m: MathExtrasState }) {
             ))}
           </div>
           {m.queryId && <RowsLeftOutLines ids={[m.queryId]} />}
-          <div className="qzk-helptext" style={faint}>Every row with numbers in all of these columns is one point. The worksheet is recorded as a source of the result.</div>
+          <div className="qzk-helptext" style={faint}>Every row with numbers in all of these columns is one point; the worksheet is recorded as a source.</div>
         </div>
       )}
       {f.method === "linear" && (
@@ -144,7 +144,7 @@ function ScatterFields({ m }: { m: MathExtrasState }) {
         </div>
       )}
       <div className="qzk-helptext" style={faint}>
-        Duplicate points are averaged. Linear leaves points outside the data blank; thin-plate spline extrapolates smoothly (up to 5,000 points).
+        Duplicate points are averaged; linear leaves points outside the data blank, thin-plate spline extrapolates (up to 5,000 points).
       </div>
     </>
   );
@@ -157,7 +157,7 @@ function CorrelationOptions({ m }: { m: MathExtrasState }) {
       <div style={gap}>
         <Checkbox checked={f.subtractMeans} onChange={(v) => m.setForm({ subtractMeans: v })}>Subtract each map's mean</Checkbox>
       </div>
-      <div className="qzk-helptext" style={faint}>On is the default. Off matches Origin's corr2 (plain correlation over the whole-map norms).</div>
+      <div className="qzk-helptext" style={faint}>On is the default; Off matches Origin's corr2.</div>
       <label className="qzk-field-lbl" style={gap}>Normalise over</label>
       <Select
         aria-label="Normalise over"
@@ -170,7 +170,7 @@ function CorrelationOptions({ m }: { m: MathExtrasState }) {
           <label className="qzk-field-lbl">Smallest overlap (fraction of the smaller map)</label>
           <NumberField aria-label="Smallest overlap" width={120} value={f.minOverlap} onChange={(v) => m.setForm({ minOverlap: v })} />
           <div className="qzk-helptext" style={faint}>
-            Blank cells are left out, never an error. Offsets overlapping fewer cells than this are blank in the result.
+            Blank cells are left out; offsets overlapping fewer cells than this are blank in the result.
           </div>
         </div>
       )}
@@ -204,7 +204,7 @@ function MapFields({ m }: { m: MathExtrasState }) {
       )}
       <div className="qzk-helptext" style={faint}>
         {correlate
-          ? "Both maps need the same cell size. The result is a new map of the correlation against the offset, with the peak and its offset in the card."
+          ? "Both maps need the same cell size; the result is a new map of correlation against offset, with the peak in the card."
           : "Blank values are refused unless you choose to skip the cells around them."}
       </div>
     </>

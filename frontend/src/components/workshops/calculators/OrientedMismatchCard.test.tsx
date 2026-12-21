@@ -59,8 +59,8 @@ describe("coherent-growth warning above 5 % mismatch (owner decision 2026-11-24)
     await compare(1.2, -5.1);
     expect(screen.getByText(/f = 1\.2 % \/ -5\.1 %/)).toBeInTheDocument();
     const w = screen.getByRole("note", { name: "coherent growth warning" });
-    expect(w.textContent).toMatch(/not physical at this mismatch/);
-    expect(w.textContent).toMatch(/domain-matched or relaxed/);
+    expect(w.textContent).toMatch(/coherent growth is not physical/);
+    expect(w.textContent).toMatch(/likely relaxed/);
     expect(w.textContent).toMatch(/Search supercells/);
   });
 

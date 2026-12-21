@@ -55,7 +55,7 @@ function EllipseFitPanelBody() {
             </Button>
           </div>
           <div className="qzk-helptext" style={{ marginTop: 6 }}>
-            The geometric fit minimises the distance from each point to the curve and gives standard errors; the algebraic fit is the quick starting estimate, biased on short arcs.
+            The geometric fit gives standard errors; the algebraic fit is a quick start, biased on short arcs.
           </div>
 
           {e.error && (
@@ -90,7 +90,7 @@ function EllipseFitPanelBody() {
               </div>
               {!r.converged && (
                 <div className="qzk-ds-meta" role="status" style={{ marginTop: 6, color: "var(--warn)" }}>
-                  The refinement stopped before converging. Treat the result with care.
+                  The refinement did not converge; treat the result with care.
                 </div>
               )}
               {r.geometric && r.semi_major_se === null && (
@@ -100,7 +100,7 @@ function EllipseFitPanelBody() {
               )}
               {r.arc_coverage_deg < 270 && (
                 <div className="qzk-ds-meta" role="status" style={{ marginTop: 6, color: "var(--warn)" }}>
-                  The points cover only about {Math.round(r.arc_coverage_deg)}° of the curve. A short arc fits many ellipses almost equally well, so trust the standard errors, not just the values.
+                  The points cover only about {Math.round(r.arc_coverage_deg)}° of the curve; a short arc fits many ellipses, so trust the standard errors, not just the values.
                 </div>
               )}
               {r.semi_minor / r.semi_major > 0.97 && (

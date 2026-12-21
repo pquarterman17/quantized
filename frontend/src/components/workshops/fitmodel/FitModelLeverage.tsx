@@ -33,8 +33,7 @@ export default function FitModelLeverage({ effect, x, y, p }: { effect: string; 
         <text x={4} y={H - PAD - 3} {...label}>{fmtNum(yLo)}</text>
       </svg>
       <figcaption className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
-        Leverage plot for {effect} (Prob &gt; F {fmtNum(p)}). Solid line: the fitted effect. Dashed line: no effect.
-        The tighter the points hug the solid line rather than the dashed one, the stronger the effect.
+        Leverage plot for {effect} (Prob &gt; F {fmtNum(p)}); points hugging the solid line, not the dashed one, mean a stronger effect.
       </figcaption>
     </figure>
   );

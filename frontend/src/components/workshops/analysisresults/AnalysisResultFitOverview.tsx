@@ -86,9 +86,9 @@ export default function AnalysisResultFitOverview({ result, source, spec, proven
       <div><dt>Statistics</dt><dd>{stats.method}</dd></div>
     </dl>
     {stats.legacy && <p className="qz-analysis-caption" role="note">
-      This fit was saved before the 2026-11 statistics change, and Recalculate keeps its original definitions. Update statistics recomputes it with the current ones — the fitted values stay the same, the errors{spec.weight && spec.weight.mode !== "none" ? ", RMSE and AIC" : ""} change meaning.{" "}
+      Saved before the 2026-11 statistics change; Update statistics uses current definitions, so the errors{spec.weight && spec.weight.mode !== "none" ? ", RMSE and AIC" : ""} change but fitted values do not.{" "}
       {onUpdateStatistics && <Button size="sm" disabled={busy} onClick={onUpdateStatistics}>Update statistics</Button>}
     </p>}
-    <p className="qz-analysis-caption">Values are read live from the source worksheet’s saved fit. Recalculate updates this result in place; Edit / Re-fit opens the recorded model and channels.</p>
+    <p className="qz-analysis-caption">Values are read live from the saved fit; Recalculate updates this result, Edit / Re-fit reopens the model.</p>
   </>;
 }

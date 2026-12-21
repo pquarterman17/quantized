@@ -143,7 +143,7 @@ function TechniqueWorkspaceContent({ onClose, onAnalysis }: { onClose: () => voi
         </dl>
         <p className="qzk-technique-provenance">
           {technique === "generic"
-            ? "No technique was declared by the import. Quantized is showing general-purpose tools instead of guessing."
+            ? "No technique was declared by the import, so general-purpose tools are shown instead of guessing."
             : "This workflow comes from the technique recorded during import; every action remains editable and optional."}
         </p>
         {transformProvenance && (

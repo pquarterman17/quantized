@@ -260,7 +260,7 @@ describe("FitYByXPanel — failed sub-tests say so", () => {
     render(<FitYByXPanel />);
     fireEvent.change(screen.getByLabelText("X (factor)"), { target: { value: "0" } });
     fireEvent.change(screen.getByLabelText("Y (response)"), { target: { value: "2" } });
-    expect(await screen.findByText(/Tukey HSD not run: every group needs at least 2 observations, and one group has fewer/)).toBeInTheDocument();
+    expect(await screen.findByText(/Tukey HSD not run: every group needs at least 2 observations; exclude or merge the smallest level/)).toBeInTheDocument();
     expect(screen.getByText(/Test chooser not run: every group needs at least 3 observations/)).toBeInTheDocument();
     expect(screen.queryByText(/failed: every group/)).not.toBeInTheDocument();
   });

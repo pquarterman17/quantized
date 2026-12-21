@@ -116,13 +116,13 @@ export default function FigurePageView() {
               style={{ color: "var(--text-dim)" }}
               title={p.unresolvedSlots.join("\n")}
             >
-              Export works now. To save this page, first save {p.unresolvedSlots.length === 1 ? "1 plot" : `${p.unresolvedSlots.length} plots`}{" "}
+              Export works now; to save this page, first save {p.unresolvedSlots.length === 1 ? "1 plot" : `${p.unresolvedSlots.length} plots`}{" "}
               as editable figures (its title-bar Save button; hover for which).
             </div>
           ) : (
             !p.everSaved && (
               <div role="note" className="qzk-helptext qzk-msg" style={{ color: "var(--text-dim)" }}>
-                Not yet saved as a page. The draft is kept in the project file while this window is open; closing the window asks first, then discards it.
+                Not yet saved as a page; the draft stays in the project file while this window is open, and closing asks before discarding it.
               </div>
             )
           )}
@@ -288,8 +288,7 @@ export default function FigurePageView() {
         {/* Panel sources */}
         <div style={{ width: 190, display: "flex", flexDirection: "column", gap: 4 }}>
           <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
-            Click sources in order to fill the page. Library &#8250; Panel: side by side only
-            arranges windows on screen; this dialog builds the labelled (a)/(b) export page.
+            Click sources in order to fill the page; this builds the labelled (a)/(b) export page, unlike Library &#8250; Panel: side by side.
           </div>
           <SourceList heading="Plot windows" sources={p.windowSources} onPick={p.assignToNext} />
           <Button onClick={p.addPlotAgain} disabled={!p.canAddPlotAgain} title="A second panel from the same file: copies the selected panel's plot window (its view, not its data) into the next slot">

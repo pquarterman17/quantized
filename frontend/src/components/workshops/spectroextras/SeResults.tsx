@@ -20,7 +20,7 @@ function Summary({ r }: { r: SeResult }) {
   }
   if (r.tab === "corr2d") {
     const d = r.data.info;
-    return <div className="qzk-ds-meta">{d.spectra} spectra, {d.points} × {d.points} maps (synchronous and asynchronous). "Add as worksheet" writes both as map datasets: plot them with the map plot. In Φ·Ψ terms, same sign means the change at X1 comes before X2 (Noda's rule).</div>;
+    return <div className="qzk-ds-meta">{d.spectra} spectra, {d.points} × {d.points} maps (synchronous and asynchronous); "Add as worksheet" writes both as map datasets.</div>;
   }
   return (
     <table className="qzk-rsm-table" style={{ width: "100%", fontSize: 11 }}>

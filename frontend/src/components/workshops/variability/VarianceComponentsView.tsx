@@ -13,7 +13,7 @@ import type { NestedAnovaResponse, VarianceComponentsResponse, VariabilitySummar
 export function VariabilitySummaryLine({ anova, summary }: { anova: NestedAnovaResponse; summary: VariabilitySummaryResponse }) {
   return (
     <div className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
-      N = {summary.grand_n}, grand mean {fmtNum(summary.grand_mean)}. A tested against {anova.a_tested_against}
+      N = {summary.grand_n}, grand mean {fmtNum(summary.grand_mean)}; A tested against {anova.a_tested_against}
       {!anova.b_within_a_estimable && " (B(A) not estimable — every A level has exactly one B-subgroup)"}
       {anova.balanced ? " — balanced design" : " — unbalanced design"}
     </div>

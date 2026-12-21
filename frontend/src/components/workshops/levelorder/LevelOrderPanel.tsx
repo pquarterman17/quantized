@@ -91,8 +91,8 @@ export default function LevelOrderPanel() {
   return (
     <ToolWindow id="level-order-workshop" title={`Reorder levels — ${ds.data.labels[live]}`} width={380} onClose={closeBoth}>
       <div className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
-        {draft.length} level{draft.length === 1 ? "" : "s"}. Move up/down to set the display order used everywhere this
-        column is grouped, faceted, or axis-labeled — the underlying codes never change.{isCategoricalChannel(ds.data, live) ? " Double-click a name to rename it." : ""}
+        {draft.length} level{draft.length === 1 ? "" : "s"}: move up or down to set the display order used for
+        grouping, facets and axis labels; the codes never change.{isCategoricalChannel(ds.data, live) ? " Double-click a name to rename it." : ""}
       </div>
 
       <div style={{ maxHeight: 320, overflowY: "auto", marginTop: 8 }}>

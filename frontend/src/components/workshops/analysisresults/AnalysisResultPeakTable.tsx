@@ -53,7 +53,7 @@ export default function AnalysisResultPeakTable({ table, onExport }: {
         </tr>)}</tbody>
       </table>
     </div>
-    {table.peaks.length > rows.length && <p className="qz-analysis-caption">Showing the first {rows.length} peaks. Export CSV includes every row.</p>}
+    {table.peaks.length > rows.length && <p className="qz-analysis-caption">Showing the first {rows.length} peaks; Export CSV includes every row.</p>}
   </div>;
 }
 

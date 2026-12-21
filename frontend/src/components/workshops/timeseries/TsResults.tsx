@@ -45,7 +45,7 @@ export function Summary({ r }: { r: TsResult }) {
       <>
         <TestTable tests={tests} />
         <div className="qzk-ds-meta" style={{ marginTop: 6 }}>{r.data.verdict}</div>
-        <div className="qzk-ds-meta" style={meta}>ADF: null is a unit root. KPSS: null is stationarity. A p beyond the printed table range is shown as a bound.</div>
+        <div className="qzk-ds-meta" style={meta}>ADF null: unit root; KPSS null: stationarity; a p beyond the printed table range is shown as a bound.</div>
       </>
     );
   }
@@ -62,8 +62,7 @@ export function Summary({ r }: { r: TsResult }) {
     const d = r.data;
     return (
       <div className="qzk-ds-meta">
-        Period {d.period}, {d.model}. Seasonal strength {fmt(d.seasonal_strength, 3)} (share of the detrended variation the cycle explains).
-        The first and last {Math.floor(d.period / 2)} trend values are undefined (centered average), not extrapolated.
+        Period {d.period}, {d.model}; seasonal strength {fmt(d.seasonal_strength, 3)}; the first and last {Math.floor(d.period / 2)} trend values are undefined (centered average).
       </div>
     );
   }

@@ -18,8 +18,8 @@ export default function MetadataPreview({ preview }: { preview: ImportPreviewRes
       <h3 id="import-metadata-heading" style={{ marginBottom: 5 }}>Detected metadata</h3>
       {duplicates.length > 0 && (
         <div role="alert" className="qzk-ds-meta qzk-msg" style={{ color: "var(--warn)" }}>
-          Repeated metadata {duplicates.length === 1 ? "key" : "keys"}: {duplicates.map((p) => p.key).join(", ")}.
-          The last value in the file will be used.
+          Repeated metadata {duplicates.length === 1 ? "key" : "keys"}: {duplicates.map((p) => p.key).join(", ")};
+          the last value in the file is used.
         </div>
       )}
       {fields.length > 0 && (

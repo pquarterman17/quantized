@@ -308,8 +308,8 @@ export default function AnalysisResultPanel() {
               <div><dt>Created</dt><dd>{formatDate(result.createdAt)}</dd></div>
             </dl>}
             {isPeak
-              ? <p className="qz-analysis-caption">Values are read live from the source worksheet’s fitted peak table. Editing or re-fitting updates this result; deleting this Library item keeps the scientific table.</p>
-              : !isSnapshot && !isFit && !isRefl && !sourceMissing && <p className="qz-analysis-caption">{output && !output.derivedFrom ? `This result records its source; a change to the source marks it Out of date. ${NOT_RECOMPUTABLE}` : "This result stays linked to its source. Recalculate updates this output; Rerun as new preserves it and creates another result."}</p>}
+              ? <p className="qz-analysis-caption">Values are read live from the worksheet’s peak table; deleting this Library item keeps the table.</p>
+              : !isSnapshot && !isFit && !isRefl && !sourceMissing && <p className="qz-analysis-caption">{output && !output.derivedFrom ? `This result records its source; a change to the source marks it Out of date. ${NOT_RECOMPUTABLE}` : "Linked to its source; Recalculate updates this output, Rerun as new keeps it and adds another result."}</p>}
           </>}
           {view === "book" && snapshotState && <ResultBook key={result.id} result={result} source={source} state={snapshotState}
             busy={busy} setBusy={setBusy} recipeReady={!!reopenTool}

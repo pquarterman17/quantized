@@ -24,7 +24,7 @@ export default function MapStackFitPanel() {
   return (
     <ToolWindow id="map-stack-fit" title="Map stack fit" width={380} onClose={() => hide("map-stack-fit")}>
       {m.maps.length < 3 ? (
-        <div className="qzk-helptext">A stack needs at least 3 maps on the same grid (a series at different temperatures, times or fields). Load them, then open this tool again.</div>
+        <div className="qzk-helptext">A stack needs at least 3 maps on the same grid; load them, then open this tool again.</div>
       ) : (
         <>
           <LayerRows m={m} />
@@ -42,7 +42,7 @@ export default function MapStackFitPanel() {
             <>
               <label className="qzk-field-lbl" style={gap}>Equation in x</label>
               <NumberField aria-label="Equation" numeric={false} width={300} placeholder="e.g. a*exp(-x/tau)+c" value={m.form.equation} onChange={(v) => m.setForm({ equation: v })} />
-              <div className="qzk-helptext" style={{ marginTop: 4, color: "var(--text-faint)" }}>x is the variable of each map; every other name is a fitted parameter. Parsed safely, never executed.</div>
+              <div className="qzk-helptext" style={{ marginTop: 4, color: "var(--text-faint)" }}>x is the variable of each map; every other name is a fitted parameter.</div>
               {m.equationError && <div className="qzk-ds-meta" role="alert" style={{ ...gap, color: "var(--danger)" }}>{m.equationError}</div>}
             </>
           )}

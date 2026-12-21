@@ -71,7 +71,7 @@ export default function WaterfallView() {
     <ToolWindow id="waterfall" title="Waterfall data export" y={80} width={460} dockable onClose={() => close(false)}>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div className="qzk-helptext">
-          Export the stacked data (CSV or 3-D). To draw a waterfall on the plot, use Plot, Layout, Waterfall.
+          Export the stacked data (CSV or 3-D); to draw a waterfall on the plot, use Plot, Layout, Waterfall.
         </div>
 
         {/* Included datasets */}

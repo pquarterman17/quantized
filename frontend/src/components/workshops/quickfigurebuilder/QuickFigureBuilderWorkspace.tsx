@@ -152,7 +152,7 @@ function BuilderForDataset({ dataset, seed, close }: { dataset: Dataset; seed: Q
         <div>
           <div className="qzk-quick-builder-eyebrow">Quick Figure Builder</div>
           <h1 id="quick-builder-title">Configure {dataset.name}</h1>
-          <p>Choose how this worksheet becomes an editable figure. The source data stays unchanged.</p>
+          <p>Choose how this worksheet becomes an editable figure; the source data stays unchanged.</p>
           {windowsMode && <p role="status">Your windows are kept as they were; Cancel brings them back.</p>}
         </div>
         <button type="button" className="qz-btn" onClick={close}>Cancel</button>
@@ -264,7 +264,7 @@ export default function QuickFigureBuilderWorkspace() {
           <div><div className="qzk-quick-builder-eyebrow">Quick Figure Builder</div><h1 id="quick-builder-title">Worksheet unavailable</h1></div>
           <button type="button" className="qz-btn" onClick={close}>Close</button>
         </header>
-        <p className="qzk-quick-builder-notice">The source worksheet was removed. Nothing was changed.</p>
+        <p className="qzk-quick-builder-notice">The source worksheet was removed; nothing was changed.</p>
       </section>
     );
   }

@@ -143,7 +143,7 @@ function SurfaceFitPanelBody() {
               </div>
               {r.exit_flag === 0 && (
                 <div className="qzk-ds-meta" role="status" style={{ marginTop: 6, color: "var(--warn)" }}>
-                  The optimiser stopped at its iteration limit, so the fit may not have converged. Try other start values.
+                  The optimiser stopped at its iteration limit, so the fit may not have converged; try other start values.
                 </div>
               )}
               {r.dof <= 0 && (

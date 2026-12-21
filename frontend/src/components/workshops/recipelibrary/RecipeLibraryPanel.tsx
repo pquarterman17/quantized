@@ -261,7 +261,7 @@ export default function RecipeLibraryPanel() {
         // while the panel is open, and role="status" on a never-changing node
         // announces nothing anyway.
         <div className="qz-recipe-library-warning">
-          Some recipe sources could not be read completely. Available recipes are shown; cleanup is paused.
+          Some recipe sources could not be read completely; available recipes are shown and cleanup is paused.
         </div>
       )}
 

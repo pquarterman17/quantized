@@ -101,7 +101,7 @@ export default function RelinkPanel() {
       <div className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
         {candidateCount === 0
           ? "no datasets in this project have a recorded source path"
-          : `${candidateCount} dataset${candidateCount === 1 ? "" : "s"} carry a source. Point one file's ` +
+          : `${candidateCount} dataset${candidateCount === 1 ? "" : "s"} carry a source; point one file's ` +
             `old folder at its new location — for a single moved file, use its own containing folder as the old root.`}
       </div>
       <div className="qzk-helptext" style={{ marginTop: 4 }}>
@@ -175,8 +175,7 @@ export default function RelinkPanel() {
 
       {bridgeAvailable && preview.length > 0 && !newRootConsented && (
         <div className="qzk-helptext" style={{ marginTop: 8, color: "var(--accent)" }}>
-          New folder was typed, not chosen with Browse… — matches above are unverified (size/date only,
-          no content check). Use Browse… and Preview again to verify content.
+          Typed folder: matches are unverified (size/date only); use Browse… and Preview again to verify content.
         </div>
       )}
 
@@ -222,23 +221,22 @@ export default function RelinkPanel() {
       {collisionCount > 0 && (
         <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--danger, var(--warn))" }}>
           {collisionCount} source{collisionCount === 1 ? "" : "s"} would relink onto a file another dataset
-          also claims — excluded from Relink until you choose which dataset keeps each file; the others
-          stay as recorded.
+          also claims; excluded from Relink until you pick which dataset keeps each file.
         </div>
       )}
 
       {changedCount > 0 && (
         <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--warn, var(--text-faint))" }}>
-          {changedCount} source{changedCount === 1 ? "" : "s"} changed content since import — excluded
-          from Relink. Import as a new version instead; the original is left untouched.
+          {changedCount} source{changedCount === 1 ? "" : "s"} changed since import — excluded
+          from Relink; import as a new version instead (the original stays untouched).
         </div>
       )}
 
       {unverifiedCount > 0 && (
         <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--accent)" }}>
           {unverifiedCount} source{unverifiedCount === 1 ? "" : "s"} could not be checksum-verified this
-          session — excluded from Relink. Use "Use anyway" on a row to include it, or reopen with
-          content-read consent granted.
+          session — excluded from Relink; use "Use anyway" on a row, or grant
+          content-read consent.
         </div>
       )}
     </ToolWindow>
