@@ -15,14 +15,7 @@ export default function MagIsothermPane({ s }: { s: MagIsothermState }) {
         options={[{ value: "entropy", label: "ΔS_M(T)" }, { value: "arrott", label: "Arrott plot" }]}
         value={s.view} onChange={s.setView} />
       <div className="qzk-helptext" style={{ color: "var(--text-faint)", margin: "10px 0" }}>
-        Each worksheet selected in the Library (active one first) is one M(H) isotherm of the response
-        {s.channel ? ` "${s.channel}"` : ""}, read on its own declared field axis and converted to one unit. Use one
-        monotonic branch from zero field. {entropy
-          ? "ΔS_M(T) is the Maxwell relation between adjacent isotherms (trapezoid integral from 0 to the chosen maximum field); the relative cooling power uses the half-maximum width and carries no ±."
-          : "Isotherms are fitted as M^(1/β) against (H/M)^(1/γ) over the field window (mean-field β = 0.5, γ = 1 by default; exponents are inputs, never fitted); Tc is where the intercept changes sign."}{" "}
-        A ± appears only when every worksheet has one committed symmetric M uncertainty column: it is a
-        first-order (linear) propagation of the per-point uncertainty, points independent, field and temperature
-        exact. Otherwise no ± is shown. Settings are provisional, owner to confirm.
+        Each selected worksheet is one M(H) isotherm{s.channel ? ` of "${s.channel}"` : ""}.
       </div>
       <div className="qzk-field-lbl">Temperature of each isotherm (K)</div>
       <div style={grid}>

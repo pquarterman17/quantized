@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { StatusChips } from "../../primitives/StatusChips";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { williamsonHall } from "../../../lib/api/reductions";
 import {
@@ -151,7 +152,11 @@ export default function WilliamsonHallBatchSection({ fallbackWavelengthA, kFacto
       <span>{expanded ? "▾" : "▸"}</span>
     </button>
     {expanded && <div className="qzk-analysis-input-review-body">
-      <p className="qzk-ds-meta">Each worksheet uses its published included peaks and recorded wavelength. K = {kFactor}; instrument broadening = {instrumentalBroadeningDeg}°.{instrumentalBroadeningDeg > 0 ? ` ${INSTRUMENT_IN_QUADRATURE}` : ""}{twoThetaWindow ? ` Only peaks with 2θ in ${williamsonHallWindowText(twoThetaWindow)} are fitted; a worksheet left with fewer than 2 is refused.` : ""}</p>
+      <StatusChips label="Batch settings" chips={[
+        { label: `K = ${kFactor}` },
+        { label: `Instrument broadening ${instrumentalBroadeningDeg}°`, title: instrumentalBroadeningDeg > 0 ? INSTRUMENT_IN_QUADRATURE : undefined },
+        twoThetaWindow && { label: `2θ ${williamsonHallWindowText(twoThetaWindow)}`, title: "Only peaks in this window are fitted." },
+      ]} />
       {windowProblem && <p className="qzk-analysis-input-issue" role="alert">{windowProblem}</p>}
       {selected.length < 2 ? <p className="qzk-helptext">Select at least two worksheets in the Library to compare them.</p> : <table className="qzk-analysis-batch-table">
         <thead><tr><th>Worksheet</th><th>Status</th><th>Preflight / warning</th></tr></thead>

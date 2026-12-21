@@ -110,7 +110,7 @@ export default function HysteresisBatchSection() {
     />
     <section className="qzk-analysis-input-review" aria-label="Comparison trend axis">
       <div className="qzk-analysis-input-review-body qzk-analysis-trend-axis">
-        <p className="qzk-ds-meta"><strong>Trend figures</strong> · Optional. Choose an explicit sweep variable; worksheet names are never interpreted as values.</p>
+        <p className="qzk-ds-meta"><strong>Trend figures</strong> · Optional: choose a sweep variable.</p>
         <div className="qzk-analysis-input-fields">
           <label>Series source
             <select className="qz-select" aria-label="Trend axis source" value={axisSource} onChange={(event) => axis.choose(event.target.value)}>

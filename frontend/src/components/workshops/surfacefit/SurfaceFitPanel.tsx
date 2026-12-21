@@ -37,8 +37,7 @@ function SurfaceFitPanelBody() {
       <ReopenBanner tool="surface-fit" />
       {!f.hasData ? (
         <div className="qzk-helptext">
-          Select a dataset with at least three columns: the X axis plus two channels, such as a map or a long-form
-          X, Y, Z table.
+          Select a dataset with at least three columns: X plus two channels.
         </div>
       ) : (
         <>

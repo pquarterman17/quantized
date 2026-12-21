@@ -145,8 +145,7 @@ export default function NormalizationPane({ n }: { n: MagNormalizationState }) {
       {n.warning && <div className="qzk-ds-meta qz-mag-warn">{n.warning}</div>}
       {n.error && <div className="qzk-ds-meta qz-mag-error">{n.error}</div>}
       <div className="qzk-helptext qz-mag-muted">
-        Apply never edits the imported data: it writes a new dataset whose provenance records every input with its
-        entered unit and canonical value, the basis, the output unit and the formula.
+        Apply writes a new dataset; the imported data are never edited.
       </div>
     </div>
   );

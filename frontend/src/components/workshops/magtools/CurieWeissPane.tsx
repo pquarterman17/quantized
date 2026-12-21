@@ -27,8 +27,7 @@ export default function CurieWeissPane() {
       <ReopenBanner tool="curie-weiss" />
       {c.seedProblem && <div className="qzk-helptext" role="alert" style={{ color: "var(--warn)" }}>{c.seedProblem}</div>}
       <div className="qzk-helptext" style={{ color: "var(--text-faint)", marginBottom: 10 }}>
-        Fits 1/χ against temperature and creates an editable inverse-susceptibility worksheet.
-        Effective moment requires molar χ in cm³/mol.
+        Fits 1/χ against temperature into an editable inverse-susceptibility worksheet; the effective moment needs molar χ in cm³/mol.
       </div>
       <label className="qzk-field-lbl" htmlFor="cw-basis">Selected Y: {responseLabel} {responseUnit && `(${responseUnit})`}</label>
       <Select
@@ -76,7 +75,7 @@ export default function CurieWeissPane() {
           onChange={(value) => c.setFitMax(Number(value))} />
       </div>
       <div className="qzk-helptext" style={{ marginTop: 6, color: "var(--text-faint)" }}>
-        Defaults to the upper 40% of the temperature span (at least three rows); adjust this to the visibly linear paramagnetic region.
+        Default: the upper 40 % of the temperature span.
       </div>
 
       <label className="qzk-field-lbl" style={{ display: "block", marginTop: 10 }}>
@@ -89,7 +88,7 @@ export default function CurieWeissPane() {
         </Button>
       </div>
       {c.problem && !c.onOutput && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{c.problem}</div>}
-      {c.onOutput && <div className="qzk-ds-meta" data-cw-output-note="" style={{ marginTop: 8, color: "var(--text-faint)" }}>This is the fit's output worksheet. Select the source worksheet to fit again.</div>}
+      {c.onOutput && <div className="qzk-ds-meta" data-cw-output-note="" style={{ marginTop: 8, color: "var(--text-faint)" }}>This is the fit's output; select the source worksheet to fit again.</div>}
       {c.stale && <OutOfDateNote block>the data or fit settings changed since this fit. Create the fit again.</OutOfDateNote>}
       {c.warning && <div className="qzk-ds-meta" role="status" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{c.warning}</div>}
       {c.theta != null && <div className="qzk-ds-meta" style={{ marginTop: 10, color: "var(--text-faint)" }}>

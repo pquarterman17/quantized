@@ -69,9 +69,6 @@ function Results({ r }: { r: SimsRegionState }) {
       </div>
       <div className="qzk-ds-meta" style={{ ...faint, marginTop: 4 }}>
         {res.rows_in_region} rows in {res.x_name} {fmtNum(res.region[0])} … {fmtNum(res.region[1])}{du} (inclusive).
-        Integral: trapezoid over the samples inside the region, not extrapolated to its edges; an areal dose only when
-        the values are a volume concentration and x is a depth. Mean: point average. Junction: first falling threshold
-        crossing at or beyond the species' own peak depth (metallurgical-junction convention), interpolated between samples.
       </div>
       <TransformWarningList warnings={res.warnings as TransformWarning[]} />
       </WorkbenchPreviewFrame>

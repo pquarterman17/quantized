@@ -118,7 +118,7 @@ export default function FitDiagnosticsSection({ result, fitData }: Props) {
         <div style={{ marginTop: 6 }}>
           <DataTable columns={["diagnostic", "value"]} rows={rowsFor(diag, result)} />
           <div className="qzk-helptext" style={{ marginTop: 4, color: "var(--text-faint)" }}>
-            AIC = 2k − 2 ln L (Gaussian likelihood on the fit&apos;s weighted χ²), the same value the fit reports.
+            AIC = 2k − 2 ln L, as the fit reports it.
           </div>
         </div>
       )}

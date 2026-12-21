@@ -861,3 +861,11 @@ label.qz-k {
 .qz-dialog-body::-webkit-scrollbar-thumb { background: var(--text-faint); border-radius: 5px; border: 2px solid var(--surface-1); }
 .qz-dialog-body[data-overflow] { padding-bottom: 14px; }
 .qz-dialog-body[data-overflow]:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+
+/* A row of passive status facts in an analysis window (primitives/StatusChips). */
+.qz-status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 6px 0;
+}

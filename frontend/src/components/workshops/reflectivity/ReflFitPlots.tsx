@@ -9,6 +9,7 @@ import { useId, useMemo } from "react";
 import type uPlot from "uplot";
 
 import type { RefLine } from "../../../lib/types";
+import { StatusChips } from "../../primitives/StatusChips";
 import FitPlot from "../SmallUPlot";
 import type { CurvesLike } from "./reflFitCurves";
 import type { Weighting } from "./reflFitData";
@@ -31,9 +32,7 @@ export default function ReflFitPlots({ curves, weighting }: { curves: CurvesLike
       {panels.residual ? (
         <>
           <FitPlot payload={panels.residual} label="residuals" height={120} refLines={ZERO} link={link} compact />
-          <div className="qzk-ds-meta" style={NOTE}>
-            Residual = {RESIDUAL_MEANING[weighting]}; zooming Q in either panel zooms both.
-          </div>
+          <StatusChips label="Residual definition" chips={[{ label: `Residual: ${RESIDUAL_MEANING[weighting]}` }]} />
         </>
       ) : (
         panels.residualNote && (

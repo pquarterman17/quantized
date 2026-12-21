@@ -95,11 +95,11 @@ export default function PawleySection() {
         Refine unit cell
       </label>
       <div className="qzk-helptext" style={hint}>
-        Local refinement: start close to the true cell. Angles are held fixed.
+        Local refinement: start close to the true cell; angles are held fixed.
       </div>
       {ka && (
         <div className="qzk-helptext" style={hint}>
-          Only the Kα1 line ({ka.ka1_a.toFixed(4)} Å) is used. This file also has a Kα2 line, which the fit does not model.
+          Only the Kα1 line ({ka.ka1_a.toFixed(4)} Å) is used; the file's Kα2 line is not modelled.
         </div>
       )}
 

@@ -93,8 +93,7 @@ export default function HysteresisLoops({ active, loops, background, onBackgroun
     <section aria-label="Loops in this worksheet" data-testid="hysteresis-loops">
       <p className="qzk-ds-meta" role="status">
         <strong>{loops.loops.length} loops</strong> in this worksheet, each analysed on its own rows
-        {loops.notes.length > 0 ? ` (${loops.notes.join(" ")})` : ""}. A single Hc / Mr / Ms for the whole file would pair
-        branches of different loops, so none is shown.
+        {loops.notes.length > 0 ? ` (${loops.notes.join(" ")})` : ""}; no single Hc / Mr / Ms is shown.
       </p>
       <label className="qzk-ds-meta">
         <input type="checkbox" checked={background} onChange={(event) => { setSaved(false); onBackground(event.target.checked); }} />

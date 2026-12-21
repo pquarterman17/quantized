@@ -7,11 +7,7 @@ export default function MagComparePane() {
   return (
     <div style={{ marginTop: 12 }}>
       <div className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
-        Overlays the worksheets selected in the Library as one worksheet of X, Y pairs,
-        matching each by the response name{c.channel ? ` "${c.channel}"` : ""} against its own
-        X axis (a declared field or temperature, the same kind in every worksheet). Every
-        series is converted to the units of the active worksheet; nothing is resampled, so a
-        loop keeps its order. Only committed Y uncertainty is carried.
+        Overlays the selected worksheets as one worksheet of X, Y pairs{c.channel ? ` for "${c.channel}"` : ""}.
       </div>
       <div style={{ marginTop: 12 }}>
         <Button variant="primary" size="sm" disabled={c.busy || c.problem !== null} onClick={() => void c.compare()}>
