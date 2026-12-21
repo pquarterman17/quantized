@@ -44,4 +44,16 @@ describe("trapz", () => {
   it("returns 0 when the range misses the data", () => {
     expect(trapz([0, 1, 2], [5, 5, 5], 10, 20)).toBe(0);
   });
+
+  it("an excluded or filtered-out row (undefined) is bridged like the drawn line, as the ROI gadget reads it", () => {
+    // y = x on 0..10 with row 5 excluded: the line is drawn across it, so the area stays 50 (it was 40 when the two
+    // segments next to the excluded row were dropped, while the ROI Integrate gadget, which drops the row, gave 50).
+    const x = Array.from({ length: 11 }, (_, i) => i);
+    const y: (number | undefined)[] = x.map((v) => v);
+    y[5] = undefined;
+    expect(trapz(x, y, 0, 10)).toBeCloseTo(50, 12);
+    const gap: (number | null)[] = x.map((v) => v);
+    gap[5] = null; // a null is a real gap: the two segments beside it still drop
+    expect(trapz(x, gap, 0, 10)).toBeCloseTo(40, 12);
+  });
 });

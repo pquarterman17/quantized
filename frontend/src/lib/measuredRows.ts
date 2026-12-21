@@ -97,3 +97,31 @@ export function sparseChannels(data: DataStruct | null | undefined): number[] {
   }
   return out.sort((a, b) => a - b);
 }
+
+/** The rows that are points of every curve in `channels` read together (null in `channels` = the X/time column), for an analysis:
+ *  a SIMS element with its own depths contributes its measured rows, any other column every row. `mask` null = every row counts.
+ *  The general tools (Curve Fit, the Analysis Center, the ROI gadgets) read a curve through this, the rule the SIMS window measures
+ *  by (`sims_depths.measured_values`), so a filled row is never a point of a fit or a sum. Fails closed: two elements measured at
+ *  different depths share no measured row, so reading them together is refused with the reason, never paired with filler. */
+export function curvePointRows(
+  data: DataStruct | null | undefined,
+  channels: readonly (number | null)[],
+): { mask: Uint8Array | null; refusal: string | null } {
+  const masks = measuredRows(data);
+  if (!masks) return { mask: null, refusal: null };
+  let mask: Uint8Array | null = null;
+  let first = -1;
+  for (const c of new Set(channels)) {
+    const own = c === null ? undefined : masks.get(c);
+    if (!own) continue;
+    if (mask && own.some((v, r) => v !== mask![r])) {
+      const name = (k: number) => data!.labels[k] || `Column ${k + 1}`;
+      return { mask: null, refusal: `${name(first)} and ${name(c!)} were measured at different depths, so no row holds a measured point of both: analyse them one at a time` };
+    }
+    if (!mask) {
+      mask = own;
+      first = c!;
+    }
+  }
+  return { mask, refusal: null };
+}
