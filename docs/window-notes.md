@@ -28,6 +28,10 @@ The second stack covers the share mix.fraction of the beam footprint and the fir
 
 Pick the data and the layer model, press Run fit, and read the curves, the SLD profile and the results side by side.
 
+### Plots
+
+Each data set sits one decade below the last; residuals are fit minus data over dR, one zero line per set, spaced by the offset on the chip.
+
 ### Layer model
 
 Rows run from the incident medium to the substrate; a value that differs per sample gets its own column.

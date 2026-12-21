@@ -3,7 +3,7 @@
 // as S1"); typing creates the override and clearing the box removes it.
 
 import BufferedNumberField from "../../primitives/BufferedNumberField";
-import { fromShown, toShown } from "./modelPaneView";
+import { displayValue, fromShown, PARAM_CELL_WIDTH, toShown } from "./modelPaneView";
 import type { LayerField, WsParam } from "./reflWsTypes";
 
 export default function ParamCell({
@@ -35,9 +35,10 @@ export default function ParamCell({
     <span className="qzk-ws-cell">
       <BufferedNumberField
         aria-label={label}
-        value={param ? toShown(field, param.value) : undefined}
-        placeholder={same ? String(toShown(field, same.value)) : undefined}
-        width={46}
+        value={param ? displayValue(field, param.value) : undefined}
+        placeholder={same ? String(displayValue(field, same.value)) : undefined}
+        title={param ? `${toShown(field, param.value)}` : undefined}
+        width={PARAM_CELL_WIDTH}
         onValue={(v) => (v === undefined ? onClear?.() : onValue(fromShown(field, v)))}
         required={onClear === undefined}
       />

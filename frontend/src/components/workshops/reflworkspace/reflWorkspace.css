@@ -25,11 +25,15 @@
 .qzk-wsw-grid > .qzk-wsw-plots { overflow: hidden; }
 
 @container (max-width: 1280px) {
-  .qzk-wsw-grid { grid-template-columns: minmax(340px, 1fr) minmax(320px, 1.3fr); grid-template-rows: 560px 380px auto; flex: none; }
-  .qzk-wsw-grid > .qzk-wsw-left { grid-row: 1 / span 3; }
-  .qzk-wsw-grid > .qzk-wsw-plots { grid-column: 2; grid-row: 1; }
-  .qzk-wsw-grid > .qzk-wsw-sld { grid-column: 2; grid-row: 2; }
-  .qzk-wsw-grid > .qzk-wsw-results { grid-column: 2; grid-row: 3; overflow: visible; }
+  /* `contain: size` on the plot panes: they take the height of their row but never make it (a plot sized from its pane would grow the row it sits in). */
+  /* Two columns in pairs, so neither leaves dead space: data+model beside the plots, results beside the SLD profile.
+     The workspace scrolls as a whole; a row is as tall as the taller of its two panes. */
+  .qzk-wsw-grid { grid-template-columns: minmax(360px, 1.9fr) minmax(300px, 1fr); grid-template-rows: auto auto; flex: none; }
+  .qzk-wsw-grid > div, .qzk-wsw-grid > section { overflow: visible; }
+  .qzk-wsw-grid > .qzk-wsw-left { grid-column: 1; grid-row: 1; }
+  .qzk-wsw-grid > .qzk-wsw-plots { grid-column: 2; grid-row: 1; min-height: 560px; overflow: hidden; contain: size; }
+  .qzk-wsw-grid > .qzk-wsw-results { grid-column: 1; grid-row: 2; }
+  .qzk-wsw-grid > .qzk-wsw-sld { grid-column: 2; grid-row: 2; min-height: 380px; contain: size; }
 }
 @container (max-width: 760px) {
   .qzk-wsw-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }

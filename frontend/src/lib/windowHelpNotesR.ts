@@ -13,6 +13,13 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
     detail: "Pick the data and the layer model, press Run fit, and read the curves, the SLD profile and the results side by side.",
   },
   {
+    id: "refl-plots",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Plots",
+    detail: "Each data set sits one decade below the last; residuals are fit minus data over dR, one zero line per set, spaced by the offset on the chip.",
+  },
+  {
     id: "refl-model",
     window: "reflectivity",
     windowTitle: "Reflectivity",
