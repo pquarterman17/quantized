@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildChannel, defaultChannels, DEFAULT_SETTINGS } from "./reflFitData";
-import { declaredSpin, spinRefusal } from "./reflSpinGuard";
+import { declaredSpin, spinFlipCurves, spinRefusal } from "./reflSpinGuard";
 import type { DataStruct, Dataset } from "../../../lib/types";
 
 const data = (labels: string[], metadata: Record<string, unknown>): DataStruct =>
@@ -44,5 +44,17 @@ describe("a refl1d cross-section file binds its own spin", () => {
     expect(spinRefusal({ polarization: "--" }, "R", "+", "f")).toMatch(/spin -/);
     expect(spinRefusal({ polarization: "--" }, "R", "-", "f")).toBeNull();
     expect(spinRefusal({}, "Intensity", "none", "f")).toBeNull();
+  });
+});
+
+describe("spinFlipCurves names what is left out", () => {
+  it("a four cross-section file, the SF-only pnr and a datB; not dR, T or theory", () => {
+    const four = ["counts per incident count ++", "uncertainty ++", "counts per incident count +-", "uncertainty +-",
+      "counts per incident count -+", "uncertainty -+", "counts per incident count --", "resolution"];
+    expect(spinFlipCurves({ polarization: ["++", "+-", "-+", "--"] }, four))
+      .toEqual(["counts per incident count +-", "counts per incident count -+"]);
+    expect(spinFlipCurves({}, ["dQ", "R+-", "dR+-", "R-+", "dR-+", "T+-", "T-+"])).toEqual(["R+-", "R-+"]);
+    expect(spinFlipCurves({ polarization: "spin flip" }, ["dQ", "R", "dR", "theory", "fresnel"])).toEqual(["R"]);
+    expect(spinFlipCurves({}, ["dQ", "R++", "dR++", "R--", "dR--", "SA"])).toEqual([]);
   });
 });
