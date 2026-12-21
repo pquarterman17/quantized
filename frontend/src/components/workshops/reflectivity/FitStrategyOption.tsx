@@ -20,7 +20,7 @@ export default function FitStrategyOption({ value, onValue, disabled }: { value:
         checked={value === "fringes"}
         disabled={disabled}
         onChange={(c) => onValue(c ? "fringes" : "none")}
-        title="Reads the stack thickness from the fringes in your data, starts the largest free thickness there and one or two fringe periods either side, and keeps the best fit. Your own start is always tried too."
+        title="Starts the largest free thickness at the thickness the fringes give and up to four fringe periods either side, keeps your own start too, and reports the best fit."
       >
         Start the thickness from the fringes
       </Checkbox>
@@ -28,7 +28,7 @@ export default function FitStrategyOption({ value, onValue, disabled }: { value:
         checked={value === "global"}
         disabled={disabled}
         onChange={(c) => onValue(c ? "global" : "none")}
-        title="Differential evolution over the whole range of every free parameter, then a normal fit. The same answer every run. Takes up to 90 seconds."
+        title="Differential evolution over the whole range of every free parameter, then a normal fit, with the same answer every run and up to 90 seconds of work."
       >
         Global search (slower, up to 90 s)
       </Checkbox>
