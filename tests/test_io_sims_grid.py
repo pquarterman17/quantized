@@ -52,7 +52,8 @@ def test_every_measured_point_survives_and_the_dose_is_exact(tmp_path: Path) -> 
         assert (xs[0], xs[-1]) == (x[0], x[-1])  # blank outside its own range
         assert np.trapezoid(ys, xs) == pytest.approx(np.trapezoid(y, x), rel=1e-12)
     assert len(ds.metadata["notes"]) == 1
-    assert "(10)" in ds.metadata["notes"][0] and "interpolated" in ds.metadata["notes"][0]
+    note = ds.metadata["notes"][0]  # says what is drawn and measured
+    assert "(10)" in note and "own points only" in note
 
 
 def test_same_depths_need_no_interpolation_and_no_note(tmp_path: Path) -> None:

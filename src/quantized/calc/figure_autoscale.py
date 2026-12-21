@@ -418,10 +418,8 @@ def shared_autoscale(
         # A scanned x (not ascending, a blank end row) takes the canvas' full-scan view on a log
         # axis too: 10 % each side as a ratio (`padXDomain` / `fullYExtents`), not `rangeLog`'s
         # decades.
-        if scanned and d_lo < d_hi:
-            set_lim(d_lo / 1.1, d_hi * 1.1)
-        else:
-            set_lim(*log_auto_range(d_lo, d_hi))
+        lim = (d_lo / 1.1, d_hi * 1.1) if scanned and d_lo < d_hi else log_auto_range(d_lo, d_hi)
+        set_lim(*pad_for_bubbles(axes, ax, axis, *lim, log=True))  # size-by bubbles and markers fit
         _remember(ax, axis, get_lim())
     elif scale == "linear":
         both = np.concatenate([pts, ends])
@@ -438,6 +436,6 @@ def shared_autoscale(
         else:
             new_lo, new_hi = range_num(d_lo, d_hi)
         if new_hi > new_lo:
-            new_lo, new_hi = pad_for_bubbles(axes, ax, axis, new_lo, new_hi)  # size-by bubbles fit
+            new_lo, new_hi = pad_for_bubbles(axes, ax, axis, new_lo, new_hi)  # bubbles, markers fit
             set_lim(*((new_hi, new_lo) if flip else (new_lo, new_hi)))
             _remember(ax, axis, get_lim())

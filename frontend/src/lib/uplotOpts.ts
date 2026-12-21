@@ -34,6 +34,7 @@ import { autoFactorTopPad, autoLogTickValues, autoMultiplierAllowed, autoPlainVa
 export { logMajorTickFilter };
 import { decimalsForIncrement, pow10 } from "./ticks";
 import { zeroOffAxes } from "./barZeroOff";
+import { padMarkerScales } from "./bubblePad";
 import { ERROR_CAP_HALF_PX, emptyLogRange, errorRange, errorReach, fullYExtents, withXBarRows } from "./uplotErrorRange";
 import { marks } from "./marksLoader";
 import { categoryPadRange } from "./categoryXRange";
@@ -847,7 +848,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     // Dragging in the non-gesture tools (pointer/zoom/cursor); pan/measure/
     // region own the pointer-drag, so reference lines stay static there.
     const interactive = tool === "pointer" || tool === "zoom" || tool === "cursor";
-    plugins.push(decorMod.refLinePlugin(refLines, inkDimColor, { onMove: args.onRefLineMove, interactive, font: canvasFont }));
+    plugins.push(decorMod.refLinePlugin(refLines, inkDimColor, { onMove: args.onRefLineMove, interactive, font: canvasFont, paper: axesBg }));
     // The range tools' two edge lines get grip handles and a move bar once the tool-dock chunk is in (they then drag there).
     const handles = interactive ? toolPlugins()?.rangeHandlesFor(refLines, accentColor) : undefined;
     if (handles) plugins.push(handles);
@@ -1098,7 +1099,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const { series: seriesArr, bands } = buildSeriesDefs(payload, args, labels, xAscending, seriesColorsFor(args.bg));
 
   if (t && (tool === "pointer" || tool === "cursor")) plugins.push(t.hoverPlugin(tool, payload.yShift, payload)); // last: the hover tip / the snapped Data cursor guides
-
+  padMarkerScales(scales, { x: !!xLim, y: !!yLim, y2: !!args.y2Lim }, seriesArr); // an autoscaled axis leaves room for the marker radius at each extreme (lib/bubblePad.ts)
   return {
     width,
     height,

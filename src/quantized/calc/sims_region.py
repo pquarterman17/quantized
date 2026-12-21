@@ -6,6 +6,10 @@ exists (``quantized_matlab`` only imports SIMS profiles), so every measure is
 the textbook one, stated in the result's ``method`` block and tested against
 hand-computed values:
 
+- **Measured points only**: when a sheet merged elements that each have their
+  own depths (``io.sims``, record ``sims_own_depths``), every measure below
+  reads each element's own measured points; the rows that exist only because
+  another element was measured there are not points of it.
 - **Region**: ``lo <= x <= hi``, inclusive with the 1e-9 relative tolerance
   every SIMS stage shares (``calc.sims_correct.region_mask``).
 - **Integral** (the dose): the trapezoid rule over the species' FINITE
@@ -55,6 +59,7 @@ from numpy.typing import NDArray
 
 from ..csv_safe import neutralize_formula, safe_comment_line
 from ..datastruct import DataStruct
+from ..sims_depths import measured_values
 from ..x_units import x_unit_of
 from ._warn import warn as _warn
 from .sims_correct import region_mask
@@ -117,14 +122,22 @@ def _species(
     x_unit: str,
     mode: str,
     threshold: float,
+    own: NDArray[np.bool_] | None = None,
 ) -> dict[str, Any]:
     finite = np.isfinite(col) & np.isfinite(x)
     # A blank counts as a GAP only between the trace's first and last finite
     # rows: rows before/after them are outside its measured range (an
     # io.sims union-grid end, or another profile's block in a comparison
     # table), which the integral never spans, so nothing is bridged there.
+    # ``own`` (the rows this species was measured at, when the sheet merged
+    # several depth grids) keeps the merge's filler rows from counting as gaps.
     rows = np.flatnonzero(finite)
-    gaps = int(rows[-1] - rows[0] + 1 - rows.size) if rows.size else 0
+    if rows.size:
+        between = slice(int(rows[0]), int(rows[-1]) + 1)
+        counted = np.ones(finite.size, dtype=bool) if own is None else own
+        gaps = int(np.count_nonzero(counted[between] & ~finite[between]))
+    else:
+        gaps = 0
     xs, ys = x[finite], col[finite]
     order = np.argsort(xs, kind="stable")
     xs, ys = xs[order], ys[order]
@@ -247,12 +260,15 @@ def region_measures(
     if not bool(np.any(mask)):
         raise ValueError(f"no rows lie in the region {a:.6g} .. {b:.6g}")
     values = np.asarray(data.values, dtype=float).reshape(data.n_points, data.n_channels)
+    # Only the depths each species was measured at count: the rows that exist
+    # because another species was measured there are not its points.
+    values, own = measured_values(data.metadata, list(data.labels), x, values)
     x_unit = x_unit_of(data)
     units = list(data.units)
     species = [
         _species(
             _name(c), units[c] if c < len(units) else "", x[mask], values[mask, c],
-            x_unit, threshold_mode, threshold,
+            x_unit, threshold_mode, threshold, own[c][mask] if c in own else None,
         )
         for c in picked
     ]

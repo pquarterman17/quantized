@@ -46,6 +46,7 @@ import { anyCurveOffset } from "../../lib/curveOffsetSet";
 import { topXLeftOut } from "../../lib/topXCurves";
 import { withAxisCategories } from "../../lib/catExtraY";
 import { usePerSeriesX } from "./usePerSeriesX";
+import { bridgeUnmeasured } from "../../lib/measuredRows";
 import type { PlotPayloadParams, PlotPayloadResult } from "./usePlotPayloadTypes";
 export type { PlotPayloadParams, PlotPayloadResult }; // their home moved to ./usePlotPayloadTypes
 
@@ -175,7 +176,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   const composedPayload = useMemo(
     () =>
       payload && rowWindow
-        ? rowWindow(legendUnitOnAxis(composeDisplayPayload(applyLogOffsets(payload, plotted, p.seriesStyles, offsetsApply), {
+        ? rowWindow(legendUnitOnAxis(composeDisplayPayload(applyLogOffsets(bridgeUnmeasured(payload, plotted, grouped || encoded ? null : data), plotted, p.seriesStyles, offsetsApply), {
             id: activeId ?? null,
             waterfall,
             dropped,
@@ -193,7 +194,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     // memo must not recompose on a colour/marker-only edit) -- see its doc.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
-      payload, plotted, offsetsKey, offsetsApply, // P2.3 decade offsets (lib/logOffset.ts)
+      payload, plotted, data, grouped, encoded, offsetsKey, offsetsApply, // P2.3 decade offsets (lib/logOffset.ts)
       scaledFitOverlay,
       scaledPeakOverlay,
       scaledBaselineOverlay,

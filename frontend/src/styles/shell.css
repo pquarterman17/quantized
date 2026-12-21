@@ -1155,6 +1155,9 @@ body {
 :is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend.auto { max-width: max(calc(var(--qz-frame-width, 100%) - 16px), 84px); }
 .qzk-legend.out { top: var(--qz-frame-top, 72px); right: calc(8px + var(--qz-table-room, 0px)); max-height: var(--qz-frame-height, 70%); max-width: min(260px, 40%); } /* the plot keeps 60% of a narrow stage */
 :is(.qzk-stage, .qzk-bg-stage):has(> .qzk-legend.out) { --qz-plot-right: calc(var(--qz-out-w, 200px) + 16px); }
+/* An auto legend that every corner would put on a curve (lib/legendAutoPlace `moveAside`) stands in a column beside the frame, like "out". */
+:is(.qzk-stage, .qzk-bg-stage)[data-lg-out][data-lg-out] > .qzk-legend.auto { top: var(--qz-frame-top, 72px); right: calc(8px + var(--qz-table-room, 0px)); left: auto; bottom: auto; transform: none; max-height: var(--qz-frame-height, 70%); max-width: min(260px, 40%); }
+:is(.qzk-stage, .qzk-bg-stage)[data-lg-out] { --qz-plot-right: calc(var(--qz-out-w, 200px) + 16px); }
 .qzk-legend.out .qzk-legend-content { gap: var(--lg-gap, 1px); }
 .qzk-legend.out .it { font-size: var(--lg-fs, var(--font-size-sm)); }
 .qzk-legend.out .it .qz-icon-btn { display: none; }

@@ -2,6 +2,7 @@
 // the pinned window-management slice.
 import { bookErrorLayer, firstPlotPick, pickKeys } from "../lib/sheetDefaults";
 import { textAxisFallbackChannel } from "../lib/modeling";
+import { sparseChannels } from "../lib/measuredRows";
 import { guardLogX } from "../lib/logXGuard";
 import { isTechniqueChange, techniqueViewDefaults } from "../lib/techniqueDefaults";
 import { applyTechniqueMemory, type TechniqueViewMemoryMap } from "../lib/techniqueViewMemory";
@@ -97,6 +98,8 @@ export function datasetViewDefaults(
     const stick = dataset.data.metadata.is2D === true ? {} : { dropLines: "x" as const, dropDash: "solid" as const };
     dataset.data.labels.forEach((_, i) => (seriesStyles[i] = { marker: true, width: 0, ...stick }));
   }
+  // A curve with few measured points (a SIMS element with its own depths) shows them: a line alone hides where they are.
+  for (const c of sparseChannels(dataset?.data)) seriesStyles[c] = { ...seriesStyles[c], marker: true };
   const out: Partial<PlotView> = {
     // Figures-audit #8: a text first column (Sample,Value,SD) plots as its
     // category labels, not as codes against a 1..N row index.

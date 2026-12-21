@@ -23,7 +23,13 @@ FIX = json.loads(
 
 @pytest.mark.parametrize("case", FIX["cases"], ids=[c["name"] for c in FIX["cases"]])
 def test_shared_cases(case: dict[str, Any]) -> None:
-    got = label_rows([tuple(v) for v in case["lines"]], tuple(FIX["frame"]), FIX["gap"])
+    blocked = case.get("blocked")
+    lines = [tuple(v) for v in case["lines"]]
+
+    def hits(i: int, left: float, row: int) -> bool:
+        return any(r == row and left < x1 and x0 < left + lines[i][1] for x0, x1, r in blocked)
+
+    got = label_rows(lines, tuple(FIX["frame"]), FIX["gap"], hits if blocked else None)
     assert [list(p) for p in got] == case["out"]
 
 

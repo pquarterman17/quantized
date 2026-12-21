@@ -87,7 +87,8 @@ def paired_notes(rows: int, interpolated: bool, dropped: int) -> list[str]:
     if interpolated:
         notes.append(
             f"Each element has its own depths. The sheet has a row for every measured depth "
-            f"({rows:,}); between an element's own points its value is linearly interpolated."
+            f"({rows:,}); each element is drawn and measured through its own points only, "
+            "and the rows between them are not points of it. Elements with few points show markers."
         )
     if dropped:
         notes.append(

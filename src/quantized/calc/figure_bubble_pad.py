@@ -1,16 +1,20 @@
-"""Bubble axis padding for the publication export (mirror of ``lib/bubblePad.ts``).
+"""Bubble and marker axis padding for the publication export (mirror of ``lib/bubblePad.ts``).
 
 An autoscaled linear axis runs exactly to the data, so a bubble (a ``size_by``
 marker) on the edge would be cut in half by the frame. The screen widens the
 axis until the largest bubble fits (:func:`pad_for_radius`, the port of
 ``padForRadius``); the export does the same so the two read alike.
 
+A plain marker is the same case with a fixed size: a line that draws markers gets the room for
+its marker radius at each data extreme (``pad_for_bubbles`` reads the lines as well), on a log axis
+in decades. A typed limit is applied after and stays what was typed.
+
 A bubble's diameter is a size in POINTS here, so the margin is solved against
 the axes' size in points: ``m = r * (span + 2m) / size``, by fixed-point
 iteration. Only an AUTOSCALED, linear axis is padded -- ``shared_autoscale``
 calls this on the range it just chose, and typed limits are applied after it,
-so they stay what the user typed. A log axis never reaches it, and a view that
-does not cover every bubble centre is left alone (as the screen's zoom).
+so they stay what the user typed. A view that does not cover every bubble centre is left
+alone (as the screen's zoom).
 
 Pure layer (matplotlib artists, duck-typed).
 """
@@ -20,6 +24,8 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+
+from quantized.calc.figure_overlay_scale import is_overlay
 
 __all__ = ["max_bubble_radius", "pad_for_bubbles", "pad_for_radius", "tag_bubbles"]
 
@@ -34,13 +40,52 @@ def tag_bubbles(artist: Any, diam: Any) -> None:
         setattr(artist, _ATTR, float(d.max()))
 
 
-def max_bubble_radius(axes: list[Any]) -> float:
-    """The largest bubble radius (points) drawn on ``axes``; 0 when none."""
-    best = 0.0
+#: Points kept clear between a marker's edge and the frame line (the spine's half width and more).
+CLEAR_PT = 2.0
+
+
+def _marker_radius(line: Any) -> float:
+    """The room (points) the markers a line draws need from their centre to the frame: the
+    radius with its edge, and ``CLEAR_PT``; 0 when it draws none."""
+    if line.get_marker() in ("None", "", " ", None):
+        return 0.0
+    half = (float(line.get_markersize()) + float(line.get_markeredgewidth())) / 2.0
+    return max(0.0, half + CLEAR_PT)
+
+
+def _cap_ids(ax: Any) -> set[int]:
+    """The error bars' end caps on ``ax``: lines with a marker that is no marker of the data."""
+    out: set[int] = set()
+    for c in ax.containers:
+        lines = getattr(c, "lines", None)
+        if lines and len(lines) > 1 and lines[1]:
+            out.update(id(cap) for cap in lines[1])
+    return out
+
+
+def _marked(axes: list[Any], i: int) -> tuple[float, list[Any]]:
+    """The largest radius (points) among the bubbles and markers on ``axes``, and
+    their values along physical axis ``i`` (0 = x, 1 = y)."""
+    radius = 0.0
+    vals: list[Any] = []
     for a in axes:
         for c in a.collections:
-            best = max(best, float(getattr(c, _ATTR, 0.0)))
-    return best / 2.0
+            d = float(getattr(c, _ATTR, 0.0)) / 2.0
+            if d > 0:
+                radius = max(radius, d)
+                vals.append(np.asarray(c.get_offsets(), dtype=float).reshape(-1, 2)[:, i])
+        caps = _cap_ids(a)
+        for ln in a.lines:
+            r = 0.0 if id(ln) in caps else _marker_radius(ln)
+            if r > 0 and not is_overlay(ln):
+                radius = max(radius, r)
+                vals.append(np.asarray(ln.get_xydata(), dtype=float).reshape(-1, 2)[:, i])
+    return radius, vals
+
+
+def max_bubble_radius(axes: list[Any]) -> float:
+    """The largest bubble or marker radius (points) drawn on ``axes``; 0 when none."""
+    return _marked(axes, 0)[0]
 
 
 def pad_for_radius(
@@ -58,28 +103,28 @@ def pad_for_radius(
 
 
 def pad_for_bubbles(
-    axes: list[Any], ax: Any, axis: str, lo: float, hi: float
+    axes: list[Any], ax: Any, axis: str, lo: float, hi: float, log: bool = False
 ) -> tuple[float, float]:
     """The autoscaled ``[lo, hi]`` of ``ax``'s physical ``axis`` ("x"/"y"), widened
-    for the biggest bubble drawn on ``axes`` (the sharing group)."""
-    radius = max_bubble_radius(axes)
+    for the biggest bubble or marker drawn on ``axes`` (the sharing group); on a log
+    axis the room is measured in decades."""
+    radius, parts = _marked(axes, 0 if axis == "x" else 1)
     if radius <= 0:
         return lo, hi
-    i = 0 if axis == "x" else 1
-    vals: list[Any] = []
-    for a in axes:
-        for c in a.collections:
-            if getattr(c, _ATTR, 0.0) > 0:
-                off = np.asarray(c.get_offsets(), dtype=float).reshape(-1, 2)
-                vals.append(off[:, i])
-    v = np.concatenate(vals) if vals else np.empty(0)
+    v = np.concatenate(parts) if parts else np.empty(0)
     v = v[np.isfinite(v)]
-    if not v.size:
+    if log:
+        v = v[v > 0]
+    if not v.size or (log and not (lo > 0 and hi > 0)):
         return lo, hi
     dmin, dmax = float(v.min()), float(v.max())
-    if lo > dmin or hi < dmax:
+    slack = 1e-9 * max(abs(lo), abs(hi))
+    if lo > dmin + slack or hi < dmax - slack:
         return lo, hi  # a view that does not cover every bubble centre
     fig = ax.figure
     box = ax.bbox
     size = (box.width if axis == "x" else box.height) * 72.0 / fig.dpi
-    return pad_for_radius(lo, hi, dmin, dmax, radius, size)
+    if not log:
+        return pad_for_radius(lo, hi, dmin, dmax, radius, size)
+    a, b = pad_for_radius(np.log10(lo), np.log10(hi), np.log10(dmin), np.log10(dmax), radius, size)
+    return float(10.0**a), float(10.0**b)

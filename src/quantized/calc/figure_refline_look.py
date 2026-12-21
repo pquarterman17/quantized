@@ -18,6 +18,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from quantized.calc.figure_refline_box import halo, inward_reach_pt, offset_pt, refresh_halo
 from quantized.calc.figure_shape_look import DASHES_PT
 
 __all__ = [
@@ -31,7 +32,7 @@ __all__ = [
 
 #: The dash every reference line had, canvas px (on, off).
 LEGACY_DASH = (5.0, 4.0)
-_PX_TO_PT = 0.75
+_LINE_GAP = 4  # px of clear space between a label's box and its own line
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
 
 
@@ -88,25 +89,39 @@ def has_label_look(rl: Mapping[str, Any]) -> bool:
 
 def label_spec(axis: str, pos: str = "s", side: str = "a") -> dict[str, Any]:
     """Where a label stands: ``frac`` along the plot (x for a horizontal line, y up for a vertical
-    one), ``dx`` / ``dy`` px offsets (canvas, y down), ``dy_em`` in font heights, ``ha`` / ``va``.
+    one), ``dx`` / ``dy`` px clearances (canvas, y down) of the label's BOX (the text and its
+    halo pad) from its line or from the frame, ``ha`` / ``va`` and ``tick``, the frame side
+    whose inward tick marks the box also stays clear of (``""`` for none).
     """
     if axis in ("y", "y2"):
-        table = {"s": (0.0, "left", 4), "m": (0.5, "center", 0), "e": (1.0, "right", -4)}
-        frac, ha, dx = table[pos]
-        va, dy = ("bottom", -3) if side == "a" else ("top", 3)
-        return {"frac": frac, "ha": ha, "va": va, "dx": dx, "dy": dy, "dy_em": 0}
-    ha, dx = ("left", 3) if side == "a" else ("right", -3)
+        table = {
+            "s": (0.0, "left", 2, "left"),
+            "m": (0.5, "center", 0, ""),
+            "e": (1.0, "right", -2, "right"),
+        }
+        frac, ha, dx, tick = table[pos]
+        va, dy = ("bottom", -_LINE_GAP) if side == "a" else ("top", _LINE_GAP)
+        return {"frac": frac, "ha": ha, "va": va, "dx": dx, "dy": dy, "tick": tick}
+    ha, dx = ("left", _LINE_GAP) if side == "a" else ("right", -_LINE_GAP)
     if pos == "s":
-        return {"frac": 1.0, "ha": ha, "va": "baseline", "dx": dx, "dy": 0, "dy_em": 1}
+        return {"frac": 1.0, "ha": ha, "va": "top", "dx": dx, "dy": 2, "tick": "top"}
     if pos == "m":
-        return {"frac": 0.5, "ha": ha, "va": "center", "dx": dx, "dy": 0, "dy_em": 0}
-    return {"frac": 0.0, "ha": ha, "va": "baseline", "dx": dx, "dy": -4, "dy_em": 0}
+        return {"frac": 0.5, "ha": ha, "va": "center", "dx": dx, "dy": 0, "tick": ""}
+    return {"frac": 0.0, "ha": ha, "va": "bottom", "dx": dx, "dy": -2, "tick": "bottom"}
 
 
 def draw_ref_label(
-    ax: Any, rl: Mapping[str, Any], value: float, color: str, fontsize: float
+    ax: Any,
+    rl: Mapping[str, Any],
+    value: float,
+    color: str,
+    fontsize: float,
+    *,
+    follow_ticks: bool = True,
 ) -> Any:
-    """Draw the line's label (``label``, already resolved) where ``label_spec`` puts it."""
+    """Draw the line's label (``label``, already resolved) where ``label_spec`` puts it, on a
+    halo in the plot's colour and clear of the tick marks as they are when the figure is drawn.
+    ``follow_ticks=False`` leaves the offset to the caller (``stand_in_rows``)."""
     text = rl.get("label")
     if not isinstance(text, str) or not text:
         return None
@@ -114,18 +129,28 @@ def draw_ref_label(
     vertical = rl["axis"] == "x"
     xy = (value, sp["frac"]) if vertical else (sp["frac"], value)
     transform = ax.get_xaxis_transform() if vertical else ax.get_yaxis_transform()
-    # canvas px -> points, y flipped (offsets grow upward); a font height is `fontsize` pt
-    dy_pt = -(sp["dy"] * _PX_TO_PT + sp["dy_em"] * fontsize)
-    return ax.annotate(
+    note = ax.annotate(
         text,
         xy=xy,
         xycoords=transform,
-        xytext=(sp["dx"] * _PX_TO_PT, dy_pt),
+        xytext=offset_pt(sp, fontsize, inward_reach_pt(ax, sp["tick"]) if sp["tick"] else 0.0),
         textcoords="offset points",
         ha=sp["ha"],
         va=sp["va"],
         fontsize=fontsize,
         color=color,
         alpha=float(rl["opacity"]) if rl.get("opacity") is not None else None,
+        path_effects=halo(ax, fontsize),
         annotation_clip=False,
     )
+    if follow_ticks:
+        place = note.update_positions
+
+        def settle(renderer: Any) -> None:
+            if sp["tick"]:
+                note.xyann = offset_pt(sp, fontsize, inward_reach_pt(ax, sp["tick"]))
+            refresh_halo(note)
+            place(renderer)
+
+        note.update_positions = settle
+    return note

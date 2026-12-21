@@ -10,6 +10,7 @@
 import { useMemo } from "react";
 
 import { logOffsetSuffix } from "../../../lib/logOffset";
+import { measuredRows } from "../../../lib/measuredRows";
 import { xExtent } from "../../../lib/plotDecimate";
 import { decimateRowIndices } from "../../../lib/plotDecimateRows";
 import type { DataStruct } from "../../../lib/types";
@@ -24,7 +25,8 @@ const N_SERIES_TOKENS = 8;
 type Pt = [number, number];
 
 function logPairs(d: DataStruct, c: number, decades: number): Pt[] {
-  const ys = d.values.map((row) => (typeof row?.[c] === "number" ? row[c] : null));
+  const own = measuredRows(d)?.get(c); // an element with its own depths: only its measured points (lib/measuredRows)
+  const ys = d.values.map((row, r) => (typeof row?.[c] === "number" && (!own || own[r]) ? row[c] : null));
   const out: Pt[] = [];
   for (const i of decimateRowIndices([ys], 0, d.time.length, BUCKETS)) {
     const x = d.time[i];
