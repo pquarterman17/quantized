@@ -12,6 +12,7 @@ import type { WindowNote } from "./windowHelpTypes";
 import { WINDOW_NOTES_A } from "./windowHelpNotesA";
 import { WINDOW_NOTES_B } from "./windowHelpNotesB";
 import { WINDOW_NOTES_C } from "./windowHelpNotesC";
+import { WINDOW_NOTES_R } from "./windowHelpNotesR";
 import { WINDOW_NOTES_S } from "./windowHelpNotesS";
 import { WORKSHOP_HELP } from "./workshopHelp";
 
@@ -388,7 +389,7 @@ const OWN_NOTES: readonly WindowNote[] = [
   },
 ];
 
-export const WINDOW_NOTES: readonly WindowNote[] = [...OWN_NOTES, ...WINDOW_NOTES_A, ...WINDOW_NOTES_B, ...WINDOW_NOTES_C, ...WINDOW_NOTES_S];
+export const WINDOW_NOTES: readonly WindowNote[] = [...OWN_NOTES, ...WINDOW_NOTES_A, ...WINDOW_NOTES_B, ...WINDOW_NOTES_C, ...WINDOW_NOTES_R, ...WINDOW_NOTES_S];
 
 /** Help topics for the shared Help search (merged in by HelpDialog). */
 export const WINDOW_HELP_ITEMS: readonly HelpItem[] = WINDOW_NOTES.map((n) => ({
