@@ -59,9 +59,9 @@ export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
           />
         </div>
       ) : (
-        res?.note && (
+        (input.preview ? "The residuals appear after a fit." : res?.note) && (
           <div className="qzk-wsp-note" role="note">
-            {res.note}
+            {input.preview ? "The residuals appear after a fit." : res?.note}
           </div>
         )
       )}

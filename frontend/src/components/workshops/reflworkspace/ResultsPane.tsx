@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import { formatNum, objectiveSummary } from "../reflectivity/reflFitModel";
 import { TONE_COLOUR } from "../reflectivity/reflFitStatus";
+import MultistartList from "./MultistartList";
 import StatusChip from "./StatusChip";
 import { BADGE_TEXT, resultGroups, type ResultsContext, type WsParamResult } from "./reflWsResults";
 import { wsMessages, wsStatusChip } from "./reflWsStatus";
@@ -73,6 +74,7 @@ export default function ResultsPane({
           <span className="qzk-wsr-num">{result.n_evaluations}</span>
         </div>
       )}
+      {result?.multistart && <MultistartList multistart={result.multistart} weighted={result.weighting === "dr"} />}
       {groups.map((g) => (
         <div key={g.id} role="table" aria-label={`parameters ${g.label}`}>
           {(groups.length > 1 || g.id !== "S1") && <div className="qzk-wsr-group">{g.label}</div>}

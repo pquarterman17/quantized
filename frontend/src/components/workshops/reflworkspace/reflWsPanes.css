@@ -16,4 +16,6 @@
 .qzk-wsr-group { margin-top: 4px; font-size: var(--font-size-sm); color: var(--text-faint); text-transform: none; }
 .qzk-wsr-num { font-variant-numeric: tabular-nums; }
 .qzk-wsr-flag { color: var(--warn); font-size: var(--font-size-sm); }
+.qzk-wsr-multi { display: flex; flex-direction: column; gap: 4px; }
+.qzk-wsr-multi ul { margin: 0; padding-left: 16px; }
 .qzk-wsr-actions { display: flex; flex-wrap: wrap; gap: 4px; flex: none; }

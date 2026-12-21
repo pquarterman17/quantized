@@ -169,7 +169,7 @@ describe("useReflWsRun", () => {
     act(() => {
       ids = result.current.addCurves();
     });
-    expect(ids.length).toBe(4 + 4); // four channels, four SLD profiles
+    expect(ids.length).toBe(4 + 4 + 1); // four channels, four SLD profiles, and the one offset worksheet of the four data sets
     expect(useApp.getState().datasets.length).toBe(before + ids.length);
     act(() => void result.current.addCurves());
     expect(useApp.getState().datasets.length).toBe(before + ids.length);

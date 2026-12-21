@@ -89,6 +89,7 @@ export function useReflWsPreview(args: {
           setOut({
             curves,
             weighting,
+            preview: true,
             rBands: [],
             sldBands: [],
             sld: profile ? [{ set: "S1", spin: null, z: profile.z, sld: profile.sld }] : [],

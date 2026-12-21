@@ -211,6 +211,7 @@ export function useReflWsSession() {
     plotInput,
     dataEdits,
     validate: (expr: string, target: string): string | null => (model ? compileConstraintCheck(model, expr, target) : null),
+    loadModel: (next: WsModel) => setModel(next),
     setRadiation: (r: Radiation) => keepSelection((m) => withRadiation(m, r, presets ?? [])),
     setMaterial: (layerId: string, name: string) => keepSelection((m) => withMaterial(m, layerId, name, presets ?? [])),
     applyToModel: () => apply(run.applyToModel()),

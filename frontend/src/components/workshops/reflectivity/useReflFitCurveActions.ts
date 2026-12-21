@@ -6,7 +6,7 @@ import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import { defaultPlotView } from "../../../lib/plotview";
 import type { Dataset } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
-import { curveDatasetFor, curveDatasets, existingFitDatasetIds, liveCurves, presentIds, sldGroups } from "./reflFitCurves";
+import { curveDatasetFor, curveDatasets, existingFitDatasetIds, expectedCurveDatasets, liveCurves, presentIds } from "./reflFitCurves";
 import { commitReflFitOutputs, REFL_CURVES_PRODUCER } from "./reflFitOutputsCommit";
 import type { ReflFitRecord } from "./reflFitRecord";
 import { useReflFitFigure } from "./useReflFitFigure";
@@ -41,7 +41,7 @@ export function useReflFitCurveActions(inp: ReflFitCurveInputs): ReflFitCurveAct
     // Reused only while every one is still in the library.
     if (presentIds(curveIds, datasets)) return curveIds;
     // ...or found by their provenance (durable across a reload).
-    const earlier = liveRecord ? existingFitDatasetIds(liveRecord.id, datasets, result.curves.length + sldGroups(result.sld_profiles).length) : null;
+    const earlier = liveRecord ? existingFitDatasetIds(liveRecord.id, datasets, expectedCurveDatasets(liveCurves(result))) : null;
     if (earlier) {
       setCurveIds(earlier);
       setStatus("the fit curves are already added; nothing was duplicated");

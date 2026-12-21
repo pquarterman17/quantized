@@ -10,6 +10,7 @@ import DataPane from "./DataPane";
 import HistoryBar from "./HistoryBar";
 import MaterialPicker from "./MaterialPicker";
 import ModelPane from "./ModelPane";
+import SlabsImport from "./SlabsImport";
 import PlotsPane from "./PlotsPane";
 import ResultsPane from "./ResultsPane";
 import RunBar from "./RunBar";
@@ -34,7 +35,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
   return (
     <section className="qzk-wsw" aria-labelledby="refl-ws-title">
       <header className="qzk-wsw-head">
-        <h1 id="refl-ws-title">Reflectometry</h1>
+        <h1 id="refl-ws-title" className={hosted ? "qzk-wsw-vh" : undefined}>Reflectometry</h1>
         {model && (
           <>
             <label className="qzk-field-lbl">Radiation</label>
@@ -55,6 +56,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
           <div className="qzk-wsw-left qzk-wsw-col" aria-label="data and model">
             <DataPane data={model.data} datasets={s.datasets} samples={model.samples} settings={s.settings} lambda={s.lambda} edits={s.dataEdits} />
             <MaterialPicker model={model} selectedId={selectedLayerId} presets={s.presets} onPick={s.setMaterial} />
+            <SlabsImport model={model} presets={s.presets} onLoad={s.loadModel} />
             <ModelPane badges={s.badges} validate={s.validate} />
           </div>
           <div className="qzk-wsw-plots">

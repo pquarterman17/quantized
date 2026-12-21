@@ -28,6 +28,8 @@ import type { PlotView } from "../../../lib/plotview";
 import type { Weighting } from "./reflFitData";
 import { sldGroups, type CurvesLike } from "./reflFitCurves";
 import { channelResiduals, residualUnit } from "./reflFitResiduals";
+import { offsetExport } from "../reflworkspace/reflWsExport";
+import { seriesColor } from "../../../lib/seriesStyleCycle";
 
 export interface FigureSources {
   /** The fit-curve dataset ids in `curveDatasets`' order: one per channel,
@@ -60,11 +62,16 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
   const qs = chans.flatMap((c) => c.q);
   const xLim: [number, number] | null = qs.length ? [minOf(qs), maxOf(qs)] : null;
   const figures: FigureDocument[] = [];
+  const groups = sldGroups(curves.sld);
+  // Several data sets: ONE R(Q) panel with the sets offset by decades and ONE residual strip, as on screen.
+  const offset = chans.length > 1 && src.ids.length > chans.length + groups.length ? offsetExport(curves, weighting) : null;
   const make = (datasetId: string, name: string, v: PlotView): string => {
     const doc = createFigureDocument({ id: mint.figure(), name, datasetId, view: v });
     figures.push(doc);
     return doc.id;
   };
+
+  if (offset) return offsetPage(src, mint, offset, groups, make, figures, xLim);
 
   // The uncertainty column of a curve dataset sits after R, R fit and the residual (reflFitCurves.ts).
   const errKeys = (c: (typeof chans)[number]): Record<number, number> =>
@@ -103,7 +110,6 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
         ),
       )
     : [];
-  const groups = sldGroups(curves.sld);
   const manySld = groups.length > 1;
   const sldRow = groups.map((g, j) =>
     make(
@@ -119,6 +125,82 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
     ),
   );
 
+  const rows = [rRow, residualRow, sldRow].filter((row) => row.length > 0);
+  const cols = Math.max(1, ...rows.map((row) => row.length));
+  const panels: PagePanel[] = emptyPagePanels(Math.max(1, rows.length), cols);
+  rows.forEach((row, r) => row.forEach((figureId, c) => (panels[r * cols + c] = { figureId, label: null, title: null })));
+  const page: PageDocument = {
+    schema: PAGE_DOCUMENT_SCHEMA,
+    version: PAGE_DOCUMENT_VERSION,
+    id: mint.page,
+    name: `${base} — fit figure`,
+    rows: Math.max(1, rows.length),
+    cols,
+    panels,
+    output: { ...DEFAULT_OUTPUT },
+    layout: { ...DEFAULT_LAYOUT, alignLabels: true },
+    createdAt: mint.now,
+    modifiedAt: mint.now,
+  };
+  return { figures, page };
+}
+
+/** The page of several offset data sets: R(Q) (data points, fit lines, set k at x10^-k), the residual strip with a
+ *  zero line per set, then the SLD profiles. The worksheet is the one reflWsExport.ts built, the last of `src.ids`. */
+function offsetPage(
+  src: FigureSources,
+  mint: FigureIdSource,
+  off: NonNullable<ReturnType<typeof offsetExport>>,
+  groups: ReturnType<typeof sldGroups>,
+  make: (datasetId: string, name: string, v: PlotView) => string,
+  figures: FigureDocument[],
+  xLim: [number, number] | null,
+): { figures: FigureDocument[]; page: PageDocument } {
+  const { base, curves, weighting } = src;
+  const id = src.ids[src.ids.length - 1];
+  const sets = off.sets;
+  const style = (s: (typeof sets)[number], marker: boolean) => ({ color: seriesColor(s.index), ...(marker ? { ...POINTS } : {}) });
+  const rKeys = sets.flatMap((s) => [s.dataKey, s.fitKey]);
+  const rRow = [
+    make(id, `${base} R(Q)`, view({
+      yKeys: rKeys,
+      yScale: "log",
+      xLim,
+      xAxisLabel: Q_LABEL,
+      yAxisLabel: "R (each data set x10^-k)",
+      errKeys: Object.fromEntries(sets.flatMap((s) => (s.errKey == null ? [] : [[s.dataKey, s.errKey]]))),
+      seriesStyles: Object.fromEntries(sets.flatMap((s) => [[s.dataKey, style(s, true)], [s.fitKey, style(s, false)]])),
+      seriesLabels: Object.fromEntries(sets.flatMap((s) => [[s.dataKey, s.label], [s.fitKey, `${s.label} fit`]])),
+    })),
+  ];
+  const withRes = sets.every((s) => s.residualKey != null);
+  const residualRow = withRes
+    ? [
+        make(id, `${base} residuals`, view({
+          yKeys: sets.map((s) => s.residualKey as number),
+          xLim,
+          xAxisLabel: Q_LABEL,
+          yAxisLabel: `residual (${off.unit ?? residualUnit(weighting)}), shifted by ${off.step}`,
+          refLines: off.zeros.map((v, i) => ({ id: `zero-${i}`, axis: "y" as const, value: v })),
+          seriesStyles: Object.fromEntries(sets.map((s) => [s.residualKey as number, style(s, true)])),
+          showLegend: false,
+        })),
+      ]
+    : [];
+  const manySld = groups.length > 1;
+  const sldRow = groups.map((g, j) =>
+    make(
+      src.ids[curves.channels.length + j],
+      `${base} SLD${g.stacked ? (g.spin ? ` (${g.spin})` : "") : manySld ? g.tag || ` (${j + 1})` : ""}`,
+      view({
+        yKeys: g.cols.map((_, k) => k),
+        xAxisLabel: "z (Å)",
+        yAxisLabel: "SLD (Å⁻²)",
+        showLegend: g.stacked,
+        ...(g.stacked ? { seriesLabels: Object.fromEntries(g.cols.map((c, k) => [k, c.label])) } : {}),
+      }),
+    ),
+  );
   const rows = [rRow, residualRow, sldRow].filter((row) => row.length > 0);
   const cols = Math.max(1, ...rows.map((row) => row.length));
   const panels: PagePanel[] = emptyPagePanels(Math.max(1, rows.length), cols);

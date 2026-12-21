@@ -26,6 +26,7 @@ import {
 } from "./reflFitRecord";
 import { channelResiduals, RESIDUAL_MEANING, residualUnit } from "./reflFitResiduals";
 import { resolveBinding } from "./reflFitRestore";
+import { offsetExport } from "../reflworkspace/reflWsExport";
 
 /** At most this many points per stored curve. Reflectometry scans are a few
  *  hundred points; this bounds a record (4 channels + SLD) for a .dwk and for
@@ -136,6 +137,8 @@ export interface CurvesLike {
   channels: {
     label: string;
     spin: "+" | "-" | null;
+    /** The sample the curve was fitted against; absent on a fit of one sample. */
+    set?: string | null;
     q: number[];
     r: number[];
     model: (number | null)[];
@@ -145,7 +148,7 @@ export interface CurvesLike {
     dr?: (number | null)[] | null;
     total?: number;
   }[];
-  sld: { spin: "+" | "-" | null; stack?: string; z: number[]; sld: (number | null)[]; total?: number }[];
+  sld: { spin: "+" | "-" | null; stack?: string; set?: string | null; z: number[]; sld: (number | null)[]; total?: number }[];
 }
 
 export function liveCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles">): CurvesLike {
@@ -167,10 +170,12 @@ export interface SldGroup {
 /** The SLD profiles grouped for drawing and export: the two stacks of a mixture go on one depth axis. */
 export function sldGroups(sld: CurvesLike["sld"]): SldGroup[] {
   const out: SldGroup[] = [];
+  // Several samples: a profile is named by its sample too, so S1 and S2 are told apart.
+  const several = new Set(sld.map((p) => p.set ?? "S1")).size > 1;
   sld.forEach((p, i) => {
     const g = p.stack ? out.find((o) => o.stacked && o.spin === p.spin && o.z.length === p.z.length && o.z.every((v, k) => v === p.z[k])) : undefined;
     if (g && p.stack) g.cols.push({ label: p.stack, sld: p.sld });
-    else out.push({ spin: p.spin, z: p.z, cols: [{ label: p.stack ?? "SLD", sld: p.sld }], stacked: p.stack != null, tag: sldTag(p, i, false), total: p.total });
+    else out.push({ spin: p.spin, z: p.z, cols: [{ label: p.stack ?? "SLD", sld: p.sld }], stacked: p.stack != null, tag: several && !p.stack ? ` (${[p.spin, p.set ?? "S1"].filter(Boolean).join(", ")})` : sldTag(p, i, false), total: p.total });
   });
   return out;
 }
@@ -179,9 +184,14 @@ export interface CurveDataset {
   name: string;
   /** Which part of the fit (or band run) this worksheet holds: the envelope's
    *  output `part` (reflFitOutputsCommit.ts). */
-  part: "model" | "sld" | "r-band" | "sld-band";
+  part: "model" | "sld" | "offset" | "r-band" | "sld-band";
   data: DataStruct;
   placement: { workbookId?: string; folderId?: string };
+}
+
+/** How many datasets "Add fit curves" makes for these curves (several data sets add one offset worksheet). */
+export function expectedCurveDatasets(curves: CurvesLike): number {
+  return curves.channels.length + sldGroups(curves.sld).length + (curves.channels.length > 1 ? 1 : 0);
 }
 
 /** The library datasets for a fit's curves: one "model" per channel (R and
@@ -239,7 +249,21 @@ export function curveDatasets(
         metadata: meta({ ...DEPTH_AXIS, spin: g.spin, ...(g.stacked ? { stacks: g.cols.map((c) => c.label) } : {}), ...thinned(g.z.length, g.total) }),
       },
     })),
+    ...offsetDatasets(curves, weighting, base, placement, meta),
   ];
+}
+
+/** Several data sets: ONE more worksheet with every set offset by decades, as the workspace draws them (reflWsExport.ts). */
+function offsetDatasets(
+  curves: CurvesLike,
+  weighting: "dr" | "log",
+  base: string,
+  placement: CurveDataset["placement"],
+  meta: (extra: Record<string, unknown>) => DataStruct["metadata"],
+): CurveDataset[] {
+  const off = offsetExport(curves, weighting);
+  if (!off) return [];
+  return [{ part: "offset", name: `${base} offset curves`, placement, data: { ...off.data, metadata: meta({ ...off.data.metadata }) } }];
 }
 
 // ── the saved overlay ────────────────────────────────────────────────────────

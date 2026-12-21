@@ -52,6 +52,8 @@ export interface WsPlotInput {
   rBands: WsRBand[];
   sldBands: WsSldBand[];
   weighting: Weighting;
+  /** The data and the model before any fit: no residuals exist yet. */
+  preview?: boolean;
 }
 
 /** The fit response as far as the plots read it (the workspace's extra `set` is optional). */
