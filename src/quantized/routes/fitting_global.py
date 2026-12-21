@@ -30,6 +30,7 @@ from quantized.calc.dataset_compare import compare_datasets
 from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_equation import equation_model
 from quantized.calc.fit_equation_init import auto_start
+from quantized.calc.fit_guess_sans import SANS_MODELS
 from quantized.calc.fit_holds import check_collapsed_bounds, check_held_starts
 from quantized.calc.fit_models import FIT_MODELS, default_fixed, evaluate, with_domain_bounds
 from quantized.calc.fit_peak_range_paths import global_peak_notes
@@ -47,8 +48,10 @@ from quantized.calc.global_multi_model import (
     union_names,
     validate_constraints,
 )
+from quantized.calc.sans_resolution_args import smearing_fields
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._errors import CALC_ERRORS
+from quantized.routes._fit_resolution import smearing_for
 from quantized.routes._global_members import resolve_member
 from quantized.routes._global_scale import absolute_sigma
 from quantized.routes._global_stalled import (
@@ -72,6 +75,10 @@ class GlobalSeries(BaseModel):
     x: list[float]
     y: list[float]
     dy: list[float] | None = None
+    # A small-angle model: this dataset's resolution (see routes/_fit_resolution).
+    resolution: list[float] | None = None
+    resolution_kind: Literal["pinhole", "slit"] = "pinhole"
+    resolution_name: str = ""
 
 
 class ShareGroup(BaseModel):
@@ -137,6 +144,8 @@ class _Problem:
     fixed: list[list[bool]] | list[bool] | None
     covariance: str
     max_iter: int
+    fcns: list[ModelFn] | None = None  # one smeared model function per dataset (small-angle fits)
+    smears: list[Any] | None = None  # each dataset's Resolution (or None)
     model: str | None = None  # the registry name (None: equation or per-dataset models)
     typed_start: bool = False  # the caller supplied p0 (not derived from the data)
     specs: list[Any] | None = None  # per-dataset model specs (dataset_models requests)
@@ -176,7 +185,13 @@ def _prepare(req: GlobalFitRequest) -> _Problem:
             return evaluate(model_name, xx, pp)
 
         names = [str(n) for n in FIT_MODELS[model_name]["paramNames"]]
+        pairs = [smearing_for(model_name, s.x, s) for s in req.datasets]
+        smears = [p[0] for p in pairs]
+        fcns = [p[1] or fcn for p in pairs] if any(smears) else None
     else:
+        if any(s.resolution is not None for s in req.datasets):
+            raise ValueError("only the small-angle models are smeared by a resolution")
+        smears, fcns = None, None
         assert req.equation is not None  # narrowed by the exactly-one check
         fcn, names = equation_model(req.equation)
         if not names:
@@ -222,12 +237,16 @@ def _prepare(req: GlobalFitRequest) -> _Problem:
         model=req.model,
         typed_start=typed,
         scale_errors=req.scale_errors,
+        fcns=fcns,
+        smears=smears,
     )
 
 
 def _prepare_multi(req: GlobalFitRequest) -> _Problem:
     """Per-dataset models: one ``MemberModel`` per dataset (``calc.global_multi_model``)."""
     assert req.dataset_models is not None
+    if any(s.resolution is not None for s in req.datasets):
+        raise ValueError("a resolution is not applied with per-dataset models; use one model")
     if (req.model is not None or req.equation is not None or req.p0 is not None
             or req.lower is not None or req.upper is not None or req.fixed is not None):
         raise ValueError("with dataset_models give the model, start, bounds and holds "
@@ -290,7 +309,7 @@ def _solve(
 
     def run(start: Any) -> dict[str, Any]:
         return global_curve_fit(
-            list(prob.series), prob.fcn, prob.names, prob.constraints,
+            list(prob.series), prob.fcns or prob.fcn, prob.names, prob.constraints,
             init_guess=start, lower=prob.lower, upper=prob.upper, weights=prob.weights,
             fixed=prob.fixed, covariance=prob.covariance, max_iter=prob.max_iter,
             progress_callback=progress, abort_check=abort_check,
@@ -302,6 +321,10 @@ def _solve(
     absolute_sigma(result, prob.weights is not None, prob.scale_errors)
     out: dict[str, Any] = to_jsonable({**result, **joint_statistics(result, prob.weights)})
     out["paramNames"] = prob.names
+    if prob.model in SANS_MODELS:  # each dataset says whether it was smeared, and by which column
+        said = [smearing_fields(prob.model, r) for r in prob.smears or [None] * len(prob.series)]
+        out["smearing"] = [f["smearing"] for f in said]
+        out["smearedBy"] = [f.get("smearedBy", "") for f in said]
     _peak_notes(out, prob)
     return out
 
@@ -372,6 +395,8 @@ def _compare(
     progress: ProgressFn | None = None,
     abort_check: AbortFn | None = None,
 ) -> dict[str, Any]:
+    if prob.fcns is not None:
+        raise ValueError("compare datasets does not apply a resolution; compare without one")
     shared = [str(c["param_name"]) for c in prob.constraints]
     for c in prob.constraints:
         if sorted(c["datasets"]) != list(range(len(prob.series))):

@@ -1,3 +1,4 @@
+import { fitResolution, smearingSentence } from "../../../lib/fitResolution";
 import { useCallback, useRef, useState } from "react";
 
 import { fitModel } from "../../../lib/api";
@@ -108,6 +109,7 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
         warnings.push(`Only the first ${partition.levels.length} of ${partition.totalLevels} factor levels were run.`);
       }
       if (weightMode !== "none") warnings.push("Factor-level batch fits are unweighted.");
+      if (model?.category === "SANS") warnings.push("Factor-level fits are not smeared by the instrument resolution.");
       const results: CalcResult[] = [];
       for (const level of partition.levels) {
         const yKey = selection.yKeys[0];
@@ -154,6 +156,9 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
     const request: Parameters<typeof fitModel>[0] = {
       model: modelName, x: pairs.x, y: pairs.y, ...seeded, ...BATCH_FIT_TRANSPORT,
     };
+    // A small-angle model is smeared by this worksheet's bound X uncertainty, and the row says so (lib/fitResolution).
+    const smear = fitResolution(dataset, model?.category, pairs.keep.map((index) => selected.analysisRows?.[index] ?? index));
+    if (smear) Object.assign(request, smear);
     let weightCols: WeightCols | undefined; // the sigma column, when the weights come straight from one
     if (weightMode === "yerr" || weightMode === "poisson") {
       const keep = pairs.keep.map((index) => selected.analysisRows?.[index] ?? index);
@@ -178,6 +183,8 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
       if (!seedPrev.current) warnings.push(SEED_FALLBACK_NOTE);
     }
     // The fit ran and its numbers are kept; a peak not in the data is flagged in the row's warning column.
+    const smeared = smearingSentence(result.smearing, result.smearedBy);
+    if (smeared) warnings.push(smeared);
     warnings.push(...peakRangeTexts(result));
     return { values: [1, 1, ...fitSummaryValues(result, names.length)], warnings };
   }, [manualKey, model, modelName, paramRows, weightMode, scaleErrors, names.length, seedFromPrevious]);

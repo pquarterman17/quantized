@@ -146,7 +146,7 @@ def flag_compare(prob: Any, out: dict[str, Any], progress: Progress, abort: Abor
     ):
         def run(start: Any, constraints: Any = constraints) -> dict[str, Any]:
             return global_curve_fit(
-                list(prob.series), prob.fcn, prob.names, constraints, init_guess=start,
+                list(prob.series), prob.fcns or prob.fcn, prob.names, constraints, init_guess=start,
                 lower=prob.lower, upper=prob.upper, weights=prob.weights, fixed=prob.fixed,
                 covariance=prob.covariance, max_iter=prob.max_iter,
                 progress_callback=progress, abort_check=abort)

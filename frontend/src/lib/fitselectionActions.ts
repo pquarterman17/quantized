@@ -110,6 +110,7 @@ export function fitSpecFrom(
   // Record the weighting so recompute + pipeline reproduce it (audit P1 #3);
   // `none` is the default, so it stays absent to keep specs minimal.
   if (weight && weight.mode !== "none") spec.weight = weight;
+  if ((result.smearing === "pinhole" || result.smearing === "slit") && typeof result.smearedBy === "string") spec.smearing = { kind: result.smearing, column: result.smearedBy };
   if (validParams) {
     spec.params = params as number[];
   }

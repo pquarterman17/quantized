@@ -29,6 +29,8 @@ export interface FittedData {
   scaleErrors?: boolean;
   /** One sentence on the weighting ("Weighted by Err" / "Unweighted: the bound uncertainty Err was not used ..."). */
   weightSummary?: string;
+  /** What a small-angle fit was smeared by, in one sentence (or that it was not): lib/fitResolution. */
+  resolutionNote?: string;
   /** Which parameters the fit HELD (the table's fixed flags), when any were; a
    *  held parameter has no error, and a results table says "(fixed)" for it. */
   fixed?: boolean[];

@@ -39,6 +39,8 @@ export function fitSpecFromStepParams(params: Record<string, unknown>): FitSpec 
   // A step recorded before the field existed replays with the statistics it
   // was recorded under (lib/fitStatsVersion.ts).
   if (params.statsVersion === 2) spec.statsVersion = 2;
+  const sm = params.smearing as { kind?: unknown; column?: unknown } | null | undefined;
+  if (sm && (sm.kind === "pinhole" || sm.kind === "slit") && typeof sm.column === "string") spec.smearing = { kind: sm.kind, column: sm.column };
   if (Array.isArray(params.range) && params.range.length === 2 &&
       params.range.every((value) => typeof value === "number" && Number.isFinite(value)) && params.range[0] <= params.range[1]) {
     spec.range = [params.range[0] as number, params.range[1] as number];

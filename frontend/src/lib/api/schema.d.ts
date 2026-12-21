@@ -13356,6 +13356,19 @@ export interface components {
             model: string;
             /** P0 */
             p0?: number[] | null;
+            /** Resolution */
+            resolution?: number[] | null;
+            /**
+             * Resolution Kind
+             * @default pinhole
+             * @enum {string}
+             */
+            resolution_kind?: "pinhole" | "slit";
+            /**
+             * Resolution Name
+             * @default
+             */
+            resolution_name?: string;
             /**
              * Return Residuals
              * @default true
@@ -13901,6 +13914,19 @@ export interface components {
         GlobalSeries: {
             /** Dy */
             dy?: number[] | null;
+            /** Resolution */
+            resolution?: number[] | null;
+            /**
+             * Resolution Kind
+             * @default pinhole
+             * @enum {string}
+             */
+            resolution_kind?: "pinhole" | "slit";
+            /**
+             * Resolution Name
+             * @default
+             */
+            resolution_name?: string;
             /** X */
             x: number[];
             /** Y */

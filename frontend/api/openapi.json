@@ -12882,6 +12882,34 @@
             ],
             "title": "P0"
           },
+          "resolution": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "resolution_kind": {
+            "default": "pinhole",
+            "enum": [
+              "pinhole",
+              "slit"
+            ],
+            "title": "Resolution Kind",
+            "type": "string"
+          },
+          "resolution_name": {
+            "default": "",
+            "title": "Resolution Name",
+            "type": "string"
+          },
           "return_residuals": {
             "default": true,
             "title": "Return Residuals",
@@ -14527,6 +14555,34 @@
               }
             ],
             "title": "Dy"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "resolution_kind": {
+            "default": "pinhole",
+            "enum": [
+              "pinhole",
+              "slit"
+            ],
+            "title": "Resolution Kind",
+            "type": "string"
+          },
+          "resolution_name": {
+            "default": "",
+            "title": "Resolution Name",
+            "type": "string"
           },
           "x": {
             "items": {

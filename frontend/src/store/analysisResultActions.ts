@@ -369,10 +369,13 @@ export async function recalculateFitAnalysisResult(
     const dy = selection.dy ? pairs.keep.map((index) => selection.dy![index]!) : undefined;
     // A start the data chose is chosen again on the data as it is now (lib/fitAutoStart.ts); a typed one stays as typed.
     const starts = spec.p0 && spec.autoStart?.length ? await (await import("../lib/fitAutoStart")).replayStarts(spec, pairs.x, pairs.y) : spec.p0;
+    const { replayResolution } = await import("../lib/fitResolution"); // smeared again by the recorded column, or refused
+    const smear = replayResolution(source, spec, pairs.keep.map((index) => selection.analysisRows?.[index] ?? index));
     const fitted = await fitModel({
       model: spec.model,
       x: pairs.x,
       y: pairs.y,
+      ...smear,
       ...(dy ? weightRequestFields(spec.weight, dy) : {}),
       ...(starts ? { p0: starts } : {}),
       ...(spec.lower ? { lower: boundsFromWire(spec.lower, -1) } : {}),

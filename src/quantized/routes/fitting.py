@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from fastapi import APIRouter, HTTPException, Response
@@ -35,6 +35,7 @@ from quantized.calc.fit_peak_range import attach_peak_range_notes
 from quantized.calc.fit_scan import scan_models
 from quantized.calc.fit_start_fallback import fit_with_start_fallback, flag_stalled_user_start
 from quantized.calc.fitting import curve_fit
+from quantized.calc.sans_resolution_args import smearing_fields
 from quantized.jobs import AbortFn, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._datasetrows import XYSource, source_xy, source_xyw
 from quantized.routes._errors import CALC_ERRORS, call_calc
@@ -45,6 +46,7 @@ from quantized.routes._fit_options import (
     resolve_weights,
     stats_kwargs,
 )
+from quantized.routes._fit_resolution import smearing_for
 from quantized.routes._fitresults import fit_response
 from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes._payload import to_jsonable
@@ -69,6 +71,11 @@ class FitRequest(FitOptions, XYSource):
     upper: list[float | None] | None = None
     fixed: list[bool] | None = None
     calc_errors: bool = True
+    # A small-angle model on data with a bound Q uncertainty: its values (one per x), what they
+    # are (pinhole: sigma of Q; slit: the length dQl) and the column's name: smeared by it.
+    resolution: list[float] | None = None
+    resolution_kind: Literal["pinhole", "slit"] = "pinhole"
+    resolution_name: str = ""
 
 
 def _require_model(name: str) -> None:
@@ -112,10 +119,12 @@ def fit(req: FitRequest, response: Response) -> dict[str, Any]:
     req = req.model_copy(update={"fixed": default_fixed(req.model, req.fixed)})
     x, y, dy_col, w_col = source_xyw(req, response, req.dy_channel, req.weights_channel)
 
+    smear, smeared_fcn = smearing_for(req.model, x, req)
+
     def model_fcn(
         xx: NDArray[np.float64], pp: NDArray[np.float64]
     ) -> NDArray[np.float64]:
-        return evaluate(req.model, xx, pp)
+        return smeared_fcn(xx, pp) if smeared_fcn else evaluate(req.model, xx, pp)
 
     try:
         check_vector_lengths(
@@ -178,6 +187,7 @@ def fit(req: FitRequest, response: Response) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     out = fit_response(result, (x, y), weights, req.return_residuals, req.display_points)
     out["statsVersion"] = req.stats_version
+    out.update(smearing_fields(req.model, smear))  # a small-angle fit says if it was smeared
     return out
 
 
