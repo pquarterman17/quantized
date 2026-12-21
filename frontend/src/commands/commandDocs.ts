@@ -174,7 +174,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   },
   pipeline: {
     description: "Inspect, edit, and rerun the reproducible transformation and analysis steps.",
-    keywords: "jmp jsl script recipe save replay reproducible Pipeline edit re-run recorded steps",
+    keywords: "jmp jsl script recipe save replay reproducible Pipeline studio edit re-run recorded steps batch",
   },
   "recalc-now": {
     description: "Immediately rerun corrections and fits whose inputs or settings have changed — or, in recalc mode None (which tracks no changes), every derived worksheet and fit.", keywords: "Recalculate now run stale corrections fits" },
