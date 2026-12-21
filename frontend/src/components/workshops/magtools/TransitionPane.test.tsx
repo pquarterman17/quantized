@@ -14,6 +14,7 @@ import TransitionPane from "./TransitionPane";
 
 const { register } = vi.hoisted(() => ({ register: vi.fn() }));
 vi.mock("../../../store/analysisResultActions", () => ({ registerAnalysisResult: register }));
+vi.mock("../../../lib/reportFigurePreview", () => ({ attachSpecPreview: async () => true }));
 vi.mock("../../../lib/api/magneticTransition", () => ({ magneticTransitionTemperature: vi.fn() }));
 
 const mt = (n = 40, meta: Record<string, unknown> = {}): DataStruct => ({
@@ -119,3 +120,28 @@ describe("Transition tab", () => {
     expect(flat).toContain("No steepest change stands out");
   });
 });
+
+describe("Transition tab: Add to report", () => {
+  it("is not offered before a run, and a click adds one report with the value, its error, the settings and the marked figure", async () => {
+    setup([sheet("a", mt())]);
+    useApp.setState({ reports: [] });
+    render(<TransitionPane />);
+    expect(screen.queryByRole("button", { name: "Add to report" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Find the transition/ }));
+    await screen.findByText(/Tc = 119\.8 ± 2\.1 K/);
+    fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
+    await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
+    const sheetOut = useApp.getState().reports[0]!.report;
+    const params = sheetOut.sections[0]!.blocks.find((b) => b.type === "params");
+    expect(params && params.type === "params" && params.params[0]).toEqual({ name: "Warming: Tc (Steepest slope (extreme of dM/dT))", value: 119.8, error: 2.1, unit: "K" });
+    const text = JSON.stringify(sheetOut);
+    expect(text).toContain("The error combines the noise.");
+    expect(text).toContain("Smoothing window chosen from the noise and the point spacing.");
+    const fig = sheetOut.sections.find((x) => x.title === "Figure")!.blocks[0]!;
+    expect(fig.type === "figure" && JSON.stringify(fig.spec)).toContain("Tc = 119.8 ± 2.1 K (steepest slope)");
+    // a changed setting makes the result stale: nothing left to send
+    fireEvent.click(screen.getByRole("checkbox", { name: /Report every method side by side/ }));
+    expect(screen.queryByRole("button", { name: "Add to report" })).not.toBeInTheDocument();
+  });
+});
+

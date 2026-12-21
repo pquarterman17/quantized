@@ -1,0 +1,64 @@
+{
+  "title": "Transition temperature - mvst.dat",
+  "sections": [
+    {
+      "title": "Result",
+      "blocks": [
+        {
+          "type": "params",
+          "caption": "Result",
+          "params": [
+            {
+              "name": "Warming: Tc (Steepest slope)",
+              "value": 119.7,
+              "error": 2.3,
+              "unit": "K"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Method and settings",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Worksheet: mvst.dat."
+        },
+        {
+          "type": "text",
+          "text": "Method: suggested for this curve."
+        },
+        {
+          "type": "text",
+          "text": "Smoothing window chosen from the noise and the point spacing."
+        },
+        {
+          "type": "text",
+          "text": "Warming: 5 to 300 K, 295 distinct temperatures (300 rows). Smoothing window ± 4.0 K (chosen from the noise), point spacing 1.0 K, noise 0.4 % of the curve's range."
+        },
+        {
+          "type": "text",
+          "text": "Method chosen for this curve: the curve falls steeply"
+        }
+      ]
+    },
+    {
+      "title": "Warnings",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Only 3 points rise."
+        }
+      ]
+    }
+  ],
+  "source_refs": [
+    {
+      "kind": "dataset",
+      "id": "ds1",
+      "name": "mvst.dat"
+    }
+  ],
+  "created": "2026-12-20T10:00:00+00:00"
+}

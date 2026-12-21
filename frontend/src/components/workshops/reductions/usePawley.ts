@@ -33,6 +33,8 @@ import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { useRunStamp } from "../workbench/useRunStamp";
 import { PAWLEY_PRODUCER, pawleyCommitSettings, pawleyModelOutput, type PawleyModelInput } from "./pawleyModelOutput";
+import type { WindowReportSource } from "../../../store/windowReportSend";
+import { pawleyReportSource } from "./pawleyReport";
 import { pawleySeed } from "../../../lib/pawleyReopenSeed";
 import { recordedPickExtra } from "../../../lib/reductionsReopenSeed";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
@@ -93,6 +95,8 @@ export interface PawleyState {
   applyLattice: (p: LatticePreset, source: CrystalStructure) => void;
   /** Set every cell, wavelength and profile field and the tie in one step (a preset): unlike `setTie` it copies nothing between fields. */
   applyFields: (next: PawleyFields, tie: PawleyTie) => void;
+  /** What "Add to report" sends: the shown result with the inputs it was fitted from; null until one is shown and current. */
+  reportSource: (() => WindowReportSource) | null;
   /** The section started from a reopened result (the preset bar then says so). */
   fromResult: boolean;
 }
@@ -396,6 +400,7 @@ export function usePawley(): PawleyState {
     addDisabledReason: stale ? "Out of date: the settings or rows changed since this fit. Refine again." : commit.disabledReason, addReferenceLines,
     referenceLinesBlockedReason, applyLattice,
     applyFields: (next, nextTie) => { setFields(next); setTieState(nextTie); },
+    reportSource: result && fitInput && !stale ? () => pawleyReportSource(fitInput, result, fitInput.sourceId) : null,
     fromResult: !!seed,
   };
 }

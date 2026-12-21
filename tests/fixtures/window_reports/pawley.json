@@ -1,0 +1,95 @@
+{
+  "title": "Pawley refinement - film.xy",
+  "sections": [
+    {
+      "title": "Result",
+      "blocks": [
+        {
+          "type": "params",
+          "caption": "Result",
+          "params": [
+            {
+              "name": "a",
+              "value": 3.905,
+              "unit": "Å"
+            },
+            {
+              "name": "b",
+              "value": 3.905,
+              "unit": "Å"
+            },
+            {
+              "name": "c",
+              "value": 3.905,
+              "unit": "Å"
+            },
+            {
+              "name": "Rwp",
+              "value": 8.32,
+              "unit": "%"
+            },
+            {
+              "name": "Rwp (start)",
+              "value": 31,
+              "unit": "%"
+            },
+            {
+              "name": "Rwp (background only)",
+              "value": 90,
+              "unit": "%"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "α, β, γ (fixed): 90°, 90°, 90°"
+        },
+        {
+          "type": "text",
+          "text": "Search: 12 iterations"
+        },
+        {
+          "type": "text",
+          "text": "Reflections: 7 in 20.0–24.0°"
+        }
+      ]
+    },
+    {
+      "title": "Method and settings",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Worksheet: film.xy."
+        },
+        {
+          "type": "text",
+          "text": "5 points of 2θ from 20.0 to 24.0°."
+        },
+        {
+          "type": "text",
+          "text": "Pawley refinement of the unit cell on the \"Intensity\" channel."
+        },
+        {
+          "type": "text",
+          "text": "Starting cell (Å, °): 3.9, 3.9, 3.9, 90, 90, 90."
+        },
+        {
+          "type": "text",
+          "text": "Axes: Cubic (a = b = c). Centering: Primitive (P). Refine unit cell: yes. Angles are held fixed."
+        },
+        {
+          "type": "text",
+          "text": "Wavelength (Å): 1.5406. Profile FWHM (°): 0.1."
+        }
+      ]
+    }
+  ],
+  "source_refs": [
+    {
+      "kind": "dataset",
+      "id": "ds1",
+      "name": "film.xy"
+    }
+  ],
+  "created": "2026-12-20T10:00:00+00:00"
+}
