@@ -120,6 +120,10 @@ export function applyCorrections(req: CorrectionsRequest, signal?: AbortSignal):
 // ── Fitting ─────────────────────────────────────────────────────────────────
 export interface FitRequest {
   model: string;
+  /** A small-angle model on data with a bound X uncertainty: its values (one per point), kind and column name (lib/fitResolution). */
+  resolution?: number[];
+  resolution_kind?: "pinhole" | "slit";
+  resolution_name?: string;
   x: number[];
   y: number[];
   p0?: number[];

@@ -135,8 +135,7 @@ export function CoDepositionCard() {
         </Button>
       </div>
       <div className="qzk-helptext" style={{ marginTop: 6 }}>
-        Molar flux ratios, smallest = 1. Each source is matched to its first non-oxygen element found in
-        the target.
+        Molar flux ratios, smallest = 1; each source matches its first non-oxygen element in the target.
       </div>
       {resultLine(card.result)}
     </Card>

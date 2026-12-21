@@ -157,6 +157,8 @@ export function useAnalysisRange(toolId: string, active: Dataset | null, { noun 
 
   return {
     item, items, range, rowRange, label, problem, offers, armed: !!armed, visible,
+    /** The first and last X of the plotted data (what a blank end of the typed range means), or null. */
+    extent,
     /** Edit the tool's own selection item (the Curve Fit wrapper restores a saved fit's range through it). */
     patch: set,
     focus: () => focusRangeTool(toolId),

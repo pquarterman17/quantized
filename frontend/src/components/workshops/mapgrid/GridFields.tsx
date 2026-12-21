@@ -47,7 +47,7 @@ export function GridFields({ f, set, columns, picks, setPick }: Props) {
             onChange={(e) => set({ output: e.target.value as GridForm["output"] })}
           />
           <div className="qzk-helptext" style={{ ...gap, ...faint }}>
-            Ordinary kriging from the 32 nearest points; the model is fitted to the empirical variogram. The surface passes through every data point (variance 0 there).
+            Ordinary kriging from the 32 nearest points; the surface passes through every data point.
           </div>
         </>
       )}
@@ -63,13 +63,13 @@ export function GridFields({ f, set, columns, picks, setPick }: Props) {
             </Checkbox>
           </div>
           <div className="qzk-helptext" style={{ ...gap, ...faint }}>
-            Radius is a fraction of the data extent; empty adapts to the local point spacing. Off = classic modified Shepard value blend.
+            Radius is a fraction of the data extent; empty adapts to the local point spacing.
           </div>
         </>
       )}
       {f.method === "renka" && (
         <div className="qzk-helptext" style={{ ...gap, ...faint }}>
-          Renka-Cline C1 cubic over a Delaunay triangulation (the Clough-Tocher interpolant). Not the same as natural neighbour.
+          Renka-Cline C1 cubic over a Delaunay triangulation (Clough-Tocher); not natural neighbour.
         </div>
       )}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, ...gap }}>
@@ -88,7 +88,7 @@ export function GridFields({ f, set, columns, picks, setPick }: Props) {
         </Checkbox>
       </div>
       <div className="qzk-helptext" style={{ ...gap, ...faint }}>
-        Cells outside the convex hull of the points stay blank unless you fill them. Fewer than three points, or points on one line, are refused. A log-spaced map is not uniform, so crop/FFT map operations will refuse it.
+        Cells outside the convex hull stay blank unless filled; under three points, or points on one line, are refused.
       </div>
     </>
   );

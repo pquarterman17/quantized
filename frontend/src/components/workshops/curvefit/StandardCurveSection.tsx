@@ -35,7 +35,7 @@ export default function StandardCurveSection() {
     <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border-soft)" }}>
       <label className="qzk-field-lbl">Standard curve</label>
       <div className="qzk-ds-meta" style={{ marginTop: 2 }}>
-        The plotted X / Y are the standards. Type the responses of your unknowns to read their concentrations.
+        The plotted X / Y are the standards; type your unknowns&apos; responses to read their concentrations.
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 6, flexWrap: "wrap" }}>
         <select

@@ -55,10 +55,14 @@ export async function recomputeStaleFits(set: SliceSet, get: SliceGet, automatic
       const spec = d.fitSpec;
       // The same automatic starts a Recalculate of the saved result guesses again (lib/fitAutoStart.ts).
       const starts = spec.p0 && spec.autoStart?.length ? await (await import("../lib/fitAutoStart")).replayStarts(spec, pairs.x, pairs.y) : spec.p0;
+      // A smeared small-angle fit is smeared again, by the column it recorded (or refuses: lib/fitResolution).
+      const { replayResolution } = await import("../lib/fitResolution");
+      const smear = replayResolution(d, spec, pairs.keep.map((i) => sel.analysisRows?.[i] ?? i));
       const r = await fitModel({
         model: spec.model,
         x: pairs.x,
         y: pairs.y,
+        ...smear,
         ...(dy ? weightRequestFields(spec.weight, dy) : {}),
         ...(starts ? { p0: starts } : {}),
         ...(spec.lower ? { lower: boundsFromWire(spec.lower, -1) } : {}),

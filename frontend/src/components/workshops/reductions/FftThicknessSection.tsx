@@ -8,6 +8,7 @@ import { Button, Select } from "../../primitives";
 import { plain, valueWithError } from "../../../lib/fitTableLayer";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import ToolInputSummary from "../analysisselection/ToolInputSummary";
+import AddToReportButton from "../windowreport/AddToReportButton";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { FftThicknessBatch } from "./ReductionBatchSections";
@@ -157,6 +158,7 @@ export default function FftThicknessSection() {
           <Button size="sm" style={{ marginTop: 8 }} onClick={toLibrary} disabled={!!addDisabledReason} title={addDisabledReason ?? undefined}>
             → Library
           </Button>
+          <AddToReportButton style={{ marginTop: 8, marginLeft: 6 }} disabled={!t.reportSource} build={() => t.reportSource?.() ?? null} />
         </div>
       )}
       <FftThicknessBatch active={active} col={col} settings={t.batchSettings} />

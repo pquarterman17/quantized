@@ -68,9 +68,7 @@ export default function BauerCard() {
         </Button>
       </div>
       <div className="qzk-ds-meta" style={{ marginTop: 6 }}>
-        Enter all energies in one unit (e.g. J/m²); nothing is looked up. Δ = γ_film + γ_int − γ_sub.
-        ± is the combined uncertainty on Δ: points within it of a boundary are reported indeterminate.
-        A strain term &gt; 0 (Δ rise at large thickness) is needed for Stranski-Krastanov; 0 never shows it.
+        Enter all energies in one unit (J/m² is typical); Δ = γ_film + γ_int − γ_sub; points within ± of a boundary are indeterminate.
       </div>
       {resultLine(c.result)}
       {scan && (

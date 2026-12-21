@@ -109,8 +109,7 @@ export default function DoeSetup({ d }: { d: DoeState }) {
       {/* D-optimal designs have no center points (the runs are chosen by the optimizer), so the note does not apply. */}
       {!optimal && (
         <div className="qzk-ds-meta" style={{ ...hint, marginTop: 6 }}>
-          Response-surface designs start with the published number of center points (NIST e-Handbook Table 3.28) and
-          two-level designs with none. The run order is randomized, with the seed recorded so a design can be regenerated.
+          Response-surface designs start with the published center-point count, two-level designs with none; run order is randomized and seeded.
         </div>
       )}
       <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center" }}>

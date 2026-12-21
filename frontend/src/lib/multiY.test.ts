@@ -4,10 +4,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  MAX_EXTRA_Y, extraAxisFmt, multiYNote, newExtraYAxis, resolveExtraYAxes, sanitizeYAxes, sanitizeYAxisOf,
+  MAX_EXTRA_Y, extraAxisFmt, multiYNote, newExtraYAxis, resolveExtraYAxes,
   withExtraYAxes, yScaleKey, type ExtraYAxis,
 } from "./multiY";
 import { assignYAxis, editYAxis } from "./multiYEdit";
+import { sanitizeYAxes, sanitizeYAxisOf } from "./multiYRead";
 import { sanitizePlotView } from "./plotviewRead";
 import type { AxisFormat } from "./types";
 

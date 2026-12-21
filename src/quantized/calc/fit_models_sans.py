@@ -1,8 +1,8 @@
 """Small-angle scattering form-factor models for the Curve Fit list (category "SANS").
 
 ``x`` is Q in 1/Å and the lengths are in Å; ``I`` comes out in 1/cm. Not
-smeared by instrument resolution. Registered with ``scan=False``: they are
-fitted by name, never in the default scan.
+smeared here (the Small-angle scattering window smears them). Registered with
+``scan=False``: they are fitted by name, never in the default scan.
 """
 
 from __future__ import annotations
@@ -50,8 +50,8 @@ def _reg(
 _WHY = (
     "Only scale times contrast squared is in the data, so the scale and the contrast cannot "
     "both be fitted. The contrast is held at the value shown; the scale is then the volume "
-    "fraction only if that contrast is right. Q must be in 1/Å. Not smeared by the instrument "
-    "resolution."
+    "fraction only if that contrast is right. Q must be in 1/Å. Curve fit does not smear by the "
+    "instrument resolution; fit it in Small-angle scattering to include it."
 )
 
 _reg(

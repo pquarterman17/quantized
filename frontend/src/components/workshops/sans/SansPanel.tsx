@@ -8,6 +8,9 @@ import ToolWindow from "../../overlays/ToolWindow";
 import { Button, Select } from "../../primitives";
 import { StatusChips } from "../../primitives/StatusChips";
 import { useAnalysisExtras } from "../../../store/analysisExtras";
+import { useApp } from "../../../store/useApp";
+import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
+import { columnName, plotXMismatch } from "../analysisselection/plotXGuard";
 import { pickOptions } from "../analysisextras/columnPicks";
 import { Q_UNIT_OPTIONS, type QUnit } from "./sansInput";
 import SansBatch from "./SansBatch";
@@ -19,12 +22,14 @@ import { useSans, type SansMode } from "./useSans";
 const MODES: { value: SansMode; label: string }[] = [
   { value: "guinier", label: "Guinier (radius of gyration)" },
   { value: "power", label: "Power law / Porod" },
+  { value: "model", label: "Model fit (sphere, shell, cylinder)" },
   { value: "derived", label: "Kratky, Zimm, I·Q⁴ plots" },
 ];
 
 function SansPanelBody() {
   const hide = useAnalysisExtras((s) => s.hide);
   const s = useSans();
+  const plotX = useApp((a) => a.xKey);
   const opts = pickOptions(s.columns);
   const optional = [{ value: "none", label: "none" }, ...opts];
   const pickOpt = (v: string): number | null => (v === "none" ? null : Number(v));
@@ -57,6 +62,10 @@ function SansPanelBody() {
               <Select aria-label="Slit width column" options={optional} value={s.picks.dql === null ? "none" : String(s.picks.dql)} onChange={(e) => s.setPicks((p) => ({ ...p, dql: pickOpt(e.target.value) }))} />
             </div>
             <div>
+              <label className="qzk-field-lbl">Resolution (dQ)</label>
+              <Select aria-label="Resolution column" options={optional} value={s.picks.dq === null ? "none" : String(s.picks.dq)} onChange={(e) => s.setPicks((p) => ({ ...p, dq: pickOpt(e.target.value) }))} />
+            </div>
+            <div>
               <label className="qzk-field-lbl">Analysis</label>
               <Select aria-label="Analysis" options={MODES} value={s.mode} onChange={(e) => s.setMode(e.target.value as SansMode)} />
             </div>
@@ -71,6 +80,8 @@ function SansPanelBody() {
             s.picks.di === null && { label: "Unweighted", title: "Every point counts alike on the log scale." },
           ]} />
           <SansSettings s={s} />
+          <AnalysisRangeSection toolId="sans" active={s.active} noun="Q range" xOnly testId="sans-range"
+            xName={columnName(s.active, s.picks.q)} dragDisabled={plotXMismatch(s.active, s.picks.q, plotX)} />
           <Button variant="primary" size="sm" style={{ marginTop: 10 }} disabled={s.busy} onClick={() => void s.compute()}>
             {s.busy ? "Working…" : "Run"}
           </Button>

@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import type { GuinierResult, PowerLawResult } from "../../../lib/api/sans";
 import { sansHeadline } from "./sansHeadline";
-import { sansSheet } from "./sansOutput";
+import { sansFigureDocument } from "./sansFigure";
+import { modelPayload } from "./sansPlots";
+import { detachedNote, emptiestCorner, sansSheet } from "./sansOutput";
 import { sansReportSheet } from "./sansReport";
 import { fmtPm, guinierRows, powerRows, rowsToText } from "./sansTable";
 import type { SansRun } from "./useSans";
@@ -26,7 +28,7 @@ const P = {
   q_first: 0.02, q_last: 0.2, n_points: 4, decades: 1, chi2_red: 1.1, weighted: true, reading: "", used_indices: [5, 6, 7, 8], curve: [1, 1, 1, 1], warnings: [],
 } as PowerLawResult;
 
-const data = { q: Q, i: I, di: DI, slit: null };
+const data = { q: Q, i: I, di: DI, slit: null, dq: null };
 const gRun: SansRun = { mode: "guinier", res: G, data };
 const pRun: SansRun = { mode: "power", res: P, data };
 
@@ -117,5 +119,77 @@ describe("the report sheet", () => {
     expect(params).toMatchObject({ type: "params" });
     if (params.type === "params") expect(params.params[0]).toEqual({ name: "Rg (sphere)", value: 30, error: 0.5, unit: "Å" });
     expect(r.sections[3]!.blocks[0]).toBe(fig);
+  });
+});
+
+describe("the log figures (power law and model fit)", () => {
+  // A beam-centre row at Q = 1.6e-6 far below the rest, as the USANS file has.
+  const q = [1.6e-6, 4.5e-5, 1e-4, 2e-4, 4e-4, 8e-4, 1.2e-3];
+  const i = [5e4, 800, 700, 500, 400, 300, 250];
+  const data = { q, i, di: i.map((v) => v * 0.05), slit: 0.117, dq: null };
+  const fit = {
+    model: "SANS sphere", param_names: ["scale", "radius (Å)"], params: [1, 100], errors: [0.1, 5], fixed: [false, false], chi2_red: 1, r2: 0.9, weighted: true,
+    n_points: 4, used_indices: [2, 3, 4, 5], curve: [690, 510, 390, 310], curve_unsmeared: [690, 510, 390, 310], residuals: [10, -10, 10, -10],
+    smearing: "slit" as const, warnings: [],
+  };
+
+  it("carries the fit curve's points in the sheet and in the opened figure", () => {
+    const sheet = sansSheet({ mode: "model", res: fit, data }, "usans", "1/A", "1/cm");
+    const line = sheet.data.values.map((r) => r[2]!).filter((v) => Number.isFinite(v));
+    expect(line).toEqual(fit.curve);
+    const doc = sansFigureDocument("f1", "fig", "ds1", sheet.look, sheet.errorRoles);
+    expect(doc.bindings.yKeys).toEqual([0, 2]);
+    expect(doc.plot.view.seriesLabels?.[2]).toBe("smeared fit");
+    expect(doc.plot.view.xScale).toBe("log");
+  });
+
+  it("fits the axes to the data, leaves the detached row off and says so, and keeps the row in the sheet", () => {
+    const sheet = sansSheet({ mode: "model", res: fit, data }, "usans", "1/A", "1/cm");
+    expect(sheet.data.time).toHaveLength(7);
+    expect(sheet.look.xLim![0]).toBeGreaterThan(3e-5);
+    expect(sheet.look.xLim![1]).toBeLessThan(2e-3);
+    expect(sheet.look.yLim![1]).toBeLessThan(2000);
+    expect(sheet.detached).toEqual([1.6e-6]);
+    expect(detachedNote(q, i)[0]).toMatch(/1 point below Q = 4.5e-5 .*left off the figure's Q axis/);
+    expect(detachedNote(q.slice(1), i.slice(1))).toEqual([]);
+    const doc = sansFigureDocument("f1", "fig", "ds1", sheet.look, sheet.errorRoles);
+    expect(doc.plot.view.xLim).toEqual(sheet.look.xLim);
+    expect(doc.plot.view.yLim).toEqual(sheet.look.yLim);
+  });
+
+  it("draws no curve for a fit that does not describe the data (it would be a wrong value made visible)", () => {
+    const off = { ...fit, curve: [1e-3, 2e-3, 1e-3, 2e-3], describes_data: false };
+    const sheet = sansSheet({ mode: "model", res: off, data }, "usans", "1/A", "1/cm");
+    expect(sheet.data.values.map((r) => r[2]!).every((v) => Number.isNaN(v))).toBe(true);
+    const payload = modelPayload(off, q, i, "1/A");
+    expect((payload.data[3] as (number | null)[]).every((v) => v === null)).toBe(true);
+    const ok = modelPayload(fit, q, i, "1/A");
+    expect((ok.data[3] as (number | null)[]).filter((v) => v !== null)).toEqual(fit.curve);
+  });
+
+  it("puts the legend in the corner the data leave empty", () => {
+    const a = [0.01, 0.02, 0.04, 0.08, 0.16, 0.32];
+    expect(emptiestCorner(a, [100, 80, 50, 20, 5, 1], [0, 1, 2, 3, 4, 5])).toBe("sw"); // a falling curve: low Q is high, high Q is low
+    expect(["se", "nw"]).toContain(emptiestCorner(a, [1, 5, 20, 50, 80, 100], [0, 1, 2, 3, 4, 5])); // a rising one: both off-diagonal corners are empty
+  });
+
+  it("puts the unit in the axis titles", () => {
+    const sheet = sansSheet({ mode: "model", res: fit, data }, "usans", "1/A", "1/cm");
+    expect(sheet.look.yLabel).toBe("I (1/cm)");
+    expect(sheet.look.xLabel).toBe("Q (Å⁻¹)");
+  });
+});
+
+describe("a fit that does not describe the data", () => {
+  it("is left out of the figure altogether, so no legend entry names a curve that is not there", () => {
+    const base = {
+      model: "SANS sphere", param_names: ["scale"], params: [1], errors: [0.1], fixed: [false], chi2_red: 1, r2: 0.9, weighted: true,
+      n_points: 2, used_indices: [0, 1], curve: [1e-3, 1e-3], curve_unsmeared: [1e-3, 1e-3], residuals: [1, 1], smearing: "none" as const, warnings: [],
+    };
+    const data = { q: [0.01, 0.02], i: [5, 4], di: null, slit: null, dq: null };
+    const bad = sansSheet({ mode: "model", res: { ...base, describes_data: false }, data }, "s", "1/A", "");
+    expect(bad.look.yKeys).toEqual([0]);
+    const good = sansSheet({ mode: "model", res: { ...base, describes_data: true }, data }, "s", "1/A", "");
+    expect(good.look.yKeys).toEqual([0, 1]);
   });
 });

@@ -12,7 +12,7 @@ export function LayerRows({ m }: { m: MapStackFitState }) {
   const hint = m.guess.source === "none" ? "Type the value of each map." : `Values read from ${m.guess.source === "metadata" ? `the maps' ${m.guess.label}` : m.guess.label}; edit any of them.`;
   return (
     <>
-      <div className="qzk-helptext">Tick the maps of the stack, one per value of the variable. They must share one grid.</div>
+      <div className="qzk-helptext">Tick the maps of the stack, one per value of the variable; they must share one grid.</div>
       <div role="group" aria-label="Maps of the stack" style={{ marginTop: 6, maxHeight: 180, overflowY: "auto" }}>
         {m.maps.map((d) => {
           const on = m.selected.includes(d.id);
@@ -34,7 +34,7 @@ export function LayerRows({ m }: { m: MapStackFitState }) {
 export function ParamRows({ m, model }: { m: MapStackFitState; model: FitModel }) {
   return (
     <div style={{ marginTop: 8 }}>
-      <div className="qzk-helptext" style={faint}>Leave Start blank to start each pixel from its own auto-guess. Blank bounds use the model&apos;s own.</div>
+      <div className="qzk-helptext" style={faint}>Leave Start blank for a per-pixel auto-guess; blank bounds use the model&apos;s own.</div>
       {model.paramNames.map((name, k) => {
         const row = m.form.rows[k];
         if (!row) return null;

@@ -49,8 +49,8 @@ export default function RecodePanel() {
   return (
     <ToolWindow id="recode-workshop" title={`Recode — ${ds.data.labels[channel]}`} width={560} onClose={closeRecode}>
       <div className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>
-        {preview.rows.length} level{preview.rows.length === 1 ? "" : "s"} → {preview.newLevels.length} after recode.
-        Type a new label per row; typing the SAME label into two rows merges them.
+        {preview.rows.length} level{preview.rows.length === 1 ? "" : "s"} → {preview.newLevels.length} after recode;
+        type a new label per row, and the same label on two rows merges them.
       </div>
 
       <div style={{ display: "flex", gap: 6, marginTop: 8, alignItems: "center" }}>

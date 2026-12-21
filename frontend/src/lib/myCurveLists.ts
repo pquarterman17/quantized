@@ -3,7 +3,7 @@
 // cleaner the saved graphs use (`seriesRamp.sanitizeSeriesRamp` then `seriesRampImpl.cleanLists`), so a hand-edited value
 // never draws. Lazy: only the dialog imports it.
 
-import { sanitizeSeriesRamp } from "./seriesRamp";
+import { sanitizeSeriesRamp } from "./seriesRampRead";
 import { cleanLists } from "./seriesRampImpl";
 
 export const MY_LISTS_KEY = "qz.myCurveLists";

@@ -10,7 +10,7 @@ export const resultBlocked = (inputs: AnalysisInputs | null): boolean => inputs 
 export default function BlockedResultNote() {
   return (
     <div className="qzk-ds-meta" role="status" data-testid="result-blocked" style={{ marginTop: 10, color: "var(--text-faint)" }}>
-      No result is shown: the inputs above are blocked. Fix the picks to run again.
+      No result is shown: the inputs above are blocked; fix the picks to run again.
     </div>
   );
 }

@@ -31,6 +31,7 @@ export async function classicLayout(page: Page): Promise<void> {
 }
 
 const noPicker = new WeakSet<Page>();
+const pinned = new WeakSet<Page>();
 
 export async function gotoApp(page: Page): Promise<void> {
   // Lane O: a browser Save As opens Chromium's File System Access picker when
@@ -45,8 +46,22 @@ export async function gotoApp(page: Page): Promise<void> {
       delete (window as unknown as { showSaveFilePicker?: unknown }).showSaveFilePicker;
     });
   }
+  // Side panels: a narrow window starts the Library (< 1100 px) and the Inspector (< 1440 px, or with nothing
+  // selected) as icon strips. Specs written for docked columns get that layout by the stored pin a user would
+  // make, unless the page already holds a panel choice (a spec of the automatic rules sets its own first).
+  if (!pinned.has(page)) {
+    pinned.add(page);
+    await page.addInitScript(() => {
+      try {
+        if (localStorage.getItem("qz.panelPrefs") === null) localStorage.setItem("qz.panelPrefs", JSON.stringify({ left: "docked", right: "docked", look: "quiet" }));
+      } catch {
+        /* storage blocked: the automatic rules apply */
+      }
+    });
+  }
   await page.goto(launchPath());
-  await expect(page.locator(".qzk-library")).toBeVisible();
+  await expect(page.locator(".qzk-library")).toBeAttached();
+  await expect(page.locator(".qzk-main")).toBeVisible();
   await page.waitForFunction(() => Boolean((window as unknown as { __qz?: unknown }).__qz));
 }
 

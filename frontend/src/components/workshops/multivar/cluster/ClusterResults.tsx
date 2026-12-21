@@ -109,15 +109,15 @@ export default function ClusterResults({ result, meta }: { result: ClusterResult
           {meta.columns.length} variables over {meta.sourceRows.length} rows{meta.dropped > 0 && `; ${meta.dropped} row${meta.dropped === 1 ? "" : "s"} with a blank or non-numeric cell skipped (not imputed)`}.
         </div>
         <div className="qzk-ds-meta">
-          {d.method} linkage on {d.distance === "abs" ? "1 - |r|" : "1 - r"}; cut at {fmt(d.cut_distance)} gives {d.k} group{d.k === 1 ? "" : "s"}.
-          Cophenetic correlation {fmt(d.cophenetic_correlation)}.
+          {d.method} linkage on {d.distance === "abs" ? "1 - |r|" : "1 - r"}; cut at {fmt(d.cut_distance)} gives {d.k} group{d.k === 1 ? "" : "s"};
+          cophenetic correlation {fmt(d.cophenetic_correlation)}.
         </div>
         <table className="qzk-rsm-table" style={{ width: "100%", fontSize: 11, marginTop: 4 }}>
           <thead><tr><th style={{ ...th, textAlign: "left" }}>variable</th><th style={th}>cluster</th></tr></thead>
           <tbody>{meta.columns.map((c, i) => <tr key={i}><td>{c}</td><td style={mono}>{swatch(d.labels[i])}{d.labels[i]}</td></tr>)}</tbody>
         </table>
         <DendrogramView geometry={d.dendrogram} leafNames={meta.columns} />
-        <div className="qzk-ds-meta" style={faint}>Leaves are the variables; links inside a group are coloured, links above the dashed cut are grey. A correlation does not depend on scaling.</div>
+        <div className="qzk-ds-meta" style={faint}>Leaves are the variables; coloured links lie inside a group, grey links above the dashed cut.</div>
         <DendrogramExport r={result} meta={meta} />
       </div>
     );
@@ -128,7 +128,7 @@ export default function ClusterResults({ result, meta }: { result: ClusterResult
       <Skipped meta={meta} />
       <div className="qzk-ds-meta">
         {d.method} linkage, {d.metric} distance, scaling {d.standardize}; cut at {fmt(d.cut_distance)} gives {d.k} cluster{d.k === 1 ? "" : "s"}
-        {" "}({d.counts.join(", ")}). Cophenetic correlation {fmt(d.cophenetic_correlation)}.
+        {" "}({d.counts.join(", ")}); cophenetic correlation {fmt(d.cophenetic_correlation)}.
       </div>
       <ClusterTable counts={d.counts} wcss={d.wcss_by_cluster} centroids={d.centroids} columns={meta.columns} />
       <DendrogramView geometry={d.dendrogram} leafNames={meta.sourceRows.map(String)} />

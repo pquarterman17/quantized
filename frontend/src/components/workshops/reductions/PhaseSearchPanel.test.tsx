@@ -99,7 +99,7 @@ describe("PhaseSearchPanel", () => {
     await screen.findByTestId("xrd-match-accepted");
     expect(vi.mocked(xrdMatch).mock.calls.map((c) => c[0].tolerance)).toEqual([0.2, 0.4]);
     expect(screen.getByTestId("xrd-match-accepted")).toHaveTextContent(
-      "No phase reaches FOM 0.20 at ±0.2°. At ±0.4° Iron (FCC) and Iron (BCC) match; widen the tolerance to see them.",
+      "No phase reaches FOM 0.20 at ±0.2°; at ±0.4° Iron (FCC) and Iron (BCC) match, so widen the tolerance to see them.",
     );
   });
 

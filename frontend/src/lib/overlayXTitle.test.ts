@@ -1,7 +1,8 @@
 // The X title of a graph overlaying sheets with different X columns (linkedCurves' assembly).
 import { describe, expect, it } from "vitest";
 
-import { overlayXTitle, sharedAxisTitle } from "./sharedAxisTitle";
+import { sharedAxisTitle } from "./sharedAxisTitle";
+import { overlayXTitle } from "./overlayXTitle";
 
 describe("overlayXTitle", () => {
   it("one quantity (or the same one twice) reads once, with its unit", () => {

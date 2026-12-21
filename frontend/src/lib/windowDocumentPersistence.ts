@@ -110,3 +110,12 @@ export function sanitizeDocumentBackedPlotWindows(
     };
   });
 }
+
+/** A restored plot window with its canonical document migrated by `migrate` (a read-time migration of a saved record, such as
+ *  lib/simsViewMigrate.ts, which makes the same change to the live view). The same window when `migrate` returns the same
+ *  document, or the window has none. */
+export function withMigratedDocument(window: PlotWindow, migrate: (document: FigureDocument) => FigureDocument): PlotWindow {
+  if (window.kind !== "plot" || !window.document) return window;
+  const document = migrate(window.document);
+  return document === window.document ? window : { ...window, document };
+}

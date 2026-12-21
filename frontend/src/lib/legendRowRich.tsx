@@ -6,7 +6,8 @@
 import type { ReactNode } from "react";
 
 import type { LegendLook } from "./legendLookRead";
-import { flatText, richFor, runCss, spanAst } from "./richSpans";
+import { flatText, richFor, spanAst } from "./richSpans";
+import { runCss } from "./richSpansEdit";
 import type { RichNode } from "./richtext";
 
 function nodes(list: RichNode[], key: string): ReactNode[] {

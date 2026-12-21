@@ -11,7 +11,8 @@
 // (a damaged or hand-edited template) lands on Y1, and `formatAxisOrphans`
 // counts it so the command can say so.
 
-import { MAX_EXTRA_Y, newExtraYAxis, sanitizeYAxes, type ExtraYAxis } from "./multiY";
+import { MAX_EXTRA_Y, newExtraYAxis, type ExtraYAxis } from "./multiY";
+import { sanitizeYAxes } from "./multiYRead";
 import type { PlotView } from "./plotview";
 import type { AxisFormat } from "./types";
 

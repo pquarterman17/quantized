@@ -20,6 +20,8 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc import force_wave
+
 __all__ = ["Baseline", "fit_baseline", "hf_sigma"]
 
 #: Fewest points a baseline window may hold.
@@ -48,14 +50,38 @@ class Baseline:
     wave: float
     cov: tuple[float, float, float]  # var(intercept), cov, var(slope)
     reason: str | None = None
+    # tilt plus sine (force_wave): omega > 0 adds sin_c sin(omega dp) + cos_c cos(omega dp)
+    omega: float = 0.0
+    sin_c: float = 0.0
+    cos_c: float = 0.0
+    omega_se: float = 0.0
+    cov4: tuple[tuple[float, ...], ...] = ()  # 4x4 covariance of (a, b, sin, cos)
+    kept: str | None = None  # why the straight line stayed when a wave model was tried
 
     def at(self, p: NDArray[np.float64] | float) -> NDArray[np.float64]:
-        return np.asarray(self.intercept + self.slope * (np.asarray(p, dtype=float) - self.p_ref))
+        dp = np.asarray(p, dtype=float) - self.p_ref
+        y = self.intercept + self.slope * dp
+        if self.omega > 0:
+            y = y + self.sin_c * np.sin(self.omega * dp) + self.cos_c * np.cos(self.omega * dp)
+        return np.asarray(y)
 
     def se_at(self, p: float) -> float:
         dp = p - self.p_ref
+        if self.omega > 0 and self.cov4:
+            g = np.array([1.0, dp, np.sin(self.omega * dp), np.cos(self.omega * dp)])
+            v = float(g @ np.asarray(self.cov4) @ g)
+            dw = dp * (self.sin_c * np.cos(self.omega * dp) - self.cos_c * np.sin(self.omega * dp))
+            return float(np.sqrt(max(v + (dw * self.omega_se) ** 2, 0.0)))
         v = self.cov[0] + 2 * dp * self.cov[1] + dp * dp * self.cov[2]
         return float(np.sqrt(max(v, 0.0)))
+
+    @property
+    def wave_amplitude(self) -> float:
+        return float(np.hypot(self.sin_c, self.cos_c)) if self.omega > 0 else 0.0
+
+    @property
+    def wave_period(self) -> float:
+        return float(2.0 * np.pi / self.omega) if self.omega > 0 else float("nan")
 
 
 def hf_sigma(resid: NDArray[np.float64]) -> float:
@@ -191,12 +217,14 @@ def fit_baseline(
     y: NDArray[np.float64],
     mode: str = "auto",
     window: tuple[float, float] | None = None,
+    wave_model: bool = True,
 ) -> Baseline:
     """Fit the baseline of one far-first branch.
 
     ``mode`` is ``auto``, ``window`` (``window`` = (p_low, p_high) in nm) or
     ``off`` (a flat zero line, nothing fitted)."""
     n = len(y)
+    kept: str | None = None
     empty = Baseline(
         False, mode, 0.0, 0.0, 0.0, 0, 0, float("nan"), float("nan"), 0.0, (0.0, 0.0, 0.0)
     )
@@ -230,6 +258,11 @@ def fit_baseline(
         sel = np.arange(i0, i1)
         if len(sel) < MIN_POINTS:
             return _with_reason(empty, "no flat far part found for a baseline")
+        if wave_model:
+            wf = force_wave.fit_line_sine(p, y, i1)
+            if wf.ok:
+                return _from_wave(p, y, wf)
+            kept = wf.reason
     pw, yw = p[sel], y[sel]
     slope, icpt, ref = _line(pw, yw)
     resid = yw - (icpt + slope * (pw - ref))
@@ -243,7 +276,22 @@ def fit_baseline(
     sxx = float(np.sum(x * x))
     var_i = sig**2 / len(pw)
     var_s = sig**2 / sxx if sxx > 0 else 0.0
-    return Baseline(True, mode, slope, icpt, ref, i0, i1, sig, rms, wave, (var_i, 0.0, var_s))
+    return Baseline(
+        True, mode, slope, icpt, ref, i0, i1, sig, rms, wave, (var_i, 0.0, var_s), kept=kept
+    )
+
+
+def _from_wave(p: NDArray[np.float64], y: NDArray[np.float64], wf: force_wave.WaveFit) -> Baseline:
+    """A tilt-plus-sine baseline from a accepted wave fit."""
+    a, b, s_c, c_c = wf.coef
+    x = p[: wf.i1] - wf.p_ref
+    resid = y[: wf.i1] - (a + b * x + s_c * np.sin(wf.omega * x) + c_c * np.cos(wf.omega * x))
+    rms = float(np.sqrt(np.mean(resid**2)))
+    return Baseline(
+        True, "auto", b, a, wf.p_ref, 0, wf.i1, wf.sigma, rms, 0.0,
+        (wf.cov[0][0], wf.cov[0][1], wf.cov[1][1]),
+        None, wf.omega, s_c, c_c, wf.omega_se, wf.cov,
+    )  # fmt: skip
 
 
 def _with_reason(b: Baseline, reason: str) -> Baseline:

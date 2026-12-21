@@ -25,7 +25,7 @@ export function FftFields({ f, set }: Props) {
         <Checkbox checked={f.fftRemoveMean} onChange={(v) => set({ fftRemoveMean: v })}>Subtract the mean first</Checkbox>
       </div>
       <div className="qzk-helptext" style={{ ...gap, ...faint }}>
-        Centered spectrum on frequency axes in cycles per axis unit (1/nm for nm). Needs evenly spaced axes and no blank cells. Phase is measured from the first cell.
+        Centered spectrum in cycles per axis unit; needs evenly spaced axes and no blank cells.
       </div>
     </>
   );
@@ -42,7 +42,7 @@ export function FftFilterFields({ f, set }: Props) {
         <NumberField aria-label="Edge softness" placeholder="Edge softness" value={f.edgeSigma} onChange={(v) => set({ edgeSigma: v })} />
       </div>
       <div className="qzk-helptext" style={{ ...gap, ...faint }}>
-        Radial cutoffs in reciprocal axis units (the 2-D FFT axes). Edge softness is a Gaussian transition width in the same units; 0 is a hard edge. The map is treated as periodic, so edges can ring. X and Y units must match.
+        Cutoffs and edge softness are in reciprocal axis units (X and Y units must match); edges can ring.
       </div>
     </>
   );
@@ -62,7 +62,7 @@ export function ImageFilterFields({ f, set }: Props) {
       <Select aria-label="Edge mode" options={[...EDGE_MODE_OPTIONS]} value={f.edgeMode} onChange={(e) => set({ edgeMode: e.target.value as MapOpsForm["edgeMode"] })} />
       {f.edgeMode === "constant" && <div style={gap}><NumberField aria-label="Edge value" placeholder="Edge value" value={f.cval} onChange={(v) => set({ cval: v })} /></div>}
       <div className="qzk-helptext" style={{ ...gap, ...faint }}>
-        Sizes are in pixels (scipy.ndimage). Blank cells are refused. Sobel / Laplacian results are per pixel, unnormalized.
+        Sizes are in pixels; blank cells are refused.
       </div>
     </>
   );

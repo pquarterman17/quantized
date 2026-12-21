@@ -109,9 +109,7 @@ export default function DigitizerView() {
       <div style={{ flex: 1, overflow: "auto", display: "grid", placeItems: "center", padding: 12 }}>
         {!d.image ? (
           <div className="qzk-ds-meta" style={{ color: "var(--text-faint)", textAlign: "center" }}>
-            Press the ⤒ button to load an image, or paste one (Ctrl/Cmd-V).
-            <br />
-            Then click two points on each axis, enter their values, and trace the curve.
+            Press ⤒ to load an image or paste one (Ctrl/Cmd-V); click two points on each axis, enter their values, then trace the curve.
           </div>
         ) : (
           <div style={{ position: "relative", maxWidth: "100%" }}>

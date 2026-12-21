@@ -1,11 +1,12 @@
 // SansPanel — column and unit guesses, the request each analysis sends, the slit refusal and the table
 // text. The backend is mocked; the numbers themselves are tested in tests/test_calc_sans.py.
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { GuinierResult, PowerLawResult } from "../../../lib/api/sans";
 import type { DataStruct } from "../../../lib/types";
+import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
 import SansPanel from "./SansPanel";
 import { guessPicks, guessQUnit, slitLength } from "./sansInput";
@@ -54,7 +55,7 @@ beforeEach(() => {
 
 describe("small-angle input reading", () => {
   it("finds Q, I, dI and dQl by name and the Q unit by unit", () => {
-    expect(guessPicks(USANS)).toEqual({ q: -1, i: 0, di: 1, dql: 2 });
+    expect(guessPicks(USANS)).toEqual({ q: -1, i: 0, di: 1, dql: 2, dq: null });
     expect(guessQUnit("nm⁻¹", "Q")).toBe("1/nm");
     expect(guessQUnit("Å⁻¹", "Q")).toBe("1/A");
     expect(guessQUnit("", "Q (1/nm)")).toBe("1/nm");
@@ -95,11 +96,22 @@ describe("SansPanel", () => {
     expect(powerMock).toHaveBeenCalledWith(expect.objectContaining({ n_fixed: 4, fit_background: true }));
   });
 
+  it("keeps a result when the plot's selection moves off its worksheet (the sheet or figure it made)", async () => {
+    render(<SansPanel />);
+    await waitFor(() => expect(useAnalysisSelection.getState().selection?.items.length).toBeGreaterThan(0));
+    act(() => useAnalysisSelection.getState().updateItem("a", { range: { lo: 0.02, hi: 0.05, source: "typed" } }, "sans"));
+    fireEvent.click(screen.getByRole("button", { name: "Run" }));
+    await screen.findByTestId("sans-headline");
+    act(() => useAnalysisSelection.setState({ toolId: null, selection: null, parked: {} }));
+    expect(screen.getByTestId("sans-headline")).toBeInTheDocument();
+    expect(screen.queryByText(/run again/)).toBeNull();
+  });
+
   it("says when the settings changed after a result", async () => {
     render(<SansPanel />);
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
     await screen.findByTestId("sans-headline");
-    fireEvent.change(screen.getByLabelText("Q maximum"), { target: { value: "0.05" } });
+    fireEvent.change(screen.getByLabelText("Guinier form"), { target: { value: "rod" } });
     expect(await screen.findByText(/run again/)).toBeInTheDocument();
     expect(screen.queryByTestId("sans-headline")).toBeNull();
   });

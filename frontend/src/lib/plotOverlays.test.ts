@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { defaultPlotView } from "./plotview";
 import { sanitizePlotView } from "./plotviewRead";
-import { overlaysOn, overlaysWire, overlayViewRefusal, sanitizePlotOverlays } from "./plotOverlays";
+import { overlaysOn, overlaysWire, overlayViewRefusal } from "./plotOverlays";
+import { sanitizePlotOverlays } from "./plotOverlaysRead";
 import { viewOverrides } from "./figureViewOverrides";
 
 const ALL = { line: { band: "confidence", level: 0.9 }, smoother: { span: 0.4 }, ellipse: { level: 0.68 } };

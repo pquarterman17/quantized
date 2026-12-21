@@ -97,7 +97,7 @@ function JoinFields({ r }: { r: ReshapeState }) {
         onChange={(e) => r.setForm({ mode: e.target.value as JoinMode })}
       />
       <div className="qzk-helptext" style={{ marginTop: 4, color: "var(--text-faint)" }}>
-        Duplicate keys keep their first row. A text or categorical key matches by its text.
+        Duplicate keys keep their first row; a text or categorical key matches by its text.
       </div>
     </>
   );

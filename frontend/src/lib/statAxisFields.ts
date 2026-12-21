@@ -7,7 +7,7 @@
 // X-Y plot has. What an axis SHOWS depends on the plot type (`KINDS`): a value axis and a count / proportion axis
 // are numeric, a group axis shows names. A turned plot (a lollipop lying down) is read by the screen axis too.
 
-import { sanitizeHalfLim } from "./axisLim";
+import { sanitizeHalfLim } from "./axisLimRead";
 import type { PlotView } from "./plotview";
 import type { StatMode } from "./statstage";
 

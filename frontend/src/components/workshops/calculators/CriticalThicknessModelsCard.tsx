@@ -80,8 +80,7 @@ export default function CriticalThicknessModelsCard({ aFilm, aSub }: { aFilm: st
         </Button>
       </div>
       <div className="qzk-ds-meta" style={{ marginTop: 6 }}>
-        {LABELS[model]}. Blank b uses a_film/√2 (the parity card&apos;s assumption); enter the Burgers
-        vector of your slip system. Extension to the parity model above, which is unchanged.
+        {LABELS[model]}: blank b uses a_film/√2 (the parity card&apos;s value); enter your slip system&apos;s Burgers vector otherwise.
       </div>
       {resultLine(c.result)}
     </Card>

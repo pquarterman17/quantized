@@ -23,9 +23,16 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import least_squares
 
+from quantized.calc.force_indent import deflection
+
 __all__ = ["Mechanics", "fit_mechanics"]
 
-WIDEN = 1.5
+#: The stated errors are widened by this much. The fit puts the noise in the deflection, where
+#: it is, but the contact point is also tied to the first points after the pull-in, which the
+#: noise picks. Over 1,340 simulated fits in two seed sets (modulus 1 to 100 MPa, tip radius
+#: 20 to 500 nm, adhesion 0 to 10 nN, noise 0.1 and 0.5 nm) the error / stated error had an
+#: rms of 1.24 without it (1.37 and 1.05 in the two sets).
+WIDEN = 1.25
 
 
 @dataclass(frozen=True)
@@ -40,6 +47,8 @@ class Mechanics:
     n: int
     rms: float  # rms residual, nN
     reason: str | None = None
+    adhesion_nn: float | None = None  # DMT only: the force pulling the tip in
+    adhesion_se_nn: float | None = None
 
 
 def _fail(model: str, why: str, max_indent: float = float("nan"), n: int = 0) -> Mechanics:
@@ -62,11 +71,17 @@ def fit_mechanics(
 ) -> Mechanics:
     """Fit the approach (far-first) from row ``start`` to its end.
 
+    ``dmt`` is Hertz with the adhesion force that pulled the tip in (fitted).
+
     ``p`` and ``d_nm`` are baseline-corrected; ``max_indent_nm`` stops the fit
     at that indentation (soft samples are not Hertzian when pressed deeply)."""
     if poisson is None or not 0.0 <= poisson < 0.5 + 1e-9:
         return _fail(model, "give Poisson's ratio (0 to 0.5)")
     if model == "hertz":
+        if not tip_radius_nm or tip_radius_nm <= 0:
+            return _fail(model, "give the tip radius (nm)")
+        power, geom = 1.5, (4.0 / 3.0) * np.sqrt(tip_radius_nm)
+    elif model == "dmt":
         if not tip_radius_nm or tip_radius_nm <= 0:
             return _fail(model, "give the tip radius (nm)")
         power, geom = 1.5, (4.0 / 3.0) * np.sqrt(tip_radius_nm)
@@ -79,39 +94,43 @@ def fit_mechanics(
     pp, dd = p[start:], d_nm[start:]
     if len(pp) < 12:
         return _fail(model, "too few points after the contact point")
-    f_nn = k * dd
-    sigma_f = k * sigma_nm
-
-    def indent(p0: float) -> NDArray[np.float64]:
-        return np.asarray((pp - p0) - dd)
-
-    def resid(x: NDArray[np.float64], sel: NDArray[np.bool_]) -> NDArray[np.float64]:
-        p0, a = x
-        ind = np.clip(indent(p0), 0.0, None)
-        return np.asarray((f_nn - a * geom * ind**power)[sel])
-
-    # the rise ends at the peak; a typed maximum indentation cuts it earlier
-    imax = int(np.argmax(dd))
+    imax = int(np.argmax(dd))  # the rise ends at the peak; a typed maximum cuts it earlier
     sel = np.zeros(len(pp), dtype=bool)
     sel[: imax + 1] = True
     if max_indent_nm:
-        sel &= indent(p0_guess) <= max_indent_nm * 1.2 + 1e-9
+        sel &= (pp - p0_guess) - dd <= max_indent_nm * 1.2 + 1e-9
+    dmt = model == "dmt"
+    dip_note = None
+    if dmt:
+        # the tip jumps in to the bottom of the dip; from there on it stays on the sample
+        dip = int(np.argmin(dd[: imax + 1]))
+        if dd[dip] < -5.0 * sigma_nm:
+            sel[:dip] = False
+            p0_guess = float(pp[dip] - dd[dip])  # at the bottom of the dip the indentation is 0
+        else:
+            dmt = False
+            dip_note = "no pull-in seen: the adhesion is not fitted, so this is a Hertz modulus."
     if np.count_nonzero(sel) < 12:
         return _fail(model, "too few points inside the indentation limit")
-    # a rough modulus guess from the deepest point
-    ind_end = max(float(np.max(indent(p0_guess)[sel])), 1e-3)
-    a0 = max(float(np.max(f_nn[sel])) / (geom * ind_end**power), 1e-9)
-    best = None
+    n_par = 3 if dmt else 2
+    ind0 = np.clip((pp - p0_guess) - dd, 0.0, None)[sel]
+    fa0 = max(-float(np.min(dd[sel])) * k, 1e-6) if dmt else 0.0
+    ind_end = max(float(np.max(ind0)), 1e-3)
+    a0 = max((float(np.max(k * dd[sel])) + fa0) / (geom * ind_end**power), 1e-9)
     span = max(float(np.ptp(pp[sel])), 1.0)
+    x_scale = [span * 0.1, a0] + ([max(fa0, 0.1)] if dmt else [])
+
+    def resid(x: NDArray[np.float64]) -> NDArray[np.float64]:
+        fa = float(x[2]) if dmt else 0.0
+        return np.asarray(dd[sel] - deflection(pp[sel] - x[0], k, x[1] * geom, fa, power))
+
+    best = None
     for shift in (0.0, -0.05 * span, 0.05 * span, -0.15 * span):
+        lo = [p0_guess - 0.6 * span, 0.0] + ([0.0] if dmt else [])
+        hi = [p0_guess + 0.6 * span, a0 * 1e4 + 1.0] + ([max(fa0, 0.1) * 1e3] if dmt else [])
+        x0 = [min(max(p0_guess + shift, lo[0]), hi[0]), a0] + ([fa0] if dmt else [])
         try:
-            r = least_squares(
-                resid,
-                [p0_guess + shift, a0],
-                args=(sel,),
-                x_scale=[span * 0.1, a0],
-                bounds=([p0_guess - 0.6 * span, 0.0], [p0_guess + 0.6 * span, a0 * 1e4 + 1.0]),
-            )
+            r = least_squares(resid, x0, x_scale=x_scale, bounds=(lo, hi))
         except ValueError:
             continue
         if best is None or r.cost < best.cost:
@@ -119,27 +138,27 @@ def fit_mechanics(
     if best is None:
         return _fail(model, "the fit did not run")
     p0, a = float(best.x[0]), float(best.x[1])
-    ind = indent(p0)[sel]
+    fa_fit = float(best.x[2]) if dmt else 0.0
+    ind = ((pp - p0) - dd)[sel]
     max_ind = float(np.max(ind))
     n = int(np.count_nonzero(sel))
     if max_ind < 10.0 * sigma_nm:
         return _fail(
             model,
-            f"the sample indents by only {max_ind:.3g} nm, too little against the noise "
-            f"({sigma_nm:.3g} nm): too hard to read a modulus",
+            f"indents only {max_ind:.3g} nm against {sigma_nm:.3g} nm of noise: too hard for "
+            "a modulus; try a higher load.",
             max_ind,
             n,
         )
-    rms = float(np.sqrt(np.mean(best.fun**2)))
-    dof = max(n - 2, 1)
-    s2 = float(np.sum(best.fun**2)) / dof
+    res_nm = best.fun
+    rms = float(np.sqrt(np.mean(res_nm**2))) * k
+    dof = max(n - n_par, 1)
+    s2 = float(np.sum(res_nm**2)) / dof
     try:
         cov = np.linalg.inv(best.jac.T @ best.jac) * s2
-        # The noise of the deflection sits in the force and in the indentation at once, which
-        # the plain least-squares covariance ignores: 20-seed simulations scatter 1.3 to 1.5
-        # times wider, so widen by 1.5.
         p0_se = WIDEN * float(np.sqrt(abs(cov[0, 0])))
         a_se = WIDEN * float(np.sqrt(abs(cov[1, 1])))
+        fa_se = WIDEN * float(np.sqrt(abs(cov[2, 2]))) if dmt else None
     except np.linalg.LinAlgError:
         return _fail(
             model,
@@ -150,16 +169,28 @@ def fit_mechanics(
     if a_se > 0.5 * a:
         return _fail(
             model,
-            "the modulus is not determined by this curve (its error is more than half its value)",
+            "the modulus is not determined (error over half its value): try a higher load, "
+            "or DMT if the tip is attracted.",
             max_ind,
             n,
         )
     e_mpa = a * (1.0 - poisson**2) * 1000.0
     se_mpa = a_se * (1.0 - poisson**2) * 1000.0
-    reason = None
+    reason = dip_note
+    sigma_f = k * sigma_nm
+    if dmt and rms > 5.0 * sigma_f:
+        return _fail(
+            model,
+            f"DMT leaves {rms:.3g} nN rms against {sigma_f:.3g} nN noise: no modulus given.",
+            max_ind,
+            n,
+        )
     if rms > 3.0 * sigma_f:
         reason = (
             f"the {model} model leaves {rms:.3g} nN rms against {sigma_f:.3g} nN of noise: "
             "it does not follow the data well"
         )
-    return Mechanics(True, model, e_mpa, se_mpa, p0, p0_se, max_ind, n, rms, reason)
+    return Mechanics(
+        True, model, e_mpa, se_mpa, p0, p0_se, max_ind, n, rms, reason,
+        fa_fit if dmt else None, fa_se,
+    )  # fmt: skip

@@ -13,10 +13,12 @@ import { useApp } from "../../../store/useApp";
 import { StatusChips } from "../../primitives/StatusChips";
 import SmallUPlot from "../SmallUPlot";
 import { lengthUnit, qLabel } from "./sansInput";
-import { derivedPayload, guinierPayload, guinierResidualPayload, powerLawPayload } from "./sansPlots";
+import { derivedPayload, guinierPayload, guinierResidualPayload, modelPayload, modelResidualPayload, powerLawPayload } from "./sansPlots";
 import { rowsToCells, rowsToText } from "./sansTable";
 import { sansHeadline } from "./sansHeadline";
 import { sansRows, useSansActions } from "./useSansActions";
+import { notSmeared, resolutionWarnings, smearChip } from "./sansResolution";
+import { detachedNote } from "./sansOutput";
 import type { SansState } from "./useSans";
 
 export default function SansResults({ s }: { s: SansState }) {
@@ -30,7 +32,7 @@ export default function SansResults({ s }: { s: SansState }) {
       return {
         head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
         notes: [...r.warnings, ...r.notes],
-        smeared: false,
+        smear: null,
         reading: "",
         payload: guinierPayload(r, run.data.q, run.data.i, s.qUnit),
         second: guinierResidualPayload(r, s.qUnit),
@@ -42,19 +44,32 @@ export default function SansResults({ s }: { s: SansState }) {
       const r = run.res;
       return {
         head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
-        notes: r.warnings,
-        smeared: false,
-        reading: r.reading,
+        notes: [...r.warnings, ...resolutionWarnings(run.data, r.used_indices), ...detachedNote(run.data.q, run.data.i), ...notSmeared(r.smearing)],
+        smear: r.smearing ?? "none",
+        reading: r.describes_data === false ? "" : r.reading, // no reading of the slope of a fit that failed
         payload: powerLawPayload(r, run.data.q, run.data.i, s.qUnit),
         second: null,
         label: `Power law fit, exponent ${fmt(r.exponent)}`,
         rows: sansRows({ run, qUnit: s.qUnit, iUnit: s.iUnit }),
       };
     }
+    if (run.mode === "model") {
+      const r = run.res;
+      return {
+        head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
+        notes: [...r.warnings.filter((w) => !w.startsWith("Not smeared")), ...resolutionWarnings(run.data, r.used_indices), ...detachedNote(run.data.q, run.data.i), ...notSmeared(r.smearing)],
+        reading: "",
+        smear: r.smearing ?? "none",
+        payload: modelPayload(r, run.data.q, run.data.i, s.qUnit),
+        second: modelResidualPayload(r, run.data.q, s.qUnit),
+        label: `${r.model} fit`,
+        rows: sansRows({ run, qUnit: s.qUnit, iUnit: s.iUnit }),
+      };
+    }
     return {
       head: sansHeadline(run, s.qUnit, lengthUnit(s.qUnit)),
       notes: [] as string[],
-      smeared: run.res.slit_smeared,
+      smear: run.res.slit_smeared ? ('slit' as const) : null,
       reading: "",
       payload: derivedPayload(run.res),
       second: null,
@@ -64,6 +79,7 @@ export default function SansResults({ s }: { s: SansState }) {
   }, [run, s.qUnit, s.iUnit]);
 
   if (!run || !view) return null;
+  const logAxes = run.mode === "power" || run.mode === "model";
   const rows = view.rows;
   const copy = async (): Promise<void> => {
     if (!rows) return;
@@ -81,9 +97,9 @@ export default function SansResults({ s }: { s: SansState }) {
       ))}
       {view.reading && <div className="qzk-ds-meta" style={{ marginTop: 6 }}>{view.reading}</div>}
       <div style={{ marginTop: 10 }}>
-        <SmallUPlot payload={view.payload} label={view.label} height={230} />
+        <SmallUPlot payload={view.payload} label={view.label} height={230} xLog={logAxes} yLog={logAxes} />
       </div>
-      {view.second && <div style={{ marginTop: 6 }}><SmallUPlot payload={view.second} label="Guinier residuals" height={150} /></div>}
+      {view.second && <div style={{ marginTop: 6 }}><SmallUPlot payload={view.second} label={run.mode === "model" ? "Model residuals" : "Guinier residuals"} height={150} xLog={run.mode === "model"} /></div>}
       {rows && (
         <div style={{ marginTop: 10 }}>
           <DataTable columns={["quantity", "value", "± error", "unit"]} rows={rowsToCells(rows)} />
@@ -109,7 +125,7 @@ export default function SansResults({ s }: { s: SansState }) {
       </div>
       <StatusChips label="Result conditions" chips={[
         { label: `Q in ${qLabel(s.qUnit)}` },
-        view.smeared && { label: "Smeared: dQl", title: "The plot shows the smeared curve, not a desmeared one." },
+        smearChip(view.smear),
         run.mode === "guinier" && run.res.weighted === false && { label: "± from scatter", title: "No errors were given." },
       ]} />
     </div>

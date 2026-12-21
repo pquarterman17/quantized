@@ -2,7 +2,7 @@
 // that key as typed, so it never holds a tag), the tagged source to `titleFont.look.rich` beside it. ONE undo step. Lazy-only:
 // the Titles card's title field (`Inspector/PlotTitleField.tsx`).
 
-import { splitNoteSource } from "../lib/richSpans";
+import { splitNoteSource } from "../lib/richSpansEdit";
 import { fontStyleOrNull } from "../lib/plotviewDecor";
 import { withLook } from "../lib/titleLook";
 import { useApp } from "./useApp";

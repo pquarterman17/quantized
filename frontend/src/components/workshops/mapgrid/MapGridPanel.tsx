@@ -40,7 +40,7 @@ function FormulaFields({ m }: { m: MapGridState }) {
       <label className="qzk-field-lbl" style={gap}>Unit of the result (optional)</label>
       <input className="qzk-input" aria-label="Result unit" style={{ width: "100%" }} value={m.formula.unit} onChange={(e) => m.setFormula({ unit: e.target.value })} />
       <div className="qzk-helptext" style={{ ...gap, ...faint }}>
-        x and y are each cell&apos;s coordinates, z its value. Operators + - * / // % ^ **, pi, e, nan and sin, cos, exp, log, log10, sqrt, abs, atan2, hypot, min, max. Comparisons, conditionals and column names are refused. The result is a new map; the original is untouched.
+        x and y are each cell&apos;s coordinates, z its value; comparisons, conditionals and column names are refused.
       </div>
     </>
   );
@@ -59,7 +59,7 @@ function ExtractFields({ m }: { m: MapGridState }) {
       </Button>
       <div className="qzk-helptext" style={{ ...gap, ...faint }}>
         {m.pickedOn
-          ? `Picked on ${m.pickedOn}. Click the map again (Pick point tool) to move it.`
+          ? `Picked on ${m.pickedOn}; click the map again (Pick point tool) to move it.`
           : "Or arm the Pick point tool in the map toolbar and click the map: the location fills here."}
       </div>
       <label className="qzk-field-lbl" style={gap}>Maps (one row each)</label>
@@ -70,7 +70,7 @@ function ExtractFields({ m }: { m: MapGridState }) {
         </div>
       ))}
       <div className="qzk-helptext" style={{ ...gap, ...faint }}>
-        Bilinear interpolation between the four surrounding cells, in the order listed. A location outside a map, or next to a blank cell, gives a blank value for that map, never a guess.
+        Bilinear interpolation between the four surrounding cells; outside a map or next to a blank cell the value is blank.
       </div>
     </>
   );

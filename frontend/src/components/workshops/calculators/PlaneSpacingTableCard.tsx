@@ -109,7 +109,7 @@ export default function PlaneSpacingTableCard({
         </Button>
       </div>
       <div className="qzk-helptext" style={{ marginTop: 6 }}>
-        Uses the lattice above. Max hkl is 1–10; 2θ shows “–” when λ/2d &gt; 1.
+        Uses the lattice above; max hkl is 1–10 and 2θ shows “–” when λ/2d &gt; 1.
       </div>
       {resultLine(result)}
       {showTable && (

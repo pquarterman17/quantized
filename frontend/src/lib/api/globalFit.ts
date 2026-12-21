@@ -55,6 +55,9 @@ export interface GlobalFitResult {
    *  model lacks is null in `params` / `errors`) and the model it was fitted with. */
   datasetParamNames?: string[][];
   datasetModels?: string[];
+  /** A small-angle model: how each series was smeared ("pinhole" / "slit" / "none") and by which column. */
+  smearing?: string[];
+  smearedBy?: string[];
 }
 
 /** Queue a global fit; answers { job_id } at once. */

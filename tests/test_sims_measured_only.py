@@ -16,6 +16,8 @@ import pytest
 from quantized.calc.sims_compare import compare_profiles
 from quantized.calc.sims_process import BackgroundSpec, process_sims
 from quantized.calc.sims_region import region_measures
+from quantized.datastruct import DataStruct
+from quantized.io._sims_grid import paired_grid
 from quantized.io.sims import import_sims
 from quantized.sims_depths import measured_values
 
@@ -76,3 +78,23 @@ def test_comparison_traces_keep_their_measured_depths(tmp_path: Path) -> None:
     for t in res.traces:
         m = region_measures(res.data, lo=0.5, hi=4.5, columns=[res.data.labels.index(t["label"])])
         assert m["species"][0]["points"] == _own(BX, BY, 0.5, 4.5)[0].size
+
+
+def test_region_dose_pinned_for_the_general_tools_parity_table() -> None:
+    """The SIMS window's dose of N over 1-8 nm on a merged sheet with filled and
+    blank rows. The frontend's general tools (lib/simsGeneralTools.test.ts)
+    must give the same number for the same table."""
+    nx = np.array([0.5, 1.0, 2.5, 4.0, 6.0, 8.0, 9.0])
+    ny = np.array([2e17, 1e18, 6e18, 9e18, 4e18, 1e18, 5e17])
+    ox = np.array([0.0, 1.7, 3.1, 5.2, 7.4, 8.6, 10.0])
+    oy = np.array([5e20, 4e20, 8e20, 1e20, 2e20, 3e20, 2e20])
+    grid, cols, interpolated, _ = paired_grid([nx, ox], [ny, oy])
+    # N is filled between its own depths and blank outside them.
+    assert interpolated and np.isnan(cols[0, 0])
+    ds = DataStruct.create(
+        grid, cols, labels=["N", "O"], units=["atoms/cc", "atoms/cc"],
+        metadata={"x_column_unit": "nm", "sims_own_depths": {"N": nx.tolist(), "O": ox.tolist()}},
+    )
+    n = region_measures(ds, lo=1.0, hi=8.0, columns=[0])["species"][0]
+    assert n["points"] == 5
+    assert n["integral"] == pytest.approx(3.45e19 * 1e-7, rel=1e-12)  # atoms/cc x nm -> atoms/cm^2

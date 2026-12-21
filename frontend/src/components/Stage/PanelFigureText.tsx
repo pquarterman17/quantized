@@ -12,7 +12,7 @@ import type { PlotSeriesSpec } from "../../lib/plotdata";
 import { snapshotView } from "../../lib/plotview";
 import { textFontCss } from "../../lib/textFontCss";
 import { useActiveDataset, useApp } from "../../store/useApp";
-import { titleLookCss } from "../../lib/titleLook";
+import { titleLookCss } from "../../lib/titleLookCss";
 import BackgroundLegend from "../windows/BackgroundLegend";
 import { TITLE_TOP } from "./FacetRefusalNote";
 

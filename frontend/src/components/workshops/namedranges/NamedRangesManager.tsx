@@ -28,8 +28,7 @@ export default function NamedRangesManager({ onClose, selection }: Props) {
     <ToolWindowFrame id="named-ranges" title="Named ranges" width={760} onClose={onClose}>
       {ranges.length === 0 ? (
         <p className="qzk-ds-meta">
-          No named ranges yet. Select cells in a worksheet and type a name in the Name box, then use it as <code>mean(rng("Name"))</code> in a
-          formula, or plot or analyze it from here.
+          No named ranges yet; select cells in a worksheet, type a name in the Name box, then use <code>mean(rng("Name"))</code>.
         </p>
       ) : (
         <table className="qzk-nr-table" aria-label="Named ranges">

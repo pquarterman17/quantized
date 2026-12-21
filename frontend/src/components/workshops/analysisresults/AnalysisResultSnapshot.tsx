@@ -80,7 +80,7 @@ export default function AnalysisResultSnapshot({
             onClick={() => onSelectRows?.(links[rowIndex]!.rows)}>{links[rowIndex]!.label}</Button> : "—"] : []),
         ])} />;
       })()}
-      {table.rows.length > 100 && <p className="qz-analysis-caption">Showing 100 of {table.rows.length} rows. Export includes the complete table.</p>}
+      {table.rows.length > 100 && <p className="qz-analysis-caption">Showing 100 of {table.rows.length} rows; Export includes the complete table.</p>}
     </section>)}
     <div className="qz-analysis-snapshot-actions">
       {onCopy && <Button disabled={disabled} onClick={() => onCopy()}>Copy all tables</Button>}

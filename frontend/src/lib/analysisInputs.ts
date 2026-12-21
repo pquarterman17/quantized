@@ -35,6 +35,7 @@ import { sliceDataStruct } from "./datasetsplit";
 import { magXAxis } from "./magDataKind";
 import type { CurveRowsInput, CurveSpan } from "./curveRows";
 import { analysisCurveRowsGate } from "./curveRowsGate";
+import { curvePointRows } from "./measuredRows";
 import { rowRangeLabel, rowRangeRefusal, type RowRange } from "./rowRange";
 import { analysisView, excludedSet, filteredOutSet } from "./rowstate";
 import { xUnitOf } from "./transformResample";
@@ -160,6 +161,8 @@ export interface AnalysisInputsResolved extends Common {
   curveRows: CurveSpan | null;
   /** The same, for a policy that reads every row (the line says the curve's rows are not applied). */
   curveRowsIgnored: CurveSpan | null;
+  /** True when the response is a SIMS element with its own depths and only its measured rows are read (lib/measuredRows). */
+  measuredOnly: boolean;
   /** Rows inside the range window (all of them, dropped or not); 0 when no range. */
   rangeRows: number;
   /** Of those, manually excluded / dropped only by the Data Filter. Both 0 on
@@ -245,8 +248,14 @@ export function resolveAnalysisInputs(request: AnalysisInputRequest): AnalysisIn
   // of ROW_RANGE_CONTRACT); `viewRowIds` stays the whole view, whose positions
   // are what fits record as `analysisRows`.
   const curveSpan = policy.rowRange === "narrow" ? curve.span : null;
-  const windowAt = rowRange || curveSpan
-    ? viewRows.flatMap((row, index) => (!rowRange || (row >= rowRange.from && row <= rowRange.to)) && (!curveSpan || curveSpan.has(row)) ? [index] : [])
+  // A SIMS element with its own depths is a curve through its measured rows only, as the plot draws it and the SIMS window measures
+  // it: the rows filled between them (or blank outside its range) are not its points (lib/measuredRows.curvePointRows).
+  // This is not a user row range, so it holds under EVERY row policy ("ignore" only says the tool keeps its own range).
+  const points = curvePointRows(dataset.data, [xKey, ...yKeys]);
+  if (points.refusal) return refuse("no-rows", points.refusal, dataset);
+  const own = points.mask;
+  const windowAt = rowRange || curveSpan || own
+    ? viewRows.flatMap((row, index) => (!rowRange || (row >= rowRange.from && row <= rowRange.to)) && (!curveSpan || curveSpan.has(row)) && (!own || own[row]) ? [index] : [])
     : null;
   const baseData = windowAt ? sliceDataStruct(viewData, windowAt) : viewData;
   const baseRows = windowAt ? windowAt.map((index) => viewRows[index]) : viewRows;
@@ -277,7 +286,7 @@ export function resolveAnalysisInputs(request: AnalysisInputRequest): AnalysisIn
     ok: true, policy, datasetSource, dataset, data, xKey, hasX: !request.noX, yKeys, columnSource, rowIds, range,
     rowCount: rowIds.length, totalRows: n, viewRowIds: viewRows, countsKnown, excludedCount, filteredCount, rowsNarrowed: pickedRows !== null,
     rowRange, rowRangeIgnored: policy.rowRange === "ignore" && setRange && setRange.was === undefined ? setRange : null,
-    curveRows: curveSpan, curveRowsIgnored: policy.rowRange === "ignore" ? curve.span : null,
+    curveRows: curveSpan, curveRowsIgnored: policy.rowRange === "ignore" ? curve.span : null, measuredOnly: own !== null,
     rangeRows: rowRange ? rowRange.to - rowRange.from + 1 : 0,
     excludedInRange: inRange.excludedCount, filteredInRange: inRange.filteredCount,
   };
@@ -329,6 +338,7 @@ export function analysisInputSummary(inputs: AnalysisInputs, heading = "Input"):
   if (respKeys.length === 0 || errKeys.length === 0) parts.push(`Y: ${names(inputs.yKeys)}`);
   else parts.push(`Y: ${names(respKeys)}`, `error: ${names(errKeys)}`);
   if (inputs.curveRows) parts.push(`curve ${inputs.curveRows.label}`); // the rows the plot draws for the response curve (lib/curveRows.ts)
+  if (inputs.measuredOnly) parts.push("measured depths only"); // a SIMS element's own points (lib/measuredRows.ts)
   if (inputs.rowRange) {
     // "rows 21-44 · 21 of 24 rows (3 excluded)": the window is the denominator.
     const dropped = [inputs.excludedInRange && `${inputs.excludedInRange} excluded`, inputs.filteredInRange && `${inputs.filteredInRange} filtered out`].filter(Boolean);
