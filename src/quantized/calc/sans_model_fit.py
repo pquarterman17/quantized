@@ -60,7 +60,7 @@ def fit_sans_model(
     slit_length: float | None = None,
     q_min: float | None = None,
     q_max: float | None = None,
-    p0: list[float] | None = None,
+    p0: list[float | None] | None = None,
     fixed: list[bool] | None = None,
     lower: list[float | None] | None = None,
     upper: list[float | None] | None = None,
@@ -104,7 +104,17 @@ def fit_sans_model(
         if rv is not None and np.any(np.isfinite(rv) & (rv > 0))
         else "none"
     )
-    start = list(p0) if p0 is not None else auto_guess(model, qv, iv)
+    if p0 is not None and len(p0) != spec["nParams"]:
+        raise ValueError(
+            f"{model} has {spec['nParams']} parameters, {len(p0)} start values were given"
+        )
+    guess = auto_guess(model, qv, iv)
+    # a missing start value (None) is the automatic one
+    start = (
+        guess
+        if p0 is None
+        else [g if v is None else float(v) for g, v in zip(guess, p0, strict=False)]
+    )
     lo, hi = with_domain_bounds(model, lower, upper)
     weights = 1.0 / (dv**2 if dv is not None else iv**2)
 

@@ -20,8 +20,8 @@ export default function SansBatch({ s }: { s: SansState }) {
   const hi = parseField(s.qMax);
   const n = parseField(s.nFixed);
   const b = parseField(s.bgValue);
-  const settings: SansBatchSettings | null = mode === "derived" || !qName || !iName ? null : {
-    mode, qName, iName, diName: name(picks.di), dqlName: name(picks.dql), qUnit: s.qUnit, form: s.form, auto: s.auto,
+  const settings: SansBatchSettings | null = mode === "derived" || mode === "model" || !qName || !iName ? null : {
+    mode, qName, iName, diName: name(picks.di), dqlName: name(picks.dql), dqName: name(picks.dq), qUnit: s.qUnit, form: s.form, auto: s.auto,
     qMin: lo !== null && Number.isFinite(lo) ? lo : null, qMax: hi !== null && Number.isFinite(hi) ? hi : null,
     nFixed: n !== null && Number.isFinite(n) ? n : null, bgMode: s.bgMode, bgValue: b !== null && Number.isFinite(b) ? b : null,
   };
@@ -34,10 +34,10 @@ export default function SansBatch({ s }: { s: SansState }) {
     <StatsBatchSection
       key={settings.mode}
       toolId="sans" label="Small-angle scattering"
-      meaning={`Each worksheet is run on its columns named "${qName}" (Q), "${iName}"${settings.diName ? ` and "${settings.diName}" (error)` : ""} with this window's ${settings.mode === "guinier" ? `${settings.form} Guinier` : "power-law"} settings and Q in ${settings.qUnit === "1/A" ? "1/Å" : "1/nm"}. A worksheet whose Q unit differs, or that is slit smeared, fails.`}
+      meaning={`Each worksheet is run on its columns named "${qName}" (Q), "${iName}"${settings.diName ? ` and "${settings.diName}" (error)` : ""} with this window's ${settings.mode === "guinier" ? `${settings.form} Guinier` : "power-law"} settings and Q in ${settings.qUnit === "1/A" ? "1/Å" : "1/nm"}. A worksheet whose Q unit differs fails, and so does a slit-smeared one in a Guinier batch (the power law is smeared by the slit).`}
       summaryColumns={settings.mode === "guinier" ? GUINIER_BATCH_HEADERS : POWER_BATCH_HEADERS}
       runItem={runItem}
-      resultParameters={{ ...settings, nFixed: settings.nFixed ?? null, bgValue: settings.bgValue ?? null, diName: settings.diName ?? null, dqlName: settings.dqlName ?? null, qMin: settings.qMin ?? null, qMax: settings.qMax ?? null }}
+      resultParameters={{ ...settings, nFixed: settings.nFixed ?? null, bgValue: settings.bgValue ?? null, diName: settings.diName ?? null, dqlName: settings.dqlName ?? null, dqName: settings.dqName ?? null, qMin: settings.qMin ?? null, qMax: settings.qMax ?? null }}
       blockedReason={blocked}
     />
   );

@@ -16094,7 +16094,7 @@ export interface components {
             /** Model */
             model: string;
             /** P0 */
-            p0?: number[] | null;
+            p0?: (number | null)[] | null;
             /** Q */
             q: number[];
             /** Q Max */

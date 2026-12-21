@@ -123,6 +123,28 @@ export function sansSheet(run: SansRun, sourceName: string, unit: QUnit, iUnit: 
     };
   }
 
+  if (run.mode === "model") {
+    const r = run.res;
+    const used = new Map(r.used_indices.map((idx, k) => [idx, k] as const));
+    const lineAt = di ? 2 : 1;
+    const fitted = r.param_names.map((n, k) => `${n}=${r.params[k]}`);
+    return {
+      name: `${sourceName} (${r.model})`,
+      errorRoles: roles(1),
+      data: {
+        time: valid.map((k) => q[k]!),
+        values: valid.map((k) => [i[k]!, ...(di ? [di[k]!] : []), used.has(k) ? r.curve[used.get(k)!]! : NAN]),
+        labels: ["I", ...(di ? ["I error"] : []), r.smearing === "none" ? "model" : "model, smeared"],
+        units: [iUnit, ...(di ? [iUnit] : []), iUnit],
+        metadata: { x_column_name: "Q", x_column_unit: qLabel(unit), sans_model: { model: r.model, smearing: r.smearing, fitted } },
+      },
+      look: {
+        yKeys: [0, lineAt], styles: { 0: POINTS, [lineAt]: LINE }, seriesLabels: { 0: "data", [lineAt]: r.smearing === "none" ? "model" : "model (smeared)" },
+        xLabel: withUnit("Q", qLabel(unit)), yLabel: withUnit("I", iUnit), xScale: "log", yScale: "log", xLim: null, title: "",
+      },
+    };
+  }
+
   const r = run.res;
   const withErr = r.y_err !== null && r.y_err !== undefined;
   const xName = r.x_label.replace(/ \(.*\)$/, "");

@@ -54,7 +54,7 @@ beforeEach(() => {
 
 describe("small-angle input reading", () => {
   it("finds Q, I, dI and dQl by name and the Q unit by unit", () => {
-    expect(guessPicks(USANS)).toEqual({ q: -1, i: 0, di: 1, dql: 2 });
+    expect(guessPicks(USANS)).toEqual({ q: -1, i: 0, di: 1, dql: 2, dq: null });
     expect(guessQUnit("nm⁻¹", "Q")).toBe("1/nm");
     expect(guessQUnit("Å⁻¹", "Q")).toBe("1/A");
     expect(guessQUnit("", "Q (1/nm)")).toBe("1/nm");
@@ -99,7 +99,7 @@ describe("SansPanel", () => {
     render(<SansPanel />);
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
     await screen.findByTestId("sans-headline");
-    fireEvent.change(screen.getByLabelText("Q maximum"), { target: { value: "0.05" } });
+    fireEvent.change(screen.getByLabelText("Guinier form"), { target: { value: "rod" } });
     expect(await screen.findByText(/Run again/)).toBeInTheDocument();
     expect(screen.queryByTestId("sans-headline")).toBeNull();
   });

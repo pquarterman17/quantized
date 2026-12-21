@@ -241,7 +241,7 @@ class ModelFitRequest(SansCurve):
     model: str
     q_min: float | None = None
     q_max: float | None = None
-    p0: list[float] | None = None
+    p0: list[float | None] | None = None  # null entries: the automatic start
     fixed: list[bool] | None = None
     lower: list[float | None] | None = None
     upper: list[float | None] | None = None

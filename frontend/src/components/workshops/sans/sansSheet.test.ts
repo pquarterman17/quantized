@@ -26,7 +26,7 @@ const P = {
   q_first: 0.02, q_last: 0.2, n_points: 4, decades: 1, chi2_red: 1.1, weighted: true, reading: "", used_indices: [5, 6, 7, 8], curve: [1, 1, 1, 1], warnings: [],
 } as PowerLawResult;
 
-const data = { q: Q, i: I, di: DI, slit: null };
+const data = { q: Q, i: I, di: DI, slit: null, dq: null };
 const gRun: SansRun = { mode: "guinier", res: G, data };
 const pRun: SansRun = { mode: "power", res: P, data };
 

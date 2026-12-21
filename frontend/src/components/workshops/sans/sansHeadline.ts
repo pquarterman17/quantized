@@ -15,5 +15,25 @@ export function sansHeadline(run: SansRun, _unit: QUnit, length: string): string
     const n = r.exponent_fixed ? fmtNum(r.exponent) : fmtPm(r.exponent, r.exponent_err);
     return `n = ${n}, P = ${fmtPm(r.constant, r.constant_err)}, B = ${fmtPm(r.background, r.background_fitted ? r.background_err : null)}`;
   }
+  if (run.mode === "model") {
+    const r = run.res;
+    const k = r.param_names.findIndex((n, j) => /radius/i.test(n) && !r.fixed[j]);
+    const j = k >= 0 ? k : r.fixed.findIndex((f) => !f);
+    const nm = (r.param_names[j] ?? "").replace(/\s*\(.*\)\s*$/, "");
+    const unit = /\(([^)]*)\)\s*$/.exec(r.param_names[j] ?? "")?.[1] ?? "";
+    return `${nm} = ${fmtPm(r.params[j], r.errors[j])} ${unit}, reduced chi-squared ${r.chi2_red === null ? "—" : fmtNum(r.chi2_red)}`;
+  }
   return `${run.res.name} plot, ${run.res.x.length} points`;
+}
+
+/** What smearing the result used, in one plain sentence (power law and model fits). */
+export function smearingLine(smearing: "none" | "pinhole" | "slit", slit: number | null, qUnit: string, dqOverQ: [number, number] | null): string {
+  if (smearing === "pinhole") {
+    const span = dqOverQ ? ` (dQ/Q from ${fmtNum(100 * dqOverQ[0])} to ${fmtNum(100 * dqOverQ[1])} %)` : "";
+    return `Smeared by the instrument resolution: the model is averaged over the Gaussian dQ of each point${span}.`;
+  }
+  if (smearing === "slit") {
+    return `Smeared by the slit: the model is averaged over the slit length dQl = ${slit === null ? "" : fmtNum(slit)} ${qUnit}, so the result is for the sample, not for the smeared curve. The slit width is not used.`;
+  }
+  return "Not smeared: no resolution column (dQ or dQl) was picked, so the model is compared with the data as if the instrument were perfect.";
 }
