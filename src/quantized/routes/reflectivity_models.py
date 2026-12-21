@@ -4,16 +4,15 @@ Split from ``routes/reflectivity.py`` (500-line ceiling). The response models
 declare only what the reflectometry workspace reads; ``extra="allow"`` keeps every
 other field of ``calc.refl_fit``'s dict flowing through unchanged.
 
-Contract freeze (lane R1): ``ReflFitParameter.expr`` and ``ReflFitChannel.stack``
-are accepted by the schema but refused at the routes until the backend lane
-implements them (``refuse_unimplemented``, fail closed).
+``ReflFitParameter.expr`` (derived parameters, ``calc.refl_expr``) and
+``ReflFitChannel.stack`` (which sample a curve belongs to, ``calc.refl_sets``) are
+checked by the calc layer; its ``ValueError`` is the 422.
 """
 
 from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from quantized.calc.refl_graded import MAX_KNOTS, MAX_SLICES
@@ -22,7 +21,7 @@ from quantized.calc.refl_multistart import MAX_STARTS
 # 600: a refl1d slab table of ~90 layers is 5 fields a layer (loaded from the fit window).
 FIT_MAX_POINTS = 20_000
 FIT_MAX_PARAMETERS = 600
-FIT_MAX_CHANNELS = 4
+FIT_MAX_CHANNELS = 8  # up to 8 data sets: e.g. 4 samples x (++, --)
 FIT_MAX_GRADED = 16  # graded (spline) layers per model; each is `slices` rows
 
 FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]
@@ -38,7 +37,7 @@ class ReflFitParameter(BaseModel):
     max: FiniteFloat | None = None
     tie: str | None = Field(default=None, max_length=64)
     # A derived parameter: a safe arithmetic expression of other parameters
-    # (calc.refl_expr). Not available yet: the routes refuse it.
+    # (calc.refl_expr). Not together with ``tie`` or ``vary``.
     expr: str | None = Field(default=None, max_length=200)
 
 
@@ -60,7 +59,7 @@ class ReflFitChannel(BaseModel):
     background: str = Field(default="background", max_length=64)
     label: str | None = Field(default=None, max_length=120)
     # Which sample's layer stack this curve is fitted against: None = the primary
-    # (S1); "S2".."S8" read params ``S{k}.L{i}.{field}``. Not available yet.
+    # (S1); "S2".."S8" read params ``S{k}.L{i}.{field}``, else the first sample's.
     stack: str | None = Field(default=None, pattern=r"^S[2-8]$")
 
 
@@ -114,16 +113,6 @@ class ReflDreamRequest(BaseModel):
     band_draws: int = Field(default=200, ge=10, le=1_000)
     graded: list[ReflGradedLayer] = Field(default_factory=list, max_length=FIT_MAX_GRADED)
 
-
-
-NOT_AVAILABLE = "Expressions and per-sample stacks are not available yet."
-
-
-def refuse_unimplemented(req: ReflFitRequest | ReflDreamRequest) -> None:
-    """422 a request that uses expressions or per-sample stacks (fail closed)."""
-    if any(p.expr is not None for p in req.parameters) or any(
-            c.stack is not None for c in req.channels):
-        raise HTTPException(status_code=422, detail=NOT_AVAILABLE)
 
 
 # ── responses (declared for the schema; the routes still return calc's dict) ──

@@ -62,7 +62,7 @@ from quantized.calc.refl_model import (
 from quantized.calc.reflectivity import parratt_refl
 from quantized.calc.sld import plateau_range, sld_profile
 
-__all__ = ["channel_model", "channel_residuals", "fit_reflectivity", "model_curves"]
+__all__ = ["channel_model", "check_model", "channel_residuals", "fit_reflectivity", "model_curves"]
 
 _WEIGHTINGS = ("dr", "log")
 _TINY = 1e-300
@@ -75,6 +75,7 @@ _DEGENERATE = 1e-6
 
 def channel_model(ch: ReflChannel, params: ReflParams, v: NDArray[np.float64], stack: ReflStack,
            m: NDArray[np.bool_]) -> NDArray[np.float64]:
+    stack = stack.for_channel(ch)  # this curve's sample (calc.refl_sets)
     if stack.mixture is not None:
         return stack.mixture.reflect(ch, params, v, stack.build(params, v, ch.spin), m)
     res: Any = ch.dq[m] if ch.dq is not None else ch.resolution
@@ -124,6 +125,14 @@ def residual_function(
         ])
 
     return params, chans, masks, stack, residuals, n_points
+
+
+def check_model(parameters: list[dict[str, Any]], channels: list[dict[str, Any]],
+                graded: list[dict[str, Any]] | None = None) -> None:
+    """Refuse a model that cannot mean what it says (``ValueError``) without fitting:
+    names, expressions, samples, graded layers. Lets a queued job fail as a 422 up front."""
+    model_stack(parameters, channels, graded)
+    ReflParams(parameters)
 
 
 def fit_reflectivity(
@@ -211,7 +220,8 @@ def fit_reflectivity(
 
     def stderr(i: int) -> float | None:
         j = params.root[i]
-        if j not in params.free or at_bound[j] or undetermined[j] or not_determined[j]:
+        if (params.expr[i] is not None or j not in params.free or at_bound[j]
+                or undetermined[j] or not_determined[j]):
             return None
         return _finite(errs[j])
 
@@ -226,8 +236,10 @@ def fit_reflectivity(
         # degenerate direction); no error is reported and the other errors were
         # computed with it held (calc.refl_errors).
         "not_determined": bool(not_determined[params.root[i]] or undetermined[params.root[i]]),
-        "derived": False,  # expression parameters arrive with calc.refl_expr
-        "expr": None,
+        # A derived parameter (calc.refl_expr): its value is what the expression gives at the
+        # fitted point, and it has no error bar of its own.
+        "derived": params.expr[i] is not None,
+        "expr": params.expr[i],
     } for i, n in enumerate(params.names)]
 
     curves = []
@@ -235,8 +247,11 @@ def fit_reflectivity(
         model = channel_model(c, params, v, stack, m)
         resid_c = channel_residuals(c, model, m, weighting)
         curves.append({
-            "set": "S1",  # the primary sample; per-sample stacks arrive with calc.refl_sets
+            "set": c.sample,
+            # chi2 only where the objective is one (dr weighting); the log objective is not a
+            # chi-square, so a curve then carries its own sum of squared log residuals.
             "chi2": float(np.sum(resid_c**2)) if weighting == "dr" else None,
+            "sum_sq_log": None if weighting == "dr" else float(np.sum(resid_c**2)),
             "n_points": int(m.sum()),
             "label": c.label,
             "spin": c.spin_label,
@@ -248,15 +263,16 @@ def fit_reflectivity(
         })
 
     profiles = []
-    for spin in sorted({c.spin for c in chans}):
-        shown = stack.profiles(params, v, spin)
+    # One profile per (sample, spin state) present in the data (and per stack of a mixture).
+    for sample, spin in sorted({(c.sample, c.spin) for c in chans}):
+        shown = stack.for_sample(sample).profiles(params, v, spin)
         # The stacks of a mixture share one depth axis, so a bare substrate is a step drawn
         # against the film, not a separate short profile; it reaches every stack's ambient
         # and substrate plateau, a rough interface's tail included (calc.sld.plateau_range).
         z_range = plateau_range([r for _, r in shown])
         for name, rows in shown:
             z, sld = sld_profile(rows, n_points=sld_points, z_range=z_range)
-            profiles.append({"set": "S1", "spin": {0: None, 1: "+", -1: "-"}[spin],
+            profiles.append({"set": sample, "spin": {0: None, 1: "+", -1: "-"}[spin],
                              **({"stack": name} if name else {}),
                              "z": np.asarray(z).tolist(), "sld": np.asarray(sld).tolist()})
 
