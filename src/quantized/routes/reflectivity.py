@@ -194,12 +194,16 @@ class ReflFitRequest(BaseModel):
 def _eval_units(req: ReflFitRequest | ReflDreamRequest) -> int:
     idx = [lf[0] for p in req.parameters if (lf := layer_field(p.name))]
     idx += [g.layer for g in req.graded]
+    # A second stack (calc.refl_mixture) costs its own rows on every evaluation.
+    second = [lf[0] for p in req.parameters if p.name.startswith("B.") and (lf := layer_field(p.name[2:]))]
+    mixed = 1 + max(second) if second else 0
     values = {p.name: p.value for p in req.parameters}
     # Each graded layer is `slices` engine rows instead of one.
     layers = 1 + max(idx, default=0) + sum(
         (g.slices or default_slices(values.get(f"L{g.layer}.thickness", 0.0))) - 1
         for g in req.graded
     )
+    layers += mixed
     units = 0
     for ch in req.channels:
         smeared = ch.dq is not None or (ch.resolution or 0.0) > 0
@@ -366,6 +370,11 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
     clamp.
     """
     _check_units(req, "run")
+    if any(p.name.startswith("B.") or p.name == "mix.fraction" for p in req.parameters):
+        raise HTTPException(
+            status_code=422,
+            detail="the posterior cannot be sampled for a mixture of two stacks yet; "
+                   "turn the mixture off to estimate uncertainty")
     if not bumps_available():
         raise HTTPException(
             status_code=422,

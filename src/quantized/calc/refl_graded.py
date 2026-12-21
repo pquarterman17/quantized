@@ -49,6 +49,7 @@ from quantized.calc.refl_model import (
     layer_stack,
     validate_model,
 )
+from quantized.calc.refl_mixture import Mixture, split_mixture, stack_labels
 from quantized.calc.sld import spline_sld
 
 __all__ = ["MAX_KNOTS", "MAX_SLICES", "METHODS", "GradedLayer", "ReflStack", "default_slices",
@@ -83,6 +84,8 @@ class ReflStack:
     def __init__(self, n_layers: int, graded: Iterable[GradedLayer] = ()) -> None:
         self.n_layers = n_layers
         self.graded = {g.layer: g for g in graded}
+        # A second, non-interfering stack (calc.refl_mixture); None = one stack.
+        self.mixture: Mixture | None = None
 
     @property
     def n_rows(self) -> int:
@@ -97,6 +100,17 @@ class ReflStack:
         parts = [row[None, :] if (g := self.graded.get(i)) is None
                  else _slabs(g, params, v, row, spin) for i, row in enumerate(base)]
         return np.asarray(np.vstack(parts), dtype=float)
+
+
+    def profiles(self, params: ReflParams, v: NDArray[np.float64], spin: int
+                 ) -> list[tuple[str | None, NDArray[np.float64]]]:
+        """Engine rows to draw as SLD profiles: one, or one per stack of a mixture
+        (named with its share of the area)."""
+        rows = self.build(params, v, spin)
+        if self.mixture is None:
+            return [(None, rows)]
+        first, second = stack_labels(self.mixture.fraction(params, v))
+        return [(first, rows), (second, self.mixture.second_rows(params, v, spin))]
 
 
 def _profile(g: GradedLayer, t: float, knots: list[float]) -> NDArray[np.float64]:
@@ -130,6 +144,7 @@ def model_stack(
 ) -> ReflStack:
     """Validate the whole model (``validate_model`` plus the graded layers) and
     return its stack. Raises ``ValueError`` naming the first problem."""
+    parameters, mixture = split_mixture(parameters, channels)
     specs = list(graded or [])
     ids: list[int] = []
     for g in specs:
@@ -150,7 +165,9 @@ def model_stack(
                              f"{kf[0]} graded)")
         knots.setdefault(kf[0], {"sld": [], "isld": []})[kf[2]].append(kf[1])
     n = validate_model(parameters, channels, graded=ids)
-    return ReflStack(n, [_graded(g, n, by_name, knots.get(g["layer"], {})) for g in specs])
+    stack = ReflStack(n, [_graded(g, n, by_name, knots.get(g["layer"], {})) for g in specs])
+    stack.mixture = mixture
+    return stack
 
 
 def _varies(p: dict[str, Any] | None) -> bool:

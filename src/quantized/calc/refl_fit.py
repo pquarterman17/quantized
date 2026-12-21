@@ -53,6 +53,7 @@ from quantized.calc._bounded_lsq import solve_bounded
 from quantized.calc.refl_errors import reflectivity_errors
 from quantized.calc.refl_fit_verdict import fit_verdict
 from quantized.calc.refl_graded import ReflStack, model_stack
+from quantized.calc.refl_mixture import mixture_summary
 from quantized.calc.refl_model import (
     ReflChannel,
     ReflParams,
@@ -74,6 +75,8 @@ _DEGENERATE = 1e-6
 
 def channel_model(ch: ReflChannel, params: ReflParams, v: NDArray[np.float64], stack: ReflStack,
            m: NDArray[np.bool_]) -> NDArray[np.float64]:
+    if stack.mixture is not None:
+        return stack.mixture.reflect(ch, params, v, stack.build(params, v, ch.spin), m)
     res: Any = ch.dq[m] if ch.dq is not None else ch.resolution
     return parratt_refl(
         ch.q_all[m],
@@ -240,14 +243,18 @@ def fit_reflectivity(
 
     profiles = []
     for spin in sorted({c.spin for c in chans}):
-        z, sld = sld_profile(stack.build(params, v, spin), n_points=sld_points)
-        profiles.append({"spin": {0: None, 1: "+", -1: "-"}[spin],
-                         "z": np.asarray(z).tolist(), "sld": np.asarray(sld).tolist()})
+        for name, rows in stack.profiles(params, v, spin):
+            z, sld = sld_profile(rows, n_points=sld_points)
+            profiles.append({"spin": {0: None, 1: "+", -1: "-"}[spin],
+                             **({"stack": name} if name else {}),
+                             "z": np.asarray(z).tolist(), "sld": np.asarray(sld).tolist()})
 
     is_chi = weighting == "dr"
     n_thickness = sum(1 for i in params.free
                       if (lf := layer_field(params.names[i])) and lf[1] == "thickness")
+    extra = ({"mixture": mixture_summary(params, v, stderr)} if stack.mixture is not None else {})
     return {
+        **extra,
         "verdict": fit_verdict(chi2=obj if is_chi else None, n_points=n_points,
                                n_free=n_free, thickness_free=n_thickness),
         "parameters": out_params,
