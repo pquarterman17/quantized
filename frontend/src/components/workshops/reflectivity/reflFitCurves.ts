@@ -14,7 +14,7 @@ import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import { droppedRows } from "../../../lib/rowstate";
 import type { DataStruct, Dataset, FitOverlay } from "../../../lib/types";
 import { alignToRows, buildChannel } from "./reflFitData";
-import { DEPTH_AXIS, Q_AXIS } from "./reflAxisMeta";
+import { DEPTH_AXIS, Q_AXIS, sldTag } from "./reflAxisMeta";
 import { fitInputsRecord } from "./reflFitInputs";
 import {
   channelDigest,
@@ -56,7 +56,7 @@ export function savedCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles">,
     }),
     sld: res.sld_profiles.map((p): SavedSldProfile => {
       const idx = decimateIndices(p.z.length, max);
-      return { spin: p.spin, z: pick(p.z, idx), sld: pick(p.sld, idx), total: p.z.length };
+      return { spin: p.spin, ...(p.stack ? { stack: p.stack } : {}), z: pick(p.z, idx), sld: pick(p.sld, idx), total: p.z.length };
     }),
   };
 }
@@ -144,7 +144,7 @@ export interface CurvesLike {
     dr?: (number | null)[] | null;
     total?: number;
   }[];
-  sld: { spin: "+" | "-" | null; z: number[]; sld: (number | null)[]; total?: number }[];
+  sld: { spin: "+" | "-" | null; stack?: string; z: number[]; sld: (number | null)[]; total?: number }[];
 }
 
 export function liveCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles">): CurvesLike {
@@ -203,16 +203,16 @@ export function curveDatasets(
         },
       };
     }),
-    ...curves.sld.map((p) => ({
+    ...curves.sld.map((p, i) => ({
       part: "sld" as const,
-      name: `${base} SLD${p.spin ? ` (${p.spin})` : ""}`,
+      name: `${base} SLD${sldTag(p, i, false)}`,
       placement,
       data: {
         time: p.z,
         values: p.sld.map((v) => [v ?? Number.NaN]),
         labels: ["SLD"],
         units: ["Å⁻²"],
-        metadata: meta({ ...DEPTH_AXIS, spin: p.spin, ...thinned(p.z.length, p.total) }),
+        metadata: meta({ ...DEPTH_AXIS, spin: p.spin, ...(p.stack ? { stack: p.stack } : {}), ...thinned(p.z.length, p.total) }),
       },
     })),
   ];

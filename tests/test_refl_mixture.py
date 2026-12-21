@@ -22,10 +22,12 @@ def abeles(q, layers):
         kj, kk = k[j], k[j + 1]
         r = (kj - kk) / (kj + kk) * np.exp(-2 * kj * kk * layers[j + 1][3] ** 2)
         i = np.zeros((q.size, 2, 2), complex)
-        i[:, 0, 0] = 1; i[:, 1, 1] = 1; i[:, 0, 1] = r; i[:, 1, 0] = r
+        i[:, 0, 0] = i[:, 1, 1] = 1
+        i[:, 0, 1] = i[:, 1, 0] = r
         if j >= 1:
             ph = np.zeros((q.size, 2, 2), complex)
-            ph[:, 0, 0] = np.exp(-1j * kj * layers[j][0]); ph[:, 1, 1] = np.exp(1j * kj * layers[j][0])
+            ph[:, 0, 0] = np.exp(-1j * kj * layers[j][0])
+            ph[:, 1, 1] = np.exp(1j * kj * layers[j][0])
             m = m @ ph
         m = m @ i
     return np.abs(m[:, 1, 0] / m[:, 0, 0]) ** 2
@@ -79,3 +81,25 @@ def test_fraction_is_recovered_and_both_profiles_reported() -> None:
 def test_bad_mixtures_are_refused(bad, text) -> None:
     with pytest.raises(ValueError, match=text):
         model_curves(bad(model()), list(Q), [None])
+
+
+def test_route_fits_a_mixture_and_refuses_dream(client) -> None:
+    (truth,) = model_curves(model(0.25), list(Q), [None])
+    body = {"parameters": model(0.2, t1=295.0, vary=True),
+            "channels": [{"q": Q.tolist(), "r": truth.tolist(), "dr": (0.02 * truth).tolist()}]}
+    res = client.post("/api/reflectivity/fit", json=body)
+    assert res.status_code == 200, res.text
+    fitted = {p["name"]: p["value"] for p in res.json()["parameters"]}
+    assert abs(fitted["mix.fraction"] - 0.25) < 0.01
+    dream = client.post("/api/reflectivity/dream", json=body)
+    assert dream.status_code == 422 and "mixture" in dream.json()["detail"]
+
+
+def test_report_figures_name_both_stacks() -> None:
+    from quantized.calc.report_emit_refl_figures import refl_fit_figure_blocks
+
+    curves = {"channels": [], "sld": [
+        {"spin": None, "stack": "stack 1 · 90.0 %", "z": [0, 1], "sld": [1e-6, 2e-6]},
+        {"spin": None, "stack": "stack 2 · 10.0 %", "z": [0, 1], "sld": [1e-6, 2e-6]}]}
+    titles = [b["title"] if "title" in b else str(b) for b in refl_fit_figure_blocks(curves, "dr")]
+    assert any("stack 1" in t for t in titles) and any("stack 2" in t for t in titles)

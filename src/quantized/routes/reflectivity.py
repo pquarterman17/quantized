@@ -195,7 +195,8 @@ def _eval_units(req: ReflFitRequest | ReflDreamRequest) -> int:
     idx = [lf[0] for p in req.parameters if (lf := layer_field(p.name))]
     idx += [g.layer for g in req.graded]
     # A second stack (calc.refl_mixture) costs its own rows on every evaluation.
-    second = [lf[0] for p in req.parameters if p.name.startswith("B.") and (lf := layer_field(p.name[2:]))]
+    second = [lf[0] for p in req.parameters
+              if p.name.startswith("B.") and (lf := layer_field(p.name[2:]))]
     mixed = 1 + max(second) if second else 0
     values = {p.name: p.value for p in req.parameters}
     # Each graded layer is `slices` engine rows instead of one.

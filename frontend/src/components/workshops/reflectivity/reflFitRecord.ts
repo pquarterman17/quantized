@@ -98,6 +98,7 @@ export interface SavedChannelCurve {
 /** One SLD profile as stored, `total` as above. */
 export interface SavedSldProfile {
   spin: "+" | "-" | null;
+  stack?: string;
   z: number[];
   sld: (number | null)[];
   total: number;
@@ -330,7 +331,7 @@ function decodeCurves(v: unknown): SavedCurves | undefined {
       }),
       sld: list(v.sld, (p) => {
         if (!isObj(p)) throw new Bad("sld");
-        const out = { spin: spinOf(p.spin), z: nums(p.z), sld: gappy(p.sld), total: num(p.total) ?? 0 };
+        const out = { spin: spinOf(p.spin), ...(str(p.stack) ? { stack: str(p.stack) as string } : {}), z: nums(p.z), sld: gappy(p.sld), total: num(p.total) ?? 0 };
         return sized(out, [out.z.length, out.sld.length]);
       }),
     };

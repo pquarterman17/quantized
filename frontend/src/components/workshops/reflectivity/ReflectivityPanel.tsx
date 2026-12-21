@@ -24,6 +24,7 @@ import ReflFitView from "./ReflFitView";
 import { gradedFitBlock } from "./reflGraded";
 import { seededModelBlock } from "./reflStackSeed";
 import { useReflFit } from "./useReflFit";
+import { useReflMixture } from "./useReflMixture";
 import { useReflectivity, type Radiation } from "./useReflectivity";
 
 type Mode = "model" | "fit" | "asym";
@@ -39,7 +40,8 @@ export default function ReflectivityPanel() {
   useEffect(() => { if (requestedFit) setMode("fit"); }, [requestedFit]);
   useEffect(() => { if (reopenNonce) setMode("asym"); }, [reopenNonce]);
   const refl = useReflectivity();
-  const fit = useReflFit(refl);
+  const mixture = useReflMixture();
+  const fit = useReflFit({ ...refl, mixture });
   const { presets, layers, radiation, grid, busy, error } = refl;
   const { setRadiation, setGrid, updateLayer, addLayer, removeLayer, simulate, sldProfile } = refl;
 
@@ -91,7 +93,11 @@ export default function ReflectivityPanel() {
           </div>
 
           {mode === "fit" ? (
-            <ReflFitView fit={fit} blocked={gradedFitBlock(layers) ?? seededModelBlock(layers, radiation)} />
+            <ReflFitView
+              fit={fit}
+              blocked={gradedFitBlock(layers) ?? seededModelBlock(layers, radiation)}
+              mix={{ mixture, first: layers, presets, radiation }}
+            />
           ) : (
             <>
               <div

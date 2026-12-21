@@ -42,6 +42,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.refl_mixture import Mixture, split_mixture, stack_labels
 from quantized.calc.refl_model import (
     ReflParams,
     knot_field,
@@ -49,7 +50,6 @@ from quantized.calc.refl_model import (
     layer_stack,
     validate_model,
 )
-from quantized.calc.refl_mixture import Mixture, split_mixture, stack_labels
 from quantized.calc.sld import spline_sld
 
 __all__ = ["MAX_KNOTS", "MAX_SLICES", "METHODS", "GradedLayer", "ReflStack", "default_slices",

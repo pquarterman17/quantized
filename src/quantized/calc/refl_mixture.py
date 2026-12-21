@@ -78,7 +78,9 @@ class Mixture:
     def fraction(self, params: ReflParams, v: NDArray[np.float64]) -> float:
         return params.get(v, MIX_FRACTION, 0.0)
 
-    def second_rows(self, params: ReflParams, v: NDArray[np.float64], spin: int) -> NDArray[np.float64]:
+    def second_rows(
+        self, params: ReflParams, v: NDArray[np.float64], spin: int
+    ) -> NDArray[np.float64]:
         return layer_stack(_SecondView(params), v, self.n_layers, spin)  # type: ignore[arg-type]
 
     def reflect(self, ch: ReflChannel, params: ReflParams, v: NDArray[np.float64],
@@ -97,7 +99,7 @@ class Mixture:
 
 def stack_labels(f: float) -> tuple[str, str]:
     """Legend names of the two stacks with their shares of the area."""
-    return f"stack 1 ({100 * (1 - f):.1f} %)", f"stack 2 ({100 * f:.1f} %)"
+    return f"stack 1 · {100 * (1 - f):.1f} %", f"stack 2 · {100 * f:.1f} %"
 
 
 def split_mixture(
@@ -141,8 +143,9 @@ def split_mixture(
     return first, Mixture(n)
 
 
-def mixture_summary(params: ReflParams, v: NDArray[np.float64], stderr: Callable[[int], float | None]
-                    ) -> dict[str, Any]:
+def mixture_summary(
+    params: ReflParams, v: NDArray[np.float64], stderr: Callable[[int], float | None]
+) -> dict[str, Any]:
     """The fitted share of the second stack, for the fit result."""
     f = params.get(v, MIX_FRACTION, 0.0)
     first, second = stack_labels(f)

@@ -18,6 +18,7 @@
 import type { PlotPayload, PlotSeriesSpec } from "../../../lib/plotdata";
 import type { CurvesLike } from "./reflFitCurves";
 import type { Weighting } from "./reflFitData";
+import { sldTag } from "./reflAxisMeta";
 
 /** numpy's `np.maximum(model, 1e-300)` floor in `channel_residuals`. */
 const LOG_FLOOR = 1e-300;
@@ -89,6 +90,7 @@ const positive = (col: Col): Col => col.map((v) => (v != null && v > 0 ? v : nul
 export function fitPlotPanels(curves: CurvesLike, weighting: Weighting): FitPlotPanels {
   const chans = curves.channels;
   const many = chans.length > 1;
+  const mixed = curves.sld.some((p) => p.stack);
   const tag = (base: string, spin: string | null, i: number) => (many ? `${base} (${spin ?? `channel ${i + 1}`})` : base);
   const q = onUnion(chans.map((c) => c.q));
   const qPayload = (cols: Col[], series: PlotSeriesSpec[]): PlotPayload => ({
@@ -106,7 +108,7 @@ export function fitPlotPanels(curves: CurvesLike, weighting: Weighting): FitPlot
       chans.flatMap((c, i) => [positive(q.at(i, c.r)), positive(q.at(i, c.model))]),
       chans.flatMap((c, i): PlotSeriesSpec[] => [
         { label: tag("R", c.spin, i), unit: "", kind: "points" },
-        { label: tag("model", c.spin, i), unit: "", kind: "line" },
+        { label: tag(mixed ? "mixed model" : "model", c.spin, i), unit: "", kind: "line" },
       ]),
     );
     const res = chans.map((c) => channelResiduals(c, weighting));
@@ -126,7 +128,7 @@ export function fitPlotPanels(curves: CurvesLike, weighting: Weighting): FitPlot
     const manySld = curves.sld.length > 1;
     sld = {
       data: [z.x, ...curves.sld.map((p, i) => z.at(i, p.sld))],
-      series: curves.sld.map((p, i) => ({ label: manySld ? `SLD (${p.spin ?? i + 1})` : "SLD", unit: "Å⁻²" })),
+      series: curves.sld.map((p, i) => ({ label: `SLD${sldTag(p, i, manySld)}`, unit: "Å⁻²" })),
       xLabel: "z",
       xUnit: "Å",
     };
