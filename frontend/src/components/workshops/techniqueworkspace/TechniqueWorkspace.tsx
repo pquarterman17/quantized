@@ -15,6 +15,7 @@ import { runTechniqueWorkspaceAction, techniqueActionDefinition } from "../../..
 import { useApp } from "../../../store/useApp";
 import { useRecipeManager } from "../../../store/recipeManager";
 import { Badge, Button } from "../../primitives";
+import HelpButton from "../../primitives/HelpButton";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { useWorkflowWorkspaceView } from "../../../lib/workflowWorkspace";
 import OriginMigrationCockpit from "../originmigration/OriginMigrationCockpit";
@@ -95,6 +96,7 @@ function TechniqueWorkspaceContent({ onClose, onAnalysis }: { onClose: () => voi
             <p>Select a worksheet in the Library, then return here for a technique-aware workflow.</p>
           </div>
           <div className="qzk-technique-head-actions">
+            <HelpButton topic="Technique workspace" label="Technique workspace" />
             <Button variant="primary" onClick={onAnalysis}>Browse analysis tools</Button>
             <Button onClick={onClose}>Back to plot</Button>
           </div>
@@ -125,6 +127,7 @@ function TechniqueWorkspaceContent({ onClose, onAnalysis }: { onClose: () => voi
           <p>{workflow.summary}</p>
         </div>
         <div className="qzk-technique-head-actions">
+          <HelpButton topic="Technique workspace" label="Technique workspace" />
           <Button variant="primary" onClick={onAnalysis}>Browse analysis tools</Button>
           <Button onClick={onClose}>Back to plot</Button>
         </div>

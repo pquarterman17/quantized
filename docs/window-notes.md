@@ -641,3 +641,9 @@ Continuous wavelet transform: pick one signal column; it needs an increasing, un
 ### Spectral analysis and spectrogram
 
 Resampling is never automatic. For correlation, different worksheet grids need the explicit opt-in and the coarser spacing is used over their overlap. Closed or repeated sweeps must be split before spectral analysis. Frequency is in cycles per X unit, and the X axis must be evenly spaced unless resampling is on. The spectrogram reads the included rows in their original order, never overwrites the source, and Add creates a map worksheet you can open in the Map tab.
+
+## Technique workspace
+
+### Where the workflow comes from
+
+The workflow follows the technique recorded when the worksheet was imported. A worksheet with no recorded technique shows general-purpose tools instead of a guess. Every action stays optional and editable, and Browse analysis tools lists everything else.

@@ -148,4 +148,12 @@ export const WINDOW_NOTES_C: readonly WindowNote[] = [
     detail:
       "Seasonal strength is the share of the detrended variation that the cycle explains. The first and last half-period of trend values are undefined because the trend is a centered average; they are not extrapolated.",
   },
+  {
+    id: "technique-workspace-workflow",
+    window: "technique-workspace",
+    windowTitle: "Technique workspace",
+    topic: "Where the workflow comes from",
+    detail:
+      "The workflow follows the technique recorded when the worksheet was imported. A worksheet with no recorded technique shows general-purpose tools instead of a guess. Every action stays optional and editable, and Browse analysis tools lists everything else.",
+  },
 ];
