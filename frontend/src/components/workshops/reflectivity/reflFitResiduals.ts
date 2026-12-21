@@ -131,6 +131,8 @@ export function fitPlotPanels(curves: CurvesLike, weighting: Weighting): FitPlot
       series: curves.sld.map((p, i) => ({ label: `SLD${sldTag(p, i, manySld)}`, unit: "Å⁻²" })),
       xLabel: "z",
       xUnit: "Å",
+      // The stacks are told apart by a key under the plot, not by a long vertical axis title.
+      ...(curves.sld.some((p) => p.stack) ? { yTitle: "SLD (Å⁻²)" } : {}),
     };
   }
   return { reflectivity, residual, residualNote, sld };
