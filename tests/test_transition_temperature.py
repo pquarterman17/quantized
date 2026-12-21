@@ -8,7 +8,9 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+import quantized.calc.transition_temperature as tt
 from quantized.app import create_app
+from quantized.calc.transition_methods import Analyzer
 from quantized.calc.transition_series import prepare_series
 from quantized.calc.transition_temperature import transition_temperature
 
@@ -285,3 +287,37 @@ def test_chi_peak_error_covers_its_smoothing_bias_on_a_cusp() -> None:
                 hits += abs(row["t"] - tn) <= row["err"]
     assert runs >= 12
     assert hits / runs >= 0.6, (hits, runs)
+
+
+def test_window_and_bias_probes_follow_the_same_feature(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Re-running a method with a wider or narrower window must look for the SAME feature.
+
+    On a curve with a peak and a dip a few kelvin apart (mpms_mvst below 20 K) the 1.4x window made
+    the steepest-slope search land on another feature, and the "window sensitivity" became the
+    distance between the two features: 9.8 +- 8.8 K for a rise that measures 10 +- 1 K.
+    """
+    calls: list[bool] = []
+    inside = [False]
+    real = Analyzer.locate
+    real_unc = tt.uncertainty
+
+    def spy(self: Analyzer, method: str, y: np.ndarray, h: float, near: object = None) -> object:
+        if inside[0]:
+            calls.append(near is not None)
+        return real(self, method, y, h, near)  # type: ignore[arg-type]
+
+    def unc(*args: object, **kwargs: object) -> object:
+        inside[0] = True
+        try:
+            return real_unc(*args, **kwargs)  # type: ignore[arg-type]
+        finally:
+            inside[0] = False
+
+    monkeypatch.setattr(Analyzer, "locate", spy)
+    monkeypatch.setattr(tt, "uncertainty", unc)
+    t, m = _fm(np.random.default_rng(3))
+    row = transition_temperature(t, m, ["steepest"])["branches"][0]["results"][0]
+    assert row["ok"] and abs(row["t"] - TC) < 5
+    assert len(calls) > 80  # the bootstrap draws and the window and bias probes
+    loose = calls.count(False)
+    assert all(calls), f"{loose} searches in the error budget were not tied to the feature"
