@@ -31,7 +31,7 @@ beforeEach(() => {
   useApp.setState({
     datasets: [{ id: "pp", name: "rpp", data: chan([3, 2, 1], true) }, { id: "mm", name: "rmm", data: chan([2, 1, 0.5], true) }],
     activeId: "pp", status: "", analysisResults: [], history: [], future: [], staleDatasets: [], staleFits: [], recalcMode: "manual",
-    reflectivityOpen: false,
+    spinAsymmetryOpen: false,
   });
 });
 
@@ -48,7 +48,7 @@ describe("Spin asymmetry: reopen, adjust, replace", () => {
   it("reopens with BOTH recorded sources and columns, Replace preselected", async () => {
     await commitOnce();
     act(() => { expect(openCommittedResultInTool(resultId())).toBe(true); });
-    expect(useApp.getState().reflectivityOpen).toBe(true);
+    expect(useApp.getState().spinAsymmetryOpen).toBe(true);
     expect(useApp.getState().activeId).toBe("pp");
     const { result } = renderHook(() => useSpinAsymmetry());
     expect(result.current.pp).toEqual({ id: "pp", col: 0, errCol: 1 });
