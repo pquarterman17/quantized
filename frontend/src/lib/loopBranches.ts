@@ -1,6 +1,6 @@
 // Does a hysteresis loop's field sweep hold both branches? The same split the backend makes
 // (`calc.magnetometry_branches`): the sweep direction of each step, a segment per
-// run of one direction (field readback jitter does not start one), the segment with the widest field span becoming that branch, and a
+// run of one direction (field readback jitter does not start one, a deliberate reversal does), the segment with the widest field span becoming that branch, and a
 // leading ascending run that starts near zero field being the virgin curve rather than a branch.
 // Coercivity and remanence are read off the two branches, so a subset range that leaves only
 // one is refused with the reason (never guessed). Pure: no store, no React.
@@ -10,16 +10,38 @@ export interface LoopBranches {
   descending: boolean;
 }
 
-/** Field travel back from an extreme below which it is readback jitter and not a turn: six median field steps, between 1 % and
- *  5 % of the range (twin of `calc.magnetometry_branches.reversal_tolerance`). */
+/** A return is a reversal once it is this many times the measured readback scatter, at least
+ *  `MIN_STEPS` median field steps, and at most `JITTER_CAP` of the range (twin of the constants
+ *  in `calc.magnetometry_branches`). */
+const JITTER_SIGMAS = 9;
+const MIN_STEPS = 3;
+const JITTER_CAP = 0.25;
+
+const median = (v: readonly number[]): number => {
+  const s = [...v].sort((x, y) => x - y);
+  const mid = s.length >> 1;
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+};
+
+/** Scatter of the readings about a steady sweep (0 for a clean one): the robust spread (MAD) of the second
+ *  difference, whose variance for independent readback noise `s` is `6 s^2` (twin of `_readback_scatter`). */
+function readbackScatter(h: readonly number[]): number {
+  if (h.length < 5) return 0;
+  const d2 = h.slice(2).map((v, i) => v - 2 * h[i + 1] + h[i]);
+  const m = median(d2);
+  return (1.4826 * median(d2.map((v) => Math.abs(v - m)))) / Math.sqrt(6);
+}
+
+/** Field travel back from an extreme below which it is readback jitter and not a turn: nine times the
+ *  measured scatter of the readings, at least three median field steps (twin of
+ *  `calc.magnetometry_branches.reversal_tolerance`). A deliberate small reversal is monotonic over many
+ *  points and clears it at any size. */
 export function reversalTolerance(h: readonly number[]): number {
   if (h.length < 3) return 0;
-  const steps = h.slice(1).map((v, i) => Math.abs(v - h[i])).filter((d) => d > 0).sort((x, y) => x - y);
+  const steps = h.slice(1).map((v, i) => Math.abs(v - h[i])).filter((d) => d > 0);
   if (steps.length === 0) return 0;
-  const mid = steps.length >> 1;
-  const median = steps.length % 2 ? steps[mid] : (steps[mid - 1] + steps[mid]) / 2;
   const span = Math.max(...h) - Math.min(...h);
-  return Math.min(Math.max(6 * median, 0.01 * span), 0.05 * span);
+  return Math.min(Math.max(JITTER_SIGMAS * readbackScatter(h), MIN_STEPS * median(steps)), JITTER_CAP * span);
 }
 
 const travel = (h: readonly number[], a: number, b: number): number => (b - a >= 2 ? h[b - 1] - h[a] : 0);
