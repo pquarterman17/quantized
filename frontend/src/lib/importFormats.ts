@@ -102,6 +102,13 @@ export const IMPORT_FORMATS: readonly ImportFormat[] = [
       "Each curve's forward and backward line is a column (signal against Z, units kept). Lines with their own Z keep it; nothing is resampled. A conversion factor other than 1 is refused. The scan image is skipped; WSxM image files (.top, .stp, .gsi, .adh) are not read.",
   },
   {
+    exts: [".nid"],
+    name: "Nanosurf force spectroscopy",
+    category: "Array containers & images",
+    note:
+      "Force curves: a Z sensor and a deflection column per curve, in time order (forward, then backward), in nm and nN. A thermal tune is a spectrum table. Scan images are not read; open them in FermiViewer.",
+  },
+  {
     exts: [".png", ".tif", ".tiff", ".jpg", ".jpeg"],
     name: "Images",
     category: "Array containers & images",

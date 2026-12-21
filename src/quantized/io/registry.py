@@ -31,6 +31,7 @@ from quantized.io.import_preview import parse_import
 from quantized.io.jcamp import import_jcamp, import_jcamp_spectra
 from quantized.io.lakeshore import import_lake_shore, is_lakeshore_file
 from quantized.io.matlab_mat import import_mat, read_mat_books
+from quantized.io.nanosurf_nid import import_nanosurf_nid
 from quantized.io.ncnr import import_ncnr_dat, import_ncnr_pnr, import_ncnr_refl, is_ncnr_refl
 from quantized.io.netcdf import import_netcdf
 from quantized.io.opus import import_opus, is_numbered_opus
@@ -96,9 +97,12 @@ _EXT_MAP: dict[str, Parser] = {
     ".mat": import_mat,  # MATLAB v5 (scipy.io) and v7.3 (HDF5)
     ".ibw": import_ibw,  # Igor Pro binary wave, versions 2 and 5
     ".curves": import_wsxm_curves,  # WSxM force-curve series (Z against signal)
+    ".nid": import_nanosurf_nid,  # Nanosurf: force spectroscopy and thermal tune (images refused)
     ".png": import_image,  # an image is a 2-D map (grayscale intensity)
-    ".tif": import_image, ".tiff": import_image,
-    ".jpg": import_image, ".jpeg": import_image,
+    ".tif": import_image,
+    ".tiff": import_image,
+    ".jpg": import_image,
+    ".jpeg": import_image,
 }
 
 # Parsers whose file holds several datasets: ``import_auto`` imports the first,
@@ -319,9 +323,7 @@ def _normalize_ext(ext: str) -> str:
     return lowered if lowered.startswith(".") else f".{lowered}"
 
 
-def register_parser(
-    extensions: list[str], parser: Parser, *, sniff: Sniffer | None = None
-) -> None:
+def register_parser(extensions: list[str], parser: Parser, *, sniff: Sniffer | None = None) -> None:
     """Register a plugin ``parser`` for one or more file ``extensions``.
 
     Precedence discipline (identical to saved import filters): a plugin may claim
