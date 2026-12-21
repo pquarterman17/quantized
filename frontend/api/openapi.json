@@ -1967,7 +1967,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -1982,7 +1981,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -1997,7 +1995,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2012,7 +2009,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -13266,6 +13262,15 @@
             "title": "Baseline",
             "type": "string"
           },
+          "baseline_wave": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "off"
+            ],
+            "title": "Baseline Wave",
+            "type": "string"
+          },
           "baseline_window": {
             "anyOf": [
               {
@@ -13376,6 +13381,7 @@
             "enum": [
               "none",
               "hertz",
+              "dmt",
               "sneddon"
             ],
             "title": "Model",
@@ -13666,6 +13672,15 @@
             "title": "Baseline",
             "type": "string"
           },
+          "baseline_wave": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "off"
+            ],
+            "title": "Baseline Wave",
+            "type": "string"
+          },
           "baseline_window": {
             "anyOf": [
               {
@@ -13750,6 +13765,7 @@
             "enum": [
               "none",
               "hertz",
+              "dmt",
               "sneddon"
             ],
             "title": "Model",

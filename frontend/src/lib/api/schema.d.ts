@@ -9462,34 +9462,22 @@ export interface components {
         };
         /** Body_convert_stage_api_convert_stage_post */
         Body_convert_stage_api_convert_stage_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_file_api_parsers_upload_post */
         Body_upload_file_api_parsers_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_structure_api_structures_upload_post */
         Body_upload_structure_api_structures_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_template_api_import_template_upload_post */
         Body_upload_template_api_import_template_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** BohrMagnetonRequest */
@@ -13451,6 +13439,12 @@ export interface components {
              * @enum {string}
              */
             baseline?: "auto" | "window" | "off";
+            /**
+             * Baseline Wave
+             * @default auto
+             * @enum {string}
+             */
+            baseline_wave?: "auto" | "off";
             /** Baseline Window */
             baseline_window?: [
                 number,
@@ -13497,7 +13491,7 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            model?: "none" | "hertz" | "sneddon";
+            model?: "none" | "hertz" | "dmt" | "sneddon";
             /** Poisson */
             poisson?: number | null;
             /** Sensitivity */
@@ -13601,6 +13595,12 @@ export interface components {
              * @enum {string}
              */
             baseline?: "auto" | "window" | "off";
+            /**
+             * Baseline Wave
+             * @default auto
+             * @enum {string}
+             */
+            baseline_wave?: "auto" | "off";
             /** Baseline Window */
             baseline_window?: [
                 number,
@@ -13634,7 +13634,7 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            model?: "none" | "hertz" | "sneddon";
+            model?: "none" | "hertz" | "dmt" | "sneddon";
             /** Poisson */
             poisson?: number | null;
             /** Sensitivity */

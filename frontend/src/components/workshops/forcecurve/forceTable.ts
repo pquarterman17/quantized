@@ -24,6 +24,7 @@ const LABELS: Record<string, string> = {
   contact_slope: "Contact slope",
   sample_stiffness: "Sample stiffness",
   modulus: "Young's modulus",
+  adhesion_dmt: "Pull-in force (DMT fit)",
 };
 export const ROW_ORDER = Object.keys(LABELS);
 

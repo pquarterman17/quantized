@@ -141,3 +141,12 @@ def test_figure_without_force_names_what_it_shows(client: TestClient) -> None:
     r = client.post("/api/force-curve/figure", json={**_body(sensitivity=None), "fmt": "svg"})
     assert r.status_code == 200
     assert b"Deflection (V)" in r.content or b"Deflection" in r.content
+
+
+def test_baseline_wave_and_dmt_are_accepted_and_unknown_models_refused(client: TestClient) -> None:
+    ok = client.post(
+        "/api/force-curve/analyze",
+        json=_body(baseline_wave="off", model="dmt", tip_radius_nm=50.0, poisson=0.3),
+    )
+    assert ok.status_code == 200, ok.text
+    assert client.post("/api/force-curve/analyze", json=_body(baseline_wave="x")).status_code == 422

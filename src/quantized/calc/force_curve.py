@@ -58,7 +58,16 @@ def _baselines(ctx: Ctx) -> None:
         win_p = (lo, hi)
     for b in _branches(ctx):
         ctx.ff[b.name] = _far_first(b, s)
-        ctx.bl[b.name] = force_baseline.fit_baseline(*ctx.ff[b.name], st.baseline, win_p)
+        ctx.bl[b.name] = force_baseline.fit_baseline(
+            *ctx.ff[b.name], st.baseline, win_p, st.baseline_wave != "off"
+        )
+        wf = ctx.bl[b.name]
+        if wf.ok and wf.omega > 0:
+            ctx.notes.append(
+                f"{b.name}: a tilt plus a sine wave (period {wf.wave_period:.3g} nm, amplitude "
+                f"{wf.wave_amplitude:.3g} {ctx.unit}) was fitted to the baseline over "
+                f"{wf.i1} points and removed; set the baseline wave to off for a straight line"
+            )
     for name, fit in list(ctx.bl.items()):
         if fit.ok:
             continue
