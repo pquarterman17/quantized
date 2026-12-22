@@ -19113,6 +19113,8 @@ export interface components {
             name: string;
             /** Stderr */
             stderr?: number | null;
+            /** Stderr Unscaled */
+            stderr_unscaled?: number | null;
             /** Value */
             value: number;
             /**
