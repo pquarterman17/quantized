@@ -98,6 +98,24 @@ for (const layout of ["classic", "windows"] as const) {
       await expect(second.getByRole("rowheader").first()).toHaveAttribute("title", /^B\.L\d\./);
     });
 
+    for (const file of ["xrr-film.refl", "pnr-two-spin.refl"]) {
+      test(`the whole layer table fits its pane, row buttons included (${file})`, async ({ page }) => {
+        if (file !== "xrr-film.refl") {
+          await dropFileOnto(page, page.locator(".qzk-library"), fixturePath(file), "text/plain");
+          await waitForDatasetCount(page, 2);
+          await page.getByLabel("data set 1", { exact: true }).selectOption({ label: file });
+          await page.getByLabel("data set 1 spin", { exact: true }).selectOption({ index: 1 });
+          await expect(page.getByRole("columnheader", { name: /mSLD/ })).toHaveCount(1);
+          await expect(page.getByLabel("reflectivity plots")).toContainText(file); // the preview follows the data set
+        }
+        const wrap = page.locator(".qzk-ws-tablewrap", { has: page.getByRole("columnheader", { name: /thickness/ }) }).first();
+        await expect(wrap.getByRole("button", { name: /^Remove / }).first()).toBeAttached();
+        await wrap.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+        await page.screenshot({ path: test.info().outputPath("table.png") });
+      });
+    }
+
     test("repeated resizing never grows a plot", async ({ page }) => {
       const sizes = [[1440, 900], [1300, 820], [1440, 900], [1200, 760], [1440, 900]] as const;
       const heights: number[] = [];
