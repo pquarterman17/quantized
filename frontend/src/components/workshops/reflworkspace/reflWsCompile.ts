@@ -164,8 +164,9 @@ function applyConstraints(model: WsModel, rows: WireParam[], problems: string[])
   const fresh: WireParam[] = [];
   const n = model.layers.length;
   for (const c of model.constraints) {
-    // A tie of the domain copy to a field the request does not carry (the angle column is off, a layer has no msld) is not an error.
-    if (isDomainTie(c) && !(byName.has(c.target) && byName.has(c.expr))) continue;
+    // A tie of the domain copy to a field the request carries for neither stack (no polarised channel, so no msld) is not an
+    // error. Carried for only one of them, it falls through and is refused: the two stacks would not be the same layers.
+    if (isDomainTie(c) && !byName.has(c.target) && !byName.has(c.expr)) continue;
     const t = resolveWireName(model, c.target.trim());
     if ("error" in t) {
       problems.push(t.error);

@@ -169,3 +169,23 @@ describe("turning it off and on, and the one thing a copy cannot do", () => {
     expect(DOMAIN_TIE).toBe("dom-tie-");
   });
 });
+
+describe("a domain tie the request cannot carry", () => {
+  it("is skipped when neither stack has the value, and refused when only one has it", () => {
+    const m = domain();
+    expect(compile(m).problems).toEqual([]); // L0.thickness, the substrate's thickness: carried by neither stack
+    // A tie to a row that does not exist in the first stack would leave the second stack with its own free-standing value.
+    const broken = { ...m, constraints: [...m.constraints.filter((c) => c.target !== "B.L1.sld"), { id: `${DOMAIN_TIE}B.L1.sld`, target: "B.L1.sld", expr: "L9.sld" }] };
+    expect(compile(broken).problems.length).toBeGreaterThan(0);
+  });
+
+  it("follows a value the user constrained in the first stack", () => {
+    const m = first();
+    const con = { ...m, constraints: [{ id: "c1", target: "L2.roughness", expr: "L1.roughness" }, { id: "c2", target: "L2.sld", expr: "2 * L1.sld" }] };
+    const c = compile(domain(con));
+    expect(c.problems).toEqual([]);
+    const by = new Map(c.params.map((r) => [r.name, r]));
+    expect(by.get("B.L2.roughness")?.tie).toBe("L2.roughness");
+    expect(by.get("B.L2.sld")?.value).toBe(by.get("L2.sld")?.value);
+  });
+});
