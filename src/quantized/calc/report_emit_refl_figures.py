@@ -45,8 +45,38 @@ def _spec(x: list[float | None], cols: list[list[float | None]], labels: list[st
     }
 
 
-def _suffix(spin: Any, i: int, many: bool) -> str:
-    return f" ({spin if spin else f'channel {i + 1}'})" if many else ""
+def _suffix(spin: Any, i: int, many: bool, flip: bool = False) -> str:
+    """" (++)" for a channel; a fit with a spin-flip channel names every channel by both signs."""
+    name = spin * 2 if flip and spin in ("+", "-") else spin
+    return f" ({name if name else f'channel {i + 1}'})" if many else ""
+
+
+def _magnetic_blocks(profiles: Sequence[Any]) -> list[dict[str, Any]]:
+    """Nuclear and magnetic SLD in one figure, the magnetisation angle in another (refl1d's
+    presentation of a tilted magnetisation; the two spin profiles would hide the part across
+    the guide field)."""
+    blocks: list[dict[str, Any]] = []
+    many = len(profiles) > 1
+    for i, m in enumerate(p for p in profiles if isinstance(p, Mapping)):
+        z = _clean(m.get("z"))
+        cols = [_clean(m.get(k)) for k in ("nuclear", "magnetic", "angle")]
+        if not z or any(len(c) != len(z) for c in cols):
+            continue
+        tag = f" ({m.get('set') or i + 1})" if many else ""
+        blocks.append(figure_block(
+            f"SLD profile{tag}",
+            spec=_spec(z, cols[:2], ["nuclear", "magnetic"], x_label="z (Å)", y_label="SLD (Å⁻²)",
+                       overrides={"legend": {"show": True}}),
+            caption="Nuclear and magnetic scattering length density against depth, as fitted.",
+        ))
+        blocks.append(figure_block(
+            f"Magnetisation angle{tag}",
+            spec=_spec(z, cols[2:], ["angle"], x_label="z (Å)",
+                       y_label="angle from the guide field (°)"),
+            caption="Direction of the in-plane magnetisation: 0 is along the guide field, "
+                    "180 against it. Blank where a layer is not magnetic.",
+        ))
+    return blocks
 
 
 def refl_fit_figure_blocks(curves: Mapping[str, Any], weighting: str) -> list[dict[str, Any]]:
@@ -55,6 +85,8 @@ def refl_fit_figure_blocks(curves: Mapping[str, Any], weighting: str) -> list[di
     profiles = [p for p in curves.get("sld") or [] if isinstance(p, Mapping)]
     blocks: list[dict[str, Any]] = []
     many = len(channels) > 1
+    flip = any(c.get("spin") in ("+-", "-+") for c in channels)
+    magnetic = _magnetic_blocks(curves.get("magnetic") or [])
     mixed = any(p.get("stack") for p in profiles)
     for i, c in enumerate(channels):
         q, r, model = _clean(c.get("q")), _clean(c.get("r")), _clean(c.get("model"))
@@ -64,7 +96,7 @@ def refl_fit_figure_blocks(curves: Mapping[str, Any], weighting: str) -> list[di
         spans: list[dict[str, Any] | None] = [None, None]
         if len(dr) == len(q):  # the measured points carry their uncertainty
             spans[0] = {"y": {"plus": dr, "minus": dr}}
-        tag = _suffix(c.get("spin"), i, many)
+        tag = _suffix(c.get("spin"), i, many, flip)
         blocks.append(figure_block(
             f"Data and fit{tag}",
             spec=_spec(q, [r, model], ["data", "mixed fit" if mixed else "fit"],
@@ -84,6 +116,8 @@ def refl_fit_figure_blocks(curves: Mapping[str, Any], weighting: str) -> list[di
                            series_styles=[{"marker": True, "width": 0}]),
                 caption="What the model misses, point by point. A good fit scatters around zero.",
             ))
+    if magnetic:
+        return blocks + magnetic
     for tag, z, cols, names in _sld_groups(profiles):
         blocks.append(figure_block(
             f"SLD profile{tag}",
