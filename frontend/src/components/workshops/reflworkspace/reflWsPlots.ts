@@ -83,6 +83,9 @@ export interface WsPlotInput {
   bandsNotDrawn?: boolean;
   /** The data and the model before any fit: no residuals exist yet. */
   preview?: boolean;
+  /** Preview only: the reduced chi-squared of the model's CURRENT values against the data (1/dR weighting), or null.
+   *  The starting model's, never a fit result. */
+  startingReducedChi2?: number | null;
 }
 
 /** The fit response as far as the plots read it (the workspace's extra `set` is optional). */

@@ -42,6 +42,7 @@ export default function ResultsPane({
   uncertainty,
   live = true,
   chipHost,
+  startingChi2 = null,
 }: {
   /** The fit on show: the live one, or a saved one (which keeps no curves). */
   result: Omit<ReflFitResult, "curves" | "sld_profiles"> | null;
@@ -58,9 +59,11 @@ export default function ResultsPane({
   live?: boolean;
   /** Where the status chip is drawn: undefined, here; an element, there (the workspace header); null, nowhere yet. */
   chipHost?: HTMLElement | null;
+  /** While no fit is on show: the reduced chi-squared of the model's current values (the starting model's, 1/dR weighting only). */
+  startingChi2?: number | null;
 }) {
   const [open, setOpen] = useState(false);
-  const input = { running, result, stale, error, blocked };
+  const input = { running, result, stale, error, blocked, names: context };
   const chip = wsStatusChip(input);
   const messages = wsMessages(input);
   const params = result?.parameters as WsParamResult[] | undefined;
@@ -89,6 +92,11 @@ export default function ResultsPane({
             </li>
           ))}
         </ul>
+      )}
+      {!result && startingChi2 !== null && Number.isFinite(startingChi2) && (
+        <div className="qzk-wsr-start" data-testid="ws-start-chi" title="The model as it stands against the data. Not a fit result.">
+          Starting model: reduced chi-squared {formatNum(startingChi2)}
+        </div>
       )}
       {result && obj && (
         <div className="qzk-wsr-grid">

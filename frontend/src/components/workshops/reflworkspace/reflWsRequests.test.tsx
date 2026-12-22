@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { reflDream, reflFit, reflPresets, reflSimulate, reflSldProfile, reflSplineSld } from "../../../lib/api/reflectivity";
+import { reflDream, reflEvaluate, reflFit, reflPresets, reflSimulate, reflSldProfile, reflSplineSld } from "../../../lib/api/reflectivity";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { useApp } from "../../../store/useApp";
 import { restoreResolve } from "../workbench/pendingBook.testkit";
@@ -26,12 +26,12 @@ import { periodLayers } from "./SuperlatticeForm";
 import type { WsModel } from "./reflWsTypes";
 
 vi.mock("uplot", async () => ({ default: (await import("../reflectivity/reflFit.testkit")).UPlotStub }));
-vi.mock("../../../lib/api/reflectivity", () => ({ reflPresets: vi.fn(), reflSimulate: vi.fn(), reflSldProfile: vi.fn(), reflFit: vi.fn(), reflDream: vi.fn(), reflSplineSld: vi.fn(), pollReflJob: vi.fn(), cancelReflJob: vi.fn(), ReflJobCancelled: class extends Error {} }));
+vi.mock("../../../lib/api/reflectivity", () => ({ reflPresets: vi.fn(), reflEvaluate: vi.fn(), reflSimulate: vi.fn(), reflSldProfile: vi.fn(), reflFit: vi.fn(), reflDream: vi.fn(), reflSplineSld: vi.fn(), pollReflJob: vi.fn(), cancelReflJob: vi.fn(), ReflJobCancelled: class extends Error {} }));
 vi.mock("../../../store/commitModelOutput", () => ({ addModelOutput: vi.fn() }));
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, "..", "..", "..");
-const ROUTES = ["reflFit", "reflSimulate", "reflSldProfile", "reflDream"];
+const ROUTES = ["reflFit", "reflSimulate", "reflSldProfile", "reflDream", "reflEvaluate"];
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -56,7 +56,7 @@ describe("every caller of the reflectivity model routes", () => {
     expect(found).toEqual({
       "components/workshops/reflectivity/useReflDream.ts": ["reflDream×1"],
       "components/workshops/reflworkspace/reflWsSimulate.ts": ["reflSimulate×1", "reflSldProfile×1"],
-      "components/workshops/reflworkspace/useReflWsPreview.ts": ["reflSimulate×2", "reflSldProfile×2"],
+      "components/workshops/reflworkspace/useReflWsPreview.ts": ["reflEvaluate×2"],
       "components/workshops/reflworkspace/useReflWsRun.ts": ["reflFit×1"],
     });
   });
@@ -80,6 +80,7 @@ beforeEach(() => {
   vi.mocked(reflSimulate).mockResolvedValue({ q: [0.01, 0.02], r: [1, 0.9] });
   vi.mocked(reflSldProfile).mockResolvedValue({ z: [0, 1], sld: [0, 1] });
   vi.mocked(reflFit).mockResolvedValue(fitResponse());
+  vi.mocked(reflEvaluate).mockResolvedValue({ curves: [], sld_profiles: [], weighting: "dr", n_points: 0, chi2: null, reduced_chi2: null, sum_sq_log: null, reduced_sum_sq_log: null, warnings: [] });
   useReflWsLive.getState().clear();
   useReflWsSettings.getState().reset();
   useReflWorkspace.setState({ model: null, selectedLayerId: null, selectedSample: "S1" });
@@ -146,13 +147,17 @@ describe("a model with a repeat group", () => {
     expect(vi.mocked(reflDream).mock.calls[0][0].repeats).toEqual(GROUP);
   });
 
-  it("the preview curve and SLD profile carry the group", async () => {
-    await mount();
-    await vi.waitFor(() => expect(vi.mocked(reflSimulate).mock.calls.length).toBeGreaterThan(0));
-    const sim = vi.mocked(reflSimulate).mock.calls[0][0];
-    expect(sim.repeats).toEqual([{ first: 1, last: 2, count: 20 }]);
-    await vi.waitFor(() => expect(vi.mocked(reflSldProfile).mock.calls.length).toBeGreaterThan(0));
-    expect(vi.mocked(reflSldProfile).mock.calls[0][0].repeats).toEqual([{ first: 1, last: 2, count: 20 }]);
+  it("the preview is evaluated with the same body a fit sends, group included", async () => {
+    const view = await mount();
+    await vi.waitFor(() => expect(vi.mocked(reflEvaluate).mock.calls.length).toBeGreaterThan(0));
+    const body = vi.mocked(reflEvaluate).mock.calls.at(-1)![0];
+    expect(body.repeats).toEqual(GROUP);
+    await act(async () => {
+      await view.result.current.fit.run();
+    });
+    const fit = vi.mocked(reflFit).mock.calls[0][0];
+    const { starts: _s, seed: _d, seed_from_fringes: _f, global_search: _g, max_nfev: _m, ...sameAsRun } = fit;
+    expect(body).toEqual(sameAsRun);
   });
 
   it("simulate and SLD profile to the library carry the group, counted in rows after a graded layer is written out", async () => {
