@@ -143,7 +143,10 @@ def test_layer_table_numbers_its_rows(tmp_path: Path) -> None:
     assert ds.metadata["default_trace"] == "Scatter"
 
 
-_REFL_HEAD = "# intensity: 0.8627\n# background: 0.0\n#  Q (1/A)  dQ (1/A)  R  dR  theory  fresnel\n"
+_REFL_HEAD = (
+    "# intensity: 0.8627\n# background: 0.0\n"
+    "#  Q (1/A)  dQ (1/A)  R  dR  theory  fresnel\n"
+)
 _REFL_ROWS = "0.01 0.001 0.9 0.01 0.85 0.86\n0.02 0.001 0.8 0.01 0.8 0.86\n"
 
 
