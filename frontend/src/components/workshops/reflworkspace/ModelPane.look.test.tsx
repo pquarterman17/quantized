@@ -1,5 +1,5 @@
 // The layer block's look: the free/fixed dot, the tied mark, the always-visible add control, the absorption column
-// that shows by itself, compact marks, and the drawing's accessible names.
+// that shows by itself, compact marks.
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -52,12 +52,6 @@ describe("controls that must be reachable", () => {
     }
   });
 
-  it("names the drawing and its layers, with no text inside it", () => {
-    render(<ModelPane />);
-    const stack = screen.getByRole("group", { name: "Layer stack" });
-    expect(stack.querySelector("text")).toBeNull();
-    expect(within(stack).getByRole("button", { name: /^Film, 100 Å, 2 of 4/ })).toBeInTheDocument();
-  });
 });
 
 describe("the absorption column", () => {

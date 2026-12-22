@@ -61,6 +61,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
     <section className="qzk-wsw" aria-labelledby="refl-ws-title">
       <header className="qzk-wsw-head">
         <h1 id="refl-ws-title" className={hosted ? "qzk-wsw-vh" : undefined}>Reflectometry</h1>
+        <span className="qzk-wsw-alpha" title="Not final, but ready to try.">Alpha</span>
         {model && (
           <>
             <label className="qzk-field-lbl">Radiation</label>

@@ -77,3 +77,4 @@
     .qzk-wsw-plots { position: static; }
   }
 }
+.qzk-wsw-alpha { font-size: var(--font-size-sm); color: var(--text-dim); border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 6px; line-height: 16px; }

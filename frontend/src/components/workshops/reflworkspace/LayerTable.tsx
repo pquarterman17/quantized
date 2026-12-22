@@ -1,4 +1,4 @@
-// Model pane: the layer block. A slim to-scale drawing of the stack on the left and the layer table beside it, one
+// Model pane: the layer block. The layer table, one
 // row per layer (ambient first, substrate last); the S1 value columns, then one group of columns per further sample
 // (they scroll sideways, the name column stays). A sample cell is blank while it matches S1. The absorption column
 // shows only while some value uses it. Stateless apart from which graded rows are open, the hand-picked columns and
@@ -11,8 +11,7 @@ import { Checkbox } from "../../primitives/Checkbox";
 import AddLayerControl from "./AddLayerControl";
 import BoundsEditor from "./BoundsEditor";
 import LayerRow, { type RowEdits } from "./LayerRow";
-import StackPicture from "./StackPicture";
-import { absorptionInUse, inlineNeed, NAME_COL_MAX, NAME_COL_W, ROW_H, shownColumns, type DrawGroup, type RowBox } from "./layerLook";
+import { absorptionInUse, inlineNeed, NAME_COL_MAX, NAME_COL_W, ROW_H, shownColumns, type RowBox } from "./layerLook";
 import RepeatBar from "./RepeatBar";
 import RepeatBrackets from "./RepeatBrackets";
 import SuperlatticeForm from "./SuperlatticeForm";
@@ -82,7 +81,6 @@ export default function LayerTable({
   const first = label === "Layers";
   const stackId = first ? "A" : "B";
   const groups = useMemo(() => orderedGroups(model.layers, model.repeats), [model.layers, model.repeats]);
-  const drawGroups: DrawGroup[] = useMemo(() => groups.map((g) => ({ first: g.span.first, last: g.span.last, count: g.group.count })), [groups]);
   const index = (id: string): number => model.layers.findIndex((l) => l.id === id);
   const lo = span ? Math.min(index(span.from), index(span.to)) : -1;
   const hi = span ? Math.max(index(span.from), index(span.to)) : -1;
@@ -139,18 +137,6 @@ export default function LayerTable({
   return (
     <>
       <div className="qzk-ws-block" ref={block}>
-        <div className="qzk-ws-drawing" style={{ paddingTop: geo.top }}>
-          <StackPicture
-            layers={model.layers}
-            selectedId={selectedLayerId}
-            selectedIds={picked}
-            onSelect={rowEdits.select}
-            onMove={edits.move}
-            groups={drawGroups}
-            height={geo.height}
-            label={first ? "Layer stack" : "Second layer stack"}
-          />
-        </div>
         {/* The gutter: a bracket and the count of each repeat group. */}
         <div className="qzk-ws-gutter">
           <RepeatBrackets

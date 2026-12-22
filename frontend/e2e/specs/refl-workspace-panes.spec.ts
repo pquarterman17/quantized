@@ -131,26 +131,23 @@ for (const layout of ["classic", "windows"] as const) {
       });
     }
 
-    test("the layer block is one compact piece: a slim drawing lined up with 26 px rows, the add control in view", async ({ page }) => {
+    test("the layer block is one compact piece: 26 px rows, the add control in view, and the drawn stack is the strip under the SLD plot", async ({ page }) => {
       const wrap = page.locator(".qzk-ws-tablewrap", { has: page.getByRole("columnheader", { name: /thickness/ }) }).first();
       await wrap.evaluate((el) => el.scrollIntoView({ block: "center" }));
       const m = await page.evaluate(() => {
         const samples = document.querySelector(".qzk-ws-samples")!.getBoundingClientRect();
         const foot = document.querySelector(".qzk-ws-foot")!.getBoundingClientRect();
-        const draw = document.querySelector(".qzk-ws-stack")!.getBoundingClientRect();
         const rows = Array.from(document.querySelectorAll("tbody tr[data-layer-id]")).map((r) => r.getBoundingClientRect());
-        return { block: foot.bottom - samples.top, drawW: draw.width, drawTop: draw.top, drawH: draw.height, rowTop: rows[0].top, rowsH: rows.reduce((a, r) => a + r.height, 0), rowH: rows[0].height };
+        return { block: foot.bottom - samples.top, drawn: document.querySelectorAll(".qzk-ws-stack").length, rowH: rows[0].height };
       });
-      expect(m.block, "samples bar, drawing, table and add control").toBeLessThan(200); // was 361 + the add control's absence
-      expect(m.drawW).toBeLessThanOrEqual(48);
+      expect(m.block, "samples bar, table and add control").toBeLessThan(200);
+      expect(m.drawn, "no drawn stack beside the table any more").toBe(0);
       expect(Math.abs(m.rowH - 26)).toBeLessThanOrEqual(1);
-      expect(Math.abs(m.drawTop - m.rowTop)).toBeLessThanOrEqual(1.5);
-      expect(Math.abs(m.drawH - m.rowsH)).toBeLessThanOrEqual(1.5);
       await expect(page.getByRole("button", { name: "+ Add layer" })).toBeInViewport();
-      // Clicking a drawn layer selects its row, and a row selects its layer.
+      // Clicking a row selects its layer in the strip too (the strip's own spec covers the rest).
       const film = page.getByLabel(/^Name of /).nth(1);
       await film.click();
-      await expect(page.locator('svg.qzk-ws-stack .qzk-ws-sel')).toHaveCount(1);
+      await expect(page.locator(".qzk-wss-sel")).not.toHaveCount(0);
       // The key draws the two states as the dots do: free filled, fixed hollow.
       await page.getByRole("button", { name: "Nickel thickness fixed" }).click();
       await page.getByRole("button", { name: "Nickel roughness fixed" }).click();
