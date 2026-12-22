@@ -111,7 +111,7 @@ def test_dream_with_samples_and_an_expression() -> None:
     assert lo < 100.0 < hi
 
 
-def test_eight_channels_are_accepted_and_nine_are_not() -> None:
+def test_eight_channels_are_accepted_and_more_than_32_are_not() -> None:
     q = Q[::8]
     chans = [_chan(100.0 + 20 * k, None if k == 0 else f"S{k + 1}", sp, q)
              for k in range(4) for sp in (1, -1)]
@@ -124,7 +124,7 @@ def test_eight_channels_are_accepted_and_nine_are_not() -> None:
     assert r.status_code == 200, r.text
     assert len(r.json()["curves"]) == 8
     assert len(r.json()["sld_profiles"]) == 8
-    body["channels"] = chans + [chans[0]]
+    body["channels"] = chans * 5  # 40 curves; the limit is 32 (8 data sets x 4 cross sections)
     assert client.post("/api/reflectivity/fit", json=body).status_code == 422
 
 

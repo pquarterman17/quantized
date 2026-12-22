@@ -27481,7 +27481,7 @@
             "items": {
               "$ref": "#/components/schemas/ReflFitChannel"
             },
-            "maxItems": 8,
+            "maxItems": 32,
             "minItems": 1,
             "title": "Channels",
             "type": "array"
@@ -27623,6 +27623,20 @@
             ],
             "title": "Reduced Sum Sq Log"
           },
+          "sets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReflSetOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sets"
+          },
           "sld_profiles": {
             "items": {
               "$ref": "#/components/schemas/ReflFitProfileOut"
@@ -27664,8 +27678,28 @@
         "type": "object"
       },
       "ReflFitChannel": {
-        "description": "One measured curve. ``dq`` is a per-point 1-sigma resolution unless\n``dq_is_fwhm``; ``resolution`` is a constant 1-sigma dQ/Q, used instead of\n``dq`` (never together).",
+        "description": "One measured curve (one cross section of one data set). ``dq`` is a per-point 1-sigma\nresolution unless ``dq_is_fwhm``; ``resolution`` is a constant 1-sigma dQ/Q, used instead of\n``dq`` (never together).",
         "properties": {
+          "angular_divergence": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "items": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "maxItems": 20000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Angular Divergence"
+          },
           "background": {
             "default": "background",
             "maxLength": 64,
@@ -27772,10 +27806,25 @@
             ],
             "title": "Resolution"
           },
+          "sample_broadening": {
+            "default": "sample_broadening",
+            "maxLength": 64,
+            "title": "Sample Broadening",
+            "type": "string"
+          },
           "scale": {
             "default": "scale",
             "maxLength": 64,
             "title": "Scale",
+            "type": "string"
+          },
+          "smearing": {
+            "default": "fine",
+            "enum": [
+              "fine",
+              "data_points"
+            ],
+            "title": "Smearing",
             "type": "string"
           },
           "spin": {
@@ -27806,6 +27855,32 @@
               }
             ],
             "title": "Stack"
+          },
+          "theta_offset": {
+            "default": "theta_offset",
+            "maxLength": 64,
+            "title": "Theta Offset",
+            "type": "string"
+          },
+          "wavelength": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "items": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "maxItems": 20000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wavelength"
           }
         },
         "required": [
@@ -28087,7 +28162,7 @@
             "items": {
               "$ref": "#/components/schemas/ReflFitChannel"
             },
-            "maxItems": 8,
+            "maxItems": 32,
             "minItems": 1,
             "title": "Channels",
             "type": "array"
@@ -28228,6 +28303,20 @@
             },
             "title": "Parameters",
             "type": "array"
+          },
+          "sets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReflSetOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sets"
           },
           "sld_bands": {
             "anyOf": [
@@ -28435,6 +28524,69 @@
           "count"
         ],
         "title": "ReflRepeat",
+        "type": "object"
+      },
+      "ReflSetOut": {
+        "description": "One data set's share of the objective (``calc.refl_outputs.set_records``): ``chi2`` and\n``reduced_chi2`` (= chi2 / n_points) for dr weighting, ``sum_sq_log`` and\n``reduced_sum_sq_log`` for log.",
+        "properties": {
+          "chi2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chi2"
+          },
+          "n_points": {
+            "title": "N Points",
+            "type": "integer"
+          },
+          "reduced_chi2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reduced Chi2"
+          },
+          "reduced_sum_sq_log": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reduced Sum Sq Log"
+          },
+          "set": {
+            "title": "Set",
+            "type": "string"
+          },
+          "sum_sq_log": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sum Sq Log"
+          }
+        },
+        "required": [
+          "set",
+          "n_points"
+        ],
+        "title": "ReflSetOut",
         "type": "object"
       },
       "ReflectivityFFTRequest": {

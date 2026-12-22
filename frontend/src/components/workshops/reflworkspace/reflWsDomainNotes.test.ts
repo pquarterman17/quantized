@@ -27,6 +27,8 @@ describe("what the server says about two domains, in one short sentence each", (
     expect(by("the two domains have the same moment")).toMatch(/not determined/);
     expect(by("the data cannot tell the sign of the moment")).toMatch(/90 degrees/);
     expect(by("the angles of the two domains (L1.mangle, mix")).toMatch(/factor differ from 1/);
+    // one data set's own second domain is named in the server's sentence
+    expect(domainNote("the data cannot tell the sign of the moment of the second domain of data set S2 at 90 degrees: a moment ...")).toMatch(/90 degrees/);
   });
 
   it("an unrelated warning is left alone", () => {

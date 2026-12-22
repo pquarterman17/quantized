@@ -134,11 +134,12 @@ def _big_channel(n: int = 20_000) -> list[dict[str, Any]]:
 
 
 def test_one_generation_too_costly_is_refused() -> None:
-    # 40 chains x 1.26M units = 50.4M > the 40M per-generation cap.
+    # 40 chains x 1.26M units = 50.4M > the 40M per-generation cap. The 1,261,200 are the curve's
+    # 1,260,000 plus the 48,000 of the SLD profile a result carries (400 points x 120 rows).
     r = client.post("/api/reflectivity/dream", json=_body(channels=_big_channel(), pop=20,
                                                           samples=400))
     assert r.status_code == 422
-    assert "one generation would cost 50,400,000" in r.json()["detail"]
+    assert "one generation would cost 50,448,000" in r.json()["detail"]
     assert r.json()["detail"].isascii()
 
 

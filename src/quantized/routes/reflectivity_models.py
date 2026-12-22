@@ -22,10 +22,12 @@ from quantized.calc.refl_repeat import MAX_BLOCKS, MAX_COUNT
 # 600: a refl1d slab table of ~90 layers is 5 fields a layer (loaded from the fit window).
 FIT_MAX_POINTS = 20_000
 FIT_MAX_PARAMETERS = 600
-FIT_MAX_CHANNELS = 8  # up to 8 data sets: e.g. 4 samples x (++, --)
+FIT_MAX_CHANNELS = 32  # up to 8 data sets x 4 cross sections
 FIT_MAX_GRADED = 16  # graded (spline) layers per model; each is `slices` rows
 
 FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]
+PositiveFloat = Annotated[float, Field(gt=0.0, allow_inf_nan=False)]
+NonNegativeFloat = Annotated[float, Field(ge=0.0, allow_inf_nan=False)]
 
 class ReflFitParameter(BaseModel):
     """One model parameter: ``L{i}.{thickness|sld|isld|roughness|msld}``,
@@ -46,8 +48,8 @@ class ReflFitParameter(BaseModel):
 
 
 class ReflFitChannel(BaseModel):
-    """One measured curve. ``dq`` is a per-point 1-sigma resolution unless
-    ``dq_is_fwhm``; ``resolution`` is a constant 1-sigma dQ/Q, used instead of
+    """One measured curve (one cross section of one data set). ``dq`` is a per-point 1-sigma
+    resolution unless ``dq_is_fwhm``; ``resolution`` is a constant 1-sigma dQ/Q, used instead of
     ``dq`` (never together)."""
 
     q: list[FiniteFloat] = Field(min_length=2, max_length=FIT_MAX_POINTS)
@@ -65,6 +67,19 @@ class ReflFitChannel(BaseModel):
     # Which sample's layer stack this curve is fitted against: None = the primary
     # (S1); "S2".."S8" read params ``S{k}.L{i}.{field}``, else the first sample's.
     stack: str | None = Field(default=None, pattern=r"^S[2-8]$")
+    # Instrument values of this data set (calc.refl_instrument), named like scale and background:
+    # parameters in degrees, the angle offset and the sample broadening (FWHM). They need the
+    # wavelength (angstrom) and, for the broadening, the beam's angular divergence (FWHM,
+    # degrees), one number or one per point; without them the parameters are refused.
+    theta_offset: str = Field(default="theta_offset", max_length=64)
+    sample_broadening: str = Field(default="sample_broadening", max_length=64)
+    wavelength: PositiveFloat | Annotated[list[PositiveFloat], Field(
+        max_length=FIT_MAX_POINTS)] | None = None
+    angular_divergence: NonNegativeFloat | Annotated[list[NonNegativeFloat], Field(
+        max_length=FIT_MAX_POINTS)] | None = None
+    # "data_points": the way refl1d smears, the curve at the data points joined by lines
+    # (calc.refl_smear). For comparing with refl1d only; not offered in the app.
+    smearing: Literal["fine", "data_points"] = "fine"
 
 
 class ReflGradedLayer(BaseModel):
@@ -152,6 +167,19 @@ class ReflFitCurveOut(BaseModel):
     residual: list[float] = []
 
 
+class ReflSetOut(BaseModel):
+    """One data set's share of the objective (``calc.refl_outputs.set_records``): ``chi2`` and
+    ``reduced_chi2`` (= chi2 / n_points) for dr weighting, ``sum_sq_log`` and
+    ``reduced_sum_sq_log`` for log."""
+
+    set: str  # "S1".."S8"
+    n_points: int
+    chi2: float | None = None
+    reduced_chi2: float | None = None
+    sum_sq_log: float | None = None
+    reduced_sum_sq_log: float | None = None
+
+
 class ReflFitProfileOut(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -187,6 +215,7 @@ class ReflFitResponse(BaseModel):
 
     parameters: list[ReflFitParameterOut]
     curves: list[ReflFitCurveOut]
+    sets: list[ReflSetOut] | None = None  # per data set; fit and evaluation results
     sld_profiles: list[ReflFitProfileOut]
     sld_bands: list[ReflFitProfileOut] | None = None  # DREAM results only
     magnetic_profiles: list[ReflMagneticProfileOut] | None = None  # tilted / spin-flip models only

@@ -7,6 +7,7 @@ changing alone fails one of the two tests."""
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from quantized.calc.refl_domain import moment_domain
@@ -42,11 +43,32 @@ def test_the_warnings_the_workspace_shortens_are_still_what_calc_says() -> None:
     starts = ["the two stacks can trade places", "the data cannot tell the sign of the angles",
               "the angles of the two domains", "the share and",
               "the second domain has no moment", "the two domains have the same moment and angle",
-              "the data cannot tell the sign of the moment of the second domain at 90 degrees"]
+              "the data cannot tell the sign of the moment of"]
     for start in starts:
         assert start in flat, start
     fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert all(any(w.startswith(s) for s in starts) for w in fx["warnings"])
+
+
+def test_the_sign_warning_reads_as_the_workspace_expects_for_every_data_set() -> None:
+    """The sentence is built from parts, so it is made here, for the first data set and for one
+    with its own factor, and held against the pattern reflWsDomainNotes.ts matches."""
+    from quantized.calc.refl_domain_moment import moment_factor_sign_notes
+    from quantized.calc.refl_model import ReflParams
+
+    def factor(name: str) -> dict[str, object]:
+        return {"name": name, "value": 0.5, "vary": True, "min": -1.0, "max": 1.0}
+
+    params = ReflParams([factor("mix.moment_scale"), factor("S2.mix.moment_scale"),
+                         {"name": "mix.moment_angle", "value": 90.0, "vary": False}])
+    notes = moment_factor_sign_notes(params, params.full(params.x0()))
+    shape = re.compile(r"^the data cannot tell the sign of the moment of the second domain"
+                       r"( of data set S\d)? at 90 degrees")
+    assert len(notes) == 2 and all(shape.match(n) for n in notes), notes
+    assert "data set S2" in notes[1]
+    ts = (Path(__file__).parents[1] / "frontend/src/components/workshops/reflworkspace"
+          / "reflWsDomainNotes.ts").read_text(encoding="utf-8")
+    assert f"/{shape.pattern}/" in ts
 
 
 def test_the_report_names_each_domains_profiles() -> None:

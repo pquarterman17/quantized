@@ -51,8 +51,8 @@ def _stacks(stack: ReflStack, params: ReflParams, v: NDArray[np.float64], sample
     rows, msld, angle = view.build_magnetic(params, v)
     if view.mixture is None:
         return [(None, rows, msld, angle)]
-    first, second = stack_labels(view.mixture.fraction(params, v))
-    r2, m2, a2 = view.mixture.second_magnetic(params, v)
+    first, second = stack_labels(view.mixture.fraction(params, v, view.sample))
+    r2, m2, a2 = view.mixture.second_magnetic(params, v, view.sample)
     return [(first, rows, msld, angle), (second, r2, m2, a2)]
 
 

@@ -24,6 +24,7 @@ from quantized.routes.reflectivity_models import (
     ReflFitProfileOut,
     ReflFitRequest,
     ReflMagneticProfileOut,
+    ReflSetOut,
 )
 
 router = APIRouter(prefix="/api/reflectivity", tags=["reflectivity"])
@@ -33,6 +34,7 @@ class ReflEvaluateResponse(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     curves: list[ReflFitCurveOut]
+    sets: list[ReflSetOut] | None = None
     sld_profiles: list[ReflFitProfileOut]
     magnetic_profiles: list[ReflMagneticProfileOut] | None = None
     chi2: float | None = None
