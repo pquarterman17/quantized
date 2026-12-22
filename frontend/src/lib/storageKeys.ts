@@ -47,6 +47,7 @@ export const KNOWN_STORAGE_KEYS: readonly string[] = [
   "qz.libraryViewPrefs",
   "qz.map3dPanel", // the Map toolbar 3-D panel open/closed (lib/map3dPanelPrefs.ts)
   "qz.menuRecents", // command ids last used from each menu (lib/menuRecents.ts)
+  "qz.reflMagUnit", // the unit the reflectometry workspace shows a magnetic SLD in (store/reflWsView.ts)
   "qz.numberPrefs", // reserved: PREFS_AUDIT lane 3, numbers / locale (lib/locale.ts)
   "qz.paletteUsage",
   "qz.panelPrefs", // the Library / Inspector dock-or-strip choice and the interface look (lib/panelPrefs.ts)
