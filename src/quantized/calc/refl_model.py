@@ -20,6 +20,12 @@ Conventions (stated once, relied on everywhere):
   for ``"-"`` (refl1d's convention: R++ sees ρ + ρM). An unpolarised channel
   ignores ``msld``; X-ray and neutron channels would need different SLDs, so a
   joint fit must not mix them.
+* ``mangle`` is the in-plane direction of a layer's magnetisation in degrees from
+  the guide field (0 = parallel, the collinear model, the default when the
+  parameter is absent; refl1d's thetaM is 270 + mangle). A spin channel sees
+  ``sld + s * msld * cos(mangle)``; the spin-flip channels ``"+-"`` (incident +,
+  outgoing -) and ``"-+"`` and any layer with a tilted ``mangle`` need the spin
+  matrix engine (``calc.refl_spinflip``, wired by ``calc.refl_spin_model``).
 """
 
 from __future__ import annotations
@@ -38,16 +44,19 @@ __all__ = [
     "FWHM_TO_SIGMA",
     "LAYER_FIELDS",
     "ReflChannel",
+    "POLARISED",
     "ReflParams",
     "knot_field",
     "knot_param_name",
     "layer_field",
+    "layer_magnetics",
     "layer_param_name",
     "layer_stack",
     "validate_model",
 ]
 
-LAYER_FIELDS = ("thickness", "sld", "isld", "roughness", "msld")
+LAYER_FIELDS = ("thickness", "sld", "isld", "roughness", "msld", "mangle")
+POLARISED = ("+", "-", "+-", "-+")  # channel spins that see the magnetism
 FWHM_TO_SIGMA = 1.0 / (2.0 * math.sqrt(2.0 * math.log(2.0)))
 # Canonical ASCII only: "L01.sld" or a non-ASCII digit would pass int() yet
 # never match the canonical name layer_stack looks up.
@@ -254,9 +263,10 @@ def validate_model(
             raise ValueError(f"layer {i} has no L{i}.sld parameter")
         if 0 < i < n - 1 and "thickness" not in fields:
             raise ValueError(f"interior layer {i} has no L{i}.thickness parameter")
-    meaningless = {"L0.thickness", "L0.roughness", "L0.msld", f"L{n - 1}.thickness"}
+    meaningless = {"L0.thickness", "L0.roughness", "L0.msld", "L0.mangle",
+                   f"L{n - 1}.thickness"}
     meaningless |= {layer_param_name(i, "sld") for i in graded}
-    polarised = any(c.get("spin") in ("+", "-") for c in channels)
+    polarised = any(c.get("spin") in POLARISED for c in channels)
     for s in specs:
         name = str(s["name"])
         varies = bool(s.get("vary")) and s.get("tie") in (None, "") and not has_expr(s)
@@ -265,8 +275,11 @@ def validate_model(
             raise ValueError(f"{name} has no effect on the model and cannot be fitted")
         if name == "L0.msld" and float(s["value"]) != 0:
             raise ValueError("L0.msld must be 0: the incident medium is not magnetic")
-        if lf and lf[1] == "msld" and varies and not polarised:
+        if lf and lf[1] in ("msld", "mangle") and varies and not polarised:
             raise ValueError(f"{name} cannot be fitted without a polarised (+/-) channel")
+        if lf and lf[1] == "mangle" and varies and "msld" not in layers.get(lf[0], set()):
+            raise ValueError(f"{name} has no effect without L{lf[0]}.msld, the magnetic SLD "
+                             "it turns")
         if lf and lf[1] in _NON_NEGATIVE:
             lo = s.get("min")
             if (float(s["value"]) < 0 and not has_expr(s)) or (
@@ -275,17 +288,37 @@ def validate_model(
     return n
 
 
+def layer_magnetics(
+    params: ReflParams, v: NDArray[np.float64], n_layers: int
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Per-layer ``(msld, mangle in degrees)``, 0 where a layer has none."""
+    msld = [params.get(v, layer_param_name(i, "msld"), 0.0) for i in range(n_layers)]
+    angle = [params.get(v, layer_param_name(i, "mangle"), 0.0) for i in range(n_layers)]
+    return np.asarray(msld, dtype=float), np.asarray(angle, dtype=float)
+
+
+def along_guide(params: ReflParams, v: NDArray[np.float64], layer: int) -> float:
+    """``msld * cos(mangle)``: the part of a layer's magnetic SLD along the guide field,
+    which is all a non-flip channel of a collinear stack sees. Exactly ``msld`` when the
+    layer has no ``mangle``."""
+    m = params.get(v, layer_param_name(layer, "msld"), 0.0)
+    # cos(0) is exactly 1.0, so a layer without a mangle keeps its msld bit for bit.
+    return m * math.cos(math.radians(params.get(v, layer_param_name(layer, "mangle"), 0.0)))
+
+
 def layer_stack(
     params: ReflParams, v: NDArray[np.float64], n_layers: int, spin: int
 ) -> NDArray[np.float64]:
     """(M, 4) Parratt layer array for one spin state (0 = none, ±1).
 
-    Converts ``isld`` (positive = absorption) to the engine's sign."""
+    Converts ``isld`` (positive = absorption) to the engine's sign. A tilted layer
+    contributes its along-guide part (``along_guide``): the scalar view of a stack the
+    spin matrix engine computes exactly."""
     rows = []
     for i in range(n_layers):
         sld = params.get(v, layer_param_name(i, "sld"), 0.0)
         if spin:
-            sld += spin * params.get(v, layer_param_name(i, "msld"), 0.0)
+            sld += spin * along_guide(params, v, i)
         rows.append([
             params.get(v, layer_param_name(i, "thickness"), 0.0),
             sld,
@@ -314,11 +347,15 @@ class ReflChannel:
         self.resolution = spec.get("resolution")
         if self.dq is not None and self.resolution is not None:
             raise ValueError(f"channel {index}: give a dq column or a dQ/Q resolution, not both")
-        spin_map: dict[str | None, int] = {None: 0, "": 0, "+": 1, "-": -1}
+        spin_map: dict[str | None, int] = {None: 0, "": 0, "+": 1, "-": -1, "+-": 1, "-+": -1}
         spin = spec.get("spin")
         if spin not in spin_map:
-            raise ValueError(f"channel {index}: spin must be null, '+' or '-'")
+            raise ValueError(f"channel {index}: spin must be null, '+', '-', '+-' or '-+'")
+        # The INCIDENT spin; a spin-flip channel ("+-": incident +, outgoing -) flips it.
         self.spin: int = spin_map[spin]
+        self.flip: bool = spin in ("+-", "-+")
+        self.xs: str | None = (None if not spin else spin if self.flip
+                               else spin * 2)  # "++" "--" "+-" "-+"
         self.sample = str(spec.get("stack") or "S1")  # calc.refl_sets
         self.scale_name = str(spec.get("scale", "scale"))
         self.background_name = str(spec.get("background", "background"))
@@ -336,6 +373,8 @@ class ReflChannel:
 
     @property
     def spin_label(self) -> str | None:
+        if self.flip:
+            return "+-" if self.spin == 1 else "-+"
         return {0: None, 1: "+", -1: "-"}[self.spin]
 
     def points(self, weighting: str) -> NDArray[np.bool_]:

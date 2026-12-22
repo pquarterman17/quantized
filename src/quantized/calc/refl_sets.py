@@ -33,6 +33,7 @@ from numpy.typing import NDArray
 
 from quantized.calc.refl_model import (
     LAYER_FIELDS,
+    POLARISED,
     ReflParams,
     has_expr,
     knot_field,
@@ -84,7 +85,7 @@ class Sets:
         for sid in self.ids:
             over = {c["name"][len(sid) + 1:]: {**c, "name": c["name"][len(sid) + 1:]}
                     for c in self.cells.get(sid, [])}
-            polarised = any(c.get("spin") in ("+", "-") and sample_name(c.get("stack")) == sid
+            polarised = any(c.get("spin") in POLARISED and sample_name(c.get("stack")) == sid
                             for c in channels)
             for name, spec in over.items():
                 lf = layer_field(name)
@@ -98,7 +99,7 @@ class Sets:
                     raise ValueError(f"{sid}.{name}: the first sample has {n} layers and every "
                                      "sample has the same layer rows")
                 free = spec.get("vary") and spec.get("tie") in (None, "") and not has_expr(spec)
-                if lf[1] == "msld" and free and not polarised:
+                if lf[1] in ("msld", "mangle") and free and not polarised:
                     raise ValueError(f"{sid}.{name} cannot be fitted without a polarised (+/-) "
                                      f"channel in sample {sid}")
             merged = [over.pop(p["name"], p) if (layer_field(p["name"]) or knot_field(p["name"]))
