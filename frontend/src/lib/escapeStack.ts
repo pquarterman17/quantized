@@ -105,11 +105,12 @@
 // ordering apparatus exists to settle, so they join it — see the `modal`
 // layer below for why they could not simply be `window`-layer surfaces.
 
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 
 import { isEditingTarget } from "./editingTarget";
 import { focusedDoc } from "./focusedDoc";
 import { listen, ownerWin } from "./ownDocument";
+import { SurfaceDoc } from "./surfaceDoc";
 import { useApp } from "../store/useApp";
 
 /** Which tier a surface sits in, outermost first.
@@ -465,13 +466,34 @@ export function pushEscapeSurface(layer: EscapeLayer, handler: EscapeHandler, do
 /** Hook form. Registers once per mount while `enabled`, and always calls the
  *  LATEST `handler` — so a surface may close over fresh props without losing
  *  its place in the order. */
-export function useEscapeSurface(layer: EscapeLayer, handler: EscapeHandler, enabled = true): void {
+export function useEscapeSurface(layer: EscapeLayer, handler: EscapeHandler, enabled = true, standsIn?: Document): void {
   const latest = useRef(handler);
+  // Inside a tool that is out in a window of its own: that window's document, and a new registration when it moves.
+  const inherited = useContext(SurfaceDoc);
+  const doc = standsIn ?? inherited ?? undefined;
   useEffect(() => {
     latest.current = handler;
   });
   useEffect(() => {
     if (!enabled) return;
-    return pushEscapeSurface(layer, (event) => latest.current(event));
-  }, [layer, enabled]);
+    return pushEscapeSurface(layer, (event) => latest.current(event), doc);
+  }, [layer, enabled, doc]);
+}
+
+/** A document is about to be dropped (its window is closing): offer every surface standing in it an Escape, innermost
+ *  first, so each takes its own cancel path (a confirm resolves false, a dialog closes), then forget what is left.
+ *  Nothing below a surface that declines is skipped: the point is that none stays registered for a dead document. */
+export function releaseDocumentSurfaces(doc: Document): void {
+  const mine = orderInnermostFirst(doc);
+  const event = new (ownerWin(doc) as Window & typeof globalThis).KeyboardEvent("keydown", { key: "Escape", bubbles: true });
+  for (const entry of mine) offer(entry, event);
+  for (const entry of mine) {
+    const at = stack.indexOf(entry);
+    if (at !== -1) stack.splice(at, 1);
+  }
+  const held = listeners.get(doc);
+  if (held) {
+    held.off();
+    listeners.delete(doc);
+  }
 }

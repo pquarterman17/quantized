@@ -4,8 +4,8 @@
 // a menu, an Escape surface) opens in the document that was focused last: the
 // one that heard the last press, focus change, key or context-menu request.
 //
-// The main document is tracked from the start. A host that shows a window in
-// another document calls `trackDocument(doc)` once and keeps the disposer.
+// Nothing runs at import (so any module may use it without being tied to its order): the main document is noted from
+// the first `trackDocument(doc)` of another one, which a host that shows a window in another document calls once, keeping the disposer.
 //
 // Pure: no store, no React. Falls back to the global document.
 
@@ -19,6 +19,7 @@ const NOTICED = ["pointerdown", "focusin", "keydown", "contextmenu"] as const;
 
 /** Start noting which document is in use. Returns the call that stops it. */
 export function trackDocument(doc: Document): () => void {
+  if (doc !== document) trackDocument(document); // the first other window also starts noting the main one
   const had = tracked.get(doc);
   if (had) return had;
   const note = (): void => void (current = doc);
@@ -32,6 +33,11 @@ export function trackDocument(doc: Document): () => void {
   tracked.set(doc, off);
   for (const w of watchers) w(doc, true);
   return off;
+}
+
+/** Say which document the user is in (a host that has just moved focus to, or away from, a window of its own). */
+export function markFocused(doc: Document): void {
+  if (tracked.has(doc)) current = doc;
 }
 
 /** The document that was focused last (the main one until another is). */
@@ -57,4 +63,11 @@ export function watchDocuments(fn: (doc: Document, added: boolean) => void): () 
   };
 }
 
-if (typeof document !== "undefined") trackDocument(document);
+/** Listen for `type` on every document the app is shown in, now and later; returns the call that stops it. */
+export function listenEachDocument(type: string, fn: (e: Event) => void, capture = false): () => void {
+  return watchDocuments((doc, added) => {
+    if (added) doc.addEventListener(type, fn, capture);
+    else doc.removeEventListener(type, fn, capture);
+  });
+}
+

@@ -68,7 +68,7 @@
 import type { RefObject } from "react";
 
 import { holdModal } from "./appShortcuts";
-import { trackedDocs } from "./focusedDoc";
+import { trackedDocs, watchDocuments } from "./focusedDoc";
 import { isElement, ownerDoc } from "./ownDocument";
 import { Z } from "./layers";
 
@@ -222,6 +222,24 @@ export function isTopModal(ref: RefObject<HTMLElement | null>): boolean {
 export function releaseModal(ref: RefObject<HTMLElement | null>): void {
   for (let i = openModals.length - 1; i >= 0; i--) if (openModals[i].ref === ref) openModals.splice(i, 1);
   holdModal(ref, false);
+  sync();
+}
+
+// A document tracked or dropped while a modal is open changes what must be inert: walk again.
+watchDocuments(() => {
+  if (openModals.length > 0) sync();
+});
+
+/** A document is being dropped: forget the modals standing in it (their dialogs were cancelled; this is the net for a
+ *  dialog that cannot be), so the main window is not left inert behind a root nobody can close. */
+export function dropDocumentModals(doc: Document): void {
+  for (let i = openModals.length - 1; i >= 0; i--) {
+    const ref = openModals[i].ref;
+    if (ref.current && ownerDoc(ref.current) === doc) {
+      openModals.splice(i, 1);
+      holdModal(ref, false);
+    }
+  }
   sync();
 }
 
