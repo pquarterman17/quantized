@@ -39,6 +39,13 @@ def test_two_domains_get_bands_for_each_stack() -> None:
     assert "magnetic_bands" in out and out["sld_bands"]
 
 
+def test_a_run_says_which_domain_values_the_data_cannot_fix() -> None:
+    truth = _domains(False, a=(20.0, False), b=(80.0, False), share=(0.4, 0.0, 1.0))
+    out = _run(_domains(True, a=(25.0, True), b=(70.0, True), share=(0.35, 0.0, 1.0),
+                        start=_START), truth)
+    assert any("cannot all be fitted" in w for w in out["warnings"])
+
+
 def test_a_collinear_model_has_no_magnetic_bands() -> None:
     p = [{"name": "L0.sld", "value": 0.0}, {"name": "L1.thickness", "value": 300.0, "vary": True,
                                             "min": 250, "max": 350},
@@ -59,4 +66,4 @@ def test_the_angle_band_shows_one_sign_of_the_mirror_pair() -> None:
     a = np.array([np.nan, -40.0, 0.0, -120.0, np.nan])
     np.testing.assert_array_equal(_fold(a)[1:4], [40.0, 0.0, 120.0])
     np.testing.assert_array_equal(_fold(np.array([np.nan, 30.0, 0.0])), [np.nan, 30.0, 0.0])
-    np.testing.assert_array_equal(_fold(np.array([0.0, 180.0, 0.0])), [0.0, -180.0, 0.0])
+    np.testing.assert_array_equal(_fold(np.array([0.0, 180.0, 0.0])), [0.0, 180.0, 0.0])

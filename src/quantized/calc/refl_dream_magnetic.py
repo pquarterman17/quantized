@@ -34,7 +34,7 @@ _PERCENTILES = (2.5, 16.0, 50.0, 84.0, 97.5)
 
 def _fold(angle: NDArray[np.float64]) -> NDArray[np.float64]:
     """The mirror image of a stack's angles with the first tilted one positive (NaN = none)."""
-    wrapped = (angle + 180.0) % 360.0 - 180.0
+    wrapped = 180.0 - (180.0 - angle) % 360.0  # (-180, 180]: antiparallel stays 180
     tilted = np.flatnonzero(np.isfinite(wrapped) & (wrapped % 180.0 != 0.0))
     if tilted.size and wrapped[tilted[0]] < 0:
         return np.asarray(-wrapped, dtype=float)
