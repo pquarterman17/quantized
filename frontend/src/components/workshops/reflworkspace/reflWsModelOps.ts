@@ -8,7 +8,8 @@
 // it into a custom one without a second source of truth.
 
 import type { SldPreset } from "../../../lib/types";
-import type { LayerField, Radiation, WsLayer, WsModel, WsParam, WsRepeat } from "../../../lib/reflWsModel";
+import type { LayerField, Radiation, SetField, WsLayer, WsModel, WsParam, WsRepeat } from "../../../lib/reflWsModel";
+import { infoOf } from "./reflWsSetValues";
 import { orderedGroups } from "../../../lib/reflWsRepeat";
 import { fromLegacy } from "./reflWsFromLegacy";
 import { resolveLayer } from "../reflectivity/reflFitModel";
@@ -91,6 +92,7 @@ export function toModelLayers(layers: readonly WsLayer[], presets: SldPreset[], 
   });
 }
 
+const SETCELL = /^(S[2-8])\.(scale|background|theta_offset|sample_broadening)$/;
 const CELL = /^(?:(S[2-8])\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
 const KNOT = /^L(\d+)\.knot(\d+)\.(sld|isld)$/;
 const TOP = /^(B\.)?repeat(\d+)\.top_roughness$/;
@@ -109,6 +111,7 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
   let mixture = m.mixture;
   let globals = m.globals;
   let repeats = m.repeats;
+  let samples = m.samples;
   for (const [name, value] of Object.entries(values)) {
     if (!Number.isFinite(value)) continue;
     let hit: RegExpExecArray | null;
@@ -118,6 +121,13 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
       // A fitted scale is a result, not the file's seed.
       const { scaleSource: _gone, ...rest } = globals;
       globals = name === "scale" ? { ...rest, scale: moved } : { ...globals, [name]: moved };
+    } else if (name === "theta_offset" || name === "sample_broadening") {
+      const key = name === "theta_offset" ? "thetaOffset" : "broadening";
+      const cur = globals[key];
+      if (cur) globals = { ...globals, [key]: withValue(cur, value) };
+    } else if ((hit = SETCELL.exec(name))) {
+      const key = infoOf(hit[2] as SetField).global as "scale";
+      samples = samples.map((smp) => (smp.id === hit?.[1] && smp[key] ? { ...smp, [key]: withValue(smp[key] as WsParam, value) } : smp));
     } else if (name === "mix.fraction") {
       if (mixture) mixture = { ...mixture, fraction: withValue(mixture.fraction, value) };
     } else if (name === "mix.moment_scale" || name === "mix.moment_angle") {
@@ -164,6 +174,6 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
       mixture = { ...mixture, layers: patchLayer(mixture.layers, Number(index), (l) => ({ ...l, [f]: withValue(l[f], value) })) };
     }
   }
-  if (layers === m.layers && mixture === m.mixture && globals === m.globals && repeats === m.repeats) return m;
-  return { ...m, layers, globals, ...(mixture ? { mixture } : {}), ...(repeats ? { repeats } : {}) };
+  if (layers === m.layers && mixture === m.mixture && globals === m.globals && repeats === m.repeats && samples.every((x, i) => x === m.samples[i])) return m;
+  return { ...m, layers, globals, samples, ...(mixture ? { mixture } : {}), ...(repeats ? { repeats } : {}) };
 }

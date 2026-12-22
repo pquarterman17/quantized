@@ -16,7 +16,10 @@
 // empty the model must not be run.
 
 import type { ReflLayer } from "../../../lib/api/reflectivity";
-import type { LayerField, SampleId, WsChannelBinding, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
+import type { LayerField, SampleId, SetField, WsChannelBinding, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
+import { activeModel } from "../../../lib/reflWsActive";
+import { rerootOffTies } from "./reflWsOffTies";
+import { channelNames, globalSetRows, isSetWire, ownSetRows, usesInstrument } from "./reflWsSetValues";
 import { defaultBounds, knotName, layerFields, paramName, type GlobalField } from "../reflectivity/reflFitModel";
 import { gradedSlices, type GradedFitSpec } from "../reflectivity/reflGraded";
 import { evaluateSystem, exprNames, exprProblem } from "./reflWsConstraints";
@@ -41,6 +44,12 @@ export interface CompiledChannel {
   binding: WsChannelBinding;
   /** The sample's stack on the wire; null = the primary. */
   stack: SampleId | null;
+  /** The names of the data set's OWN scale, background, angle offset and broadening (absent: the default names). */
+  names?: Partial<Record<SetField, string>>;
+  /** The beam's angular divergence of this data set (degrees, FWHM), when the data set states one. */
+  divergence?: number;
+  /** The channel uses an angle offset or a sample broadening, so the server needs its wavelength. */
+  instrument?: true;
 }
 
 export interface Compiled {
@@ -62,7 +71,7 @@ export function attachStacks<T extends object>(built: T[], channels: CompiledCha
 const FIELDS = "thickness|sld|isld|roughness|msld|mangle";
 const WIRE = new RegExp(`^(?:(S[1-8])\\.)?L\\d+\\.(?:${FIELDS}|knot\\d+\\.(?:sld|isld))$`);
 const FRIENDLY = new RegExp(`^([A-Za-z_][A-Za-z0-9_]*)\\.((?:${FIELDS})|knot\\d+\\.(?:sld|isld))$`);
-const GLOBAL_NAMES = new Set(["scale", "background", "mix.fraction", "mix.moment_scale", "mix.moment_angle"]);
+const GLOBAL_NAMES = new Set(["scale", "background", "theta_offset", "sample_broadening", "mix.fraction", "mix.moment_scale", "mix.moment_angle"]);
 
 /** A name as written in a constraint -> its wire name, or an error sentence.
  *  A name this cannot place (it may simply be unknown) comes back unchanged. */
@@ -72,6 +81,7 @@ export function resolveWireName(model: WsModel, text: string): { wire: string } 
   const sample = (m[2] ?? null) as SampleId | null;
   if (sample && !model.samples.some((s) => s.id === sample)) return { error: `${text}: sample ${sample} does not exist` };
   const prefix = (id: SampleId | null): string => (id && id !== "S1" ? `${id}.` : "");
+  if (isSetWire(base)) return sample ? { error: `${text}: the sample is named twice` } : { wire: base };
   if (GLOBAL_NAMES.has(base) || base.startsWith("B.")) {
     return sample ? { error: `${text}: only a layer value can be set per sample` } : { wire: base };
   }
@@ -127,6 +137,7 @@ function baseRows(model: WsModel, withMsld: boolean, withAngle: boolean): WirePa
   });
   rows.push(row("scale", "scale", model.globals.scale));
   rows.push(row("background", "background", model.globals.background));
+  rows.push(...globalSetRows(model));
   const repeats = compileRepeats(model);
   for (const t of repeats.tops.filter((x) => !x.name.startsWith("B."))) rows.push(row(t.name, "roughness", t.param));
   for (const t of repeats.drifts.filter((x) => !x.name.startsWith("B."))) rows.push(driftRow(t.name, t.kind, t.param, t.room));
@@ -154,6 +165,7 @@ function sampleRows(model: WsModel, withMsld: boolean, withAngle: boolean): Wire
   const rows: WireParam[] = [];
   const n = model.layers.length;
   const used = new Set(model.data.map((d) => d.sample));
+  rows.push(...ownSetRows(model, used));
   for (const s of model.samples) {
     if (s.id === "S1" || !used.has(s.id)) continue;
     model.layers.forEach((l, i) => {
@@ -280,10 +292,14 @@ function modelProblems(model: WsModel): string[] {
   return out;
 }
 
-export function compile(model: WsModel): Compiled {
+export function compile(whole: WsModel): Compiled {
+  // A cross section that is switched off is not in the request, in its parameters or in the problems.
+  const base = activeModel(whole);
+  const rerooted = base === whole ? null : rerootOffTies(whole, base, resolveWireName);
+  const model = rerooted ? { ...base, constraints: rerooted.constraints } : base;
   const withMsld = model.data.some((d) => d.channel.spin !== "none");
   const withAngle = showsAngle(model);
-  const problems = modelProblems(model);
+  const problems = [...(rerooted?.problems ?? []), ...modelProblems(model)];
   const params = [...baseRows(model, withMsld, withAngle), ...sampleRows(model, withMsld, withAngle)];
   applyConstraints(model, params, problems);
   // A second-stack row tied to another SECOND-stack row shows its target's value (the server uses the target's), as the panel always did.
@@ -296,6 +312,7 @@ export function compile(model: WsModel): Compiled {
   }
   const n = model.layers.length;
   if (problems.length === 0) problems.push(...angleProblems(model, params));
+  if (model.data.length === 0 && whole.data.length > 0) problems.push("Every cross section is switched off: switch one on to fit.");
   const graded = model.layers.flatMap((l, i): GradedFitSpec[] => {
     const g = gradedOf(l, i, n);
     if (!g) return [];
@@ -304,7 +321,17 @@ export function compile(model: WsModel): Compiled {
   });
   return {
     params,
-    channels: model.data.map((d) => ({ binding: d.channel, stack: d.sample === "S1" ? null : d.sample })),
+    channels: model.data.map((d): CompiledChannel => {
+      const names = channelNames(model, d.sample);
+      const divergence = model.samples.find((x) => x.id === d.sample)?.divergence;
+      return {
+        binding: d.channel,
+        stack: d.sample === "S1" ? null : d.sample,
+        ...(Object.keys(names).length ? { names } : {}),
+        ...(divergence !== undefined ? { divergence } : {}),
+        ...(usesInstrument(model, d.sample) ? { instrument: true as const } : {}),
+      };
+    }),
     graded,
     repeats: compileRepeats(model).repeats,
     layers: model.layers.map((l): ReflLayer => [l.thickness.value, l.sld.value, l.isld.value, l.roughness.value]),
@@ -313,7 +340,8 @@ export function compile(model: WsModel): Compiled {
 }
 
 /** Every row the model defines before constraints, by wire name (a tied row's own value, not its target's). */
-export function wireValues(model: WsModel): Map<string, number> {
+export function wireValues(whole: WsModel): Map<string, number> {
+  const model = activeModel(whole);
   const withMsld = model.data.some((d) => d.channel.spin !== "none");
   const withAngle = showsAngle(model);
   return new Map([...baseRows(model, withMsld, withAngle), ...sampleRows(model, withMsld, withAngle)].map((r) => [r.name, r.value]));

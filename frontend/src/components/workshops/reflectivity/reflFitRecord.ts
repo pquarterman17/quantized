@@ -231,6 +231,8 @@ function decodeChannel(v: unknown): SavedChannel {
     dqCol: needNullable(index(v.dqCol), "dqCol"),
     dqIsFwhm: v.dqIsFwhm === true,
     spin: oneOf<Spin>(v.spin, ["none", "+", "-", "+-", "-+"]),
+    ...(numOrNull(v.qMin) != null ? { qMin: numOrNull(v.qMin) } : {}),
+    ...(numOrNull(v.qMax) != null ? { qMax: numOrNull(v.qMax) } : {}),
     datasetName: str(v.datasetName) ?? "",
     rLabel: str(v.rLabel) ?? "",
     drLabel: str(v.drLabel),

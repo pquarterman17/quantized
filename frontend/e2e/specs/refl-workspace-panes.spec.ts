@@ -9,7 +9,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
-import { openDetails } from "../utils/reflWs";
+import { openDetails, sampleTabFirst, replaceData } from "../utils/reflWs";
 
 type Box = { x: number; y: number; width: number; height: number };
 const PLOTS = ["ws-r-plot", "ws-residual-plot", "ws-sld-plot"] as const;
@@ -65,6 +65,7 @@ for (const layout of ["classic", "windows"] as const) {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       if (layout === "classic") await classicLayout(page);
+      await sampleTabFirst(page);
       await gotoApp(page);
       await open(page);
     });
@@ -105,9 +106,8 @@ for (const layout of ["classic", "windows"] as const) {
         if (file !== "xrr-film.refl") {
           await dropFileOnto(page, page.locator(".qzk-library"), fixturePath(file), "text/plain");
           await waitForDatasetCount(page, 2);
-          await page.getByLabel("data set 1", { exact: true }).selectOption({ label: file });
-          await page.getByLabel("data set 1 spin", { exact: true }).selectOption({ index: 1 });
-          await expect(page.getByRole("columnheader", { name: /mSLD/ })).toHaveCount(1);
+          await replaceData(page, file);
+          await expect(page.getByRole("columnheader", { name: /mSLD/ }).first()).toBeVisible(); // (the sample lane shows a column group per data set that has data)
           await expect(page.getByLabel("reflectivity plots")).toContainText(file); // the preview follows the data set
         }
         const wrap = page.locator(".qzk-ws-tablewrap", { has: page.getByRole("columnheader", { name: /thickness/ }) }).first();
@@ -179,6 +179,7 @@ test.describe("Reflectometry workspace, one column (classic, 1100x760)", () => {
   test("the R(Q) plot and its residuals stay in view while the page scrolls", async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 760 });
     await classicLayout(page);
+    await sampleTabFirst(page);
     await gotoApp(page);
     await open(page);
     const ids = ["ws-r-plot", "ws-residual-plot"] as const;
@@ -187,7 +188,11 @@ test.describe("Reflectometry workspace, one column (classic, 1100x760)", () => {
     await scrollLeftToEnd(page);
     same(start, await allInView(page, ids), ids);
     await expect(page.getByRole("button", { name: "Run fit", exact: true })).toBeInViewport();
-    // The sticky plot covers nothing: the SLD profile, last on the page, ends up below it, fully visible.
+    // The sticky plot covers nothing: the SLD profile sits right under it at the top of the page (the tabs are below both), fully visible.
+    await page.evaluate(() => {
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>(".qzk-wsw-main"))) el.scrollTop = 0;
+    });
+    await page.waitForTimeout(300);
     const sld = (await allInView(page, ["ws-sld-plot"]))["ws-sld-plot"];
     const sticky = (await page.getByLabel("reflectivity plots").boundingBox())!;
     expect(sld.y).toBeGreaterThanOrEqual(sticky.y + sticky.height - 1);

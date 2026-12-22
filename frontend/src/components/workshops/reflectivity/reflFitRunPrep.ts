@@ -55,6 +55,10 @@ export async function prepareRunChannels(
   resolve: (id: string) => Promise<Dataset | undefined>,
   settings: FitDataSettings,
   weighting: Weighting,
+  /** Channels that use the angle offset or the sample broadening: they carry the data set's wavelength (the digest does not). */
+  wavelengthFor: readonly boolean[] = [],
+  /** The name the user gave each channel's data set, when it has one: the curve is labelled with it instead of the file's name. */
+  setNames: readonly (string | null)[] = [],
 ): Promise<PreparedRun> {
   const built: BuiltChannel[] = [];
   const sizes: number[] = [];
@@ -64,10 +68,12 @@ export async function prepareRunChannels(
     const ds = await resolve(b.datasetId);
     if (!ds) throw new Error(`channel ${i + 1}: its dataset is no longer in the library`);
     const labels = ds.data.labels;
-    const label = `${ds.name} · ${labels[b.rCol] ?? "R"}${b.spin === "none" ? "" : ` (${b.spin})`}`;
+    const label = `${setNames[i] ?? ds.name} · ${labels[b.rCol] ?? "R"}${b.spin === "none" ? "" : ` (${b.spin})`}`;
     const lam = settings.xKind === "twotheta" ? channelLambda(settings, ds.data) : null;
     const one = buildChannel(ds.data, droppedRows(ds), b, settings, weighting, lam, label);
-    built.push(one);
+    const digest = channelDigest(one.channel);
+    const wl = wavelengthFor[i] ? channelLambda(settings, ds.data) : null;
+    built.push(wl !== null ? { ...one, channel: { ...one.channel, wavelength: wl } } : one);
     sizes.push(ds.data.time.length);
     const colLabel = (c: number | null): string | null => (c == null ? null : (labels[c] ?? ""));
     saved.push({
@@ -77,7 +83,7 @@ export async function prepareRunChannels(
       drLabel: colLabel(b.drCol),
       dqLabel: colLabel(b.dqCol),
       lambda: lam,
-      digest: channelDigest(one.channel),
+      digest,
     });
   }
   return { built, sizes, saved, hadPending };

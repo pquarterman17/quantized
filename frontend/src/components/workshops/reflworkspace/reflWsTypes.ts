@@ -12,6 +12,7 @@ export type {
   LayerField,
   Radiation,
   SampleId,
+  SetField,
   WsChannelBinding,
   WsConstraint,
   WsData,

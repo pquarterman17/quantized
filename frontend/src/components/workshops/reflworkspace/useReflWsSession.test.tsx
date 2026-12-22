@@ -89,30 +89,36 @@ describe("binding data", () => {
     expect(names).not.toContain("L0.msld");
   });
 
-  it("binding data set 2 to a PNR file takes the columns of data set 2's spin", async () => {
-    const { result } = await mountHook(); // one unpolarised data set
-    act(() => result.current.session.dataEdits.add());
-    expect(channels().map((c) => c.spin)).toEqual(["+", "-"]);
-    act(() => result.current.session.dataEdits.patchChannel(1, { datasetId: "pnr" }));
-    expect(channels()[1]).toEqual({ datasetId: "pnr", rCol: 3, drCol: 4, dqCol: 0, dqIsFwhm: false, spin: "-" }); // Rmm, dRmm, dQ
-  });
-
-  it("a file that states its spin sets the row's, and a contradicting choice says why before any run", async () => {
-    // refl1d's .datA is the -- curve: the row used to keep its own spin, and Run fit then did nothing visible.
+  it("the files of one refl1d stem are the cross sections of ONE data set, each with the spin its file states", async () => {
+    // refl1d's .datA is the -- curve and .datB the -+ one: one data set, two cross sections.
     const minus = { ...XRR, id: "a", name: "s.datA", data: { ...XRR.data, metadata: { ...XRR.data.metadata, polarization: "--" } } } as Dataset;
     const flip = { ...minus, id: "b", name: "s.datB", data: { ...minus.data, metadata: { ...minus.data.metadata, polarization: "-+" } } } as Dataset;
     useApp.setState({ datasets: [XRR, minus, flip], activeId: "xrr" });
     const { result } = await mountHook();
-    act(() => result.current.session.dataEdits.add()); // rows + and -
-    act(() => result.current.session.dataEdits.patchChannel(0, { datasetId: "a" }));
-    act(() => result.current.session.dataEdits.patchChannel(1, { datasetId: "b" }));
-    expect(channels().map((c) => c.spin)).toEqual(["-", "-+"]);
+    act(() => result.current.session.dataEdits.pickDataset("a"));
+    expect(channels().map((c) => [c.datasetId, c.spin])).toEqual([["a", "-"], ["b", "-+"]]);
+    expect(new Set(model().data.map((d) => d.sample)).size).toBe(1);
+    expect(model().samples.map((s) => s.label)).toEqual(["s"]);
     expect(result.current.session.problems.join(" ")).not.toMatch(/the file says/);
+    // A choice that contradicts the file is refused in a sentence before any run.
     act(() => result.current.session.dataEdits.patchChannel(0, { spin: "+" }));
     expect(result.current.session.problems.join(" ")).toMatch(/s\.datA .*the file says this curve is spin -/);
-    // A file that says nothing keeps the row's choice.
-    act(() => result.current.session.dataEdits.patchChannel(0, { datasetId: "xrr" }));
-    expect(channels()[0].spin).toBe("+");
+  });
+
+  it("one file with the same field twice (R1++ R1-- R2++ R2--) is one data set per field", async () => {
+    const four = {
+      id: "four",
+      name: "film.refl",
+      data: { time: Q, values: Q.map(() => [1e-4, 0.5, 1e-3, 0.4, 1e-3, 0.3, 1e-3, 0.2, 1e-3]), labels: ["dQ", "R1++", "dR1++", "R1--", "dR1--", "R2++", "dR2++", "R2--", "dR2--"], units: ["A-1", "", "", "", "", "", "", "", ""], metadata: {} },
+    } as Dataset;
+    useApp.setState({ datasets: [XRR, four], activeId: "xrr" });
+    const { result } = await mountHook();
+    act(() => result.current.session.dataEdits.pickDataset("four"));
+    expect(channels().map((c) => c.spin)).toEqual(["+", "-", "+", "-"]);
+    expect(model().data.map((d) => d.sample)).toEqual(["S1", "S1", "S2", "S2"]);
+    expect(model().samples.map((s) => s.label)).toEqual(["R1", "R2"]);
+    // The second field's magnetic SLD starts separate: its own copy of the first's.
+    expect(model().layers[1].perSample.S2?.msld).toEqual(model().layers[1].msld);
   });
 
   it("2θ data with no wavelength cannot run: the reason is shown and nothing is sent; typing λ clears it", async () => {

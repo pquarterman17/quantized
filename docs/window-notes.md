@@ -26,7 +26,7 @@ The second stack covers the share mix.fraction of the beam footprint and the fir
 
 ### Workspace
 
-Pick the data and the layer model, press Run fit, and read the curves, the SLD profile and the results side by side.
+Switch data sets and cross sections on and off in Data, edit the layers in Sample, press Run fit, which writes the fitted values into the table at once, and read the plots on the right; Undo goes back one step and Reset to before your first fit.
 
 ### Plots
 

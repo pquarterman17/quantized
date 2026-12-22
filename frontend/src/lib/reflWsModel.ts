@@ -30,6 +30,9 @@ export interface WsChannelBinding {
   dqCol: number | null;
   dqIsFwhm: boolean;
   spin: "none" | "+" | "-" | "+-" | "-+";
+  /** This cross section's own Q window (Å⁻¹); absent or null = the data settings' window. */
+  qMin?: number | null;
+  qMax?: number | null;
 }
 
 /** One fit parameter: its value, whether the fit may move it, and its bounds
@@ -83,16 +86,31 @@ export interface WsLayer {
   sldProbe?: Radiation;
 }
 
-/** A sample: its own layer values (per-layer overrides) but shared layer rows. */
+/** A sample: its own layer values (per-layer overrides) but shared layer rows. A sample is what the screen calls a DATA SET
+ *  (the cross sections measured at one field): `label` is the name the user gave it, and the instrument values below are
+ *  its own when present (absent = it follows the primary's, the model's `globals`). */
 export interface WsSample {
   id: SampleId;
   label: string;
+  scale?: WsParam;
+  background?: WsParam;
+  /** Degrees; sent as `S{k}.theta_offset`. */
+  thetaOffset?: WsParam;
+  /** Degrees, FWHM; sent as `S{k}.sample_broadening`. */
+  broadening?: WsParam;
+  /** The beam's angular divergence for this data set (degrees, FWHM): the broadening cannot be used without it. */
+  divergence?: number;
 }
 
-/** One measured curve and the sample it is fitted against. */
+/** The instrument values a data set may have of its own, by the wire name they are sent under. */
+export type SetField = "scale" | "background" | "theta_offset" | "sample_broadening";
+
+/** One measured curve (a cross section) and the sample (data set) it is fitted against. */
 export interface WsData {
   channel: WsChannelBinding;
   sample: SampleId;
+  /** Switched off: not fitted, not drawn, not exported, and nothing of it is lost (the data set comes back as it was). */
+  off?: true;
 }
 
 /** A derived parameter: `target` (a wire name, e.g. "L3.thickness") is set to
@@ -108,6 +126,9 @@ export interface WsConstraint {
 export interface WsGlobals {
   scale: WsParam;
   background: WsParam;
+  /** The angle offset and the sample broadening every data set shares (degrees); absent = not used (0, not sent). */
+  thetaOffset?: WsParam;
+  broadening?: WsParam;
   /** Where the scale's value came from while nobody has touched it: "default" (the starting 1) or "file" (the
    *  intensity a bound data file states). Absent = the user's own, a restored fit's or an applied fit's: never
    *  overwritten. Not saved with a fit (the codec drops it), so a restored model keeps its scale. */

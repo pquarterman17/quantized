@@ -15,11 +15,16 @@ import { recordsFor } from "../reflectivity/reflFitRecord";
 import { fromRecord, fromStackSeed, withSldLayer } from "./reflWsFromLegacy";
 import { starterModel } from "./reflWsModelOps";
 import { useReflWsSettings } from "./useReflWsSettings";
+import { clearBase } from "./reflWsUndo";
 
-/** Has the user changed the layers since the starter model (data bindings do not count)? */
+/** Has the user changed the layers since the starter model (data bindings do not count: nor do the names of the data sets
+ *  they brought, nor the samples that hold them)? */
 function touched(model: WsModel, presets: SldPreset[]): boolean {
   const fresh = starterModel(presets, model.radiation);
-  return JSON.stringify([model.layers, model.constraints, model.samples]) !== JSON.stringify([fresh.layers, fresh.constraints, fresh.samples]);
+  const own = (m: WsModel): unknown[] => [m.layers.map(({ perSample: _p, ...l }) => l), m.constraints];
+  // A data set's own values (its copy of each magnetic SLD, its own scale) came with its binding; a structure it was given by hand did not.
+  const structure = model.layers.some((l) => Object.values(l.perSample).some((cells) => Object.keys(cells ?? {}).some((f) => f !== "msld")));
+  return structure || JSON.stringify(own(model)) !== JSON.stringify(own(fresh));
 }
 
 export function useReflWsEntry(model: WsModel | null, presets: SldPreset[] | null, bindDataset: (id: string) => void): void {
@@ -53,6 +58,7 @@ export function useReflWsEntry(model: WsModel | null, presets: SldPreset[] | nul
         ));
         if (token.current !== mine) return;
         if (!ok) return setStatus("film stack hand-off cancelled: reflectivity model kept");
+        clearBase();
         setModel({ ...fromStackSeed(seed, model.radiation, presets), data: model.data });
         setStatus(`seeded the reflectivity model from ${seed.label ?? "the film stack"} (${model.radiation} SLDs)`);
         return;
@@ -78,6 +84,7 @@ export function useReflWsEntry(model: WsModel | null, presets: SldPreset[] | nul
       bindDataset(hit.request.channels[0].datasetId);
       return;
     }
+    clearBase();
     setModel(got.model);
     useReflWsSettings.getState().reset(hit.request.settings);
     if (got.skipped.length) setStatus(`restored without: ${got.skipped.join("; ")}`, "warn");

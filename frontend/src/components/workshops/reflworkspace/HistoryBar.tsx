@@ -35,6 +35,7 @@ export default function HistoryBar({
           Saved fits
         </label>
         <select id="ws-history-pick" className="qz-select" value={selected?.id ?? ""} onChange={(e) => history.pick(e.target.value || null)}>
+          {!selected && <option value="">Choose a saved fit…</option>}
           {records.map((r) => (
             <option key={r.id} value={r.id}>
               #{r.seq} · {when(r.fittedAt)} · {r.result.objective.label} {formatNum(r.result.objective.value)}
