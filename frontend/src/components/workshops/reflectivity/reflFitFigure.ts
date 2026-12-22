@@ -25,6 +25,7 @@ import {
 } from "../../../lib/pageDocument";
 import { defaultPlotView } from "../../../lib/plotview";
 import type { PlotView } from "../../../lib/plotview";
+import { crossLook } from "../../../lib/reflDataSets";
 import { DEPTH_LABEL } from "../../../lib/reflDepth";
 import type { Weighting } from "./reflFitData";
 import { magneticTag, sldGroups, spinName, type CurvesLike } from "./reflFitCurves";
@@ -121,7 +122,7 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
       `${base} SLD${g.stacked ? (g.spin ? ` (${g.spin})` : "") : manySld ? ` (${g.spin ?? j + 1})` : ""}`,
       view({
         yKeys: g.cols.map((_, k) => k),
-        xAxisLabel: "z (Å)",
+        xAxisLabel: DEPTH_LABEL,
         yAxisLabel: "SLD (Å⁻²)",
         showLegend: g.stacked,
         ...(g.stacked ? { seriesLabels: Object.fromEntries(g.cols.map((c, k) => [k, c.label])) } : {}),
@@ -184,7 +185,14 @@ function offsetPage(
   const { base, curves, weighting } = src;
   const id = src.ids[src.ids.length - 1];
   const sets = off.sets;
-  const style = (s: (typeof sets)[number], marker: boolean) => ({ color: seriesColor(s.index), ...(marker ? { ...POINTS } : {}) });
+  // One colour per data set; the cross section is the mark (lib/reflDataSets.ts), the same as on screen.
+  const style = (s: (typeof sets)[number], marker: boolean) => {
+    const look = crossLook(s.spin);
+    return {
+      color: seriesColor(s.index),
+      ...(marker ? { ...POINTS, markerShape: look.shape, markerFill: look.hollow ? ("hollow" as const) : ("solid" as const) } : { width: look.width, ...(look.dash.length ? { line: look.dash[0] > 4 ? ("dashed" as const) : ("dotted" as const) } : {}) }),
+    };
+  };
   const rKeys = sets.flatMap((s) => [s.dataKey, s.fitKey]);
   const rRow = [
     make(id, `${base} R(Q)`, view({
@@ -221,7 +229,7 @@ function offsetPage(
       `${base} SLD${g.stacked ? (g.spin ? ` (${g.spin})` : "") : manySld ? g.tag || ` (${j + 1})` : ""}`,
       view({
         yKeys: g.cols.map((_, k) => k),
-        xAxisLabel: "z (Å)",
+        xAxisLabel: DEPTH_LABEL,
         yAxisLabel: "SLD (Å⁻²)",
         showLegend: g.stacked,
         ...(g.stacked ? { seriesLabels: Object.fromEntries(g.cols.map((c, k) => [k, c.label])) } : {}),

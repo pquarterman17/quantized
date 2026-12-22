@@ -28,7 +28,7 @@ describe("reflFitFigurePage", () => {
     expect(res.xLim).toEqual(r.xLim); // the shared Q axis
     expect(res.refLines).toEqual([{ id: "zero", axis: "y", value: 0 }]);
     expect(res.yAxisLabel).toBe("residual (σ)");
-    expect([sld.xAxisLabel, sld.xLim]).toEqual(["z (Å)", null]);
+    expect([sld.xAxisLabel, sld.xLim]).toEqual(["Distance from substrate (Å)", null]);
 
     expect(page).toMatchObject({ schema: PAGE_DOCUMENT_SCHEMA, id: "page-1", name: "film.refl — refl fit #1 — fit figure", rows: 3, cols: 1 });
     expect(page.panels.map((p) => p.figureId)).toEqual(["figure-1", "figure-2", "figure-3"]);

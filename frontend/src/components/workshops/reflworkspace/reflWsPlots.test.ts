@@ -21,28 +21,41 @@ describe("offsets by decade", () => {
     expect([0, 1, 2, 3].map(offsetFactor)).toEqual([1, 0.1, 0.01, 0.001]);
   });
 
-  it("draws each data set and its fit at its own decade", () => {
+  it("draws each data set and its fit at its own decade; the cross sections of one data set share it", () => {
     const panel = rPanel(input)!;
     const x = panel.payload.data[0] as number[];
+    // the fixture is two data sets (S1, S2) of two cross sections each: curves 0 and 1 are data set 0, curves 2 and 3 are data set 1
     mock.curves.forEach((c, k) => {
+      const decade = k < 2 ? 0 : 1;
       const data = panel.payload.data[1 + 2 * k] as (number | null)[];
       const fit = panel.payload.data[2 + 2 * k] as (number | null)[];
       c.q.forEach((q, i) => {
         const at = x.indexOf(q);
-        expect(data[at]).toBeCloseTo(c.r[i] * 10 ** -k, 12);
-        expect(fit[at]).toBeCloseTo((c.model[i] as number) * 10 ** -k, 12);
+        expect(data[at]).toBeCloseTo(c.r[i] * 10 ** -decade, 12);
+        expect(fit[at]).toBeCloseTo((c.model[i] as number) * 10 ** -decade, 12);
       });
     });
     expect(panel.payload.series.map((s) => s.kind)).toEqual(["points", "line", "points", "line", "points", "line", "points", "line"]);
   });
 
-  it("gives every set a chip with its decade; the first has none", () => {
+  it("gives every DATA SET a chip with its decade (the first has none) and the marks of its cross sections", () => {
     const chips = rChips(input);
-    expect(chips).toHaveLength(4);
-    expect(chips.map((c) => c.exponent)).toEqual([null, 1, 2, 3]);
-    expect(chips[1].text).toBe("S1 -- x10^-1");
-    expect(chips[0].text).toBe("S1 ++");
-    expect(new Set(chips.map((c) => c.index)).size).toBe(4);
+    expect(chips).toHaveLength(2);
+    expect(chips.map((c) => c.exponent)).toEqual([null, 1]);
+    expect(chips[0].text).toBe("S1 (++, --)");
+    expect(chips[1].text).toBe("S2 x10^-1 (++, --)");
+    expect(chips[0].marks?.map((m) => m.glyph)).toEqual(["●", "○"]);
+    expect(new Set(chips.map((c) => c.index)).size).toBe(2);
+  });
+
+  it("gives a data set's cross sections one colour and different marks, and labels the data set at its curves", () => {
+    const panel = rPanel(input)!;
+    const [pp, fp, mm, fm] = panel.looks;
+    expect([pp.index, fp.index, mm.index, fm.index]).toEqual([0, 0, 0, 0]);
+    expect(pp).toMatchObject({ shape: "circle", hollow: false });
+    expect(mm).toMatchObject({ shape: "circle", hollow: true });
+    expect((fm.width as number) < (fp.width as number)).toBe(true);
+    expect(panel.labels?.map((l) => [l.text, l.index])).toEqual([["S1", 0], ["S2 ×10⁻1", 1]]);
   });
 });
 
@@ -58,44 +71,45 @@ describe("a DREAM band follows its data set", () => {
       ],
     };
     const panel = rPanel(withBand)!;
-    // the band of the first data set (x1) and of the fourth (x10^-3)
+    // the band of the first data set (x1) and of the second (x10^-1)
     const labels = panel.payload.series.map((s) => s.label);
     const first = labels.indexOf("band lo95");
     expect((panel.payload.data[1 + first] as number[]).find((v) => v != null)).toBeCloseTo(0.1, 12);
     const last = labels.lastIndexOf("band lo95");
-    expect((panel.payload.data[1 + last] as number[]).find((v) => v != null)).toBeCloseTo(0.1e-3, 15);
+    expect((panel.payload.data[1 + last] as number[]).find((v) => v != null)).toBeCloseTo(0.1e-1, 14);
     expect(panel.bands).toHaveLength(4);
     // each band shades between its own hi and lo edge series (1-based uPlot positions are added by the plot)
     const b = panel.bands[0];
     expect(labels[b.hi]).toBe("band hi95");
     expect(labels[b.lo]).toBe("band lo95");
     expect(panel.looks[b.hi]).toEqual({ index: 0, edge: true });
-    expect(panel.looks[panel.bands[2].hi].index).toBe(3);
+    expect(panel.looks[panel.bands[2].hi].index).toBe(1);
   });
 });
 
 describe("residual strip", () => {
   const strip = residualPanel(input).panel!;
 
-  it("has one zero line per data set, a step apart", () => {
+  it("has one zero line per data set, a step apart; cross sections share theirs", () => {
     expect(strip.refLines.map((l) => l.value)).toEqual(strip.zeros);
-    expect(strip.zeros).toEqual([0, -strip.step, -2 * strip.step, -3 * strip.step]);
-    expect(strip.yTicks.text).toEqual(["0", "0", "0", "0"]);
+    expect(strip.zeros).toEqual([0, -strip.step]);
+    expect(strip.yTicks.text).toEqual(["0", "0"]);
   });
 
   it("shifts each set's residuals onto its own zero line and keeps them clear of the next", () => {
     mock.curves.forEach((c, k) => {
+      const zero = strip.zeros[k < 2 ? 0 : 1];
       const col = strip.payload.data[1 + k] as (number | null)[];
       const x = strip.payload.data[0] as number[];
       c.q.forEach((q, i) => {
-        expect(col[x.indexOf(q)]).toBeCloseTo(c.residual[i] + strip.zeros[k], 9);
+        expect(col[x.indexOf(q)]).toBeCloseTo(c.residual[i] + zero, 9);
       });
       const finite = col.filter((v): v is number => v != null);
-      expect(Math.max(...finite)).toBeLessThan(strip.zeros[k] + strip.step / 2);
-      expect(Math.min(...finite)).toBeGreaterThan(strip.zeros[k] - strip.step / 2);
+      expect(Math.max(...finite)).toBeLessThan(zero + strip.step / 2);
+      expect(Math.min(...finite)).toBeGreaterThan(zero - strip.step / 2);
     });
     expect(strip.yRange[1]).toBeGreaterThan(0);
-    expect(strip.yRange[0]).toBeLessThan(strip.zeros[3]);
+    expect(strip.yRange[0]).toBeLessThan(strip.zeros[1]);
   });
 
   it("says why there is no strip when residuals are unknown (dR residuals of an old record)", () => {
@@ -120,14 +134,37 @@ describe("residual strip", () => {
 });
 
 describe("SLD", () => {
-  it("draws one profile per (spin, sample) in the colour of its data set", () => {
+  it("draws the nuclear SLD on the left axis and one magnetic line per data set on the right, in the data set's colour", () => {
     const panel = sldPanel(input)!;
-    expect(panel.payload.series).toHaveLength(4);
+    const axes = panel.payload.series.map((s) => s.axis ?? 0);
+    // each data set has a +/- pair: its nuclear profile is their mean (left), its magnetic one half their difference (right)
+    expect(axes.filter((a) => a === 1)).toHaveLength(2);
+    expect(panel.y2Title).toBe("Magnetic SLD (10⁻⁶ Å⁻²)");
+    const mag = panel.looks.filter((_, i) => panel.payload.series[i].axis === 1);
+    expect(mag.map((l) => l.index)).toEqual([0, 1]);
     const chips = sldChips(input);
-    expect(chips.map((c) => c.text)).toEqual(["S1 --", "S1 ++", "S2 --", "S2 ++"]);
-    // curves are ++ and -- of S1 then S2: S1(+) is data set 0, S1(-) is 1, S2(+) 2, S2(-) 3
-    expect(chips.map((c) => c.index)).toEqual([1, 0, 3, 2]);
-    expect(panel.looks.map((l) => l.index)).toEqual([1, 0, 3, 2]);
+    expect(chips.map((c) => c.text).filter((t) => /magnetic/.test(t))).toEqual(["S1 magnetic", "S2 magnetic"]);
+  });
+
+  it("makes the chosen data set's magnetic line solid and heavy, the others thin and dashed", () => {
+    const panel = sldPanel(input, { chosen: "S2", unit: "sld" })!;
+    const idx = panel.payload.series.map((s, i) => (s.axis === 1 ? i : -1)).filter((i) => i >= 0);
+    const [s1, s2] = idx.map((i) => panel.looks[i]);
+    expect(s2.dashArray).toBeUndefined();
+    expect(s1.dashArray).toBeDefined();
+    expect(s2.width as number).toBeGreaterThan(s1.width as number);
+  });
+
+  it("shows the magnetic SLD in the chosen unit and leaves the stored values alone", () => {
+    const before = JSON.stringify(input);
+    const sld = sldPanel(input, { unit: "sld" })!;
+    const kam = sldPanel(input, { unit: "kam" })!;
+    const at = sld.payload.series.findIndex((s) => s.axis === 1);
+    const a = (sld.payload.data[1 + at] as (number | null)[]).find((v) => v != null && v !== 0) as number;
+    const b = (kam.payload.data[1 + at] as (number | null)[]).find((v) => v != null && v !== 0) as number;
+    expect(b / a).toBeCloseTo(1 / 2.9104e-3, 1);
+    expect(kam.y2Title).toBe("Magnetic SLD (kA/m)");
+    expect(JSON.stringify(input)).toBe(before);
   });
 
   it("draws a band behind its profile", () => {
@@ -135,6 +172,7 @@ describe("SLD", () => {
     const flat = (v: number) => z.map(() => v);
     const bands = mock.sld_profiles.map((p) => ({ set: p.set, spin: p.spin as "+" | "-", z, lo95: flat(1), lo68: flat(2), median: flat(3), hi68: flat(4), hi95: flat(5) }));
     const panel = sldPanel({ ...input, sldBands: bands })!;
+    // with a band on the spin profiles they stay the spin profiles the bands belong to
     expect(panel.bands).toHaveLength(8);
     expect(panel.payload.series).toHaveLength(4 * 5);
   });

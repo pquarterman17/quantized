@@ -10,7 +10,7 @@ import { offsetExport } from "./reflWsExport";
 const curves = {
   channels: [
     { label: "a", spin: "+" as const, set: "S1", q: [0.01, 0.02, 0.03], r: [1, 0.5, 0.2], dr: [0.1, 0.05, 0.02], model: [0.9, 0.55, 0.21], residual: [-1, 0.5, -0.5] },
-    { label: "b", spin: "-" as const, set: "S1", q: [0.02, 0.03, 0.04], r: [0.8, 0.3, 0.1], dr: [0.08, 0.03, 0.01], model: [0.7, 0.31, 0.12], residual: [1, -1.5, 1] },
+    { label: "b", spin: "-" as const, set: "S2", q: [0.02, 0.03, 0.04], r: [0.8, 0.3, 0.1], dr: [0.08, 0.03, 0.01], model: [0.7, 0.31, 0.12], residual: [1, -1.5, 1] },
   ],
   sld: [
     { spin: "+" as const, set: "S1", z: [0, 1], sld: [0, 1e-5] },
@@ -38,6 +38,15 @@ describe("offsetExport", () => {
     const b = off.sets[1];
     expect(off.data.values[row(0.02)][b.residualKey as number]).toBe(1 - 4);
     expect(off.data.values[row(0.03)][b.residualKey as number]).toBe(-1.5 - 4);
+  });
+
+  it("never offsets the cross sections of ONE data set from each other, and gives them one colour and different marks", () => {
+    const one = offsetExport({ ...curves, channels: curves.channels.map((c) => ({ ...c, set: "S1" })) }, "dr")!;
+    expect(one.sets.map((x) => x.exponent)).toEqual([0, 0]);
+    expect(one.data.values[one.data.time.indexOf(0.02)][one.sets[1].dataKey]).toBeCloseTo(0.8, 12); // 0.8 x 10^0
+    expect(one.sets[0].index).toBe(one.sets[1].index);
+    expect(one.sets.map((x) => x.spin)).toEqual(["+", "-"]);
+    expect(one.zeros).toEqual([0]);
   });
 
   it("is null for one data set", () => {

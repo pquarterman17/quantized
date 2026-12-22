@@ -2,7 +2,7 @@
 // axes, a DREAM band's four edge series). Pure: no React, no store.
 
 import type { PlotPayload, PlotSeriesSpec } from "../../../lib/plotdata";
-import type { BandSpec, SeriesLook } from "../SmallUPlot";
+import type { BandSpec, EdgeLabel, SeriesLook } from "../SmallUPlot";
 
 /** The palette position (colour) of data set `k`; the same one its chip shows. */
 export function paletteIndex(k: number): number {
@@ -13,6 +13,8 @@ export interface PanelSpec {
   payload: PlotPayload;
   looks: SeriesLook[];
   bands: BandSpec[];
+  /** The names written at the end of the curves, in their colours. */
+  labels?: EdgeLabel[];
 }
 
 export type Col = (number | null)[];

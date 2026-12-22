@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { fromSavedCurves } from "../reflworkspace/reflWsPlots";
 import { decodeCurves } from "./reflFitCurvesCodec";
 import { savedCurves } from "./reflFitCurves";
-import type { SavedCurves } from "./reflFitRecord";
+import type { SavedChannelCurve, SavedCurves } from "./reflFitRecord";
 
-const channel = { label: "R", spin: null, q: [0.01, 0.02], r: [1, 0.5], model: [1, 0.5], total: 2 } as const;
+const channel: SavedChannelCurve = { label: "R", spin: null, q: [0.01, 0.02], r: [1, 0.5], model: [1, 0.5], total: 2 };
 // 100 A of film, profile from the substrate: substrate (2) on the left, ambient (0) at the far end.
 const z = [-50, 0, 100, 150];
 const sld = [2, 2, 0, 0];
