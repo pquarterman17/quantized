@@ -313,3 +313,46 @@ def test_a_fitted_point_with_a_clipped_roughness_says_so() -> None:
     ps = [{**p, "value": 0.4} if p["name"] == "L2.roughness" else p for p in ps]
     with pytest.raises(ValueError, match="at least half"):
         model_stack(ps, [{"q": [0.1], "r": [1.0]}], None, reps)
+
+
+def _curve_of(ps: list[dict[str, Any]], channels: list[dict[str, Any]],
+              reps: list[dict[str, Any]] | None) -> list[np.ndarray]:
+    """The model curve of each channel (what a fit and /evaluate both use)."""
+    q = np.asarray(channels[0]["q"])
+    out = evaluate_reflectivity([{**p, "vary": False} for p in ps],
+                                [{**c, "r": np.ones(q.size).tolist(),
+                                  "dr": np.ones(q.size).tolist()} for c in channels],
+                                repeats=reps)
+    return [np.asarray(c["model"]) for c in out["curves"]]
+
+
+def test_a_mixture_and_several_samples_carry_the_drift() -> None:
+    import copy
+
+    rng = np.random.default_rng(7)
+    q = np.linspace(0.01, 0.25, 40).tolist()
+    for _ in range(30):
+        s = _random_stack(rng, magnetic=False)
+        floor = min(L["sig"] for L in s["layers"][s["n_cap"]:])
+        s["sd"] = float(np.clip(s["sd"], -1.9 * floor, 1.9 * floor))
+        s["top"] = None
+        (drifted, reps), exp = _models(s, magnetic=False)
+        # a mixture: the second stack is the drifted block (B.repeat1.*), compared with it written out
+        second = [dict(p, name="B." + p["name"]) for p in drifted if p["name"] not in
+                  ("scale", "background")]
+        second_exp = [dict(p, name="B." + p["name"]) for p in exp if p["name"] not in
+                      ("scale", "background")]
+        mix = [_p("mix.fraction", 0.4)]
+        ch = [{"q": q}]
+        got = _curve_of(exp + second + mix, ch, [dict(reps[0], stack="B")])[0]
+        want = _curve_of(exp + second_exp + mix, ch, None)[0]
+        assert np.allclose(got, want, rtol=1e-10, atol=0), "mixture"
+        # a second sample that changes one thickness shares the drift
+        s2 = copy.deepcopy(s)
+        s2["layers"][s["n_cap"]]["d"] *= 1.1
+        (_, _), exp2 = _models(s2, magnetic=False)
+        first = s["n_cap"] + 1
+        cell = [_p(f"S2.L{first}.thickness", s2["layers"][s["n_cap"]]["d"])]
+        got2 = _curve_of(drifted + cell, [{"q": q, "stack": "S2"}], reps)[0]
+        want2 = _curve_of(exp2, ch, None)[0]
+        assert np.allclose(got2, want2, rtol=1e-10, atol=0), "sample"
