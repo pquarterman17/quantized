@@ -177,6 +177,7 @@ export function useReflWsSession() {
       layerIds: shownWs?.layers.map((l) => l.id) ?? [],
       layerNames: shownWs?.layers.map((l) => l.name) ?? [],
       secondLayerNames: shownWs?.mixture?.layers.map((l) => l.name) ?? [],
+      domain: shownWs?.mixture?.domain === true,
       samples: shownWs?.samples ?? [],
       posterior: run.liveRecord?.posterior ?? run.history.selected?.posterior ?? null,
       stale: run.stale,

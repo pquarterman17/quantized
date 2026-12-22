@@ -14,6 +14,7 @@ export default function ParamCell({
   same,
   disabled = false,
   tied,
+  tiedByDomain = false,
   onValue,
   onVary,
   onClear,
@@ -28,6 +29,8 @@ export default function ParamCell({
   disabled?: boolean;
   /** The expression of the constraint that sets this value, if one does. */
   tied?: string;
+  /** The tie is the one that makes this stack a magnetic domain of the first (it is not a constraint the user can edit). */
+  tiedByDomain?: boolean;
   onValue: (value: number) => void;
   onVary: (vary: boolean) => void;
   /** Sample cells only: the box was cleared, remove the override. */
@@ -47,7 +50,7 @@ export default function ParamCell({
         onValue={(v) => (v === undefined ? onClear?.() : onValue(fromShown(field, v)))}
         required={onClear === undefined}
       />
-      {param && (tied !== undefined ? <TiedMark label={label} expr={tied} /> : <FitToggle label={label} vary={vary} onToggle={() => onVary(!vary)} />)}
+      {param && (tied !== undefined ? <TiedMark label={label} expr={tied} derived={tiedByDomain} /> : <FitToggle label={label} vary={vary} onToggle={() => onVary(!vary)} />)}
     </span>
   );
 }

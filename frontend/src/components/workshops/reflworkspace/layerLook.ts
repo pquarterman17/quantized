@@ -1,6 +1,7 @@
 // Model pane: the pure side of the layer block's look (no React, no store): the drawn heights, each layer's stable
 // colour, which columns show, and which cells a constraint ties.
 
+import { isDomainTie } from "../../../lib/reflWsDomain";
 import type { LayerField, WsConstraint, WsLayer } from "./reflWsTypes";
 
 /** One table row, in px (the drawing's height is the rows' height). */
@@ -169,7 +170,8 @@ const TOUCHED = (p: { value: number; vary: boolean; min: number | null; max: num
  *  profile with absorption knots, or the target of a constraint. The column must show then, since a hidden value would be
  *  a model nobody can see. It may hide only while every value is 0 and fixed, unbounded and unconstrained. */
 export function absorptionInUse(layers: readonly WsLayer[], constraints: readonly WsConstraint[]): boolean {
-  if (constraints.some((c) => /\bisld$/.test(c.target))) return true;
+  // The ties that make a second stack a magnetic domain touch every field, absorption included: they are not a use of it.
+  if (constraints.some((c) => !isDomainTie(c) && /\bisld$/.test(c.target))) return true;
   return layers.some(
     (l) =>
       TOUCHED(l.isld) ||

@@ -71,6 +71,8 @@ export interface ResultsContext {
   repeatsText?: string;
   /** The repeat counts alone ("×20"), for the one-line summary. */
   repeatCounts?: string;
+  /** The second stack is a magnetic domain of the first: the values it only copies (its ties) are not listed. */
+  domain?: boolean;
 }
 
 const FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld", "mangle"];
@@ -149,6 +151,7 @@ export function resultGroups(params: readonly WsParamResult[], ctx: ResultsConte
   const post = new Map((ctx.posterior?.parameters ?? []).map((p) => [p.name, p.rhat_flag]));
   const groups = new Map<string, ResultRow[]>();
   for (const p of shownParams(params)) {
+    if (ctx.domain && p.name.startsWith("B.") && p.tie === p.name.slice(2)) continue;
     const { label, group } = friendlyParam(p.name, ctx);
     const row: ResultRow = {
       name: p.name,

@@ -130,6 +130,7 @@ export default function LayerRow({
               param={layer[f]}
               disabled={!fieldApplies(f, index, count) || (graded !== undefined && (f === "sld" || f === "isld"))}
               tied={tied?.get(tiedKey(layer.id, "S1", f))}
+              tiedByDomain={locked}
               onValue={(v) => edits.value(layer.id, f, v, "S1")}
               onVary={(v) => edits.vary(layer.id, f, v, "S1")}
             />
