@@ -27,6 +27,10 @@ so quotes error bars for numbers the data cannot fix.
    :data:`CORRELATED`.
 
 :func:`domain_ties` builds the common case, the same layers with only the angle differing.
+:func:`moment_domain` builds the second domain as the first stack's magnetisation scaled and
+turned as a whole (one factor, one angle); its degeneracies, which replace items 1 and 3 for it,
+are in ``calc.refl_domain_moment``: only ``|factor| = 1`` can swap the stacks or leave the share
+and both angles in one family.
 """
 
 from __future__ import annotations
