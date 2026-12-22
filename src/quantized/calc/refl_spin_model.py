@@ -40,6 +40,7 @@ from numpy.typing import NDArray
 
 from quantized.calc.refl_instrument import channel_grid
 from quantized.calc.refl_model import ReflChannel, ReflParams, has_expr
+from quantized.calc.refl_quad_grid import FINENESS, finer
 from quantized.calc.refl_spinflip import CHANNELS, cross_sections
 
 if TYPE_CHECKING:
@@ -125,7 +126,8 @@ def warm_sections(chans: list[ReflChannel], masks: list[NDArray[np.bool_]], para
             continue
         q, res = channel_grid(ch, params, v, m)
         f = 0.0 if st.mixture is None else st.mixture.fraction(params, v, st.sample)
-        grid = (q.tobytes(), None if res is None else np.asarray(res, dtype=float).tobytes())
+        grid = (q.tobytes(), None if res is None else np.asarray(res, dtype=float).tobytes(),
+                FINENESS.get())
         for which, wanted in ((0, f < 1.0), (1, st.mixture is not None and f > 0.0)):
             key = (st.sample, which, _state(st, params, v, which), *grid)
             if wanted and key not in st.xs_cache and key not in todo:
@@ -133,8 +135,13 @@ def warm_sections(chans: list[ReflChannel], masks: list[NDArray[np.bool_]], para
     if len(todo) < 2:
         return
     jobs = list(todo.items())
-    done = _pool().map(lambda kv: _compute(kv[1][0], params, v, kv[1][1], kv[1][2], kv[1][3]),
-                       jobs)
+    fineness = FINENESS.get()  # a pool thread does not inherit the caller's context
+
+    def run(kv: tuple[Any, tuple[ReflStack, int, NDArray[np.float64], Any]]) -> Any:
+        with finer(fineness):
+            return _compute(kv[1][0], params, v, kv[1][1], kv[1][2], kv[1][3])
+
+    done = _pool().map(run, jobs)
     for (key, (st, _w, _q, _r)), got in zip(jobs, done, strict=True):
         st.xs_cache.keep(key, got)
 
@@ -165,7 +172,8 @@ def _stack_sections(stack: ReflStack, params: ReflParams, v: NDArray[np.float64]
     one parameter at a time)."""
     mix = stack.mixture
     f = 0.0 if mix is None else mix.fraction(params, v, stack.sample)
-    grid = (q.tobytes(), None if res is None else np.asarray(res, dtype=float).tobytes())
+    grid = (q.tobytes(), None if res is None else np.asarray(res, dtype=float).tobytes(),
+            FINENESS.get())
 
     def one(which: int) -> NDArray[np.float64]:
         key = (stack.sample, which, _state(stack, params, v, which), *grid)

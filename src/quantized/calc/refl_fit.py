@@ -62,6 +62,7 @@ from quantized.calc.refl_drift import drift_notes
 from quantized.calc.refl_errors import reflectivity_errors
 from quantized.calc.refl_fit_verdict import fit_verdict
 from quantized.calc.refl_graded import ReflStack, model_stack
+from quantized.calc.refl_grid_check import grid_check_notes
 from quantized.calc.refl_instrument import check_instrument, instrument_notes
 from quantized.calc.refl_magnetic_profile import magnetic_profiles
 from quantized.calc.refl_mixture import mixture_summary
@@ -328,6 +329,8 @@ def fit_reflectivity(
     } for i, n in enumerate(params.names)]
 
     curves = curve_records(chans, masks, params, v, stack, weighting)
+    warnings.extend(grid_check_notes(chans, masks, params, v, stack,
+                                     [np.asarray(c["model"]) for c in curves]))
     profiles = profile_records(chans, params, v, stack, sld_points)
 
     # A tilted or spin-flip model also reports nuclear SLD, magnetic SLD and angle (additive).
