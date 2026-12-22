@@ -1,9 +1,9 @@
-// Model pane: one value cell of the layer table. A number, and beside it the
-// fit/fixed toggle. A per-sample cell with no override is blank (it reads "same
-// as S1"); typing creates the override and clearing the box removes it.
+// Model pane: one value cell of the layer table. A plain right-aligned number (a bordered field only on hover, focus
+// and click) and after it the free/fixed dot, or the tied mark when a constraint sets the value. A per-sample cell
+// with no override is blank (it reads "same as S1"); typing creates the override and clearing the box removes it.
 
 import BufferedNumberField from "../../primitives/BufferedNumberField";
-import FitToggle from "./FitToggle";
+import FitToggle, { TiedMark } from "./FitToggle";
 import { displayValue, fromShown, PARAM_CELL_WIDTH, toShown } from "./modelPaneView";
 import type { LayerField, WsParam } from "./reflWsTypes";
 
@@ -13,6 +13,7 @@ export default function ParamCell({
   param,
   same,
   disabled = false,
+  tied,
   onValue,
   onVary,
   onClear,
@@ -25,6 +26,8 @@ export default function ParamCell({
   /** The primary value a blank sample cell stands for (shown as a hint). */
   same?: WsParam;
   disabled?: boolean;
+  /** The expression of the constraint that sets this value, if one does. */
+  tied?: string;
   onValue: (value: number) => void;
   onVary: (vary: boolean) => void;
   /** Sample cells only: the box was cleared, remove the override. */
@@ -35,6 +38,7 @@ export default function ParamCell({
   return (
     <span className="qzk-ws-cell">
       <BufferedNumberField
+        className="qzk-ws-num"
         aria-label={label}
         value={param ? displayValue(field, param.value) : undefined}
         placeholder={same ? String(displayValue(field, same.value)) : undefined}
@@ -43,9 +47,7 @@ export default function ParamCell({
         onValue={(v) => (v === undefined ? onClear?.() : onValue(fromShown(field, v)))}
         required={onClear === undefined}
       />
-      {param && (
-        <FitToggle label={label} vary={vary} onToggle={() => onVary(!vary)} />
-      )}
+      {param && (tied !== undefined ? <TiedMark label={label} expr={tied} /> : <FitToggle label={label} vary={vary} onToggle={() => onVary(!vary)} />)}
     </span>
   );
 }

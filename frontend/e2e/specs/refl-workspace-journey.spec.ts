@@ -40,6 +40,13 @@ for (const layout of ["classic", "windows"] as const) {
       await expect(page.getByLabel("data set 2 spin")).toHaveValue("-");
       await expect(page.getByTestId("ws-r-plot")).toBeVisible();
 
+      // The dot after a number frees it for the fit (filled = free), and the absorption column is not there while unused.
+      const dot = page.getByRole("button", { name: /thickness fixed$/ }).first();
+      await dot.click();
+      await expect(page.getByRole("button", { name: /thickness fitted$/ }).first()).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByLabel(/ iSLD$/)).toHaveCount(0);
+      await page.getByRole("button", { name: /thickness fitted$/ }).first().click();
+
       await page.getByRole("button", { name: "Run fit", exact: true }).click();
       const chip = page.getByTestId("ws-status-chip");
       await expect(chip).toHaveAttribute("data-state", /good|poor|not-converged/, { timeout: 90_000 });

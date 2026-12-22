@@ -13,6 +13,23 @@ export const FIELD_LABEL: Record<LayerField, string> = {
   msld: "mSLD",
 };
 
+/** The column heads: short symbols, the full names are their tooltips. */
+export const FIELD_HEAD: Record<LayerField, string> = {
+  thickness: "d (Å)",
+  sld: "SLD (10⁻⁶)",
+  isld: "iSLD (10⁻⁶)",
+  roughness: "σ (Å)",
+  msld: "mSLD (10⁻⁶)",
+};
+
+export const FIELD_FULL: Record<LayerField, string> = {
+  thickness: "Thickness",
+  sld: "Scattering length density",
+  isld: "Absorption (imaginary SLD)",
+  roughness: "Roughness",
+  msld: "Magnetic scattering length density",
+};
+
 export const FIELD_UNIT: Record<LayerField, string> = {
   thickness: "Å",
   sld: "10⁻⁶ Å⁻²",
@@ -28,10 +45,10 @@ export function toShown(field: LayerField, v: number): number {
   return Number((v * SCALE[field]).toPrecision(12));
 }
 
-/** Every value cell shows at most this many characters ("-12.346", "-1.2e-7"). */
-export const PARAM_CELL_CHARS = 7;
-/** The input's width in px: PARAM_CELL_CHARS digits of the tabular face (7 px) and the box's padding (14 px). */
-export const PARAM_CELL_WIDTH = PARAM_CELL_CHARS * 7 + 15;
+/** Every value cell shows at most this many characters ("-12.35", "-1.2e-7"). */
+export const PARAM_CELL_CHARS = 6;
+/** The input's width in px: PARAM_CELL_CHARS digits of the tabular face (7 px) and the box's padding and border (8 px). */
+export const PARAM_CELL_WIDTH = PARAM_CELL_CHARS * 7 + 8;
 
 /** The value as a cell shows it: the most significant digits (5 at most) that still fit the cell's characters.
  *  The stored number is untouched, the tooltip has it whole, and an edit that leaves the text as shown writes nothing. */

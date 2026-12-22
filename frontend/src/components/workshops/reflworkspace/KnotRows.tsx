@@ -31,10 +31,10 @@ export default function KnotRows({ layer, edits }: { layer: WsLayer; edits: Knot
         return (
           <div key={`${kind}${j}`} className="qzk-ws-bound-row">
             <span className="qzk-ws-bound-name">{kind === "sld" ? "SLD" : "absorption"} {j + 1}</span>
-            <BufferedNumberField aria-label={`${name} value`} value={toShown("sld", value)} required width={72} onValue={(v) => v !== undefined && edits.value(layer.id, kind, j, fromShown("sld", v))} />
+            <BufferedNumberField className="qzk-ws-num" aria-label={`${name} value`} value={toShown("sld", value)} required width={72} onValue={(v) => v !== undefined && edits.value(layer.id, kind, j, fromShown("sld", v))} />
             <FitToggle label={name} vary={vary} onToggle={() => edits.setting(layer.id, kind, j, { vary: !vary })} />
-            <BufferedNumberField aria-label={`${name} minimum`} placeholder="min" width={64} disabled={!vary} value={s?.min == null ? undefined : toShown("sld", s.min)} onValue={(v) => edits.setting(layer.id, kind, j, { min: v === undefined ? undefined : fromShown("sld", v) })} />
-            <BufferedNumberField aria-label={`${name} maximum`} placeholder="max" width={64} disabled={!vary} value={s?.max == null ? undefined : toShown("sld", s.max)} onValue={(v) => edits.setting(layer.id, kind, j, { max: v === undefined ? undefined : fromShown("sld", v) })} />
+            <BufferedNumberField className="qzk-ws-num" aria-label={`${name} minimum`} placeholder="min" width={64} disabled={!vary} value={s?.min == null ? undefined : toShown("sld", s.min)} onValue={(v) => edits.setting(layer.id, kind, j, { min: v === undefined ? undefined : fromShown("sld", v) })} />
+            <BufferedNumberField className="qzk-ws-num" aria-label={`${name} maximum`} placeholder="max" width={64} disabled={!vary} value={s?.max == null ? undefined : toShown("sld", s.max)} onValue={(v) => edits.setting(layer.id, kind, j, { max: v === undefined ? undefined : fromShown("sld", v) })} />
           </div>
         );
       })}

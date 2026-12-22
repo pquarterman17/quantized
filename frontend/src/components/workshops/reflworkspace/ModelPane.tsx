@@ -9,9 +9,9 @@ import ConstraintsEditor, { type ValidateExpr } from "./ConstraintsEditor";
 import LayerTable from "./LayerTable";
 import type { RowEdits } from "./LayerRow";
 import SamplesBar from "./SamplesBar";
-import StackPicture from "./StackPicture";
 import { clearOverride, renameLayer, renameSample, setGraded, setKnotSetting, setKnotValue } from "./modelPaneEdits";
-import { isPolarized, type RowBadges } from "./modelPaneView";
+import { tiedCells } from "./layerLook";
+import { isPolarized, toFriendly, type RowBadges } from "./modelPaneView";
 import "./reflModelPane.css";
 
 const NO_BADGES: RowBadges = {};
@@ -59,18 +59,13 @@ export default function ModelPane({
         onRemove={(id) => store().removeSample(id)}
         onRename={renameSample}
       />
-      <StackPicture
-        layers={model.layers}
-        selectedId={selectedLayerId}
-        onSelect={(id) => store().selectLayer(id)}
-        onMove={(id, to) => store().moveLayer(id, to)}
-      />
       <LayerTable
         model={model}
         polarized={polarized}
         selectedLayerId={selectedLayerId}
         badges={badges}
         edits={edits}
+        tied={tiedCells(model.constraints, model.layers, (t) => toFriendly(t, model))}
         onBounds={(id, field, sample, bound, v) => store().updateLayerParam(id, field, { [bound]: v }, sample)}
       />
       <ConstraintsEditor

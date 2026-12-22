@@ -112,9 +112,55 @@ for (const layout of ["classic", "windows"] as const) {
         await expect(wrap.getByRole("button", { name: /^Remove / }).first()).toBeAttached();
         await wrap.evaluate((el) => el.scrollIntoView({ block: "center" }));
         expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+        await expect(page.getByLabel("Film iSLD")).toHaveCount(0); // absorption is hidden while nothing uses it
+        // The row buttons end inside the pane (they show on the selected, hovered or focused row).
+        const inPane = async () => {
+          const w = (await wrap.boundingBox())!;
+          const b = (await wrap.getByRole("button", { name: /^Remove / }).first().boundingBox())!;
+          expect(b.x + b.width, "Remove ends inside the table pane").toBeLessThanOrEqual(w.x + w.width + 0.5);
+        };
+        await inPane();
         await page.screenshot({ path: test.info().outputPath("table.png") });
+        // One more column (absorption, by the column menu) still fits the pane, with every row button.
+        await page.getByRole("button", { name: "Columns", exact: true }).first().click();
+        await page.getByRole("checkbox", { name: /Absorption/ }).check();
+        await expect(wrap.getByLabel(/iSLD$/).first()).toBeVisible();
+        expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth), "five columns fit").toBeLessThanOrEqual(0);
+        await inPane();
+        await page.screenshot({ path: test.info().outputPath("table-five.png") });
       });
     }
+
+    test("the layer block is one compact piece: a slim drawing lined up with 26 px rows, the add control in view", async ({ page }) => {
+      const wrap = page.locator(".qzk-ws-tablewrap", { has: page.getByRole("columnheader", { name: /thickness/ }) }).first();
+      await wrap.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      const m = await page.evaluate(() => {
+        const samples = document.querySelector(".qzk-ws-samples")!.getBoundingClientRect();
+        const foot = document.querySelector(".qzk-ws-foot")!.getBoundingClientRect();
+        const draw = document.querySelector(".qzk-ws-stack")!.getBoundingClientRect();
+        const rows = Array.from(document.querySelectorAll("tbody tr[data-layer-id]")).map((r) => r.getBoundingClientRect());
+        return { block: foot.bottom - samples.top, drawW: draw.width, drawTop: draw.top, drawH: draw.height, rowTop: rows[0].top, rowsH: rows.reduce((a, r) => a + r.height, 0), rowH: rows[0].height };
+      });
+      expect(m.block, "samples bar, drawing, table and add control").toBeLessThan(200); // was 361 + the add control's absence
+      expect(m.drawW).toBeLessThanOrEqual(48);
+      expect(Math.abs(m.rowH - 26)).toBeLessThanOrEqual(1);
+      expect(Math.abs(m.drawTop - m.rowTop)).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(m.drawH - m.rowsH)).toBeLessThanOrEqual(1.5);
+      await expect(page.getByRole("button", { name: "+ Add layer" })).toBeInViewport();
+      // Clicking a drawn layer selects its row, and a row selects its layer.
+      const film = page.getByLabel(/^Name of /).nth(1);
+      await film.click();
+      await expect(page.locator('svg.qzk-ws-stack .qzk-ws-sel')).toHaveCount(1);
+      // The key draws the two states as the dots do: free filled, fixed hollow.
+      await page.getByRole("button", { name: "Nickel thickness fixed" }).click();
+      await page.getByRole("button", { name: "Nickel roughness fixed" }).click();
+      await page.mouse.move(5, 5);
+      const fill = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(await fill(".qzk-ws-key-i:nth-child(1) .qzk-ws-dot-mark")).toBe(await fill('.qzk-ws-dot[aria-pressed="true"] .qzk-ws-dot-mark'));
+      expect(await fill(".qzk-ws-key-i:nth-child(2) .qzk-ws-dot-mark")).toBe(await fill('.qzk-ws-dot[aria-pressed="false"] .qzk-ws-dot-mark'));
+      expect(await fill(".qzk-ws-key-i:nth-child(1) .qzk-ws-dot-mark")).not.toBe(await fill(".qzk-ws-key-i:nth-child(2) .qzk-ws-dot-mark"));
+      await page.screenshot({ path: test.info().outputPath("block.png") });
+    });
 
     test("repeated resizing never grows a plot", async ({ page }) => {
       const sizes = [[1440, 900], [1300, 820], [1440, 900], [1200, 760], [1440, 900]] as const;

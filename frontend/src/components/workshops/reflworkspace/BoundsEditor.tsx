@@ -36,6 +36,7 @@ export default function BoundsEditor({
               {FIELD_LABEL[field]} <span className="qzk-ds-meta">({FIELD_UNIT[field]})</span>
             </span>
             <BufferedNumberField
+              className="qzk-ws-num"
               aria-label={`${name} minimum`}
               placeholder="min"
               width={64}
@@ -43,6 +44,7 @@ export default function BoundsEditor({
               onValue={(v) => onBound(layer.id, field, sample, "min", v === undefined ? null : fromShown(field, v))}
             />
             <BufferedNumberField
+              className="qzk-ws-num"
               aria-label={`${name} maximum`}
               placeholder="max"
               width={64}
