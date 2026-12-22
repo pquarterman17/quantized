@@ -185,3 +185,19 @@ describe("ModelPane graded layers", () => {
     expect(film().graded).toBeUndefined();
   });
 });
+
+describe("ModelPane groups", () => {
+  it("a member of a group shows the menu mark, not the tie of a constraint", async () => {
+    const m = makeModel({ data: ["S1", "S2", "S3"].map((sample) => ({ ...polarizedData[0], sample: sample as "S1" })) });
+    loadModel({ ...m, samples: [{ id: "S1", label: "1 T" }, { id: "S2", label: "300 mT" }, { id: "S3", label: "40 mT" }] });
+    const user = userEvent.setup();
+    render(<ModelPane />);
+    await user.click(screen.getByRole("button", { name: "Film mSLD fixed" }));
+    await user.click(screen.getByRole("button", { name: /Fit, in groups/ }));
+    await user.selectOptions(screen.getByLabelText("Group of 300 mT"), "A");
+    expect(model().constraints.some((c) => c.id.startsWith("grp-tie-"))).toBe(true);
+    await user.click(screen.getByRole("button", { name: "300 mT" }));
+    expect(screen.getByRole("button", { name: /^Film mSLD fitted/ })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /Film mSLD tied/ })).toBeNull();
+  });
+});

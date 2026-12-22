@@ -9,6 +9,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { openDetails } from "../utils/reflWs";
 
 type Box = { x: number; y: number; width: number; height: number };
 const PLOTS = ["ws-r-plot", "ws-residual-plot", "ws-sld-plot"] as const;
@@ -92,6 +93,7 @@ for (const layout of ["classic", "windows"] as const) {
       await scrollLeftToEnd(page);
       same(start, await allInView(page));
       // Results rows name layers like the constraints editor, with the raw name as the tooltip.
+      await openDetails(page);
       const second = page.getByRole("table", { name: /parameters Second stack/ });
       await expect(second).toContainText("Silicon");
       await expect(second).not.toContainText(/B\.L\d/);
@@ -135,7 +137,7 @@ for (const layout of ["classic", "windows"] as const) {
       const wrap = page.locator(".qzk-ws-tablewrap", { has: page.getByRole("columnheader", { name: /thickness/ }) }).first();
       await wrap.evaluate((el) => el.scrollIntoView({ block: "center" }));
       const m = await page.evaluate(() => {
-        const samples = document.querySelector(".qzk-ws-samples")!.getBoundingClientRect();
+        const samples = document.querySelector(".qzk-ws-showfor")!.getBoundingClientRect();
         const foot = document.querySelector(".qzk-ws-foot")!.getBoundingClientRect();
         const rows = Array.from(document.querySelectorAll("tbody tr[data-layer-id]")).map((r) => r.getBoundingClientRect());
         return { block: foot.bottom - samples.top, drawn: document.querySelectorAll(".qzk-ws-stack").length, rowH: rows[0].height };
@@ -148,14 +150,11 @@ for (const layout of ["classic", "windows"] as const) {
       const film = page.getByLabel(/^Name of /).nth(1);
       await film.click();
       await expect(page.locator(".qzk-wss-sel")).not.toHaveCount(0);
-      // The key draws the two states as the dots do: free filled, fixed hollow.
+      // The key draws the states as the marks do: hollow is fixed, filled is fitted.
       await page.getByRole("button", { name: "Nickel thickness fixed" }).click();
-      await page.getByRole("button", { name: "Nickel roughness fixed" }).click();
-      await page.mouse.move(5, 5);
-      const fill = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
-      expect(await fill(".qzk-ws-key-i:nth-child(1) .qzk-ws-dot-mark")).toBe(await fill('.qzk-ws-dot[aria-pressed="true"] .qzk-ws-dot-mark'));
-      expect(await fill(".qzk-ws-key-i:nth-child(2) .qzk-ws-dot-mark")).toBe(await fill('.qzk-ws-dot[aria-pressed="false"] .qzk-ws-dot-mark'));
-      expect(await fill(".qzk-ws-key-i:nth-child(1) .qzk-ws-dot-mark")).not.toBe(await fill(".qzk-ws-key-i:nth-child(2) .qzk-ws-dot-mark"));
+      await page.getByRole("group", { name: "How Nickel thickness is fitted" }).getByRole("button", { name: "Fit", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Nickel thickness fitted" })).toHaveText("●");
+      await expect(page.getByRole("button", { name: "Nickel roughness fixed" })).toHaveText("○");
       await page.screenshot({ path: test.info().outputPath("block.png") });
     });
 

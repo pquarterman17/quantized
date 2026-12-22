@@ -259,6 +259,7 @@ describe("the uncertainty section", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Run fit" }));
     });
+    fireEvent.click(await screen.findByRole("button", { name: "Details" }));
     fireEvent.click(await screen.findByRole("button", { name: "Estimate uncertainty (DREAM)" }));
     expect(await screen.findByLabelText("DREAM progress")).toBeTruthy();
     await act(async () => {
@@ -290,6 +291,7 @@ describe("the uncertainty section", () => {
     const legacy = makeRecord();
     useApp.setState({ datasets: [xrrDataset("xrr", { reflFits: [encodeRecord(withPost), encodeRecord(legacy)] })] });
     render(<Harness />);
+    fireEvent.click(await screen.findByRole("button", { name: "Details" }));
     expect(await screen.findByRole("table", { name: "posterior intervals" })).toBeTruthy();
     expect(screen.getByText(/re-estimate to plot them/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add uncertainty bands" }).hasAttribute("disabled")).toBe(true);
@@ -324,6 +326,7 @@ describe("the uncertainty section", () => {
     rec.request.weighting = "log";
     useApp.setState({ datasets: [xrrDataset("xrr", { reflFits: [encodeRecord(rec)] })] });
     render(<Harness />);
+    fireEvent.click(await screen.findByRole("button", { name: "Details" }));
     expect(await screen.findByText(/DREAM needs dR weighting/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Estimate uncertainty/ })).toBeNull();
   });

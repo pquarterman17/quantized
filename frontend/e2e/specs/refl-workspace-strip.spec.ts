@@ -118,7 +118,7 @@ for (const layout of ["classic", "windows"] as const) {
     test("four data sets of two cross sections: four colours, two marks each, one decade each", async ({ page }) => {
       await openWorkspace(page, "pnr-four-fields.refl");
       for (let i = 0; i < 8; i++) await expect(page.getByLabel(`data set ${i + 1} spin`)).toHaveValue(i % 2 === 0 ? "+" : "-");
-      for (let k = 0; k < 3; k++) await page.getByRole("button", { name: "Add a sample" }).click();
+      for (let k = 0; k < 3; k++) await page.getByRole("button", { name: "Add a data set" }).click();
       for (let i = 2; i < 8; i++) await page.getByLabel(`data set ${i + 1} sample`).selectOption(`S${Math.floor(i / 2) + 1}`);
       const chips = page.getByRole("group", { name: "Data sets" }).getByTestId("ws-plot-chip");
       await expect(chips).toHaveCount(4);

@@ -10,6 +10,7 @@ import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { fitValue, openDetails } from "../utils/reflWs";
 
 
 async function openWorkspace(page: Page, file: string): Promise<void> {
@@ -28,6 +29,7 @@ async function runFit(page: Page): Promise<void> {
 
 /** "Nickel thickness" -> its fitted value and error as the results list shows them. */
 async function fitted(page: Page, label: string): Promise<{ value: number; error: number }> {
+  await openDetails(page);
   const row = page.getByTestId("ws-param-row").filter({ hasText: label }).first();
   const value = Number((await row.locator('[role="cell"]').nth(0).innerText()).replace(/e.*$/, ""));
   const error = Number((await row.getByTestId("ws-param-err").innerText()).replace(/[^0-9.]/g, ""));
@@ -91,8 +93,8 @@ for (const layout of ["windows", "classic"] as const) {
       await page.getByRole("button", { name: /^\+ Add layer/ }).click();
       await page.getByRole("menuitem", { name: "Superlattice" }).click();
       await page.getByRole("button", { name: "Insert", exact: true }).click();
-      await page.getByRole("button", { name: "Nickel thickness fixed" }).click();
-      await page.getByRole("button", { name: "Titanium thickness fixed" }).click();
+      await fitValue(page, "Nickel thickness");
+      await fitValue(page, "Titanium thickness");
       // The fixture's own roughness: with a wrong one held fixed, the drift takes up the difference and is not zero.
       await setNumber(page, "Titanium roughness", "2");
       await page.getByRole("button", { name: "Repeated 20 times, edit the count" }).click();
@@ -107,6 +109,7 @@ for (const layout of ["windows", "classic"] as const) {
       await paneFits(page);
       await runFit(page);
 
+      await openDetails(page);
       const names = await page.getByTestId("ws-param-row").allInnerTexts();
       expect(names.some((t) => t.includes("Repeat 1 thickness drift")), "the result names the drift in words").toBe(true);
       const before = await fitted(page, "Repeat 1 thickness drift");

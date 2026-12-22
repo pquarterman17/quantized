@@ -11,6 +11,7 @@ import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { fitValue, openDetails } from "../utils/reflWs";
 
 const TRUTH = { Nickel: 33, Titanium: 14, count: 20 };
 
@@ -30,6 +31,7 @@ async function runFit(page: Page): Promise<void> {
 
 /** "Nickel thickness" -> its fitted value and error as the results list shows them. */
 async function fitted(page: Page, label: string): Promise<{ value: number; error: number }> {
+  await openDetails(page);
   const row = page.getByTestId("ws-param-row").filter({ hasText: label }).first();
   const value = Number((await row.locator('[role="cell"]').nth(0).innerText()).replace(/e.*$/, ""));
   const error = Number((await row.getByTestId("ws-param-err").innerText()).replace(/[^0-9.]/g, ""));
@@ -102,8 +104,8 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(page.getByRole("group", { name: "Insert a superlattice" })).toContainText("Period 45 Å, total 900 Å");
       await act(() => page.getByRole("button", { name: "Insert", exact: true }).click());
       await expect(page.getByRole("button", { name: "Repeated 20 times, edit the count" })).toBeVisible();
-      await act(() => page.getByRole("button", { name: "Nickel thickness fixed" }).click());
-      await act(() => page.getByRole("button", { name: "Titanium thickness fixed" }).click());
+      await act(() => fitValue(page, "Nickel thickness"));
+      await act(() => fitValue(page, "Titanium thickness"));
       await paneFits(page);
       await act(() => runFit(page));
       expect(actions, "from an empty workspace to a fit").toBeLessThan(10);

@@ -17,7 +17,7 @@ import { showsAngle } from "./reflWsAngle";
 import { isPolarized, toFriendly, type RowBadges } from "./modelPaneView";
 import { repeatEditsFor } from "./repeatEdits";
 import { fitCells, setInfos } from "./reflWsCells";
-import { applySharing, cellOf, readSharing, setSharedLimits, setSharedValue, valueOf } from "./reflWsSharing";
+import { applySharing, cellOf, isGroupTie, readSharing, setSharedLimits, setSharedValue, valueOf } from "./reflWsSharing";
 import type { RowSharing } from "./rowSharing";
 import ShowValuesFor from "./ShowValuesFor";
 import { useReflWsLive } from "./useReflWsLive";
@@ -114,7 +114,7 @@ export default function ModelPane({
         repeat={repeatEditsFor("A")}
         presets={presets}
         sharing={sharing}
-        tied={tiedCells(model.constraints, model.layers, (t) => toFriendly(t, model))}
+        tied={tiedCells(model.constraints.filter((c) => !isGroupTie(c)), model.layers, (t) => toFriendly(t, model))}
         onBounds={(id, field, sample, bound, v) => store().updateLayerParam(id, field, { [bound]: v }, sample)}
       />
       <ConstraintsEditor

@@ -162,3 +162,7 @@
 .qzk-ws-showfor-btn { border: 1px solid var(--border-strong); background: transparent; border-radius: 5px; padding: 2px 8px; font: inherit; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qzk-ws-showfor-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: currentColor; font-weight: 600; }
 .qzk-ws-fold > summary { cursor: default; color: var(--text-dim); }
+/* A pane too narrow for the marks beside the numbers: each mark goes under its number, as the dots did. */
+.qzk-ws-table[data-dots="stacked"] .qzk-ws-vline { flex-direction: column; align-items: flex-end; }
+.qzk-ws-table[data-dots="stacked"] .qzk-ws-vmark { height: 14px; width: 24px; }
+.qzk-ws-table[data-dots="stacked"] .qzk-ws-verr { padding-right: 3px; }

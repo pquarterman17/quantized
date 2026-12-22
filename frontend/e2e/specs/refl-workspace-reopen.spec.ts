@@ -92,10 +92,14 @@ for (const layout of ["windows", "classic"] as const) {
 
     test("version 2 fit: two samples, each channel's sample comes back", async ({ page, browser }) => {
       await openWorkspace(page, "pnr-two-spin.refl");
-      await page.getByRole("button", { name: "Add a sample" }).click();
+      await page.getByRole("button", { name: "Add a data set" }).click();
       await page.getByLabel("data set 2 sample").selectOption("S2");
       await setNumber(page, "Nickel thickness", "250");
-      await setNumber(page, "S2 Nickel thickness", "150");
+      // Each data set its own thickness: the menu's "separate", then the second data set's number.
+      await page.getByRole("button", { name: "Nickel thickness fixed" }).click();
+      await page.getByRole("group", { name: "How Nickel thickness is fitted" }).getByRole("button", { name: /separate for each data set/ }).click();
+      await page.getByRole("group", { name: "Show values for" }).getByRole("button").nth(1).click();
+      await setNumber(page, "Nickel thickness", "150");
       await runFit(page);
       expect(await records(page)).toEqual([{ version: 2, samples: ["S1", "S2"] }]);
       const fresh = await reopen(page, browser, layout === "classic");
@@ -105,8 +109,11 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(fresh.getByLabel("data set 2 sample")).toHaveValue("S2");
       await expect(fresh.getByLabel("data set 1 spin")).toHaveValue("+");
       await expect(fresh.getByLabel("data set 2 spin")).toHaveValue("-");
+      const sets = fresh.getByRole("group", { name: "Show values for" }).getByRole("button");
+      await sets.nth(0).click();
       expect(await value(fresh, "Nickel thickness")).toBe("250");
-      expect(await value(fresh, "S2 Nickel thickness")).toBe("150");
+      await sets.nth(1).click();
+      expect(await value(fresh, "Nickel thickness")).toBe("150");
       await fresh.context().close();
     });
 

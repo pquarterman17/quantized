@@ -6,6 +6,7 @@ import { expect, test, type Page, type Response } from "@playwright/test";
 
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
+import { chooseFiles } from "../utils/fileChooser";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
 
@@ -122,5 +123,83 @@ test.describe("value menu against the engine", () => {
     const r = await fit(page);
     expect(freeCells(r.request, "thickness")).toEqual(["L1.thickness"]);
     expect(r.request.some((p) => /^S\d\.L1\.thickness$/.test(p.name))).toBe(false);
+  });
+});
+
+/** The number the table shows for one data set: press its "Show values for" button and read the cell. */
+async function shown(page: Page, set: string, label: string): Promise<number> {
+  const button = page.getByRole("group", { name: "Show values for" }).getByRole("button", { name: set });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  return Number(await page.getByLabel(label, { exact: true }).first().inputValue());
+}
+
+/** Every data set's number, one after the other (they share one table). */
+async function shownAll(page: Page, label: string): Promise<number[]> {
+  const out: number[] = [];
+  for (const set of SETS) out.push(await shown(page, set, label));
+  return out;
+}
+
+const SETS = ["Data set 1", "Data set 2", "Data set 3", "Data set 4"];
+
+test.describe("the path a user takes", () => {
+  test.setTimeout(400_000);
+
+  test("one thickness for all, magnetic SLD in groups A A B B, fit, save, open: the same numbers", async ({ page, browser }) => {
+    await openFilm(page);
+    await choose(page, "Nickel thickness", "Fit, one value for all data");
+    await choose(page, "Nickel mSLD", "Fit, in groups");
+    await page.getByLabel("Group of Data set 2").selectOption("A");
+    await page.getByLabel("Group of Data set 3").selectOption("B");
+    await page.getByLabel("Group of Data set 4").selectOption("B");
+    await page.getByLabel("Nickel mSLD maximum").fill("3");
+    await page.getByLabel("Nickel mSLD maximum").press("Enter");
+
+    // What the screen shows is what is sent: each data set's cell against the request's row of that data set.
+    const before = await shownAll(page, "Nickel mSLD");
+    expect(before[0]).toBe(before[1]);
+    expect(before[2]).toBe(before[3]);
+    const done = await fit(page);
+    const wire = (n: string): number => (done.request.find((p) => p.name === n)?.value ?? Number.NaN) * 1e6;
+    ["L1.msld", "S2.L1.msld", "S3.L1.msld", "S4.L1.msld"].forEach((n, k) => expect(before[k]).toBeCloseTo(wire(n), 3));
+    expect(freeCells(done.request, "msld")).toEqual(["L1.msld", "S3.L1.msld"]);
+    expect(freeCells(done.request, "thickness")).toEqual(["L1.thickness"]);
+
+    // The engine's numbers, into the table.
+    await page.getByRole("button", { name: "Apply to model" }).click();
+    const after = await shownAll(page, "Nickel mSLD");
+    expect(after[0]).toBe(after[1]);
+    expect(after[2]).toBe(after[3]);
+    expect(after[0]).not.toBe(after[2]);
+    const mine = (done.values.get("L1.msld") as number) * 1e6;
+    expect(Math.abs(after[0] - mine)).toBeLessThan(0.01);
+    const thickness = await shown(page, SETS[3], "Nickel thickness");
+    expect(thickness).toBeCloseTo(done.values.get("L1.thickness") as number, 0);
+
+    // Save the project, open it in a fresh browser, restore the fit's setup: the same numbers, the same groups.
+    await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
+    const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
+    const path = await saved.path();
+    const context = await browser.newContext();
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 1440, height: 900 });
+    await gotoApp(fresh);
+    await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
+    await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), path!);
+    await waitForDatasetCount(fresh, 1);
+    await runPaletteCommand(fresh, "Reflectometry workspace…");
+    await expect(fresh.getByTestId("ws-r-plot")).toBeVisible();
+    // Restore setup brings back what the fit started from (its groups, its limits); Apply puts the fit's numbers in.
+    await fresh.getByRole("button", { name: "Restore setup" }).click();
+    await fresh.getByRole("button", { name: "Apply to model" }).click();
+    const again = await shownAll(fresh, "Nickel mSLD");
+    again.forEach((v, k) => expect(v, `data set ${k + 1} after reopening`).toBeCloseTo(after[k], 3));
+    await fresh.getByRole("button", { name: /Nickel mSLD fitted in groups$/ }).click();
+    await expect(fresh.getByLabel("Group of Data set 2")).toHaveValue("A");
+    await expect(fresh.getByLabel("Group of Data set 3")).toHaveValue("B");
+    await expect(fresh.getByLabel("Group of Data set 4")).toHaveValue("B");
+    expect(await shown(fresh, SETS[2], "Nickel thickness")).toBeCloseTo(thickness, 3);
+    await context.close();
   });
 });

@@ -13,6 +13,7 @@ import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { openDetails } from "../utils/reflWs";
 
 const TRUTH = { thickness: 260, msld: 1.2, angle: 55 };
 
@@ -31,6 +32,7 @@ async function openWorkspace(page: Page, file: string): Promise<void> {
 
 /** Every fitted parameter as the results pane shows it: wire name -> value and error. */
 async function fitted(page: Page): Promise<Record<string, { value: number; error: number | null }>> {
+  await openDetails(page);
   const rows = await page.getByTestId("ws-param-row").evaluateAll((els) =>
     els.map((el) => ({
       name: el.querySelector("[role=rowheader]")?.getAttribute("title") ?? "",

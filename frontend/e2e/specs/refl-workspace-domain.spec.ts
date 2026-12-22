@@ -13,14 +13,9 @@ import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { fitValue, openDetails } from "../utils/reflWs";
 
 const TRUTH = { thickness: 260, scale: 0.7, angle2: 60, share: 0.35 };
-
-/** Free a value through its menu: the mark opens it, "Fit" fits it. */
-async function fitValue(page: Page, label: string): Promise<void> {
-  await page.getByRole("button", { name: `${label} fixed` }).first().click();
-  await page.getByRole("group", { name: `How ${label} is fitted` }).getByRole("button", { name: "Fit", exact: true }).click();
-}
 
 async function setNumber(page: Page, label: string, v: string, scope?: ReturnType<Page["getByLabel"]>): Promise<void> {
   const box = (scope ?? page).getByLabel(label, { exact: true }).first();
@@ -36,6 +31,7 @@ async function openWorkspace(page: Page): Promise<void> {
 }
 
 async function fitted(page: Page): Promise<Record<string, { value: number; error: number | null }>> {
+  await openDetails(page);
   const rows = await page.getByTestId("ws-param-row").evaluateAll((els) =>
     els.map((el) => ({
       name: el.querySelector("[role=rowheader]")?.getAttribute("title") ?? "",

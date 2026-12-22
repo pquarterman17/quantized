@@ -9,6 +9,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { openDetails } from "../utils/reflWs";
 
 const LABEL = "Reflectometry workspace…";
 
@@ -40,16 +41,17 @@ for (const layout of ["classic", "windows"] as const) {
       await expect(page.getByLabel("data set 2 spin")).toHaveValue("-");
       await expect(page.getByTestId("ws-r-plot")).toBeVisible();
 
-      // The dot after a number frees it for the fit (filled = free), and the absorption column is not there while unused.
-      const dot = page.getByRole("button", { name: /thickness fixed$/ }).first();
-      await dot.click();
-      await expect(page.getByRole("button", { name: /thickness fitted$/ }).first()).toHaveAttribute("aria-pressed", "true");
+      // The mark after a number opens its menu: "Fit" frees it for the fit, and the absorption column is not there while unused.
+      await page.getByRole("button", { name: /thickness fixed$/ }).first().click();
+      await page.getByRole("group", { name: /is fitted$/ }).getByRole("button", { name: "Fit", exact: true }).click();
+      await expect(page.getByRole("button", { name: /thickness fitted$/ }).first()).toHaveAttribute("data-state", "shared");
       await expect(page.getByLabel(/ iSLD$/)).toHaveCount(0);
-      await page.getByRole("button", { name: /thickness fitted$/ }).first().click();
+      await page.getByRole("group", { name: /is fitted$/ }).getByRole("button", { name: "Fixed", exact: true }).click();
 
       await page.getByRole("button", { name: "Run fit", exact: true }).click();
       const chip = page.getByTestId("ws-status-chip");
       await expect(chip).toHaveAttribute("data-state", /good|poor|not-converged/, { timeout: 90_000 });
+      await openDetails(page);
       await expect(page.getByTestId("ws-param-row").first()).toBeVisible();
 
       await leave(page, layout === "classic");
