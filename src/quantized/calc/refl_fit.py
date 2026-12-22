@@ -61,7 +61,7 @@ from quantized.calc.refl_drift import drift_notes
 from quantized.calc.refl_errors import reflectivity_errors
 from quantized.calc.refl_fit_verdict import fit_verdict
 from quantized.calc.refl_graded import ReflStack, model_stack
-from quantized.calc.refl_instrument import check_instrument
+from quantized.calc.refl_instrument import check_instrument, instrument_notes
 from quantized.calc.refl_magnetic_profile import magnetic_profiles
 from quantized.calc.refl_mixture import mixture_summary
 from quantized.calc.refl_model import (
@@ -277,6 +277,11 @@ def fit_reflectivity(
         undetermined[i] = True
     warnings.extend(note)
     warnings.extend(share_correlation_notes(params, corr))
+    # An angle offset or broadening that moves together with the film's own values.
+    note, idx = instrument_notes(params, chans, corr)
+    for i in idx:
+        undetermined[i] = True
+    warnings.extend(note)
 
     on_line = field_line_angles(params, v, errs, at_bound | undetermined | not_determined)
     for i in on_line:

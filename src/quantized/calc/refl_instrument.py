@@ -22,17 +22,16 @@ set, and the broadening its angular divergence, per point or one value; a channe
 cannot use the parameter and is refused in one sentence. An absent or zero value changes
 nothing, bit for bit.
 
-What the data cannot tell apart, reported by :func:`instrument_notes`: the offset moves the
-fringes in Q exactly as a different thickness (or scale of Q) does, and is not told apart from
-the critical edge's position if the SLD is free; the broadening washes out fringes exactly as
-roughness and a coarser resolution do.
+What the data cannot tell apart is reported by :func:`instrument_notes` and marked as not
+determined: an offset that moves together with the thickness, the scale or an SLD, a broadening
+that moves together with a roughness.
 """
 
 from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
@@ -41,10 +40,12 @@ from numpy.typing import NDArray
 from quantized.calc.refl_model import FWHM_TO_SIGMA, ReflChannel, ReflParams
 from quantized.calc.refl_smear import smear_linear
 
-__all__ = ["channel_grid", "check_instrument", "evaluate_curve", "instrument_active",
+__all__ = ["CORRELATED", "channel_grid", "check_instrument", "evaluate_curve", "instrument_active",
            "instrument_notes"]
 
 _LAYER = re.compile(r"^(?:S[0-9]+\.)?L(?:0|[1-9][0-9]*)\.(thickness|roughness)$", re.ASCII)
+#: |correlation| at or above which two fitted values are one unknown (as ``calc.refl_domain``).
+CORRELATED = 0.99
 
 
 def instrument_active(params: ReflParams, name: str) -> bool:
@@ -130,38 +131,65 @@ def evaluate_curve(ch: ReflChannel, params: ReflParams, v: NDArray[np.float64],
     return np.asarray(smear_linear(nodes, y, q, sigma), dtype=float)
 
 
-def instrument_notes(params: ReflParams, chans: list[ReflChannel]) -> tuple[list[str], set[int]]:
-    """``(warnings, indices)`` for what a free angle offset or sample broadening cannot be told
-    apart from, in the way ``calc.refl_errors`` marks a parameter the data do not determine.
+def _candidates(params: ReflParams, chans: list[ReflChannel], what: str) -> set[int]:
+    """Free parameters (indices into ``params.names``) an instrument value can be confused
+    with: for the offset the thickness, scale and SLD of the film; for the broadening the
+    roughness."""
+    names = {c.scale_name for c in chans}
+    out: set[int] = set()
+    for i in params.free:
+        n = params.names[i]
+        m = _LAYER.match(n)
+        tail = n.rsplit(".", 1)[-1]
+        if what == "offset" and (n in names or (m and tail == "thickness")
+                                 or tail in ("sld", "isld")):
+            out.add(i)
+        elif what == "broadening" and m and tail == "roughness":
+            out.add(i)
+    return out
 
-    * a free offset together with a free thickness (or scale of Q): both move the fringes in
-      Q, and for one data set the offset (a shift of Q by ``Q cot(theta) o``) is nearly a
-      change of Q's scale, which a thickness change imitates over a short range;
-    * a free sample broadening together with a free roughness: both damp the fringes and
-      the high-Q tail.
 
-    The indices are the offset (or broadening) parameter and the free parameters it is named
-    with; they are reported as not determined, so they carry no error bar."""
-    free = set(params.free)
-    thick = [i for i in free if _LAYER.match(params.names[i])
-             and params.names[i].endswith("thickness")]
-    rough = [i for i in free if _LAYER.match(params.names[i])
-             and params.names[i].endswith("roughness")]
+def instrument_notes(params: ReflParams, chans: list[ReflChannel],
+                     corr: Sequence[Sequence[float | None]]) -> tuple[list[str], set[int]]:
+    """``(warnings, indices)`` for a free angle offset or sample broadening the data cannot
+    tell apart from other free parameters: those whose fitted correlation with it (and so
+    with each other) is at least :data:`CORRELATED` in size. The indices are reported as not
+    determined, like any other direction the data do not fix (``calc.refl_errors``).
+
+    What the checks on simulated data found (tests/test_refl_instrument_fit.py): a thin film
+    without fringes measured over a short range cannot tell the offset, the thickness and the
+    scale apart (correlations above 0.98), while a film with fringes over the whole range fixes
+    all three (correlation of offset and thickness near -0.7). The broadening and the roughness
+    both wash out fringes and are told apart only where the curve has them: without fringes
+    the broadening is not determined at all, which ``calc.refl_errors`` already reports."""
+    pos = {i: k for k, i in enumerate(params.free)}
+
+    def r(i: int, j: int) -> float:
+        k, m = pos[i], pos[j]
+        v = corr[k][m] if k < len(corr) and m < len(corr[k]) else None
+        return 0.0 if v is None or not math.isfinite(v) else float(v)
+
     idx: set[int] = set()
     notes: list[str] = []
-    seen: set[str] = set()
-    for c in chans:
-        for name, mates, why in (
-                (c.offset_name, thick, "the angle offset and the film thickness both move the "
-                 "fringes along Q"),
-                (c.broadening_name, rough, "the sample broadening and the roughness both wash "
-                 "out the fringes and the high-Q tail")):
+    for what, names in (("offset", {c.offset_name for c in chans}),
+                        ("broadening", {c.broadening_name for c in chans})):
+        mates = _candidates(params, chans, what)
+        for name in sorted(names):
             i = params.index.get(name)
-            if i is None or i not in free or name in seen or not mates:
+            if i is None or i not in pos:
                 continue
-            seen.add(name)
-            idx |= {i, *mates}
-            notes.append(f"{why}, so the data of {c.label} cannot tell them apart (no error "
-                         f"reported for {name} or for " + ", ".join(params.names[j] for j in mates)
-                         + "). Fix one of them, or give it a narrow range")
+            group, todo = {i}, [i]
+            while todo:  # everything tied to it through correlations of 0.99 or more
+                a = todo.pop()
+                for b in mates - group:
+                    if abs(r(a, b)) >= CORRELATED:
+                        group.add(b)
+                        todo.append(b)
+            if len(group) > 1:
+                idx |= group
+                notes.append(
+                    f"the data cannot tell {name} apart from " + ", ".join(
+                        params.names[j] for j in sorted(group - {i})) + " (they move together: "
+                    "a change in one is made up by the others, no error reported for any of "
+                    "them). Fix some of them, or measure over a wider range")
     return notes, idx
