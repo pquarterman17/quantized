@@ -31,14 +31,16 @@ def _p(name: str, value: float, vary: bool = False, lo: float | None = None,
     return {"name": name, "value": value, "vary": vary, "min": lo, "max": hi}
 
 
-def _model(case: int) -> tuple[object, NDArray[np.float64]]:
+def _model(case: int, shift: float = 0.0) -> tuple[object, NDArray[np.float64]]:
     edge = (2.07e-6, 4.5e-6, 6.0e-6, 4.5e-6)[case]
     t = (300, 300, 900, 60)[case]
     q = np.linspace(0.004, 0.12, 110)
     dq = np.full(110, (3e-4, 8e-4, 4e-4, 1.2e-3)[case])
-    ps = [_p("L0.sld", 0.0), _p("L1.thickness", t, True, t * 0.8, t * 1.2),
-          _p("L1.sld", 6.5e-6, True, 5e-6, 8e-6), _p("L1.roughness", 4.0, True, 0.0, 12.0),
-          _p("L2.sld", edge, True, edge * 0.9, edge * 1.1), _p("L2.roughness", 3.0)]
+    ps = [_p("L0.sld", shift), _p("L1.thickness", t, True, t * 0.8, t * 1.2),
+          _p("L1.sld", 6.5e-6 + shift, True, 5e-6 + shift, 8e-6 + shift),
+          _p("L1.roughness", 4.0, True, 0.0, 12.0),
+          _p("L2.sld", edge + shift, True, (edge * 0.9) + shift, (edge * 1.1) + shift),
+          _p("L2.roughness", 3.0)]
     chans = [{"q": q.tolist(), "r": [0.1] * 110, "dr": [1.0] * 110, "dq": dq.tolist()}]
     params, _, _, _, res, _ = residual_function(ps, chans, "dr", None, None)  # type: ignore[arg-type]
     return res, params.x0()
@@ -83,3 +85,20 @@ def test_a_kept_geometry_never_changes_a_result() -> None:
     np.testing.assert_array_equal(res(x), cold)  # type: ignore[operator]
     anchor.clear_geometries()
     np.testing.assert_array_equal(res(x), cold)  # type: ignore[operator]
+
+
+def test_a_dense_incident_medium_changes_neither_the_curve_nor_its_slopes() -> None:
+    """The same film under silicon (2.07e-6 added to every SLD, the incident one too): the
+    wave numbers use SLD differences, so the smeared curve and the slopes are those of the
+    film under air, and the edges (``calc.refl_edges``) are measured from the incident medium."""
+    res0, _ = _model(1)
+    res1, _ = _model(1, shift=2.07e-6)
+    k, x = POINTS[2][1], np.array(POINTS[2][2])
+    e = np.zeros(x.size)
+    e[k] = 1.0
+    start = x - 0.5 * STEP * e
+    r0, r1 = res0(start), res1(start)  # type: ignore[operator]
+    np.testing.assert_allclose(r1, r0, rtol=1e-6, atol=1e-9)
+    s0 = (res0(start + STEP * e) - r0) / STEP  # type: ignore[operator]
+    s1 = (res1(start + STEP * e) - r1) / STEP  # type: ignore[operator]
+    assert float(np.linalg.norm(s1 - s0) / np.linalg.norm(s0)) < 1e-4

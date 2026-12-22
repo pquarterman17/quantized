@@ -168,3 +168,46 @@ def test_a_non_finite_q_gives_nan_not_a_crash() -> None:
     q = np.array([0.02, np.nan, 0.05])
     out = parratt_refl(q, _film(100.0), resolution=0.02)
     assert np.isnan(out[1]) or np.isfinite(out).all()
+
+
+def _random_stack(rng: np.random.Generator, tmax: float) -> NDArray[np.float64]:
+    rows = [[0, 0.0, 0, 0]]
+    for _ in range(int(rng.integers(1, 5))):
+        rows.append([rng.uniform(15, tmax), rng.uniform(-1e-6, 9e-6), -rng.choice([0, 1e-9, 1e-7]),
+                     rng.uniform(0, 8)])
+    rows.append([0, rng.choice([2.07e-6, 4.5e-6, 6e-6]), 0, rng.uniform(0, 6)])
+    return np.array(rows, dtype=float)
+
+
+def test_random_stacks_thinner_than_1000_angstrom_meet_the_target() -> None:
+    """30 random stacks (1-4 layers, SLD -1e-6..9e-6, roughness 0-8, a little absorption)
+    with a total thickness under 1000 A: every point within 1e-4 of the converged integral.
+    Thicker stacks can hold guided-mode resonances narrower than the grid (the survey in
+    the commit message: 0 of 199 stacks under 1000 A miss, 17 % above 5000 A)."""
+    rng = np.random.default_rng(101)
+    q = np.linspace(0.006, 0.15, 25)
+    n = 0
+    while n < 30:
+        lay = _random_stack(rng, 400.0)
+        if lay[1:-1, 0].sum() >= 1000.0:
+            continue
+        n += 1
+        sigma = rng.choice([2e-4, 6e-4]) + q * rng.choice([0.01, 0.03])
+        got = parratt_refl(q, lay, resolution=sigma)
+        want = dense_smear(q, sigma, lambda x, lay=lay: parratt_refl(x, lay), per_sigma=400)
+        assert float(np.max(np.abs(got / want - 1.0))) < 1e-4
+
+
+def test_the_average_with_a_dense_incident_medium_is_the_converged_integral() -> None:
+    """Edges are measured from the incident medium too (calc.refl_edges): shifting every SLD
+    by the incident one changes nothing, smeared or not, and the shifted stack is still
+    converged against the dense integral."""
+    lay = np.array([[0, 2.07e-6, 0, 0], [60, 5.0e-6, 0, 3], [0, 6.36e-6, 0, 2]], dtype=float)
+    q = np.linspace(0.004, 0.08, 40)
+    sigma = 0.02 * q + 2e-4
+    got = parratt_refl(q, lay, resolution=sigma)
+    shifted = lay.copy()
+    shifted[:, 1] -= 2.07e-6
+    np.testing.assert_allclose(parratt_refl(q, shifted, resolution=sigma), got, rtol=1e-8)
+    want = dense_smear(q, sigma, lambda x: parratt_refl(x, lay), per_sigma=400)
+    assert float(np.max(np.abs(got / want - 1.0))) < 1e-4
