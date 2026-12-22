@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { crossLook, groupDataSets, refl1dStem, spinName } from "./reflDataSets";
+import { crossLook, dataSetsOf, groupDataSets, measurementName, refl1dStem, setMarks, setOfCurve, spinName } from "./reflDataSets";
 
 const e = (id: string, fileName: string, fileId = fileName, sample?: string) => ({ id, fileId, fileName, ...(sample ? { sample } : {}) });
 
@@ -46,5 +46,21 @@ describe("the look of a cross section", () => {
   });
   it("names a spin", () => {
     expect([spinName("+"), spinName("-"), spinName("+-"), spinName(null)]).toEqual(["++", "--", "+-", ""]);
+  });
+});
+
+describe("the data sets of a plot", () => {
+  const curve = (set: string, spin: "+" | "-", label = "film.refl · R") => ({ set, spin, label: `${label} (${spin})` });
+  it("are the curves of one sample, in the order they first appear, named for the measurement", () => {
+    const curves = [curve("S1", "+"), curve("S1", "-"), curve("S2", "+", "other.refl · R"), curve("S2", "-", "other.refl · R")];
+    const sets = dataSetsOf(curves);
+    expect(sets.map((s) => [s.index, s.set, s.curves, s.name])).toEqual([[0, "S1", [0, 1], "film.refl"], [1, "S2", [2, 3], "other.refl"]]);
+    expect(setOfCurve(sets, 3).set).toBe("S2");
+    expect(setMarks(curves, sets[0]).map((m) => m.glyph)).toEqual(["●", "○"]);
+  });
+  it("tell two data sets of one file apart by their number, and a bare cross section by its sample", () => {
+    expect(dataSetsOf([curve("S1", "+"), curve("S2", "+")]).map((s) => s.name)).toEqual(["Data set 1", "Data set 2"]);
+    expect(dataSetsOf([{ set: "S3", spin: "+", label: "++" }])[0].name).toBe("S3");
+    expect(measurementName("a.refl · R (+-)")).toBe("a.refl");
   });
 });

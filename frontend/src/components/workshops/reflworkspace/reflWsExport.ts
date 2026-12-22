@@ -6,10 +6,9 @@
 //   then one dR per set that has one (scaled like R).
 // Pure: no React, no store.
 
-import type { Spin } from "../../../lib/reflDataSets";
 import type { DataStruct } from "../../../lib/types";
 import { fromSavedCurves, offsetFactor, rPanel, residualPanel, dataSetName, type WsPlotInput } from "./reflWsPlots";
-import { dataSetsOf, setColourIndex, setOfCurve } from "./reflWsSets";
+import { dataSetsOf, setColourIndex, setOfCurve, type Spin } from "../../../lib/reflDataSets";
 import type { SavedCurves } from "../reflectivity/reflFitRecord";
 import type { Weighting } from "../reflectivity/reflFitData";
 import { Q_AXIS } from "../reflectivity/reflAxisMeta";

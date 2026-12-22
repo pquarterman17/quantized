@@ -10,7 +10,7 @@ import type { PlotSeriesSpec } from "../../../lib/plotdata";
 import type { BandSpec, SeriesLook } from "../SmallUPlot";
 import { addBand, onUnion, onUnionOf, paletteIndex, type Col, type PanelSpec } from "./reflWsPlotKit";
 import { DEPTH_NAME } from "../../../lib/reflDepth";
-import { dataSetsOf, setColourIndex } from "./reflWsSets";
+import { dataSetsOf, setColourIndex } from "../../../lib/reflDataSets";
 import type { HeaderChip, WsMagBand, WsMagneticProfile, WsPlotInput } from "./reflWsPlots";
 
 export interface MagKey {

@@ -16,7 +16,7 @@ import { MAG_UNIT_LABEL, perAngstromSq, type MagUnit } from "../../../lib/reflMa
 import type { BandSpec, SeriesLook } from "../SmallUPlot";
 import { addBand, onUnion, onUnionOf, type Col, type PanelSpec } from "./reflWsPlotKit";
 import { magneticKeys } from "./reflWsMagPlots";
-import { dataSetsOf, setColourIndex, type WsDataSet } from "./reflWsSets";
+import { dataSetsOf, setColourIndex, type WsDataSet } from "../../../lib/reflDataSets";
 import type { HeaderChip, WsMagBand, WsPlotInput, WsSldProfile } from "./reflWsPlots";
 
 /** What the SLD plot is told besides the fit: which data set is the chosen one and the unit the magnetic SLD is shown in. */

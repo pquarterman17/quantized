@@ -2,10 +2,9 @@
 // (colour of its data set, mark and line of its spin: lib/reflDataSets.ts), so a report figure reads like the plots. Pure.
 
 import { resolveToHex } from "../../../lib/color";
-import { crossLook, type Spin } from "../../../lib/reflDataSets";
+import { crossLook, dataSetsOf, setColourIndex, setOfCurve, type Spin } from "../../../lib/reflDataSets";
 import { displayCurves } from "../../../lib/reflDepth";
 import { seriesColor } from "../../../lib/seriesStyleCycle";
-import { dataSetsOf, setColourIndex, setOfCurve } from "../reflworkspace/reflWsSets";
 import type { SavedChannelCurve, SavedCurves } from "./reflFitRecord";
 
 /** How a report figure draws one measured curve and its fit (`calc/report_emit_refl_figures.py` reads it as `look`). */

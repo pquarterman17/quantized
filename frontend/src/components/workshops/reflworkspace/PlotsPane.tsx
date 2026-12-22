@@ -14,7 +14,7 @@ import { linkX, RESIDUAL_MEANING } from "../reflectivity/reflFitResiduals";
 import PlotChips from "./PlotChips";
 import { residualPanel, rChips, rPanel, type WsPlotInput } from "./reflWsPlots";
 import PlotBox from "./PlotBox";
-import { dataSetsOf } from "./reflWsSets";
+import { dataSetsOf } from "../../../lib/reflDataSets";
 import "./reflWsPanes.css";
 
 /** "6", "3×10⁴": the strip spacing as a short number. */

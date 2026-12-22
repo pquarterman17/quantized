@@ -16,10 +16,9 @@
 import type { PlotSeriesSpec } from "../../../lib/plotdata";
 import type { RefLine } from "../../../lib/types";
 import type { BandSpec, EdgeLabel, SeriesLook } from "../SmallUPlot";
-import { crossLook } from "../../../lib/reflDataSets";
 import { addBand, onUnion, onUnionOf, paletteIndex, type Col, type PanelSpec } from "./reflWsPlotKit";
 import { anglePanel, magneticBands } from "./reflWsMagPlots";
-import { dataSetsOf, setColourIndex, setMarks, setOfCurve } from "./reflWsSets";
+import { crossLook, dataSetsOf, setColourIndex, setMarks, setOfCurve } from "../../../lib/reflDataSets";
 import { displayCurves } from "../../../lib/reflDepth";
 import type { SavedCurves } from "../reflectivity/reflFitRecord";
 import type { Weighting } from "../reflectivity/reflFitData";
