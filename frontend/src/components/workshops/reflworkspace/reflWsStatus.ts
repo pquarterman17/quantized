@@ -73,7 +73,7 @@ export interface WsMessage {
 }
 
 // A parameter's wire name inside a sentence: L3.roughness, S2.L1.sld, B.L1.thickness, L2.knot0.sld, mix.fraction.
-const WIRE_NAME = /\b(?:(?:S[1-8]|B)\.)?L\d+\.[A-Za-z_]+\d*(?:\.[A-Za-z_]+\d*)?|\bmix\.fraction\b/g;
+const WIRE_NAME = /\b(?:(?:S[1-8]|B)\.)?L\d+\.[A-Za-z_]+\d*(?:\.[A-Za-z_]+\d*)?|\b(?:B\.)?repeat\d+\.(?:thickness_drift|roughness_drift|top_roughness)\b|\bmix\.fraction\b/g;
 
 /** One mechanism for every server sentence that lists parameters: each wire name becomes the layer name the model table
  *  shows. The sentence the server wrote stays whole as the tooltip (`full`). */

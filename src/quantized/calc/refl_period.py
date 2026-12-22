@@ -22,32 +22,80 @@ row-by-row recursion in ``tests/test_refl_repeat.py`` (thick absorbing blocks in
 ``(first_row, last_row, count, top_sigma)``; ``top_sigma`` None keeps the first row's own
 roughness at the top of the block. :func:`expand_rows` writes the same stack out in full
 (what the spin-matrix engine and the SLD profile use).
+
+Drift. A block may carry two optional numbers (``t_drift``, ``s_drift``, both 0 by default):
+the periods then differ, the period ``p`` (0 = the first, the surface side of the block, of
+``count``) being the compact one with every thickness times ``1 + t_drift * u`` and every
+roughness plus ``s_drift * u`` (Angstrom), ``u = (p - (count - 1) / 2) / (count - 1)``
+running from -1/2 to +1/2, so the MEAN period is the compact one and ``t_drift`` is the
+last period's extra thickness as a fraction of that mean. The matrix power above needs
+identical periods, so a drifted block is written out row by row (:func:`explode_drifted`)
+and walked by the plain recursion; a block with no drift takes the fast path unchanged.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any, NamedTuple
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.reflectivity import SMEAR_SIGMAS, gaussian_smear, parratt_refl
 
-__all__ = ["RowBlock", "expand_rows", "parratt_blocks", "reflect_rows"]
+__all__ = ["RowBlock", "drift_periods", "drifts", "expand_rows", "explode_drifted",
+           "parratt_blocks", "reflect_rows"]
 
-RowBlock = tuple[int, int, int, float | None]
+
+
+#: A block as callers hold it: ``(first, last, count, top)``, or with the drift appended,
+#: ``(first, last, count, top, t_drift, s_drift)``. A block without drift stays a 4-tuple.
+RowBlock = tuple[Any, ...]
+
+
+class _Block(NamedTuple):
+    """The six-field reading of a :data:`RowBlock`."""
+
+    first: int
+    last: int
+    reps: int
+    top: float | None = None
+    t_drift: float = 0.0
+    s_drift: float = 0.0
+
+
+def _blocks(blocks: Sequence[Sequence[Any]]) -> list[_Block]:
+    return [b if isinstance(b, _Block) else _Block(*b) for b in blocks]
+
+
 _Mat = tuple[NDArray[np.complex128], NDArray[np.complex128], NDArray[np.complex128],
              NDArray[np.complex128]]
 
 
-def expand_rows(rows: ArrayLike, blocks: Sequence[RowBlock]) -> NDArray[np.float64]:
-    """The compact ``rows`` with every block written ``count`` times (top roughness applied)."""
+def drift_periods(
+    period: NDArray[np.float64], count: int, t_drift: float, s_drift: float
+) -> NDArray[np.float64]:
+    """``count`` periods of the compact ``period`` rows, written out with the drift (see the
+    module header). Thickness and roughness never go below 0: a drift that would is clipped,
+    and the models refuse one before it gets here (``calc.refl_drift``)."""
+    out = np.tile(period, (count, 1))
+    if count > 1 and (t_drift != 0.0 or s_drift != 0.0):
+        u = (np.arange(count) - 0.5 * (count - 1)) / (count - 1)
+        k = np.repeat(u, period.shape[0])
+        out[:, 0] = np.maximum(out[:, 0] * (1.0 + t_drift * k), 0.0)
+        out[:, 3] = np.maximum(out[:, 3] + s_drift * k, 0.0)
+    return out
+
+
+def expand_rows(rows: ArrayLike, blocks: Sequence[Sequence[Any]]) -> NDArray[np.float64]:
+    """The compact ``rows`` with every block written ``count`` times (top roughness and drift
+    applied)."""
     lay = np.asarray(rows, dtype=float)
     parts: list[NDArray[np.float64]] = []
     i = 0
-    for first, last, count, top in sorted(blocks):
+    for first, last, count, top, t_drift, s_drift in sorted(_blocks(blocks)):
         parts.append(lay[i:first])
-        period = np.tile(lay[first:last + 1], (count, 1))
+        period = drift_periods(lay[first:last + 1], count, t_drift, s_drift)
         if top is not None:
             period[0, 3] = top
         parts.append(period)
@@ -56,13 +104,47 @@ def expand_rows(rows: ArrayLike, blocks: Sequence[RowBlock]) -> NDArray[np.float
     return np.vstack(parts)
 
 
+def drifts(blocks: Sequence[Sequence[Any]]) -> bool:
+    """Whether any block has a drift (so its periods differ)."""
+    return any(b.t_drift != 0.0 or b.s_drift != 0.0 for b in _blocks(blocks))
+
+
+def explode_drifted(
+    rows: NDArray[np.float64], blocks: Sequence[Sequence[Any]]
+) -> tuple[NDArray[np.float64], list[RowBlock]]:
+    """Write out only the drifted blocks (their periods differ); the others stay blocks, in
+    the row indices of the new array."""
+    lay = np.asarray(rows, dtype=float)
+    parts: list[NDArray[np.float64]] = []
+    keep: list[RowBlock] = []
+    i = 0
+    n_out = 0
+    for b in sorted(_blocks(blocks)):
+        parts.append(lay[i:b.first])
+        n_out += b.first - i
+        if b.t_drift != 0.0 or b.s_drift != 0.0:
+            wide = drift_periods(lay[b.first:b.last + 1], b.reps, b.t_drift, b.s_drift)
+            if b.top is not None:
+                wide[0, 3] = b.top
+            parts.append(wide)
+            n_out += wide.shape[0]
+        else:
+            parts.append(lay[b.first:b.last + 1])
+            keep.append((n_out, n_out + b.last - b.first, b.reps, b.top))
+            n_out += b.last - b.first + 1
+        i = b.last + 1
+    parts.append(lay[i:])
+    return np.vstack(parts), keep
+
+
 def fold_single(
-    rows: NDArray[np.float64], blocks: Sequence[RowBlock]
+    rows: NDArray[np.float64], blocks: Sequence[Sequence[Any]]
 ) -> tuple[NDArray[np.float64], list[RowBlock]]:
     """Blocks of one period are just rows: drop them, applying a given top roughness to the
     first row, so a block of 1 is exactly the stack without it."""
-    keep = [b for b in blocks if b[2] > 1]
-    for first, _last, count, top in blocks:
+    blocks = _blocks(blocks)
+    keep: list[RowBlock] = [b for b in blocks if b.reps > 1]
+    for first, _last, count, top, _t, _s in blocks:
         if count == 1 and top is not None:
             rows = rows.copy()
             rows[first, 3] = top
@@ -94,7 +176,7 @@ def _power(m: _Mat, n: int) -> _Mat:
     return result
 
 
-def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], blocks: Sequence[RowBlock],
+def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], blocks: Sequence[Sequence[Any]],
            roughness: bool) -> NDArray[np.float64]:
     """|r|^2 at ``q`` for the compact stack, no resolution, no scale."""
     n = q.size
@@ -115,7 +197,7 @@ def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], blocks: Sequence[Ro
     def apply(r: NDArray[np.complex128], m: _Mat) -> NDArray[np.complex128]:
         return np.asarray((m[0] * r + m[1]) / (m[2] * r + m[3]), dtype=complex)
 
-    by_last = {last: (first, count, top) for first, last, count, top in blocks}
+    by_last = {b.last: (b.first, b.reps, b.top) for b in _blocks(blocks)}
     r = np.zeros(n, dtype=complex)
     j = m_rows - 1
     while j > 0:
@@ -148,7 +230,7 @@ def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], blocks: Sequence[Ro
 
 
 def parratt_blocks(
-    q: ArrayLike, rows: ArrayLike, blocks: Sequence[RowBlock], *, roughness: bool = True,
+    q: ArrayLike, rows: ArrayLike, blocks: Sequence[Sequence[Any]], *, roughness: bool = True,
     scale: float = 1.0, background: float = 0.0, resolution: ArrayLike | None = None,
     smear_sigmas: float = SMEAR_SIGMAS,
 ) -> NDArray[np.float64]:
@@ -170,11 +252,13 @@ def parratt_blocks(
 
 
 def reflect_rows(
-    q: ArrayLike, rows: ArrayLike, blocks: Sequence[RowBlock], **kw: object
+    q: ArrayLike, rows: ArrayLike, blocks: Sequence[Sequence[Any]], **kw: object
 ) -> NDArray[np.float64]:
     """:func:`parratt_blocks` for a stack with blocks, the plain recursion (the golden
     :func:`quantized.calc.reflectivity.parratt_refl`, unchanged) for one without."""
     lay, blocks = fold_single(np.asarray(rows, dtype=float), blocks)
+    if drifts(blocks):
+        lay, blocks = explode_drifted(lay, blocks)
     if not blocks:
         return parratt_refl(q, lay, **kw)  # type: ignore[arg-type]
     return parratt_blocks(q, lay, blocks, **kw)  # type: ignore[arg-type]

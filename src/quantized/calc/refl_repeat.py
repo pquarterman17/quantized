@@ -19,6 +19,12 @@ this module's ``roughness`` of the same layer, and ``Repeat(stack, n, interface=
 the top interface of the repeated block's topmost slab, which is ``repeat{k}.top_roughness``;
 refl1d's default (``stack[-1].interface``) is this module's default.
 
+Drift (optional, ``calc.refl_drift``): a block's periods may differ. Two more parameters per
+block, ``repeat{k}.thickness_drift`` and ``repeat{k}.roughness_drift``, make every thickness
+and every roughness change linearly from the block's first period (the top of the table's
+rows, the surface side) to its last, centred so the MEAN period is the one the layer table
+lists. Absent or 0 is exactly the identical-period block.
+
 ``count`` is an integer from 1 to :data:`MAX_COUNT`; a block of 1 is the layers written once
 (and changes nothing unless the top roughness is given). Blocks may not overlap, which
 also refuses nesting. A block of the second stack of a mixture names ``"stack": "B"`` and
@@ -35,6 +41,7 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.refl_drift import block_param, check_drift_value
 from quantized.calc.refl_model import has_expr
 from quantized.calc.refl_period import RowBlock
 
@@ -44,6 +51,9 @@ __all__ = [
     "RepeatBlock",
     "row_blocks",
     "engine_row_count",
+    "block_param",
+    "drift_name",
+    "is_block_name",
     "is_top_name",
     "check_tops",
     "parse_blocks",
@@ -77,14 +87,18 @@ def top_name(index: int, second: bool = False) -> str:
     return f"{'B.' if second else ''}repeat{index + 1}.top_roughness"
 
 
+def drift_name(index: int, kind: str, second: bool = False) -> str:
+    """The parameter holding a block's ``thickness`` or ``roughness`` drift."""
+    return f"{'B.' if second else ''}repeat{index + 1}.{kind}_drift"
+
+
 def is_top_name(name: str) -> bool:
     return _TOP.match(name) is not None
 
 
-def top_index(name: str) -> tuple[bool, int] | None:
-    """``(second stack?, 0-based block index)`` for a top-roughness name, else None."""
-    m = _TOP.match(name)
-    return (m.group(1) is not None, int(m.group(2)) - 1) if m else None
+def is_block_name(name: str) -> bool:
+    """Any per-block parameter: the top roughness or one of the two drifts."""
+    return block_param(name) is not None
 
 
 def _int(value: Any, what: str) -> int:
@@ -137,14 +151,20 @@ def engine_row_count(rows_per_layer: Sequence[int], blocks: Sequence[RepeatBlock
 
 
 def row_blocks(
-    sizes: Sequence[int], blocks: Sequence[RepeatBlock], tops: Sequence[float | None] = ()
+    sizes: Sequence[int], blocks: Sequence[RepeatBlock], tops: Sequence[float | None] = (),
+    drifts: Sequence[tuple[float, float]] = (),
 ) -> list[RowBlock]:
     """The blocks in ENGINE ROW indices (``calc.refl_period``), given the rows each listed
     layer contributes (``sizes``: 1, or a graded layer's slab count). ``tops[k]`` is the top
-    roughness of ``blocks[k]`` or None."""
+    roughness of ``blocks[k]`` or None; ``drifts[k]`` its ``(thickness, roughness)`` drift."""
     offset = np.concatenate([[0], np.cumsum(sizes)]).astype(int)
-    return [(int(offset[b.first]), int(offset[b.last + 1] - 1), b.count,
-             tops[k] if k < len(tops) else None) for k, b in enumerate(blocks)]
+    out: list[RowBlock] = []
+    for k, b in enumerate(blocks):
+        row = (int(offset[b.first]), int(offset[b.last + 1] - 1), b.count,
+               tops[k] if k < len(tops) else None)
+        d = drifts[k] if k < len(drifts) else (0.0, 0.0)
+        out.append(row if d == (0.0, 0.0) else (*row, *d))
+    return out
 
 
 def raw_blocks(specs: Sequence[dict[str, Any]] | None, n_layers: int) -> list[RowBlock]:
@@ -157,16 +177,19 @@ def raw_blocks(specs: Sequence[dict[str, Any]] | None, n_layers: int) -> list[Ro
     for t in tops:
         if t is not None and t < 0:
             raise ValueError("a block's top roughness must be non-negative")
-    return row_blocks([1] * n_layers, blocks, tops)
+    drifts = [(float(s.get("thickness_drift") or 0.0), float(s.get("roughness_drift") or 0.0))
+              for s in specs]
+    return row_blocks([1] * n_layers, blocks, tops, drifts)
 
 
 def split_tops(
     parameters: list[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Take the top-roughness parameters out of the list: ``(the rest, the top ones)``. They
-    are checked by :func:`check_tops` once the blocks are known."""
-    tops = [p for p in parameters if is_top_name(str(p["name"]))]
-    rest = [p for p in parameters if not is_top_name(str(p["name"]))]
+    """Take the per-block parameters (top roughness, the two drifts) out of the list:
+    ``(the rest, the block ones)``. They are checked by :func:`check_tops` once the blocks
+    are known."""
+    tops = [p for p in parameters if is_block_name(str(p["name"]))]
+    rest = [p for p in parameters if not is_block_name(str(p["name"]))]
     return rest, tops
 
 
@@ -190,16 +213,20 @@ def split_blocks(
 def check_tops(
     tops: Sequence[dict[str, Any]], first: Sequence[RepeatBlock], second: Sequence[RepeatBlock]
 ) -> None:
-    """Refuse a top roughness that belongs to no block, or that cannot be a roughness."""
+    """Refuse a block parameter that belongs to no block, a top roughness that cannot be a
+    roughness, and a drift value or bound that cannot be one (``calc.refl_drift``)."""
     for p in tops:
         name = str(p["name"])
-        which = top_index(name)
+        which = block_param(name)
         assert which is not None
-        is_second, k = which
+        is_second, k, kind = which
         blocks = second if is_second else first
         if k >= len(blocks):
             raise ValueError(f"{name}: there is no repeat block {k + 1}"
                              + (" in the second stack" if is_second else ""))
+        if kind != "top_roughness":
+            check_drift_value(p, kind)
+            continue
         varies = bool(p.get("vary")) and p.get("tie") in (None, "") and not has_expr(p)
         lo = p.get("min")
         if (float(p["value"]) < 0 and not has_expr(p)) or (

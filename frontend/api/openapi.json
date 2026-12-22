@@ -28399,7 +28399,7 @@
         "type": "object"
       },
       "ReflRepeat": {
-        "description": "A repeat block (``calc.refl_repeat``): film layers ``first..last`` written ``count``\ntimes. Parameters stay one per listed layer; the block's own top roughness is the optional\nparameter ``repeat{k}.top_roughness`` (``B.repeat{k}...`` for ``stack`` \"B\", the second\nstack of a mixture).",
+        "description": "A repeat block (``calc.refl_repeat``): film layers ``first..last`` written ``count``\ntimes. Parameters stay one per listed layer; the block's own top roughness is the optional\nparameter ``repeat{k}.top_roughness`` (``B.repeat{k}...`` for ``stack`` \"B\", the second\nstack of a mixture). Optional parameters ``repeat{k}.thickness_drift`` and\n``repeat{k}.roughness_drift`` let the periods change from the first to the last\n(``calc.refl_drift``).",
         "properties": {
           "count": {
             "maximum": 500.0,
@@ -31459,6 +31459,20 @@
             "minimum": 0.0,
             "title": "Last",
             "type": "integer"
+          },
+          "roughness_drift": {
+            "default": 0.0,
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "Roughness Drift",
+            "type": "number"
+          },
+          "thickness_drift": {
+            "default": 0.0,
+            "exclusiveMaximum": 2.0,
+            "exclusiveMinimum": -2.0,
+            "title": "Thickness Drift",
+            "type": "number"
           },
           "top_roughness": {
             "anyOf": [

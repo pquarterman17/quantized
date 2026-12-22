@@ -40,7 +40,7 @@ from numpy.typing import NDArray
 
 from quantized.calc.refl_mixture import MIX_FRACTION
 from quantized.calc.refl_model import LAYER_FIELDS, ReflParams, layer_field
-from quantized.calc.refl_repeat import is_top_name
+from quantized.calc.refl_repeat import is_block_name
 
 if TYPE_CHECKING:
     from quantized.calc.refl_graded import ReflStack
@@ -172,7 +172,7 @@ def swap_notes(params: ReflParams, v: NDArray[np.float64], stack: ReflStack
     names = set(params.names)
     second = [n for n in params.names if n.startswith("B.")]
     plain = [n for n in params.names if n != MIX_FRACTION and not n.startswith("B.")
-             and (layer_field(n) is not None or is_top_name(n))]
+             and (layer_field(n) is not None or is_block_name(n))]
     if len(second) != len(plain):
         return [], set()
     new: dict[int, float] = {}

@@ -9,6 +9,7 @@ import { MAX_WRITE_OUT_ROWS } from "../../../lib/reflWsRepeatOps";
 import { Button } from "../../primitives";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import HelpButton from "../../primitives/HelpButton";
+import RepeatDrift from "./RepeatDrift";
 import type { RepeatEdits } from "./repeatEdits";
 import type { WsLayer, WsRepeat } from "./reflWsTypes";
 
@@ -92,6 +93,11 @@ export default function RepeatBar({
             onValue={(v) => v !== undefined && edits.topValue(group.id, v)}
           />
         )}
+        <label className="qzk-ws-rbar-top" title="Let the periods change steadily from the first (top) to the last (nearest the substrate)">
+          <input type="checkbox" checked={group.drift?.on === true} onChange={(e) => edits.drift(group.id, e.target.checked)} />
+          Drift
+        </label>
+        <RepeatDrift group={group} edits={edits} />
         <span className="qzk-ws-rbar-btns">
           <Button size="sm" title="Move the whole group up one row" disabled={!span || span.first <= 1} onClick={() => span && edits.moveGroup(group.id, span.first - 1)}>
             Group ▲

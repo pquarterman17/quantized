@@ -56,6 +56,7 @@ from quantized.calc.refl_domain import (
     sign_notes,
     swap_notes,
 )
+from quantized.calc.refl_drift import drift_notes
 from quantized.calc.refl_errors import reflectivity_errors
 from quantized.calc.refl_fit_verdict import fit_verdict
 from quantized.calc.refl_graded import ReflStack, model_stack
@@ -256,6 +257,9 @@ def fit_reflectivity(
                     params.names[i] for i in params.free if flag[i]))
 
     warnings.extend(sign_notes(params, v))
+    warnings.extend(drift_notes(
+        [("", *stack.for_sample(sid).compact(params, v, 0)) for sid in stack.samples()]
+        + ([("B.", *stack.mixture.second_compact(params, v, 0))] if stack.mixture else [])))
     # What the data cannot say about two domains: no error bar for those parameters
     # (calc.refl_domain). The exact family of angles and share subsumes the stack swap.
     note, idx = moment_notes(params, v, stack)
