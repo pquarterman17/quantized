@@ -78,7 +78,7 @@ for (const layout of ["windows", "classic"] as const) {
   test.describe(`two magnetic domains (${layout} layout)`, () => {
     test.setTimeout(300_000);
     test.beforeEach(async ({ page }) => {
-      await page.setViewportSize({ width: Number(process.env.QZ_W ?? 1360), height: 900 });
+      await page.setViewportSize({ width: Number(process.env.QZ_W ?? 1360), height: Number(process.env.QZ_H ?? 900) });
       if (layout === "classic") await classicLayout(page);
       await gotoApp(page);
     });

@@ -34,6 +34,13 @@ export default function DomainMomentRows({ model, edit }: { model: WsModel; edit
   const polarised = model.data.some((d) => d.channel.spin !== "none");
   return (
     <div className="qzk-wsmo" role="group" aria-label="Second domain">
+      <div className="qzk-wsmo-row qzk-wsmo-head" aria-hidden="true">
+        <span />
+        <span>value</span>
+        <span />
+        <span>min</span>
+        <span>max</span>
+      </div>
       {rows(model).map((r) => {
         const noEffect = r.id !== "fraction" && !polarised;
         return (

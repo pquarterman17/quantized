@@ -82,3 +82,5 @@
 .qzk-wsmo { display: flex; flex-direction: column; gap: 2px; }
 .qzk-wsmo-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 4px; align-items: center; }
 .qzk-wsmo-lbl { min-width: 0; overflow-wrap: anywhere; }
+.qzk-wsmo-head { color: var(--text-dim); font-size: 11px; text-align: right; }
+.qzk-wsmo-head > span { padding-right: 4px; }
