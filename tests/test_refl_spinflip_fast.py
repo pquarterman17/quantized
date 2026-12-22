@@ -26,6 +26,7 @@ from _refl_recovery import _data, six_fields
 from _refl_spinflip_reference import _sharp as reference
 from quantized.app import app
 from quantized.calc import refl_spinflip
+from quantized.calc.refl_edges import branch_points
 from quantized.calc.refl_fit import evaluate_reflectivity
 from quantized.calc.reflectivity import gaussian_smear
 
@@ -70,8 +71,11 @@ def test_with_resolution_too() -> None:
     q = np.linspace(0.01, 0.15, 40)
     for lay, m, a in list(_stacks(rng))[:30]:
         got = refl_spinflip.cross_sections(q, lay, m, a, resolution=0.03)
-        ref = gaussian_smear(q, 0.03, lambda qf, lay=lay, m=m, a=a: reference(qf, lay, m, a, True))
-        np.testing.assert_allclose(got, ref, rtol=1e-12, atol=0)
+        ref = gaussian_smear(q, 0.03, lambda qf, lay=lay, m=m, a=a: reference(qf, lay, m, a, True),
+                             span=float(np.asarray(lay)[1:-1, 0].sum()),
+                             edges=branch_points(np.asarray(lay, dtype=float), m))
+        # the refinement does not look at the curve, so the same grid: engines agree to 1e-9
+        np.testing.assert_allclose(got, ref, rtol=1e-9, atol=0)
 
 
 def _six(seed: int = 3) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:

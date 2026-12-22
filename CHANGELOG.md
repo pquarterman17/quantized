@@ -6,6 +6,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Recheck results made with earlier versions
+
+- **Reflectivity fits with a resolution, simulated curves and DREAM runs.** The resolution average was too coarse at a sharp critical edge: the curve was up to 1.4 % off in R on a nickelate film and 5 % on a Nb/Au polarised sample, chi-squared per point 2 % and 31 % too high, and fitted values up to 1.1 and 9.9 standard errors away. Curves without a sharp edge (X-ray films, thick or rough stacks) change by less than 1e-5. Refit, or re-run the DREAM, where the data start below the substrate's critical edge. The average is now the converged integral, with fewer evaluations than before on most data. Still approximate: thick stacks with very sharp guided-mode dips below the critical edge, where a point can be off by about 0.5 %, or 20 % in a weak spin-flip channel (#1993).
+- **Reflectivity with an SLD other than 0 above the film** (a solid-liquid cell with the beam from the liquid, a beam through the substrate, any fronting medium that is not air or vacuum). Q is measured in the incident medium, so every wave number must use the SLD relative to it; the curves used the absolute SLD. Silicon / 300 Å film / D2O at Q = 0.008 gave R = 0.09 where it must be 1. Neutron and X-ray, unpolarised and polarised, simulated curves, fits and DREAM runs: all of them changed, so refit. Curves with air or vacuum above the film are unchanged to 1e-13. The absorption of the incident medium is ignored, as in refl1d (#1993).
+
 ### Added
 
 - **Reflectometry workspace.** One screen for reflectivity replaces the old floating window: data and layer model on the left, R(Q) with residuals and the SLD profile always in view on the right. Find it in the command palette, or from the SLD calculator, film stack and Analysis Results. Saved fits open in it unchanged (#1967, #1969, #1972, #1975).
