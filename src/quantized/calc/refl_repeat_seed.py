@@ -6,7 +6,9 @@ PERIOD. The reflectivity FFT (``calc.refl_fft_evidence``) claims a superlattice 
 positive evidence: a total-thickness peak standing above a comb of weaker peaks (>= 3 repeats).
 This module uses it that way and no further:
 
-* the evidence must say ``superlattice`` and give the total-thickness peak ``T``;
+* the evidence says ``superlattice`` and gives the total-thickness peak ``T``; or, where it
+  cannot resolve the comb, a period peak near the model's own period and a peak ``count`` times
+  it stand among the strongest peaks (the declared count is the extra knowledge);
 * there must also be a peak at ``T / count`` (within the FFT's 8 % harmonic tolerance), the
   period the declared repeat count predicts, or the count and the fringes disagree;
 * then the block's FREE thicknesses are scaled together (their ratio kept) until the stack's
@@ -50,10 +52,40 @@ def _no(info: dict[str, Any], user: dict[str, Any], t0: float, why: str,
     return user
 
 
+def _declared_pair(thick: NDArray[np.float64], amp: NDArray[np.float64], count: int,
+                   period_now: float) -> float | str:
+    """The total thickness (A) of the strongest peak that is ``count`` times another peak near
+    the model's own period, or why there is none.
+
+    The generic verdict wants a comb it cannot always resolve; the declared repeat count is
+    extra knowledge: a period peak ``P`` within a quarter of the model's period, and a peak ``T``
+    with ``T / P`` within 4 % of ``count``, both significant (``refl_fft_verdict``'s thresholds).
+    A wrong seed costs one extra fit, never the result: the user's own start stays a candidate."""
+    if thick.size == 0:
+        return "the fringe transform found no thickness peak"
+    top = float(amp.max())
+    ok = amp >= 0.25 * top
+    best: tuple[float, float] | None = None
+    for i in np.flatnonzero(ok):
+        if not 0.75 * period_now <= thick[i] <= 1.25 * period_now:
+            continue
+        for j in np.flatnonzero(ok):
+            ratio = thick[j] / thick[i]
+            if abs(ratio - count) / count > 0.04 or amp[j] < 0.3 * top or amp[i] < 0.5 * amp[j]:
+                continue
+            if best is None or amp[j] > best[1]:
+                best = (float(thick[j]), float(amp[j]))
+    if best is None:
+        return (f"no pair of fringe peaks is {count} times apart with the smaller near the "
+                f"period of {period_now:.0f} Å")
+    return best[0]
+
+
 def period_seed_fit(
     parameters: list[dict[str, Any]], channels: list[dict[str, Any]], user: dict[str, Any],
     run: Callable[[dict[str, float]], dict[str, Any]],
-    arrays: tuple[NDArray[np.float64], NDArray[np.float64]] | None, t0: float, clock: Callable[[], float], fit_kwargs: dict[str, Any],
+    arrays: tuple[NDArray[np.float64], NDArray[np.float64]] | None, t0: float,
+    clock: Callable[[], float], fit_kwargs: dict[str, Any],
 ) -> dict[str, Any]:
     """The fringe-seeded fit of a model with a repeat block; ``user`` is the fit from the
     user's own start and ``run(values)`` fits from the given parameter values."""
@@ -101,14 +133,21 @@ def period_seed_fit(
     except (ValueError, FloatingPointError) as exc:
         return refuse(f"the fringe transform refused the data: {exc}")
     sl = out.get("superlattice", {})
-    thick = np.asarray(out.get("thicknesses_nm") or [], dtype=float)
-    if sl.get("verdict") != "superlattice" or sl.get("total_index") is None:
-        why = sl.get("reason") or "no superlattice evidence"
-        return refuse(f"the fringes do not show a superlattice: {why}")
-    total_a = float(thick[int(sl["total_index"])]) * 10.0
+    thick = np.asarray(out.get("thicknesses_nm") or [], dtype=float) * 10.0  # A
+    amp = np.asarray(out.get("amplitudes") or [], dtype=float)
+    period_now = b_slope / block.count
+    if sl.get("verdict") == "superlattice" and sl.get("total_index") is not None:
+        total_a = float(thick[int(sl["total_index"])])
+        how = "the fringes show a superlattice"
+    else:
+        found = _declared_pair(thick, amp, block.count, period_now)
+        if isinstance(found, str):
+            why = sl.get("reason") or "no superlattice evidence"
+            return refuse(f"{found} ({why})")
+        total_a = found
+        how = f"the fringes have a period peak and a total-thickness peak {block.count} times it"
     want = total_a / block.count
-    near = [float(t) * 10.0 for t in thick
-            if abs(float(t) * 10.0 - want) <= _HARMONIC_TOL * want]
+    near = [float(t) for t in thick if abs(float(t) - want) <= _HARMONIC_TOL * want]
     if not near:
         return refuse(f"the fringes show a stack {total_a:.0f} Å thick but no peak at "
                       f"{want:.0f} Å, the period {block.count} repeats would have; check the "
@@ -148,8 +187,8 @@ def period_seed_fit(
         seeded_from_fringes=seeded, fits=n_fits, fft_stack_thickness=total_a,
         fringe_period=period_fringe, winner=best_name, seconds=clock() - t0,
         message=(
-            f"The fringes give a stack thickness of {total_a:.0f} Å and show peaks at its "
-            f"{block.count}th part ({want:.0f} Å). {n_fits} fits were run; the best came from "
+            f"The fringes give a stack thickness of {total_a:.0f} Å ({how}; the period would be "
+            f"{want:.0f} Å). {n_fits} fits were run; the best came from "
             f"{best_name}." if seeded else
             f"The fringes give a stack thickness of {total_a:.0f} Å; {n_fits} fits were run and "
             "none beat the fit from your starting values."))

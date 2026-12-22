@@ -27,13 +27,19 @@ from quantized.calc.refl_dream import plan_sampling, sample_reflectivity
 from quantized.calc.refl_fit import check_model, fit_reflectivity
 from quantized.calc.refl_graded import default_slices
 from quantized.calc.refl_model import layer_field
+from quantized.calc.refl_multistart import multistart_reflectivity
 from quantized.calc.refl_period import expand_rows, reflect_rows
 from quantized.calc.refl_profile_grid import profile_points
-from quantized.calc.refl_repeat import MAX_BLOCKS, MAX_COUNT, RepeatBlock, engine_row_count, raw_blocks
-from quantized.calc.refl_multistart import multistart_reflectivity
+from quantized.calc.refl_repeat import (
+    MAX_BLOCKS,
+    MAX_COUNT,
+    RepeatBlock,
+    engine_row_count,
+    raw_blocks,
+)
 from quantized.calc.refl_sets import PRIMARY, sample_name
 from quantized.calc.refl_strategy import DE_BUDGET_S, fringe_seed_fit, global_search_fit
-from quantized.calc.reflectivity import SMEAR_SAMPLES, parratt_refl
+from quantized.calc.reflectivity import SMEAR_SAMPLES
 from quantized.calc.sld import refl_sld_presets, sld_profile
 from quantized.extras_hint import install_hint
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
@@ -137,7 +143,8 @@ def sld_profile_route(req: SldProfileRequest) -> dict[str, Any]:
     n_points = req.n_points
     if req.repeats:
         blocks = call_calc(raw_blocks, [r.model_dump() for r in req.repeats], len(layers))
-        rows_out = engine_row_count([1] * len(layers), [RepeatBlock(a, b, n) for a, b, n, _ in blocks])
+        rows_out = engine_row_count(
+            [1] * len(layers), [RepeatBlock(a, b, n) for a, b, n, _ in blocks])
         if rows_out > PROFILE_MAX_ROWS:
             raise HTTPException(
                 status_code=422,

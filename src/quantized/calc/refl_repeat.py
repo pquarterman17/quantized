@@ -34,7 +34,6 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
 
 from quantized.calc.refl_model import has_expr
 from quantized.calc.refl_period import RowBlock

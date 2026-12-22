@@ -134,7 +134,8 @@ def refl1d_curves(c: dict[str, Any]) -> dict[str, list[float]]:
         p.name = name
     pq = PolarizedQProbe(xs=probes, Aguide=270, H=0)
     out = curves(pq)
-    return {k: np.asarray(v[1]).tolist() for k, v in zip(("--", "-+", "+-", "++"), out, strict=True)}
+    names = ("--", "-+", "+-", "++")
+    return {k: np.asarray(v[1]).tolist() for k, v in zip(names, out, strict=True)}
 
 
 def main() -> None:

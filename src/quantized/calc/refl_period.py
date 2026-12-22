@@ -81,15 +81,16 @@ def _mul(m2: _Mat, m1: _Mat) -> _Mat:
 
 
 def _power(m: _Mat, n: int) -> _Mat:
-    result: _Mat | None = None
+    """``m`` to the power ``n >= 1`` by repeated squaring."""
+    result = m
+    n -= 1
     base = m
     while n:
         if n & 1:
-            result = base if result is None else _mul(base, result)
+            result = _mul(base, result)
         n >>= 1
         if n:
             base = _mul(base, base)
-    assert result is not None
     return result
 
 
@@ -120,7 +121,7 @@ def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], blocks: Sequence[Ro
     while j > 0:
         if j in by_last:
             first, count, top = by_last[j]
-            inner = None  # steps of rows last..first+1 (same in every period)
+            inner: _Mat | None = None  # steps of rows last..first+1 (same in every period)
             for k in range(j, first, -1):
                 s = step(k, k - 1, sigma[k])
                 inner = s if inner is None else _mul(s, inner)
@@ -129,6 +130,7 @@ def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], blocks: Sequence[Ro
                 period = step(first, j, sig_in)
             else:
                 period = _mul(step(first, j, sig_in), inner)
+            mat: _Mat | None
             if count > 1:
                 mat = _power(period, count - 1)
                 if inner is not None:

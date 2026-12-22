@@ -51,7 +51,6 @@ def written_out(params: list[dict[str, Any]], repeats: list[dict[str, Any]]
     rep = repeats[0]
     first, last, count = rep["first"], rep["last"], rep["count"]
     by = {p["name"]: p for p in params}
-    n = max(int(p["name"].split(".")[0][1:]) for p in params if p["name"].startswith("L"))
     size = last - first + 1
     out: list[dict[str, Any]] = []
 

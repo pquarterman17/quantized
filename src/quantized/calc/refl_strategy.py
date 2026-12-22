@@ -132,7 +132,7 @@ def fringe_seed_fit(
                                 on_evaluation=on_evaluation, **kw)
 
     user = run({})
-    if fit_kwargs.get("repeats"):  # a superlattice: the period, not one thickness (calc.refl_repeat_seed)
+    if fit_kwargs.get("repeats"):  # a superlattice: the period (calc.refl_repeat_seed)
         return period_seed_fit(parameters, channels, user, run, _channel_arrays(channels), t0,
                                time.monotonic, fit_kwargs)
     n_fits = 1

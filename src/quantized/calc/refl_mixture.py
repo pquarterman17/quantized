@@ -100,7 +100,8 @@ class Mixture:
         return expand_rows(rows, blocks) if blocks else rows
 
     def reflect(self, ch: ReflChannel, params: ReflParams, v: NDArray[np.float64],
-                first: tuple[NDArray[np.float64], list[RowBlock]], m: NDArray[np.bool_]) -> NDArray[np.float64]:
+                first: tuple[NDArray[np.float64], list[RowBlock]], m: NDArray[np.bool_]
+                ) -> NDArray[np.float64]:
         """The mixed curve of one channel on its masked points."""
         res: Any = ch.dq[m] if ch.dq is not None else ch.resolution
         scale = params.get(v, ch.scale_name, 1.0)

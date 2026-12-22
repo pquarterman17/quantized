@@ -59,9 +59,9 @@ from quantized.calc.refl_model import (
     ReflParams,
     layer_field,
 )
+from quantized.calc.refl_period import reflect_rows
 from quantized.calc.refl_profile_grid import profile_points
 from quantized.calc.refl_spin_model import field_line_angles, mirror_warning, spin_matrix_curve
-from quantized.calc.refl_period import reflect_rows
 from quantized.calc.sld import plateau_range, sld_profile
 
 __all__ = ["channel_model", "check_model", "channel_residuals", "fit_reflectivity", "model_curves"]

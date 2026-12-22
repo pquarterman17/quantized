@@ -8,10 +8,10 @@ from typing import Any
 
 import numpy as np
 import pytest
-from _refl_repeat_synth import A, B, P, block_model
 from fastapi.testclient import TestClient
 from numpy.testing import assert_allclose
 
+from _refl_repeat_synth import A, B, P, block_model
 from quantized.app import app
 from quantized.calc.refl_dream import sample_reflectivity
 from quantized.calc.refl_fit import fit_reflectivity, model_curves
@@ -77,9 +77,11 @@ def test_sld_profile_shows_every_period_not_an_aliased_one() -> None:
     peaks = np.flatnonzero(inside[1:-1] & (s[1:-1] > s[:-2]) & (s[1:-1] >= s[2:]))
     assert len(peaks) == 20
     assert s[peaks].min() > 0.9 * 4e-6 - 1e-8
-    coarse = client.post("/api/reflectivity/sld-profile", json={"layers": _written(LAYERS, 1, 2, 20)})
+    coarse = client.post("/api/reflectivity/sld-profile",
+                         json={"layers": _written(LAYERS, 1, 2, 20)})
     zc, sc = np.array(coarse.json()["z"]), np.array(coarse.json()["sld"])
-    assert np.max(np.abs(np.interp(ref_z, zc, sc) - ref_s)) > 0.02 * 4e-6  # the default grid aliases
+    # the default grid aliases
+    assert np.max(np.abs(np.interp(ref_z, zc, sc) - ref_s)) > 0.02 * 4e-6
 
 
 def test_sld_profile_refuses_an_absurd_stack() -> None:
@@ -219,3 +221,32 @@ def test_fit_with_a_block_runs_end_to_end_with_ties() -> None:
     truth = model_curves(ps, q.tolist(), [None], repeats=reps)[0]
     out = fit_reflectivity(ps, [{"q": q, "r": truth, "dr": 0.05 * truth}], repeats=reps)
     assert out["chi2"] < 1e-8
+
+
+def test_dream_route_and_fit_job_carry_the_blocks() -> None:
+    pytest.importorskip("bumps")
+    body = _fit_body(count=6)
+    body["parameters"] = [{**p, "vary": p["name"] in ("L1.thickness", "L2.thickness")}
+                          for p in body["parameters"]]
+    dream = {**body, "samples": 300, "burn": 10, "pop": 5, "band_draws": 10, "seed": 1,
+             "centre": {"L1.thickness": 30.0, "L2.thickness": 15.0}}
+    for url, payload in (("/api/reflectivity/dream", dream),
+                         ("/api/reflectivity/fit/job", body)):
+        r = client.post(url, json=payload)
+        assert r.status_code == 200, r.text
+        job = r.json()["job_id"]
+        for _ in range(600):
+            snap = client.get(f"/api/jobs/{job}").json()
+            if snap["status"] in ("done", "error", "cancelled"):
+                break
+            time.sleep(0.05)
+        assert snap["status"] == "done", snap
+        out = client.get(f"/api/jobs/{job}/result").json()["result"]
+        if "sld_bands" in out:  # the sampler: the bands resolve the 45 A period
+            assert len(out["sld_bands"][0]["z"]) > 400
+        else:
+            assert out["chi2"] < 1e-9
+    bad = client.post("/api/reflectivity/fit/job", json={
+        **body, "repeats": [{"first": 1, "last": 2, "count": 3}, {"first": 2, "last": 2,
+                                                                  "count": 3}]})
+    assert bad.status_code == 422 and "overlap" in bad.text
