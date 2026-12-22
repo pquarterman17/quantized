@@ -3,12 +3,12 @@
     uv run --frozen python tools/make_refl1d_intensity_fixture.py \
         frontend/e2e/fixtures/refl1d-intensity-refl.dat
 
-A refl1d ``*-refl.dat``: the header states the beam intensity the fit used (0.75), R is the MEASURED
-curve (refl1d never divides it by the intensity) and ``theory`` is intensity * model. The sample is the
-workspace's own starter stack (Air / Nickel 200 A sigma 5 / Silicon sigma 3), so with the file's intensity
-as the scale the starting model matches the data to its noise, and with a scale of 1 it is 25 % too high.
-5 % Gaussian noise from a fixed seed; SLDs from the app's material table
-(``calc.sld.refl_sld_presets``, never a copy).
+A refl1d ``*-refl.dat``: the header states the beam intensity the fit used (0.75), R is the
+MEASURED curve (refl1d never divides it by the intensity) and ``theory`` is intensity * model.
+The sample is the workspace's own starter stack (Air / Nickel 200 A sigma 5 / Silicon sigma 3), so
+with the file's intensity as the scale the starting model matches the data to its noise, and with
+a scale of 1 it is 25 % too high. 5 % Gaussian noise from a fixed seed; SLDs from the app's
+material table (``calc.sld.refl_sld_presets``, never a copy).
 """
 
 from __future__ import annotations
