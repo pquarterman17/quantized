@@ -50,7 +50,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc._bounded_lsq import solve_bounded
-from quantized.calc.refl_domain import share_correlation_notes, sign_notes, swap_notes
+from quantized.calc.refl_domain import (
+    moment_notes,
+    share_correlation_notes,
+    sign_notes,
+    swap_notes,
+)
 from quantized.calc.refl_errors import reflectivity_errors
 from quantized.calc.refl_fit_verdict import fit_verdict
 from quantized.calc.refl_graded import ReflStack, model_stack
@@ -228,11 +233,14 @@ def fit_reflectivity(
                     params.names[i] for i in params.free if flag[i]))
 
     warnings.extend(sign_notes(params, v))
-    swap_note, swapped = swap_notes(params, v, stack)
-    if swap_note:  # the labelling of the stacks is not fixed: no error bar for what differs
-        for i in swapped:
-            undetermined[i] = True
-        warnings.extend(swap_note)
+    # What the data cannot say about two domains: no error bar for those parameters
+    # (calc.refl_domain). The exact family of angles and share subsumes the stack swap.
+    note, idx = moment_notes(params, v, stack)
+    if not note:
+        note, idx = swap_notes(params, v, stack)
+    for i in idx:
+        undetermined[i] = True
+    warnings.extend(note)
     warnings.extend(share_correlation_notes(params, corr))
 
     on_line = field_line_angles(params, v, errs, at_bound | undetermined | not_determined)

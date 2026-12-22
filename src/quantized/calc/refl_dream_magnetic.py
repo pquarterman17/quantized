@@ -16,6 +16,7 @@ draws in which the layer at that depth is magnetic; ``None`` where none of them 
 
 from __future__ import annotations
 
+import warnings
 from typing import Any
 
 import numpy as np
@@ -86,7 +87,8 @@ class MagneticBands:
             ang = [_fold(np.array([np.nan if a is None else a for a in d["angle"]], dtype=float))
                    for d in draws]
             stacked = np.vstack(_rows(ang, grid, zs, step=True))
-            with np.errstate(all="ignore"):
+            with warnings.catch_warnings():  # a column with no magnetic draw is all-NaN: None
+                warnings.simplefilter("ignore", RuntimeWarning)
                 pct = np.nanpercentile(stacked, _PERCENTILES, axis=0)
             band["angle"] = {k: [None if not np.isfinite(x) else float(x) for x in r]
                              for k, r in zip(_KEYS, pct, strict=True)}

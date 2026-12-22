@@ -15,9 +15,16 @@ so quotes error bars for numbers the data cannot fix.
    the same four intensities, and the stacks add incoherently, so each stack has its own
    sign: ``+angle`` and ``-angle`` domains of the same layers are one stack, and their
    share is not determined. Angles tied across stacks flip together.
-3. **Share against angle.** A nearly collinear second stack adds spin-flip intensity
-   ``f sin(angle)^2``; only the product is fixed when the angle is small. Reported when the
-   fitted correlation of the share with an angle is above :data:`CORRELATED`.
+3. **Two angles and a share, the same layers.** With one tilted layer per domain, every cross
+   section is exactly quadratic in ``cos(angle)`` (``a + b cos + c cos^2``, the spinor
+   rotation of one layer), so a mixture sees only the share-weighted averages of ``cos(angle)``
+   and ``cos(angle)^2``: two moments, three unknowns. The angles of the two domains and the
+   share cannot all be fitted (a one-parameter family fits equally well) while everything
+   else in the two stacks is the same; fix one angle, or give the stacks different layers.
+4. **Share against angle.** A second stack adds spin-flip intensity ``f sin(angle)^2``;
+   the non-flip channels separate the two only weakly, and not at all for a small angle.
+   Reported when the fitted correlation of the share with an angle is above
+   :data:`CORRELATED`.
 
 :func:`domain_ties` builds the common case, the same layers with only the angle differing.
 """
@@ -38,10 +45,11 @@ from quantized.calc.refl_repeat import is_top_name
 if TYPE_CHECKING:
     from quantized.calc.refl_graded import ReflStack
 
-__all__ = ["CORRELATED", "domain_ties", "share_correlation_notes", "sign_notes", "swap_notes"]
+__all__ = ["CORRELATED", "domain_ties", "moment_notes", "share_correlation_notes",
+           "sign_notes", "swap_notes"]
 
 #: |correlation| of the share with an angle above which the two are reported as one number.
-CORRELATED = 0.95
+CORRELATED = 0.99
 _ANGLE = re.compile(r"^((?:S[0-9]+\.|B\.)?)L(?:0|[1-9][0-9]*)\.mangle$", re.ASCII)
 _TOL = 1e-9
 
@@ -219,6 +227,41 @@ def swap_notes(params: ReflParams, v: NDArray[np.float64], stack: ReflStack
              "to one side of 50 %, or fix a parameter of one stack, to choose"], changed)
 
 
+def moment_notes(params: ReflParams, v: NDArray[np.float64], stack: ReflStack
+                 ) -> tuple[list[str], set[int]]:
+    """``(warnings, indices)`` for the exact degeneracy of two free angles and a free share
+    over otherwise equal stacks (item 3 of the module docs): the three parameters, which the
+    data cannot tell apart."""
+    mix = stack.mixture
+    if mix is None or MIX_FRACTION not in params.index or stack.sets is not None:
+        return [], set()
+    rf = params.root[params.index[MIX_FRACTION]]
+    if rf not in params.free or mix.n_layers != stack.n_layers:
+        return [], set()
+    second = [n for n in params.names if n.startswith("B.")]
+    pairs = [(n[2:], n) for n in second if n[2:] in params.index]
+    if len(pairs) != len(second):
+        return [], set()
+    tilt = []
+    for a, b in pairs:
+        ia, ib = params.index[a], params.index[b]
+        if _ANGLE.match(a) and params.root[ia] in params.free and params.root[ib] in params.free \
+                and params.root[ia] != params.root[ib]:
+            tilt.append((ia, ib))
+        elif abs(float(v[ia]) - float(v[ib])) > _TOL * max(1.0, abs(float(v[ia]))):
+            return [], set()  # the stacks differ here: the angles are told apart by the layers
+    if len(tilt) != 1:
+        return [], set()
+    ia, ib = tilt[0]
+    idx = {rf, params.root[ia], params.root[ib]}
+    return ([f"the angles of the two domains ({params.names[ia]}, {params.names[ib]}) and "
+             f"the share cannot all be fitted: with the same layers in both stacks the "
+             "intensities depend on the angles only through the share-weighted averages of "
+             "cos(angle) and cos(angle)^2, so a whole family of values fits equally well "
+             "(no error reported for any of the three). Fix one angle, for example a domain "
+             "along the field, or give the two stacks different layers"], idx)
+
+
 def share_correlation_notes(params: ReflParams,
                             corr: Sequence[Sequence[float | None]]) -> list[str]:
     """A warning for each free angle the share is strongly correlated with."""
@@ -233,6 +276,6 @@ def share_correlation_notes(params: ReflParams,
         c = corr[k][j] if k < len(corr) and j < len(corr[k]) else None
         if i != fi and _ANGLE.match(params.names[i]) and c is not None and abs(c) >= CORRELATED:
             out.append(f"the share and {params.names[i]} move together (correlation {c:+.2f}): "
-                       "a nearly collinear stack adds spin-flip intensity share x sin(angle)^2, "
-                       "so the data fix only a combination of the two")
+                       "a stack adds spin-flip intensity share x sin(angle)^2, so the data "
+                       "fix mostly a combination of the two")
     return out
