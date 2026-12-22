@@ -70,6 +70,7 @@ from quantized.calc.figure_panel_layers import draw_panel_layers
 from quantized.calc.figure_render import in_render_scope, new_figure, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
 from quantized.calc.figure_series_rug import draw_series_rug
+from quantized.calc.figure_skip_rows import drop_skipped_in_panel
 from quantized.calc.figure_symbols import apply_symbol_details
 from quantized.calc.figure_table_beside import mark_break_row
 from quantized.calc.figure_text_fonts import reserve_title_room, style_legend, style_title
@@ -236,7 +237,8 @@ def render_breaks_impl(
             if mk and mk.base is not None:
                 kw["linestyle"] = "none"  # a colour-by series draws points only, as the canvas does
             colored = bool(mk and mk.base is not None)
-            drawn = ax.plot(x[shown], yv, label="_nolegend_" if colored else label, **kw)
+            xs, ys = drop_skipped_in_panel(x, shown, yv, spec)  # SIMS: own points
+            drawn = ax.plot(xs, ys, label="_nolegend_" if colored else label, **kw)
             if colored and mk and i == 0:
                 legend_proxy(ax, mk, label, x, series[si][1], spec)  # the glyph, in the text colour
             if mk and spec:
@@ -249,7 +251,7 @@ def render_breaks_impl(
             for line in drawn:
                 apply_symbol_details(line, spec)  # gap audit 4 G10, as on the flat plot
                 # plan item 20: the ticks of this panel's own points
-                draw_series_rug(ax, x[shown], yv, spec, line.get_color())
+                draw_series_rug(ax, xs, ys, spec, line.get_color())
                 tag_overlay(line, spec)  # never drives the shared autoscale
             artists.extend(drawn)
         tag_series_slots(artists)  # the legend's waterfall row order

@@ -38,6 +38,14 @@ repeats the first stack's layers with only another angle needs one free paramete
 share: tie every ``B.`` field but ``mangle`` to its first-stack twin
 (``calc.refl_domain.domain_ties``).
 
+A second domain written as ONE factor and ONE angle: ``mix.moment_scale`` f (-1 to 1) and
+``mix.moment_angle`` a (-90 to 90 degrees from the field) read every ``B.L{i}.msld`` that exists
+as ``f * msld`` and every such layer's angle as ``a`` (``calc.refl_domain.moment_domain`` builds
+it with the layers tied to the first stack). Without them nothing is read differently, bit for
+bit. A value or bound outside its range is refused. ``(f, a)`` and ``(-f, a + 180)`` are one
+state, hence the half-turn range of the angle and a reversed domain being a negative factor.
+What the data cannot say about it is in ``calc.refl_domain_moment``.
+
 What the data cannot say (reported by ``calc.refl_domain``):
 
 * swapping the stacks and using ``1 - share`` gives the same curves, whenever the model is

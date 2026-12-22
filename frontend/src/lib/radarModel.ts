@@ -6,7 +6,7 @@ import { defaultPieLabels, pieLabelAt } from "./pieLabels";
 import { isCategoricalChannel } from "./categorical";
 import { polarChannels } from "./polar";
 import { radarNote, radarOutside, radarPlace, radarRefusal, resolveRadar, readRadarOptions, type RadarGeometry } from "./radarOptions";
-import { rangedAnalysisView } from "./rangedView";
+import { measuredRangedView } from "./measuredCut";
 import type { RowRange } from "./rowRange";
 import type { ColumnProps } from "./columnProps";
 import type { DataStruct, Dataset } from "./types";
@@ -47,7 +47,7 @@ export function radarModel(
 ): RadarModel {
   const none = (refusal: string | null): RadarModel => ({ refusal, data: null, channels: [], names: [], g: EMPTY_G, curves: [], note: null });
   if (!dataset) return none(null);
-  const view = rangedAnalysisView(dataset, rowRange);
+  const view = measuredRangedView(dataset, rowRange); // a SIMS element's filled cells are blank, not values
   if (view.refusal) return none(`Plot row range: ${view.refusal}.`);
   const data = view.data ?? dataset.data;
   const channels = radarChannels(data, yKeys);

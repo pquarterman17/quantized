@@ -3,6 +3,8 @@
 
 import { sliceDataStruct } from "./datasetsplit";
 import { curvePointRows, measuredRows } from "./measuredRows";
+import { rangedAnalysisView, type RangedView } from "./rangedView";
+import type { RowRange } from "./rowRange";
 import { analysisRowIds, analysisView } from "./rowstate";
 import type { DataStruct, Dataset } from "./types";
 
@@ -87,4 +89,18 @@ export function filledPositions(full: DataStruct, rowIds: readonly number[] | nu
   const n = rowIds ? rowIds.length : mask.length;
   for (let i = 0; i < n; i++) if (!mask[rowIds ? rowIds[i] : i]) out.add(i);
   return out;
+}
+
+/** The labels of the SIMS elements of `data` that have their own depths (the cells `blankFilledCells` leaves blank); empty for an ordinary sheet. */
+export function filledElementNames(data: DataStruct | null | undefined): string[] {
+  const masks = measuredRows(data);
+  if (!masks || !data) return [];
+  return [...masks.keys()].filter((c) => data.values.some((row, r) => !masks.get(c)![r] && Number.isFinite(row[c]))).map((c) => data.labels[c] || `Column ${c + 1}`);
+}
+
+/** `rangedAnalysisView` (the analysis view inside a row window) with the cells a SIMS element never measured left blank, for a tool
+ *  that reads the rows itself (Tabulate, the radar and Smith charts). */
+export function measuredRangedView(dataset: Dataset | null | undefined, range: RowRange | null | undefined): RangedView {
+  const view = rangedAnalysisView(dataset, range);
+  return dataset && view.data ? { ...view, data: blankFilledCells(dataset.data, view.data, view.rowIds) } : view;
 }

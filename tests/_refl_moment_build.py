@@ -76,3 +76,17 @@ def hand_model(first: list[dict[str, Any]], share: float, f: float, a: float
             second.append({"name": "B." + name, "value": val[name]})
     second.append({"name": "mix.fraction", "value": share})
     return first + second
+
+
+def film(layers: int, *, equal_angles: bool = False) -> list[dict[str, Any]]:
+    """A fixed film of ``layers`` magnetic layers (thickness, SLD, msld, angle each)."""
+    out: list[dict[str, Any]] = [{"name": "L0.sld", "value": 0.0}]
+    for i in range(1, layers + 1):
+        out += [{"name": f"L{i}.thickness", "value": 150.0 + 60 * i},
+                {"name": f"L{i}.sld", "value": (3.5 + 0.6 * i) * 1e-6},
+                {"name": f"L{i}.roughness", "value": 4.0},
+                {"name": f"L{i}.msld", "value": (1.5 - 0.7 * (i - 1)) * 1e-6},
+                {"name": f"L{i}.mangle", "value": 25.0 + (0 if equal_angles else 30.0 * (i - 1))}]
+    out += [{"name": f"L{layers + 1}.sld", "value": 2.07e-6},
+            {"name": f"L{layers + 1}.roughness", "value": 3.0}]
+    return out

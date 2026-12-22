@@ -55,6 +55,11 @@ def _angle_equal(a: float, b: float) -> bool:
     return min(d, 360.0 - d) < _TOL or min(e, 360.0 - e) < _TOL
 
 
+def _same_mod(a: float, b: float) -> bool:
+    d = (a - b) % 360.0
+    return min(d, 360.0 - d) < _TOL
+
+
 def _free(params: ReflParams, name: str) -> int | None:
     """The root index of ``name`` when it is a free parameter of its own, else None."""
     i = params.index.get(name)
@@ -92,34 +97,47 @@ def moment_degeneracies(params: ReflParams, v: NDArray[np.float64], stack: ReflS
             idx.add(rf)
         return out, idx
     layers = _magnetic_layers(params, v)
-    if len(layers) != 1 or abs(abs(f) - 1.0) > _TOL:
+    if not layers or abs(abs(f) - 1.0) > _TOL:
         return out, idx
-    first_angle = f"L{layers[0]}.mangle"
-    t = float(v[params.index[first_angle]]) if first_angle in params.index else 0.0
-    rt = _free(params, first_angle)
+    target = a if f > 0 else a + 180.0
+    angles = [(f"L{i}.mangle", float(v[params.index[f"L{i}.mangle"]])
+               if f"L{i}.mangle" in params.index else 0.0) for i in layers]
     rs = _free(params, MIX_FRACTION)
-    roots = [r for r in (rt, rs, ra) if r is not None]
-    if len(set(roots)) != len(roots):
-        return out, idx
+    rt = [_free(params, n) for n, _ in angles]
     names = params.names
-    same = _angle_equal(t, a if f > 0 else a + 180.0)
-    if same:
+    same_all = (all(_same_mod(t, target) for _, t in angles)
+                or all(_same_mod(-t, target) for _, t in angles))
+    if same_all:
+        # The second domain is the first (or its mirror image): the share has no effect, and
+        # the angles of the first stack and the second domain's one angle share one direction.
         if rs is not None:
             idx.add(rs)
-        if rt is not None and ra is not None:
-            idx |= {rt, ra}
+        group = [*rt, ra]
+        if (target % 180.0 != 0.0 and ra is not None and all(r is not None for r in rt)
+                and len(set(group)) == len(group)):
+            idx |= {r for r in group if r is not None}
         if idx:
             out.append("the two domains have the same moment and angle, so the share has no "
-                       "effect and the two angles cannot be told apart (no error reported for "
+                       "effect and the angles cannot be told apart (no error reported for "
                        "them)")
-    elif rt is not None and rs is not None and ra is not None:
-        idx |= {rt, rs, ra}
-        out.append(f"the angles of the two domains ({names[rt]}, {names[ra]}) and the share "
-                   "cannot all be fitted: with the same size of moment in both domains the "
-                   "intensities depend on the angles only through two share-weighted averages "
-                   "of cos(angle), so a whole family of values fits equally well (no error "
-                   "reported for any of the three). Fix one angle, or let the factor differ "
-                   "from 1")
+        return out, idx
+    # The family needs the first stack to be one rigid rotation: every magnetic layer at the same
+    # angle, each of those angles a free parameter (tied ones are one), neither on the field line.
+    t = angles[0][1]
+    if not all(_same_mod(x, t) for _, x in angles) or t % 180.0 == 0.0 or a % 180.0 == 0.0:
+        return out, idx
+    if rs is None or ra is None or any(r is None for r in rt):
+        return out, idx
+    roots = sorted({r for r in rt if r is not None})
+    if ra in roots or rs in roots or ra == rs:
+        return out, idx
+    idx |= {*roots, ra, rs}
+    listed = ", ".join(names[r] for r in roots)
+    out.append(f"the angles of the two domains ({listed}, {names[ra]}) and the share cannot all "
+               "be fitted: with the same size of moment in both domains the intensities depend "
+               "on the angles only through two share-weighted averages of cos(angle), so a "
+               "whole family of values fits equally well (no error reported for them). Fix one "
+               "angle, or let the factor differ from 1")
     return out, idx
 
 

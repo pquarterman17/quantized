@@ -141,3 +141,31 @@ def test_layer_table_numbers_its_rows(tmp_path: Path) -> None:
     assert ds.metadata["x_column_unit"] == ""
     assert ds.metadata["default_value_channels"] == [2, 3]
     assert ds.metadata["default_trace"] == "Scatter"
+
+
+_REFL_HEAD = (
+    "# intensity: 0.8627\n# background: 0.0\n"
+    "#  Q (1/A)  dQ (1/A)  R  dR  theory  fresnel\n"
+)
+_REFL_ROWS = "0.01 0.001 0.9 0.01 0.85 0.86\n0.02 0.001 0.8 0.01 0.8 0.86\n"
+
+
+def test_refl1d_refl_dat_records_the_intensity_and_background_the_fit_used(tmp_path: Path) -> None:
+    """The header's beam intensity is what the workspace starts its scale from, so a `-refl.dat`
+    must carry it in the metadata the same way the NCNR `.datA` reader does."""
+    from quantized.io.ncnr_polarized import import_ncnr_dat
+
+    flat = tmp_path / "s-refl.dat"
+    flat.write_text(_REFL_HEAD + _REFL_ROWS, encoding="utf-8")
+    cross = tmp_path / "s-refl.datA"
+    cross.write_text(_REFL_HEAD + _REFL_ROWS, encoding="utf-8")
+    for ds in (import_refl1d_dat(flat), import_ncnr_dat(cross)):
+        assert ds.metadata["intensity"] == pytest.approx(0.8627)
+        assert ds.metadata["background"] == 0.0
+        assert tuple(ds.labels[:3]) == ("dQ", "R", "dR")
+
+
+def test_refl1d_refl_dat_without_an_intensity_line_has_none(tmp_path: Path) -> None:
+    path = tmp_path / "s-refl.dat"
+    path.write_text(_REFL_HEAD.split("\n", 2)[2] + _REFL_ROWS, encoding="utf-8")
+    assert "intensity" not in import_refl1d_dat(path).metadata

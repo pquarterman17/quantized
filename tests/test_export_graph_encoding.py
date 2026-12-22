@@ -269,3 +269,19 @@ def test_a_grey_slot_sent_on_the_wire_is_ignored() -> None:
     body["series_styles"] = [{**s, GREY_SLOT_KEY: 0} for s in body["series_styles"]]
     drawn = _drawn_series(_svg(body))
     assert [c for c, _g, _n in drawn] == greyscale_ramp(len(drawn))
+
+
+def test_a_sims_elements_filled_rows_are_not_points_of_a_split_series() -> None:
+    """``sims_own_depths``: an element's other rows join no group or encoded series."""
+    time = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
+    pairs = [[10.0, 0.0], [11.0, 1.0], [12.0, 0.0], [13.0, 1.0], [14.0, 0.0], [15.0, 1.0]]
+    values = np.asarray(pairs)
+    own = {"sims_own_depths": {"N": [0.0, 2.0, 3.0, 4.0]}}  # rows 1 and 5 are only filled
+    t = np.asarray(time)
+    ds = DataStruct.create(t, values, labels=["N", "g"], units=["", ""], metadata=own)
+    rows = lambda plot: [np.flatnonzero(np.isfinite(s.values)).tolist() for s in plot.series]  # noqa: E731
+    assert rows(build_grouped_series(ds, None, [0], 1)) == [[0, 2, 4], [3]]
+    assert rows(build_encoded_series(ds, None, [0], color_col=1).plot) == [[0, 2, 4], [3]]
+    plain = DataStruct.create(t, values, labels=["N", "g"], units=["", ""], metadata={})
+    both = build_grouped_series(plain, None, [0], 1)
+    assert rows(both) == [[0, 2, 4], [1, 3, 5]]

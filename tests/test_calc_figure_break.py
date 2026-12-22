@@ -238,3 +238,26 @@ class TestBreakYRange:
         assert set(_panel_limits({"x_breaks": [[12, 95]], "y_lim": [0, 3]})) == {(0.0, 3.0)}
         lo, hi = _panel_limits({"x_breaks": [[12, 95]], "y_lim": [None, 3.5]})[0]
         assert hi == 3.5 and lo < 1
+
+
+def test_skip_rows_join_each_panels_measured_points_across_the_filled_rows() -> None:
+    """A SIMS element's filled rows (``skip_rows``, request positions) are drawn in no panel."""
+    import quantized.calc.figure_break as fb
+
+    captured: dict[str, object] = {}
+    real = fb.savefig_bytes
+
+    def grab(fig, *a, **k):  # type: ignore[no-untyped-def]
+        captured["fig"] = fig
+        return real(fig, *a, **k)
+
+    x = np.array([0.0, 1.0, 2.0, 3.0, 20.0, 21.0, 22.0, 23.0])
+    y = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])
+    with patch.object(fb, "savefig_bytes", grab):
+        render_figure(
+            x, [("s", y)], fmt="svg", overrides={"x_breaks": [[5.0, 15.0]]},
+            series_styles=[{"skip_rows": [1, 5, 6]}],
+        )
+    lines = [ax.get_lines()[0] for ax in captured["fig"].axes]  # type: ignore[attr-defined]
+    assert [ln.get_xdata().tolist() for ln in lines] == [[0.0, 2.0, 3.0], [20.0, 23.0]]
+    assert [ln.get_ydata().tolist() for ln in lines] == [[1.0, 3.0, 4.0], [5.0, 8.0]]

@@ -1,33 +1,33 @@
 """The workspace builds a magnetic-domain second stack on the front end (lib/reflWsDomain.ts); this
-pins it to ``domain_ties``: the fixture's ``first`` rows are what the workspace sends for a first
-stack (written by reflWsDomain.test.ts), ``expected`` is what ``domain_ties`` makes of them, and the
-workspace test compares its own second-stack rows with ``expected``. Either side changing alone
-fails one of the two tests."""
+pins it to ``moment_domain``: the fixture's ``first`` rows are what the workspace sends for a first
+stack (written by reflWsDomain.test.ts), ``expected`` is what ``moment_domain`` makes of them,
+and the workspace test compares its own second-stack rows with ``expected``. Either side
+changing alone fails one of the two tests."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from quantized.calc.refl_domain import domain_ties
+from quantized.calc.refl_domain import moment_domain
 
 FIXTURE = Path(__file__).parent / "fixtures" / "refl_domain_ties.json"
 
 
 def _build(first: list[dict]) -> list[dict]:
-    return domain_ties(first, angle=90.0)
+    return moment_domain(first)
 
 
-def test_expected_rows_are_what_domain_ties_builds() -> None:
+def test_expected_rows_are_what_moment_domain_builds() -> None:
     fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert fx["expected"] == _build(fx["first"])
 
 
-def test_only_the_angle_and_the_share_are_free() -> None:
+def test_only_the_share_the_factor_and_the_angle_are_free() -> None:
     fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
     own = [r["name"] for r in fx["expected"] if not r.get("tie")]
-    assert sorted(own) == sorted(
-        [r["name"] for r in fx["expected"] if r["name"].endswith(".mangle")] + ["mix.fraction"])
+    assert sorted(own) == ["mix.fraction", "mix.moment_angle", "mix.moment_scale"]
+    assert not any(r["name"].endswith(".mangle") for r in fx["expected"])
 
 
 def test_the_warnings_the_workspace_shortens_are_still_what_calc_says() -> None:
@@ -37,8 +37,12 @@ def test_the_warnings_the_workspace_shortens_are_still_what_calc_says() -> None:
     path = Path(__file__).parents[1] / "src" / "quantized" / "calc" / "refl_domain.py"
     src = path.read_text(encoding="utf-8")
     flat = " ".join(src.replace('f"', '"').replace('"', " ").split())
+    moment = (path.parent / "refl_domain_moment.py").read_text(encoding="utf-8")
+    flat += " " + " ".join(moment.replace('f"', '"').replace('"', " ").split())
     starts = ["the two stacks can trade places", "the data cannot tell the sign of the angles",
-              "the angles of the two domains", "the share and"]
+              "the angles of the two domains", "the share and",
+              "the second domain has no moment", "the two domains have the same moment and angle",
+              "the data cannot tell the sign of the moment of the second domain at 90 degrees"]
     for start in starts:
         assert start in flat, start
     fx = json.loads(FIXTURE.read_text(encoding="utf-8"))

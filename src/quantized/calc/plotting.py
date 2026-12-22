@@ -19,6 +19,7 @@ from quantized.calc.figure_greyscale import GREY_SLOT_KEY
 from quantized.calc.figure_labels import series_display_name
 from quantized.calc.figure_vectors_rules import resolve_vectors
 from quantized.datastruct import DataStruct, is_categorical, level_of
+from quantized.sims_depths import measured_masks
 from quantized.unit_display import with_unit
 
 __all__ = [
@@ -303,6 +304,7 @@ def build_grouped_series(
     g_label = ds.labels[gi]
     group_is_categorical = is_categorical(ds, gi)
 
+    own = measured_masks(ds.metadata, list(ds.labels), np.asarray(ds.time, dtype=float))
     series: list[PlotSeries] = []
     for k, yk in enumerate(y_keys):
         yi = _resolve(ds, yk)
@@ -312,6 +314,8 @@ def build_grouped_series(
         y_vals = ds.values[:, yi]
         for lvl in levels:
             mask = (group_vals == lvl) & np.isfinite(y_vals)
+            if yi in own:  # a SIMS element: only its own measured rows are points (sims_depths)
+                mask &= own[yi]
             masked = np.where(mask, y_vals, np.nan)
             level_text = level_of(ds, gi, float(lvl)) if group_is_categorical else None
             if level_text is None:

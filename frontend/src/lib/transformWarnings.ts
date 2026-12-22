@@ -45,7 +45,9 @@ export type TransformWarningCode =
   // Clean data (lib/transformClean.ts): `clean` is informational.
   | "clean"
   | "dedupe-conflict"
-  | "gaps-unfilled";
+  | "gaps-unfilled"
+  // A SIMS element's filled rows (lib/measuredCut), left blank by a transform: informational.
+  | "filled-blank";
 
 export interface TransformWarning {
   code: TransformWarningCode;

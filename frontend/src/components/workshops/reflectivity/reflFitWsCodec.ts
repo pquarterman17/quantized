@@ -3,10 +3,11 @@
 // from. Read-side validation only (the write side is the shared `encodeStored`).
 // A record that fails here is skipped like any malformed record.
 
-import type { SampleId, WsConstraint, WsLayer, WsModel, WsParam, WsRepeat } from "../../../lib/reflWsModel";
+import type { SampleId, WsConstraint, WsLayer, WsModel, WsMoment, WsParam, WsRepeat } from "../../../lib/reflWsModel";
 import { spanOf } from "../../../lib/reflWsRepeat";
 import type { SplineMethod } from "../../../lib/api/reflectivity";
 import { Bad, index, isObj, list, need, needNullable, num, numOrNull, oneOf, str } from "./reflFitCodec";
+import { keepDomainTies, openDomain } from "./reflFitDomainOpen";
 import { SPLINE_METHODS } from "./reflGraded";
 
 const SAMPLE_IDS: readonly SampleId[] = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"];
@@ -16,6 +17,12 @@ const nums = (v: unknown): number[] => list(v, (x) => need(num(x), "number"));
 function param(v: unknown): WsParam {
   if (!isObj(v)) throw new Bad("param");
   return { value: need(num(v.value), "value"), vary: v.vary === true, min: numOrNull(v.min) ?? null, max: numOrNull(v.max) ?? null };
+}
+
+/** A stored factor and angle (a domain written since they exist); absent or malformed: null. */
+function moment(v: unknown): WsMoment | null {
+  if (!isObj(v)) return null;
+  return { scale: param(v.scale), angle: param(v.angle) };
 }
 
 function layer(v: unknown): WsLayer {
@@ -130,7 +137,15 @@ export function decodeWsModel(v: unknown): WsModel {
     if (!isObj(v.mixture)) throw new Bad("mixture");
     const second = list(v.mixture.layers, layer);
     const repeats = repeatGroups(v.mixture.repeats, second);
-    out.mixture = { layers: second, fraction: param(v.mixture.fraction), ...(repeats ? { repeats } : {}), ...(v.mixture.domain === true ? { domain: true as const } : {}) };
+    const base = { layers: second, fraction: param(v.mixture.fraction), ...(repeats ? { repeats } : {}) };
+    if (v.mixture.domain === true) {
+      const opened = openDomain(base, moment(v.mixture.moment));
+      out.mixture = opened.mixture;
+      if (opened.ordinary) out.constraints = keepDomainTies(out.constraints);
+    } else {
+      out.mixture = { ...base, ...(typeof v.mixture.note === "string" ? { note: v.mixture.note } : {}) };
+    }
+    if (typeof v.mixture.note === "string" && out.mixture.note === undefined) out.mixture = { ...out.mixture, note: v.mixture.note };
   }
   const repeats = repeatGroups(v.repeats, layers);
   if (repeats) out.repeats = repeats;

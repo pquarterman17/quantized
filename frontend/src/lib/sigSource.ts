@@ -6,7 +6,8 @@
 import type { AnalysisResult } from "./analysisResult";
 import { isCategoricalChannel } from "./categorical";
 import { groupReader } from "./sigGroupColumns";
-import { analysisData, analysisRowIds } from "./rowstate";
+import { measuredAnalysisData } from "./measuredCut";
+import { analysisRowIds } from "./rowstate";
 import { sigLabel, sigNote, type SigMarks } from "./sigMarks";
 import type { PairP, StatComparisonsResult } from "./statComparisons";
 import type { GroupSpec } from "./statschooser";
@@ -59,7 +60,7 @@ export function pairsFromResult(r: AnalysisResult): Out<{ pairs: NamedPair[]; me
  *  the sheet numbers them). */
 export function pairsFromSheet(ds: Dataset, a: number, b: number, pc: number): Out<NamedPair[]> {
   if (ds.pending) return { error: `"${ds.name}" is not fully loaded yet; open the sheet, then pick it again` };
-  const d = analysisData(ds) ?? ds.data;
+  const d = measuredAnalysisData(ds) ?? ds.data; // a filled cell is blank: its row is refused, never read as a p-value
   const ids = analysisRowIds(ds);
   if (a === b || a === pc || b === pc || a === -1 || b === -1 || pc < 0 || pc >= d.labels.length) {
     return { error: "Pick three different columns: group A, group B and p-value" };

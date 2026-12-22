@@ -61,7 +61,7 @@ export function attachStacks<T extends object>(built: T[], channels: CompiledCha
 const FIELDS = "thickness|sld|isld|roughness|msld|mangle";
 const WIRE = new RegExp(`^(?:(S[1-8])\\.)?L\\d+\\.(?:${FIELDS}|knot\\d+\\.(?:sld|isld))$`);
 const FRIENDLY = new RegExp(`^([A-Za-z_][A-Za-z0-9_]*)\\.((?:${FIELDS})|knot\\d+\\.(?:sld|isld))$`);
-const GLOBAL_NAMES = new Set(["scale", "background", "mix.fraction"]);
+const GLOBAL_NAMES = new Set(["scale", "background", "mix.fraction", "mix.moment_scale", "mix.moment_angle"]);
 
 /** A name as written in a constraint -> its wire name, or an error sentence.
  *  A name this cannot place (it may simply be unknown) comes back unchanged. */
@@ -131,11 +131,18 @@ function baseRows(model: WsModel, withMsld: boolean, withAngle: boolean): WirePa
   for (const t of repeats.drifts.filter((x) => !x.name.startsWith("B."))) rows.push(driftRow(t.name, t.kind, t.param, t.room));
   if (model.mixture) {
     const second = model.mixture.layers;
+    const moment = model.mixture.domain ? model.mixture.moment : undefined;
+    // A domain has one angle for all its layers (`mix.moment_angle`): no angle row of its own per layer.
     second.forEach((l, i) => {
-      for (const f of layerFields(i, second.length, withMsld, false, withAngle)) rows.push(row(`B.${paramName(i, f)}`, f, l[f]));
+      for (const f of layerFields(i, second.length, withMsld, false, withAngle && !moment)) rows.push(row(`B.${paramName(i, f)}`, f, l[f]));
     });
     const fr = model.mixture.fraction;
     rows.push({ name: "mix.fraction", value: fr.value, vary: fr.vary, min: fr.min ?? 0, max: fr.max ?? 1, tie: null });
+    // Without a polarised channel there is no magnetic SLD to scale or turn: nothing is sent.
+    if (moment && withMsld) {
+      rows.push({ name: "mix.moment_scale", value: moment.scale.value, vary: moment.scale.vary, min: moment.scale.min ?? -1, max: moment.scale.max ?? 1, tie: null });
+      rows.push({ name: "mix.moment_angle", value: moment.angle.value, vary: moment.angle.vary, min: moment.angle.min ?? 0, max: moment.angle.max ?? 90, tie: null });
+    }
     for (const t of repeats.tops.filter((x) => x.name.startsWith("B."))) rows.push(row(t.name, "roughness", t.param));
     for (const t of repeats.drifts.filter((x) => x.name.startsWith("B."))) rows.push(driftRow(t.name, t.kind, t.param, t.room));
   }

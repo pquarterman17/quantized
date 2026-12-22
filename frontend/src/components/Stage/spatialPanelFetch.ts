@@ -17,6 +17,7 @@ import {
   errorBindingsApplyToPlotted,
 } from "../../lib/plotDecimate";
 import { channelModelingType } from "../../lib/modeling";
+import { bridgeUnmeasured } from "../../lib/measuredRows";
 import { categoricalXPayload, fetchPlot, maskExcludedPayload, type PlotPayload } from "../../lib/plotdata";
 import { blocksDecimation, loadMarks, marks } from "../../lib/marksLoader";
 import { droppedRows, hiddenOnPlot } from "../../lib/rowstate";
@@ -79,7 +80,8 @@ export async function fetchSpatialPanel(
     })
       ? defaultDecimateWidthHint()
       : null;
-  const fetched = await fetchPlot(ds.data, p.yLog, p.xLog, plottedChannels, y2, p.xKey, panelDecimateWidth, null, null, undefined, ds.columnProps);
+  const fetchedRaw = await fetchPlot(ds.data, p.yLog, p.xLog, plottedChannels, y2, p.xKey, panelDecimateWidth, null, null, undefined, ds.columnProps);
+  const fetched = bridgeUnmeasured(fetchedRaw, plottedChannels, ds.data); // a SIMS element: its own measured points, the filled rows joined across
   // a text X (an Origin text column, a picked Category) names its levels on the panel as the single plot and the export do
   const leveled = categoricalXPayload(fetched, ds.data, p.xKey, p.xKey != null ? channelModelingType(ds, p.xKey) : "continuous");
   const masked = maskExcludedPayload(leveled, dropped, excludedDisplay, hiddenOnPlot(ds));
