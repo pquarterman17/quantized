@@ -17,6 +17,7 @@ import type { RefLine } from "../../../lib/types";
 import type { BandSpec, SeriesLook } from "../SmallUPlot";
 import { addBand, onUnion, onUnionOf, paletteIndex, type Col, type PanelSpec } from "./reflWsPlotKit";
 import { anglePanel, magneticBands, magneticKeys, magneticSeries } from "./reflWsMagPlots";
+import { displayCurves } from "../../../lib/reflDepth";
 import type { SavedCurves } from "../reflectivity/reflFitRecord";
 import type { Weighting } from "../reflectivity/reflFitData";
 import { channelResiduals, RESIDUALS_NOT_STORED, residualUnit } from "../reflectivity/reflFitResiduals";
@@ -138,7 +139,8 @@ export function fromFitResult(res: WsResultLike, bands?: WsBandsLike | null): Ws
 }
 
 /** A saved fit's stored curves (no bands: the chains are never stored). */
-export function fromSavedCurves(curves: SavedCurves, weighting: Weighting): WsPlotInput {
+export function fromSavedCurves(stored: SavedCurves, weighting: Weighting): WsPlotInput {
+  const curves = displayCurves(stored); // an older record is read from the substrate too (lib/reflDepth.ts)
   const sets = curves as { channels: { set?: string }[]; sld: { set?: string }[] };
   const { magnetic, replaced } = magneticOf(curves.magnetic);
   return {

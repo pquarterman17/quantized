@@ -25,6 +25,7 @@ import {
 } from "../../../lib/pageDocument";
 import { defaultPlotView } from "../../../lib/plotview";
 import type { PlotView } from "../../../lib/plotview";
+import { DEPTH_LABEL } from "../../../lib/reflDepth";
 import type { Weighting } from "./reflFitData";
 import { magneticTag, sldGroups, spinName, type CurvesLike } from "./reflFitCurves";
 import { channelResiduals, residualUnit } from "./reflFitResiduals";
@@ -161,10 +162,10 @@ function magneticFigures(
   const at = (i: number): string => src.ids[src.curves.channels.length + groups + i];
   const tag = (i: number): string => magneticTag(mags, mags[i], i);
   const sld = mags.map((_, i) =>
-    make(at(i), `${src.base} SLD${tag(i)}`, view({ yKeys: [0, 1], xAxisLabel: "z (Å)", yAxisLabel: "SLD (Å⁻²)", seriesLabels: { 0: "nuclear", 1: "magnetic" } })),
+    make(at(i), `${src.base} SLD${tag(i)}`, view({ yKeys: [0, 1], xAxisLabel: DEPTH_LABEL, yAxisLabel: "SLD (Å⁻²)", seriesLabels: { 0: "nuclear", 1: "magnetic" } })),
   );
   const angle = mags.map((_, i) =>
-    make(at(i), `${src.base} magnetisation angle${tag(i)}`, view({ yKeys: [2], xAxisLabel: "z (Å)", yAxisLabel: "angle from the guide field (°)", showLegend: false })),
+    make(at(i), `${src.base} magnetisation angle${tag(i)}`, view({ yKeys: [2], xAxisLabel: DEPTH_LABEL, yAxisLabel: "angle from the guide field (°)", showLegend: false })),
   );
   return [sld, angle];
 }

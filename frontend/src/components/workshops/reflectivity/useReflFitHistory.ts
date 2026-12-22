@@ -16,6 +16,7 @@ import { describeRepeats } from "../../../lib/reflWsRepeatText";
 import type { Dataset } from "../../../lib/types";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
 import { useApp } from "../../../store/useApp";
+import { displayCurves } from "../../../lib/reflDepth";
 import { curveDatasetFor, curveDatasets, existingFitDatasetIds, expectedCurveDatasets, presentIds, savedOverlay } from "./reflFitCurves";
 import { applyBlockedReason, applyResults, fittedGlobals, type FitGlobals } from "./reflFitModel";
 import { nextSeq, recordDatasetIds, recordsFor, withFitRecord, type ReflFitRecord } from "./reflFitRecord";
@@ -195,7 +196,7 @@ export function useReflFitHistory(deps: HistoryDeps): ReflFitHistory {
     }
     const fallback = { weighting: selected.result.weighting, radiation: selected.model.radiation };
     const ids = commitReflFitOutputs("add reflectivity fit curves", REFL_CURVES_PRODUCER, selected,
-      curveDatasets(selected.curves, selected, datasets, fallback));
+      curveDatasets(displayCurves(selected.curves), selected, datasets, fallback));
     setAddedFor((m) => ({ ...m, [selected.id]: ids }));
     setStatus(`added ${ids.length} datasets from reflectivity fit #${selected.seq}`);
     return ids;
@@ -205,7 +206,7 @@ export function useReflFitHistory(deps: HistoryDeps): ReflFitHistory {
   function sendSavedToFigure(): void {
     if (!selected?.curves) return;
     const ids = addSavedCurves();
-    const src = { curves: selected.curves, weighting: selected.result.weighting, base: curveDatasetFor(selected, datasets).base };
+    const src = { curves: displayCurves(selected.curves), weighting: selected.result.weighting, base: curveDatasetFor(selected, datasets).base };
     if (ids.length) sendFigure({ ids, ...src });
   }
 
@@ -219,7 +220,7 @@ export function useReflFitHistory(deps: HistoryDeps): ReflFitHistory {
         // The posterior summary rides along: the report adds its interval
         // columns and R-hat note (calc/report_emit.from_refl_fit).
         // The saved curves ride along too: the report draws data and fit, residual and SLD profile from them.
-        result: { ...record.result, ...(record.model.ws && describeRepeats(record.model.ws) ? { repeats_note: describeRepeats(record.model.ws) } : {}), ...(record.posterior ? { posterior: record.posterior } : {}), ...(record.curves ? { curves: record.curves } : {}) } as unknown as Record<
+        result: { ...record.result, ...(record.model.ws && describeRepeats(record.model.ws) ? { repeats_note: describeRepeats(record.model.ws) } : {}), ...(record.posterior ? { posterior: record.posterior } : {}), ...(record.curves ? { curves: displayCurves(record.curves) } : {}) } as unknown as Record<
           string,
           unknown
         >,
