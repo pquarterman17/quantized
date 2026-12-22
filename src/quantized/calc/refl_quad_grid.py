@@ -24,12 +24,16 @@ from __future__ import annotations
 
 import threading
 from collections import OrderedDict
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import NamedTuple
 
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["Plan", "cells", "estimate_nodes", "pairs", "plan_for", "window_edges"]
+__all__ = ["FINENESS", "Plan", "cells", "estimate_nodes", "finer", "pairs", "plan_for",
+           "window_edges"]
 
 F64 = NDArray[np.float64]
 #: Coarse grid spacing is sigma / S_BASE at the least; the answer's is ``RATIO`` times finer.
@@ -48,6 +52,22 @@ MAX_S0 = 64.0
 REFINE_NODES = 1500
 _MAX_PLANS = 24
 _MAX_BYTES = 96 * 2**20
+
+
+#: How many times finer than usual the coarse grid is (:func:`finer`): the check of a fit's
+#: final model on a much finer grid (``calc.refl_grid_check``).
+FINENESS: ContextVar[float] = ContextVar("quantized_refl_fineness", default=1.0)
+
+
+@contextmanager
+def finer(factor: float) -> Iterator[None]:
+    """Inside the block every resolution average samples ``factor`` times finer (in this
+    thread / task only)."""
+    token = FINENESS.set(float(factor))
+    try:
+        yield
+    finally:
+        FINENESS.reset(token)
 
 
 class Plan(NamedTuple):
@@ -82,7 +102,8 @@ def coarse_samples(sigma: F64, span: float) -> F64:
     coarse grid by the Gaussian's own bandwidth. Rounded up to quarters so the grid does not
     change with every step of a fitted thickness."""
     need = (2.0 * span * sigma + 7.0) / (2.0 * np.pi)
-    return np.asarray(np.clip(np.ceil(need * 4.0) / 4.0, S_BASE, MAX_S0), dtype=float)
+    base = np.clip(np.ceil(need * 4.0) / 4.0, S_BASE, MAX_S0)
+    return np.asarray(base * FINENESS.get(), dtype=float)
 
 
 def cells(x: F64) -> F64:

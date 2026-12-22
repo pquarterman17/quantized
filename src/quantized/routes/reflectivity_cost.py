@@ -26,6 +26,7 @@ from typing import Any
 import numpy as np
 from fastapi import HTTPException
 
+from quantized.calc.refl_dead import declared_dead
 from quantized.calc.refl_graded import default_slices
 from quantized.calc.refl_model import layer_field
 from quantized.calc.refl_quad_grid import estimate_nodes
@@ -77,6 +78,10 @@ def rows_of(req: Request, sample: str) -> int:
     for g in req.graded:
         if 0 <= g.layer < len(sizes):
             sizes[g.layer] = g.slices or default_slices(values.get(f"L{g.layer}.thickness", 0.0))
+    # A layer with dead layers (calc.refl_dead) is one to three rows, from what is declared.
+    for i, d in declared_dead(p.name for p in req.parameters).items():
+        if i < len(sizes) and sizes[i] == 1:
+            sizes[i] = d.rows
     blocks = [RepeatBlock(r.first, r.last, r.count) for r in req.repeats
               if r.stack == "A" and 1 <= r.first <= r.last < len(sizes)]
     layers = engine_row_count(sizes, blocks)

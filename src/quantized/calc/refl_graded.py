@@ -43,6 +43,13 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.refl_dead import (
+    Dead,
+    core_rows,
+    dead_layer_rows,
+    declared_dead,
+    rows_per_layer,
+)
 from quantized.calc.refl_drift import check_drift_model
 from quantized.calc.refl_mixture import Mixture, split_mixture, stack_labels
 from quantized.calc.refl_model import (
@@ -114,6 +121,8 @@ class ReflStack:
         self.blocks: tuple[RepeatBlock, ...] = ()
         # True: some channel or layer needs the spin matrix engine (calc.refl_spin_model).
         self.matrix = False
+        # Layers written as dead / core / dead rows (calc.refl_dead); {} = none.
+        self.dead: dict[int, Dead] = {}
         # Spin-matrix curves already computed (calc.refl_spin_model), shared by the views.
         self.xs_cache = SectionCache()
         self.xs_state: dict[Any, Any] = {}
@@ -148,8 +157,10 @@ class ReflStack:
             params = SetParams(params, self.sample)  # type: ignore[assignment]
         msld, angle = layer_magnetics(params, v, self.n_layers)
         rows, sizes = self._layer_rows(params, v, 0)
-        if self.graded:
+        if self.graded or self.dead:
             msld, angle = np.repeat(msld, sizes), np.repeat(angle, sizes)
+            if self.dead:
+                msld = msld * core_rows(sizes, self.dead)
         if self.blocks:
             wide = expand_rows(np.column_stack([rows, msld, angle]),
                                row_blocks(sizes, self.blocks, self.tops(params, v),
@@ -179,7 +190,8 @@ class ReflStack:
     @property
     def n_rows(self) -> int:
         """Rows the engine sees (a model evaluation's cost scales with it)."""
-        per = [self.graded[i].slices if i in self.graded else 1 for i in range(self.n_layers)]
+        per = [self.graded[i].slices if i in self.graded else n
+               for i, n in enumerate(rows_per_layer(self.n_layers, self.dead))]
         return engine_row_count(per, self.blocks)
 
     def _layer_rows(self, params: Any, v: NDArray[np.float64], spin: int
@@ -187,10 +199,9 @@ class ReflStack:
         """``(rows, sizes)``: the engine rows of the listed layers (a graded one is cut into
         slabs) and how many rows each layer contributes. ``params`` is already this sample's."""
         base = layer_stack(params, v, self.n_layers, spin)
-        if not self.graded:
+        if not self.graded and not self.dead:
             return base, [1] * self.n_layers
-        parts = [row[None, :] if (g := self.graded.get(i)) is None
-                 else _slabs(g, params, v, row, spin) for i, row in enumerate(base)]
+        parts = [_layer_part(self, params, v, base, i, spin) for i in range(self.n_layers)]
         return np.asarray(np.vstack(parts), dtype=float), [p.shape[0] for p in parts]
 
     def compact(self, params: ReflParams, v: NDArray[np.float64], spin: int
@@ -219,6 +230,19 @@ class ReflStack:
             return [(None, rows)]
         first, second = stack_labels(self.mixture.fraction(params, v, self.sample))
         return [(first, rows), (second, self.mixture.second_rows(params, v, spin, self.sample))]
+
+
+def _layer_part(stack: ReflStack, params: Any, v: NDArray[np.float64],
+                base: NDArray[np.float64], i: int, spin: int) -> NDArray[np.float64]:
+    """The engine rows of layer ``i``: a graded layer's slabs, a dead layer's split, or the row."""
+    row = base[i]
+    g = stack.graded.get(i)
+    if g is not None:
+        return np.asarray(_slabs(g, params, v, row, spin), dtype=float)
+    d = stack.dead.get(i)
+    if d is None:
+        return np.asarray(row[None, :], dtype=float)
+    return dead_layer_rows(base, params, v, i, d, spin)
 
 
 def _profile(g: GradedLayer, t: float, knots: list[float]) -> NDArray[np.float64]:
@@ -283,6 +307,14 @@ def model_stack(
     if sets is not None:
         sets.validate(parameters, channels, n, ids)
     stack = ReflStack(n, [_graded(g, n, by_name, knots.get(g["layer"], {})) for g in specs])
+    stack.dead = declared_dead([str(p["name"]) for p in parameters]
+                               + [str(p["name"]) for cell in (sets.cells.values() if sets else ())
+                                  for p in cell])
+    for i in stack.dead:
+        if i in stack.graded:
+            raise ValueError(f"layer {i} is graded and has dead layers: a graded layer's moment "
+                             "is constant over its slabs, so give the dead layers as layers of "
+                             "their own")
     stack.blocks = parse_blocks(specs_a, n)
     blocks_b: tuple[RepeatBlock, ...] = ()
     if specs_b:
