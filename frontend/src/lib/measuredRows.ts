@@ -80,7 +80,7 @@ export function bridgeUnmeasured(payload: PlotPayload, plotted: readonly number[
     const mask = j > 0 && j - 1 < plotted.length && !payload.series[j - 1]?.overlay ? masks.get(plotted[j - 1]) : undefined;
     if (!mask) return col;
     changed = true;
-    return mapColumn(col, (v, i) => (v === null || v === undefined || mask[rowIds ? rowIds[i] : i] ? v : (undefined as unknown as null)));
+    return mapColumn(col, (v, i) => (mask[rowIds ? rowIds[i] : i] ? v : (undefined as unknown as null)));
   });
   return changed ? { ...payload, data: next as PlotPayload["data"] } : payload;
 }

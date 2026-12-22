@@ -19,12 +19,12 @@ const withHalf = (own = true): DataStruct => {
 describe("facet panels of a SIMS sheet", () => {
   it("leave the rows filled for an element undefined in each level, and keep the measured ones", () => {
     const [low, high] = facetPayloads(withHalf(), 2, null, [0, 1]);
-    // depths 0, 0.5, 1, 1.7, 2.5, 3.1, 4: N measured at 0.5, 1, 2.5, 4 (0 is outside its range: blank), 1.7 and 3.1 are filled
-    expect(low.payload.data[1]).toEqual([null, NY[0], NY[1], undefined, NY[2], undefined, NY[3]]);
+    // depths 0, 0.5, 1, 1.7, 2.5, 3.1, 4: N measured at 0.5, 1, 2.5, 4 (0 is outside its range: not a point), 1.7 and 3.1 are filled
+    expect(low.payload.data[1]).toEqual([undefined, NY[0], NY[1], undefined, NY[2], undefined, NY[3]]);
     // O measured at 0, 1.7, 3.1: it is filled at 0.5, 1, 2.5 and 4
     expect(low.payload.data[2]).toEqual([OY[0], undefined, undefined, OY[1], undefined, OY[2], undefined]);
     // depths 5.2, 6, 7.4, 8, 8.6, 9, 10: N measured at 6, 8, 9
-    expect(high.payload.data[1]).toEqual([undefined, NY[4], undefined, NY[5], undefined, NY[6], null]);
+    expect(high.payload.data[1]).toEqual([undefined, NY[4], undefined, NY[5], undefined, NY[6], undefined]);
   });
 
   it("are the very same payloads on an ordinary sheet", () => {
@@ -36,8 +36,8 @@ describe("facet panels of a SIMS sheet", () => {
 describe("x-break panels of a SIMS sheet", () => {
   it("leave the rows filled for an element undefined in each segment", () => {
     const [left, right] = breakPayloads(withHalf(), null, [0], [[4.5, 5.5]]); // depths up to 4 | from 5.2
-    expect(left.payload.data[1]).toEqual([null, NY[0], NY[1], undefined, NY[2], undefined, NY[3]]);
-    expect(right.payload.data[1]).toEqual([NY[4], undefined, NY[5], undefined, NY[6], null]); // 6, 7.4, 8, 8.6, 9, 10: the gap 4.5 to 5.5 holds depth 5.2
+    expect(left.payload.data[1]).toEqual([undefined, NY[0], NY[1], undefined, NY[2], undefined, NY[3]]);
+    expect(right.payload.data[1]).toEqual([NY[4], undefined, NY[5], undefined, NY[6], undefined]); // 6, 7.4, 8, 8.6, 9, 10: the gap 4.5 to 5.5 holds depth 5.2
   });
 });
 
@@ -45,9 +45,9 @@ describe("the facet export of a SIMS sheet", () => {
   it("names the rows filled for an element in its curve's skip_rows, and leaves an ordinary sheet's request as it was", () => {
     const [low, high] = buildFacetSpecs(withHalf(), 2, null, [0, 1])!;
     // panel-local positions of the filled rows (see the facet test above)
-    expect(low.series[0].style?.skip_rows).toEqual([3, 5]);
+    expect(low.series[0].style?.skip_rows).toEqual([0, 3, 5]); // depth 0 is outside the element's range: not a point either
     expect(low.series[1].style?.skip_rows).toEqual([1, 2, 4, 6]);
-    expect(high.series[0].style?.skip_rows).toEqual([0, 2, 4]);
+    expect(high.series[0].style?.skip_rows).toEqual([0, 2, 4, 6]);
     const plain = buildFacetSpecs(withHalf(false), 2, null, [0, 1])!;
     expect(plain.every((f) => f.series.every((s) => !s.style || !("skip_rows" in s.style)))).toBe(true);
   });

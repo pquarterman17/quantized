@@ -441,7 +441,7 @@ def test_categorical_facets_bad_format_raises() -> None:
 
 
 def test_skip_rows_join_a_panels_measured_points_across_the_filled_rows() -> None:
-    """A SIMS element's filled rows (``style.skip_rows``) are not drawn and do not break its line, per panel series."""
+    """A SIMS element's filled rows (``style.skip_rows``) stay out of its line."""
     panels = [
         {
             "label": "level 0",

@@ -86,6 +86,7 @@ import { ENCODING_SLOTS, type FigureEncodingText } from "./figureEncoding";
 import { facetSlices, type FacetPanel, type FacetSlice } from "./facet";
 import { seriesDisplayLabel } from "./seriesDisplayLabel";
 import { spatialCellStyling } from "./multipanel";
+import { measuredRows } from "./measuredRows";
 import { buildColumns, type PlotPayload } from "./plotdata";
 import { withChannelCompanions } from "./facetEncodedExcluded";
 import {
@@ -278,11 +279,12 @@ export function encodedSplit(data: DataStruct, yChannels: readonly number[], enc
   const colorAt = enc.color === null ? -1 : factors.indexOf(enc.color);
   const symbolAt = enc.symbol === null ? -1 : factors.indexOf(enc.symbol);
   const cells: SplitCell[] = [];
-  yChannels.forEach((_, y) =>
+  const own = measuredRows(data); // a SIMS element draws only its own measured rows; the filled ones are joined across
+  yChannels.forEach((yc, y) =>
     combos.forEach(({ key, rows }, ci) =>
       cells.push({
         y,
-        rows,
+        rows: own?.get(yc) ? rows.filter((r) => own.get(yc)![r]) : rows,
         parts: parts[ci],
         text: texts[ci],
         colorLevel: colorAt < 0 ? null : key[colorAt],
