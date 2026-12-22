@@ -6,9 +6,9 @@ Collinear responses stay exactly as they were: no ``magnetic_profiles`` key at a
 from __future__ import annotations
 
 import numpy as np
+from tests.test_refl_spinflip_fit import TRUTH, _data, _params
 
 from quantized.calc.refl_fit import fit_reflectivity
-from tests.test_refl_spinflip_fit import TRUTH, _data, _params
 
 
 def test_a_four_channel_fit_reports_nuclear_magnetic_and_angle_against_depth() -> None:

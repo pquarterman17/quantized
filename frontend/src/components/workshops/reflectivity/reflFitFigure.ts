@@ -114,7 +114,7 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
       )
     : [];
   const manySld = groups.length > 1;
-  const sldRow = groups.map((g, j) =>
+  const sldRow = magneticRows ? [] : groups.map((g, j) =>
     make(
       src.ids[chans.length + j],
       `${base} SLD${g.stacked ? (g.spin ? ` (${g.spin})` : "") : manySld ? ` (${g.spin ?? j + 1})` : ""}`,
@@ -213,7 +213,8 @@ function offsetPage(
       ]
     : [];
   const manySld = groups.length > 1;
-  const sldRow = groups.map((g, j) =>
+  const magneticRows = magneticFigures(src, groups.length, make);
+  const sldRow = magneticRows ? [] : groups.map((g, j) =>
     make(
       src.ids[curves.channels.length + j],
       `${base} SLD${g.stacked ? (g.spin ? ` (${g.spin})` : "") : manySld ? g.tag || ` (${j + 1})` : ""}`,
@@ -226,7 +227,7 @@ function offsetPage(
       }),
     ),
   );
-  const rows = [rRow, residualRow, ...(magneticFigures(src, groups.length, make) ?? [sldRow])].filter((row) => row.length > 0);
+  const rows = [rRow, residualRow, ...(magneticRows ?? [sldRow])].filter((row) => row.length > 0);
   const cols = Math.max(1, ...rows.map((row) => row.length));
   const panels: PagePanel[] = emptyPagePanels(Math.max(1, rows.length), cols);
   rows.forEach((row, r) => row.forEach((figureId, c) => (panels[r * cols + c] = { figureId, label: null, title: null })));

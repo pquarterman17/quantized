@@ -53,13 +53,13 @@ from quantized.calc._bounded_lsq import solve_bounded
 from quantized.calc.refl_errors import reflectivity_errors
 from quantized.calc.refl_fit_verdict import fit_verdict
 from quantized.calc.refl_graded import ReflStack, model_stack
+from quantized.calc.refl_magnetic_profile import magnetic_profiles
 from quantized.calc.refl_mixture import mixture_summary
 from quantized.calc.refl_model import (
     ReflChannel,
     ReflParams,
     layer_field,
 )
-from quantized.calc.refl_magnetic_profile import magnetic_profiles
 from quantized.calc.refl_spin_model import field_line_angles, mirror_warning, spin_matrix_curve
 from quantized.calc.reflectivity import parratt_refl
 from quantized.calc.sld import plateau_range, sld_profile

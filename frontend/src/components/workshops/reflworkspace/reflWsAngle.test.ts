@@ -197,6 +197,8 @@ describe("the profile is stored with the fit and exported", () => {
     const names = figures.map((f) => f.name);
     expect(names).toContain("fit magnetisation angle");
     expect(names).toContain("fit SLD");
+    // R(Q), residuals, SLD, angle: no figure is made for the two spin profiles it replaces
+    expect(names).toHaveLength(4);
   });
 });
 
