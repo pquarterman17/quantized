@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 
+import { ownerWin } from "../../../lib/ownDocument";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { closeReflWindow, REFL_WORKSPACE_TOOL } from "../../../store/reflWsWindow";
 import LayoutToolWindow from "./LayoutToolWindow";
@@ -13,7 +14,7 @@ const NoFrame = () => null; // rendered by the layout host: the tool is always h
 
 /** The window opens using the room the screen has: about 90 % of its width, up to 1700 px. It is read once, when the window first
  *  opens; the size the user sets after that is the frame's and is kept. */
-const openingWidth = (): number => Math.max(960, Math.min(1700, Math.round(0.9 * (typeof window === "undefined" ? 1380 : window.innerWidth))));
+const openingWidth = (): number => Math.max(960, Math.min(1700, Math.round(0.9 * ownerWin().innerWidth)));
 
 export default function ReflWorkspaceWindow() {
   const [width] = useState(openingWidth);

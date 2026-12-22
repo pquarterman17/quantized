@@ -137,7 +137,7 @@ for (const layout of ["classic", "windows"] as const) {
       const wrap = page.locator(".qzk-ws-tablewrap", { has: page.getByRole("columnheader", { name: /thickness/ }) }).first();
       await wrap.evaluate((el) => el.scrollIntoView({ block: "center" }));
       const m = await page.evaluate(() => {
-        const samples = document.querySelector(".qzk-ws-showfor")!.getBoundingClientRect();
+        const samples = (document.querySelector(".qzk-ws-showfor") ?? document.querySelector("section[aria-label=\"Model\"] > header"))!.getBoundingClientRect();
         const foot = document.querySelector(".qzk-ws-foot")!.getBoundingClientRect();
         const rows = Array.from(document.querySelectorAll("tbody tr[data-layer-id]")).map((r) => r.getBoundingClientRect());
         return { block: foot.bottom - samples.top, drawn: document.querySelectorAll(".qzk-ws-stack").length, rowH: rows[0].height };

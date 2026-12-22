@@ -74,3 +74,44 @@ export async function fitValue(page: Page, label: string): Promise<void> {
   await page.getByRole("button", { name: `${label} fixed` }).first().click();
   await page.getByRole("group", { name: `How ${label} is fitted` }).getByRole("button", { name: "Fit", exact: true }).click();
 }
+
+export interface FitCapture {
+  request: { name: string; value: number; vary: boolean; tie?: string | null }[];
+  nFree: number;
+  reduced: number;
+  values: Map<string, { value: number; stderr: number | null }>;
+}
+
+/** Run the fit and hand back what was sent and what the engine answered (its own free count, objective and values). */
+export async function runCaptured(page: Page): Promise<FitCapture> {
+  let request: FitCapture["request"] = [];
+  let result: { n_free: number; reduced_chi2: number; parameters: { name: string; value: number; stderr: number | null }[] } | null = null;
+  const onReq = (r: { url(): string; method(): string; postData(): string | null }): void => {
+    if (r.method() === "POST" && r.url().endsWith("/api/reflectivity/fit/job")) request = (JSON.parse(r.postData() ?? "{}") as { parameters: FitCapture["request"] }).parameters;
+  };
+  const onRes = async (r: import("@playwright/test").Response): Promise<void> => {
+    if (!/\/api\/jobs\/[^/]+\/result$/.test(r.url()) || r.request().method() !== "GET") return;
+    try {
+      const j = (await r.json()) as { result?: NonNullable<typeof result> };
+      if (j.result) result = j.result;
+    } catch {
+      /* not a job answer */
+    }
+  };
+  page.on("request", onReq);
+  page.on("response", onRes);
+  await page.getByRole("button", { name: "Run fit", exact: true }).click();
+  await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", /good|poor|not-converged/, { timeout: 180_000 });
+  page.off("request", onReq);
+  page.off("response", onRes);
+  const r = result as unknown as NonNullable<typeof result>;
+  expect(r, "the engine's answer").toBeTruthy();
+  return { request, nFree: r.n_free, reduced: r.reduced_chi2, values: new Map(r.parameters.map((p) => [p.name, { value: p.value, stderr: p.stderr }])) };
+}
+
+/** A value's menu: open it from its mark (once) and pick an option. */
+export async function chooseIn(page: Page, cell: string, option: string | RegExp): Promise<void> {
+  const mark = page.getByRole("button", { name: new RegExp(`^${cell} (fixed|fitted.*)$`) }).first();
+  if ((await mark.getAttribute("aria-expanded")) !== "true") await mark.click();
+  await page.getByRole("group", { name: `How ${cell} is fitted` }).getByRole("button", { name: option }).click();
+}

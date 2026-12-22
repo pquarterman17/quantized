@@ -10,6 +10,7 @@ import AddDataSet from "./AddDataSet";
 import DataSetCard from "./DataSetCard";
 import DataShared from "./DataShared";
 import { dataSetViews } from "./reflWsDataOps";
+import { usesInstrument } from "./reflWsSetValues";
 import { libraryGroups, type LibraryGroup } from "./reflWsGroups";
 import type { Radiation, WsModel } from "./reflWsTypes";
 
@@ -79,7 +80,7 @@ export default function DataTab({
         </div>
       )}
       {scaleNote && <div className="qzk-wsd-note" role="note">{scaleNote}</div>}
-      <DataShared settings={settings} channels={channels} lambda={lambda} radiation={model.radiation} onRadiation={edits.setRadiation} patch={edits.settings} />
+      <DataShared needsLambda={model.samples.some((x) => usesInstrument(model, x.id))} settings={settings} channels={channels} lambda={lambda} radiation={model.radiation} onRadiation={edits.setRadiation} patch={edits.settings} />
       {settings.xKind === "twotheta" && lambda == null && (
         <div className="qzk-wsd-note qzk-wsd-bad" role="alert">Wavelength unknown: enter λ to convert 2θ to Q.</div>
       )}

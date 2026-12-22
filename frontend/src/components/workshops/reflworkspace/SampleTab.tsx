@@ -46,7 +46,7 @@ export default function SampleTab({ s, model, chipHost, selectedLayerId }: { s: 
           curvesAdded: run.curvesAdded,
         }}
       />
-      <details className="qzk-wsw-fold">
+      <details className="qzk-wsw-simfold">
         <summary>Simulate</summary>
         <SimulatePane model={model} presets={presets} />
       </details>

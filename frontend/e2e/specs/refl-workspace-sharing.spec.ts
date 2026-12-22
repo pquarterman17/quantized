@@ -7,6 +7,7 @@ import { expect, test, type Page, type Response } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { chooseFiles } from "../utils/fileChooser";
+import { chooseRadiation, openDetails, selectTab } from "../utils/reflWs";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
 
@@ -31,9 +32,8 @@ async function openFilm(page: Page): Promise<void> {
   await waitForDatasetCount(page, 1);
   await runPaletteCommand(page, "Reflectometry workspace…");
   await expect(page.getByTestId("ws-r-plot")).toBeVisible();
-  await page.getByRole("radio", { name: "Neutron" }).click();
-  for (let k = 0; k < 3; k++) await page.getByRole("button", { name: "Add a data set" }).click();
-  for (let i = 2; i < 8; i++) await page.getByLabel(`data set ${i + 1} sample`).selectOption(`S${Math.floor(i / 2) + 1}`);
+  // The file's columns are four data sets of two cross sections already (R1 to R4).
+  await chooseRadiation(page, "Neutron");
 }
 
 /** Run the fit and hand back what was sent and what the engine answered. */
@@ -99,9 +99,9 @@ test.describe("value menu against the engine", () => {
     [1.4e-6, 1.1e-6, 6e-7, 2e-7].forEach((truth, k) => expect(Math.abs(found[k] - truth), `field ${k + 1}`).toBeLessThan(0.15 * truth));
 
     await choose(page, "Nickel mSLD", "Fit, in groups");
-    await page.getByLabel("Group of Data set 2").selectOption("A");
-    await page.getByLabel("Group of Data set 3").selectOption("B");
-    await page.getByLabel("Group of Data set 4").selectOption("B");
+    await page.getByLabel("Group of R2").selectOption("A");
+    await page.getByLabel("Group of R3").selectOption("B");
+    await page.getByLabel("Group of R4").selectOption("B");
     const groups = await fit(page);
     expect(freeCells(groups.request, "msld")).toEqual(["L1.msld", "S3.L1.msld"]);
     expect(groups.nFree).toBe(base.nFree + 2);
@@ -141,7 +141,7 @@ async function shownAll(page: Page, label: string): Promise<number[]> {
   return out;
 }
 
-const SETS = ["Data set 1", "Data set 2", "Data set 3", "Data set 4"];
+const SETS = ["R1", "R2", "R3", "R4"];
 
 test.describe("the path a user takes", () => {
   test.setTimeout(400_000);
@@ -150,9 +150,9 @@ test.describe("the path a user takes", () => {
     await openFilm(page);
     await choose(page, "Nickel thickness", "Fit, one value for all data");
     await choose(page, "Nickel mSLD", "Fit, in groups");
-    await page.getByLabel("Group of Data set 2").selectOption("A");
-    await page.getByLabel("Group of Data set 3").selectOption("B");
-    await page.getByLabel("Group of Data set 4").selectOption("B");
+    await page.getByLabel("Group of R2").selectOption("A");
+    await page.getByLabel("Group of R3").selectOption("B");
+    await page.getByLabel("Group of R4").selectOption("B");
     await page.getByLabel("Nickel mSLD maximum").fill("3");
     await page.getByLabel("Nickel mSLD maximum").press("Enter");
 
@@ -166,8 +166,7 @@ test.describe("the path a user takes", () => {
     expect(freeCells(done.request, "msld")).toEqual(["L1.msld", "S3.L1.msld"]);
     expect(freeCells(done.request, "thickness")).toEqual(["L1.thickness"]);
 
-    // The engine's numbers, into the table.
-    await page.getByRole("button", { name: "Apply to model" }).click();
+    // The fit wrote the engine's numbers into the table at once.
     const after = await shownAll(page, "Nickel mSLD");
     expect(after[0]).toBe(after[1]);
     expect(after[2]).toBe(after[3]);
@@ -191,14 +190,16 @@ test.describe("the path a user takes", () => {
     await runPaletteCommand(fresh, "Reflectometry workspace…");
     await expect(fresh.getByTestId("ws-r-plot")).toBeVisible();
     // Restore setup brings back what the fit started from (its groups, its limits); Apply puts the fit's numbers in.
+    await selectTab(fresh, "Sample");
     await fresh.getByRole("button", { name: "Restore setup" }).click();
-    await fresh.getByRole("button", { name: "Apply to model" }).click();
+    const apply = fresh.getByRole("button", { name: "Apply to model" });
+    if (await apply.count()) await apply.click();
     const again = await shownAll(fresh, "Nickel mSLD");
     again.forEach((v, k) => expect(v, `data set ${k + 1} after reopening`).toBeCloseTo(after[k], 3));
     await fresh.getByRole("button", { name: /Nickel mSLD fitted in groups$/ }).click();
-    await expect(fresh.getByLabel("Group of Data set 2")).toHaveValue("A");
-    await expect(fresh.getByLabel("Group of Data set 3")).toHaveValue("B");
-    await expect(fresh.getByLabel("Group of Data set 4")).toHaveValue("B");
+    await expect(fresh.getByLabel("Group of R2")).toHaveValue("A");
+    await expect(fresh.getByLabel("Group of R3")).toHaveValue("B");
+    await expect(fresh.getByLabel("Group of R4")).toHaveValue("B");
     expect(await shown(fresh, SETS[2], "Nickel thickness")).toBeCloseTo(thickness, 3);
     await context.close();
   });

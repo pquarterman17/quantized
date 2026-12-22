@@ -159,4 +159,4 @@
 .qzk-wsd-cs { gap: 6px; flex-wrap: nowrap; }
 .qzk-wsd-spinpick { width: 58px; padding-left: 2px; padding-right: 2px; }
 .qzk-wsd-more { padding: 0 2px; white-space: nowrap; }
-.qzk-wsw-fold > summary { cursor: default; color: var(--text-dim); padding: 2px 0; }
+.qzk-wsw-simfold > summary { cursor: default; color: var(--text-dim); padding: 2px 0; }

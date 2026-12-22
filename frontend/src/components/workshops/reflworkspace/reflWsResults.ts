@@ -79,7 +79,7 @@ const FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", 
 const FIELD_WORD: Record<string, string> = { thickness: "thickness", sld: "SLD", isld: "absorption", roughness: "roughness", msld: "magnetic SLD", mangle: "angle" };
 const FIELD_UNIT: Record<string, string> = { thickness: "Å", roughness: "Å", mangle: "°", moment_angle: "°", theta_offset: "°", sample_broadening: "°" };
 /** A data set's own scale, background and instrument values, as the results name them. */
-const SET_WORD: Record<string, string> = { scale: "Scale", background: "Background", theta_offset: "Angle offset", sample_broadening: "Sample broadening" };
+const SET_WORD: Record<string, string> = { scale: "scale", background: "background", theta_offset: "angle offset", sample_broadening: "sample broadening" };
 const SET_NAME = /^(?:(S[2-8])\.)?(scale|background|theta_offset|sample_broadening)$/;
 /** The second domain's two numbers, as the results name them. */
 const MOMENT_LABEL: Record<string, string> = { moment_scale: "Second domain moment", moment_angle: "Second domain angle" };

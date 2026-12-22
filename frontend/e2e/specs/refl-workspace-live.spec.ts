@@ -55,8 +55,8 @@ for (const layout of ["windows", "classic"] as const) {
       expect(first.curves[0].model.some((v) => (v ?? 0) > 0), "the first cross section has a curve").toBe(true);
       expect(first.sld_profiles.length + (first.magnetic_profiles?.length ?? 0)).toBeGreaterThan(0);
       await expect(page.getByTestId("ws-plot-chip")).not.toHaveCount(0);
-      const start = page.getByTestId("ws-start-chi");
-      await expect(start).toHaveText(/^Starting model: reduced chi-squared [0-9.e+-]+$/);
+      const start = page.getByTestId("ws-chi");
+      await expect(start).toHaveText(/^start reduced χ² [0-9.e+-]+$/);
       await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "idle");
       await expect(page.getByTestId("ws-status-chip")).toContainText("Not run");
       await page.waitForTimeout(500);

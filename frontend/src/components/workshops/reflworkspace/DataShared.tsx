@@ -15,6 +15,7 @@ export default function DataShared({
   radiation,
   onRadiation,
   patch,
+  needsLambda = false,
 }: {
   settings: FitDataSettings;
   channels: readonly ChannelBinding[];
@@ -22,6 +23,8 @@ export default function DataShared({
   radiation: Radiation;
   onRadiation: (r: Radiation) => void;
   patch: (p: Partial<FitDataSettings>) => void;
+  /** An angle offset or a sample broadening is in use: it needs the wavelength whatever the x axis is. */
+  needsLambda?: boolean;
 }) {
   const allDr = channels.length > 0 && channels.every((c) => c.drCol != null);
   const allDq = channels.length > 0 && channels.every((c) => c.dqCol != null);
@@ -44,9 +47,9 @@ export default function DataShared({
           value={settings.xKind}
           onChange={(v) => patch({ xKind: v })}
         />
-        {settings.xKind === "twotheta" && (
+        {(settings.xKind === "twotheta" || needsLambda) && (
           <>
-            <label className="qzk-field-lbl" style={{ textTransform: "none" }}>λ (Å)</label>
+            <label className="qzk-field-lbl" style={{ textTransform: "none" }} title={needsLambda && settings.xKind !== "twotheta" ? "The angle offset and the sample broadening are angles: they need the wavelength of the beam." : undefined}>λ (Å)</label>
             <BufferedNumberField aria-label="wavelength override" value={settings.lambda ?? undefined} placeholder={lambda != null ? formatNum(lambda) : "unknown"} min={0} width={80} onValue={(v) => patch({ lambda: v != null && v > 0 ? v : null })} />
           </>
         )}

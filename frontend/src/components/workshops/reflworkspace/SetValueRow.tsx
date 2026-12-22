@@ -58,7 +58,7 @@ export default function SetValueRow({
         onValue={(v) => v !== undefined && edit((m) => setSetValue(m, field, id, { value: v }))}
       />
       <ValueMark label={full} state={state} open={open} onClick={() => onToggle?.()} />
-      {!compact && (note ?? fromFile) && <span className="qzk-wsd-note" role="note">{note ?? fromFile}</span>}
+      {(note ?? fromFile) && <span className="qzk-wsd-note" role="note">{note ?? fromFile}</span>}
     </div>
   );
 }
