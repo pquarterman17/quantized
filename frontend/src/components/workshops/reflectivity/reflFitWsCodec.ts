@@ -9,7 +9,7 @@ import { Bad, index, isObj, list, need, needNullable, num, numOrNull, oneOf, str
 import { SPLINE_METHODS } from "./reflGraded";
 
 const SAMPLE_IDS: readonly SampleId[] = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"];
-const FIELDS = ["thickness", "sld", "isld", "roughness", "msld"] as const;
+const FIELDS = ["thickness", "sld", "isld", "roughness", "msld", "mangle"] as const;
 const nums = (v: unknown): number[] => list(v, (x) => need(num(x), "number"));
 
 function param(v: unknown): WsParam {
@@ -37,6 +37,8 @@ function layer(v: unknown): WsLayer {
     isld: param(v.isld),
     roughness: param(v.roughness),
     msld: param(v.msld),
+    // A record from before the angle existed has none: a fixed 0, the collinear model.
+    mangle: v.mangle === undefined ? { value: 0, vary: false, min: null, max: null } : param(v.mangle),
     perSample,
   };
   if (v.graded !== undefined) {
@@ -97,7 +99,7 @@ export function decodeWsModel(v: unknown): WsModel {
           drCol: needNullable(index(c.drCol), "drCol"),
           dqCol: needNullable(index(c.dqCol), "dqCol"),
           dqIsFwhm: c.dqIsFwhm === true,
-          spin: oneOf(c.spin, ["none", "+", "-"] as const),
+          spin: oneOf(c.spin, ["none", "+", "-", "+-", "-+"] as const),
         },
       };
     }),

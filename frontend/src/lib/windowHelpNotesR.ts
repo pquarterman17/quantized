@@ -27,6 +27,20 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
     detail: "Rows run from the incident medium to the substrate; a value that differs per sample gets its own column.",
   },
   {
+    id: "refl-angle",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Magnetisation angle",
+    detail: "The angle is in degrees from the guide field: 0 is along it (the default), 180 against it and 90 across it, and refl1d's thetaM is 270 plus this angle. The data cannot tell an angle from its negative, so keep its bounds on one side of zero.",
+  },
+  {
+    id: "refl-spin",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Spin channels",
+    detail: "Spin ++ and −− are the curves that keep the neutron's spin; in a spin-flip curve the incident spin is the first sign and the outgoing spin the second. The data must be polarisation-corrected: the fit does not model flipper or polariser efficiency.",
+  },
+  {
     id: "refl-constraints",
     window: "reflectivity",
     windowTitle: "Reflectivity",

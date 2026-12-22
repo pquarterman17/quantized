@@ -98,7 +98,7 @@ export type SavedFitResult = Omit<ReflFitResult, "curves" | "sld_profiles"> & {
  *  means the stored curve is thinned. */
 export interface SavedChannelCurve {
   label: string;
-  spin: "+" | "-" | null;
+  spin: "+" | "-" | "+-" | "-+" | null;
   q: number[];
   r: number[];
   model: (number | null)[];
@@ -114,7 +114,7 @@ export interface SavedChannelCurve {
 
 /** One SLD profile as stored, `total` as above. */
 export interface SavedSldProfile {
-  spin: "+" | "-" | null;
+  spin: "+" | "-" | "+-" | "-+" | null;
   stack?: string;
   /** The sample, "S1".. (version 2 only). */
   set?: string;
@@ -123,11 +123,23 @@ export interface SavedSldProfile {
   total: number;
 }
 
+/** One sample's nuclear SLD, magnetic SLD and magnetisation angle (degrees) against depth, as stored. */
+export interface SavedMagneticProfile {
+  set?: string;
+  z: number[];
+  nuclear: (number | null)[];
+  magnetic: (number | null)[];
+  angle: (number | null)[];
+  total: number;
+}
+
 /** The fit's curves, so a saved fit can overlay and add them without
  *  re-running. Absent on records written before curves were stored. */
 export interface SavedCurves {
   channels: SavedChannelCurve[];
   sld: SavedSldProfile[];
+  /** Tilted or spin-flip fits only; absent on every other record. */
+  magnetic?: SavedMagneticProfile[];
 }
 
 export interface ReflFitRecord {
@@ -219,7 +231,7 @@ function decodeChannel(v: unknown): SavedChannel {
     drCol: needNullable(index(v.drCol), "drCol"),
     dqCol: needNullable(index(v.dqCol), "dqCol"),
     dqIsFwhm: v.dqIsFwhm === true,
-    spin: oneOf<Spin>(v.spin, ["none", "+", "-"]),
+    spin: oneOf<Spin>(v.spin, ["none", "+", "-", "+-", "-+"]),
     datasetName: str(v.datasetName) ?? "",
     rLabel: str(v.rLabel) ?? "",
     drLabel: str(v.drLabel),
@@ -252,8 +264,10 @@ function decodeLayer(v: unknown): ModelLayer {
   };
   const isld = num(v.isld);
   const msld = num(v.msld);
+  const mangle = num(v.mangle);
   if (isld !== undefined) layer.isld = isld;
   if (msld !== undefined) layer.msld = msld;
+  if (mangle !== undefined) layer.mangle = mangle;
   // Film-stack hand-off flags: dropping them would turn a flagged blank SLD into a plain 0.
   if (v.sldPending === true) layer.sldPending = true;
   if (v.fitRoughness === true) layer.fitRoughness = true;

@@ -12,6 +12,7 @@ const layer = (id: string, thickness: number): WsLayer => ({
   isld: p(0),
   roughness: p(5),
   msld: p(0),
+  mangle: p(0),
   perSample: {},
 });
 const model = (): WsModel => ({

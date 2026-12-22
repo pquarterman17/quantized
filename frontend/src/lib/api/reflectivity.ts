@@ -81,7 +81,7 @@ export interface ReflFitParamResult {
 /** One channel's fitted points — only the points the fit used, in row order. */
 export interface ReflFitCurve {
   label: string;
-  spin: "+" | "-" | null;
+  spin: "+" | "-" | "+-" | "-+" | null;
   q: number[];
   r: number[];
   dr: number[] | null;
@@ -92,6 +92,15 @@ export interface ReflFitCurve {
   /** This curve's own chi-squared (dr weighting only) and point count; absent on older fits. */
   chi2?: number | null;
   n_points?: number | null;
+}
+
+/** One sample's magnetic depth profile (calc/refl_magnetic_profile.py). */
+export interface ReflMagneticProfile {
+  set?: string | null;
+  z: number[];
+  nuclear: (number | null)[];
+  magnetic: (number | null)[];
+  angle: (number | null)[];
 }
 
 /** The fit response. The route's OpenAPI response is an untyped dict, so this
@@ -114,7 +123,10 @@ export interface ReflFitResult {
   weighting: "dr" | "log";
   curves: ReflFitCurve[];
   /** `stack` names the stack and its share of the area in a mixture of two stacks. */
-  sld_profiles: { spin: "+" | "-" | null; stack?: string; set?: string | null; z: number[]; sld: (number | null)[] }[];
+  sld_profiles: { spin: "+" | "-" | "+-" | "-+" | null; stack?: string; set?: string | null; z: number[]; sld: (number | null)[] }[];
+  /** A tilted or spin-flip model only: nuclear SLD, magnetic SLD and the magnetisation angle
+   *  (degrees from the guide field, null where a layer is not magnetic) against depth. */
+  magnetic_profiles?: ReflMagneticProfile[];
   /** Present when the fit was a mixture of two stacks (calc/refl_mixture.py). */
   mixture?: { fraction: number; stderr: number | null; stacks: [string, string] };
   warnings: string[];
@@ -255,9 +267,9 @@ export interface ReflPosteriorResult {
     reproducible: boolean;
   };
   /** R(Q) percentiles per channel, on the fitted points. */
-  r_bands: ({ label: string; spin: "+" | "-" | null; q: number[]; r: number[]; dr: number[] | null } & Percentiles)[];
+  r_bands: ({ label: string; spin: "+" | "-" | "+-" | "-+" | null; q: number[]; r: number[]; dr: number[] | null } & Percentiles)[];
   /** SLD(z) percentiles per spin state (and per stack of a mixture), on one z grid. */
-  sld_bands: ({ spin: "+" | "-" | null; stack?: string; set?: string | null; z: number[] } & Percentiles)[];
+  sld_bands: ({ spin: "+" | "-" | "+-" | "-+" | null; stack?: string; set?: string | null; z: number[] } & Percentiles)[];
   warnings: string[];
 }
 

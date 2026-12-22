@@ -8,6 +8,7 @@ import { useState } from "react";
 import BoundsEditor from "./BoundsEditor";
 import LayerRow, { type RowEdits } from "./LayerRow";
 import { FIELD_LABEL, FIELD_UNIT, visibleFields, type RowBadges } from "./modelPaneView";
+import { showsAngle } from "./reflWsAngle";
 import type { SampleId, WsModel } from "./reflWsTypes";
 
 export default function LayerTable({
@@ -30,7 +31,7 @@ export default function LayerTable({
   onBounds: (id: string, field: Parameters<RowEdits["vary"]>[1], sample: SampleId, bound: "min" | "max", v: number | null) => void;
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const fields = visibleFields(polarized);
+  const fields = visibleFields(polarized, showsAngle(model));
   const extra = model.samples.map((s) => s.id).filter((id) => id !== "S1");
   const toggle = (id: string) =>
     setOpen((prev) => {
@@ -63,7 +64,7 @@ export default function LayerTable({
               fields.map((f) => (
                 <th key={`${g}-${f}`} scope="col" className={g > 0 ? "qzk-ws-sample" : undefined}>
                   {FIELD_LABEL[f]}
-                  {FIELD_UNIT[f].includes("⁻") ? <span className="qzk-ds-meta"> (10⁻⁶)</span> : null}
+                  {FIELD_UNIT[f].includes("⁻") ? <span className="qzk-ds-meta"> (10⁻⁶)</span> : f === "mangle" ? <span className="qzk-ds-meta"> (deg)</span> : null}
                 </th>
               )),
             )}

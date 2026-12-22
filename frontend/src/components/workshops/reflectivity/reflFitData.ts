@@ -40,7 +40,8 @@ export function metadataWavelength(metadata: Record<string, unknown> | undefined
 
 /** x is Q in Å⁻¹, Q in nm⁻¹ (ORSO allows it; sent ÷10), or 2θ in degrees. */
 export type XKind = "q" | "qnm" | "twotheta";
-export type Spin = "none" | "+" | "-";
+/** "+-" is incident +, outgoing -; "-+" the other spin flip. */
+export type Spin = "none" | "+" | "-" | "+-" | "-+";
 export type Weighting = "dr" | "log";
 
 /** Backend limit (routes/reflectivity_models.py FIT_MAX_CHANNELS). */
@@ -202,11 +203,13 @@ const norm = (s: string): string =>
 const DQ_LABELS = new Set(["dq", "resolution", "sigmaq", "dqz"]);
 
 /** Spin state from a reflectometry column label: `R++`/`Rpp` → "+",
- *  `R--`/`Rmm` → "-". Spin-flip (`pm`/`mp`) and plain labels → "none". */
+ *  `R--`/`Rmm` → "-", `R+-` → "+-", `R-+` → "-+". `Rpm`/`Rmp` (order not stated) and plain labels → "none". */
 export function spinFromLabel(label: string): Spin {
   const l = label.trim().toLowerCase();
   if (/(\+\+|pp)$/.test(l)) return "+";
   if (/(--|mm)$/.test(l)) return "-";
+  if (/\+-$/.test(l)) return "+-";
+  if (/-\+$/.test(l)) return "-+";
   return "none";
 }
 
@@ -259,11 +262,11 @@ export function defaultChannels(ds: Dataset): ChannelBinding[] {
   });
   const spinOf = (i: number): Spin => {
     const d = declaredSpin(data.metadata, labels[i] ?? "");
-    return d === "+" || d === "-" ? d : "none";
+    return d === "+" || d === "-" || d === "+-" || d === "-+" ? d : "none";
   };
   const spun = measured.filter((i) => spinOf(i) !== "none");
   if (spun.length) return spun.slice(0, MAX_CHANNELS).map((i) => make(i, spinOf(i)));
-  // Spin-flip columns are not fitted: prefer a column the model can describe.
+  // A spin-flip curve of unknown order (refl1d .datB/.datC) is not bound for the user: prefer a column that is known.
   const fittable = measured.filter((i) => declaredSpin(data.metadata, labels[i] ?? "") !== "flip");
   return [make((fittable.length ? fittable : measured)[0], "none")];
 }

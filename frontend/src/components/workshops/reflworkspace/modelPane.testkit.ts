@@ -14,6 +14,7 @@ export const layer = (id: string, name: string, thickness: number, sld = 4e-6): 
   isld: p(0),
   roughness: p(5),
   msld: p(0),
+  mangle: p(0),
   perSample: {},
 });
 

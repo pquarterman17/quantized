@@ -26,7 +26,7 @@ import {
 import { defaultPlotView } from "../../../lib/plotview";
 import type { PlotView } from "../../../lib/plotview";
 import type { Weighting } from "./reflFitData";
-import { sldGroups, type CurvesLike } from "./reflFitCurves";
+import { sldGroups, spinName, type CurvesLike } from "./reflFitCurves";
 import { channelResiduals, residualUnit } from "./reflFitResiduals";
 import { offsetExport } from "../reflworkspace/reflWsExport";
 import { seriesColor } from "../../../lib/seriesStyleCycle";
@@ -58,13 +58,15 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
   const { curves, weighting, base } = src;
   const chans = curves.channels;
   const many = chans.length > 1;
-  const suffix = (spin: string | null, i: number) => (many ? ` (${spin ?? `channel ${i + 1}`})` : "");
+  const flip = chans.some((c) => c.spin === "+-" || c.spin === "-+");
+  const suffix = (spin: string | null, i: number) => (many ? ` (${(flip ? spinName(spin) : spin) ?? `channel ${i + 1}`})` : "");
   const qs = chans.flatMap((c) => c.q);
   const xLim: [number, number] | null = qs.length ? [minOf(qs), maxOf(qs)] : null;
   const figures: FigureDocument[] = [];
   const groups = sldGroups(curves.sld);
   // Several data sets: ONE R(Q) panel with the sets offset by decades and ONE residual strip, as on screen.
-  const offset = chans.length > 1 && src.ids.length > chans.length + groups.length ? offsetExport(curves, weighting) : null;
+  const mags = curves.magnetic ?? [];
+  const offset = chans.length > 1 && src.ids.length > chans.length + groups.length + mags.length ? offsetExport(curves, weighting) : null;
   const make = (datasetId: string, name: string, v: PlotView): string => {
     const doc = createFigureDocument({ id: mint.figure(), name, datasetId, view: v });
     figures.push(doc);
@@ -72,6 +74,7 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
   };
 
   if (offset) return offsetPage(src, mint, offset, groups, make, figures, xLim);
+  const magneticRows = magneticFigures(src, groups.length, make);
 
   // The uncertainty column of a curve dataset sits after R, R fit and the residual (reflFitCurves.ts).
   const errKeys = (c: (typeof chans)[number]): Record<number, number> =>
@@ -125,7 +128,7 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
     ),
   );
 
-  const rows = [rRow, residualRow, sldRow].filter((row) => row.length > 0);
+  const rows = [rRow, residualRow, ...(magneticRows ?? [sldRow])].filter((row) => row.length > 0);
   const cols = Math.max(1, ...rows.map((row) => row.length));
   const panels: PagePanel[] = emptyPagePanels(Math.max(1, rows.length), cols);
   rows.forEach((row, r) => row.forEach((figureId, c) => (panels[r * cols + c] = { figureId, label: null, title: null })));
@@ -143,6 +146,27 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
     modifiedAt: mint.now,
   };
   return { figures, page };
+}
+
+/** A tilted or spin-flip fit draws its SLD as refl1d does: the nuclear and magnetic SLD in one figure and the
+ *  magnetisation angle in its own (the two spin profiles hide the part of the magnetisation across the field).
+ *  The worksheets sit after the SLD profiles in `src.ids` (reflFitCurves.ts). Null for any other fit. */
+function magneticFigures(
+  src: FigureSources,
+  groups: number,
+  make: (datasetId: string, name: string, v: PlotView) => string,
+): string[][] | null {
+  const mags = src.curves.magnetic ?? [];
+  if (mags.length === 0) return null;
+  const at = (i: number): string => src.ids[src.curves.channels.length + groups + i];
+  const tag = (i: number): string => (mags.length > 1 ? ` (${mags[i].set ?? i + 1})` : "");
+  const sld = mags.map((_, i) =>
+    make(at(i), `${src.base} SLD${tag(i)}`, view({ yKeys: [0, 1], xAxisLabel: "z (Å)", yAxisLabel: "SLD (Å⁻²)", seriesLabels: { 0: "nuclear", 1: "magnetic" } })),
+  );
+  const angle = mags.map((_, i) =>
+    make(at(i), `${src.base} magnetisation angle${tag(i)}`, view({ yKeys: [2], xAxisLabel: "z (Å)", yAxisLabel: "angle from the guide field (°)", showLegend: false })),
+  );
+  return [sld, angle];
 }
 
 /** The page of several offset data sets: R(Q) (data points, fit lines, set k at x10^-k), the residual strip with a
@@ -202,7 +226,7 @@ function offsetPage(
       }),
     ),
   );
-  const rows = [rRow, residualRow, sldRow].filter((row) => row.length > 0);
+  const rows = [rRow, residualRow, ...(magneticFigures(src, groups.length, make) ?? [sldRow])].filter((row) => row.length > 0);
   const cols = Math.max(1, ...rows.map((row) => row.length));
   const panels: PagePanel[] = emptyPagePanels(Math.max(1, rows.length), cols);
   rows.forEach((row, r) => row.forEach((figureId, c) => (panels[r * cols + c] = { figureId, label: null, title: null })));

@@ -17,10 +17,12 @@ describe("declaredSpin", () => {
     expect(declaredSpin({}, "R++")).toBe("+");
     expect(declaredSpin({}, "R po")).toBe("+");
     expect(declaredSpin({}, "R mo")).toBe("-");
-    expect(declaredSpin({}, "counts per incident count +-")).toBe("flip");
-    expect(declaredSpin({}, "Rmp")).toBe("flip");
+    expect(declaredSpin({}, "counts per incident count +-")).toBe("+-");
+    expect(declaredSpin({}, "R-+")).toBe("-+");
+    expect(declaredSpin({}, "Rmp")).toBe("flip"); // the two sources name the flip in opposite order
     expect(declaredSpin({ polarization: "--" }, "R")).toBe("-");
     expect(declaredSpin({ polarization: "spin flip" }, "R")).toBe("flip");
+    expect(declaredSpin({ polarization: "+-" }, "R")).toBe("+-");
     expect(declaredSpin({ polarization: ["++", "--"] }, "R")).toBeNull();
     expect(declaredSpin({}, "Temp")).toBeNull();
   });
@@ -36,9 +38,27 @@ describe("a refl1d cross-section file binds its own spin", () => {
     expect(defaultChannels(mk("--"))[0].spin).toBe("-");
     expect(defaultChannels(mk("++"))[0].spin).toBe("+");
   });
-  it("a spin-flip file is refused at build time, with a plain message", () => {
+  it("a spin-flip file of unstated order is not bound, and is refused as unpolarised, with a plain message", () => {
     const ch = defaultChannels(mk("spin flip"))[0];
-    expect(() => buildChannel(mk("spin flip").data, new Set(), ch, DEFAULT_SETTINGS, "dr", null, "f")).toThrow(/spin-flip/);
+    expect(ch.spin).toBe("none");
+    expect(() => buildChannel(mk("spin flip").data, new Set(), ch, DEFAULT_SETTINGS, "dr", null, "f")).toThrow(/spin-flip curve.*\+- or -\+/);
+  });
+  it("a spin-flip file takes either flip once the user names it, and a stated one binds itself", () => {
+    const flip = mk("spin flip");
+    for (const spin of ["+-", "-+"] as const) {
+      const ch = { ...defaultChannels(flip)[0], spin };
+      expect(() => buildChannel(flip.data, new Set(), ch, DEFAULT_SETTINGS, "dr", null, "f")).not.toThrow();
+    }
+    expect(defaultChannels(mk("+-"))[0].spin).toBe("+-");
+    expect(spinRefusal({ polarization: "+-" }, "R", "-+", "f")).toMatch(/spin \+-/);
+  });
+  it("a four cross-section pnr file binds all four channels", () => {
+    const labels = ["R++", "dR++", "R+-", "dR+-", "R-+", "dR-+", "R--", "dR--"];
+    const ds = {
+      id: "p", name: "f", data: data(labels, { polarization: ["++", "+-", "-+", "--"] }),
+      errorRoles: [0, 2, 4, 6].map((t) => ({ channel: t + 1, target: t, axis: "y", side: "both" })),
+    } as unknown as Dataset;
+    expect(defaultChannels(ds).map((c) => c.spin)).toEqual(["+", "+-", "-+", "-"]);
   });
   it("a spin that contradicts the file is refused", () => {
     expect(spinRefusal({ polarization: "--" }, "R", "+", "f")).toMatch(/spin -/);
@@ -47,13 +67,13 @@ describe("a refl1d cross-section file binds its own spin", () => {
   });
 });
 
-describe("spinFlipCurves names what is left out", () => {
-  it("a four cross-section file, the SF-only pnr and a datB; not dR, T or theory", () => {
+describe("spinFlipCurves names what is left unbound", () => {
+  it("only a flip curve whose order the file does not state; not dR, T or theory", () => {
     const four = ["counts per incident count ++", "uncertainty ++", "counts per incident count +-", "uncertainty +-",
       "counts per incident count -+", "uncertainty -+", "counts per incident count --", "resolution"];
-    expect(spinFlipCurves({ polarization: ["++", "+-", "-+", "--"] }, four))
-      .toEqual(["counts per incident count +-", "counts per incident count -+"]);
-    expect(spinFlipCurves({}, ["dQ", "R+-", "dR+-", "R-+", "dR-+", "T+-", "T-+"])).toEqual(["R+-", "R-+"]);
+    expect(spinFlipCurves({ polarization: ["++", "+-", "-+", "--"] }, four)).toEqual([]);
+    expect(spinFlipCurves({}, ["dQ", "R+-", "dR+-", "R-+", "dR-+", "T+-", "T-+"])).toEqual([]);
+    expect(spinFlipCurves({}, ["dQ", "Rpm", "dRpm", "Rmp"])).toEqual(["Rpm", "Rmp"]);
     expect(spinFlipCurves({ polarization: "spin flip" }, ["dQ", "R", "dR", "theory", "fresnel"])).toEqual(["R"]);
     expect(spinFlipCurves({}, ["dQ", "R++", "dR++", "R--", "dR--", "SA"])).toEqual([]);
   });

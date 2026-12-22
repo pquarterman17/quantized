@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 
 import { usePaneBox } from "./usePaneBox";
 
-export default function PlotBox({ testId, share, kind, fallback, children }: { testId: string; share: number; kind: "r" | "residual" | "sld"; fallback: number; children: (height: number) => ReactNode }) {
+export default function PlotBox({ testId, share, kind, fallback, children }: { testId: string; share: number; kind: "r" | "residual" | "sld" | "angle"; fallback: number; children: (height: number) => ReactNode }) {
   const [ref, box] = usePaneBox({ width: 400, height: fallback });
   return (
     <div ref={ref} className={`qzk-wsp-plot qzk-wsp-plot-${kind}`} data-testid={testId} style={{ flexGrow: share }}>
