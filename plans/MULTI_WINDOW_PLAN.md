@@ -185,7 +185,7 @@ In order of damage:
 | Tooltips | `TooltipLayer` delegates `mouseover` from the main document: no tips in a pop-out | one delegate per document, mounted by the host |
 | Escape, shortcuts | `escapeStack` and the global shortcuts are main-`window` keydown listeners: Escape, Ctrl+K and Ctrl+Z do nothing in a pop-out | register per document (decision above) |
 | Modal dialogs | `modalInert` marks only the main document inert, so a click in a pop-out is accepted while a modal is open | the host marks pop-outs inert too |
-| Device pixel ratio | canvases stay 1:1 on a 2x monitor: blurry; uPlot reads the ratio once, on the main window. 41 reads | uPlot's per-instance `pxRatio` option from `pxRatioOf(host)`; re-create on a `matchMedia` change of that window |
+| Device pixel ratio | canvases stay 1:1 on a 2x monitor: blurry; uPlot reads the ratio once, on the main window. 41 reads | own canvases: `pxRatioOf(canvas)` (done). uPlot 1.6.32 has only a module-wide ratio, no per-plot option: step 5 needs a patched uPlot or its own answer, and a redraw on a `matchMedia` change of that window |
 | `instanceof` | `popEl instanceof HTMLElement` is false; events from the pop-out are not `MouseEvent` of the main realm. 38 sites | `isElement`, or `ownerWin(el).HTMLElement` |
 | Orphans | after a main reload, or when the content's frame unmounts, a pop-out stays open and blank | shell destroys on page load (step 0, done); the host closes on `pagehide` and on slot unmount |
 | Drag and drop | a window made from config swallows HTML5 drops on Windows | built in code without the drag-drop handler (step 0, done) |
