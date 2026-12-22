@@ -27,6 +27,13 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
     detail: "Rows run from the incident medium to the substrate; a value that differs per sample gets its own column. After each number a filled dot means the fit may move it, a hollow dot means it stays fixed, and a diamond means a constraint sets it. The absorption column appears by itself when any value uses it.",
   },
   {
+    id: "refl-repeat",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Repeated layers",
+    detail: "Layers in a repeat group are written out once per repeat but have one thickness, SLD and roughness each, shared by every repeat, and a fit moves them together. A layer's roughness is the interface above it, so the first layer's roughness is also the interface between one repeat and the next. The top interface of the group takes that same value unless you turn on its own roughness. The count is set by you and never fitted.",
+  },
+  {
     id: "refl-angle",
     window: "reflectivity",
     windowTitle: "Reflectivity",

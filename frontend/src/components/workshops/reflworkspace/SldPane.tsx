@@ -33,6 +33,7 @@ export default function SldPane({ input }: { input: WsPlotInput | null }) {
           {(h) => <SmallUPlot payload={angle.payload} label="magnetisation angle" height={h} compact looks={angle.looks} />}
         </PlotBox>
       )}
+      {input.bandsNotDrawn && <div className="qzk-wsp-note">Uncertainty bands are not drawn on the nuclear and magnetic profiles.</div>}
       {input.sldBands.length > 0 && <div className="qzk-wsp-note">Shaded: 68% and 95% ranges.</div>}
     </div>
   );

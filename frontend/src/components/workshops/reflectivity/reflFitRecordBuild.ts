@@ -9,6 +9,7 @@ import type { Compiled } from "../reflworkspace/reflWsCompile";
 import type { FitDataSettings, Weighting } from "./reflFitData";
 import {
   REFL_FIT_RECORD_VERSION,
+  REFL_FIT_RECORD_VERSION_REPEAT,
   REFL_FIT_RECORD_VERSION_WS,
   type ReflFitRecord,
   type SavedChannel,
@@ -17,6 +18,7 @@ import {
   type SavedParam,
 } from "./reflFitRecord";
 import type { GradedFitSpec } from "./reflGraded";
+import type { RepeatSpec } from "./reflFitRecord";
 import type { ModelLayer, Radiation } from "./reflModelTypes";
 
 /** Does this compiled model need the version 2 record? True when a curve is fitted against another
@@ -35,6 +37,8 @@ export interface RecordParts {
   settings: FitDataSettings;
   weighting: Weighting;
   graded: GradedFitSpec[];
+  /** The repeat groups the request named (absent: none); a fit with any is written as version 3. */
+  repeats?: RepeatSpec[];
   /** The primary sample's layers (what "apply" and the stack signature read). */
   layers: ModelLayer[];
   radiation: Radiation;
@@ -48,7 +52,8 @@ export interface RecordParts {
 export function buildFitRecord(p: RecordParts): ReflFitRecord {
   const graded = p.graded.length ? { graded: p.graded } : {};
   const mixture = p.mixture ? { mixture: p.mixture } : {};
-  if (!needsWorkspaceRecord(p.workspace.compiled)) {
+  const repeats = p.repeats?.length ? { repeats: p.repeats } : {};
+  if (!p.repeats?.length && !needsWorkspaceRecord(p.workspace.compiled)) {
     return {
       version: REFL_FIT_RECORD_VERSION,
       id: p.id,
@@ -67,7 +72,7 @@ export function buildFitRecord(p: RecordParts): ReflFitRecord {
     };
   }
   return {
-    version: REFL_FIT_RECORD_VERSION_WS,
+    version: p.repeats?.length ? REFL_FIT_RECORD_VERSION_REPEAT : REFL_FIT_RECORD_VERSION_WS,
     id: p.id,
     seq: p.seq,
     fittedAt: p.fittedAt,
@@ -77,6 +82,7 @@ export function buildFitRecord(p: RecordParts): ReflFitRecord {
       settings: p.settings,
       weighting: p.weighting,
       ...graded,
+      ...repeats,
     },
     model: { layers: p.layers, radiation: p.radiation, ...mixture, ws: p.workspace.model },
     result: p.result,

@@ -41,3 +41,11 @@ describe("fit status chip", () => {
     expect(wsMessages({ ...base, result: null })).toEqual([]);
   });
 });
+
+describe("the fringe start of a superlattice", () => {
+  it("shows the period message of the strategy like any other start message", () => {
+    const strategy = { seeded: "period", message: "Started the period at 45 Å from the fringes." } as never;
+    const msgs = wsMessages({ running: false, stale: false, error: null, result: { success: true, message: "", warnings: [], strategy } as never });
+    expect(msgs.map((m) => m.text)).toContain("Started the period at 45 Å from the fringes.");
+  });
+});

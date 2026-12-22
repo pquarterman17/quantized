@@ -205,6 +205,11 @@ def from_refl_fit(
         table_block([*columns, "Status"], rows, caption="Fitted parameters"),
         text_block(stats),
     ]
+    # Repeated layers (a superlattice): each listed layer's values are shared by every repeat, so
+    # the report says how many there were. The caller words it (it knows the layer names).
+    note = result.get("repeats_note")
+    if isinstance(note, str) and note.strip():
+        blocks.append(text_block(f"Repeated layers: {note.strip()[:400]}"))
     if result.get("message"):
         blocks.append(text_block(f"Optimizer: {result['message']}"))
     blocks.extend(text_block(f"Warning: {w}") for w in result.get("warnings") or [])

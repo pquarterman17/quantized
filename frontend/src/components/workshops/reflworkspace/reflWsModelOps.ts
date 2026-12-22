@@ -8,7 +8,8 @@
 // it into a custom one without a second source of truth.
 
 import type { SldPreset } from "../../../lib/types";
-import type { LayerField, Radiation, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
+import type { LayerField, Radiation, WsLayer, WsModel, WsParam, WsRepeat } from "../../../lib/reflWsModel";
+import { orderedGroups } from "../../../lib/reflWsRepeat";
 import { fromLegacy } from "./reflWsFromLegacy";
 import { resolveLayer } from "../reflectivity/reflFitModel";
 import type { ModelLayer } from "../reflectivity/reflModelTypes";
@@ -92,6 +93,7 @@ export function toModelLayers(layers: readonly WsLayer[], presets: SldPreset[], 
 
 const CELL = /^(?:(S[2-8])\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
 const KNOT = /^L(\d+)\.knot(\d+)\.(sld|isld)$/;
+const TOP = /^(B\.)?repeat(\d+)\.top_roughness$/;
 const MIX = /^B\.L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
 
 function patchLayer(layers: WsLayer[], at: number, fn: (l: WsLayer) => WsLayer): WsLayer[] {
@@ -105,6 +107,7 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
   let layers = m.layers;
   let mixture = m.mixture;
   let globals = m.globals;
+  let repeats = m.repeats;
   for (const [name, value] of Object.entries(values)) {
     if (!Number.isFinite(value)) continue;
     let hit: RegExpExecArray | null;
@@ -112,6 +115,15 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
       globals = { ...globals, [name]: withValue(globals[name], value) };
     } else if (name === "mix.fraction") {
       if (mixture) mixture = { ...mixture, fraction: withValue(mixture.fraction, value) };
+    } else if ((hit = TOP.exec(name))) {
+      const second = hit[1] !== undefined;
+      const stackLayers = second ? mixture?.layers : layers;
+      const groups = orderedGroups(stackLayers ?? [], second ? mixture?.repeats : repeats);
+      const hitGroup = groups[Number(hit[2]) - 1]?.group;
+      const patch = (list: WsRepeat[] | undefined): WsRepeat[] | undefined =>
+        list?.map((g) => (g === hitGroup && g.topRoughness ? { ...g, topRoughness: withValue(g.topRoughness, value) } : g));
+      if (second && mixture) mixture = { ...mixture, repeats: patch(mixture.repeats) };
+      else if (!second) repeats = patch(repeats);
     } else if ((hit = CELL.exec(name))) {
       const [, sample, index, field] = hit;
       const f = field as LayerField;
@@ -135,6 +147,6 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
       mixture = { ...mixture, layers: patchLayer(mixture.layers, Number(index), (l) => ({ ...l, [f]: withValue(l[f], value) })) };
     }
   }
-  if (layers === m.layers && mixture === m.mixture && globals === m.globals) return m;
-  return { ...m, layers, globals, ...(mixture ? { mixture } : {}) };
+  if (layers === m.layers && mixture === m.mixture && globals === m.globals && repeats === m.repeats) return m;
+  return { ...m, layers, globals, ...(mixture ? { mixture } : {}), ...(repeats ? { repeats } : {}) };
 }

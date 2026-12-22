@@ -47,6 +47,7 @@ import { decodeJudgement } from "./reflFitVerdictCodec";
 import { decodePosterior, type SavedPosterior } from "./reflPosterior";
 import { SPLINE_METHODS, type GradedFitSpec } from "./reflGraded";
 import { decodeWsModel } from "./reflFitWsCodec";
+import { decodeRepeatSpec, REFL_FIT_RECORD_VERSION_REPEAT, type RepeatSpec } from "./reflFitRepeatCodec";
 import { decodeCurves, nums } from "./reflFitCurvesCodec";
 
 /** Version 1: one sample, ties only. Written for every fit that has no samples or expressions. */
@@ -54,6 +55,7 @@ export const REFL_FIT_RECORD_VERSION = 1;
 /** Version 2: the fit used several samples or expressions; `model.ws` holds the workspace model.
  *  A release that only knows version 1 skips such a record (`decodeRecord` returns null for a version it does not know). */
 export const REFL_FIT_RECORD_VERSION_WS = 2;
+export { REFL_FIT_RECORD_VERSION_REPEAT, type RepeatSpec };
 /** Fits kept per dataset; older ones drop off the end. */
 export const HISTORY_LIMIT = 10;
 /** Of those, only the newest this many keep their stored curves. A curve is
@@ -143,7 +145,7 @@ export interface SavedCurves {
 }
 
 export interface ReflFitRecord {
-  version: typeof REFL_FIT_RECORD_VERSION | typeof REFL_FIT_RECORD_VERSION_WS;
+  version: typeof REFL_FIT_RECORD_VERSION | typeof REFL_FIT_RECORD_VERSION_WS | typeof REFL_FIT_RECORD_VERSION_REPEAT;
   id: string;
   /** Ordinal among the fits of its datasets — the "#n" in names. */
   seq: number;
@@ -156,6 +158,8 @@ export interface ReflFitRecord {
     weighting: Weighting;
     /** The graded layers the request named (absent: none). */
     graded?: GradedFitSpec[];
+    /** The repeat groups the request named (version 3 only; absent: none). */
+    repeats?: RepeatSpec[];
   };
   /** The layer model the parameter NAMES refer to (the Apply guard's basis). */
   /** `mixture`: the second stack and its starting share, when the fit was a mixture of two stacks (absent on older records). */
@@ -355,22 +359,22 @@ function decodeMixture(v: unknown): { mixture?: { layers: ModelLayer[]; fraction
 /** Validate one stored record, or null when it is unusable (unknown version,
  *  missing fields, wrong types). Never throws. */
 export function decodeRecord(v: unknown): ReflFitRecord | null {
-  return decodeRecordUpTo(v, REFL_FIT_RECORD_VERSION_WS);
+  return decodeRecordUpTo(v, REFL_FIT_RECORD_VERSION_REPEAT);
 }
 
 /** `decodeRecord` for a reader that only knows versions up to `newestVersion` (a release that predates version 2 skips such a record). */
 export function decodeRecordUpTo(v: unknown, newestVersion: number): ReflFitRecord | null {
   try {
-    if (!isObj(v) || (v.version !== REFL_FIT_RECORD_VERSION && v.version !== REFL_FIT_RECORD_VERSION_WS)) return null;
-    if ((v.version as number) > newestVersion) return null;
+    if (!isObj(v) || ![REFL_FIT_RECORD_VERSION, REFL_FIT_RECORD_VERSION_WS, REFL_FIT_RECORD_VERSION_REPEAT].includes(v.version as number) || (v.version as number) > newestVersion) return null;
     const req = v.request;
     const model = v.model;
     if (!isObj(req) || !isObj(model)) return null;
     const channels = list(req.channels, decodeChannel);
     const layers = list(model.layers, decodeLayer);
     if (channels.length === 0 || layers.length < 2) return null;
-    const ws = v.version === REFL_FIT_RECORD_VERSION_WS ? decodeWsModel(model.ws) : undefined;
-    if (ws && ws.data.length !== channels.length) return null;
+    const ws = v.version === REFL_FIT_RECORD_VERSION ? undefined : decodeWsModel(model.ws);
+    const repeats = v.version === REFL_FIT_RECORD_VERSION_REPEAT ? list(req.repeats, decodeRepeatSpec) : undefined;
+    if ((repeats && !repeats.length) || (ws && ws.data.length !== channels.length)) return null;
     const seq = num(v.seq);
     const curves = decodeCurves(v.curves);
     // Like the curves, a bad posterior costs the record its posterior only.
@@ -378,7 +382,7 @@ export function decodeRecordUpTo(v: unknown, newestVersion: number): ReflFitReco
     return {
       ...(curves ? { curves } : {}),
       ...(posterior ? { posterior } : {}),
-      version: v.version as 1 | 2,
+      version: v.version as 1 | 2 | 3,
       id: need(str(v.id), "id"),
       seq: seq !== undefined && Number.isInteger(seq) && seq > 0 ? seq : 1,
       fittedAt: str(v.fittedAt) ?? "",
@@ -388,6 +392,7 @@ export function decodeRecordUpTo(v: unknown, newestVersion: number): ReflFitReco
         settings: decodeSettings(req.settings),
         weighting: oneOf<Weighting>(req.weighting, ["dr", "log"]),
         ...(req.graded !== undefined ? { graded: list(req.graded, decodeGradedSpec) } : {}),
+        ...(repeats ? { repeats } : {}),
       },
       model: { layers, radiation: oneOf<Radiation>(model.radiation, ["xray", "neutron"]), ...decodeMixture(model.mixture), ...(ws ? { ws } : {}) },
       result: decodeResult(v.result),

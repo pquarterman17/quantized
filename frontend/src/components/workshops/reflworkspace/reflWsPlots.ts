@@ -64,6 +64,8 @@ export interface WsPlotInput {
   /** Tilted or spin-flip fits only. */
   magnetic?: WsMagneticProfile[];
   weighting: Weighting;
+  /** DREAM bands were estimated for a sample whose SLD is drawn as nuclear and magnetic profiles, where they are not drawn. */
+  bandsNotDrawn?: boolean;
   /** The data and the model before any fit: no residuals exist yet. */
   preview?: boolean;
 }
@@ -107,6 +109,7 @@ export function fromFitResult(res: WsResultLike, bands?: WsBandsLike | null): Ws
     rBands: (bands?.r_bands ?? []).map((b) => ({ ...b, set: b.set ?? undefined })),
     sldBands: (bands?.sld_bands ?? []).map((b) => ({ ...b, set: b.set ?? undefined })).filter((b) => !replaced.has(b.set ?? DEFAULT_SET)),
     ...(magnetic.length ? { magnetic } : {}),
+    ...((bands?.sld_bands ?? []).some((b) => replaced.has(b.set ?? DEFAULT_SET)) ? { bandsNotDrawn: true } : {}),
   };
 }
 

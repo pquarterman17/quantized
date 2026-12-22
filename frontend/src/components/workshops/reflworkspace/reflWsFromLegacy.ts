@@ -186,7 +186,7 @@ export function fromRecord(
   datasets: readonly Dataset[],
   presets: SldPreset[],
 ): { model: WsModel; skipped: string[] } | string {
-  if (record.version === 2 && record.model.ws) {
+  if (record.version >= 2 && record.model.ws) {
     const skipped: string[] = [];
     const data = record.model.ws.data.flatMap((d, i) => {
       const saved = record.request.channels[i];

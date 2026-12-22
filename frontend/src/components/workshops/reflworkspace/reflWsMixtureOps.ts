@@ -8,7 +8,7 @@
 // ON again restores that stash, so an entered second stack is never thrown away by a click.
 
 import type { LayerField, WsConstraint, WsLayer, WsMixture, WsModel, WsParam } from "../../../lib/reflWsModel";
-import { deleteLayer, insertLayer, mixtureDefaultTies, patchLayerParam, renameLayer, reorderLayer } from "../../../lib/reflWsLayerOps";
+import { remapSecondRefs, deleteLayer, insertLayer, mixtureDefaultTies, patchLayerParam, renameLayer, reorderLayer } from "../../../lib/reflWsLayerOps";
 
 export type MixtureStart = "bare" | "copy";
 
@@ -17,25 +17,15 @@ const isDefaultTie = (c: WsConstraint): boolean => c.id.startsWith(TIE);
 const FRACTION: WsParam = { value: 0.1, vary: true, min: 0, max: 1 };
 
 /** The second stack as a model of its own, so the first stack's layer operations apply to it. */
-const asModel = (m: WsModel, mix: WsMixture): WsModel => ({ ...m, layers: mix.layers, samples: [m.samples[0]], constraints: [], data: [], mixture: undefined });
+const asModel = (m: WsModel, mix: WsMixture): WsModel => ({ ...m, layers: mix.layers, samples: [m.samples[0]], constraints: [], data: [], mixture: undefined, repeats: mix.repeats });
 
-/** Rewrite the `B.L{i}` references of the constraints through `map` (old index to new, null = layer gone; those constraints go). */
-export function remapSecondRefs(constraints: WsConstraint[], map: (i: number) => number | null): WsConstraint[] {
-  const out: WsConstraint[] = [];
-  for (const c of constraints) {
-    let gone = false;
-    const re = (text: string): string =>
-      text.replace(/\bB\.L(\d+)\./g, (_all, d: string) => {
-        const next = map(Number(d));
-        if (next === null) gone = true;
-        return `B.L${next ?? d}.`;
-      });
-    const target = re(c.target);
-    const expr = re(c.expr);
-    if (!gone) out.push(target === c.target && expr === c.expr ? c : { ...c, target, expr });
-  }
-  return out;
-}
+/** The second stack with the rows (and groups) a layer operation on `asModel` produced. */
+const back = (mix: WsMixture, next: WsModel): WsMixture => {
+  const { repeats: _old, ...rest } = mix;
+  return { ...rest, layers: next.layers, ...(next.repeats ? { repeats: next.repeats } : {}) };
+};
+
+export { remapSecondRefs };
 
 const idMap = (before: WsLayer[], after: WsLayer[]): ((i: number) => number | null) => (i) => {
   const at = after.findIndex((l) => l.id === before[i]?.id);
@@ -46,7 +36,8 @@ const idMap = (before: WsLayer[], after: WsLayer[]): ((i: number) => number | nu
 export function startSecond(m: WsModel, how: MixtureStart): WsMixture {
   const base = how === "copy" || m.layers.length < 3 ? m.layers : [m.layers[0], m.layers[m.layers.length - 1]];
   const layers = base.map((l, i) => ({ ...l, id: `mix-layer-${i}`, graded: undefined, knotSettings: undefined, perSample: {} }));
-  return { layers, fraction: { ...FRACTION } };
+  const repeats = how === "copy" ? m.repeats?.map((g) => ({ ...g, layerIds: g.layerIds.map((x) => `mix-layer-${m.layers.findIndex((l) => l.id === x)}`) })) : undefined;
+  return { layers, fraction: { ...FRACTION }, ...(repeats ? { repeats } : {}) };
 }
 
 /** Turn the mixture on: the stash if the user had one, else a fresh second stack; its default ties come with it. */
@@ -70,13 +61,13 @@ const withSecond = (m: WsModel, mix: WsMixture | null, constraints = m.constrain
 export function patchSecond(m: WsModel, layerId: string, field: LayerField, patch: Partial<WsParam>): WsModel {
   if (!m.mixture) return m;
   const next = patchLayerParam(asModel(m, m.mixture), layerId, field, patch);
-  return next.layers === m.mixture.layers ? m : withSecond(m, { ...m.mixture, layers: next.layers });
+  return next.layers === m.mixture.layers && next.repeats === m.mixture.repeats ? m : withSecond(m, back(m.mixture, next));
 }
 
 export function renameSecond(m: WsModel, layerId: string, name: string): WsModel {
   if (!m.mixture) return m;
   const next = renameLayer(asModel(m, m.mixture), layerId, name);
-  return next.layers === m.mixture.layers ? m : withSecond(m, { ...m.mixture, layers: next.layers });
+  return next.layers === m.mixture.layers && next.repeats === m.mixture.repeats ? m : withSecond(m, back(m.mixture, next));
 }
 
 export function addSecondLayer(m: WsModel, afterId: string): { model: WsModel; id: string } | null {
@@ -87,21 +78,21 @@ export function addSecondLayer(m: WsModel, afterId: string): { model: WsModel; i
   const layers = r.model.layers.map((l) => (l.id === r.id ? { ...l, id } : l));
   const at = layers.findIndex((l) => l.id === id);
   const map = (i: number): number => (i >= at ? i + 1 : i);
-  return { model: withSecond(m, { ...m.mixture, layers }, remapSecondRefs(m.constraints, map)), id };
+  return { model: withSecond(m, back(m.mixture, { ...r.model, layers, repeats: r.model.repeats?.map((g) => ({ ...g, layerIds: g.layerIds.map((x) => (x === r.id ? id : x)) })) }), remapSecondRefs(m.constraints, map)), id };
 }
 
 export function removeSecondLayer(m: WsModel, layerId: string): WsModel {
   if (!m.mixture) return m;
   const next = deleteLayer(asModel(m, m.mixture), layerId);
   if (next.layers === m.mixture.layers) return m;
-  return withSecond(m, { ...m.mixture, layers: next.layers }, remapSecondRefs(m.constraints, idMap(m.mixture.layers, next.layers)));
+  return withSecond(m, back(m.mixture, next), remapSecondRefs(m.constraints, idMap(m.mixture.layers, next.layers)));
 }
 
 export function moveSecondLayer(m: WsModel, layerId: string, toIndex: number): WsModel {
   if (!m.mixture) return m;
   const next = reorderLayer(asModel(m, m.mixture), layerId, toIndex);
   if (next.layers === m.mixture.layers) return m;
-  return withSecond(m, { ...m.mixture, layers: next.layers }, remapSecondRefs(m.constraints, idMap(m.mixture.layers, next.layers)));
+  return withSecond(m, back(m.mixture, next), remapSecondRefs(m.constraints, idMap(m.mixture.layers, next.layers)));
 }
 
 export function setFraction(m: WsModel, patch: Partial<WsParam>): WsModel {
@@ -115,5 +106,5 @@ export function setFraction(m: WsModel, patch: Partial<WsParam>): WsModel {
 /** The second stack replaced by a loaded slab table (neutron SLDs, as the legacy loader did). */
 export function loadSecond(m: WsModel, layers: WsLayer[]): WsModel {
   if (!m.mixture) return m;
-  return withSecond(m, { ...m.mixture, layers: layers.map((l, i) => ({ ...l, id: `mix-layer-${i}`, graded: undefined, perSample: {} })) }, [...remapSecondRefs(m.constraints, () => null), ...mixtureDefaultTies(m.layers.length, layers.length)]);
+  return withSecond(m, { fraction: m.mixture.fraction, layers: layers.map((l, i) => ({ ...l, id: `mix-layer-${i}`, graded: undefined, perSample: {} })) }, [...remapSecondRefs(m.constraints, () => null), ...mixtureDefaultTies(m.layers.length, layers.length)]);
 }

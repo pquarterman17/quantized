@@ -23,6 +23,7 @@ import {
 import type { Radiation, SampleId, WsData, WsModel } from "./reflWsTypes";
 import type { DataEdits } from "./DataPane";
 import { compile } from "./reflWsCompile";
+import { repeatSummary } from "./reflWsRepeatCompile";
 import { fromRecord } from "./reflWsFromLegacy";
 import { applyFitted, starterModel, toModelLayers, withMaterial, withRadiation } from "./reflWsModelOps";
 import { shownPlotInput } from "./reflWsShown";
@@ -127,6 +128,7 @@ export function useReflWsSession() {
       request: {
         parameters: compiled.params as unknown as ReflWsRunPlan["request"]["parameters"],
         ...(compiled.graded.length ? { graded: compiled.graded as unknown as ReflWsRunPlan["request"]["graded"] } : {}),
+        ...(compiled.repeats.length ? { repeats: compiled.repeats } : {}),
         channels: compiled.channels.map((c) => ({ stack: c.stack })),
       },
       bindings: channels,
@@ -168,16 +170,20 @@ export function useReflWsSession() {
   // The live fit is on show until another saved fit is picked from the history; then that one is.
   const showingLive = run.result !== null && (run.history.pickedId === null || run.history.pickedId === run.liveRecord?.id);
   const resultParams = ((showingLive ? run.result : null)?.parameters ?? run.history.selected?.result.parameters) as WsParamResult[] | undefined;
+  // A saved fit of the workspace names its own layers (version 2 and 3): the model on screen may be another stack by now.
+  const shownWs = showingLive ? model : (run.history.selected?.model.ws ?? model);
   const ctx: ResultsContext = useMemo(
     () => ({
-      layerIds: model?.layers.map((l) => l.id) ?? [],
-      layerNames: model?.layers.map((l) => l.name) ?? [],
-      secondLayerNames: model?.mixture?.layers.map((l) => l.name) ?? [],
-      samples: model?.samples ?? [],
+      layerIds: shownWs?.layers.map((l) => l.id) ?? [],
+      layerNames: shownWs?.layers.map((l) => l.name) ?? [],
+      secondLayerNames: shownWs?.mixture?.layers.map((l) => l.name) ?? [],
+      samples: shownWs?.samples ?? [],
       posterior: run.liveRecord?.posterior ?? run.history.selected?.posterior ?? null,
       stale: run.stale,
+      // The repeats the SHOWN fit used: the live fit's model, or the saved fit's own.
+      ...repeatSummary(showingLive ? (run.liveRecord?.model.ws ?? null) : (run.history.selected?.model.ws ?? null)),
     }),
-    [model, run.liveRecord, run.history.selected, run.stale],
+    [shownWs, run.liveRecord, run.history.selected, run.stale, showingLive],
   );
   const badges = useMemo(() => (resultParams ? resultBadges(resultParams, ctx) : {}), [resultParams, ctx]);
 
@@ -240,8 +246,16 @@ export function useReflWsSession() {
     validate: (expr: string, target: string): string | null => (model ? compileConstraintCheck(model, expr, target) : null),
     loadModel: (next: WsModel) => setModel(next),
     /** Why a saved fit cannot be written into the model as it is now (its layers or radiation differ), or null. */
-    savedApplyBlocked: (record: ReflFitRecord | null): string | null =>
-      record && model && presets ? applyBlockedReason(record.model, toModelLayers(model.layers, presets, model.radiation), model.radiation) : null,
+    savedApplyBlocked: (record: ReflFitRecord | null): string | null => {
+      if (!record || !model || !presets) return null;
+      const now = compiled?.repeats ?? [];
+      const then = record.request.repeats ?? [];
+      // A fit's values belong to its repeat groups: written into a model grouped another way they would be a different stack.
+      if (JSON.stringify(now.map((r) => [r.first, r.last, r.count, r.stack ?? "A"])) !== JSON.stringify(then.map((r) => [r.first, r.last, r.count, r.stack ?? "A"]))) {
+        return "This fit used different repeat groups from the model now. Restore its setup first, or set the groups back.";
+      }
+      return applyBlockedReason(record.model, toModelLayers(model.layers, presets, model.radiation), model.radiation);
+    },
     editModel: keepSelection,
     hasStash: useReflWsLive((s) => s.mixtureStash !== null),
     /** Turn the mixture on (the second stack comes back from the stash if there is one) or off (it goes to the stash). */

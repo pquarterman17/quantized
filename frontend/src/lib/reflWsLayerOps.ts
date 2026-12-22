@@ -11,8 +11,9 @@
 // A constraint that names a removed layer is dropped with it (see
 // `constraintsLostByRemoving` to warn first).
 
-import type { LayerField, SampleId, WsConstraint, WsLayer, WsModel, WsParam } from "./reflWsModel";
+import type { LayerField, SampleId, WsConstraint, WsLayer, WsModel, WsParam, WsRepeat } from "./reflWsModel";
 import { exprNames } from "./reflWsConstraints";
+import { repeatsAfterDelete, repeatsAfterInsert, repeatsAfterMove } from "./reflWsRepeat";
 
 /** A layer name as it can be written in a constraint: letters, digits and
  *  underscores only (other runs become one underscore). */
@@ -62,6 +63,24 @@ export function remapConstraints(constraints: WsConstraint[], map: (index: numbe
   return changed ? out : constraints;
 }
 
+/** Rewrite the `B.L{i}` references of the constraints through `map` (old index to new, null = layer gone; those constraints go). */
+export function remapSecondRefs(constraints: WsConstraint[], map: (i: number) => number | null): WsConstraint[] {
+  const out: WsConstraint[] = [];
+  for (const c of constraints) {
+    let gone = false;
+    const re = (text: string): string =>
+      text.replace(/\bB\.L(\d+)\./g, (_all, d: string) => {
+        const next = map(Number(d));
+        if (next === null) gone = true;
+        return `B.L${next ?? d}.`;
+      });
+    const target = re(c.target);
+    const expr = re(c.expr);
+    if (!gone) out.push(target === c.target && expr === c.expr ? c : { ...c, target, expr });
+  }
+  return out;
+}
+
 /** The constraints removing the film row `id` would drop. */
 export function constraintsLostByRemoving(model: WsModel, id: string): WsConstraint[] {
   const at = model.layers.findIndex((l) => l.id === id);
@@ -77,7 +96,14 @@ function nextLayerId(layers: WsLayer[]): string {
   return `layer-${n}`;
 }
 
-const withLayers = (m: WsModel, layers: WsLayer[], constraints = m.constraints): WsModel => ({ ...m, layers, constraints });
+const withLayers = (m: WsModel, layers: WsLayer[], constraints = m.constraints, repeats: WsRepeat[] | null | "keep" = "keep"): WsModel => {
+  const next: WsModel = { ...m, layers, constraints };
+  if (repeats !== "keep") {
+    if (repeats) next.repeats = repeats;
+    else delete next.repeats;
+  }
+  return next;
+};
 
 /** Insert a new film row after `afterId` (never after the substrate), copying
  *  the neighbouring film row's values. */
@@ -98,7 +124,8 @@ export function insertLayer(m: WsModel, afterId: string): { model: WsModel; id: 
   };
   const layers = [...m.layers.slice(0, index), fresh, ...m.layers.slice(index)];
   const constraints = remapConstraints(m.constraints, (i) => (i >= index ? i + 1 : i));
-  return { model: withLayers(m, layers, constraints), id: fresh.id };
+  const repeats = repeatsAfterInsert(m.repeats, layers, afterId, fresh.id) ?? null;
+  return { model: withLayers(m, layers, constraints, repeats), id: fresh.id };
 }
 
 /** Remove a film row (not the ambient, not the substrate). */
@@ -110,6 +137,7 @@ export function deleteLayer(m: WsModel, id: string): WsModel {
     m,
     m.layers.filter((_, i) => i !== at),
     constraints,
+    repeatsAfterDelete(m.repeats, id) ?? null,
   );
 }
 
@@ -128,7 +156,7 @@ export function reorderLayer(m: WsModel, id: string, toIndex: number): WsModel {
     if (from > to && i >= to && i < from) return i + 1;
     return i;
   };
-  return withLayers(m, layers, remapConstraints(m.constraints, map));
+  return withLayers(m, layers, remapConstraints(m.constraints, map), repeatsAfterMove(m.repeats, m.layers, layers, id, to) ?? null);
 }
 
 const same = (a: WsParam, b: WsParam): boolean =>

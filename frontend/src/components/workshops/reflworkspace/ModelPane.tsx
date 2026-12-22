@@ -13,6 +13,8 @@ import { clearOverride, renameLayer, renameSample, setGraded, setKnotSetting, se
 import { tiedCells } from "./layerLook";
 import { showsAngle } from "./reflWsAngle";
 import { isPolarized, toFriendly, type RowBadges } from "./modelPaneView";
+import { repeatEditsFor } from "./repeatEdits";
+import type { SldPreset } from "../../../lib/types";
 import "./reflModelPane.css";
 
 const NO_BADGES: RowBadges = {};
@@ -20,11 +22,14 @@ const NO_BADGES: RowBadges = {};
 export default function ModelPane({
   badges = NO_BADGES,
   validate,
+  presets,
 }: {
   /** Row badges by layer id (R-hat poor, at a bound, not determined, derived, stale). */
   badges?: RowBadges;
   /** Checks a constraint's expression; null = fine, else the reason. */
   validate?: ValidateExpr;
+  /** The materials of the superlattice form; without them the menu offers a plain layer only. */
+  presets?: SldPreset[];
 }) {
   const model = useReflWorkspace((s) => s.model);
   const selectedLayerId = useReflWorkspace((s) => s.selectedLayerId);
@@ -67,6 +72,8 @@ export default function ModelPane({
         selectedLayerId={selectedLayerId}
         badges={badges}
         edits={edits}
+        repeat={repeatEditsFor("A")}
+        presets={presets}
         tied={tiedCells(model.constraints, model.layers, (t) => toFriendly(t, model))}
         onBounds={(id, field, sample, bound, v) => store().updateLayerParam(id, field, { [bound]: v }, sample)}
       />

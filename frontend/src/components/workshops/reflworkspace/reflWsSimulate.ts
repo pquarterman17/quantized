@@ -11,6 +11,7 @@ import { expandGraded } from "../reflectivity/reflGraded";
 import { seededModelBlock } from "../reflectivity/reflStackSeed";
 import type { WsModel } from "./reflWsTypes";
 import { toModelLayers } from "./reflWsModelOps";
+import { plainRepeats } from "./reflWsRepeatCompile";
 
 export interface QGrid {
   qMin: number;
@@ -34,10 +35,33 @@ export async function modelRows(model: WsModel, presets: SldPreset[]): Promise<R
   return expandGraded(api, rows);
 }
 
-export async function simulateToLibrary(model: WsModel, presets: SldPreset[], grid: QGrid): Promise<void> {
+/** The rows and the repeat blocks the plain routes take: a graded layer inside a group is written out as its slabs, so the
+ *  block's first/last rows are counted through each layer's slab count. */
+export async function modelRequest(model: WsModel, presets: SldPreset[]): Promise<{ layers: ReflLayer[]; repeats?: ReturnType<typeof plainRepeats> }> {
   const layers = await modelRows(model, presets);
+  if (!model.repeats?.length) return { layers };
+  const rows = toModelLayers(model.layers, presets, model.radiation);
+  const last = rows.length - 1;
+  const sizes: number[] = [];
+  for (let i = 0; i < rows.length; i++) {
+    if (i === 0 || i === last || !rows[i].graded) {
+      sizes.push(1);
+      continue;
+    }
+    const api = [0, i, last].map((k): ReflLayer => {
+      const r = resolveLayer(rows[k], presets, model.radiation);
+      return [r.thickness, r.sld, r.isld, r.roughness];
+    });
+    sizes.push((await expandGraded(api, [rows[0], rows[i], rows[last]])).length - 2);
+  }
+  return { layers, repeats: plainRepeats(model, sizes) };
+}
+
+export async function simulateToLibrary(model: WsModel, presets: SldPreset[], grid: QGrid): Promise<void> {
+  const { layers, repeats } = await modelRequest(model, presets);
   const res = await reflSimulate({
     layers,
+    ...(repeats?.length ? { repeats } : {}),
     q_min: grid.qMin,
     q_max: grid.qMax,
     n_points: grid.nPoints,
@@ -48,20 +72,20 @@ export async function simulateToLibrary(model: WsModel, presets: SldPreset[], gr
     values: res.r.map((v) => [v ?? Number.NaN]),
     labels: ["Reflectivity"],
     units: ["a.u."],
-    metadata: { ...Q_AXIS, source: "reflectivity-sim", radiation: model.radiation, layers: model.layers.length, graded: model.layers.filter((l) => l.graded).length },
+    metadata: { ...Q_AXIS, source: "reflectivity-sim", radiation: model.radiation, layers: model.layers.length, repeats: model.repeats?.map((g) => g.count) ?? [], graded: model.layers.filter((l) => l.graded).length },
   };
   addModelOutput("reflectivity-sim", "reflectivity model", data, `simulated R(Q) — ${res.q.length} points`);
 }
 
 export async function sldProfileToLibrary(model: WsModel, presets: SldPreset[]): Promise<void> {
-  const layers = await modelRows(model, presets);
-  const res = await reflSldProfile({ layers });
+  const { layers, repeats } = await modelRequest(model, presets);
+  const res = await reflSldProfile({ layers, ...(repeats?.length ? { repeats } : {}) });
   const data: DataStruct = {
     time: res.z,
     values: res.sld.map((v) => [v ?? Number.NaN]),
     labels: ["SLD"],
     units: ["Å⁻²"],
-    metadata: { ...DEPTH_AXIS, source: "reflectivity-sld", radiation: model.radiation, layers: model.layers.length, graded: model.layers.filter((l) => l.graded).length },
+    metadata: { ...DEPTH_AXIS, source: "reflectivity-sld", radiation: model.radiation, layers: model.layers.length, repeats: model.repeats?.map((g) => g.count) ?? [], graded: model.layers.filter((l) => l.graded).length },
   };
   addModelOutput("reflectivity-sld", "SLD profile", data, `SLD profile — ${res.z.length} points`);
 }

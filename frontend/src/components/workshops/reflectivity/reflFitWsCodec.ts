@@ -3,7 +3,8 @@
 // from. Read-side validation only (the write side is the shared `encodeStored`).
 // A record that fails here is skipped like any malformed record.
 
-import type { SampleId, WsConstraint, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
+import type { SampleId, WsConstraint, WsLayer, WsModel, WsParam, WsRepeat } from "../../../lib/reflWsModel";
+import { spanOf } from "../../../lib/reflWsRepeat";
 import type { SplineMethod } from "../../../lib/api/reflectivity";
 import { Bad, index, isObj, list, need, needNullable, num, numOrNull, oneOf, str } from "./reflFitCodec";
 import { SPLINE_METHODS } from "./reflGraded";
@@ -72,6 +73,21 @@ function constraint(v: unknown): WsConstraint {
   return { id: need(str(v.id), "id"), target: need(str(v.target), "target"), expr: need(str(v.expr), "expr") };
 }
 
+/** The stored repeat groups of one stack; a group that does not match consecutive rows of it fails the record. */
+function repeatGroups(v: unknown, layers: WsLayer[]): WsRepeat[] | undefined {
+  if (v === undefined) return undefined;
+  const groups = list(v, (g): WsRepeat => {
+    if (!isObj(g)) throw new Bad("repeat");
+    const count = index(g.count);
+    if (count == null || count < 1 || count > 500) throw new Bad("repeat count");
+    const out: WsRepeat = { id: need(str(g.id), "id"), layerIds: list(g.layerIds, (x) => need(str(x), "layer id")), count };
+    if (g.topRoughness !== undefined) out.topRoughness = param(g.topRoughness);
+    if (!spanOf(layers, out)) throw new Bad("repeat layers");
+    return out;
+  });
+  return groups.length ? groups : undefined;
+}
+
 /** The stored model, or throws `Bad`. */
 export function decodeWsModel(v: unknown): WsModel {
   if (!isObj(v) || v.engine !== "collinear") throw new Bad("ws model");
@@ -108,7 +124,11 @@ export function decodeWsModel(v: unknown): WsModel {
   };
   if (v.mixture !== undefined) {
     if (!isObj(v.mixture)) throw new Bad("mixture");
-    out.mixture = { layers: list(v.mixture.layers, layer), fraction: param(v.mixture.fraction) };
+    const second = list(v.mixture.layers, layer);
+    const repeats = repeatGroups(v.mixture.repeats, second);
+    out.mixture = { layers: second, fraction: param(v.mixture.fraction), ...(repeats ? { repeats } : {}) };
   }
+  const repeats = repeatGroups(v.repeats, layers);
+  if (repeats) out.repeats = repeats;
   return out;
 }

@@ -13,6 +13,7 @@ import HelpButton from "../../primitives/HelpButton";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import FitToggle from "./FitToggle";
 import LayerTable from "./LayerTable";
+import { repeatEditsFor } from "./repeatEdits";
 import type { RowEdits } from "./LayerRow";
 import SlabsImport from "./SlabsImport";
 import type { SldPreset } from "../../../lib/types";
@@ -46,7 +47,7 @@ export default function MixturePane({
   const selectedLayerId = useReflWorkspace((s) => s.selectedLayerId);
   const mix = model.mixture;
   const several = model.data.some((d) => d.sample !== "S1");
-  const view: WsModel | null = mix ? { ...model, layers: mix.layers, samples: [model.samples[0]], constraints: model.constraints } : null;
+  const view: WsModel | null = mix ? { ...model, layers: mix.layers, samples: [model.samples[0]], constraints: model.constraints, repeats: mix.repeats } : null;
   const edits: RowEdits = {
     select: (id) => useReflWorkspace.getState().selectLayer(id),
     rename: (id, name) => edit((m) => ops.renameSecond(m, id, name)),
@@ -95,6 +96,8 @@ export default function MixturePane({
             allowGraded={false}
             tied={tiedCells(model.constraints, mix.layers, (t) => toFriendly(t, model), "B")}
             label="Second stack layers"
+            repeat={repeatEditsFor("B")}
+            presets={presets}
             onBounds={(id, field, _s, bound, v) => edit((m) => ops.patchSecond(m, id, field, { [bound]: v }))}
           />
           <div className="qzk-wsm" aria-label="share of the second stack">

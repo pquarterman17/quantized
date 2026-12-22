@@ -98,6 +98,14 @@ export default function ResultsPane({
           </span>
           <span>evaluations</span>
           <span className="qzk-wsr-num">{result.n_evaluations}</span>
+          {context.repeatCounts && (
+            <>
+              <span>repeats</span>
+              <span className="qzk-wsr-num" title={context.repeatsText} data-testid="ws-repeats">
+                {context.repeatCounts}
+              </span>
+            </>
+          )}
         </div>
       )}
       {result?.multistart && <MultistartList multistart={result.multistart} weighted={result.weighting === "dr"} />}
