@@ -31,9 +31,13 @@ export function scaleSeed(model: WsModel, datasets: readonly Dataset[]): ScaleSe
   const files = ids.map((id) => datasets.find((d) => d.id === id));
   if (files.some((f) => f?.pending)) return { kind: "wait" };
   const stated = files.map((f) => (f ? fileIntensity(f) : null));
-  const some = stated.filter((v): v is number => v !== null);
-  if (some.length === 0) return { kind: "none" };
-  if (some.length < stated.length || !some.every((v) => same(v, some[0]))) return { kind: "mixed" };
+  const all = stated.filter((v): v is number => v !== null);
+  if (all.length === 0) return { kind: "none" };
+  // Exactly 1 is what refl1d writes for a cross section whose intensity was never fitted (the spin-flip files of a set whose
+  // ++ and -- files carry the fitted one): it is not a second opinion about the beam, so a fitted value beside it is used.
+  const fitted = all.filter((v) => v !== 1);
+  const some = fitted.length ? fitted : all;
+  if (all.length < stated.length || !some.every((v) => same(v, some[0]))) return { kind: "mixed" };
   return { kind: "value", value: some[0] };
 }
 

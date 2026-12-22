@@ -48,6 +48,13 @@ describe("what the bound files say", () => {
     expect(scaleSeed(bound(m, "a", "b"), [file("a", 0.8), file("b")]).kind).toBe("mixed");
     expect(scaleSeed(bound(m, "a", "b"), [file("a", 0.8), file("b", 0.8 * (1 + 1e-4))]).kind).toBe("mixed");
   });
+  it("a file that says exactly 1 was never fitted: the fitted value of the others is used", () => {
+    // refl1d's four files of one spin-flip measurement: ++ and -- carry the fitted intensity, the two flips say 1.
+    const four = [file("a", 0.8628), file("b", 1), file("c", 1), file("d", 0.8628)];
+    expect(scaleSeed(bound(m, "d", "a", "b", "c"), four)).toEqual({ kind: "value", value: 0.8628 });
+    expect(scaleSeed(bound(m, "b", "c"), four)).toEqual({ kind: "value", value: 1 });
+    expect(scaleSeed(bound(m, "a", "b", "e"), [...four, file("e", 0.9)]).kind).toBe("mixed");
+  });
   it("no file states one, or nothing is bound: none; a file still loading: wait", () => {
     expect(scaleSeed(bound(m, "a"), [file("a")]).kind).toBe("none");
     expect(scaleSeed(m, [file("a", 0.8)]).kind).toBe("none");
