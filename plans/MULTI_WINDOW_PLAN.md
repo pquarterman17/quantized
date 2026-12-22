@@ -227,6 +227,8 @@ command). Plots, Data, Analysis and the Library do not offer it (steps 5 and 9).
 - **Not done:** the reflectometry workspace (`tool:refl-workspace`, in the other lane's
   area) is wired through `FrameWhenOut` but could not be opened in the e2e default state
   and has not been tried out; a window out is not remembered across restarts (step 7).
+- Texts: tooltip "Show this tool in a separate desktop window, for example on a second monitor." and, out, "Put this tool back in the main window, where it was."; command "Show the tool you are working in as a separate desktop window, for example on a second monitor; the same command brings it back where it was."; refusal "This version cannot open a separate window; update the app to use this." (`docs/window-notes.md` follows `lib/windowHelp.ts` only, which did not change.)
+- **Real shell** (debug build, own identifier, scratch folders, CDP): out by the button gives a real OS window titled with the tool; a field typed there reads back; the X (WM_CLOSE) brings the tool back with the value; a reload of main with one out closes it; closing main with one out ends the shell and the server. Found there: a new window from the shell is a different target for Playwright until you reconnect, and its first blank document can be swapped, so the host waits for it to settle.
 - Eager 793.4 kB (+0.4 kB; the budget is 796.9). Pins 377 to 351.
 
 **The ratchet** (`src/ownDocument.ratchet.test.ts`) counts, per file, direct
