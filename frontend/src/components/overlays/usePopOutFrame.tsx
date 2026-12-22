@@ -48,10 +48,19 @@ export function usePopOutFrame(id: string, title: string): { out: PopOut | undef
   useLayoutEffect(() => {
     if (out) out.doc.title = title;
   }, [out, title]);
-  // The tool closes while it is out: its window goes with it.
-  useLayoutEffect(() => () => {
-    host.remove();
-    popOutOf(id)?.close();
+  // The tool closes while it is out: its window goes with it. A cleanup that a mount straight after undoes (StrictMode's
+  // simulated unmount) must leave the host in the page, so the removal waits one microtask and looks again.
+  const alive = useRef(false);
+  useLayoutEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      queueMicrotask(() => {
+        if (alive.current) return;
+        host.remove();
+        popOutOf(id)?.close();
+      });
+    };
   }, [host, id]);
   const wrap = (frame: ReactNode): ReactNode => (
     <>
