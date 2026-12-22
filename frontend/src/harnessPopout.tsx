@@ -27,7 +27,7 @@ function Probe({ plot }: { plot: PlotViewportProps }) {
     <div style={{ position: "absolute", inset: 0 }} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}>
       <PlotViewport {...plot} />
       <input id="qz-popout-field" aria-label="Field" style={{ position: "absolute", left: 4, bottom: 4, zIndex: 3 }} />
-      {menu && <ContextMenu x={menu.x} y={menu.y} items={[{ label: "Probe item", run: () => undefined }]} onClose={() => setMenu(null)} />}
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={[{ label: "Probe item", run: () => undefined }]} help={{ label: "plots", query: "plot" }} onClose={() => setMenu(null)} />}
     </div>
   );
 }
