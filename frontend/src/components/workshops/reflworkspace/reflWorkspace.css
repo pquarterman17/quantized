@@ -3,7 +3,7 @@
    panes inside are the only things that scroll and the plots keep a height from their pane. */
 .qzk-win-body:has(.qzk-wsw), .qzk-wl-tool-body:has(.qzk-wsw) { overflow: hidden; padding: 0; display: flex; flex-direction: column; }
 /* A floating window has no height of its own to fill, so the workspace is given one that fits the screen. */
-.qzk-wl-tool-float:has(.qzk-wsw) { flex: none; height: min(720px, calc(100vh - 215px)); display: flex; flex-direction: column; }
+.qzk-wl-tool-float:has(.qzk-wsw) { flex: none; height: min(1300px, calc(100vh - 190px)); display: flex; flex-direction: column; }
 .qzk-wl-tool-node:has(> .qzk-wsw) { flex: 1 1 0; min-height: 0; }
 .qzk-wl-tool-node > .qzk-wsw { flex: 1 1 0; min-height: 0; }
 .qzk-wsw { container-type: inline-size; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; }
@@ -99,12 +99,13 @@
 
 /* The plots one over the other when their side is too narrow for two columns; the side scrolls only when the host is shorter than the floors. */
 @container wsright (max-width: 780px) {
-  .qzk-wsw-right { display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
-  .qzk-wsw-plots { flex: 1.8 1 0; min-height: 350px; }
-  .qzk-wsw-sld { flex: 1 1 0; min-height: 280px; }
+  /* Fixed shares of the height, 60 and 40, each with a floor that leaves R(Q) 200 px and more; the side scrolls only when both floors cannot fit. */
+  .qzk-wsw-right { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(372px, 6fr) minmax(236px, 4fr); overflow-y: auto; overflow-x: hidden; }
+  .qzk-wsw-plots { min-height: 372px; }
+  .qzk-wsw-sld { min-height: 236px; }
   /* With an angle strip under the profile, and a key of up to four curves, the pane needs more room; other fits keep theirs. */
-  .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-plots { flex-grow: 1.6; min-height: 330px; }
-  .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-sld { flex-grow: 1.2; min-height: 560px; }
+  .qzk-wsw-right:has(.qzk-wsp-plot-angle) { grid-template-rows: minmax(372px, 1.6fr) minmax(560px, 1.2fr); }
+  .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-sld { min-height: 560px; }
 }
 /* One column: no room for two sides, so the page scrolls: the R(Q) plot with its residuals stays at the top of it (sticky), then the SLD
    profile, then the tabs. Nothing is drawn over anything: the content scrolls under the plot. */

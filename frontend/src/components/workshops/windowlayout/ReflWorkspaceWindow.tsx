@@ -2,6 +2,8 @@
 // workspace itself (workshops/reflworkspace) loads when the window first opens. Mounted by the layout
 // host only while the window is open.
 
+import { useState } from "react";
+
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { closeReflWindow, REFL_WORKSPACE_TOOL } from "../../../store/reflWsWindow";
 import LayoutToolWindow from "./LayoutToolWindow";
@@ -9,9 +11,14 @@ import LayoutToolWindow from "./LayoutToolWindow";
 const ReflWorkspace = lazyRegion<{ onClose: () => void; hosted?: boolean }>(() => import("../reflworkspace/ReflWorkspace"), "Reflectometry");
 const NoFrame = () => null; // rendered by the layout host: the tool is always hosted, never in the classic frame
 
+/** The window opens using the room the screen has: about 90 % of its width, up to 1700 px. It is read once, when the window first
+ *  opens; the size the user sets after that is the frame's and is kept. */
+const openingWidth = (): number => Math.max(960, Math.min(1700, Math.round(0.9 * (typeof window === "undefined" ? 1380 : window.innerWidth))));
+
 export default function ReflWorkspaceWindow() {
+  const [width] = useState(openingWidth);
   return (
-    <LayoutToolWindow Frame={NoFrame} id={REFL_WORKSPACE_TOOL} title="Reflectometry" width={1240} onClose={closeReflWindow}>
+    <LayoutToolWindow Frame={NoFrame} id={REFL_WORKSPACE_TOOL} title="Reflectometry" width={width} onClose={closeReflWindow}>
       <ReflWorkspace hosted onClose={closeReflWindow} />
     </LayoutToolWindow>
   );
