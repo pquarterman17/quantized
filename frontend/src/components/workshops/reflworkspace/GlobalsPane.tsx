@@ -29,8 +29,7 @@ function Row({ field, label, p, note }: { field: "scale" | "background"; label: 
     </tr>
     {note && (
       <tr>
-        <td />
-        <td colSpan={3} className="qzk-ws-seed" role="note">{note}</td>
+        <td colSpan={4} className="qzk-ws-seed" role="note">{note}</td>
       </tr>
     )}
     </>
@@ -44,7 +43,7 @@ export default function GlobalsPane() {
   return (
     <section className="qzk-ws-model" aria-label="Scale and background">
       <div className="qzk-ws-head"><h3>Scale and background</h3></div>
-      <div className="qzk-ws-tablewrap">
+      <div className="qzk-ws-tablewrap qzk-ws-globalswrap">
         <table className="qzk-ws-table" aria-label="Scale and background values">
           <thead><tr><th scope="col" /><th scope="col">value</th><th scope="col">min</th><th scope="col">max</th></tr></thead>
           <tbody>
