@@ -40,8 +40,18 @@ def test_evaluation_is_what_origin_main_gave(name: str) -> None:
         np.testing.assert_allclose(got["model"], want, rtol=1e-11, atol=0)
     obj = ev["chi2"] if ev["chi2"] is not None else ev["sum_sq_log"]
     assert obj == pytest.approx(ref["objective"], rel=1e-11)
-    prof = [[p["sld"][0], p["sld"][len(p["sld"]) // 2], p["sld"][-1]] for p in ev["sld_profiles"]]
-    np.testing.assert_allclose(prof, ref["profiles"], rtol=1e-11, atol=1e-18)
+    # The frozen profiles run from the ambient (origin/main's depth); the app's depth is now the
+    # distance from the substrate surface (calc.sld_substrate): the same curve read the other way
+    # round, so what was first is last. A one-stack profile's grid is the exact mirror, so its
+    # middle point is the old one's; the stacks of a mixture share a wider axis (its ends are
+    # further into the plateaus, an interface's tail 1e-16 smaller), so only the ends are compared.
+    for p, want in zip(ev["sld_profiles"], ref["profiles"], strict=True):
+        n = len(p["sld"])
+        tail = 1e-18 if "stack" not in p else 1e-12
+        assert p["sld"][-1] == pytest.approx(want[0], rel=1e-11, abs=tail)
+        assert p["sld"][0] == pytest.approx(want[2], rel=1e-11, abs=tail)
+        if "stack" not in p:
+            assert p["sld"][n - 1 - n // 2] == pytest.approx(want[1], rel=1e-11, abs=1e-18)
     assert [s["set"] for s in ev["sets"]] == sorted({c["set"] for c in ev["curves"]})
 
 
