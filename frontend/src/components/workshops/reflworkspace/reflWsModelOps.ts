@@ -26,7 +26,7 @@ export function starterModel(presets: SldPreset[], radiation: Radiation): WsMode
 
 /** The layer as the legacy resolver reads it, for a given material name. */
 function asRow(l: WsLayer, preset: string): ModelLayer {
-  return { preset, thickness: l.thickness.value, roughness: l.roughness.value, sld: l.sld.value, isld: l.isld.value, msld: l.msld.value };
+  return { preset, thickness: l.thickness.value, roughness: l.roughness.value, sld: l.sld.value, isld: l.isld.value, msld: l.msld.value, mangle: l.mangle.value };
 }
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-12 + 1e-9 * Math.max(Math.abs(a), Math.abs(b));
@@ -82,6 +82,7 @@ export function toModelLayers(layers: readonly WsLayer[], presets: SldPreset[], 
       sld: l.sld.value,
       isld: l.isld.value,
       msld: l.msld.value,
+      ...(l.mangle.value !== 0 ? { mangle: l.mangle.value } : {}),
       ...(l.graded ? { graded: l.graded } : {}),
       ...(l.sldPending ? { sldPending: true } : {}),
       ...(l.sldProbe ? { sldProbe: l.sldProbe } : {}),
@@ -89,9 +90,9 @@ export function toModelLayers(layers: readonly WsLayer[], presets: SldPreset[], 
   });
 }
 
-const CELL = /^(?:(S[2-8])\.)?L(\d+)\.(thickness|sld|isld|roughness|msld)$/;
+const CELL = /^(?:(S[2-8])\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
 const KNOT = /^L(\d+)\.knot(\d+)\.(sld|isld)$/;
-const MIX = /^B\.L(\d+)\.(thickness|sld|isld|roughness|msld)$/;
+const MIX = /^B\.L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
 
 function patchLayer(layers: WsLayer[], at: number, fn: (l: WsLayer) => WsLayer): WsLayer[] {
   if (at < 0 || at >= layers.length) return layers;

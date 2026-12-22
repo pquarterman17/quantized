@@ -22,7 +22,7 @@ import type { ReflFitParamResult, ReflFitResult } from "../../../lib/api/reflect
 import type { SldPreset } from "../../../lib/types";
 import type { ModelLayer, Radiation } from "./reflModelTypes";
 
-export type LayerField = "thickness" | "sld" | "isld" | "roughness" | "msld";
+export type LayerField = "thickness" | "sld" | "isld" | "roughness" | "msld" | "mangle";
 export type GlobalField = "scale" | "background";
 
 /** A layer's physical values after the preset/radiation lookup. */
@@ -32,6 +32,8 @@ export interface ResolvedLayer {
   isld: number;
   roughness: number;
   msld: number;
+  /** Degrees from the guide field. */
+  mangle: number;
   /** Roughness is a seeded placeholder: vary it by default (film-stack hand-off). */
   fitRoughness?: boolean;
   /** A graded row's SLD knots (Å⁻²), top to bottom. */
@@ -80,6 +82,7 @@ export function resolveLayer(row: ModelLayer, presets: SldPreset[], radiation: R
     isld: p ? (radiation === "xray" ? p.sldImag : 0) : (row.isld ?? 0),
     roughness: row.roughness,
     msld: row.msld ?? 0,
+    mangle: row.mangle ?? 0,
     ...(row.fitRoughness ? { fitRoughness: true } : {}),
     ...(row.graded ? { knots: row.graded.knots } : {}),
     ...(row.graded?.isld ? { iknots: row.graded.isld } : {}),
@@ -90,7 +93,7 @@ export function paramName(layer: number, field: LayerField): string {
   return `L${layer}.${field}`;
 }
 
-const LAYER_NAME = /^L(\d+)\.(thickness|sld|isld|roughness|msld)$/;
+const LAYER_NAME = /^L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
 
 export function parseParamName(name: string): { layer: number; field: LayerField } | null {
   const m = LAYER_NAME.exec(name);
@@ -113,12 +116,13 @@ export function parseKnotName(name: string): { layer: number; knot: number; fiel
 
 /** The fields that mean something for layer `i` of `n` (a graded layer's
  *  SLD is its knots, so it has no `sld`/`isld`). */
-export function layerFields(i: number, n: number, withMsld: boolean, graded = false): LayerField[] {
+export function layerFields(i: number, n: number, withMsld: boolean, graded = false, withAngle = false): LayerField[] {
   const out: LayerField[] = [];
   if (i > 0 && i < n - 1) out.push("thickness");
   if (!graded) out.push("sld", "isld");
   if (i > 0) out.push("roughness");
   if (withMsld && i > 0) out.push("msld");
+  if (withAngle && i > 0) out.push("mangle");
   return out;
 }
 
@@ -148,6 +152,8 @@ function rawBounds(field: LayerField | GlobalField, value: number): [number, num
     case "sld":
     case "msld":
       return [value - half, value + half];
+    case "mangle": // degrees; the whole half turn that matters, widened to hold the value
+      return [Math.min(0, value), Math.max(180, value)];
     case "scale":
       return value > 0 ? [Math.min(0.5, value / 2), Math.max(2, value * 2)] : [0.5, 2];
     case "background":
@@ -197,12 +203,13 @@ export function buildParamRows(
   overrides: ParamOverrides,
   globals: FitGlobals,
   withMsld: boolean,
+  withAngle = false,
 ): FitParamRow[] {
   const by = overrides.layerCount === layers.length ? overrides.byName : {};
   const rows: FitParamRow[] = [];
   layers.forEach((l, i) => {
     const knots = i > 0 && i < layers.length - 1 ? l.knots : undefined;
-    for (const f of layerFields(i, layers.length, withMsld, knots != null)) {
+    for (const f of layerFields(i, layers.length, withMsld, knots != null, withAngle)) {
       const name = paramName(i, f);
       const seeded = f === "roughness" && l.fitRoughness ? { vary: true } : undefined;
       rows.push(row(name, i, f, l[f], seeded ? { ...seeded, ...by[name] } : by[name]));
@@ -267,7 +274,7 @@ function same(a: number, b: number): boolean {
  *  an SLD or absorption edit turns a preset row into a manual one carrying its
  *  current resolved values, so the other SLD component is kept. */
 function patchLayer(row: ModelLayer, r: ResolvedLayer, field: LayerField, value: number): ModelLayer {
-  if (field === "thickness" || field === "roughness" || field === "msld") return { ...row, [field]: value };
+  if (field === "thickness" || field === "roughness" || field === "msld" || field === "mangle") return { ...row, [field]: value };
   if (row.preset !== "" && same(r[field], value)) return row; // unchanged: keep the preset
   return { ...row, preset: "", sld: r.sld, isld: r.isld, [field]: value };
 }

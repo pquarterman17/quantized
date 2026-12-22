@@ -53,6 +53,7 @@ from quantized.calc._bounded_lsq import solve_bounded
 from quantized.calc.refl_errors import reflectivity_errors
 from quantized.calc.refl_fit_verdict import fit_verdict
 from quantized.calc.refl_graded import ReflStack, model_stack
+from quantized.calc.refl_magnetic_profile import magnetic_profiles
 from quantized.calc.refl_mixture import mixture_summary
 from quantized.calc.refl_model import (
     ReflChannel,
@@ -298,6 +299,10 @@ def fit_reflectivity(
                              **({"stack": name} if name else {}),
                              "z": np.asarray(z).tolist(), "sld": np.asarray(sld).tolist()})
 
+    # A tilted or spin-flip model also reports nuclear SLD, magnetic SLD and angle (additive).
+    magnetic = magnetic_profiles(stack, params, v, chans, n_points=sld_points)
+    extra_mag = {"magnetic_profiles": magnetic} if magnetic else {}
+
     is_chi = weighting == "dr"
     n_thickness = sum(1 for i in params.free
                       if (lf := layer_field(params.names[i])) and lf[1] == "thickness")
@@ -321,6 +326,7 @@ def fit_reflectivity(
         "weighting": weighting,
         "curves": curves,
         "sld_profiles": profiles,
+        **extra_mag,
         "warnings": warnings,
     }
 

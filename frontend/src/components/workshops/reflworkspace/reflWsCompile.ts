@@ -21,6 +21,7 @@ import { defaultBounds, knotName, layerFields, paramName, type GlobalField } fro
 import { gradedSlices, type GradedFitSpec } from "../reflectivity/reflGraded";
 import { evaluateSystem, exprNames, exprProblem } from "./reflWsConstraints";
 import { layerAlias } from "./reflWsLayerOps";
+import { angleProblems, showsAngle } from "./reflWsAngle";
 
 /** One request parameter. `min`/`max` are null on a derived row. */
 export interface WireParam {
@@ -53,7 +54,7 @@ export function attachStacks<T extends object>(built: T[], channels: CompiledCha
   return built.map((c, i) => (channels[i]?.stack ? { ...c, stack: channels[i].stack as SampleId } : c));
 }
 
-const FIELDS = "thickness|sld|isld|roughness|msld";
+const FIELDS = "thickness|sld|isld|roughness|msld|mangle";
 const WIRE = new RegExp(`^(?:(S[1-8])\\.)?L\\d+\\.(?:${FIELDS}|knot\\d+\\.(?:sld|isld))$`);
 const FRIENDLY = new RegExp(`^([A-Za-z_][A-Za-z0-9_]*)\\.((?:${FIELDS})|knot\\d+\\.(?:sld|isld))$`);
 const GLOBAL_NAMES = new Set(["scale", "background", "mix.fraction"]);
@@ -95,12 +96,12 @@ const isFilm = (i: number, n: number): boolean => i > 0 && i < n - 1;
 const gradedOf = (l: WsLayer, i: number, n: number) => (isFilm(i, n) ? l.graded : undefined);
 
 /** Every wire name the model's own rows define (before constraints). */
-function baseRows(model: WsModel, withMsld: boolean): WireParam[] {
+function baseRows(model: WsModel, withMsld: boolean, withAngle: boolean): WireParam[] {
   const rows: WireParam[] = [];
   const n = model.layers.length;
   model.layers.forEach((l, i) => {
     const g = gradedOf(l, i, n);
-    for (const f of layerFields(i, n, withMsld, g != null)) {
+    for (const f of layerFields(i, n, withMsld, g != null, withAngle)) {
       rows.push(row(paramName(i, f), f, l[f]));
       if (f !== "thickness" || !g) continue;
       const knot = (j: number, v: number, field: "sld" | "isld"): WireParam => {
@@ -116,7 +117,7 @@ function baseRows(model: WsModel, withMsld: boolean): WireParam[] {
   if (model.mixture) {
     const second = model.mixture.layers;
     second.forEach((l, i) => {
-      for (const f of layerFields(i, second.length, withMsld)) rows.push(row(`B.${paramName(i, f)}`, f, l[f]));
+      for (const f of layerFields(i, second.length, withMsld, false, withAngle)) rows.push(row(`B.${paramName(i, f)}`, f, l[f]));
     });
     const fr = model.mixture.fraction;
     rows.push({ name: "mix.fraction", value: fr.value, vary: fr.vary, min: fr.min ?? 0, max: fr.max ?? 1, tie: null });
@@ -124,7 +125,7 @@ function baseRows(model: WsModel, withMsld: boolean): WireParam[] {
   return rows;
 }
 
-function sampleRows(model: WsModel, withMsld: boolean): WireParam[] {
+function sampleRows(model: WsModel, withMsld: boolean, withAngle: boolean): WireParam[] {
   const rows: WireParam[] = [];
   const n = model.layers.length;
   const used = new Set(model.data.map((d) => d.sample));
@@ -133,7 +134,7 @@ function sampleRows(model: WsModel, withMsld: boolean): WireParam[] {
     model.layers.forEach((l, i) => {
       const cells = l.perSample[s.id];
       if (!cells) return;
-      for (const f of layerFields(i, n, withMsld, gradedOf(l, i, n) != null)) {
+      for (const f of layerFields(i, n, withMsld, gradedOf(l, i, n) != null, withAngle)) {
         const p = cells[f];
         if (p) rows.push(row(`${s.id}.${paramName(i, f)}`, f, p));
       }
@@ -195,7 +196,7 @@ function applyConstraints(model: WsModel, rows: WireParam[], problems: string[])
       const m = /^(S[2-8])\.L(\d+)\./.exec(target);
       const layer = m ? model.layers[Number(m[2])] : undefined;
       const sampleOk = m ? model.samples.some((s) => s.id === m[1]) : false;
-      if (!field || !layer || !sampleOk || !layerFields(Number(m?.[2]), n, true, gradedOf(layer, Number(m?.[2]), n) != null).includes(field)) {
+      if (!field || !layer || !sampleOk || !layerFields(Number(m?.[2]), n, true, gradedOf(layer, Number(m?.[2]), n) != null, true).includes(field)) {
         problems.push(`${c.target} is not a value of this model`);
         continue;
       }
@@ -250,8 +251,9 @@ function modelProblems(model: WsModel): string[] {
 
 export function compile(model: WsModel): Compiled {
   const withMsld = model.data.some((d) => d.channel.spin !== "none");
+  const withAngle = showsAngle(model);
   const problems = modelProblems(model);
-  const params = [...baseRows(model, withMsld), ...sampleRows(model, withMsld)];
+  const params = [...baseRows(model, withMsld, withAngle), ...sampleRows(model, withMsld, withAngle)];
   applyConstraints(model, params, problems);
   // A second-stack row tied to another SECOND-stack row shows its target's value (the server uses the target's), as the panel always did.
   const byName = new Map(params.filter((r) => r.name.startsWith("B.")).map((r) => [r.name, r]));
@@ -262,6 +264,8 @@ export function compile(model: WsModel): Compiled {
     r.value = t.value;
   }
   const n = model.layers.length;
+  const hasGraded = model.layers.some((l, i) => gradedOf(l, i, n));
+  if (problems.length === 0) problems.push(...angleProblems(model, params, hasGraded));
   const graded = model.layers.flatMap((l, i): GradedFitSpec[] => {
     const g = gradedOf(l, i, n);
     if (!g) return [];
@@ -280,7 +284,8 @@ export function compile(model: WsModel): Compiled {
 /** Every row the model defines before constraints, by wire name (a tied row's own value, not its target's). */
 export function wireValues(model: WsModel): Map<string, number> {
   const withMsld = model.data.some((d) => d.channel.spin !== "none");
-  return new Map([...baseRows(model, withMsld), ...sampleRows(model, withMsld)].map((r) => [r.name, r.value]));
+  const withAngle = showsAngle(model);
+  return new Map([...baseRows(model, withMsld, withAngle), ...sampleRows(model, withMsld, withAngle)].map((r) => [r.name, r.value]));
 }
 
 /** Every wire name a model defines (rows before constraints), for filtering ties to names that exist. */

@@ -69,9 +69,9 @@ export interface ResultsContext {
   stale?: boolean;
 }
 
-const FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld"];
-const FIELD_WORD: Record<string, string> = { thickness: "thickness", sld: "SLD", isld: "absorption", roughness: "roughness", msld: "magnetic SLD" };
-const FIELD_UNIT: Record<string, string> = { thickness: "Å", roughness: "Å" };
+const FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld", "mangle"];
+const FIELD_WORD: Record<string, string> = { thickness: "thickness", sld: "SLD", isld: "absorption", roughness: "roughness", msld: "magnetic SLD", mangle: "angle (deg)" };
+const FIELD_UNIT: Record<string, string> = { thickness: "Å", roughness: "Å", mangle: "°" };
 /** SLD-type fields are shown in 10⁻⁶ Å⁻², like the model table. */
 const SLD_FIELDS = new Set(["sld", "isld", "msld"]);
 export const SLD_UNIT = `${timesTen(-6).slice(1)} Å⁻²`;

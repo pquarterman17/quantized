@@ -71,4 +71,11 @@ describe("tied cells", () => {
     expect(first.size).toBe(2);
     expect([...tiedCells(cs, l, f, "B").keys()]).toEqual([tiedKey("layer-1", "S1", "sld")]);
   });
+
+  it("marks a constraint on every field a layer has, the magnetisation angle included", () => {
+    for (const field of visibleFields(true, true)) {
+      const got = tiedCells([{ id: "c", target: `L1.${field}`, expr: "1" }], stack(), (t) => t);
+      expect([...got.keys()], field).toEqual([tiedKey("layer-1", "S1", field)]);
+    }
+  });
 });

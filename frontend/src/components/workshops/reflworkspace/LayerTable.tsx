@@ -14,6 +14,7 @@ import LayerRow, { type RowEdits } from "./LayerRow";
 import StackPicture from "./StackPicture";
 import { absorptionInUse, inlineNeed, NAME_COL_MAX, NAME_COL_W, ROW_H, shownColumns } from "./layerLook";
 import { FIELD_FULL, FIELD_HEAD, FIELD_LABEL, FIELD_UNIT, visibleFields, type RowBadges } from "./modelPaneView";
+import { showsAngle } from "./reflWsAngle";
 import type { SampleId, WsModel } from "./reflWsTypes";
 
 interface Geometry {
@@ -48,7 +49,7 @@ export default function LayerTable({
   const [byHand, setByHand] = useState(false);
   const [menu, setMenu] = useState(false);
   const inUse = absorptionInUse(model.layers, model.constraints);
-  const fields = shownColumns(visibleFields(polarized), inUse || byHand);
+  const fields = shownColumns(visibleFields(polarized, showsAngle(model)), inUse || byHand);
   const extra = model.samples.map((s) => s.id).filter((id) => id !== "S1");
   const toggle = (id: string) =>
     setOpen((prev) => {

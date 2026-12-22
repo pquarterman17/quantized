@@ -22,7 +22,7 @@ import { channelResiduals, RESIDUALS_NOT_STORED, residualUnit } from "../reflect
 /** One data set's fitted points (a response curve, or a stored one). */
 export interface WsCurve {
   label: string;
-  spin: "+" | "-" | null;
+  spin: "+" | "-" | "+-" | "-+" | null;
   /** The sample the curve was fitted against ("S1" for a response that names none). */
   set: string;
   q: number[];
@@ -34,23 +34,35 @@ export interface WsCurve {
 
 export interface WsSldProfile {
   set: string;
-  spin: "+" | "-" | null;
+  spin: "+" | "-" | "+-" | "-+" | null;
   stack?: string;
   z: number[];
   sld: (number | null)[];
 }
 
+/** A tilted or spin-flip fit's depth profile: nuclear SLD, magnetic SLD and the magnetisation angle in degrees
+ *  from the guide field (null where a layer is not magnetic). It replaces the two spin profiles of its sample. */
+export interface WsMagneticProfile {
+  set: string;
+  z: number[];
+  nuclear: (number | null)[];
+  magnetic: (number | null)[];
+  angle: (number | null)[];
+}
+
 type Percentiles = Record<"lo95" | "lo68" | "median" | "hi68" | "hi95", (number | null)[]>;
 
 /** A DREAM band on a data set's fitted points. */
-export type WsRBand = Percentiles & { set?: string; spin: "+" | "-" | null; q: number[] };
-export type WsSldBand = Percentiles & { set?: string; spin: "+" | "-" | null; stack?: string; z: number[] };
+export type WsRBand = Percentiles & { set?: string; spin: "+" | "-" | "+-" | "-+" | null; q: number[] };
+export type WsSldBand = Percentiles & { set?: string; spin: "+" | "-" | "+-" | "-+" | null; stack?: string; z: number[] };
 
 export interface WsPlotInput {
   curves: WsCurve[];
   sld: WsSldProfile[];
   rBands: WsRBand[];
   sldBands: WsSldBand[];
+  /** Tilted or spin-flip fits only. */
+  magnetic?: WsMagneticProfile[];
   weighting: Weighting;
   /** The data and the model before any fit: no residuals exist yet. */
   preview?: boolean;
@@ -61,7 +73,7 @@ export interface WsResultLike {
   weighting: Weighting;
   curves: {
     label: string;
-    spin: "+" | "-" | null;
+    spin: "+" | "-" | "+-" | "-+" | null;
     set?: string | null;
     q: number[];
     r: number[];
@@ -69,35 +81,46 @@ export interface WsResultLike {
     model: (number | null)[];
     residual: (number | null)[];
   }[];
-  sld_profiles: { spin: "+" | "-" | null; set?: string | null; stack?: string; z: number[]; sld: (number | null)[] }[];
+  sld_profiles: { spin: "+" | "-" | "+-" | "-+" | null; set?: string | null; stack?: string; z: number[]; sld: (number | null)[] }[];
+  magnetic_profiles?: { set?: string | null; z: number[]; nuclear: (number | null)[]; magnetic: (number | null)[]; angle: (number | null)[] }[];
 }
 
 export interface WsBandsLike {
-  r_bands: (Percentiles & { set?: string | null; spin: "+" | "-" | null; q: number[] })[];
-  sld_bands: (Percentiles & { set?: string | null; spin: "+" | "-" | null; stack?: string; z: number[] })[];
+  r_bands: (Percentiles & { set?: string | null; spin: "+" | "-" | "+-" | "-+" | null; q: number[] })[];
+  sld_bands: (Percentiles & { set?: string | null; spin: "+" | "-" | "+-" | "-+" | null; stack?: string; z: number[] })[];
 }
 
 const DEFAULT_SET = "S1";
 
+/** The magnetic profiles of a response, and the samples whose two spin profiles they replace. */
+function magneticOf(list: WsResultLike["magnetic_profiles"]): { magnetic: WsMagneticProfile[]; replaced: Set<string> } {
+  const magnetic = (list ?? []).map((m) => ({ ...m, set: m.set ?? DEFAULT_SET }));
+  return { magnetic, replaced: new Set(magnetic.map((m) => m.set)) };
+}
+
 export function fromFitResult(res: WsResultLike, bands?: WsBandsLike | null): WsPlotInput {
+  const { magnetic, replaced } = magneticOf(res.magnetic_profiles);
   return {
     weighting: res.weighting,
     curves: res.curves.map((c) => ({ ...c, set: c.set ?? DEFAULT_SET })),
-    sld: res.sld_profiles.map((p) => ({ ...p, set: p.set ?? DEFAULT_SET })),
+    sld: res.sld_profiles.map((p) => ({ ...p, set: p.set ?? DEFAULT_SET })).filter((p) => !replaced.has(p.set)),
     rBands: (bands?.r_bands ?? []).map((b) => ({ ...b, set: b.set ?? undefined })),
-    sldBands: (bands?.sld_bands ?? []).map((b) => ({ ...b, set: b.set ?? undefined })),
+    sldBands: (bands?.sld_bands ?? []).map((b) => ({ ...b, set: b.set ?? undefined })).filter((b) => !replaced.has(b.set ?? DEFAULT_SET)),
+    ...(magnetic.length ? { magnetic } : {}),
   };
 }
 
 /** A saved fit's stored curves (no bands: the chains are never stored). */
 export function fromSavedCurves(curves: SavedCurves, weighting: Weighting): WsPlotInput {
   const sets = curves as { channels: { set?: string }[]; sld: { set?: string }[] };
+  const { magnetic, replaced } = magneticOf(curves.magnetic);
   return {
     weighting,
     curves: curves.channels.map((c, i) => ({ ...c, set: sets.channels[i]?.set ?? DEFAULT_SET })),
-    sld: curves.sld.map((p, i) => ({ ...p, set: sets.sld[i]?.set ?? DEFAULT_SET })),
+    sld: curves.sld.map((p, i) => ({ ...p, set: sets.sld[i]?.set ?? DEFAULT_SET })).filter((p) => !replaced.has(p.set)),
     rBands: [],
     sldBands: [],
+    ...(magnetic.length ? { magnetic } : {}),
   };
 }
 
@@ -117,7 +140,8 @@ export function chipColour(k: number): string {
   return `var(--series-${paletteIndex(k) + 1})`;
 }
 
-const spinText = (spin: "+" | "-" | null): string => (spin ? spin.repeat(2) : "");
+/** "++", "--", "+-", "-+": a one-sign spin is a non-flip channel, a two-sign one a spin flip. */
+const spinText = (spin: "+" | "-" | "+-" | "-+" | null): string => (spin ? (spin.length === 1 ? spin.repeat(2) : spin) : "");
 
 export interface HeaderChip {
   key: string;
@@ -137,6 +161,9 @@ function chipText(name: string, exponent: number | null): string {
 /** Name of data set `i`: the curve's own label, led by its sample when several samples are fitted. */
 export function dataSetName(curves: readonly WsCurve[], i: number): string {
   const c = curves[i];
+  // A fit with a spin-flip channel: every chip is the cross section it is (++, +-, -+, --), the key of a four-curve plot.
+  const keyed = curves.some((x) => x.spin === "+-" || x.spin === "-+") && curves.every((x) => x.spin) && new Set(curves.map((x) => `${x.set}|${x.spin}`)).size === curves.length;
+  if (keyed) return [new Set(curves.map((x) => x.set)).size > 1 ? c.set : "", spinText(c.spin)].filter(Boolean).join(" ");
   return new Set(curves.map((x) => x.set)).size > 1 ? `${c.set} ${c.label}` : c.label;
 }
 
@@ -152,7 +179,7 @@ export function rChips(input: WsPlotInput): HeaderChip[] {
 /** The colour of SLD profile `i`: its data set's (same sample and spin). A second profile of that data set
  *  (a mixture's second stack) takes a free colour, so the two curves can be told apart. */
 export function sldColourIndex(input: WsPlotInput, i: number): number {
-  const same = (x: { set: string; spin: "+" | "-" | null }) => x.set === input.sld[i].set && x.spin === input.sld[i].spin;
+  const same = (x: { set: string; spin: "+" | "-" | "+-" | "-+" | null }) => x.set === input.sld[i].set && x.spin === input.sld[i].spin;
   const k = input.curves.findIndex(same);
   return paletteIndex(k >= 0 && input.sld.findIndex(same) === i ? k : input.curves.length + i);
 }
@@ -167,9 +194,22 @@ export function sldName(input: WsPlotInput, p: WsSldProfile): string {
 
 /** The SLD header: one chip per (spin, sample) profile. */
 export function sldChips(input: WsPlotInput): HeaderChip[] {
-  return input.sld.map((p, i) => {
+  const spin = input.sld.map((p, i) => {
     const name = sldName(input, p);
     return { key: `sld-${i}`, index: sldColourIndex(input, i), name, exponent: null, text: name };
+  });
+  return [...spin, ...magneticKeys(input).flatMap((m) => m.chips)];
+}
+
+/** The nuclear and magnetic curves of a magnetic profile: names and palette positions (two free colours each). */
+function magneticKeys(input: WsPlotInput): { profile: WsMagneticProfile; chips: HeaderChip[] }[] {
+  const mags = input.magnetic ?? [];
+  const many = mags.length > 1;
+  return mags.map((profile, j) => {
+    const at = input.curves.length + input.sld.length + 2 * j;
+    const name = (what: string): string => (many ? `${profile.set} ${what}` : what);
+    const chip = (key: string, index: number, what: string): HeaderChip => ({ key: `${key}-${j}`, index: paletteIndex(index), name: name(what), exponent: null, text: name(what) });
+    return { profile, chips: [chip("nuclear", at, "nuclear"), chip("magnetic", at + 1, "magnetic")] };
   });
 }
 
@@ -200,7 +240,7 @@ const positive = (col: Col, f = 1): Col => col.map((v) => (v != null && v > 0 ? 
 const scaled = (col: Col, f: number): Col => col.map((v) => (v == null ? null : v * f));
 
 /** The band that belongs to data set `i`: same sample and spin when named, else the same position. */
-function bandFor<B extends { set?: string; spin: "+" | "-" | null }>(bands: readonly B[], c: WsCurve, i: number, sameLength: boolean): B | null {
+function bandFor<B extends { set?: string; spin: "+" | "-" | "+-" | "-+" | null }>(bands: readonly B[], c: WsCurve, i: number, sameLength: boolean): B | null {
   const named = bands.find((b) => b.set !== undefined && b.set === c.set && b.spin === c.spin);
   if (named) return named;
   return sameLength && bands[i] && bands[i].set === undefined ? bands[i] : null;
@@ -339,8 +379,9 @@ export function residualPanel(input: WsPlotInput): ResidualResult {
 /** SLD(z): one profile per (spin, sample), a band behind it when DREAM ran. */
 export function sldPanel(input: WsPlotInput): PanelSpec | null {
   const { sld } = input;
-  if (!sld.length) return null;
-  const z = onUnion(sld.map((p) => p.z));
+  const mags = magneticKeys(input);
+  if (!sld.length && !mags.length) return null;
+  const z = onUnion([...sld.map((p) => p.z), ...mags.map((m) => m.profile.z)]);
   const series: PlotSeriesSpec[] = [];
   const cols: Col[] = [];
   const looks: SeriesLook[] = [];
@@ -360,5 +401,21 @@ export function sldPanel(input: WsPlotInput): PanelSpec | null {
     cols.push(z.at(i, p.sld));
     looks.push({ index });
   });
+  mags.forEach((m, j) => {
+    const [nuclear, magnetic] = m.chips;
+    series.push({ label: `SLD ${nuclear.name}`, unit: "Å⁻²", kind: "line" }, { label: `SLD ${magnetic.name}`, unit: "Å⁻²", kind: "line" });
+    cols.push(z.at(sld.length + j, m.profile.nuclear), z.at(sld.length + j, m.profile.magnetic));
+    looks.push({ index: nuclear.index }, { index: magnetic.index });
+  });
   return { payload: { data: [z.x, ...cols], series, xLabel: "z", xUnit: "Å", yTitle: "SLD (Å⁻²)" }, looks, bands };
+}
+
+/** The magnetisation angle against depth, degrees from the guide field: one curve per sample, below the SLD plot. */
+export function anglePanel(input: WsPlotInput): PanelSpec | null {
+  const mags = magneticKeys(input);
+  if (!mags.length) return null;
+  const z = onUnion(mags.map((m) => m.profile.z));
+  const series: PlotSeriesSpec[] = mags.map((m) => ({ label: `angle ${m.profile.set}`, unit: "°", kind: "line" }));
+  const cols = mags.map((m, j) => z.at(j, m.profile.angle));
+  return { payload: { data: [z.x, ...cols], series, xLabel: "z", xUnit: "Å", yTitle: "angle (°)" }, looks: mags.map((m) => ({ index: m.chips[1].index })), bands: [] };
 }

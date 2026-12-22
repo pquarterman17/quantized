@@ -4,6 +4,7 @@
 // layer names instead and converts at the edit boundary.
 
 import type { LayerField, SampleId, WsModel } from "./reflWsTypes";
+import { showsAngle } from "./reflWsAngle";
 
 export const FIELD_LABEL: Record<LayerField, string> = {
   thickness: "thickness",
@@ -11,6 +12,7 @@ export const FIELD_LABEL: Record<LayerField, string> = {
   isld: "iSLD",
   roughness: "roughness",
   msld: "mSLD",
+  mangle: "angle",
 };
 
 /** The column heads: short symbols, the full names are their tooltips. */
@@ -20,6 +22,7 @@ export const FIELD_HEAD: Record<LayerField, string> = {
   isld: "iSLD (10⁻⁶)",
   roughness: "σ (Å)",
   msld: "mSLD (10⁻⁶)",
+  mangle: "angle (°)",
 };
 
 export const FIELD_FULL: Record<LayerField, string> = {
@@ -28,6 +31,7 @@ export const FIELD_FULL: Record<LayerField, string> = {
   isld: "Absorption (imaginary SLD)",
   roughness: "Roughness",
   msld: "Magnetic scattering length density",
+  mangle: "Magnetisation angle from the guide field",
 };
 
 export const FIELD_UNIT: Record<LayerField, string> = {
@@ -36,10 +40,11 @@ export const FIELD_UNIT: Record<LayerField, string> = {
   isld: "10⁻⁶ Å⁻²",
   roughness: "Å",
   msld: "10⁻⁶ Å⁻²",
+  mangle: "deg",
 };
 
 /** SLD-type values are stored in Å⁻² and shown in 10⁻⁶ Å⁻², as the legacy table does. */
-const SCALE: Record<LayerField, number> = { thickness: 1, sld: 1e6, isld: 1e6, roughness: 1, msld: 1e6 };
+const SCALE: Record<LayerField, number> = { thickness: 1, sld: 1e6, isld: 1e6, roughness: 1, msld: 1e6, mangle: 1 }; // the angle is in degrees: never scaled
 
 export function toShown(field: LayerField, v: number): number {
   return Number((v * SCALE[field]).toPrecision(12));
@@ -90,9 +95,10 @@ export function isPolarized(model: WsModel): boolean {
   return model.data.some((d) => d.channel.spin !== "none");
 }
 
-/** The fields shown as columns: mSLD only for polarized data. */
-export function visibleFields(polarized: boolean): LayerField[] {
-  return polarized ? ["thickness", "sld", "isld", "roughness", "msld"] : ["thickness", "sld", "isld", "roughness"];
+/** The fields shown as columns: mSLD only for polarized data, the angle only where it can matter (reflWsAngle). */
+export function visibleFields(polarized: boolean, angle = false): LayerField[] {
+  const base: LayerField[] = polarized ? ["thickness", "sld", "isld", "roughness", "msld"] : ["thickness", "sld", "isld", "roughness"];
+  return angle ? [...base, "mangle"] : base;
 }
 
 /** Whether a field means anything on this row (the ambient and the substrate
@@ -120,7 +126,7 @@ export function overrideSamples(
 
 // ── constraint names ────────────────────────────────────────────────────────
 
-const WIRE = /\b(?:(S[1-8]|B)\.)?L(\d+)\.(thickness|sld|isld|roughness|msld)\b/g;
+const WIRE = /\b(?:(S[1-8]|B)\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)\b/g;
 
 function slug(name: string): string {
   const s = name.trim().replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
@@ -167,7 +173,7 @@ export function toFriendly(text: string, model: WsModel): string {
 export function toWire(text: string, model: WsModel): string {
   const alias = stackAliases(model);
   return text.replace(
-    /\b(?:(S[1-8]|B)\.)?([A-Za-z_][A-Za-z0-9_]*)\.(thickness|sld|isld|roughness|msld)\b/g,
+    /\b(?:(S[1-8]|B)\.)?([A-Za-z_][A-Za-z0-9_]*)\.(thickness|sld|isld|roughness|msld|mangle)\b/g,
     (whole, tag: string | undefined, name: string, field: string) => {
       const at = (tag === "B" ? alias.second : alias.first).indexOf(name);
       return at < 0 ? whole : `${tag ? `${tag}.` : ""}L${at}.${field}`;
@@ -184,7 +190,7 @@ export interface TargetOption {
 /** Every parameter a constraint may set: layer fields per sample, then the globals. */
 export function targetOptions(model: WsModel, polarized: boolean): TargetOption[] {
   const out: TargetOption[] = [];
-  const fields = visibleFields(polarized);
+  const fields = visibleFields(polarized, showsAngle(model));
   for (const s of model.samples) {
     const prefix = s.id === "S1" ? "" : `${s.id}.`;
     model.layers.forEach((l, i) => {

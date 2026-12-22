@@ -11,6 +11,7 @@ import type { RowEdits } from "./LayerRow";
 import SamplesBar from "./SamplesBar";
 import { clearOverride, renameLayer, renameSample, setGraded, setKnotSetting, setKnotValue } from "./modelPaneEdits";
 import { tiedCells } from "./layerLook";
+import { showsAngle } from "./reflWsAngle";
 import { isPolarized, toFriendly, type RowBadges } from "./modelPaneView";
 import "./reflModelPane.css";
 
@@ -50,6 +51,7 @@ export default function ModelPane({
       <header className="qzk-ws-head">
         <h2>Model</h2>
         <HelpButton topic="refl-model" label="the model" />
+        {showsAngle(model) && <HelpButton topic="refl-angle" label="the magnetisation angle" />}
       </header>
       <SamplesBar
         samples={model.samples}

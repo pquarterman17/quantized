@@ -38,6 +38,8 @@ import { useReflWsPreview } from "./useReflWsPreview";
 import { useReflWsRun, type ReflWsRunPlan } from "./useReflWsRun";
 import { useReflWsSettings } from "./useReflWsSettings";
 
+/** The spin a second data set takes after the first (the other half of the pair). */
+const OTHER_SPIN: Record<Exclude<ChannelBinding["spin"], "none">, ChannelBinding["spin"]> = { "+": "-", "-": "+", "+-": "-+", "-+": "+-" };
 const blank = (datasetId: string): ChannelBinding => ({ datasetId, rCol: 0, drCol: null, dqCol: null, dqIsFwhm: false, spin: "none" });
 
 export function useReflWsSession() {
@@ -214,7 +216,7 @@ export function useReflWsSession() {
       const last = data[data.length - 1];
       const spin = last.channel.spin === "none" ? "+" : last.channel.spin;
       const head = data.map((d, k) => (k === data.length - 1 ? { ...d, channel: { ...d.channel, spin } } : d));
-      setData([...head, { sample: last.sample, channel: { ...last.channel, spin: spin === "+" ? ("-" as const) : ("+" as const) } }]);
+      setData([...head, { sample: last.sample, channel: { ...last.channel, spin: OTHER_SPIN[spin] } }]);
     },
     pickDataset: bindDataset,
     settings: (patch: Partial<FitDataSettings>) => useReflWsSettings.getState().patch(patch),

@@ -28085,6 +28085,20 @@
             "title": "Curves",
             "type": "array"
           },
+          "magnetic_profiles": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReflMagneticProfileOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Magnetic Profiles"
+          },
           "n_free": {
             "anyOf": [
               {
@@ -28217,6 +28231,59 @@
           "layer"
         ],
         "title": "ReflGradedLayer",
+        "type": "object"
+      },
+      "ReflMagneticProfileOut": {
+        "description": "Tilted or spin-flip models only: nuclear SLD, magnetic SLD and the magnetisation angle\n(degrees from the guide field, null where a layer is not magnetic) against depth.",
+        "properties": {
+          "angle": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Angle",
+            "type": "array"
+          },
+          "magnetic": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Magnetic",
+            "type": "array"
+          },
+          "nuclear": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Nuclear",
+            "type": "array"
+          },
+          "set": {
+            "title": "Set",
+            "type": "string"
+          },
+          "z": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Z",
+            "type": "array"
+          }
+        },
+        "required": [
+          "set",
+          "z",
+          "nuclear",
+          "magnetic",
+          "angle"
+        ],
+        "title": "ReflMagneticProfileOut",
         "type": "object"
       },
       "ReflRepeat": {

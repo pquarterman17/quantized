@@ -201,6 +201,9 @@ describe("prefill", () => {
   it("reads spin from reflectometry labels", () => {
     expect(spinFromLabel("R++")).toBe("+");
     expect(spinFromLabel("Rmm")).toBe("-");
+    // Spin flips are bindable now; "pm"/"mp" do not say which way round, so they are never guessed.
+    expect(spinFromLabel("R+-")).toBe("+-");
+    expect(spinFromLabel("R-+")).toBe("-+");
     expect(spinFromLabel("Rpm")).toBe("none");
     expect(spinFromLabel("Intensity")).toBe("none");
   });

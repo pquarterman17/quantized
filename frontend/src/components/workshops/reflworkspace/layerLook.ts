@@ -139,7 +139,7 @@ export function shownColumns(fields: LayerField[], absorption: boolean): LayerFi
 
 // ── tied cells ──────────────────────────────────────────────────────────────
 
-const TARGET = /^(?:(S[1-8]|B)\.)?L(\d+)\.(thickness|sld|isld|roughness|msld)$/;
+const TARGET = /^(?:(S[1-8]|B)\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
 
 export const tiedKey = (layerId: string, sample: string, field: LayerField): string => `${layerId}|${sample}|${field}`;
 

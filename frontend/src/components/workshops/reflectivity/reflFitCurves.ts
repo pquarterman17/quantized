@@ -22,6 +22,7 @@ import {
   type ReflFitRecord,
   type SavedChannelCurve,
   type SavedCurves,
+  type SavedMagneticProfile,
   type SavedSldProfile,
 } from "./reflFitRecord";
 import { channelResiduals, RESIDUAL_MEANING, residualUnit } from "./reflFitResiduals";
@@ -46,7 +47,7 @@ function pick<T>(xs: readonly T[], idx: number[] | null): T[] {
 }
 
 /** The fit response's curves in their stored form, decimated if needed. */
-export function savedCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles">, max = MAX_CURVE_POINTS, keepSet = false): SavedCurves {
+export function savedCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles"> & { magnetic_profiles?: ReflFitResult["magnetic_profiles"] }, max = MAX_CURVE_POINTS, keepSet = false): SavedCurves {
   return {
     channels: res.curves.map((c): SavedChannelCurve => {
       const idx = decimateIndices(c.q.length, max);
@@ -60,6 +61,14 @@ export function savedCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles">,
       const idx = decimateIndices(p.z.length, max);
       return { spin: p.spin, ...(p.stack ? { stack: p.stack } : {}), ...(keepSet && p.set ? { set: p.set } : {}), z: pick(p.z, idx), sld: pick(p.sld, idx), total: p.z.length };
     }),
+    ...(res.magnetic_profiles?.length
+      ? {
+          magnetic: res.magnetic_profiles.map((m): SavedMagneticProfile => {
+            const idx = decimateIndices(m.z.length, max);
+            return { ...(keepSet && m.set ? { set: m.set } : {}), z: pick(m.z, idx), nuclear: pick(m.nuclear, idx), magnetic: pick(m.magnetic, idx), angle: pick(m.angle, idx), total: m.z.length };
+          }),
+        }
+      : {}),
   };
 }
 
@@ -136,7 +145,7 @@ export function curveDatasetFor(record: ReflFitRecord, datasets: readonly Datase
 export interface CurvesLike {
   channels: {
     label: string;
-    spin: "+" | "-" | null;
+    spin: "+" | "-" | "+-" | "-+" | null;
     /** The sample the curve was fitted against; absent on a fit of one sample. */
     set?: string | null;
     q: number[];
@@ -148,16 +157,22 @@ export interface CurvesLike {
     dr?: (number | null)[] | null;
     total?: number;
   }[];
-  sld: { spin: "+" | "-" | null; stack?: string; set?: string | null; z: number[]; sld: (number | null)[]; total?: number }[];
+  sld: { spin: "+" | "-" | "+-" | "-+" | null; stack?: string; set?: string | null; z: number[]; sld: (number | null)[]; total?: number }[];
+  /** Tilted or spin-flip fits: the nuclear SLD, magnetic SLD and angle (degrees) against depth, per sample. */
+  magnetic?: { set?: string | null; z: number[]; nuclear: (number | null)[]; magnetic: (number | null)[]; angle: (number | null)[]; total?: number }[];
 }
 
-export function liveCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles">): CurvesLike {
-  return { channels: res.curves, sld: res.sld_profiles };
+export function liveCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles"> & { magnetic_profiles?: ReflFitResult["magnetic_profiles"] }): CurvesLike {
+  return { channels: res.curves, sld: res.sld_profiles, ...(res.magnetic_profiles?.length ? { magnetic: res.magnetic_profiles } : {}) };
 }
+
+/** A channel's spin as a name: "++", "--", "+-", "-+" (a one-sign spin is a ++ or -- channel). */
+export const spinName = (spin: string | null): string | null => (spin && spin.length === 1 ? spin.repeat(2) : spin);
+const hasFlip = (curves: CurvesLike): boolean => curves.channels.some((c) => c.spin === "+-" || c.spin === "-+");
 
 /** One SLD figure/dataset: a profile, or the stacks of a mixture that share a depth axis (one per spin). */
 export interface SldGroup {
-  spin: "+" | "-" | null;
+  spin: "+" | "-" | "+-" | "-+" | null;
   z: number[];
   /** One column per profile: "SLD", or the stack's name with its share of the area. */
   cols: { label: string; sld: (number | null)[] }[];
@@ -191,7 +206,7 @@ export interface CurveDataset {
 
 /** How many datasets "Add fit curves" makes for these curves (several data sets add one offset worksheet). */
 export function expectedCurveDatasets(curves: CurvesLike): number {
-  return curves.channels.length + sldGroups(curves.sld).length + (curves.channels.length > 1 ? 1 : 0);
+  return curves.channels.length + sldGroups(curves.sld).length + (curves.magnetic?.length ?? 0) + (curves.channels.length > 1 ? 1 : 0);
 }
 
 /** The library datasets for a fit's curves: one "model" per channel (R and
@@ -211,6 +226,8 @@ export function curveDatasets(
     out ? out.metadata(extra) : { source: "reflectivity-fit", ...fallback, ...extra };
   const thinned = (n: number, total: number | undefined) => (total && total > n ? { decimated: { kept: n, total } } : {});
   const many = curves.channels.length > 1;
+  // A fit with a spin-flip channel names every channel by its two signs, so "+" is not read against "+-".
+  const tag = (spin: string | null): string | null => (hasFlip(curves) ? spinName(spin) : spin);
   const weighting = record?.result.weighting ?? (fallback.weighting === "log" ? "log" : "dr");
   return [
     ...curves.channels.map((c, i) => {
@@ -219,7 +236,7 @@ export function curveDatasets(
       const dr = c.dr && c.dr.length === c.q.length ? c.dr : null;
       return {
         part: "model" as const,
-        name: `${base} model${many ? ` (${c.spin ?? `channel ${i + 1}`})` : ""}`,
+        name: `${base} model${many ? ` (${tag(c.spin) ?? `channel ${i + 1}`})` : ""}`,
         placement,
         data: {
           time: c.q,
@@ -247,6 +264,18 @@ export function curveDatasets(
         labels: g.cols.map((c) => c.label),
         units: g.cols.map(() => "Å⁻²"),
         metadata: meta({ ...DEPTH_AXIS, spin: g.spin, ...(g.stacked ? { stacks: g.cols.map((c) => c.label) } : {}), ...thinned(g.z.length, g.total) }),
+      },
+    })),
+    ...(curves.magnetic ?? []).map((m, i) => ({
+      part: "sld" as const,
+      name: `${base} magnetic profile${(curves.magnetic?.length ?? 0) > 1 ? ` (${m.set ?? `sample ${i + 1}`})` : ""}`,
+      placement,
+      data: {
+        time: m.z,
+        values: m.z.map((_, k) => [m.nuclear[k] ?? Number.NaN, m.magnetic[k] ?? Number.NaN, m.angle[k] ?? Number.NaN]),
+        labels: ["nuclear SLD", "magnetic SLD", "angle"],
+        units: ["Å⁻²", "Å⁻²", "deg"],
+        metadata: meta({ ...DEPTH_AXIS, magnetic: true, angleFrom: "guide field", ...thinned(m.z.length, m.total) }),
       },
     })),
     ...offsetDatasets(curves, weighting, base, placement, meta),

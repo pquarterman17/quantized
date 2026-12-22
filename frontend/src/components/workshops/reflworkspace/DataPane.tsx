@@ -3,6 +3,7 @@
 // from the store it edits through callbacks.
 
 import { Select } from "../../primitives";
+import HelpButton from "../../primitives/HelpButton";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import { Checkbox } from "../../primitives/Checkbox";
 import { IconButton } from "../../primitives/IconButton";
@@ -15,6 +16,13 @@ import RowsLeftOutLines from "../analysisselection/RowsLeftOutLines";
 import { spinFlipCurves } from "../reflectivity/reflSpinGuard";
 
 const NONE = "__none__";
+const SPIN_OPTIONS = [
+  { value: "none", label: "unpolarised" },
+  { value: "+", label: "spin ++" },
+  { value: "-", label: "spin −−" },
+  { value: "+-", label: "spin-flip +−" },
+  { value: "-+", label: "spin-flip −+" },
+];
 const cols = (labels: string[], none: boolean): { value: string; label: string }[] => [
   ...(none ? [{ value: NONE, label: "none" }] : []),
   ...labels.map((l, i) => ({ value: String(i), label: l || `col ${i + 1}` })),
@@ -41,7 +49,7 @@ function Row({ d, i, datasets, samples, edits }: { d: WsData; i: number; dataset
         <Select aria-label={`data set ${n}`} options={datasets.map((x) => ({ value: x.id, label: x.name }))} value={ch.datasetId} onChange={(e) => edits.patchChannel(i, { datasetId: e.target.value })} />
         <Select
           aria-label={`data set ${n} spin`}
-          options={[{ value: "none", label: "unpolarised" }, { value: "+", label: "spin +" }, { value: "-", label: "spin −" }]}
+          options={SPIN_OPTIONS}
           value={ch.spin}
           onChange={(e) => edits.patchChannel(i, { spin: e.target.value as Spin })}
         />
@@ -100,9 +108,12 @@ export default function DataPane({
       {/* The fit reads each data set's analysis view: excluded and filtered-out rows are left out, then the Q window narrows it. */}
       <RowsLeftOutLines ids={[...new Set(channels.map((c) => c.datasetId))]} />
       {data.length > 0 && (
-        <button type="button" className="qz-btn" disabled={data.length >= MAX_CHANNELS} onClick={edits.add}>
-          Add data set
-        </button>
+        <div className="qzk-wsd-line">
+          <button type="button" className="qz-btn" disabled={data.length >= MAX_CHANNELS} onClick={edits.add}>
+            Add data set
+          </button>
+          <HelpButton topic="refl-spin" label="the spin channels" />
+        </div>
       )}
       <div className="qzk-wsd-grid">
         <label className="qzk-field-lbl">x axis</label>
@@ -133,7 +144,7 @@ export default function DataPane({
       </div>
       {flips.length > 0 && (
         <div className="qzk-wsd-note" role="note">
-          Spin-flip curves ({[...new Set(flips.map((l) => /[+-]{2}\s*$/.exec(l)?.[0].trim() ?? l))].join(", ")}) are not fitted: the model keeps the magnetization along the field.
+          Choose +− or −+ for {[...new Set(flips)].join(", ")}: the file does not say which it is
         </div>
       )}
       {settings.xKind === "twotheta" && lambda == null && (

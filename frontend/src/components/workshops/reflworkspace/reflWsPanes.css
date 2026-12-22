@@ -9,6 +9,7 @@
 .qzk-wsp-plot-r { min-height: var(--qzk-min-r, 150px); }
 .qzk-wsp-plot-residual { min-height: var(--qzk-min-res, 100px); }
 .qzk-wsp-plot-sld { min-height: 170px; }
+.qzk-wsp-plot-angle { min-height: 110px; }
 .qzk-wsp-note { flex: none; color: var(--text-faint); font-size: var(--font-size-sm); }
 .qzk-wsp-empty { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-faint); text-align: center; padding: 12px; }
 .qzk-wsr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; }

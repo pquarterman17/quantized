@@ -2,10 +2,10 @@
 // reflFitRecord.ts to keep it under the module ceiling). A bad curve costs the
 // record its curves, never the record itself.
 
-import type { SavedChannelCurve, SavedCurves } from "./reflFitRecord";
+import type { SavedChannelCurve, SavedCurves, SavedMagneticProfile } from "./reflFitRecord";
 import { Bad, isObj, list, need, num, numOrNull, str } from "./reflFitCodec";
 
-const spinOf = (v: unknown): "+" | "-" | null => (v === "+" || v === "-" ? v : null);
+const spinOf = (v: unknown): "+" | "-" | "+-" | "-+" | null => (v === "+" || v === "-" || v === "+-" || v === "-+" ? v : null);
 export const nums = (v: unknown): number[] => list(v, (x) => need(num(x), "number"));
 const gappy = (v: unknown): (number | null)[] => list(v, (x) => numOrNull(x) ?? null);
 
@@ -22,6 +22,16 @@ function sized<T extends { total: number }>(curve: T, lengths: number[]): T {
   if (lengths.some((n) => n !== lengths[0])) throw new Bad("curve lengths");
   if (!Number.isInteger(curve.total) || curve.total < lengths[0]) curve.total = lengths[0];
   return curve;
+}
+
+function magneticOf(v: unknown): { magnetic?: SavedMagneticProfile[] } {
+  if (v === undefined) return {};
+  const magnetic = list(v, (m) => {
+    if (!isObj(m)) throw new Bad("magnetic");
+    const out: SavedMagneticProfile = { ...(str(m.set) ? { set: str(m.set) as string } : {}), z: nums(m.z), nuclear: gappy(m.nuclear), magnetic: gappy(m.magnetic), angle: gappy(m.angle), total: num(m.total) ?? 0 };
+    return sized(out, [out.z.length, out.nuclear.length, out.magnetic.length, out.angle.length]);
+  });
+  return magnetic.length ? { magnetic } : {};
 }
 
 /** Stored curves, or undefined when absent or unusable: a bad curve costs the
@@ -45,6 +55,7 @@ export function decodeCurves(v: unknown): SavedCurves | undefined {
         const out = { spin: spinOf(p.spin), ...(str(p.stack) ? { stack: str(p.stack) as string } : {}), ...(str(p.set) ? { set: str(p.set) as string } : {}), z: nums(p.z), sld: gappy(p.sld), total: num(p.total) ?? 0 };
         return sized(out, [out.z.length, out.sld.length]);
       }),
+      ...magneticOf(v.magnetic),
     };
   } catch (e) {
     if (e instanceof Bad) return undefined;

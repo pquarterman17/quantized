@@ -29,7 +29,7 @@ export interface WsChannelBinding {
   drCol: number | null;
   dqCol: number | null;
   dqIsFwhm: boolean;
-  spin: "none" | "+" | "-";
+  spin: "none" | "+" | "-" | "+-" | "-+";
 }
 
 /** One fit parameter: its value, whether the fit may move it, and its bounds
@@ -42,8 +42,10 @@ export interface WsParam {
 }
 
 /** The per-layer fields a sample may override. `msld` is the magnetic SLD that
- *  spin-polarised data read (sld +/- msld); `isld` is positive = absorption. */
-export type LayerField = "thickness" | "sld" | "isld" | "roughness" | "msld";
+ *  spin-polarised data read (sld +/- msld); `isld` is positive = absorption;
+ *  `mangle` is the in-plane direction of the magnetisation in DEGREES from the
+ *  guide field (0 = along it, the collinear model; refl1d's thetaM = 270 + angle). */
+export type LayerField = "thickness" | "sld" | "isld" | "roughness" | "msld" | "mangle";
 
 /** The samples a model can hold: S1 is the primary, S2..S8 are additional. */
 export type SampleId = "S1" | "S2" | "S3" | "S4" | "S5" | "S6" | "S7" | "S8";
@@ -65,6 +67,8 @@ export interface WsLayer {
   isld: WsParam;
   roughness: WsParam;
   msld: WsParam;
+  /** In degrees, never scaled; absent from a request unless the model needs it (see reflWsAngle). */
+  mangle: WsParam;
   perSample: Partial<Record<SampleId, Partial<Record<LayerField, WsParam>>>>;
   /** Fit settings of a graded layer's knots, keyed "sld{j}" / "isld{j}" (the knot
    *  VALUES live in `graded`; a knot with no entry is fixed, default bounds). */
@@ -111,7 +115,7 @@ export interface WsMixture {
 }
 
 export interface WsModel {
-  /** Collinear (non-spin-flip) engine; the literal leaves a seam for spin flip. */
+  /** Always "collinear": the engine is chosen by the server from the channels and angles (calc/refl_spin_model). */
   engine: "collinear";
   radiation: Radiation;
   /** Ambient first, substrate last, at least two rows. */

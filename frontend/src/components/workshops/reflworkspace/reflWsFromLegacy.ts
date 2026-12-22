@@ -71,6 +71,7 @@ function convertLayers(
       isld: field("isld"),
       roughness: field("roughness"),
       msld: field("msld"),
+      mangle: field("mangle"),
       perSample: {},
     };
     if (row.graded) {
@@ -168,6 +169,7 @@ export function withSldLayer(model: WsModel, sld: number): WsModel {
     isld: p(0),
     roughness: p(3),
     msld: p(0),
+    mangle: p(0),
     perSample: {},
   };
   const layers = [...model.layers.slice(0, at), film, model.layers[at]];

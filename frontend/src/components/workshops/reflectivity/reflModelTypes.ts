@@ -14,6 +14,7 @@ export interface ModelLayer {
   sld: number; // manual SLD (Å⁻²), used only when preset === ""
   isld?: number; // manual absorption (Å⁻², POSITIVE = absorption), preset === "" only; default 0
   msld?: number; // magnetic SLD (Å⁻²), read only by polarised-neutron fits; default 0
+  mangle?: number; // in-plane magnetisation angle (degrees from the guide field), spin-flip fits; default 0 = collinear
   sldPending?: boolean; // film-stack seed: SLD could not be computed (blank, flagged; blocks simulate/fit)
   sldProbe?: Radiation; // film-stack seed: the radiation the seeded manual SLD was computed for
   fitRoughness?: boolean; // film-stack seed: roughness is a placeholder, vary it in a fit by default
