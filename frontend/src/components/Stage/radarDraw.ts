@@ -10,6 +10,7 @@ import { wrapName, radarRuns } from "../../lib/radarOptions";
 import type { RadarModel } from "../../lib/radarModel";
 import { resolvePlotBg, seriesColor } from "../../lib/uplotOpts";
 import type { PolarCurveStyle } from "./PolarStageCore";
+import { pxRatioOf } from "../../lib/ownDocument";
 
 export interface RadarCurveStyle extends PolarCurveStyle {
   /** "under" = the polygon is filled (the same translucency as an area). */
@@ -44,7 +45,7 @@ export function drawRadar(
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   const W = host.clientWidth || 600, H = host.clientHeight || 400;
-  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+  const dpr = pxRatioOf(canvas);
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

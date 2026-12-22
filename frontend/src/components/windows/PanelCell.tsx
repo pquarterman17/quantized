@@ -64,6 +64,7 @@ import { spatialLegendPx } from "../Stage/spatialLegendSize";
 import PanelLegendSelect from "./PanelLegendSelect";
 import type { PanelLegendMode } from "../../store/panelWindowLegend";
 import { usePlotPayload } from "../Stage/usePlotPayload";
+import { observeResize } from "../../lib/ownDocument";
 
 export interface PanelCellProps {
   dataset: Dataset;
@@ -121,9 +122,8 @@ export default function PanelCell({ dataset, channel = null, syncKey, windowId, 
   useEffect(() => {
     const el = bodyRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setBox({ w: el.clientWidth, h: el.clientHeight }));
-    ro.observe(el);
-    return () => ro.disconnect();
+    const ro = observeResize(el, () => setBox({ w: el.clientWidth, h: el.clientHeight }));
+    return () => ro();
   }, []);
   // where the plot area stands in the body, for the legend to sit inside it (the CSS vars `.qzk-legend.ne` reads, as on a page panel)
   const [frame, setFrame] = useState<{ top: number; left: number; width: number; height: number } | null>(null);

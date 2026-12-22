@@ -22,6 +22,7 @@ import type { MarkerShape, SeriesStyle } from "../../../lib/types";
 import { seriesColor } from "../../../lib/uplotOpts";
 import { drawErrorWhiskers } from "./errorBarsCanvas";
 import { figureFont } from "../../../lib/figureFont";
+import { pxRatioOf } from "../../../lib/ownDocument";
 
 const MARGIN = { left: 42, right: 10, top: 10, bottom: 26 };
 type Rect = { x: number; y: number; w: number; h: number };
@@ -203,7 +204,7 @@ function setupCanvas(
   if (!ctx) return null; // jsdom / headless
   const W = host.clientWidth || 360;
   const H = host.clientHeight || 200;
-  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+  const dpr = pxRatioOf(canvas);
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

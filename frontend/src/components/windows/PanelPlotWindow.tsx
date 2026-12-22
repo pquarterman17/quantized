@@ -35,6 +35,7 @@ import type { Dataset } from "../../lib/types";
 import PanelCell from "./PanelCell";
 import PanelChannelToggle from "./PanelChannelToggle";
 import PanelOverlayWindow from "./PanelOverlayWindow";
+import { observeResize } from "../../lib/ownDocument";
 
 export interface PanelPlotWindowProps {
   win: PlotWindow;
@@ -52,12 +53,11 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
   const [roomH, setRoomH] = useState(0);
   useEffect(() => {
     if (!grid) return;
-    const ro = new ResizeObserver(() => {
+    const ro = observeResize(grid, () => {
       setRoom(grid.clientWidth);
       setRoomH(grid.clientHeight);
     });
-    ro.observe(grid);
-    return () => ro.disconnect();
+    return () => ro();
   }, [grid]);
   // each cell with its own settings over the default view (an untouched window: the cells' defaults, nothing else)
   const cells = useMemo(() => resolvedCells(win, datasets), [win.id, win.panel, datasets]); // eslint-disable-line react-hooks/exhaustive-deps -- a window that only moves keeps its cells

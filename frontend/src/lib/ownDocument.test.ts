@@ -4,7 +4,7 @@
 
 import { JSDOM } from "jsdom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isElement, listen, observeResize, ownerDoc, ownerWin, pxRatioOf } from "./ownDocument";
+import { isElement, isHtml, listen, observeResize, ownerDoc, ownerWin, pxRatioOf } from "./ownDocument";
 
 type OtherWin = Window & typeof globalThis;
 
@@ -41,6 +41,20 @@ describe("ownerDoc / ownerWin", () => {
   it("falls back to the main window for a document that has no window", () => {
     const bare = document.implementation.createHTMLDocument("x");
     expect(ownerWin(bare.body)).toBe(window);
+  });
+});
+
+describe("isHtml", () => {
+  it("is true for an HTML element of either window, of the tag asked, and false for the rest", () => {
+    const w = otherWindow();
+    const other = w.document.createElement("canvas");
+    expect(other instanceof HTMLCanvasElement).toBe(false); // the reason the helper exists
+    expect(isHtml(other)).toBe(true);
+    expect(isHtml(other, "canvas")).toBe(true);
+    expect(isHtml(other, "input")).toBe(false);
+    expect(isHtml(document.createElement("div"), "div")).toBe(true);
+    expect(isHtml(document.createElementNS("http://www.w3.org/2000/svg", "svg"))).toBe(false);
+    for (const v of [null, undefined, "div", {}, document, window]) expect(isHtml(v)).toBe(false);
   });
 });
 

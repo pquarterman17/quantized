@@ -22,6 +22,7 @@ import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { turnedOf } from "../../lib/uplotOrient";
 import { useApp } from "../../store/useApp";
 import { editPlotTitle, editTopTitle, topTitleBox } from "../../store/inPlaceTitles";
+import { isHtml } from "../../lib/ownDocument";
 
 interface Props {
   className: string;
@@ -77,7 +78,7 @@ export default function AxisDropZones({ className, style, onContextMenu, onAxisD
       // Origin's "double-click an axis" opens the Axis dialog (#6).
       onDoubleClick={(e) => {
         const title = (e.target as Element).closest?.(".u-title"); // the plot title: type it in place
-        if (title instanceof HTMLElement && !e.altKey) return editPlotTitle(title);
+        if (isHtml(title) && !e.altKey) return editPlotTitle(title);
         const root = (e.target as Element).closest?.(".uplot");
         const over = root?.querySelector(".u-over");
         if (!root || !over) return;

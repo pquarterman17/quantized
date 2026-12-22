@@ -11,6 +11,7 @@
 // its natural width can still be measured when deciding whether it fits back.
 
 import { useLayoutEffect, useState, type RefObject } from "react";
+import { observeResize } from "../../lib/ownDocument";
 
 /** Width of the dock's non-group chrome, all in CSS px. */
 export interface DockChrome {
@@ -79,9 +80,8 @@ export function useToolGroupFit(barRef: RefObject<HTMLDivElement | null>, total:
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(host);
-    return () => ro.disconnect();
+    const ro = observeResize(host, measure);
+    return () => ro();
   }, [barRef, total, labelsKey]);
 
   return visible;

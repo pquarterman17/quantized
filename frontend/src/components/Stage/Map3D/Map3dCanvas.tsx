@@ -20,6 +20,7 @@ import { pick, pickSet, type PickSet } from "./render3dMarks";
 import type { Scene3d } from "./scene3d";
 import { useOrbit } from "./useOrbit";
 import { FIGURE_FAMILY } from "../../../lib/figureFont";
+import { observeResize, pxRatioOf } from "../../../lib/ownDocument";
 
 export interface Map3dCanvasProps {
   scene: Scene3d;
@@ -70,9 +71,8 @@ export default function Map3dCanvas({ scene, view: stored, onCommit, home, child
     const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
+    const ro = observeResize(el, measure);
+    return () => ro();
   }, []);
 
   // The wheel must not scroll the page under the plot: a non-passive listener.
@@ -96,7 +96,7 @@ export default function Map3dCanvas({ scene, view: stored, onCommit, home, child
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx || !frame) return;
     const raf = requestAnimationFrame(() => {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = pxRatioOf(canvas);
       canvas.width = Math.round(size.w * dpr);
       canvas.height = Math.round(size.h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

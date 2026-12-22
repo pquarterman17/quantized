@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { SPARK_HEIGHT, sparkBuilt, sparkLine, sparkRuns } from "../../../lib/sparkline";
 import type { DataStruct } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
+import { pxRatioOf } from "../../../lib/ownDocument";
 
 export interface SparkLineProps {
   data: Pick<DataStruct, "time" | "values">;
@@ -27,7 +28,7 @@ export default function SparkLine({ data, col, drop, cellWidth, label }: SparkLi
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     const paint = () => {
-      const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+      const dpr = Math.max(1, Math.round(pxRatioOf(canvas)));
       canvas.width = width * dpr;
       canvas.height = SPARK_HEIGHT * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

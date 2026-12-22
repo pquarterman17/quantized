@@ -11,6 +11,7 @@ import type { SeriesStyle } from "../../lib/types";
 import { frameAnchorStyle } from "../../lib/uplotFrameVars";
 import { RichText } from "../primitives";
 import LegendSample from "./LegendSample";
+import { observeResize } from "../../lib/ownDocument";
 
 export interface SpatialLegendEntry {
   label: string;
@@ -71,10 +72,8 @@ export default function SpatialPanelLegend({
       }
     };
     run();
-    const ro = new ResizeObserver(run);
-    ro.observe(layer);
-    ro.observe(el);
-    return () => ro.disconnect();
+    const ro = observeResize([layer, el], run);
+    return () => ro();
   });
   if (!title && entries.length === 0) return null;
   return (

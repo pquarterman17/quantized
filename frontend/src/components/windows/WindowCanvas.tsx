@@ -37,6 +37,7 @@ import type { Dataset } from "../../lib/types";
 import { lazyRegion } from "../../lib/lazyRegion";
 import { DATASET_DND } from "../Library/dnd";
 import PlotStage, { type PlotStageProps } from "../Stage/PlotStage";
+import { observeResize } from "../../lib/ownDocument";
 // E-c1 bundle pass: a fresh session has exactly one (focused) window, so the
 // unfocused-window renderer — which drags in the whole alt-modes cluster
 // (BackgroundAltModes -> useStatStage/StatStageCanvas/statRender) — loads on
@@ -111,7 +112,7 @@ export default function WindowCanvas() {
     const frames = hostRef.current;
     const host = frames ?? document.getElementById("qz-stage-panel");
     if (!host) return;
-    const ro = new ResizeObserver(([entry]) => {
+    const ro = observeResize(host, ([entry]) => {
       const box = entry?.contentRect;
       if (box) {
         const next = { width: Math.round(box.width), height: Math.round(box.height) };
@@ -125,9 +126,8 @@ export default function WindowCanvas() {
         setPlotCanvasBounds(next);
       }
     });
-    ro.observe(host);
     return () => {
-      ro.disconnect();
+      ro();
       boundsRef.current = null;
       setPlotCanvasBounds(null);
     };

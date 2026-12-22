@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { onTabListKeyDown } from "../../../lib/tabListKeys";
+import { observeResize } from "../../../lib/ownDocument";
 
 export default function PopupTabs<T extends string>({ tabs, tab, onTab, label, idPrefix, labels, disabled }: {
   tabs: readonly T[];
@@ -43,10 +44,8 @@ export default function PopupTabs<T extends string>({ tabs, tab, onTab, label, i
     const el = row.current;
     const dlg = el?.closest<HTMLElement>(".qz-dialog");
     if (!el || typeof ResizeObserver === "undefined") return () => dlg?.style.removeProperty("--qz-tabs-w");
-    const ro = new ResizeObserver(() => { size(); measure(); });
-    ro.observe(el);
-    for (const c of Array.from(el.children)) ro.observe(c);
-    return () => { ro.disconnect(); dlg?.style.removeProperty("--qz-tabs-w"); };
+    const ro = observeResize([el, ...Array.from(el.children)], () => { size(); measure(); });
+    return () => { ro(); dlg?.style.removeProperty("--qz-tabs-w"); };
   }, [measure, size, tabs]);
   useEffect(() => {
     row.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });

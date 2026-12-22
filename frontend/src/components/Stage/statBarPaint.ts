@@ -6,6 +6,7 @@ import { cleanGradient, paintGradientRect } from "../../lib/barGradient";
 import { barLookSpec, barPaint } from "../../lib/barLook";
 import { seriesColor } from "../../lib/uplotOpts";
 import type { SeriesLook } from "../../lib/statSeriesLooks";
+import { pxRatioOf } from "../../lib/ownDocument";
 
 const BAR_ALPHA = 0.75; // the stage's plain bar fill, and `calc.figure_stat_colors.BAR_ALPHA`
 
@@ -17,7 +18,7 @@ export function paintStatBar(ctx: CanvasRenderingContext2D, color: string, look:
     paintGradientRect(ctx, gradient, x, y, w, h);
     const hatch = spec?.pattern ? barPaint({ ...spec, fill: "none" }, color, 1, { resolve: (c) => seriesColor(0, { color: c }), guard: (c) => c, alpha: BAR_ALPHA }) : null;
     if (hatch?.tile) { // the pattern's lines over the ramp, no plain fill under them
-      const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+      const dpr = pxRatioOf(ctx.canvas);
       const pattern = ctx.createPattern(hatch.tile(dpr), "repeat");
       if (pattern && typeof DOMMatrix !== "undefined") pattern.setTransform(new DOMMatrix().scale(1 / dpr));
       if (pattern) {
@@ -45,7 +46,7 @@ export function paintStatBar(ctx: CanvasRenderingContext2D, color: string, look:
   }
   const p = barPaint(spec, color, 1, { resolve: (c) => seriesColor(0, { color: c }), guard: (c) => c, alpha: BAR_ALPHA });
   if (p.tile) {
-    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1; // the stage's context is scaled by it: tile in device px, map back to points
+    const dpr = pxRatioOf(ctx.canvas); // the stage's context is scaled by it: tile in device px, map back to points
     const pattern = ctx.createPattern(p.tile(dpr), "repeat");
     if (pattern && typeof DOMMatrix !== "undefined") pattern.setTransform(new DOMMatrix().scale(1 / dpr));
     ctx.fillStyle = pattern ?? "transparent";

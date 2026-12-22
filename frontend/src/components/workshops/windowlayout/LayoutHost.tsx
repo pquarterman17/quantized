@@ -49,6 +49,7 @@ import PageOpeningSign from "../../Stage/PageOpeningSign";
 import { useMoveMode } from "./useMoveMode";
 import { useNarrowTile } from "./useNarrowTile";
 import "./windowlayout.css";
+import { observeResize } from "../../../lib/ownDocument";
 
 const EmptyProjectStage = lazyRegion(() => import("../../Stage/EmptyProjectStage"), "Empty workspace");
 
@@ -66,7 +67,7 @@ function useDeskBox(): [React.RefObject<HTMLDivElement | null>, Box | undefined]
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     let last: Box | null = null;
-    const ro = new ResizeObserver(([entry]) => {
+    const ro = observeResize(el, ([entry]) => {
       const r = entry?.contentRect;
       if (!r) return;
       const next = { width: Math.round(r.width), height: Math.round(r.height) };
@@ -76,9 +77,8 @@ function useDeskBox(): [React.RefObject<HTMLDivElement | null>, Box | undefined]
       setBox(next);
       setPlotCanvasBounds(next);
     });
-    ro.observe(el);
     return () => {
-      ro.disconnect();
+      ro();
       setPlotCanvasBounds(null);
     };
   }, [setPlotCanvasBounds]);

@@ -26,6 +26,7 @@ import { figureFont, textSizes } from "../../lib/niceTicks";
 import { textPlan, titleLine, titleSpot, type PolarText } from "../../lib/polarText";
 import { legendRoom, publishFrame, watchLegend } from "./polarLegendRoom";
 import type { Accent, Theme } from "../../store/useApp";
+import { pxRatioOf } from "../../lib/ownDocument";
 
 /** What a polar curve takes from its Series style: colour, width, dash and symbols. */
 export interface PolarCurveStyle {
@@ -147,7 +148,7 @@ function draw(
   if (!ctx) return; // jsdom / headless
   const W = host.clientWidth || 600;
   const H = host.clientHeight || 400;
-  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+  const dpr = pxRatioOf(canvas);
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

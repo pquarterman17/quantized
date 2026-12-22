@@ -1,4 +1,5 @@
 /** A latest-state callback that runs at most once per animation frame. */
+import { observeResize } from "./ownDocument";
 export function frameCoalesced(callback: () => void): { request: () => void; cancel: () => void } {
   let frame: number | null = null;
   return {
@@ -19,10 +20,9 @@ export function frameCoalesced(callback: () => void): { request: () => void; can
 /** Observe resizes while coalescing expensive paint work to one draw/frame. */
 export function observeResizePaint(element: Element, paint: () => void): () => void {
   const scheduled = frameCoalesced(paint);
-  const observer = new ResizeObserver(scheduled.request);
-  observer.observe(element);
+  const observer = observeResize(element, scheduled.request);
   return () => {
-    observer.disconnect();
+    observer();
     scheduled.cancel();
   };
 }

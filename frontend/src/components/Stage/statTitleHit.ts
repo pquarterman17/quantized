@@ -5,6 +5,7 @@
 
 import type { FrameRect } from "../../lib/panelLayout";
 import type { DrawnText } from "../../store/inPlaceStat";
+import { isHtml } from "../../lib/ownDocument";
 
 export type { DrawnText };
 
@@ -18,7 +19,7 @@ export function forgetDrawnTexts(canvas: HTMLCanvasElement): void {
 /** Note a text just drawn on `ctx`'s canvas (a test double with no real canvas notes nothing). */
 export function noteDrawnText(ctx: CanvasRenderingContext2D, t: DrawnText): void {
   const canvas = ctx.canvas as unknown;
-  if (!(canvas instanceof HTMLCanvasElement) || !t.text) return;
+  if (!isHtml(canvas, "canvas") || !t.text) return;
   const list = held.get(canvas) ?? [];
   list.push(t);
   held.set(canvas, list);

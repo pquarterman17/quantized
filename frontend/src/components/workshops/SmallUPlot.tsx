@@ -19,6 +19,8 @@ import { translucent } from "../../lib/uplotFill";
 import { LINEAR_PATHS, POINTS_PATHS } from "../../lib/uplotPaths";
 import { useApp } from "../../store/useApp";
 import { drawEdgeLabels, drawShades, labelMargin, reportFrame, type EdgeLabel, type PlotFrame, type Shade } from "./smallUPlotExtras";
+import { mountUPlot } from "../../lib/mountUPlot";
+import { observeResize } from "../../lib/ownDocument";
 export type { EdgeLabel, PlotFrame, Shade };
 
 /** How one series is drawn: `index` is its palette position (the colour a header chip shows).
@@ -212,12 +214,11 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
       opts.cursor = { ...opts.cursor, sync: { key: link.key } };
       opts.hooks = { ...opts.hooks, setScale: [...(opts.hooks?.setScale ?? []), link.onScale] };
     }
-    const plot = new uPlot(opts, payload.data, host);
+    const plot = mountUPlot(opts, payload.data, host);
     link?.group.add(plot);
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => plot.setSize({ width: host.clientWidth || width, height }));
-    ro?.observe(host);
+    const ro = observeResize(host, () => plot.setSize({ width: host.clientWidth || width, height }));
     return () => {
-      ro?.disconnect();
+      ro();
       link?.group.delete(plot);
       plot.destroy();
     };

@@ -7,6 +7,7 @@
 import type uPlot from "uplot";
 
 import type { FrameRect } from "./panelLayout";
+import { isHtml } from "./ownDocument";
 
 const hit = (a: FrameRect, b: FrameRect): boolean => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 
@@ -81,5 +82,5 @@ export function numberBoxesOf(u: uPlot): FrameRect[] {
 /** The plot's draw hook: note the tick numbers just drawn. */
 export function noteNumberBoxes(u: uPlot): void {
   const canvas = u.ctx?.canvas as unknown;
-  if (canvas instanceof HTMLCanvasElement) drawn.set(canvas, numberBoxesOf(u));
+  if (isHtml(canvas, "canvas")) drawn.set(canvas, numberBoxesOf(u));
 }

@@ -4,6 +4,7 @@
 // as a `.u-label` element, rotated by CSS for a Y axis, so its bounding rectangle is the box the reader sees.
 
 import type { FrameRect } from "../../lib/panelLayout";
+import { isHtml } from "../../lib/ownDocument";
 
 // A statistics panel draws its axis titles on its own canvas, not as uPlot labels: it notes each title's box (canvas px)
 // here as it draws, and the page text layer reads them back with the canvas's place on the page.
@@ -12,7 +13,7 @@ const drawn = new WeakMap<HTMLCanvasElement, Map<string, FrameRect>>();
 /** Note (or, with `box` null, forget) the title `key` of the axis `ctx` is drawing, as a box in the canvas's own CSS px. */
 export function noteTitleBox(ctx: CanvasRenderingContext2D, key: string, box: FrameRect | null): void {
   const canvas = ctx.canvas as unknown;
-  if (!(canvas instanceof HTMLCanvasElement)) return; // a test double has none
+  if (!isHtml(canvas, "canvas")) return; // a test double has none
   const held = drawn.get(canvas) ?? new Map<string, FrameRect>();
   if (box) held.set(key, box);
   else held.delete(key);
