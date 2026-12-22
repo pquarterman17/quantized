@@ -30,6 +30,9 @@ export interface WsChannelBinding {
   dqCol: number | null;
   dqIsFwhm: boolean;
   spin: "none" | "+" | "-" | "+-" | "-+";
+  /** This cross section's own Q window (Å⁻¹); absent or null = the data settings' window. */
+  qMin?: number | null;
+  qMax?: number | null;
 }
 
 /** One fit parameter: its value, whether the fit may move it, and its bounds
@@ -45,7 +48,14 @@ export interface WsParam {
  *  spin-polarised data read (sld +/- msld); `isld` is positive = absorption;
  *  `mangle` is the in-plane direction of the magnetisation in DEGREES from the
  *  guide field (0 = along it, the collinear model; refl1d's thetaM = 270 + angle). */
-export type LayerField = "thickness" | "sld" | "isld" | "roughness" | "msld" | "mangle";
+export type LayerField = "thickness" | "sld" | "isld" | "roughness" | "msld" | "mangle" | DeadField;
+
+/** The part of a magnetic layer at its surface side (`dead_above`) and its substrate side (`dead_below`) that has no moment, in Å
+ *  (calc/refl_dead.py). A layer that never had one declared has none of these fields at all: the request carries no field for it,
+ *  because a dead layer declared as 0 is not bit for bit the layer without one. */
+export type DeadField = "dead_above" | "dead_below";
+/** The layer fields every layer has (all but the dead layers, which only a magnetic film layer may declare). */
+export type CoreField = Exclude<LayerField, DeadField>;
 
 /** The samples a model can hold: S1 is the primary, S2..S8 are additional. */
 export type SampleId = "S1" | "S2" | "S3" | "S4" | "S5" | "S6" | "S7" | "S8";
@@ -69,7 +79,13 @@ export interface WsLayer {
   msld: WsParam;
   /** In degrees, never scaled; absent from a request unless the model needs it (see reflWsAngle). */
   mangle: WsParam;
+  /** Magnetic dead layers: absent until the user gives one a value (never sent while absent). Film layers of polarised data only. */
+  dead_above?: WsParam;
+  dead_below?: WsParam;
   perSample: Partial<Record<SampleId, Partial<Record<LayerField, WsParam>>>>;
+  /** Values a data set had of its own before the value menu made it share another's (reflWsSharing): going back to
+   *  "separate for each data set" finds them again. Never sent, never read by the fit; absent = none. */
+  kept?: Partial<Record<SampleId, Partial<Record<LayerField, WsParam>>>>;
   /** Fit settings of a graded layer's knots, keyed "sld{j}" / "isld{j}" (the knot
    *  VALUES live in `graded`; a knot with no entry is fixed, default bounds). */
   knotSettings?: Record<string, Partial<Pick<WsParam, "vary" | "min" | "max">>>;
@@ -80,16 +96,39 @@ export interface WsLayer {
   sldProbe?: Radiation;
 }
 
-/** A sample: its own layer values (per-layer overrides) but shared layer rows. */
+/** A sample: its own layer values (per-layer overrides) but shared layer rows. A sample is what the screen calls a DATA SET
+ *  (the cross sections measured at one field): `label` is the name the user gave it, and the instrument values below are
+ *  its own when present (absent = it follows the primary's, the model's `globals`). */
 export interface WsSample {
   id: SampleId;
   label: string;
+  scale?: WsParam;
+  background?: WsParam;
+  /** Degrees; sent as `S{k}.theta_offset`. */
+  thetaOffset?: WsParam;
+  /** Degrees, FWHM; sent as `S{k}.sample_broadening`. */
+  broadening?: WsParam;
+  /** The beam's angular divergence for this data set (degrees, FWHM): the broadening cannot be used without it. */
+  divergence?: number;
+  /** Values this data set had of its own and gave up by joining a group (reflWsSetSharing): going back finds them. Never sent. */
+  kept?: Partial<Record<SetField, WsParam>>;
+  /** The data set's own share of the second domain and its moment (several data sets with a domain); absent = follows the first. */
+  mix?: Partial<Record<MixField, WsParam>>;
+  mixKept?: Partial<Record<MixField, WsParam>>;
 }
 
-/** One measured curve and the sample it is fitted against. */
+/** The values of a second domain a data set may have of its own, named `mix.<field>` on the wire. */
+export type MixField = "fraction" | "moment_scale" | "moment_angle";
+
+/** The instrument values a data set may have of its own, by the wire name they are sent under. */
+export type SetField = "scale" | "background" | "theta_offset" | "sample_broadening";
+
+/** One measured curve (a cross section) and the sample (data set) it is fitted against. */
 export interface WsData {
   channel: WsChannelBinding;
   sample: SampleId;
+  /** Switched off: not fitted, not drawn, not exported, and nothing of it is lost (the data set comes back as it was). */
+  off?: true;
 }
 
 /** A derived parameter: `target` (a wire name, e.g. "L3.thickness") is set to
@@ -105,6 +144,9 @@ export interface WsConstraint {
 export interface WsGlobals {
   scale: WsParam;
   background: WsParam;
+  /** The angle offset and the sample broadening every data set shares (degrees); absent = not used (0, not sent). */
+  thetaOffset?: WsParam;
+  broadening?: WsParam;
   /** Where the scale's value came from while nobody has touched it: "default" (the starting 1) or "file" (the
    *  intensity a bound data file states). Absent = the user's own, a restored fit's or an applied fit's: never
    *  overwritten. Not saved with a fit (the codec drops it), so a restored model keeps its scale. */

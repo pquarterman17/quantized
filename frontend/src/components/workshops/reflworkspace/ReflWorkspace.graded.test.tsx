@@ -13,6 +13,7 @@ import { recordsFor } from "../reflectivity/reflFitRecord";
 import { useBoth } from "./reflWsHarness.testkit";
 import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsSettings } from "./useReflWsSettings";
+import { useReflWsLayout } from "../../../store/reflWsLayout";
 
 vi.mock("uplot", async () => ({ default: (await import("../reflectivity/reflFit.testkit")).UPlotStub }));
 vi.mock("../../../lib/api/reflectivity", () => ({
@@ -23,6 +24,7 @@ const realResolve = useApp.getState().resolveDataset;
 const model = () => useReflWorkspace.getState().model!;
 
 beforeEach(() => {
+  useReflWsLayout.setState({ tab: "sample", folded: false, width: 540 });
   vi.clearAllMocks();
   vi.mocked(reflPresets).mockResolvedValue({ presets: TEST_PRESETS });
   useReflWsLive.getState().clear();

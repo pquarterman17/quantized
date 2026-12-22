@@ -68,6 +68,8 @@ export interface ReflFitParamResult {
   name: string;
   value: number;
   stderr: number | null;
+  /** The same error without the reduced chi-squared scaling (refl1d's convention); absent in fits saved before it existed. */
+  stderr_unscaled?: number | null;
   vary: boolean;
   tie: string | null;
   at_bound: boolean;
@@ -303,6 +305,13 @@ export function reflDream(
   plan: { n_free: number; n_chains: number; n_generations: number; n_evaluations: number; band_draws: number };
 }> {
   return postJSON("/api/reflectivity/dream", body);
+}
+
+export type ReflDreamEstimate = components["schemas"]["ReflDreamEstimate"];
+
+/** How long that run would take (the server's own sizes and measured time per evaluation), before it is queued. */
+export function reflDreamEstimate(body: ReflDreamRequest, signal?: AbortSignal): Promise<ReflDreamEstimate> {
+  return postJSON("/api/reflectivity/dream/estimate", body, signal);
 }
 
 // ── the job's poll loop ──────────────────────────────────────────────────────

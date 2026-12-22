@@ -15,22 +15,24 @@ beforeEach(() => loadModel());
 afterEach(cleanup);
 
 describe("the dot after a number", () => {
-  it("is a real button with a state and a tooltip, and the state is the fill not the colour", async () => {
+  it("is a real button with a state, and the state is the shape not the colour", async () => {
     const user = userEvent.setup();
     render(<ModelPane />);
-    const dot = screen.getByRole("button", { name: "Film thickness fixed" });
-    expect(dot).toHaveAttribute("aria-pressed", "false");
-    expect(dot.getAttribute("data-tip")).toMatch(/^Fixed: .*Click to let the fit move it/);
-    await user.click(dot);
+    const mark = screen.getByRole("button", { name: "Film thickness fixed" });
+    expect(mark).toHaveAttribute("data-state", "fixed");
+    expect(mark).toHaveAttribute("aria-expanded", "false");
+    expect(mark).toHaveTextContent("○");
+    await user.click(mark);
+    await user.click(screen.getByRole("button", { name: /^Fit$/ }));
     const free = screen.getByRole("button", { name: "Film thickness fitted" });
-    expect(free).toHaveAttribute("aria-pressed", "true");
-    expect(free.getAttribute("data-tip")).toMatch(/^Free: .*Click to fix it/);
+    expect(free).toHaveAttribute("data-state", "shared");
+    expect(free).toHaveTextContent("●");
   });
 
   it("gives a value a constraint sets its own mark, not a dot", () => {
     useReflWorkspace.getState().setConstraint({ id: "c1", target: "L2.thickness", expr: "L1.thickness * 2" });
     render(<ModelPane />);
-    expect(screen.queryByRole("button", { name: /^Cap thickness (fixed|fitted)$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Cap thickness (fixed|fitted)/ })).toBeNull();
     expect(screen.getByRole("img", { name: "Cap thickness tied to Film.thickness * 2" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Film thickness fixed" })).toBeInTheDocument();
   });

@@ -143,18 +143,12 @@ describe("the live preview", () => {
   });
 });
 
-describe("the starting model's line", () => {
+describe("the starting model's number", () => {
   const ctx = { layerIds: [], layerNames: [], secondLayerNames: [], domain: false, samples: [], posterior: null, stale: false } as never;
-  const base = { running: false, stale: false, error: null, context: ctx, chipHost: null };
 
-  it("names the starting model, never a fit, and the chip stays Not run", () => {
-    render(<ResultsPane {...base} result={null} startingChi2={34.2} chipHost={undefined} />);
-    expect(screen.getByTestId("ws-start-chi").textContent).toBe("Starting model: reduced chi-squared 34.2");
-    expect(screen.getByRole("button", { name: /not run/i })).toBeTruthy();
-  });
-
-  it("is absent with no value (log weighting) and when a fit is on show", () => {
-    render(<ResultsPane {...base} result={null} startingChi2={null} />);
+  it("is the header's alone: the results pane draws no second line for it, and its chip stays Not run", () => {
+    render(<ResultsPane result={null} running={false} stale={false} error={null} context={ctx} chipHost={undefined} />);
     expect(screen.queryByTestId("ws-start-chi")).toBeNull();
+    expect(screen.getByRole("button", { name: /not run/i })).toBeTruthy();
   });
 });

@@ -13,13 +13,15 @@ beforeEach(() => loadModel());
 afterEach(cleanup);
 
 describe("ModelPane layer table", () => {
-  it("toggles a value between fitted and fixed", async () => {
+  it("fits and fixes a value through its menu", async () => {
     const user = userEvent.setup();
     render(<ModelPane />);
     expect(film().thickness.vary).toBe(false);
     await user.click(screen.getByRole("button", { name: "Film thickness fixed" }));
+    await user.click(screen.getByRole("button", { name: /^Fit$/ }));
     expect(film().thickness.vary).toBe(true);
-    await user.click(screen.getByRole("button", { name: "Film thickness fitted" }));
+    expect(screen.getByRole("button", { name: "Film thickness fitted" })).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getByRole("button", { name: /^Fixed$/ }));
     expect(film().thickness.vary).toBe(false);
   });
 
@@ -36,16 +38,15 @@ describe("ModelPane layer table", () => {
     expect(film().thickness.value).toBe(120);
   });
 
-  it("edits the bounds of a fitted value of the selected layer", async () => {
+  it("edits the limits of a value in its menu, and clearing one restores the default", async () => {
     const user = userEvent.setup();
     render(<ModelPane />);
     await user.click(screen.getByRole("button", { name: "Film thickness fixed" }));
-    await user.click(screen.getByLabelText("Film thickness")); // selects the row
-    const group = screen.getByRole("group", { name: "Bounds for Film" });
-    await user.type(within(group).getByLabelText("Film thickness minimum"), "50{Enter}");
-    await user.type(within(group).getByLabelText("Film thickness maximum"), "150{Enter}");
+    await user.click(screen.getByRole("button", { name: /^Fit$/ }));
+    await user.type(screen.getByLabelText("Film thickness minimum"), "50{Enter}");
+    await user.type(screen.getByLabelText("Film thickness maximum"), "150{Enter}");
     expect(film().thickness).toMatchObject({ vary: true, min: 50, max: 150 });
-    await user.clear(within(group).getByLabelText("Film thickness minimum"));
+    await user.clear(screen.getByLabelText("Film thickness minimum"));
     await user.keyboard("{Enter}");
     expect(film().thickness.min).toBeNull();
   });
@@ -98,38 +99,79 @@ describe("ModelPane layer table", () => {
   });
 });
 
-describe("ModelPane samples", () => {
-  it("adds a sample column and creates then clears an override", async () => {
+/** Two data sets of one film: the second is bound to S2. */
+function twoSets(): void {
+  const m = makeModel({ data: [...polarizedData, { ...polarizedData[0], sample: "S2" }] });
+  loadModel({ ...m, samples: [{ id: "S1", label: "1 T" }, { id: "S2", label: "40 mT" }] });
+}
+
+describe("ModelPane data sets", () => {
+  it("shows one column and a button per data set; typing into a shared value changes it for all", async () => {
+    twoSets();
     const user = userEvent.setup();
     render(<ModelPane />);
-    expect(screen.queryByLabelText("S2 Film thickness")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Add a sample" }));
-    const cell = screen.getByLabelText("S2 Film thickness");
-    expect(cell).toHaveValue("");
-    expect(cell).toHaveAttribute("placeholder", "100");
+    expect(screen.getByRole("group", { name: "Show values for" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "40 mT" }));
+    expect(useReflWorkspace.getState().selectedSample).toBe("S2");
+    const cell = screen.getByLabelText("Film thickness");
+    expect(cell).toHaveValue("100");
+    await user.clear(cell);
+    await user.type(cell, "130{Enter}");
+    expect(film().thickness.value).toBe(130);
+    expect(film().perSample.S2).toBeUndefined();
+  });
+
+  it("separate values: each data set keeps its own, and going back finds them", async () => {
+    twoSets();
+    const user = userEvent.setup();
+    render(<ModelPane />);
+    await user.click(screen.getByRole("button", { name: "Film thickness fixed" }));
+    await user.click(screen.getByRole("button", { name: /Fit, separate for each data set/ }));
+    await user.click(screen.getByRole("button", { name: "40 mT" }));
+    const cell = screen.getByLabelText("Film thickness");
+    await user.clear(cell);
     await user.type(cell, "130{Enter}");
     expect(film().perSample.S2?.thickness?.value).toBe(130);
     expect(film().thickness.value).toBe(100);
-    await user.click(screen.getByRole("button", { name: "S2 Film thickness fixed" }));
-    expect(film().perSample.S2?.thickness?.vary).toBe(true);
-    await user.clear(screen.getByLabelText("S2 Film thickness"));
-    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: /Fit, one value for all data/ }));
     expect(film().perSample.S2).toBeUndefined();
-    expect(screen.getByLabelText("S2 Film thickness")).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: /Fit, separate for each data set/ }));
+    expect(film().perSample.S2?.thickness?.value).toBe(130);
   });
 
-  it("renames and removes a sample", async () => {
+  it("says so and changes nothing when a constraint the user wrote sets the value", async () => {
+    twoSets();
+    useReflWorkspace.getState().setConstraint({ id: "c1", target: "S2.L1.msld", expr: "L1.msld" });
     const user = userEvent.setup();
     render(<ModelPane />);
-    await user.click(screen.getByRole("button", { name: "Add a sample" }));
-    const name = screen.getByLabelText("Name of S2");
-    await user.clear(name);
-    await user.type(name, "Annealed");
-    expect(model().samples[1].label).toBe("Annealed");
-    expect(useReflWorkspace.getState().selectedSample).toBe("S2");
-    await user.click(screen.getByRole("button", { name: "Remove S2" }));
-    expect(model().samples.map((s) => s.id)).toEqual(["S1"]);
-    expect(screen.queryByRole("button", { name: "Remove S1" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Film mSLD fixed" }));
+    await user.click(screen.getByRole("button", { name: /Fit, separate for each data set/ }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/constraint you wrote/);
+    expect(film().perSample.S2).toBeUndefined();
+    expect(film().msld.vary).toBe(false);
+  });
+
+  it("types the magnetic SLD in kA/m and reads the same number back", async () => {
+    twoSets();
+    const { useReflWsView } = await import("../../../store/reflWsView");
+    const { perAngstromSq } = await import("../../../lib/reflMagUnit");
+    useReflWsView.getState().setMagUnit("kam");
+    const user = userEvent.setup();
+    render(<ModelPane />);
+    const cell = screen.getByLabelText("Film mSLD");
+    await user.clear(cell);
+    await user.type(cell, "800{Enter}");
+    expect(film().msld.value).toBeCloseTo(800 / perAngstromSq("kam"), 14);
+    expect(screen.getByLabelText("Film mSLD")).toHaveValue("800");
+    useReflWsView.getState().setMagUnit("sld");
+  });
+
+  it("lists only the data sets that have cross sections", () => {
+    twoSets();
+    useReflWorkspace.getState().addSample(); // a third sample, with no cross section
+    render(<ModelPane />);
+    const group = screen.getByRole("group", { name: "Show values for" });
+    expect(within(group).getAllByRole("button")).toHaveLength(2);
   });
 });
 
@@ -142,5 +184,21 @@ describe("ModelPane graded layers", () => {
     expect(await screen.findByLabelText("Layer 1 SLD knots")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Make this layer a plain slab" }));
     expect(film().graded).toBeUndefined();
+  });
+});
+
+describe("ModelPane groups", () => {
+  it("a member of a group shows the menu mark, not the tie of a constraint", async () => {
+    const m = makeModel({ data: ["S1", "S2", "S3"].map((sample) => ({ ...polarizedData[0], sample: sample as "S1" })) });
+    loadModel({ ...m, samples: [{ id: "S1", label: "1 T" }, { id: "S2", label: "300 mT" }, { id: "S3", label: "40 mT" }] });
+    const user = userEvent.setup();
+    render(<ModelPane />);
+    await user.click(screen.getByRole("button", { name: "Film mSLD fixed" }));
+    await user.click(screen.getByRole("button", { name: /Fit, in groups/ }));
+    await user.selectOptions(screen.getByLabelText("Group of 300 mT"), "A");
+    expect(model().constraints.some((c) => c.id.startsWith("grp-tie-"))).toBe(true);
+    await user.click(screen.getByRole("button", { name: "300 mT" }));
+    expect(screen.getByRole("button", { name: /^Film mSLD fitted/ })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /Film mSLD tied/ })).toBeNull();
   });
 });

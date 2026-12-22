@@ -3,7 +3,7 @@
 // from. Read-side validation only (the write side is the shared `encodeStored`).
 // A record that fails here is skipped like any malformed record.
 
-import type { SampleId, WsConstraint, WsLayer, WsModel, WsMoment, WsParam, WsRepeat } from "../../../lib/reflWsModel";
+import type { SampleId, WsConstraint, WsLayer, WsModel, WsMoment, WsParam, WsRepeat, WsSample } from "../../../lib/reflWsModel";
 import { spanOf } from "../../../lib/reflWsRepeat";
 import type { SplineMethod } from "../../../lib/api/reflectivity";
 import { Bad, index, isObj, list, need, needNullable, num, numOrNull, oneOf, str } from "./reflFitCodec";
@@ -11,7 +11,7 @@ import { keepDomainTies, openDomain } from "./reflFitDomainOpen";
 import { SPLINE_METHODS } from "./reflGraded";
 
 const SAMPLE_IDS: readonly SampleId[] = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"];
-const FIELDS = ["thickness", "sld", "isld", "roughness", "msld", "mangle"] as const;
+const FIELDS = ["thickness", "sld", "isld", "roughness", "msld", "mangle", "dead_above", "dead_below"] as const;
 const nums = (v: unknown): number[] => list(v, (x) => need(num(x), "number"));
 
 function param(v: unknown): WsParam {
@@ -49,6 +49,7 @@ function layer(v: unknown): WsLayer {
     mangle: v.mangle === undefined ? { value: 0, vary: false, min: null, max: null } : param(v.mangle),
     perSample,
   };
+  for (const f of ["dead_above", "dead_below"] as const) if (v[f] !== undefined) out[f] = param(v[f]);
   if (v.graded !== undefined) {
     const g = v.graded;
     if (!isObj(g)) throw new Bad("graded");
@@ -99,13 +100,30 @@ function repeatGroups(v: unknown, layers: WsLayer[]): WsRepeat[] | undefined {
   return groups.length ? groups : undefined;
 }
 
+const MIX_KEYS = ["fraction", "moment_scale", "moment_angle"] as const;
+/** A data set's own share and moment cells: the ones that are there. */
+function mixCells(v: Record<string, unknown>): Partial<Record<(typeof MIX_KEYS)[number], WsParam>> {
+  return Object.fromEntries(MIX_KEYS.filter((k) => v[k] !== undefined).map((k) => [k, param(v[k])]));
+}
+
 /** The stored model, or throws `Bad`. */
 export function decodeWsModel(v: unknown): WsModel {
   if (!isObj(v) || v.engine !== "collinear") throw new Bad("ws model");
   const layers = list(v.layers, layer);
   const samples = list(v.samples, (s) => {
     if (!isObj(s)) throw new Bad("sample");
-    return { id: oneOf<SampleId>(s.id, SAMPLE_IDS), label: str(s.label) ?? "" };
+    const own = (k: "scale" | "background" | "thetaOffset" | "broadening"): Partial<Pick<WsSample, typeof k>> => (s[k] === undefined ? {} : { [k]: param(s[k]) });
+    const div = num(s.divergence);
+    return {
+      id: oneOf<SampleId>(s.id, SAMPLE_IDS),
+      label: str(s.label) ?? "",
+      ...own("scale"),
+      ...own("background"),
+      ...own("thetaOffset"),
+      ...own("broadening"),
+      ...(div !== undefined && div >= 0 ? { divergence: div } : {}),
+      ...(isObj(s.mix) ? { mix: mixCells(s.mix) } : {}),
+    };
   });
   if (layers.length < 2 || samples.length === 0 || samples[0].id !== "S1") throw new Bad("ws shape");
   const g = v.globals;
@@ -127,11 +145,19 @@ export function decodeWsModel(v: unknown): WsModel {
           dqCol: needNullable(index(c.dqCol), "dqCol"),
           dqIsFwhm: c.dqIsFwhm === true,
           spin: oneOf(c.spin, ["none", "+", "-", "+-", "-+"] as const),
+          ...(numOrNull(c.qMin) != null ? { qMin: numOrNull(c.qMin) } : {}),
+          ...(numOrNull(c.qMax) != null ? { qMax: numOrNull(c.qMax) } : {}),
         },
+        ...(d.off === true ? { off: true as const } : {}),
       };
     }),
     constraints: list(v.constraints, constraint),
-    globals: { scale: param(g.scale), background: param(g.background) },
+    globals: {
+      scale: param(g.scale),
+      background: param(g.background),
+      ...(g.thetaOffset !== undefined ? { thetaOffset: param(g.thetaOffset) } : {}),
+      ...(g.broadening !== undefined ? { broadening: param(g.broadening) } : {}),
+    },
   };
   if (v.mixture !== undefined) {
     if (!isObj(v.mixture)) throw new Bad("mixture");

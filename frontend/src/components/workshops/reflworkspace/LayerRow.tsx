@@ -7,6 +7,10 @@ import { IconButton } from "../../primitives/IconButton";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import KnotRows, { type KnotEdits } from "./KnotRows";
 import ParamCell from "./ParamCell";
+import ValueCell from "./ValueCell";
+import ValueMenu from "./ValueMenu";
+import type { RowSharing } from "./rowSharing";
+import { exactShown } from "./reflWsCells";
 import { layerColorVar, layerKind, tiedKey } from "./layerLook";
 import { BADGE_LABEL, FIELD_LABEL, fieldApplies, roleLabel, type RowBadge } from "./modelPaneView";
 import type { LayerField, SampleId, WsGradedProfile, WsLayer } from "./reflWsTypes";
@@ -38,7 +42,7 @@ export default function LayerRow({
   index,
   count,
   fields,
-  extraSamples,
+  sharing,
   selected,
   badges,
   open,
@@ -52,7 +56,8 @@ export default function LayerRow({
   index: number;
   count: number;
   fields: LayerField[];
-  extraSamples: SampleId[];
+  /** How values are shared between data sets; absent (the second stack): plain cells. */
+  sharing?: RowSharing;
   selected: boolean;
   badges: ReadonlyArray<RowBadge>;
   open: boolean;
@@ -67,7 +72,7 @@ export default function LayerRow({
 }) {
   const end = index === 0 || index === count - 1;
   const graded = end || !allowGraded ? undefined : layer.graded;
-  const span = 2 + fields.length * (1 + extraSamples.length);
+  const span = 2 + fields.length;
   const kind = layerKind(index, count);
   const color = layerColorVar(layer, index, count);
   const toggleGraded = () => {
@@ -122,37 +127,41 @@ export default function LayerRow({
             )}
           </span>
         </th>
-        {fields.map((f) => (
-          <td key={f}>
-            <ParamCell
-              field={f}
-              label={`${layer.name} ${FIELD_LABEL[f]}`}
-              param={layer[f]}
-              disabled={!fieldApplies(f, index, count) || (graded !== undefined && (f === "sld" || f === "isld"))}
-              tied={tied?.get(tiedKey(layer.id, "S1", f))}
-              tiedByDomain={locked}
-              onValue={(v) => edits.value(layer.id, f, v, "S1")}
-              onVary={(v) => edits.vary(layer.id, f, v, "S1")}
-            />
-          </td>
-        ))}
-        {extraSamples.flatMap((s) =>
-          fields.map((f) => (
-            <td key={`${s}-${f}`} className="qzk-ws-sample">
-              <ParamCell
-                field={f}
-                label={`${s} ${layer.name} ${FIELD_LABEL[f]}`}
-                param={layer.perSample[s]?.[f]}
-                same={layer[f]}
-                disabled={!fieldApplies(f, index, count) || graded !== undefined}
-                tied={tied?.get(tiedKey(layer.id, s, f))}
-                onValue={(v) => edits.value(layer.id, f, v, s)}
-                onVary={(v) => edits.vary(layer.id, f, v, s)}
-                onClear={() => edits.clear(layer.id, f, s)}
-              />
+        {fields.map((f) => {
+          const off = !fieldApplies(f, index, count) || (graded !== undefined && (f === "sld" || f === "isld"));
+          const info = sharing && !off && !locked ? sharing.read(layer.id, f) : null;
+          const value = sharing && info ? sharing.param(layer.id, f) : null;
+          return (
+            <td key={f}>
+              {sharing && info && value ? (
+                <ValueCell
+                  field={f}
+                  label={`${layer.name} ${FIELD_LABEL[f]}`}
+                  param={value}
+                  state={info.state}
+                  unset={(f === "dead_above" || f === "dead_below") && layer[f] === undefined && !Object.values(layer.perSample).some((c) => c?.[f] !== undefined)}
+                  fit={sharing.fits.get(sharing.cell(layer.id, f) ?? "")}
+                  unit={sharing.unit}
+                  open={sharing.menu?.layerId === layer.id && sharing.menu.field === f}
+                  tied={tied?.get(tiedKey(layer.id, sharing.shown, f)) ?? tied?.get(tiedKey(layer.id, info.leaders[sharing.shown] ?? "S1", f))}
+                  onValue={(v) => sharing.value(layer.id, f, v)}
+                  onMark={() => sharing.toggleMenu(layer.id, f)}
+                />
+              ) : (
+                <ParamCell
+                  field={f}
+                  label={`${layer.name} ${FIELD_LABEL[f]}`}
+                  param={layer[f]}
+                  disabled={off}
+                  tied={tied?.get(tiedKey(layer.id, "S1", f))}
+                  tiedByDomain={locked}
+                  onValue={(v) => edits.value(layer.id, f, v, "S1")}
+                  onVary={(v) => edits.vary(layer.id, f, v, "S1")}
+                />
+              )}
             </td>
-          )),
-        )}
+          );
+        })}
         <td className="qzk-ws-act">
           {!locked && <span className="qzk-ws-actions">
           {!end && (
@@ -199,6 +208,34 @@ export default function LayerRow({
           </span>}
         </td>
       </tr>
+      {sharing?.menu?.layerId === layer.id && (() => {
+        const f = sharing.menu.field;
+        const info = sharing.read(layer.id, f);
+        const value = sharing.param(layer.id, f);
+        if (!info || !value) return null;
+        const unit = sharing.unit;
+        return (
+          <tr className="qzk-ws-vrow">
+            <td colSpan={span}>
+              <ValueMenu
+                label={`${layer.name} ${FIELD_LABEL[f]}`}
+                sharing={info}
+                sets={sharing.sets}
+                limits={{
+                  min: value.min,
+                  max: value.max,
+                  show: (v) => exactShown(f, v, unit),
+                  store: (v) => Number((v / exactShown(f, 1, unit)).toPrecision(12)),
+                }}
+                message={sharing.message}
+                onUnset={f === "dead_above" || f === "dead_below" ? () => sharing.unset?.(layer.id, f) : undefined}
+                onChoose={(c) => sharing.choose(layer.id, f, c)}
+                onLimits={(p) => sharing.limits(layer.id, f, p)}
+              />
+            </td>
+          </tr>
+        );
+      })()}
       {graded && open && (
         <tr className="qzk-ws-graded">
           <td colSpan={span}>

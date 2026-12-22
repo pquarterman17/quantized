@@ -236,7 +236,7 @@ describe("samples and constraints", () => {
     expect(out.problems[0]).toMatch(/layers 1 and 2/);
   });
 
-  it("reports unknown names, cycles, a missing sample and a mixture with several samples", () => {
+  it("reports unknown names, cycles and a missing sample; a mixture with several samples is no longer refused", () => {
     const m = modelOf(CASES[0]);
     const bad = (target: string, expr: string) => compile({ ...m, constraints: [{ id: "c", target, expr }] }).problems.join(" | ");
     expect(bad("L1.thickness", "Zinc.thickness")).toMatch(/no layer is called "Zinc"/);
@@ -246,6 +246,6 @@ describe("samples and constraints", () => {
     expect(bad("L1.thickness", "1/0")).toMatch(/division by zero/);
     expect(bad("L0.thickness", "5")).toMatch(/not a value/);
     const mixed = compile({ ...two(), mixture: { layers: DEFAULT.map((_, i) => modelOf(CASES[0]).layers[i]), fraction: p(0.5) } });
-    expect(mixed.problems.join()).toMatch(/mixture/i);
+    expect(mixed.problems.join()).not.toMatch(/mixture of two stacks cannot/i);
   });
 });

@@ -175,12 +175,19 @@ def from_refl_fit(
     post = posterior if isinstance(posterior, Mapping) else None
     by_name = {str(q.get("name")): q for q in (post or {}).get("parameters") or []
                if isinstance(q, Mapping)}
-    columns = ["Parameter", "Value", "Unit", "± stderr"]
+    # Which standard errors the table holds: scaled by the reduced chi-squared ("stderr"),
+    # or as refl1d reports them ("stderr_unscaled"). A result that names none keeps the old heading.
+    convention = result.get("error_convention")
+    err_key = "stderr_unscaled" if convention == "refl1d" else "stderr"
+    headings = {"scaled": "± stderr (scaled by the reduced χ²)",
+                "refl1d": "± stderr (as refl1d, not scaled)"}
+    heading = headings.get(str(convention), "± stderr")
+    columns = ["Parameter", "Value", "Unit", heading]
     if post is not None:
         columns += ["68% interval", "95% interval"]
     rows = []
     for p in params:
-        err = _finite(p.get("stderr"))
+        err = _finite(p.get(err_key))
         row = [p.get("name", ""), _finite(p.get("value")), _refl_unit(str(p.get("name", ""))),
                _NONE if err is None else err]
         if post is not None:

@@ -9,6 +9,7 @@
 // `badges` prop takes.
 
 import type { ReflFitParamResult } from "../../../lib/api/reflectivity";
+import { stderrOf, type ErrorConvention } from "../../../lib/reflErrors";
 import { roundToError, sigFigs, timesTen } from "../../../lib/fitValueFormat";
 import type { LayerField } from "../../../lib/reflWsModel";
 import type { SavedPosterior } from "../reflectivity/reflPosterior";
@@ -58,6 +59,8 @@ export interface ResultGroup {
 }
 
 export interface ResultsContext {
+  /** Which standard errors are shown: scaled by the reduced chi-squared (default) or as refl1d reports them. */
+  errors?: ErrorConvention;
   /** Layer ids by position: `layerIds[i]` is the layer whose wire name is `L{i}`. */
   layerIds: readonly string[];
   /** Layer names by position, for readable row labels. */
@@ -75,9 +78,12 @@ export interface ResultsContext {
   domain?: boolean;
 }
 
-const FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld", "mangle"];
-const FIELD_WORD: Record<string, string> = { thickness: "thickness", sld: "SLD", isld: "absorption", roughness: "roughness", msld: "magnetic SLD", mangle: "angle" };
-const FIELD_UNIT: Record<string, string> = { thickness: "Å", roughness: "Å", mangle: "°", moment_angle: "°" };
+const FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld", "mangle", "dead_above", "dead_below"];
+const FIELD_WORD: Record<string, string> = { thickness: "thickness", sld: "SLD", isld: "absorption", roughness: "roughness", msld: "magnetic SLD", mangle: "angle", dead_above: "dead layer above", dead_below: "dead layer below" };
+const FIELD_UNIT: Record<string, string> = { thickness: "Å", roughness: "Å", mangle: "°", moment_angle: "°", dead_above: "Å", dead_below: "Å", theta_offset: "°", sample_broadening: "°" };
+/** A data set's own scale, background and instrument values, as the results name them. */
+const SET_WORD: Record<string, string> = { scale: "scale", background: "background", theta_offset: "angle offset", sample_broadening: "sample broadening" };
+const SET_NAME = /^(?:(S[2-8])\.)?(scale|background|theta_offset|sample_broadening)$/;
 /** The second domain's two numbers, as the results name them. */
 const MOMENT_LABEL: Record<string, string> = { moment_scale: "Second domain moment", moment_angle: "Second domain angle" };
 /** SLD-type fields are shown in 10⁻⁶ Å⁻², like the model table. */
@@ -121,7 +127,8 @@ interface Parsed {
 export function parseResultName(name: string): Parsed {
   const m = NAME.exec(name);
   if (m) return { group: m[1] ?? "S1", layer: Number(m[2]), field: m[3] };
-  if (name === "scale" || name === "background") return { group: SHARED, layer: null, field: name };
+  const own = SET_NAME.exec(name);
+  if (own) return { group: own[1] ?? SHARED, layer: null, field: own[2] };
   if (name === "mix.fraction") return { group: SECOND_STACK, layer: null, field: "share" };
   if (name === "mix.moment_scale" || name === "mix.moment_angle") return { group: SECOND_STACK, layer: null, field: name.slice(4) };
   const drift = DRIFT_NAME.exec(name);
@@ -148,7 +155,7 @@ export function shownParams(params: readonly WsParamResult[]): WsParamResult[] {
 /** A fitted parameter's name in the layer names the model table shows: "Nickel thickness" for `L1.thickness`, the same for
  *  a second-stack `B.L1.thickness` under the group "Second stack" (prefix "Stack 2 "), "S2 Nickel thickness" with the sample
  *  prefix. The mixture's share is "share" of the second stack; another name that is no layer field (scale) is its own label. The wire name stays the tooltip's. */
-export function friendlyParam(name: string, ctx: Pick<ResultsContext, "layerNames" | "secondLayerNames">): { label: string; group: string; prefix: string } {
+export function friendlyParam(name: string, ctx: Pick<ResultsContext, "layerNames" | "secondLayerNames"> & { samples?: ResultsContext["samples"] }): { label: string; group: string; prefix: string } {
   const at = parseResultName(name);
   if (MOMENT_LABEL[at.field] && at.group === SECOND_STACK && at.layer == null) return { label: MOMENT_LABEL[at.field], group: at.group, prefix: "" };
   const drift = DRIFT_NAME.exec(name);
@@ -159,8 +166,10 @@ export function friendlyParam(name: string, ctx: Pick<ResultsContext, "layerName
   const tag = m?.[1];
   const names = tag === SECOND_STACK ? ctx.secondLayerNames : ctx.layerNames;
   const layerName = at.layer != null ? names?.[at.layer] : undefined;
-  const label = at.layer != null ? `${layerName || `layer ${at.layer}`} ${FIELD_WORD[at.field] ?? at.field}` : at.field;
-  const prefix = at.group === SECOND_STACK ? "Stack 2 " : at.group !== "S1" && /^S\d$/.test(at.group) ? `${at.group} ` : "";
+  const label = at.layer != null ? `${layerName || `layer ${at.layer}`} ${FIELD_WORD[at.field] ?? at.field}` : (SET_WORD[at.field] ?? at.field);
+  // A data set is named by its name, never by its number on the wire.
+  const setName = (id: string): string => ctx.samples?.find((x) => x.id === id)?.label || "Data set";
+  const prefix = at.group === SECOND_STACK ? "Stack 2 " : at.group !== "S1" && /^S\d$/.test(at.group) ? `${setName(at.group)} ` : "";
   return { label, group: at.group, prefix };
 }
 
@@ -175,11 +184,11 @@ export function resultGroups(params: readonly WsParamResult[], ctx: ResultsConte
       label,
       group,
       value: p.value,
-      stderr: p.derived ? null : p.stderr,
+      stderr: p.derived ? null : stderrOf(p, ctx.errors ?? "scaled"),
       derived: !!p.derived,
       expr: p.expr ?? null,
       tie: p.tie ? friendlyByNames(p.tie, ctx.layerNames ?? [], ctx.secondLayerNames ?? []) : null,
-      ...formatFitted(p.name, p.value, p.stderr, !!p.derived),
+      ...formatFitted(p.name, p.value, stderrOf(p, ctx.errors ?? "scaled"), !!p.derived),
       flags: flagsOf(p, post),
     };
     groups.set(group, [...(groups.get(group) ?? []), row]);
@@ -189,7 +198,7 @@ export function resultGroups(params: readonly WsParamResult[], ctx: ResultsConte
     .sort((a, b) => rank(a[0]) - rank(b[0]))
     .map(([id, rows]) => ({
       id,
-      label: id === SHARED ? "Shared" : id === OTHER ? "Other" : id === SECOND_STACK ? "Second stack" : (ctx.samples?.find((s) => s.id === id)?.label || id),
+      label: id === SHARED ? "Shared" : id === OTHER ? "Other" : id === SECOND_STACK ? "Second stack" : (ctx.samples?.find((s) => s.id === id)?.label || "Data set"),
       rows,
     }));
 }

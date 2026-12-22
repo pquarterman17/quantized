@@ -56,6 +56,11 @@ export function absorptionInUse(layers: readonly WsLayer[], constraints: readonl
   );
 }
 
+/** True when some layer declares this dead layer (or a constraint sets one): the column must show, as a hidden value would be a model nobody can see. */
+export function deadInUse(layers: readonly WsLayer[], field: "dead_above" | "dead_below"): boolean {
+  return layers.some((l) => l[field] !== undefined || Object.values(l.perSample).some((c) => c?.[field] !== undefined));
+}
+
 /** The columns a table shows from its field list: absorption only when it is in use or turned on by hand. */
 export function shownColumns(fields: LayerField[], absorption: boolean): LayerField[] {
   return absorption ? fields : fields.filter((f) => f !== "isld");
@@ -63,7 +68,7 @@ export function shownColumns(fields: LayerField[], absorption: boolean): LayerFi
 
 // ── tied cells ──────────────────────────────────────────────────────────────
 
-const TARGET = /^(?:(S[1-8]|B)\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
+const TARGET = /^(?:(S[1-8]|B)\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle|dead_above|dead_below)$/;
 
 export const tiedKey = (layerId: string, sample: string, field: LayerField): string => `${layerId}|${sample}|${field}`;
 

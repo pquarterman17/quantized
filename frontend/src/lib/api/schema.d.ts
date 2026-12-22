@@ -4828,6 +4828,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reflectivity/dream/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dream Estimate
+         * @description The size and estimated time of the run ``/dream`` would queue for this request.
+         */
+        post: operations["dream_estimate_api_reflectivity_dream_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reflectivity/evaluate": {
         parameters: {
             query?: never;
@@ -18892,6 +18912,25 @@ export interface components {
              */
             paired?: boolean;
         };
+        /** ReflDreamEstimate */
+        ReflDreamEstimate: {
+            /** Deadline S */
+            deadline_s: number;
+            /** Eval Units */
+            eval_units: number;
+            /** N Chains */
+            n_chains: number;
+            /** N Evaluations */
+            n_evaluations: number;
+            /** N Free */
+            n_free: number;
+            /** N Generations */
+            n_generations: number;
+            /** Reaches Deadline */
+            reaches_deadline: boolean;
+            /** Seconds */
+            seconds: number;
+        };
         /**
          * ReflDreamRequest
          * @description A completed fit's parameters and channels (as sent to /fit), the fitted
@@ -31492,6 +31531,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dream_estimate_api_reflectivity_dream_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReflDreamRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReflDreamEstimate"];
                 };
             };
             /** @description Validation Error */

@@ -15,10 +15,12 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { sampleTabFirst } from "../utils/reflWs";
 
 test.setTimeout(120_000);
 
 async function openWorkspace(page: Page) {
+  await sampleTabFirst(page);
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("xrr-film.refl"), "text/plain");
   await waitForDatasetCount(page, 1);
@@ -29,6 +31,7 @@ async function openWorkspace(page: Page) {
 test.describe("Reflectivity fit status and multi-start", () => {
   test("a fit that does not describe the data is red, in plain words, and not green", async ({ page }, testInfo) => {
     await openWorkspace(page);
+    await page.getByRole("button", { name: "Fit options" }).click();
     // Off by default.
     await expect(page.getByRole("checkbox", { name: "Try several starting points" })).not.toBeChecked();
     await page.getByRole("button", { name: "Run fit", exact: true }).click();
@@ -53,6 +56,7 @@ test.describe("Reflectivity fit status and multi-start", () => {
 
   test("several starting points: the request carries it, and alternatives are listed", async ({ page }, testInfo) => {
     await openWorkspace(page);
+    await page.getByRole("button", { name: "Fit options" }).click();
     const box = page.getByRole("checkbox", { name: "Try several starting points" });
     await box.check();
     await expect(page.getByLabel("number of starting points")).toBeVisible();

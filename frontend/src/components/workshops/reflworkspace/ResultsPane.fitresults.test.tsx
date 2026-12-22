@@ -38,6 +38,11 @@ const summary = (over: Parameters<typeof fitResponse>[0]) => {
   return res;
 };
 const show = (res: ReturnType<typeof summary>) => render(<ResultsPane result={res} running={false} stale={false} error={null} context={ctx} />);
+/** The parameters, the messages and the multistart list sit behind Details. */
+const showDetails = (res: ReturnType<typeof summary>) => {
+  show(res);
+  fireEvent.click(screen.getByRole("button", { name: "Details" }));
+};
 
 describe("the status chip and its messages", () => {
   it("a poor fit is danger-coloured in plain words with the advice, though the optimiser stopped normally", () => {
@@ -84,7 +89,7 @@ describe("the parameters", () => {
   it("names a parameter the data do not determine, with its reason, and shows no error for it", () => {
     const res = summary({});
     const params = res.parameters.map((p) => (p.name === "L1.roughness" ? { ...p, at_bound: false, not_determined: true } : p));
-    show({ ...res, parameters: params });
+    showDetails({ ...res, parameters: params });
     const row = screen.getAllByTestId("ws-param-row").find((r) => /roughness/.test(r.textContent ?? ""))!;
     expect(row).toHaveTextContent("not determined");
     expect(row).not.toHaveTextContent("at a bound");
@@ -93,7 +98,7 @@ describe("the parameters", () => {
   });
 
   it("shows value and error, a dash for a missing error, and the bound flag", () => {
-    show(summary({}));
+    showDetails(summary({}));
     expect(screen.getByTestId("ws-objective")).toHaveTextContent("1.25");
     const rows = screen.getAllByTestId("ws-param-row");
     const rough = rows.find((r) => /roughness/.test(r.textContent ?? ""))!;

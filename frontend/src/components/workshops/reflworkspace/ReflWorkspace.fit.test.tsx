@@ -16,6 +16,7 @@ import { fitResponse, TEST_PRESETS, xrrDataset } from "../reflectivity/reflFit.t
 import { Harness, useBoth } from "./reflWsHarness.testkit";
 import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsSettings } from "./useReflWsSettings";
+import { useReflWsLayout } from "../../../store/reflWsLayout";
 
 vi.mock("uplot", async () => ({ default: (await import("../reflectivity/reflFit.testkit")).UPlotStub }));
 vi.mock("../../../lib/api/reflectivity", () => ({ reflPresets: vi.fn(), reflSimulate: vi.fn(), reflSldProfile: vi.fn(), reflFit: vi.fn() }));
@@ -43,6 +44,7 @@ async function fitted(res: ReflFitResult = fitResponse()) {
 }
 
 beforeEach(() => {
+  useReflWsLayout.setState({ tab: "sample", folded: false, width: 540 });
   vi.clearAllMocks();
   restoreResolve();
   usePendingOps.setState({ ops: [] });
@@ -91,12 +93,13 @@ describe("what Run sends", () => {
     expect(sent.find((p) => p.name === "L1.sld")?.value).toBe(7e-5);
   });
 
-  it("shows the server's refusal as it came", async () => {
+  it("shows the server's refusal with the layer's name where it named a value", async () => {
     vi.mocked(reflFit).mockRejectedValue(new Error("L1.msld has no effect on the model and cannot be fitted"));
     render(<Harness />);
     await waitFor(() => expect((screen.getByRole("button", { name: "Run fit" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Run fit" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("L1.msld has no effect on the model and cannot be fitted");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/has no effect on the model and cannot be fitted/);
+    expect(screen.getByRole("alert")).not.toHaveTextContent("L1.msld");
   });
 });
 
@@ -166,10 +169,11 @@ describe("Apply to model", () => {
 
   it("refuses to apply after a radiation switch (the presets would resolve to the other SLD)", async () => {
     const { result } = await fitted();
+    const kept = film().thickness.value; // the fit wrote its own value when it finished
     act(() => result.current.session.setRadiation("neutron"));
     await waitFor(() => expect(result.current.fit.stale).toBe(true));
     act(() => result.current.session.applyToModel());
-    expect(film().thickness.value).toBe(200);
+    expect(film().thickness.value).toBe(kept);
   });
 
   it("stays current after its own Apply, and an edit after the Apply makes it out of date", async () => {

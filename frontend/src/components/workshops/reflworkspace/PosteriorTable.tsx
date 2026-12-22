@@ -5,6 +5,7 @@
 // is marked. Stateless; reads a stored posterior summary.
 
 import type { ReflFitParamResult } from "../../../lib/api/reflectivity";
+import { stderrOf, type ErrorConvention } from "../../../lib/reflErrors";
 import { formatNum } from "../reflectivity/reflFitModel";
 import type { SavedPosterior } from "../reflectivity/reflPosterior";
 import { friendlyByNames } from "./modelPaneView";
@@ -17,7 +18,7 @@ const ROW = { display: "grid", gridTemplateColumns: COLS, gap: 4, fontSize: "var
 const interval = ([lo, hi]: [number, number]): string => `${formatNum(lo)} – ${formatNum(hi)}`;
 
 /** Layer names the fit ran with, so a row reads "Nickel thickness" like the model table (the wire name is its tooltip). */
-type Names = Pick<ResultsContext, "layerNames" | "secondLayerNames">;
+type Names = Pick<ResultsContext, "layerNames" | "secondLayerNames" | "samples"> & { errors?: ErrorConvention };
 
 export default function PosteriorTable({ posterior, ls, names = {} }: { posterior: SavedPosterior; ls: ReflFitParamResult[]; names?: Names }) {
   const lsBy = new Map(ls.map((p) => [p.name, p]));
@@ -44,7 +45,7 @@ export default function PosteriorTable({ posterior, ls, names = {} }: { posterio
               {p.tie ? ` = ${friendlyByNames(p.tie, names.layerNames ?? [], names.secondLayerNames ?? [])}` : ""}
             </span>
             <span role="cell" style={MONO}>
-              {l ? `${formatNum(l.value)}${l.stderr == null ? "" : ` ± ${formatNum(l.stderr)}`}` : "—"}
+              {l ? `${formatNum(l.value)}${stderrOf(l, names.errors ?? "scaled") == null ? "" : ` ± ${formatNum(stderrOf(l, names.errors ?? "scaled") as number)}`}` : "—"}
             </span>
             <span role="cell" style={MONO} title={`median ${formatNum(p.median)}; best draw ${formatNum(p.map)}`}>
               {interval(p.interval68)}

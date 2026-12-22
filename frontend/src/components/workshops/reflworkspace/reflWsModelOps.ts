@@ -8,7 +8,8 @@
 // it into a custom one without a second source of truth.
 
 import type { SldPreset } from "../../../lib/types";
-import type { LayerField, Radiation, WsLayer, WsModel, WsParam, WsRepeat } from "../../../lib/reflWsModel";
+import type { LayerField, Radiation, SetField, WsLayer, WsModel, WsParam, WsRepeat } from "../../../lib/reflWsModel";
+import { infoOf } from "./reflWsSetValues";
 import { orderedGroups } from "../../../lib/reflWsRepeat";
 import { fromLegacy } from "./reflWsFromLegacy";
 import { resolveLayer } from "../reflectivity/reflFitModel";
@@ -91,11 +92,12 @@ export function toModelLayers(layers: readonly WsLayer[], presets: SldPreset[], 
   });
 }
 
-const CELL = /^(?:(S[2-8])\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
+const SETCELL = /^(S[2-8])\.(scale|background|theta_offset|sample_broadening)$/;
+const CELL = /^(?:(S[2-8])\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle|dead_above|dead_below)$/;
 const KNOT = /^L(\d+)\.knot(\d+)\.(sld|isld)$/;
 const TOP = /^(B\.)?repeat(\d+)\.top_roughness$/;
 const DRIFT = /^(B\.)?repeat(\d+)\.(thickness|roughness)_drift$/;
-const MIX = /^B\.L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
+const MIX = /^B\.L(\d+)\.(thickness|sld|isld|roughness|msld|mangle|dead_above|dead_below)$/;
 
 function patchLayer(layers: WsLayer[], at: number, fn: (l: WsLayer) => WsLayer): WsLayer[] {
   if (at < 0 || at >= layers.length) return layers;
@@ -109,6 +111,7 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
   let mixture = m.mixture;
   let globals = m.globals;
   let repeats = m.repeats;
+  let samples = m.samples;
   for (const [name, value] of Object.entries(values)) {
     if (!Number.isFinite(value)) continue;
     let hit: RegExpExecArray | null;
@@ -118,6 +121,13 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
       // A fitted scale is a result, not the file's seed.
       const { scaleSource: _gone, ...rest } = globals;
       globals = name === "scale" ? { ...rest, scale: moved } : { ...globals, [name]: moved };
+    } else if (name === "theta_offset" || name === "sample_broadening") {
+      const key = name === "theta_offset" ? "thetaOffset" : "broadening";
+      const cur = globals[key];
+      if (cur) globals = { ...globals, [key]: withValue(cur, value) };
+    } else if ((hit = SETCELL.exec(name))) {
+      const key = infoOf(hit[2] as SetField).global as "scale";
+      samples = samples.map((smp) => (smp.id === hit?.[1] && smp[key] ? { ...smp, [key]: withValue(smp[key] as WsParam, value) } : smp));
     } else if (name === "mix.fraction") {
       if (mixture) mixture = { ...mixture, fraction: withValue(mixture.fraction, value) };
     } else if (name === "mix.moment_scale" || name === "mix.moment_angle") {
@@ -145,7 +155,7 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
       const [, sample, index, field] = hit;
       const f = field as LayerField;
       layers = patchLayer(layers, Number(index), (l) => {
-        if (!sample) return { ...l, [f]: withValue(l[f], value) };
+        if (!sample) return l[f] ? { ...l, [f]: withValue(l[f] as WsParam, value) } : l;
         const cell = l.perSample[sample as "S2"]?.[f];
         return cell ? { ...l, perSample: { ...l.perSample, [sample]: { ...l.perSample[sample as "S2"], [f]: withValue(cell, value) } } } : l;
       });
@@ -161,9 +171,9 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
     } else if ((hit = MIX.exec(name)) && mixture) {
       const [, index, field] = hit;
       const f = field as LayerField;
-      mixture = { ...mixture, layers: patchLayer(mixture.layers, Number(index), (l) => ({ ...l, [f]: withValue(l[f], value) })) };
+      mixture = { ...mixture, layers: patchLayer(mixture.layers, Number(index), (l) => (l[f] ? { ...l, [f]: withValue(l[f] as WsParam, value) } : l)) };
     }
   }
-  if (layers === m.layers && mixture === m.mixture && globals === m.globals && repeats === m.repeats) return m;
-  return { ...m, layers, globals, ...(mixture ? { mixture } : {}), ...(repeats ? { repeats } : {}) };
+  if (layers === m.layers && mixture === m.mixture && globals === m.globals && repeats === m.repeats && samples.every((x, i) => x === m.samples[i])) return m;
+  return { ...m, layers, globals, samples, ...(mixture ? { mixture } : {}), ...(repeats ? { repeats } : {}) };
 }

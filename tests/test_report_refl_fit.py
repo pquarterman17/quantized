@@ -349,3 +349,18 @@ def test_report_figures_draw_each_cross_section_as_the_plots_do() -> None:
     src = (root / "frontend/src/lib/reflDataSets.ts").read_text("utf8")
     table = dict(re.findall(r'"([+-]{2})": \{ shape: "(\w+)"', src))
     assert table == {"++": "circle", "--": "circle", "+-": "triangle", "-+": "downtriangle"}
+
+
+def test_the_report_names_which_standard_errors_its_table_holds() -> None:
+    """Scaled by the reduced chi-squared or as refl1d reports them: the heading says which. A fit
+    saved without the unscaled error reads "not reported" as refl1d, never the scaled one."""
+    res = _result()
+    res["parameters"][0]["stderr_unscaled"] = 0.55
+    scaled = _table(from_refl_fit({**res, "error_convention": "scaled"}).to_dict())
+    assert scaled["columns"][3] == "± stderr (scaled by the reduced χ²)"
+    assert {r[0]: r[3] for r in scaled["rows"]}["L1.thickness"] == 0.8
+    refl1d = _table(from_refl_fit({**res, "error_convention": "refl1d"}).to_dict())
+    assert refl1d["columns"][3] == "± stderr (as refl1d, not scaled)"
+    rows = {r[0]: r[3] for r in refl1d["rows"]}
+    assert rows["L1.thickness"] == 0.55
+    assert rows["scale"] == "—"  # this fit stored no unscaled error for it

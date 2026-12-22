@@ -14,6 +14,7 @@ import { Harness } from "../reflworkspace/reflWsHarness.testkit";
 import { useReflWsLive } from "../reflworkspace/useReflWsLive";
 import { useReflWsSettings } from "../reflworkspace/useReflWsSettings";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { useReflWsLayout } from "../../../store/reflWsLayout";
 
 vi.mock("uplot", async () => ({ default: (await import("./reflFit.testkit")).UPlotStub }));
 vi.mock("../../../lib/api/reflectivity", () => ({
@@ -24,9 +25,11 @@ vi.mock("../../../lib/api/reflectivity", () => ({
 }));
 
 const realResolve = useApp.getState().resolveDataset;
-const SEND = { name: "Send to figure page" };
+const SEND = { name: "Figure page" };
+const SAVED_SEND = { name: "Send to figure page" };
 
 beforeEach(() => {
+  useReflWsLayout.setState({ tab: "sample", folded: false, width: 540 });
   vi.clearAllMocks();
   useReflWsLive.getState().clear();
   useReflWsSettings.getState().reset();
@@ -54,6 +57,7 @@ async function runLiveFit() {
   const run = await screen.findByRole("button", { name: "Run fit" });
   await waitFor(() => expect(run).toHaveProperty("disabled", false));
   fireEvent.click(run);
+  fireEvent.click(await screen.findByRole("button", { name: "Send to" }));
   await screen.findByRole("button", SEND);
 }
 
@@ -77,7 +81,7 @@ describe("Send to figure page", () => {
     expect(page.panels.map((p) => p.figureId)).toEqual(s.editableFigures.map((f) => f.id));
     expect(s.figurePageOpen).toBe(true);
     expect(s.pageDocSeed?.id).toBe(page.id);
-    expect(screen.getByRole("button", { name: "Fit curves added" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Curves (added)" })).toBeTruthy();
 
     // One undo takes the page and its figures back, and leaves the curves.
     s.undo();
@@ -87,10 +91,10 @@ describe("Send to figure page", () => {
 
   it("re-adds fit curves that were deleted since, so no figure is bound to a dataset that is gone", async () => {
     await runLiveFit();
-    fireEvent.click(screen.getByRole("button", { name: "Add fit curves" }));
+    fireEvent.click(screen.getByRole("button", { name: "Curves" }));
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(3));
     useApp.setState((s) => ({ datasets: s.datasets.slice(0, 1) }));
-    await screen.findByRole("button", { name: "Add fit curves" }); // enabled again
+    await screen.findByRole("button", { name: "Curves" }); // enabled again
     fireEvent.click(screen.getByRole("button", SEND));
     await waitFor(() => expect(useApp.getState().pages).toHaveLength(1));
     const { datasets, editableFigures } = useApp.getState();
@@ -103,7 +107,7 @@ describe("Send to figure page", () => {
     useApp.setState({ datasets: [xrrDataset("xrr", { reflFits: [encodeRecord(rec)] })] });
     render(<Harness />);
     await screen.findByText(/Saved fit #1/);
-    fireEvent.click(screen.getByRole("button", SEND));
+    fireEvent.click(screen.getByRole("button", SAVED_SEND));
     await waitFor(() => expect(useApp.getState().pages).toHaveLength(1));
     expect(useApp.getState().editableFigures.map((f) => f.name)).toEqual([
       "film.refl — refl fit #1 R(Q)",

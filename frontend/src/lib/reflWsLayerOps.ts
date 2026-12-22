@@ -13,6 +13,7 @@
 
 import type { LayerField, SampleId, WsConstraint, WsLayer, WsModel, WsParam, WsRepeat } from "./reflWsModel";
 import { exprNames } from "./reflWsConstraints";
+import { healSharing, withSeparateMsld } from "./reflWsSharing";
 import { repeatsAfterDelete, repeatsAfterInsert, repeatsAfterMove } from "./reflWsRepeat";
 
 /** A layer name as it can be written in a constraint: letters, digits and
@@ -117,6 +118,7 @@ export function insertLayer(m: WsModel, afterId: string): { model: WsModel; id: 
     id: nextLayerId(m.layers),
     name: "New layer",
     perSample: {},
+    kept: undefined,
     graded: undefined,
     knotSettings: undefined,
     sldPending: undefined,
@@ -175,7 +177,7 @@ export function patchLayerParam(
   if (at < 0) return m;
   const layer = m.layers[at];
   const own = sample === "S1" ? layer[field] : layer.perSample[sample]?.[field];
-  const current = own ?? layer[field];
+  const current = own ?? layer[field] ?? { value: 0, vary: false, min: null, max: null };
   const merged: WsParam = { ...current, ...patch };
   if (same(current, merged) && own) return m;
   const updated: WsLayer =
@@ -251,7 +253,10 @@ export function appendSample(m: WsModel): { model: WsModel; id: SampleId } | nul
   for (let k = 2; k <= 8; k++) {
     const id = `S${k}` as SampleId;
     if (!m.samples.some((s) => s.id === id)) {
-      return { model: { ...m, samples: [...m.samples, { id, label: `Sample ${k}` }] }, id };
+      // A new data set starts with its own scale (the beam on each measurement differs) and its own magnetic SLD; its background
+      // is the shared one. Both are the value the others have now, not fitted until the menu says so.
+      const own = { scale: { ...m.globals.scale } };
+      return { model: withSeparateMsld({ ...m, samples: [...m.samples, { id, label: `Sample ${k}`, ...own }] }, id), id };
     }
   }
   return null;
@@ -263,15 +268,16 @@ export function dropSample(m: WsModel, id: SampleId): WsModel {
   const strip = (l: WsLayer): WsLayer => {
     if (!(id in l.perSample)) return l;
     const { [id]: _gone, ...rest } = l.perSample;
-    return { ...l, perSample: rest };
+    const { [id]: _kept, ...keptRest } = l.kept ?? {};
+    return { ...l, perSample: rest, kept: l.kept ? keptRest : undefined };
   };
-  return {
+  return healSharing({
     ...m,
     samples: m.samples.filter((s) => s.id !== id),
     layers: m.layers.map(strip),
     data: m.data.map((d) => (d.sample === id ? { ...d, sample: "S1" as SampleId } : d)),
     constraints: m.constraints.filter((c) => targetSample(c.target) !== id),
-  };
+  });
 }
 
 /** The constraints that make a mixture's incident medium and substrate follow the first stack's (the defaults of calc/refl_mixture). */

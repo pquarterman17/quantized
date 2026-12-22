@@ -44,7 +44,8 @@ function Row({ strip, frame, selectedId, onSelect, thin, label }: { strip: Strip
       <div className="qzk-wss-bar">
         {rects.map((r) => {
           const sel = r.layer.layerId === selectedId;
-          const name = `${r.layer.name}, ${depth(r)}${r.layer.repeat ? `, repeat ${r.layer.repeat.index + 1} of ${r.layer.repeat.of}` : ""}`;
+          const dead = r.layer.dead ? `, dead layers ${r.layer.dead.above} Å above, ${r.layer.dead.below} Å below` : "";
+          const name = `${r.layer.name}, ${depth(r)}${dead}${r.layer.repeat ? `, repeat ${r.layer.repeat.index + 1} of ${r.layer.repeat.of}` : ""}`;
           return (
             <button
               key={r.layer.key}
@@ -64,6 +65,12 @@ function Row({ strip, frame, selectedId, onSelect, thin, label }: { strip: Strip
                 className={`qzk-wss-seg qzk-wss-k-${r.layer.kind}`}
                 style={{ left: r.x - r.hitX, width: Math.max(1, r.w), ...(r.layer.series ? ({ "--qzk-layer": `var(--series-${r.layer.series})` } as CSSProperties) : {}) }}
               >
+                {r.layer.dead && r.layer.to > r.layer.from && (
+                  <>
+                    {r.layer.dead.below > 0 && <span className="qzk-wss-dead" data-end="below" aria-hidden style={{ left: 0, width: `${Math.min(100, (100 * r.layer.dead.below) / (r.layer.to - r.layer.from))}%` }} />}
+                    {r.layer.dead.above > 0 && <span className="qzk-wss-dead" data-end="above" aria-hidden style={{ right: 0, width: `${Math.min(100, (100 * r.layer.dead.above) / (r.layer.to - r.layer.from))}%` }} />}
+                  </>
+                )}
                 {r.named && <span className="qzk-wss-name">{r.layer.name}</span>}
               </span>
             </button>

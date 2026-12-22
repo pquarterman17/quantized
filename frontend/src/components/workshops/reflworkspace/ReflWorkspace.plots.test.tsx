@@ -17,6 +17,7 @@ import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { Harness } from "./reflWsHarness.testkit";
 import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsSettings } from "./useReflWsSettings";
+import { useReflWsLayout } from "../../../store/reflWsLayout";
 
 const { plots, MockUPlot } = vi.hoisted(() => {
   type Hook = (u: unknown, key: string) => void;
@@ -60,6 +61,7 @@ const plot = (label: string) => plots.find((p) => p.label === label);
 const realResolve = useApp.getState().resolveDataset;
 
 beforeEach(() => {
+  useReflWsLayout.setState({ tab: "sample", folded: false, width: 540 });
   vi.clearAllMocks();
   plots.length = 0;
   useReflWsLive.getState().clear();
