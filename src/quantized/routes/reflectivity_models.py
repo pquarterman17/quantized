@@ -29,7 +29,10 @@ FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]
 
 class ReflFitParameter(BaseModel):
     """One model parameter: ``L{i}.{thickness|sld|isld|roughness|msld}``,
-    ``scale``, ``background`` or a per-channel scale/background name."""
+    ``scale``, ``background`` or a per-channel scale/background name; for a second stack
+    ``B.L{i}.{field}``, ``mix.fraction`` and, for a magnetic domain, ``mix.moment_scale``
+    (-1 to 1) and ``mix.moment_angle`` (-90 to 90 degrees from the field)
+    (``calc.refl_mixture``)."""
 
     name: str = Field(min_length=1, max_length=64)
     value: FiniteFloat
