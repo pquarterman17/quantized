@@ -9,6 +9,6 @@ export type { ToolWindowProps };
 
 export default function ToolWindowFrame(props: ToolWindowProps) {
   const { out, wrap } = usePopOutFrame(props.id, typeof props.title === "string" ? props.title : props.id);
-  const opener = useOpenerCapture(true); // latched now, in the render that asks for the frame: its body draws a commit later
+  const opener = useOpenerCapture(true); // latched in the render that asks for the frame (what was focused when it was opened)
   return wrap(<FrameBody {...props} out={out} opener={opener} />);
 }

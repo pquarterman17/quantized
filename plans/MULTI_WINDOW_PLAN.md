@@ -182,12 +182,14 @@ the tool last worked in) and, once out, "Bring back" (the same button, the same
 command). Plots, Data, Analysis and the Library do not offer it (steps 5 and 9).
 
 - **No remount.** The frame is drawn into ONE stable host element (`usePopOutFrame`):
-  in place, inside a `display: contents` slot, while in the main window; in the new
-  window's `<body>` while out. Moving that element keeps every React tree and every
-  typed value (a half-filled form comes back as the same element with its value). The
-  frame body mounts one commit after its slot, so the host is already in the page when
-  its effects measure; the opener latch (`useOpenerCapture`) is therefore taken by the
-  outer component and handed down.
+  right after an empty anchor, in place, while in the main window; in the new window's
+  `<body>` while out. Moving that element keeps every React tree and every typed value
+  (a half-filled form comes back as the same element with its value). The anchor comes
+  before the portal in the same fragment, so its ref puts the host in the page before the
+  frame's layout effects run and the frame mounts in the same commit as its caller. (A first
+  cut mounted the frame one commit later, which reordered the effects of tools against the
+  hooks of their callers and broke the Baseline range replay; a test now guards that order.)
+
 - **Layout tools** (Curve fit, Peaks, ... , `tool:*`): `LayoutToolWindow` unregisters
   from the layout registry while out, so the layout window closes and its placement is
   remembered exactly as when the tool closes, and the classic frame (adopting the same

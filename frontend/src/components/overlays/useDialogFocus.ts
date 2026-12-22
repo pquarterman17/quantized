@@ -297,7 +297,7 @@ export { useOpenerCapture };
  *  effect — `useOpenerCapture` above owns that rule and argues it out. */
 export function useOpenerRestore(ref: RefObject<HTMLElement | null>, open: boolean, captured?: RefObject<HTMLElement | null>): () => void {
   const own = useOpenerCapture(open);
-  const opener = captured ?? own; // a surface drawn one commit after it was asked for passes what was latched at the ask
+  const opener = captured ?? own; // a frame split in two passes what the outer half latched at the ask
   // R5: the `open` of the latest COMMIT, written in the layout phase so the
   // passive cleanup below reads it. See that cleanup for why.
   const committedOpen = useRef(open);
