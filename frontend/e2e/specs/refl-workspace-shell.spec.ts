@@ -23,12 +23,10 @@ async function openWorkspace(page: Page): Promise<void> {
 
 async function tie(page: Page, n: number, target: string, expr: string): Promise<void> {
   await page.getByRole("button", { name: "Add constraint" }).click();
-  const targets = page.getByLabel(/^Target of /);
-  const exprs = page.getByLabel(/^Expression of /);
-  await targets.nth(n).fill(target);
-  await targets.nth(n).press("Tab");
-  await exprs.nth(n).fill(expr);
-  await exprs.nth(n).press("Tab");
+  const row = page.locator(".qzk-ws-constraint").nth(n);
+  await row.getByLabel(/^Target of /).selectOption({ value: target });
+  await row.getByLabel(/^Expression of /).fill(expr);
+  await row.getByLabel(/^Expression of /).press("Enter");
 }
 
 const fittedRows = (page: Page) =>
@@ -83,7 +81,6 @@ test.describe("the shell: one film at four fields", () => {
     await page.getByRole("button", { name: "Nickel thickness fixed" }).first().click();
     await thickness(page).fill("190");
     await thickness(page).press("Enter");
-    await page.getByRole("button", { name: /^Add constraint/ }).first().waitFor();
     await tie(page, 0, "S2.L1.msld", "L1.msld");
     await tie(page, 1, "S4.L1.msld", "S3.L1.msld");
 
@@ -108,7 +105,7 @@ test.describe("the shell: one film at four fields", () => {
     await expect(page.getByTestId("ws-chi")).toContainText(/reduced χ²/);
 
     // Undo goes back before the fit: the value, and with it the result.
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page.locator(".qzk-wsw-head").getByRole("button", { name: "Undo", exact: true }).click();
     expect(await thickness(page).inputValue()).toBe(before);
     await expect(page.getByTestId("ws-param-row")).toHaveCount(0);
     await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "idle");
@@ -117,10 +114,10 @@ test.describe("the shell: one film at four fields", () => {
     await page.getByRole("button", { name: "Run fit", exact: true }).click();
     await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", /good|poor|not-converged/, { timeout: 180_000 });
     const second = await fittedRows(page);
-    await page.getByRole("button", { name: "Reset" }).click();
+    await page.locator(".qzk-wsw-head").getByRole("button", { name: "Reset", exact: true }).click();
     expect(await thickness(page).inputValue()).toBe(before);
     await expect(page.getByTestId("ws-param-row")).toHaveCount(0);
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page.locator(".qzk-wsw-head").getByRole("button", { name: "Undo", exact: true }).click();
     expect(Number(await thickness(page).inputValue())).toBeCloseTo(Number(second.find(([n]) => n === "L1.thickness")?.[1]), 3);
     await expect(page.getByTestId("ws-param-row").first()).toBeVisible();
     expect(await fittedRows(page)).toEqual(second);
