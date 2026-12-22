@@ -144,3 +144,6 @@
 .qzk-ws-rbar-drift { display: inline-flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
 .qzk-ws-rbar-btns { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .qzk-ws-rbar-note { flex-basis: 100%; }
+
+/* The quiet note under the scale while its value is the one the data file states. */
+.qzk-ws-seed { color: var(--text-dim); font-size: var(--font-size-sm); padding-top: 0; }

@@ -1,0 +1,62 @@
+// Reflectometry workspace: the scale a fit starts from. refl1d writes the beam intensity it fitted in a data
+// file's header ("# intensity:"), and its R column is the measured curve as it is (refl1d applies the intensity to
+// the theory, never to the data), so the number is the right place to start. Pure: no React, no store.
+//
+// The model remembers where its scale came from (`globals.scaleSource`). Only a scale nobody has touched ("default"
+// or "file") is ever written here; a typed, freed, constrained, fitted or restored scale carries no source and stays.
+
+import type { Dataset } from "../../../lib/types";
+import type { WsModel } from "./reflWsTypes";
+
+/** What the bound data files say the scale should start at. */
+export type ScaleSeed =
+  | { kind: "wait" } // a file is still loading: its header is not known yet
+  | { kind: "none" } // no file states one
+  | { kind: "value"; value: number }
+  | { kind: "mixed" }; // they differ, or only some state one: the model has one shared scale
+
+export const SCALE_MIXED_NOTE = "The data files do not all state the same intensity, so the scale is not set from them.";
+export const SCALE_FROM_FILE_NOTE = "From the file.";
+
+/** The intensity a file states: a finite positive number, else null. */
+export function fileIntensity(ds: Dataset): number | null {
+  const v = ds.data.metadata?.intensity;
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+}
+
+const same = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-6 * Math.max(Math.abs(a), Math.abs(b));
+
+export function scaleSeed(model: WsModel, datasets: readonly Dataset[]): ScaleSeed {
+  const ids = [...new Set(model.data.map((d) => d.channel.datasetId))];
+  const files = ids.map((id) => datasets.find((d) => d.id === id));
+  if (files.some((f) => f?.pending)) return { kind: "wait" };
+  const stated = files.map((f) => (f ? fileIntensity(f) : null));
+  const some = stated.filter((v): v is number => v !== null);
+  if (some.length === 0) return { kind: "none" };
+  if (some.length < stated.length || !some.every((v) => same(v, some[0]))) return { kind: "mixed" };
+  return { kind: "value", value: some[0] };
+}
+
+/** True when a constraint sets the scale from an expression: then the number is not the user's to overwrite. */
+const constrained = (m: WsModel): boolean => m.constraints.some((c) => c.target === "scale");
+
+/** The model with its untouched scale put to what the bound files say (the same model when nothing changes). */
+export function reconcileScale(model: WsModel, datasets: readonly Dataset[]): WsModel {
+  const g = model.globals;
+  if (!g.scaleSource || constrained(model)) return model;
+  const seed = scaleSeed(model, datasets);
+  if (seed.kind === "wait") return model;
+  const [value, source] = seed.kind === "value" ? [seed.value, "file" as const] : [1, "default" as const];
+  if (g.scale.value === value && g.scaleSource === source) return model;
+  return { ...model, globals: { ...g, scale: { ...g.scale, value }, scaleSource: source } };
+}
+
+/** The short note beside the scale: "From the file." while the value is the file's, else null. */
+export function scaleFromFile(model: WsModel | null): string | null {
+  return model?.globals.scaleSource === "file" && !constrained(model) ? SCALE_FROM_FILE_NOTE : null;
+}
+
+/** The sentence for the data notes when the files cannot set one shared scale, else null. */
+export function scaleMixedNote(model: WsModel | null, datasets: readonly Dataset[]): string | null {
+  return model && scaleSeed(model, datasets).kind === "mixed" ? SCALE_MIXED_NOTE : null;
+}

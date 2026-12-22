@@ -110,7 +110,12 @@ export function fromLegacy(input: LegacyInput): WsModel {
     samples: [{ id: "S1", label: "Sample 1" }],
     data: (input.channels ?? []).map((channel) => ({ channel, sample: "S1" as SampleId })),
     constraints: [],
-    globals: { scale: param(by, "scale", "scale", globals.scale), background: param(by, "background", "background", globals.background) },
+    globals: {
+      scale: param(by, "scale", "scale", globals.scale),
+      background: param(by, "background", "background", globals.background),
+      // A model built with no scale of its own starts at the default, which a bound file's intensity may replace.
+      ...(input.globals ? {} : { scaleSource: "default" as const }),
+    },
   };
   const m = input.mixture;
   const own: Settings = m?.overrides ?? {};

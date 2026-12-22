@@ -6,10 +6,12 @@ import BufferedNumberField from "../../primitives/BufferedNumberField";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
 import FitToggle from "./FitToggle";
 import type { WsParam } from "./reflWsTypes";
+import { scaleFromFile } from "./reflWsScaleSeed";
 
-function Row({ field, label, p }: { field: "scale" | "background"; label: string; p: WsParam }) {
+function Row({ field, label, p, note }: { field: "scale" | "background"; label: string; p: WsParam; note?: string | null }) {
   const set = (patch: Partial<WsParam>): void => useReflWorkspace.getState().setGlobal(field, patch);
   return (
+    <>
     <tr>
       <th scope="row" className="qzk-ws-name">{label}</th>
       <td>
@@ -25,11 +27,19 @@ function Row({ field, label, p }: { field: "scale" | "background"; label: string
         <BufferedNumberField className="qzk-ws-num" aria-label={`${label} maximum`} placeholder="max" value={p.max ?? undefined} width={84} disabled={!p.vary} onValue={(v) => set({ max: v ?? null })} />
       </td>
     </tr>
+    {note && (
+      <tr>
+        <td />
+        <td colSpan={3} className="qzk-ws-seed" role="note">{note}</td>
+      </tr>
+    )}
+    </>
   );
 }
 
 export default function GlobalsPane() {
   const g = useReflWorkspace((s) => s.model?.globals);
+  const fromFile = useReflWorkspace((s) => scaleFromFile(s.model));
   if (!g) return null;
   return (
     <section className="qzk-ws-model" aria-label="Scale and background">
@@ -38,7 +48,7 @@ export default function GlobalsPane() {
         <table className="qzk-ws-table" aria-label="Scale and background values">
           <thead><tr><th scope="col" /><th scope="col">value</th><th scope="col">min</th><th scope="col">max</th></tr></thead>
           <tbody>
-            <Row field="scale" label="Scale" p={g.scale} />
+            <Row field="scale" label="Scale" p={g.scale} note={fromFile} />
             <Row field="background" label="Background" p={g.background} />
           </tbody>
         </table>
