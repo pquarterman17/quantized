@@ -16,6 +16,7 @@ import type uPlot from "uplot";
 
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { stackedBelow } from "./uplotStack";
+import { ownerDoc } from "./ownDocument";
 
 /** Per uPlot data column (index 0 = X, unused), the data columns a stacked
  *  series sits on: what the cursor readout adds up for its running total. */
@@ -175,12 +176,12 @@ export function viewHistoryPlugin(onCommit: (before: PlotViewBounds, after: Plot
           }, 160);
         };
         over.addEventListener("mousedown", down);
-        document.addEventListener("mouseup", up);
+        ownerDoc(u.over).addEventListener("mouseup", up);
         over.addEventListener("wheel", wheel);
         over.addEventListener("dblclick", dbl);
         cleanup = () => {
           over.removeEventListener("mousedown", down);
-          document.removeEventListener("mouseup", up);
+          ownerDoc(u.over).removeEventListener("mouseup", up);
           over.removeEventListener("wheel", wheel);
           if (wheelTimer) clearTimeout(wheelTimer);
         };

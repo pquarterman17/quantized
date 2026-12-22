@@ -12,6 +12,7 @@ import type uPlot from "uplot";
 import { setActiveGestureCancel } from "./gestureCancel";
 import { pickMarksPlugin } from "./uplotPickMarks";
 import type { RawPixelPlugin } from "./uplotPointer";
+import { ownerDoc } from "./ownDocument";
 
 /** Outline points closer than this (css px) are not recorded. */
 const STEP_PX = 3;
@@ -44,8 +45,8 @@ export function lassoPlugin(onLasso: LassoHandler, color: string): RawPixelPlugi
             u.redraw(false);
           };
           const stop = () => {
-            document.removeEventListener("mousemove", onMove);
-            document.removeEventListener("mouseup", onUp);
+            ownerDoc(u.over).removeEventListener("mousemove", onMove);
+            ownerDoc(u.over).removeEventListener("mouseup", onUp);
             setActiveGestureCancel(null);
           };
           const onUp = (ev: MouseEvent) => {
@@ -55,8 +56,8 @@ export function lassoPlugin(onLasso: LassoHandler, color: string): RawPixelPlugi
             u.redraw(false);
             if (done.length >= 3) onLasso(u, done, ev.shiftKey);
           };
-          document.addEventListener("mousemove", onMove);
-          document.addEventListener("mouseup", onUp);
+          ownerDoc(u.over).addEventListener("mousemove", onMove);
+          ownerDoc(u.over).addEventListener("mouseup", onUp);
           // Escape / right-click: drop the outline, mask nothing.
           setActiveGestureCancel(() => {
             stop();

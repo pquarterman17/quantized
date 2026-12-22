@@ -42,6 +42,7 @@ import { runShapeDraw, type DrawLive } from "./shapeDrawGesture";
 import { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity, resolveShapeFill, resolveShapeOpacity, resolveShapeStroke, shapeDashArray } from "./shapeLook";
 import { canvasPxToPageXY, clampToCanvas, overCssToData, pageViewPx, pageXYToCanvasPx, shapeOffLog } from "./annotationGeometry";
 import { figureFont } from "./figureFont";
+import { ownerDoc } from "./ownDocument";
 
 export { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity, resolveShapeFill, resolveShapeOpacity, resolveShapeStroke, shapeDashArray };
 
@@ -317,8 +318,8 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                       u.redraw();
                     };
                     const onUp = (ev: MouseEvent) => {
-                      document.removeEventListener("mousemove", onMoveEv);
-                      document.removeEventListener("mouseup", onUp);
+                      ownerDoc(u.over).removeEventListener("mousemove", onMoveEv);
+                      ownerDoc(u.over).removeEventListener("mouseup", onUp);
                       const up = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
                       if (dragReshape && Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX) {
                         o.onReshape?.(dragReshape.id, dragReshape.patch);
@@ -327,8 +328,8 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                       u.redraw();
                       redrawSoon(u);
                     };
-                    document.addEventListener("mousemove", onMoveEv);
-                    document.addEventListener("mouseup", onUp);
+                    ownerDoc(u.over).addEventListener("mousemove", onMoveEv);
+                    ownerDoc(u.over).addEventListener("mouseup", onUp);
                     return;
                   }
 
@@ -336,11 +337,11 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                   if (hit == null) {
                     // Empty canvas: don't block uPlot's own drag (box zoom).
                     const onUp = (ev: MouseEvent) => {
-                      document.removeEventListener("mouseup", onUp);
+                      ownerDoc(u.over).removeEventListener("mouseup", onUp);
                       const up = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
                       if (Math.hypot(up.x - down.x, up.y - down.y) < CLICK_PX) o.onSelect?.(null);
                     };
-                    document.addEventListener("mouseup", onUp);
+                    ownerDoc(u.over).addEventListener("mouseup", onUp);
                     return;
                   }
 
@@ -380,8 +381,8 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                     u.redraw();
                   };
                   const onUp = (ev: MouseEvent) => {
-                    document.removeEventListener("mousemove", onMoveEv);
-                    document.removeEventListener("mouseup", onUp);
+                    ownerDoc(u.over).removeEventListener("mousemove", onMoveEv);
+                    ownerDoc(u.over).removeEventListener("mouseup", onUp);
                     const up = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
                     const moved = Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX;
                     lastShapeClick = moved ? { id: null, time: 0 } : { id: hit, time: ev.timeStamp }; // only a press that was a click can start a double-click
@@ -392,8 +393,8 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
                     u.redraw();
                     redrawSoon(u);
                   };
-                  document.addEventListener("mousemove", onMoveEv);
-                  document.addEventListener("mouseup", onUp);
+                  ownerDoc(u.over).addEventListener("mousemove", onMoveEv);
+                  ownerDoc(u.over).addEventListener("mouseup", onUp);
                 },
                 { capture: true },
               );

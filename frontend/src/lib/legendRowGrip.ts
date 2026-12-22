@@ -1,6 +1,7 @@
 // Lazy half of the legend box drag: a press ON a row (text or swatch) of an applied Origin page's static legend. Only loaded on that
 // press, so the eager chunk keeps just the box-surface drag. A press with no travel stays a click (static rows have no click handler).
 import { useApp } from "../store/useApp";
+import { ownerDoc } from "./ownDocument";
 
 const DRAG_THRESHOLD_PX = 3;
 
@@ -13,6 +14,7 @@ export function gripRow(
   if (e.button !== 0 || !useApp.getState().legendStatic || (e.target as HTMLElement).closest("button, input, [class*='qzk-legend-resize']")) return;
   const [sx, sy, box] = [e.clientX, e.clientY, boxEl?.getBoundingClientRect()];
   const [gx, gy] = box ? [sx - box.left, sy - box.top] : [0, 0];
+  const doc = ownerDoc(e.target as Node); // the window the press is in
   let recorded = false;
   const onMove = (ev: MouseEvent) => {
     if (!recorded && Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_THRESHOLD_PX) return;
@@ -25,9 +27,9 @@ export function gripRow(
     setLegendXY(xy);
   };
   const onUp = () => {
-    document.removeEventListener("mousemove", onMove);
-    document.removeEventListener("mouseup", onUp);
+    doc.removeEventListener("mousemove", onMove);
+    doc.removeEventListener("mouseup", onUp);
   };
-  document.addEventListener("mousemove", onMove);
-  document.addEventListener("mouseup", onUp);
+  doc.addEventListener("mousemove", onMove);
+  doc.addEventListener("mouseup", onUp);
 }

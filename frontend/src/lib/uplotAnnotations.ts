@@ -38,6 +38,7 @@ import { annotationHit, overlayFrame } from "./turnedOverlayHit";
 import { isTurned, viewToCanvas } from "./uplotTurnView";
 import { clampAnnotationSize } from "./uplotOverlays";
 import { pointerVal } from "./uplotPointerPx";
+import { ownerDoc } from "./ownDocument";
 const MOVE = "mousemove", UP = "mouseup";
 // The last click on a note, kept outside the plugin: selecting a note rebuilds the plot, and the rebuilt plugin must still know
 // the click before it (a double-click that opens the popup would otherwise need a priming click first).
@@ -203,8 +204,8 @@ export function annotationPlugin(
                       u.redraw();
                     };
                     const onUp = (ev: MouseEvent) => {
-                      document.removeEventListener(MOVE, onMoveEv);
-                      document.removeEventListener(UP, onUp);
+                      ownerDoc(u.over).removeEventListener(MOVE, onMoveEv);
+                      ownerDoc(u.over).removeEventListener(UP, onUp);
                       const up = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
                       // A plain click on the handle (no drag) commits nothing —
                       // same no-op-avoidance as the move gesture below.
@@ -215,8 +216,8 @@ export function annotationPlugin(
                       u.redraw();
                       redrawSoon(u);
                     };
-                    document.addEventListener(MOVE, onMoveEv);
-                    document.addEventListener(UP, onUp);
+                    ownerDoc(u.over).addEventListener(MOVE, onMoveEv);
+                    ownerDoc(u.over).addEventListener(UP, onUp);
                     return;
                   }
 
@@ -231,7 +232,7 @@ export function annotationPlugin(
                     // fixed ranges) clear too, which uPlot's own internal
                     // dblclick-autoscale cannot do.
                     const onUp = (ev: MouseEvent) => {
-                      document.removeEventListener(UP, onUp);
+                      ownerDoc(u.over).removeEventListener(UP, onUp);
                       const up = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
                       if (Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX) return;
                       const now = Date.now();
@@ -246,7 +247,7 @@ export function annotationPlugin(
                         o.onSelect?.(null);
                       }
                     };
-                    document.addEventListener(UP, onUp);
+                    ownerDoc(u.over).addEventListener(UP, onUp);
                     return;
                   }
 
@@ -295,8 +296,8 @@ export function annotationPlugin(
                       u.redraw();
                     };
                     const onUpText = (ev: MouseEvent) => {
-                      document.removeEventListener(MOVE, onMoveText);
-                      document.removeEventListener(UP, onUpText);
+                      ownerDoc(u.over).removeEventListener(MOVE, onMoveText);
+                      ownerDoc(u.over).removeEventListener(UP, onUpText);
                       const moved = Math.hypot(ev.clientX - rect.left - down.x, ev.clientY - rect.top - down.y) >= CLICK_PX;
                       lastClick = clickAfter(hit, moved, ev.timeStamp, now);
                       if (dragText && moved) commitOffset(dragText.id, dragText.dx, dragText.dy);
@@ -304,8 +305,8 @@ export function annotationPlugin(
                       u.redraw();
                       redrawSoon(u);
                     };
-                    document.addEventListener(MOVE, onMoveText);
-                    document.addEventListener(UP, onUpText);
+                    ownerDoc(u.over).addEventListener(MOVE, onMoveText);
+                    ownerDoc(u.over).addEventListener(UP, onUpText);
                     return;
                   }
                   dragMove = { id: hit, x: a.x, y: a.y };
@@ -344,8 +345,8 @@ export function annotationPlugin(
                     u.redraw();
                   };
                   const onUp = (ev: MouseEvent) => {
-                    document.removeEventListener(MOVE, onMoveEv);
-                    document.removeEventListener(UP, onUp);
+                    ownerDoc(u.over).removeEventListener(MOVE, onMoveEv);
+                    ownerDoc(u.over).removeEventListener(UP, onUp);
                     const up = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
                     // A plain click (already selected via onSelect above, no
                     // actual drag) commits nothing — avoids a no-op store write
@@ -359,8 +360,8 @@ export function annotationPlugin(
                     u.redraw();
                     redrawSoon(u);
                   };
-                  document.addEventListener(MOVE, onMoveEv);
-                  document.addEventListener(UP, onUp);
+                  ownerDoc(u.over).addEventListener(MOVE, onMoveEv);
+                  ownerDoc(u.over).addEventListener(UP, onUp);
                 },
                 { capture: true },
               );

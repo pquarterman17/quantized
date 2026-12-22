@@ -31,6 +31,7 @@ import { drawReferenceStick } from "./referenceStickOverlay";
 import type { RefLine, RegionShade } from "./types";
 import { REGION_SHADE_ALPHA } from "./uplotOverlays";
 import { pointerOff, pointerVal, scaleVertical } from "./uplotPointerPx";
+import { ownerDoc } from "./ownDocument";
 const MOVE = "mousemove", UP = "mouseup";
 // The last press on a reference line, kept outside the plugin: the rebuilt plot must still know the click before it.
 let lastRefClick: { id: string | null; time: number } = { id: null, time: 0 };
@@ -238,8 +239,8 @@ export function refLinePlugin(
                   };
                   const up = (ev: MouseEvent) => {
                     const v = valAt(ev);
-                    document.removeEventListener(MOVE, move);
-                    document.removeEventListener(UP, up);
+                    ownerDoc(u.over).removeEventListener(MOVE, move);
+                    ownerDoc(u.over).removeEventListener(UP, up);
                     dragId = null;
                     over.style.cursor = "";
                     // A click that released where it pressed is no drag: it moves nothing.
@@ -248,8 +249,8 @@ export function refLinePlugin(
                     // again, or it would stay where it was dropped. A change rebuilds the plot, which redraws anyway.
                     u.redraw();
                   };
-                  document.addEventListener(MOVE, move);
-                  document.addEventListener(UP, up);
+                  ownerDoc(u.over).addEventListener(MOVE, move);
+                  ownerDoc(u.over).addEventListener(UP, up);
                 },
                 { capture: true },
               );

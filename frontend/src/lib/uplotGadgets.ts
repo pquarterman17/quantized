@@ -12,6 +12,7 @@ import type uPlot from "uplot";
 import { setActiveGestureCancel } from "./gestureCancel";
 import { normalizeRange } from "./regionSelect";
 import { pointerOff, pointerVal } from "./uplotPointerPx";
+import { ownerDoc } from "./ownDocument";
 
 export { gadgetMarkersPlugin } from "./uplotGadgetMarkers";
 export { measureWhy } from "./gadgetMarkerPlace";
@@ -129,20 +130,20 @@ export function quickFitPlugin(
                     u.redraw();
                   };
                   const onUp = () => {
-                    document.removeEventListener("mousemove", onMove);
-                    document.removeEventListener("mouseup", onUp);
+                    ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                    ownerDoc(u.over).removeEventListener("mouseup", onUp);
                     dragging = false;
                     setActiveGestureCancel(null);
                   };
-                  document.addEventListener("mousemove", onMove);
-                  document.addEventListener("mouseup", onUp);
+                  ownerDoc(u.over).addEventListener("mousemove", onMove);
+                  ownerDoc(u.over).addEventListener("mouseup", onUp);
                   // GUI_INTERACTION #9: Escape/right-click cancel — revert to
                   // the pre-resize band (`c`) instead of discarding it outright
                   // (unlike the one-shot ∫/∩ tools, a committed ROI is a
                   // durable object the user was editing, not building fresh).
                   setActiveGestureCancel(() => {
-                    document.removeEventListener("mousemove", onMove);
-                    document.removeEventListener("mouseup", onUp);
+                    ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                    ownerDoc(u.over).removeEventListener("mouseup", onUp);
                     dragging = false;
                     commit(c, onRoiChange);
                     u.redraw();
@@ -173,18 +174,18 @@ export function quickFitPlugin(
                     u.redraw();
                   };
                   const onUp = () => {
-                    document.removeEventListener("mousemove", onMove);
-                    document.removeEventListener("mouseup", onUp);
+                    ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                    ownerDoc(u.over).removeEventListener("mouseup", onUp);
                     dragging = false;
                     setActiveGestureCancel(null);
                   };
-                  document.addEventListener("mousemove", onMove);
-                  document.addEventListener("mouseup", onUp);
+                  ownerDoc(u.over).addEventListener("mousemove", onMove);
+                  ownerDoc(u.over).addEventListener("mouseup", onUp);
                   // GUI_INTERACTION #9: Escape/right-click cancel — snap the
                   // band back to where it was before this move started.
                   setActiveGestureCancel(() => {
-                    document.removeEventListener("mousemove", onMove);
-                    document.removeEventListener("mouseup", onUp);
+                    ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                    ownerDoc(u.over).removeEventListener("mouseup", onUp);
                     dragging = false;
                     commit(c, onRoiChange);
                     u.redraw();
@@ -202,8 +203,8 @@ export function quickFitPlugin(
                   u.redraw();
                 };
                 const onUp = (ev: MouseEvent) => {
-                  document.removeEventListener("mousemove", onMove);
-                  document.removeEventListener("mouseup", onUp);
+                  ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                  ownerDoc(u.over).removeEventListener("mouseup", onUp);
                   dragging = false;
                   setActiveGestureCancel(null);
                   const x1 = pointerVal(u, rect, ev, "x");
@@ -219,15 +220,15 @@ export function quickFitPlugin(
                   );
                   u.redraw();
                 };
-                document.addEventListener("mousemove", onMove);
-                document.addEventListener("mouseup", onUp);
+                ownerDoc(u.over).addEventListener("mousemove", onMove);
+                ownerDoc(u.over).addEventListener("mouseup", onUp);
                 // GUI_INTERACTION #9: Escape/right-click cancel — revert to
                 // whatever was committed before this create-new drag started
                 // (`c`, possibly null) rather than leaving the just-started
                 // sliver band behind.
                 setActiveGestureCancel(() => {
-                  document.removeEventListener("mousemove", onMove);
-                  document.removeEventListener("mouseup", onUp);
+                  ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                  ownerDoc(u.over).removeEventListener("mouseup", onUp);
                   dragging = false;
                   commit(c, onRoiChange);
                   u.redraw();
@@ -361,18 +362,18 @@ export function gadgetCursorsPlugin(
                     u.redraw();
                   };
                   const onUp = () => {
-                    document.removeEventListener("mousemove", onMove);
-                    document.removeEventListener("mouseup", onUp);
+                    ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                    ownerDoc(u.over).removeEventListener("mouseup", onUp);
                     dragging = false;
                     setActiveGestureCancel(null);
                   };
-                  document.addEventListener("mousemove", onMove);
-                  document.addEventListener("mouseup", onUp);
+                  ownerDoc(u.over).addEventListener("mousemove", onMove);
+                  ownerDoc(u.over).addEventListener("mouseup", onUp);
                   // GUI_INTERACTION #9: Escape/right-click cancel — snap the
                   // moved cursor back to where it was before this drag started.
                   setActiveGestureCancel(() => {
-                    document.removeEventListener("mousemove", onMove);
-                    document.removeEventListener("mouseup", onUp);
+                    ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                    ownerDoc(u.over).removeEventListener("mouseup", onUp);
                     dragging = false;
                     commit(c, onCursorsChange);
                     u.redraw();
@@ -390,8 +391,8 @@ export function gadgetCursorsPlugin(
                   u.redraw();
                 };
                 const onUp = (ev: MouseEvent) => {
-                  document.removeEventListener("mousemove", onMove);
-                  document.removeEventListener("mouseup", onUp);
+                  ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                  ownerDoc(u.over).removeEventListener("mouseup", onUp);
                   dragging = false;
                   setActiveGestureCancel(null);
                   const x1 = pointerVal(u, rect, ev, "x");
@@ -404,14 +405,14 @@ export function gadgetCursorsPlugin(
                   commit([x0, x1], onCursorsChange);
                   u.redraw();
                 };
-                document.addEventListener("mousemove", onMove);
-                document.addEventListener("mouseup", onUp);
+                ownerDoc(u.over).addEventListener("mousemove", onMove);
+                ownerDoc(u.over).addEventListener("mouseup", onUp);
                 // GUI_INTERACTION #9: Escape/right-click cancel — revert to
                 // whatever was placed before this create-new drag started
                 // (`c`, possibly null).
                 setActiveGestureCancel(() => {
-                  document.removeEventListener("mousemove", onMove);
-                  document.removeEventListener("mouseup", onUp);
+                  ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                  ownerDoc(u.over).removeEventListener("mouseup", onUp);
                   dragging = false;
                   commit(c, onCursorsChange);
                   u.redraw();

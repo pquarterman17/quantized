@@ -15,6 +15,7 @@ import { detachedEnds } from "./statHandLayout";
 import { noteFrame, hasFrame } from "./statNoteFrame";
 import type { StatDrawData, StatPainted } from "./statRender";
 import { sigFrame, sigMarkHit } from "./statSigHit";
+import { ownerWin } from "../../lib/ownDocument";
 
 interface Args {
   hostRef: RefObject<HTMLDivElement | null>;
@@ -91,14 +92,15 @@ export function useHandBracketTool({ hostRef, data, painted, enabled, onTouched 
       const [x1, x2] = [f.cx(br.a), f.cx(br.b)];
       const clampY = (py: number): number => Math.min(f.rect.y + f.rect.h, Math.max(f.rect.y, py));
       let moved = false;
+      const win = ownerWin(host);
       const move = (m: MouseEvent): void => {
         const [, py] = at(host, m);
         if (Math.abs(py - y) >= DRAG_MIN) moved = true;
         if (moved) setGhost({ x1, x2, y: clampY(py) });
       };
       const up = (m: MouseEvent): void => {
-        window.removeEventListener("mousemove", move);
-        window.removeEventListener("mouseup", up);
+        win.removeEventListener("mousemove", move);
+        win.removeEventListener("mouseup", up);
         setGhost(null);
         if (!moved) return;
         live.current.onTouched();
@@ -107,8 +109,8 @@ export function useHandBracketTool({ hostRef, data, painted, enabled, onTouched 
         const v = nf.yVal(clampY(at(host, m)[1]));
         if (Number.isFinite(v)) moveHandBracket(mode, id, v);
       };
-      window.addEventListener("mousemove", move);
-      window.addEventListener("mouseup", up);
+      win.addEventListener("mousemove", move);
+      win.addEventListener("mouseup", up);
     };
     const onMenu = (e: MouseEvent): void => {
       const d = live.current.data;

@@ -10,6 +10,7 @@ import { type PlotWindow, type WindowGeometry } from "../../lib/plotview";
 import { snapMovePosition, snapResizeGeometry, type ResizeEdges } from "../../lib/windowSnap";
 import { useWindowsStore } from "../../store/hooks/useWindowsStore";
 import { useApp } from "../../store/useApp";
+import { ownerWin } from "../../lib/ownDocument";
 
 export const MIN_PLOT_WINDOW_W = 240;
 export const MIN_PLOT_WINDOW_H = 160;
@@ -50,6 +51,7 @@ export function usePlotWindowGesture(win: PlotWindow, bounds: WindowBounds | und
   const boundsRef = useRef(bounds);
   useLayoutEffect(() => { boundsRef.current = bounds; }, [bounds]);
   const frameRef = useRef<HTMLDivElement>(null);
+  const gestureWin = useRef<Window>(window); // where the running gesture listens: the frame's own window
   const dragRef = useRef<DragState | null>(null);
   const pendingRef = useRef<PendingGeometry | null>(null);
   // Separate from the id because tests and some embedded hosts may invoke a
@@ -160,8 +162,8 @@ export function usePlotWindowGesture(win: PlotWindow, bounds: WindowBounds | und
     pendingRef.current = null;
     previewScheduledRef.current = false;
     rafIdRef.current = null;
-    window.removeEventListener("pointermove", onPointerMove);
-    END_GESTURE_EVENTS.forEach((event) => window.removeEventListener(event, finishGesture));
+    gestureWin.current.removeEventListener("pointermove", onPointerMove);
+    END_GESTURE_EVENTS.forEach((event) => gestureWin.current.removeEventListener(event, finishGesture));
   }, [setWindowGeometry, onPointerMove, preview, win.id]);
 
   useEffect(() => {
@@ -178,8 +180,8 @@ export function usePlotWindowGesture(win: PlotWindow, bounds: WindowBounds | und
       pendingRef.current = null;
       rafIdRef.current = null;
       previewScheduledRef.current = false;
-      window.removeEventListener("pointermove", onPointerMove);
-      END_GESTURE_EVENTS.forEach((event) => window.removeEventListener(event, finishGesture));
+      gestureWin.current.removeEventListener("pointermove", onPointerMove);
+      END_GESTURE_EVENTS.forEach((event) => gestureWin.current.removeEventListener(event, finishGesture));
     };
   }, [finishGesture, onPointerMove]);
 
@@ -200,8 +202,9 @@ export function usePlotWindowGesture(win: PlotWindow, bounds: WindowBounds | und
     };
     pendingRef.current = null;
     frameRef.current?.setAttribute("data-gesturing", "");
-    window.addEventListener("pointermove", onPointerMove);
-    END_GESTURE_EVENTS.forEach((event) => window.addEventListener(event, finishGesture));
+    gestureWin.current = ownerWin(frameRef.current); // listen in the window the frame is shown in
+    gestureWin.current.addEventListener("pointermove", onPointerMove);
+    END_GESTURE_EVENTS.forEach((event) => gestureWin.current.addEventListener(event, finishGesture));
   };
 
   return { frameRef, beginDrag };

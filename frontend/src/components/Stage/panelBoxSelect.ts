@@ -6,6 +6,7 @@ import type uPlot from "uplot";
 
 import type { PanelBoxPick } from "../../lib/panelBoxRows";
 import type { PlotPayload } from "../../lib/plotdata";
+import { ownerDoc } from "../../lib/ownDocument";
 
 /** The layouts a box can be drawn in. */
 export type PanelKind = "facet" | "break" | "stack" | "spatial";
@@ -44,6 +45,7 @@ export function clampBoxDragToPanel(u: uPlot, tool: string): uPlot {
   const over = u.over;
   over.addEventListener("mousedown", (down) => {
     if (down.button !== 0) return;
+    const doc = ownerDoc(over);
     const onLeave = (e: Event) => e.stopImmediatePropagation();
     const onMove = (e: MouseEvent) => {
       if ((e.buttons & 1) === 0) return end(); // the button was released outside the window
@@ -54,12 +56,12 @@ export function clampBoxDragToPanel(u: uPlot, tool: string): uPlot {
     };
     const end = () => {
       u.root.removeEventListener("mouseleave", onLeave, true);
-      document.removeEventListener("mousemove", onMove);
-      document.removeEventListener("mouseup", end, true);
+      doc.removeEventListener("mousemove", onMove);
+      doc.removeEventListener("mouseup", end, true);
     };
     u.root.addEventListener("mouseleave", onLeave, true); // an ancestor in the capture phase runs before uPlot's own listener
-    document.addEventListener("mousemove", onMove);
-    document.addEventListener("mouseup", end, true);
+    doc.addEventListener("mousemove", onMove);
+    doc.addEventListener("mouseup", end, true);
   });
   return u;
 }

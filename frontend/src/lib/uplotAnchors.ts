@@ -19,6 +19,7 @@
 import type uPlot from "uplot";
 
 import { CLICK_PX, hitTestPoints, pointPixels, type GesturePoint } from "./pointGesture";
+import { ownerDoc } from "./ownDocument";
 
 /** One placed anchor in DATA coords, tagged with its index into the
  *  workshop's anchor list (what onMove/onRemove expect) — the shared
@@ -111,13 +112,13 @@ export function anchorEditPlugin(
               // Empty canvas: don't block uPlot's own drag (zoom/pan). Commit
               // an add only if the release lands within the click threshold.
               const onUp = (ev: MouseEvent) => {
-                document.removeEventListener("mouseup", onUp);
+                ownerDoc(u.over).removeEventListener("mouseup", onUp);
                 const up = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
                 if (Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX) return;
                 opts.onAdd(u.posToVal(up.x, "x"), u.posToVal(up.y, "y"));
                 redrawSoon(u);
               };
-              document.addEventListener("mouseup", onUp);
+              ownerDoc(u.over).addEventListener("mouseup", onUp);
               return;
             }
 
@@ -135,8 +136,8 @@ export function anchorEditPlugin(
               u.redraw();
             };
             const onUp = (ev: MouseEvent) => {
-              document.removeEventListener("mousemove", onMove);
-              document.removeEventListener("mouseup", onUp);
+              ownerDoc(u.over).removeEventListener("mousemove", onMove);
+              ownerDoc(u.over).removeEventListener("mouseup", onUp);
               const up = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
               drag = null;
               if (Math.hypot(up.x - down.x, up.y - down.y) < CLICK_PX) {
@@ -147,8 +148,8 @@ export function anchorEditPlugin(
               u.redraw(); // clear the plugin-local drag override now …
               redrawSoon(u); // … and repaint the committed list post-flush
             };
-            document.addEventListener("mousemove", onMove);
-            document.addEventListener("mouseup", onUp);
+            ownerDoc(u.over).addEventListener("mousemove", onMove);
+            ownerDoc(u.over).addEventListener("mouseup", onUp);
           },
           { capture: true },
         );
