@@ -101,7 +101,7 @@ for (const layout of ["classic", "windows"] as const) {
       await openWorkspace(page, "pnr-two-domain.refl");
       await page.getByRole("radio", { name: "Neutron" }).click();
       await page.getByLabel("second stack starts as").selectOption("domain");
-      await page.getByRole("checkbox", { name: /Mixture of two stacks/ }).check();
+      await page.getByRole("checkbox", { name: /Second domain/ }).check();
       await expect(page.getByRole("group", { name: "Second stack strip" })).toBeVisible({ timeout: 30_000 });
       await aligned(page, "two domains");
       // the substrate (negative distance) is in view on the left: the angle plot's blank ends do not trim the shared axis

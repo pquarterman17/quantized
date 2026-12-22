@@ -84,6 +84,7 @@ describe("ResultsPane", () => {
 
   it("shows derived parameters without an error and opens the messages from the one chip", () => {
     render(<ResultsPane result={result} running={false} stale={false} error={null} context={ctx} />);
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
     const rows = screen.getAllByTestId("ws-param-row");
     expect(rows).toHaveLength(4);
     const errs = screen.getAllByTestId("ws-param-err").map((e) => e.textContent);
@@ -91,8 +92,6 @@ describe("ResultsPane", () => {
     expect(errs[3]).toBe("derived");
     const chip = screen.getByTestId("ws-status-chip");
     expect(chip.getAttribute("data-state")).toBe("good");
-    expect(screen.queryByTestId("ws-messages")).toBeNull();
-    fireEvent.click(chip);
     expect(within(screen.getByTestId("ws-messages")).getAllByRole("listitem").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /Help for fit status/ })).toHaveLength(1);
   });

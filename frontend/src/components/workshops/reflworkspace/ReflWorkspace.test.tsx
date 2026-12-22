@@ -75,7 +75,8 @@ describe("ReflWorkspace", () => {
     const user = userEvent.setup();
     render(<ReflWorkspace onClose={() => undefined} />);
     await waitFor(() => expect(useReflWorkspace.getState().model?.data).toHaveLength(1));
-    const box = screen.getByRole("checkbox", { name: /Mixture of two stacks/ });
+    const box = screen.getByRole("checkbox", { name: /Second domain/ });
+    await user.selectOptions(screen.getByLabelText("second stack starts as"), "bare");
     await user.click(box);
     expect(await screen.findByLabelText("Second stack layers")).toBeTruthy();
     // the second stack takes flat layers only: no graded toggle in its table

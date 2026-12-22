@@ -105,6 +105,7 @@ describe("a finished fit is stored and restored", () => {
     render(<Harness />);
     expect(await screen.findByText(/Saved fit #1/)).toBeTruthy();
     expect((await screen.findByTestId("ws-objective")).textContent).toBe("1.25");
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
     expect(screen.getAllByTestId("ws-param-err").some((e) => /0\.8/.test(e.textContent ?? ""))).toBe(true);
     expect(screen.getByText(/at a bound/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Restore setup" })).toBeTruthy();

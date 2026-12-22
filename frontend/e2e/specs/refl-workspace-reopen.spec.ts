@@ -113,7 +113,7 @@ for (const layout of ["windows", "classic"] as const) {
     test("mixture fit: the second stack and its share come back", async ({ page, browser }) => {
       await openWorkspace(page, "xrr-film.refl");
       await page.getByLabel("second stack starts as").selectOption("copy");
-      await page.getByRole("checkbox", { name: /Mixture of two stacks/ }).check();
+      await page.getByRole("checkbox", { name: /Second domain/ }).check();
       const second = page.getByLabel("Second stack layers", { exact: true });
       await expect(second).toBeVisible();
       const film = second.getByRole("textbox", { name: "Nickel thickness", exact: true });
@@ -123,7 +123,7 @@ for (const layout of ["windows", "classic"] as const) {
       await runFit(page);
       const fresh = await reopen(page, browser, layout === "classic");
       await fresh.getByRole("button", { name: "Restore setup" }).click();
-      await expect(fresh.getByRole("checkbox", { name: /Mixture of two stacks/ })).toBeChecked();
+      await expect(fresh.getByRole("checkbox", { name: /Second domain/ })).toBeChecked();
       expect(await value(fresh, "mix.fraction")).toBe("0.35");
       expect(await fresh.getByLabel("Second stack layers", { exact: true }).getByRole("textbox", { name: "Nickel thickness", exact: true }).inputValue()).toBe("80");
       await fresh.context().close();

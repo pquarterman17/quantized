@@ -16,6 +16,12 @@ import { runPaletteCommand } from "../utils/palette";
 
 const TRUTH = { thickness: 260, scale: 0.7, angle2: 60, share: 0.35 };
 
+/** Free a value through its menu: the mark opens it, "Fit" fits it. */
+async function fitValue(page: Page, label: string): Promise<void> {
+  await page.getByRole("button", { name: `${label} fixed` }).first().click();
+  await page.getByRole("group", { name: `How ${label} is fitted` }).getByRole("button", { name: "Fit", exact: true }).click();
+}
+
 async function setNumber(page: Page, label: string, v: string, scope?: ReturnType<Page["getByLabel"]>): Promise<void> {
   const box = (scope ?? page).getByLabel(label, { exact: true }).first();
   await box.fill(v);
@@ -97,7 +103,7 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(how.locator("option")).toHaveText(["bare substrate", "a copy of the first stack", "a magnetic domain"]);
       await how.selectOption("domain");
       await shot("choice");
-      await page.getByRole("checkbox", { name: /Mixture of two stacks/ }).check();
+      await page.getByRole("checkbox", { name: /Second domain/ }).check();
       // The second domain is three numbers, not a table of layers: no row-by-row angles, no layer buttons.
       const domain = page.getByRole("group", { name: "Second domain", exact: true });
       await expect(domain).toBeVisible();
@@ -113,10 +119,10 @@ for (const layout of ["windows", "classic"] as const) {
 
       // Free the first stack's thickness and magnetic SLD and the second domain's angle; its factor and share are free already.
       await setNumber(page, "Nickel thickness", "240");
-      await page.getByRole("button", { name: "Nickel thickness fixed" }).first().click();
-      await page.getByRole("button", { name: "Nickel mSLD fixed" }).first().click();
+      await fitValue(page, "Nickel thickness");
+      await fitValue(page, "Nickel mSLD");
       await setNumber(page, "mix.moment_angle", "40");
-      await page.getByRole("button", { name: "mix.moment_angle fixed" }).click();
+      await fitValue(page, "mix.moment_angle");
       await setNumber(page, "mix.moment_scale", "0.5");
       await setNumber(page, "mix.fraction", "0.25");
       await shot("domain");

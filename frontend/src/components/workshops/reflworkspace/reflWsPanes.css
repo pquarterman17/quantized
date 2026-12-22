@@ -38,3 +38,9 @@
 .qzk-wsp-head-row > .qzk-wsp-head { flex: 0 1 auto; min-width: 0; }
 .qzk-wsp-unit { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font-size: var(--font-size-sm); color: var(--text-dim); }
 .qzk-wsp-marks { letter-spacing: 1px; font-size: var(--font-size-sm); }
+
+/* The last-fit line: the verdict, Details, Send to. */
+.qzk-wsr-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.qzk-wsr-verdict { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.qzk-wsr-verdict[data-state="good"] { color: var(--ok, var(--text)); }
+.qzk-wsr-verdict[data-state="poor"] { color: var(--danger); }

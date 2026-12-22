@@ -45,7 +45,7 @@ export default function MixturePane({
   edit: (fn: (m: WsModel) => WsModel) => void;
   onToggle: (on: boolean, how: MixtureStart) => void;
 }) {
-  const [start, setStart] = useState<MixtureStart>("bare");
+  const [start, setStart] = useState<MixtureStart>("domain");
   const selectedLayerId = useReflWorkspace((s) => s.selectedLayerId);
   const mix = model.mixture;
   const several = model.data.some((d) => d.sample !== "S1");
@@ -70,7 +70,7 @@ export default function MixturePane({
           onChange={(on) => onToggle(on, start)}
           title="The two stacks cover different parts of the beam footprint and do not interfere: their reflectivities add, weighted by the share of the area each covers."
         >
-          Mixture of two stacks (areas that do not interfere)
+          Second domain (a second stack that does not interfere)
         </Checkbox>
         {domain ? <HelpButton topic="Magnetic domains" label="the magnetic domain" /> : <HelpButton topic="refl-mixture" label="the mixture of two stacks" />}
       </div>
