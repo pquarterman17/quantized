@@ -16,7 +16,9 @@ client = TestClient(app)
 LAYERS = [[0.0, 0.0, 0.0, 0.0], [200.0, 4e-6, 0.0, 5.0], [0.0, 2.07e-6, 0.0, 3.0]]
 
 
-def _body(points: int = 100, channels: int = 1, resolution: float = 0.0, **over: Any) -> dict[str, Any]:
+def _body(
+    points: int = 100, channels: int = 1, resolution: float = 0.0, **over: Any
+) -> dict[str, Any]:
     q = np.linspace(0.01, 0.2, points)
     r = parratt_refl(q, LAYERS)
     ch: dict[str, Any] = {"q": q.tolist(), "r": r.tolist(), "dr": (0.02 * r).tolist()}
@@ -58,19 +60,26 @@ def test_more_curves_cost_more_and_a_request_dream_would_refuse_is_refused_the_s
     bad = _body(samples=100, burn=0, pop=20)
     refused = client.post("/api/reflectivity/dream/estimate", json=bad)
     assert refused.status_code == 422
-    assert refused.json()["detail"] == client.post("/api/reflectivity/dream", json=bad).json()["detail"]
+    dream = client.post("/api/reflectivity/dream", json=bad)
+    assert refused.json()["detail"] == dream.json()["detail"]
 
 
 def test_a_huge_run_says_it_would_be_cut_at_the_limit() -> None:
-    big = client.post("/api/reflectivity/dream/estimate", json=_body(points=600, channels=24, resolution=0.02, samples=20_000, burn=200))
+    body = _body(points=600, channels=24, resolution=0.02, samples=20_000, burn=200)
+    big = client.post("/api/reflectivity/dream/estimate", json=body)
     if big.status_code == 422:  # over the evaluation cap: refused outright, with the sentence
         assert "limit" in big.json()["detail"]
         return
     assert big.json()["reaches_deadline"] is True
 
 
-@pytest.mark.parametrize(("points", "channels", "resolution"), [(100, 1, 0.0), (200, 4, 0.02), (400, 8, 0.0), (50, 1, 0.0), (800, 2, 0.02), (300, 12, 0.0)])
-def test_the_estimate_is_the_right_size_against_a_real_run(points: int, channels: int, resolution: float) -> None:
+@pytest.mark.parametrize(
+    ("points", "channels", "resolution"),
+    [(100, 1, 0.0), (200, 4, 0.02), (400, 8, 0.0), (50, 1, 0.0), (800, 2, 0.02), (300, 12, 0.0)],
+)
+def test_the_estimate_is_the_right_size_against_a_real_run(
+    points: int, channels: int, resolution: float
+) -> None:
     body = _body(points=points, channels=channels, resolution=resolution)
     e = client.post("/api/reflectivity/dream/estimate", json=body).json()
     est = e["seconds"]
@@ -79,5 +88,6 @@ def test_the_estimate_is_the_right_size_against_a_real_run(points: int, channels
     while client.get(f"/api/jobs/{job}").json()["status"] not in ("done", "error", "cancelled"):
         time.sleep(0.05)
     real = time.monotonic() - started
-    print(f"points={points} channels={channels} res={resolution}: estimate {est:.1f} s, real {real:.1f} s, units {e['eval_units']}, evaluations {e['n_evaluations']}")
+    print(f"points={points} channels={channels} res={resolution}: estimate {est:.1f} s, "
+          f"real {real:.1f} s, units {e['eval_units']}, evaluations {e['n_evaluations']}")
     assert real / 4.0 <= est <= real * 4.0
