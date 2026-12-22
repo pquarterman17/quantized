@@ -51,6 +51,7 @@
 .qz-input.qzk-ws-name-input:hover, .qz-input.qzk-ws-num:hover:not(:disabled) { border-color: var(--border-strong); }
 .qz-input.qzk-ws-name-input:focus, .qz-input.qzk-ws-num:focus { border-color: var(--accent); background: var(--control-bg); outline: none; }
 .qz-input.qzk-ws-num:placeholder-shown:not(:hover):not(:focus) { border-bottom-color: var(--border); border-radius: 0; }
+.qzk-ws-vmenu .qz-input.qzk-ws-num, .qzk-ws-vmenu .qz-input.qzk-ws-num:placeholder-shown:not(:hover):not(:focus) { border-color: var(--border-strong); border-radius: 4px; background: var(--control-bg); }
 .qz-input.qzk-ws-num:disabled { color: var(--text-faint); }
 .qzk-ws-marks { display: inline-flex; flex: none; gap: 1px; }
 .qzk-ws-cell { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 70px; }

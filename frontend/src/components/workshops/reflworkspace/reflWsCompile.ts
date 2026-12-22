@@ -21,7 +21,7 @@ import { isMixSetWire } from "../../../lib/reflWsMixSets";
 import { DEAD_FIELDS } from "../../../lib/reflWsDead";
 import type { DeadField, LayerField, SampleId, SetField, WsChannelBinding, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
 import { activeModel } from "../../../lib/reflWsActive";
-import { promoteGroupHeirs, rerootOffTies } from "./reflWsOffTies";
+import { holdUnread, promoteGroupHeirs, rerootOffTies } from "./reflWsOffTies";
 import { channelNames, globalSetRows, isSetWire, ownSetRows, usesInstrument } from "./reflWsSetValues";
 import { defaultBounds, knotName, layerFields, paramName, type GlobalField } from "../reflectivity/reflFitModel";
 import { gradedSlices, type GradedFitSpec } from "../reflectivity/reflGraded";
@@ -341,7 +341,7 @@ export function compile(whole: WsModel): Compiled {
     return [g.positions ? { ...spec, positions: g.positions } : spec];
   });
   return {
-    params,
+    params: rerooted ? holdUnread(model, params) : params,
     channels: model.data.map((d): CompiledChannel => {
       const names = channelNames(model, d.sample);
       const divergence = model.samples.find((x) => x.id === d.sample)?.divergence;

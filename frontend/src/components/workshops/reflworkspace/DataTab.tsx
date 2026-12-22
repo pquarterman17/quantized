@@ -3,6 +3,7 @@
 
 import { Select } from "../../primitives";
 import type { Dataset } from "../../../lib/types";
+import { rowsLeftOutSuffix } from "../../../lib/rowsLeftOutLine";
 import { MAX_CHANNELS, type ChannelBinding, type FitDataSettings } from "../reflectivity/reflFitData";
 import RowsLeftOutLines from "../analysisselection/RowsLeftOutLines";
 import { spinFlipCurves } from "../reflectivity/reflSpinGuard";
@@ -71,8 +72,9 @@ export default function DataTab({
           />
         ))
       )}
-      {/* The fit reads each data set's analysis view: excluded and filtered-out rows are left out, then the Q window narrows it. */}
-      <RowsLeftOutLines ids={[...bound]} />
+      {/* The fit reads each data set's analysis view: excluded and filtered-out rows are left out, then the Q window narrows it.
+          A data set that is read whole needs no line. */}
+      <RowsLeftOutLines ids={datasets.filter((d) => bound.has(d.id) && (d.pending || rowsLeftOutSuffix(d))).map((d) => d.id)} />
       {model.data.length > 0 && <AddDataSet groups={libraryGroups(datasets, bound)} full={model.data.length >= MAX_CHANNELS || views.length >= 8} onPick={edits.addGroup} />}
       {flips.length > 0 && (
         <div className="qzk-wsd-note" role="note">

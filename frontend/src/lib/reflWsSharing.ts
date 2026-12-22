@@ -152,8 +152,9 @@ export function undeclareDead(model: WsModel, layerId: string, field: "dead_abov
   const layers = model.layers.map((l) => {
     if (l.id !== layerId) return l;
     const { [field]: _gone, ...rest } = l;
-    const perSample = Object.fromEntries(Object.entries(l.perSample).map(([s, cells]) => [s, Object.fromEntries(Object.entries(cells ?? {}).filter(([k]) => k !== field))]).filter(([, cells]) => Object.keys(cells as object).length > 0));
-    return { ...rest, perSample, kept: undefined } as WsLayer;
+    const without = (cells: WsLayer["perSample"] | undefined): WsLayer["perSample"] =>
+      Object.fromEntries(Object.entries(cells ?? {}).map(([s, own]) => [s, Object.fromEntries(Object.entries(own ?? {}).filter(([k]) => k !== field))]).filter(([, own]) => Object.keys(own as object).length > 0));
+    return { ...rest, perSample: without(l.perSample), ...(l.kept ? { kept: without(l.kept) } : {}) } as WsLayer;
   });
   const constraints = model.constraints.filter((c) => !(isGroupTie(c) && f.sampleOf(model, c.target) !== null));
   return { ...model, layers, constraints };

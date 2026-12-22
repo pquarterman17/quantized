@@ -148,6 +148,9 @@ describe("binding and editing data sets", () => {
     const back = setDifferentFilm(own, "S2", false);
     expect(isDifferentFilm(back, "S2")).toBe(false);
     expect(back.layers[1].perSample.S2?.msld).toBeDefined();
+    // a number typed for it is set aside, not lost: it is there when the film is different again
+    const typed = { ...own, layers: own.layers.map((l, i) => (i === 1 ? { ...l, perSample: { ...l.perSample, S2: { ...l.perSample.S2, thickness: { value: 321, vary: true, min: null, max: null } } } } : l)) };
+    expect(setDifferentFilm(setDifferentFilm(typed, "S2", false), "S2", true).layers[1].perSample.S2?.thickness?.value).toBe(321);
     expect(setDifferentFilm(m, "S1" as SampleId, true)).toBe(m);
   });
 });

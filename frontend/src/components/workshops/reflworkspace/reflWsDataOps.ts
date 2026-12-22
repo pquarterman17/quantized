@@ -181,20 +181,24 @@ export function isDifferentFilm(m: WsModel, id: SampleId): boolean {
   return id !== "S1" && m.layers.some((l) => STRUCTURE.some((f) => l.perSample[id]?.[f] !== undefined));
 }
 
-/** "This is a different film": the data set gets its own structure values, starting from the shared ones; turned off, they go
- *  and it follows the shared structure again. The magnetic SLD and the angle are the data set's own either way. */
+/** "This is a different film": the data set gets its own structure values, starting from the shared ones (or the numbers it had
+ *  before); turned off, they are set aside and it follows the shared structure again. The magnetic SLD and the angle are the data set's own either way. */
 export function setDifferentFilm(m: WsModel, id: SampleId, on: boolean): WsModel {
   if (id === "S1" || on === isDifferentFilm(m, id)) return m;
   const layers = m.layers.map((l): WsLayer => {
     const cells: Partial<Record<LayerField, WsParam>> = { ...l.perSample[id] };
+    const kept: Partial<Record<LayerField, WsParam>> = { ...l.kept?.[id] };
     for (const f of STRUCTURE) {
-      if (on) cells[f] = cells[f] ?? { ...l[f] };
-      else delete cells[f];
+      if (on) cells[f] = cells[f] ?? kept[f] ?? { ...l[f] };
+      else {
+        if (cells[f]) kept[f] = cells[f];
+        delete cells[f];
+      }
     }
     const perSample = { ...l.perSample };
     if (Object.keys(cells).length) perSample[id] = cells;
     else delete perSample[id];
-    return { ...l, perSample };
+    return { ...l, perSample, ...(Object.keys(kept).length ? { kept: { ...l.kept, [id]: kept } } : {}) };
   });
   return { ...m, layers };
 }

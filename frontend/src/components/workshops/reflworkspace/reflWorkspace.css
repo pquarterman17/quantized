@@ -1,12 +1,13 @@
 /* Reflectometry workspace shell: fixed panes in a grid, nothing over a plot. Tokens only. */
 /* In a window (docked, floating or classic frame) the workspace fills it: the window's body neither pads nor scrolls, so the
-   panes inside are the only things that scroll and the plots keep a height from their pane. */
-.qzk-win-body:has(.qzk-wsw), .qzk-wl-tool-body:has(.qzk-wsw) { overflow: hidden; padding: 0; display: flex; flex-direction: column; }
+   panes inside are the only things that scroll and the plots keep a height from their pane. `clip`, not `hidden`: a hidden box can
+   still be scrolled by a focus or scrollIntoView inside it, which slid the header under the title bar. */
+.qzk-win-body:has(.qzk-wsw), .qzk-wl-tool-body:has(.qzk-wsw) { overflow: clip; padding: 0; display: flex; flex-direction: column; }
 /* A floating window has no height of its own to fill, so the workspace is given one that fits the screen. */
 .qzk-wl-tool-float:has(.qzk-wsw) { flex: none; height: min(1300px, calc(100vh - 190px)); display: flex; flex-direction: column; }
 .qzk-wl-tool-node:has(> .qzk-wsw) { flex: 1 1 0; min-height: 0; }
 .qzk-wl-tool-node > .qzk-wsw { flex: 1 1 0; min-height: 0; }
-.qzk-wsw { container-type: inline-size; container-name: wsw; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; }
+.qzk-wsw { container-type: inline-size; container-name: wsw; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); overflow: clip; }
 /* The main area is the one thing that scrolls when the host is too narrow for panes side by side (one column); the header stays. */
 .qzk-wsw-main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .qzk-wsw-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 6px 12px; border-bottom: 1px solid var(--border); flex: none; }
@@ -72,7 +73,7 @@
 .qzk-wsd-mark { flex: none; width: 12px; text-align: center; }
 .qzk-wsd-spinpick { width: 74px; flex: none; }
 .qzk-wsd-q { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
-.qzk-wsd-more { align-self: flex-start; border: 0; background: none; padding: 2px 0; color: var(--text-dim); font: inherit; }
+.qzk-wsd-more { align-self: center; border: 0; background: none; padding: 2px 0; color: var(--text-dim); font: inherit; }
 .qzk-wsd-more:hover { color: var(--text); }
 .qzk-wsd-morebody { display: flex; flex-direction: column; gap: 6px; padding-top: 2px; }
 .qzk-wsd-cslist { display: flex; flex-direction: column; gap: 8px; }

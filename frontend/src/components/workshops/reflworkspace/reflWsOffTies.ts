@@ -7,8 +7,16 @@
 //   - a plain tie to a value of the off data set hands the lead to the first value tied to it (it becomes a free value of its
 //     own, with the number it has) and the others follow that one;
 //   - a formula that reads the off data set's value cannot be evaluated: a plain sentence says so.
+//
+// The FIRST data set's values are the model's own rows (`L1.msld`, `scale`), which the others follow, so they stay when it is
+// off. Two of them must not: a scale (background, angle offset, broadening) no curve uses is refused by the server, so it is
+// treated as an off value (`primaryGone`); a layer value every other data set has its own of would be fitted with nothing to
+// determine it, so `holdUnread` fixes it.
 
-import type { SampleId, WsConstraint, WsModel } from "../../../lib/reflWsModel";
+import type { SampleId, SetField, WsConstraint, WsModel } from "../../../lib/reflWsModel";
+import type { WireParam } from "./reflWsCompile";
+import { exprNames } from "./reflWsConstraints";
+import { hasOwn } from "./reflWsSetValues";
 
 const BARE = /^[A-Za-z_][A-Za-z0-9_.]*(?:\[@S[1-8]\])?$/;
 const SAMPLE = /^(S[2-8])\./;
@@ -16,13 +24,44 @@ const SAMPLE = /^(S[2-8])\./;
 /** The data set a wire name belongs to, null for the primary or a shared value. */
 const sampleOf = (wire: string): SampleId | null => (SAMPLE.exec(wire)?.[1] as SampleId | undefined) ?? null;
 
+const SET_VALUE = /^(?:scale|background|theta_offset|sample_broadening)$/;
+
+/** Is `wire` a scale, background, angle offset or broadening of the first data set that no curve in use reads? */
+function primaryGone(active: WsModel, wire: string): boolean {
+  if (!SET_VALUE.test(wire) || active.data.length === 0) return false;
+  return active.data.every((d) => d.sample !== "S1" && hasOwn(active, d.sample, wire as SetField));
+}
+
+/** The request's rows when the first data set is off: its instrument values nobody uses are left out, and any value no curve in
+ *  use reads (directly, or through a tie or a formula) is not fitted. The same rows when the first data set is on. */
+export function holdUnread(active: WsModel, rows: WireParam[]): WireParam[] {
+  const sets = [...new Set(active.data.map((d) => d.sample))];
+  if (sets.length === 0 || sets.includes("S1")) return rows;
+  const kept = rows.filter((r) => !primaryGone(active, r.name));
+  const byName = new Map(kept.map((r) => [r.name, r]));
+  const read = new Set<string>();
+  const visit = (name: string): void => {
+    const r = byName.get(name);
+    if (!r || read.has(name)) return;
+    read.add(name);
+    if (r.tie) visit(r.tie);
+    const names = r.expr ? exprNames(r.expr) : [];
+    if (Array.isArray(names)) for (const n of names) visit(n.name);
+  };
+  for (const r of kept) {
+    if (SAMPLE.test(r.name)) visit(r.name);
+    else if (sets.some((s) => !byName.has(`${s}.${r.name}`))) visit(r.name);
+  }
+  return kept.map((r) => (r.vary && !read.has(r.name) ? { ...r, vary: false } : r));
+}
+
 type Resolve = (model: WsModel, text: string) => { wire: string } | { error: string };
 
 export function rerootOffTies(whole: WsModel, active: WsModel, resolveWireName: Resolve): { constraints: WsConstraint[]; problems: string[] } {
   const alive = new Set(active.data.map((d) => d.sample));
   const dead = (wire: string): boolean => {
     const s = sampleOf(wire);
-    return s !== null && !alive.has(s) && whole.samples.some((x) => x.id === s);
+    return s === null ? primaryGone(active, wire) : !alive.has(s) && whole.samples.some((x) => x.id === s);
   };
   const problems: string[] = [];
   const out: WsConstraint[] = [];
@@ -43,7 +82,7 @@ export function rerootOffTies(whole: WsModel, active: WsModel, resolveWireName: 
         continue;
       }
     } else {
-      const names = text.match(/S[2-8]\.[A-Za-z_0-9.]+|[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_0-9.]+\[@S[2-8]\]/g) ?? [];
+      const names = text.match(/S[2-8]\.[A-Za-z_0-9.]+|[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_0-9.]+\[@S[2-8]\]|(?<![.\w])(?:scale|background|theta_offset|sample_broadening)(?![.\w])/g) ?? [];
       const hit = names.map((n) => resolveWireName(whole, n)).find((r) => !("error" in r) && dead(r.wire));
       if (hit && "wire" in hit) {
         problems.push(`${c.target} is worked out from ${hit.wire}, which belongs to a data set that is switched off. Switch it on or change the constraint.`);
@@ -110,7 +149,7 @@ export function promoteGroupHeirs(whole: WsModel, active: WsModel): WsModel {
   const sampleOf = (wire: string): SampleId => (SAMPLE.exec(wire)?.[1] as SampleId | undefined) ?? "S1";
   const dead = (wire: string): boolean => {
     const s = sampleOf(wire);
-    return s !== "S1" && known.has(s) && !alive.has(s);
+    return s === "S1" ? primaryGone(active, wire) : known.has(s) && !alive.has(s);
   };
   const first = new Map<string, string>(); // dead leader's wire -> the first member (wire) that follows it
   for (const c of whole.constraints) {

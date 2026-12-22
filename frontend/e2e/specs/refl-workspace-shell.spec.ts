@@ -195,4 +195,33 @@ test.describe("the joined workspace: one film at four fields", () => {
     await expect(fresh.getByLabel("Group of R4")).toHaveValue("B");
     await fresh.context().close();
   });
+
+  test("the first field switched off: the others are fitted, every fitted value has an error, and it comes back whole", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoApp(page);
+    await openWorkspace(page);
+    await expect(page.getByRole("radio", { name: "Neutron", exact: true }), "polarised data opens as neutron data").toHaveAttribute("aria-checked", "true");
+    await selectTab(page, "Sample");
+    await choose(page, "Nickel thickness", "Fit, one value for all data");
+    await choose(page, "Nickel mSLD", "Fit, separate for each data set");
+    await page.getByLabel("Nickel mSLD maximum").fill("3");
+    await page.getByLabel("Nickel mSLD maximum").press("Enter");
+    await selectTab(page, "Data");
+    await choose(page, "R1 scale", "Fit, separate for each data set");
+    await page.getByRole("switch", { name: "R1 on" }).click();
+    const sent = await runFit(page);
+    expect(sent.channels.map((c) => c.stack)).toEqual(["S2", "S2", "S3", "S3", "S4", "S4"]);
+    expect(free(sent, /msld$/)).toEqual(["S2.L1.msld", "S3.L1.msld", "S4.L1.msld"]);
+    expect(free(sent, /scale$/)).toEqual(["S2.scale", "S3.scale", "S4.scale"]);
+    const res = await page.evaluate(() => document.querySelector('[data-testid="ws-status-chip"]')?.getAttribute("data-state"));
+    expect(res).not.toBe("not-converged");
+    // truth in the fixture: 1.1, 0.6 and 0.2 for the fields that are on
+    const got = await shownAll(page, "Nickel mSLD", ["R2", "R3", "R4"]);
+    for (const [k, want] of [1.1, 0.6, 0.2].entries()) expect(Math.abs(got[k] - want), `R${k + 2} magnetic SLD ${got[k]}`).toBeLessThan(0.15);
+    await selectTab(page, "Data");
+    await page.getByRole("switch", { name: "R1 on" }).click();
+    const all = await runFit(page);
+    expect(free(all, /msld$/)).toEqual(["L1.msld", "S2.L1.msld", "S3.L1.msld", "S4.L1.msld"]);
+    expect(free(all, /scale$/)).toEqual(["S2.scale", "S3.scale", "S4.scale", "scale"]);
+  });
 });

@@ -106,7 +106,8 @@ export function useReflWsSession() {
           if (bound.skipped) setStatus(`${bound.skipped} data sets or cross sections do not fit: the fit takes at most 8 data sets and 32 cross sections`, "warn");
         }
         useReflWsSettings.getState().reset({ ...DEFAULT_SETTINGS, xKind: defaultXKind(ds.data) });
-        const probe = probeRadiation(ds.data.metadata);
+        // Cross sections with a spin come from polarised neutrons, whatever else the file leaves unsaid.
+        const probe = probeRadiation(ds.data.metadata) ?? (specs.some((sp) => sp.channels.some((c) => c.spin !== "none")) ? "neutron" : null);
         const cur = useReflWorkspace.getState().model;
         if (probe && cur && presets) useReflWorkspace.getState().setModel(withRadiation(cur, probe, presets));
       });

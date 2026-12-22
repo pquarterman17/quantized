@@ -63,6 +63,13 @@ describe("binding data", () => {
     expect(model().radiation).toBe("neutron");
   });
 
+  it("opens polarised cross sections as neutron data when the file names no probe", async () => {
+    useApp.setState({ datasets: [PNR], activeId: PNR.id });
+    await mountHook();
+    expect(channels().some((c) => c.spin !== "none")).toBe(true);
+    expect(model().radiation).toBe("neutron");
+  });
+
   it("prefills the data set from the active data's error roles and offers dR weighting", async () => {
     const { result } = await mountHook();
     expect(channels()).toEqual([{ datasetId: "xrr", rCol: 0, drCol: 1, dqCol: 2, dqIsFwhm: false, spin: "none" }]);

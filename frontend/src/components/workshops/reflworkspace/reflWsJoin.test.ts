@@ -103,7 +103,7 @@ describe("taking a data set away", () => {
 
 describe("switching a data set off and on", () => {
   for (const [name, choice] of CHOICES) {
-    for (const off of ["S2", "S3", "S4"] as const) {
+    for (const off of ["S1", "S2", "S3", "S4"] as const) {
       it(`magnetic SLD ${name}, ${off} off: it is not in the request, the group carries on, and on again is the identical request`, () => {
         let m = choose(film(), choice);
         m = applySetSharing(m, "scale", { state: "groups", letters: { S1: "A", S2: "A", S3: "B", S4: "B" } }) as WsModel;
@@ -127,4 +127,21 @@ describe("switching a data set off and on", () => {
       });
     }
   }
+
+  it("the first one off, everything separate: only values a curve reads are fitted, and no unused scale is sent (the server refuses one)", () => {
+    let m = choose(film(), { state: "separate" });
+    m = applySetSharing(m, "scale", { state: "separate" }) as WsModel;
+    const c = compile(setOff(m, "S1", true));
+    expect(c.problems).toEqual([]);
+    expect(c.params.some((p) => p.name === "scale")).toBe(false);
+    expect(c.params.find((p) => p.name === "L1.msld")?.vary).toBe(false);
+    expect(c.params.filter((p) => p.vary && /scale|msld/.test(p.name)).map((p) => p.name).sort()).toEqual(["S2.L1.msld", "S2.scale", "S3.L1.msld", "S3.scale", "S4.L1.msld", "S4.scale"]);
+  });
+
+  it("the first one off while a formula reads its own scale: a sentence, not a refused request", () => {
+    let m = applySetSharing(film(), "scale", { state: "separate" }) as WsModel;
+    m = { ...m, constraints: [{ id: "c1", target: "S2.scale", expr: "scale * 0.9" }] };
+    expect(compile(m).problems).toEqual([]);
+    expect(compile(setOff(m, "S1", true)).problems.join()).toContain("switched off");
+  });
 });
