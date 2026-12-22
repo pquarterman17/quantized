@@ -37,7 +37,7 @@ tabs" plan. Superseded decisions are listed below so nobody rebuilds them.
 | D8 | Tool input | Tool windows **follow the focused plot, with a pin**, the same as Data |
 | D9 | Library | Stays a **fixed, collapsible left column**, not a window |
 | D10 | Older releases | Opted-in projects save as **v8 and older releases refuse them**; acceptable during opt-in, no "save for older versions" option |
-| D11 | OS pop-out | Wanted, as a **late phase** after the in-app windows work |
+| D11 | OS pop-out | Wanted, as a **late phase** after the in-app windows work. Designed in [MULTI_WINDOW_PLAN.md](MULTI_WINDOW_PLAN.md) (2026-12-22): a third place for every window kind, one app and one store, shell and helper groundwork done |
 | D12 | Named layouts | Wanted, as a **later phase**; remember-last-layout and Reset layout come first |
 | D13 | Shortcuts | The plan's scheme: **F6** cycles windows, **Alt+Shift+M** move/dock mode, **Ctrl+B** Library collapse, **Ctrl+Alt+D** (Cmd+Option+D on macOS) Plot \| Data. Verify each is free in the existing shortcut map first; a clash goes back to the owner. *Owner decision 2026-11-24:* Ctrl+Shift+D clashes with Duplicate Window, so Plot \| Data takes Ctrl+Alt+D (matched on the physical D key; inert in text fields and with no focused plot). Implemented in `useLayoutKeyboard` |
 | D14 | Multi-dataset analyses | Data shows the **focused input with a switcher** between the analysis's inputs |

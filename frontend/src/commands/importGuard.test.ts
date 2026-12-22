@@ -9,7 +9,7 @@
 //   (which lives in useApp.ts, off-limits to this slice, so its guard
 //   participation has to be wired here instead)
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildFileCommands } from "./fileCommands";
 import { uploadFile } from "../lib/api";
@@ -38,6 +38,9 @@ function findCmd(id: string) {
 function lastToast(): string | undefined {
   return useToasts.getState().toasts.at(-1)?.msg;
 }
+
+// The first append loads this chunk; on a busy machine that alone took longer than waitFor's second.
+beforeAll(async () => { await import("./fileCommandsLazy"); }, 120_000);
 
 beforeEach(() => {
   vi.mocked(openFilePicker).mockClear();

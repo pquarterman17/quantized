@@ -1,0 +1,285 @@
+# Multi-window plan: a window of the app in a desktop window of its own
+
+Status: **direction signed off 2026-12-22**. Steps 0 and 1 are built (see
+"Done"); steps 2 to 9 are not started. This is the plan behind decision **D11**
+of [WORKSPACE_LAYOUT_PLAN.md](WORKSPACE_LAYOUT_PLAN.md) ("OS pop-out"), which
+had no design. It supersedes the sketch of one "second webview" there.
+
+## Why, and what the owner asked for
+
+Owner, 2026-12-22: "We shouldn't think of this as a one off for multi monitor
+support and be thoughtful in ways that scale to the rest of the app." The
+owner works mostly in the installed Windows app (Tauri) and wants, on a second
+monitor, all of:
+
+1. a worksheet beside its plot, with linked points and rows;
+2. several plots at once;
+3. fitting tools: the plot on one screen, the controls and results on the other;
+4. the Library and Style panels.
+
+So the third place (a desktop window) belongs to **every window kind from the
+start**, not tool by tool, and "several windows inside one desktop window" is
+needed early (1 and 2 both rely on it).
+
+## Idea
+
+Today a window (a plot, Data, Analysis, Style, any tool) is in one of two
+places: floating or docked inside the main window. Add a **third place: a
+desktop window of its own**. It is a property of the window system, not of one
+tool.
+
+## Principles (as corrected by the spike)
+
+1. **One app, one state, one JavaScript realm, many documents.** A desktop
+   window shows part of the same running app. Undo, selection, linked rows,
+   busy jobs and saving stay single, with nothing to synchronise. What is NOT
+   shared is the DOM: every listener, observer, overlay, measurement and canvas
+   scale must be bound to the document that shows the element.
+2. **Built in the shared frame.** Every window uses the common frames
+   (`ToolWindowFrame`, the window-layout frame, `PlotWindowFrame`), so each
+   gets "Move to its own window" and "Bring back" from one place: title-bar
+   button, Window menu, keyboard. The frame gives the window; the content must
+   be safe in a second document first. Do not add the button to a frame whose
+   content still has an unfixed trap (a uPlot plot crashes, see traps).
+3. **A desktop window holds one or more app windows**, with the same docking
+   rules inside (dock, stack, tile).
+4. **Parts.** A tool made of a control side and a plot side can offer the plot
+   side as a window of its own (Reflectometry first; Curve fit, Peaks, map cuts
+   later). A part is an ordinary window with its own identity, so it docks,
+   floats and moves out like any other.
+5. **Nothing gets lost.** Closing a desktop window brings its contents back to
+   where they were. Unplugging a monitor, or opening a project on another
+   computer, puts everything inside the main window. Closing the main window
+   closes all.
+6. **Remembered.** Which windows were out, on which monitor and how large,
+   comes back with the layout; named layouts (D12) include it.
+7. **Same everywhere.** Menus, tooltips, shortcuts, theme, zoom, drag and drop,
+   screen readers and different display scaling work in every desktop window.
+   Where a platform cannot open one, the command is absent, not broken.
+
+## How it works (proven on Windows, Tauri 2.13, WebView2)
+
+The main page calls `window.open("")`. The shell answers with an `about:blank`
+window that has the opener's **environment** (WebView2) or configuration
+(WebKit), so `win.opener === window`, objects made in the main page are `===`
+in the pop-out and the same Zustand store is read from both. The host renders
+the window's content into that document with `createPortal`. React 19 attaches
+its events to the portal container, so click, double-click, typing and drop
+work with no extra code. Stylesheets are cloned by absolute `href` (the server's
+CSP `style-src 'self'` allows it) and `<html>` attributes (theme) are mirrored.
+
+Rejected: a second webview with its own React root and a channel. It needs a
+patch protocol for every store slice (undo history, jobs, selection, pending
+edits), doubles every store test, and is rewrite-sized. The evidence says it is
+unnecessary on Windows; decide again only on evidence from another platform.
+
+## Owner decisions
+
+| Date | Decision |
+|---|---|
+| 2026-11-23 | **D11** (WORKSPACE_LAYOUT_PLAN): an OS pop-out is wanted, as a late phase after the in-app windows work |
+| 2026-12-22 | It is an app-wide property of the window system, not a one-off for one tool |
+| 2026-12-22 | Wanted on a second monitor: worksheet beside its plot (linked), several plots, fitting tools (plot on one screen, controls and results on the other), Library and Style panels |
+| 2026-12-22 | Order after the groundwork: tool windows and Style (shared frame), then worksheet and plots with linked selection, then several windows per desktop window, then parts (Reflectometry, Curve fit, Peaks), then Library |
+| 2026-12-22 | **Open:** D9 keeps the Library a fixed left column, not a window. Moving it out changes D9. Treat the Library as movable to a desktop window while its fixed column stays the default; confirm with the owner before step 9 |
+
+Technical decisions taken in this plan (owner may overrule):
+
+- Keyboard: the shortcut registry registers on each document; nothing is
+  forwarded between windows. A key pressed in a pop-out keeps its real target,
+  so the editable-target guard still works (a forwarded Delete with the main
+  document as target would delete the active dataset while the user types in a
+  pop-out field).
+- Modal dialogs and the command palette appear in the window that was focused
+  when they opened; every other document is inert while one is open.
+- Escape order: one stack per document; across documents, the window focused last.
+- A pop-out cannot open pop-outs. Only the main window may.
+
+## Steps
+
+Each ships by itself. Sizes: S under a day, M a few days, L about a week or more.
+
+| # | Piece | Needs | Size / risk |
+|---|---|---|---|
+| 0 | **Shell** (done): main window built in code with a new-window handler; pop-out close semantics | a new installer, so it rides a release; invisible to users | S-M / medium |
+| 1 | **Helper and ratchet** (done): `lib/ownDocument.ts`, `src/ownDocument.ratchet.test.ts`; two Library hooks as a proof | nothing | S / low |
+| 2 | **Migrate the crash class**: a `mountUPlot` helper for the 10 `new uPlot` sites, `observeResize` for the ResizeObserver sites, `isElement` for the `instanceof` sites, `pxRatioOf` for devicePixelRatio. Also a jsdom test per migrated area that renders into a second document | step 1; start after the lanes that touch the same files have merged | M / low-medium (mechanical, the existing tests cover most) |
+| 3 | **Migrate gestures and overlays**: the uPlot tool modules, legend/panel/inset drags, `ContextMenu*`, `TooltipLayer`, `SymbolPalette`, `IconSelect`, `SizeCombo`, `useDialogFocus`, `modalInert`, `escapeStack`, shortcuts per document. Pins drop each time | step 2; 4 or 5 PRs | L / medium: dialog focus and Escape order are the delicate part (intent, exact provenance, side effects of unmount) |
+| 4 | **Pop-out host and tool windows**: a lazy chunk with window open, style and theme mirror, lifecycle contract, per-document tooltip, menu and shortcut roots, inert-while-modal; an eager store and button; the Window menu entry; Style | steps 2 and 3 for the content it moves; the 5 kB of eager headroom (host lazy; eager part under about 1 kB) | M / medium. First visible step |
+| 5 | **Worksheet and plot windows** (Data, Analysis, plots), linked selection across windows; DPR re-render when a window moves to another monitor | step 4 | M / medium |
+| 6 | **Several windows in one desktop window**, with docking inside it | step 5 in use; the layout engine takes a second root | L / high |
+| 7 | **Remember**: geometry and monitor in the layout, monitor-loss clamp, named layouts (D12) | step 5 | M / low |
+| 8 | **Parts**: Reflectometry plot side first, then Curve fit, Peaks, map cuts | step 6; Reflectometry's plot side is built as a self-contained part meanwhile | M each |
+| 9 | **Library** as a movable window; fixed column stays the default | owner confirms the D9 change | M / low |
+
+Steps 2 and 3 are the price of admission and make the app correct under a second
+document even without the feature (for example the Origin Student export preview
+and `OriginRecoveryWindow` portals already assume one document).
+
+### Done
+
+**Step 0, shell (`src-tauri`).**
+
+- The main window is built in `setup` from its `tauri.conf.json` entry
+  (`"create": false`), because only a window made in code can carry the
+  new-window handler. Loading page, size, colour, icon, tray, `--calc`
+  (retitle and resize), updater and restart are unchanged.
+- The handler (`src-tauri/src/popout.rs`) accepts a request only when it comes
+  from the main window, asks for exactly `about:blank`, and fewer than 16
+  pop-outs exist. Everything else (`https://...`, a same-origin URL, `file:`,
+  `javascript:`, `target=_blank`) stays refused, as before. Unit tests pin the
+  filter.
+- A pop-out is built with `disable_drag_drop_handler()`: a window made from
+  config keeps Tauri's native drag-drop handler, which on Windows replaces the
+  HTML5 drop target, so a grip or file dragged onto it never arrives. Title
+  follows `document.title`; default size 960x680, minimum 360x240; the same
+  background colour as main; the app icon; label `popout-N`.
+- The server stops only when the MAIN window closes. Closing a pop-out leaves
+  everything running. Closing main, or main starting any page load (reload,
+  restore, "Retry workspace view"), destroys every pop-out, so none is left
+  blank with a dead opener.
+- Nothing in the frontend calls `window.open` for a pop-out yet.
+
+**Step 1, helper (`frontend/src/lib/ownDocument.ts`).** `ownerDoc`, `ownerWin`,
+`isElement`, `pxRatioOf`, `listen` (returns the disposer), `observeResize`
+(creates the observer in the owner's realm; one observer for a list of
+elements; no-op disposer where there is no `ResizeObserver`). In one window each
+returns exactly what the direct call did (the main document maps to the global
+`window`). Tests render against a real second window (a separate jsdom window
+with its own classes). `useListVirtualization` and `useTileVirtualization` use
+it; eager chunk 809,874 to 809,873 B (no change), eager total 791.5 kB.
+
+**The ratchet** (`src/ownDocument.ratchet.test.ts`) counts, per file, direct
+`document`/`window` listeners and lookups, `window.innerWidth/innerHeight`,
+`devicePixelRatio`, `new ResizeObserver`, `instanceof <DOM class>` and
+`new uPlot(`. Today: 752 uses in 249 files, pinned. A file may not exceed its
+pin; a lower count fails until the pin is lowered; a file at zero leaves the
+map; a new file starts at zero; the message names the helper. A use that is
+main-window-only on purpose carries `// own-document: main-only (reason)` on
+its line. Regenerate with `QZ_PRINT_OWN_DOC_PINS=<file>`, lower pins only.
+
+## Trap list (each reproduced in the spike; each has a fix)
+
+In order of damage:
+
+| Trap | What happens | Fix |
+|---|---|---|
+| uPlot constructor | `new uPlot(opts, data, hostInPopout)` throws (`then is not a function`): it tests the host with `instanceof HTMLElement` of the main realm. The error boundary blanks the workspace. 10 sites | the callback form `new uPlot(opts, data, (u, init) => { host.appendChild(u.root); init(); })`, wrapped in `mountUPlot` (step 2) |
+| ResizeObserver | one made by the main page NEVER fires for an element of the pop-out, not even once: no resize, wrong canvas size. About 40 sites | `observeResize` |
+| Drag end | uPlot and many drags listen for `mouseup` on the MAIN `document`: a zoom box in a pop-out never ends. Listeners on `document`/`window` for pointer moves and ups | `listen(ownerDoc(el), ...)` |
+| Overlays | a context menu right-clicked in a pop-out opens in the main window, placed with pop-out coordinates; Escape in the pop-out does not close it | portal target `ownerDoc(anchor).body` |
+| Tooltips | `TooltipLayer` delegates `mouseover` from the main document: no tips in a pop-out | one delegate per document, mounted by the host |
+| Escape, shortcuts | `escapeStack` and the global shortcuts are main-`window` keydown listeners: Escape, Ctrl+K and Ctrl+Z do nothing in a pop-out | register per document (decision above) |
+| Modal dialogs | `modalInert` marks only the main document inert, so a click in a pop-out is accepted while a modal is open | the host marks pop-outs inert too |
+| Device pixel ratio | canvases stay 1:1 on a 2x monitor: blurry; uPlot reads the ratio once, on the main window. 41 reads | uPlot's per-instance `pxRatio` option from `pxRatioOf(host)`; re-create on a `matchMedia` change of that window |
+| `instanceof` | `popEl instanceof HTMLElement` is false; events from the pop-out are not `MouseEvent` of the main realm. 38 sites | `isElement`, or `ownerWin(el).HTMLElement` |
+| Orphans | after a main reload, or when the content's frame unmounts, a pop-out stays open and blank | shell destroys on page load (step 0, done); the host closes on `pagehide` and on slot unmount |
+| Drag and drop | a window made from config swallows HTML5 drops on Windows | built in code without the drag-drop handler (step 0, done) |
+| External windows | an allow-all handler would open arbitrary sites as in-app windows | `about:blank` from main only (step 0, done) |
+| Server lifetime | the old handler stopped the server on ANY window's close request | main only (step 0, done) |
+| Native controls | `<select>` and `<input type=color>` anchor correctly in a pop-out | none |
+| Debug port | a remote-debugging port is for local testing only and must never be in a release build | env var on a debug run only |
+
+## Eager bundle
+
+The eager budget is 796.9 kB; main stands at 791.5 kB, 5.4 kB of headroom. The
+host module is about 2.7 kB minified, so: **eager** = a small store (a set of
+window ids, `usePopped(id)`, a `canPopOut()` feature check) and the title-bar
+button (about 0.6 to 1 kB together); **lazy** = window creation, style and theme
+mirroring, lifecycle, the portal slot, per-document tooltip/menu/shortcut roots,
+inert handling, loaded on the first click. The frames must not import the lazy
+module statically (`lazyImportGuard.test.ts`). `listen` replaces add/remove
+pairs and should be byte-neutral or smaller (measured on two callers: -1 B). If
+a migration PR ends over the pin, move logic out of the eager chunk first.
+
+## Testing with two windows
+
+**In Playwright (Chromium, no shell needed).** Same app code; a pop-out is an
+ordinary `Page`:
+
+```ts
+const [popup] = await Promise.all([
+  ctx.waitForEvent("page"),
+  page.locator('[data-popout-button="plot:<id>"]').click(),   // a user gesture
+]);
+await popup.waitForSelector(".qz-popped-root");
+await popup.setViewportSize({ width: 900, height: 640 });      // a popup opens with a default viewport
+expect(await popup.opener()).toBe(page);
+```
+
+- Assert state through the main page: `page.evaluate(() => window.__qz.useApp.getState()...)`.
+  The pop-out has no scripts of its own; inside `popup.evaluate`, `window.opener`
+  is the main window.
+- A pop-out is `about:blank`: find it by a `data-popout-*` hook, not by title.
+- `popup.close()` must return the content to the main window; check it.
+- Open a pop-out only from a click or key (the popup blocker applies otherwise).
+  Do not use `noopener`.
+- Seen once: `dblclick()` on a grid cell in the pop-out failed the actionability
+  check ("another cell intercepts pointer events") until `{ force: true }`;
+  find out why before relying on it.
+- Fail the spec on any console error in either page.
+- For each migrated helper add a jsdom test that renders into a second document
+  (see `ownDocument.test.ts`, which builds a second window).
+
+**Against the real shell (not for CI).** Debug build with its own identifier (own
+WebView2 profile), `QZ_CONFIG_DIR`, `QZ_TRANSFER_DIR` and `QZ_UPLOAD_CACHE_DIR` on a
+scratch folder, and `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=N`,
+then `chromium.connectOverCDP`. Pitfalls found: select the main page by URL, never
+`pages()[0]` (a pop-out is listed too, and a `window.open` run from a pop-out is
+refused, which looks like a bug); a pop-out opened AFTER connecting is not listed
+until you reconnect; real OS drags and window closes need `SendInput` and
+`WM_CLOSE` (the Playwright close of a page is not the title-bar X). Kill only the
+processes you started, by exact PID, never the installed app.
+
+Step 0 was exercised this way: normal start, loading page, `window.open` from the
+console (default size, requested size, title following, minimum size by a real
+corner drag), closing a pop-out (server answers), closing main (all pop-outs, the
+shell and the server gone, port free), reload (pop-outs gone), `pushState`
+(pop-outs stay), `--calc` (title and 600x860), refusal of an external URL, a
+same-origin URL and a request from a pop-out, and a real mouse HTML5 drag inside
+main (dragstart to drop) as before.
+
+## Other platforms (from sources and docs; not run)
+
+- **macOS (WKWebView):** the new-window delegate passes the opener's
+  configuration, which keeps `window.opener`; expect the same shared realm and a
+  different pixel ratio per monitor.
+- **Linux (WebKitGTK):** the new webview must be related to the opener's, which
+  `window_features` does. Wayland cannot place windows from the app, so
+  remembered geometry is best-effort there.
+- **`qz --desktop` (pywebview):** believed to send new windows to the system
+  browser, so no opener-linked window. Feature-detect (`window.open` returns
+  `null` or a window that is not `about:blank`), close it at once, and hide the
+  command.
+- **Plain browsers:** `window.open("", name, "popup=yes,...")` from a user
+  gesture works in Chromium; Firefox and Safari open a window or tab and keep
+  `opener`.
+- **Old shell, new frontend:** they ship in one installer, but still
+  feature-detect and say "This version cannot open a separate window".
+
+## Security
+
+- The pop-out is the same origin and realm as main and can reach exactly what
+  the main page can; it has no address bar and runs only the app's scripts.
+- CSP comes from the server header; an `about:blank` pop-out inherits its
+  opener's. Cloning `<link href>` is allowed; cloning inline `<style>` would be
+  blocked in both documents alike.
+- The token cookie is `HttpOnly` and shared by origin; all `fetch` calls run in
+  the main realm anyway. A launch URL with `?token=` is never used for a pop-out.
+- No Tauri capability file exists, so no Tauri command is exposed to either
+  window.
+
+## What is untested
+
+- macOS, Linux, `qz --desktop`, Firefox and Safari.
+- A real file dragged from Explorer onto the main window or a pop-out (only the
+  HTML5 drag inside main was driven by the real mouse; the drop target of a
+  pop-out was proven in the spike for a drag from main).
+- A release (installer) build of the shell: only a debug build was run. The
+  updater and its restart, the tray and a minimised main window were not
+  exercised (their code is unchanged).
+- Real focus and Escape order across windows; printing from a pop-out; whether a
+  minimised main window pauses main-realm `requestAnimationFrame` for a pop-out.
+- Monitor unplug and per-monitor pixel ratio on real hardware (emulated per
+  window only).
+- Remembered geometry, and every step from 2 on.
