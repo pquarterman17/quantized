@@ -142,7 +142,7 @@ def test_evaluate_and_dream_read_each_curves_own_names() -> None:
 
 
 def test_a_data_sets_own_values_may_be_written_with_its_sample_prefix() -> None:
-    """The workspace names a data set's own scale ``S2.scale``: an ordinary parameter, not a layer cell."""
+    """The workspace names a data set's own scale ``S2.scale``: a plain parameter."""
     q = _q(2.6, 110).tolist()
     truth = [
         *_film(300.0, ("t",)),
@@ -158,8 +158,8 @@ def test_a_data_sets_own_values_may_be_written_with_its_sample_prefix() -> None:
 
 
 def test_angle_offset_and_broadening_per_data_set_in_a_real_fit() -> None:
-    """Two data sets of one film, each its own angle offset (0.03 and -0.02 degrees) and the second a
-    sample broadening of 0.05 degrees; wavelength and beam divergence given per curve."""
+    """Two data sets of one film, each its own angle offset (0.03 and -0.02 degrees), the second has a
+    a sample broadening of 0.05 degrees; wavelength and beam divergence given per curve."""
     q = _q(3.0, 120)
     base = {
         "q": q.tolist(),
