@@ -151,6 +151,15 @@ for (const layout of ["classic", "windows"] as const) {
       const film = page.getByLabel(/^Name of /).nth(1);
       await film.click();
       await expect(page.locator('svg.qzk-ws-stack .qzk-ws-sel')).toHaveCount(1);
+      // The key draws the two states as the dots do: free filled, fixed hollow.
+      await page.getByRole("button", { name: "Nickel thickness fixed" }).click();
+      await page.getByRole("button", { name: "Nickel roughness fixed" }).click();
+      await page.mouse.move(5, 5);
+      const fill = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(await fill(".qzk-ws-key-i:nth-child(1) .qzk-ws-dot-mark")).toBe(await fill('.qzk-ws-dot[aria-pressed="true"] .qzk-ws-dot-mark'));
+      expect(await fill(".qzk-ws-key-i:nth-child(2) .qzk-ws-dot-mark")).toBe(await fill('.qzk-ws-dot[aria-pressed="false"] .qzk-ws-dot-mark'));
+      expect(await fill(".qzk-ws-key-i:nth-child(1) .qzk-ws-dot-mark")).not.toBe(await fill(".qzk-ws-key-i:nth-child(2) .qzk-ws-dot-mark"));
+      await page.screenshot({ path: test.info().outputPath("block.png") });
     });
 
     test("repeated resizing never grows a plot", async ({ page }) => {

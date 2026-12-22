@@ -64,13 +64,12 @@
 /* The free/fixed dot: about 9 px drawn, a 20 px button. Filled = free, hollow = fixed. */
 .qzk-ws-dot { flex: none; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
 .qzk-ws-dot-mark { box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--text-dim); background: transparent; }
-.qzk-ws-dot[aria-pressed="true"] .qzk-ws-dot-mark { background: var(--accent); border-color: var(--accent); }
+.qzk-ws-dot[aria-pressed="true"] .qzk-ws-dot-mark, .qzk-ws-free-mark { background: var(--accent); border-color: var(--accent); }
 .qzk-ws-dot:hover .qzk-ws-dot-mark { border-color: var(--accent); }
 .qzk-ws-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* Tied (a constraint sets it): a diamond, neither free nor fixed. */
 .qzk-ws-tie { flex: none; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; }
 .qzk-ws-tie-mark { box-sizing: border-box; display: inline-block; width: 7px; height: 7px; transform: rotate(45deg); background: var(--text-dim); }
-.qzk-ws-fixed-mark { background: transparent; }
 /* Row actions: a reserved column, drawn only on the selected, hovered or focused row (still focusable and named when not). */
 .qzk-ws-act { width: 72px; min-width: 72px; max-width: 72px; }
 .qzk-ws-actions { display: grid; grid-template-columns: repeat(4, 18px); justify-content: end; align-items: center; opacity: 0; }

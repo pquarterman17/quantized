@@ -160,8 +160,8 @@ export default function LayerTable({
       <div className="qzk-ws-foot">
         <AddLayerControl onAddLayer={() => edits.add(selected?.id ?? model.layers[Math.max(0, model.layers.length - 2)].id)} />
         <span className="qzk-ws-key">
-          <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark" aria-hidden="true" /> free</span>
-          <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark qzk-ws-fixed-mark" aria-hidden="true" /> fixed</span>
+          <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark qzk-ws-free-mark" aria-hidden="true" /> free</span>
+          <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark" aria-hidden="true" /> fixed</span>
           <span className="qzk-ws-key-i"><span className="qzk-ws-tie-mark" aria-hidden="true" /> tied</span>
         </span>
         <Button size="sm" aria-expanded={menu} onClick={() => setMenu(!menu)} title="Choose the columns">
