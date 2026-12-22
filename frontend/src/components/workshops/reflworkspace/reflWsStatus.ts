@@ -24,7 +24,7 @@ export interface WsStatusInput {
   /** Why the model cannot be run as it stands (a compile problem); shown while there is no fit on show. */
   blocked?: string | null;
   /** The layer names of the model shown: a parameter in a server sentence is then written by its layer ("Nickel roughness"). */
-  names?: Pick<ResultsContext, "layerNames" | "secondLayerNames">;
+  names?: Pick<ResultsContext, "layerNames" | "secondLayerNames" | "samples">;
 }
 
 export interface WsStatusChip {

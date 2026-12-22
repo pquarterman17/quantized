@@ -196,7 +196,7 @@ export function targetOptions(model: WsModel, polarized: boolean): TargetOption[
     model.layers.forEach((l, i) => {
       for (const f of fields) {
         if (!fieldApplies(f, i, model.layers.length)) continue;
-        out.push({ value: `${prefix}L${i}.${f}`, label: `${s.id === "S1" ? "" : `${s.id} `}${l.name} ${FIELD_LABEL[f]}` });
+        out.push({ value: `${prefix}L${i}.${f}`, label: `${model.samples.length === 1 ? "" : `${s.label} `}${l.name} ${FIELD_LABEL[f]}` });
       }
     });
   }
