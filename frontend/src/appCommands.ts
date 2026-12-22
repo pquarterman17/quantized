@@ -24,6 +24,7 @@ import { withMenuAvailability } from "./commands/menuAvailability";
 import { withMenuState } from "./commands/menuState";
 import { buildFileCommands } from "./commands/fileCommands";
 import { buildLayoutModeCommands } from "./commands/layoutModeCommands";
+import { buildPopOutCommands } from "./commands/popOutCommand";
 import { menuOnlyCommands } from "./commands/menuOnlyCommands";
 import { buildPlotCommands } from "./commands/plotCommands";
 import { buildUiCommands } from "./commands/uiCommands";
@@ -40,6 +41,7 @@ export function buildAppActions(s: StoreGet): Action[] {
     ...buildFileCommands(s),
     ...buildUiCommands(s),
     ...buildLayoutModeCommands(s),
+    ...buildPopOutCommands(),
     ...withAnalysisRequirements(buildAnalysisCommands(s), () => {
       const { datasets, activeId } = s();
       return { datasets, dataset: datasets.find((d) => d.id === activeId) };

@@ -4,14 +4,17 @@
 
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { closeReflWindow, REFL_WORKSPACE_TOOL } from "../../../store/reflWsWindow";
+import ToolWindowFrame, { type ToolWindowProps } from "../../overlays/ToolWindowFrame";
 import LayoutToolWindow from "./LayoutToolWindow";
+import { usePopOut } from "../../../store/popouts";
 
 const ReflWorkspace = lazyRegion<{ onClose: () => void; hosted?: boolean }>(() => import("../reflworkspace/ReflWorkspace"), "Reflectometry");
-const NoFrame = () => null; // rendered by the layout host: the tool is always hosted, never in the classic frame
+// Rendered by the layout host: the tool is always hosted, never in the classic frame. Only a window of its own draws the frame.
+const FrameWhenOut = (props: ToolWindowProps) => (usePopOut(props.id) ? <ToolWindowFrame {...props} /> : null);
 
 export default function ReflWorkspaceWindow() {
   return (
-    <LayoutToolWindow Frame={NoFrame} id={REFL_WORKSPACE_TOOL} title="Reflectometry" width={1240} onClose={closeReflWindow}>
+    <LayoutToolWindow Frame={FrameWhenOut} id={REFL_WORKSPACE_TOOL} title="Reflectometry" width={1240} onClose={closeReflWindow}>
       <ReflWorkspace hosted onClose={closeReflWindow} />
     </LayoutToolWindow>
   );

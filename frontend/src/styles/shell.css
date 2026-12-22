@@ -1893,3 +1893,8 @@ html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the 
    `--qz-lg-k` (its text share) is read by `.it` above; derived on the stage, never saved. */
 :is(.qzk-stage, .qzk-bg-stage)[data-lg-cols="2"] > .qzk-legend.auto .qzk-legend-content:not(:has(.qzk-legend-cols)) { display: block; column-count: 2; column-gap: 1.2em; }
 :is(.qzk-stage, .qzk-bg-stage)[data-lg-cols="2"] > .qzk-legend.auto .qzk-legend-content .it { break-inside: avoid; }
+
+/* A tool frame in a desktop window of its own (components/overlays/usePopOutFrame): it fills the window and has no
+   place of its own to drag or resize, so the bar keeps only its buttons. */
+.qzk-win.qzk-win-popped { position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; border-radius: 0; box-shadow: none; border: none; z-index: auto; }
+.qzk-win-popped .qzk-win-title { cursor: default; }

@@ -5,7 +5,9 @@
 
 import type { PointerEvent } from "react";
 
+import PopOutIcon from "./PopOutIcon";
 import { openHelpTopic } from "../../store/help";
+import { useCanPopOut } from "../../store/popouts";
 
 const stop = (e: PointerEvent) => e.stopPropagation();
 
@@ -18,6 +20,7 @@ export default function ToolWindowTitleButtons({
   onDock,
   onFloat,
   onCollapseToggle,
+  popOut,
 }: {
   panelName: string;
   topic: string | undefined;
@@ -27,7 +30,11 @@ export default function ToolWindowTitleButtons({
   onDock: () => void;
   onFloat: () => void;
   onCollapseToggle: () => void;
+  /** Move out to a desktop window of its own, or back; absent where no second window can be opened. */
+  popOut?: { out: boolean; toggle: () => void };
 }) {
+  const out = popOut?.out ?? false;
+  const can = useCanPopOut();
   return (
     <>
       {topic && (
@@ -47,7 +54,20 @@ export default function ToolWindowTitleButtons({
           <span aria-hidden="true">?</span>
         </button>
       )}
-      {dockable && (
+      {popOut && (out || can) && (
+        <button
+          type="button"
+          className="qzk-win-dock qzk-win-popout"
+          aria-label={out ? `Bring ${panelName} back` : `Move ${panelName} to its own window`}
+          data-tip={out ? "Bring back" : "Move to its own window"}
+          data-tip-desc={out ? "Put this tool back in the main window, where it was." : "Show this tool in a separate desktop window, for example on a second monitor."}
+          onPointerDown={stop}
+          onClick={popOut.toggle}
+        >
+          <PopOutIcon out={out} />
+        </button>
+      )}
+      {dockable && !out && (
         <button
           type="button"
           className="qzk-win-dock"
@@ -64,7 +84,7 @@ export default function ToolWindowTitleButtons({
           <span aria-hidden="true">{docked ? "⧉" : "⇥"}</span>
         </button>
       )}
-      {!docked && (
+      {!docked && !out && (
         <button
           aria-label={collapsed ? "Expand" : "Collapse"}
           className="qzk-win-collapse"

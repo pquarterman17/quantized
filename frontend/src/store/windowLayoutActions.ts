@@ -27,6 +27,7 @@ import { setStyleWindowToggle } from "./inspectorToggle";
 import { fitOpened } from "./windowLayoutFit";
 import { isToolMounted, layoutTool } from "./layoutTools";
 import { useApp } from "./useApp";
+import { popOutOf } from "./popouts";
 
 /** The plot-window id of a `plot:*` ref, else null. */
 export const plotIdOf = (ref: WindowRef): string | null => (ref.startsWith("plot:") ? ref.slice(5) : null);
@@ -164,6 +165,8 @@ export function closeRef(ref: WindowRef): string | null {
 
 /** Reopen a closed window where it was, or bring an open one forward (D7). */
 export function reopenRef(ref: WindowRef, remember = true): void {
+  const out = popOutOf(toolIdOf(ref) ?? (ref === "style" ? ref : ""));
+  if (out) return out.win.focus(); // out in its own window: bring that forward, do not open a second
   const id = plotIdOf(ref);
   const win = id === null ? undefined : useApp.getState().plotWindows.find((w) => w.id === id);
   if (win?.winState === "minimized") useApp.getState().restoreWindow(win.id);
