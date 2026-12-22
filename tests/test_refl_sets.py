@@ -180,6 +180,8 @@ def _same(old: Any, new: Any, path: str = "") -> None:
                 assert abs(v - new[k]) <= 1e-9 * abs(old["value"]), (f"{path}.{k}", v, new[k])
             elif k == "n_evaluations":  # how long the optimiser polishes noise depends on the BLAS
                 assert new[k] > 0, f"{path}.{k}"
+            elif k == "correlation":  # from finite differences: 4e-7 apart between BLAS kernels
+                np.testing.assert_allclose(new[k], v, rtol=0, atol=1e-5)
             else:
                 _same(v, new[k], f"{path}.{k}")
     elif isinstance(old, list):
