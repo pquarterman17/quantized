@@ -13,7 +13,7 @@ import SmallUPlot from "../SmallUPlot";
 import { linkX, RESIDUAL_MEANING } from "../reflectivity/reflFitResiduals";
 import PlotChips from "./PlotChips";
 import { residualPanel, rChips, rPanel, type WsPlotInput } from "./reflWsPlots";
-import { usePaneBox } from "./usePaneBox";
+import PlotBox from "./PlotBox";
 import "./reflWsPanes.css";
 
 /** "6", "3×10⁴": the strip spacing as a short number. */
@@ -26,10 +26,7 @@ export function offsetText(step: number): string {
   return String(Number(step.toPrecision(3)));
 }
 
-const CHROME = 78; // chip row, caption and gaps (px)
-
 export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
-  const [ref, box] = usePaneBox({ width: 700, height: 520 });
   const key = `refl-ws-${useId()}`;
   const link = useMemo(() => {
     const group = new Set<uPlot>();
@@ -41,35 +38,34 @@ export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
 
   if (!input || !r) {
     return (
-      <div className="qzk-wsp" ref={ref} aria-label="reflectivity plots">
+      <div className="qzk-wsp" aria-label="reflectivity plots">
         <div className="qzk-wsp-empty">Run the fit to see the data and the model here.</div>
       </div>
     );
   }
-  const avail = Math.max(240, box.height - CHROME);
-  const resH = Math.max(110, Math.round(avail * 0.34));
-  const rH = Math.max(150, avail - resH);
   const strip = res?.panel;
   return (
-    <div className="qzk-wsp" ref={ref} aria-label="reflectivity plots">
+    <div className="qzk-wsp" aria-label="reflectivity plots">
       <PlotChips chips={chips} label="Data sets" />
-      <div className="qzk-wsp-plot" data-testid="ws-r-plot">
-        <SmallUPlot payload={r.payload} label="data and model" height={rH} yLog link={link} compact looks={r.looks} bands={r.bands} />
-      </div>
+      <PlotBox testId="ws-r-plot" kind="r" share={2} fallback={300}>
+        {(h) => <SmallUPlot payload={r.payload} label="data and model" height={h} yLog link={link} compact looks={r.looks} bands={r.bands} />}
+      </PlotBox>
       {strip ? (
-        <div className="qzk-wsp-plot" data-testid="ws-residual-plot">
-          <SmallUPlot
-            payload={strip.payload}
-            label="residuals"
-            height={resH}
-            link={link}
-            compact
-            looks={strip.looks}
-            refLines={strip.refLines}
-            yTicks={strip.yTicks}
-            yRange={strip.yRange}
-          />
-        </div>
+        <PlotBox testId="ws-residual-plot" kind="residual" share={1} fallback={150}>
+          {(h) => (
+            <SmallUPlot
+              payload={strip.payload}
+              label="residuals"
+              height={h}
+              link={link}
+              compact
+              looks={strip.looks}
+              refLines={strip.refLines}
+              yTicks={strip.yTicks}
+              yRange={strip.yRange}
+            />
+          )}
+        </PlotBox>
       ) : (
         (input.preview ? "The residuals appear after a fit." : res?.note) && (
           <div className="qzk-wsp-note" role="note">

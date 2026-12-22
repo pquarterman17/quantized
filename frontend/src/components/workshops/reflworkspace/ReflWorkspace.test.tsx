@@ -89,7 +89,7 @@ describe("ReflWorkspace", () => {
     expect(useReflWorkspace.getState().model?.mixture?.fraction.vary).toBe(false);
     await user.click(box);
     expect(useReflWorkspace.getState().model?.mixture).toBeUndefined();
-    expect(screen.getByText(/Your second stack is kept for when/)).toBeTruthy();
+    expect(screen.getByText(/Second stack kept for later/)).toBeTruthy();
     await user.click(box);
     expect(useReflWorkspace.getState().model?.mixture?.fraction).toMatchObject({ value: 0.35, vary: false });
   });

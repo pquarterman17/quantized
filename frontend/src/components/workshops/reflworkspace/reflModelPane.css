@@ -59,3 +59,12 @@
 .qzk-ws-expr { flex: 1; }
 .qzk-ws-msg { color: var(--danger); padding: 0 2px; }
 .qzk-ws-sample input::placeholder { font-style: italic; }
+
+/* A narrow table keeps every column and row button in view: the free/fixed toggle goes under its number and the
+   row's buttons pack two by two. */
+.qzk-ws-tablewrap { container: refl-table / inline-size; }
+@container refl-table (max-width: 690px) {
+  .qzk-ws-cell { flex-direction: column; align-items: flex-end; }
+  .qzk-ws-actions { flex-wrap: wrap; width: 40px; }
+  .qzk-ws-move { width: 20px; }
+}

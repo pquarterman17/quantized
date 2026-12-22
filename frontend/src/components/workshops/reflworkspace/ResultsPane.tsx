@@ -4,7 +4,8 @@
 // "derived" and has no error bar. Rows carry the badges the model pane shows
 // by layer id (`resultBadges`). The actions on the fit sit under the table.
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import { formatNum, objectiveSummary } from "../reflectivity/reflFitModel";
@@ -39,6 +40,7 @@ export default function ResultsPane({
   actions = {},
   uncertainty,
   live = true,
+  chipHost,
 }: {
   /** The fit on show: the live one, or a saved one (which keeps no curves). */
   result: Omit<ReflFitResult, "curves" | "sld_profiles"> | null;
@@ -53,6 +55,8 @@ export default function ResultsPane({
   uncertainty?: ReactNode;
   /** The buttons that act on the live fit; a saved fit has its own under the history picker. */
   live?: boolean;
+  /** Where the status chip is drawn: undefined, here; an element, there (the workspace header); null, nowhere yet. */
+  chipHost?: HTMLElement | null;
 }) {
   const [open, setOpen] = useState(false);
   const input = { running, result, stale, error, blocked };
@@ -61,13 +65,21 @@ export default function ResultsPane({
   const params = result?.parameters as WsParamResult[] | undefined;
   const groups = useMemo(() => (params ? resultGroups(params, { ...context, stale }) : []), [params, context, stale]);
   const obj = result ? objectiveSummary(result) : null;
+  // The chip may sit far from the list it opens (in the header): bring the list into view when it opens.
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (open) listRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [open]);
+  const chipEl = <StatusChip chip={chip} open={open} count={messages.length} onToggle={() => setOpen((o) => !o)} />;
   return (
-    <div className="qzk-wsp" aria-label="fit results">
-      <div className="qzk-wsr-bar">
-        <StatusChip chip={chip} open={open} count={messages.length} onToggle={() => setOpen((o) => !o)} />
-      </div>
+    <div className="qzk-wsp qzk-wsp-flow" aria-label="fit results" data-testid="ws-results">
+      {chipHost === undefined ? (
+        <div className="qzk-wsr-bar">{chipEl}</div>
+      ) : (
+        chipHost && createPortal(chipEl, chipHost)
+      )}
       {open && (
-        <ul className="qzk-wsr-msgs" aria-label="fit messages" data-testid="ws-messages">
+        <ul ref={listRef} className="qzk-wsr-msgs" aria-label="fit messages" data-testid="ws-messages">
           {messages.length === 0 && <li style={{ color: "var(--text-faint)" }}>Nothing to report yet.</li>}
           {messages.map((m, i) => (
             <li key={i} style={{ color: TONE_COLOUR[m.tone] }}>

@@ -7,14 +7,19 @@
 import type { ReflFitParamResult } from "../../../lib/api/reflectivity";
 import { formatNum } from "../reflectivity/reflFitModel";
 import type { SavedPosterior } from "../reflectivity/reflPosterior";
+import { friendlyByNames } from "./modelPaneView";
+import { friendlyParam, type ResultsContext } from "./reflWsResults";
 
 const MONO = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
-const COLS = "92px 1fr 1fr 1fr 44px";
+const COLS = "minmax(92px, 1.3fr) 1fr 1fr 1fr 44px";
 const ROW = { display: "grid", gridTemplateColumns: COLS, gap: 4, fontSize: "var(--font-size-sm)" } as const;
 
 const interval = ([lo, hi]: [number, number]): string => `${formatNum(lo)} – ${formatNum(hi)}`;
 
-export default function PosteriorTable({ posterior, ls }: { posterior: SavedPosterior; ls: ReflFitParamResult[] }) {
+/** Layer names the fit ran with, so a row reads "Nickel thickness" like the model table (the wire name is its tooltip). */
+type Names = Pick<ResultsContext, "layerNames" | "secondLayerNames">;
+
+export default function PosteriorTable({ posterior, ls, names = {} }: { posterior: SavedPosterior; ls: ReflFitParamResult[]; names?: Names }) {
   const lsBy = new Map(ls.map((p) => [p.name, p]));
   const thr = posterior.convergence.rhat_threshold;
   return (
@@ -31,9 +36,12 @@ export default function PosteriorTable({ posterior, ls }: { posterior: SavedPost
         const flagged = p.rhat_flag || p.rhat == null;
         return (
           <div key={p.name} role="row" style={ROW}>
-            <span role="rowheader" style={{ ...MONO, color: "var(--text-dim)", minWidth: 0, overflowWrap: "anywhere" }}>
-              {p.name}
-              {p.tie ? ` = ${p.tie}` : ""}
+            <span role="rowheader" style={{ ...MONO, color: "var(--text-dim)", minWidth: 0, overflowWrap: "anywhere" }} title={p.name}>
+              {(() => {
+                const f = friendlyParam(p.name, names);
+                return `${f.prefix}${f.label}`;
+              })()}
+              {p.tie ? ` = ${friendlyByNames(p.tie, names.layerNames ?? [], names.secondLayerNames ?? [])}` : ""}
             </span>
             <span role="cell" style={MONO}>
               {l ? `${formatNum(l.value)}${l.stderr == null ? "" : ` ± ${formatNum(l.stderr)}`}` : "—"}
