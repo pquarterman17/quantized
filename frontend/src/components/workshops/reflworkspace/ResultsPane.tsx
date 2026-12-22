@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import { formatNum, objectiveSummary } from "../reflectivity/reflFitModel";
 import { TONE_COLOUR } from "../reflectivity/reflFitStatus";
+import HelpButton from "../../primitives/HelpButton";
 import MultistartList from "./MultistartList";
 import StatusChip from "./StatusChip";
 import { BADGE_TEXT, resultGroups, type ResultsContext, type WsParamResult } from "./reflWsResults";
@@ -82,8 +83,9 @@ export default function ResultsPane({
         <ul ref={listRef} className="qzk-wsr-msgs" aria-label="fit messages" data-testid="ws-messages">
           {messages.length === 0 && <li style={{ color: "var(--text-faint)" }}>Nothing to report yet.</li>}
           {messages.map((m, i) => (
-            <li key={i} style={{ color: TONE_COLOUR[m.tone] }}>
+            <li key={i} style={{ color: TONE_COLOUR[m.tone] }} title={m.full}>
               {m.text}
+              {m.topic && <HelpButton topic={m.topic} label="this message" />}
             </li>
           ))}
         </ul>

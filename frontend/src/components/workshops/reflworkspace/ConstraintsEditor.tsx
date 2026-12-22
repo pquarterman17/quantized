@@ -9,6 +9,7 @@ import { Button, Select } from "../../primitives";
 import { IconButton } from "../../primitives/IconButton";
 import HelpButton from "../../primitives/HelpButton";
 import { targetOptions, toFriendly, toWire, type TargetOption } from "./modelPaneView";
+import { isDomainTie } from "../../../lib/reflWsDomain";
 import type { WsConstraint, WsModel } from "./reflWsTypes";
 
 /** `null` = fine; otherwise the reason, in one short sentence. */
@@ -120,6 +121,8 @@ export default function ConstraintsEditor({
     return `constraint-${n}`;
   };
 
+  // The ties that make the second stack a magnetic domain of the first are the domain's, not the user's: they are not listed.
+  const own = model.constraints.filter((c) => !isDomainTie(c));
   return (
     <section className="qzk-ws-section" aria-label="Constraints">
       <header className="qzk-ws-head">
@@ -130,7 +133,7 @@ export default function ConstraintsEditor({
         </Button>
       </header>
       <ul className="qzk-ws-constraints">
-        {model.constraints.map((c, i) => (
+        {own.map((c, i) => (
           <ConstraintRow
             key={c.id}
             model={model}
@@ -164,7 +167,7 @@ export default function ConstraintsEditor({
           />
         )}
       </ul>
-      {model.constraints.length === 0 && adding === null && (
+      {own.length === 0 && adding === null && (
         <p className="qzk-ds-meta qzk-ws-empty">No constraints.</p>
       )}
     </section>

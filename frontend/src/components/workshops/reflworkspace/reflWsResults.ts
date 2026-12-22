@@ -71,10 +71,12 @@ export interface ResultsContext {
   repeatsText?: string;
   /** The repeat counts alone ("×20"), for the one-line summary. */
   repeatCounts?: string;
+  /** The second stack is a magnetic domain of the first: the values it only copies (its ties) are not listed. */
+  domain?: boolean;
 }
 
 const FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld", "mangle"];
-const FIELD_WORD: Record<string, string> = { thickness: "thickness", sld: "SLD", isld: "absorption", roughness: "roughness", msld: "magnetic SLD", mangle: "angle (deg)" };
+const FIELD_WORD: Record<string, string> = { thickness: "thickness", sld: "SLD", isld: "absorption", roughness: "roughness", msld: "magnetic SLD", mangle: "angle" };
 const FIELD_UNIT: Record<string, string> = { thickness: "Å", roughness: "Å", mangle: "°" };
 /** SLD-type fields are shown in 10⁻⁶ Å⁻², like the model table. */
 const SLD_FIELDS = new Set(["sld", "isld", "msld"]);
@@ -113,6 +115,7 @@ export function parseResultName(name: string): Parsed {
   const m = NAME.exec(name);
   if (m) return { group: m[1] ?? "S1", layer: Number(m[2]), field: m[3] };
   if (name === "scale" || name === "background") return { group: SHARED, layer: null, field: name };
+  if (name === "mix.fraction") return { group: SECOND_STACK, layer: null, field: "share" };
   return { group: OTHER, layer: null, field: name };
 }
 
@@ -132,7 +135,7 @@ export function shownParams(params: readonly WsParamResult[]): WsParamResult[] {
 
 /** A fitted parameter's name in the layer names the model table shows: "Nickel thickness" for `L1.thickness`, the same for
  *  a second-stack `B.L1.thickness` under the group "Second stack" (prefix "Stack 2 "), "S2 Nickel thickness" with the sample
- *  prefix. A name that is no layer field (scale, mix.fraction) is its own label. The wire name stays the tooltip's. */
+ *  prefix. The mixture's share is "share" of the second stack; another name that is no layer field (scale) is its own label. The wire name stays the tooltip's. */
 export function friendlyParam(name: string, ctx: Pick<ResultsContext, "layerNames" | "secondLayerNames">): { label: string; group: string; prefix: string } {
   const at = parseResultName(name);
   const m = NAME.exec(name);
@@ -140,15 +143,15 @@ export function friendlyParam(name: string, ctx: Pick<ResultsContext, "layerName
   const names = tag === SECOND_STACK ? ctx.secondLayerNames : ctx.layerNames;
   const layerName = at.layer != null ? names?.[at.layer] : undefined;
   const label = at.layer != null ? `${layerName || `layer ${at.layer}`} ${FIELD_WORD[at.field] ?? at.field}` : at.field;
-  const group = tag === SECOND_STACK ? SECOND_STACK : at.group;
-  const prefix = group === SECOND_STACK ? "Stack 2 " : group !== "S1" && /^S\d$/.test(group) ? `${group} ` : "";
-  return { label, group, prefix };
+  const prefix = at.group === SECOND_STACK ? "Stack 2 " : at.group !== "S1" && /^S\d$/.test(at.group) ? `${at.group} ` : "";
+  return { label, group: at.group, prefix };
 }
 
 export function resultGroups(params: readonly WsParamResult[], ctx: ResultsContext): ResultGroup[] {
   const post = new Map((ctx.posterior?.parameters ?? []).map((p) => [p.name, p.rhat_flag]));
   const groups = new Map<string, ResultRow[]>();
   for (const p of shownParams(params)) {
+    if (ctx.domain && p.name.startsWith("B.") && p.tie === p.name.slice(2)) continue;
     const { label, group } = friendlyParam(p.name, ctx);
     const row: ResultRow = {
       name: p.name,

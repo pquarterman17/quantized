@@ -26,7 +26,7 @@ import {
 import { defaultPlotView } from "../../../lib/plotview";
 import type { PlotView } from "../../../lib/plotview";
 import type { Weighting } from "./reflFitData";
-import { sldGroups, spinName, type CurvesLike } from "./reflFitCurves";
+import { magneticTag, sldGroups, spinName, type CurvesLike } from "./reflFitCurves";
 import { channelResiduals, residualUnit } from "./reflFitResiduals";
 import { offsetExport } from "../reflworkspace/reflWsExport";
 import { seriesColor } from "../../../lib/seriesStyleCycle";
@@ -159,7 +159,7 @@ function magneticFigures(
   const mags = src.curves.magnetic ?? [];
   if (mags.length === 0) return null;
   const at = (i: number): string => src.ids[src.curves.channels.length + groups + i];
-  const tag = (i: number): string => (mags.length > 1 ? ` (${mags[i].set ?? i + 1})` : "");
+  const tag = (i: number): string => magneticTag(mags, mags[i], i);
   const sld = mags.map((_, i) =>
     make(at(i), `${src.base} SLD${tag(i)}`, view({ yKeys: [0, 1], xAxisLabel: "z (Å)", yAxisLabel: "SLD (Å⁻²)", seriesLabels: { 0: "nuclear", 1: "magnetic" } })),
   );

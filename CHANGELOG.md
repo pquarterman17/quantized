@@ -12,7 +12,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Fit several samples together** with shared layers, and a **constraints editor** that accepts expressions such as `2*Film.thickness` (#1965, #1966, #1968). Several data sets export as one figure, each offset by its own decade (#1972).
 - **Superlattices.** Enter one period and a repeat count from "+ Add layer", or group layers you already have. The fit has one thickness, SLD and roughness per layer of the period, and can start the period from the fringes (#1977, #1980).
 - **Spin-flip fits.** All four neutron cross sections (++, +-, -+, --) with an in-plane magnetisation angle per layer, checked against refl1d. Data must be polarisation-corrected (#1974, #1978).
-- **Two magnetic domains, and graded layers, with spin flip** in the calculation and API; the workspace controls follow (#1979).
+- **Two magnetic domains with spin flip.** Choose "a magnetic domain" for the second stack: it follows the first stack's layers and has only its own angles and share. Graded layers work with spin flip too (#1979, #1982).
 
 ### Changed
 

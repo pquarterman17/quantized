@@ -9,6 +9,7 @@
 
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import { fitStatus, type Tone } from "../reflectivity/reflFitStatus";
+import { DOMAIN_NOTE_TOPIC, domainNote } from "./reflWsDomainNotes";
 
 export type WsFitState = "blocked" | "idle" | "running" | "good" | "poor" | "not-converged" | "stale";
 
@@ -62,6 +63,10 @@ export function wsStatusChip(inp: WsStatusInput): WsStatusChip {
 export interface WsMessage {
   tone: Tone;
   text: string;
+  /** The server's full sentence, when `text` is its short form (shown as the tooltip). */
+  full?: string;
+  /** The help page a (?) beside the message opens. */
+  topic?: string;
 }
 
 /** What the chip's click lists, most important first. */
@@ -77,6 +82,9 @@ export function wsMessages(inp: WsStatusInput): WsMessage[] {
   if (status.advice) out.push({ tone: "warn", text: `${status.advice} Turn on several starting points.` });
   if (r.strategy) out.push({ tone: "muted", text: r.strategy.message });
   if (r.multistart) out.push({ tone: "muted", text: `Tried ${r.multistart.completed} of ${r.multistart.starts} starting points.` });
-  for (const w of r.warnings) out.push({ tone: "warn", text: w });
+  for (const w of r.warnings) {
+    const short = domainNote(w);
+    out.push(short ? { tone: "warn", text: short, full: w, topic: DOMAIN_NOTE_TOPIC } : { tone: "warn", text: w });
+  }
   return out;
 }

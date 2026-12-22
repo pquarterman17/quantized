@@ -14,6 +14,7 @@ import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
 import type { DreamSettings } from "../reflectivity/reflPosterior";
 import HelpButton from "../../primitives/HelpButton";
 import { scaleLine, shortCaveat, shortWarning } from "./reflWsUncertaintyText";
+import { DOMAIN_NOTE_TOPIC, domainNote } from "./reflWsDomainNotes";
 import type { ReflDreamState } from "../reflectivity/useReflDream";
 import type { ResultsContext } from "./reflWsResults";
 
@@ -147,6 +148,7 @@ export default function ReflUncertainty({
             .map(([w, short]) => (
               <div key={w} className="qzk-ds-meta qzk-msg" role="note" style={{ color: "var(--warn)" }} title={w}>
                 {short}
+                {domainNote(w) && <HelpButton topic={DOMAIN_NOTE_TOPIC} label="this note" />}
               </div>
             ))}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>

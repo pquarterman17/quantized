@@ -45,6 +45,7 @@ export default function LayerRow({
   onToggleOpen,
   edits,
   allowGraded = true,
+  locked = false,
   tied,
 }: {
   layer: WsLayer;
@@ -59,6 +60,8 @@ export default function LayerRow({
   edits: RowEdits;
   /** The second stack of a mixture takes flat layers only. */
   allowGraded?: boolean;
+  /** The row is derived from another stack: its name is read-only and it has no row actions. */
+  locked?: boolean;
   /** Cells a constraint sets (`tiedKey`), with the expression. */
   tied?: ReadonlyMap<string, string>;
 }) {
@@ -94,6 +97,7 @@ export default function LayerRow({
               aria-label={`Name of ${layer.name}`}
               title={`${roleLabel(index, count)}: ${layer.name}`}
               value={layer.name}
+              readOnly={locked}
               onChange={(e) => edits.rename(layer.id, e.target.value)}
               onFocus={() => edits.select(layer.id)}
               onKeyDown={(e) => {
@@ -126,6 +130,7 @@ export default function LayerRow({
               param={layer[f]}
               disabled={!fieldApplies(f, index, count) || (graded !== undefined && (f === "sld" || f === "isld"))}
               tied={tied?.get(tiedKey(layer.id, "S1", f))}
+              tiedByDomain={locked}
               onValue={(v) => edits.value(layer.id, f, v, "S1")}
               onVary={(v) => edits.vary(layer.id, f, v, "S1")}
             />
@@ -149,7 +154,7 @@ export default function LayerRow({
           )),
         )}
         <td className="qzk-ws-act">
-          <span className="qzk-ws-actions">
+          {!locked && <span className="qzk-ws-actions">
           {!end && (
             <>
               <span className="qzk-ws-move">
@@ -191,7 +196,7 @@ export default function LayerRow({
               ✕
             </IconButton>
           )}
-          </span>
+          </span>}
         </td>
       </tr>
       {graded && open && (

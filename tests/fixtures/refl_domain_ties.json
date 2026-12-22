@@ -1,0 +1,337 @@
+{
+  "first": [
+    {
+      "name": "L0.sld",
+      "value": 0,
+      "vary": false,
+      "min": -1e-06,
+      "max": 1e-06,
+      "tie": null
+    },
+    {
+      "name": "L0.isld",
+      "value": 0,
+      "vary": false,
+      "min": 0,
+      "max": 1e-06,
+      "tie": null
+    },
+    {
+      "name": "L1.thickness",
+      "value": 100,
+      "vary": true,
+      "min": 50,
+      "max": 150,
+      "tie": null
+    },
+    {
+      "name": "L1.sld",
+      "value": 4e-06,
+      "vary": false,
+      "min": 2e-06,
+      "max": 6e-06,
+      "tie": null
+    },
+    {
+      "name": "L1.isld",
+      "value": 0,
+      "vary": false,
+      "min": 0,
+      "max": 1e-06,
+      "tie": null
+    },
+    {
+      "name": "L1.roughness",
+      "value": 5,
+      "vary": false,
+      "min": 0,
+      "max": 15,
+      "tie": null
+    },
+    {
+      "name": "L1.msld",
+      "value": 1.5e-06,
+      "vary": true,
+      "min": 7.5e-07,
+      "max": 2.25e-06,
+      "tie": null
+    },
+    {
+      "name": "L1.mangle",
+      "value": 0,
+      "vary": true,
+      "min": -20,
+      "max": 20,
+      "tie": null
+    },
+    {
+      "name": "L2.thickness",
+      "value": 200,
+      "vary": false,
+      "min": 100,
+      "max": 300,
+      "tie": null
+    },
+    {
+      "name": "L2.sld",
+      "value": 4e-06,
+      "vary": false,
+      "min": 2e-06,
+      "max": 6e-06,
+      "tie": null
+    },
+    {
+      "name": "L2.isld",
+      "value": 0,
+      "vary": false,
+      "min": 0,
+      "max": 1e-06,
+      "tie": null
+    },
+    {
+      "name": "L2.roughness",
+      "value": 5,
+      "vary": false,
+      "min": 0,
+      "max": 15,
+      "tie": null
+    },
+    {
+      "name": "L2.msld",
+      "value": 0,
+      "vary": false,
+      "min": -1e-06,
+      "max": 1e-06,
+      "tie": null
+    },
+    {
+      "name": "L2.mangle",
+      "value": 0,
+      "vary": false,
+      "min": 0,
+      "max": 180,
+      "tie": null
+    },
+    {
+      "name": "L3.sld",
+      "value": 2e-06,
+      "vary": false,
+      "min": 1e-06,
+      "max": 3e-06,
+      "tie": null
+    },
+    {
+      "name": "L3.isld",
+      "value": 0,
+      "vary": false,
+      "min": 0,
+      "max": 1e-06,
+      "tie": null
+    },
+    {
+      "name": "L3.roughness",
+      "value": 5,
+      "vary": false,
+      "min": 0,
+      "max": 15,
+      "tie": null
+    },
+    {
+      "name": "L3.msld",
+      "value": 0,
+      "vary": false,
+      "min": -1e-06,
+      "max": 1e-06,
+      "tie": null
+    },
+    {
+      "name": "L3.mangle",
+      "value": 0,
+      "vary": false,
+      "min": 0,
+      "max": 180,
+      "tie": null
+    },
+    {
+      "name": "scale",
+      "value": 1,
+      "vary": false,
+      "min": 0.5,
+      "max": 2,
+      "tie": null
+    },
+    {
+      "name": "background",
+      "value": 0,
+      "vary": false,
+      "min": 0,
+      "max": 0.0001,
+      "tie": null
+    }
+  ],
+  "expected": [
+    {
+      "name": "B.L0.sld",
+      "value": 0,
+      "vary": false,
+      "min": -1e-06,
+      "max": 1e-06,
+      "tie": "L0.sld"
+    },
+    {
+      "name": "B.L0.isld",
+      "value": 0,
+      "vary": false,
+      "min": 0,
+      "max": 1e-06,
+      "tie": "L0.isld"
+    },
+    {
+      "name": "B.L1.thickness",
+      "value": 100,
+      "vary": false,
+      "min": 50,
+      "max": 150,
+      "tie": "L1.thickness"
+    },
+    {
+      "name": "B.L1.sld",
+      "value": 4e-06,
+      "vary": false,
+      "min": 2e-06,
+      "max": 6e-06,
+      "tie": "L1.sld"
+    },
+    {
+      "name": "B.L1.isld",
+      "value": 0,
+      "vary": false,
+      "min": 0,
+      "max": 1e-06,
+      "tie": "L1.isld"
+    },
+    {
+      "name": "B.L1.roughness",
+      "value": 5,
+      "vary": false,
+      "min": 0,
+      "max": 15,
+      "tie": "L1.roughness"
+    },
+    {
+      "name": "B.L1.msld",
+      "value": 1.5e-06,
+      "vary": false,
+      "min": 7.5e-07,
+      "max": 2.25e-06,
+      "tie": "L1.msld"
+    },
+    {
+      "name": "B.L1.mangle",
+      "value": 90.0,
+      "vary": true,
+      "min": -20,
+      "max": 20
+    },
+    {
+      "name": "B.L2.thickness",
+      "value": 200,
+      "vary": false,
+      "min": 100,
+      "max": 300,
+      "tie": "L2.thickness"
+    },
+    {
+      "name": "B.L2.sld",
+      "value": 4e-06,
+      "vary": false,
+      "min": 2e-06,
+      "max": 6e-06,
+      "tie": "L2.sld"
+    },
+    {
+      "name": "B.L2.isld",
+      "value": 0,
+      "vary": false,
+      "min": 0,
+      "max": 1e-06,
+      "tie": "L2.isld"
+    },
+    {
+      "name": "B.L2.roughness",
+      "value": 5,
+      "vary": false,
+      "min": 0,
+      "max": 15,
+      "tie": "L2.roughness"
+    },
+    {
+      "name": "B.L2.msld",
+      "value": 0,
+      "vary": false,
+      "min": -1e-06,
+      "max": 1e-06,
+      "tie": "L2.msld"
+    },
+    {
+      "name": "B.L2.mangle",
+      "value": 90.0,
+      "vary": false,
+      "min": 0,
+      "max": 180
+    },
+    {
+      "name": "B.L3.sld",
+      "value": 2e-06,
+      "vary": false,
+      "min": 1e-06,
+      "max": 3e-06,
+      "tie": "L3.sld"
+    },
+    {
+      "name": "B.L3.isld",
+      "value": 0,
+      "vary": false,
+      "min": 0,
+      "max": 1e-06,
+      "tie": "L3.isld"
+    },
+    {
+      "name": "B.L3.roughness",
+      "value": 5,
+      "vary": false,
+      "min": 0,
+      "max": 15,
+      "tie": "L3.roughness"
+    },
+    {
+      "name": "B.L3.msld",
+      "value": 0,
+      "vary": false,
+      "min": -1e-06,
+      "max": 1e-06,
+      "tie": "L3.msld"
+    },
+    {
+      "name": "B.L3.mangle",
+      "value": 90.0,
+      "vary": false,
+      "min": 0,
+      "max": 180
+    },
+    {
+      "name": "mix.fraction",
+      "value": 0.5,
+      "vary": true,
+      "min": 0.0,
+      "max": 1.0
+    }
+  ],
+  "warnings": [
+    "the two stacks can trade places: swapping them and using a share of 75.0 % fits equally well",
+    "the data cannot tell the sign of the angles of the second stack (B.L1.mangle): a stack and its mirror image give the same intensities",
+    "the data cannot tell the sign of the angles (L1.mangle): negating all of them fits equally well",
+    "the angles of the two domains (L1.mangle, B.L1.mangle) and the share cannot all be fitted: with the same layers",
+    "the share and B.L1.mangle move together (correlation +1.00): a stack adds spin-flip intensity"
+  ]
+}

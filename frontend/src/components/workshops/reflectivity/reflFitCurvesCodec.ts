@@ -28,7 +28,7 @@ function magneticOf(v: unknown): { magnetic?: SavedMagneticProfile[] } {
   if (v === undefined) return {};
   const magnetic = list(v, (m) => {
     if (!isObj(m)) throw new Bad("magnetic");
-    const out: SavedMagneticProfile = { ...(str(m.set) ? { set: str(m.set) as string } : {}), z: nums(m.z), nuclear: gappy(m.nuclear), magnetic: gappy(m.magnetic), angle: gappy(m.angle), total: num(m.total) ?? 0 };
+    const out: SavedMagneticProfile = { ...(str(m.set) ? { set: str(m.set) as string } : {}), ...(str(m.stack) ? { stack: str(m.stack) as string } : {}), z: nums(m.z), nuclear: gappy(m.nuclear), magnetic: gappy(m.magnetic), angle: gappy(m.angle), total: num(m.total) ?? 0 };
     return sized(out, [out.z.length, out.nuclear.length, out.magnetic.length, out.angle.length]);
   });
   return magnetic.length ? { magnetic } : {};

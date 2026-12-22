@@ -1,6 +1,11 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import mock from "../../../../../tests/fixtures/refl_ws_mock_fit.json";
+import { domainNote } from "./reflWsDomainNotes";
 import { wsFitState, wsMessages, wsStatusChip, type WsStatusInput } from "./reflWsStatus";
 
 const good = mock as unknown as NonNullable<WsStatusInput["result"]>;
@@ -47,5 +52,27 @@ describe("the fringe start of a superlattice", () => {
     const strategy = { seeded: "period", message: "Started the period at 45 Å from the fringes." } as never;
     const msgs = wsMessages({ running: false, stale: false, error: null, result: { success: true, message: "", warnings: [], strategy } as never });
     expect(msgs.map((m) => m.text)).toContain("Started the period at 45 Å from the fringes.");
+  });
+});
+
+
+describe("what two magnetic domains cannot say", () => {
+  const fx = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../../tests/fixtures/refl_domain_ties.json"), "utf-8")) as { warnings: string[] };
+
+  it("is one short sentence in the window, with the server's own behind it and a (?) to the explanation", () => {
+    for (const w of fx.warnings) {
+      const m = wsMessages({ running: false, stale: false, error: null, result: { ...good, warnings: [w] } }).find((x) => x.full === w);
+      expect(m, w).toBeDefined();
+      expect(m!.text.length).toBeLessThanOrEqual(140);
+      expect(m!.text).not.toBe(w);
+      expect(m!.topic).toBe("Domain degeneracies");
+      expect(domainNote(w)).toBe(m!.text);
+    }
+  });
+
+  it("leaves every other warning as it was", () => {
+    expect(domainNote("scale is at its bound")).toBeNull();
+    const m = wsMessages({ running: false, stale: false, error: null, result: { ...good, warnings: ["scale is at its bound"] } });
+    expect(m.find((x) => x.text === "scale is at its bound")).toEqual({ tone: "warn", text: "scale is at its bound" });
   });
 });

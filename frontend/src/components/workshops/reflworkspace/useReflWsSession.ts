@@ -32,6 +32,8 @@ import { compileConstraintCheck } from "./reflWsValidate";
 import { disableMixture, enableMixture, type MixtureStart } from "./reflWsMixtureOps";
 import { useReflWsLive } from "./useReflWsLive";
 import { gradedFitBlock } from "../reflectivity/reflGraded";
+import { spinRefusal } from "../reflectivity/reflSpinGuard";
+import { addedData } from "./reflWsAddData";
 import { applyBlockedReason } from "../reflectivity/reflFitModel";
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
 import { useReflWsEntry } from "./useReflWsEntry";
@@ -40,7 +42,6 @@ import { useReflWsRun, type ReflWsRunPlan } from "./useReflWsRun";
 import { useReflWsSettings } from "./useReflWsSettings";
 
 /** The spin a second data set takes after the first (the other half of the pair). */
-const OTHER_SPIN: Record<Exclude<ChannelBinding["spin"], "none">, ChannelBinding["spin"]> = { "+": "-", "-": "+", "+-": "-+", "-+": "+-" };
 const blank = (datasetId: string): ChannelBinding => ({ datasetId, rCol: 0, drCol: null, dqCol: null, dqIsFwhm: false, spin: "none" });
 
 export function useReflWsSession() {
@@ -118,9 +119,16 @@ export function useReflWsSession() {
       if (graded) out.push(graded);
     }
     if (data.length === 0) out.push("Choose the data to fit.");
+    // A channel whose spin contradicts its file is refused by the run: said here, so the chip and the button say so first.
+    for (const c of channels) {
+      const ds = datasets.find((d) => d.id === c.datasetId);
+      const label = ds?.data.labels?.[c.rCol] ?? "";
+      const bad = ds && !ds.pending ? spinRefusal(ds.data.metadata, label, c.spin, `${ds.name} · ${label || "R"}`) : null;
+      if (bad) out.push(bad);
+    }
     if (settings.xKind === "twotheta" && lambda == null) out.push("The X-ray wavelength is unknown: enter λ to convert 2θ to Q.");
     return out;
-  }, [compiled, model, presets, data.length, settings.xKind, lambda]);
+  }, [compiled, model, presets, data.length, settings.xKind, lambda, channels, datasets]);
 
   const plan = useMemo<ReflWsRunPlan | null>(() => {
     if (!model || !compiled || !presets) return null;
@@ -177,6 +185,7 @@ export function useReflWsSession() {
       layerIds: shownWs?.layers.map((l) => l.id) ?? [],
       layerNames: shownWs?.layers.map((l) => l.name) ?? [],
       secondLayerNames: shownWs?.mixture?.layers.map((l) => l.name) ?? [],
+      domain: shownWs?.mixture?.domain === true,
       samples: shownWs?.samples ?? [],
       posterior: run.liveRecord?.posterior ?? run.history.selected?.posterior ?? null,
       stale: run.stale,
@@ -211,7 +220,9 @@ export function useReflWsSession() {
         const ds = datasets.find((d) => d.id === patch.datasetId);
         const sugs = ds ? defaultChannels(ds) : [];
         const sug = sugs.find((s) => s.spin === cur.channel.spin) ?? sugs[0];
-        channel = sug ? { ...sug, spin: cur.channel.spin } : { ...blank(patch.datasetId), spin: cur.channel.spin };
+        // A spin the file states wins over the row's; a file that says nothing keeps the row's.
+        const spin = sug && sug.spin !== "none" ? sug.spin : cur.channel.spin;
+        channel = { ...(sug ?? blank(patch.datasetId)), spin };
       }
       setData(data.map((d, k) => (k === i ? { ...d, channel } : d)));
     },
@@ -219,10 +230,7 @@ export function useReflWsSession() {
     remove: (i) => setData(data.filter((_, k) => k !== i)),
     add: () => {
       if (data.length === 0 || data.length >= MAX_CHANNELS) return;
-      const last = data[data.length - 1];
-      const spin = last.channel.spin === "none" ? "+" : last.channel.spin;
-      const head = data.map((d, k) => (k === data.length - 1 ? { ...d, channel: { ...d.channel, spin } } : d));
-      setData([...head, { sample: last.sample, channel: { ...last.channel, spin: OTHER_SPIN[spin] } }]);
+      setData(addedData(data, datasets));
     },
     pickDataset: bindDataset,
     settings: (patch: Partial<FitDataSettings>) => useReflWsSettings.getState().patch(patch),

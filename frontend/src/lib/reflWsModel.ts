@@ -130,6 +130,8 @@ export interface WsMixture {
   fraction: WsParam;
   /** Repeat groups of this stack's rows. */
   repeats?: WsRepeat[];
+  /** The second stack is a magnetic domain of the first (lib/reflWsDomain.ts): derived from it, every field but the angle tied. */
+  domain?: true;
 }
 
 export interface WsModel {

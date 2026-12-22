@@ -19,9 +19,9 @@ export default function FitToggle({ label, vary, onToggle, className = "qzk-ws-d
 }
 
 /** A value a constraint sets: a diamond, not a dot, since the fit neither moves nor holds it. */
-export function TiedMark({ label, expr }: { label: string; expr: string }) {
+export function TiedMark({ label, expr, derived = false }: { label: string; expr: string; derived?: boolean }) {
   return (
-    <span className="qzk-ws-tie" role="img" aria-label={`${label} tied to ${expr}`} data-tip={`Tied: set by ${expr}. Change it under Constraints.`}>
+    <span className="qzk-ws-tie" role="img" aria-label={`${label} tied to ${expr}`} data-tip={`Tied: set by ${expr}. ${derived ? "A magnetic domain follows the first stack." : "Change it under Constraints."}`}>
       <span className="qzk-ws-tie-mark" aria-hidden="true" />
     </span>
   );

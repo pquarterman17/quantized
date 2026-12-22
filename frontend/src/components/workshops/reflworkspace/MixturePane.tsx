@@ -27,6 +27,7 @@ import * as ops from "./reflWsMixtureOps";
 const START_OPTIONS = [
   { value: "bare", label: "bare substrate" },
   { value: "copy", label: "a copy of the first stack" },
+  { value: "domain", label: "a magnetic domain" },
 ];
 
 export default function MixturePane({
@@ -47,6 +48,7 @@ export default function MixturePane({
   const selectedLayerId = useReflWorkspace((s) => s.selectedLayerId);
   const mix = model.mixture;
   const several = model.data.some((d) => d.sample !== "S1");
+  const domain = mix?.domain === true;
   const view: WsModel | null = mix ? { ...model, layers: mix.layers, samples: [model.samples[0]], constraints: model.constraints, repeats: mix.repeats } : null;
   const edits: RowEdits = {
     select: (id) => useReflWorkspace.getState().selectLayer(id),
@@ -70,6 +72,7 @@ export default function MixturePane({
           Mixture of two stacks (areas that do not interfere)
         </Checkbox>
         <HelpButton topic="refl-mixture" label="the mixture of two stacks" />
+        {domain && <HelpButton topic="Magnetic domains" label="the magnetic domain" />}
       </div>
       {!mix && !hasStash && (
         <label className="qzk-wsd-note qzk-wsm">
@@ -80,13 +83,16 @@ export default function MixturePane({
       {!mix && hasStash && <div className="qzk-wsd-note">Second stack kept for later.</div>}
       {mix && view && (
         <>
+          {domain && <div className="qzk-wsd-note" role="note">Same layers as the first stack: set the angle of the second domain and its share.</div>}
           {several && <div className="qzk-wsd-note qzk-wsd-bad" role="note">A mixture takes one sample: give every data set sample 1 or turn it off.</div>}
-          <SlabsImport
-            label="Load second stack from refl1d slabs"
-            radiation={model.radiation}
-            presets={presets}
-            onLoad={(loaded) => edit((m) => ops.loadSecond(m, loaded.layers))}
-          />
+          {!domain && (
+            <SlabsImport
+              label="Load second stack from refl1d slabs"
+              radiation={model.radiation}
+              presets={presets}
+              onLoad={(loaded) => edit((m) => ops.loadSecond(m, loaded.layers))}
+            />
+          )}
           <LayerTable
             model={view}
             polarized={isPolarized(model)}
@@ -96,12 +102,13 @@ export default function MixturePane({
             allowGraded={false}
             tied={tiedCells(model.constraints, mix.layers, (t) => toFriendly(t, model), "B")}
             label="Second stack layers"
-            repeat={repeatEditsFor("B")}
+            locked={domain}
+            repeat={domain ? undefined : repeatEditsFor("B")}
             presets={presets}
             onBounds={(id, field, _s, bound, v) => edit((m) => ops.patchSecond(m, id, field, { [bound]: v }))}
           />
           <div className="qzk-wsm" aria-label="share of the second stack">
-            <label className="qzk-field-lbl" htmlFor="ws-mix-fraction">Share of the beam on the second stack</label>
+            <label className="qzk-field-lbl" htmlFor="ws-mix-fraction">{domain ? "Share of the second domain (0 to 0.5)" : "Share of the beam on the second stack"}</label>
             <BufferedNumberField
               className="qzk-ws-num"
               id="ws-mix-fraction"

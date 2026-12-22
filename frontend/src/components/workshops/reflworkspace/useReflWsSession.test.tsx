@@ -97,6 +97,24 @@ describe("binding data", () => {
     expect(channels()[1]).toEqual({ datasetId: "pnr", rCol: 3, drCol: 4, dqCol: 0, dqIsFwhm: false, spin: "-" }); // Rmm, dRmm, dQ
   });
 
+  it("a file that states its spin sets the row's, and a contradicting choice says why before any run", async () => {
+    // refl1d's .datA is the -- curve: the row used to keep its own spin, and Run fit then did nothing visible.
+    const minus = { ...XRR, id: "a", name: "s.datA", data: { ...XRR.data, metadata: { ...XRR.data.metadata, polarization: "--" } } } as Dataset;
+    const flip = { ...minus, id: "b", name: "s.datB", data: { ...minus.data, metadata: { ...minus.data.metadata, polarization: "-+" } } } as Dataset;
+    useApp.setState({ datasets: [XRR, minus, flip], activeId: "xrr" });
+    const { result } = await mountHook();
+    act(() => result.current.session.dataEdits.add()); // rows + and -
+    act(() => result.current.session.dataEdits.patchChannel(0, { datasetId: "a" }));
+    act(() => result.current.session.dataEdits.patchChannel(1, { datasetId: "b" }));
+    expect(channels().map((c) => c.spin)).toEqual(["-", "-+"]);
+    expect(result.current.session.problems.join(" ")).not.toMatch(/the file says/);
+    act(() => result.current.session.dataEdits.patchChannel(0, { spin: "+" }));
+    expect(result.current.session.problems.join(" ")).toMatch(/s\.datA .*the file says this curve is spin -/);
+    // A file that says nothing keeps the row's choice.
+    act(() => result.current.session.dataEdits.patchChannel(0, { datasetId: "xrr" }));
+    expect(channels()[0].spin).toBe("+");
+  });
+
   it("2θ data with no wavelength cannot run: the reason is shown and nothing is sent; typing λ clears it", async () => {
     const { result } = await mountHook();
     act(() => result.current.session.dataEdits.pickDataset("xrd"));

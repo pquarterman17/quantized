@@ -53,7 +53,7 @@ export interface ReflDreamState {
   /** `stacks`: each channel's sample stack (null = the primary), for a record whose channels do not store it. */
   run: (record: ReflFitRecord, stacks?: readonly (string | null)[]) => Promise<void>;
   /** The live run's R(Q) and SLD percentile bands for this record, or null. */
-  bandsFor: (record: ReflFitRecord) => Pick<ReflPosteriorResult, "r_bands" | "sld_bands"> | null;
+  bandsFor: (record: ReflFitRecord) => Pick<ReflPosteriorResult, "r_bands" | "sld_bands" | "magnetic_bands"> | null;
   cancel: () => Promise<void>;
   addBands: (record: ReflFitRecord) => string[];
   openBandPlot: (record: ReflFitRecord) => void;
@@ -237,7 +237,7 @@ export function useReflDream(datasets: Dataset[]): ReflDreamState {
   function addBands(record: ReflFitRecord): string[] {
     if (!live || !hasBands(record)) return [];
     const done = bandIds(live.ranAt)
-      ?? existingFitDatasetIds(record.id, datasets, live.result.r_bands.length + live.result.sld_bands.length, live.ranAt);
+      ?? existingFitDatasetIds(record.id, datasets, live.result.r_bands.length + live.result.sld_bands.length + (live.result.magnetic_bands?.length ?? 0), live.ranAt);
     if (done) {
       setAddedFor((m) => ({ ...m, [live.ranAt]: done }));
       return done;
@@ -273,7 +273,7 @@ export function useReflDream(datasets: Dataset[]): ReflDreamState {
     errorFor: failure?.recordId ?? null,
     blocked: dreamBlocked,
     hasBands,
-    bandsFor: (record) => (live != null && hasBands(record) ? { r_bands: live.result.r_bands, sld_bands: live.result.sld_bands } : null),
+    bandsFor: (record) => (live != null && hasBands(record) ? { r_bands: live.result.r_bands, sld_bands: live.result.sld_bands, magnetic_bands: live.result.magnetic_bands } : null),
     bandsAdded: (record) => live != null && hasBands(record) && bandIds(live.ranAt) != null,
     run,
     cancel,

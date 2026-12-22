@@ -76,7 +76,7 @@ export function DatasetSourceList({ sources, onPick }: { sources: { id: string; 
               }}
               onClick={() => onPick(d.id)}
               title="Click to assign (opens a plot window for it if none shows it), or drag onto a slot"
-              style={{ ...SOURCE_ROW, color: "inherit", textAlign: "left", font: "inherit", fontSize: 12 }}
+              style={{ ...SOURCE_ROW, flexShrink: 0, color: "inherit", textAlign: "left", font: "inherit", fontSize: 12 }}
             >
               {"\u2261 "}
               {d.name}
