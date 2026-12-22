@@ -27510,6 +27510,14 @@
             "title": "Pop",
             "type": "integer"
           },
+          "repeats": {
+            "items": {
+              "$ref": "#/components/schemas/ReflRepeat"
+            },
+            "maxItems": 8,
+            "title": "Repeats",
+            "type": "array"
+          },
           "samples": {
             "default": 10000,
             "maximum": 200000.0,
@@ -28012,6 +28020,14 @@
             "title": "Parameters",
             "type": "array"
           },
+          "repeats": {
+            "items": {
+              "$ref": "#/components/schemas/ReflRepeat"
+            },
+            "maxItems": 8,
+            "title": "Repeats",
+            "type": "array"
+          },
           "seed": {
             "default": 0,
             "maximum": 4294967295.0,
@@ -28201,6 +28217,45 @@
           "layer"
         ],
         "title": "ReflGradedLayer",
+        "type": "object"
+      },
+      "ReflRepeat": {
+        "description": "A repeat block (``calc.refl_repeat``): film layers ``first..last`` written ``count``\ntimes. Parameters stay one per listed layer; the block's own top roughness is the optional\nparameter ``repeat{k}.top_roughness`` (``B.repeat{k}...`` for ``stack`` \"B\", the second\nstack of a mixture).",
+        "properties": {
+          "count": {
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "first": {
+            "maximum": 600.0,
+            "minimum": 0.0,
+            "title": "First",
+            "type": "integer"
+          },
+          "last": {
+            "maximum": 600.0,
+            "minimum": 0.0,
+            "title": "Last",
+            "type": "integer"
+          },
+          "stack": {
+            "default": "A",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "title": "Stack",
+            "type": "string"
+          }
+        },
+        "required": [
+          "first",
+          "last",
+          "count"
+        ],
+        "title": "ReflRepeat",
         "type": "object"
       },
       "ReflectivityFFTRequest": {
@@ -31207,6 +31262,46 @@
         "title": "SigopResponse",
         "type": "object"
       },
+      "SimRepeat": {
+        "description": "A repeat block of a plain layer array (``calc.refl_repeat``): rows ``first..last``\n(film rows, never the first or last) written ``count`` times. ``top_roughness`` replaces the\nroughness above the block's first row at the very top of the block (default: that row's own\nroughness, which is also the roughness between periods).",
+        "properties": {
+          "count": {
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "first": {
+            "minimum": 0.0,
+            "title": "First",
+            "type": "integer"
+          },
+          "last": {
+            "minimum": 0.0,
+            "title": "Last",
+            "type": "integer"
+          },
+          "top_roughness": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Roughness"
+          }
+        },
+        "required": [
+          "first",
+          "last",
+          "count"
+        ],
+        "title": "SimRepeat",
+        "type": "object"
+      },
       "SimsBackground": {
         "properties": {
           "hi": {
@@ -31958,6 +32053,14 @@
             "title": "Q Min",
             "type": "number"
           },
+          "repeats": {
+            "items": {
+              "$ref": "#/components/schemas/SimRepeat"
+            },
+            "maxItems": 8,
+            "title": "Repeats",
+            "type": "array"
+          },
           "resolution": {
             "anyOf": [
               {
@@ -32048,6 +32151,14 @@
             "minimum": 0.0,
             "title": "Padding",
             "type": "number"
+          },
+          "repeats": {
+            "items": {
+              "$ref": "#/components/schemas/SimRepeat"
+            },
+            "maxItems": 8,
+            "title": "Repeats",
+            "type": "array"
           }
         },
         "required": [

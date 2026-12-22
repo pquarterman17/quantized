@@ -20,6 +20,7 @@ from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.refl_fit import channel_model
 from quantized.calc.refl_graded import ReflStack
 from quantized.calc.refl_model import ReflChannel, ReflParams
+from quantized.calc.refl_profile_grid import MAX_POINTS, profile_points
 from quantized.calc.sld import plateau_range, sld_profile
 
 __all__ = ["PERCENTILES", "derived_posteriors", "posterior_bands"]
@@ -53,6 +54,7 @@ def posterior_bands(
     # is not the sample.
     profiles: dict[tuple[str, int, int], list[Profile]] = {}
     names: dict[tuple[str, int, int], str | None] = {}
+    n_z = sld_points  # a repeat block needs a finer depth grid (calc.refl_profile_grid)
     for j, x in enumerate(xs):
         if abort_check is not None and abort_check():
             raise DreamCancelled("cancelled while computing the bands")
@@ -65,8 +67,11 @@ def posterior_bands(
             shown = stack.for_sample(sample).profiles(params, v, s)
             # The stacks of a mixture share one depth axis, as in the fit result.
             z_range = plateau_range([r for _, r in shown]) if len(shown) > 1 else None
+            if stack.has_repeats and j == 0 and (sample, s) == spins[0]:
+                # The grid is fixed from the first draw (margin: a draw may be thicker).
+                n_z = min(MAX_POINTS, profile_points([r for _, r in shown], sld_points) * 5 // 4)
             for k, (name, rows) in enumerate(shown):
-                z, sld = sld_profile(rows, n_points=sld_points, z_range=z_range)
+                z, sld = sld_profile(rows, n_points=n_z, z_range=z_range)
                 profiles.setdefault((sample, s, k), []).append(
                     (np.asarray(z, dtype=float), np.asarray(sld, dtype=float)))
                 names[(sample, s, k)] = None if name is None else f"stack {k + 1}"
@@ -80,7 +85,7 @@ def posterior_bands(
     for sample, s, k in sorted(profiles):
         lo = min(float(z[0]) for z, _ in profiles[(sample, s, k)])
         hi = max(float(z[-1]) for z, _ in profiles[(sample, s, k)])
-        grid = np.linspace(lo, hi, sld_points)
+        grid = np.linspace(lo, hi, n_z)
         # Outside a draw's own range its profile is flat (ambient / substrate),
         # which is exactly what np.interp's end-value hold gives.
         on_grid = np.vstack([np.interp(grid, z, sld) for z, sld in profiles[(sample, s, k)]])

@@ -59,8 +59,9 @@ from quantized.calc.refl_model import (
     ReflParams,
     layer_field,
 )
+from quantized.calc.refl_period import reflect_rows
+from quantized.calc.refl_profile_grid import profile_points
 from quantized.calc.refl_spin_model import field_line_angles, mirror_warning, spin_matrix_curve
-from quantized.calc.reflectivity import parratt_refl
 from quantized.calc.sld import plateau_range, sld_profile
 
 __all__ = ["channel_model", "check_model", "channel_residuals", "fit_reflectivity", "model_curves"]
@@ -80,11 +81,11 @@ def channel_model(ch: ReflChannel, params: ReflParams, v: NDArray[np.float64], s
     if stack.matrix and ch.spin:  # spin-flip or tilted magnetisation (calc.refl_spin_model)
         return spin_matrix_curve(ch, params, v, stack, m)
     if stack.mixture is not None:
-        return stack.mixture.reflect(ch, params, v, stack.build(params, v, ch.spin), m)
+        return stack.mixture.reflect(ch, params, v, stack.compact(params, v, ch.spin), m)
     res: Any = ch.dq[m] if ch.dq is not None else ch.resolution
-    return parratt_refl(
+    return reflect_rows(
         ch.q_all[m],
-        stack.build(params, v, ch.spin),
+        *stack.compact(params, v, ch.spin),
         scale=params.get(v, ch.scale_name, 1.0),
         background=params.get(v, ch.background_name, 0.0),
         resolution=res,
@@ -101,7 +102,7 @@ def channel_residuals(ch: ReflChannel, model: NDArray[np.float64], m: NDArray[np
 
 def residual_function(
     parameters: list[dict[str, Any]], channels: list[dict[str, Any]], weighting: str,
-    graded: list[dict[str, Any]] | None,
+    graded: list[dict[str, Any]] | None, repeats: list[dict[str, Any]] | None = None,
 ) -> tuple[ReflParams, list[ReflChannel], list[NDArray[np.bool_]], ReflStack,
            Callable[[NDArray[np.float64]], NDArray[np.float64]], int]:
     """Validate a fit's inputs and build its residual function of the
@@ -111,7 +112,7 @@ def residual_function(
         raise ValueError(f"weighting must be one of {_WEIGHTINGS}")
     if not channels:
         raise ValueError("need at least one data channel")
-    stack = model_stack(parameters, channels, graded)
+    stack = model_stack(parameters, channels, graded, repeats)
     params = ReflParams(parameters)
     chans = [ReflChannel(c, i) for i, c in enumerate(channels)]
     masks = [c.points(weighting) for c in chans]
@@ -131,10 +132,11 @@ def residual_function(
 
 
 def check_model(parameters: list[dict[str, Any]], channels: list[dict[str, Any]],
-                graded: list[dict[str, Any]] | None = None) -> None:
+                graded: list[dict[str, Any]] | None = None,
+                repeats: list[dict[str, Any]] | None = None) -> None:
     """Refuse a model that cannot mean what it says (``ValueError``) without fitting:
     names, expressions, samples, graded layers. Lets a queued job fail as a 422 up front."""
-    model_stack(parameters, channels, graded)
+    model_stack(parameters, channels, graded, repeats)
     ReflParams(parameters)
 
 
@@ -147,6 +149,7 @@ def fit_reflectivity(
     deadline_s: float | None = None,
     sld_points: int = 400,
     graded: list[dict[str, Any]] | None = None,
+    repeats: list[dict[str, Any]] | None = None,
     abort_check: Callable[[], bool] | None = None,
     on_evaluation: Callable[[int], None] | None = None,
 ) -> dict[str, Any]:
@@ -157,7 +160,8 @@ def fit_reflectivity(
     changes the result.
 
     ``graded`` declares graded (spline) layers, whose knots are parameters
-    like any slab field (``calc.refl_graded``).
+    like any slab field (``calc.refl_graded``); ``repeats`` declares repeat blocks
+    (superlattices, ``calc.refl_repeat``).
 
     Returns ``parameters`` (value, stderr or None, vary, tie, at_bound),
     the objective (``chi2``/``reduced_chi2`` for dr weighting,
@@ -169,7 +173,7 @@ def fit_reflectivity(
     state present), ``correlation`` among free parameters, and ``warnings``.
     """
     params, chans, masks, stack, residuals, n_points = residual_function(
-        parameters, channels, weighting, graded)
+        parameters, channels, weighting, graded, repeats)
     n_free = len(params.free)
 
     warnings: list[str] = []
@@ -285,8 +289,11 @@ def fit_reflectivity(
         # against the film, not a separate short profile; it reaches every stack's ambient
         # and substrate plateau, a rough interface's tail included (calc.sld.plateau_range).
         z_range = plateau_range([r for _, r in shown])
+        # A short period needs a finer depth grid than the default (calc.refl_profile_grid).
+        n_z = (profile_points([r for _, r in shown], sld_points, z_range[1] - z_range[0])
+               if stack.has_repeats else sld_points)
         for name, rows in shown:
-            z, sld = sld_profile(rows, n_points=sld_points, z_range=z_range)
+            z, sld = sld_profile(rows, n_points=n_z, z_range=z_range)
             profiles.append({"set": sample, "spin": {0: None, 1: "+", -1: "-"}[spin],
                              **({"stack": name} if name else {}),
                              "z": np.asarray(z).tolist(), "sld": np.asarray(sld).tolist()})
@@ -321,12 +328,13 @@ def fit_reflectivity(
 def model_curves(
     parameters: list[dict[str, Any]], q: list[float], spins: list[str | None],
     *, resolution: float | None = None, graded: list[dict[str, Any]] | None = None,
+    repeats: list[dict[str, Any]] | None = None,
 ) -> list[NDArray[np.float64]]:
     """Evaluate the model (no fitting) on a Q grid for each spin state."""
     fixed = [{**p, "vary": False} for p in parameters]
     qa = np.asarray(q, dtype=float)
     chans = [{"q": qa, "r": np.ones_like(qa), "spin": s, "resolution": resolution} for s in spins]
-    stack = model_stack(fixed, chans, graded)
+    stack = model_stack(fixed, chans, graded, repeats)
     params = ReflParams(fixed)
     v = params.full(np.zeros(0))
     out = []

@@ -28,9 +28,18 @@ from quantized.calc.refl_fit import check_model, fit_reflectivity
 from quantized.calc.refl_graded import default_slices
 from quantized.calc.refl_model import layer_field
 from quantized.calc.refl_multistart import multistart_reflectivity
+from quantized.calc.refl_period import expand_rows, reflect_rows
+from quantized.calc.refl_profile_grid import profile_points
+from quantized.calc.refl_repeat import (
+    MAX_BLOCKS,
+    MAX_COUNT,
+    RepeatBlock,
+    engine_row_count,
+    raw_blocks,
+)
 from quantized.calc.refl_sets import PRIMARY, sample_name
 from quantized.calc.refl_strategy import DE_BUDGET_S, fringe_seed_fit, global_search_fit
-from quantized.calc.reflectivity import SMEAR_SAMPLES, parratt_refl
+from quantized.calc.reflectivity import SMEAR_SAMPLES
 from quantized.calc.sld import refl_sld_presets, sld_profile
 from quantized.extras_hint import install_hint
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
@@ -49,10 +58,23 @@ router = APIRouter(prefix="/api/reflectivity", tags=["reflectivity"])
 # convention). The golden Parratt engine uses the opposite sign, so the
 # routes negate it before calling it — see BUG-029.
 Layer = list[float]
+PROFILE_MAX_ROWS = 5_000
 
 
 def _engine_layers(layers: list[Layer]) -> list[Layer]:
     return [[t, re, -im, sig] for t, re, im, sig in layers]
+
+
+class SimRepeat(BaseModel):
+    """A repeat block of a plain layer array (``calc.refl_repeat``): rows ``first..last``
+    (film rows, never the first or last) written ``count`` times. ``top_roughness`` replaces the
+    roughness above the block's first row at the very top of the block (default: that row's own
+    roughness, which is also the roughness between periods)."""
+
+    first: int = Field(ge=0)
+    last: int = Field(ge=0)
+    count: int = Field(ge=1, le=MAX_COUNT)
+    top_roughness: float | None = Field(default=None, ge=0.0, allow_inf_nan=False)
 
 
 class SimulateRequest(BaseModel):
@@ -66,6 +88,7 @@ class SimulateRequest(BaseModel):
     scale: float = 1.0
     background: float = 0.0
     resolution: float | None = None  # dQ/Q (constant relative resolution)
+    repeats: list[SimRepeat] = Field(default_factory=list, max_length=MAX_BLOCKS)
 
 
 class SldProfileRequest(BaseModel):
@@ -74,6 +97,7 @@ class SldProfileRequest(BaseModel):
     layers: list[Layer] = Field(min_length=2)
     n_points: int = Field(default=500, ge=2, le=20000)
     padding: float = Field(default=50.0, ge=0.0)
+    repeats: list[SimRepeat] = Field(default_factory=list, max_length=MAX_BLOCKS)
 
 
 def _validate_layers(layers: list[Layer]) -> None:
@@ -97,9 +121,12 @@ def simulate(req: SimulateRequest) -> dict[str, Any]:
     if req.q_max <= req.q_min:
         raise HTTPException(status_code=422, detail="q_max must exceed q_min")
     q = np.linspace(req.q_min, req.q_max, req.n_points)
-    r = call_calc(parratt_refl,
+    blocks = call_calc(raw_blocks, [r.model_dump() for r in req.repeats], len(req.layers))
+    rows = _engine_layers(req.layers)
+    r = call_calc(reflect_rows,
         q,
-        _engine_layers(req.layers),
+        rows,
+        blocks,
         roughness=req.roughness,
         scale=req.scale,
         background=req.background,
@@ -112,7 +139,21 @@ def simulate(req: SimulateRequest) -> dict[str, Any]:
 def sld_profile_route(req: SldProfileRequest) -> dict[str, Any]:
     """SLD(z) depth profile (error-function interfaces) for the layer stack."""
     _validate_layers(req.layers)
-    z, sld = call_calc(sld_profile, req.layers, n_points=req.n_points, padding=req.padding)
+    layers: Any = req.layers
+    n_points = req.n_points
+    if req.repeats:
+        blocks = call_calc(raw_blocks, [r.model_dump() for r in req.repeats], len(layers))
+        rows_out = engine_row_count(
+            [1] * len(layers), [RepeatBlock(a, b, n) for a, b, n, _ in blocks])
+        if rows_out > PROFILE_MAX_ROWS:
+            raise HTTPException(
+                status_code=422,
+                detail=f"the repeats write the stack out as {rows_out:,} rows; the depth profile "
+                       f"takes at most {PROFILE_MAX_ROWS:,}: lower a repeat count")
+        layers = call_calc(expand_rows, layers, blocks)
+        # A short period needs a finer depth grid (calc.refl_profile_grid).
+        n_points = profile_points([layers], n_points, padding=req.padding)
+    z, sld = call_calc(sld_profile, layers, n_points=n_points, padding=req.padding)
     return {"z": to_jsonable(z), "sld": to_jsonable(sld)}
 
 
@@ -144,11 +185,19 @@ def _rows(req: ReflFitRequest | ReflDreamRequest, sample: str) -> int:
               if p.name.startswith("B.") and (lf := layer_field(p.name[2:]))]
     mixed = 1 + max(second) if second else 0
     values = {p.name: p.value for p in req.parameters}
-    # Each graded layer is `slices` engine rows instead of one.
-    layers = 1 + max(idx, default=0) + sum(
-        (g.slices or default_slices(values.get(f"L{g.layer}.thickness", 0.0))) - 1
-        for g in req.graded
-    )
+    # Repeat blocks are written out in full wherever the rows are counted (the spin engine, the
+    # profile), so a block of ``count`` periods costs ``count`` times its rows.
+    sizes = [1] * (1 + max(idx, default=0))
+    for g in req.graded:
+        if 0 <= g.layer < len(sizes):
+            sizes[g.layer] = g.slices or default_slices(values.get(f"L{g.layer}.thickness", 0.0))
+    blocks = [RepeatBlock(r.first, r.last, r.count) for r in req.repeats
+              if r.stack == "A" and 1 <= r.first <= r.last < len(sizes)]
+    layers = engine_row_count(sizes, blocks)
+    second_rows = mixed
+    for r in req.repeats:
+        if r.stack == "B" and 1 <= r.first <= r.last < second_rows:
+            mixed += (r.count - 1) * (r.last - r.first + 1)
     return layers + mixed
 
 
@@ -161,6 +210,15 @@ def _eval_units(req: ReflFitRequest | ReflDreamRequest) -> int:
     return units
 
 
+def _rows_note(req: ReflFitRequest | ReflDreamRequest) -> str:
+    """Where the rows come from, when repeat blocks multiply them."""
+    if not req.repeats:
+        return ""
+    rows = max(_rows(req, sample_name(c.stack)) for c in req.channels)
+    return (f". With the repeats written out the stack has {rows:,} rows, and every row costs "
+            "every point: lower a repeat count or use fewer points")
+
+
 def _check_units(req: ReflFitRequest | ReflDreamRequest, what: str) -> None:
     units = _eval_units(req)
     if units > FIT_MAX_EVAL_UNITS:
@@ -169,7 +227,8 @@ def _check_units(req: ReflFitRequest | ReflDreamRequest, what: str) -> None:
             detail=(
                 f"this {what} would cost {units:,} point-layer evaluations per model "
                 f"evaluation (limit {FIT_MAX_EVAL_UNITS:,}); narrow the Q window, "
-                "use fewer points or layers, or drop resolution smearing"
+                "use fewer points, layers or repeats, or drop resolution smearing"
+                + _rows_note(req)
             ),
         )
 
@@ -180,6 +239,7 @@ def _fit_kwargs(req: ReflFitRequest) -> dict[str, Any]:
         "max_nfev": req.max_nfev,
         "deadline_s": FIT_DEADLINE_S,
         "graded": [g.model_dump() for g in req.graded],
+        "repeats": [r.model_dump() for r in req.repeats],
     }
 
 
@@ -224,7 +284,7 @@ def fit_job_route(req: ReflFitRequest) -> dict[str, Any]:
     kwargs = _fit_kwargs(req)
     # A model the fit would refuse (a bad expression, a loop, a sample without data) is a 422
     # here, not a job that ends in an error.
-    call_calc(check_model, params, chans, kwargs["graded"])
+    call_calc(check_model, params, chans, kwargs["graded"], kwargs["repeats"])
     per_iteration = 1 + sum(1 for p in req.parameters if p.vary and not p.tie and not p.expr)
 
     def run_job(progress: ProgressFn, abort_check: AbortFn) -> Any:
@@ -320,6 +380,7 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
         "centre": req.centre, "weighting": req.weighting, "samples": req.samples,
         "burn": req.burn, "pop": req.pop, "thin": req.thin, "band_draws": band_draws,
         "graded": [g.model_dump() for g in req.graded],
+        "repeats": [r.model_dump() for r in req.repeats],
     }
     plan = call_calc(plan_sampling, params, chans, **kwargs)
     if plan["n_chains"] * units > DREAM_MAX_GENERATION_UNITS:

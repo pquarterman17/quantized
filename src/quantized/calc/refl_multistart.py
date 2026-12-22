@@ -67,6 +67,7 @@ def _objective(res: dict[str, Any]) -> float:
 def start_values(
     parameters: list[dict[str, Any]], channels: list[dict[str, Any]], starts: int, seed: int,
     *, weighting: str = "dr", graded: list[dict[str, Any]] | None = None,
+    repeats: list[dict[str, Any]] | None = None,
     screen: int = SCREEN_PER_START, screen_budget_s: float | None = None,
     abort_check: Callable[[], bool] | None = None,
     on_evaluation: Callable[[int], None] | None = None,
@@ -83,7 +84,7 @@ def start_values(
     away from the user's start become the starts. All draws stay inside the
     bounds; the same seed gives the same starts."""
     params, _chans, _masks, _stack, residuals, _n = residual_function(
-        parameters, channels, weighting, graded)
+        parameters, channels, weighting, graded, repeats)
     names = [params.names[i] for i in params.free]
     x0 = params.x0()
 
@@ -164,7 +165,7 @@ def multistart_reflectivity(
     chosen = start_values(
         parameters, channels, starts, seed, weighting=fit_kwargs.get("weighting", "dr"),
         screen=screen,
-        graded=fit_kwargs.get("graded"),
+        graded=fit_kwargs.get("graded"), repeats=fit_kwargs.get("repeats"),
         screen_budget_s=None if total_deadline_s is None else 0.25 * total_deadline_s,
         abort_check=abort_check, on_evaluation=on_evaluation)
     for k, values in enumerate(chosen):
