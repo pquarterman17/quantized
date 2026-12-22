@@ -8,6 +8,7 @@
 // (StatStage.tsx), so a small window keeps most of its height for the plot.
 
 import { useCallback, useState } from "react";
+import { observeResize } from "../../lib/ownDocument";
 
 /** A callback ref for the floating bar, and the px from the stage's top to
  *  just below it (0 until measured). */
@@ -18,11 +19,10 @@ export function useToolsClearance(): [(el: HTMLElement | null) => void, number] 
     const measure = () => setClearance(Math.ceil(el.offsetTop + el.offsetHeight + 4));
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
+    const ro = observeResize(el, measure);
     // A callback ref has no cleanup; the observer goes with the element.
-    (el as HTMLElement & { __qzToolsRo?: ResizeObserver }).__qzToolsRo?.disconnect();
-    (el as HTMLElement & { __qzToolsRo?: ResizeObserver }).__qzToolsRo = ro;
+    (el as HTMLElement & { __qzToolsRo?: () => void }).__qzToolsRo?.();
+    (el as HTMLElement & { __qzToolsRo?: () => void }).__qzToolsRo = ro;
   }, []);
   return [ref, clearance];
 }

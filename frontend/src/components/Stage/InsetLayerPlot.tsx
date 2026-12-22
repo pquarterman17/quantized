@@ -20,6 +20,8 @@ import type { PlotBg } from "../../lib/plotview";
 import { buildOpts, resolvePlotBg } from "../../lib/uplotOpts";
 import { LINEAR_PATHS, POINTS_PATHS } from "../../lib/uplotPaths";
 import { useApp } from "../../store/useApp";
+import { mountUPlot } from "../../lib/mountUPlot";
+import { observeResize } from "../../lib/ownDocument";
 
 /** Tick text size (px): the export's 7 pt. */
 const TICK_PX = 9;
@@ -107,14 +109,13 @@ export default function InsetLayerPlot({
     opts.cursor = { show: false, drag: { x: false, y: false, setScale: false } };
     opts.select = { show: false, left: 0, top: 0, width: 0, height: 0 };
     opts.legend = { show: false };
-    const u = new uPlot(opts, payload.data, host);
+    const u = mountUPlot(opts, payload.data, host);
     areaRef.current = (u.over as HTMLElement | undefined) ?? null;
     const under = u.under as HTMLElement | undefined;
     if (under?.style) under.style.background = resolvePlotBg(bg).axesBg; // the export's opaque axes face
-    const ro = new ResizeObserver(() => u.setSize({ width: host.clientWidth || w, height: host.clientHeight || h }));
-    ro.observe(host);
+    const ro = observeResize(host, () => u.setSize({ width: host.clientWidth || w, height: host.clientHeight || h }));
     return () => {
-      ro.disconnect();
+      ro();
       areaRef.current = null;
       u.destroy();
     };

@@ -8,6 +8,7 @@ import { useEffect, useState, type RefObject } from "react";
 
 import { toolbarPrefsSlot } from "../../store/prefs";
 import { useApp } from "../../store/useApp";
+import { observeResize } from "../../lib/ownDocument";
 
 /** Narrower or shorter than this and the toolbar collapses (px). */
 export const COMPACT_BELOW_W = 560;
@@ -29,9 +30,8 @@ export function useStageSize(dock: RefObject<HTMLElement | null>): StageSize | n
     const measure = () => setSize((was) => (was && was.w === stage.clientWidth && was.h === stage.clientHeight ? was : { w: stage.clientWidth, h: stage.clientHeight }));
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(stage);
-    return () => ro.disconnect();
+    const ro = observeResize(stage, measure);
+    return () => ro();
   }, [dock]);
   return size;
 }

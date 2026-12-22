@@ -28,6 +28,7 @@ import { useApp } from "../../store/useApp";
 import "../../store/tableOwnerClear"; // a results table whose dataset goes loses its curve
 import InsetLayerPlot from "./InsetLayerPlot";
 import { isDeleteKey } from "../../lib/deleteKey";
+import { isHtml } from "../../lib/ownDocument";
 
 const NUDGE = 0.01;
 /** The smallest share of its text size an auto table's text shrinks to on a plot too small for it (4.5 px of 9). */
@@ -111,7 +112,7 @@ export default function GraphLayerBox({
     const relegend = () => {
       const u = plotRef?.current;
       const stage = u?.root?.closest(".qzk-stage");
-      if (u && stage instanceof HTMLElement) void import("../../lib/legendAutoPlace").then((m) => m.placeLegend(u, stage)).catch(() => undefined);
+      if (u && isHtml(stage)) void import("../../lib/legendAutoPlace").then((m) => m.placeLegend(u, stage)).catch(() => undefined);
     };
     // This table stands beside the plot or in the user's hand: the legend gets its size and place back, the text its size.
     const unfit = (stageEl: HTMLElement, u: uPlot | null | undefined) => {

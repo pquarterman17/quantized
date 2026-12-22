@@ -16,6 +16,7 @@
 // same CSS-px-vs-canvas-px distinction `lib/pointGesture.ts` documents).
 
 import type uPlot from "uplot";
+import { isHtml } from "./ownDocument";
 
 /** The plot frame (`u.over`) as {left, top, width, height} in CSS px, relative
  *  to a container's own client rect. Pure: both rects come from
@@ -86,7 +87,7 @@ export function publishFrameVars(stage: HTMLElement, r: FrameRect): void {
 export function frameVarsPlugin(stageSelector = ".qzk-stage,.qzk-bg-stage"): uPlot.Plugin {
   const publish = (u: uPlot): void => {
     const stage = u.root.closest(stageSelector);
-    if (!(stage instanceof HTMLElement)) return;
+    if (!isHtml(stage)) return;
     publishFrameVars(stage, frameRect(u.over.getBoundingClientRect(), stage.getBoundingClientRect()));
     // An "auto" legend's corner / outside column (plot audit round 2) and the
     // tool readout's corner (round 4, legend or not), on demand.

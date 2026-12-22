@@ -35,6 +35,17 @@ export function isElement(x: unknown): x is Element {
   return typeof x === "object" && x !== null && (x as Node).nodeType === 1;
 }
 
+const XHTML = "http://www.w3.org/1999/xhtml";
+
+/** True for an HTML element of ANY document, optionally of one tag. The
+ *  replacement for `x instanceof HTMLElement` / `HTMLCanvasElement` /
+ *  `HTMLInputElement`, which are classes of the main window only. */
+export function isHtml(x: unknown): x is HTMLElement;
+export function isHtml<K extends keyof HTMLElementTagNameMap>(x: unknown, tag: K): x is HTMLElementTagNameMap[K];
+export function isHtml(x: unknown, tag?: string): boolean {
+  return isElement(x) && x.namespaceURI === XHTML && (tag === undefined || x.localName === tag);
+}
+
 /** The pixels-per-CSS-pixel of the screen `n` is shown on. Windows on two
  *  monitors can differ; the main window's value is wrong for the other. */
 export function pxRatioOf(n?: Node | null): number {

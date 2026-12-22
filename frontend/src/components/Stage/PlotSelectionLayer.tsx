@@ -25,6 +25,7 @@ import { selectPlotObject, useSelectionGuards } from "../../store/plotSelectionH
 import { useApp } from "../../store/useApp";
 import { haloGeometry, haloKey, pickAt } from "./plotPick";
 import "./plotSelection.css";
+import { isElement } from "../../lib/ownDocument";
 
 /** A press that moves further than this (CSS px) is a drag, not a click. */
 const CLICK_SLOP = 4;
@@ -81,7 +82,7 @@ export default function PlotSelectionLayer({ plotRef, plotted, tool }: Props) {
       down = null; // a click is measured against ITS press, never a stale one
       press = null;
       const u = plotRef.current;
-      const target = e.target instanceof Element ? e.target : null;
+      const target = isElement(e.target) ? e.target : null;
       const stage = u?.root?.closest(".qzk-stage");
       if (!u || !target || !stage?.contains(target)) return;
       if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > CLICK_SLOP) return;

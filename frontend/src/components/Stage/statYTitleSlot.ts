@@ -5,6 +5,7 @@
 // frame and its own tick numbers it is not drawn, and the canvas's tooltip carries its full text.
 
 import type { FrameRect } from "../../lib/panelLayout";
+import { isHtml } from "../../lib/ownDocument";
 
 const frames = new WeakMap<HTMLCanvasElement, FrameRect>();
 
@@ -14,7 +15,7 @@ const AIR = 3;
 /** Note the plot frame (canvas CSS px) `ctx` is drawing. */
 export function noteFrame(ctx: CanvasRenderingContext2D, rect: FrameRect): void {
   const canvas = ctx.canvas as unknown;
-  if (canvas instanceof HTMLCanvasElement) frames.set(canvas, rect);
+  if (isHtml(canvas, "canvas")) frames.set(canvas, rect);
 }
 
 /** The left edge of a title `size` px thick: `defaultX` unless a neighbour's frame (its right edge `neighbourRight`, same px as
@@ -29,7 +30,7 @@ export function slotYTitleX(defaultX: number, size: number, frameLeft: number, t
 /** The right edge (canvas px) of the nearest other canvas' frame that lies left of this one and overlaps `[top, bottom]` (canvas px). */
 export function neighbourRightOf(ctx: CanvasRenderingContext2D, frameLeft: number, top: number, bottom: number): number | null {
   const own = ctx.canvas as unknown;
-  if (!(own instanceof HTMLCanvasElement)) return null;
+  if (!isHtml(own, "canvas")) return null;
   const o = own.getBoundingClientRect();
   let best: number | null = null;
   for (const c of own.ownerDocument.querySelectorAll("canvas")) {

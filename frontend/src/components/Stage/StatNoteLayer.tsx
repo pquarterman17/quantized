@@ -20,6 +20,7 @@ import { barCaps, barOver, liftLetters, linesOver } from "./statNoteClearCap";
 import { inkedNote, inkedShape } from "../../lib/statNoteInk";
 import { useAnnotationEdit } from "./useAnnotationEdit";
 import { useShapeEdit } from "./useShapeEdit";
+import { pxRatioOf } from "../../lib/ownDocument";
 
 interface Props {
   hostRef: RefObject<HTMLDivElement | null>;
@@ -125,7 +126,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     };
     const a = fixed ? null : aEdit.bridge;
     const s = fixed ? null : sEdit.bridge;
-    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    const dpr = pxRatioOf(canvas);
     const stale = new AbortController();
     // an armed Insert tool: the gesture lands on the slot under its first point, stored in the even layout's units like "Add note here"
     const commit = (kind: DrawShapeKind, x1: number, y1: number, x2: number, y2: number, extra?: Parameters<typeof commitDrawn>[5]) => {
