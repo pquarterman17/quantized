@@ -164,6 +164,10 @@ function panelTitleFont(opts: Made["opts"]): Drawn {
 
 /** The panels the stage is showing now: its last generation (a rebuild creates all `n` together, in one effect). */
 const live = (n = 2): Made[] => created.slice(-n);
+/** The stage's SETTLED generation: built with the tool-dock plugin chunk (the first build, made while it is still loading, has one plugin
+ *  fewer). A check that passes on the first generation says nothing about what the stage ends up showing, and a case whose expectation is
+ *  "no font" passes on it at once: wait for this, then read the fonts. */
+const landed = (n = 2): boolean => created.length >= n && live(n).every((m) => (m.opts.plugins?.length ?? 0) >= 2);
 
 function stage(c: Case): void {
   const view = viewOf(c);
@@ -221,7 +225,7 @@ describe("legend and plot-title fonts on the facet grid and the x-break figure",
     stage(c);
     render(<MultiPanelStage />);
     await waitFor(() => {
-      expect(created.length).toBeGreaterThanOrEqual(2);
+      expect(landed()).toBe(true);
       // Every panel's title (the facet level) carries the title font, as the export's panel titles do.
       for (const made of live()) expect(panelTitleFont(made.opts)).toEqual(c.drawn.title);
       // A grid panel draws no legend on screen (uPlot's is off, PlotLegend is not mounted): the legend font is export-only here.
@@ -241,6 +245,19 @@ describe("legend and plot-title fonts on the facet grid and the x-break figure",
     await waitFor(() => expect(created.length).toBeGreaterThanOrEqual(before + 2)); // the rebuild this file used to race against
     // (the old `waitFor(() => expect(created.length).toBe(2))` can never pass now: more than 2 panels were made)
     expect(created.length).toBeGreaterThan(2);
+    for (const made of live()) expect(panelTitleFont(made.opts)).toEqual(c.drawn.title);
+  });
+
+  it.each(FACETS)("forced, screen: $name, after a late plugin landing, on the generation it settles on", async (c) => {
+    gate.hold();
+    stage(c);
+    render(<MultiPanelStage />);
+    await waitFor(() => expect(created.length).toBeGreaterThanOrEqual(2));
+    await waitFor(() => expect(gate.waiting).toBeGreaterThan(0));
+    const first = created.length; // the first generation: built while the chunk is parked
+    gate.release();
+    await waitFor(() => expect(created.length).toBeGreaterThanOrEqual(first + 2)); // the rebuild
+    await waitFor(() => expect(landed()).toBe(true));
     for (const made of live()) expect(panelTitleFont(made.opts)).toEqual(c.drawn.title);
   });
 

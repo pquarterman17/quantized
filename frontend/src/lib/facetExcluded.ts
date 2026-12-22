@@ -14,8 +14,10 @@
 // row is excluded has no panel in either mode.
 
 import type { FigureFacetSpec } from "./api/figures";
+import { withSkips } from "./figureSpecFacets";
 import { facetPayloads, facetSlices, type FacetPanel, type FacetSlice } from "./facet";
 import type { ExcludedFacetBinding } from "./figureSpec";
+import { joinFilledRows } from "./measuredJoin";
 import { buildColumns, maskExcludedPayload } from "./plotdata";
 import { pruneExcluded } from "./rowstate";
 import type { DataStruct } from "./types";
@@ -49,7 +51,7 @@ export function greyFacetPanels(
     const local = new Set<number>();
     slice?.rows.forEach((r, j) => dropped.has(r) && local.add(j));
     if (!slice || local.size === 0) return p;
-    return { ...p, payload: maskExcludedPayload(buildColumns(slice.data, null, xKey, p.channels), local, "grey"), rows: slice.rows, full: true };
+    return { ...p, payload: maskExcludedPayload(joinFilledRows(buildColumns(slice.data, null, xKey, p.channels), p.channels, data, slice.rows), local, "grey"), rows: slice.rows, full: true };
   });
 }
 
@@ -78,8 +80,9 @@ export function greyFacetSpecs(
   for (const [i, f] of facets.entries()) {
     const slice = full[i];
     if (!slice || f.series.length !== panels[i].channels.length) return null;
-    const cols = buildColumns(slice.data, null, xKey, panels[i].channels).data as (number | null)[][];
-    out.push({ ...f, x: cols[0], rows: [...slice.rows], series: f.series.map((s, j) => ({ ...s, y: cols[j + 1] })) });
+    const cols = joinFilledRows(buildColumns(slice.data, null, xKey, panels[i].channels), panels[i].channels, data, slice.rows).data as (number | null)[][];
+    // a SIMS element's filled rows stay out of its line (`withSkips`), in the greyed grid as in the plain one
+    out.push({ ...f, x: cols[0], rows: [...slice.rows], series: f.series.map((s, j) => ({ ...s, y: cols[j + 1], ...withSkips(s.style, cols[j + 1]) })) });
   }
   return out;
 }

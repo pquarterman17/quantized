@@ -133,3 +133,8 @@
 .qzk-ws-rbar-drift { display: inline-flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
 .qzk-ws-rbar-btns { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .qzk-ws-rbar-note { flex-basis: 100%; }
+
+/* The quiet note under the scale while its value is the one the data file states. */
+.qzk-ws-table td.qzk-ws-seed { color: var(--text-dim); font-size: var(--font-size-sm); padding: 0 0 2px; text-align: left; }
+/* The two rows are short and the section has no height of its own: take the rows' height, not 0 (a flex basis of 0 hid them). */
+.qzk-ws-tablewrap.qzk-ws-globalswrap { flex: none; }

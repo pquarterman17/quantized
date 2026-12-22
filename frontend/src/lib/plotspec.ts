@@ -141,7 +141,8 @@ import {
   type PageBlock,
 } from "./plotspec2";
 import { specErrorBindings } from "./plotspecErrors";
-import { analysisData } from "./rowstate";
+import { measuredAnalysisData } from "./measuredCut";
+import { joinFilledRows } from "./measuredJoin";
 import {
   type BoxStat,
   groupBoxStatsClient,
@@ -568,7 +569,7 @@ export function specToRender(spec: PlotSpec, datasets: readonly Dataset[]): Spec
   if (dsId === null) return hint("Drop a channel into the X and Y wells to build a plot.");
   const ds = datasets.find((d) => d.id === dsId);
   if (!ds) return note("The spec's dataset is not loaded.");
-  const data = analysisData(ds);
+  const data = measuredAnalysisData(ds); // a SIMS element's filled cells are blank: no value of a box or bar, no point of a line
   if (!data || data.time.length === 0) return hint("No rows to plot (all excluded or filtered out).");
   if (spec.zones.y.length === 0) return hint("Add a Y channel to plot a value.");
 
@@ -589,7 +590,7 @@ export function specToRender(spec: PlotSpec, datasets: readonly Dataset[]): Spec
     const errorSpans = errBindings.length > 0 ? buildErrorSpans(data, yChannels, errBindings) : undefined;
     return {
       kind: "xy",
-      payload: buildXY(data, xKey, yChannels, groupCol),
+      payload: groupCol === null ? joinFilledRows(buildXY(data, xKey, yChannels, groupCol), yChannels, data) : buildXY(data, xKey, yChannels, groupCol), // lines join the measured points
       mark: spec.mark,
       grouped: groupCol !== null,
       ...(spec.showMarkers ? { showMarkers: true } : {}),

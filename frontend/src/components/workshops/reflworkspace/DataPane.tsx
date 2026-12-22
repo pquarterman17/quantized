@@ -79,6 +79,7 @@ export default function DataPane({
   samples,
   settings,
   lambda,
+  scaleNote = null,
   edits,
 }: {
   data: WsData[];
@@ -87,6 +88,8 @@ export default function DataPane({
   settings: FitDataSettings;
   /** The wavelength 2θ converts with, or null when unknown. */
   lambda: number | null;
+  /** Why the scale is not set from the files, or null. */
+  scaleNote?: string | null;
   edits: DataEdits;
 }) {
   if (datasets.length === 0) return <div className="qzk-wsd-note" role="note">Import a reflectivity data set to fit the model to it.</div>;
@@ -147,6 +150,7 @@ export default function DataPane({
           Choose +− or −+ for {[...new Set(flips)].join(", ")}: the file does not say which it is
         </div>
       )}
+      {scaleNote && <div className="qzk-wsd-note" role="note">{scaleNote}</div>}
       {settings.xKind === "twotheta" && lambda == null && (
         <div className="qzk-wsd-note qzk-wsd-bad" role="alert">Wavelength unknown: enter λ to convert 2θ to Q.</div>
       )}

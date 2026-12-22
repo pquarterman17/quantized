@@ -17,7 +17,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["drop_skipped_rows"]
+__all__ = ["drop_skipped_rows", "drop_skipped_in_panel"]
 
 
 def drop_skipped_rows(
@@ -35,3 +35,21 @@ def drop_skipped_rows(
     if not skip.any():
         return xv, yv
     return xv[~skip], yv[~skip]
+
+
+def drop_skipped_in_panel(
+    x: NDArray[np.float64],
+    shown: NDArray[np.bool_],
+    yv: NDArray[np.float64],
+    spec: Mapping[str, Any] | None,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """``(x[shown], yv)`` for one x-break panel, without the rows ``spec["skip_rows"]`` names.
+
+    ``skip_rows`` are positions in the whole request's rows; ``yv`` is already cut to ``shown``."""
+    rows = spec.get("skip_rows") if spec else None
+    if not isinstance(rows, list) or not rows:
+        return x[shown], yv
+    here = np.flatnonzero(shown)
+    named = {v for v in rows if isinstance(v, int) and not isinstance(v, bool)}
+    local = [k for k, r in enumerate(here) if int(r) in named]
+    return drop_skipped_rows(x[shown], yv, {"skip_rows": local})

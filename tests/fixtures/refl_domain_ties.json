@@ -227,13 +227,6 @@
       "tie": "L1.msld"
     },
     {
-      "name": "B.L1.mangle",
-      "value": 90.0,
-      "vary": true,
-      "min": -20,
-      "max": 20
-    },
-    {
       "name": "B.L2.thickness",
       "value": 200,
       "vary": false,
@@ -274,13 +267,6 @@
       "tie": "L2.msld"
     },
     {
-      "name": "B.L2.mangle",
-      "value": 90.0,
-      "vary": false,
-      "min": 0,
-      "max": 180
-    },
-    {
       "name": "B.L3.sld",
       "value": 2e-06,
       "vary": false,
@@ -313,18 +299,25 @@
       "tie": "L3.msld"
     },
     {
-      "name": "B.L3.mangle",
-      "value": 90.0,
-      "vary": false,
-      "min": 0,
-      "max": 180
-    },
-    {
       "name": "mix.fraction",
-      "value": 0.5,
+      "value": 0.25,
       "vary": true,
       "min": 0.0,
+      "max": 0.5
+    },
+    {
+      "name": "mix.moment_scale",
+      "value": 0.9,
+      "vary": true,
+      "min": -1.0,
       "max": 1.0
+    },
+    {
+      "name": "mix.moment_angle",
+      "value": 90.0,
+      "vary": false,
+      "min": 0.0,
+      "max": 90.0
     }
   ],
   "warnings": [
@@ -332,6 +325,10 @@
     "the data cannot tell the sign of the angles of the second stack (B.L1.mangle): a stack and its mirror image give the same intensities",
     "the data cannot tell the sign of the angles (L1.mangle): negating all of them fits equally well",
     "the angles of the two domains (L1.mangle, B.L1.mangle) and the share cannot all be fitted: with the same layers",
-    "the share and B.L1.mangle move together (correlation +1.00): a stack adds spin-flip intensity"
+    "the share and B.L1.mangle move together (correlation +1.00): a stack adds spin-flip intensity",
+    "the second domain has no moment (factor 0), so its angle has no effect (no error reported for it)",
+    "the two domains have the same moment and angle, so the share has no effect and the angles cannot be told apart (no error reported for them)",
+    "the data cannot tell the sign of the moment of the second domain at 90 degrees: a moment and its reverse give the same intensities. Bound the factor to one side of zero to choose",
+    "the angles of the two domains (L1.mangle, mix.moment_angle) and the share cannot all be fitted: with the same size of moment in both domains the intensities depend on the angles only through two share-weighted averages of cos(angle), so a whole family of values fits equally well (no error reported for them). Fix one angle, or let the factor differ from 1"
   ]
 }

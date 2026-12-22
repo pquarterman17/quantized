@@ -23,7 +23,7 @@ import { facetSlices } from "./facet";
 import { isEncodingFactor } from "./plotEncodingBinding";
 import { specDatasetId, type ChannelRef, type PlotSpec, type SpecRender } from "./plotspec";
 import { specGroupCol } from "./plotspecGroupCol";
-import { analysisData } from "./rowstate";
+import { measuredAnalysisData } from "./measuredCut";
 import { codeLevel, statColorOf, type StatColor } from "./statColor";
 import { groupBoxStatsClient, resolveGroups, resolveGroupsIndexed } from "./statstage";
 import type { StatStageSeed } from "../store/useApp";
@@ -107,7 +107,7 @@ function label(data: DataStruct, col: number): string {
 export function statPlanRender(spec: PlotSpec, datasets: readonly Dataset[]): SpecRender | null {
   if (spec.mark !== "box" && spec.mark !== "violin") return null;
   const ds = datasets.find((d) => d.id === specDatasetId(spec));
-  const data = ds ? analysisData(ds) : null;
+  const data = ds ? measuredAnalysisData(ds) : null; // a SIMS element's filled cells are blank, not values
   if (!ds || !data || data.time.length === 0 || spec.zones.y.length === 0) return null;
   const plan = statPlan(spec, ds);
   if (plan.colorCol === null || (plan.group2Col === null && plan.groupCol === specGroupCol(spec, ds))) return null;

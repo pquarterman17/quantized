@@ -56,10 +56,12 @@ from quantized.calc.refl_domain import (
     sign_notes,
     swap_notes,
 )
+from quantized.calc.refl_domain_moment import moment_degeneracies, moment_factor_sign_notes
 from quantized.calc.refl_drift import drift_notes
 from quantized.calc.refl_errors import reflectivity_errors
 from quantized.calc.refl_fit_verdict import fit_verdict
 from quantized.calc.refl_graded import ReflStack, model_stack
+from quantized.calc.refl_instrument import check_instrument, instrument_notes
 from quantized.calc.refl_magnetic_profile import magnetic_profiles
 from quantized.calc.refl_mixture import mixture_summary
 from quantized.calc.refl_model import (
@@ -72,8 +74,9 @@ from quantized.calc.refl_outputs import (
     channel_residuals,
     curve_records,
     profile_records,
+    set_records,
 )
-from quantized.calc.refl_spin_model import field_line_angles
+from quantized.calc.refl_spin_model import field_line_angles, warm_sections
 
 __all__ = ["channel_model", "check_model", "channel_residuals", "evaluate_reflectivity",
            "fit_reflectivity", "model_curves"]
@@ -102,6 +105,7 @@ def residual_function(
     params = ReflParams(parameters)
     chans = [ReflChannel(c, i) for i, c in enumerate(channels)]
     masks = [c.points(weighting) for c in chans]
+    check_instrument(chans, params)
     n_points = int(sum(int(m.sum()) for m in masks))
     n_free = len(params.free)
     if n_points <= n_free:
@@ -109,6 +113,7 @@ def residual_function(
 
     def residuals(x: NDArray[np.float64]) -> NDArray[np.float64]:
         v = params.full(x)
+        warm_sections(chans, masks, params, v, stack)
         return np.concatenate([
             channel_residuals(c, channel_model(c, params, v, stack, m), m, weighting)
             for c, m in zip(chans, masks, strict=True)
@@ -123,7 +128,8 @@ def check_model(parameters: list[dict[str, Any]], channels: list[dict[str, Any]]
     """Refuse a model that cannot mean what it says (``ValueError``) without fitting:
     names, expressions, samples, graded layers. Lets a queued job fail as a 422 up front."""
     model_stack(parameters, channels, graded, repeats)
-    ReflParams(parameters)
+    params = ReflParams(parameters)
+    check_instrument([ReflChannel(c, i) for i, c in enumerate(channels)], params)
 
 
 def evaluate_reflectivity(
@@ -165,6 +171,7 @@ def evaluate_reflectivity(
         "n_free": 0,
         "weighting": weighting,
         "curves": curves,
+        "sets": set_records(curves),
         "sld_profiles": profile_records(chans, params, v, stack, sld_points),
         **({"magnetic_profiles": magnetic} if magnetic else {}),
         "warnings": [],
@@ -262,13 +269,21 @@ def fit_reflectivity(
         + ([("B.", *stack.mixture.second_compact(params, v, 0))] if stack.mixture else [])))
     # What the data cannot say about two domains: no error bar for those parameters
     # (calc.refl_domain). The exact family of angles and share subsumes the stack swap.
-    note, idx = moment_notes(params, v, stack)
+    note, idx = moment_degeneracies(params, v, stack)
+    if not note:
+        note, idx = moment_notes(params, v, stack)
     if not note:
         note, idx = swap_notes(params, v, stack)
+    warnings.extend(moment_factor_sign_notes(params, v))
     for i in idx:
         undetermined[i] = True
     warnings.extend(note)
     warnings.extend(share_correlation_notes(params, corr))
+    # An angle offset or broadening that moves together with the film's own values.
+    note, idx = instrument_notes(params, chans, corr)
+    for i in idx:
+        undetermined[i] = True
+    warnings.extend(note)
 
     on_line = field_line_angles(params, v, errs, at_bound | undetermined | not_determined)
     for i in on_line:
@@ -331,6 +346,7 @@ def fit_reflectivity(
         "n_evaluations": fit.n_evaluations,
         "weighting": weighting,
         "curves": curves,
+        "sets": set_records(curves),
         "sld_profiles": profiles,
         **extra_mag,
         "warnings": warnings,
@@ -350,6 +366,7 @@ def model_curves(
     params = ReflParams(fixed)
     v = params.full(np.zeros(0))
     out = []
+    check_instrument([ReflChannel(c, i) for i, c in enumerate(chans)], params)
     for i, spec in enumerate(chans):
         ch = ReflChannel(spec, i)
         out.append(channel_model(ch, params, v, stack, np.ones(qa.size, dtype=bool)))

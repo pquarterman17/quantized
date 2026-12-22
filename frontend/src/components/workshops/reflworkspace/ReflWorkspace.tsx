@@ -87,7 +87,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
         <div className="qzk-wsw-main">
           <div className="qzk-wsw-grid">
             <div className="qzk-wsw-left qzk-wsw-col" aria-label="data and model">
-              <DataPane data={model.data} datasets={s.datasets} samples={model.samples} settings={s.settings} lambda={s.lambda} edits={s.dataEdits} />
+              <DataPane data={model.data} datasets={s.datasets} samples={model.samples} settings={s.settings} lambda={s.lambda} scaleNote={s.scaleNote} edits={s.dataEdits} />
               <MaterialPicker model={model} selectedId={selectedLayerId} presets={s.presets} onPick={s.setMaterial} />
               <GlobalsPane />
               <SimulatePane model={model} presets={s.presets} />

@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { bridgeUnmeasured } from "../../lib/measuredRows";
 import { buildErrorColumns } from "../../lib/stackErrorSpans";
 import { fetchPlot, type PlotPayload } from "../../lib/plotdata";
 import { perSeriesXData } from "../../lib/perSeriesX";
@@ -98,7 +99,8 @@ export function useStackPayload(params: StackPayloadParams) {
         : null;
     const v = perSeriesXData(active, xKey, plotted); /* gap-2 #2: each Y on its own X */ void fetchPlot(v?.data ?? active.data, yScale === "log", xScale === "log", plotted, y2Keys, v ? null : xKey, decimateWidth).then(
       (p) => {
-        if (!cancelled) setPayload({ payload: p, channels: plotted });
+        // A SIMS element is drawn through its own measured points: the rows only filled for it are joined across (lib/measuredRows).
+        if (!cancelled) setPayload({ payload: bridgeUnmeasured(p, plotted, v ? null : active.data), channels: plotted });
       },
     );
     return () => {

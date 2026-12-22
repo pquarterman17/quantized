@@ -22,6 +22,7 @@ from quantized.calc.refl_fit import channel_model
 from quantized.calc.refl_graded import ReflStack
 from quantized.calc.refl_model import ReflChannel, ReflParams
 from quantized.calc.refl_profile_grid import MAX_POINTS, profile_points
+from quantized.calc.refl_spin_model import warm_sections
 from quantized.calc.sld_substrate import plateau_range_substrate, sld_profile_substrate
 
 __all__ = ["PERCENTILES", "derived_posteriors", "posterior_bands"]
@@ -64,6 +65,7 @@ def posterior_bands(
         if progress_callback is not None and j % 20 == 0:
             progress_callback(0.95 + 0.04 * j / max(1, len(xs)))
         v = params.full(x)
+        warm_sections(chans, masks, params, v, stack)
         for c, m, acc in zip(chans, masks, models, strict=True):
             acc.append(channel_model(c, params, v, stack, m))
         magnetic.add(stack, params, v, chans, sld_points)

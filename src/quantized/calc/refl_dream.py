@@ -70,10 +70,13 @@ from numpy.typing import NDArray
 
 from quantized.calc.dream_seed import DreamCancelled, seed_reproducible, seeded_dream
 from quantized.calc.refl_domain import moment_notes, sign_notes, swap_notes
+from quantized.calc.refl_domain_moment import moment_degeneracies, moment_factor_sign_notes
 from quantized.calc.refl_dream_bands import PERCENTILES, derived_posteriors, posterior_bands
 from quantized.calc.refl_fit import channel_model, channel_residuals
 from quantized.calc.refl_graded import ReflStack, model_stack
+from quantized.calc.refl_instrument import check_instrument
 from quantized.calc.refl_model import ReflChannel, ReflParams
+from quantized.calc.refl_spin_model import warm_sections
 from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
 
@@ -133,6 +136,7 @@ class _Posterior:
             raise _Stop
         self.n_evaluations += 1
         v = self.params.full(x)
+        warm_sections(self.chans, self.masks, self.params, v, self.stack)
         return np.concatenate([
             channel_residuals(c, channel_model(c, self.params, v, self.stack, m), m, "dr")
             for c, m in zip(self.chans, self.masks, strict=True)
@@ -199,6 +203,7 @@ class _Setup:
         self.params = params = ReflParams(parameters)
         self.chans = [ReflChannel(c, i) for i, c in enumerate(channels)]
         self.masks = [c.points("dr") for c in self.chans]
+        check_instrument(self.chans, params)
         self.n_free = len(params.free)
         if self.n_free == 0:
             raise ValueError("no free parameters to sample: vary at least one")
@@ -445,8 +450,10 @@ def sample_reflectivity(
     # posterior then has two equal modes, and an interval of either is not the answer.
     v_best = params.full(np.asarray(best_x, dtype=float))
     warnings.extend(sign_notes(params, v_best))
-    warnings.extend(moment_notes(params, v_best, stack)[0]
+    warnings.extend(moment_degeneracies(params, v_best, stack)[0]
+                    or moment_notes(params, v_best, stack)[0]
                     or swap_notes(params, v_best, stack)[0])
+    warnings.extend(moment_factor_sign_notes(params, v_best))
 
     completed = stopped["why"] == "completed"
     reproducible = seed is not None and seed_reproducible()

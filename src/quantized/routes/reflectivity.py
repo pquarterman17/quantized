@@ -25,8 +25,6 @@ from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.fit_bumps import bumps_available
 from quantized.calc.refl_dream import plan_sampling, sample_reflectivity
 from quantized.calc.refl_fit import check_model, fit_reflectivity
-from quantized.calc.refl_graded import default_slices
-from quantized.calc.refl_model import layer_field
 from quantized.calc.refl_multistart import multistart_reflectivity
 from quantized.calc.refl_period import expand_rows, reflect_rows
 from quantized.calc.refl_profile_grid import profile_points
@@ -37,15 +35,14 @@ from quantized.calc.refl_repeat import (
     engine_row_count,
     raw_blocks,
 )
-from quantized.calc.refl_sets import PRIMARY, sample_name
 from quantized.calc.refl_strategy import DE_BUDGET_S, fringe_seed_fit, global_search_fit
-from quantized.calc.reflectivity import SMEAR_SAMPLES
 from quantized.calc.sld import refl_sld_presets
 from quantized.calc.sld_substrate import sld_profile_substrate
 from quantized.extras_hint import install_hint
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._errors import call_calc
 from quantized.routes._payload import to_jsonable
+from quantized.routes.reflectivity_cost import check_units, eval_units, job_deadline
 from quantized.routes.reflectivity_models import (
     ReflDreamRequest,
     ReflFitRequest,
@@ -163,78 +160,11 @@ def sld_profile_route(req: SldProfileRequest) -> dict[str, Any]:
 
 # ── fit to measured data (audit P2.2) ────────────────────────────────────────
 
-# Cost caps. One model evaluation costs ~0.2 us per (point x layer), 21x that
-# with resolution smearing (0.45 s for 20k smeared points in 5 layers,
-# measured 2026-09-24), and a fit makes ~(n_free + 1) evaluations per TRF
-# step. The per-evaluation cap keeps one evaluation near a second; the
-# deadline stops any fit at a wall-clock budget and returns its best point.
-FIT_MAX_EVAL_UNITS = 4_000_000  # points x layers x (SMEAR_SAMPLES if smeared), summed
 FIT_DEADLINE_S = 30.0
 MULTISTART_DEADLINE_S = 120.0  # screening + all starts; starts not begun by then are skipped
-_SMEAR_SAMPLES = SMEAR_SAMPLES
-
-
-def _rows(req: ReflFitRequest | ReflDreamRequest, sample: str) -> int:
-    """Engine rows of one sample's stack, from the layer indices its parameters name."""
-    # Every sample has the first sample's layer rows (calc.refl_sets); a cell of its own that
-    # names a further row is charged here and refused when the model is checked.
-    idx = [lf[0] for p in req.parameters if (lf := layer_field(p.name))]
-    prefix = f"{sample}."
-    if sample != PRIMARY:
-        idx += [lf[0] for p in req.parameters
-                if p.name.startswith(prefix) and (lf := layer_field(p.name[len(prefix):]))]
-    idx += [g.layer for g in req.graded]
-    # A second stack (calc.refl_mixture) costs its own rows on every evaluation.
-    second = [lf[0] for p in req.parameters
-              if p.name.startswith("B.") and (lf := layer_field(p.name[2:]))]
-    mixed = 1 + max(second) if second else 0
-    values = {p.name: p.value for p in req.parameters}
-    # Repeat blocks are written out in full wherever the rows are counted (the spin engine, the
-    # profile), so a block of ``count`` periods costs ``count`` times its rows.
-    sizes = [1] * (1 + max(idx, default=0))
-    for g in req.graded:
-        if 0 <= g.layer < len(sizes):
-            sizes[g.layer] = g.slices or default_slices(values.get(f"L{g.layer}.thickness", 0.0))
-    blocks = [RepeatBlock(r.first, r.last, r.count) for r in req.repeats
-              if r.stack == "A" and 1 <= r.first <= r.last < len(sizes)]
-    layers = engine_row_count(sizes, blocks)
-    second_rows = mixed
-    for r in req.repeats:
-        if r.stack == "B" and 1 <= r.first <= r.last < second_rows:
-            mixed += (r.count - 1) * (r.last - r.first + 1)
-    return layers + mixed
-
-
-def _eval_units(req: ReflFitRequest | ReflDreamRequest) -> int:
-    rows = {s: _rows(req, s) for s in {sample_name(c.stack) for c in req.channels}}
-    units = 0
-    for ch in req.channels:
-        smeared = ch.dq is not None or (ch.resolution or 0.0) > 0
-        units += len(ch.q) * rows[sample_name(ch.stack)] * (_SMEAR_SAMPLES if smeared else 1)
-    return units
-
-
-def _rows_note(req: ReflFitRequest | ReflDreamRequest) -> str:
-    """Where the rows come from, when repeat blocks multiply them."""
-    if not req.repeats:
-        return ""
-    rows = max(_rows(req, sample_name(c.stack)) for c in req.channels)
-    return (f". With the repeats written out the stack has {rows:,} rows, and every row costs "
-            "every point: lower a repeat count or use fewer points")
-
-
-def _check_units(req: ReflFitRequest | ReflDreamRequest, what: str) -> None:
-    units = _eval_units(req)
-    if units > FIT_MAX_EVAL_UNITS:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                f"this {what} would cost {units:,} point-layer evaluations per model "
-                f"evaluation (limit {FIT_MAX_EVAL_UNITS:,}); narrow the Q window, "
-                "use fewer points, layers or repeats, or drop resolution smearing"
-                + _rows_note(req)
-            ),
-        )
+# What one evaluation costs and its cap live in routes/reflectivity_cost.
+_check_units = check_units
+_eval_units = eval_units
 
 
 def _fit_kwargs(req: ReflFitRequest) -> dict[str, Any]:
@@ -286,6 +216,9 @@ def fit_job_route(req: ReflFitRequest) -> dict[str, Any]:
     params = [p.model_dump() for p in req.parameters]
     chans = [c.model_dump() for c in req.channels]
     kwargs = _fit_kwargs(req)
+    # A job may take longer than the synchronous route's 30 s: its budget grows with the work.
+    kwargs["deadline_s"] = job_deadline(req, FIT_DEADLINE_S)
+    multistart_s = job_deadline(req, MULTISTART_DEADLINE_S)
     # A model the fit would refuse (a bad expression, a loop, a sample without data) is a 422
     # here, not a job that ends in an error.
     call_calc(check_model, params, chans, kwargs["graded"], kwargs["repeats"])
@@ -305,14 +238,14 @@ def fit_job_route(req: ReflFitRequest) -> dict[str, Any]:
             try:
                 multi = multistart_reflectivity(
                     params, chans, starts=req.starts, seed=req.seed,
-                    total_deadline_s=MULTISTART_DEADLINE_S, abort_check=abort_check,
+                    total_deadline_s=multistart_s, abort_check=abort_check,
                     on_start=on_start, **kwargs)
             except FitAborted as exc:
                 raise JobCancelled(str(exc)) from exc
             return to_jsonable(multi)
         # A queued job, like multistart: it gets the job's budget, not the single fit's 30 s, or a
         # seeded run that hops fringes is cut before its best start finishes.
-        job_kwargs = {**kwargs, "deadline_s": MULTISTART_DEADLINE_S}
+        job_kwargs = {**kwargs, "deadline_s": multistart_s}
         try:
             if req.seed_from_fringes:
                 progress(0.02, "reading the film thickness from the fringes")

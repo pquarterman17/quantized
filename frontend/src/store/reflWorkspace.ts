@@ -84,7 +84,9 @@ export const useReflWorkspace = create<ReflWorkspaceState>((set, get) => {
         const cur = m.globals[field];
         const next = { ...cur, ...patch };
         if (next.value === cur.value && next.vary === cur.vary && next.min === cur.min && next.max === cur.max) return m;
-        return { ...m, globals: { ...m.globals, [field]: next } };
+        // An edit makes the scale the user's: the file's intensity no longer re-seeds it.
+        const { scaleSource: _gone, ...rest } = m.globals;
+        return { ...m, globals: field === "scale" ? { ...rest, scale: next } : { ...m.globals, [field]: next } };
       }),
 
     setRadiation: (radiation) => change((m) => (m.radiation === radiation ? m : { ...m, radiation })),

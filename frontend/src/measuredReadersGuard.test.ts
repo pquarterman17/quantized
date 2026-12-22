@@ -15,7 +15,9 @@ type Kind =
   | "rows" // reads row identity, counts, columns, categories or fingerprints, or values a filled row cannot change
   | "whole" // reads whole columns row for row: refuses a SIMS element (wholeColumnsRefusal) or leaves the filled rows in on purpose
   | "backend" // hands the sheet to a route that measures by the element's own depths (sims_own_depths)
-  | "unchecked"; // not audited: listed in the lane's report
+  | "draw" // draws a line from the view: it joins the measured points on screen and in an export
+  | "exempt" // does not read values a filled row could change: the reason is the entry's text
+  | "unchecked"; // not audited: the list is empty and must stay so
 
 const DOORS = /measuredAnalysisData|measuredCut|measuredViewPositions|curvePointRows|resolveAnalysisInputs|resolveFitInputs|selectedFitData|blankFilledCells|filledPositions|wholeColumnsRefusal|useAnalysisInputs/;
 
@@ -66,33 +68,34 @@ const READERS: Record<string, [Kind, string]> = {
 
   "./lib/transformSims.ts": ["backend", "the SIMS tools hand the sheet and its sims_own_depths record to calc/sims_*"],
 
-  // Not audited. Remove an entry when its reader is checked; never add one without a reason in the lane's report.
-  "./components/Stage/stackRows.ts": ["unchecked", "stack plots"],
-  "./components/overlays/figuredialogs/SmithDialog.tsx": ["unchecked", "Smith chart"],
-  "./components/workshops/graphbuilder/previewMarks.ts": ["unchecked", "graph builder preview of box/bar marks"],
-  "./components/workshops/reflectivity/spinAsymmetry.ts": ["unchecked", "owned by the reflectivity lane"],
-  "./components/workshops/sheetstructure/PivotDialog.tsx": ["unchecked", "pivot dialog"],
-  "./lib/animationFrames.ts": ["unchecked", "animation frames by a By column"],
-  "./lib/axisScroll.ts": ["unchecked", "axis extents (a filled row lies between measured ones)"],
-  "./lib/breakMarks.ts": ["unchecked", "colour/size by columns on a broken axis"],
-  "./lib/exportPageCommand.ts": ["unchecked", "page export datasets (the figure spec names filled rows in skip_rows)"],
-  "./lib/facet.ts": ["unchecked", "facet panels"],
-  "./lib/panelwindow.ts": ["unchecked", "overlay payload"],
-  "./lib/plotEncoding.ts": ["unchecked", "encoded plots"],
-  "./lib/plotEncodingScales.ts": ["unchecked", "encoded plots"],
-  "./lib/plotEncodingStat.ts": ["unchecked", "encoded box/violin"],
-  "./lib/plotspec.ts": ["unchecked", "plot spec hints"],
-  "./lib/sigSource.ts": ["unchecked", "p-value pairs of a significance sheet"],
-  "./lib/transformResample.ts": ["unchecked", "resample reads every row (linear fill lies on the line between measured points)"],
-  "./lib/transformRun.ts": ["unchecked", "reshape/merge/algebra transforms read every row"],
-  "./store/pivotRun.ts": ["unchecked", "pivot"],
-  "./store/textToColumnsRun.ts": ["unchecked", "text to columns"],
-  "./store/viewAppliersRun.ts": ["unchecked", "view appliers"],
+  // Draws a line from the view: a payload joins the element's measured points (bridgeUnmeasured / joinFilledRows) and an
+  // export names the filled rows in `skip_rows` (or the backend reads sims_own_depths); each has a test in the lane's files.
+  "./components/Stage/stackRows.ts": ["draw", "stack plots: useStackPayload joins the measured points (MultiPanelStage.simsRows.test)"],
+  "./lib/animationFrames.ts": ["draw", "each frame's figure comes from buildFigureSpecFromDocument, which names the filled rows in skip_rows (measuredViews.test)"],
+  "./lib/exportPageCommand.ts": ["draw", "page export datasets: spatialPanelFigure names the filled rows in skip_rows (measuredViews.test)"],
+  "./lib/facet.ts": ["draw", "facet and x-break panels: facetPayloads / breakPayloads join the measured points (measuredPanels.test)"],
+  "./lib/panelwindow.ts": ["draw", "overlay payload: a filled row is undefined, the line joins across it (measuredViews.test)"],
+  "./lib/plotEncoding.ts": ["draw", "encoded plots: encodedSplit keeps an element's measured rows only, the export's backend reads sims_own_depths (measuredGraphBuilder.test, test_export_graph_encoding)"],
+  "./store/viewAppliersRun.ts": ["draw", "facet by column and break at gaps build their panels through facetPayloads / breakCompositionFromData; the gap search reads the x column only"],
+  "./lib/stackBoxRows.ts": ["rows", "names the sheet rows behind a stack panel's drawn points (a box selection)"],
+  "./lib/polarFigureSpec.ts": ["door", "polar export: filledPositions names the filled rows in skip_rows"],
+  "./components/workshops/graphbuilder/previewMarks.ts": ["door", "box and bar preview marks over blankFilledCells"],
+  "./lib/axisScroll.ts": ["door", "axis scroll extents skip the rows filledPositions names"],
+
+  // Changes the sheet: the output holds the measured cells only (filled ones blank) or keeps the record, or the run refuses.
+  "./lib/transformResample.ts": ["whole", "the run refuses a SIMS element (computeResampleRanged -> rangedInput); resampleSource only seeds the panel's defaults (measuredTransforms.test)"],
+  "./lib/transformFilled.ts": ["door", "what reshape, merge, algebra and clean do with filled cells (transformRun reads measuredAnalysisData); the SIMS tools keep the analysis rows and measure by sims_own_depths (measuredTransforms.test)"],
+  "./store/textToColumnsRun.ts": ["rows", "adds columns and keeps every cell, the depths and sims_own_depths, so the filled rows stay named (measuredTransforms.test)"],
+
+  // Does not care, and why.
+  "./components/overlays/figuredialogs/SmithDialog.tsx": ["exempt", "reads the column list and labels only; the chart's points come from smithModel, which reads measuredRangedView (measuredViews.test)"],
+  "./components/workshops/reflectivity/spinAsymmetry.ts": ["exempt", "spin asymmetry is reflectivity data, never a SIMS profile (no sims_own_depths record)"],
+  "./lib/breakMarks.ts": ["exempt", "colour and size by a column: the scale limits come from a column whose filled rows lie between its measured values; the export computes the same range from the same sheet"],
+  "./lib/plotEncodingScales.ts": ["exempt", "the gradient's scale limits: filled rows lie between measured values of the column, and calc.plotting_encoded.gradient_spec reads the same sheet"],
 };
-const UNCHECKED_CEILING = 22;
 
 const code = (src: string) => src.split("\n").filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join("\n");
-const readers = () => Object.entries(modules).filter(([, src]) => /\banalysis(Data|View)\(/.test(code(src))).map(([p]) => p).sort();
+const readers = () => Object.entries(modules).filter(([, src]) => /\b(analysis(Data|View)|rangedAnalysisView)\(/.test(code(src))).map(([p]) => p).sort();
 
 describe("readers of the analysis view and how they keep filled SIMS rows out", () => {
   it("are exactly the classified ones", () => {
@@ -115,8 +118,8 @@ describe("readers of the analysis view and how they keep filled SIMS rows out", 
     }
   });
 
-  it("the unchecked list only shrinks", () => {
-    const n = Object.values(READERS).filter(([kind]) => kind === "unchecked").length;
-    expect(n).toBeLessThanOrEqual(UNCHECKED_CEILING);
+  it("nothing is unchecked, and every entry says why", () => {
+    expect(Object.entries(READERS).filter(([, [kind]]) => kind === "unchecked")).toEqual([]);
+    for (const [path, [, reason]] of Object.entries(READERS)) expect(reason.length, path).toBeGreaterThanOrEqual(10);
   });
 });

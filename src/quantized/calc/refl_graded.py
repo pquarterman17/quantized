@@ -67,6 +67,7 @@ from quantized.calc.refl_repeat import (
     split_tops,
     top_name,
 )
+from quantized.calc.refl_section_cache import SectionCache
 from quantized.calc.refl_sets import PRIMARY, SetParams, Sets, split_sets
 from quantized.calc.refl_spin_model import needs_spin_matrix
 from quantized.calc.sld import spline_sld
@@ -114,7 +115,11 @@ class ReflStack:
         # True: some channel or layer needs the spin matrix engine (calc.refl_spin_model).
         self.matrix = False
         # Spin-matrix curves already computed (calc.refl_spin_model), shared by the views.
-        self.xs_cache: dict[Any, Any] = {}
+        self.xs_cache = SectionCache()
+        self.xs_state: dict[Any, Any] = {}
+        # Parameter names applied after the model's curves (scale, background, instrument
+        # values): a step in one of them leaves the cross sections as they were.
+        self.inert: frozenset[str] = frozenset()
 
     def for_sample(self, sample: str) -> ReflStack:
         """The same model read through one sample's parameters (``S2.L1.sld`` where given)."""
@@ -212,8 +217,8 @@ class ReflStack:
         rows = self.build(params, v, spin)
         if self.mixture is None:
             return [(None, rows)]
-        first, second = stack_labels(self.mixture.fraction(params, v))
-        return [(first, rows), (second, self.mixture.second_rows(params, v, spin))]
+        first, second = stack_labels(self.mixture.fraction(params, v, self.sample))
+        return [(first, rows), (second, self.mixture.second_rows(params, v, spin, self.sample))]
 
 
 def _profile(g: GradedLayer, t: float, knots: list[float]) -> NDArray[np.float64]:
@@ -291,6 +296,8 @@ def model_stack(
                       sets.cells if sets is not None else None)
     stack.mixture = mixture
     stack.matrix = needs_matrix
+    stack.inert = frozenset(str(c.get(k, k)) for c in channels
+                            for k in ("scale", "background", "theta_offset", "sample_broadening"))
     stack.sets = sets
     return stack
 

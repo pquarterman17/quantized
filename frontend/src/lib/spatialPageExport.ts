@@ -45,6 +45,7 @@ import {
   secondaryAxisIsLog,
   secondaryAxisWire,
 } from "./axisspec";
+import { withMeasuredRows } from "./figureMeasuredRows";
 import { readNoteLook } from "./objectLookRead";
 import { regionShadesWire } from "./regionShadeWire";
 import { traceSeriesStyles } from "./exportDefaultTrace";
@@ -362,7 +363,9 @@ export function buildSpatialPageRequest(
     if (!dataset) return null;
     const stat = p.stat ? appearance?.statSpecs?.get(statPanelKey(p)) : undefined;
     if (p.stat && !stat) return null; // a statistics panel without its request is no page: never an empty frame
-    const built = stat ? ({} as FigureSpec) : spatialPanelFigure(p, dataset, appearance); // a stat panel's figure is not read
+    const drawn = stat ? ({} as FigureSpec) : spatialPanelFigure(p, dataset, appearance); // a stat panel's figure is not read
+    // a SIMS element is drawn through its own measured points: the rows only filled for it are named in its `skip_rows`
+    const built = drawn && !stat ? withMeasuredRows(drawn, { yKeys: (drawn.y_keys as number[] | undefined) ?? null, xKey: p.xKey, seriesStyles: p.seriesStyles ?? {}, seriesOrder: null }, dataset, null) : drawn;
     if (!built) return null;
     const figure = greyPanel && !stat ? greyPanel(built, p.datasetId) : built;
     const r = rects[i];

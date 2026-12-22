@@ -12,6 +12,7 @@ import { useReflWorkspace } from "../../../store/reflWorkspace";
 import HelpButton from "../../primitives/HelpButton";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import FitToggle from "./FitToggle";
+import DomainMomentRows from "./DomainMomentRows";
 import LayerTable from "./LayerTable";
 import { repeatEditsFor } from "./repeatEdits";
 import type { RowEdits } from "./LayerRow";
@@ -71,8 +72,7 @@ export default function MixturePane({
         >
           Mixture of two stacks (areas that do not interfere)
         </Checkbox>
-        <HelpButton topic="refl-mixture" label="the mixture of two stacks" />
-        {domain && <HelpButton topic="Magnetic domains" label="the magnetic domain" />}
+        {domain ? <HelpButton topic="Magnetic domains" label="the magnetic domain" /> : <HelpButton topic="refl-mixture" label="the mixture of two stacks" />}
       </div>
       {!mix && !hasStash && (
         <label className="qzk-wsd-note qzk-wsm">
@@ -83,7 +83,7 @@ export default function MixturePane({
       {!mix && hasStash && <div className="qzk-wsd-note">Second stack kept for later.</div>}
       {mix && view && (
         <>
-          {domain && <div className="qzk-wsd-note" role="note">Same layers as the first stack: set the angle of the second domain and its share.</div>}
+          {mix.note && <div className="qzk-wsd-note" role="note">{mix.note}</div>}
           {several && <div className="qzk-wsd-note qzk-wsd-bad" role="note">A mixture takes one sample: give every data set sample 1 or turn it off.</div>}
           {!domain && (
             <SlabsImport
@@ -93,7 +93,8 @@ export default function MixturePane({
               onLoad={(loaded) => edit((m) => ops.loadSecond(m, loaded.layers))}
             />
           )}
-          <LayerTable
+          {domain && <DomainMomentRows model={model} edit={edit} />}
+          {!domain && <LayerTable
             model={view}
             polarized={isPolarized(model)}
             selectedLayerId={selectedLayerId}
@@ -102,13 +103,12 @@ export default function MixturePane({
             allowGraded={false}
             tied={tiedCells(model.constraints, mix.layers, (t) => toFriendly(t, model), "B")}
             label="Second stack layers"
-            locked={domain}
-            repeat={domain ? undefined : repeatEditsFor("B")}
+            repeat={repeatEditsFor("B")}
             presets={presets}
             onBounds={(id, field, _s, bound, v) => edit((m) => ops.patchSecond(m, id, field, { [bound]: v }))}
-          />
-          <div className="qzk-wsm" aria-label="share of the second stack">
-            <label className="qzk-field-lbl" htmlFor="ws-mix-fraction">{domain ? "Share of the second domain (0 to 0.5)" : "Share of the beam on the second stack"}</label>
+          />}
+          {!domain && <div className="qzk-wsm" aria-label="share of the second stack">
+            <label className="qzk-field-lbl" htmlFor="ws-mix-fraction">Share of the beam on the second stack</label>
             <BufferedNumberField
               className="qzk-ws-num"
               id="ws-mix-fraction"
@@ -121,7 +121,7 @@ export default function MixturePane({
               onValue={(v) => v !== undefined && edit((m) => ops.setFraction(m, { value: v }))}
             />
             <FitToggle label="mix.fraction" vary={mix.fraction.vary} onToggle={() => edit((m) => ops.setFraction(m, { vary: !mix.fraction.vary }))} />
-          </div>
+          </div>}
         </>
       )}
     </section>

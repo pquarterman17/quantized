@@ -7,7 +7,7 @@
 import { lit } from "../lib/macro";
 import { analysisDataFingerprint } from "../lib/analysisResultFreshness";
 import { buildLong, buildWide, columnNameOf, type PivotSpec } from "../lib/pivotSheet";
-import { analysisData } from "../lib/rowstate";
+import { measuredAnalysisData } from "../lib/measuredCut";
 import type { DataStruct, Dataset } from "../lib/types";
 import { errorsNotCarriedNote } from "../lib/derivedErrorCarry";
 import { commitComputedOutput } from "./commitComputedOutput";
@@ -28,7 +28,7 @@ function source(datasetId: string): { ds: Dataset; rows: DataStruct } | { error:
   const ds = useApp.getState().datasets.find((d) => d.id === datasetId);
   if (!ds) return { error: "select a worksheet first" };
   if (ds.pending) return { error: "wait for the full worksheet to load" };
-  const rows = analysisData(ds);
+  const rows = measuredAnalysisData(ds); // a SIMS element's filled cells are blank, not values (lib/measuredCut)
   return rows ? { ds, rows } : { error: "the worksheet has no rows to use" };
 }
 

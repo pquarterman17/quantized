@@ -8,7 +8,7 @@
 // ON again restores that stash, so an entered second stack is never thrown away by a click.
 
 import type { LayerField, WsConstraint, WsLayer, WsMixture, WsModel, WsParam } from "../../../lib/reflWsModel";
-import { isDomainTie, startDomain } from "../../../lib/reflWsDomain";
+import { isDomainTie, setMoment, startDomain } from "../../../lib/reflWsDomain";
 import { remapSecondRefs, deleteLayer, insertLayer, mixtureDefaultTies, patchLayerParam, renameLayer, reorderLayer } from "../../../lib/reflWsLayerOps";
 
 export type MixtureStart = "bare" | "copy" | "domain";
@@ -26,7 +26,7 @@ const back = (mix: WsMixture, next: WsModel): WsMixture => {
   return { ...rest, layers: next.layers, ...(next.repeats ? { repeats: next.repeats } : {}) };
 };
 
-export { remapSecondRefs };
+export { remapSecondRefs, setMoment };
 
 const idMap = (before: WsLayer[], after: WsLayer[]): ((i: number) => number | null) => (i) => {
   const at = after.findIndex((l) => l.id === before[i]?.id);
@@ -60,11 +60,11 @@ export function disableMixture(m: WsModel): { model: WsModel; stash: WsMixture |
 
 const withSecond = (m: WsModel, mix: WsMixture | null, constraints = m.constraints): WsModel => (mix ? { ...m, mixture: mix, constraints } : m);
 
-/** The second stack of a magnetic domain is derived from the first (lib/reflWsDomain.ts): only its angles are its own. */
+/** The second stack of a magnetic domain is derived from the first (lib/reflWsDomain.ts): only its moment and share are its own. */
 const derived = (m: WsModel): boolean => m.mixture?.domain === true;
 
 export function patchSecond(m: WsModel, layerId: string, field: LayerField, patch: Partial<WsParam>): WsModel {
-  if (!m.mixture || (derived(m) && field !== "mangle")) return m;
+  if (!m.mixture || derived(m)) return m;
   const next = patchLayerParam(asModel(m, m.mixture), layerId, field, patch);
   return next.layers === m.mixture.layers && next.repeats === m.mixture.repeats ? m : withSecond(m, back(m.mixture, next));
 }
@@ -103,7 +103,8 @@ export function moveSecondLayer(m: WsModel, layerId: string, toIndex: number): W
 export function setFraction(m: WsModel, patch: Partial<WsParam>): WsModel {
   if (!m.mixture) return m;
   const cur = m.mixture.fraction;
-  const next = { ...cur, ...patch };
+  const unit = (x: number | null | undefined): number | null | undefined => (x == null ? x : Math.min(1, Math.max(0, x)));
+  const next = { ...cur, ...patch, ...("value" in patch ? { value: unit(patch.value) as number } : {}), ...("min" in patch ? { min: unit(patch.min) as number | null } : {}), ...("max" in patch ? { max: unit(patch.max) as number | null } : {}) };
   if (next.value === cur.value && next.vary === cur.vary && next.min === cur.min && next.max === cur.max) return m;
   return withSecond(m, { ...m.mixture, fraction: next });
 }

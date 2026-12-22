@@ -13,8 +13,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Superlattices.** Enter one period and a repeat count from "+ Add layer", or group layers you already have. The fit has one thickness, SLD and roughness per layer of the period, and can start the period from the fringes (#1977, #1980).
 - **Superlattice drift.** Optionally let thickness and roughness change steadily from the first period to the last; off by default (#1984).
 - **Spin-flip fits.** All four neutron cross sections (++, +-, -+, --) with an in-plane magnetisation angle per layer, checked against refl1d. Data must be polarisation-corrected (#1974, #1978).
-- **Two magnetic domains with spin flip.** Choose "a magnetic domain" for the second stack: it follows the first stack's layers and has only its own angles and share. Graded layers work with spin flip too (#1979, #1982).
+- **Two magnetic domains with spin flip.** Choose "a magnetic domain" for the second stack: it is the first stack with its magnetisation scaled and turned as a whole, so it has three numbers: the share of the area, one moment factor from -1 to 1 (negative reverses it) and one angle from the field. The factor starts at 0.9 and is fitted; the angle starts at 90 degrees and is fixed. A fit says plainly when the data cannot tell the share, the factor and the angles apart. Graded layers work with spin flip too (#1979, #1982, #1988).
 - **The model is drawn before you fit.** Every curve and SLD profile follows the layer table as you type, for polarised data, mixtures, graded layers and several samples too, with the starting model's reduced chi-squared. Fit messages name layers instead of `L1.roughness` (#1983).
+- **Fit one film measured at several fields together**, up to 8 data sets of 4 cross sections: thickness, SLD and roughness shared, and per data set its own magnetism, second domain, scale, background, angle offset and sample broadening. X-ray and neutron data of one film can share a fit. In the calculation and API; the workspace controls follow (#1990).
+- A reflectivity fit starts at the beam intensity written in a refl1d file; a scale you set yourself is kept (#1986).
 
 ### Changed
 
@@ -28,7 +30,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- **SIMS: recheck these.** Pie, ternary, polar and statistics plots, the worksheet statistics footer, frequency count, the FFT and Pawley tools, Reduce XY and old pipeline fit steps could count an element's filled rows, between its own depths, as measurements. They now read only the measured points (#1985).
+- **SIMS: recheck these.** Pie, ternary, polar and statistics plots, the worksheet statistics footer, frequency count, the FFT and Pawley tools, Reduce XY and old pipeline fit steps could count an element's filled rows, between its own depths, as measurements. Stacked, faceted, x-break, grouped and page plots drew them as points, and Tabulate, pivot and the sheet transforms carried them on. All now use only the measured points (#1985, #1987).
+- A stacked plot could cut off the end points of a channel that reaches further than the first one (#1987).
 - Narrow or short maps with equal axes are centred on the exported page, with a readable colour bar beside them (#1985).
 - A note could ignore a drag made right after a double-click (#1985).
 

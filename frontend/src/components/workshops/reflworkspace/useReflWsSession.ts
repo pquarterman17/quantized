@@ -34,6 +34,7 @@ import { useReflWsLive } from "./useReflWsLive";
 import { gradedFitBlock } from "../reflectivity/reflGraded";
 import { spinRefusal } from "../reflectivity/reflSpinGuard";
 import { addedData } from "./reflWsAddData";
+import { reconcileScale, scaleMixedNote } from "./reflWsScaleSeed";
 import { applyBlockedReason } from "../reflectivity/reflFitModel";
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
 import { useReflWsEntry } from "./useReflWsEntry";
@@ -103,6 +104,14 @@ export function useReflWsSession() {
   useEffect(() => {
     if (empty && active && presets) bindDataset(active.id);
   }, [empty, active?.id, active?.data.labels.length, presets, bindDataset]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The scale starts at the intensity the bound file states, on every way data get bound (import, choice, Add data set,
+  // a lazy file arriving). Only an untouched scale moves: see reflWsScaleSeed.
+  useEffect(() => {
+    const m = useReflWorkspace.getState().model;
+    const next = m ? reconcileScale(m, datasets) : m;
+    if (m && next !== m) useReflWorkspace.setState({ model: next });
+  }, [model, datasets]);
 
   const data: WsData[] = useMemo(() => model?.data ?? [], [model]);
   const channels = useMemo(() => data.map((d) => d.channel), [data]);
@@ -244,6 +253,8 @@ export function useReflWsSession() {
     settings,
     lambda,
     weighting,
+    /** One sentence when the bound files cannot set one shared scale, else null. */
+    scaleNote: scaleMixedNote(model, datasets),
     problems,
     run,
     badges,

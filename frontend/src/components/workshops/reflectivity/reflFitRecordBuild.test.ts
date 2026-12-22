@@ -91,6 +91,12 @@ describe("which version is written", () => {
 describe("version 2 round trip, and a release that only reads version 1", () => {
   const build = (): ReflFitRecord => buildFitRecord(parts(sumConstraint(twoSamples(one()))));
 
+  it("keeps no note of the file the starting scale came from", () => {
+    const m = sumConstraint(one());
+    const rec = buildFitRecord(parts({ ...m, globals: { ...m.globals, scaleSource: "file" } }));
+    expect(rec.model.ws?.globals).toEqual({ scale: m.globals.scale, background: m.globals.background });
+  });
+
   it("round-trips through the stored form with its model, samples and expression", () => {
     const rec = build();
     const back = decodeRecord(JSON.parse(JSON.stringify(encodeRecord(rec))));
