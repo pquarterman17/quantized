@@ -10,6 +10,7 @@ import { Button } from "../primitives";
 import { useApp } from "../../store/useApp";
 import { useDialogFocus } from "./useDialogFocus";
 import { useEscapeSurface } from "../../lib/escapeStack";
+import { DialogSurface } from "./DialogSurface";
 
 const IS_MAC = isMacPlatform();
 
@@ -50,6 +51,7 @@ export default function ShortcutsDialog() {
   const groups = shortcutGroupsFor(IS_MAC);
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={() => setOpen(false)}>
       <div
         className="qzk-glass qz-dialog qzk-shortcuts"
@@ -80,5 +82,6 @@ export default function ShortcutsDialog() {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

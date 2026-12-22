@@ -19,6 +19,7 @@ import { PageSnapControl, usePageSnap } from "./PageSnapControl";
 import { ParamFieldRow } from "./ParamFields";
 import { useDialogFocus } from "./useDialogFocus";
 import { Button } from "../primitives";
+import { DialogSurface } from "./DialogSurface";
 
 /** A page dialog's Unit select converts the typed lengths to the new unit (the same page), it does not relabel them. */
 function unitEdit(key: string, v: number | string | boolean, values: ParamValues, fields: ParamField[]): ParamValues {
@@ -103,6 +104,7 @@ export default function ParamDialog() {
   };
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={() => finish(null)}>
       <div
         className="qzk-glass qz-dialog"
@@ -147,5 +149,6 @@ export default function ParamDialog() {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

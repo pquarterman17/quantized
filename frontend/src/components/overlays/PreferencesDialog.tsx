@@ -16,6 +16,7 @@ import { focusablesIn, useDialogFocus } from "./useDialogFocus";
 import { usePrefsSearch } from "./usePrefsSearch";
 import { useEscapeSurface } from "../../lib/escapeStack";
 import { onTabListKeyDown } from "../../lib/tabListKeys";
+import { DialogSurface } from "./DialogSurface";
 
 /** The dialog's last tab (P2-15): browser-local UI memory, not a synced pref. */
 export const PREFS_DIALOG_KEY = "qz.prefsDialog";
@@ -94,6 +95,7 @@ export default function PreferencesDialog() {
   if (!open) return null;
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop qzk-prefs-overlay" onMouseDown={() => setOpen(false)}>
       <div
         className="qzk-prefs"
@@ -164,5 +166,6 @@ export default function PreferencesDialog() {
         <PrefsResetBar tab={active} onDone={() => setOpen(false)} onReset={() => setResetNonce((n) => n + 1)} />
       </div>
     </div>
+    </DialogSurface>
   );
 }

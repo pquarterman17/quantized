@@ -43,6 +43,7 @@ import { useCombineDialog } from "../../store/combineDialog";
 import { useApp } from "../../store/useApp";
 import { useDialogFocus } from "./useDialogFocus";
 import { useEscapeSurface } from "../../lib/escapeStack";
+import { DialogSurface } from "./DialogSurface";
 
 export default function CombineWorkbooksDialog() {
   const seed = useCombineDialog((s) => s.seed);
@@ -156,6 +157,7 @@ export default function CombineWorkbooksDialog() {
     });
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={close}>
       <div
         className="qzk-glass qz-dialog"
@@ -224,5 +226,6 @@ export default function CombineWorkbooksDialog() {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

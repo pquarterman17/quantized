@@ -68,6 +68,8 @@
 import type { RefObject } from "react";
 
 import { holdModal } from "./appShortcuts";
+import { trackedDocs } from "./focusedDoc";
+import { isElement, ownerDoc } from "./ownDocument";
 import { Z } from "./layers";
 
 /** Marks an app-level live region: never inert while a modal is open. The
@@ -92,6 +94,8 @@ let observer: MutationObserver | null = null;
 const stamped = new Set<HTMLElement>();
 /** The root the current marks were walked from. */
 let walkedFrom: HTMLElement | null = null;
+/** The documents the fallback focus guard is installed on. */
+let guarded: Document[] = [];
 
 function topmost(): { entry: ModalEntry; el: HTMLElement } | null {
   // Newest-opened first. A root React already detached (or swapped for
@@ -122,7 +126,8 @@ function sync(): void {
   // about to account for — so a dialog mounted in this same commit is never
   // judged by the walk it replaces.
   observer?.disconnect();
-  document.removeEventListener("focusin", guardFocus, true);
+  for (const d of guarded) d.removeEventListener("focusin", guardFocus, true);
+  guarded = [];
   for (const el of marked) el.removeAttribute(attr);
   marked.clear();
   for (const b of stamped) b.style.zIndex = "";
@@ -142,14 +147,24 @@ function sync(): void {
   // `aria-hidden` hides the background from AT only; script-driven focus
   // (a window's focus-on-mount, a programmatic `.focus()`) could still land
   // there, which real `inert` refuses. The fallback refuses it here instead.
-  if (attr !== "inert") document.addEventListener("focusin", guardFocus, true);
+  // Everything but the dialog is inert: in its own document the siblings along its path, and in every OTHER
+  // document the whole body (one modal at a time; a window of its own cannot be used behind it).
+  const own = ownerDoc(top.el);
+  const docs = trackedDocs();
+  if (!docs.includes(own)) docs.push(own);
+  if (attr !== "inert") {
+    guarded = docs;
+    for (const d of docs) d.addEventListener("focusin", guardFocus, true);
+  }
   let node: Element = top.el;
-  while (node !== document.body && node.parentElement) {
+  while (node !== own.body && node.parentElement) {
     const parent: Element = node.parentElement;
     for (const sibling of parent.children) if (sibling !== node) mark(sibling, top.entry.layers);
     node = parent;
   }
-  (observer ??= new MutationObserver(onAdded)).observe(document.body, { childList: true, subtree: true });
+  for (const d of docs) if (d !== own) for (const child of d.body.children) mark(child, top.entry.layers);
+  observer ??= new MutationObserver(onAdded);
+  for (const d of docs) observer.observe(d.body, { childList: true, subtree: true });
 }
 
 function onAdded(records: MutationRecord[]): void {
@@ -163,7 +178,7 @@ function onAdded(records: MutationRecord[]): void {
   // claimed for the dialog before that re-walk runs.
   for (const record of top ? records : []) {
     for (const node of record.addedNodes) {
-      if (!top || !(node instanceof Element) || !node.isConnected) continue;
+      if (!top || !isElement(node) || !node.isConnected) continue;
       // Nearest ancestor that already decided this node's fate.
       let a = node.parentElement;
       while (a && !(marked.has(a) || a === top.el || top.entry.layers.has(a) || a.hasAttribute(LIVE_REGION_ATTR))) a = a.parentElement;
@@ -183,7 +198,7 @@ function onAdded(records: MutationRecord[]): void {
  *  the active dialog. */
 function guardFocus(e: FocusEvent): void {
   const top = topmost();
-  let a = e.target instanceof Element ? e.target : null;
+  let a = isElement(e.target) ? e.target : null;
   while (a && !marked.has(a)) a = a.parentElement;
   if (top && a) (top.el.matches("[tabindex]") ? top.el : top.el.querySelector<HTMLElement>("button,input,select,textarea,[href],[tabindex]"))?.focus();
 }

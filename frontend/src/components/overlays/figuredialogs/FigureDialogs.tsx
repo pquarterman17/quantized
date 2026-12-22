@@ -44,6 +44,7 @@ import StatBoxDialog from "./StatBoxDialog";
 import StatSigDialog from "./StatSigDialog";
 import StatSigHandDialog from "./StatSigHandDialog";
 import { StatPairedDialog, StatStripDialog, StatViolinDialog } from "./StatModeDialogs";
+import { DialogSurface } from "../DialogSurface";
 
 const LAYER_TITLES = { inset: "Inset graph", image: "Image", table: "Table" } as const;
 
@@ -98,6 +99,7 @@ export default function FigureDialogs() {
   const layerKind = open.kind === "graphLayer" ? (open.draft ?? sanitizeLayers(layers).find((l) => l.id === open.id))?.kind : undefined;
   const title = open.kind === "graphLayer" ? (layerKind ? LAYER_TITLES[layerKind] : "Graph layer") : TITLES[open.kind];
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={guard.onBackdrop}>
       <div
         className="qzk-glass qz-dialog"
@@ -153,5 +155,6 @@ export default function FigureDialogs() {
         {guard.asking && <DiscardBar onKeep={guard.keepEditing} onDiscard={close} />}
       </div>
     </div>
+    </DialogSurface>
   );
 }

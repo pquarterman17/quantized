@@ -43,6 +43,7 @@ import {
   type InsertEntry,
   type ScvTarget,
 } from "../../../lib/setColumnValues";
+import { DialogSurface } from "../../overlays/DialogSurface";
 
 export interface SetColumnValuesDialogProps {
   ds: Dataset;
@@ -207,6 +208,7 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
   const columnName = target.kind === "new" ? name.trim() || "New column" : target.col < 0 ? xName || "X" : ds.data.labels[target.col];
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={close}>
       <div
         className="qzk-glass qz-dialog"
@@ -341,5 +343,6 @@ function SetColumnValuesForm({ ds, target: initial, xName, onClose }: SetColumnV
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

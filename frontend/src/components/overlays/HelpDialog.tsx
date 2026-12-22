@@ -34,6 +34,7 @@ import { useCommands, type Action } from "../../store/commands";
 import { useDialogFocus } from "./useDialogFocus";
 import { useEscapeSurface } from "../../lib/escapeStack";
 import { onTabListKeyDown } from "../../lib/tabListKeys";
+import { DialogSurface } from "./DialogSurface";
 
 const IS_MAC = isMacPlatform();
 
@@ -161,6 +162,7 @@ export default function HelpDialog() {
   if (!open) return null;
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={close}>
       <div
         className="qzk-glass qz-dialog qzk-help"
@@ -212,6 +214,7 @@ export default function HelpDialog() {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }
 

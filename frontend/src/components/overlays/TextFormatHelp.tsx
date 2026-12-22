@@ -12,6 +12,7 @@ import { Button, RichText } from "../primitives";
 import { useApp } from "../../store/useApp";
 import { useDialogFocus } from "./useDialogFocus";
 import { useEscapeSurface } from "../../lib/escapeStack";
+import { DialogSurface } from "./DialogSurface";
 
 /** Worked examples: [what you type, note]. Rendered live via RichText. */
 const EXAMPLES: [string, string][] = [
@@ -97,6 +98,7 @@ export default function TextFormatHelp() {
   if (!open) return null;
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={() => setOpen(false)}>
       <div
         className="qzk-glass qz-dialog"
@@ -192,5 +194,6 @@ export default function TextFormatHelp() {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

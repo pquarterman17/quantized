@@ -27,6 +27,7 @@ import { Button } from "../primitives";
 import RichLabelInput from "../primitives/RichLabelInput";
 import { useAnnotationTextDialog } from "../../store/annotationTextDialog";
 import { useDialogFocus } from "./useDialogFocus";
+import { DialogSurface } from "./DialogSurface";
 
 export default function AnnotationTextDialog() {
   const title = useAnnotationTextDialog((s) => s.title);
@@ -71,6 +72,7 @@ export default function AnnotationTextDialog() {
   };
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={() => finish(null)}>
       <div
         className="qzk-glass qz-dialog"
@@ -94,5 +96,6 @@ export default function AnnotationTextDialog() {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

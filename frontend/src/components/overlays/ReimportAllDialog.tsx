@@ -25,6 +25,7 @@ import { useApp } from "../../store/useApp";
 import type { ReimportAllOutcome, ReimportAllRow } from "../../store/reimportAll";
 import { useDialogFocus } from "./useDialogFocus";
 import { useEscapeSurface } from "../../lib/escapeStack";
+import { DialogSurface } from "./DialogSurface";
 
 // Short status words only — the row's own `message` (store/reimportAll.ts)
 // carries the full sentence, so this must never restate it verbatim (that
@@ -96,6 +97,7 @@ export default function ReimportAllDialog() {
   const failed = (rows?.length ?? 0) - staged;
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={cancel}>
       <div
         className="qzk-glass qz-dialog"
@@ -153,5 +155,6 @@ export default function ReimportAllDialog() {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

@@ -28,6 +28,7 @@ import { Button, Select } from "../primitives";
 import { useApp } from "../../store/useApp";
 import { useDialogFocus } from "./useDialogFocus";
 import { useEscapeSurface } from "../../lib/escapeStack";
+import { DialogSurface } from "./DialogSurface";
 
 export default function SplitDatasetDialog() {
   const targetId = useApp((s) => s.splitDialogTargetId);
@@ -176,6 +177,7 @@ export default function SplitDatasetDialog() {
   };
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={close}>
       <div
         className="qzk-glass qz-dialog"
@@ -287,5 +289,6 @@ export default function SplitDatasetDialog() {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }
