@@ -1,16 +1,19 @@
 // Model pane: one row of the layer table (and, when open, the graded editor
 // under it). Stateless: every edit goes back through the callbacks.
 
-import { Fragment } from "react";
+import { Fragment, type CSSProperties } from "react";
 
 import { IconButton } from "../../primitives/IconButton";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import KnotRows, { type KnotEdits } from "./KnotRows";
 import ParamCell from "./ParamCell";
+import { layerColorVar, layerKind, tiedKey } from "./layerLook";
 import { BADGE_LABEL, FIELD_LABEL, fieldApplies, roleLabel, type RowBadge } from "./modelPaneView";
 import type { LayerField, SampleId, WsGradedProfile, WsLayer } from "./reflWsTypes";
 
 const GradedLayerEditor = lazyRegion(() => import("../reflectivity/GradedLayerEditor"), "Graded layer");
+
+const MARK_GLYPH: Record<RowBadge["kind"], string> = { rhat: "R", bound: "|", undetermined: "?", derived: "=", stale: "!" };
 
 export interface RowEdits {
   select: (id: string) => void;
@@ -38,6 +41,7 @@ export default function LayerRow({
   onToggleOpen,
   edits,
   allowGraded = true,
+  tied,
 }: {
   layer: WsLayer;
   index: number;
@@ -51,10 +55,14 @@ export default function LayerRow({
   edits: RowEdits;
   /** The second stack of a mixture takes flat layers only. */
   allowGraded?: boolean;
+  /** Cells a constraint sets (`tiedKey`), with the expression. */
+  tied?: ReadonlyMap<string, string>;
 }) {
   const end = index === 0 || index === count - 1;
   const graded = end || !allowGraded ? undefined : layer.graded;
-  const span = 2 + fields.length * (1 + extraSamples.length) + 1;
+  const span = 2 + fields.length * (1 + extraSamples.length);
+  const kind = layerKind(index, count);
+  const color = layerColorVar(layer, index, count);
   const toggleGraded = () => {
     if (graded) {
       onToggleOpen(layer.id);
@@ -68,24 +76,30 @@ export default function LayerRow({
     <Fragment>
       <tr aria-selected={selected} data-layer-id={layer.id} onClick={() => edits.select(layer.id)}>
         <th scope="row" className="qzk-ws-name">
-          <input
-            className="qz-input qzk-ws-name-input"
-            aria-label={`Name of ${layer.name}`}
-            title={`${roleLabel(index, count)}: ${layer.name}`}
-            value={layer.name}
-            onChange={(e) => edits.rename(layer.id, e.target.value)}
-            onFocus={() => edits.select(layer.id)}
-          />
-          {badges.length > 0 && (
-            <span className="qzk-ws-badges">
-              {badges.map((b, i) => (
-                <span key={i} className={`qzk-ws-badge qzk-ws-badge-${b.kind}`}>
-                  {BADGE_LABEL[b.kind]}
-                  {b.field ? ` · ${FIELD_LABEL[b.field]}` : ""}
-                </span>
-              ))}
-            </span>
-          )}
+          <span className="qzk-ws-namebox">
+            <span className={`qzk-ws-sw qzk-ws-k-${kind}`} style={color ? ({ "--qzk-layer": color } as CSSProperties) : undefined} aria-hidden="true" />
+            <input
+              className="qz-input qzk-ws-name-input"
+              aria-label={`Name of ${layer.name}`}
+              title={`${roleLabel(index, count)}: ${layer.name}`}
+              value={layer.name}
+              onChange={(e) => edits.rename(layer.id, e.target.value)}
+              onFocus={() => edits.select(layer.id)}
+            />
+            {badges.length > 0 && (
+              <span className="qzk-ws-marks">
+                {badges.map((b, i) => {
+                  const text = `${BADGE_LABEL[b.kind]}${b.field ? ` · ${FIELD_LABEL[b.field]}` : ""}`;
+                  return (
+                    <span key={i} className={`qzk-ws-mark qzk-ws-mark-${b.kind}`} title={text} data-tip={text}>
+                      <span aria-hidden="true">{MARK_GLYPH[b.kind]}</span>
+                      <span className="qz-sr-only">{text}</span>
+                    </span>
+                  );
+                })}
+              </span>
+            )}
+          </span>
         </th>
         {fields.map((f) => (
           <td key={f}>
@@ -94,6 +108,7 @@ export default function LayerRow({
               label={`${layer.name} ${FIELD_LABEL[f]}`}
               param={layer[f]}
               disabled={!fieldApplies(f, index, count) || (graded !== undefined && (f === "sld" || f === "isld"))}
+              tied={tied?.get(tiedKey(layer.id, "S1", f))}
               onValue={(v) => edits.value(layer.id, f, v, "S1")}
               onVary={(v) => edits.vary(layer.id, f, v, "S1")}
             />
@@ -108,6 +123,7 @@ export default function LayerRow({
                 param={layer.perSample[s]?.[f]}
                 same={layer[f]}
                 disabled={!fieldApplies(f, index, count) || graded !== undefined}
+                tied={tied?.get(tiedKey(layer.id, s, f))}
                 onValue={(v) => edits.value(layer.id, f, v, s)}
                 onVary={(v) => edits.vary(layer.id, f, v, s)}
                 onClear={() => edits.clear(layer.id, f, s)}
@@ -115,7 +131,7 @@ export default function LayerRow({
             </td>
           )),
         )}
-        <td>
+        <td className="qzk-ws-act">
           <span className="qzk-ws-actions">
           {!end && (
             <>
@@ -138,6 +154,7 @@ export default function LayerRow({
                 </IconButton>
               </span>
               {allowGraded && <IconButton
+                className="qzk-ws-a-graded"
                 aria-label={`${graded ? "Graded profile of" : "Make graded:"} ${layer.name}`}
                 title={graded ? "Show the graded profile" : "Make this layer graded"}
                 active={graded !== undefined && open}
@@ -148,12 +165,12 @@ export default function LayerRow({
             </>
           )}
           {index < count - 1 && (
-            <IconButton aria-label={`Add a layer after ${layer.name}`} title="Add a layer below" onClick={() => edits.add(layer.id)}>
+            <IconButton className="qzk-ws-a-add" aria-label={`Add a layer after ${layer.name}`} title="Add a layer below" onClick={() => edits.add(layer.id)}>
               +
             </IconButton>
           )}
           {!end && (
-            <IconButton aria-label={`Remove ${layer.name}`} title="Remove layer" disabled={count <= 2} onClick={() => edits.remove(layer.id)}>
+            <IconButton className="qzk-ws-a-remove" aria-label={`Remove ${layer.name}`} title="Remove layer" disabled={count <= 2} onClick={() => edits.remove(layer.id)}>
               ✕
             </IconButton>
           )}
