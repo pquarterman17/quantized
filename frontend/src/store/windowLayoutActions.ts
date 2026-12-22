@@ -164,6 +164,9 @@ export function closeRef(ref: WindowRef): string | null {
 }
 
 /** Reopen a closed window where it was, or bring an open one forward (D7). */
+/** The slot a window is docked in, or undefined when it floats or has no place. */
+export const dockedSlotOf = (ref: WindowRef): Slot | undefined => useApp.getState().windowLayout?.placements[ref]?.slot ?? undefined;
+
 export function reopenRef(ref: WindowRef, remember = true): void {
   const out = popOutOf(toolIdOf(ref) ?? (ref === "style" ? ref : ""));
   if (out) return out.win.focus(); // out in its own window: bring that forward, do not open a second

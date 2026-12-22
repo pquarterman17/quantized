@@ -19,7 +19,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 
 import { useHelp } from "../../store/help";
-import { listenEachDocument } from "../../lib/focusedDoc";
+import { listenEachWindow } from "../../lib/focusedDoc";
 
 export default function WhatIsThis() {
   const on = useHelp((s) => s.whatIsThis);
@@ -45,7 +45,7 @@ export default function WhatIsThis() {
         setOn(false);
       }
     };
-    return listenEachDocument("keydown", onKey as (e: Event) => void, true); // in every window the app is shown in
+    return listenEachWindow("keydown", onKey, true); // in every window the app is shown in
   }, [on, setOn]);
 
   if (!on) return null;

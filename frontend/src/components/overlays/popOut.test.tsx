@@ -138,14 +138,14 @@ describe("a tool moved to a window of its own", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(seen).not.toHaveBeenCalled();
     w.document.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    await waitFor(() => expect(seen).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(seen.mock.calls.length).toBe(1));
     expect(closed).not.toHaveBeenCalled();
     expect(popOutOf("t1")).toBeDefined();
     // back in the main window they register there again
     popOutOf("t1")?.close();
     await waitFor(() => expect(popOutOf("t1")).toBeUndefined());
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    await waitFor(() => expect(seen).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(seen.mock.calls.length).toBe(2));
   });
 });
 
@@ -187,7 +187,7 @@ describe("closing the desktop window", () => {
     const closed = vi.spyOn(w, "close");
     await openOut("t1", "Curve fit");
     rerender(<></>);
-    await waitFor(() => expect(closed).toHaveBeenCalled());
+    await waitFor(() => expect(closed.mock.calls.length).toBeGreaterThan(0));
     expect(popOutOf("t1")).toBeUndefined();
   });
 });
