@@ -40,25 +40,26 @@ def _data(params: list[dict[str, Any]], chans: list[dict[str, Any]], seed: int
     return out
 
 
-def _spread(params: list[dict[str, Any]], rng: np.random.Generator) -> list[dict[str, Any]]:
-    """Start a fit away from the truth: every varying value moved a fifth of its range."""
+def _spread(params: list[dict[str, Any]], rng: np.random.Generator, reach: float = 0.2
+            ) -> list[dict[str, Any]]:
+    """Start a fit away from the truth: every varying value moved up to ``reach`` of its range."""
     out = []
     for p in params:
         if p.get("vary"):
             lo, hi = p["min"], p["max"]
-            p = {**p, "value": float(np.clip(p["value"] + rng.uniform(-0.2, 0.2) * (hi - lo),
+            p = {**p, "value": float(np.clip(p["value"] + rng.uniform(-reach, reach) * (hi - lo),
                                              lo, hi))}
         out.append(p)
     return out
 
 
-def pulls(truth: list[dict[str, Any]], chans: list[dict[str, Any]], seed: int
-          ) -> dict[str, float] | None:
+def pulls(truth: list[dict[str, Any]], chans: list[dict[str, Any]], seed: int,
+          reach: float = 0.2) -> dict[str, float] | None:
     """None when the fit did not reach the right fringe (its reduced chi-squared is above 2,
     which the fit's own verdict calls a model that does not fit): a local method started a
     fifth of a range away can slip a fringe, and that is not what is under test."""
     data = _data(truth, chans, seed)
-    start = _spread(truth, np.random.default_rng(10_000 + seed))
+    start = _spread(truth, np.random.default_rng(10_000 + seed), reach)
     fit = fit_reflectivity(start, data, max_nfev=400)
     if fit["reduced_chi2"] > 2.0:
         return None
@@ -129,6 +130,37 @@ def broadening() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     q = _q(3.0, 120)
     return p, [{"q": q.tolist(), "r": [], "dq": (0.01 * q + 2e-4).tolist(), "wavelength": LAM,
                 "angular_divergence": 0.02}]
+
+
+_ROWS = [(0, 0, 0, 0), (48, 3.9e-6, 1, 0), (187, 2.2e-6, 9, 4e-6), (360, 5.7e-6, 6, -0.2e-6),
+         (83, 6.7e-6, 1, 0), (252, 3.5e-6, 8, 0), (0, 2.07e-6, 30, 0)]
+
+
+def six_fields() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """One film of 7 layers in six fields, four cross sections of 95 points each (24 curves),
+    a second domain (share, factor, angle 90), a magnetic SLD and a share per field: 20 free
+    values, the spin matrix engine, a dQ column on every curve."""
+    ps: list[dict[str, Any]] = []
+    for i, (t, sld, rough, m) in enumerate(_ROWS):
+        if 0 < i < 6:
+            ps.append(_p(f"L{i}.thickness", t, vary=i in (2, 3), min=0.8 * t, max=1.2 * t))
+        ps += [_p(f"L{i}.sld", sld), _p(f"L{i}.msld", m), _p(f"L{i}.mangle", 0.0)]
+        if i:
+            ps.append(_p(f"L{i}.roughness", rough, vary=True, min=0.0, max=40.0))
+    ps += [_p("B." + p["name"], p["value"], tie=p["name"]) for p in list(ps)]
+    ps += [_p("mix.fraction", 0.05, vary=True, min=0.0, max=0.5),
+           _p("mix.moment_scale", 0.9, vary=True, min=-1.0, max=1.0),
+           _p("mix.moment_angle", 90.0), _p("scale", 1.0), _p("background", 0.0)]
+    chans: list[dict[str, Any]] = []
+    q = np.linspace(0.005, 0.08, 95)
+    for k in range(1, 7):
+        if k > 1:
+            ps += [_p(f"S{k}.L2.msld", 4e-6 * (1 - 0.1 * k), vary=True, min=0.0, max=5e-6),
+                   _p(f"S{k}.mix.fraction", 0.05, vary=True, min=0.0, max=0.5)]
+        for sp in ("+", "+-", "-+", "-"):
+            chans.append({"q": q.tolist(), "r": [], "dq": (0.02 * q + 4e-4).tolist(), "spin": sp,
+                          "stack": None if k == 1 else f"S{k}"})
+    return ps, chans
 
 
 EXPERIMENTS = {"fields": fields, "domains": domains, "offset": offset, "broadening": broadening}

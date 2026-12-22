@@ -41,7 +41,7 @@ from quantized.extras_hint import install_hint
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._errors import call_calc
 from quantized.routes._payload import to_jsonable
-from quantized.routes.reflectivity_cost import check_units, eval_units
+from quantized.routes.reflectivity_cost import check_units, eval_units, job_deadline
 from quantized.routes.reflectivity_models import (
     ReflDreamRequest,
     ReflFitRequest,
@@ -215,6 +215,9 @@ def fit_job_route(req: ReflFitRequest) -> dict[str, Any]:
     params = [p.model_dump() for p in req.parameters]
     chans = [c.model_dump() for c in req.channels]
     kwargs = _fit_kwargs(req)
+    # A job may take longer than the synchronous route's 30 s: its budget grows with the work.
+    kwargs["deadline_s"] = job_deadline(req, FIT_DEADLINE_S)
+    multistart_s = job_deadline(req, MULTISTART_DEADLINE_S)
     # A model the fit would refuse (a bad expression, a loop, a sample without data) is a 422
     # here, not a job that ends in an error.
     call_calc(check_model, params, chans, kwargs["graded"], kwargs["repeats"])
@@ -234,14 +237,14 @@ def fit_job_route(req: ReflFitRequest) -> dict[str, Any]:
             try:
                 multi = multistart_reflectivity(
                     params, chans, starts=req.starts, seed=req.seed,
-                    total_deadline_s=MULTISTART_DEADLINE_S, abort_check=abort_check,
+                    total_deadline_s=multistart_s, abort_check=abort_check,
                     on_start=on_start, **kwargs)
             except FitAborted as exc:
                 raise JobCancelled(str(exc)) from exc
             return to_jsonable(multi)
         # A queued job, like multistart: it gets the job's budget, not the single fit's 30 s, or a
         # seeded run that hops fringes is cut before its best start finishes.
-        job_kwargs = {**kwargs, "deadline_s": MULTISTART_DEADLINE_S}
+        job_kwargs = {**kwargs, "deadline_s": multistart_s}
         try:
             if req.seed_from_fringes:
                 progress(0.02, "reading the film thickness from the fringes")

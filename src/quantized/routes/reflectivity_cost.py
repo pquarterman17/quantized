@@ -1,9 +1,12 @@
 """What one model evaluation of a reflectivity request costs, and the cap on it.
 
 One evaluation costs ~0.2 us per (point x layer row), 21x that with resolution smearing (0.45 s
-for 20k smeared points in 5 layers, measured 2026-09-24), about 6x one scalar curve for the
-spin matrix engine (1.97 ms against 11.9 ms for 2000 points in 10 rows, 2026-12-22; one call
-gives all four cross sections, shared by the channels of one grid), and the SLD profiles a
+for 20k smeared points in 5 layers, measured 2026-09-24; 0.095 us per unit on 2026-12-22). The
+spin matrix engine, written element by element, kept between evaluations and run in up to four
+threads, costs about twice a scalar curve per unit counted here (2026-12-22: six data sets of
+4 cross sections of 95 points in 7 layers with a second domain, 111 ms with every curve on its
+own grid = 1.34 M units at weight 2, 27 ms when the four curves of a set share a grid; one
+call gives all four cross sections, shared by the channels of one grid). The SLD profiles a
 result carries cost one unit per point and row each. A fit makes ~(n_free + 1) evaluations per
 TRF step. The cap keeps one evaluation near a second; the deadline stops any fit at a
 wall-clock budget and returns its best point.
@@ -28,11 +31,24 @@ from quantized.calc.reflectivity import SMEAR_SAMPLES
 from quantized.routes.reflectivity_models import ReflDreamRequest, ReflFitRequest
 
 FIT_MAX_EVAL_UNITS = 4_000_000  # points x layers x (SMEAR_SAMPLES if smeared), summed
-MATRIX_WEIGHT = 6  # one matrix-engine call against one scalar curve
+MATRIX_WEIGHT = 2  # one matrix-engine call against one scalar curve
 PROFILE_POINTS = 400  # the depth grid a result's SLD profiles are drawn on (more for repeats)
 _SMEAR_SAMPLES = SMEAR_SAMPLES
 
 Request = ReflFitRequest | ReflDreamRequest
+
+#: A fit in a job (which shows progress and can be cancelled) may run longer than the 30 s of
+#: the synchronous route: half a second per curve and free parameter, at most five minutes.
+JOB_SECONDS_PER_CURVE_PARAMETER = 0.5
+JOB_DEADLINE_MAX_S = 300.0
+
+
+def job_deadline(req: Request, floor: float) -> float:
+    """The wall-clock budget of a queued fit: ``floor`` for a small one, growing with the work
+    (curves x free parameters) up to :data:`JOB_DEADLINE_MAX_S`."""
+    free = sum(1 for p in req.parameters if p.vary and not p.tie and not p.expr)
+    work = len(req.channels) * max(1, free)
+    return min(JOB_DEADLINE_MAX_S, max(floor, JOB_SECONDS_PER_CURVE_PARAMETER * work))
 
 
 def rows_of(req: Request, sample: str) -> int:

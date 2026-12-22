@@ -22,7 +22,7 @@ from quantized.calc.refl_repeat import MAX_BLOCKS, MAX_COUNT
 # 600: a refl1d slab table of ~90 layers is 5 fields a layer (loaded from the fit window).
 FIT_MAX_POINTS = 20_000
 FIT_MAX_PARAMETERS = 600
-FIT_MAX_CHANNELS = 8  # up to 8 data sets: e.g. 4 samples x (++, --)
+FIT_MAX_CHANNELS = 32  # up to 8 data sets x 4 cross sections
 FIT_MAX_GRADED = 16  # graded (spline) layers per model; each is `slices` rows
 
 FiniteFloat = Annotated[float, Field(allow_inf_nan=False)]

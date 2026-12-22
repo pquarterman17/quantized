@@ -108,35 +108,92 @@ def _as_rows(
     return lay, m, a
 
 
+def _scalar_step(r: NDArray[np.complex128], tww: complex, up: NDArray[np.complex128],
+                 lo: NDArray[np.complex128], sigma: float) -> NDArray[np.complex128]:
+    """One interface of one wave when the 2x2 problem has no mixing: ``(r P - M) / (P - r M)``."""
+    g = tww * up / lo
+    mi = 0.5 * (tww - g)
+    if sigma > 0:
+        mi = mi * np.exp(-2.0 * lo * up * sigma**2)
+    pl = 0.5 * (tww + g)
+    return np.asarray((r * pl - mi) / (pl - r * mi), dtype=complex)
+
+
 def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], msld: NDArray[np.float64],
            angle: NDArray[np.float64], roughness: bool) -> NDArray[np.float64]:
-    """(4, N) cross sections ``++, +-, -+, --`` at the points ``q``, no resolution."""
-    n_pts, n_lay = q.size, lay.shape[0]
+    """(4, N) cross sections ``++, +-, -+, --`` at the points ``q``, no resolution.
+
+    The 2x2 algebra is written out element by element on arrays of N points: the same
+    recursion as a stack of 2x2 matrices and ``@`` (tests/_refl_spinflip_reference.py, equal to
+    1e-12), several times faster because numpy's batched small matrix products are slow."""
+    n_lay = lay.shape[0]
     d, sigma = lay[:, 0], lay[:, 3]
     sld = lay[:, 1] + 1j * lay[:, 2]
     q2 = (q / 2.0) ** 2
     floor = _K_FLOOR * np.maximum(q / 2.0, 1e-30)
-    ks: list[NDArray[np.complex128]] = []
+    ks: list[tuple[NDArray[np.complex128], NDArray[np.complex128]]] = []
+    floor2 = floor**2
     for j in range(n_lay):
-        k = np.stack([_root(q2 - _FOUR_PI * (sld[j] + s * msld[j])) for s in (1.0, -1.0)], axis=1)
-        ks.append(np.where(np.abs(k) < floor[:, None], floor[:, None] + 0j, k))
+        pair: list[NDArray[np.complex128]] = []
+        for sign in (1.0, -1.0):
+            if sign < 0 and msld[j] == 0.0:  # no magnetic part: both spins see the same wave
+                pair.append(pair[0])
+                continue
+            k = _root(q2 - _FOUR_PI * (sld[j] + sign * msld[j]))
+            pair.append(np.where(k.real**2 + k.imag**2 < floor2, floor + 0j, k))
+        ks.append((pair[0], pair[1]))
     spin = [np.eye(2, dtype=complex) if j == 0 else _spinors(angle[j]) for j in range(n_lay)]
-    rho = np.zeros((n_pts, 2, 2), dtype=complex)
+    zero = np.zeros(q.size, dtype=complex)
+    r00 = r01 = r10 = r11 = zero  # rho, rows outgoing wave b, columns incident wave a
+    # While the two layers of an interface have the same spinors (t is diagonal) and rho has
+    # no off-diagonal part, the two waves do not mix and each is the scalar recursion; only a
+    # change of angle (or the incident medium) mixes them.
+    diagonal = True
     for j in range(n_lay - 2, -1, -1):
-        up, lo = ks[j], ks[j + 1]  # (N, 2): upper wave a, lower wave b
-        t = spin[j + 1].conj().T @ spin[j]  # (2, 2), rows b, columns a
-        g = t[None] * up[:, None, :] / lo[:, :, None]
-        minus = 0.5 * (t[None] - g)
-        if roughness and sigma[j + 1] > 0:
-            minus = minus * np.exp(-2.0 * lo[:, :, None] * up[:, None, :] * sigma[j + 1] ** 2)
-        plus = 0.5 * (t[None] + g)
-        x = _inv2(plus - rho @ minus) @ (rho @ plus - minus)
+        up, lo = ks[j], ks[j + 1]
+        t = spin[j + 1].conj().T @ spin[j]  # (2, 2), rows b (lower), columns a (upper)
+        if diagonal and t[0, 1] == 0 and t[1, 0] == 0:
+            sig = sigma[j + 1] if roughness else 0.0
+            same = up[1] is up[0] and lo[1] is lo[0] and r11 is r00 and t[1, 1] == t[0, 0]
+            r00 = _scalar_step(r00, t[0, 0], up[0], lo[0], sig)
+            r11 = r00 if same else _scalar_step(r11, t[1, 1], up[1], lo[1], sig)
+            if j > 0 and d[j] > 0:
+                r00 = r00 * np.exp(2j * up[0] * d[j])
+                r11 = r00 if same and up[1] is up[0] else r11 * np.exp(2j * up[1] * d[j])
+            continue
+        diagonal = False
+        plus: list[NDArray[np.complex128]] = []
+        minus: list[NDArray[np.complex128]] = []
+        for b in (0, 1):
+            for a in (0, 1):
+                tba = t[b, a]
+                g = tba * up[a] / lo[b]
+                mi = 0.5 * (tba - g)
+                if roughness and sigma[j + 1] > 0:
+                    mi = mi * np.exp(-2.0 * lo[b] * up[a] * sigma[j + 1] ** 2)
+                plus.append(0.5 * (tba + g))
+                minus.append(mi)
+        p00, p01, p10, p11 = plus
+        m00, m01, m10, m11 = minus
+        # A = P - rho M ;  B = rho P - M ;  x = A^-1 B
+        a00 = p00 - (r00 * m00 + r01 * m10)
+        a01 = p01 - (r00 * m01 + r01 * m11)
+        a10 = p10 - (r10 * m00 + r11 * m10)
+        a11 = p11 - (r10 * m01 + r11 * m11)
+        b00 = (r00 * p00 + r01 * p10) - m00
+        b01 = (r00 * p01 + r01 * p11) - m01
+        b10 = (r10 * p00 + r11 * p10) - m10
+        b11 = (r10 * p01 + r11 * p11) - m11
+        det = a00 * a11 - a01 * a10
+        x00 = (a11 * b00 - a01 * b10) / det
+        x01 = (a11 * b01 - a01 * b11) / det
+        x10 = (a00 * b10 - a10 * b00) / det
+        x11 = (a00 * b11 - a10 * b01) / det
         if j > 0 and d[j] > 0:
-            e = np.exp(1j * up * d[j])  # (N, 2)
-            x = e[:, :, None] * x * e[:, None, :]
-        rho = x
-    r = np.abs(rho) ** 2  # [outgoing, incident]
-    return np.stack([r[:, 0, 0], r[:, 1, 0], r[:, 0, 1], r[:, 1, 1]])
+            e0, e1 = np.exp(1j * up[0] * d[j]), np.exp(1j * up[1] * d[j])
+            x00, x01, x10, x11 = e0 * x00 * e0, e0 * x01 * e1, e1 * x10 * e0, e1 * x11 * e1
+        r00, r01, r10, r11 = x00, x01, x10, x11
+    return np.stack([np.abs(r00) ** 2, np.abs(r10) ** 2, np.abs(r01) ** 2, np.abs(r11) ** 2])
 
 
 def cross_sections(

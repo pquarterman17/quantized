@@ -27481,7 +27481,7 @@
             "items": {
               "$ref": "#/components/schemas/ReflFitChannel"
             },
-            "maxItems": 8,
+            "maxItems": 32,
             "minItems": 1,
             "title": "Channels",
             "type": "array"
@@ -28162,7 +28162,7 @@
             "items": {
               "$ref": "#/components/schemas/ReflFitChannel"
             },
-            "maxItems": 8,
+            "maxItems": 32,
             "minItems": 1,
             "title": "Channels",
             "type": "array"

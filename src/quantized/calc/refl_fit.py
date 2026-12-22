@@ -76,7 +76,7 @@ from quantized.calc.refl_outputs import (
     profile_records,
     set_records,
 )
-from quantized.calc.refl_spin_model import field_line_angles
+from quantized.calc.refl_spin_model import field_line_angles, warm_sections
 
 __all__ = ["channel_model", "check_model", "channel_residuals", "evaluate_reflectivity",
            "fit_reflectivity", "model_curves"]
@@ -113,6 +113,7 @@ def residual_function(
 
     def residuals(x: NDArray[np.float64]) -> NDArray[np.float64]:
         v = params.full(x)
+        warm_sections(chans, masks, params, v, stack)
         return np.concatenate([
             channel_residuals(c, channel_model(c, params, v, stack, m), m, weighting)
             for c, m in zip(chans, masks, strict=True)

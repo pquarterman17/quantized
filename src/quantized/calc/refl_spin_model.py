@@ -30,26 +30,28 @@ Imperfect polarisation is not modelled: the data must be polarisation-corrected.
 
 from __future__ import annotations
 
+import os
 import re
+import threading
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.refl_instrument import channel_grid
 from quantized.calc.refl_model import ReflChannel, ReflParams, has_expr
 from quantized.calc.refl_spinflip import CHANNELS, cross_sections
 
 if TYPE_CHECKING:
     from quantized.calc.refl_graded import ReflStack
 
-__all__ = ["field_line_angles", "needs_spin_matrix", "spin_matrix_curve"]
+__all__ = ["field_line_angles", "needs_spin_matrix", "spin_matrix_curve", "warm_sections"]
 
 _MANGLE = re.compile(r"^(?:S[0-9]+\.|B\.)?L(0|[1-9][0-9]*)\.mangle$", re.ASCII)
 # The second domain's one angle (calc.refl_mixture), the first data set's or a data set's own.
 _MOMENT_ANGLE = re.compile(r"^(?:S[0-9]+\.)?mix\.moment_angle$", re.ASCII)
 _ANGLE_TAIL = "mix.moment_angle"
 _MSLD = re.compile(r"^(?:S[0-9]+\.|B\.)?L(0|[1-9][0-9]*)\.msld$", re.ASCII)
-_CACHE_SIZE = 8
 
 
 def _is_collinear_fixed(spec: dict[str, Any]) -> bool:
@@ -71,20 +73,119 @@ def needs_spin_matrix(parameters: list[dict[str, Any]], channels: list[dict[str,
     return True
 
 
+_FRACTION = re.compile(r"^(?:S[0-9]+\.)?mix\.fraction$", re.ASCII)
+_SECOND = re.compile(r"^B\.|^(?:S[0-9]+\.)?mix\.", re.ASCII)
+_OTHER_SET = re.compile(r"^S([0-9]+)\.", re.ASCII)
+#: Most bytes of cross sections kept for reuse between model evaluations of one fit.
+_CACHE_BYTES = 96 * 2**20
+
+
+def _state(stack: ReflStack, params: ReflParams, v: NDArray[np.float64], which: int = 1) -> bytes:
+    """The values a stack's cross sections can depend on, as bytes: every parameter but the
+    ones that are applied AFTER the cross sections (scale, background, the shares, the names the
+    channels give their instrument values: those are in the grid) and the other data sets' own
+    cells (a data set reads its own and the shared ones). The first stack (``which`` 0) never
+    reads the second stack's values or the domain's factor and angle, so those are left out
+    of its key too. A step in any of the left-out parameters finds the cross sections of the
+    other values still there."""
+    memo = stack.xs_state
+    key = (id(params), stack.sample, which)
+    hit = memo.get(key)
+    if hit is None:
+        keep = [i for i, n in enumerate(params.names) if n not in stack.inert
+                and not _FRACTION.match(n) and not (which == 0 and _SECOND.match(n))
+                and not ((m := _OTHER_SET.match(n)) and f"S{int(m.group(1))}" != stack.sample)]
+        memo[key] = hit = (params, np.asarray(keep, dtype=np.intp))  # params kept: id() unique
+    return v[hit[1]].tobytes()
+
+
+def _compute(stack: ReflStack, params: ReflParams, v: NDArray[np.float64], which: int,
+             q: NDArray[np.float64], res: Any) -> NDArray[np.float64]:
+    """The cross sections of a data set's first (0) or second (1) stack at ``q``."""
+    if which == 0:
+        rows, msld, angle = stack.build_magnetic(params, v)
+    else:
+        assert stack.mixture is not None
+        rows, msld, angle = stack.mixture.second_magnetic(params, v, stack.sample)
+    return cross_sections(q, rows, msld, angle, resolution=res)
+
+
+def _keep(stack: ReflStack, key: Any, got: NDArray[np.float64]) -> None:
+    stack.xs_cache[key] = got
+    stack.xs_bytes += got.nbytes
+    while stack.xs_bytes > _CACHE_BYTES and len(stack.xs_cache) > 1:
+        stack.xs_bytes -= stack.xs_cache.pop(next(iter(stack.xs_cache))).nbytes
+
+
+def warm_sections(chans: list[ReflChannel], masks: list[NDArray[np.bool_]], params: ReflParams,
+                  v: NDArray[np.float64], stack: ReflStack) -> None:
+    """Compute the cross sections a model evaluation will need, in a bounded pool of threads.
+
+    A joint fit of several data sets with a second domain needs one spin-matrix call per data
+    set, grid and stack, each independent of the others and each spending its time in numpy
+    loops that release the GIL. They are computed here (the results do not depend on how many
+    threads there are or in which order they finish: every call is the same pure function of
+    its inputs, and they are stored in the order they were listed), then
+    :func:`spin_matrix_curve` finds them. Does nothing for fewer than 2 calls."""
+    todo: dict[Any, tuple[ReflStack, int, NDArray[np.float64], Any]] = {}
+    for ch, m in zip(chans, masks, strict=True):
+        st = stack.for_channel(ch)
+        if not (st.matrix and ch.spin) or ch.smearing != "fine":
+            continue
+        q, res = channel_grid(ch, params, v, m)
+        f = 0.0 if st.mixture is None else st.mixture.fraction(params, v, st.sample)
+        grid = (q.tobytes(), None if res is None else np.asarray(res, dtype=float).tobytes())
+        for which, wanted in ((0, f < 1.0), (1, st.mixture is not None and f > 0.0)):
+            key = (st.sample, which, _state(st, params, v, which), *grid)
+            if wanted and key not in st.xs_cache and key not in todo:
+                todo[key] = (st, which, q, res)
+    if len(todo) < 2:
+        return
+    jobs = list(todo.items())
+    done = _pool().map(lambda kv: _compute(kv[1][0], params, v, kv[1][1], kv[1][2], kv[1][3]),
+                       jobs)
+    for (key, (st, _w, _q, _r)), got in zip(jobs, done, strict=True):
+        _keep(st, key, got)
+
+
+_POOL: Any = None
+_POOL_LOCK = threading.Lock()
+#: Threads for spin-matrix calls, shared by every fit and sampler of the process.
+MAX_THREADS = 4
+
+
+def _pool() -> Any:
+    global _POOL
+    with _POOL_LOCK:
+        if _POOL is None:
+            from concurrent.futures import ThreadPoolExecutor
+
+            _POOL = ThreadPoolExecutor(max_workers=max(1, min(MAX_THREADS, os.cpu_count() or 1)),
+                                       thread_name_prefix="qz-refl-matrix")
+        return _POOL
+
+
 def _stack_sections(stack: ReflStack, params: ReflParams, v: NDArray[np.float64],
                     q: NDArray[np.float64], res: Any) -> NDArray[np.float64]:
     """(4, N) cross sections of the model: its stack, or the share-weighted sum of the two
     stacks of a mixture (the domains do not interfere, so intensities add). A share of exactly
-    0 or 1 is the one stack alone, bit for bit."""
+    0 or 1 is the one stack alone, bit for bit. Each stack's cross sections are kept for the
+    next evaluation that has the same values and grid (a fit's finite-difference steps change
+    one parameter at a time)."""
     mix = stack.mixture
     f = 0.0 if mix is None else mix.fraction(params, v, stack.sample)
-    r1 = r2 = None
-    if f < 1.0:
-        rows, msld, angle = stack.build_magnetic(params, v)
-        r1 = cross_sections(q, rows, msld, angle, resolution=res)
-    if mix is not None and f > 0.0:
-        rows, msld, angle = mix.second_magnetic(params, v, stack.sample)
-        r2 = cross_sections(q, rows, msld, angle, resolution=res)
+    grid = (q.tobytes(), None if res is None else np.asarray(res, dtype=float).tobytes())
+
+    def one(which: int) -> NDArray[np.float64]:
+        key = (stack.sample, which, _state(stack, params, v, which), *grid)
+        got = stack.xs_cache.get(key)
+        if got is None:
+            got = _compute(stack, params, v, which, q, res)
+            _keep(stack, key, got)
+        return np.asarray(got, dtype=float)
+
+    r1 = one(0) if f < 1.0 else None
+    r2 = one(1) if mix is not None and f > 0.0 else None
     if r2 is None:
         assert r1 is not None
         return r1
@@ -99,20 +200,13 @@ def spin_matrix_curve(ch: ReflChannel, params: ReflParams, v: NDArray[np.float64
     """One polarised channel (``++``, ``+-``, ``-+``, ``--``) as scale * R + background.
 
     All four cross sections of a stack and Q grid come from one call, kept for the
-    other channels of the same evaluation (same parameter vector, sample, Q points and
-    resolution), so a four-channel fit on a shared grid pays for one."""
+    other channels of the same evaluation (same values, sample, Q points and resolution), so a
+    four-channel fit on a shared grid pays for one."""
     assert ch.xs is not None
     q, res = grid if grid is not None else (
         ch.q_all[m], ch.dq[m] if ch.dq is not None else ch.resolution)
-    key = (id(params), v.tobytes(), stack.sample, q.tobytes(),
-           None if res is None else np.asarray(res, dtype=float).tobytes())
-    hit = stack.xs_cache.get(key)
-    if hit is None:
-        r = _stack_sections(stack, params, v, q, res)
-        if len(stack.xs_cache) >= _CACHE_SIZE:
-            stack.xs_cache.pop(next(iter(stack.xs_cache)), None)
-        stack.xs_cache[key] = hit = (params, r)  # keeps params alive: id() stays unique
-    r = hit[1][CHANNELS.index(ch.xs)]
+    r = _stack_sections(stack, params, v, q, res)
+    r = r[CHANNELS.index(ch.xs)]
     scale = params.get(v, ch.scale_name, 1.0)
     background = params.get(v, ch.background_name, 0.0)
     return np.asarray(np.maximum(scale * r + background, 0.0), dtype=float)

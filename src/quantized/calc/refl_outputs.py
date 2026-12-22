@@ -20,7 +20,7 @@ from quantized.calc.refl_instrument import evaluate_curve
 from quantized.calc.refl_model import ReflChannel, ReflParams
 from quantized.calc.refl_period import reflect_rows
 from quantized.calc.refl_profile_grid import profile_points
-from quantized.calc.refl_spin_model import spin_matrix_curve
+from quantized.calc.refl_spin_model import spin_matrix_curve, warm_sections
 from quantized.calc.sld import plateau_range, sld_profile
 
 _TINY = 1e-300
@@ -59,6 +59,7 @@ def curve_records(chans: list[ReflChannel], masks: list[NDArray[np.bool_]], para
                   v: NDArray[np.float64], stack: ReflStack, weighting: str) -> list[dict[str, Any]]:
     """Per-channel ``curves`` (q, r, dr, model, residual on the usable points)."""
     curves = []
+    warm_sections(chans, masks, params, v, stack)
     for c, m in zip(chans, masks, strict=True):
         model = channel_model(c, params, v, stack, m)
         resid_c = channel_residuals(c, model, m, weighting)

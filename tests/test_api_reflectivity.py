@@ -132,7 +132,7 @@ def test_fit_rejects_non_finite_and_oversized_input() -> None:
     body["channels"][0]["spin"] = "x"
     assert client.post("/api/reflectivity/fit", json=body).status_code == 422
     body = _fit_body()
-    body["channels"] = body["channels"] * 9  # the limit is 8
+    body["channels"] = body["channels"] * 33  # the limit is 32 (8 data sets x 4 cross sections)
     assert client.post("/api/reflectivity/fit", json=body).status_code == 422
 
 

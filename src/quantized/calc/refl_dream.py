@@ -76,6 +76,7 @@ from quantized.calc.refl_fit import channel_model, channel_residuals
 from quantized.calc.refl_graded import ReflStack, model_stack
 from quantized.calc.refl_instrument import check_instrument
 from quantized.calc.refl_model import ReflChannel, ReflParams
+from quantized.calc.refl_spin_model import warm_sections
 from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
 
@@ -135,6 +136,7 @@ class _Posterior:
             raise _Stop
         self.n_evaluations += 1
         v = self.params.full(x)
+        warm_sections(self.chans, self.masks, self.params, v, self.stack)
         return np.concatenate([
             channel_residuals(c, channel_model(c, self.params, v, self.stack, m), m, "dr")
             for c, m in zip(self.chans, self.masks, strict=True)

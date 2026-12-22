@@ -45,7 +45,7 @@ export type Spin = "none" | "+" | "-" | "+-" | "-+";
 export type Weighting = "dr" | "log";
 
 /** Backend limit (routes/reflectivity_models.py FIT_MAX_CHANNELS). */
-export const MAX_CHANNELS = 8;
+export const MAX_CHANNELS = 32;
 
 /** One measured curve: which dataset and which of its columns. */
 export interface ChannelBinding {
