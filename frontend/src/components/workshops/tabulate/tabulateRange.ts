@@ -6,7 +6,8 @@
 import { useMemo } from "react";
 
 import { sliceDataStruct } from "../../../lib/datasetsplit";
-import { rangedAnalysisView, type RangedView } from "../../../lib/rangedView";
+import { measuredRangedView } from "../../../lib/measuredCut";
+import type { RangedView } from "../../../lib/rangedView";
 import type { RowRange } from "../../../lib/rowRange";
 import type { Dataset } from "../../../lib/types";
 import { selectionItemForTool } from "../../../store/analysisSelection";
@@ -17,7 +18,7 @@ export const TABULATE_TOOL = "tabulate";
 /** The analysis view of `dataset` inside the row range, then only the picked source rows (null = every row). A range
  *  that cannot apply gives no data, never every row (lib/rangedView). */
 export function tabulateView(dataset: Dataset | null | undefined, range: RowRange | null, picked: readonly number[] | null): RangedView {
-  const ranged = rangedAnalysisView(dataset, range);
+  const ranged = measuredRangedView(dataset, range); // a SIMS element's filled cells are blank, not values
   if (!picked || !ranged.data || !dataset) return ranged;
   const rows = ranged.rowIds ?? Array.from({ length: dataset.data.time.length }, (_v, i) => i);
   const wanted = new Set(picked);

@@ -30,6 +30,24 @@ const { MockUPlot } = vi.hoisted(() => ({
   },
 }));
 vi.mock("uplot", () => ({ default: MockUPlot }));
+// The tool-dock plugin chunk lands after a first build and the stage REBUILDS its panels (useLazyPlotParts): the legend sits in the old
+// last panel, is gone for a moment, then sits in the new one. The gate holds the chunk back so a test can force that order.
+const gate = vi.hoisted(() => {
+  let settled: Promise<void> = Promise.resolve();
+  let release = (): void => {};
+  const g = {
+    held: false,
+    waiting: 0,
+    async pass(): Promise<void> { if (!g.held) return; g.waiting += 1; await settled; },
+    hold(): void { g.held = true; g.waiting = 0; settled = new Promise<void>((r) => { release = r; }); },
+    release(): void { g.held = false; release(); },
+  };
+  return g;
+});
+vi.mock("../../lib/axisExtrasHook", async (original) => {
+  const real = await original<typeof import("../../lib/axisExtrasHook")>();
+  return { ...real, toolPlugins: () => (gate.held ? null : real.toolPlugins()), loadToolPlugins: async () => { await gate.pass(); return real.loadToolPlugins(); } };
+});
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "tests", "fixtures", "wire", "panel_text.json");
 const N = 12;
@@ -71,7 +89,10 @@ const titles = () => [...document.querySelectorAll(".u-title")].map((t) => ({ te
 const legendPx = () => [...document.querySelectorAll(".qzk-legend")].map((l) => (l as HTMLElement).style.getPropertyValue("--lg-fs") || (l.parentElement?.closest<HTMLElement>("[style*='--lg-fs']")?.style.getPropertyValue("--lg-fs") ?? ""));
 
 beforeEach(() => { vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); });
-afterEach(cleanup);
+afterEach(() => {
+  gate.release(); // never leave a held chunk to the next test
+  cleanup();
+});
 
 /** The panels of an x-break row: the host's children, but for its aria-hidden seam glyphs. */
 const breakPanels = () => [...document.querySelectorAll<HTMLElement>(".qzk-stage > div:first-child > div")].filter((c) => !c.hasAttribute("aria-hidden"));
@@ -80,21 +101,53 @@ describe("an x-break row", () => {
   it("draws the plot title and one legend with their fonts", async () => {
     setup("break");
     render(<Arranged />);
-    await waitFor(() => expect(legends()).toEqual([["a", "b"]]));
-    expect(titles()).toEqual([{ text: "Two series", size: "20px" }]);
-    expect(legendPx()).toEqual(["16px"]);
+    // checked in ONE step: a rebuild of the panels takes the legend away with its old cell, so a legend seen by a wait can be gone one await later
+    await waitFor(() => {
+      expect(legends()).toEqual([["a", "b"]]);
+      expect(titles()).toEqual([{ text: "Two series", size: "20px" }]);
+      expect(legendPx()).toEqual(["16px"]);
+    });
   });
+
+  /** The settled state: the break row's panels exist and the one legend is inside the last of them. */
+  const legendInLastPanel = () => {
+    const panels = breakPanels();
+    const box = document.querySelector(".qzk-legend");
+    expect(panels).toHaveLength(2);
+    expect(box).not.toBeNull();
+    expect(panels[1].contains(box)).toBe(true);
+    expect(panels[0].contains(box)).toBe(false);
+    return box!;
+  };
 
   it("anchors its one legend inside the LAST panel, as the export does", async () => {
     setup("break");
     render(<Arranged />);
     await waitFor(() => expect(legends()).toEqual([["a", "b"]]));
-    const panels = breakPanels();
-    expect(panels).toHaveLength(2);
-    const box = document.querySelector(".qzk-legend")!;
-    expect(panels[1].contains(box)).toBe(true);
-    expect(panels[0].contains(box)).toBe(false);
+    const box = await waitFor(legendInLastPanel); // a legend that exists is not yet one in its place: wait for the settled state
     expect(box.closest(".qzk-stage")).not.toBe(box.parentElement); // not a stage-corner box
+  });
+
+  it("forced: the panels are rebuilt after the legend first appears, and it ends in the new last panel, never in the first", async () => {
+    gate.hold();
+    setup("break");
+    const where: number[] = [];
+    const watch = new MutationObserver(() => {
+      const box = document.querySelector(".qzk-legend");
+      if (box) where.push(breakPanels().findIndex((p) => p.contains(box)));
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    render(<Arranged />);
+    await waitFor(() => expect(legends()).toEqual([["a", "b"]]));
+    await waitFor(() => expect(gate.waiting).toBeGreaterThan(0)); // the first build was made while the chunk is parked
+    const first = breakPanels();
+    gate.release(); // the late landing, after the legend already exists
+    await waitFor(() => expect(breakPanels().some((p) => first.includes(p))).toBe(false)); // the rebuilt panels
+    const box = await waitFor(legendInLastPanel);
+    watch.disconnect();
+    expect(box.isConnected).toBe(true);
+    expect(where.length).toBeGreaterThan(0);
+    expect(where.every((i) => i === 1)).toBe(true); // at every moment it was seen, it was in the last panel
   });
 
   it("draws no legend when the legend is off, and no title when there is none", async () => {
@@ -110,11 +163,13 @@ describe("a facet grid", () => {
   it("draws the plot title once above its panels, in the title font, and makes room for it", async () => {
     setup("facet");
     render(<Arranged />);
-    await waitFor(() => expect(titles()).toEqual([{ text: "Two series", size: "20px" }]));
-    const host = document.querySelector(".qzk-stage > div:first-child") as HTMLElement;
-    const band = Number(/\+ ([\d.]+)px\)$/.exec(host.style.top)?.[1]); // top is `calc(<title top, clear of the dock> + band)`
-    expect(band).toBeGreaterThan(20); // below the title band (`titleBandPx`), as the break row's
-    expect(host.style.top).toContain("--qz-dock-clear"); // and below the floating toolbar, never under it
+    await waitFor(() => {
+      expect(titles()).toEqual([{ text: "Two series", size: "20px" }]);
+      const host = document.querySelector(".qzk-stage > div:first-child") as HTMLElement;
+      const band = Number(/\+ ([\d.]+)px\)$/.exec(host.style.top)?.[1]); // top is `calc(<title top, clear of the dock> + band)`
+      expect(band).toBeGreaterThan(20); // below the title band (`titleBandPx`), as the break row's
+      expect(host.style.top).toContain("--qz-dock-clear"); // and below the floating toolbar, never under it
+    });
   });
 
   it("draws no title when there is none", async () => {
@@ -127,8 +182,10 @@ describe("a facet grid", () => {
   it("draws a legend in each panel that holds several series", async () => {
     setup("facet");
     render(<Arranged />);
-    await waitFor(() => expect(legends()).toEqual([["a", "b"], ["a", "b"]]));
-    expect(legendPx()).toEqual(["16px", "16px"]);
+    await waitFor(() => {
+      expect(legends()).toEqual([["a", "b"], ["a", "b"]]);
+      expect(legendPx()).toEqual(["16px", "16px"]);
+    });
   });
 
   it("draws none with the legend off", async () => {

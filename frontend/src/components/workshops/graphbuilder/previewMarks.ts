@@ -36,6 +36,7 @@ import { facetSliceRowIds } from "../../../lib/facetDomains";
 import { specDatasetId, type PlotSpec, type SpecRender } from "../../../lib/plotspec";
 import { barLevels, groupLevels, planColor, statPlan, type StatPlan } from "../../../lib/plotEncodingStat";
 import type { StatMarksByMode } from "../../../lib/plotviewSanitize";
+import { blankFilledCells } from "../../../lib/measuredCut";
 import { analysisView } from "../../../lib/rowstate";
 import type { StatColor } from "../../../lib/statColor";
 import type { ResolvedStatMarks } from "../../../lib/statMarks";
@@ -152,7 +153,7 @@ function previewDraws(
         nestLabel: plan.group2Col === null ? null : (ds.data.labels[plan.group2Col] ?? null),
       }
     : null;
-  const flatSrc = view?.data ? { data: view.data, rowIds: view.rowIds } : null;
+  const flatSrc = view?.data && ds ? { data: blankFilledCells(ds.data, view.data, view.rowIds), rowIds: view.rowIds } : null; // a SIMS element's filled cells are blank, not values
   const facetCol = spec?.zones.facet?.channel ?? null;
   // specToRender's own slices (the same `facetSlices` call), reused for the
   // level axes rather than re-sliced — as the stage shares its slices.

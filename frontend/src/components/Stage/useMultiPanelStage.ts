@@ -23,8 +23,7 @@ import uPlot from "uplot";
 
 import { withoutLines } from "../../lib/axisFormat";
 import { limOr } from "../../lib/axisLimFields";
-import { drawableLim, resolveCanvasLims } from "../../lib/canvasLims";
-
+import { drawableLim } from "../../lib/canvasLims";
 import {
   breakPanelsOf,
   facetPanelsOf,
@@ -32,6 +31,7 @@ import {
 } from "../../lib/composition";
 import { stackErrorSpans } from "../../lib/stackErrorSpans";
 import { sharedXDomain, sharedYDomain } from "../../lib/facetDomains";
+import { stackXLim } from "../../lib/stackXDomain";
 import {
   facetGridSize,
   spatialGridSize,
@@ -438,7 +438,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       onBox: onPanelBox,
       box: { w, h: host.clientHeight || 400 },
       cell: {
-        yScale, xScale, xLim: resolveCanvasLims(payload.payload, { xLim, xScale, yScale }).x.range, xFmt, yFmt, showGrid, axisBox: showAxisBox,
+        yScale, xScale, xLim: stackXLim(payload.payload, { xLim, xScale, yScale }), xFmt, yFmt, showGrid, axisBox: showAxisBox,
         fontSize, baseLineWidth, defaultTrace, refLines, tool, xReversed, axisLabelEdit: titleEdit,
         onReadout: setReadout, bg,
       },
