@@ -158,8 +158,8 @@ def test_a_data_sets_own_values_may_be_written_with_its_sample_prefix() -> None:
 
 
 def test_angle_offset_and_broadening_per_data_set_in_a_real_fit() -> None:
-    """Two data sets of one film, each its own angle offset (0.03 and -0.02 degrees), the second has a
-    a sample broadening of 0.05 degrees; wavelength and beam divergence given per curve."""
+    """Two data sets of one film with their own angle offsets (0.03 and -0.02 degrees); the second
+    also has a sample broadening of 0.05 degrees. Wavelength and divergence are given per curve."""
     q = _q(3.0, 120)
     base = {
         "q": q.tolist(),
