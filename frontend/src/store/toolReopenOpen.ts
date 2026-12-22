@@ -42,7 +42,7 @@ const isToolOpen = (tool: string): boolean => {
     case "tabulate": return app.tabulateOpen;
     case "peak-batch": return app.peakWizardOpen;
     case "peak-batch-integrate": case "peak-align": return app.peaksOpen;
-    case "spin-asymmetry": return app.reflectivityOpen;
+    case "spin-asymmetry": return app.spinAsymmetryOpen;
     case "mag-normalization": case "mag-demag": case "curie-weiss": case "mag-transition": case "mag-background": return app.magToolsOpen;
     case "hysteresis-background": return app.hysteresisOpen;
     case "fit-band": return app.curveFitOpen;
@@ -157,7 +157,7 @@ function openPlannedResult(resultId: string): boolean {
   } else if (plan.tool === "signal-spectrogram") {
     app.setSignalProcessingOpen(true);
   } else if (plan.tool === "spin-asymmetry") {
-    app.setReflectivityOpen(true);
+    app.setSpinAsymmetryOpen(true);
   } else if (EXTRAS.includes(plan.tool)) {
     // Map analysis: the recorded polygon becomes the working polygon (only when the map check passed).
     if (restoreRecordedPolygon(plan)) useApp.getState().setStageTab("map");

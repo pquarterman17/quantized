@@ -15,7 +15,7 @@ import { followTies, mixtureRows, startLayers, type MixtureModel } from "../refl
 import { TEST_PRESETS } from "../reflectivity/reflFit.testkit";
 import { stackToModelLayers } from "../reflectivity/reflStackSeed";
 import { parseSlabs } from "../reflectivity/reflSlabsImport";
-import type { ModelLayer, Radiation } from "../reflectivity/useReflectivity";
+import type { ModelLayer, Radiation } from "../reflectivity/reflModelTypes";
 import { attachStacks, compile, resolveWireName } from "./reflWsCompile";
 import { fromLegacy, fromSlabsText, fromStackSeed, withSldLayer } from "./reflWsFromLegacy";
 

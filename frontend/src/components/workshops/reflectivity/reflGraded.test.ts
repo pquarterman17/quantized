@@ -12,7 +12,7 @@ import {
   parseKnots,
   parsePositions,
 } from "./reflGraded";
-import type { ModelLayer } from "./useReflectivity";
+import type { ModelLayer } from "./reflModelTypes";
 
 const ROWS: ReflLayer[] = [
   [0, 0, 0, 0],

@@ -113,7 +113,9 @@ export interface WorkshopFlagsSlice {
   prefsOpen: boolean;
   cmdkOpen: boolean; curveFitOpen: boolean;
   hysteresisOpen: boolean; peaksOpen: boolean;
+  /** Legacy flag of the old reflectivity window: never true now (the redirect below opens the workspace). */
   reflectivityOpen: boolean;
+  spinAsymmetryOpen: boolean;
   // A pending SLD layer seeded by the calculators SLD tab; consumed once by the
   // reflectivity workshop on open, then cleared (cross-panel hook).
   reflectivitySeed: ReflectivitySeed | null;
@@ -164,6 +166,7 @@ export interface WorkshopFlagsSlice {
   setHysteresisOpen: (open: boolean) => void;
   setPeaksOpen: (open: boolean) => void;
   setReflectivityOpen: (open: boolean) => void;
+  setSpinAsymmetryOpen: (open: boolean) => void;
   // Send an SLD to the reflectivity workshop as a new layer + open it (SLD→refl).
   seedReflectivityLayer: (seed: ReflectivitySeed) => void;
   clearReflectivitySeed: () => void;
@@ -214,6 +217,7 @@ export function createWorkshopFlagsSlice(set: SliceSet): WorkshopFlagsSlice {
     hysteresisOpen: false,
     peaksOpen: false,
     reflectivityOpen: false,
+    spinAsymmetryOpen: false,
     reflectivitySeed: null,
     reflectivityFitRecordId: null,
     baselineOpen: false,
@@ -258,10 +262,13 @@ export function createWorkshopFlagsSlice(set: SliceSet): WorkshopFlagsSlice {
     setCurveFitOpen: (curveFitOpen) => set({ curveFitOpen }),
     setHysteresisOpen: (hysteresisOpen) => set({ hysteresisOpen }),
     setPeaksOpen: (peaksOpen) => set({ peaksOpen }),
-    setReflectivityOpen: (reflectivityOpen) => set({ reflectivityOpen }),
-    seedReflectivityLayer: (reflectivitySeed) => set({ reflectivitySeed, reflectivityOpen: true }),
+    // The reflectometry workspace replaced the reflectivity window: these entry points keep their names and land on it
+    // (a Stage tab in classic layout; the layout host turns the same request into the workspace window).
+    setReflectivityOpen: (open) => set(open ? { stageTab: "reflectometry" } : {}),
+    setSpinAsymmetryOpen: (spinAsymmetryOpen) => set({ spinAsymmetryOpen }),
+    seedReflectivityLayer: (reflectivitySeed) => set({ reflectivitySeed, stageTab: "reflectometry" }),
     clearReflectivitySeed: () => set({ reflectivitySeed: null }),
-    openReflectivityFitRecord: (reflectivityFitRecordId) => set({ reflectivityFitRecordId, reflectivityOpen: true }),
+    openReflectivityFitRecord: (reflectivityFitRecordId) => set({ reflectivityFitRecordId, stageTab: "reflectometry" }),
     clearReflectivityFitRecord: () => set({ reflectivityFitRecordId: null }),
     setBaselineOpen: (baselineOpen) => set({ baselineOpen }),
     setCalculatorsOpen: (calculatorsOpen) => set({ calculatorsOpen }),

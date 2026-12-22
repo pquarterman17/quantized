@@ -15,7 +15,7 @@ import {
   type FitParamRow,
   type ParamSettings,
 } from "./reflFitModel";
-import type { ModelLayer, Radiation } from "./useReflectivity";
+import type { ModelLayer, Radiation } from "./reflModelTypes";
 
 export const SECOND = "B.";
 export const FRACTION = "mix.fraction";

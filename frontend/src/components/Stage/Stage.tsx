@@ -56,6 +56,12 @@ const TechniqueWorkspace = lazyRegion(
   ({ onClose }) => <PendingWorkspace className="qzk-technique-workspace" label="Workflow" onClose={onClose} />,
 );
 
+const ReflWorkspace = lazyRegion(
+  () => import("../workshops/reflworkspace/ReflWorkspace"),
+  "Reflectometry",
+  ({ onClose }) => <PendingWorkspace className="qzk-technique-workspace" label="Reflectometry" onClose={onClose} />,
+);
+
 const TABS = [
   { id: "plot", label: "Plot" },
   { id: "map", label: "Map" },
@@ -96,7 +102,7 @@ export default function Stage() {
   useSyncExternalStore(subscribeMapGate, mapGateVersion);
   useEffect(() => void ensureMapGate(active?.data), [active?.data]);
   const mappable = canRenderMap(active?.data);
-  const tabs = TABS.filter((t) => t.id !== "map" || mappable);
+  const tabs = [...TABS.filter((t) => t.id !== "map" || mappable), ...(stageTab === "reflectometry" ? [{ id: "reflectometry", label: "Reflectometry" } as const] : [])];
 
   // Falling back matters as much as hiding: switching to a 1-D dataset while
   // the Map tab is open would otherwise strand the user on a tab that no longer
@@ -108,7 +114,7 @@ export default function Stage() {
   // A fresh/cleared project keeps the command-registration hooks above
   // mounted. Do not key this on `active`: focusing a frozen snapshot clears
   // activeId, and a snapshot-only workspace remains fully renderable.
-  if (!hasRenderableContent && stageTab !== "technique" && stageTab !== "analysis") return <EmptyProjectStage />;
+  if (!hasRenderableContent && stageTab !== "technique" && stageTab !== "analysis" && stageTab !== "reflectometry") return <EmptyProjectStage />;
   // The view actually on screen: a stranded Map (pre-fallback) shows the plot.
   const shown = stageTab === "map" && !mappable ? "plot" : stageTab;
   const selectedTab = shown === "analysis" ? "technique" : shown;
@@ -152,6 +158,8 @@ export default function Stage() {
           <MapStage />
         ) : shown === "worksheet" ? (
           <Worksheet />
+        ) : shown === "reflectometry" ? (
+          <ReflWorkspace onClose={() => setStageTab(active ? plotIntentStageTab(active) : "plot")} />
         ) : shown === "technique" || shown === "analysis" ? (
           <TechniqueWorkspace analysis={shown === "analysis"} onClose={() => setStageTab(active ? plotIntentStageTab(active) : "plot")} />
         ) : (

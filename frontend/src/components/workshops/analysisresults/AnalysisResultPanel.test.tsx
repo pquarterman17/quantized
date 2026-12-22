@@ -135,7 +135,6 @@ describe("AnalysisResultPanel", () => {
       activeId: "xrr",
       analysisResults: [reflectivityResult],
       openAnalysisResultId: reflectivityResult.id,
-      reflectivityOpen: false,
       reflectivityFitRecordId: null,
       stageTab: "worksheet",
     });
@@ -150,8 +149,7 @@ describe("AnalysisResultPanel", () => {
 
     expect(useApp.getState()).toMatchObject({
       activeId: "other",
-      stageTab: "plot",
-      reflectivityOpen: true,
+      stageTab: "reflectometry",
       reflectivityFitRecordId: "rfit-selected",
       openAnalysisResultId: null,
     });

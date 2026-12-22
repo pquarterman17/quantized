@@ -42,7 +42,7 @@ const FLAG_SETTERS: [keyof AppState, keyof AppState][] = [
   ["setCurveFitOpen", "curveFitOpen"],
   ["setHysteresisOpen", "hysteresisOpen"],
   ["setPeaksOpen", "peaksOpen"],
-  ["setReflectivityOpen", "reflectivityOpen"],
+  ["setSpinAsymmetryOpen", "spinAsymmetryOpen"],
   ["setBaselineOpen", "baselineOpen"],
   ["setCalculatorsOpen", "calculatorsOpen"],
   ["setMagToolsOpen", "magToolsOpen"],
@@ -160,18 +160,30 @@ describe("overlay + bridge setters", () => {
   });
 });
 
+describe("reflectivity entry point", () => {
+  it("setReflectivityOpen(true) lands on the reflectometry workspace and leaves the old flag alone", () => {
+    useApp.setState({ stageTab: "plot" });
+    const before = snapshot();
+    act().setReflectivityOpen(true);
+    expect(changedSince(before)).toEqual(["stageTab"]);
+    expect(act().stageTab).toBe("reflectometry");
+    expect(act().reflectivityOpen).toBe(false);
+  });
+});
+
 describe("reflectivity seed", () => {
   it("seedReflectivityLayer stores the seed AND opens the workshop", () => {
-    useApp.setState({ reflectivityOpen: false });
+    useApp.setState({ stageTab: "plot" });
     const seed = { sld: 2.07e-6, label: "Si" };
     const before = snapshot();
     act().seedReflectivityLayer(seed);
-    expect(changedSince(before)).toEqual(["reflectivityOpen", "reflectivitySeed"]);
+    expect(changedSince(before)).toEqual(["reflectivitySeed", "stageTab"]);
     expect(act().reflectivitySeed).toBe(seed);
-    expect(act().reflectivityOpen).toBe(true);
+    expect(act().stageTab).toBe("reflectometry");
   });
 
-  it("seedReflectivityLayer with the workshop already open: only the seed changes", () => {
+  it("seedReflectivityLayer with the workspace already open: only the seed changes", () => {
+    useApp.setState({ stageTab: "reflectometry" });
     const before = snapshot();
     act().seedReflectivityLayer({ sld: 1e-6 });
     expect(changedSince(before)).toEqual(["reflectivitySeed"]);
@@ -182,17 +194,16 @@ describe("reflectivity seed", () => {
     act().clearReflectivitySeed();
     expect(changedSince(before)).toEqual(["reflectivitySeed"]);
     expect(act().reflectivitySeed).toBeNull();
-    expect(act().reflectivityOpen).toBe(true);
   });
 });
 
 describe("reflectivity saved-fit selection", () => {
   it("stores the exact record id and opens the workshop", () => {
-    useApp.setState({ reflectivityOpen: false });
+    useApp.setState({ stageTab: "plot" });
     const before = snapshot();
     act().openReflectivityFitRecord("rfit-2");
-    expect(changedSince(before)).toEqual(["reflectivityFitRecordId", "reflectivityOpen"]);
-    expect(act()).toMatchObject({ reflectivityFitRecordId: "rfit-2", reflectivityOpen: true });
+    expect(changedSince(before)).toEqual(["reflectivityFitRecordId", "stageTab"]);
+    expect(act()).toMatchObject({ reflectivityFitRecordId: "rfit-2", stageTab: "reflectometry" });
   });
 
   it("clears only the consumed selection", () => {

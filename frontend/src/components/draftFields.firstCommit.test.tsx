@@ -14,9 +14,8 @@ import AnnotationTextDialog from "./overlays/AnnotationTextDialog";
 import NotesCard from "./Inspector/NotesCard";
 import RichLabelInput from "./primitives/RichLabelInput";
 import { WindowLayoutPref } from "./overlays/WindowLayoutPref";
-import FitParamTable from "./workshops/reflectivity/FitParamTable";
+import ParamCell from "./workshops/reflworkspace/ParamCell";
 import GradedListField from "./workshops/reflectivity/GradedListField";
-import type { FitParamRow } from "./workshops/reflectivity/reflFitModel";
 
 const q =
   <T extends HTMLElement>(sel: string) =>
@@ -130,19 +129,19 @@ describe("Window layout pref: tile width typed on the first committed frame", ()
   });
 });
 
-describe("Fit parameter table: a partial number typed on the first committed frame", () => {
-  const row = { name: "L1 thickness", value: 100, vary: true, min: 0, max: 500, tie: "", layer: 1, field: "thickness" } as FitParamRow;
-
+describe("Layer table value cell: a partial number typed on the first committed frame", () => {
   it("is kept (it does not parse yet, so nothing was committed)", async () => {
-    const onChange = vi.fn();
-    const sel = 'input[aria-label="L1 thickness value"]';
-    const m = await actOnFirstCommit(<FitParamTable rows={[row]} onChange={onChange} />, q<HTMLInputElement>(sel), (el) =>
-      fireEvent.change(el, { target: { value: "1e" } }),
+    const onValue = vi.fn();
+    const sel = 'input[aria-label="Film thickness"]';
+    const m = await actOnFirstCommit(
+      <ParamCell field="thickness" label="Film thickness" param={{ value: 100, vary: true, min: null, max: null }} onValue={onValue} onVary={() => {}} />,
+      q<HTMLInputElement>(sel),
+      (el) => fireEvent.change(el, { target: { value: "1e" } }),
     );
     unmount = m.unmount;
     await settle();
     expect(document.querySelector<HTMLInputElement>(sel)!.value).toBe("1e");
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onValue).not.toHaveBeenCalled();
   });
 });
 

@@ -41,7 +41,7 @@ import type { Dataset } from "../../../lib/types";
 import type { SampleId, WsModel } from "../../../lib/reflWsModel";
 import { objectiveSummary, type RequestParam } from "./reflFitModel";
 import type { ChannelBinding, FitDataSettings, Spin, Weighting, XKind } from "./reflFitData";
-import type { ModelLayer, Radiation } from "./useReflectivity";
+import type { ModelLayer, Radiation } from "./reflModelTypes";
 import { Bad, encodeStored, index, isObj, list, need, needNullable, num, numOrNull, oneOf, str } from "./reflFitCodec";
 import { decodeJudgement } from "./reflFitVerdictCodec";
 import { decodePosterior, type SavedPosterior } from "./reflPosterior";

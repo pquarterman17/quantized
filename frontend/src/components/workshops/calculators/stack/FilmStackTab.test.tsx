@@ -115,7 +115,7 @@ describe("FilmStackTab", () => {
 
 describe("FilmStackTab -> Reflectivity", () => {
   beforeEach(() => {
-    useApp.setState({ reflectivityOpen: false, reflectivitySeed: null });
+    useApp.setState({ stageTab: "plot", reflectivitySeed: null });
     useToasts.setState({ toasts: [] });
     window.history.pushState({}, "", "/");
   });
@@ -130,7 +130,7 @@ describe("FilmStackTab -> Reflectivity", () => {
     fireEvent.change(screen.getByLabelText("substrate formula"), { target: { value: "SrTiO3" } });
     fireEvent.change(screen.getByLabelText("substrate density"), { target: { value: "5.12" } });
     fireEvent.click(screen.getByText("→ Reflectivity"));
-    await vi.waitFor(() => expect(useApp.getState().reflectivityOpen).toBe(true));
+    await vi.waitFor(() => expect(useApp.getState().stageTab).toBe("reflectometry"));
     const seed = useApp.getState().reflectivitySeed;
     expect(seed?.stack?.map((l) => [l.name, l.thicknessA])).toEqual([["LSMO", 200], ["substrate", null]]);
     expect(seed?.stack?.[0].sld.xray).toBeNull(); // LSMO has no formula + density
@@ -144,7 +144,7 @@ describe("FilmStackTab -> Reflectivity", () => {
     fireEvent.click(screen.getByText("→ Reflectivity"));
     await vi.waitFor(() => expect(useToasts.getState().toasts).toHaveLength(1));
     expect(useToasts.getState().toasts[0].msg).toMatch(/LSMO thickness: enter a number above 0 nm/);
-    expect(useApp.getState().reflectivityOpen).toBe(false);
+    expect(useApp.getState().stageTab).not.toBe("reflectometry");
     expect(useApp.getState().reflectivitySeed).toBeNull();
   });
 

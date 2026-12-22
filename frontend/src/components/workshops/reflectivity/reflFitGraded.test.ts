@@ -20,7 +20,7 @@ import {
 import { decodeRecord, encodeRecord, recordsFor, REFL_FIT_RECORD_VERSION, withFitRecord, type ReflFitRecord } from "./reflFitRecord";
 import { xrrDataset } from "./reflFit.testkit";
 import { gradedFitBlock, gradedSpecs } from "./reflGraded";
-import type { ModelLayer } from "./useReflectivity";
+import type { ModelLayer } from "./reflModelTypes";
 
 const PRESETS: SldPreset[] = [
   { name: "Air / Vacuum", formula: "", sldX: 0, sldN: 0, sldImag: 0, density: 0 },

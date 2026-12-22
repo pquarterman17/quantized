@@ -8,7 +8,7 @@ import { useResampleDialog } from "../../../store/resampleDialog";
 import { useApp } from "../../../store/useApp";
 import BatchIntegrateWindow from "../peaks/BatchIntegrateWindow";
 import ReductionsPanel from "../reductions/ReductionsPanel";
-import ReflectivityPanel from "../reflectivity/ReflectivityPanel";
+import ReflWorkspace from "../reflworkspace/ReflWorkspace";
 import ResamplePanel from "../resample/ResamplePanel";
 
 vi.mock("uplot", async () => ({ default: (await import("../reflectivity/reflFit.testkit")).UPlotStub }));
@@ -39,9 +39,8 @@ describe("tools that left rows out now say so", () => {
     await waitFor(() => expect(screen.getByLabelText("Rows read").textContent).toContain(`Input: scan.dat · ${WORDS}`));
   });
 
-  it("Reflectivity > Fit tab", async () => {
-    render(<ReflectivityPanel />);
-    (await screen.findByRole("radio", { name: "Fit" })).click();
+  it("Reflectometry workspace > Data", async () => {
+    render(<ReflWorkspace onClose={() => {}} />);
     await waitFor(() => expect(screen.getByLabelText("Rows read").textContent).toContain(`Input: scan.dat · ${WORDS}`));
   });
 

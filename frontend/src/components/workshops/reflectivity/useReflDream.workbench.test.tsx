@@ -13,8 +13,10 @@ import { usePendingOps } from "../../../store/pendingOps";
 import { useApp } from "../../../store/useApp";
 import { dreamResult, fitResponse, TEST_PRESETS, xrrDataset } from "./reflFit.testkit";
 import { recordsFor } from "./reflFitRecord";
-import { useReflFit } from "./useReflFit";
-import { useReflectivity } from "./useReflectivity";
+import { useBoth } from "../reflworkspace/reflWsHarness.testkit";
+import { useReflWsLive } from "../reflworkspace/useReflWsLive";
+import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { useReflWsSettings } from "../reflworkspace/useReflWsSettings";
 
 vi.mock("uplot", async () => ({ default: (await import("./reflFit.testkit")).UPlotStub }));
 vi.mock("../../../lib/api/reflectivity", async () => {
@@ -25,12 +27,6 @@ vi.mock("../../../lib/api/reflectivity", async () => {
   };
 });
 
-function useBoth() {
-  const refl = useReflectivity();
-  const fit = useReflFit(refl);
-  return { refl, fit };
-}
-
 beforeEach(() => {
   vi.resetAllMocks();
   usePendingOps.setState({ ops: [] });
@@ -38,6 +34,9 @@ beforeEach(() => {
   vi.mocked(cancelReflJob).mockResolvedValue({});
   vi.mocked(reflDream).mockResolvedValue({ job_id: "j1", plan: { n_free: 3, n_chains: 12, n_generations: 1033, n_evaluations: 12500, band_draws: 200 } });
   vi.mocked(pollReflJob).mockResolvedValue(dreamResult() as never);
+  useReflWsLive.getState().clear();
+  useReflWsSettings.getState().reset();
+  useReflWorkspace.setState({ model: null, selectedLayerId: null, selectedSample: "S1" });
   useApp.setState({ datasets: [xrrDataset("xrr")], activeId: "xrr", status: "", fitOverlay: null, reflectivitySeed: null });
 });
 
@@ -45,6 +44,7 @@ async function fitted() {
   vi.mocked(reflFit).mockResolvedValueOnce(fitResponse());
   const view = renderHook(() => useBoth());
   await waitFor(() => expect(view.result.current.refl.presets).toHaveLength(TEST_PRESETS.length));
+  await waitFor(() => expect(view.result.current.session.model?.data).toHaveLength(1));
   await act(async () => { await view.result.current.fit.run(); });
   return view;
 }
@@ -53,8 +53,8 @@ describe("reflectivity DREAM is scoped to its stored record", () => {
   it("a live form edited after the fit does not change what DREAM samples, and the stored posterior is not marked", async () => {
     const { result } = await fitted();
     const record = recordsFor(useApp.getState().datasets[0])[0]!;
-    const row = result.current.fit.params.find((p) => p.name === "L1.thickness")!;
-    act(() => result.current.fit.setParam("L1.thickness", { vary: !row.vary }));
+    const film = useReflWorkspace.getState().model!.layers[1];
+    act(() => useReflWorkspace.getState().updateLayerParam(film.id, "thickness", { vary: !film.thickness.vary }));
     expect(result.current.fit.stale).toBe(true); // the live fit result is out of date...
     await act(async () => { await result.current.fit.dream.run(record); });
     // ...but the run re-sent the RECORD's parameters, not the edited table.

@@ -10,7 +10,7 @@ import LayerTable from "./LayerTable";
 import type { RowEdits } from "./LayerRow";
 import SamplesBar from "./SamplesBar";
 import StackPicture from "./StackPicture";
-import { clearOverride, renameLayer, renameSample, setGraded } from "./modelPaneEdits";
+import { clearOverride, renameLayer, renameSample, setGraded, setKnotSetting, setKnotValue } from "./modelPaneEdits";
 import { isPolarized, type RowBadges } from "./modelPaneView";
 import "./reflModelPane.css";
 
@@ -42,6 +42,7 @@ export default function ModelPane({
     add: (afterId) => store().addLayer(afterId),
     remove: (id) => store().removeLayer(id),
     graded: setGraded,
+    knots: { value: setKnotValue, setting: setKnotSetting },
   };
 
   return (

@@ -44,7 +44,7 @@ describe("SldTab → Reflectivity", () => {
   beforeEach(() => {
     vi.mocked(getConstants).mockResolvedValue({ constants: {}, systems: { SI: [], CGS: [], eV: [] } });
     vi.mocked(sldFromFormula).mockResolvedValue(SLD_RESULT);
-    useApp.setState({ reflectivityOpen: false, reflectivitySeed: null });
+    useApp.setState({ stageTab: "plot", reflectivitySeed: null });
     useToasts.setState({ toasts: [] });
     useCalcHistory.setState({ history: [], favorites: [], seq: 0 });
     window.history.pushState({}, "", "/");
@@ -64,7 +64,7 @@ describe("SldTab → Reflectivity", () => {
   it("seeds the reflectivity workshop and opens it in the full app", async () => {
     await computeSld();
     fireEvent.click(screen.getByText("→ Reflectivity (n)"));
-    expect(useApp.getState().reflectivityOpen).toBe(true);
+    expect(useApp.getState().stageTab).toBe("reflectometry");
     const seed = useApp.getState().reflectivitySeed;
     expect(seed?.label).toBe("Si neutron");
     expect(seed?.sld).toBeCloseTo(2.07e-6, 12);
@@ -75,7 +75,7 @@ describe("SldTab → Reflectivity", () => {
     window.history.pushState({}, "", "/?view=calc");
     await computeSld();
     fireEvent.click(screen.getByText("→ Reflectivity (n)"));
-    expect(useApp.getState().reflectivityOpen).toBe(false);
+    expect(useApp.getState().stageTab).not.toBe("reflectometry");
     expect(useApp.getState().reflectivitySeed).toBeNull();
     expect(useToasts.getState().toasts).toHaveLength(1);
     expect(useToasts.getState().toasts[0].msg).toBe("use ↗ in the title bar to open the full app");

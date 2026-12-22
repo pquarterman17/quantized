@@ -8,7 +8,7 @@
 // calc/refl_graded.py cuts it into the same slabs.
 
 import { reflSplineSld, type ReflLayer, type SplineMethod } from "../../../lib/api/reflectivity";
-import type { ModelLayer } from "./useReflectivity";
+import type { ModelLayer } from "./reflModelTypes";
 
 /** A graded layer: SLD knots (Å⁻², top → bottom) and the interpolation
  *  between them. `isld`: one absorption knot per SLD knot (Å⁻², POSITIVE =

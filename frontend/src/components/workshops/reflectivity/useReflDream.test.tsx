@@ -23,9 +23,9 @@ import { R_BAND_LABELS } from "./reflDreamBands";
 import { dreamResult, fitResponse, makeRecord, TEST_PRESETS, xrrDataset } from "./reflFit.testkit";
 import { encodeRecord, recordsFor } from "./reflFitRecord";
 import { DREAM_DEFAULTS, posteriorSummary } from "./reflPosterior";
-import ReflFitView from "./ReflFitView";
-import { useReflFit } from "./useReflFit";
-import { useReflectivity } from "./useReflectivity";
+import { Harness, useBoth } from "../reflworkspace/reflWsHarness.testkit";
+import { useReflWsLive } from "../reflworkspace/useReflWsLive";
+import { useReflWorkspace } from "../../../store/reflWorkspace";
 
 vi.mock("uplot", async () => ({ default: (await import("./reflFit.testkit")).UPlotStub }));
 vi.mock("../../../lib/api/reflectivity", async () => {
@@ -44,21 +44,11 @@ vi.mock("../../../lib/api/reflectivity", async () => {
 
 vi.mock("../../../lib/api/report", () => ({ reportEmit: vi.fn() }));
 
-function useBoth() {
-  const refl = useReflectivity();
-  const fit = useReflFit(refl);
-  return { refl, fit };
-}
-
-function Harness() {
-  const { fit } = useBoth();
-  return <ReflFitView fit={fit} />;
-}
-
 async function fittedHook() {
   vi.mocked(reflFit).mockResolvedValueOnce(fitResponse());
   const view = renderHook(() => useBoth());
   await waitFor(() => expect(view.result.current.refl.presets).toHaveLength(TEST_PRESETS.length));
+  await waitFor(() => expect(view.result.current.session.model?.data).toHaveLength(1));
   await act(async () => {
     await view.result.current.fit.run();
   });
@@ -87,6 +77,8 @@ beforeEach(() => {
   usePendingOps.setState({ ops: [] });
   vi.mocked(reflPresets).mockResolvedValue({ presets: TEST_PRESETS });
   vi.mocked(cancelReflJob).mockResolvedValue({});
+  useReflWsLive.getState().clear();
+  useReflWorkspace.setState({ model: null, selectedLayerId: null, selectedSample: "S1" });
   useApp.setState({ datasets: [xrrDataset("xrr")], activeId: "xrr", status: "", fitOverlay: null, reflectivitySeed: null });
 });
 
@@ -303,7 +295,7 @@ describe("the uncertainty section", () => {
     expect(screen.getByRole("button", { name: "Add uncertainty bands" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "Re-estimate uncertainty (DREAM)" })).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("saved fits"), { target: { value: legacy.id } });
+    fireEvent.change(screen.getByLabelText("Saved fits"), { target: { value: legacy.id } });
     expect(screen.queryByRole("table", { name: "posterior intervals" })).toBeNull();
     expect(screen.getByRole("button", { name: "Estimate uncertainty (DREAM)" })).toBeTruthy();
   });
@@ -321,7 +313,7 @@ describe("the uncertainty section", () => {
     // the saved curves ride along: the report draws data and fit, residual and SLD from them
     expect((sent as { curves?: { channels: unknown[] } }).curves?.channels.length).toBeGreaterThan(0);
 
-    fireEvent.change(screen.getByLabelText("saved fits"), { target: { value: makeRecord().id } });
+    fireEvent.change(screen.getByLabelText("Saved fits"), { target: { value: makeRecord().id } });
     fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(2));
     expect(vi.mocked(reportEmit).mock.calls[1][0].result).not.toHaveProperty("posterior");

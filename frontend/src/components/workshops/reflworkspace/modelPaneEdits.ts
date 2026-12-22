@@ -51,6 +51,33 @@ export function clearOverride(id: string, sample: SampleId, field: LayerField): 
   );
 }
 
+/** A graded layer's knot value (kind "sld" = the SLD knots, "isld" = the absorption knots). */
+export function setKnotValue(id: string, kind: "sld" | "isld", j: number, value: number): void {
+  apply((m) =>
+    mapLayer(m, id, (l) => {
+      const g = l.graded;
+      const key = kind === "sld" ? "knots" : "isld";
+      const list = g?.[key];
+      if (!g || !list || j >= list.length || list[j] === value) return l;
+      return { ...l, graded: { ...g, [key]: list.map((v, k) => (k === j ? value : v)) } };
+    }),
+  );
+}
+
+/** A knot's fit settings: free or fixed and its bounds (undefined removes a bound). */
+export function setKnotSetting(id: string, kind: "sld" | "isld", j: number, patch: { vary?: boolean; min?: number; max?: number }): void {
+  apply((m) =>
+    mapLayer(m, id, (l) => {
+      const key = `${kind}${j}`;
+      const cur = l.knotSettings?.[key] ?? {};
+      const next = { ...cur, ...patch };
+      for (const k of ["min", "max"] as const) if (k in patch && patch[k] === undefined) delete next[k];
+      if (JSON.stringify(next) === JSON.stringify(cur)) return l;
+      return { ...l, knotSettings: { ...l.knotSettings, [key]: next } };
+    }),
+  );
+}
+
 export function renameSample(id: SampleId, label: string): void {
   apply((m) =>
     m.samples.some((s) => s.id === id && s.label !== label)

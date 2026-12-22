@@ -7,12 +7,24 @@
 import { useId, useMemo } from "react";
 import type uPlot from "uplot";
 
+import HelpButton from "../../primitives/HelpButton";
+import { sup } from "../../../lib/autoTickValues";
 import SmallUPlot from "../SmallUPlot";
 import { linkX, RESIDUAL_MEANING } from "../reflectivity/reflFitResiduals";
 import PlotChips from "./PlotChips";
 import { residualPanel, rChips, rPanel, type WsPlotInput } from "./reflWsPlots";
 import { usePaneBox } from "./usePaneBox";
 import "./reflWsPanes.css";
+
+/** "6", "3×10⁴": the strip spacing as a short number. */
+export function offsetText(step: number): string {
+  if (step >= 1000 || step < 0.01) {
+    const e = Math.floor(Math.log10(step));
+    const m = Number((step / Math.pow(10, e)).toPrecision(2));
+    return `${m}×10${sup(e)}`;
+  }
+  return String(Number(step.toPrecision(3)));
+}
 
 const CHROME = 78; // chip row, caption and gaps (px)
 
@@ -59,17 +71,20 @@ export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
           />
         </div>
       ) : (
-        res?.note && (
+        (input.preview ? "The residuals appear after a fit." : res?.note) && (
           <div className="qzk-wsp-note" role="note">
-            {res.note}
+            {input.preview ? "The residuals appear after a fit." : res?.note}
           </div>
         )
       )}
-      <div className="qzk-wsp-note">
-        {strip
-          ? `Residual ${RESIDUAL_MEANING[input.weighting]} in ${strip.unit}; each set is shifted by ${strip.step} ${strip.unit}, zero lines marked.`
-          : null}
-      </div>
+      {strip && (
+        <div className="qzk-wsp-head">
+          <span className="qzk-wsp-chip" title={`Residual ${RESIDUAL_MEANING[input.weighting]} in ${strip.unit}${input.curves.length > 1 ? `; each set is shifted down by ${strip.step} ${strip.unit}` : ""}.`} data-testid="ws-residual-chip">
+            residual {strip.unit}{input.curves.length > 1 ? ` · offset ${offsetText(strip.step)}` : ""}
+          </span>
+          <HelpButton topic="refl-plots" label="the plots" />
+        </div>
+      )}
     </div>
   );
 }

@@ -28,7 +28,7 @@ import { resolveBinding, restoreSetup } from "../reflectivity/reflFitRestore";
 import { SECOND, FRACTION, type MixtureModel } from "../reflectivity/reflMixture";
 import { stackToModelLayers } from "../reflectivity/reflStackSeed";
 import { parseSlabs } from "../reflectivity/reflSlabsImport";
-import type { ModelLayer, Radiation } from "../reflectivity/useReflectivity";
+import type { ModelLayer, Radiation } from "../reflectivity/reflModelTypes";
 import { mixtureDefaultTies, remapConstraints } from "./reflWsLayerOps";
 import { wireNames } from "./reflWsCompile";
 import type { Dataset } from "../../../lib/types";
