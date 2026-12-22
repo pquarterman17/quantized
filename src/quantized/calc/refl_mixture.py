@@ -71,6 +71,7 @@ from quantized.calc.refl_model import (
 )
 from quantized.calc.refl_period import RowBlock, expand_rows, reflect_rows
 from quantized.calc.refl_repeat import RepeatBlock, drift_name, row_blocks, top_name
+from quantized.calc.refl_sets import PRIMARY
 
 __all__ = ["MIX_FRACTION", "MOMENT_ANGLE", "MOMENT_SCALE", "Mixture", "split_mixture",
            "stack_labels"]
@@ -85,35 +86,66 @@ MOMENT_ANGLE = "mix.moment_angle"
 _MOMENT = (MOMENT_SCALE, MOMENT_ANGLE)
 _LIMIT = {MOMENT_SCALE: (-1.0, 1.0), MOMENT_ANGLE: (-90.0, 90.0)}
 _PREFIX = "B."
+_SET_MIX = re.compile(r"^S([0-9]+)\.(mix\.(?:fraction|moment_scale|moment_angle))$", re.ASCII)
 
 
 def _is_second(name: str) -> bool:
     return name.startswith(_PREFIX)
 
 
-def moment_value(params: ReflParams, v: NDArray[np.float64], name: str) -> float | None:
+def set_name(sample: str, name: str) -> str:
+    """The name a data set's own value of a ``mix.*`` parameter has: ``S2.mix.fraction``."""
+    return name if sample == PRIMARY else f"{sample}.{name}"
+
+
+def _mix_name(params: ReflParams, name: str, sample: str) -> str | None:
+    """The parameter a data set reads for ``name``: its own, else the first set's, else None
+    (a missing value follows the first set)."""
+    own = set_name(sample, name)
+    if own in params.index:
+        return own
+    return name if name in params.index else None
+
+
+def moment_value(params: ReflParams, v: NDArray[np.float64], name: str,
+                 sample: str = PRIMARY) -> float | None:
     """The size factor or the angle of the second stack's magnetisation, None when absent.
+    A data set's own value (``S2.mix.moment_scale``) wins over the first set's.
     Refuses a value outside its range (a tie or an expression can leave it)."""
-    if name not in params.index:
+    used = _mix_name(params, name, sample)
+    if used is None:
         return None
-    x = float(v[params.index[name]])
+    x = float(v[params.index[used]])
     lo, hi = _LIMIT[name]
     if not lo <= x <= hi:
-        raise ValueError(f"{name} is {x:g}, outside {lo:g} to {hi:g}")
+        raise ValueError(f"{used} is {x:g}, outside {lo:g} to {hi:g}")
     return x
 
 
 class _SecondView:
     """The second stack's parameters under their plain names (``L2.sld``). With a moment
     factor and angle (``mix.moment_*``) the magnetic SLD of every layer that has one is read
-    scaled and its angle read as the shared angle; without them, exactly the stored values."""
+    scaled and its angle read as the shared angle; without them, exactly the stored values.
 
-    def __init__(self, params: ReflParams) -> None:
+    Of a data set other than the first, a second-stack value tied to its first-stack twin
+    (the domain: the same layers) follows the data set's own cell of that twin, so the domain
+    is the data set's film; the factor and angle are the data set's own where it gives them."""
+
+    def __init__(self, params: ReflParams, sample: str = PRIMARY) -> None:
         self._p = params
-        self._moment = any(n in params.index for n in _MOMENT)
+        self._s = sample
+        self._moment = any(_mix_name(params, n, sample) for n in _MOMENT)
+
+    def _stored(self, v: NDArray[np.float64], name: str, default: float) -> float:
+        i = self._p.index.get(_PREFIX + name)
+        if i is not None and self._s != PRIMARY and self._p.tie[i] == name:
+            cell = f"{self._s}.{name}"
+            if cell in self._p.index:
+                return self._p.get(v, cell, default)
+        return self._p.get(v, _PREFIX + name, default)
 
     def get(self, v: NDArray[np.float64], name: str, default: float) -> float:
-        x = self._p.get(v, _PREFIX + name, default)
+        x = self._stored(v, name, default)
         if not self._moment:
             return x
         lf = layer_field(name)
@@ -122,9 +154,9 @@ class _SecondView:
         if _PREFIX + f"L{lf[0]}.msld" not in self._p.index:
             return x
         if lf[1] == "msld":
-            f = moment_value(self._p, v, MOMENT_SCALE)
+            f = moment_value(self._p, v, MOMENT_SCALE, self._s)
             return x if f is None else f * x
-        a = moment_value(self._p, v, MOMENT_ANGLE)
+        a = moment_value(self._p, v, MOMENT_ANGLE, self._s)
         return x if a is None else a
 
 
@@ -135,14 +167,15 @@ class Mixture:
         self.n_layers = n_layers
         self.blocks: tuple[RepeatBlock, ...] = ()  # repeat blocks of this stack (calc.refl_repeat)
 
-    def fraction(self, params: ReflParams, v: NDArray[np.float64]) -> float:
-        return params.get(v, MIX_FRACTION, 0.0)
+    def fraction(self, params: ReflParams, v: NDArray[np.float64], sample: str = PRIMARY) -> float:
+        """The share of the area of the second stack, a data set's own where it gives one."""
+        return params.get(v, _mix_name(params, MIX_FRACTION, sample) or MIX_FRACTION, 0.0)
 
     def second_compact(
-        self, params: ReflParams, v: NDArray[np.float64], spin: int
+        self, params: ReflParams, v: NDArray[np.float64], spin: int, sample: str = PRIMARY
     ) -> tuple[NDArray[np.float64], list[RowBlock]]:
         """The second stack's rows with its repeat blocks unwritten (``ReflStack.compact``)."""
-        view: Any = _SecondView(params)
+        view: Any = _SecondView(params, sample)
         rows = layer_stack(view, v, self.n_layers, spin)
         tops = [None if math.isnan(t := view.get(v, top_name(k), math.nan)) else t
                 for k in range(len(self.blocks))]
@@ -151,35 +184,36 @@ class Mixture:
         return rows, row_blocks([1] * self.n_layers, self.blocks, tops, drifts)
 
     def second_rows(
-        self, params: ReflParams, v: NDArray[np.float64], spin: int
+        self, params: ReflParams, v: NDArray[np.float64], spin: int, sample: str = PRIMARY
     ) -> NDArray[np.float64]:
-        rows, blocks = self.second_compact(params, v, spin)
+        rows, blocks = self.second_compact(params, v, spin, sample)
         return expand_rows(rows, blocks) if blocks else rows
 
     def second_magnetic(
-        self, params: ReflParams, v: NDArray[np.float64]
+        self, params: ReflParams, v: NDArray[np.float64], sample: str = PRIMARY
     ) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
         """``(rows, msld, mangle)`` of the second stack for the spin matrix engine, repeat
         blocks written out (as :meth:`ReflStack.build_magnetic` does for the first)."""
-        view: Any = _SecondView(params)
+        view: Any = _SecondView(params, sample)
         msld, angle = layer_magnetics(view, v, self.n_layers)
-        rows, blocks = self.second_compact(params, v, 0)
+        rows, blocks = self.second_compact(params, v, 0, sample)
         if blocks:
             wide = expand_rows(np.column_stack([rows, msld, angle]), blocks)
             rows, msld, angle = wide[:, :4], wide[:, 4], wide[:, 5]
         return rows, msld, angle
 
     def reflect(self, ch: ReflChannel, params: ReflParams, v: NDArray[np.float64],
-                first: tuple[NDArray[np.float64], list[RowBlock]], m: NDArray[np.bool_]
-                ) -> NDArray[np.float64]:
-        """The mixed curve of one channel on its masked points."""
-        res: Any = ch.dq[m] if ch.dq is not None else ch.resolution
+                first: tuple[NDArray[np.float64], list[RowBlock]], m: NDArray[np.bool_],
+                grid: tuple[NDArray[np.float64], Any] | None = None) -> NDArray[np.float64]:
+        """The mixed curve of one channel on its masked points (or on ``grid``, a ``(q,
+        resolution)`` the caller chose, ``calc.refl_instrument``)."""
+        q, res = grid if grid is not None else (
+            ch.q_all[m], ch.dq[m] if ch.dq is not None else ch.resolution)
         scale = params.get(v, ch.scale_name, 1.0)
         bg = params.get(v, ch.background_name, 0.0)
-        f = self.fraction(params, v)
-        q = ch.q_all[m]
+        f = self.fraction(params, v, ch.sample)
         r1 = reflect_rows(q, *first, scale=scale, background=bg, resolution=res)
-        r2 = reflect_rows(q, *self.second_compact(params, v, ch.spin), scale=scale,
+        r2 = reflect_rows(q, *self.second_compact(params, v, ch.spin, ch.sample), scale=scale,
                           background=bg, resolution=res)
         return np.asarray((1.0 - f) * r1 + f * r2, dtype=float)
 
@@ -189,6 +223,12 @@ def stack_labels(f: float) -> tuple[str, str]:
     return f"stack 1 · {100 * (1 - f):.1f} %", f"stack 2 · {100 * f:.1f} %"
 
 
+def _base(name: str) -> str:
+    """``mix.moment_angle`` for ``S2.mix.moment_angle``."""
+    m = _SET_MIX.match(name)
+    return m.group(2) if m else name
+
+
 def _check_moment(moment: list[dict[str, Any]], second: list[dict[str, Any]],
                   channels: list[dict[str, Any]]) -> None:
     """Refuse a size factor or angle outside its range, in value or bounds, plainly."""
@@ -196,8 +236,8 @@ def _check_moment(moment: list[dict[str, Any]], second: list[dict[str, Any]],
     polarised = any(c.get("spin") in ("+", "-", "+-", "-+") for c in channels)
     for p in moment:
         name = str(p["name"])
-        lo, hi = _LIMIT[name]
-        what = "the size factor" if name == MOMENT_SCALE else "the angle"
+        lo, hi = _LIMIT[_base(name)]
+        what = "the size factor" if _base(name) == MOMENT_SCALE else "the angle"
         if not lo <= float(p["value"]) <= hi:
             raise ValueError(f"{name} ({what} of the second domain) must lie between "
                              f"{lo:g} and {hi:g}")
@@ -215,6 +255,39 @@ def _check_moment(moment: list[dict[str, Any]], second: list[dict[str, Any]],
             raise ValueError(f"{name} cannot be fitted without a polarised (+/-) channel")
 
 
+def _check_share(f: dict[str, Any]) -> None:
+    name = str(f["name"])
+    if not 0.0 <= float(f["value"]) <= 1.0:
+        raise ValueError(f"{name} must lie between 0 and 1")
+    varies = bool(f.get("vary")) and f.get("tie") in (None, "") and not has_expr(f)
+    if varies and not (f.get("min") is not None and f.get("max") is not None
+                       and 0.0 <= float(f["min"]) and float(f["max"]) <= 1.0):
+        raise ValueError(f"{name} needs bounds inside 0 to 1 to vary")
+
+
+def _check_sets(second: list[dict[str, Any]], channels: list[dict[str, Any]],
+                own: list[dict[str, Any]]) -> None:
+    """A mixture with several data sets: the second stack must be the same layers as the
+    first (every value tied to its twin, so each data set's film is its own domain), and a data
+    set's own share, factor and angle name a data set that has data."""
+    for p in second:
+        twin = str(p["name"])[len(_PREFIX):]
+        if p.get("tie") != twin or has_expr(p):
+            raise ValueError(
+                f"{p['name']}: a mixture of two stacks with several data sets must be one film's "
+                f"second domain, the same layers as the first stack, so tie it to {twin}; give "
+                "each data set its own share and moment as S2.mix.fraction, "
+                "S2.mix.moment_scale and S2.mix.moment_angle")
+    have = {str(c.get("stack") or PRIMARY) for c in channels}
+    for p in own:
+        sid = f"S{_SET_MIX.match(str(p['name'])).group(1)}"  # type: ignore[union-attr]
+        if not 2 <= int(sid[1:]) <= 8:
+            raise ValueError(f"{p['name']}: data sets are S2 to S8; the first one's values are "
+                             "written mix.fraction, not S1.mix.fraction")
+        if sid not in have:
+            raise ValueError(f"{sid} has parameters but no data set is assigned to it")
+
+
 def split_mixture(
     parameters: list[dict[str, Any]], channels: list[dict[str, Any]]
 ) -> tuple[list[dict[str, Any]], Mixture | None]:
@@ -222,32 +295,34 @@ def split_mixture(
 
     Returns the first stack's parameters (what the rest of the model sees)
     and the :class:`Mixture`, or ``None`` when the model has none. Raises
-    ``ValueError`` naming the first problem."""
+    ``ValueError`` naming the first problem. With several data sets the second stack is a
+    domain of each data set's own film and a data set may give its own ``S{k}.mix.*``."""
     second = [p for p in parameters if _is_second(str(p["name"]))]
     frac = [p for p in parameters if p["name"] == MIX_FRACTION]
     moment = [p for p in parameters if p["name"] in _MOMENT]
+    own = [p for p in parameters if _SET_MIX.match(str(p["name"]))]
     first = [p for p in parameters if not _is_second(str(p["name"])) and p["name"] != MIX_FRACTION
-             and p["name"] not in _MOMENT]
-    if not second and not frac and not moment:
+             and p["name"] not in _MOMENT and not _SET_MIX.match(str(p["name"]))]
+    if not second and not frac and not moment and not own:
         return first, None
-    if not frac and moment and not second:
+    if not frac and (moment or own) and not second:
         raise ValueError("the moment of the second domain needs a second stack")
     if not frac:
         raise ValueError(f"the second stack needs its share of the area ({MIX_FRACTION})")
     if not second:
         raise ValueError(f"{MIX_FRACTION} is given but there is no second stack (B.L0.sld, ...)")
-    _check_moment(moment, second, channels)
-    if any(c.get("stack") for c in channels) or any(
-            re.match(r"^S[0-9]+\.", str(p["name"])) for p in parameters):
-        raise ValueError("a mixture of two stacks cannot be combined with several samples")
-    f = frac[0]
-    value = float(f["value"])
-    if not 0.0 <= value <= 1.0:
-        raise ValueError(f"{MIX_FRACTION} must lie between 0 and 1")
-    varies = bool(f.get("vary")) and f.get("tie") in (None, "") and not has_expr(f)
-    if varies and not (f.get("min") is not None and f.get("max") is not None
-                       and 0.0 <= float(f["min"]) and float(f["max"]) <= 1.0):
-        raise ValueError(f"{MIX_FRACTION} needs bounds inside 0 to 1 to vary")
+    _check_moment(moment + [p for p in own if _base(str(p["name"])) in _MOMENT], second, channels)
+    sets_used = any(c.get("stack") for c in channels) or any(
+        re.match(r"^S[0-9]+\.", str(p["name"])) for p in parameters)
+    if sets_used:
+        _check_sets(second, channels, own)
+    elif own:
+        raise ValueError(f"{own[0]['name']} names a data set, but no data set other than the "
+                         "first has data")
+    _check_share(frac[0])
+    for p in own:
+        if _base(str(p["name"])) == MIX_FRACTION:
+            _check_share(p)
     plain = []
     for p in second:
         name = str(p["name"])[len(_PREFIX):]
@@ -255,7 +330,8 @@ def split_mixture(
         if lf is None or lf[1] not in LAYER_FIELDS:
             raise ValueError(
                 f"{p['name']}: the second stack takes layer fields only (B.L1.thickness, ...); "
-                "scale and background are shared")
+                "scale and background are shared"
+            )
         plain.append({**p, "name": name})
     try:
         n = validate_model(plain, channels)

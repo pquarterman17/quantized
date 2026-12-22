@@ -61,6 +61,7 @@ from quantized.calc.refl_drift import drift_notes
 from quantized.calc.refl_errors import reflectivity_errors
 from quantized.calc.refl_fit_verdict import fit_verdict
 from quantized.calc.refl_graded import ReflStack, model_stack
+from quantized.calc.refl_instrument import check_instrument
 from quantized.calc.refl_magnetic_profile import magnetic_profiles
 from quantized.calc.refl_mixture import mixture_summary
 from quantized.calc.refl_model import (
@@ -73,6 +74,7 @@ from quantized.calc.refl_outputs import (
     channel_residuals,
     curve_records,
     profile_records,
+    set_records,
 )
 from quantized.calc.refl_spin_model import field_line_angles
 
@@ -103,6 +105,7 @@ def residual_function(
     params = ReflParams(parameters)
     chans = [ReflChannel(c, i) for i, c in enumerate(channels)]
     masks = [c.points(weighting) for c in chans]
+    check_instrument(chans, params)
     n_points = int(sum(int(m.sum()) for m in masks))
     n_free = len(params.free)
     if n_points <= n_free:
@@ -166,6 +169,7 @@ def evaluate_reflectivity(
         "n_free": 0,
         "weighting": weighting,
         "curves": curves,
+        "sets": set_records(curves),
         "sld_profiles": profile_records(chans, params, v, stack, sld_points),
         **({"magnetic_profiles": magnetic} if magnetic else {}),
         "warnings": [],
@@ -335,6 +339,7 @@ def fit_reflectivity(
         "n_evaluations": fit.n_evaluations,
         "weighting": weighting,
         "curves": curves,
+        "sets": set_records(curves),
         "sld_profiles": profiles,
         **extra_mag,
         "warnings": warnings,

@@ -16,6 +16,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.refl_graded import ReflStack
+from quantized.calc.refl_instrument import evaluate_curve
 from quantized.calc.refl_model import ReflChannel, ReflParams
 from quantized.calc.refl_period import reflect_rows
 from quantized.calc.refl_profile_grid import profile_points
@@ -28,18 +29,22 @@ _TINY = 1e-300
 def channel_model(ch: ReflChannel, params: ReflParams, v: NDArray[np.float64], stack: ReflStack,
                   m: NDArray[np.bool_]) -> NDArray[np.float64]:
     stack = stack.for_channel(ch)  # this curve's sample (calc.refl_sets)
-    if stack.matrix and ch.spin:  # spin-flip or tilted magnetisation (calc.refl_spin_model)
-        return spin_matrix_curve(ch, params, v, stack, m)
-    if stack.mixture is not None:
-        return stack.mixture.reflect(ch, params, v, stack.compact(params, v, ch.spin), m)
-    res: Any = ch.dq[m] if ch.dq is not None else ch.resolution
-    return reflect_rows(
-        ch.q_all[m],
-        *stack.compact(params, v, ch.spin),
-        scale=params.get(v, ch.scale_name, 1.0),
-        background=params.get(v, ch.background_name, 0.0),
-        resolution=res,
-    )
+
+    def curve(q: NDArray[np.float64], res: Any) -> NDArray[np.float64]:
+        if stack.matrix and ch.spin:  # spin-flip or tilted magnetisation (calc.refl_spin_model)
+            return spin_matrix_curve(ch, params, v, stack, m, (q, res))
+        if stack.mixture is not None:
+            return stack.mixture.reflect(ch, params, v, stack.compact(params, v, ch.spin), m,
+                                         (q, res))
+        return reflect_rows(
+            q,
+            *stack.compact(params, v, ch.spin),
+            scale=params.get(v, ch.scale_name, 1.0),
+            background=params.get(v, ch.background_name, 0.0),
+            resolution=res,
+        )
+
+    return evaluate_curve(ch, params, v, m, curve)
 
 
 def channel_residuals(ch: ReflChannel, model: NDArray[np.float64], m: NDArray[np.bool_],
@@ -73,6 +78,28 @@ def curve_records(chans: list[ReflChannel], masks: list[NDArray[np.bool_]], para
             "residual": resid_c.tolist(),
         })
     return curves
+
+
+def set_records(curves: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One record per data set (``S1``, ``S2``, ...), in order of first appearance: its points
+    and the sum of its curves' objective, so the fit can say which data set fits worse.
+
+    ``chi2`` and ``reduced_chi2`` (``chi2 / n_points``, no free-parameter correction: the
+    parameters are shared) for dr weighting, ``sum_sq_log`` and ``reduced_sum_sq_log`` for log."""
+    out: dict[str, dict[str, Any]] = {}
+    for c in curves:
+        rec = out.setdefault(str(c["set"]), {"set": str(c["set"]), "chi2": 0.0 if c["chi2"]
+                                             is not None else None, "sum_sq_log": 0.0
+                                             if c["sum_sq_log"] is not None else None,
+                                             "n_points": 0})
+        rec["n_points"] += int(c["n_points"])
+        for key in ("chi2", "sum_sq_log"):
+            if rec[key] is not None:
+                rec[key] += float(c[key])
+    for rec in out.values():
+        key = "chi2" if rec["chi2"] is not None else "sum_sq_log"
+        rec["reduced_" + key] = rec[key] / rec["n_points"]
+    return list(out.values())
 
 
 def profile_records(chans: list[ReflChannel], params: ReflParams, v: NDArray[np.float64],

@@ -45,7 +45,8 @@ if TYPE_CHECKING:
 __all__ = ["field_line_angles", "needs_spin_matrix", "spin_matrix_curve"]
 
 _MANGLE = re.compile(r"^(?:S[0-9]+\.|B\.)?L(0|[1-9][0-9]*)\.mangle$", re.ASCII)
-_MOMENT_ANGLE = "mix.moment_angle"  # the second domain's one angle (calc.refl_mixture)
+# The second domain's one angle (calc.refl_mixture), the first data set's or a data set's own.
+_MOMENT_ANGLE = re.compile(r"^(?:S[0-9]+\.)?mix\.moment_angle$", re.ASCII)
 _MSLD = re.compile(r"^(?:S[0-9]+\.|B\.)?L(0|[1-9][0-9]*)\.msld$", re.ASCII)
 _CACHE_SIZE = 8
 
@@ -59,7 +60,7 @@ def needs_spin_matrix(parameters: list[dict[str, Any]], channels: list[dict[str,
     """Whether the model needs the matrix engine; ``ValueError`` for what it cannot do."""
     flip = any(c.get("spin") in ("+-", "-+") for c in channels)
     names = [str(p["name"]) for p in parameters]
-    tilted = any((_MANGLE.match(str(p["name"])) or p["name"] == _MOMENT_ANGLE)
+    tilted = any((_MANGLE.match(str(p["name"])) or _MOMENT_ANGLE.match(str(p["name"])))
                  and not _is_collinear_fixed(p) for p in parameters)
     if not (flip or tilted):
         return False
@@ -75,13 +76,13 @@ def _stack_sections(stack: ReflStack, params: ReflParams, v: NDArray[np.float64]
     stacks of a mixture (the domains do not interfere, so intensities add). A share of exactly
     0 or 1 is the one stack alone, bit for bit."""
     mix = stack.mixture
-    f = 0.0 if mix is None else mix.fraction(params, v)
+    f = 0.0 if mix is None else mix.fraction(params, v, stack.sample)
     r1 = r2 = None
     if f < 1.0:
         rows, msld, angle = stack.build_magnetic(params, v)
         r1 = cross_sections(q, rows, msld, angle, resolution=res)
     if mix is not None and f > 0.0:
-        rows, msld, angle = mix.second_magnetic(params, v)
+        rows, msld, angle = mix.second_magnetic(params, v, stack.sample)
         r2 = cross_sections(q, rows, msld, angle, resolution=res)
     if r2 is None:
         assert r1 is not None
@@ -92,15 +93,16 @@ def _stack_sections(stack: ReflStack, params: ReflParams, v: NDArray[np.float64]
 
 
 def spin_matrix_curve(ch: ReflChannel, params: ReflParams, v: NDArray[np.float64],
-                      stack: ReflStack, m: NDArray[np.bool_]) -> NDArray[np.float64]:
+                      stack: ReflStack, m: NDArray[np.bool_],
+                      grid: tuple[NDArray[np.float64], Any] | None = None) -> NDArray[np.float64]:
     """One polarised channel (``++``, ``+-``, ``-+``, ``--``) as scale * R + background.
 
     All four cross sections of a stack and Q grid come from one call, kept for the
     other channels of the same evaluation (same parameter vector, sample, Q points and
     resolution), so a four-channel fit on a shared grid pays for one."""
     assert ch.xs is not None
-    q = ch.q_all[m]
-    res: Any = ch.dq[m] if ch.dq is not None else ch.resolution
+    q, res = grid if grid is not None else (
+        ch.q_all[m], ch.dq[m] if ch.dq is not None else ch.resolution)
     key = (id(params), v.tobytes(), stack.sample, q.tobytes(),
            None if res is None else np.asarray(res, dtype=float).tobytes())
     hit = stack.xs_cache.get(key)
@@ -115,9 +117,9 @@ def spin_matrix_curve(ch: ReflChannel, params: ReflParams, v: NDArray[np.float64
     return np.asarray(np.maximum(scale * r + background, 0.0), dtype=float)
 
 
-def _factor_reaches_zero(params: ReflParams, v: NDArray[np.float64],
-                         errs: NDArray[np.float64], held: NDArray[np.bool_]) -> bool:
-    i = params.index.get("mix.moment_scale")
+def _factor_reaches_zero(params: ReflParams, v: NDArray[np.float64], errs: NDArray[np.float64],
+                         held: NDArray[np.bool_], prefix: str = "") -> bool:
+    i = params.index.get(prefix + "mix.moment_scale")
     return bool(i is not None and i in params.free and not held[i] and np.isfinite(errs[i])
                 and abs(float(v[i])) < 2.0 * float(errs[i]))
 
@@ -134,12 +136,12 @@ def field_line_angles(params: ReflParams, v: NDArray[np.float64],
     out = []
     for i in params.free:
         name = params.names[i]
-        if not (_MANGLE.match(name) or name == _MOMENT_ANGLE) or held[i] \
-                or not np.isfinite(errs[i]):
+        domain = _MOMENT_ANGLE.match(name)
+        if not (_MANGLE.match(name) or domain) or held[i] or not np.isfinite(errs[i]):
             continue
         phi = float(v[i]) % 180.0
         if min(phi, 180.0 - phi) < 2.0 * float(errs[i]):
             out.append(i)
-        elif name == _MOMENT_ANGLE and _factor_reaches_zero(params, v, errs, held):
+        elif domain and _factor_reaches_zero(params, v, errs, held, name[:-len("mix.moment_angle")]):
             out.append(i)  # the second domain may have no moment: its angle has no effect
     return out

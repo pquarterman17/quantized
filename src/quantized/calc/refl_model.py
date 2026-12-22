@@ -235,6 +235,9 @@ def validate_model(
     """
     globals_used = {str(c.get("scale", "scale")) for c in channels}
     globals_used |= {str(c.get("background", "background")) for c in channels}
+    # The instrument values of a data set (calc.refl_instrument), named per channel like scale.
+    globals_used |= {str(c.get("theta_offset", "theta_offset")) for c in channels}
+    globals_used |= {str(c.get("sample_broadening", "sample_broadening")) for c in channels}
     layers: dict[int, set[str]] = {}
     for s in specs:
         name = str(s["name"])
@@ -328,6 +331,17 @@ def layer_stack(
     return np.asarray(rows, dtype=float)
 
 
+def _per_point(value: Any, n: int, what: str, index: int, *, zero: bool = False
+               ) -> NDArray[np.float64] | float | None:
+    """One positive number (``zero``: or 0), or one per point, or None."""
+    if value is None:
+        return None
+    a = np.asarray(value, dtype=float)
+    if a.ndim > 1 or (a.ndim == 1 and a.size != n) or not np.all(np.isfinite(a)) or np.any(a < 0 if zero else a <= 0):
+        raise ValueError(f"channel {index}: {what} must be one positive number or one per point (not negative for a divergence)")
+    return float(a) if a.ndim == 0 else a.ravel()
+
+
 class ReflChannel:
     """One measured curve: q, r, optional dr/dq, spin and Q window."""
 
@@ -359,6 +373,16 @@ class ReflChannel:
         self.sample = str(spec.get("stack") or "S1")  # calc.refl_sets
         self.scale_name = str(spec.get("scale", "scale"))
         self.background_name = str(spec.get("background", "background"))
+        # Instrument values of this data set (calc.refl_instrument): the parameters' names, and
+        # the wavelength (angstrom) and beam divergence (FWHM, degrees) they are read with.
+        self.offset_name = str(spec.get("theta_offset", "theta_offset"))
+        self.broadening_name = str(spec.get("sample_broadening", "sample_broadening"))
+        self.wavelength = _per_point(spec.get("wavelength"), q.size, "wavelength", index)
+        self.divergence = _per_point(spec.get("angular_divergence"), q.size,
+                                     "angular_divergence", index, zero=True)
+        self.smearing = str(spec.get("smearing") or "fine")  # or "data_points" (calc.refl_smear)
+        if self.smearing not in ("fine", "data_points"):
+            raise ValueError(f"channel {index}: smearing must be 'fine' or 'data_points'")
         self.label = str(spec.get("label") or f"channel {index}")
         q_min = spec.get("q_min")
         q_max = spec.get("q_max")

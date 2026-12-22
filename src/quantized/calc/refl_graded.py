@@ -212,8 +212,8 @@ class ReflStack:
         rows = self.build(params, v, spin)
         if self.mixture is None:
             return [(None, rows)]
-        first, second = stack_labels(self.mixture.fraction(params, v))
-        return [(first, rows), (second, self.mixture.second_rows(params, v, spin))]
+        first, second = stack_labels(self.mixture.fraction(params, v, self.sample))
+        return [(first, rows), (second, self.mixture.second_rows(params, v, spin, self.sample))]
 
 
 def _profile(g: GradedLayer, t: float, knots: list[float]) -> NDArray[np.float64]:
