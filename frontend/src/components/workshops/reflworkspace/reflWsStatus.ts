@@ -88,7 +88,8 @@ export function nameParameters(m: WsMessage, names: WsStatusInput["names"]): WsM
 
 /** What the chip's click lists, most important first. */
 export function wsMessages(inp: WsStatusInput): WsMessage[] {
-  return rawMessages(inp).map((m) => nameParameters(m, inp.names));
+  // A compile problem is ours, already in the names the user typed, and may tell them to WRITE a wire name: left as it is.
+  return rawMessages(inp).map((m) => (m.text === inp.blocked ? m : nameParameters(m, inp.names)));
 }
 
 function rawMessages(inp: WsStatusInput): WsMessage[] {

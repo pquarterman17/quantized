@@ -88,6 +88,11 @@ describe("parameters named in a server sentence", () => {
     expect(m.full).toBe(w);
   });
 
+  it("leaves an instruction to write a wire name as it is", () => {
+    const blocked = '"Film" is the name of layers 1 and 2. Rename one of them, or write L1.sld.';
+    expect(wsMessages({ ...base, names, result: null, blocked })[0].text).toBe(blocked);
+  });
+
   it("leaves a sentence with no parameter alone, and a name without layer names as it came", () => {
     expect(wsMessages({ ...base, names, result: { ...good, warnings: ["nothing to see"] } }).some((x) => x.full === undefined && x.text === "nothing to see")).toBe(true);
     const w = "parameters ended on a bound: L1.roughness";

@@ -113,6 +113,22 @@ describe("the live preview", () => {
     expect(vi.mocked(reflEvaluate)).not.toHaveBeenCalled();
   });
 
+  it("asks again when the bound data change, and not when another data set does", async () => {
+    vi.mocked(reflEvaluate).mockResolvedValueOnce(answer(0.9)).mockResolvedValue(answer(0.4));
+    const other = { ...xrrDataset("other") };
+    useApp.setState({ datasets: [XRR, other] });
+    const { result } = await mount();
+    await waitFor(() => expect(result.current.session.plotInput?.curves[0]?.model).toEqual([0.9, 0.9]));
+    const n = vi.mocked(reflEvaluate).mock.calls[0][0].channels[0].q.length;
+    act(() => useApp.setState({ datasets: [XRR, { ...other, name: "renamed" }] }));
+    await new Promise((r) => setTimeout(r, 400));
+    expect(vi.mocked(reflEvaluate)).toHaveBeenCalledTimes(1);
+    const cut = { ...XRR, data: { ...XRR.data, time: XRR.data.time.slice(1), values: XRR.data.values.slice(1) } };
+    act(() => useApp.setState({ datasets: [cut, other] }));
+    await waitFor(() => expect(result.current.session.plotInput?.curves[0]?.model).toEqual([0.4, 0.4]));
+    expect(vi.mocked(reflEvaluate).mock.calls[1][0].channels[0].q).toHaveLength(n - 1);
+  });
+
   it("evaluates the model alone on the grid when no data is bound, with no starting chi-squared", async () => {
     vi.mocked(reflEvaluate).mockResolvedValue(answer(0.7, 5));
     useApp.setState({ datasets: [], activeId: null });

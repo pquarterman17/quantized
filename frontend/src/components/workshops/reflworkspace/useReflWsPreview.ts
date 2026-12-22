@@ -49,6 +49,10 @@ export function useReflWsPreview(args: {
   live.current = { datasets, resolve };
   const noData = plan !== null && plan.bindings.length === 0;
   const settings: FitDataSettings | undefined = plan?.settings;
+  // The bound data sets themselves: leaving out rows or correcting a column changes the points and the chi-squared.
+  const bound = datasets.filter((d) => plan?.bindings.some((b) => b.datasetId === d.id));
+  const boundRef = useRef(bound);
+  if (bound.length !== boundRef.current.length || bound.some((d, i) => d !== boundRef.current[i])) boundRef.current = bound;
   const key = plan ? JSON.stringify([plan.request, plan.bindings, settings, weighting, plan.blocked ?? null, noData ? grid : null]) : "";
 
   useEffect(() => {
@@ -105,6 +109,6 @@ export function useReflWsPreview(args: {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the content of every input
-  }, [key]);
+  }, [key, boundRef.current]);
   return out;
 }
