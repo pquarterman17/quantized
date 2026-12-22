@@ -33,6 +33,22 @@ SMEAR_SIGMAS = 5.0
 RUN_POINTS = 4000
 
 
+def relative_sld(lay: NDArray[np.float64]) -> NDArray[np.complex128]:
+    """Complex SLD of every row of ``lay`` relative to the incident medium (row 0).
+
+    Q is the wave vector transfer measured IN the incident medium, so the wave number of
+    layer j is ``kz_j^2 = Q^2/4 - 4 pi (rho_j - rho_0)``: this is refl1d's rule
+    (``refl1d/lib/c/reflectivity.cc``: ``kz_sq = kz*kz + pi4*rho[next]``). Absorption of the
+    incident medium is ignored, as there (the beam is not attenuated before the sample). With
+    an incident SLD of 0 (air, vacuum) this is the SLD itself, bit for bit."""
+    sld = np.asarray(lay[:, 1] + 1j * lay[:, 2], dtype=complex)
+    rho0 = float(lay[0, 1])
+    if rho0 != 0.0 or sld[0].imag != 0.0:
+        sld = sld - rho0
+        sld[0] = 0.0
+    return sld
+
+
 def _fixed_smear(
     q2: NDArray[np.float64],
     dq: NDArray[np.float64],
@@ -141,7 +157,7 @@ def parratt_refl(
 
     d = lay[:, 0]
     sigma = lay[:, 3]
-    sld = lay[:, 1] + 1j * lay[:, 2]
+    sld = relative_sld(lay)
     kz = np.sqrt((q2[:, None] / 2) ** 2 - 4 * np.pi * sld[None, :])  # (N, M) complex
     r = np.zeros(n, dtype=complex)
     for j in range(n_layers - 1, 0, -1):

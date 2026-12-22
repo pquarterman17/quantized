@@ -1,13 +1,13 @@
 r"""Where the reflectivity of a stack stops being smooth: the Q of its critical edges.
 
 Pure calc layer. ``R(Q)`` of a layer stack is an analytic function of Q except where the
-wave number ``kz_j = sqrt(Q^2/4 - 4 pi rho_j)`` of a layer that enters ODD vanishes: the
-incident medium and the substrate (always), and an inner layer only through the roughness of
-its interfaces (its thickness enters through ``cos(kz d)`` and ``sin(kz d)/kz``, even in
-``kz``). There ``R`` falls like the square root of the distance from the edge,
-``Q_j = 2 sqrt(4 pi rho_j)``; for a magnetic layer once per spin, ``rho_j +- m_j``. Q = 0 is
-one more (the curve is even in Q and has a kink there when the substrate does not reflect
-totally).
+wave number ``kz_j = sqrt(Q^2/4 - 4 pi (rho_j - rho_0))`` (``rho_0``: the incident medium, in
+which Q is measured) of a layer that enters ODD vanishes: the substrate (always), and an inner
+layer only through the roughness of its interfaces (its thickness enters through
+``cos(kz d)`` and ``sin(kz d)/kz``, even in ``kz``). There ``R`` falls like the square root
+of the distance from the edge, ``Q_j = 2 sqrt(4 pi (rho_j - rho_0))``; for a magnetic layer
+once per spin, ``rho_j +- m_j``. The incident medium has no edge of its own. Q = 0 is one more
+(the curve is even in Q and has a kink there when the substrate does not reflect totally).
 
 These Q are continuous functions of the model values, so a grid anchored at them
 (``calc.refl_quad``) moves smoothly with a fitted value: the averaged curve has no jumps for a
@@ -43,7 +43,7 @@ def branch_points(rows: ArrayLike, msld: ArrayLike | None = None
     weak_pts: list[float] = []
     for j in np.flatnonzero(ends | weak):
         for s in (m[j], -m[j]) if m[j] > 0 else (0.0,):
-            rho = lay[j, 1] + s
+            rho = lay[j, 1] + s - lay[0, 1]  # relative to the incident medium
             if rho > 0:
                 (main_pts if ends[j] else weak_pts).append(2.0 * float(np.sqrt(_FOUR_PI * rho)))
     both = (np.unique(main_pts), np.unique(weak_pts))

@@ -16,8 +16,10 @@ Conventions bridged here (verified by the test, which must keep passing):
   layer, so the stack is passed reversed with kz = -Q/2 (as ``refl1d.experiment`` does);
 * its SLDs are in 1e-6 A^-2, ``thetaM`` = 270 + our ``mangle`` (guide field angle 270, H = 0),
   results come back as (--, -+, +-, ++);
-* a non-zero incident-medium SLD: refl1d's kz is in the medium, ours is the vacuum Q/2, so
-  the kz passed is sqrt(Q^2/4 - 4 pi sld0).
+* a non-zero incident-medium SLD: Q is measured IN the incident medium and refl1d subtracts
+  its SLD itself (``E0 = kz^2 + 4 pi rho[incident]``), so kz = Q/2 is passed as it is. (Until
+  2026-12-22 this script passed ``sqrt(Q^2/4 - 4 pi sld0)`` and so froze the engine's old,
+  wrong rule, kz_j^2 = Q^2/4 - 4 pi rho_j; the ``fronting_medium`` case was re-frozen.)
 """
 
 from __future__ import annotations
@@ -83,8 +85,7 @@ def refl1d_cross_sections(layers: list[tuple[float, ...]], q: np.ndarray) -> np.
 
     lay = np.array(layers, dtype=float)
     d, rho, irho, sig, m, ang = lay.T
-    sld0 = rho[0]
-    kz = -np.sqrt(np.maximum(q * q / 4.0 - 4.0 * np.pi * sld0 * 1e-6, 0.0))
+    kz = -q / 2.0
     rev = lambda a: np.ascontiguousarray(a[::-1])  # noqa: E731
     out = r.magnetic_amplitude(
         kz, depth=rev(d), rho=rev(rho), irho=rev(irho), rhoM=rev(m), thetaM=rev(270.0 + ang),

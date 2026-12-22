@@ -42,7 +42,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.refl_edges import branch_points
-from quantized.calc.reflectivity import gaussian_smear, parratt_refl
+from quantized.calc.reflectivity import gaussian_smear, parratt_refl, relative_sld
 
 __all__ = ["RowBlock", "drift_periods", "drifts", "expand_rows", "explode_drifted",
            "parratt_blocks", "reflect_rows"]
@@ -183,7 +183,7 @@ def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], blocks: Sequence[Se
     n = q.size
     m_rows = lay.shape[0]
     d, sigma = lay[:, 0], lay[:, 3]
-    sld = lay[:, 1] + 1j * lay[:, 2]
+    sld = relative_sld(lay)
     kz = np.sqrt((q[:, None] / 2) ** 2 - 4 * np.pi * sld[None, :])
     ones = np.ones(n, dtype=complex)
 

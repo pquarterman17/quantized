@@ -58,7 +58,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.refl_edges import branch_points
-from quantized.calc.reflectivity import gaussian_smear
+from quantized.calc.reflectivity import gaussian_smear, relative_sld
 
 __all__ = ["CHANNELS", "cross_sections", "spin_reflectivity"]
 
@@ -129,7 +129,7 @@ def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], msld: NDArray[np.fl
     1e-12), several times faster because numpy's batched small matrix products are slow."""
     n_lay = lay.shape[0]
     d, sigma = lay[:, 0], lay[:, 3]
-    sld = lay[:, 1] + 1j * lay[:, 2]
+    sld = relative_sld(lay)
     q2 = (q / 2.0) ** 2
     floor = _K_FLOOR * np.maximum(q / 2.0, 1e-30)
     ks: list[tuple[NDArray[np.complex128], NDArray[np.complex128]]] = []
