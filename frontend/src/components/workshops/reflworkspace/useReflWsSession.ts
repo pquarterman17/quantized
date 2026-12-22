@@ -21,6 +21,7 @@ import {
   type FitDataSettings,
 } from "../reflectivity/reflFitData";
 import type { Radiation, SampleId, WsData, WsModel } from "./reflWsTypes";
+import { activeData, activeModel } from "../../../lib/reflWsActive";
 import type { DataEdits } from "./DataPane";
 import { compile } from "./reflWsCompile";
 import { repeatSummary } from "./reflWsRepeatCompile";
@@ -114,7 +115,8 @@ export function useReflWsSession() {
   }, [model, datasets]);
 
   const data: WsData[] = useMemo(() => model?.data ?? [], [model]);
-  const channels = useMemo(() => data.map((d) => d.channel), [data]);
+  // What a fit, a preview and a record describe: the cross sections that are on.
+  const channels = useMemo(() => activeData(data).map((d) => d.channel), [data]);
   const weighting = effectiveWeighting(settings.weighting, channels);
   const firstData = datasets.find((d) => d.id === channels[0]?.datasetId)?.data;
   const lambda = channelLambda(settings, firstData);
@@ -146,7 +148,11 @@ export function useReflWsSession() {
         parameters: compiled.params as unknown as ReflWsRunPlan["request"]["parameters"],
         ...(compiled.graded.length ? { graded: compiled.graded as unknown as ReflWsRunPlan["request"]["graded"] } : {}),
         ...(compiled.repeats.length ? { repeats: compiled.repeats } : {}),
-        channels: compiled.channels.map((c) => ({ stack: c.stack })),
+        channels: compiled.channels.map((c) => ({
+          stack: c.stack,
+          ...(c.names ?? {}),
+          ...(c.divergence !== undefined ? { angular_divergence: c.divergence } : {}),
+        })),
       },
       bindings: channels,
       settings,
@@ -155,7 +161,7 @@ export function useReflWsSession() {
         radiation: model.radiation,
         ...(model.mixture ? { mixture: { layers: toModelLayers(model.mixture.layers, presets, model.radiation), fraction: model.mixture.fraction.value } } : {}),
       },
-      workspace: { model, compiled },
+      workspace: { model: activeModel(model), compiled },
       blocked: compiled.problems[0] ?? null,
     };
   }, [model, compiled, presets, channels, settings]);

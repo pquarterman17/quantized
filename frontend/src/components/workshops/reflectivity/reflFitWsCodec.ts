@@ -3,7 +3,7 @@
 // from. Read-side validation only (the write side is the shared `encodeStored`).
 // A record that fails here is skipped like any malformed record.
 
-import type { SampleId, WsConstraint, WsLayer, WsModel, WsMoment, WsParam, WsRepeat } from "../../../lib/reflWsModel";
+import type { SampleId, WsConstraint, WsLayer, WsModel, WsMoment, WsParam, WsRepeat, WsSample } from "../../../lib/reflWsModel";
 import { spanOf } from "../../../lib/reflWsRepeat";
 import type { SplineMethod } from "../../../lib/api/reflectivity";
 import { Bad, index, isObj, list, need, needNullable, num, numOrNull, oneOf, str } from "./reflFitCodec";
@@ -105,7 +105,17 @@ export function decodeWsModel(v: unknown): WsModel {
   const layers = list(v.layers, layer);
   const samples = list(v.samples, (s) => {
     if (!isObj(s)) throw new Bad("sample");
-    return { id: oneOf<SampleId>(s.id, SAMPLE_IDS), label: str(s.label) ?? "" };
+    const own = (k: "scale" | "background" | "thetaOffset" | "broadening"): Partial<Pick<WsSample, typeof k>> => (s[k] === undefined ? {} : { [k]: param(s[k]) });
+    const div = num(s.divergence);
+    return {
+      id: oneOf<SampleId>(s.id, SAMPLE_IDS),
+      label: str(s.label) ?? "",
+      ...own("scale"),
+      ...own("background"),
+      ...own("thetaOffset"),
+      ...own("broadening"),
+      ...(div !== undefined && div >= 0 ? { divergence: div } : {}),
+    };
   });
   if (layers.length < 2 || samples.length === 0 || samples[0].id !== "S1") throw new Bad("ws shape");
   const g = v.globals;
@@ -127,11 +137,19 @@ export function decodeWsModel(v: unknown): WsModel {
           dqCol: needNullable(index(c.dqCol), "dqCol"),
           dqIsFwhm: c.dqIsFwhm === true,
           spin: oneOf(c.spin, ["none", "+", "-", "+-", "-+"] as const),
+          ...(numOrNull(c.qMin) != null ? { qMin: numOrNull(c.qMin) } : {}),
+          ...(numOrNull(c.qMax) != null ? { qMax: numOrNull(c.qMax) } : {}),
         },
+        ...(d.off === true ? { off: true as const } : {}),
       };
     }),
     constraints: list(v.constraints, constraint),
-    globals: { scale: param(g.scale), background: param(g.background) },
+    globals: {
+      scale: param(g.scale),
+      background: param(g.background),
+      ...(g.thetaOffset !== undefined ? { thetaOffset: param(g.thetaOffset) } : {}),
+      ...(g.broadening !== undefined ? { broadening: param(g.broadening) } : {}),
+    },
   };
   if (v.mixture !== undefined) {
     if (!isObj(v.mixture)) throw new Bad("mixture");

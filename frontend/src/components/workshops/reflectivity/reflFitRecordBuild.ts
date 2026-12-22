@@ -24,7 +24,11 @@ import type { ModelLayer, Radiation } from "./reflModelTypes";
 /** Does this compiled model need the version 2 record? True when a curve is fitted against another
  *  sample, a parameter is set per sample, or a parameter is set by an expression. A plain tie does not. */
 export function needsWorkspaceRecord(c: Pick<Compiled, "params" | "channels">): boolean {
-  return c.channels.some((ch) => ch.stack !== null) || c.params.some((p) => p.expr !== undefined || /^S[1-8]\./.test(p.name));
+  const ownWindow = (ch: Pick<Compiled, "channels">["channels"][number]): boolean => ch.binding.qMin != null || ch.binding.qMax != null;
+  return (
+    c.channels.some((ch) => ch.stack !== null || ownWindow(ch)) ||
+    c.params.some((p) => p.expr !== undefined || /^S[1-8]\./.test(p.name) || p.name === "theta_offset" || p.name === "sample_broadening")
+  );
 }
 
 export interface RecordParts {

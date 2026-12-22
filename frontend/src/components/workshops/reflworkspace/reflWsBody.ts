@@ -6,7 +6,16 @@ import type { ReflFitChannel, ReflFitRequest } from "../../../lib/api/reflectivi
 import type { Weighting } from "../reflectivity/reflFitData";
 
 /** The compiled request without its measured points: parameters, graded, repeats, and each channel's sample. */
-export type WsRequestTemplate = Omit<ReflFitRequest, "channels" | "weighting"> & { channels?: { stack?: string | null }[] };
+export interface WsChannelTemplate {
+  stack?: string | null;
+  /** The names of the data set's own scale, background, angle offset and broadening; absent = the default names. */
+  scale?: string;
+  background?: string;
+  theta_offset?: string;
+  sample_broadening?: string;
+  angular_divergence?: number;
+}
+export type WsRequestTemplate = Omit<ReflFitRequest, "channels" | "weighting"> & { channels?: WsChannelTemplate[] };
 
 /** The template's channel `i` sample ("S2".."S8"), or null for the primary. */
 export function channelStacks(request: Pick<WsRequestTemplate, "channels">): (string | null)[] {
@@ -19,7 +28,10 @@ export function wsFitBody(request: WsRequestTemplate, built: { channel: ReflFitC
   const stacks = channelStacks(request);
   return {
     ...rest,
-    channels: built.map((b, i) => (stacks[i] ? { ...b.channel, stack: stacks[i] } : b.channel)),
+    channels: built.map((b, i) => {
+      const { stack: _stack, ...own } = request.channels?.[i] ?? {};
+      return { ...b.channel, ...(stacks[i] ? { stack: stacks[i] } : {}), ...own };
+    }),
     weighting,
   } as ReflFitRequest;
 }

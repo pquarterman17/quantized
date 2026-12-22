@@ -32,7 +32,16 @@ export function resolveBinding(ch: SavedChannel, ds: Dataset | undefined, n: num
   if (rCol == null || (ch.drCol != null && drCol == null) || (ch.dqCol != null && dqCol == null)) {
     return `channel ${n}: a column of "${ds.name}" it used is missing or renamed`;
   }
-  return { datasetId: ch.datasetId, rCol, drCol, dqCol, dqIsFwhm: ch.dqIsFwhm, spin: ch.spin };
+  return {
+    datasetId: ch.datasetId,
+    rCol,
+    drCol,
+    dqCol,
+    dqIsFwhm: ch.dqIsFwhm,
+    spin: ch.spin,
+    ...(ch.qMin != null ? { qMin: ch.qMin } : {}),
+    ...(ch.qMax != null ? { qMax: ch.qMax } : {}),
+  };
 }
 
 export interface RecordIssues {

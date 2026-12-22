@@ -55,6 +55,9 @@ export interface ChannelBinding {
   dqCol: number | null;
   dqIsFwhm: boolean;
   spin: Spin;
+  /** This cross section's own Q window (Å⁻¹, as the settings' are); absent or null = the settings' window. */
+  qMin?: number | null;
+  qMax?: number | null;
 }
 
 /** Settings shared by every channel. */
@@ -122,6 +125,8 @@ export function buildChannel(
     throw new Error(`${label}: the X-ray wavelength is unknown — enter λ to convert 2θ to Q`);
   }
   const perNm = s.xKind === "qnm" ? 0.1 : 1; // nm⁻¹ → Å⁻¹ (Q and dQ alike)
+  const qLo = b.qMin ?? s.qMin;
+  const qHi = b.qMax ?? s.qMax;
   const col = (row: number, c: number): number => data.values[row]?.[c] ?? Number.NaN;
   const sendDr = weighting === "dr" && b.drCol != null;
   const rows: number[] = [];
@@ -135,8 +140,8 @@ export function buildChannel(
     const qv = twoTheta ? twoThetaToQ(x, lambda as number) : x * perNm;
     const rv = col(row, b.rCol);
     if (!Number.isFinite(qv) || qv <= 0 || !Number.isFinite(rv)) continue;
-    if (s.qMin != null && qv < s.qMin) continue;
-    if (s.qMax != null && qv > s.qMax) continue;
+    if (qLo != null && qv < qLo) continue;
+    if (qHi != null && qv > qHi) continue;
     if (weighting === "log" && rv <= 0) continue;
     let drv = 0;
     if (sendDr) {
@@ -169,8 +174,8 @@ export function buildChannel(
       // refuses both): the per-point column always wins.
       resolution: !hasDq && s.resolution > 0 ? s.resolution : null,
       spin: b.spin === "none" ? null : b.spin,
-      q_min: s.qMin,
-      q_max: s.qMax,
+      q_min: qLo,
+      q_max: qHi,
       label: label.slice(0, 120),
     },
   };
