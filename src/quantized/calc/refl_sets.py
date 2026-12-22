@@ -54,8 +54,7 @@ def sample_name(stack: str | None) -> str:
     """The sample a channel's ``stack`` field names (``None`` = the first)."""
     return PRIMARY if stack in (None, "") else str(stack)
 
-
-#: The values of a data set that a curve names itself (``S2.scale`` and so on are ordinary parameters
+#: The values of a data set that a curve names itself (``S2.scale`` and so on are ordinary
 #: a channel's ``scale`` ... points at, not cells of the sample's layer rows).
 _CURVE_VALUES = ("scale", "background", "theta_offset", "sample_broadening")
 
