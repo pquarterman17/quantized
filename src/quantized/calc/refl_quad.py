@@ -32,12 +32,12 @@ What remains. A guided-mode resonance (a thin barrier and a thick cavity under t
 critical edge) is a dip that can be narrower than the grid (FWHM down to ~1e-6 Angstrom^-1,
 Q / dQ beyond 1e3); it has no place that can be named from the model values, the grid
 under-samples it, and the average of a point within a few sigma of one is off by up to ~2e-3
-(scalar) or ~6e-2 (a spin-flip channel, whose value is small). In 500 random stacks (1-4
-layers, SLD -1e-6..9e-6, roughness 0-8 A, a little absorption, resolution 1-3 % of Q) none
-of 199 scalar stacks thinner than 1000 A and 4 of 203 spin-matrix ones miss 1e-4;
-above 5000 A 49 % and 73 % do. A grid 32 times finer everywhere brings them to 1.2 % and 7 %, at 32 times
-the evaluations; refining by what the curve shows works (down to 6 %) but is as costly (3x on
-every fit, from false alarms at the critical edges) and makes the slopes jump again.
+(scalar) or ~6e-2 (a spin-flip channel, whose value is small). Surveyed in 500 random stacks
+(1-4 layers, SLD -1e-6..9e-6, roughness 0-8 A, a little absorption, resolution 1-3 % of Q):
+1 of 199 scalar stacks thinner than 1000 A and 4 of 203 spin-matrix ones miss 1e-4; above
+5000 A 49 % and 73 % do. A grid 32 times finer everywhere brings them to 1.2 % and 7 %, at 32
+times the evaluations; refining by what the curve shows works (down to 6 %) but costs 3x on
+every fit (false alarms at the critical edges) and makes the slopes noisy again.
 """
 
 from __future__ import annotations
