@@ -10,6 +10,7 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 
 import { clampColWidth } from "../../../lib/gridwindow";
+import { ownerWin } from "../../../lib/ownDocument";
 
 export interface ColResizeApi {
   /** Start dragging column `col`'s right edge. Call from the handle's
@@ -32,6 +33,7 @@ export function useColResize(
     e.preventDefault();
     e.stopPropagation();
     cleanup.current?.(); // a second pointerdown mid-drag restarts cleanly
+    const win = ownerWin(e.currentTarget as Node); // the window the handle is shown in
     const startX = e.clientX;
     const startW = widthOf(col);
     let moved = false;
@@ -44,19 +46,19 @@ export function useColResize(
       if (moved) onResizeEnd?.(); // the drag is over: the view saves the width as one undo step
     };
     cleanup.current = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
-      window.removeEventListener("blur", up);
+      win.removeEventListener("pointermove", move);
+      win.removeEventListener("pointerup", up);
+      win.removeEventListener("pointercancel", up);
+      win.removeEventListener("blur", up);
       cleanup.current = null;
     };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    win.addEventListener("pointermove", move);
+    win.addEventListener("pointerup", up);
     // Releasing outside the browser window (or an OS pen/touch cancel) never
     // delivers pointerup - without these the drag stays armed and the column
     // keeps resizing on re-entry with no button held (review 2026-07-11).
-    window.addEventListener("pointercancel", up);
-    window.addEventListener("blur", up);
+    win.addEventListener("pointercancel", up);
+    win.addEventListener("blur", up);
   };
 
   return { startResize };

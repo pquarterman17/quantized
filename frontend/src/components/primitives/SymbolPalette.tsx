@@ -11,6 +11,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { Z } from "../../lib/layers";
+import { ownerWin } from "../../lib/ownDocument";
+import { focusedDoc } from "../../lib/focusedDoc";
 
 /** One palette entry. `math` is the mathtext form; `text` the plain-Unicode
  *  form preferred OUTSIDE math regions. Snippets are text-only full labels. */
@@ -230,6 +232,7 @@ function Section({ label, entries, onInsert, cols }: {
  *  Escape, scroll, or resize (ContextMenu conventions). */
 export default function SymbolPalette({ x, y, onInsert, onClose }: SymbolPaletteProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const [doc] = useState(focusedDoc); // opened in the window the user is working in (the field it was asked from)
   const [pos, setPos] = useState({ x, y });
 
   useLayoutEffect(() => {
@@ -237,10 +240,11 @@ export default function SymbolPalette({ x, y, onInsert, onClose }: SymbolPalette
     if (!el) return;
     const r = el.getBoundingClientRect();
     const pad = 8;
-    const nx = x + r.width + pad > window.innerWidth ? Math.max(pad, window.innerWidth - r.width - pad) : x;
-    const ny = y + r.height + pad > window.innerHeight ? Math.max(pad, window.innerHeight - r.height - pad) : y;
+    const win = ownerWin(doc);
+    const nx = x + r.width + pad > win.innerWidth ? Math.max(pad, win.innerWidth - r.width - pad) : x;
+    const ny = y + r.height + pad > win.innerHeight ? Math.max(pad, win.innerHeight - r.height - pad) : y;
     setPos({ x: nx, y: ny });
-  }, [x, y]);
+  }, [x, y, doc]);
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -262,17 +266,18 @@ export default function SymbolPalette({ x, y, onInsert, onClose }: SymbolPalette
       e.preventDefault();
       onClose();
     };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", onClose, true);
-    window.addEventListener("resize", onClose);
+    const win = ownerWin(doc);
+    doc.addEventListener("mousedown", onDown);
+    doc.addEventListener("keydown", onKey);
+    win.addEventListener("scroll", onClose, true);
+    win.addEventListener("resize", onClose);
     return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", onClose, true);
-      window.removeEventListener("resize", onClose);
+      doc.removeEventListener("mousedown", onDown);
+      doc.removeEventListener("keydown", onKey);
+      win.removeEventListener("scroll", onClose, true);
+      win.removeEventListener("resize", onClose);
     };
-  }, [onClose]);
+  }, [onClose, doc]);
 
   return createPortal(
     // `data-modal-layer` (R12, lib/modalInert.ts): opened from a dialog's
@@ -294,6 +299,6 @@ export default function SymbolPalette({ x, y, onInsert, onClose }: SymbolPalette
       <Section label="Relations" entries={RELATIONS} onInsert={onInsert} cols={8} />
       <Section label="Snippets" entries={SNIPPETS} onInsert={onInsert} cols={2} />
     </div>,
-    document.body,
+    doc.body,
   );
 }

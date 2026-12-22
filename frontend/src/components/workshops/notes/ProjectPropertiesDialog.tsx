@@ -10,6 +10,7 @@ import { useProjectProperties } from "../../../store/projectPropertiesDialog";
 import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives";
 import { useDialogFocus } from "../../overlays/useDialogFocus";
+import { DialogSurface } from "../../overlays/DialogSurface";
 
 export default function ProjectPropertiesDialog() {
   const open = useProjectProperties((s) => s.open);
@@ -27,6 +28,7 @@ export default function ProjectPropertiesDialog() {
   useEscapeSurface("modal", () => { done(); return true; }, open);
   if (!open) return null;
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={done}>
       <div className="qzk-glass qz-dialog" role="dialog" aria-labelledby={titleId} ref={ref} tabIndex={-1} onMouseDown={(e) => e.stopPropagation()}>
         <h2 id={titleId}>Project properties</h2>
@@ -46,5 +48,6 @@ export default function ProjectPropertiesDialog() {
         <div className="qz-btn-row"><Button variant="primary" onClick={done}>Close</Button></div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

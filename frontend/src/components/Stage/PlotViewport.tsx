@@ -10,7 +10,7 @@
 // see `usePlotStageActions`.
 import { noteLivePlot } from "../../lib/livePlot";
 import { maskNonPositiveOnLog } from "../../lib/logMask";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 
@@ -24,7 +24,6 @@ import { classifyLimChange, type Lim } from "../../lib/plotLimApply";
 import { frameVarsPlugin } from "../../lib/uplotFrameVars"; import { loadedAnnotations } from "../../lib/annotationsLoader";
 import type { LivePaintRef } from "../../lib/uplotLivePaint";
 import { buildOpts, fontStepped, titleStepped } from "../../lib/uplotOpts";
-import { xSortedFast } from "../../lib/uplotXRange";
 import { useStableByEquality } from "../../lib/useStableByEquality";
 import { registerSyncPlot, windowXSyncHook, windowYSyncHook } from "../../lib/windowsync";
 // loadPlotPerfPrefs is a plain localStorage read (like uplotOpts.ts's cssVar()
@@ -46,7 +45,10 @@ import { usePlotKeyboard } from "./usePlotKeyboard";
 // The props interface lives in plotViewportProps.ts (moved verbatim to keep
 // this component under its 400-line ceiling); re-exported for importers.
 import type { PlotViewportProps } from "./plotViewportProps";
-import { useFigureFontEpoch } from "../../lib/figureFont"; import { mountUPlot } from "../../lib/mountUPlot"; import { observeResize } from "../../lib/ownDocument";
+import { useFigureFontEpoch } from "../../lib/figureFont";
+import { mountUPlot } from "../../lib/mountUPlot";
+import { observeResize } from "../../lib/ownDocument";
+import { useHiddenKey } from "./useHiddenKey";
 export type { PlotViewportProps };
 
 /** The uPlot host + its create/resize/destroy effect. Renders a single
@@ -99,12 +101,8 @@ export default function PlotViewport(props: PlotViewportProps) {
   const errorSpans = useStableByEquality(args.errorSpans);
   const colorByColumns = useStableByEquality(args.colorByColumns);
   const paintRef = useRef<LivePaintRef["current"]>(null);
-  const xAscending = useMemo(
-    () => !displayPayload || xSortedFast(displayPayload.data[0] as (number | null)[]),
-    [displayPayload],
-  );
   // Y3+ (gap audit 4 G11): a hide can free or take a right-axis slot, so it rebuilds.
-  const hiddenKey = xAscending && !displayPayload?.blockRows && !yAxes?.length ? "" : (args.hidden ?? []).map(Number).join("");
+  const { ascending: xAscending, key: hiddenKey } = useHiddenKey(displayPayload, args.hidden, yAxes);
 
   // Declared BEFORE the create/destroy effect so that within a single commit
   // where a lim change lands ALONGSIDE a genuine structural change (e.g. a

@@ -7,6 +7,7 @@
 // panel (Library, on the left) and -1 when it narrows it (Inspector, right).
 
 import { useEffect, useRef } from "react";
+import { ownerWin } from "../../lib/ownDocument";
 
 export const RESIZE_KEY_STEP = 16;
 
@@ -31,6 +32,7 @@ export function usePanelResize(spec: PanelResizeSpec): (e: React.PointerEvent) =
     e.preventDefault();
     e.stopPropagation();
     cleanup.current?.(); // a second pointerdown mid-drag restarts cleanly
+    const win = ownerWin(e.currentTarget as Node); // the window the handle is shown in
     const startX = e.clientX;
     const startW = spec.read();
     let lastW = startW;
@@ -43,19 +45,19 @@ export function usePanelResize(spec: PanelResizeSpec): (e: React.PointerEvent) =
       spec.commit(lastW);
     };
     cleanup.current = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
-      window.removeEventListener("blur", up);
+      win.removeEventListener("pointermove", move);
+      win.removeEventListener("pointerup", up);
+      win.removeEventListener("pointercancel", up);
+      win.removeEventListener("blur", up);
       cleanup.current = null;
     };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    win.addEventListener("pointermove", move);
+    win.addEventListener("pointerup", up);
     // Releasing outside the browser window (or an OS pen/touch cancel) never
     // delivers pointerup — without these the drag stays armed (useColResize's
     // precedent, 2026-07-11 review finding).
-    window.addEventListener("pointercancel", up);
-    window.addEventListener("blur", up);
+    win.addEventListener("pointercancel", up);
+    win.addEventListener("blur", up);
   };
 }
 

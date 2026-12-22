@@ -1,7 +1,7 @@
 # Multi-window plan: a window of the app in a desktop window of its own
 
-Status: **direction signed off 2026-12-22**. Steps 0 to 2 are built (see
-"Done"); steps 3 to 9 are not started. This is the plan behind decision **D11**
+Status: **direction signed off 2026-12-22**. Steps 0 to 3 are built (see
+"Done"); steps 4 to 9 are not started. This is the plan behind decision **D11**
 of [WORKSPACE_LAYOUT_PLAN.md](WORKSPACE_LAYOUT_PLAN.md) ("OS pop-out"), which
 had no design. It supersedes the sketch of one "second webview" there.
 
@@ -104,7 +104,7 @@ Each ships by itself. Sizes: S under a day, M a few days, L about a week or more
 | 0 | **Shell** (done): main window built in code with a new-window handler; pop-out close semantics | a new installer, so it rides a release; invisible to users | S-M / medium |
 | 1 | **Helper and ratchet** (done): `lib/ownDocument.ts`, `src/ownDocument.ratchet.test.ts`; two Library hooks as a proof | nothing | S / low |
 | 2 | **Migrate the crash class** (done): a `mountUPlot` helper for the 10 `new uPlot` sites, `observeResize` for the ResizeObserver sites, `isElement` for the `instanceof` sites, `pxRatioOf` for devicePixelRatio. Also a jsdom test per migrated area that renders into a second document | step 1; start after the lanes that touch the same files have merged | M / low-medium (mechanical, the existing tests cover most) |
-| 3 | **Migrate gestures and overlays**: the uPlot tool modules, legend/panel/inset drags, `ContextMenu*`, `TooltipLayer`, `SymbolPalette`, `IconSelect`, `SizeCombo`, `useDialogFocus`, `modalInert`, `escapeStack`, shortcuts per document. Pins drop each time | step 2; 4 or 5 PRs | L / medium: dialog focus and Escape order are the delicate part (intent, exact provenance, side effects of unmount) |
+| 3 | **Migrate gestures and overlays** (done): the uPlot tool modules, legend/panel/inset drags, `ContextMenu*`, `TooltipLayer`, `SymbolPalette`, `IconSelect`, `SizeCombo`, `useDialogFocus`, `modalInert`, `escapeStack`, shortcuts per document. Pins drop each time | step 2; 4 or 5 PRs | L / medium: dialog focus and Escape order are the delicate part (intent, exact provenance, side effects of unmount) |
 | 4 | **Pop-out host and tool windows**: a lazy chunk with window open, style and theme mirror, lifecycle contract, per-document tooltip, menu and shortcut roots, inert-while-modal; an eager store and button; the Window menu entry; Style | steps 2 and 3 for the content it moves; the 5 kB of eager headroom (host lazy; eager part under about 1 kB) | M / medium. First visible step |
 | 5 | **Worksheet and plot windows** (Data, Analysis, plots), linked selection across windows; DPR re-render when a window moves to another monitor | step 4 | M / medium |
 | 6 | **Several windows in one desktop window**, with docking inside it | step 5 in use; the layout engine takes a second root | L / high |
@@ -163,10 +163,33 @@ draw at the main window's ratio (blurred or oversampled, not misplaced) until
 step 5 solves it; about 55 reads inside uPlot hooks deliberately follow uPlot's
 value.
 
+**Step 3, gestures, overlays, dialogs, shortcuts.** Drags listen in the document
+of the pressed element. `lib/focusedDoc.ts` keeps the list of tracked documents
+and which was used last; menus, the symbol palette and dialogs (`DialogSurface`,
+21 dialogs) open there. `escapeStack` keeps one stack per document, `modalInert`
+marks every other tracked document inert, and shortcuts register on each
+document (nothing is forwarded). Pins 677 to 377; eager 793.0 kB. The e2e spec
+drives a drag, a right-click menu, a dialog, Escape and a shortcut in a
+`window.open("")` window. Still on the main document: `WhatIsThis`,
+`PlotSelectionLayer`, the Library listeners, HTML5 drag-end sites, `floatingX`
+and `ToolWindowFrame`.
+
+**Step 4 must also handle** (cannot happen before a window can be moved out):
+
+- A pop-out closed while a dialog stands in it. Its elements still count as
+  connected, so `modalInert` and the shortcut hold keep the main window blocked.
+  The host must cancel that dialog, or move it to the main window, before it
+  drops the document; `escapeStack` entries of that document go the same way.
+- A document tracked while a modal is already open is not marked inert:
+  `modalInert` reads the list only when it walks. It must walk again when a
+  document is added or dropped.
+- A surface registered for Escape while in the main window and then moved out
+  keeps the old document in its entry; it must register again after the move.
+
 **The ratchet** (`src/ownDocument.ratchet.test.ts`) counts, per file, direct
 `document`/`window` listeners and lookups, `window.innerWidth/innerHeight`,
 `devicePixelRatio`, `new ResizeObserver`, `instanceof <DOM class>` and
-`new uPlot(`. Today: 752 uses in 249 files, pinned. A file may not exceed its
+`new uPlot(`. 752 uses in 249 files at the start, 377 after step 3, pinned. A file may not exceed its
 pin; a lower count fails until the pin is lowered; a file at zero leaves the
 map; a new file starts at zero; the message names the helper. A use that is
 main-window-only on purpose carries `// own-document: main-only (reason)` on
@@ -296,4 +319,5 @@ main (dragstart to drop) as before.
   minimised main window pauses main-realm `requestAnimationFrame` for a pop-out.
 - Monitor unplug and per-monitor pixel ratio on real hardware (emulated per
   window only).
-- Remembered geometry, and every step from 2 on.
+- Steps 2 and 3 in the Tauri shell or on two monitors (Chromium only so far).
+- Remembered geometry, and every step from 4 on.

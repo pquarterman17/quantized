@@ -4,11 +4,13 @@
 // through its own React root, so a spec can draw, zoom and resize it there.
 // Nothing in the app calls this.
 
-import { createRef } from "react";
+import { createRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type uPlot from "uplot";
 
 import PlotViewport, { type PlotViewportProps } from "./components/Stage/PlotViewport";
+import ContextMenu from "./components/overlays/ContextMenu";
+import { trackDocument } from "./lib/focusedDoc";
 import type { PlotPayload } from "./lib/plotdata";
 
 const PAYLOAD: PlotPayload = {
@@ -17,6 +19,18 @@ const PAYLOAD: PlotPayload = {
   xLabel: "Field",
   xUnit: "Oe",
 };
+
+/** The plot and, on a right click, a context menu (the real overlay), so a spec can see where each stands. */
+function Probe({ plot }: { plot: PlotViewportProps }) {
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  return (
+    <div style={{ position: "absolute", inset: 0 }} onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}>
+      <PlotViewport {...plot} />
+      <input id="qz-popout-field" aria-label="Field" style={{ position: "absolute", left: 4, bottom: 4, zIndex: 3 }} />
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={[{ label: "Probe item", run: () => undefined }]} help={{ label: "plots", query: "plot" }} onClose={() => setMenu(null)} />}
+    </div>
+  );
+}
 
 export function mountPlotIn(win: Window): { plotRef: { current: uPlot | null }; stop: () => void } {
   const doc = win.document;
@@ -39,7 +53,8 @@ export function mountPlotIn(win: Window): { plotRef: { current: uPlot | null }; 
     displayPayload: PAYLOAD, plotRef, theme: "light", accent: "blue", peakWizardEdit: null, anchorEdit: null,
     width: 600, height: 400, yScale: "linear", xScale: "linear", tool: "zoom", onReadout: () => undefined,
   } as unknown as PlotViewportProps;
+  const untrack = trackDocument(doc); // the app now listens, and opens its dialogs and menus, in this window too
   const root = createRoot(host);
-  root.render(<PlotViewport {...props} />);
-  return { plotRef, stop: () => root.unmount() };
+  root.render(<Probe plot={props} />);
+  return { plotRef, stop: () => { root.unmount(); untrack(); } };
 }

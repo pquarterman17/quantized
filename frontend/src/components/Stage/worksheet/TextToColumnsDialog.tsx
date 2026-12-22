@@ -12,6 +12,7 @@ import type { Dataset } from "../../../lib/types";
 import { runTextToColumns } from "../../../store/textToColumnsRun";
 import { Button, Select } from "../../primitives";
 import { useDialogFocus } from "../../overlays/useDialogFocus";
+import { DialogSurface } from "../../overlays/DialogSurface";
 
 export interface TextToColumnsDialogProps {
   ds: Dataset;
@@ -77,6 +78,7 @@ export default function TextToColumnsDialog({ ds, textName, onClose }: TextToCol
   const shownCols = Math.min(table?.width ?? 0, PREVIEW_COLS);
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={close}>
       <div
         className="qzk-glass qz-dialog"
@@ -160,5 +162,6 @@ export default function TextToColumnsDialog({ ds, textName, onClose }: TextToCol
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

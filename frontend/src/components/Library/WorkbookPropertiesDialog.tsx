@@ -8,6 +8,7 @@ import { useEscapeSurface } from "../../lib/escapeStack";
 import { useWorkbookPropertiesDialog } from "../../store/workbookPropertiesDialog";
 import { Button } from "../primitives";
 import { useDialogFocus } from "../overlays/useDialogFocus";
+import { DialogSurface } from "../overlays/DialogSurface";
 
 function count(value: number, label: string): string {
   return `${value.toLocaleString()} ${label}${value === 1 ? "" : "s"}`;
@@ -42,6 +43,7 @@ export default function WorkbookPropertiesDialog() {
   if (!properties) return null;
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={close}>
       <div
         className="qzk-glass qz-dialog qzk-workbook-properties"
@@ -70,5 +72,6 @@ export default function WorkbookPropertiesDialog() {
         <div className="qz-btn-row"><Button variant="primary" onClick={close}>Close</Button></div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

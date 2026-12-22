@@ -36,7 +36,7 @@ import { useApp } from "../../store/useApp";
 import { patchBackgroundView } from "../../store/windowViewEdit";
 import { insetCellStyle } from "./insetStyle";
 import { mountUPlot } from "../../lib/mountUPlot";
-import { observeResize } from "../../lib/ownDocument";
+import { observeResize, ownerWin } from "../../lib/ownDocument";
 
 interface Props {
   payload: PlotPayload;
@@ -207,7 +207,7 @@ export default function InsetPlot({ payload, styleList, seriesCycle, view, windo
     const reset = () => void ((gesture = false), (touched = true)); // a double-click resets to auto
     over?.addEventListener?.("mousedown", down);
     over?.addEventListener?.("dblclick", reset, true);
-    window.addEventListener("mouseup", up);
+    ownerWin(host).addEventListener("mouseup", up);
     plotRef.current = u;
 
     const ro = observeResize(host, () =>
@@ -215,7 +215,7 @@ export default function InsetPlot({ payload, styleList, seriesCycle, view, windo
     );
     return () => {
       ro();
-      window.removeEventListener("mouseup", up);
+      ownerWin(host).removeEventListener("mouseup", up);
       plotRef.current?.destroy();
       plotRef.current = null;
     };

@@ -23,6 +23,7 @@ import { Button } from "../primitives";
 import { useApp } from "../../store/useApp";
 import { useDialogFocus } from "./useDialogFocus";
 import { useEscapeSurface } from "../../lib/escapeStack";
+import { DialogSurface } from "./DialogSurface";
 
 export default function SeparateWorksheetsDialog() {
   const plan = useApp((s) => s.separatePreview);
@@ -84,6 +85,7 @@ export default function SeparateWorksheetsDialog() {
   };
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={close}>
       <div
         className="qzk-glass qz-dialog"
@@ -149,5 +151,6 @@ export default function SeparateWorksheetsDialog() {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

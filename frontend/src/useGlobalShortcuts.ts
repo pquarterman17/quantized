@@ -19,6 +19,8 @@ import { loadInteractionPrefs } from "./store/prefs";
 import { toggleInspector } from "./store/inspectorToggle";
 import { useApp } from "./store/useApp";
 import { isDeleteKey } from "./lib/deleteKey";
+import { ownerWin } from "./lib/ownDocument";
+import { watchDocuments } from "./lib/focusedDoc";
 
 /** Focus is in a tool window (`ToolWindow`'s `data-tool-window` frame): a
  *  non-modal dialog whose own controls own the plain keys, so Delete, the tool
@@ -267,11 +269,14 @@ export function useGlobalShortcuts(): void {
     const noReload = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyR") e.preventDefault();
     };
-    window.addEventListener("keydown", noReload, true);
+    const offReload = watchDocuments((doc, added) => {
+      if (added) ownerWin(doc).addEventListener("keydown", noReload, true);
+      else ownerWin(doc).removeEventListener("keydown", noReload, true);
+    });
     const off = listenForAppShortcuts(onKey);
     return () => {
       off();
-      window.removeEventListener("keydown", noReload, true);
+      offReload();
     };
   }, []);
 

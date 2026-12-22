@@ -19,6 +19,7 @@ import { computeRegionStats, type RegionStats } from "./regionStats";
 import { pointerVal, scaleVertical } from "./uplotPointerPx";
 import { shown, stackBase } from "./uplotStack";
 import { setScalesPx, type Readout, type ReadoutRow } from "./uplotTools";
+import { ownerDoc } from "./ownDocument";
 
 /**
  * Drag-to-pan: every scale follows the pointer by its pixel delta
@@ -51,12 +52,12 @@ export function panPlugin(): uPlot.Plugin {
           };
           const onUp = () => {
             over.style.cursor = "grab";
-            document.removeEventListener("mousemove", onMove);
-            document.removeEventListener("mouseup", onUp);
+            ownerDoc(u.over).removeEventListener("mousemove", onMove);
+            ownerDoc(u.over).removeEventListener("mouseup", onUp);
             setActiveGestureCancel(null);
           };
-          document.addEventListener("mousemove", onMove);
-          document.addEventListener("mouseup", onUp);
+          ownerDoc(u.over).addEventListener("mousemove", onMove);
+          ownerDoc(u.over).addEventListener("mouseup", onUp);
           // GUI_INTERACTION #9: Escape/right-click cancel — tear down like a
           // normal release, then restore the pan's starting scales (a pan has
           // no "committed result" to discard, just the view it moved).
@@ -107,17 +108,17 @@ export function measurePlugin(
             u.redraw();
           };
           const onUp = () => {
-            document.removeEventListener("mousemove", onMove);
-            document.removeEventListener("mouseup", onUp);
+            ownerDoc(u.over).removeEventListener("mousemove", onMove);
+            ownerDoc(u.over).removeEventListener("mouseup", onUp);
             setActiveGestureCancel(null);
           };
-          document.addEventListener("mousemove", onMove);
-          document.addEventListener("mouseup", onUp);
+          ownerDoc(u.over).addEventListener("mousemove", onMove);
+          ownerDoc(u.over).addEventListener("mouseup", onUp);
           // GUI_INTERACTION #9: Escape/right-click cancel — discard the live
           // segment (no onMeasure commit) and tear down like a normal release.
           setActiveGestureCancel(() => {
-            document.removeEventListener("mousemove", onMove);
-            document.removeEventListener("mouseup", onUp);
+            ownerDoc(u.over).removeEventListener("mousemove", onMove);
+            ownerDoc(u.over).removeEventListener("mouseup", onUp);
             seg = null;
             onMeasure(null);
             u.redraw();
@@ -211,17 +212,17 @@ export function statsPlugin(
             u.redraw();
           };
           const onUp = () => {
-            document.removeEventListener("mousemove", onMove);
-            document.removeEventListener("mouseup", onUp);
+            ownerDoc(u.over).removeEventListener("mousemove", onMove);
+            ownerDoc(u.over).removeEventListener("mouseup", onUp);
             setActiveGestureCancel(null);
           };
-          document.addEventListener("mousemove", onMove);
-          document.addEventListener("mouseup", onUp);
+          ownerDoc(u.over).addEventListener("mousemove", onMove);
+          ownerDoc(u.over).addEventListener("mouseup", onUp);
           // GUI_INTERACTION #9: Escape/right-click cancel — discard the live
           // band (no onStats commit) and tear down like a normal release.
           setActiveGestureCancel(() => {
-            document.removeEventListener("mousemove", onMove);
-            document.removeEventListener("mouseup", onUp);
+            ownerDoc(u.over).removeEventListener("mousemove", onMove);
+            ownerDoc(u.over).removeEventListener("mouseup", onUp);
             band = null;
             recompute(u);
             u.redraw();

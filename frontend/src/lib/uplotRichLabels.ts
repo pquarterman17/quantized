@@ -29,6 +29,7 @@ import { runCss } from "./richSpansEdit";
 import { lookOf } from "./titleLook";
 import { drawTopTitle, drawTurned, enableTitleDrag, familyOf, fitTitleBands, rotOf, styleTitleEl, styleTopTitle, weightOf, withSpans } from "./uplotTitleLook";
 import type { AxisKey, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles } from "./types";
+import { ownerDoc } from "./ownDocument";
 
 /** Drag-to-reposition the axis titles (Origin-parity, persisted in the view).
  *  `offsets` ALWAYS apply (a moved title stays moved in every tool); the drag
@@ -330,16 +331,16 @@ export function richLabelsPlugin(
                 u.redraw();
               };
               const onUp = (ev: MouseEvent): void => {
-                document.removeEventListener("mousemove", onMove);
-                document.removeEventListener("mouseup", onUp);
+                ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                ownerDoc(u.over).removeEventListener("mouseup", onUp);
                 const final = drag?.live ?? base;
                 const moved = Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) >= DRAG_THRESHOLD;
                 drag = null;
                 if (moved) edit.onMove(axis, final);
                 u.redraw();
               };
-              document.addEventListener("mousemove", onMove);
-              document.addEventListener("mouseup", onUp);
+              ownerDoc(u.over).addEventListener("mousemove", onMove);
+              ownerDoc(u.over).addEventListener("mouseup", onUp);
             });
           }
         : undefined,
