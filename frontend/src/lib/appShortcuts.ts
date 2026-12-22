@@ -35,8 +35,7 @@
 // `useDialogFocus`'s lazy chunk and must stay there (bundle pin). This file is
 // the small eager seam both sides import.
 
-import { ownerWin } from "./ownDocument";
-import { watchDocuments } from "./focusedDoc";
+import { listenEachWindow } from "./focusedDoc";
 
 const holds = new Set<object>();
 
@@ -65,9 +64,5 @@ export function listenForAppShortcuts(handler: (e: KeyboardEvent) => void): () =
   };
   // On the window of EVERY document the app is shown in (`lib/focusedDoc`), each key with its own real target:
   // nothing is forwarded between windows, so a Delete typed in a text field of one never reaches another's handler.
-  return watchDocuments((doc, added) => {
-    const win = ownerWin(doc);
-    if (added) win.addEventListener("keydown", onKey);
-    else win.removeEventListener("keydown", onKey);
-  });
+  return listenEachWindow("keydown", onKey);
 }

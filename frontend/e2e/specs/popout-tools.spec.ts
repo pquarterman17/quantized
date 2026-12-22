@@ -74,7 +74,7 @@ test("a tool moves out, works there, survives a dialog and the window closing, a
   await expect(page.locator('[data-wl-window="tool:peaks"], [data-tool-window="peaks"]').first()).toBeVisible(); // back where it was
   await expect.poll(() => page.evaluate(() => document.querySelectorAll("[inert]").length)).toBe(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.locator(".qzk-library").click({ position: { x: 20, y: 20 } });
+  await page.locator(".qzk-wl-title-text").first().click(); // a neutral spot (not a text field)
   await page.keyboard.press("?"); // the main window's shortcuts still answer
   await expect(page.getByRole("dialog", { name: /shortcut/i })).toBeVisible();
   await page.keyboard.press("Escape");

@@ -5,9 +5,9 @@ import { userEvent } from "@testing-library/user-event";
 import { JSDOM } from "jsdom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { isModalOpen } from "../../lib/appShortcuts";
+import { isModalOpen, listenForAppShortcuts } from "../../lib/appShortcuts";
 import { useEscapeSurface } from "../../lib/escapeStack";
-import { trackedDocs } from "../../lib/focusedDoc";
+import { trackDocument, trackedDocs } from "../../lib/focusedDoc";
 import { canPopOut, popOutOf } from "../../store/popouts";
 import { useApp } from "../../store/useApp";
 import { useToasts } from "../../store/toasts";
@@ -189,6 +189,19 @@ describe("closing the desktop window", () => {
     rerender(<></>);
     await waitFor(() => expect(closed).toHaveBeenCalled());
     expect(popOutOf("t1")).toBeUndefined();
+  });
+});
+
+describe("a window that has already closed", () => {
+  it("no longer has a view, and dropping it must not strip the main window's shortcuts", () => {
+    const handler = vi.fn();
+    const off = listenForAppShortcuts(handler);
+    const untrack = trackDocument(w.document);
+    Object.defineProperty(w.document, "defaultView", { configurable: true, get: () => null }); // as a closed window answers
+    untrack();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "x", bubbles: true }));
+    expect(handler).toHaveBeenCalledTimes(1);
+    off();
   });
 });
 

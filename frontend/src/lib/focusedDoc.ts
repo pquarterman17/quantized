@@ -63,6 +63,22 @@ export function watchDocuments(fn: (doc: Document, added: boolean) => void): () 
   };
 }
 
+/** Listen for `type` on the WINDOW of every document the app is shown in. The window is remembered at the add: a window
+ *  that has closed has no view any more, and asking it again would answer the main window and strip ITS listener. */
+export function listenEachWindow(type: string, fn: (e: KeyboardEvent) => void, capture = false): () => void {
+  const wins = new Map<Document, Window>();
+  return watchDocuments((doc, added) => {
+    if (added) {
+      const w = doc.defaultView ?? window;
+      wins.set(doc, w);
+      w.addEventListener(type, fn as EventListener, capture);
+    } else {
+      wins.get(doc)?.removeEventListener(type, fn as EventListener, capture);
+      wins.delete(doc);
+    }
+  });
+}
+
 /** Listen for `type` on every document the app is shown in, now and later; returns the call that stops it. */
 export function listenEachDocument(type: string, fn: (e: Event) => void, capture = false): () => void {
   return watchDocuments((doc, added) => {
