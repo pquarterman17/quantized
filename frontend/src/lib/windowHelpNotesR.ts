@@ -31,7 +31,7 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
     window: "reflectivity",
     windowTitle: "Reflectivity",
     topic: "Repeated layers",
-    detail: "Layers in a repeat group are written out once per repeat but have one thickness, SLD and roughness each, shared by every repeat, and a fit moves them together. A layer's roughness is the interface above it, so the first layer's roughness is also the interface between one repeat and the next. The top interface of the group takes that same value unless you turn on its own roughness. The count is set by you and never fitted.",
+    detail: "Layers in a repeat group are written out once per repeat but have one thickness, SLD and roughness each, shared by every repeat, and a fit moves them together. A layer's roughness is the interface above it, so the first layer's roughness is also the interface between one repeat and the next. The top interface of the group takes that same value unless you turn on its own roughness. The count is set by you and never fitted. Turn on Drift when the periods are not identical. The thickness drift is how much thicker the last period is than the first, as a share of the average period, so 2 % means the last is 2 % thicker. The roughness drift is the change in roughness, in Å, from the first period to the last. The first period is the top one (the surface side) and the last is the one nearest the substrate. The values in the table stay the average period. A drift that would make a thickness or roughness negative is refused. Turning Drift off keeps its values.",
   },
   {
     id: "refl-angle",

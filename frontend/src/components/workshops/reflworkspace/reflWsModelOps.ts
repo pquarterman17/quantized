@@ -94,6 +94,7 @@ export function toModelLayers(layers: readonly WsLayer[], presets: SldPreset[], 
 const CELL = /^(?:(S[2-8])\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
 const KNOT = /^L(\d+)\.knot(\d+)\.(sld|isld)$/;
 const TOP = /^(B\.)?repeat(\d+)\.top_roughness$/;
+const DRIFT = /^(B\.)?repeat(\d+)\.(thickness|roughness)_drift$/;
 const MIX = /^B\.L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
 
 function patchLayer(layers: WsLayer[], at: number, fn: (l: WsLayer) => WsLayer): WsLayer[] {
@@ -122,6 +123,15 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
       const hitGroup = groups[Number(hit[2]) - 1]?.group;
       const patch = (list: WsRepeat[] | undefined): WsRepeat[] | undefined =>
         list?.map((g) => (g === hitGroup && g.topRoughness ? { ...g, topRoughness: withValue(g.topRoughness, value) } : g));
+      if (second && mixture) mixture = { ...mixture, repeats: patch(mixture.repeats) };
+      else if (!second) repeats = patch(repeats);
+    } else if ((hit = DRIFT.exec(name))) {
+      const second = hit[1] !== undefined;
+      const groups = orderedGroups((second ? mixture?.layers : layers) ?? [], second ? mixture?.repeats : repeats);
+      const hitGroup = groups[Number(hit[2]) - 1]?.group;
+      const which = hit[3] as "thickness" | "roughness";
+      const patch = (list: WsRepeat[] | undefined): WsRepeat[] | undefined =>
+        list?.map((g) => (g === hitGroup && g.drift ? { ...g, drift: { ...g.drift, [which]: withValue(g.drift[which], value) } } : g));
       if (second && mixture) mixture = { ...mixture, repeats: patch(mixture.repeats) };
       else if (!second) repeats = patch(repeats);
     } else if ((hit = CELL.exec(name))) {

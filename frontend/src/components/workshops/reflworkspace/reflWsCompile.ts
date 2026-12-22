@@ -91,6 +91,12 @@ export function resolveWireName(model: WsModel, text: string): { wire: string } 
   return { wire: `${prefix(sample)}L${hits[0]}.${friendly[2]}` };
 }
 
+/** A drift's request row: free bounds default to +-50 % of the mean period (thickness) and +-2 Å (roughness). */
+function driftRow(name: string, kind: "thickness" | "roughness", p: WsParam): WireParam {
+  const [lo, hi] = kind === "thickness" ? [-0.5, 0.5] : [-2, 2];
+  return { name, value: p.value, vary: p.vary, min: p.min ?? Math.min(lo, p.value), max: p.max ?? Math.max(hi, p.value), tie: null };
+}
+
 function row(name: string, field: LayerField | GlobalField, p: WsParam): WireParam {
   const [lo, hi] = defaultBounds(field, p.value);
   return { name, value: p.value, vary: p.vary, min: p.min ?? lo, max: p.max ?? hi, tie: null };
@@ -118,7 +124,9 @@ function baseRows(model: WsModel, withMsld: boolean, withAngle: boolean): WirePa
   });
   rows.push(row("scale", "scale", model.globals.scale));
   rows.push(row("background", "background", model.globals.background));
-  for (const t of compileRepeats(model).tops.filter((x) => !x.name.startsWith("B."))) rows.push(row(t.name, "roughness", t.param));
+  const repeats = compileRepeats(model);
+  for (const t of repeats.tops.filter((x) => !x.name.startsWith("B."))) rows.push(row(t.name, "roughness", t.param));
+  for (const t of repeats.drifts.filter((x) => !x.name.startsWith("B."))) rows.push(driftRow(t.name, t.kind, t.param));
   if (model.mixture) {
     const second = model.mixture.layers;
     second.forEach((l, i) => {
@@ -126,7 +134,8 @@ function baseRows(model: WsModel, withMsld: boolean, withAngle: boolean): WirePa
     });
     const fr = model.mixture.fraction;
     rows.push({ name: "mix.fraction", value: fr.value, vary: fr.vary, min: fr.min ?? 0, max: fr.max ?? 1, tie: null });
-    for (const t of compileRepeats(model).tops.filter((x) => x.name.startsWith("B."))) rows.push(row(t.name, "roughness", t.param));
+    for (const t of repeats.tops.filter((x) => x.name.startsWith("B."))) rows.push(row(t.name, "roughness", t.param));
+    for (const t of repeats.drifts.filter((x) => x.name.startsWith("B."))) rows.push(driftRow(t.name, t.kind, t.param));
   }
   return rows;
 }

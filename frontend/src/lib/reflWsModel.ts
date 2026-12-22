@@ -121,6 +121,17 @@ export interface WsRepeat {
   /** The roughness of the very top interface of the group, when it differs from the first member's own roughness
    *  (which is also the interface between one period and the next). Absent = not used. */
   topRoughness?: WsParam;
+  /** Optional drift of the periods from the group's first (the top rows of the table) to its last: `thickness` is the
+   *  last period's extra thickness as a fraction of the mean period (0.02 = 2 percent), `roughness` the change of every
+   *  roughness in Å, both centred so the listed values are the mean period (calc/refl_drift.py). Turned off, it is
+   *  not sent but keeps its values for turning on again. Absent = never used. */
+  drift?: WsDrift;
+}
+
+export interface WsDrift {
+  on: boolean;
+  thickness: WsParam;
+  roughness: WsParam;
 }
 
 /** A second, non-interfering stack (calc/refl_mixture.py). Refused together

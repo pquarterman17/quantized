@@ -3,7 +3,7 @@
 // or "B" (the mixture's second stack, `mixture.repeats`). Each returns the new model, or a sentence saying why not.
 // The layer-row edits (insert, delete, move one row) live in reflWsLayerOps and keep the groups right; see reflWsRepeat.
 
-import type { WsLayer, WsModel, WsParam, WsRepeat } from "./reflWsModel";
+import type { WsDrift, WsLayer, WsModel, WsParam, WsRepeat } from "./reflWsModel";
 import { remapConstraints, remapSecondRefs } from "./reflWsLayerOps";
 import { addGroup, dropGroup, groupOf, MAX_REPEAT_COUNT, orderedGroups, patchGroup, spanOf } from "./reflWsRepeat";
 
@@ -64,6 +64,27 @@ export function patchTopInterface(m: WsModel, stack: Stack, groupId: string, pat
   return typeof r === "string" || !r ? m : withStack(m, stack, stackLayers(m, stack), r);
 }
 
+const NO_DRIFT: WsDrift = { on: true, thickness: { value: 0, vary: false, min: null, max: null }, roughness: { value: 0, vary: false, min: null, max: null } };
+
+/** Turn the drift of the group's periods on (starting at no drift, or at the values it had when it was turned off) or off
+ *  (the values stay for turning it on again). */
+export function setDrift(m: WsModel, stack: Stack, groupId: string, on: boolean): WsModel {
+  const g = stackRepeats(m, stack)?.find((x) => x.id === groupId);
+  if (!g || on === (g.drift?.on ?? false)) return m;
+  const r = patchGroup(stackRepeats(m, stack), groupId, { drift: { ...(g.drift ?? NO_DRIFT), on } });
+  return typeof r === "string" || !r ? m : withStack(m, stack, stackLayers(m, stack), r);
+}
+
+export function patchDrift(m: WsModel, stack: Stack, groupId: string, which: "thickness" | "roughness", patch: Partial<WsParam>): WsModel {
+  const g = stackRepeats(m, stack)?.find((x) => x.id === groupId);
+  if (!g?.drift) return m;
+  const next = { ...g.drift[which], ...patch };
+  const cur = g.drift[which];
+  if (next.value === cur.value && next.vary === cur.vary && next.min === cur.min && next.max === cur.max) return m;
+  const r = patchGroup(stackRepeats(m, stack), groupId, { drift: { ...g.drift, [which]: next } });
+  return typeof r === "string" || !r ? m : withStack(m, stack, stackLayers(m, stack), r);
+}
+
 /** Rewrite constraint references of the stack through `map` (old row index to new). */
 function remap(m: WsModel, stack: Stack, map: (i: number) => number): WsModel["constraints"] {
   return stack === "B" ? remapSecondRefs(m.constraints, map) : remapConstraints(m.constraints, map);
@@ -119,9 +140,21 @@ export function writeOut(m: WsModel, stack: Stack, groupId: string): WsModel | s
     return id;
   };
   const members = layers.slice(span.first, span.last + 1);
+  // With a drift on, period p is the listed one with its thickness times 1 + d u and its roughness plus s u (u from -1/2 to
+  // 1/2 over the periods): the same rule the server writes the block out by, so the written-out table means the same stack.
+  const d = g.drift?.on ? g.drift : undefined;
+  const at = (l: WsLayer, p: number): WsLayer => {
+    const u = g.count > 1 ? (p - (g.count - 1) / 2) / (g.count - 1) : 0;
+    if (!d || (d.thickness.value === 0 && d.roughness.value === 0)) return l;
+    return {
+      ...l,
+      thickness: { ...l.thickness, value: Math.max(0, l.thickness.value * (1 + d.thickness.value * u)) },
+      roughness: { ...l.roughness, value: Math.max(0, l.roughness.value + d.roughness.value * u) },
+    };
+  };
   const copies: WsLayer[] = [];
-  for (let r = 1; r < g.count; r++) copies.push(...members.map((l) => ({ ...l, id: fresh(), name: `${l.name} ${r + 1}` })));
-  const firstPeriod = members.map((l, i) => (i === 0 && g.topRoughness ? { ...l, roughness: g.topRoughness } : l));
+  for (let r = 1; r < g.count; r++) copies.push(...members.map((l) => ({ ...at(l, r), id: fresh(), name: `${l.name} ${r + 1}` })));
+  const firstPeriod = members.map((l, i) => (i === 0 && g.topRoughness ? { ...at(l, 0), roughness: g.topRoughness } : at(l, 0)));
   const next = [...layers.slice(0, span.first), ...firstPeriod, ...copies, ...layers.slice(span.last + 1)];
   const extra = (g.count - 1) * size;
   const constraints = remap(m, stack, (i) => (i > span.last ? i + extra : i));

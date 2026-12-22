@@ -88,8 +88,9 @@ const DASH = "–";
 export function formatFitted(name: string, value: number, stderr: number | null, derived: boolean): { valueText: string; errorText: string; unit: string } {
   const field = parseResultName(name).field;
   const sld = SLD_FIELDS.has(field);
-  const k = sld ? 1e6 : 1;
-  const unit = sld ? SLD_UNIT : (FIELD_UNIT[field] ?? "");
+  const percent = DRIFT_NAME.exec(name)?.[3] === "thickness";
+  const k = sld ? 1e6 : percent ? 100 : 1;
+  const unit = sld ? SLD_UNIT : percent ? "%" : DRIFT_NAME.test(name) ? "Å" : (FIELD_UNIT[field] ?? "");
   const v = value * k;
   const plainValue = sigFigs(v, 5);
   if (derived) return { valueText: plainValue, errorText: "derived", unit };
@@ -99,6 +100,8 @@ export function formatFitted(name: string, value: number, stderr: number | null,
   return { valueText: r.mag === 0 ? r.value : `${r.value}e${r.mag}`, errorText: `± ${r.mag === 0 ? r.error : `${r.error}e${r.mag}`}`, unit };
 }
 const NAME = /^(?:(S[1-8]|B)\.)?L(\d+)\.(.+)$/;
+/** A repeat group's drift: `repeat1.thickness_drift` (`B.repeat1...` for the second stack). */
+const DRIFT_NAME = /^(B\.)?repeat(\d+)\.(thickness|roughness)_drift$/;
 
 export const SHARED = "shared";
 /** The group of the second stack of a mixture (its parameters are `B.L{i}.field`). */
@@ -116,6 +119,8 @@ export function parseResultName(name: string): Parsed {
   if (m) return { group: m[1] ?? "S1", layer: Number(m[2]), field: m[3] };
   if (name === "scale" || name === "background") return { group: SHARED, layer: null, field: name };
   if (name === "mix.fraction") return { group: SECOND_STACK, layer: null, field: "share" };
+  const drift = DRIFT_NAME.exec(name);
+  if (drift) return { group: drift[1] ? SECOND_STACK : SHARED, layer: null, field: `${drift[3]}_drift` };
   return { group: OTHER, layer: null, field: name };
 }
 
@@ -138,6 +143,8 @@ export function shownParams(params: readonly WsParamResult[]): WsParamResult[] {
  *  prefix. The mixture's share is "share" of the second stack; another name that is no layer field (scale) is its own label. The wire name stays the tooltip's. */
 export function friendlyParam(name: string, ctx: Pick<ResultsContext, "layerNames" | "secondLayerNames">): { label: string; group: string; prefix: string } {
   const at = parseResultName(name);
+  const drift = DRIFT_NAME.exec(name);
+  if (drift) return { label: `Repeat ${drift[2]} ${drift[3]} drift`, group: at.group, prefix: drift[1] ? "Stack 2 " : "" };
   const m = NAME.exec(name);
   const tag = m?.[1];
   const names = tag === SECOND_STACK ? ctx.secondLayerNames : ctx.layerNames;
