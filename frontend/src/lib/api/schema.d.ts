@@ -18984,7 +18984,7 @@ export interface components {
          */
         ReflFitChannel: {
             /** Angular Divergence */
-            angular_divergence?: (number | number[]) | null;
+            angular_divergence?: number | number[] | null;
             /**
              * Background
              * @default background
@@ -19037,7 +19037,7 @@ export interface components {
              */
             theta_offset?: string;
             /** Wavelength */
-            wavelength?: (number | number[]) | null;
+            wavelength?: number | number[] | null;
         };
         /** ReflFitCurveOut */
         ReflFitCurveOut: {

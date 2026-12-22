@@ -70,10 +70,10 @@ class ReflFitChannel(BaseModel):
     # degrees), one number or one per point; without them the parameters are refused.
     theta_offset: str = Field(default="theta_offset", max_length=64)
     sample_broadening: str = Field(default="sample_broadening", max_length=64)
-    wavelength: PositiveFloat | list[PositiveFloat] | None = Field(
-        default=None, max_length=FIT_MAX_POINTS)
-    angular_divergence: NonNegativeFloat | list[NonNegativeFloat] | None = Field(
-        default=None, max_length=FIT_MAX_POINTS)
+    wavelength: PositiveFloat | Annotated[list[PositiveFloat], Field(
+        max_length=FIT_MAX_POINTS)] | None = None
+    angular_divergence: NonNegativeFloat | Annotated[list[NonNegativeFloat], Field(
+        max_length=FIT_MAX_POINTS)] | None = None
     # "data_points": the way refl1d smears, the curve at the data points joined by lines
     # (calc.refl_smear). For comparing with refl1d only; not offered in the app.
     smearing: Literal["fine", "data_points"] = "fine"

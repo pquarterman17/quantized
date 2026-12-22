@@ -27683,20 +27683,16 @@
           "angular_divergence": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "minimum": 0.0,
-                    "type": "number"
-                  },
-                  {
-                    "items": {
-                      "minimum": 0.0,
-                      "type": "number"
-                    },
-                    "type": "array"
-                  }
-                ],
-                "maxLength": 20000
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "items": {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                "maxItems": 20000,
+                "type": "array"
               },
               {
                 "type": "null"
@@ -27869,20 +27865,16 @@
           "wavelength": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "exclusiveMinimum": 0.0,
-                    "type": "number"
-                  },
-                  {
-                    "items": {
-                      "exclusiveMinimum": 0.0,
-                      "type": "number"
-                    },
-                    "type": "array"
-                  }
-                ],
-                "maxLength": 20000
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "items": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                "maxItems": 20000,
+                "type": "array"
               },
               {
                 "type": "null"
