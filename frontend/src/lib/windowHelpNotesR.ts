@@ -41,6 +41,14 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
     detail: "Good or poor says whether the model matches the data; not converged means the optimiser gave up; click the chip for details.",
   },
   {
+    id: "refl-dream",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "DREAM uncertainty",
+    detail:
+      "The intervals take the data's error bars (dR) at their word, where the least-squares errors are scaled by the misfit, so multiply an interval's half-width by the factor on the chip to compare them. R-hat above the threshold means the chains have not mixed and those intervals are not trustworthy: raise samples or burn-in and re-estimate. An interval limited by a bound ends at it or spans most of its range: widen the bound, or fix or tie the parameter. A stored estimate keeps intervals and R-hat, not the bands: re-estimate to plot them.",
+  },
+  {
     id: "refl-results",
     window: "reflectivity",
     windowTitle: "Reflectivity",

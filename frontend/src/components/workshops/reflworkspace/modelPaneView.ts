@@ -103,7 +103,7 @@ export function overrideSamples(
 
 // ── constraint names ────────────────────────────────────────────────────────
 
-const WIRE = /\b(?:(S[1-8])\.)?L(\d+)\.(thickness|sld|isld|roughness|msld)\b/g;
+const WIRE = /\b(?:(S[1-8]|B)\.)?L(\d+)\.(thickness|sld|isld|roughness|msld)\b/g;
 
 function slug(name: string): string {
   const s = name.trim().replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
@@ -111,34 +111,49 @@ function slug(name: string): string {
   return /^[A-Za-z_]/.test(s) ? s : `_${s}`;
 }
 
-/** One unique, expression-safe friendly name per layer row (duplicates get a suffix). */
-export function layerAliases(model: WsModel): string[] {
+/** One unique, expression-safe friendly name per layer name, in order (duplicates get a suffix). */
+export function aliasesOf(names: readonly string[]): string[] {
   const seen = new Map<string, number>();
-  return model.layers.map((l, i) => {
-    const base = slug(l.name) || `layer${i}`;
+  return names.map((name, i) => {
+    const base = slug(name) || `layer${i}`;
     const n = (seen.get(base) ?? 0) + 1;
     seen.set(base, n);
     return n === 1 ? base : `${base}_${n}`;
   });
 }
 
-/** `L2.thickness` -> `Film.thickness` (and `S2.L2.sld` -> `S2.Film.sld`). */
-export function toFriendly(text: string, model: WsModel): string {
-  const alias = layerAliases(model);
-  return text.replace(WIRE, (whole, sample: string | undefined, idx: string, field: string) => {
-    const a = alias[Number(idx)];
-    return a === undefined ? whole : `${sample ? `${sample}.` : ""}${a}.${field}`;
+/** One unique, expression-safe friendly name per layer row (duplicates get a suffix). */
+export function layerAliases(model: WsModel): string[] {
+  return aliasesOf(model.layers.map((l) => l.name));
+}
+
+/** The aliases of the first stack and of a mixture's second one (`B.`), for names that carry a stack tag. */
+function stackAliases(model: WsModel): { first: string[]; second: string[] } {
+  return { first: layerAliases(model), second: aliasesOf((model.mixture?.layers ?? []).map((l) => l.name)) };
+}
+
+/** `toFriendly` from layer names alone (the results pane has no model, only the names the fit ran with). */
+export function friendlyByNames(text: string, first: readonly string[], second: readonly string[] = []): string {
+  const alias = { first: aliasesOf(first), second: aliasesOf(second) };
+  return text.replace(WIRE, (whole, tag: string | undefined, idx: string, field: string) => {
+    const a = (tag === "B" ? alias.second : alias.first)[Number(idx)];
+    return a === undefined ? whole : `${tag ? `${tag}.` : ""}${a}.${field}`;
   });
+}
+
+/** `L2.thickness` -> `Film.thickness` (and `S2.L2.sld` -> `S2.Film.sld`, `B.L1.sld` -> `B.Silicon.sld` by the second stack's names). */
+export function toFriendly(text: string, model: WsModel): string {
+  return friendlyByNames(text, model.layers.map((l) => l.name), (model.mixture?.layers ?? []).map((l) => l.name));
 }
 
 /** The inverse of `toFriendly`; text that names no layer is left as typed. */
 export function toWire(text: string, model: WsModel): string {
-  const alias = layerAliases(model);
+  const alias = stackAliases(model);
   return text.replace(
-    /\b(?:(S[1-8])\.)?([A-Za-z_][A-Za-z0-9_]*)\.(thickness|sld|isld|roughness|msld)\b/g,
-    (whole, sample: string | undefined, name: string, field: string) => {
-      const at = alias.indexOf(name);
-      return at < 0 ? whole : `${sample ? `${sample}.` : ""}L${at}.${field}`;
+    /\b(?:(S[1-8]|B)\.)?([A-Za-z_][A-Za-z0-9_]*)\.(thickness|sld|isld|roughness|msld)\b/g,
+    (whole, tag: string | undefined, name: string, field: string) => {
+      const at = (tag === "B" ? alias.second : alias.first).indexOf(name);
+      return at < 0 ? whole : `${tag ? `${tag}.` : ""}L${at}.${field}`;
     },
   );
 }
