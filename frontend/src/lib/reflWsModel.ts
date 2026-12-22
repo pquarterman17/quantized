@@ -100,6 +100,8 @@ export interface WsSample {
   broadening?: WsParam;
   /** The beam's angular divergence for this data set (degrees, FWHM): the broadening cannot be used without it. */
   divergence?: number;
+  /** Values this data set had of its own and gave up by joining a group (reflWsSetSharing): going back finds them. Never sent. */
+  kept?: Partial<Record<SetField, WsParam>>;
 }
 
 /** The instrument values a data set may have of its own, by the wire name they are sent under. */
