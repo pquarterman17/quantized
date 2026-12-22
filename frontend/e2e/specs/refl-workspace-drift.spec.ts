@@ -93,6 +93,8 @@ for (const layout of ["windows", "classic"] as const) {
       await page.getByRole("button", { name: "Insert", exact: true }).click();
       await page.getByRole("button", { name: "Nickel thickness fixed" }).click();
       await page.getByRole("button", { name: "Titanium thickness fixed" }).click();
+      // The fixture's own roughness: with a wrong one held fixed, the drift takes up the difference and is not zero.
+      await setNumber(page, "Titanium roughness", "2");
       await page.getByRole("button", { name: "Repeated 20 times, edit the count" }).click();
 
       // off by default: nothing about drift is on the screen except the control that turns it on
@@ -110,7 +112,9 @@ for (const layout of ["windows", "classic"] as const) {
       const before = await fitted(page, "Repeat 1 thickness drift");
       // a number (percent) with its error, inside the bounds the request carried (50 %)
       expect(before.error).toBeGreaterThan(0);
-      expect(Math.abs(before.value)).toBeLessThan(50);
+      // The fixture's periods are identical, so an honest fit finds a drift of zero within its error.
+      expect(Math.abs(before.value)).toBeLessThanOrEqual(3 * before.error);
+      await expect(chip(page)).toHaveAttribute("data-state", "good");
       const row = page.getByTestId("ws-param-row").filter({ hasText: "Repeat 1 thickness drift" }).first();
       await expect(row).toContainText("%");
       const kept = [await fitted(page, "Nickel thickness"), await fitted(page, "Titanium thickness")];

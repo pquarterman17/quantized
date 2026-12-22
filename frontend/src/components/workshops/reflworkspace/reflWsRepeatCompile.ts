@@ -19,8 +19,9 @@ export interface RepeatCompiled {
   repeats: WireRepeat[];
   /** The top-interface roughness parameters of the groups that use one, by wire name. */
   tops: { name: string; param: WsParam }[];
-  /** The drift parameters of the groups whose drift is on: `thickness` is a fraction, `roughness` is in Å. */
-  drifts: { name: string; kind: "thickness" | "roughness"; param: WsParam }[];
+  /** The drift parameters of the groups whose drift is on: `thickness` is a fraction, `roughness` is in Å; `room` is twice
+   *  the group's smallest roughness, the largest roughness drift that leaves no period below zero. */
+  drifts: { name: string; kind: "thickness" | "roughness"; param: WsParam; room: number }[];
   problems: string[];
 }
 
@@ -36,8 +37,9 @@ export function compileRepeats(model: WsModel): RepeatCompiled {
       const base = `${second ? "B." : ""}repeat${k + 1}`;
       if (group.topRoughness) tops.push({ name: `${base}.top_roughness`, param: group.topRoughness });
       if (group.drift?.on) {
-        drifts.push({ name: `${base}.thickness_drift`, kind: "thickness", param: group.drift.thickness });
-        drifts.push({ name: `${base}.roughness_drift`, kind: "roughness", param: group.drift.roughness });
+        const room = 2 * Math.min(...layers.slice(span.first, span.last + 1).map((l) => l.roughness.value));
+        drifts.push({ name: `${base}.thickness_drift`, kind: "thickness", param: group.drift.thickness, room });
+        drifts.push({ name: `${base}.roughness_drift`, kind: "roughness", param: group.drift.roughness, room });
       }
     });
   };

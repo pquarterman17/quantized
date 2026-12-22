@@ -90,7 +90,7 @@ export function formatFitted(name: string, value: number, stderr: number | null,
   const sld = SLD_FIELDS.has(field);
   const percent = DRIFT_NAME.exec(name)?.[3] === "thickness";
   const k = sld ? 1e6 : percent ? 100 : 1;
-  const unit = sld ? SLD_UNIT : percent ? "%" : DRIFT_NAME.test(name) ? "Å" : (FIELD_UNIT[field] ?? "");
+  const unit = sld ? SLD_UNIT : percent ? "%" : DRIFT_NAME.test(name) || TOP_NAME.test(name) ? "Å" : (FIELD_UNIT[field] ?? "");
   const v = value * k;
   const plainValue = sigFigs(v, 5);
   if (derived) return { valueText: plainValue, errorText: "derived", unit };
@@ -100,6 +100,8 @@ export function formatFitted(name: string, value: number, stderr: number | null,
   return { valueText: r.mag === 0 ? r.value : `${r.value}e${r.mag}`, errorText: `± ${r.mag === 0 ? r.error : `${r.error}e${r.mag}`}`, unit };
 }
 const NAME = /^(?:(S[1-8]|B)\.)?L(\d+)\.(.+)$/;
+/** A repeat group's own top roughness, `repeat1.top_roughness`. */
+const TOP_NAME = /^(B\.)?repeat(\d+)\.top_roughness$/;
 /** A repeat group's drift: `repeat1.thickness_drift` (`B.repeat1...` for the second stack). */
 const DRIFT_NAME = /^(B\.)?repeat(\d+)\.(thickness|roughness)_drift$/;
 
@@ -121,6 +123,8 @@ export function parseResultName(name: string): Parsed {
   if (name === "mix.fraction") return { group: SECOND_STACK, layer: null, field: "share" };
   const drift = DRIFT_NAME.exec(name);
   if (drift) return { group: drift[1] ? SECOND_STACK : SHARED, layer: null, field: `${drift[3]}_drift` };
+  const top = TOP_NAME.exec(name);
+  if (top) return { group: top[1] ? SECOND_STACK : SHARED, layer: null, field: "top_roughness" };
   return { group: OTHER, layer: null, field: name };
 }
 
@@ -145,6 +149,8 @@ export function friendlyParam(name: string, ctx: Pick<ResultsContext, "layerName
   const at = parseResultName(name);
   const drift = DRIFT_NAME.exec(name);
   if (drift) return { label: `Repeat ${drift[2]} ${drift[3]} drift`, group: at.group, prefix: drift[1] ? "Stack 2 " : "" };
+  const top = TOP_NAME.exec(name);
+  if (top) return { label: `Repeat ${top[2]} top roughness`, group: at.group, prefix: top[1] ? "Stack 2 " : "" };
   const m = NAME.exec(name);
   const tag = m?.[1];
   const names = tag === SECOND_STACK ? ctx.secondLayerNames : ctx.layerNames;

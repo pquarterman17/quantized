@@ -7,6 +7,7 @@ import { decodeWsModel } from "../reflectivity/reflFitWsCodec";
 import { compile } from "./reflWsCompile";
 import { applyFitted } from "./reflWsModelOps";
 import { formatFitted, friendlyParam } from "./reflWsResults";
+import { nameParameters } from "./reflWsStatus";
 import { layer, makeModel } from "./modelPane.testkit";
 import { deleteLayer, insertLayer, reorderLayer } from "../../../lib/reflWsLayerOps";
 import { orderedGroups } from "../../../lib/reflWsRepeat";
@@ -34,6 +35,12 @@ describe("the drift in the request", () => {
     expect(p["repeat1.thickness_drift"]).toMatchObject({ value: 0.02, vary: true, min: -0.5, max: 0.5 });
     expect(p["repeat1.roughness_drift"]).toMatchObject({ value: 1.5, vary: false });
     expect(compile(m).problems).toEqual([]);
+  });
+  it("a free roughness drift may use all the roughness its smoothest layer has", () => {
+    const m0 = grouped();
+    const rough = { ...m0, layers: m0.layers.map((l) => (l.id === "a" || l.id === "b" ? { ...l, roughness: { ...l.roughness, value: l.id === "a" ? 9 : 6 } } : l)) };
+    const m = setDrift(rough, "A", gid(rough), true);
+    expect(compile(m).params.find((p) => p.name === "repeat1.roughness_drift")).toMatchObject({ min: -12, max: 12 });
   });
   it("turning it off keeps the values for turning it on again", () => {
     let m = setDrift(grouped(), "A", gid(grouped()), true);
@@ -174,4 +181,9 @@ describe("a random walk of edits", () => {
     }
     expect(checked).toBeGreaterThan(200);
   });
+});
+
+it("server messages name a group's drift and top roughness in words", () => {
+  const got = nameParameters({ tone: "warn", text: "parameters ended on a bound: repeat1.roughness_drift, B.repeat2.top_roughness" }, { layerNames: [], secondLayerNames: [] });
+  expect(got.text).toBe("parameters ended on a bound: Repeat 1 roughness drift, Stack 2 Repeat 2 top roughness");
 });
