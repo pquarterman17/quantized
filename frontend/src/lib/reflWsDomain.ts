@@ -15,6 +15,7 @@
 
 import { remapSecondRefs } from "./reflWsLayerOps";
 import { orderedGroups } from "./reflWsRepeat";
+import { DEAD_FIELDS } from "./reflWsDead";
 import type { WsConstraint, WsLayer, WsMixture, WsModel, WsMoment, WsParam, WsRepeat } from "./reflWsModel";
 
 export const DOMAIN_TIE = "dom-tie-";
@@ -45,6 +46,9 @@ function copyLayer(l: WsLayer): WsLayer {
     roughness: fixed(l.roughness),
     msld: fixed(l.msld),
     mangle: { value: 0, vary: false, min: null, max: null }, // the angle is the domain's one (`moment.angle`), not the layer's
+    // A dead layer the first stack declares is declared by its copy too (tied below): the two stacks are the same layers.
+    ...(l.dead_above ? { dead_above: fixed(l.dead_above) } : {}),
+    ...(l.dead_below ? { dead_below: fixed(l.dead_below) } : {}),
   };
 }
 
@@ -53,7 +57,10 @@ function copyLayer(l: WsLayer): WsLayer {
 export function domainTies(first: readonly WsLayer[], repeats: readonly WsRepeat[] | undefined): WsConstraint[] {
   const out: WsConstraint[] = [];
   const add = (target: string, expr: string): number => out.push({ id: `${DOMAIN_TIE}${target}`, target, expr });
-  first.forEach((_, i) => TIED.forEach((f) => add(`B.L${i}.${f}`, `L${i}.${f}`)));
+  first.forEach((l, i) => {
+    TIED.forEach((f) => add(`B.L${i}.${f}`, `L${i}.${f}`));
+    DEAD_FIELDS.forEach((f) => l[f] && add(`B.L${i}.${f}`, `L${i}.${f}`));
+  });
   orderedGroups(first, repeats).forEach(({ group }, k) => {
     if (group.topRoughness) add(`B.repeat${k + 1}.top_roughness`, `repeat${k + 1}.top_roughness`);
     if (group.drift?.on) {

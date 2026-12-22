@@ -2,6 +2,7 @@
 // uncertainty run failed, that an uncertainty run is going, and that one did not settle. Nothing here is a popup.
 
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
+import { nameParameters, type WsStatusInput } from "./reflWsStatus";
 import type { ReflWsRun } from "./useReflWsRun";
 
 /** The sentence for an uncertainty run that did not converge, or null: the time limit ran out, or the chains had not settled. */
@@ -13,7 +14,9 @@ export function dreamVerdict(record: ReflFitRecord | null): string | null {
     : "The uncertainty run did not settle (its chains still disagree): read its intervals as provisional.";
 }
 
-export default function WsNotices({ problems, run, shown }: { problems: string[]; run: ReflWsRun; shown: ReflFitRecord | null }) {
+export default function WsNotices({ problems, run, shown, names }: { problems: string[]; run: ReflWsRun; shown: ReflFitRecord | null; names?: WsStatusInput["names"] }) {
+  // The engine's sentences name the wire cell ("L1.dead_above"): the screen names the layer ("Nickel dead layer above").
+  const say = (text: string): string => nameParameters({ tone: "danger", text }, names).text;
   const verdict = dreamVerdict(shown);
   const busy = run.dream.busy;
   if (problems.length === 0 && !run.error && !verdict && !busy && !run.dream.error) return null;
@@ -28,7 +31,7 @@ export default function WsNotices({ problems, run, shown }: { problems: string[]
       )}
       {run.error && (
         <div className="qzk-wsr-flag" role="alert">
-          {run.error}
+          {say(run.error)}
         </div>
       )}
       {busy && (
@@ -38,7 +41,7 @@ export default function WsNotices({ problems, run, shown }: { problems: string[]
       )}
       {run.dream.error && !busy && (
         <div className="qzk-wsr-flag" role="alert">
-          {run.dream.error}
+          {say(run.dream.error)}
         </div>
       )}
       {verdict && !busy && (

@@ -93,11 +93,11 @@ export function toModelLayers(layers: readonly WsLayer[], presets: SldPreset[], 
 }
 
 const SETCELL = /^(S[2-8])\.(scale|background|theta_offset|sample_broadening)$/;
-const CELL = /^(?:(S[2-8])\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
+const CELL = /^(?:(S[2-8])\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle|dead_above|dead_below)$/;
 const KNOT = /^L(\d+)\.knot(\d+)\.(sld|isld)$/;
 const TOP = /^(B\.)?repeat(\d+)\.top_roughness$/;
 const DRIFT = /^(B\.)?repeat(\d+)\.(thickness|roughness)_drift$/;
-const MIX = /^B\.L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
+const MIX = /^B\.L(\d+)\.(thickness|sld|isld|roughness|msld|mangle|dead_above|dead_below)$/;
 
 function patchLayer(layers: WsLayer[], at: number, fn: (l: WsLayer) => WsLayer): WsLayer[] {
   if (at < 0 || at >= layers.length) return layers;
@@ -155,7 +155,7 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
       const [, sample, index, field] = hit;
       const f = field as LayerField;
       layers = patchLayer(layers, Number(index), (l) => {
-        if (!sample) return { ...l, [f]: withValue(l[f], value) };
+        if (!sample) return l[f] ? { ...l, [f]: withValue(l[f] as WsParam, value) } : l;
         const cell = l.perSample[sample as "S2"]?.[f];
         return cell ? { ...l, perSample: { ...l.perSample, [sample]: { ...l.perSample[sample as "S2"], [f]: withValue(cell, value) } } } : l;
       });
@@ -171,7 +171,7 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
     } else if ((hit = MIX.exec(name)) && mixture) {
       const [, index, field] = hit;
       const f = field as LayerField;
-      mixture = { ...mixture, layers: patchLayer(mixture.layers, Number(index), (l) => ({ ...l, [f]: withValue(l[f], value) })) };
+      mixture = { ...mixture, layers: patchLayer(mixture.layers, Number(index), (l) => (l[f] ? { ...l, [f]: withValue(l[f] as WsParam, value) } : l)) };
     }
   }
   if (layers === m.layers && mixture === m.mixture && globals === m.globals && repeats === m.repeats && samples.every((x, i) => x === m.samples[i])) return m;

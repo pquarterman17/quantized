@@ -27,7 +27,7 @@ export function needsWorkspaceRecord(c: Pick<Compiled, "params" | "channels">): 
   const ownWindow = (ch: Pick<Compiled, "channels">["channels"][number]): boolean => ch.binding.qMin != null || ch.binding.qMax != null;
   return (
     c.channels.some((ch) => ch.stack !== null || ownWindow(ch)) ||
-    c.params.some((p) => p.expr !== undefined || /^S[1-8]\./.test(p.name) || p.name === "theta_offset" || p.name === "sample_broadening")
+    c.params.some((p) => p.expr !== undefined || /^S[1-8]\./.test(p.name) || p.name === "theta_offset" || p.name === "sample_broadening" || /\.dead_(above|below)$/.test(p.name))
   );
 }
 

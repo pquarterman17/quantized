@@ -177,7 +177,7 @@ export function patchLayerParam(
   if (at < 0) return m;
   const layer = m.layers[at];
   const own = sample === "S1" ? layer[field] : layer.perSample[sample]?.[field];
-  const current = own ?? layer[field];
+  const current = own ?? layer[field] ?? { value: 0, vary: false, min: null, max: null };
   const merged: WsParam = { ...current, ...patch };
   if (same(current, merged) && own) return m;
   const updated: WsLayer =

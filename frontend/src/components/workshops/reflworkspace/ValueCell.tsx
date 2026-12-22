@@ -19,6 +19,7 @@ export default function ValueCell({
   unit,
   open,
   tied,
+  unset = false,
   onValue,
   onMark,
 }: {
@@ -31,13 +32,15 @@ export default function ValueCell({
   open: boolean;
   /** A constraint the user wrote sets this value. */
   tied?: string;
+  /** A dead layer nobody has declared: it shows 0 in a muted face, and nothing is sent until a value is typed. */
+  unset?: boolean;
   onValue: (stored: number) => void;
   onMark: () => void;
 }) {
   const f = freshFit(fit, param.value);
   const note = f ? (f.notDetermined ? "not determined" : f.atLimit ? "at limit" : null) : null;
   return (
-    <span className="qzk-ws-cell qzk-ws-vcell">
+    <span className={`qzk-ws-cell qzk-ws-vcell${unset ? " qzk-ws-unset" : ""}`} title={unset ? "Not set: no dead layer is sent until you type a value" : undefined}>
       <span className="qzk-ws-vline">
         <BufferedNumberField
           className="qzk-ws-num"

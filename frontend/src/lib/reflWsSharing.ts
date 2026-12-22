@@ -143,3 +143,18 @@ export function healSharing(model: WsModel): WsModel {
   const constraints = model.constraints.filter((c) => !isGroupTie(c) || (ok(c.target) && ok(c.expr)));
   return constraints.length === model.constraints.length ? model : { ...model, constraints };
 }
+
+/** A dead layer given up: the layer no longer declares it (nothing is sent), for every data set, and its group ties go. */
+export function undeclareDead(model: WsModel, layerId: string, field: "dead_above" | "dead_below"): WsModel {
+  const f = layerFamily(layerId, field);
+  const index = model.layers.findIndex((l) => l.id === layerId);
+  if (index < 0) return model;
+  const layers = model.layers.map((l) => {
+    if (l.id !== layerId) return l;
+    const { [field]: _gone, ...rest } = l;
+    const perSample = Object.fromEntries(Object.entries(l.perSample).map(([s, cells]) => [s, Object.fromEntries(Object.entries(cells ?? {}).filter(([k]) => k !== field))]).filter(([, cells]) => Object.keys(cells as object).length > 0));
+    return { ...rest, perSample, kept: undefined } as WsLayer;
+  });
+  const constraints = model.constraints.filter((c) => !(isGroupTie(c) && f.sampleOf(model, c.target) !== null));
+  return { ...model, layers, constraints };
+}

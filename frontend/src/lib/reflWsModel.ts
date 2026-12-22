@@ -48,7 +48,14 @@ export interface WsParam {
  *  spin-polarised data read (sld +/- msld); `isld` is positive = absorption;
  *  `mangle` is the in-plane direction of the magnetisation in DEGREES from the
  *  guide field (0 = along it, the collinear model; refl1d's thetaM = 270 + angle). */
-export type LayerField = "thickness" | "sld" | "isld" | "roughness" | "msld" | "mangle";
+export type LayerField = "thickness" | "sld" | "isld" | "roughness" | "msld" | "mangle" | DeadField;
+
+/** The part of a magnetic layer at its surface side (`dead_above`) and its substrate side (`dead_below`) that has no moment, in Å
+ *  (calc/refl_dead.py). A layer that never had one declared has none of these fields at all: the request carries no field for it,
+ *  because a dead layer declared as 0 is not bit for bit the layer without one. */
+export type DeadField = "dead_above" | "dead_below";
+/** The layer fields every layer has (all but the dead layers, which only a magnetic film layer may declare). */
+export type CoreField = Exclude<LayerField, DeadField>;
 
 /** The samples a model can hold: S1 is the primary, S2..S8 are additional. */
 export type SampleId = "S1" | "S2" | "S3" | "S4" | "S5" | "S6" | "S7" | "S8";
@@ -72,6 +79,9 @@ export interface WsLayer {
   msld: WsParam;
   /** In degrees, never scaled; absent from a request unless the model needs it (see reflWsAngle). */
   mangle: WsParam;
+  /** Magnetic dead layers: absent until the user gives one a value (never sent while absent). Film layers of polarised data only. */
+  dead_above?: WsParam;
+  dead_below?: WsParam;
   perSample: Partial<Record<SampleId, Partial<Record<LayerField, WsParam>>>>;
   /** Values a data set had of its own before the value menu made it share another's (reflWsSharing): going back to
    *  "separate for each data set" finds them again. Never sent, never read by the fit; absent = none. */

@@ -10,7 +10,7 @@
 // constraints, so an "untied" row is simply one without a constraint.
 
 import type { SldPreset } from "../../../lib/types";
-import type { LayerField, SampleId, WsConstraint, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
+import type { CoreField, SampleId, WsConstraint, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
 import type { StackSeed } from "../../../store/workshopFlags";
 import type { ChannelBinding } from "../reflectivity/reflFitData";
 import {
@@ -45,7 +45,7 @@ export interface LegacyInput {
 
 type Settings = Record<string, Partial<ParamSettings>>;
 
-function param(by: Settings, name: string, field: LayerField | GlobalField, value: number, seededVary = false): WsParam {
+function param(by: Settings, name: string, field: CoreField | GlobalField, value: number, seededVary = false): WsParam {
   const o = by[name];
   return { value, vary: o?.vary ?? (seededVary || defaultVary(field)), min: o?.min ?? null, max: o?.max ?? null };
 }
@@ -61,7 +61,7 @@ function convertLayers(
 ): WsLayer[] {
   return rows.map((row, i) => {
     const r = resolveLayer(row, presets, radiation);
-    const field = (f: LayerField): WsParam => param(by, prefix + paramName(i, f), f, r[f], seedRoughness && f === "roughness" && r.fitRoughness === true);
+    const field = (f: CoreField): WsParam => param(by, prefix + paramName(i, f), f, r[f], seedRoughness && f === "roughness" && r.fitRoughness === true);
     const layer: WsLayer = {
       id: `${idPrefix}${i}`,
       name: row.preset || (i === 0 ? "Ambient" : i === rows.length - 1 ? "Substrate" : `Layer ${i}`),

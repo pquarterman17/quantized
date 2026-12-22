@@ -87,7 +87,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
         estimate={estimate}
         onOptions={setOptionsOpen}
       />
-      {model && <WsNotices problems={s.problems} run={run} shown={shown} />}
+      {model && <WsNotices problems={s.problems} run={run} shown={shown} names={s.ctx} />}
       {!model ? (
         <div className="qzk-wsd-note" style={{ padding: 16 }}>Loading the materials…</div>
       ) : (

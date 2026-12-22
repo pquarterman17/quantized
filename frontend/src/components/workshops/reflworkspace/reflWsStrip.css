@@ -15,3 +15,4 @@
 .qzk-wss-hit:focus-visible .qzk-wss-seg, .qzk-wss-sel .qzk-wss-seg { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 /* The second strip's room is kept free, so turning a second stack on never moves or shrinks the plot above. */
 .qzk-wss-reserve { height: 14px; }
+.qzk-wss-dead { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, var(--bg) 0 2px, transparent 2px 5px); opacity: 0.75; pointer-events: none; border-left: 1px dashed var(--bg); border-right: 1px dashed var(--bg); }

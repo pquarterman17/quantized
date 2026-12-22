@@ -3,6 +3,7 @@
 // nothing floats over it.
 
 import BufferedNumberField from "../../primitives/BufferedNumberField";
+import type { WsParam } from "./reflWsTypes";
 import { FIELD_LABEL, FIELD_UNIT, fromShown, toShown } from "./modelPaneView";
 import type { LayerField, SampleId, WsLayer } from "./reflWsTypes";
 
@@ -19,7 +20,7 @@ export default function BoundsEditor({
 }) {
   const rows: { field: LayerField; sample: SampleId }[] = [];
   for (const f of fields) {
-    if (layer[f].vary) rows.push({ field: f, sample: "S1" });
+    if (layer[f]?.vary) rows.push({ field: f, sample: "S1" });
     for (const s of samples) if (layer.perSample[s]?.[f]?.vary) rows.push({ field: f, sample: s });
   }
   return (
@@ -27,7 +28,7 @@ export default function BoundsEditor({
       <span className="qzk-ds-meta">Bounds of {layer.name}</span>
       {rows.length === 0 && <span className="qzk-ds-meta qzk-ws-empty">Nothing is fitted in this layer.</span>}
       {rows.map(({ field, sample }) => {
-        const p = sample === "S1" ? layer[field] : layer.perSample[sample]![field]!;
+        const p = (sample === "S1" ? layer[field] : layer.perSample[sample]![field]) as WsParam;
         const name = `${sample === "S1" ? "" : `${sample} `}${layer.name} ${FIELD_LABEL[field]}`;
         return (
           <div key={`${sample}-${field}`} className="qzk-ws-bound-row">

@@ -78,9 +78,9 @@ export interface ResultsContext {
   domain?: boolean;
 }
 
-const FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld", "mangle"];
-const FIELD_WORD: Record<string, string> = { thickness: "thickness", sld: "SLD", isld: "absorption", roughness: "roughness", msld: "magnetic SLD", mangle: "angle" };
-const FIELD_UNIT: Record<string, string> = { thickness: "Å", roughness: "Å", mangle: "°", moment_angle: "°", theta_offset: "°", sample_broadening: "°" };
+const FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld", "mangle", "dead_above", "dead_below"];
+const FIELD_WORD: Record<string, string> = { thickness: "thickness", sld: "SLD", isld: "absorption", roughness: "roughness", msld: "magnetic SLD", mangle: "angle", dead_above: "dead layer above", dead_below: "dead layer below" };
+const FIELD_UNIT: Record<string, string> = { thickness: "Å", roughness: "Å", mangle: "°", moment_angle: "°", dead_above: "Å", dead_below: "Å", theta_offset: "°", sample_broadening: "°" };
 /** A data set's own scale, background and instrument values, as the results name them. */
 const SET_WORD: Record<string, string> = { scale: "scale", background: "background", theta_offset: "angle offset", sample_broadening: "sample broadening" };
 const SET_NAME = /^(?:(S[2-8])\.)?(scale|background|theta_offset|sample_broadening)$/;

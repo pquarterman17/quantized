@@ -18,6 +18,8 @@ export interface RowSharing {
   value: (layerId: string, field: LayerField, stored: number) => void;
   /** Returns why it was refused, or null. */
   choose: (layerId: string, field: LayerField, choice: Choice) => string | null;
+  /** A dead layer given up (the layer declares none again). */
+  unset?: (layerId: string, field: LayerField) => void;
   limits: (layerId: string, field: LayerField, p: { min?: number | null; max?: number | null }) => void;
   /** The open menu, and the last refusal. */
   menu: { layerId: string; field: LayerField } | null;

@@ -15,7 +15,7 @@ import { layerFamily } from "./reflWsSharing";
 import { isGroupTie, readFamily, writeGroups, type Family } from "./reflWsFamily";
 import type { LayerField, SampleId, SetField, WsModel, WsParam } from "./reflWsModel";
 
-const LAYER_FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld", "mangle"];
+const LAYER_FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld", "mangle", "dead_above", "dead_below"];
 const SET_FIELDS: readonly SetField[] = ["scale", "background", "theta_offset", "sample_broadening"];
 
 const families = (m: WsModel): Family[] => [...m.layers.flatMap((l) => LAYER_FIELDS.map((f) => layerFamily(l.id, f))), ...SET_FIELDS.map((f) => setFamily(f))];

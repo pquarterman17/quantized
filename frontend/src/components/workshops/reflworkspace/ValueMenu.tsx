@@ -59,6 +59,7 @@ export default function ValueMenu({
   free = false,
   onChoose,
   onLimits,
+  onUnset,
 }: {
   label: string;
   /** Null for a value with no data sets to share between. */
@@ -71,6 +72,8 @@ export default function ValueMenu({
   free?: boolean;
   onChoose: (c: Choice) => void;
   onLimits: (p: { min?: number | null; max?: number | null }) => void;
+  /** A value that may be left out altogether (a dead layer): the choice that sends nothing for it. */
+  onUnset?: () => void;
 }) {
   const several = sharing !== null && sharing.sets.length > 1;
   const state: ShareState = sharing ? sharing.state : free ? "shared" : "fixed";
@@ -133,6 +136,11 @@ export default function ValueMenu({
             );
           })}
         </div>
+      )}
+      {onUnset && (
+        <button type="button" className="qzk-ws-vopt" onClick={onUnset} data-tip="The layer has none: nothing is sent for it.">
+          Not used
+        </button>
       )}
       <div className="qzk-ws-vlimits" role="group" aria-label="Limits">
         <span>Limits</span>

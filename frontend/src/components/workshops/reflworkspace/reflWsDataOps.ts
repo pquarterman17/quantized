@@ -6,7 +6,7 @@
 
 import { appendSample, dropSample } from "../../../lib/reflWsLayerOps";
 import { removeDataSet } from "../../../lib/reflWsRemoveSet";
-import type { LayerField, SampleId, WsData, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
+import type { CoreField, LayerField, SampleId, WsData, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
 import { MAX_CHANNELS } from "../reflectivity/reflFitData";
 import type { DataSetSpec } from "./reflWsGroups";
 
@@ -174,7 +174,7 @@ export function moveRow(m: WsModel, index: number, to: SampleId | "new"): WsMode
   return next;
 }
 
-const STRUCTURE: readonly LayerField[] = ["thickness", "sld", "isld", "roughness"];
+const STRUCTURE: readonly CoreField[] = ["thickness", "sld", "isld", "roughness"];
 
 /** Does this data set have a structure of its own (any thickness, SLD, absorption or roughness that is its own)? */
 export function isDifferentFilm(m: WsModel, id: SampleId): boolean {

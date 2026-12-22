@@ -139,6 +139,7 @@ export default function LayerRow({
                   label={`${layer.name} ${FIELD_LABEL[f]}`}
                   param={value}
                   state={info.state}
+                  unset={(f === "dead_above" || f === "dead_below") && layer[f] === undefined && !Object.values(layer.perSample).some((c) => c?.[f] !== undefined)}
                   fit={sharing.fits.get(sharing.cell(layer.id, f) ?? "")}
                   unit={sharing.unit}
                   open={sharing.menu?.layerId === layer.id && sharing.menu.field === f}
@@ -227,6 +228,7 @@ export default function LayerRow({
                   store: (v) => Number((v / exactShown(f, 1, unit)).toPrecision(12)),
                 }}
                 message={sharing.message}
+                onUnset={f === "dead_above" || f === "dead_below" ? () => sharing.unset?.(layer.id, f) : undefined}
                 onChoose={(c) => sharing.choose(layer.id, f, c)}
                 onLimits={(p) => sharing.limits(layer.id, f, p)}
               />

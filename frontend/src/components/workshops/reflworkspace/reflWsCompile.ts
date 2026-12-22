@@ -16,7 +16,8 @@
 // empty the model must not be run.
 
 import type { ReflLayer } from "../../../lib/api/reflectivity";
-import type { LayerField, SampleId, SetField, WsChannelBinding, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
+import { DEAD_FIELDS } from "../../../lib/reflWsDead";
+import type { DeadField, LayerField, SampleId, SetField, WsChannelBinding, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
 import { activeModel } from "../../../lib/reflWsActive";
 import { promoteGroupHeirs, rerootOffTies } from "./reflWsOffTies";
 import { channelNames, globalSetRows, isSetWire, ownSetRows, usesInstrument } from "./reflWsSetValues";
@@ -68,7 +69,7 @@ export function attachStacks<T extends object>(built: T[], channels: CompiledCha
   return built.map((c, i) => (channels[i]?.stack ? { ...c, stack: channels[i].stack as SampleId } : c));
 }
 
-const FIELDS = "thickness|sld|isld|roughness|msld|mangle";
+const FIELDS = "thickness|sld|isld|roughness|msld|mangle|dead_above|dead_below";
 const WIRE = new RegExp(`^(?:(S[1-8])\\.)?L\\d+\\.(?:${FIELDS}|knot\\d+\\.(?:sld|isld))$`);
 const FRIENDLY = new RegExp(`^([A-Za-z_][A-Za-z0-9_]*)\\.((?:${FIELDS})|knot\\d+\\.(?:sld|isld))$`);
 const GLOBAL_NAMES = new Set(["scale", "background", "theta_offset", "sample_broadening", "mix.fraction", "mix.moment_scale", "mix.moment_angle"]);
@@ -110,7 +111,12 @@ function driftRow(name: string, kind: "thickness" | "roughness", p: WsParam, roo
   return { name, value: p.value, vary: p.vary, min: p.min ?? Math.min(lo, p.value), max: p.max ?? Math.max(hi, p.value), tie: null };
 }
 
+/** The dead layers a film layer declares (a field nobody gave a value is not in the request: a declared 0 is not the same layer). */
+const deadDeclared = (cells: Partial<Record<LayerField, WsParam>>, i: number, n: number, withMsld: boolean): DeadField[] =>
+  withMsld && i > 0 && i < n - 1 ? DEAD_FIELDS.filter((f) => cells[f] !== undefined) : [];
+
 function row(name: string, field: LayerField | GlobalField, p: WsParam): WireParam {
+  if (field === "dead_above" || field === "dead_below") return { name, value: p.value, vary: p.vary, min: p.min ?? 0, max: p.max ?? Math.max(100, 2 * p.value), tie: null };
   const [lo, hi] = defaultBounds(field, p.value);
   return { name, value: p.value, vary: p.vary, min: p.min ?? lo, max: p.max ?? hi, tie: null };
 }
@@ -125,7 +131,7 @@ function baseRows(model: WsModel, withMsld: boolean, withAngle: boolean): WirePa
   model.layers.forEach((l, i) => {
     const g = gradedOf(l, i, n);
     for (const f of layerFields(i, n, withMsld, g != null, withAngle)) {
-      rows.push(row(paramName(i, f), f, l[f]));
+      rows.push(row(paramName(i, f), f, l[f] as WsParam));
       if (f !== "thickness" || !g) continue;
       const knot = (j: number, v: number, field: "sld" | "isld"): WireParam => {
         const s = l.knotSettings?.[`${field}${j}`];
@@ -134,6 +140,9 @@ function baseRows(model: WsModel, withMsld: boolean, withAngle: boolean): WirePa
       g.knots.forEach((k, j) => rows.push(knot(j, k, "sld")));
       g.isld?.forEach((k, j) => rows.push(knot(j, k, "isld")));
     }
+  });
+  model.layers.forEach((l, i) => {
+    for (const f of deadDeclared(l, i, n, withMsld)) rows.push(row(`L${i}.${f}`, f, l[f] as WsParam));
   });
   rows.push(row("scale", "scale", model.globals.scale));
   rows.push(row("background", "background", model.globals.background));
@@ -147,6 +156,7 @@ function baseRows(model: WsModel, withMsld: boolean, withAngle: boolean): WirePa
     // A domain has one angle for all its layers (`mix.moment_angle`): no angle row of its own per layer.
     second.forEach((l, i) => {
       for (const f of layerFields(i, second.length, withMsld, false, withAngle && !moment)) rows.push(row(`B.${paramName(i, f)}`, f, l[f]));
+      for (const f of deadDeclared(l, i, second.length, withMsld)) rows.push(row(`B.L${i}.${f}`, f, l[f] as WsParam));
     });
     const fr = model.mixture.fraction;
     rows.push({ name: "mix.fraction", value: fr.value, vary: fr.vary, min: fr.min ?? 0, max: fr.max ?? 1, tie: null });
@@ -175,6 +185,7 @@ function sampleRows(model: WsModel, withMsld: boolean, withAngle: boolean): Wire
         const p = cells[f];
         if (p) rows.push(row(`${s.id}.${paramName(i, f)}`, f, p));
       }
+      for (const f of deadDeclared(cells, i, n, withMsld)) rows.push(row(`${s.id}.L${i}.${f}`, f, cells[f] as WsParam));
     });
   }
   return rows;
@@ -236,11 +247,12 @@ function applyConstraints(model: WsModel, rows: WireParam[], problems: string[])
       const m = /^(S[2-8])\.L(\d+)\./.exec(target);
       const layer = m ? model.layers[Number(m[2])] : undefined;
       const sampleOk = m ? model.samples.some((s) => s.id === m[1]) : false;
-      if (!field || !layer || !sampleOk || !layerFields(Number(m?.[2]), n, true, gradedOf(layer, Number(m?.[2]), n) != null, true).includes(field)) {
+      const allowed = [...layerFields(Number(m?.[2]), n, true, gradedOf(layer ?? ({} as WsLayer), Number(m?.[2]), n) != null, true), ...DEAD_FIELDS] as LayerField[];
+      if (!field || !layer || !sampleOk || !allowed.includes(field) || layer[field] === undefined && !DEAD_FIELDS.includes(field as DeadField)) {
         problems.push(`${c.target} is not a value of this model`);
         continue;
       }
-      existing = row(target, field, layer[field]);
+      existing = row(target, field, layer[field] ?? { value: 0, vary: false, min: null, max: null });
       fresh.push(existing);
       byName.set(target, existing);
     }

@@ -29,6 +29,8 @@ export interface StripLayer {
   repeat?: { index: number; of: number };
   /** The film's colour slot (`--series-N`); the ends have none. */
   series?: number;
+  /** The magnetic dead layers of this film, Å (a layer that declares none has none): at its surface side and at its substrate side. */
+  dead?: { above: number; below: number };
 }
 
 export interface StripBracket {
@@ -44,6 +46,13 @@ export interface Strip {
   /** Summed film thickness, Å. */
   total: number;
 }
+
+/** The dead layers a film declares for a data set (its own cell, else the first data set's), or none. */
+const deadOf = (l: WsLayer, sample: SampleId): StripLayer["dead"] => {
+  const above = l.perSample[sample]?.dead_above?.value ?? l.dead_above?.value;
+  const below = l.perSample[sample]?.dead_below?.value ?? l.dead_below?.value;
+  return above === undefined && below === undefined ? undefined : { above: Math.max(0, above ?? 0), below: Math.max(0, below ?? 0) };
+};
 
 const thicknessOf = (l: WsLayer, sample: SampleId): number => Math.max(0, l.perSample[sample]?.thickness?.value ?? l.thickness.value);
 
@@ -76,7 +85,7 @@ export function stripOf(layers: readonly WsLayer[], repeats: readonly WsRepeat[]
   for (let k = periods.length - 1; k >= 0; k--) {
     const p = periods[k];
     const l = layers[p.row];
-    out.push({ key: `${l.id}${p.repeat ? `#${p.repeat.index}` : ""}`, layerId: l.id, name: l.name, kind: "film", from: at, to: at + p.thickness, ...(p.repeat ? { repeat: p.repeat } : {}), series: filmSeries(l.id) });
+    out.push({ key: `${l.id}${p.repeat ? `#${p.repeat.index}` : ""}`, layerId: l.id, name: l.name, kind: "film", from: at, to: at + p.thickness, ...(p.repeat ? { repeat: p.repeat } : {}), series: filmSeries(l.id), ...(deadOf(l, sample) ? { dead: deadOf(l, sample) } : {}) });
     at += p.thickness;
   }
   for (const g of groups) {

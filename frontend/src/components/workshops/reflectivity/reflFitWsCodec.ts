@@ -11,7 +11,7 @@ import { keepDomainTies, openDomain } from "./reflFitDomainOpen";
 import { SPLINE_METHODS } from "./reflGraded";
 
 const SAMPLE_IDS: readonly SampleId[] = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"];
-const FIELDS = ["thickness", "sld", "isld", "roughness", "msld", "mangle"] as const;
+const FIELDS = ["thickness", "sld", "isld", "roughness", "msld", "mangle", "dead_above", "dead_below"] as const;
 const nums = (v: unknown): number[] => list(v, (x) => need(num(x), "number"));
 
 function param(v: unknown): WsParam {
@@ -49,6 +49,7 @@ function layer(v: unknown): WsLayer {
     mangle: v.mangle === undefined ? { value: 0, vary: false, min: null, max: null } : param(v.mangle),
     perSample,
   };
+  for (const f of ["dead_above", "dead_below"] as const) if (v[f] !== undefined) out[f] = param(v[f]);
   if (v.graded !== undefined) {
     const g = v.graded;
     if (!isObj(g)) throw new Bad("graded");

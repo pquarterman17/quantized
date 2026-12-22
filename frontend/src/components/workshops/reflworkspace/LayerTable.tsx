@@ -12,7 +12,9 @@ import { Checkbox } from "../../primitives/Checkbox";
 import AddLayerControl, { type SlabsLoad } from "./AddLayerControl";
 import BoundsEditor from "./BoundsEditor";
 import LayerRow, { type RowEdits } from "./LayerRow";
-import { absorptionInUse, inlineNeed, NAME_COL_MAX, NAME_COL_W, ROW_H, shownColumns, type RowBox } from "./layerLook";
+import { DEAD_FIELDS } from "../../../lib/reflWsDead";
+import type { DeadField, LayerField } from "../../../lib/reflWsModel";
+import { absorptionInUse, deadInUse, inlineNeed, NAME_COL_MAX, NAME_COL_W, ROW_H, shownColumns, type RowBox } from "./layerLook";
 import RepeatBar from "./RepeatBar";
 import RepeatBrackets from "./RepeatBrackets";
 import SuperlatticeForm from "./SuperlatticeForm";
@@ -79,7 +81,10 @@ export default function LayerTable({
   // Selected rows: from where the selection began to where it was last extended.
   const [span, setSpan] = useState<{ from: string; to: string } | null>(null);
   const inUse = absorptionInUse(model.layers, model.constraints);
-  const fields = shownColumns(visibleFields(polarized, showsAngle(model)), inUse || byHand);
+  // The dead layers are columns of the polarised first stack only, off until asked for (or until a layer declares one).
+  const [deadByHand, setDeadByHand] = useState<{ dead_above: boolean; dead_below: boolean }>({ dead_above: false, dead_below: false });
+  const deadOn = (f: DeadField): boolean => !!sharing && polarized && (deadInUse(model.layers, f) || deadByHand[f]);
+  const fields: LayerField[] = [...shownColumns(visibleFields(polarized, showsAngle(model)), inUse || byHand), ...DEAD_FIELDS.filter(deadOn)];
   const toggle = (id: string) =>
     setOpen((prev) => {
       const next = new Set(prev);
@@ -251,6 +256,18 @@ export default function LayerTable({
       )}
       {menu && (
         <div className="qzk-ws-colmenu" role="group" aria-label="Columns">
+          {sharing && polarized &&
+            DEAD_FIELDS.map((f) => (
+              <Checkbox
+                key={f}
+                checked={deadOn(f)}
+                disabled={deadInUse(model.layers, f)}
+                onChange={(on) => setDeadByHand((d) => ({ ...d, [f]: on }))}
+                title={deadInUse(model.layers, f) ? "Some layer has one, so the column stays" : "Show the magnetic dead layer of every magnetic layer, in Å. Nothing is sent for a layer you leave empty."}
+              >
+                {f === "dead_above" ? "Dead layer above (surface side)" : "Dead layer below (substrate side)"}
+              </Checkbox>
+            ))}
           <Checkbox
             checked={inUse || byHand}
             disabled={inUse}

@@ -167,3 +167,4 @@
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-vmark { height: 14px; width: 24px; }
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-verr { padding-right: 3px; }
 .qzk-ws-vlim { display: inline-flex; align-items: center; gap: 4px; }
+.qzk-ws-unset .qz-input.qzk-ws-num { color: var(--text-faint); } .qzk-ws-unset .qzk-ws-vmark { opacity: 0.5; }

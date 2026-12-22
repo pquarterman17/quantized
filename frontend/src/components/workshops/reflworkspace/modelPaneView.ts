@@ -13,6 +13,8 @@ export const FIELD_LABEL: Record<LayerField, string> = {
   roughness: "roughness",
   msld: "mSLD",
   mangle: "angle",
+  dead_above: "dead layer above",
+  dead_below: "dead layer below",
 };
 
 /** The column heads: short symbols, the full names are their tooltips. */
@@ -23,6 +25,8 @@ export const FIELD_HEAD: Record<LayerField, string> = {
   roughness: "σ (Å)",
   msld: "mSLD (10⁻⁶)",
   mangle: "angle (°)",
+  dead_above: "dead ↑ (Å)",
+  dead_below: "dead ↓ (Å)",
 };
 
 export const FIELD_FULL: Record<LayerField, string> = {
@@ -32,6 +36,8 @@ export const FIELD_FULL: Record<LayerField, string> = {
   roughness: "Roughness",
   msld: "Magnetic scattering length density",
   mangle: "Magnetisation angle from the guide field",
+  dead_above: "Magnetic dead layer at the surface side of the layer",
+  dead_below: "Magnetic dead layer at the substrate side of the layer",
 };
 
 export const FIELD_UNIT: Record<LayerField, string> = {
@@ -41,10 +47,12 @@ export const FIELD_UNIT: Record<LayerField, string> = {
   roughness: "Å",
   msld: "10⁻⁶ Å⁻²",
   mangle: "deg",
+  dead_above: "Å",
+  dead_below: "Å",
 };
 
 /** SLD-type values are stored in Å⁻² and shown in 10⁻⁶ Å⁻², as the legacy table does. */
-const SCALE: Record<LayerField, number> = { thickness: 1, sld: 1e6, isld: 1e6, roughness: 1, msld: 1e6, mangle: 1 }; // the angle is in degrees: never scaled
+const SCALE: Record<LayerField, number> = { thickness: 1, sld: 1e6, isld: 1e6, roughness: 1, msld: 1e6, mangle: 1, dead_above: 1, dead_below: 1 }; // the angle is in degrees: never scaled
 
 export function toShown(field: LayerField, v: number): number {
   return Number((v * SCALE[field]).toPrecision(12));
@@ -104,6 +112,7 @@ export function visibleFields(polarized: boolean, angle = false): LayerField[] {
 /** Whether a field means anything on this row (the ambient and the substrate
  *  have no thickness; the ambient has no roughness). */
 export function fieldApplies(field: LayerField, index: number, count: number): boolean {
+  if (field === "dead_above" || field === "dead_below") return index > 0 && index < count - 1;
   if (field === "thickness") return index > 0 && index < count - 1;
   if (field === "roughness") return index > 0;
   return true;
@@ -126,7 +135,7 @@ export function overrideSamples(
 
 // ── constraint names ────────────────────────────────────────────────────────
 
-const WIRE = /\b(?:(S[1-8]|B)\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)\b/g;
+const WIRE = /\b(?:(S[1-8]|B)\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle|dead_above|dead_below)\b/g;
 
 function slug(name: string): string {
   const s = name.trim().replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
@@ -173,7 +182,7 @@ export function toFriendly(text: string, model: WsModel): string {
 export function toWire(text: string, model: WsModel): string {
   const alias = stackAliases(model);
   return text.replace(
-    /\b(?:(S[1-8]|B)\.)?([A-Za-z_][A-Za-z0-9_]*)\.(thickness|sld|isld|roughness|msld|mangle)\b/g,
+    /\b(?:(S[1-8]|B)\.)?([A-Za-z_][A-Za-z0-9_]*)\.(thickness|sld|isld|roughness|msld|mangle|dead_above|dead_below)\b/g,
     (whole, tag: string | undefined, name: string, field: string) => {
       const at = (tag === "B" ? alias.second : alias.first).indexOf(name);
       return at < 0 ? whole : `${tag ? `${tag}.` : ""}L${at}.${field}`;
