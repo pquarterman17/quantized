@@ -88,3 +88,10 @@ export function filledPositions(full: DataStruct, rowIds: readonly number[] | nu
   for (let i = 0; i < n; i++) if (!mask[rowIds ? rowIds[i] : i]) out.add(i);
   return out;
 }
+
+/** The labels of the SIMS elements of `data` that have their own depths (the cells `blankFilledCells` leaves blank); empty for an ordinary sheet. */
+export function filledElementNames(data: DataStruct | null | undefined): string[] {
+  const masks = measuredRows(data);
+  if (!masks || !data) return [];
+  return [...masks.keys()].filter((c) => data.values.some((row, r) => !masks.get(c)![r] && Number.isFinite(row[c]))).map((c) => data.labels[c] || `Column ${c + 1}`);
+}
