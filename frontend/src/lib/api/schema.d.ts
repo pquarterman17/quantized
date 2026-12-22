@@ -19103,6 +19103,8 @@ export interface components {
             chi2?: number | null;
             /** Curves */
             curves: components["schemas"]["ReflFitCurveOut"][];
+            /** Magnetic Profiles */
+            magnetic_profiles?: components["schemas"]["ReflMagneticProfileOut"][] | null;
             /** N Free */
             n_free?: number | null;
             /** N Points */
@@ -19144,6 +19146,23 @@ export interface components {
             positions?: number[] | null;
             /** Slices */
             slices?: number | null;
+        };
+        /**
+         * ReflMagneticProfileOut
+         * @description Tilted or spin-flip models only: nuclear SLD, magnetic SLD and the magnetisation angle
+         *     (degrees from the guide field, null where a layer is not magnetic) against depth.
+         */
+        ReflMagneticProfileOut: {
+            /** Angle */
+            angle: (number | null)[];
+            /** Magnetic */
+            magnetic: number[];
+            /** Nuclear */
+            nuclear: number[];
+            /** Set */
+            set: string;
+            /** Z */
+            z: number[];
         };
         /** ReflectivityFFTRequest */
         ReflectivityFFTRequest: {

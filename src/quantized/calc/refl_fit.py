@@ -59,6 +59,7 @@ from quantized.calc.refl_model import (
     ReflParams,
     layer_field,
 )
+from quantized.calc.refl_magnetic_profile import magnetic_profiles
 from quantized.calc.refl_spin_model import field_line_angles, mirror_warning, spin_matrix_curve
 from quantized.calc.reflectivity import parratt_refl
 from quantized.calc.sld import plateau_range, sld_profile
@@ -291,6 +292,10 @@ def fit_reflectivity(
                              **({"stack": name} if name else {}),
                              "z": np.asarray(z).tolist(), "sld": np.asarray(sld).tolist()})
 
+    # A tilted or spin-flip model also reports nuclear SLD, magnetic SLD and angle (additive).
+    magnetic = magnetic_profiles(stack, params, v, chans, n_points=sld_points)
+    extra_mag = {"magnetic_profiles": magnetic} if magnetic else {}
+
     is_chi = weighting == "dr"
     n_thickness = sum(1 for i in params.free
                       if (lf := layer_field(params.names[i])) and lf[1] == "thickness")
@@ -314,6 +319,7 @@ def fit_reflectivity(
         "weighting": weighting,
         "curves": curves,
         "sld_profiles": profiles,
+        **extra_mag,
         "warnings": warnings,
     }
 

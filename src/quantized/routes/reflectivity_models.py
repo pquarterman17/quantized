@@ -140,6 +140,17 @@ class ReflFitProfileOut(BaseModel):
     spin: str | None = None
 
 
+class ReflMagneticProfileOut(BaseModel):
+    """Tilted or spin-flip models only: nuclear SLD, magnetic SLD and the magnetisation angle
+    (degrees from the guide field, null where a layer is not magnetic) against depth."""
+
+    set: str
+    z: list[float]
+    nuclear: list[float]
+    magnetic: list[float]
+    angle: list[float | None]
+
+
 class ReflFitParameterOut(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -158,6 +169,7 @@ class ReflFitResponse(BaseModel):
     curves: list[ReflFitCurveOut]
     sld_profiles: list[ReflFitProfileOut]
     sld_bands: list[ReflFitProfileOut] | None = None  # DREAM results only
+    magnetic_profiles: list[ReflMagneticProfileOut] | None = None  # tilted / spin-flip models only
     chi2: float | None = None
     n_points: int | None = None
     n_free: int | None = None
