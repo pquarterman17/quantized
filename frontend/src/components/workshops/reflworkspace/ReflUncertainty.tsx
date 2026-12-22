@@ -11,8 +11,11 @@ import BufferedNumberField from "../../primitives/BufferedNumberField";
 import PosteriorCorrelation from "./PosteriorCorrelation";
 import PosteriorTable from "./PosteriorTable";
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
-import { misfitScaleNote, posteriorCaveat, type DreamSettings } from "../reflectivity/reflPosterior";
+import type { DreamSettings } from "../reflectivity/reflPosterior";
+import HelpButton from "../../primitives/HelpButton";
+import { scaleLine, shortCaveat, shortWarning } from "./reflWsUncertaintyText";
 import type { ReflDreamState } from "../reflectivity/useReflDream";
+import type { ResultsContext } from "./reflWsResults";
 
 const MONO = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" } as const;
 const FAINT = { color: "var(--text-faint)" } as const;
@@ -53,6 +56,7 @@ export default function ReflUncertainty({
   record,
   runDream,
   blockedReason,
+  names,
 }: {
   dream: ReflDreamState;
   record: ReflFitRecord;
@@ -60,17 +64,22 @@ export default function ReflUncertainty({
   runDream?: (record: ReflFitRecord) => Promise<void>;
   /** Why this record cannot be sampled, when the caller knows more than the record does. */
   blockedReason?: string | null;
+  /** The layer names the fit ran with, for the posterior rows. */
+  names?: Pick<ResultsContext, "layerNames" | "secondLayerNames">;
 }) {
   const s = dream.settings;
   const set = (k: keyof DreamSettings) => (v: number | null) => dream.setSettings({ [k]: v });
   const blocked = blockedReason !== undefined ? blockedReason : dream.blocked(record);
   const mine = dream.runningFor === record.id;
   const post = record.posterior;
-  const caveat = post ? posteriorCaveat(post) : null;
+  const caveat = post ? shortCaveat(post, names ?? {}) : null;
   const c = post?.convergence;
   return (
     <section aria-label="uncertainty" style={{ marginTop: 14, paddingTop: 10, borderTop: "1px solid var(--border-soft)" }}>
-      <div className="qzk-field-lbl" style={{ marginBottom: 6 }}>Uncertainty (DREAM posterior)</div>
+      <div className="qzk-field-lbl" style={{ marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+        Uncertainty (DREAM posterior)
+        <HelpButton topic="refl-dream" label="the DREAM uncertainty estimate" />
+      </div>
       {blocked ? (
         <div className="qzk-ds-meta qzk-msg" role="note" style={{ color: "var(--warn)" }}>
           {blocked}.
@@ -114,9 +123,9 @@ export default function ReflUncertainty({
               {caveat}
             </div>
           )}
-          <PosteriorTable posterior={post} ls={record.result.parameters} />
+          <PosteriorTable posterior={post} ls={record.result.parameters} names={names} />
           <div className="qzk-ds-meta" style={FAINT} data-testid="refl-dream-scale-note">
-            {misfitScaleNote(record.result.reduced_chi2)}
+            {scaleLine(record.result.reduced_chi2)}
           </div>
           <PosteriorCorrelation posterior={post} />
           <div className="qzk-ds-meta" style={FAINT} data-testid="refl-dream-run">
@@ -131,11 +140,15 @@ export default function ReflUncertainty({
               </>
             )}
           </div>
-          {post.warnings.filter((w) => !w.startsWith("R-hat")).map((w) => (
-            <div key={w} className="qzk-ds-meta qzk-msg" role="note" style={{ color: "var(--warn)" }}>
-              {w}
-            </div>
-          ))}
+          {post.warnings
+            .filter((w) => !w.startsWith("R-hat"))
+            .map((w) => [w, shortWarning(w, names ?? {})] as const)
+            .filter((x): x is readonly [string, string] => x[1] !== null)
+            .map(([w, short]) => (
+              <div key={w} className="qzk-ds-meta qzk-msg" role="note" style={{ color: "var(--warn)" }} title={w}>
+                {short}
+              </div>
+            ))}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <Button size="sm" disabled={!dream.hasBands(record) || dream.bandsAdded(record)} onClick={() => void dream.addBands(record)}>
               {dream.bandsAdded(record) ? "Uncertainty bands added" : "Add uncertainty bands"}
@@ -145,8 +158,8 @@ export default function ReflUncertainty({
             </Button>
           </div>
           {!dream.hasBands(record) && (
-            <div className="qzk-helptext" style={FAINT}>
-              The stored estimate keeps intervals and R-hat, not the bands: re-estimate to plot them.
+            <div className="qzk-ds-meta" style={FAINT}>
+              Bands not stored: re-estimate to plot them.
             </div>
           )}
         </div>

@@ -12,6 +12,7 @@ import type { ReflFitParamResult } from "../../../lib/api/reflectivity";
 import { roundToError, sigFigs, timesTen } from "../../../lib/fitValueFormat";
 import type { LayerField } from "../../../lib/reflWsModel";
 import type { SavedPosterior } from "../reflectivity/reflPosterior";
+import { friendlyByNames } from "./modelPaneView";
 
 export type BadgeKind = "rhat" | "bound" | "undetermined" | "derived" | "stale";
 
@@ -61,6 +62,8 @@ export interface ResultsContext {
   layerIds: readonly string[];
   /** Layer names by position, for readable row labels. */
   layerNames?: readonly string[];
+  /** The second stack's layer names by position (a mixture): its parameters are named `B.L{i}.field`. */
+  secondLayerNames?: readonly string[];
   samples?: readonly { id: string; label: string }[];
   posterior?: SavedPosterior | null;
   stale?: boolean;
@@ -89,9 +92,11 @@ export function formatFitted(name: string, value: number, stderr: number | null,
   if (!r) return { valueText: plainValue, errorText: `± ${sigFigs(stderr * k, 2)}`, unit };
   return { valueText: r.mag === 0 ? r.value : `${r.value}e${r.mag}`, errorText: `± ${r.mag === 0 ? r.error : `${r.error}e${r.mag}`}`, unit };
 }
-const NAME = /^(?:(S[1-8])\.)?L(\d+)\.(.+)$/;
+const NAME = /^(?:(S[1-8]|B)\.)?L(\d+)\.(.+)$/;
 
 export const SHARED = "shared";
+/** The group of the second stack of a mixture (its parameters are `B.L{i}.field`). */
+export const SECOND_STACK = "B";
 const OTHER = "other";
 
 interface Parsed {
@@ -121,34 +126,46 @@ export function shownParams(params: readonly WsParamResult[]): WsParamResult[] {
   return params.filter((p) => p.vary || p.tie || p.derived);
 }
 
+/** A fitted parameter's name in the layer names the model table shows: "Nickel thickness" for `L1.thickness`, the same for
+ *  a second-stack `B.L1.thickness` under the group "Second stack" (prefix "Stack 2 "), "S2 Nickel thickness" with the sample
+ *  prefix. A name that is no layer field (scale, mix.fraction) is its own label. The wire name stays the tooltip's. */
+export function friendlyParam(name: string, ctx: Pick<ResultsContext, "layerNames" | "secondLayerNames">): { label: string; group: string; prefix: string } {
+  const at = parseResultName(name);
+  const m = NAME.exec(name);
+  const tag = m?.[1];
+  const names = tag === SECOND_STACK ? ctx.secondLayerNames : ctx.layerNames;
+  const layerName = at.layer != null ? names?.[at.layer] : undefined;
+  const label = at.layer != null ? `${layerName || `layer ${at.layer}`} ${FIELD_WORD[at.field] ?? at.field}` : at.field;
+  const group = tag === SECOND_STACK ? SECOND_STACK : at.group;
+  const prefix = group === SECOND_STACK ? "Stack 2 " : group !== "S1" && /^S\d$/.test(group) ? `${group} ` : "";
+  return { label, group, prefix };
+}
+
 export function resultGroups(params: readonly WsParamResult[], ctx: ResultsContext): ResultGroup[] {
   const post = new Map((ctx.posterior?.parameters ?? []).map((p) => [p.name, p.rhat_flag]));
   const groups = new Map<string, ResultRow[]>();
   for (const p of shownParams(params)) {
-    const at = parseResultName(p.name);
-    const layerName = at.layer != null ? ctx.layerNames?.[at.layer] : undefined;
-    const label =
-      at.layer != null ? `${layerName || `layer ${at.layer}`} ${FIELD_WORD[at.field] ?? at.field}` : at.field;
+    const { label, group } = friendlyParam(p.name, ctx);
     const row: ResultRow = {
       name: p.name,
       label,
-      group: at.group,
+      group,
       value: p.value,
       stderr: p.derived ? null : p.stderr,
       derived: !!p.derived,
       expr: p.expr ?? null,
-      tie: p.tie,
+      tie: p.tie ? friendlyByNames(p.tie, ctx.layerNames ?? [], ctx.secondLayerNames ?? []) : null,
       ...formatFitted(p.name, p.value, p.stderr, !!p.derived),
       flags: flagsOf(p, post),
     };
-    groups.set(at.group, [...(groups.get(at.group) ?? []), row]);
+    groups.set(group, [...(groups.get(group) ?? []), row]);
   }
-  const rank = (id: string): number => (id === SHARED ? 100 : id === OTHER ? 101 : Number(id.slice(1)));
+  const rank = (id: string): number => (id === SHARED ? 100 : id === OTHER ? 101 : id === SECOND_STACK ? 50 : Number(id.slice(1)));
   return [...groups.entries()]
     .sort((a, b) => rank(a[0]) - rank(b[0]))
     .map(([id, rows]) => ({
       id,
-      label: id === SHARED ? "Shared" : id === OTHER ? "Other" : (ctx.samples?.find((s) => s.id === id)?.label || id),
+      label: id === SHARED ? "Shared" : id === OTHER ? "Other" : id === SECOND_STACK ? "Second stack" : (ctx.samples?.find((s) => s.id === id)?.label || id),
       rows,
     }));
 }
@@ -163,6 +180,7 @@ export function resultBadges(params: readonly WsParamResult[], ctx: ResultsConte
   };
   for (const p of shownParams(params)) {
     const at = parseResultName(p.name);
+    if (NAME.exec(p.name)?.[1] === SECOND_STACK) continue; // the second stack's table carries no badges
     const id = at.layer != null ? ctx.layerIds[at.layer] : undefined;
     if (!id) continue;
     const field = FIELDS.find((f) => f === at.field);

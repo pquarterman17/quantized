@@ -270,7 +270,7 @@ describe("the uncertainty section", () => {
     expect(table.textContent).toMatch(/4\.000e-7 ⇤/); // the bounds limit background's 95%
     expect(screen.getByText(/R-hat above 1.2 for background/)).toBeTruthy();
     expect(screen.getByTestId("refl-dream-run").textContent).toMatch(/10000 draws · 10 chains · burn-in 200/);
-    expect(screen.getByTestId("refl-dream-scale-note").textContent).toMatch(/intervals take the data.s error bars.*are not\. For this fit that factor is 1\.12/);
+    expect(screen.getByTestId("refl-dream-scale-note").textContent).toMatch(/Intervals take dR at its word.*×1\.12 here/);
 
     const before = useApp.getState().datasets.length;
     fireEvent.click(screen.getByRole("button", { name: "Add uncertainty bands" }));
