@@ -17,6 +17,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.dream_seed import DreamCancelled
+from quantized.calc.refl_dream_magnetic import MagneticBands
 from quantized.calc.refl_fit import channel_model
 from quantized.calc.refl_graded import ReflStack
 from quantized.calc.refl_model import ReflChannel, ReflParams
@@ -43,8 +44,10 @@ def posterior_bands(
     params: ReflParams, chans: list[ReflChannel], masks: list[NDArray[np.bool_]], stack: ReflStack,
     xs: NDArray[np.float64], sld_points: int, progress_callback: ProgressFn | None,
     abort_check: AbortFn | None,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """R(Q) percentile bands per channel and SLD(z) bands per spin state."""
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """R(Q) percentile bands per channel, SLD(z) bands per spin state, and (tilted or
+    spin-flip models only, else empty) nuclear / magnetic / angle bands per stack."""
+    magnetic = MagneticBands()
     models: list[list[NDArray[np.float64]]] = [[] for _ in chans]
     # One band per (sample, spin): a joint fit of several samples draws each one's own.
     spins = sorted({(c.sample, c.spin) for c in chans})
@@ -63,6 +66,7 @@ def posterior_bands(
         v = params.full(x)
         for c, m, acc in zip(chans, masks, models, strict=True):
             acc.append(channel_model(c, params, v, stack, m))
+        magnetic.add(stack, params, v, chans, sld_points)
         for sample, s in spins:
             shown = stack.for_sample(sample).profiles(params, v, s)
             # The stacks of a mixture share one depth axis, as in the fit result.
@@ -92,7 +96,7 @@ def posterior_bands(
         sld_bands.append({"set": sample, "spin": {0: None, 1: "+", -1: "-"}[s],
                           **({"stack": names[(sample, s, k)]} if names[(sample, s, k)] else {}),
                           "z": grid.tolist(), **_percentile_rows(on_grid)})
-    return r_bands, sld_bands
+    return r_bands, sld_bands, magnetic.result()
 
 
 _DERIVED_DRAWS = 4000

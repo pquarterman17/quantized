@@ -16,9 +16,14 @@ The matrix engine is used for ALL polarised channels of a model when
 
 Unpolarised channels never see the magnetism and always use the scalar engine.
 
-Refused, with a plain message, rather than computed wrongly: graded layers and a
-mixture of two stacks together with a spin-flip channel or a tilted layer (their
-slabs carry no angle yet), and a spin-flip channel in a model with no magnetic layer.
+Graded layers: every slab of a graded layer carries the layer's ``msld`` and ``mangle``
+(constant across the layer; a graded magnetic SLD is not modelled). A mixture of two stacks:
+each cross section is the share-weighted sum of the two stacks' matrix intensities, the second
+stack's ``B.L{i}.msld`` / ``B.L{i}.mangle`` read like the first's, repeat blocks in either.
+Share 0 and 1 are one stack, bit for bit.
+
+Refused, with a plain message, rather than computed wrongly: a spin-flip channel in a model
+with no magnetic layer, and (as before) a mixture together with several samples.
 
 Imperfect polarisation is not modelled: the data must be polarisation-corrected.
 """
@@ -26,7 +31,6 @@ Imperfect polarisation is not modelled: the data must be polarisation-corrected.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -38,7 +42,7 @@ from quantized.calc.refl_spinflip import CHANNELS, cross_sections
 if TYPE_CHECKING:
     from quantized.calc.refl_graded import ReflStack
 
-__all__ = ["field_line_angles", "mirror_warning", "needs_spin_matrix", "spin_matrix_curve"]
+__all__ = ["field_line_angles", "needs_spin_matrix", "spin_matrix_curve"]
 
 _MANGLE = re.compile(r"^(?:S[0-9]+\.|B\.)?L(0|[1-9][0-9]*)\.mangle$", re.ASCII)
 _MSLD = re.compile(r"^(?:S[0-9]+\.|B\.)?L(0|[1-9][0-9]*)\.msld$", re.ASCII)
@@ -50,24 +54,39 @@ def _is_collinear_fixed(spec: dict[str, Any]) -> bool:
     return not free and float(spec["value"]) % 180.0 == 0.0
 
 
-def needs_spin_matrix(parameters: list[dict[str, Any]], channels: list[dict[str, Any]],
-                      graded: Sequence[dict[str, Any]] | None) -> bool:
+def needs_spin_matrix(parameters: list[dict[str, Any]], channels: list[dict[str, Any]]) -> bool:
     """Whether the model needs the matrix engine; ``ValueError`` for what it cannot do."""
     flip = any(c.get("spin") in ("+-", "-+") for c in channels)
     names = [str(p["name"]) for p in parameters]
     tilted = any(_MANGLE.match(str(p["name"])) and not _is_collinear_fixed(p) for p in parameters)
     if not (flip or tilted):
         return False
-    what = "a spin-flip channel" if flip else "a tilted magnetisation (L<i>.mangle)"
-    if graded:
-        raise ValueError(f"{what} cannot be combined with graded layers yet: a graded layer's "
-                         "slabs carry no magnetisation angle")
-    if any(n.startswith("B.") or n == "mix.fraction" for n in names):
-        raise ValueError(f"{what} cannot be combined with a mixture of two stacks yet")
     if flip and not any(_MSLD.match(n) for n in names):
         raise ValueError("a spin-flip channel needs a magnetic layer: give a layer an msld "
                          "(L<i>.msld) and the angle of its magnetisation (L<i>.mangle)")
     return True
+
+
+def _stack_sections(stack: ReflStack, params: ReflParams, v: NDArray[np.float64],
+                    q: NDArray[np.float64], res: Any) -> NDArray[np.float64]:
+    """(4, N) cross sections of the model: its stack, or the share-weighted sum of the two
+    stacks of a mixture (the domains do not interfere, so intensities add). A share of exactly
+    0 or 1 is the one stack alone, bit for bit."""
+    mix = stack.mixture
+    f = 0.0 if mix is None else mix.fraction(params, v)
+    r1 = r2 = None
+    if f < 1.0:
+        rows, msld, angle = stack.build_magnetic(params, v)
+        r1 = cross_sections(q, rows, msld, angle, resolution=res)
+    if mix is not None and f > 0.0:
+        rows, msld, angle = mix.second_magnetic(params, v)
+        r2 = cross_sections(q, rows, msld, angle, resolution=res)
+    if r2 is None:
+        assert r1 is not None
+        return r1
+    if r1 is None:
+        return r2
+    return np.asarray((1.0 - f) * r1 + f * r2, dtype=float)
 
 
 def spin_matrix_curve(ch: ReflChannel, params: ReflParams, v: NDArray[np.float64],
@@ -84,8 +103,7 @@ def spin_matrix_curve(ch: ReflChannel, params: ReflParams, v: NDArray[np.float64
            None if res is None else np.asarray(res, dtype=float).tobytes())
     hit = stack.xs_cache.get(key)
     if hit is None:
-        rows, msld, angle = stack.build_magnetic(params, v)
-        r = cross_sections(q, rows, msld, angle, resolution=res)
+        r = _stack_sections(stack, params, v, q, res)
         if len(stack.xs_cache) >= _CACHE_SIZE:
             stack.xs_cache.pop(next(iter(stack.xs_cache)), None)
         stack.xs_cache[key] = hit = (params, r)  # keeps params alive: id() stays unique
@@ -112,27 +130,3 @@ def field_line_angles(params: ReflParams, v: NDArray[np.float64],
         if min(phi, 180.0 - phi) < 2.0 * float(errs[i]):
             out.append(i)
     return out
-
-
-def mirror_warning(params: ReflParams, v: NDArray[np.float64]) -> str | None:
-    """A warning when fitted angles have an equally good mirror image, else None.
-
-    Intensities do not change when every ``mangle`` changes sign, so a fit can land on
-    either sign. It only matters if some varying angle is off the guide-field line AND
-    the negated solution lies inside the allowed bounds of every varying angle, and every
-    fixed angle is itself unchanged by negation (a multiple of 180)."""
-    free = [(k, i) for k, i in enumerate(params.free) if _MANGLE.match(params.names[i])]
-    if not free:
-        return None
-    if all(float(v[i]) % 180.0 == 0.0 for _, i in free):
-        return None
-    for i, name in enumerate(params.names):
-        if _MANGLE.match(name) and i not in params.free and float(v[params.root[i]]) % 180.0:
-            return None  # a fixed tilted angle breaks the mirror: relative signs are fixed
-    for k, i in free:
-        lo, hi = float(params.lo[k]), float(params.lo[k] + params.span[k])
-        if not lo <= -float(v[i]) <= hi:
-            return None
-    names = ", ".join(params.names[i] for _, i in free)
-    return (f"the data cannot tell the sign of the angles ({names}): negating all of them "
-            "fits equally well. Bound them to one side of zero to choose")

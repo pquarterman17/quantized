@@ -135,14 +135,17 @@ class ReflStack:
     def build_magnetic(self, params: ReflParams, v: NDArray[np.float64]
                        ) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
         """``(rows, msld, mangle)`` for the spin matrix engine: the nuclear (M, 4) rows plus
-        each layer's magnetic SLD and angle (this sample's view of the parameters)."""
+        each row's magnetic SLD and angle (this sample's view of the parameters). Every slab
+        of a graded layer carries that layer's magnetic SLD and angle, constant across it."""
         if self.sample != PRIMARY:
             params = SetParams(params, self.sample)  # type: ignore[assignment]
         msld, angle = layer_magnetics(params, v, self.n_layers)
-        rows = layer_stack(params, v, self.n_layers, 0)
-        if self.blocks:  # no graded layers here (the matrix engine refuses them)
+        rows, sizes = self._layer_rows(params, v, 0)
+        if self.graded:
+            msld, angle = np.repeat(msld, sizes), np.repeat(angle, sizes)
+        if self.blocks:
             wide = expand_rows(np.column_stack([rows, msld, angle]),
-                               row_blocks([1] * self.n_layers, self.blocks, self.tops(params, v)))
+                               row_blocks(sizes, self.blocks, self.tops(params, v)))
             rows, msld, angle = wide[:, :4], wide[:, 4], wide[:, 5]
         return rows, msld, angle
 
@@ -165,21 +168,24 @@ class ReflStack:
         per = [self.graded[i].slices if i in self.graded else 1 for i in range(self.n_layers)]
         return engine_row_count(per, self.blocks)
 
+    def _layer_rows(self, params: Any, v: NDArray[np.float64], spin: int
+                    ) -> tuple[NDArray[np.float64], list[int]]:
+        """``(rows, sizes)``: the engine rows of the listed layers (a graded one is cut into
+        slabs) and how many rows each layer contributes. ``params`` is already this sample's."""
+        base = layer_stack(params, v, self.n_layers, spin)
+        if not self.graded:
+            return base, [1] * self.n_layers
+        parts = [row[None, :] if (g := self.graded.get(i)) is None
+                 else _slabs(g, params, v, row, spin) for i, row in enumerate(base)]
+        return np.asarray(np.vstack(parts), dtype=float), [p.shape[0] for p in parts]
+
     def compact(self, params: ReflParams, v: NDArray[np.float64], spin: int
                 ) -> tuple[NDArray[np.float64], list[RowBlock]]:
         """``(rows, blocks)``: one period of every repeat block written once, and the blocks in
         row indices (``calc.refl_period``): the engine's input without the repetition."""
         if self.sample != PRIMARY:
             params = SetParams(params, self.sample)  # type: ignore[assignment]
-        base = layer_stack(params, v, self.n_layers, spin)
-        if not self.graded:
-            rows = base
-            sizes = [1] * self.n_layers
-        else:
-            parts = [row[None, :] if (g := self.graded.get(i)) is None
-                     else _slabs(g, params, v, row, spin) for i, row in enumerate(base)]
-            sizes = [p.shape[0] for p in parts]
-            rows = np.asarray(np.vstack(parts), dtype=float)
+        rows, sizes = self._layer_rows(params, v, spin)
         if not self.blocks:
             return rows, []
         return rows, row_blocks(sizes, self.blocks, self.tops(params, v))
@@ -232,7 +238,7 @@ def model_stack(
 ) -> ReflStack:
     """Validate the whole model (``validate_model`` plus the graded layers and the repeat
     blocks) and return its stack. Raises ``ValueError`` naming the first problem."""
-    needs_matrix = needs_spin_matrix(parameters, channels, graded)
+    needs_matrix = needs_spin_matrix(parameters, channels)
     parameters, tops = split_tops(parameters)
     specs_a, specs_b = split_blocks(repeats)
     parameters, mixture = split_mixture(parameters, channels)

@@ -159,6 +159,7 @@ class ReflMagneticProfileOut(BaseModel):
     (degrees from the guide field, null where a layer is not magnetic) against depth."""
 
     set: str
+    stack: str | None = None  # a mixture of two stacks: "stack 1 · 70.0 %", "stack 2 · 30.0 %"
     z: list[float]
     nuclear: list[float]
     magnetic: list[float]

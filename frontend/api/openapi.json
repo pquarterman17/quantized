@@ -28268,6 +28268,17 @@
             "title": "Set",
             "type": "string"
           },
+          "stack": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stack"
+          },
           "z": {
             "items": {
               "type": "number"
