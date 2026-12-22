@@ -21,6 +21,7 @@
 
 import type uPlot from "uplot";
 
+import { measuredRows } from "./measuredRows";
 import { defaultDenseChannels, type PlotPayload, type PlotSeriesSpec } from "./plotdata";
 import { facetGridSize } from "./facetGrid";
 import { analysisData } from "./rowstate";
@@ -212,7 +213,7 @@ export interface OverlayPayloadResult {
 export function buildOverlayPayload(datasets: readonly Dataset[]): OverlayPayloadResult {
   const perDs = datasets.map((ds) => {
     const data = analysisData(ds) ?? ds.data;
-    return { ds, data, channels: defaultDenseChannels(data, null) };
+    return { ds, data, channels: defaultDenseChannels(data, null), own: measuredRows(data) }; // own: a SIMS element's measured rows
   });
 
   // levels-allowlist: not category levels. This is the UNION of x sample
@@ -238,13 +239,14 @@ export function buildOverlayPayload(datasets: readonly Dataset[]): OverlayPayloa
 
   const series: PlotSeriesSpec[] = [];
   const cols: (number | null)[][] = [unionX];
-  perDs.forEach(({ ds, data, channels }, di) => {
+  perDs.forEach(({ ds, data, channels, own }, di) => {
     for (const c of channels) {
       const unit = data.units[c] ?? "";
       cols.push(
         unionX.map((x) => {
           const r = rowAt[di].get(x);
           if (r == null) return null;
+          if (own?.get(c) && !own.get(c)![r]) return undefined as unknown as null; // filled, not measured: the line joins across it
           const v = data.values[r][c];
           return Number.isFinite(v) ? v : null;
         }),

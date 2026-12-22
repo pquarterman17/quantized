@@ -4,7 +4,7 @@
 
 import { pieLabelAt } from "./pieLabels";
 import { radarChannels } from "./radarModel";
-import { rangedAnalysisView } from "./rangedView";
+import { measuredRangedView } from "./measuredCut";
 import type { RowRange } from "./rowRange";
 import type { ColumnProps } from "./columnProps";
 import { radarFmt } from "./radarOptions";
@@ -54,7 +54,7 @@ export function smithModel(
   const options = readSmithOptions(chart);
   const empty = (refusal: string | null): SmithModel => ({ refusal, options, cols: [0, 1], name: "", caption: "", points: [], grid: smithGrid(false), note: null, outside: 0 });
   if (!dataset) return empty(null);
-  const view = rangedAnalysisView(dataset, rowRange);
+  const view = measuredRangedView(dataset, rowRange); // a SIMS element's filled cells are blank, not values
   if (view.refusal) return empty(`Plot row range: ${view.refusal}.`);
   const data = view.data ?? dataset.data;
   const channels = radarChannels(data, yKeys);
