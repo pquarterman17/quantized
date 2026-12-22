@@ -47,6 +47,7 @@ __all__ = ["field_line_angles", "needs_spin_matrix", "spin_matrix_curve"]
 _MANGLE = re.compile(r"^(?:S[0-9]+\.|B\.)?L(0|[1-9][0-9]*)\.mangle$", re.ASCII)
 # The second domain's one angle (calc.refl_mixture), the first data set's or a data set's own.
 _MOMENT_ANGLE = re.compile(r"^(?:S[0-9]+\.)?mix\.moment_angle$", re.ASCII)
+_ANGLE_TAIL = "mix.moment_angle"
 _MSLD = re.compile(r"^(?:S[0-9]+\.|B\.)?L(0|[1-9][0-9]*)\.msld$", re.ASCII)
 _CACHE_SIZE = 8
 
@@ -142,6 +143,6 @@ def field_line_angles(params: ReflParams, v: NDArray[np.float64],
         phi = float(v[i]) % 180.0
         if min(phi, 180.0 - phi) < 2.0 * float(errs[i]):
             out.append(i)
-        elif domain and _factor_reaches_zero(params, v, errs, held, name[:-len("mix.moment_angle")]):
+        elif domain and _factor_reaches_zero(params, v, errs, held, name[:-len(_ANGLE_TAIL)]):
             out.append(i)  # the second domain may have no moment: its angle has no effect
     return out

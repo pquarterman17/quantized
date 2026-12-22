@@ -18960,6 +18960,8 @@ export interface components {
             reduced_chi2?: number | null;
             /** Reduced Sum Sq Log */
             reduced_sum_sq_log?: number | null;
+            /** Sets */
+            sets?: components["schemas"]["ReflSetOut"][] | null;
             /** Sld Profiles */
             sld_profiles: components["schemas"]["ReflFitProfileOut"][];
             /** Sum Sq Log */
@@ -18976,11 +18978,13 @@ export interface components {
         };
         /**
          * ReflFitChannel
-         * @description One measured curve. ``dq`` is a per-point 1-sigma resolution unless
-         *     ``dq_is_fwhm``; ``resolution`` is a constant 1-sigma dQ/Q, used instead of
+         * @description One measured curve (one cross section of one data set). ``dq`` is a per-point 1-sigma
+         *     resolution unless ``dq_is_fwhm``; ``resolution`` is a constant 1-sigma dQ/Q, used instead of
          *     ``dq`` (never together).
          */
         ReflFitChannel: {
+            /** Angular Divergence */
+            angular_divergence?: (number | number[]) | null;
             /**
              * Background
              * @default background
@@ -19008,14 +19012,32 @@ export interface components {
             /** Resolution */
             resolution?: number | null;
             /**
+             * Sample Broadening
+             * @default sample_broadening
+             */
+            sample_broadening?: string;
+            /**
              * Scale
              * @default scale
              */
             scale?: string;
+            /**
+             * Smearing
+             * @default fine
+             * @enum {string}
+             */
+            smearing?: "fine" | "data_points";
             /** Spin */
             spin?: ("+" | "-" | "+-" | "-+") | null;
             /** Stack */
             stack?: string | null;
+            /**
+             * Theta Offset
+             * @default theta_offset
+             */
+            theta_offset?: string;
+            /** Wavelength */
+            wavelength?: (number | number[]) | null;
         };
         /** ReflFitCurveOut */
         ReflFitCurveOut: {
@@ -19163,6 +19185,8 @@ export interface components {
             n_points?: number | null;
             /** Parameters */
             parameters: components["schemas"]["ReflFitParameterOut"][];
+            /** Sets */
+            sets?: components["schemas"]["ReflSetOut"][] | null;
             /** Sld Bands */
             sld_bands?: components["schemas"]["ReflFitProfileOut"][] | null;
             /** Sld Profiles */
@@ -19240,6 +19264,26 @@ export interface components {
              * @enum {string}
              */
             stack?: "A" | "B";
+        };
+        /**
+         * ReflSetOut
+         * @description One data set's share of the objective (``calc.refl_outputs.set_records``): ``chi2`` and
+         *     ``reduced_chi2`` (= chi2 / n_points) for dr weighting, ``sum_sq_log`` and
+         *     ``reduced_sum_sq_log`` for log.
+         */
+        ReflSetOut: {
+            /** Chi2 */
+            chi2?: number | null;
+            /** N Points */
+            n_points: number;
+            /** Reduced Chi2 */
+            reduced_chi2?: number | null;
+            /** Reduced Sum Sq Log */
+            reduced_sum_sq_log?: number | null;
+            /** Set */
+            set: string;
+            /** Sum Sq Log */
+            sum_sq_log?: number | null;
         };
         /** ReflectivityFFTRequest */
         ReflectivityFFTRequest: {

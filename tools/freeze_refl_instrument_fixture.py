@@ -42,13 +42,17 @@ def case(name: str, note: str, sets: list[dict[str, Any]]) -> None:
     CASES[name] = {"note": note, "film": FILM, "sets": sets}
 
 
-case("offset_positive", "angle offset +0.05 degrees", [{"offset": 0.05, "broadening": 0.0, "m": 0.0}])
-case("offset_negative", "angle offset -0.03 degrees", [{"offset": -0.03, "broadening": 0.0, "m": 0.0}])
-case("broadening", "sample broadening 0.03 degrees FWHM", [{"offset": 0.0, "broadening": 0.03, "m": 0.0}])
+case("offset_positive", "angle offset +0.05 degrees",
+     [{"offset": 0.05, "broadening": 0.0, "m": 0.0}])
+case("offset_negative", "angle offset -0.03 degrees",
+     [{"offset": -0.03, "broadening": 0.0, "m": 0.0}])
+case("broadening", "sample broadening 0.03 degrees FWHM",
+     [{"offset": 0.0, "broadening": 0.03, "m": 0.0}])
 case("both", "offset 0.04 and broadening 0.02", [{"offset": 0.04, "broadening": 0.02, "m": 0.0}])
 case("two_sets_polarised", "one magnetic film in two fields: moment 1.5 and 0.9, the second set "
      "0.04 degrees off and 0.02 broadened", [
-         {"offset": 0.0, "broadening": 0.0, "m": 1.5}, {"offset": 0.04, "broadening": 0.02, "m": 0.9}])
+         {"offset": 0.0, "broadening": 0.0, "m": 1.5},
+         {"offset": 0.04, "broadening": 0.02, "m": 0.9}])
 
 
 def run(name: str, c: dict[str, Any]) -> dict[str, Any]:
@@ -57,7 +61,7 @@ def run(name: str, c: dict[str, Any]) -> dict[str, Any]:
     out = []
     for s in c["sets"]:
         f = c["film"]
-        def probe() -> Any:
+        def probe(s: dict[str, Any] = s) -> Any:
             p = NeutronProbe(T=T, dT=DT, L=L, dL=DL_OVER_L * L)
             p.theta_offset.value = s["offset"]
             p.sample_broadening.value = s["broadening"]
@@ -87,7 +91,8 @@ def run(name: str, c: dict[str, Any]) -> dict[str, Any]:
 
 def main() -> None:
     checkout, dest = sys.argv[1], sys.argv[2]
-    commit = subprocess.check_output(["git", "-C", checkout, "rev-parse", "HEAD"], text=True).strip()
+    commit = subprocess.check_output(["git", "-C", checkout, "rev-parse", "HEAD"],
+                                     text=True).strip()
     warnings.simplefilter("ignore")
     doc = {"source": "refl1d NeutronProbe/PolarizedNeutronProbe with theta_offset and "
                      "sample_broadening, resolution=True, Aguide=270",

@@ -337,8 +337,10 @@ def _per_point(value: Any, n: int, what: str, index: int, *, zero: bool = False
     if value is None:
         return None
     a = np.asarray(value, dtype=float)
-    if a.ndim > 1 or (a.ndim == 1 and a.size != n) or not np.all(np.isfinite(a)) or np.any(a < 0 if zero else a <= 0):
-        raise ValueError(f"channel {index}: {what} must be one positive number or one per point (not negative for a divergence)")
+    bad = np.any(a < 0 if zero else a <= 0) or not np.all(np.isfinite(a))
+    if a.ndim > 1 or (a.ndim == 1 and a.size != n) or bad:
+        kind = "not negative" if zero else "positive"
+        raise ValueError(f"channel {index}: {what} must be one {kind} number, or one per point")
     return float(a) if a.ndim == 0 else a.ravel()
 
 
