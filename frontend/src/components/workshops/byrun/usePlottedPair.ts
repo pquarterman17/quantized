@@ -4,7 +4,8 @@
 import { useMemo } from "react";
 
 import { plottedYKey } from "../../../lib/fitselectionActions";
-import { analysisData, rowStateIdentity } from "../../../lib/rowstate";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
+import { rowStateIdentity } from "../../../lib/rowstate";
 import type { Dataset, DataStruct } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import type { ByColumnOption } from "../useByPartition";
@@ -18,11 +19,11 @@ export interface PlottedPair {
   columns: ByColumnOption[];
 }
 
-/** The analysis view of `active` (never the raw data), memoised on the row-state identity. */
+/** The analysis view of `active` (never the raw data; a SIMS element's filled rows are blank cells), memoised on the row-state identity. */
 export function useAnalysisView(active: Dataset | null): DataStruct | null {
   const [excluded, filter, raw] = rowStateIdentity(active); // exclusions/filter change the analysis view
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the row-state identity IS the dependency
-  return useMemo(() => (active ? analysisData(active) : null), [active, excluded, filter, raw]);
+  return useMemo(() => (active ? measuredAnalysisData(active) : null), [active, excluded, filter, raw]);
 }
 
 /** By for a tool that picks its own columns (surface fit, optical gap,

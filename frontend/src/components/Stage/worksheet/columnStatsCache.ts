@@ -8,6 +8,7 @@
 // row-major and an edit replaces only the rows it touches, so unchanged rows
 // are skipped by reference and only replaced rows are compared cell by cell.
 
+import { measuredRows } from "../../../lib/measuredRows";
 import type { CalcResult, DataStruct } from "../../../lib/types";
 
 function sameNumbers(a: ArrayLike<unknown>, b: ArrayLike<unknown>): boolean {
@@ -53,8 +54,10 @@ export class ColumnStatsCache {
     const versions = this.versions.slice(0, channels + 1);
     const timeChanged = !prev || !sameNumbers(prev.time, data.time);
     const changed = prev ? changedChannels(prev.values, data.values, channels) : new Set<number>();
+    // A SIMS element reads only its measured rows, which follow the depths (X): a changed X column changes its stats too.
+    const own = timeChanged ? measuredRows(data) : null;
     for (let s = 0; s <= channels; s++) {
-      const stale = s === 0 ? timeChanged : !prev || changed.has(s - 1);
+      const stale = s === 0 ? timeChanged : !prev || changed.has(s - 1) || own?.has(s - 1) === true;
       if (stale || versions[s] === undefined) versions[s] = this.nextVersion++;
     }
     this.data = data;

@@ -28,6 +28,7 @@ import { POLAR_CANVAS, polarChannels, polarLineWidth, polarRadialRange } from ".
 import { type PolarLegendView } from "./polarLegend";
 import { polarLegendWire } from "./polarLegendWire";
 import { polarWire, resolvePolar } from "./polarOptions";
+import { filledPositions } from "./measuredCut";
 import { rangedAnalysisView } from "./rangedView";
 import type { Dataset } from "./types";
 
@@ -44,13 +45,17 @@ export function buildPolarFigureSpec(
   if (st.rowRange && ds.pending != null) throw new Error("Plot row range: the worksheet's full data is still loading.");
   if (view.refusal) throw new Error(`Plot row range: ${view.refusal}.`);
   const data = view.data ?? ds.data;
+  // The rows filled between a SIMS element's own depths are not its points: named in its `skip_rows`, as on the XY figure.
+  const filled = (channel: number) => filledPositions(ds.data, view.data ? view.rowIds : null, channel);
   const channels = polarChannels(st.yKeys, data.labels.length);
   // The geometry the canvas draws (`PolarStageCore`), sent field by field: one object, so screen and file are told the same.
-  const geo = resolvePolar(st.polar, polarRadialRange(data.values, channels));
+  const geo = resolvePolar(st.polar, polarRadialRange(data.values, channels, new Map(channels.map((c) => [c, filled(c)] as const))));
   const styles = toWireSeriesStyles(buildExportStyles(channels, st.seriesStyles), false).map((s, i) => {
     const legend = st.seriesLabels[channels[i]];
     const own = st.seriesStyles[channels[i]];
+    const skip = [...filled(channels[i])].sort((a, b) => a - b);
     return {
+      ...(skip.length ? { skip_rows: skip } : {}),
       ...(s?.color ? { color: s.color } : {}), ...(legend ? { legend } : {}), width: polarLineWidth(own),
       // dash and symbols, as the canvas draws them (the symbol's size is sent: the canvas' own default is 5)
       ...(s?.line ? { line: s.line } : {}), ...(s?.dash ? { dash: s.dash } : {}),

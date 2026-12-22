@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { postDownload } from "../../../lib/api/http";
 import { stemFromName } from "../../../lib/exportActive";
 import type { Plots2Kind } from "../../../lib/plots2Mode";
-import { analysisData } from "../../../lib/rowstate";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
 import { rowsLeftOutNote } from "../../../lib/rowsLeftOutLine";
 import { useActiveDataset } from "../../../store/useApp";
 import { useGroupableActive } from "../useGroupableActive";
@@ -26,7 +26,7 @@ export function usePlots2(kind: Plots2Kind) {
   const grouped = useGroupableActive();
   const width = active?.data.labels.length ?? 0;
   const { sheet, windowProblem } = useWindowedActive(grouped); // the plot's row window: the figure is drawn from the window's rows
-  const data = useMemo(() => analysisData(sheet), [sheet]);
+  const data = useMemo(() => measuredAnalysisData(sheet), [sheet]);
   const groupColumns = useMemo(() => (data ? columnOptions(data) : []), [data]);
   const columns = useMemo(() => groupColumns.filter((c) => c.index < width), [groupColumns, width]);
   const activeId = active?.id ?? "";

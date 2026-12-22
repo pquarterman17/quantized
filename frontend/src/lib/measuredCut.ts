@@ -3,7 +3,7 @@
 
 import { sliceDataStruct } from "./datasetsplit";
 import { curvePointRows, measuredRows } from "./measuredRows";
-import { analysisRowIds } from "./rowstate";
+import { analysisRowIds, analysisView } from "./rowstate";
 import type { DataStruct, Dataset } from "./types";
 
 /** `view` (a dataset's analysis view) cut to the measured rows of `channels`, with their positions in `view` (null = whole);
@@ -43,4 +43,48 @@ export function wholeColumnsRefusal(data: DataStruct | null | undefined, channel
   const names = hit.map((c) => data.labels[c] || `Column ${c + 1}`).join(", ");
   return `${names}: measured at depths of its own, so the rows between are filled, not measured. This tool reads every row: use Curve Fit or the SIMS window.`;
 }
-
+
+
+const blanked = new WeakMap<DataStruct, DataStruct>();
+
+/** `view` (rows `rowIds` of `full`, null = all of them) with every cell of a SIMS element that was only FILLED between its own
+ *  depths left blank (NaN, a missing cell). The same object when no column has such a record. */
+export function blankFilledCells(full: DataStruct, view: DataStruct, rowIds: readonly number[] | null): DataStruct {
+  const masks = measuredRows(full);
+  if (!masks) return view;
+  const hit = rowIds === null ? blanked.get(view) : undefined;
+  if (hit) return hit;
+  const values = view.values.map((row, i) => {
+    const source = rowIds ? rowIds[i] : i;
+    let next: number[] | null = null;
+    for (const [c, mask] of masks) {
+      if (mask[source] || Number.isNaN(row[c])) continue;
+      next ??= [...row];
+      next[c] = NaN;
+    }
+    return next ?? row;
+  });
+  const out = { ...view, values };
+  if (rowIds === null) blanked.set(view, out);
+  return out;
+}
+
+/** THE data a tool reads values from: the analysis view (excluded and filtered-out rows left out) with the cells a SIMS element
+ *  never measured left blank, so a tool that skips missing cells reads the element's own points and no filled row is a
+ *  measurement. A tool that picks columns and needs one row set for all of them reads `measuredCut` instead. Drawing code keeps
+ *  `analysisData` (the plot joins the measured points across the filled rows). Guarded by `measuredReaders.test.ts`. */
+export function measuredAnalysisData(ds: Dataset | null | undefined): DataStruct | null {
+  if (!ds) return null;
+  const view = analysisView(ds);
+  return view.data ? blankFilledCells(ds.data, view.data, view.rowIds) : null;
+}
+
+/** The positions of `view`'s rows (rows `rowIds` of `full`, null = all) that are only FILLED for `channel`; empty when it has no record. */
+export function filledPositions(full: DataStruct, rowIds: readonly number[] | null, channel: number): Set<number> {
+  const mask = measuredRows(full)?.get(channel);
+  const out = new Set<number>();
+  if (!mask) return out;
+  const n = rowIds ? rowIds.length : mask.length;
+  for (let i = 0; i < n; i++) if (!mask[rowIds ? rowIds[i] : i]) out.add(i);
+  return out;
+}

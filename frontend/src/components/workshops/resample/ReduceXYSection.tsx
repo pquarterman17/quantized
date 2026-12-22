@@ -6,7 +6,7 @@
 
 import { useMemo, useState } from "react";
 
-import { analysisData } from "../../../lib/rowstate";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
 import { xUnitOf } from "../../../lib/transformResample";
 import { signalRangeOf } from "../../../lib/signalRange";
 import { toolSelectionOf, useAnalysisSelection } from "../../../store/analysisSelection";
@@ -47,7 +47,7 @@ export default function ReduceXYSection({ onClose }: { onClose: () => void }) {
   const run = useSigopRun(active, params);
   if (!active) return <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>Select a dataset to reduce.</div>;
 
-  const source = analysisData(active) ?? active.data;
+  const source = measuredAnalysisData(active) ?? active.data;
   const refusal = active.pending ? "Wait for the full dataset to load." : typeof params === "string" ? params : "";
   const problem = refusal || run.error;
   const res = run.result;

@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 
 import { postDownload } from "../../../lib/api/http";
 import { stemFromName } from "../../../lib/exportActive";
-import { analysisData } from "../../../lib/rowstate";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
 import { rowsLeftOutNote } from "../../../lib/rowsLeftOutLine";
 import { useActiveDataset } from "../../../store/useApp";
 import { columnOptions } from "../ternary/auxColumns";
@@ -24,7 +24,7 @@ const NO_DATA_PICKS: PolarMapPicks = { chi: 0, phi: -1, z: 1, projection: "equal
 export function usePolarMap() {
   const active = useActiveDataset();
   const { sheet, windowProblem } = useWindowedActive(active); // the plot's row window: the map is drawn from the window's rows
-  const source = useMemo(() => analysisData(sheet), [sheet]);
+  const source = useMemo(() => measuredAnalysisData(sheet), [sheet]);
   // "matrix": the worksheet is a grid (rows = one angle, columns = the other)
   // unrolled to the long form below; everything after this is the same path.
   const [input, setInput] = useState<"columns" | "matrix">("columns");

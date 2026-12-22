@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { statsDescriptive } from "../../../lib/api/statsDescriptive";
+import { measuredRows } from "../../../lib/measuredRows";
 import type { CalcResult, DataStruct } from "../../../lib/types";
 import { ColumnStatsCache } from "./columnStatsCache";
 
@@ -44,7 +45,12 @@ export function useWorksheetStats(data: DataStruct, rows: readonly number[], sho
     const timer = setTimeout(() => {
       const stats = (cache.current ??= new ColumnStatsCache());
       const { time, values } = data;
-      const column = (slot: number) => finite(rows.map((r) => (slot === 0 ? time[r] : values[r]?.[slot - 1])));
+      // A SIMS element's rows filled between its own depths are not measurements: they count as blank cells (lib/measuredRows).
+      const own = measuredRows(data);
+      const column = (slot: number) => {
+        const mask = slot === 0 ? undefined : own?.get(slot - 1);
+        return finite(rows.map((r) => (slot === 0 ? time[r] : mask && !mask[r] ? undefined : values[r]?.[slot - 1])));
+      };
       const keys = stats.keys(data, rows);
       // A request still lands in the cache if this round is superseded: its
       // key names the exact column content it was computed from.

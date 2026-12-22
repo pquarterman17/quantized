@@ -16,7 +16,8 @@ import { peakRangeNotes } from "../../../lib/fitPeakNotes";
 import { dyForFit, weightRequestFields } from "../../../lib/fitweights";
 import { validateExpression, type PipelineStep } from "../../../lib/pipeline";
 import { rowsLeftOutSuffix } from "../../../lib/rowsLeftOutLine";
-import { analysisData } from "../../../lib/rowstate";
+import { measuredViewPositions } from "../../../lib/measuredCut";
+import { analysisData, analysisRowIds } from "../../../lib/rowstate";
 import type { SignalBindOptions } from "../../../lib/signalRecipe";
 import type { CalcResult, CorrectionParams } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
@@ -233,8 +234,12 @@ export async function executeSteps(
             // Legacy {model}-only step (pre-#6 templates): fit time vs values[0]
             // unweighted, deliberately — a saved template's outputs must not
             // change when replayed under the new channel-aware path.
-            x = d.time;
-            y = d.values.map((row) => row[0]);
+            // A SIMS element is read through its own measured rows, never the rows filled between them (lib/measuredRows).
+            const cut = measuredViewPositions(ds.data, analysisRowIds(ds), [null, 0]);
+            if (cut.refusal) throw new Error(cut.refusal);
+            const at = cut.positions ?? d.time.map((_t, i) => i);
+            x = at.map((i) => d.time[i]);
+            y = at.map((i) => d.values[i][0]);
           } else {
             // Reproduce the recorded channels + weighting over the TARGET's
             // analysis rows. analysisData(ds) already honors the TARGET's

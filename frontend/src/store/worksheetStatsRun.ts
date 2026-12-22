@@ -19,7 +19,7 @@ import { recordedPickExtra } from "../lib/reductionsReopenSeed";
 import type { FrequencyCountSeed } from "../lib/frequencyCountReopenSeed";
 import { lit } from "../lib/macro";
 import { analysisDataFingerprint } from "../lib/analysisResultFreshness";
-import { analysisData } from "../lib/rowstate";
+import { measuredAnalysisData } from "../lib/measuredCut";
 import { LINKED_GRAPH_EDIT_NOTICE } from "../lib/rederived";
 import type { ComputedColumn, Dataset } from "../lib/types";
 import { uniqueTemplateName } from "../lib/uniqueName";
@@ -200,7 +200,7 @@ async function runFrequencyCountInner(reopen?: FrequencyReopen): Promise<void> {
   const parsed = { bins: optionalNumber(picked.bins, "the number of bins"), width: optionalNumber(picked.width, "the bin width"), min: optionalNumber(picked.min, "the range start"), max: optionalNumber(picked.max, "the range end") };
   const bad = Object.values(parsed).find((v) => typeof v === "string");
   if (typeof bad === "string") return fail(`Frequency count: ${bad}`);
-  const rows = analysisData(ds) ?? ds.data;
+  const rows = measuredAnalysisData(ds) ?? ds.data;
   const values = channel < 0 ? rows.time : rows.values.map((r) => r[channel]);
   const label = channel < 0 ? xName : ds.data.labels[channel];
   const unit = channel < 0 ? String(ds.data.metadata.x_column_unit ?? ds.data.metadata.xUnit ?? "") : (ds.data.units[channel] ?? "");

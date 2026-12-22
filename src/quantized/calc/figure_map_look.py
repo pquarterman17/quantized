@@ -45,6 +45,7 @@ _REGISTERED: list[str] = []
 _REGISTER_LOCK = threading.Lock()
 _MAX_REGISTERED = 32
 _GAP = 0.012  # figure fraction between the plot's decorations and the bar
+_MIN_BAR_IN = 1.5  # the shortest a bar is drawn when its map's own side is shorter than that
 
 
 def check_z_limits(z_limits: Sequence[float] | None) -> tuple[float, float] | None:
@@ -194,7 +195,7 @@ def place_look_bar(
     def frac(bbox: Any) -> Any:
         return bbox.transformed(inv)
 
-    pos = ax.get_position()
+    pos = ax.get_position(original=True)  # the slot, not the box an equal aspect draws
     along = (pos.height * fig_h) if vertical else (pos.width * fig_w)
     thick_in = along * length * thick_pct
     thick_x, thick_y = (thick_in / fig_w, pos.height) if vertical else (pos.width, thick_in / fig_h)
@@ -218,14 +219,20 @@ def place_look_bar(
     active = ax.get_position(original=False)
     tight = frac(ax.get_tightbbox(renderer))
     span = (active.height if vertical else active.width) * (fig_h if vertical else fig_w)
-    thick_in = span * length * thick_pct
+    # A map an equal aspect draws as a sliver: the bar along its short side would be too short to
+    # read, so it takes a readable length of the slot instead (never more than the slot has).
+    slot = (new[3] * fig_h) if vertical else (new[2] * fig_w)
+    long_in = max(span * length, min(_MIN_BAR_IN, slot * length))
+    thick_in = long_in * thick_pct
     tx, ty = thick_in / fig_w, thick_in / fig_h
     if vertical:
-        y0 = active.y0 + (active.height - active.height * length) / 2
+        along = long_in / fig_h
+        y0 = active.y0 + (active.height - along) / 2
         x0 = tight.x1 + _GAP if side == "right" else tight.x0 - _GAP - tx
-        cax.set_position((x0, y0, tx, active.height * length))
+        cax.set_position((x0, y0, tx, along))
     else:
-        x0 = active.x0 + (active.width - active.width * length) / 2
+        along = long_in / fig_w
+        x0 = active.x0 + (active.width - along) / 2
         y0 = tight.y1 + _GAP if side == "top" else tight.y0 - _GAP - ty
-        cax.set_position((x0, y0, active.width * length, ty))
+        cax.set_position((x0, y0, along, ty))
 

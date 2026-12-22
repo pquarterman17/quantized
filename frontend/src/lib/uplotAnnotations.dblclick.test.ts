@@ -50,4 +50,32 @@ describe("annotationPlugin — the tail of a double-click", () => {
     expect(onEditText).toHaveBeenCalledTimes(1);
     expect(onMove).toHaveBeenCalledTimes(1);
   });
+
+  // Forces the race the e2e hit under load: the double-click's second release arrives LATE (the editor mounting stalls the
+  // page), more than the window after the press that opened the editor. The release was then read as a fresh click, and
+  // the drag pressed within the window after it as a second double-click.
+  it("a late release of the double-click's second press does not turn the next drag into an edit", () => {
+    const { u, over } = makeU();
+    const onEditText = vi.fn();
+    const onMove = vi.fn();
+    const plugin = annotationPlugin([{ id: "a1", x: 50, y: 30, text: "Tc" }], "#fff", "11px mono", { interactive: true, selectedId: null, onSelect: vi.fn(), onMove, onEditText });
+    (plugin.hooks.ready as (u: uPlot) => void)(u);
+    const at = (type: string, x: number, y: number, t: number) => {
+      const e = mouse(type, x, y);
+      Object.defineProperty(e, "timeStamp", { value: t });
+      return e;
+    };
+    over.dispatchEvent(at("mousedown", 50, 70, 1000)); // priming click
+    document.dispatchEvent(at("mouseup", 50, 70, 1010));
+    over.dispatchEvent(at("mousedown", 50, 70, 1100)); // first press of the double-click: opens the editor
+    document.dispatchEvent(at("mouseup", 50, 70, 1105));
+    over.dispatchEvent(at("mousedown", 50, 70, 1110)); // second press
+    document.dispatchEvent(at("mouseup", 50, 70, 1700)); // ... released 590 ms later
+    expect(onEditText).toHaveBeenCalledTimes(1);
+    over.dispatchEvent(at("mousedown", 50, 70, 1800)); // the drag, 100 ms after that release
+    document.dispatchEvent(at("mousemove", 70, 60, 1810));
+    document.dispatchEvent(at("mouseup", 70, 60, 1820));
+    expect(onEditText).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledTimes(1);
+  });
 });

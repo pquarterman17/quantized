@@ -24,6 +24,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Spin asymmetry has its own window (#1972).
 - Reflectivity fits with several samples, constraints or repeats are saved in newer record versions. Quantized 0.57 and earlier skip those fits when they open the workspace file.
 
+### Fixed
+
+- **SIMS: recheck these.** Pie, ternary, polar and statistics plots, the worksheet statistics footer, frequency count, the FFT and Pawley tools, Reduce XY and old pipeline fit steps could count an element's filled rows, between its own depths, as measurements. They now read only the measured points (#1985).
+- Narrow or short maps with equal axes are centred on the exported page, with a readable colour bar beside them (#1985).
+- A note could ignore a drag made right after a double-click (#1985).
+
 ## [0.57.0] - 2026-12-21
 
 This release covers PRs #1875 to #1962 since v0.56.1. It comes from a data pass over every instrument family in the test corpus, which found results that were wrong in earlier versions: please recheck the ones listed first. It also makes the side panels and window text much less intrusive. Workspace files are unchanged: this build reads and writes `.dwk` versions up to 13, like v0.56.1; a saved SIMS view from an earlier version gains its element markers on opening, with its own styling kept.

@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { exportFieldFigure } from "../../../lib/api/figures";
 import { stemFromName } from "../../../lib/exportActive";
-import { analysisData } from "../../../lib/rowstate";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
 import { rowsLeftOutNote } from "../../../lib/rowsLeftOutLine";
 import { useActiveDataset } from "../../../store/useApp";
 import { columnOptions, defaultPicks, picksByName, type AuxColumn } from "../ternary/auxColumns";
@@ -42,7 +42,7 @@ export function useFieldPlot(): FieldPlotState {
   const active = useActiveDataset();
   const { sheet, windowProblem } = useWindowedActive(active); // the plot's row window: the field is drawn from the window's rows
   const windowNoteText = useWindowNote();
-  const data = useMemo(() => analysisData(sheet), [sheet]);
+  const data = useMemo(() => measuredAnalysisData(sheet), [sheet]);
   const activeId = active?.id ?? null;
   const activeName = active?.name ?? "";
 

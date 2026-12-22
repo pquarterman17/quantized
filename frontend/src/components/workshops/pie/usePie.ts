@@ -13,7 +13,7 @@ import { resolveToHex } from "../../../lib/color";
 import { stemFromName } from "../../../lib/exportActive";
 import { takePie } from "../../../lib/piePending";
 import type { PieWedge } from "../../../lib/pieOptions";
-import { analysisData } from "../../../lib/rowstate";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
 import { cssVar, SERIES_VARS } from "../../../lib/seriesStyleCycle";
 import { savedPieOptions } from "../../../store/pieActions";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -68,7 +68,7 @@ export function themeSeriesHex(): string[] | null {
 
 export function usePie(): PieState {
   const active = useActiveDataset();
-  const data = useMemo(() => analysisData(active), [active]);
+  const data = useMemo(() => measuredAnalysisData(active), [active]);
   const activeId = active?.id ?? null;
   const activeName = active?.name ?? "";
   const columns = useMemo(() => (data ? pieLabelColumns(data) : []), [data]);

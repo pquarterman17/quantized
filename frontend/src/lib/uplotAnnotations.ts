@@ -51,9 +51,11 @@ export const resetNoteClick = (): void => { lastClick = { id: null, time: 0 }; l
 // second double-click and the drag the user meant is lost.
 let lastEditAt = -Infinity;
 const DBLCLICK_MS = 400;
-/** The click a release leaves behind for the next press to pair with: none after a drag, or in the tail of a double-click. */
-const clickAfter = (id: string, moved: boolean, at: number): { id: string | null; time: number } =>
-  moved || at - lastEditAt < DBLCLICK_MS ? { id: null, time: 0 } : { id, time: at };
+/** The click a release leaves behind for the next press to pair with: none after a drag, or in the tail of a double-click. The
+ *  tail is judged by when the PRESS began as well as the release: a release delayed past the window (the editor mounting stalls
+ *  the page) still ends a press that was part of the double-click. */
+const clickAfter = (id: string, moved: boolean, at: number, pressedAt: number): { id: string | null; time: number } =>
+  moved || at - lastEditAt < DBLCLICK_MS || pressedAt - lastEditAt < DBLCLICK_MS ? { id: null, time: 0 } : { id, time: at };
 
 /** A dragged text's new offset, written to the note (the plot hands in no callback for it: this chunk is lazy, the wiring would not be). */
 function commitOffset(id: string, dx: number, dy: number): void {
@@ -296,7 +298,7 @@ export function annotationPlugin(
                       document.removeEventListener(MOVE, onMoveText);
                       document.removeEventListener(UP, onUpText);
                       const moved = Math.hypot(ev.clientX - rect.left - down.x, ev.clientY - rect.top - down.y) >= CLICK_PX;
-                      lastClick = clickAfter(hit, moved, ev.timeStamp);
+                      lastClick = clickAfter(hit, moved, ev.timeStamp, now);
                       if (dragText && moved) commitOffset(dragText.id, dragText.dx, dragText.dy);
                       dragText = null;
                       u.redraw();
@@ -349,7 +351,7 @@ export function annotationPlugin(
                     // actual drag) commits nothing — avoids a no-op store write
                     // + uPlot rebuild on every simple select click.
                     const moved = Math.hypot(up.x - down.x, up.y - down.y) >= CLICK_PX;
-                    lastClick = clickAfter(hit, moved, ev.timeStamp); // only a press that was a click can start a double-click
+                    lastClick = clickAfter(hit, moved, ev.timeStamp, now); // only a press that was a click can start a double-click
                     if (dragMove && moved) {
                       o.onMove?.(dragMove.id, dragMove.x, dragMove.y);
                     }

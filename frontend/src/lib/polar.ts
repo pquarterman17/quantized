@@ -57,13 +57,16 @@ export function polarChannels(yKeys: readonly number[] | null, nChannels: number
 export function polarRadialRange(
   values: readonly (readonly number[])[],
   channels: readonly number[],
+  /** Channel -> the view rows that are only FILLED for it (a SIMS element's rows between its own depths): not points of its curve. */
+  filled?: ReadonlyMap<number, ReadonlySet<number>>,
 ): [number, number] {
   let vmin = Infinity;
   let vmax = -Infinity;
   for (const ch of channels) {
-    for (const row of values) {
-      const v = row[ch];
-      if (Number.isFinite(v)) {
+    const skip = filled?.get(ch);
+    for (let r = 0; r < values.length; r++) {
+      const v = values[r][ch];
+      if (!skip?.has(r) && Number.isFinite(v)) {
         if (v < vmin) vmin = v;
         if (v > vmax) vmax = v;
       }
