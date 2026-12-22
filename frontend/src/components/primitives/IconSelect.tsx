@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import clsx from "clsx";
 
 import { Z } from "../../lib/layers";
+import { ownerDoc, ownerWin } from "../../lib/ownDocument";
 
 export interface IconOption {
   value: string;
@@ -85,7 +86,7 @@ export default function IconSelect({ options, value, onChange, disabled, title, 
     const list = listRef.current;
     if (!open || !btn || !list) return;
     const a = btn.getBoundingClientRect();
-    const bounds = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+    const bounds = { left: 0, top: 0, right: ownerWin(btn).innerWidth, bottom: ownerWin(btn).innerHeight };
     // The natural size is measured with the list unconstrained (its style has no maxHeight until `pos` is set).
     const rowH = list.querySelector<HTMLElement>('[role="option"]')?.offsetHeight ?? 0;
     setPos(listPlacement(a, bounds, { width: list.scrollWidth + 16, height: list.scrollHeight }, rowH));
@@ -93,7 +94,7 @@ export default function IconSelect({ options, value, onChange, disabled, title, 
 
   useEffect(() => {
     if (!open) return;
-    document.getElementById(`${uid}-o${active}`)?.scrollIntoView?.({ block: "nearest" });
+    ownerDoc(btnRef.current).getElementById(`${uid}-o${active}`)?.scrollIntoView?.({ block: "nearest" });
   }, [open, active, uid, pos]);
 
   useEffect(() => {
@@ -112,15 +113,17 @@ export default function IconSelect({ options, value, onChange, disabled, title, 
     const onScroll = (e: Event) => {
       if (!listRef.current?.contains(e.target as Node)) close();
     };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", close);
+    const doc = ownerDoc(btnRef.current); // the window the select is shown in
+    const win = ownerWin(btnRef.current);
+    doc.addEventListener("mousedown", onDown);
+    doc.addEventListener("keydown", onKey);
+    win.addEventListener("scroll", onScroll, true);
+    win.addEventListener("resize", close);
     return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", close);
+      doc.removeEventListener("mousedown", onDown);
+      doc.removeEventListener("keydown", onKey);
+      win.removeEventListener("scroll", onScroll, true);
+      win.removeEventListener("resize", close);
     };
   }, [open]);
 
@@ -205,7 +208,7 @@ export default function IconSelect({ options, value, onChange, disabled, title, 
               </div>
             ))}
           </div>,
-          document.body,
+          ownerDoc(btnRef.current).body,
         )}
     </>
   );

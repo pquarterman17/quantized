@@ -46,7 +46,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { edgeFocusableIndex, nextFocusableIndex, typeaheadIndex } from "../../lib/menuKeyboardNav";
-import { FlyoutBox, PopupBox } from "./ContextMenuBoxes";
+import { focusedDoc } from "../../lib/focusedDoc";
+import { isElement, ownerDoc, ownerWin } from "../../lib/ownDocument";
+import { FlyoutBox, MenuDoc, PopupBox } from "./ContextMenuBoxes";
 import { appendContextHelp, type ContextMenuHelp } from "./contextMenuHelp";
 import type { ContextMenuItem } from "./contextMenuTypes";
 
@@ -106,7 +108,7 @@ function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNaviga
   const curFocused = (): number =>
     Object.keys(itemRefs.current)
       .map(Number)
-      .find((k) => itemRefs.current[k] === document.activeElement) ?? -1;
+      .find((k) => itemRefs.current[k] === ownerDoc(itemRefs.current[k]).activeElement) ?? -1;
 
   useLayoutEffect(() => {
     if (autoFocusFirst) focusAt(edgeFocusableIndex(items, "start"));
@@ -306,11 +308,13 @@ function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNaviga
 
 export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot, returnFocus, ariaLabel }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
+  // The window the menu opens in: the one focused when it was asked for (the right-click came from there).
+  const [doc] = useState(focusedDoc);
   // Captured once, synchronously, before the menu steals focus — GUI_INTERACTION
   // #8's "Esc returns focus to the invoking element" (a keyboard-opened row,
   // the "⋯" resting-cue button, or nothing for a plain mouse right-click).
   const [prevFocus] = useState<HTMLElement | null>(
-    () => returnFocus ?? (document.activeElement as HTMLElement | null),
+    () => returnFocus ?? (doc.activeElement as HTMLElement | null),
   );
 
   useEffect(() => {
@@ -333,26 +337,28 @@ export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot
         prevFocus?.focus?.();
       }
     };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
+    const win = ownerWin(doc);
+    doc.addEventListener("mousedown", onDown);
+    doc.addEventListener("keydown", onKey);
     // The menu's own scrolling (M7) must not close it; any other scroll still does.
     const onScroll = (e: Event) => {
-      if (!(e.target instanceof Element && e.target.closest(".qzk-ctx"))) onClose();
+      if (!(isElement(e.target) && e.target.closest(".qzk-ctx"))) onClose();
     };
-    window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", onClose);
+    win.addEventListener("scroll", onScroll, true);
+    win.addEventListener("resize", onClose);
     return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", onClose);
+      doc.removeEventListener("mousedown", onDown);
+      doc.removeEventListener("keydown", onKey);
+      win.removeEventListener("scroll", onScroll, true);
+      win.removeEventListener("resize", onClose);
     };
-  }, [onClose, prevFocus]);
+  }, [onClose, prevFocus, doc]);
 
   // The Help footer hands focus back to `prevFocus` before Help opens, so
   // closing Help lands on the object the menu was opened from.
   const visibleItems = appendContextHelp(items, help, prevFocus);
   return createPortal(
+    <MenuDoc.Provider value={doc}>
     <PopupBox x={x} y={y} boxRef={rootRef}>
       <MenuList
         items={visibleItems}
@@ -362,7 +368,8 @@ export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot
         returnTo={prevFocus}
         autoFocusFirst
       />
-    </PopupBox>,
-    document.body,
+    </PopupBox>
+    </MenuDoc.Provider>,
+    doc.body,
   );
 }
