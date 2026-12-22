@@ -50,7 +50,7 @@ export default function SetValueRow({
       <BufferedNumberField
         className="qzk-ws-num"
         aria-label={full}
-        value={p.value}
+        value={Number(p.value.toPrecision(5))}
         required
         width={compact ? 70 : 84}
         disabled={disabled}
