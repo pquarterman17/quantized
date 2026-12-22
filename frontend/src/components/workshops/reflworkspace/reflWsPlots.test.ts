@@ -167,6 +167,24 @@ describe("SLD", () => {
     expect(JSON.stringify(input)).toBe(before);
   });
 
+  it("keys the line styles, not every line, once there are many data sets", () => {
+    const z = [-50, 0, 100, 150];
+    const sets = ["S1", "S2", "S3", "S4", "S5"];
+    const many: WsPlotInput = {
+      weighting: "dr",
+      curves: sets.flatMap((set) => (["+", "-"] as const).map((spin) => ({ label: `file · R (${spin})`, spin, set, q: [0.01, 0.02], r: [1, 0.5], model: [1, 0.5] }))),
+      sld: sets.flatMap((set) => (["+", "-"] as const).map((spin) => ({ set, spin, z, sld: [2e-6, spin === "+" ? 5e-6 : 3e-6, 0, 0] }))),
+      rBands: [],
+      sldBands: [],
+    };
+    const chips = sldChips(many).map((c) => c.text);
+    expect(chips.length).toBeLessThanOrEqual(4);
+    expect(chips).toContain("magnetic, chosen data set");
+    expect(chips).toContain("magnetic, other data sets");
+    // the plot still has every line: one shared nuclear line and five magnetic ones
+    expect(sldPanel(many)!.payload.series.filter((s) => s.axis === 1)).toHaveLength(5);
+  });
+
   it("draws a band behind its profile", () => {
     const z = mock.sld_profiles[0].z;
     const flat = (v: number) => z.map(() => v);

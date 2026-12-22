@@ -52,10 +52,10 @@
   .qzk-wsw-grid > .qzk-wsw-results { grid-column: 1; grid-row: 2; }
   .qzk-wsw-grid > .qzk-wsw-right { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
   .qzk-wsw-plots { flex: 1.8 1 0; min-height: 350px; }
-  .qzk-wsw-sld { flex: 1 1 0; min-height: 250px; }
+  .qzk-wsw-sld { flex: 1 1 0; min-height: 340px; }
   /* With an angle strip under the profile, and a key of up to four curves, the pane needs more room; other fits keep theirs. */
   .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-plots { flex-grow: 1.6; min-height: 330px; }
-  .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-sld { flex-grow: 1.2; min-height: 360px; }
+  .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-sld { flex-grow: 1.2; min-height: 440px; }
 }
 /* One column: no room for panes side by side, so the page scrolls and the R(Q) plot with its residuals stays at the top of it
    (sticky, shorter), then the model, the fit and results, and the SLD profile. Nothing is drawn over anything: the content scrolls under the plot. */
@@ -68,8 +68,17 @@
   .qzk-wsw-plots, .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-plots { min-height: 0; }
   .qzk-wsw-left { order: 2; }
   .qzk-wsw-results { order: 3; }
-  .qzk-wsw-sld { order: 4; height: 214px; flex: none; }
+  .qzk-wsw-sld { order: 4; height: 340px; flex: none; }
   .qzk-wsw-results [data-testid="ws-results"], .qzk-wsr-msgs { scroll-margin-top: calc(var(--qzk-wsw-sticky) + 6px); }
+}
+/* A short window in one column: the sticky plots take less, so the SLD pane, strip and all, fits under them at the end of the page. */
+@media (max-height: 820px) {
+  @container (max-width: 760px) {
+    .qzk-wsw-main { --qzk-wsw-sticky: 320px; }
+    .qzk-wsw-plots { --qzk-min-r: 150px; --qzk-min-res: 64px; }
+    .qzk-wsw-sld { height: 236px; }
+    .qzk-wsw-sld .qzk-wsp-plot-sld { min-height: 100px; }
+  }
 }
 /* A window too short for a plot that stays AND room under it: the plot scrolls with the page, so nothing is ever left behind it. */
 @media (max-height: 680px) {

@@ -172,10 +172,26 @@ export function sldPanel(input: WsPlotInput, view: SldView = { unit: "sld" }): (
   };
 }
 
-/** The SLD header: one chip per line. */
+/** More lines than this and the header is a short key of the line styles instead of one chip per line (the data sets are
+ *  keyed, in the same colours, above the R(Q) plot). */
+export const MAX_LINE_CHIPS = 4;
+
+/** The SLD header: one chip per line, or for many data sets a key of what the line styles mean. */
 export function sldChips(input: WsPlotInput, view: SldView = { unit: "sld" }): HeaderChip[] {
   const sets = dataSetsOf(input.curves.length ? input.curves : input.sld.map((p) => ({ set: p.set, label: p.set, spin: p.spin })));
-  return linesOf(input, view, sets).map((l) => ({ key: l.key, index: l.index ?? 0, name: l.name, exponent: null, text: l.name, ...(l.dash ? { dash: true } : {}), ...(l.index === null ? { ink: true } : {}) }));
+  const lines = linesOf(input, view, sets);
+  if (lines.length > MAX_LINE_CHIPS) {
+    const nuclear = lines.filter((l) => l.axis === 0 && l.index === null);
+    const chosen = lines.find((l) => l.axis === 1 && l.heavy);
+    const key: HeaderChip[] = nuclear.map((l) => ({ key: l.key, index: 0, name: l.name, exponent: null, text: l.name, ink: true }));
+    if (lines.some((l) => l.axis === 1)) {
+      key.push({ key: "mag-chosen", index: chosen?.index ?? 0, name: "magnetic, chosen data set", exponent: null, text: "magnetic, chosen data set" });
+      key.push({ key: "mag-others", index: 0, name: "magnetic, other data sets", exponent: null, text: "magnetic, other data sets", dash: true, ink: true });
+    }
+    const rest = lines.filter((l) => l.axis === 0 && l.index !== null);
+    return [...key, ...rest.map((l) => ({ key: l.key, index: l.index ?? 0, name: l.name, exponent: null, text: l.name, ...(l.dash ? { dash: true } : {}) }))];
+  }
+  return lines.map((l) => ({ key: l.key, index: l.index ?? 0, name: l.name, exponent: null, text: l.name, ...(l.dash ? { dash: true } : {}), ...(l.index === null ? { ink: true } : {}) }));
 }
 
 /** The names the older code used for a profile: kept for the DREAM and export code that still names a spin profile. */

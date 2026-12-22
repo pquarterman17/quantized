@@ -13,12 +13,12 @@ async function openWorkspace(page: Page, file: string): Promise<void> {
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath(file), "text/plain");
   await waitForDatasetCount(page, 1);
   await runPaletteCommand(page, "Reflectometry workspace…");
-  await expect(page.getByTestId("ws-sld-plot")).toBeVisible();
-  await expect(page.getByTestId("ws-strip")).toBeVisible();
+  await expect(page.getByTestId("ws-r-plot")).toBeVisible();
 }
 
 /** The plot area of the SLD plot and the strip's own span, in page px. */
 async function edges(page: Page): Promise<{ plotLeft: number; plotRight: number; stripLeft: number; stripRight: number }> {
+  await expect(page.getByTestId("ws-strip")).toBeVisible({ timeout: 30_000 });
   const over = (await page.getByTestId("ws-sld-plot").locator(".u-over").boundingBox())!;
   const segs = page.getByTestId("ws-strip").locator(".qzk-wss-row").first().locator(".qzk-wss-seg");
   const first = (await segs.first().boundingBox())!;
@@ -68,6 +68,7 @@ for (const layout of ["classic", "windows"] as const) {
     test("a click selects the layer in the strip, the plot and the table, both ways", async ({ page }) => {
       await openWorkspace(page, "xrr-film.refl");
       const strip = page.getByTestId("ws-strip");
+      await expect(strip).toBeVisible({ timeout: 30_000 });
       const selectedRow = page.locator("tbody tr[data-layer-id][aria-selected=true]");
       // strip -> table and plot
       await strip.getByRole("button", { name: /^Nickel/ }).first().click();
@@ -94,6 +95,24 @@ for (const layout of ["classic", "windows"] as const) {
       await expect(strip.getByRole("button", { name: /^Nickel/ }).first()).toHaveAttribute("aria-pressed", "false");
       await page.keyboard.press("ArrowLeft");
       await expect(strip.getByRole("button", { name: /^Nickel/ }).first()).toHaveAttribute("aria-pressed", "true");
+    });
+
+    test("two domains: a second thin strip on the same axis, and the whole depth range in view", async ({ page }) => {
+      await openWorkspace(page, "pnr-two-domain.refl");
+      await page.getByRole("radio", { name: "Neutron" }).click();
+      await page.getByLabel("second stack starts as").selectOption("domain");
+      await page.getByRole("checkbox", { name: /Mixture of two stacks/ }).check();
+      await expect(page.getByRole("group", { name: "Second stack strip" })).toBeVisible({ timeout: 30_000 });
+      await aligned(page, "two domains");
+      // the substrate (negative distance) is in view on the left: the angle plot's blank ends do not trim the shared axis
+      const strip = page.getByTestId("ws-strip");
+      await expect(strip.getByRole("group", { name: "Sample strip" }).getByRole("button", { name: /^Silicon/ })).toBeVisible();
+      const sub = (await strip.getByRole("group", { name: "Sample strip" }).getByRole("button", { name: /^Silicon/ }).locator(".qzk-wss-seg").boundingBox())!;
+      expect(sub.width, "the substrate has room on the left of the plot").toBeGreaterThan(20);
+      // both strips span the same plot area
+      const rows = strip.locator(".qzk-wss-row");
+      const [a, b] = [(await rows.nth(0).locator(".qzk-wss-seg").first().boundingBox())!, (await rows.nth(1).locator(".qzk-wss-seg").first().boundingBox())!];
+      expect(Math.abs(a.x - b.x)).toBeLessThanOrEqual(1);
     });
 
     test("four data sets of two cross sections: four colours, two marks each, one decade each", async ({ page }) => {

@@ -9,6 +9,7 @@
 import type { PlotSeriesSpec } from "../../../lib/plotdata";
 import type { BandSpec, SeriesLook } from "../SmallUPlot";
 import { addBand, onUnion, onUnionOf, paletteIndex, type Col, type PanelSpec } from "./reflWsPlotKit";
+import { DEPTH_NAME } from "../../../lib/reflDepth";
 import { dataSetsOf, setColourIndex } from "./reflWsSets";
 import type { HeaderChip, WsMagBand, WsMagneticProfile, WsPlotInput } from "./reflWsPlots";
 
@@ -81,7 +82,12 @@ export function anglePanel(input: WsPlotInput): PanelSpec | null {
     acc.cols.push(onUnionOf(z.x, m.profile.z, m.profile.angle));
     acc.looks.push({ index, ...(m.dash ? { dash: true } : {}) });
   });
-  return { payload: { data: [z.x, ...acc.cols], series: acc.series, xLabel: "z", xUnit: "Å", yTitle: "angle (°)" }, looks: acc.looks, bands: acc.bands };
+  // The angle is blank outside the magnetic layers, and a plot trims its x range to where something is drawn. This plot shares
+  // its depth axis with the SLD profile (linkX), so a hidden line over the whole range keeps the two the same width.
+  acc.series.push({ label: "depth range", unit: "°", kind: "line", legend: "" });
+  acc.cols.push(z.x.map(() => 0));
+  acc.looks.push({ index: 0, edge: true });
+  return { payload: { data: [z.x, ...acc.cols], series: acc.series, xLabel: DEPTH_NAME, xUnit: "Å", yTitle: "angle (°)" }, looks: acc.looks, bands: acc.bands };
 }
 
 /** DREAM bands exist for a sample drawn as magnetic profiles (its two spin profiles are replaced) but none of them is a

@@ -53,9 +53,12 @@ describe("two magnetic domains on the profile plots", () => {
 
   it("draws one angle curve per stack, in the stack's colour and dash", () => {
     const angle = anglePanel(input)!;
-    expect(angle.payload.series.map((s) => s.label)).toEqual([`angle S1 ${S1}`, `angle S1 ${S2}`]);
+    expect(angle.payload.series.map((s) => s.label)).toEqual([`angle S1 ${S1}`, `angle S1 ${S2}`, "depth range"]);
+    // a hidden line over the whole depth range keeps this plot as wide as the profile it is linked to
+    expect(angle.looks[2]).toMatchObject({ edge: true });
+    expect((angle.payload.data[3] as number[]).every((v) => v === 0)).toBe(true);
     expect(angle.payload.data[2]).toEqual([null, 90, 90, 90, null]);
-    expect(angle.looks.map((l) => !!l.dash)).toEqual([false, true]);
+    expect(angle.looks.slice(0, 2).map((l) => !!l.dash)).toEqual([false, true]);
   });
 
   it("says when two nuclear curves are the same curve, and only then", () => {

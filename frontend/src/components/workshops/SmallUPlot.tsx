@@ -69,6 +69,8 @@ interface PlotProps {
   edgeLabels?: readonly EdgeLabel[];
   /** The title of the right-hand axis (series with `axis: 1`). */
   y2Title?: string;
+  /** The title of the left axis, when it is not the one the series name. */
+  yAxisLabel?: string;
   /** Told the plot area's pixels and x range after every draw, so a strip beneath can share the axis. */
   onFrame?: (frame: PlotFrame) => void;
   /** Ranges of x shaded softly behind the curves (the selected layer). */
@@ -89,7 +91,7 @@ function inkColour(): string {
  *  markers with one tick. */
 const COMPACT = { fontSize: 10, xTicks: 28, title: 18, titleLine: 13, marker: 4 } as const;
 
-export default function SmallUPlot({ payload, label, height, yLog = false, xLog = false, refLines, link, compact = false, looks, bands, yTicks, yRange, edgeLabels, y2Title, onFrame, shades, onPickX }: PlotProps) {
+export default function SmallUPlot({ payload, label, height, yLog = false, xLog = false, refLines, link, compact = false, looks, bands, yTicks, yRange, edgeLabels, y2Title, yAxisLabel, onFrame, shades, onPickX }: PlotProps) {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -103,6 +105,8 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
       height,
       yScale: yLog ? "log" : "linear",
       xScale: xLog ? "log" : "linear",
+      ...(y2Title ? { y2AxisLabel: y2Title } : {}),
+      ...(yAxisLabel ? { yAxisLabel } : {}),
       showGrid: true,
       tool: "zoom",
       onReadout: () => {},
@@ -157,7 +161,6 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
         ...bands.map((b) => ({ series: [b.hi + 1, b.lo + 1] as [number, number], fill: translucent(seriesColor(b.index), b.alphaPct) })),
       ];
     }
-    if (y2Title && opts.axes?.[2]) opts.axes[2].label = y2Title;
     if (edgeLabels?.length) {
       const room = labelMargin(edgeLabels);
       opts.padding = [opts.padding?.[0] ?? null, room, opts.padding?.[2] ?? null, opts.padding?.[3] ?? null] as typeof opts.padding;
@@ -200,7 +203,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
       link?.group.delete(plot);
       plot.destroy();
     };
-  }, [payload, label, height, yLog, xLog, refLines, link, compact, looks, bands, yTicks, yRange, edgeLabels, y2Title, onFrame, shades, onPickX, theme, accent]);
+  }, [payload, label, height, yLog, xLog, refLines, link, compact, looks, bands, yTicks, yRange, edgeLabels, y2Title, yAxisLabel, onFrame, shades, onPickX, theme, accent]);
 
   return <div ref={hostRef} role="img" aria-label={label} style={{ width: "100%", height }} />;
 }

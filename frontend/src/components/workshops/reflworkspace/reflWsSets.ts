@@ -42,7 +42,8 @@ export function dataSetsOf(curves: readonly SetCurve[]): WsDataSet[] {
   const sets = [...by.entries()].map(([set, members], index) => ({ index, set, curves: members, name: measurementName(curves[members[0]].label) || set }));
   // Two data sets of one name are told apart by their sample id.
   const dup = new Set(sets.filter((s, i) => sets.findIndex((o) => o.name === s.name) !== i).map((s) => s.name));
-  return sets.map((s) => (dup.has(s.name) ? { ...s, name: `${s.name} (${s.set})` } : s));
+  // Two data sets of one name (one file fitted as several) are told apart by their number, and the file's name is dropped.
+  return sets.map((s) => (dup.has(s.name) ? { ...s, name: `Data set ${s.index + 1}` } : s));
 }
 
 /** The data set of curve `i`. */

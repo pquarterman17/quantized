@@ -31,6 +31,7 @@
 .qzk-wsr-multi { display: flex; flex-direction: column; gap: 4px; }
 .qzk-wsr-multi ul { margin: 0; padding-left: 16px; }
 .qzk-wsr-actions { display: flex; flex-wrap: wrap; gap: 4px; flex: none; }
-.qzk-wsp-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; flex: none; }
-.qzk-wsp-unit { display: inline-flex; align-items: center; gap: 5px; font-size: var(--font-size-sm); color: var(--text-dim); }
+
+
+.qzk-wsp-unit { flex: none; display: inline-flex; align-items: center; gap: 5px; align-self: flex-end; font-size: var(--font-size-sm); color: var(--text-dim); }
 .qzk-wsp-marks { letter-spacing: 1px; font-size: var(--font-size-sm); }
