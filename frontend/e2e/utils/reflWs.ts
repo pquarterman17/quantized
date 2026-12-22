@@ -1,0 +1,64 @@
+// The reflectometry workspace's tabs, for the specs. The workspace opens on its Data tab; most specs were written for the model
+// and the results and start on the Sample tab (set in the browser's storage before the app loads, as a returning user's choice is).
+
+import { expect, type Page } from "@playwright/test";
+
+export type WsTab = "Data" | "Sample";
+
+/** Make the workspace open on the Sample tab in this page (call before `gotoApp`). */
+export async function sampleTabFirst(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("qz.reflWsLayout")) localStorage.setItem("qz.reflWsLayout", JSON.stringify({ tab: "sample", width: 540, folded: false }));
+  });
+}
+
+export async function selectTab(page: Page, tab: WsTab): Promise<void> {
+  const t = page.getByRole("tab", { name: tab, exact: true });
+  await t.click();
+  await expect(t).toHaveAttribute("aria-selected", "true");
+}
+
+/** The radiation is a switch for all data, on the Data tab: choose it and come back to the tab the spec was on. */
+export async function chooseRadiation(page: Page, radiation: "X-ray" | "Neutron"): Promise<void> {
+  await selectTab(page, "Data");
+  await page.getByRole("radio", { name: radiation, exact: true }).click();
+  await selectTab(page, "Sample");
+}
+
+/** Open every data set card that is closed, so its cross sections are on the page. */
+export async function openDataSets(page: Page): Promise<void> {
+  await selectTab(page, "Data");
+  const closed = page.getByRole("button", { name: /^Open / });
+  while ((await closed.count()) > 0) await closed.first().click();
+}
+
+/** The spin pickers of the cross sections, in order, on the Data tab. */
+export const crossSectionSpins = (page: Page) => page.getByTestId("ws-cross-section").locator("select");
+
+/** The cross sections' spins, in order, as the Data tab shows them; leaves the workspace on the Sample tab. */
+export async function expectSpins(page: Page, spins: string[]): Promise<void> {
+  await openDataSets(page);
+  await expect(crossSectionSpins(page)).toHaveCount(spins.length);
+  for (const [i, spin] of spins.entries()) await expect(crossSectionSpins(page).nth(i)).toHaveValue(spin);
+  await selectTab(page, "Sample");
+}
+
+/** Move cross section `index` (0-based, in the order the Data tab lists them) to a data set of its own; ends on the Sample tab. */
+export async function splitOffCrossSection(page: Page, index: number): Promise<void> {
+  await openDataSets(page);
+  await page.getByRole("button", { name: "More ▾" }).first().click();
+  await page.getByLabel(/ belongs to$/).nth(index).selectOption("new");
+  await selectTab(page, "Sample");
+}
+
+/** Fit another library file instead of the bound one: add it as a data set, then take the first data set away; ends on the Sample tab. */
+export async function replaceData(page: Page, file: string): Promise<void> {
+  await selectTab(page, "Data");
+  await page.getByRole("button", { name: "+ Data set", exact: true }).click();
+  await page.getByRole("menuitem", { name: new RegExp(`^${file.replace(/[.]/g, "\\.")}`) }).click();
+  await expect(page.getByTestId("ws-data-set")).toHaveCount(2);
+  await page.getByTestId("ws-data-set").first().getByRole("button", { name: /^More/ }).click();
+  await page.getByRole("button", { name: /^Remove / }).first().click();
+  await expect(page.getByTestId("ws-data-set")).toHaveCount(1);
+  await selectTab(page, "Sample");
+}

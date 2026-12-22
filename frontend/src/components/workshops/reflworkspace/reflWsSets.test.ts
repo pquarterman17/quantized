@@ -128,3 +128,23 @@ describe("a Q window of one cross section", () => {
     expect(needsWorkspaceRecord(compile(w))).toBe(true);
   });
 });
+
+describe("old projects and saved fits", () => {
+  it("a stored model from before data sets could be off, or have values of their own, opens with the same request", () => {
+    const old = four();
+    // exactly what an earlier release wrote: no `off`, no windows, no own values, no instrument values, labels "Sample k"
+    const stored = JSON.parse(JSON.stringify({ ...old, samples: old.samples.map((s, i) => ({ id: s.id, label: `Sample ${i + 1}` })) }));
+    const again = decodeWsModel(stored);
+    const { scaleSource: _s, ...globals } = old.globals;
+    expect(again).toEqual({ ...old, globals, samples: stored.samples });
+    expect(compile(again)).toEqual(compile({ ...old, samples: stored.samples }));
+    expect(compile(again).channels.every((c) => c.names === undefined && c.divergence === undefined && c.instrument === undefined)).toBe(true);
+    expect(compile(again).params.some((p) => ["theta_offset", "sample_broadening"].includes(p.name) || /^S\d\.(scale|background)/.test(p.name))).toBe(false);
+  });
+
+  it("a one-sample, one-window fit is still written as the version 1 record it always was", () => {
+    const one = starterModel(TEST_PRESETS, "xray");
+    const m: WsModel = { ...one, data: [wsd("S1", "none", 0)] };
+    expect(needsWorkspaceRecord(compile(m))).toBe(false);
+  });
+});

@@ -26,7 +26,7 @@ import { useReflWsLive } from "./useReflWsLive";
 import type { WsModel } from "../../../lib/reflWsModel";
 import type { Compiled } from "./reflWsCompile";
 import { recordGone, recordId, savedResult, type ReflFitRecord } from "../reflectivity/reflFitRecord";
-import { prepareRunChannels } from "../reflectivity/reflFitRunPrep";
+import { prepareRunChannels, reflFitKey } from "../reflectivity/reflFitRunPrep";
 import type { RestoredSetup } from "../reflectivity/reflFitRestore";
 import { useReflDream, type ReflDreamState } from "../reflectivity/useReflDream";
 import { useReflFitCurveActions } from "../reflectivity/useReflFitCurveActions";
@@ -160,6 +160,19 @@ export function useReflWsRun(
   }, [restored]);
   const planRef = useRef(plan);
   planRef.current = plan;
+  // A finished fit overwrites the values, which moves the key the result is stamped with. The fit on show keeps the stamp of the
+  // values it WROTE (not the ones it started from), so leaving the workspace and coming back finds it current.
+  const liveKey = reflFitKey(bindings, settings as FitDataSettings, sentParams, [plan?.request.graded ?? [], plan?.request.repeats ?? []]);
+  const stampMove = useRef<{ from: string } | null>(null);
+  const liveKeyRef = useRef(liveKey);
+  liveKeyRef.current = liveKey;
+  useEffect(() => {
+    const move = stampMove.current;
+    if (!move || liveKey === move.from) return;
+    stampMove.current = null;
+    const launched = useReflWsLive.getState().launched;
+    if (launched) useReflWsLive.getState().set({ launched: { ...launched, key: liveKey } });
+  }, [liveKey]);
 
   const dream = useReflDream(datasets);
   const history = useReflFitHistory({
@@ -236,6 +249,10 @@ export function useReflWsRun(
       const same = now !== null && JSON.stringify([now.request, now.bindings, now.settings]) === JSON.stringify([plan.request, plan.bindings, plan.settings]);
       if (same && onFitted) {
         fresh.rebase();
+        const pending = { from: liveKeyRef.current };
+        stampMove.current = pending;
+        // The values land in the next render or not at all (nothing moved): a later edit is never mistaken for them.
+        setTimeout(() => stampMove.current === pending && (stampMove.current = null), 300);
         silently(() => onFitted(fittedValues(res.parameters)));
       }
       setStatus(`reflectivity fit: ${res.success ? "the optimiser stopped normally" : "did not converge"} after ${res.n_evaluations} evaluations`);

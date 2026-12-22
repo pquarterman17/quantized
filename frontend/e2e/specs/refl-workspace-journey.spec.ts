@@ -9,6 +9,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { sampleTabFirst, expectSpins } from "../utils/reflWs";
 
 const LABEL = "Reflectometry workspace…";
 
@@ -31,13 +32,13 @@ for (const layout of ["classic", "windows"] as const) {
     });
 
     test("opens from the palette, binds both spin curves, fits, and survives leaving and reopening", async ({ page }) => {
+      await sampleTabFirst(page);
       await gotoApp(page);
       await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("pnr-two-spin.refl"), "text/plain");
       await waitForDatasetCount(page, 1);
       await openWorkspace(page);
 
-      await expect(page.getByLabel("data set 1 spin")).toHaveValue("+");
-      await expect(page.getByLabel("data set 2 spin")).toHaveValue("-");
+      await expectSpins(page, ["+", "-"]);
       await expect(page.getByTestId("ws-r-plot")).toBeVisible();
 
       // The dot after a number frees it for the fit (filled = free), and the absorption column is not there while unused.

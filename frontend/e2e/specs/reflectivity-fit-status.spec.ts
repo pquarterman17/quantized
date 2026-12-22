@@ -15,10 +15,12 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { sampleTabFirst } from "../utils/reflWs";
 
 test.setTimeout(120_000);
 
 async function openWorkspace(page: Page) {
+  await sampleTabFirst(page);
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("xrr-film.refl"), "text/plain");
   await waitForDatasetCount(page, 1);

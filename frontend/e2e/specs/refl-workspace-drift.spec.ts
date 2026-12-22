@@ -10,6 +10,7 @@ import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { sampleTabFirst } from "../utils/reflWs";
 
 
 async function openWorkspace(page: Page, file: string): Promise<void> {
@@ -67,6 +68,7 @@ async function reopen(page: Page, browser: Browser, classic: boolean): Promise<P
   const context = await browser.newContext();
   const fresh = await context.newPage();
   if (classic) await classicLayout(fresh);
+  await sampleTabFirst(fresh);
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), path!);
@@ -82,6 +84,7 @@ for (const layout of ["windows", "classic"] as const) {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       if (layout === "classic") await classicLayout(page);
+      await sampleTabFirst(page);
       await gotoApp(page);
     });
 

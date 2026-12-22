@@ -129,25 +129,23 @@ export default function DataSetCard({
                     <div key={r.index} className="qzk-wsd-colrow">
                       <span className="qzk-wsd-dim">{spinText(r.data.channel.spin) || "curve"}</span>
                       <ColumnsEditor binding={r.data.channel} datasets={datasets} name={rn} patch={(p) => patchChannel(r.index, p)} />
-                      {others.length > 0 && (
-                        <label className="qzk-wsd-line">
-                          <span className="qzk-wsd-dim">belongs to</span>
-                          <select
-                            className="qz-select"
-                            aria-label={`${rn} belongs to`}
-                            value={view.id}
-                            onChange={(e) => edit((m) => moveRow(m, r.index, e.target.value as never))}
-                          >
-                            <option value={view.id}>{name}</option>
-                            {others.map((o) => (
-                              <option key={o.id} value={o.id}>
-                                {o.name}
-                              </option>
-                            ))}
-                            <option value="new">a new data set</option>
-                          </select>
-                        </label>
-                      )}
+                      <label className="qzk-wsd-line">
+                        <span className="qzk-wsd-dim">belongs to</span>
+                        <select
+                          className="qz-select"
+                          aria-label={`${rn} belongs to`}
+                          value={view.id}
+                          onChange={(e) => edit((m) => moveRow(m, r.index, e.target.value as never))}
+                        >
+                          <option value={view.id}>{name}</option>
+                          {others.map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.name}
+                            </option>
+                          ))}
+                          <option value="new">a new data set</option>
+                        </select>
+                      </label>
                     </div>
                   );
                 })}

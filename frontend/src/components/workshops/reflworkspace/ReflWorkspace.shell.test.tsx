@@ -243,6 +243,22 @@ describe("Undo and Reset in the header", () => {
   });
 });
 
+describe("a fit that overwrote the values", () => {
+  it("is still current when the workspace is left and opened again, and an edit then makes it out of date", async () => {
+    const user = userEvent.setup();
+    const view = await open();
+    await user.click(screen.getByRole("button", { name: "Run fit" }));
+    await waitFor(() => expect(screen.getByTestId("ws-status-chip").getAttribute("data-state")).toMatch(/good|poor|converged/));
+    const state = screen.getByTestId("ws-status-chip").getAttribute("data-state");
+    expect(state).not.toBe("stale");
+    view.unmount();
+    render(<ReflWorkspace onClose={() => undefined} />);
+    await waitFor(() => expect(screen.getByTestId("ws-status-chip").getAttribute("data-state")).toBe(state));
+    await user.click(screen.getByRole("switch", { name: "R3 on" }));
+    await waitFor(() => expect(screen.getByTestId("ws-status-chip").getAttribute("data-state")).toBe("stale"));
+  });
+});
+
 describe("the fit options", () => {
   it("open in flow under the header, and the uncertainty run says how long it takes", async () => {
     const user = userEvent.setup();

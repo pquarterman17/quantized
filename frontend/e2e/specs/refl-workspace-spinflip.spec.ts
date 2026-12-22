@@ -13,6 +13,7 @@ import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { sampleTabFirst, chooseRadiation, expectSpins } from "../utils/reflWs";
 
 const TRUTH = { thickness: 260, msld: 1.2, angle: 55 };
 
@@ -49,6 +50,7 @@ async function save(page: Page, browser: Browser, classic: boolean): Promise<Pag
   const context = await browser.newContext();
   const fresh = await context.newPage();
   if (classic) await classicLayout(fresh);
+  await sampleTabFirst(fresh);
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), path!);
@@ -63,12 +65,13 @@ for (const layout of ["windows", "classic"] as const) {
     test.setTimeout(240_000);
     test.beforeEach(async ({ page }) => {
       if (layout === "classic") await classicLayout(page);
+      await sampleTabFirst(page);
       await gotoApp(page);
     });
 
     test("an ordinary polarised fit has no angle column", async ({ page }) => {
       await openWorkspace(page, "pnr-two-spin.refl");
-      await expect(page.getByLabel("data set 1 spin")).toHaveValue("+");
+      await expectSpins(page, ["+", "-"]);
       await expect(page.getByLabel("Layers", { exact: true }).getByRole("columnheader", { name: /mSLD/ })).toBeVisible();
       await expect(page.getByLabel("Layers", { exact: true }).getByRole("columnheader", { name: /angle/ })).toHaveCount(0);
       await expect(page.getByLabel("Nickel angle", { exact: true })).toHaveCount(0);
@@ -76,10 +79,8 @@ for (const layout of ["windows", "classic"] as const) {
 
     test("four channels: bind, fit the angle, save, reopen", async ({ page, browser }) => {
       await openWorkspace(page, "pnr-four-spin.refl");
-      await page.getByRole("radio", { name: "Neutron" }).click(); // the file does not say its probe
-      for (const [n, spin] of [[1, "+"], [2, "+-"], [3, "-+"], [4, "-"]] as const) {
-        await expect(page.getByLabel(`data set ${n} spin`)).toHaveValue(spin);
-      }
+      await chooseRadiation(page, "Neutron"); // the file does not say its probe
+      await expectSpins(page, ["+", "+-", "-+", "-"]);
       await expect(page.getByTestId("ws-plot-chip").filter({ hasText: "++" })).toBeVisible();
       await expect(page.getByTestId("ws-plot-chip").filter({ hasText: "+-" })).toBeVisible();
       await expect(page.getByTestId("ws-plot-chip").filter({ hasText: "-+" })).toBeVisible();
@@ -121,9 +122,7 @@ for (const layout of ["windows", "classic"] as const) {
       expect(await fitted(fresh)).toEqual(first);
       await expect(fresh.getByTestId("ws-angle-plot")).toBeVisible();
       await fresh.getByRole("button", { name: "Restore setup" }).click();
-      for (const [n, spin] of [[1, "+"], [2, "+-"], [3, "-+"], [4, "-"]] as const) {
-        await expect(fresh.getByLabel(`data set ${n} spin`)).toHaveValue(spin);
-      }
+      await expectSpins(fresh, ["+", "+-", "-+", "-"]);
       await expect(fresh.getByRole("button", { name: "Nickel angle fitted" })).toBeVisible();
       await fresh.context().close();
 

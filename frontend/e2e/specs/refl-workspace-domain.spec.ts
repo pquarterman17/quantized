@@ -13,6 +13,7 @@ import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { sampleTabFirst, chooseRadiation } from "../utils/reflWs";
 
 const TRUTH = { thickness: 260, scale: 0.7, angle2: 60, share: 0.35 };
 
@@ -48,6 +49,7 @@ async function save(page: Page, browser: Browser, classic: boolean): Promise<Pag
   const context = await browser.newContext();
   const fresh = await context.newPage();
   if (classic) await classicLayout(fresh);
+  await sampleTabFirst(fresh);
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), path!);
@@ -80,12 +82,13 @@ for (const layout of ["windows", "classic"] as const) {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: Number(process.env.QZ_W ?? 1360), height: Number(process.env.QZ_H ?? 900) });
       if (layout === "classic") await classicLayout(page);
+      await sampleTabFirst(page);
       await gotoApp(page);
     });
 
     test("choose a magnetic domain, fit its moment, angle and share, save, reopen", async ({ page, browser }) => {
       await openWorkspace(page);
-      await page.getByRole("radio", { name: "Neutron" }).click();
+      await chooseRadiation(page, "Neutron");
       await setNumber(page, "Nickel mSLD", "1");
       const dir = process.env.QZ_SHOTS ?? "";
       const shot = async (name: string): Promise<void> => {

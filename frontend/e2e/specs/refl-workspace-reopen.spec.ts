@@ -13,6 +13,7 @@ import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { sampleTabFirst, expectSpins, selectTab, splitOffCrossSection } from "../utils/reflWs";
 
 type Qz = { __qz: { useApp: { getState: () => { datasets: { reflFits?: { version: number; request: { channels: { sample?: string }[] } }[] }[] } } } };
 
@@ -47,6 +48,7 @@ async function reopen(page: Page, browser: Browser, classic: boolean): Promise<P
   const context = await browser.newContext();
   const fresh = await context.newPage();
   if (classic) await classicLayout(fresh);
+  await sampleTabFirst(fresh);
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), path!);
@@ -61,6 +63,7 @@ for (const layout of ["windows", "classic"] as const) {
     test.setTimeout(240_000);
     test.beforeEach(async ({ page }) => {
       if (layout === "classic") await classicLayout(page);
+      await sampleTabFirst(page);
       await gotoApp(page);
     });
 
@@ -86,14 +89,13 @@ for (const layout of ["windows", "classic"] as const) {
       expect(await records(fresh)).toEqual([{ version: 1, samples: [null] }]);
       await fresh.getByRole("button", { name: "Restore setup" }).click();
       expect(await value(fresh, "Nickel thickness")).toBe("300");
-      await expect(fresh.getByLabel("data set 1 spin")).toHaveValue("none");
+      await expectSpins(fresh, ["none"]);
       await fresh.context().close();
     });
 
     test("version 2 fit: two samples, each channel's sample comes back", async ({ page, browser }) => {
       await openWorkspace(page, "pnr-two-spin.refl");
-      await page.getByRole("button", { name: "Add a sample" }).click();
-      await page.getByLabel("data set 2 sample").selectOption("S2");
+      await splitOffCrossSection(page, 1); // the -- curve is a data set of its own
       await setNumber(page, "Nickel thickness", "250");
       await setNumber(page, "S2 Nickel thickness", "150");
       await runFit(page);
@@ -101,10 +103,11 @@ for (const layout of ["windows", "classic"] as const) {
       const fresh = await reopen(page, browser, layout === "classic");
       expect(await records(fresh)).toEqual([{ version: 2, samples: ["S1", "S2"] }]);
       await fresh.getByRole("button", { name: "Restore setup" }).click();
-      await expect(fresh.getByLabel("data set 1 sample")).toHaveValue("S1");
-      await expect(fresh.getByLabel("data set 2 sample")).toHaveValue("S2");
-      await expect(fresh.getByLabel("data set 1 spin")).toHaveValue("+");
-      await expect(fresh.getByLabel("data set 2 spin")).toHaveValue("-");
+      await expect(fresh.getByTestId("ws-data-set")).toHaveCount(0); // the Sample tab is on show
+      await expectSpins(fresh, ["+", "-"]);
+      await selectTab(fresh, "Data");
+      await expect(fresh.getByTestId("ws-data-set")).toHaveCount(2);
+      await selectTab(fresh, "Sample");
       expect(await value(fresh, "Nickel thickness")).toBe("250");
       expect(await value(fresh, "S2 Nickel thickness")).toBe("150");
       await fresh.context().close();

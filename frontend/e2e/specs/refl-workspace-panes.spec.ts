@@ -9,6 +9,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { sampleTabFirst, replaceData } from "../utils/reflWs";
 
 type Box = { x: number; y: number; width: number; height: number };
 const PLOTS = ["ws-r-plot", "ws-residual-plot", "ws-sld-plot"] as const;
@@ -64,6 +65,7 @@ for (const layout of ["classic", "windows"] as const) {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       if (layout === "classic") await classicLayout(page);
+      await sampleTabFirst(page);
       await gotoApp(page);
       await open(page);
     });
@@ -103,8 +105,7 @@ for (const layout of ["classic", "windows"] as const) {
         if (file !== "xrr-film.refl") {
           await dropFileOnto(page, page.locator(".qzk-library"), fixturePath(file), "text/plain");
           await waitForDatasetCount(page, 2);
-          await page.getByLabel("data set 1", { exact: true }).selectOption({ label: file });
-          await page.getByLabel("data set 1 spin", { exact: true }).selectOption({ index: 1 });
+          await replaceData(page, file);
           await expect(page.getByRole("columnheader", { name: /mSLD/ })).toHaveCount(1);
           await expect(page.getByLabel("reflectivity plots")).toContainText(file); // the preview follows the data set
         }
@@ -180,6 +181,7 @@ test.describe("Reflectometry workspace, one column (classic, 1100x760)", () => {
   test("the R(Q) plot and its residuals stay in view while the page scrolls", async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 760 });
     await classicLayout(page);
+    await sampleTabFirst(page);
     await gotoApp(page);
     await open(page);
     const ids = ["ws-r-plot", "ws-residual-plot"] as const;
