@@ -70,6 +70,9 @@ export interface WsLayer {
   /** In degrees, never scaled; absent from a request unless the model needs it (see reflWsAngle). */
   mangle: WsParam;
   perSample: Partial<Record<SampleId, Partial<Record<LayerField, WsParam>>>>;
+  /** Values a data set had of its own before the value menu made it share another's (reflWsSharing): going back to
+   *  "separate for each data set" finds them again. Never sent, never read by the fit; absent = none. */
+  kept?: Partial<Record<SampleId, Partial<Record<LayerField, WsParam>>>>;
   /** Fit settings of a graded layer's knots, keyed "sld{j}" / "isld{j}" (the knot
    *  VALUES live in `graded`; a knot with no entry is fixed, default bounds). */
   knotSettings?: Record<string, Partial<Pick<WsParam, "vary" | "min" | "max">>>;

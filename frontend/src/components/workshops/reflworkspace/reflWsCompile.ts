@@ -23,6 +23,7 @@ import { evaluateSystem, exprNames, exprProblem } from "./reflWsConstraints";
 import { layerAlias } from "./reflWsLayerOps";
 import { domainProblem, isDomainTie } from "../../../lib/reflWsDomain";
 import { angleProblems, showsAngle } from "./reflWsAngle";
+import { isGroupTie } from "./reflWsSharing";
 import { compileRepeats, type WireRepeat } from "./reflWsRepeatCompile";
 
 /** One request parameter. `min`/`max` are null on a derived row. */
@@ -184,7 +185,7 @@ function applyConstraints(model: WsModel, rows: WireParam[], problems: string[])
   for (const c of model.constraints) {
     // A tie of the domain copy to a field the request carries for neither stack (no polarised channel, so no msld) is not an
     // error. Carried for only one of them, it falls through and is refused: the two stacks would not be the same layers.
-    if (isDomainTie(c) && !byName.has(c.target) && !byName.has(c.expr)) continue;
+    if ((isDomainTie(c) || isGroupTie(c)) && !byName.has(c.target) && !byName.has(c.expr)) continue;
     const t = resolveWireName(model, c.target.trim());
     if ("error" in t) {
       problems.push(t.error);

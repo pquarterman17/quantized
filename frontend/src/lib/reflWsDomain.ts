@@ -38,6 +38,7 @@ function copyLayer(l: WsLayer): WsLayer {
     ...rest,
     id: twin(l.id),
     perSample: {},
+    kept: undefined,
     thickness: fixed(l.thickness),
     sld: fixed(l.sld),
     isld: fixed(l.isld),
