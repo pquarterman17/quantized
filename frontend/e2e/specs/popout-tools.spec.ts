@@ -1,0 +1,163 @@
+// Multi-window plan, step 4, through the REAL buttons (no harness): a tool and the Style window move out to a desktop
+// window of their own (`window.open("")`), keep what was typed there, follow the theme, open a menu, a tooltip and a
+// dialog there, survive the window being closed with a dialog up, and come back where they were.
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { dropFileOnto } from "../utils/dnd";
+import { fixturePath } from "../utils/fixtures";
+import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { runPaletteCommand } from "../utils/palette";
+
+const SHOTS = process.env.QZ_SHOTS_DIR;
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+async function ready(page: Page): Promise<void> {
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
+  await waitForDatasetCount(page, 1);
+  await expect(page.locator(".qzk-stage .u-over, .qzk-wl-frame .u-over").first()).toBeVisible();
+}
+
+test("a tool moves out, works there, survives a dialog and the window closing, and comes back", async ({ page, context }) => {
+  const errors: string[] = [];
+  const watch = (p: Page, who: string) => {
+    p.on("console", (m) => { if (m.type() === "error") errors.push(`${who}: ${m.text()}`); });
+    p.on("pageerror", (e) => errors.push(`${who}: ${e.message}`));
+  };
+  watch(page, "main");
+  await ready(page);
+  await runPaletteCommand(page, "Find peaks…");
+  const layoutWindow = page.locator('[data-wl-window="tool:peaks"], [data-tool-window="peaks"]').first();
+  await expect(layoutWindow).toBeVisible();
+
+  // Out through the title-bar button (a user gesture, so the window is allowed).
+  const [popup] = await Promise.all([context.waitForEvent("page"), layoutWindow.getByRole("button", { name: /to its own window/ }).click()]);
+  watch(popup, "popup");
+  await popup.waitForSelector(".qzk-win-popped");
+  await popup.setViewportSize({ width: 760, height: 720 });
+  await expect(page.locator('[data-wl-window="tool:peaks"]')).toHaveCount(0); // the layout window stepped aside
+  expect(await popup.title()).toMatch(/peaks/i);
+
+  // What is typed there stays: a field in the tool, then the whole round trip.
+  const field = popup.locator(".qzk-win-body input").first();
+  await field.fill("7");
+  if (SHOTS) await popup.screenshot({ path: `${SHOTS}/peaks-out-1440.png` });
+
+  // The theme follows, including a change made while it is out.
+  const before = await popup.evaluate(() => document.documentElement.getAttribute("data-theme"));
+  await page.evaluate(() => {
+    const s = (window as unknown as { __qz: { useApp: { getState: () => { theme: string; setTheme: (t: string) => void } } } }).__qz.useApp.getState();
+    s.setTheme(s.theme === "dark" ? "light" : "dark");
+  });
+  await expect.poll(() => popup.evaluate(() => document.documentElement.getAttribute("data-theme"))).not.toBe(before);
+  if (SHOTS) await popup.screenshot({ path: `${SHOTS}/peaks-out-other-theme.png` });
+
+  // A tooltip and a menu open in the popup, not in the main window.
+  await popup.locator(".qzk-win-popout").hover();
+  await expect(popup.locator(".qz-tip")).toBeVisible();
+  await expect(page.locator(".qz-tip")).toHaveCount(0);
+  await popup.locator(".qzk-win-title").click({ button: "right" });
+  await expect(popup.locator(".qzk-ctx")).toBeVisible();
+  await expect(page.locator(".qzk-ctx")).toHaveCount(0);
+  await popup.keyboard.press("Escape");
+  await expect(popup.locator(".qzk-ctx")).toHaveCount(0);
+  await expect(popup.locator(".qzk-win-popped")).toBeVisible(); // Escape did not close the window
+
+  // A dialog in the popup, then the window closed with it open: the main window must work.
+  await popup.locator(".qzk-win-body").first().click({ position: { x: 4, y: 4 } });
+  await popup.keyboard.press("?");
+  await expect(popup.getByRole("dialog", { name: /shortcut/i })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.querySelectorAll("[inert]").length)).toBeGreaterThan(0);
+  await popup.close();
+  await expect(page.locator('[data-wl-window="tool:peaks"], [data-tool-window="peaks"]').first()).toBeVisible(); // back where it was
+  await expect.poll(() => page.evaluate(() => document.querySelectorAll("[inert]").length)).toBe(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.locator(".qzk-library").click({ position: { x: 20, y: 20 } });
+  await page.keyboard.press("?"); // the main window's shortcuts still answer
+  await expect(page.getByRole("dialog", { name: /shortcut/i })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await page.locator('[data-wl-window="tool:peaks"] input, [data-tool-window="peaks"] input').first().inputValue()).toBe("7"); // nothing typed was lost
+
+  // Out again and back by the button.
+  const [again] = await Promise.all([context.waitForEvent("page"), page.locator('[data-wl-window="tool:peaks"], [data-tool-window="peaks"]').first().getByRole("button", { name: /to its own window/ }).click()]);
+  watch(again, "again");
+  await again.waitForSelector(".qzk-win-popped");
+  await again.getByRole("button", { name: /back/ }).click();
+  await expect(page.locator('[data-wl-window="tool:peaks"], [data-tool-window="peaks"]').first()).toBeVisible();
+  await expect.poll(() => again.isClosed()).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+for (const tool of [
+  { name: "Curve fit", command: "Curve fit…", sel: '[data-wl-window="tool:curvefit"]' },
+  { name: "Reflectometry view", command: "Reflectometry view…", sel: '[data-wl-window="tool:reflview"]' },
+]) {
+  test(`${tool.name} goes out and comes back`, async ({ page, context }) => {
+    const errors: string[] = [];
+    page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    page.on("pageerror", (e) => errors.push(e.message));
+    await ready(page);
+    await runPaletteCommand(page, tool.command);
+    const win = page.locator(tool.sel).first();
+    await expect(win).toBeVisible();
+    const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+    await popup.waitForSelector(".qzk-win-popped");
+    await popup.setViewportSize({ width: 900, height: 720 });
+    if (SHOTS) await popup.screenshot({ path: `${SHOTS}/${tool.name.replace(/ /g, "-").toLowerCase()}-out.png` });
+    await popup.getByRole("button", { name: /back/ }).click();
+    await expect(page.locator(tool.sel).first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
+test("Style goes out from its window and docks again where it was", async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await ready(page);
+  const style = page.locator('[data-wl-window="style"], [data-tool-window="style"]').first();
+  await expect(style).toBeVisible();
+  const where = await style.evaluate((el) => (el as HTMLElement).closest("[data-wl-window]")?.getAttribute("data-wl-window") ?? "floating");
+  const [popup] = await Promise.all([context.waitForEvent("page"), style.getByRole("button", { name: /to its own window/ }).click()]);
+  await popup.waitForSelector(".qzk-win-popped");
+  expect(await popup.title()).toBe("Style");
+  if (SHOTS) await popup.screenshot({ path: `${SHOTS}/style-out.png` });
+  await popup.getByRole("button", { name: /back/ }).click();
+  await expect(page.locator('[data-wl-window="style"], [data-tool-window="style"]').first()).toBeVisible();
+  const after = await page.locator('[data-wl-window="style"]').count();
+  expect(where === "style" ? after : 0).toBe(where === "style" ? 1 : 0); // docked stays docked
+  expect(errors).toEqual([]);
+});
+
+// Pictures for a human look (set QZ_SHOTS_DIR): each tool in a small and a large window of its own, light and dark.
+test("tools in a window of their own, small and large, light and dark", async ({ page, context }) => {
+  test.skip(!SHOTS, "pictures only when QZ_SHOTS_DIR is set");
+  test.setTimeout(120_000);
+  const setTheme = (t: string) => page.evaluate((v) => (window as unknown as { __qz: { useApp: { getState: () => { setTheme: (x: string) => void } } } }).__qz.useApp.getState().setTheme(v), t);
+  const cases = [
+    { name: "peaks", command: "Find peaks…", sel: '[data-wl-window="tool:peaks"]' },
+    { name: "curvefit", command: "Curve fit…", sel: '[data-wl-window="tool:curvefit"]' },
+    { name: "reflview", command: "Reflectometry view…", sel: '[data-wl-window="tool:reflview"]' },
+    { name: "style", command: null, sel: '[data-wl-window="style"]' },
+  ];
+  for (const c of cases) {
+    await ready(page); // a fresh page per tool: only the one under test is open
+    if (c.command) await runPaletteCommand(page, c.command);
+    const win = page.locator(c.sel).first();
+    await expect(win).toBeVisible();
+    const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+    await popup.waitForSelector(".qzk-win-popped");
+    for (const theme of ["dark", "light"]) {
+      await setTheme(theme);
+      for (const [w, h] of [[460, 560], [1100, 820]]) {
+        await popup.setViewportSize({ width: w, height: h });
+        await popup.waitForTimeout(250);
+        await popup.screenshot({ path: `${SHOTS}/${c.name}-${theme}-${w}x${h}.png` });
+      }
+    }
+    await popup.getByRole("button", { name: /back/ }).click();
+  }
+});

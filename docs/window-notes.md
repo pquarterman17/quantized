@@ -695,3 +695,11 @@ Resampling is never automatic. For correlation, different worksheet grids need t
 ### Where the workflow comes from
 
 The workflow follows the technique recorded when the worksheet was imported. A worksheet with no recorded technique shows general-purpose tools instead of a guess. Every action stays optional and editable, and Browse analysis tools lists everything else.
+
+## A tool in a window of its own
+
+The title-bar button of a tool window and of the Style window says "Move to its own window" and, once the tool is out, "Bring back". Its tooltip reads: Show this tool in a separate desktop window, for example on a second monitor. The way back reads: Put this tool back in the main window, where it was.
+
+The Window menu and the command palette carry the same action: Show the tool you are working in as a separate desktop window, for example on a second monitor; the same command brings it back where it was.
+
+Where a second window cannot be opened the buttons go, and the message says: This version cannot open a separate window; update the app to use this. In the layout's own title bar the same buttons read: Show the window in a separate desktop window. And: Put the window back where it was.
