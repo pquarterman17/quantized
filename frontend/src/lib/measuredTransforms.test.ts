@@ -66,3 +66,17 @@ describe("stack columns (the worksheet command) on a SIMS sheet", () => {
     expect(out.data.values.map((row) => row[row.length - 1]).filter(Number.isFinite)).toHaveLength(14);
   });
 });
+
+describe("text to columns on a SIMS sheet", () => {
+  it("keeps every cell, the depths and the record, so the filled rows stay named in the sheet it writes", async () => {
+    const { textToColumnsData } = await import("./textToColumns");
+    const { measuredRows } = await import("./measuredRows");
+    const base = sims().data;
+    const cells = base.time.map((_x, i) => `${i},a`);
+    const d = { ...base, metadata: { ...base.metadata, origin_text_columns: { Note: cells } } };
+    const out = textToColumnsData(d, cells, "Note", "Note", "origin_text_columns", { delimiter: "comma" }).data;
+    expect(out.time).toEqual(d.time);
+    expect(out.values.map((row) => row.slice(0, 2))).toEqual(d.values);
+    expect([...measuredRows(out)!.keys()]).toEqual([0, 1]);
+  });
+});
