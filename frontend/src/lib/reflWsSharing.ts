@@ -54,7 +54,8 @@ export interface Sharing {
   locked: string | null;
 }
 
-const CELL = /^(?:(S[1-8])\.)?L(\d+)\.(thickness|sld|isld|roughness|msld|mangle)$/;
+// Any layer field name (the optional columns the engine adds, such as dead layers, are named the same way): the name is not listed here.
+const CELL = /^(?:(S[1-8])\.)?L(\d+)\.([a-z][a-z_]*)$/;
 
 interface Cell {
   sample: SampleId;

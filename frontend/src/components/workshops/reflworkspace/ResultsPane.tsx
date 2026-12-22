@@ -156,7 +156,7 @@ export default function ResultsPane({
           )}
         </div>
       )}
-      {open && result?.multistart && <MultistartList multistart={result.multistart} weighted={result.weighting === "dr"} />}
+      {result?.multistart && <MultistartList multistart={result.multistart} weighted={result.weighting === "dr"} />}
       {open && groups.map((g) => (
         <div key={g.id} role="table" aria-label={`parameters ${g.label}`}>
           {(groups.length > 1 || g.id !== "S1") && <div className="qzk-wsr-group">{g.label}</div>}

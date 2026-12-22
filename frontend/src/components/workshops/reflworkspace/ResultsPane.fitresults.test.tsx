@@ -80,7 +80,7 @@ describe("the multistart list", () => {
   });
 
   it("is part of the results of a multistart fit", () => {
-    showDetails(summary({ verdict: { ...GOOD, advice: null }, multistart: MS }));
+    show(summary({ verdict: { ...GOOD, advice: null }, multistart: MS }));
     expect(screen.getByTestId("refl-fit-multistart")).toBeTruthy();
   });
 });
