@@ -182,6 +182,7 @@ test.describe("the joined workspace: one film at four fields", () => {
     // Save, open in a fresh browser: the same results, names, groups and numbers.
     const fresh = await reopen(page, browser);
     await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", /good|poor|not-converged/);
+    await selectTab(fresh, "Sample");
     expect(await fittedRows(fresh)).toEqual(finalRows);
     await selectTab(fresh, "Data");
     await expect(fresh.getByTestId("ws-data-set")).toHaveCount(4);
