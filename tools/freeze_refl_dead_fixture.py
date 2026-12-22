@@ -46,7 +46,7 @@ CASES: dict[str, dict[str, Any]] = {
                    "layers": [AIR, lay(250, 4.0, sig=6, m=2.0, db=40), SUB], "q": Q},
     "only_above": {"note": "dead layer on the surface side only",
                    "layers": [AIR, lay(250, 4.0, sig=6, m=2.0, da=40), SUB], "q": Q},
-    "two_layers": {"note": "the YIG/Co shape: two magnetic layers, absorbing, rough, both dead",
+    "two_layers": {"note": "two magnetic layers, absorbing, rough, both dead",
                    "layers": [AIR, lay(120, 3.0, sig=4, m=-0.4, db=15),
                               lay(190, 2.2, isld=0.012, sig=9, m=3.9, da=25, db=10), SUB],
                    "q": Q},

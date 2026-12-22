@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from quantized.calc.refl_fit import evaluate_reflectivity, residual_function
+from quantized.calc.refl_fit import evaluate_reflectivity, fit_reflectivity, residual_function
 
 DOC = json.loads((Path(__file__).parent / "golden" / "refl_dead_refl1d.json")
                  .read_text(encoding="utf-8"))
@@ -261,3 +261,18 @@ def test_the_second_domain_has_the_dead_layers_of_the_first_stack() -> None:
     # free its angle: the dead layers are still the first stack's (they are tied)
     turned = first + domain_ties(first, free=("mangle",), share=0.37, angle=100.0)
     assert not np.allclose(_curves(turned, _chans()), one, rtol=1e-3)
+
+
+@pytest.mark.parametrize("under, warned", [(8.0, True), (3.0, False)])
+def test_a_dead_layer_at_the_end_of_a_block_warns_when_the_roughnesses_differ(
+        under: float, warned: bool) -> None:
+    q = np.linspace(0.01, 0.2, 40)
+    chans = [{"q": q.tolist(), "r": np.ones(40).tolist(), "dr": np.ones(40).tolist(), "spin": s}
+             for s in ("+", "-")]
+    values = {"L0.sld": 0.0, "L1.thickness": 30.0, "L1.sld": 4e-6, "L1.roughness": 3.0,
+              "L2.thickness": 40.0, "L2.sld": 6e-6, "L2.roughness": 3.0, "L2.msld": 1e-6,
+              "L2.dead_below": 5.0, "L3.sld": 2.07e-6, "L3.roughness": under}
+    params: list[dict[str, Any]] = [{"name": n, "value": v} for n, v in values.items()]
+    params[1] |= {"vary": True, "min": 20.0, "max": 40.0}
+    out = fit_reflectivity(params, chans, repeats=[{"first": 1, "last": 2, "count": 4}])
+    assert any("between repeats" in w for w in out["warnings"]) is warned

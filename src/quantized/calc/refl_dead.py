@@ -28,7 +28,7 @@ row ABOVE each new row: ``dead_above`` and the core both carry ``L{i}.roughness`
 widths of its own; that is not offered.) In a repeat block the magnetic edge under its LAST layer
 is written with the roughness of the next row, and a block repeats rows alike, so in every period
 but the last that is the block's own repeat interface, ``L{first}.roughness``, which this does
-not follow: use a dead layer on the last layer of a block only if the two are alike.
+not follow; a fit warns when the two differ (:func:`dead_notes`).
 
 Dead layers that do not fit in the layer. At the start values ``dead_above + dead_below`` may not
 exceed the thickness (refused with a sentence). A fit may move there: both are then scaled
@@ -163,7 +163,32 @@ def dead_notes(params: ReflParams, v: NDArray[np.float64], stack: Any) -> list[s
     many = len(stack.samples()) > 1
     return [f"the dead layers of {_where(sid, second, i, many)} do not fit in it: they are cut "
             "to the layer's thickness together and it has no magnetic part left"
-            for sid, second, i in _overfull_all(params, v, stack)]
+            for sid, second, i in _overfull_all(params, v, stack)] + _block_notes(params, v, stack)
+
+
+def _block_notes(params: ReflParams, v: NDArray[np.float64], stack: Any) -> list[str]:
+    """A warning for a ``dead_below`` on the last layer of a repeat block whose own repeat
+    interface is not as rough as the one under the block (see the module header)."""
+    out = []
+    many = len(stack.samples()) > 1
+    mix = stack.mixture
+    seconds = [(mix, True)] if mix is not None else []
+    for sid in stack.samples():
+        for part, second in [(stack, False), *seconds]:
+            view: Any = (mix.view(params, sid) if second
+                         else params if sid == PRIMARY else SetParams(params, sid))
+            for b in part.blocks:
+                d = part.dead.get(b.last)
+                if d is None or not d.below or b.count < 2:
+                    continue
+                inner, under = (float(view.get(v, layer_param_name(i, "roughness"), 0.0))
+                                for i in (b.first, b.last + 1))
+                if abs(inner - under) > 1e-6:
+                    out.append(
+                        f"the lower dead layer of {_where(sid, second, b.last, many)}"
+                        f" uses the roughness under the whole block ({under:.3g} Å) in every"
+                        f" repeat, not that between repeats ({inner:.3g} Å)")
+    return out
 
 
 def dead_layer_rows(base: NDArray[np.float64], params: Any, v: NDArray[np.float64], i: int,
