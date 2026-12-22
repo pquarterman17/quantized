@@ -13,7 +13,9 @@ Rules:
   (it follows the first sample's value, including while that value is fitted);
 * a given cell is an ordinary parameter: its own value, vary flag, bounds, and
   optionally a ``tie`` or an ``expr`` (``S2.L1.thickness`` = ``L1.thickness*1.1``);
-* scale and background are shared by all samples (per-channel names still work),
+* scale and background (and the angle offset and sample broadening) belong to a data set: every
+  curve names its own (`channel.scale`, `channel.background`, ...), curves that name the same
+  parameter share it, and the samples do not carry them,
   and a graded layer's knots belong to ``S1`` only (the other samples reuse its
   shape, with their own thickness, roughness and msld);
 * a data channel names its sample with ``stack`` (``None`` or ``S1`` = the first);
@@ -94,7 +96,8 @@ class Sets:
                         raise ValueError(f"{sid}.{name}: graded layers belong to the first "
                                          "sample; the others reuse their shape")
                     raise ValueError(f"{sid}.{name}: a sample takes layer fields only "
-                                     "(S2.L1.thickness, ...); scale and background are shared")
+                                     "(S2.L1.thickness, ...); scale, background, angle offset and "
+                                     "broadening are named per curve, not per sample")
                 if lf[0] >= n:
                     raise ValueError(f"{sid}.{name}: the first sample has {n} layers and every "
                                      "sample has the same layer rows")

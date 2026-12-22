@@ -338,7 +338,7 @@ def split_mixture(
         if lf is None or lf[1] not in LAYER_FIELDS:
             raise ValueError(
                 f"{p['name']}: the second stack takes layer fields only (B.L1.thickness, ...); "
-                "scale and background are shared"
+                "scale and background belong to the measurement, not to a stack"
             )
         plain.append({**p, "name": name})
     try:
