@@ -221,7 +221,7 @@ export default function LayerTable({
         {sharing && polarized && (
           <Select
             aria-label="Magnetic unit"
-            title="The unit the magnetic SLD is shown in, here and in the plots. Stored values do not change."
+            title="The unit the magnetic SLD is shown in, here and in the plots (stored values do not change)"
             options={MAG_UNITS.map((u) => ({ value: u, label: MAG_UNIT_LABEL[u] }))}
             value={sharing.unit}
             onChange={(e) => setMagUnit(e.target.value as (typeof MAG_UNITS)[number])}
