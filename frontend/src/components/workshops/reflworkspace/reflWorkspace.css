@@ -77,3 +77,8 @@
     .qzk-wsw-plots { position: static; }
   }
 }
+
+/* The second magnetic domain: three numbers, each with its free/fixed dot and its bounds. */
+.qzk-wsmo { display: flex; flex-direction: column; gap: 2px; }
+.qzk-wsmo-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 4px; align-items: center; }
+.qzk-wsmo-lbl { min-width: 0; overflow-wrap: anywhere; }

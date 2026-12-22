@@ -77,7 +77,9 @@ export interface ResultsContext {
 
 const FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld", "mangle"];
 const FIELD_WORD: Record<string, string> = { thickness: "thickness", sld: "SLD", isld: "absorption", roughness: "roughness", msld: "magnetic SLD", mangle: "angle" };
-const FIELD_UNIT: Record<string, string> = { thickness: "Å", roughness: "Å", mangle: "°" };
+const FIELD_UNIT: Record<string, string> = { thickness: "Å", roughness: "Å", mangle: "°", moment_angle: "°" };
+/** The second domain's two numbers, as the results name them. */
+const MOMENT_LABEL: Record<string, string> = { moment_scale: "Second domain moment", moment_angle: "Second domain angle" };
 /** SLD-type fields are shown in 10⁻⁶ Å⁻², like the model table. */
 const SLD_FIELDS = new Set(["sld", "isld", "msld"]);
 export const SLD_UNIT = `${timesTen(-6).slice(1)} Å⁻²`;
@@ -121,6 +123,7 @@ export function parseResultName(name: string): Parsed {
   if (m) return { group: m[1] ?? "S1", layer: Number(m[2]), field: m[3] };
   if (name === "scale" || name === "background") return { group: SHARED, layer: null, field: name };
   if (name === "mix.fraction") return { group: SECOND_STACK, layer: null, field: "share" };
+  if (name === "mix.moment_scale" || name === "mix.moment_angle") return { group: SECOND_STACK, layer: null, field: name.slice(4) };
   const drift = DRIFT_NAME.exec(name);
   if (drift) return { group: drift[1] ? SECOND_STACK : SHARED, layer: null, field: `${drift[3]}_drift` };
   const top = TOP_NAME.exec(name);
@@ -147,6 +150,7 @@ export function shownParams(params: readonly WsParamResult[]): WsParamResult[] {
  *  prefix. The mixture's share is "share" of the second stack; another name that is no layer field (scale) is its own label. The wire name stays the tooltip's. */
 export function friendlyParam(name: string, ctx: Pick<ResultsContext, "layerNames" | "secondLayerNames">): { label: string; group: string; prefix: string } {
   const at = parseResultName(name);
+  if (MOMENT_LABEL[at.field] && at.group === SECOND_STACK && at.layer == null) return { label: MOMENT_LABEL[at.field], group: at.group, prefix: "" };
   const drift = DRIFT_NAME.exec(name);
   if (drift) return { label: `Repeat ${drift[2]} ${drift[3]} drift`, group: at.group, prefix: drift[1] ? "Stack 2 " : "" };
   const top = TOP_NAME.exec(name);

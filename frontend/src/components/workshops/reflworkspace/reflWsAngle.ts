@@ -21,6 +21,8 @@ const carriesAngle = (l: WsLayer): boolean =>
 export function showsAngle(model: WsModel): boolean {
   if (model.data.some((d) => isFlip(d.channel.spin))) return true;
   if (model.constraints.some((c) => /\bmangle\b/.test(c.target) || /\bmangle\b/.test(c.expr))) return true;
+  const m = model.mixture?.moment;
+  if (m && (m.angle.value !== 0 || m.angle.vary)) return true;
   return [...model.layers, ...(model.mixture?.layers ?? [])].some(carriesAngle);
 }
 
@@ -38,7 +40,7 @@ export interface AngleRow {
  *  stacks is computed (calc/refl_spin_model.py), so it is not refused here. */
 export function angleProblems(model: WsModel, rows: readonly AngleRow[]): string[] {
   const out: string[] = [];
-  const angles = rows.filter((r) => /(^|\.)L\d+\.mangle$/.test(r.name));
+  const angles = rows.filter((r) => /(^|\.)L\d+\.mangle$/.test(r.name) || r.name === "mix.moment_angle");
   const flip = model.data.some((d) => isFlip(d.channel.spin));
   const polarised = model.data.some((d) => d.channel.spin !== "none");
   if (flip && !rows.some((r) => /(^|\.)L\d+\.msld$/.test(r.name) && (r.value !== 0 || r.vary || !!r.tie || !!r.expr))) {
