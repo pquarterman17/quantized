@@ -36,6 +36,8 @@
 // the column label stored beside it (reflFitRestore.ts's `resolveBinding`), so
 // a removed or reordered column can never silently rebind a restored fit.
 
+import type { SavedMagneticProfile } from "./reflFitMagneticTypes";
+export type { SavedMagneticProfile };
 import type { ReflFitParamResult, ReflFitResult, SplineMethod } from "../../../lib/api/reflectivity";
 import type { Dataset } from "../../../lib/types";
 import type { SampleId, WsModel } from "../../../lib/reflWsModel";
@@ -122,18 +124,6 @@ export interface SavedSldProfile {
   set?: string;
   z: number[];
   sld: (number | null)[];
-  total: number;
-}
-
-/** One sample's nuclear SLD, magnetic SLD and magnetisation angle (degrees) against depth, as stored. */
-export interface SavedMagneticProfile {
-  set?: string;
-  /** The stack of a mixture this profile is ("stack 2 · 25.0 %"). */
-  stack?: string;
-  z: number[];
-  nuclear: (number | null)[];
-  magnetic: (number | null)[];
-  angle: (number | null)[];
   total: number;
 }
 

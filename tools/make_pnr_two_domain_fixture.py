@@ -3,11 +3,12 @@
     uv run --frozen python tools/make_pnr_two_domain_fixture.py \
         frontend/e2e/fixtures/pnr-two-domain.refl
 
-A 260 A nickel film on silicon with two magnetic domains of the same layers: 65 % of the area is magnetised
-along the guide field (0 degrees, which flips no spin), 35 % at 60 degrees from it (magnetic SLD 1.2e-6 A^-2).
-The four cross sections ++, +-, -+, -- come from the spin matrix engine as the share-weighted sum of the two
-stacks (``calc.refl_domain.domain_ties`` builds the second one), with 4 % Gaussian noise from a fixed seed and
-dQ/Q = 1 %. The truth is written into the file's header, so the e2e can check a fit against it.
+A 260 A nickel film on silicon with two magnetic domains of the same layers: 65 % of the area is
+magnetised along the guide field (0 degrees, which flips no spin), 35 % at 60 degrees from it
+(magnetic SLD 1.2e-6 A^-2). The four cross sections ++, +-, -+, -- come from the spin matrix
+engine as the share-weighted sum of the two stacks (``calc.refl_domain.domain_ties`` builds the
+second one), with 4 % Gaussian noise from a fixed seed and dQ/Q = 1 %. The truth is written into
+the file's header, so the e2e can check a fit against it.
 """
 
 from __future__ import annotations
