@@ -9,6 +9,7 @@
 // `badges` prop takes.
 
 import type { ReflFitParamResult } from "../../../lib/api/reflectivity";
+import { stderrOf, type ErrorConvention } from "../../../lib/reflErrors";
 import { roundToError, sigFigs, timesTen } from "../../../lib/fitValueFormat";
 import type { LayerField } from "../../../lib/reflWsModel";
 import type { SavedPosterior } from "../reflectivity/reflPosterior";
@@ -58,6 +59,8 @@ export interface ResultGroup {
 }
 
 export interface ResultsContext {
+  /** Which standard errors are shown: scaled by the reduced chi-squared (default) or as refl1d reports them. */
+  errors?: ErrorConvention;
   /** Layer ids by position: `layerIds[i]` is the layer whose wire name is `L{i}`. */
   layerIds: readonly string[];
   /** Layer names by position, for readable row labels. */
@@ -181,11 +184,11 @@ export function resultGroups(params: readonly WsParamResult[], ctx: ResultsConte
       label,
       group,
       value: p.value,
-      stderr: p.derived ? null : p.stderr,
+      stderr: p.derived ? null : stderrOf(p, ctx.errors ?? "scaled"),
       derived: !!p.derived,
       expr: p.expr ?? null,
       tie: p.tie ? friendlyByNames(p.tie, ctx.layerNames ?? [], ctx.secondLayerNames ?? []) : null,
-      ...formatFitted(p.name, p.value, p.stderr, !!p.derived),
+      ...formatFitted(p.name, p.value, stderrOf(p, ctx.errors ?? "scaled"), !!p.derived),
       flags: flagsOf(p, post),
     };
     groups.set(group, [...(groups.get(group) ?? []), row]);

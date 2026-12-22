@@ -6,6 +6,7 @@ import { Checkbox } from "../../primitives/Checkbox";
 import FitMaxIterations from "../reflectivity/FitMaxIterations";
 import FitStartsOption from "../reflectivity/FitStartsOption";
 import FitStrategyOption from "../reflectivity/FitStrategyOption";
+import ErrorsOption from "./ErrorsOption";
 import { durationText } from "./reflWsHeaderText";
 import type { DreamEstimate } from "./useDreamEstimate";
 import type { ReflWsRun } from "./useReflWsRun";
@@ -26,6 +27,7 @@ export default function RunOptions({ run, estimate }: { run: ReflWsRun; estimate
       <FitStrategyOption value={run.strategy} onValue={run.setStrategy} disabled={run.busy || run.starts > 1} />
       <FitStartsOption starts={run.starts} onStarts={run.setStarts} disabled={run.busy} />
       <FitMaxIterations value={run.maxNfev} onValue={run.setMaxNfev} disabled={run.busy} />
+      <ErrorsOption />
       <div className="qzk-wsw-runopts-dream">
         <Checkbox
           checked={run.dreamAfter}

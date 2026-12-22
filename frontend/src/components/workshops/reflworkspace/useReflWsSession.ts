@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reflPresets } from "../../../lib/api/reflectivity";
 import type { Dataset, SldPreset } from "../../../lib/types";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { useReflWsView } from "../../../store/reflWsView";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import {
   channelLambda,
@@ -215,8 +216,10 @@ export function useReflWsSession() {
   const resultParams = ((showingLive ? run.result : null)?.parameters ?? run.history.selected?.result.parameters) as WsParamResult[] | undefined;
   // A saved fit of the workspace names its own layers (version 2 and 3): the model on screen may be another stack by now.
   const shownWs = showingLive ? model : (run.history.selected?.model.ws ?? model);
+  const errors = useReflWsView((s) => s.errors);
   const ctx: ResultsContext = useMemo(
     () => ({
+      errors,
       layerIds: shownWs?.layers.map((l) => l.id) ?? [],
       layerNames: shownWs?.layers.map((l) => l.name) ?? [],
       secondLayerNames: shownWs?.mixture?.layers.map((l) => l.name) ?? [],
@@ -227,7 +230,7 @@ export function useReflWsSession() {
       // The repeats the SHOWN fit used: the live fit's model, or the saved fit's own.
       ...repeatSummary(showingLive ? (run.liveRecord?.model.ws ?? null) : (run.history.selected?.model.ws ?? null)),
     }),
-    [shownWs, run.liveRecord, run.history.selected, run.stale, showingLive],
+    [shownWs, run.liveRecord, run.history.selected, run.stale, showingLive, errors],
   );
   const badges = useMemo(() => (resultParams ? resultBadges(resultParams, ctx) : {}), [resultParams, ctx]);
 

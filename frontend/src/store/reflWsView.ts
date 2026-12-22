@@ -3,9 +3,11 @@
 
 import { create } from "zustand";
 
+import { isErrorConvention, type ErrorConvention } from "../lib/reflErrors";
 import { isMagUnit, type MagUnit } from "../lib/reflMagUnit";
 
 const KEY = "qz.reflMagUnit";
+const ERRORS_KEY = "qz.reflErrors";
 
 function remembered(): MagUnit {
   try {
@@ -16,13 +18,36 @@ function remembered(): MagUnit {
   }
 }
 
+function rememberedErrors(): ErrorConvention {
+  try {
+    const v = localStorage.getItem(ERRORS_KEY);
+    return isErrorConvention(v) ? v : "scaled";
+  } catch {
+    return "scaled";
+  }
+}
+
 interface ReflWsViewState {
+  /** Which standard errors the workspace shows and reports: scaled by the reduced chi-squared (default) or as refl1d. */
+  errors: ErrorConvention;
+  setErrors: (e: ErrorConvention) => void;
   /** The unit the magnetic SLD is shown in (table, axis, chips, tooltips); stored values stay in Å⁻². */
   magUnit: MagUnit;
   setMagUnit: (unit: MagUnit) => void;
 }
 
 export const useReflWsView = create<ReflWsViewState>((set) => ({
+  errors: rememberedErrors(),
+  setErrors: (errors) =>
+    set((s) => {
+      if (s.errors === errors) return s;
+      try {
+        localStorage.setItem(ERRORS_KEY, errors);
+      } catch {
+        /* not remembered */
+      }
+      return { errors };
+    }),
   magUnit: remembered(),
   setMagUnit: (magUnit) =>
     set((s) => {

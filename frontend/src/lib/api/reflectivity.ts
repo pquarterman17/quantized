@@ -68,6 +68,8 @@ export interface ReflFitParamResult {
   name: string;
   value: number;
   stderr: number | null;
+  /** The same error without the reduced chi-squared scaling (refl1d's convention); absent in fits saved before it existed. */
+  stderr_unscaled?: number | null;
   vary: boolean;
   tie: string | null;
   at_bound: boolean;

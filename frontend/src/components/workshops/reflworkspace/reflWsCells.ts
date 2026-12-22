@@ -6,6 +6,7 @@
 //     read back exactly: typing 800 in kA/m shows 800).
 
 import { perAngstromSq, type MagUnit } from "../../../lib/reflMagUnit";
+import { stderrOf, type ErrorConvention } from "../../../lib/reflErrors";
 import type { LayerField, SampleId, WsModel } from "./reflWsTypes";
 import { displayValue, fromShown, toShown } from "./modelPaneView";
 import { chipColour } from "./reflWsPlots";
@@ -19,11 +20,11 @@ export interface FitCell {
 }
 
 /** The fitted parameters by wire name (the ones the fit moved). */
-export function fitCells(params: readonly WsParamResult[] | undefined | null): ReadonlyMap<string, FitCell> {
+export function fitCells(params: readonly WsParamResult[] | undefined | null, errors: ErrorConvention = "scaled"): ReadonlyMap<string, FitCell> {
   const out = new Map<string, FitCell>();
   for (const p of params ?? []) {
     if (!p.vary || p.tie || p.derived) continue;
-    out.set(p.name, { value: p.value, stderr: p.stderr, atLimit: !!p.at_bound, notDetermined: !!p.not_determined });
+    out.set(p.name, { value: p.value, stderr: stderrOf(p, errors), atLimit: !!p.at_bound, notDetermined: !!p.not_determined });
   }
   return out;
 }

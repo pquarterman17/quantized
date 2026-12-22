@@ -5,6 +5,7 @@
 // by layer id (`resultBadges`). The actions on the fit sit under the table.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ERROR_SENTENCE } from "../../../lib/reflErrors";
 import { createPortal } from "react-dom";
 
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
@@ -139,6 +140,11 @@ export default function ResultsPane({
         </div>
       )}
       {result?.multistart && <MultistartList multistart={result.multistart} weighted={result.weighting === "dr"} />}
+      {open && groups.length > 0 && (
+        <div className="qzk-wsd-note" role="note" data-testid="ws-error-convention">
+          {ERROR_SENTENCE[context.errors ?? "scaled"]}
+        </div>
+      )}
       {open && groups.map((g) => (
         <div key={g.id} role="table" aria-label={`parameters ${g.label}`}>
           {(groups.length > 1 || g.id !== "S1") && <div className="qzk-wsr-group">{g.label}</div>}

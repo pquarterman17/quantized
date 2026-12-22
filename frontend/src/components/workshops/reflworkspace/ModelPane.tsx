@@ -48,11 +48,12 @@ export default function ModelPane({
   const selectedSample = useReflWorkspace((s) => s.selectedSample);
   const datasets = useApp((s) => s.datasets);
   const unit = useReflWsView((s) => s.magUnit);
+  const errors = useReflWsView((s) => s.errors);
   const live = useReflWsLive((s) => s.result);
   const [menu, setMenu] = useState<{ layerId: string; field: LayerField } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const store = useReflWorkspace.getState;
-  const fits = useMemo(() => fitCells(live?.parameters as WsParamResult[] | undefined), [live]);
+  const fits = useMemo(() => fitCells(live?.parameters as WsParamResult[] | undefined, errors), [live, errors]);
   const names = useMemo(() => new Map(datasets.map((d) => [d.id, d.name])), [datasets]);
   const sets = useMemo(() => (model ? setInfos(model, names) : []), [model, names]);
   if (!model) return null;
