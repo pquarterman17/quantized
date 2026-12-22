@@ -325,8 +325,8 @@ jobs:
       # R9 (POST_SPRINT_INDEPENDENT_REVIEW): `lint` runs `eslint --max-warnings=0
       # src` (package.json), so a react-hooks/exhaustive-deps (or any other)
       # warning fails CI same as an error — no warning can go unnoticed again.
-      # It runs eslint under a 6 GB Node heap: the type-aware rules outgrew the
-      # default heap and died with exit 134 (out of memory) on 2026-11-27.
+      # It runs eslint under a 10 GB Node heap (the runners have 16): the type-aware rules outgrew the
+      # default heap (2026-11-27) and then 6 GB (2026-12-22, exit 134, out of memory); all of src peaks near 8.7 GB.
       - name: Lint (eslint flat config; errors AND warnings fail via --max-warnings=0)
         run: npm run lint
 
