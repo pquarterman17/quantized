@@ -30,10 +30,11 @@
 // `pruneToLiveDataset` helper rather than duplicating this logic; see
 // `plans/FIGURE_AUTHORING_WORKFLOW_PLAN.md`'s F4.4 note.)
 
-import type { FigureFacetSpec } from "./api/figures";
+import type { FigureFacetSeries, FigureFacetSpec } from "./api/figures";
 import { buildExportStyles, toWireSeriesStyles } from "./exportStyles";
 import { facetPayloads, facetSlices, type FacetPanel } from "./facet";
 import { facetSliceRowIds } from "./facetDomains";
+import { joinedPositions } from "./measuredJoin";
 import { seriesDisplayLabel } from "./seriesDisplayLabel";
 import { activeRowIndices, droppedRows, pruneToLiveDataset } from "./rowstate";
 import type { Dataset, DataStruct, SeriesStyle } from "./types";
@@ -55,6 +56,12 @@ export function facetPanelWireStyles(
     true,
     rows,
   );
+}
+
+/** `{ style }` for a panel series: the channel's style, and the rows the panel leaves undefined named in its `skip_rows`. */
+export function withSkips(style: FigureFacetSeries["style"], column: ArrayLike<number | null | undefined>): Pick<FigureFacetSeries, "style"> {
+  const skip = joinedPositions(column);
+  return skip.length ? { style: { ...style, skip_rows: skip } } : style ? { style } : {};
 }
 
 /** Resolves `facetCol`'s row partition into wire-shaped panels. Returns
@@ -95,8 +102,9 @@ export function buildFacetSpecs(
         // resolved per row-slice and can legitimately differ panel to panel.
         label: seriesDisplayLabel(s.label, s.unit, seriesLabels[p.channels[i]]),
         y: p.payload.data[i + 1] as (number | null)[],
-        // FEATURE-001: the channel's style, by the same per-panel projection.
-        ...(styles[i] ? { style: styles[i] } : {}),
+        // FEATURE-001: the channel's style, by the same per-panel projection. A SIMS element's filled rows are named in
+        // `skip_rows` so the panel's line joins its measured points (`calc/figure_facets.draw_facet_grid`).
+        ...withSkips(styles[i], p.payload.data[i + 1]),
       })),
     };
   });

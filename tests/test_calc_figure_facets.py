@@ -438,3 +438,22 @@ def test_categorical_facets_missing_series_raises() -> None:
 def test_categorical_facets_bad_format_raises() -> None:
     with pytest.raises(ValueError, match="fmt"):
         render_categorical_facets_figure(_bar_panels(1), fmt="bmp")
+
+
+def test_skip_rows_join_a_panels_measured_points_across_the_filled_rows() -> None:
+    """A SIMS element's filled rows (``style.skip_rows``) are not drawn and do not break its line, per panel series."""
+    panels = [
+        {
+            "label": "level 0",
+            "x": [0.0, 1.0, 2.0, 3.0],
+            "series": [
+                {"label": "N", "y": [10.0, None, 30.0, 40.0], "style": {"skip_rows": [1]}},
+                {"label": "O", "y": [1.0, 2.0, 3.0, 4.0]},  # no record: every row is a point
+            ],
+        }
+    ]
+    fig = _rendered_figure(panels, fmt="png")
+    n, o = [ln for ax in fig.axes if ax.get_visible() for ln in ax.get_lines()][:2]
+    assert n.get_xdata().tolist() == [0.0, 2.0, 3.0]
+    assert n.get_ydata().tolist() == [10.0, 30.0, 40.0]  # joined, no NaN gap
+    assert o.get_xdata().tolist() == [0.0, 1.0, 2.0, 3.0]

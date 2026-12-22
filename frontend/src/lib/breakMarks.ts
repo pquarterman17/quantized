@@ -10,6 +10,7 @@
 import { buildColorByColumns, type ColorScatterSpec } from "./colorscatter";
 import { breakPayloads, type BreakPanel } from "./facet";
 import { withSizes } from "./marksImpl";
+import { joinFilledRows } from "./measuredJoin";
 import { buildColumns, maskExcludedPayload } from "./plotdata";
 import { analysisData, droppedRows, hiddenOnPlot } from "./rowstate";
 import { sizeDiameter } from "./sizescatter";
@@ -58,7 +59,7 @@ export function greyBreakPanels(
   });
   if (!locals.some((l) => l.size > 0)) return panels;
   return cut.map((f, i): BreakPanel => {
-    const payload = buildColumns(f.data ?? view.data, null, source.xKey, channels);
+    const payload = joinFilledRows(buildColumns(f.data ?? view.data, null, source.xKey, channels), channels, view.data, f.rows);
     return { ...f, channels, payload: maskExcludedPayload(payload, locals[i], "grey"), full: true };
   });
 }

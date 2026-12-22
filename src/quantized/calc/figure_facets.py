@@ -6,14 +6,10 @@ sharing scales/labels -> image bytes out. ``render_facets_figure`` mirrors
 the interactive xy facet splitter (frontend ``lib/facet.facetPayloads``):
 each panel is already the (label, x, series) data for one categorical level.
 The per-panel hit-map sibling (``render_facets_figure_map``, FU-facet-
-hitmap -- same image, plus one axes entry per panel + per-panel hit
-elements, closing the "elements: [] + synthetic whole-image axes" gap
-``routes.export_figures.export_figure_hitmap``'s facet branch used to
-carry) lives in ``calc.figure_facets_map`` (split out to stay under the
-500-line ceiling); it shares this module's ``draw_facet_grid`` so a faceted
-preview's geometry always describes the SAME figure this module's own
-bytes-only ``render_facets_figure`` produces -- one render path, not a
-second, divergent one.
+hitmap: the same image plus one axes entry and hit elements per panel) lives
+in ``calc.figure_facets_map`` (split out to stay under the 500-line ceiling);
+it shares this module's ``draw_facet_grid``, so a faceted preview's geometry
+always describes the SAME figure ``render_facets_figure`` produces.
 ``render_stat_facets_figure``/``render_categorical_facets_figure`` mirror
 the interactive StatStage's OWN facet grid (``useStatStage``'s
 ``drawFacets``) for box/violin and bar mode respectively — reusing
@@ -46,6 +42,7 @@ from quantized.calc.figure_marks import PANEL_MARKS_NOT_DRAWN, warn_marks_not_dr
 from quantized.calc.figure_overrides import apply_axis_shape_overrides
 from quantized.calc.figure_render import render_scope, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale
+from quantized.calc.figure_skip_rows import drop_skipped_rows
 from quantized.calc.figure_series_rug import draw_series_rug
 from quantized.calc.figure_stat_bar_values import apply_stat_bar_values_all
 from quantized.calc.figure_stat_right_axis import add_right_axis, facet_right, right_spaced
@@ -127,13 +124,15 @@ def draw_facet_grid(
         for si, s in enumerate(series):
             kw = _plot_kwargs(st.line_width, st.marker_size, s.get("style"))  # P1.4 encoded
             yv = np.asarray(s.get("y", []), dtype=float)
+            # a curve's own measured points (a SIMS element): its other rows are not drawn and do not break the line
+            xs, yv = drop_skipped_rows(x, yv, s.get("style"))
             (line,) = ax.plot(
-                x, yv,
+                xs, yv,
                 label=safe_mathtext_label(str(s.get("label", f"s{si}"))), **kw,
             )
             apply_symbol_details(line, s.get("style"))  # gap audit 4 G10
             # plan item 20: rug ticks in each panel
-            draw_series_rug(ax, x, yv, s.get("style"), line.get_color())
+            draw_series_rug(ax, xs, yv, s.get("style"), line.get_color())
             artists.append(line)
         panel_artists.append(artists)
         label = safe_mathtext_label(str(panel.get("label", "")))
