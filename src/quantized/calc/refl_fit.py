@@ -50,6 +50,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc._bounded_lsq import solve_bounded
+from quantized.calc.refl_dead import check_dead_start, dead_notes
 from quantized.calc.refl_domain import (
     moment_notes,
     share_correlation_notes,
@@ -106,6 +107,7 @@ def residual_function(
     chans = [ReflChannel(c, i) for i, c in enumerate(channels)]
     masks = [c.points(weighting) for c in chans]
     check_instrument(chans, params)
+    check_dead_start(params, params.full(params.x0()), stack)
     n_points = int(sum(int(m.sum()) for m in masks))
     n_free = len(params.free)
     if n_points <= n_free:
@@ -264,6 +266,7 @@ def fit_reflectivity(
                     params.names[i] for i in params.free if flag[i]))
 
     warnings.extend(sign_notes(params, v))
+    warnings.extend(dead_notes(params, v, stack))
     warnings.extend(drift_notes(
         [("", *stack.for_sample(sid).compact(params, v, 0)) for sid in stack.samples()]
         + ([("B.", *stack.mixture.second_compact(params, v, 0))] if stack.mixture else [])))
@@ -300,10 +303,17 @@ def fit_reflectivity(
             return None
         return _finite(errs[j])
 
+    def stderr_unscaled(i: int) -> float | None:
+        # The error above is the covariance times the reduced objective (lmfit's convention);
+        # refl1d and bumps report it without. Same set of parameters, same held ones.
+        e = stderr(i)
+        return None if e is None or not red > 0 else _finite(e / math.sqrt(red))
+
     out_params = [{
         "name": n,
         "value": float(v[i]),
         "stderr": stderr(i),
+        "stderr_unscaled": stderr_unscaled(i),
         "vary": i in params.free,
         "tie": params.tie[i],
         "at_bound": bool(at_bound[i]),

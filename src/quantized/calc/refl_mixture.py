@@ -67,6 +67,13 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.refl_dead import (
+    Dead,
+    core_rows,
+    dead_layer_rows,
+    declared_dead,
+    rows_per_layer,
+)
 from quantized.calc.refl_model import (
     LAYER_FIELDS,
     ReflChannel,
@@ -171,8 +178,10 @@ class _SecondView:
 class Mixture:
     """The second stack and its share of the area."""
 
-    def __init__(self, n_layers: int) -> None:
+    def __init__(self, n_layers: int, dead: dict[int, Dead] | None = None) -> None:
         self.n_layers = n_layers
+        # layers written as dead / core rows (calc.refl_dead)
+        self.dead: dict[int, Dead] = dict(dead or {})
         self.blocks: tuple[RepeatBlock, ...] = ()  # repeat blocks of this stack (calc.refl_repeat)
 
     def fraction(self, params: ReflParams, v: NDArray[np.float64], sample: str = PRIMARY) -> float:
@@ -184,12 +193,22 @@ class Mixture:
     ) -> tuple[NDArray[np.float64], list[RowBlock]]:
         """The second stack's rows with its repeat blocks unwritten (``ReflStack.compact``)."""
         view: Any = _SecondView(params, sample)
-        rows = layer_stack(view, v, self.n_layers, spin)
+        rows, sizes = self._rows(view, v, spin)
         tops = [None if math.isnan(t := view.get(v, top_name(k), math.nan)) else t
                 for k in range(len(self.blocks))]
         drifts = [(view.get(v, drift_name(k, "thickness"), 0.0),
                    view.get(v, drift_name(k, "roughness"), 0.0)) for k in range(len(self.blocks))]
-        return rows, row_blocks([1] * self.n_layers, self.blocks, tops, drifts)
+        return rows, row_blocks(sizes, self.blocks, tops, drifts)
+
+    def _rows(self, view: Any, v: NDArray[np.float64], spin: int
+              ) -> tuple[NDArray[np.float64], list[int]]:
+        """The second stack's engine rows and how many each layer gives (dead layers split)."""
+        base = layer_stack(view, v, self.n_layers, spin)
+        if not self.dead:
+            return base, [1] * self.n_layers
+        parts = [dead_layer_rows(base, view, v, i, self.dead[i], spin) if i in self.dead
+                 else base[i][None, :] for i in range(self.n_layers)]
+        return np.vstack(parts), [p.shape[0] for p in parts]
 
     def second_rows(
         self, params: ReflParams, v: NDArray[np.float64], spin: int, sample: str = PRIMARY
@@ -205,6 +224,10 @@ class Mixture:
         view: Any = _SecondView(params, sample)
         msld, angle = layer_magnetics(view, v, self.n_layers)
         rows, blocks = self.second_compact(params, v, 0, sample)
+        if self.dead:
+            sizes = rows_per_layer(self.n_layers, self.dead)
+            msld = np.repeat(msld, sizes) * core_rows(sizes, self.dead)
+            angle = np.repeat(angle, sizes)
         if blocks:
             wide = expand_rows(np.column_stack([rows, msld, angle]), blocks)
             rows, msld, angle = wide[:, :4], wide[:, 4], wide[:, 5]
@@ -345,7 +368,7 @@ def split_mixture(
         n = validate_model(plain, channels)
     except ValueError as exc:
         raise ValueError(f"second stack: {exc}") from exc
-    return first, Mixture(n)
+    return first, Mixture(n, declared_dead(str(p["name"]) for p in plain))
 
 
 def mixture_summary(
