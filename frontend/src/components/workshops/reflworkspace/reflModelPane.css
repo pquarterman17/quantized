@@ -6,18 +6,29 @@
 .qzk-ws-samples { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .qzk-ws-sample-name { flex: 1; min-width: 80px; }
 
-.qzk-ws-stack { display: block; width: 100%; max-width: 260px; user-select: none; touch-action: none; }
-.qzk-ws-stack-layer { cursor: grab; outline: none; }
+/* The layer block: a slim to-scale drawing, a free gutter (a repeat group's bracket goes there later), the table. */
+.qzk-ws-block { display: flex; align-items: flex-start; min-width: 0; }
+.qzk-ws-drawing { flex: none; width: 44px; }
+.qzk-ws-gutter { flex: none; width: 16px; }
+.qzk-ws-stack { display: block; user-select: none; touch-action: none; overflow: visible; }
+.qzk-ws-stack-layer { cursor: grab; outline: none; --qzk-layer: var(--border-strong); }
 .qzk-ws-stack-layer.qzk-ws-fixed { cursor: default; }
-.qzk-ws-stack-layer rect { fill: var(--surface-2); stroke: var(--border); stroke-width: 1; }
-.qzk-ws-stack-layer text { fill: var(--text); font-family: var(--font-ui); font-size: 11px; pointer-events: none; }
-.qzk-ws-stack-layer .qzk-ws-stack-t { fill: var(--text-dim); font-variant-numeric: tabular-nums; }
+.qzk-ws-stack-layer rect { stroke-width: 1; }
+.qzk-ws-stack-layer.qzk-ws-k-film rect { fill: color-mix(in oklab, var(--qzk-layer) 55%, var(--surface-1)); stroke: var(--qzk-layer); }
+.qzk-ws-stack-layer.qzk-ws-k-ambient rect { fill: none; stroke: var(--text-faint); stroke-dasharray: 3 2; }
+.qzk-ws-stack-layer.qzk-ws-k-substrate rect { fill: var(--surface-3); stroke: var(--border-strong); }
 .qzk-ws-stack-layer.qzk-ws-sel rect, .qzk-ws-stack-layer:focus-visible rect { stroke: var(--accent); stroke-width: 2; }
+.qzk-ws-stack-layer.qzk-ws-sel.qzk-ws-k-ambient rect { stroke-dasharray: 3 2; }
 .qzk-ws-stack-layer.qzk-ws-drag { cursor: grabbing; opacity: 0.8; }
 .qzk-ws-drop { stroke: var(--accent); stroke-width: 2; }
+/* The swatch by a layer's name: the same look as its block in the drawing. */
+.qzk-ws-sw { flex: none; width: 10px; height: 10px; border-radius: 2px; box-sizing: border-box; border: 1px solid var(--qzk-layer, var(--border-strong)); background: color-mix(in oklab, var(--qzk-layer, var(--surface-3)) 55%, var(--surface-1)); }
+.qzk-ws-sw.qzk-ws-k-ambient { background: none; border: 1px dashed var(--text-faint); }
+.qzk-ws-sw.qzk-ws-k-substrate { background: var(--surface-3); border-color: var(--border-strong); }
 
 .qzk-ws-tablewrap {
-  overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px;
+  flex: 1 1 0; min-width: 0;
+  overflow-x: auto; scrollbar-width: thin;
   /* A shadow on the right edge while more columns are hidden there (the cover scrolls away at the end). */
   background:
     linear-gradient(to left, var(--bg), var(--bg)) right / 14px 100% no-repeat local,
@@ -26,31 +37,59 @@
 /* The layer name column stays put while the value columns scroll; its edge shadow says there is more. */
 .qzk-ws-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); box-shadow: 2px 0 3px -2px var(--border-strong); }
 .qzk-ws-table tr[aria-selected="true"] th:first-child { background: var(--bg) linear-gradient(var(--accent-soft), var(--accent-soft)); }
-.qzk-ws-table { border-collapse: collapse; width: 100%; }
-.qzk-ws-table th, .qzk-ws-table td { padding: 2px 2px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; white-space: nowrap; }
-.qzk-ws-table thead th { color: var(--text-dim); font-weight: 500; }
+.qzk-ws-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.qzk-ws-table th, .qzk-ws-table td { padding: 0; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; white-space: nowrap; }
+.qzk-ws-table thead th { height: 28px; white-space: normal; line-height: 1.1; color: var(--text-dim); font-weight: 500; font-size: 11px; }
+.qzk-ws-table thead th:first-child, .qzk-ws-table th.qzk-ws-name { text-align: left; }
+.qzk-ws-table tbody tr { height: 26px; }
+.qzk-ws-table tbody tr:hover { background: color-mix(in oklab, var(--surface-2) 50%, transparent); }
+.qzk-ws-table tbody tr:hover th:first-child { background: var(--bg) linear-gradient(color-mix(in oklab, var(--surface-2) 50%, transparent), color-mix(in oklab, var(--surface-2) 50%, transparent)); }
 .qzk-ws-table tr[aria-selected="true"] { background: var(--accent-soft); }
 .qzk-ws-table .qzk-ws-sample { border-left: 1px solid var(--border); }
-.qzk-ws-name { font-weight: 400; min-width: 76px; white-space: normal; }
-.qzk-ws-name-input { width: 72px; text-overflow: ellipsis; } /* a cut name says so; the full name is its tooltip */
-.qzk-ws-badges { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 2px; }
-.qzk-ws-cell { display: inline-flex; align-items: center; gap: 2px; }
-.qzk-ws-na { color: var(--text-faint); padding: 0 8px; }
-.qzk-ws-fit { border: 1px solid var(--border); border-radius: var(--radius-sm); background: transparent; color: var(--text-faint); font-size: 9px; padding: 0; width: 34px; height: 18px; }
-.qzk-ws-fit[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
-.qzk-ws-actions { display: flex; align-items: center; gap: 0; }
-.qzk-ws-actions .qz-icon-btn { width: 20px; height: 20px; padding: 0; }
-.qzk-ws-move { display: inline-flex; flex-direction: column; }
-.qzk-ws-move .qz-icon-btn { height: 12px; font-size: 8px; }
-.qzk-ws-badge { border-radius: 8px; padding: 0 6px; font-size: 10px; background: var(--surface-3); color: var(--text-dim); }
-.qzk-ws-badge-rhat, .qzk-ws-badge-bound, .qzk-ws-badge-undetermined { background: color-mix(in oklab, var(--warn) 22%, transparent); color: var(--text); }
-.qzk-ws-badge-stale { background: color-mix(in oklab, var(--danger) 16%, transparent); color: var(--text); }
-.qzk-ws-graded td { padding: 4px 4px 8px 20px; }
+.qzk-ws-table thead th[colspan] { text-align: center; }
+.qzk-ws-name { font-weight: 400; width: var(--qzk-name-w, 56px); min-width: var(--qzk-name-w, 56px); max-width: var(--qzk-name-w, 56px); }
+.qzk-ws-namebox { display: flex; align-items: center; gap: 3px; }
+.qzk-ws-name-input { flex: 1 1 0; width: 0; min-width: 0; text-overflow: ellipsis; text-align: left; }
+/* A cut name says so (the ellipsis); the full name is its tooltip. */
+.qz-input.qzk-ws-name-input, .qz-input.qzk-ws-num { height: 22px; background: transparent; border-color: transparent; padding: 0 3px; }
+.qz-input.qzk-ws-num { text-align: right; font-variant-numeric: tabular-nums; }
+.qz-input.qzk-ws-name-input:hover, .qz-input.qzk-ws-num:hover:not(:disabled) { border-color: var(--border-strong); }
+.qz-input.qzk-ws-name-input:focus, .qz-input.qzk-ws-num:focus { border-color: var(--accent); background: var(--control-bg); outline: none; }
+.qz-input.qzk-ws-num:placeholder-shown:not(:hover):not(:focus) { border-bottom-color: var(--border); border-radius: 0; }
+.qz-input.qzk-ws-num:disabled { color: var(--text-faint); }
+.qzk-ws-marks { display: inline-flex; flex: none; gap: 1px; }
+.qzk-ws-cell { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 70px; }
+.qzk-ws-table thead th.qzk-ws-head-num { padding-right: 20px; }
+.qzk-ws-na { display: inline-block; min-width: 70px; text-align: right; padding-right: 22px; box-sizing: border-box; color: var(--text-faint); }
+/* The free/fixed dot: about 9 px drawn, a 20 px button. Filled = free, hollow = fixed. */
+.qzk-ws-dot { flex: none; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+.qzk-ws-dot-mark { box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--text-dim); background: transparent; }
+.qzk-ws-dot[aria-pressed="true"] .qzk-ws-dot-mark, .qzk-ws-free-mark { background: var(--accent); border-color: var(--accent); }
+.qzk-ws-dot:hover .qzk-ws-dot-mark { border-color: var(--accent); }
+.qzk-ws-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Tied (a constraint sets it): a diamond, neither free nor fixed. */
+.qzk-ws-tie { flex: none; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; }
+.qzk-ws-tie-mark { box-sizing: border-box; display: inline-block; width: 7px; height: 7px; transform: rotate(45deg); background: var(--text-dim); }
+/* Row actions: a reserved column, drawn only on the selected, hovered or focused row (still focusable and named when not). */
+.qzk-ws-act { width: 72px; min-width: 72px; max-width: 72px; }
+.qzk-ws-actions { display: grid; grid-template-columns: repeat(4, 18px); justify-content: end; align-items: center; opacity: 0; }
+.qzk-ws-table tr:hover .qzk-ws-actions, .qzk-ws-table tr[aria-selected="true"] .qzk-ws-actions, .qzk-ws-table tr:focus-within .qzk-ws-actions { opacity: 1; }
+.qzk-ws-actions .qz-icon-btn { width: 18px; height: 22px; padding: 0; }
+.qzk-ws-move { grid-column: 1; display: inline-flex; flex-direction: column; }
+.qzk-ws-move .qz-icon-btn { height: 11px; font-size: 8px; }
+.qzk-ws-a-graded { grid-column: 2; }
+.qzk-ws-a-add { grid-column: 3; }
+.qzk-ws-a-remove { grid-column: 4; }
+/* Compact marks (R-hat, at a bound, not determined, derived, stale): they sit by the name and never add height. */
+.qzk-ws-mark { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 11px; height: 11px; border-radius: 3px; font-size: 8px; font-weight: 700; line-height: 1; background: var(--surface-3); color: var(--text); }
+.qzk-ws-mark-rhat, .qzk-ws-mark-bound, .qzk-ws-mark-undetermined { background: color-mix(in oklab, var(--warn) 45%, transparent); }
+.qzk-ws-mark-stale { background: color-mix(in oklab, var(--danger) 40%, transparent); }
+.qzk-ws-graded td { padding: 4px 4px 8px 20px; text-align: left; white-space: normal; }
 .qzk-ws-link { background: none; border: 0; color: var(--accent-text); padding: 2px 0; text-decoration: underline; font: inherit; }
 
 .qzk-ws-bounds { display: flex; flex-direction: column; gap: 3px; padding: 6px 4px; }
 .qzk-ws-bound-row { display: flex; align-items: center; gap: 6px; }
-.qzk-ws-bound-name { width: 150px; }
+.qzk-ws-bound-name { width: 96px; flex: none; }
 .qzk-ws-empty { color: var(--text-faint); margin: 0; }
 
 .qzk-ws-constraints { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -60,11 +99,16 @@
 .qzk-ws-msg { color: var(--danger); padding: 0 2px; }
 .qzk-ws-sample input::placeholder { font-style: italic; }
 
-/* A narrow table keeps every column and row button in view: the free/fixed toggle goes under its number and the
-   row's buttons pack two by two. */
-.qzk-ws-tablewrap { container: refl-table / inline-size; }
-@container refl-table (max-width: 690px) {
-  .qzk-ws-cell { flex-direction: column; align-items: flex-end; }
-  .qzk-ws-actions { flex-wrap: wrap; width: 40px; }
-  .qzk-ws-move { width: 20px; }
-}
+/* The foot: the add control (always visible), the key to the marks after a number, the column menu. */
+.qzk-ws-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qzk-ws-key { display: inline-flex; gap: 8px; flex: 1; justify-content: center; color: var(--text-dim); font-size: 11px; }
+.qzk-ws-key-i { display: inline-flex; align-items: center; gap: 3px; }
+.qzk-ws-key .qzk-ws-tie-mark { width: 6px; height: 6px; }
+.qzk-ws-colmenu { display: flex; gap: 8px; padding: 0 2px; }
+
+/* A pane too narrow for the dots beside the numbers (LayerTable measures it) puts each dot under its number: the row is
+   taller then, but every column and row button stays in the pane. */
+.qzk-ws-table[data-dots="stacked"] thead th.qzk-ws-head-num { padding-right: 3px; }
+.qzk-ws-table[data-dots="stacked"] .qzk-ws-cell { flex-direction: column; align-items: flex-end; min-width: 52px; }
+.qzk-ws-table[data-dots="stacked"] .qzk-ws-na { min-width: 52px; padding-right: 3px; }
+.qzk-ws-table[data-dots="stacked"] .qzk-ws-dot, .qzk-ws-table[data-dots="stacked"] .qzk-ws-tie { height: 14px; width: 24px; }

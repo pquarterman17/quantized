@@ -13,14 +13,16 @@ function Row({ field, label, p }: { field: "scale" | "background"; label: string
     <tr>
       <th scope="row" className="qzk-ws-name">{label}</th>
       <td>
-        <BufferedNumberField aria-label={`${label} value`} value={p.value} required width={84} title={String(p.value)} onValue={(v) => v !== undefined && set({ value: v })} />
+        <span className="qzk-ws-cell">
+          <BufferedNumberField className="qzk-ws-num" aria-label={`${label} value`} value={p.value} required width={84} title={String(p.value)} onValue={(v) => v !== undefined && set({ value: v })} />
+          <FitToggle label={label} vary={p.vary} onToggle={() => set({ vary: !p.vary })} />
+        </span>
       </td>
-      <td><FitToggle label={label} vary={p.vary} onToggle={() => set({ vary: !p.vary })} /></td>
       <td>
-        <BufferedNumberField aria-label={`${label} minimum`} placeholder="min" value={p.min ?? undefined} width={84} disabled={!p.vary} onValue={(v) => set({ min: v ?? null })} />
+        <BufferedNumberField className="qzk-ws-num" aria-label={`${label} minimum`} placeholder="min" value={p.min ?? undefined} width={84} disabled={!p.vary} onValue={(v) => set({ min: v ?? null })} />
       </td>
       <td>
-        <BufferedNumberField aria-label={`${label} maximum`} placeholder="max" value={p.max ?? undefined} width={84} disabled={!p.vary} onValue={(v) => set({ max: v ?? null })} />
+        <BufferedNumberField className="qzk-ws-num" aria-label={`${label} maximum`} placeholder="max" value={p.max ?? undefined} width={84} disabled={!p.vary} onValue={(v) => set({ max: v ?? null })} />
       </td>
     </tr>
   );
@@ -34,7 +36,7 @@ export default function GlobalsPane() {
       <div className="qzk-ws-head"><h3>Scale and background</h3></div>
       <div className="qzk-ws-tablewrap">
         <table className="qzk-ws-table" aria-label="Scale and background values">
-          <thead><tr><th scope="col" /><th scope="col">value</th><th scope="col">state</th><th scope="col">min</th><th scope="col">max</th></tr></thead>
+          <thead><tr><th scope="col" /><th scope="col">value</th><th scope="col">min</th><th scope="col">max</th></tr></thead>
           <tbody>
             <Row field="scale" label="Scale" p={g.scale} />
             <Row field="background" label="Background" p={g.background} />

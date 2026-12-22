@@ -31,9 +31,9 @@ describe("ParamCell width", () => {
     expect(input.value.length).toBeLessThanOrEqual(PARAM_CELL_CHARS);
     // The shown number is the stored one to at least one significant digit, never a different magnitude.
     expect(Math.abs(Number(input.value) / toShown(field, value) - 1)).toBeLessThan(0.55);
-    // 7 px a character plus the box's padding must fit inside the input's width.
+    // 7 px a character plus the box's padding and border (8 px) must fit inside the input's width.
     expect(input.style.width).toBe(`${PARAM_CELL_WIDTH}px`);
-    expect(PARAM_CELL_WIDTH).toBeGreaterThanOrEqual(input.value.length * 7 + 14);
+    expect(PARAM_CELL_WIDTH).toBeGreaterThanOrEqual(input.value.length * 7 + 8);
   });
 
   it("keeps the full stored number in the tooltip", () => {

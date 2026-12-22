@@ -24,7 +24,7 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
     window: "reflectivity",
     windowTitle: "Reflectivity",
     topic: "Layer model",
-    detail: "Rows run from the incident medium to the substrate; a value that differs per sample gets its own column.",
+    detail: "Rows run from the incident medium to the substrate; a value that differs per sample gets its own column. After each number a filled dot means the fit may move it, a hollow dot means it stays fixed, and a diamond means a constraint sets it. The absorption column appears by itself when any value uses it.",
   },
   {
     id: "refl-angle",
