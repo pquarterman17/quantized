@@ -66,45 +66,23 @@ from quantized.calc.refl_model import (
     ReflParams,
     layer_field,
 )
-from quantized.calc.refl_period import reflect_rows
-from quantized.calc.refl_profile_grid import profile_points
-from quantized.calc.refl_spin_model import field_line_angles, spin_matrix_curve
-from quantized.calc.sld import plateau_range, sld_profile
+from quantized.calc.refl_outputs import (
+    channel_model,
+    channel_residuals,
+    curve_records,
+    profile_records,
+)
+from quantized.calc.refl_spin_model import field_line_angles
 
-__all__ = ["channel_model", "check_model", "channel_residuals", "fit_reflectivity", "model_curves"]
+__all__ = ["channel_model", "check_model", "channel_residuals", "evaluate_reflectivity",
+           "fit_reflectivity", "model_curves"]
 
 _WEIGHTINGS = ("dr", "log")
-_TINY = 1e-300
 # Singular value / largest below which a direction counts as undetermined.
 # Measured 2026-09-24: an exactly degenerate pair (two same-SLD layers) sits at
 # 3.6e-9 (finite-difference noise), the weakest direction of a healthy 9-param
 # bilayer fit at 8.8e-3; 1e-6 leaves ~3 decades of margin on both sides.
 _DEGENERATE = 1e-6
-
-
-def channel_model(ch: ReflChannel, params: ReflParams, v: NDArray[np.float64], stack: ReflStack,
-           m: NDArray[np.bool_]) -> NDArray[np.float64]:
-    stack = stack.for_channel(ch)  # this curve's sample (calc.refl_sets)
-    if stack.matrix and ch.spin:  # spin-flip or tilted magnetisation (calc.refl_spin_model)
-        return spin_matrix_curve(ch, params, v, stack, m)
-    if stack.mixture is not None:
-        return stack.mixture.reflect(ch, params, v, stack.compact(params, v, ch.spin), m)
-    res: Any = ch.dq[m] if ch.dq is not None else ch.resolution
-    return reflect_rows(
-        ch.q_all[m],
-        *stack.compact(params, v, ch.spin),
-        scale=params.get(v, ch.scale_name, 1.0),
-        background=params.get(v, ch.background_name, 0.0),
-        resolution=res,
-    )
-
-
-def channel_residuals(ch: ReflChannel, model: NDArray[np.float64], m: NDArray[np.bool_],
-           weighting: str) -> NDArray[np.float64]:
-    if weighting == "dr":
-        assert ch.dr is not None
-        return np.asarray((model - ch.r_all[m]) / ch.dr[m], dtype=float)
-    return np.asarray(np.log10(np.maximum(model, _TINY)) - np.log10(ch.r_all[m]), dtype=float)
 
 
 def residual_function(
@@ -145,6 +123,51 @@ def check_model(parameters: list[dict[str, Any]], channels: list[dict[str, Any]]
     names, expressions, samples, graded layers. Lets a queued job fail as a 422 up front."""
     model_stack(parameters, channels, graded, repeats)
     ReflParams(parameters)
+
+
+def evaluate_reflectivity(
+    parameters: list[dict[str, Any]],
+    channels: list[dict[str, Any]],
+    *,
+    weighting: str = "dr",
+    sld_points: int = 400,
+    graded: list[dict[str, Any]] | None = None,
+    repeats: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """The model of a fit request at its given values, with nothing varied.
+
+    Takes the body a fit takes and returns the ``curves``, ``sld_profiles``,
+    ``magnetic_profiles`` and objective the fit would report at those values:
+    the same model evaluation and the same output builders, so it describes a
+    spin channel, a second sample, a graded layer, a mixture, a domain or a
+    repeat exactly as the fit does. ``vary`` and bounds are ignored (the values
+    are used as they stand); every refusal of a fit (bad names, expressions,
+    samples, weighting, missing dR) is raised here too. It is a starting
+    model, not a fit: no errors, no verdict, ``n_free`` 0.
+    """
+    fixed = [{**p, "vary": False, "min": None, "max": None} if not p.get("expr") else dict(p)
+             for p in parameters]
+    params, chans, masks, stack, _res, n_points = residual_function(
+        fixed, channels, weighting, graded, repeats)
+    v = params.full(params.x0())
+    curves = curve_records(chans, masks, params, v, stack, weighting)
+    is_chi = weighting == "dr"
+    obj = float(sum((c["chi2"] if is_chi else c["sum_sq_log"]) for c in curves))
+    red = obj / n_points
+    magnetic = magnetic_profiles(stack, params, v, chans, n_points=sld_points)
+    return {
+        "chi2": obj if is_chi else None,
+        "reduced_chi2": red if is_chi else None,
+        "sum_sq_log": None if is_chi else obj,
+        "reduced_sum_sq_log": None if is_chi else red,
+        "n_points": n_points,
+        "n_free": 0,
+        "weighting": weighting,
+        "curves": curves,
+        "sld_profiles": profile_records(chans, params, v, stack, sld_points),
+        **({"magnetic_profiles": magnetic} if magnetic else {}),
+        "warnings": [],
+    }
 
 
 def fit_reflectivity(
@@ -275,42 +298,8 @@ def fit_reflectivity(
         "expr": params.expr[i],
     } for i, n in enumerate(params.names)]
 
-    curves = []
-    for c, m in zip(chans, masks, strict=True):
-        model = channel_model(c, params, v, stack, m)
-        resid_c = channel_residuals(c, model, m, weighting)
-        curves.append({
-            "set": c.sample,
-            # chi2 only where the objective is one (dr weighting); the log objective is not a
-            # chi-square, so a curve then carries its own sum of squared log residuals.
-            "chi2": float(np.sum(resid_c**2)) if weighting == "dr" else None,
-            "sum_sq_log": None if weighting == "dr" else float(np.sum(resid_c**2)),
-            "n_points": int(m.sum()),
-            "label": c.label,
-            "spin": c.spin_label,
-            "q": c.q_all[m].tolist(),
-            "r": c.r_all[m].tolist(),
-            "dr": None if c.dr is None else c.dr[m].tolist(),
-            "model": model.tolist(),
-            "residual": resid_c.tolist(),
-        })
-
-    profiles = []
-    # One profile per (sample, spin state) present in the data (and per stack of a mixture).
-    for sample, spin in sorted({(c.sample, c.spin) for c in chans}):
-        shown = stack.for_sample(sample).profiles(params, v, spin)
-        # The stacks of a mixture share one depth axis, so a bare substrate is a step drawn
-        # against the film, not a separate short profile; it reaches every stack's ambient
-        # and substrate plateau, a rough interface's tail included (calc.sld.plateau_range).
-        z_range = plateau_range([r for _, r in shown])
-        # A short period needs a finer depth grid than the default (calc.refl_profile_grid).
-        n_z = (profile_points([r for _, r in shown], sld_points, z_range[1] - z_range[0])
-               if stack.has_repeats else sld_points)
-        for name, rows in shown:
-            z, sld = sld_profile(rows, n_points=n_z, z_range=z_range)
-            profiles.append({"set": sample, "spin": {0: None, 1: "+", -1: "-"}[spin],
-                             **({"stack": name} if name else {}),
-                             "z": np.asarray(z).tolist(), "sld": np.asarray(sld).tolist()})
+    curves = curve_records(chans, masks, params, v, stack, weighting)
+    profiles = profile_records(chans, params, v, stack, sld_points)
 
     # A tilted or spin-flip model also reports nuclear SLD, magnetic SLD and angle (additive).
     magnetic = magnetic_profiles(stack, params, v, chans, n_points=sld_points)

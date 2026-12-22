@@ -97,6 +97,7 @@ from quantized.routes import (
     reductions,
     reference,
     reflectivity,
+    reflectivity_evaluate,
     reflectivity_graded,
     report_export,
     results,
@@ -321,6 +322,7 @@ def create_app(
     application.include_router(convert_quick.router)
     application.include_router(reductions.router)
     application.include_router(reflectivity.router)
+    application.include_router(reflectivity_evaluate.router)
     application.include_router(reflectivity_graded.router)
     application.include_router(rsm.router)
     application.include_router(xray.router)

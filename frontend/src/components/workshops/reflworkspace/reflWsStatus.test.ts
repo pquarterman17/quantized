@@ -76,3 +76,26 @@ describe("what two magnetic domains cannot say", () => {
     expect(m.find((x) => x.text === "scale is at its bound")).toEqual({ tone: "warn", text: "scale is at its bound" });
   });
 });
+
+describe("parameters named in a server sentence", () => {
+  const names = { layerNames: ["Air", "Nickel", "Titanium", "Si"], secondLayerNames: ["Air", "Cobalt"] };
+  const msg = (w: string) => wsMessages({ ...base, names, result: { ...good, warnings: [w] } }).find((x) => x.full === w || x.text.includes("ended on"));
+
+  it("writes each wire name by its layer and keeps the server's sentence as the tooltip", () => {
+    const w = "parameters ended on a bound (no error reported): L1.roughness, L3.roughness, S2.L2.thickness, B.L1.sld, mix.fraction";
+    const m = msg(w)!;
+    expect(m.text).toBe("parameters ended on a bound (no error reported): Nickel roughness, Si roughness, S2 Titanium thickness, Stack 2 Cobalt SLD, Stack 2 share");
+    expect(m.full).toBe(w);
+  });
+
+  it("leaves an instruction to write a wire name as it is", () => {
+    const blocked = '"Film" is the name of layers 1 and 2. Rename one of them, or write L1.sld.';
+    expect(wsMessages({ ...base, names, result: null, blocked })[0].text).toBe(blocked);
+  });
+
+  it("leaves a sentence with no parameter alone, and a name without layer names as it came", () => {
+    expect(wsMessages({ ...base, names, result: { ...good, warnings: ["nothing to see"] } }).some((x) => x.full === undefined && x.text === "nothing to see")).toBe(true);
+    const w = "parameters ended on a bound: L1.roughness";
+    expect(wsMessages({ ...base, result: { ...good, warnings: [w] } }).some((x) => x.text === w)).toBe(true);
+  });
+});

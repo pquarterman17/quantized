@@ -34,12 +34,13 @@ import { useReflFitFreshness } from "../reflectivity/useReflFitFreshness";
 import { useReflFitHistory, type ReflFitHistory } from "../reflectivity/useReflFitHistory";
 import type { ModelLayer, Radiation } from "../reflectivity/reflModelTypes";
 import { fittedValues } from "./reflWsResults";
+import { channelStacks, wsFitBody, type WsRequestTemplate } from "./reflWsBody";
 
 /** What a run needs from the compile step. */
 export interface ReflWsRunPlan {
   /** The compiled request without its measured points: parameters, graded, mixture, ...
    *  `channels[i].stack` names channel i's sample ("S2".."S8"; absent = the primary). */
-  request: Omit<ReflFitRequest, "channels" | "weighting"> & { channels?: { stack?: string | null }[] };
+  request: WsRequestTemplate;
   /** The measured curves, one per fitted channel, in `request.channels` order. */
   bindings: ChannelBinding[];
   settings: FitDataSettings;
@@ -104,7 +105,7 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
 
   const bindings = plan?.bindings ?? [];
   const settings = plan?.settings;
-  const stacks = useMemo(() => (plan?.request.channels ?? []).map((c) => c.stack ?? null), [plan?.request.channels]);
+  const stacks = useMemo(() => channelStacks(plan?.request ?? {}), [plan?.request]);
   const hasStacks = stacks.some((s) => s);
   const model = useMemo(
     () => ({
@@ -179,11 +180,8 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
       const prepared = await prepareRunChannels(bindings, datasets, resolveDataset, settings, weighting);
       if (controller.signal.aborted) return;
       const launched = fresh.launch(bindings, settings, sentParams, [plan.request.graded ?? [], plan.request.repeats ?? []]);
-      const { channels: _templates, ...rest } = plan.request;
       const body: ReflFitRequest = {
-        ...rest,
-        channels: prepared.built.map((b, i) => (stacks[i] ? { ...b.channel, stack: stacks[i] } : b.channel)),
-        weighting,
+        ...wsFitBody(plan.request, prepared.built, weighting),
         ...(starts > 1 ? { starts, seed: 0 } : strategyFields(strategy)),
         ...(maxNfev !== DEFAULT_MAX_NFEV ? { max_nfev: maxNfev } : {}),
       };

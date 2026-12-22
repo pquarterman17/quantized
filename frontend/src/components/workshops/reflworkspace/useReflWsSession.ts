@@ -199,7 +199,7 @@ export function useReflWsSession() {
   const bands = run.liveRecord ? run.dream.bandsFor(run.liveRecord) : null;
   const fitted = shownPlotInput(showingLive ? run.result : null, bands, run.history.selected);
   const grid = useReflWsSettings((s) => s.grid);
-  const preview = useReflWsPreview({ model, compiled, settings, weighting, datasets, resolve: resolveDataset, grid });
+  const preview = useReflWsPreview({ plan, weighting, datasets, resolve: resolveDataset, grid });
   const plotInput = fitted ?? preview;
 
   const keepSelection = (fn: (m: WsModel) => WsModel): void => {
@@ -249,6 +249,8 @@ export function useReflWsSession() {
     badges,
     ctx,
     plotInput,
+    /** The starting model's reduced chi-squared while no fit is on show (1/dR weighting only), else null. */
+    startingChi2: fitted ? null : (preview?.startingReducedChi2 ?? null),
     showingLive,
     dataEdits,
     validate: (expr: string, target: string): string | null => (model ? compileConstraintCheck(model, expr, target) : null),

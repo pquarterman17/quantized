@@ -187,6 +187,19 @@ export interface ReflMultistart {
   solutions: ReflMultistartSolution[];
 }
 
+/** What `POST /evaluate` returns: the model at the request's values, shaped like a fit's curves and profiles. It is a
+ *  starting model, not a fit: no errors, no verdict. `reduced_chi2` is null unless the weighting is "dr". */
+export type ReflEvaluateResult = Pick<
+  ReflFitResult,
+  "curves" | "sld_profiles" | "magnetic_profiles" | "weighting" | "n_points" | "chi2" | "reduced_chi2" | "sum_sq_log" | "reduced_sum_sq_log" | "warnings"
+>;
+
+/** The model of a fit request at its given values with nothing varied (`calc.refl_fit.evaluate_reflectivity`). `signal`
+ *  aborts the request. A model a fit would refuse rejects with the fit's sentence. */
+export function reflEvaluate(body: ReflFitRequest, signal?: AbortSignal): Promise<ReflEvaluateResult> {
+  return postJSON("/api/reflectivity/evaluate", body, signal);
+}
+
 /** Fit the layer model to one or more measured curves, as a job-queue run
  *  (`POST /fit/job`, the same numbers as `/fit`). `onProgress` gets the polled
  *  iteration fraction (an estimate: the server holds it below 1 until the fit

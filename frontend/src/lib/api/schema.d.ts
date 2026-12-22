@@ -4828,6 +4828,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reflectivity/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate Route
+         * @description The model at the request's values (``vary`` and bounds ignored); no fit is run.
+         */
+        post: operations["evaluate_route_api_reflectivity_evaluate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reflectivity/fit": {
         parameters: {
             query?: never;
@@ -18926,6 +18946,34 @@ export interface components {
              */
             weighting?: "dr" | "log";
         };
+        /** ReflEvaluateResponse */
+        ReflEvaluateResponse: {
+            /** Chi2 */
+            chi2?: number | null;
+            /** Curves */
+            curves: components["schemas"]["ReflFitCurveOut"][];
+            /** Magnetic Profiles */
+            magnetic_profiles?: components["schemas"]["ReflMagneticProfileOut"][] | null;
+            /** N Points */
+            n_points: number;
+            /** Reduced Chi2 */
+            reduced_chi2?: number | null;
+            /** Reduced Sum Sq Log */
+            reduced_sum_sq_log?: number | null;
+            /** Sld Profiles */
+            sld_profiles: components["schemas"]["ReflFitProfileOut"][];
+            /** Sum Sq Log */
+            sum_sq_log?: number | null;
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings?: string[];
+            /** Weighting */
+            weighting: string;
+        } & {
+            [key: string]: unknown;
+        };
         /**
          * ReflFitChannel
          * @description One measured curve. ``dq`` is a per-point 1-sigma resolution unless
@@ -31383,6 +31431,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evaluate_route_api_reflectivity_evaluate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReflFitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReflEvaluateResponse"];
                 };
             };
             /** @description Validation Error */

@@ -1,126 +1,114 @@
-// Reflectometry workspace: what the plots show before any fit. The bound data
-// and, where it can be computed from the simulate route, the model curve and
-// SLD profile. A curve the route cannot describe (a spin channel, another
-// sample, a graded layer, a model with problems) shows its data alone.
+// Reflectometry workspace: what the plots show before any fit. The compiled request (the one a run sends) is
+// evaluated at its current values by the server (`POST /evaluate`: the fit's own model and output builders, nothing
+// varied), so every channel's model curve and every SLD profile, magnetic ones included, is the one a fit started
+// here would begin from. With no data bound the model alone is drawn on the grid. While the model has problems or the
+// server refuses it, the data points are shown alone. The reduced chi-squared of these values rides along as the
+// STARTING model's; it is never a fit result.
 
 import { useEffect, useRef, useState } from "react";
 
-import { reflSimulate, reflSldProfile } from "../../../lib/api/reflectivity";
+import { reflEvaluate, type ReflEvaluateResult } from "../../../lib/api/reflectivity";
 import type { Dataset } from "../../../lib/types";
-import type { WsModel } from "../../../lib/reflWsModel";
 import type { FitDataSettings, Weighting } from "../reflectivity/reflFitData";
 import { prepareRunChannels } from "../reflectivity/reflFitRunPrep";
-import type { Compiled } from "./reflWsCompile";
+import { wsFitBody } from "./reflWsBody";
 import type { QGrid } from "./reflWsSimulate";
-import { plainRepeats } from "./reflWsRepeatCompile";
-import type { WsCurve, WsPlotInput } from "./reflWsPlots";
+import { fromFitResult, type WsCurve, type WsPlotInput } from "./reflWsPlots";
+import type { ReflWsRunPlan } from "./useReflWsRun";
 
-const N_POINTS = 1200;
+/** The model alone on the grid: one channel with no data (r and dr are placeholders the evaluation never reads for the curve). */
+function gridBody(plan: ReflWsRunPlan, grid: QGrid, signal: AbortSignal) {
+  const n = Math.max(2, Math.min(grid.nPoints, 2000));
+  const q = Array.from({ length: n }, (_, i) => grid.qMin + ((grid.qMax - grid.qMin) * i) / (n - 1));
+  const channel = { q, r: q.map(() => 1), dr: q.map(() => 1), label: "Model", ...(grid.resolution > 0 ? { resolution: grid.resolution } : {}) };
+  return reflEvaluate(wsFitBody({ ...plan.request, channels: [] }, [{ channel }], "dr"), signal);
+}
 
-/** Linear interpolation of `ys` (on the increasing grid `xs`) at `x`; null outside the grid or on a gap. */
-export function interp(xs: readonly number[], ys: readonly (number | null)[], x: number): number | null {
-  let lo = 0;
-  let hi = xs.length - 1;
-  if (hi < 1 || x < xs[0] || x > xs[hi]) return null;
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (xs[mid] <= x) lo = mid;
-    else hi = mid;
-  }
-  const a = ys[lo];
-  const b = ys[hi];
-  if (a == null || b == null) return null;
-  const t = xs[hi] === xs[lo] ? 0 : (x - xs[lo]) / (xs[hi] - xs[lo]);
-  return a + t * (b - a);
+/** What the evaluation answers, drawn like a fit's curves without its residuals, and the starting model's reduced chi-squared. */
+function previewOf(res: ReflEvaluateResult, withChi: boolean): WsPlotInput {
+  const input = fromFitResult({ ...res, curves: res.curves.map((c) => ({ ...c, residual: [] })) });
+  return {
+    ...input,
+    curves: input.curves.map(({ residual: _drop, ...c }) => c),
+    preview: true,
+    startingReducedChi2: withChi && res.weighting === "dr" ? res.reduced_chi2 : null,
+  };
 }
 
 export function useReflWsPreview(args: {
-  model: WsModel | null;
-  compiled: Compiled | null;
-  settings: FitDataSettings;
+  plan: ReflWsRunPlan | null;
   weighting: Weighting;
   datasets: Dataset[];
   resolve: (id: string) => Promise<Dataset | undefined>;
   /** With no data bound, the model alone is drawn on this grid. */
   grid: QGrid;
 }): WsPlotInput | null {
-  const { model, compiled, settings, weighting, datasets, resolve, grid } = args;
+  const { plan, weighting, datasets, resolve, grid } = args;
   const [out, setOut] = useState<WsPlotInput | null>(null);
   const live = useRef({ datasets, resolve });
   live.current = { datasets, resolve };
-  const key = model && compiled ? JSON.stringify([model.data, model.globals, settings, weighting, compiled.layers, compiled.params, compiled.repeats, compiled.problems, model.data.length === 0 ? grid : null]) : "";
+  const noData = plan !== null && plan.bindings.length === 0;
+  const settings: FitDataSettings | undefined = plan?.settings;
+  // The bound data sets themselves: leaving out rows or correcting a column changes the points and the chi-squared.
+  const bound = datasets.filter((d) => plan?.bindings.some((b) => b.datasetId === d.id));
+  const boundRef = useRef(bound);
+  if (bound.length !== boundRef.current.length || bound.some((d, i) => d !== boundRef.current[i])) boundRef.current = bound;
+  const key = plan ? JSON.stringify([plan.request, plan.bindings, settings, weighting, plan.blocked ?? null, noData ? grid : null]) : "";
 
   useEffect(() => {
-    if (!model || !compiled) {
+    if (!plan) {
       setOut(null);
       return;
     }
-    let cancelled = false;
-    const noData = model.data.length === 0;
+    const ctl = new AbortController();
+    // The one switch for "this answer is still the latest": a superseded request is aborted, and a late answer is dropped.
+    const current = (): boolean => !ctl.signal.aborted;
     const timer = setTimeout(() => {
       void (async () => {
         try {
           if (noData) {
-            // No data yet: the model's own curve and SLD profile, so the plots are never empty.
-            if (compiled.problems.length > 0 || compiled.graded.length > 0 || grid.qMax <= grid.qMin) return void setOut(null);
-            const repeats = plainRepeats(model);
-            const sim = await reflSimulate({ layers: compiled.layers, ...(repeats.length ? { repeats } : {}), q_min: grid.qMin, q_max: grid.qMax, n_points: grid.nPoints, scale: model.globals.scale.value, background: model.globals.background.value, resolution: grid.resolution > 0 ? grid.resolution : null });
-            const prof = await reflSldProfile({ layers: compiled.layers, ...(repeats.length ? { repeats } : {}) });
-            if (cancelled) return;
-            setOut({ curves: [{ label: "Model", spin: null, set: "S1", q: sim.q, r: [], dr: null, model: sim.r }], weighting, rBands: [], sldBands: [], sld: [{ set: "S1", spin: null, z: prof.z, sld: prof.sld }], preview: true });
+            if (plan.blocked || grid.qMax <= grid.qMin) return void setOut(null);
+            const res = await gridBody(plan, grid, ctl.signal);
+            if (current()) setOut(previewOf(res, false));
             return;
           }
           const { datasets: ds, resolve: res } = live.current;
-          const prepared = await prepareRunChannels(model.data.map((d) => d.channel), ds, res, settings, weighting);
-          const sim = compiled.problems.length === 0 && !compiled.graded.length;
-          const repeats = plainRepeats(model);
-          const first = prepared.built.flatMap((b) => b.channel.q);
-          const simOut = sim && first.length ? await reflSimulate({
-            layers: compiled.layers,
-            ...(repeats.length ? { repeats } : {}),
-            q_min: Math.min(...first),
-            q_max: Math.max(...first),
-            n_points: N_POINTS,
-            scale: model.globals.scale.value,
-            background: model.globals.background.value,
-            resolution: settings.resolution || null,
-          }) : null;
-          const profile = sim ? await reflSldProfile({ layers: compiled.layers, ...(repeats.length ? { repeats } : {}) }) : null;
-          if (cancelled) return;
-          const curves: WsCurve[] = prepared.built.map((b, i) => {
-            const d = model.data[i];
-            const q = b.channel.q;
-            const plain = d.channel.spin === "none" && d.sample === "S1" && simOut !== null;
-            const spin = d.channel.spin === "none" ? null : d.channel.spin;
-            const saved = prepared.saved[i];
-            return {
-              label: `${saved.datasetName} · ${saved.rLabel || "R"}${spin ? ` (${spin})` : ""}`,
-              spin,
-              set: d.sample,
-              q,
-              r: b.channel.r,
-              dr: b.channel.dr ?? null,
-              model: q.map((x) => (plain && simOut ? interp(simOut.q, simOut.r, x) : null)),
-            };
-          });
-          setOut({
-            curves,
-            weighting,
-            preview: true,
-            rBands: [],
-            sldBands: [],
-            sld: profile ? [{ set: "S1", spin: null, z: profile.z, sld: profile.sld }] : [],
-          });
+          const prepared = await prepareRunChannels(plan.bindings, ds, res, plan.settings, weighting);
+          if (!current()) return;
+          // The data points alone: the model has problems, or the server will not describe it.
+          const dataOnly = (): WsPlotInput => {
+            const curves: WsCurve[] = prepared.built.map((b, i) => {
+              const spin = plan.bindings[i].spin === "none" ? null : plan.bindings[i].spin;
+              const saved = prepared.saved[i];
+              return {
+                label: `${saved.datasetName} · ${saved.rLabel || "R"}${spin ? ` (${spin})` : ""}`,
+                spin,
+                set: plan.request.channels?.[i]?.stack ?? "S1",
+                q: b.channel.q,
+                r: b.channel.r,
+                dr: b.channel.dr ?? null,
+                model: b.channel.q.map(() => null),
+              };
+            });
+            return { curves, weighting, preview: true, rBands: [], sldBands: [], sld: [], startingReducedChi2: null };
+          };
+          if (plan.blocked) return void setOut(dataOnly());
+          try {
+            const answer = await reflEvaluate(wsFitBody(plan.request, prepared.built, weighting), ctl.signal);
+            if (current()) setOut(previewOf(answer, true));
+          } catch {
+            if (current()) setOut(dataOnly());
+          }
         } catch {
-          if (!cancelled) setOut(null);
+          if (current()) setOut(null);
         }
       })();
     }, 250);
     return () => {
-      cancelled = true;
+      ctl.abort();
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the content of every input
-  }, [key]);
+  }, [key, boundRef.current]);
   return out;
 }

@@ -10,6 +10,7 @@
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
 import { fitStatus, type Tone } from "../reflectivity/reflFitStatus";
 import { DOMAIN_NOTE_TOPIC, domainNote } from "./reflWsDomainNotes";
+import { friendlyParam, type ResultsContext } from "./reflWsResults";
 
 export type WsFitState = "blocked" | "idle" | "running" | "good" | "poor" | "not-converged" | "stale";
 
@@ -22,6 +23,8 @@ export interface WsStatusInput {
   error: string | null;
   /** Why the model cannot be run as it stands (a compile problem); shown while there is no fit on show. */
   blocked?: string | null;
+  /** The layer names of the model shown: a parameter in a server sentence is then written by its layer ("Nickel roughness"). */
+  names?: Pick<ResultsContext, "layerNames" | "secondLayerNames">;
 }
 
 export interface WsStatusChip {
@@ -69,8 +72,27 @@ export interface WsMessage {
   topic?: string;
 }
 
+// A parameter's wire name inside a sentence: L3.roughness, S2.L1.sld, B.L1.thickness, L2.knot0.sld, mix.fraction.
+const WIRE_NAME = /\b(?:(?:S[1-8]|B)\.)?L\d+\.[A-Za-z_]+\d*(?:\.[A-Za-z_]+\d*)?|\bmix\.fraction\b/g;
+
+/** One mechanism for every server sentence that lists parameters: each wire name becomes the layer name the model table
+ *  shows. The sentence the server wrote stays whole as the tooltip (`full`). */
+export function nameParameters(m: WsMessage, names: WsStatusInput["names"]): WsMessage {
+  if (!names) return m;
+  const text = m.text.replace(WIRE_NAME, (wire) => {
+    const f = friendlyParam(wire, names);
+    return `${f.prefix}${f.label}`;
+  });
+  return text === m.text ? m : { ...m, text, full: m.full ?? m.text };
+}
+
 /** What the chip's click lists, most important first. */
 export function wsMessages(inp: WsStatusInput): WsMessage[] {
+  // A compile problem is ours, already in the names the user typed, and may tell them to WRITE a wire name: left as it is.
+  return rawMessages(inp).map((m) => (m.text === inp.blocked ? m : nameParameters(m, inp.names)));
+}
+
+function rawMessages(inp: WsStatusInput): WsMessage[] {
   const out: WsMessage[] = [];
   if (inp.error) out.push({ tone: "danger", text: inp.error });
   if (inp.blocked && !inp.result) out.push({ tone: "warn", text: inp.blocked });

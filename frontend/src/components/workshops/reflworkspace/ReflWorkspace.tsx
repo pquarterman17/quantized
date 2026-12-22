@@ -115,6 +115,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
                 blocked={s.problems[0] ?? null}
                 uncertainty={shown && <ReflUncertainty dream={run.dream} record={shown} runDream={run.runDream} blockedReason={run.dreamBlocked(shown)} names={s.ctx} />}
                 context={s.ctx}
+                startingChi2={s.startingChi2}
                 actions={{
                   onApply: s.applyToModel,
                   onAddToReport: () => void run.addToReport(),
