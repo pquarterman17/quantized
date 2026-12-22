@@ -76,8 +76,6 @@ def needs_spin_matrix(parameters: list[dict[str, Any]], channels: list[dict[str,
 _FRACTION = re.compile(r"^(?:S[0-9]+\.)?mix\.fraction$", re.ASCII)
 _SECOND = re.compile(r"^B\.|^(?:S[0-9]+\.)?mix\.", re.ASCII)
 _OTHER_SET = re.compile(r"^S([0-9]+)\.", re.ASCII)
-#: Most bytes of cross sections kept for reuse between model evaluations of one fit.
-_CACHE_BYTES = 96 * 2**20
 
 
 def _state(stack: ReflStack, params: ReflParams, v: NDArray[np.float64], which: int = 1) -> bytes:
@@ -110,13 +108,6 @@ def _compute(stack: ReflStack, params: ReflParams, v: NDArray[np.float64], which
     return cross_sections(q, rows, msld, angle, resolution=res)
 
 
-def _keep(stack: ReflStack, key: Any, got: NDArray[np.float64]) -> None:
-    stack.xs_cache[key] = got
-    stack.xs_bytes += got.nbytes
-    while stack.xs_bytes > _CACHE_BYTES and len(stack.xs_cache) > 1:
-        stack.xs_bytes -= stack.xs_cache.pop(next(iter(stack.xs_cache))).nbytes
-
-
 def warm_sections(chans: list[ReflChannel], masks: list[NDArray[np.bool_]], params: ReflParams,
                   v: NDArray[np.float64], stack: ReflStack) -> None:
     """Compute the cross sections a model evaluation will need, in a bounded pool of threads.
@@ -145,7 +136,7 @@ def warm_sections(chans: list[ReflChannel], masks: list[NDArray[np.bool_]], para
     done = _pool().map(lambda kv: _compute(kv[1][0], params, v, kv[1][1], kv[1][2], kv[1][3]),
                        jobs)
     for (key, (st, _w, _q, _r)), got in zip(jobs, done, strict=True):
-        _keep(st, key, got)
+        st.xs_cache.keep(key, got)
 
 
 _POOL: Any = None
@@ -181,7 +172,7 @@ def _stack_sections(stack: ReflStack, params: ReflParams, v: NDArray[np.float64]
         got = stack.xs_cache.get(key)
         if got is None:
             got = _compute(stack, params, v, which, q, res)
-            _keep(stack, key, got)
+            stack.xs_cache.keep(key, got)
         return np.asarray(got, dtype=float)
 
     r1 = one(0) if f < 1.0 else None

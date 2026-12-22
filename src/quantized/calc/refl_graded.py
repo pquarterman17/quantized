@@ -67,6 +67,7 @@ from quantized.calc.refl_repeat import (
     split_tops,
     top_name,
 )
+from quantized.calc.refl_section_cache import SectionCache
 from quantized.calc.refl_sets import PRIMARY, SetParams, Sets, split_sets
 from quantized.calc.refl_spin_model import needs_spin_matrix
 from quantized.calc.sld import spline_sld
@@ -114,8 +115,7 @@ class ReflStack:
         # True: some channel or layer needs the spin matrix engine (calc.refl_spin_model).
         self.matrix = False
         # Spin-matrix curves already computed (calc.refl_spin_model), shared by the views.
-        self.xs_cache: dict[Any, Any] = {}
-        self.xs_bytes = 0
+        self.xs_cache = SectionCache()
         self.xs_state: dict[Any, Any] = {}
         # Parameter names applied after the model's curves (scale, background, instrument
         # values): a step in one of them leaves the cross sections as they were.
