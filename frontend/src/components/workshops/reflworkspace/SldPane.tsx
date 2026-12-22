@@ -66,7 +66,21 @@ export default function SldPane({ input, strips = null, selectedLayerId = null, 
   const magnetic = panel.y2Title !== undefined;
   return (
     <div className="qzk-wsp" aria-label="SLD profiles">
-      <PlotChips chips={chips} label="Profiles" />
+      <div className="qzk-wsp-head-row">
+        <PlotChips chips={chips} label="Profiles" />
+        {magnetic && (
+          <label className="qzk-wsp-unit" title="The unit the magnetic SLD is shown in.">
+            <span>Unit</span>
+            <select className="qz-select" value={unit} aria-label="Magnetic SLD unit" onChange={(e) => onUnit(e.target.value as MagUnit)}>
+              {MAG_UNITS.map((u) => (
+                <option key={u} value={u} title={MAG_UNIT_NAME[u]}>
+                  {MAG_UNIT_LABEL[u]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
       <PlotBox testId="ws-sld-plot" share={1} kind="sld" fallback={300}>
         {(h) => (
           <SmallUPlot
@@ -87,18 +101,6 @@ export default function SldPane({ input, strips = null, selectedLayerId = null, 
         )}
       </PlotBox>
       {first && <SampleStrip strip={first} second={strips?.second ?? null} frame={frame} selectedId={selectedLayerId} onSelect={onSelectLayer} />}
-      {magnetic && (
-        <label className="qzk-wsp-unit" title="The unit the magnetic SLD is shown in.">
-          <span>Magnetic unit</span>
-          <select className="qz-select" value={unit} aria-label="Magnetic SLD unit" onChange={(e) => onUnit(e.target.value as MagUnit)}>
-            {MAG_UNITS.map((u) => (
-              <option key={u} value={u} title={MAG_UNIT_NAME[u]}>
-                {MAG_UNIT_LABEL[u]}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       {angle && (
         <PlotBox testId="ws-angle-plot" kind="angle" share={0.5} fallback={100}>
           {(h) => <SmallUPlot payload={angle.payload} label="magnetisation angle" height={h} compact looks={angle.looks} bands={angle.bands} link={link} />}

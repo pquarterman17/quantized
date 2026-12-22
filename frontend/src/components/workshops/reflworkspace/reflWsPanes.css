@@ -34,5 +34,7 @@
 .qzk-wsr-actions { display: flex; flex-wrap: wrap; gap: 4px; flex: none; }
 
 
-.qzk-wsp-unit { flex: none; display: inline-flex; align-items: center; gap: 5px; align-self: flex-end; font-size: var(--font-size-sm); color: var(--text-dim); }
+.qzk-wsp-head-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 10px; flex: none; }
+.qzk-wsp-head-row > .qzk-wsp-head { flex: 0 1 auto; min-width: 0; }
+.qzk-wsp-unit { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font-size: var(--font-size-sm); color: var(--text-dim); }
 .qzk-wsp-marks { letter-spacing: 1px; font-size: var(--font-size-sm); }
