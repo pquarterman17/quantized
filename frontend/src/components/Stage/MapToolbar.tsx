@@ -24,6 +24,7 @@ import { useCompactToolbar, useStageSize } from "./useCompactStage";
 import { useMapToolbarLabels } from "./useMapToolbarLabels";
 import { dockFits } from "./map3dDockFit";
 import { useMap3dPanelOpen } from "./useMap3dPanelOpen";
+import { isHtml, ownerDoc } from "../../lib/ownDocument";
 
 // The static 3-D view panel is a lazy chunk, fetched on first open.
 const Map3dPanel = lazyRegion(() => import("./Map3dPanel"), "3-D view");
@@ -202,8 +203,8 @@ export default function MapToolbar(props: MapToolbarProps) {
   }, [compact]);
   // Closing the menu unmounts the colour-limit fields: blur first so a typed limit commits (blur is its commit) instead of vanishing.
   const closeMenu = () => {
-    const focused = document.activeElement;
-    if (focused instanceof HTMLElement && own.current?.contains(focused)) focused.blur();
+    const focused = ownerDoc(own.current).activeElement;
+    if (isHtml(focused) && own.current?.contains(focused)) focused.blur();
     setMenu(false);
   };
   // The collapsed menu closes on Escape (focus returns to its button) and on a press outside it.

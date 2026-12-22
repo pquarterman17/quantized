@@ -23,6 +23,7 @@ import { blocksDecimation, loadMarks, marks } from "../../lib/marksLoader";
 import { droppedRows, hiddenOnPlot } from "../../lib/rowstate";
 import type { Dataset, DefaultTrace } from "../../lib/types";
 import type { ExcludedDisplay } from "../../store/useApp";
+import { observeResize } from "../../lib/ownDocument";
 
 /** One spatial panel's fetched series plus its own error-bar map (built at
  *  fetch time — needs the panel's full DataStruct, not just the plotted
@@ -128,6 +129,6 @@ export function spatialEmptyNote(text: string, over?: HTMLElement): HTMLDivEleme
     Object.assign(note.style, { padding: `${fit.top}px 6px 2px`, fontSize: `${fit.font}px`, lineHeight: "1.35" });
   };
   refit();
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(refit).observe(over);
+  observeResize(over, refit);
   return note;
 }

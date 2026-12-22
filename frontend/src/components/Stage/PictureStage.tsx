@@ -8,6 +8,7 @@ import { readPicture, scaleBarRefusal } from "../../lib/picture";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { useApp } from "../../store/useApp";
 import { drawPicture, type PictureInk } from "./pictureDraw";
+import { observeResize, pxRatioOf } from "../../lib/ownDocument";
 
 const actions = () => runLazy("Loading picture tools…", () => import("../../store/pictureActions"));
 
@@ -42,9 +43,8 @@ export default function PictureStage({ datasetId }: { datasetId: string }) {
     const measure = () => setSize({ w: host.clientWidth, h: host.clientHeight });
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(host);
-    return () => ro.disconnect();
+    const ro = observeResize(host, measure);
+    return () => ro();
   }, []);
 
   useEffect(() => {
@@ -52,7 +52,7 @@ export default function PictureStage({ datasetId }: { datasetId: string }) {
     if (!canvas || !block || !image || size.w < 2 || size.h < 2) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    const dpr = pxRatioOf(canvas);
     canvas.width = Math.round(size.w * dpr);
     canvas.height = Math.round(size.h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
