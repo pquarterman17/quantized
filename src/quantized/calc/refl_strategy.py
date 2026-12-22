@@ -34,6 +34,7 @@ from quantized.calc._bounded_lsq import FitAborted
 from quantized.calc.reductions_fft import reflectivity_fft
 from quantized.calc.refl_fit import fit_reflectivity, residual_function
 from quantized.calc.refl_model import layer_field
+from quantized.calc.refl_repeat_seed import period_seed_fit
 
 __all__ = ["DE_BUDGET_S", "DE_SEED", "fringe_seed_fit", "global_search_fit"]
 
@@ -131,6 +132,9 @@ def fringe_seed_fit(
                                 on_evaluation=on_evaluation, **kw)
 
     user = run({})
+    if fit_kwargs.get("repeats"):  # a superlattice: the period, not one thickness (calc.refl_repeat_seed)
+        return period_seed_fit(parameters, channels, user, run, _channel_arrays(channels), t0,
+                               time.monotonic, fit_kwargs)
     n_fits = 1
     info: dict[str, Any] = {"method": "fringe seed", "seeded_from_fringes": False, "fits": 1}
     layers, total = _thickness_layers(parameters)
@@ -222,7 +226,8 @@ def global_search_fit(
                             on_evaluation=on_evaluation,
                             **{k: v for k, v in fit_kwargs.items()})
     params, _chans, _masks, _stack, residuals, _n = residual_function(
-        parameters, channels, fit_kwargs.get("weighting", "dr"), fit_kwargs.get("graded"))
+        parameters, channels, fit_kwargs.get("weighting", "dr"), fit_kwargs.get("graded"),
+        fit_kwargs.get("repeats"))
     if not params.free:
         user["strategy"] = {"method": "global search", "message": "No parameter is free.",
                             "seconds": 0.0, "seed": seed}
