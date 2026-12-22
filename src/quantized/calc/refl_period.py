@@ -41,6 +41,7 @@ from typing import Any, NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.refl_edges import branch_points
 from quantized.calc.reflectivity import gaussian_smear, parratt_refl
 
 __all__ = ["RowBlock", "drift_periods", "drifts", "expand_rows", "explode_drifted",
@@ -254,7 +255,7 @@ def parratt_blocks(
         q2, resolution,
         lambda qf: parratt_blocks(qf, lay, blocks, roughness=roughness, scale=scale,
                                   background=background),
-        smear_sigmas=smear_sigmas, span=stack_span(lay, blocks))
+        smear_sigmas=smear_sigmas, span=stack_span(lay, blocks), edges=branch_points(lay))
     if smeared is not None:
         return smeared
     refl = scale * _sharp(q2, lay, blocks, roughness) + background

@@ -16,12 +16,17 @@ uniform grid and every integrand ``w R (phi_l - phi_(l+1))`` is smooth, so each 
 accurate as the first. The box of the finest level covers the edge with room to spare, the
 coarser levels see ``1 - phi`` there and never meet the edge.
 
-Convergence is judged on the change from one level to the next, ``delta``; the error that
-is left is estimated as ``delta / (ratio**1.5 - 1)`` (a square-root edge, the worst case in
-a reflectivity curve, converges like ``h**1.5``) and refined until it is below
-``TOL_E`` of the average. The grid depends on the data (and the stack's thickness) only; the
-refinement depends on the curve, but a change of refinement changes the result by less than
-the tolerance, so a fit sees a smooth objective.
+Where the refinement goes. With ``edges`` (the Q of the stack's critical edges,
+``calc.refl_edges``) it is anchored on them and never looks at the curve
+(``calc.refl_quad_anchor``): the averaged curve is then a continuous function of the fitted
+values, which a finite-difference slope needs (a refinement placed by the curve's roughness
+jumped by up to ~1e-5 whenever a decision flipped, in 5 to 7 % of all windows of width 2e-4
+along a fitted value, and a slope taken across a jump was wrong by a factor of hundreds).
+Without ``edges`` (a stack with more than ``refl_edges.MAX_EDGES`` of them, or a caller that
+cannot name them) the curve decides: convergence is judged on the change from one level to
+the next, ``delta``; the error that is left is estimated as ``delta / (ratio**1.5 - 1)`` (a
+square-root edge, the worst case in a reflectivity curve, converges like ``h**1.5``) and
+refined until it is below ``TOL_E`` of the average. That path is accurate but can jump.
 """
 
 from __future__ import annotations
@@ -32,6 +37,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.special import erf
 
+from quantized.calc.refl_quad_anchor import Edges, apply_geometry, geometry_for
 from quantized.calc.refl_quad_grid import RATIO, Plan, cells, pairs, plan_for
 
 __all__ = ["smear"]
@@ -138,7 +144,7 @@ def _flag(x: F64, c: F64, y: F64, psi: F64, s: F64, plan: Plan, q: F64, sigma: F
 
 
 def smear(q: F64, resolution: F64 | float, evaluate: Callable[[F64], F64],
-          span: float = 0.0) -> F64 | None:
+          span: float = 0.0, edges: Edges | None = None) -> F64 | None:
     """Gaussian resolution mean of ``evaluate`` at ``q``; ``None`` when no point has a width.
 
     ``resolution`` is a scalar dQ/Q or a per-point sigma_Q vector; a point of width 0 is the
@@ -158,10 +164,20 @@ def smear(q: F64, resolution: F64 | float, evaluate: Callable[[F64], F64],
     def ev(x: F64) -> F64:
         return np.asarray(evaluate(np.maximum(np.abs(x), QMIN)), dtype=float)
 
-    y_all = ev(np.concatenate([x_fine, q2[~wide]]))
+    geom = None if edges is None else geometry_for(edges, plan, qw, sw, span)
+    fine = np.zeros(0) if geom is None else geom.nodes
+    y_all = ev(np.concatenate([x_fine, q2[~wide], fine]))
     y = y_all[..., :x_fine.size]
     num = _sum(plan.fine_cols, plan.fine_w, plan.fine_starts, y)
     den = plan.fine_den.copy()
+    if edges is not None:
+        if geom is not None:
+            apply_geometry(geom, y, y_all[..., x_fine.size + int((~wide).sum()):], num, den)
+        out = np.empty((*num.shape[:-1], q2.size))
+        out[..., wide] = num / den
+        if not wide.all():
+            out[..., ~wide] = y_all[..., x_fine.size:x_fine.size + int((~wide).sum())]
+        return np.asarray(out, dtype=float)
     s = num / den
     coarse = _sum(plan.coarse_cols, plan.coarse_w, plan.coarse_starts, y[..., plan.coarse])
     coarse /= plan.coarse_den

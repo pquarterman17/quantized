@@ -66,6 +66,7 @@ class Plan(NamedTuple):
     coarse_starts: NDArray[np.intp]
     coarse_den: F64
     nbytes: int
+    key: tuple[bytes, bytes, bytes]  # what the plan was made from
 
 
 def window_edges(q: F64, sigma: F64) -> tuple[F64, F64]:
@@ -174,7 +175,7 @@ def plan_for(q: F64, sigma: F64, span: float) -> Plan:
     fc, fw, fs, fd = _weights(x, q, sigma, low, high)
     cc, cw, cs, cd = _weights(x[coarse], q, sigma, low, high)
     size = sum(int(a.nbytes) for a in (x, fc, fw, cc, cw, low, high, coarse))
-    plan = Plan(x, coarse, low, high, fc, fw, fs, fd, cc, cw, cs, cd, size)
+    plan = Plan(x, coarse, low, high, fc, fw, fs, fd, cc, cw, cs, cd, size, key)
     with _lock:
         if key not in _cache:
             _cache[key] = plan

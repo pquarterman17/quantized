@@ -12,7 +12,9 @@ from collections.abc import Callable
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.refl_edges import branch_points
 from quantized.calc.refl_quad import smear
+from quantized.calc.refl_quad_anchor import Edges
 
 __all__ = ["SMEAR_SAMPLES", "SMEAR_SIGMAS", "gaussian_smear", "parratt_refl"]
 
@@ -60,6 +62,7 @@ def gaussian_smear(
     *,
     smear_sigmas: float | None = None,
     span: float = 0.0,
+    edges: Edges | None = None,
 ) -> NDArray[np.float64] | None:
     """Gaussian-weighted resolution mean of ``evaluate`` at the points ``q``.
 
@@ -68,7 +71,9 @@ def gaussian_smear(
     ``evaluate`` takes a flat Q vector and returns an array whose LAST axis runs over it (a
     scalar curve, or one row per cross section), so one smearing serves every engine.
     ``span`` is the stack's total thickness in Angstrom (the fringes it makes decide how fine
-    the grid must be). ``smear_sigmas`` selects the old fixed-sample sum (see above).
+    the grid must be); ``edges`` the Q of its critical edges (``calc.refl_edges``), where the grid
+    is refined; without them the refinement follows the curve. ``smear_sigmas`` selects the old
+    fixed-sample sum (see above).
     """
     if resolution is None or not np.any(np.asarray(resolution, dtype=float) > 0):
         return None
@@ -85,12 +90,12 @@ def gaussian_smear(
         return _fixed_smear(q2, dq, evaluate, SMEAR_SIGMAS if smear_sigmas is None
                             else float(smear_sigmas))
     if n <= RUN_POINTS:
-        return smear(q2, dq, evaluate, span)
+        return smear(q2, dq, evaluate, span, edges)
     order = np.argsort(q2, kind="stable")
     out: NDArray[np.float64] | None = None
     for lo in range(0, n, RUN_POINTS):
         idx = order[lo:lo + RUN_POINTS]
-        part = smear(q2[idx], dq[idx], evaluate, span)
+        part = smear(q2[idx], dq[idx], evaluate, span, edges)
         if part is None:
             part = np.asarray(evaluate(q2[idx]), dtype=float)
         if out is None:
@@ -129,6 +134,7 @@ def parratt_refl(
         lambda qf: parratt_refl(qf, lay, roughness=roughness, scale=scale, background=background),
         smear_sigmas=smear_sigmas,
         span=float(lay[1:-1, 0].sum()),
+        edges=branch_points(lay),
     )
     if smeared is not None:
         return smeared

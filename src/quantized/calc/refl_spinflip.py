@@ -57,6 +57,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.refl_edges import branch_points
 from quantized.calc.reflectivity import gaussian_smear
 
 __all__ = ["CHANNELS", "cross_sections", "spin_reflectivity"]
@@ -218,7 +219,7 @@ def cross_sections(
     if not np.all(np.isfinite(qa)):
         raise ValueError("Q values must be finite")
     smeared = gaussian_smear(qa, resolution, lambda qf: _sharp(qf, lay, m, a, roughness),
-                             span=float(lay[1:-1, 0].sum()))
+                             span=float(lay[1:-1, 0].sum()), edges=branch_points(lay, m))
     return smeared if smeared is not None else _sharp(qa, lay, m, a, roughness)
 
 
