@@ -6,6 +6,22 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Added
+
+- **Reflectometry workspace.** One screen for reflectivity replaces the old floating window: data and layer model on the left, R(Q) with residuals and the SLD profile always in view on the right. Find it in the command palette, or from the SLD calculator, film stack and Analysis Results. Saved fits open in it unchanged (#1967, #1969, #1972, #1975).
+- **Fit several samples together** with shared layers, and a **constraints editor** that accepts expressions such as `2*Film.thickness` (#1965, #1966, #1968). Several data sets export as one figure, each offset by its own decade (#1972).
+- **Superlattices.** Enter one period and a repeat count from "+ Add layer", or group layers you already have. The fit has one thickness, SLD and roughness per layer of the period, and can start the period from the fringes (#1977, #1980).
+- **Spin-flip fits.** All four neutron cross sections (++, +-, -+, --) with an in-plane magnetisation angle per layer, checked against refl1d. Data must be polarisation-corrected (#1974, #1978).
+- **Two magnetic domains, and graded layers, with spin flip** in the calculation and API; the workspace controls follow (#1979).
+
+### Changed
+
+- The layer section is a slim stack drawing beside plain numbers, with a dot for free (filled) or fixed (hollow). The absorption column appears only when a layer uses it (#1976).
+- A reflectivity fit is no longer drawn over the data's own plot window by itself; use "Overlay on data" (#1972).
+- Changing the data while a reflectivity fit runs marks the result out of date instead of stopping the fit (#1972).
+- Spin asymmetry has its own window (#1972).
+- Reflectivity fits with several samples, constraints or repeats are saved in newer record versions. Quantized 0.57 and earlier skip those fits when they open the workspace file.
+
 ## [0.57.0] - 2026-12-21
 
 This release covers PRs #1875 to #1962 since v0.56.1. It comes from a data pass over every instrument family in the test corpus, which found results that were wrong in earlier versions: please recheck the ones listed first. It also makes the side panels and window text much less intrusive. Workspace files are unchanged: this build reads and writes `.dwk` versions up to 13, like v0.56.1; a saved SIMS view from an earlier version gains its element markers on opening, with its own styling kept.
