@@ -17,6 +17,7 @@ import type { Dataset } from "../../../lib/types";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
 import { useApp } from "../../../store/useApp";
 import { displayCurves } from "../../../lib/reflDepth";
+import { reportCurves } from "./reflReportCurves";
 import { curveDatasetFor, curveDatasets, existingFitDatasetIds, expectedCurveDatasets, presentIds, savedOverlay } from "./reflFitCurves";
 import { applyBlockedReason, applyResults, fittedGlobals, type FitGlobals } from "./reflFitModel";
 import { nextSeq, recordDatasetIds, recordsFor, withFitRecord, type ReflFitRecord } from "./reflFitRecord";
@@ -220,7 +221,7 @@ export function useReflFitHistory(deps: HistoryDeps): ReflFitHistory {
         // The posterior summary rides along: the report adds its interval
         // columns and R-hat note (calc/report_emit.from_refl_fit).
         // The saved curves ride along too: the report draws data and fit, residual and SLD profile from them.
-        result: { ...record.result, ...(record.model.ws && describeRepeats(record.model.ws) ? { repeats_note: describeRepeats(record.model.ws) } : {}), ...(record.posterior ? { posterior: record.posterior } : {}), ...(record.curves ? { curves: displayCurves(record.curves) } : {}) } as unknown as Record<
+        result: { ...record.result, ...(record.model.ws && describeRepeats(record.model.ws) ? { repeats_note: describeRepeats(record.model.ws) } : {}), ...(record.posterior ? { posterior: record.posterior } : {}), ...(record.curves ? { curves: reportCurves(record.curves) } : {}) } as unknown as Record<
           string,
           unknown
         >,

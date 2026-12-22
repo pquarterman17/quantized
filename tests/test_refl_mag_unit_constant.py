@@ -1,7 +1,7 @@
 """The frontend's magnetic-SLD unit factor (lib/reflMagUnit.ts) rests on refl1d's own constant.
 
-refl1d is a sibling checkout (read only); without it the test is skipped. The constant is compared by
-text, so a change on either side is caught here.
+refl1d is a sibling checkout (read only); without it the test is skipped. The constant is
+compared by text, so a change on either side is caught here.
 """
 
 from __future__ import annotations
