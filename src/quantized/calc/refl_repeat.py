@@ -41,7 +41,7 @@ from typing import Any
 
 import numpy as np
 
-from quantized.calc.refl_drift import check_drift_value
+from quantized.calc.refl_drift import block_param, check_drift_value
 from quantized.calc.refl_model import has_expr
 from quantized.calc.refl_period import RowBlock
 
@@ -66,8 +66,6 @@ __all__ = [
 MAX_COUNT = 500
 MAX_BLOCKS = 8
 _TOP = re.compile(r"^(B\.)?repeat([1-9][0-9]*)\.top_roughness$", re.ASCII)
-_BLOCK_PARAM = re.compile(
-    r"^(B\.)?repeat([1-9][0-9]*)\.(top_roughness|thickness_drift|roughness_drift)$", re.ASCII)
 
 
 @dataclass(frozen=True)
@@ -100,20 +98,7 @@ def is_top_name(name: str) -> bool:
 
 def is_block_name(name: str) -> bool:
     """Any per-block parameter: the top roughness or one of the two drifts."""
-    return _BLOCK_PARAM.match(name) is not None
-
-
-def block_param(name: str) -> tuple[bool, int, str] | None:
-    """``(second stack?, 0-based block index, "top_roughness" | "thickness_drift" |
-    "roughness_drift")`` for a per-block parameter name, else None."""
-    m = _BLOCK_PARAM.match(name)
-    return (m.group(1) is not None, int(m.group(2)) - 1, m.group(3)) if m else None
-
-
-def top_index(name: str) -> tuple[bool, int] | None:
-    """``(second stack?, 0-based block index)`` for a top-roughness name, else None."""
-    m = _TOP.match(name)
-    return (m.group(1) is not None, int(m.group(2)) - 1) if m else None
+    return block_param(name) is not None
 
 
 def _int(value: Any, what: str) -> int:

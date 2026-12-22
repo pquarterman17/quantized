@@ -21,15 +21,25 @@ roughness is not refused up front: the engine clips that roughness at 0
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterable, Sequence
 from typing import Any
 
 from quantized.calc.refl_model import has_expr
 
-__all__ = ["MAX_THICKNESS_DRIFT", "check_drift_model", "check_drift_value", "drift_notes",
-           "value_range"]
+__all__ = ["MAX_THICKNESS_DRIFT", "block_param", "check_drift_model", "check_drift_value",
+           "drift_notes", "value_range"]
 
 MAX_THICKNESS_DRIFT = 2.0
+_BLOCK_PARAM = re.compile(
+    r"^(B\.)?repeat([1-9][0-9]*)\.(top_roughness|thickness_drift|roughness_drift)$", re.ASCII)
+
+
+def block_param(name: str) -> tuple[bool, int, str] | None:
+    """``(second stack?, 0-based block index, "top_roughness" | "thickness_drift" |
+    "roughness_drift")`` for a per-block parameter name, else None."""
+    m = _BLOCK_PARAM.match(name)
+    return (m.group(1) is not None, int(m.group(2)) - 1, m.group(3)) if m else None
 
 
 def value_range(p: dict[str, Any]) -> tuple[float, float]:
@@ -71,8 +81,6 @@ def check_drift_model(
     ``parameters`` are the first stack's layer parameters, ``second_parameters`` the second
     stack's under their plain names (``L1.roughness``); ``first`` / ``second`` the blocks
     (``first`` and ``last`` layer numbers); ``samples`` the other samples' own cells."""
-    from quantized.calc.refl_repeat import block_param  # noqa: PLC0415  (import cycle)
-
     graded = set(graded)
     stacks: dict[bool, list[tuple[str, dict[str, dict[str, Any]]]]] = {
         False: [("", {str(p["name"]): p for p in parameters})],
