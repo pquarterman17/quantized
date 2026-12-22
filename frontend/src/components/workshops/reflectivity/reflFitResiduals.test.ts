@@ -46,7 +46,7 @@ describe("fitPlotPanels", () => {
     expect(p.residual!.data[0]).toEqual(p.reflectivity!.data[0]); // the shared Q axis
     expect(p.residualNote).toBeNull();
     expect(p.sld!.data).toEqual([[-10, 0, 10], [0, 7e-5, null]]);
-    expect([p.sld!.xLabel, p.sld!.xUnit]).toEqual(["z", "Å"]);
+    expect([p.sld!.xLabel, p.sld!.xUnit]).toEqual(["Distance from substrate", "Å"]);
   });
 
   it("aligns a PNR pair on the union of their Q points and names each series by spin", () => {

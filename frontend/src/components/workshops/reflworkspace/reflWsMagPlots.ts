@@ -9,6 +9,8 @@
 import type { PlotSeriesSpec } from "../../../lib/plotdata";
 import type { BandSpec, SeriesLook } from "../SmallUPlot";
 import { addBand, onUnion, onUnionOf, paletteIndex, type Col, type PanelSpec } from "./reflWsPlotKit";
+import { DEPTH_NAME } from "../../../lib/reflDepth";
+import { dataSetsOf, setColourIndex } from "../../../lib/reflDataSets";
 import type { HeaderChip, WsMagBand, WsMagneticProfile, WsPlotInput } from "./reflWsPlots";
 
 export interface MagKey {
@@ -28,12 +30,13 @@ export function magneticKeys(input: WsPlotInput): MagKey[] {
   const mags = input.magnetic ?? [];
   const many = new Set(mags.map((m) => m.set)).size > 1;
   return mags.map((profile, j) => {
-    const at = input.curves.length + input.sld.length + 2 * j;
+    const ds = dataSetsOf(input.curves).find((x) => x.set === profile.set);
+    const colour = ds ? setColourIndex(ds) : j;
     const dash = stackOf(profile.stack) === "stack 2";
     const name = (what: string): string => [many ? profile.set : "", what, profile.stack ?? ""].filter(Boolean).join(" ");
     const chip = (key: string, index: number, what: string): HeaderChip => ({ key: `${key}-${j}`, index: paletteIndex(index), name: name(what), exponent: null, text: name(what), ...(dash ? { dash: true } : {}) });
     const band = input.magBands?.find((b) => b.set === profile.set && b.stack === stackOf(profile.stack)) ?? null;
-    return { profile, chips: [chip("nuclear", at, "nuclear"), chip("magnetic", at + 1, "magnetic")], dash, band };
+    return { profile, chips: [chip("nuclear", colour, "nuclear"), chip("magnetic", colour, "magnetic")], dash, band };
   });
 }
 
@@ -79,7 +82,12 @@ export function anglePanel(input: WsPlotInput): PanelSpec | null {
     acc.cols.push(onUnionOf(z.x, m.profile.z, m.profile.angle));
     acc.looks.push({ index, ...(m.dash ? { dash: true } : {}) });
   });
-  return { payload: { data: [z.x, ...acc.cols], series: acc.series, xLabel: "z", xUnit: "Å", yTitle: "angle (°)" }, looks: acc.looks, bands: acc.bands };
+  // The angle is blank outside the magnetic layers, and a plot trims its x range to where something is drawn. This plot shares
+  // its depth axis with the SLD profile (linkX), so a hidden line over the whole range keeps the two the same width.
+  acc.series.push({ label: "depth range", unit: "°", kind: "line", legend: "" });
+  acc.cols.push(z.x.map(() => 0));
+  acc.looks.push({ index: 0, edge: true });
+  return { payload: { data: [z.x, ...acc.cols], series: acc.series, xLabel: DEPTH_NAME, xUnit: "Å", yTitle: "angle (°)" }, looks: acc.looks, bands: acc.bands };
 }
 
 /** DREAM bands exist for a sample drawn as magnetic profiles (its two spin profiles are replaced) but none of them is a

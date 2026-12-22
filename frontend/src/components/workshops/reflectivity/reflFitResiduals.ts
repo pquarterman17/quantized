@@ -17,6 +17,7 @@
 
 import type { PlotPayload, PlotSeriesSpec } from "../../../lib/plotdata";
 import type { CurvesLike } from "./reflFitCurves";
+import { DEPTH_NAME } from "../../../lib/reflDepth";
 import type { Weighting } from "./reflFitData";
 import { sldTag } from "./reflAxisMeta";
 
@@ -131,7 +132,7 @@ export function fitPlotPanels(curves: CurvesLike, weighting: Weighting): FitPlot
     sld = {
       data: [z.x, ...curves.sld.map((p, i) => z.at(i, p.sld))],
       series: curves.sld.map((p, i) => ({ label: `SLD${sldTag(p, i, manySld)}`, unit: "Å⁻²" })),
-      xLabel: "z",
+      xLabel: DEPTH_NAME,
       xUnit: "Å",
       // The stacks are told apart by a key under the plot, not by a long vertical axis title.
       ...(curves.sld.some((p) => p.stack) ? { yTitle: "SLD (Å⁻²)" } : {}),

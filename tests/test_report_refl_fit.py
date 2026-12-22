@@ -326,3 +326,26 @@ def test_repeated_layers_are_stated_where_the_model_is_described() -> None:
     assert "Repeated layers: Ni, Ti repeated 20 times" in _texts(sheet)
     plain = _texts(from_refl_fit(_result(), title="t").to_dict())
     assert not any(t.startswith("Repeated layers") for t in plain)
+
+
+def test_report_figures_draw_each_cross_section_as_the_plots_do() -> None:
+    """The look the app sends (colour of its data set, mark and line of its spin) reaches the
+    figure, and the table of marks is the frontend's own (lib/reflDataSets.ts), read from source."""
+    import re
+    from pathlib import Path
+
+    from quantized.calc.report_emit_refl_figures import refl_fit_figure_blocks
+
+    q = [0.01, 0.02]
+    look = {"color": "#112233", "shape": "circle", "hollow": True, "width": 1.2, "dash": []}
+    curve = {"label": "x", "spin": "-", "q": q, "r": [1.0, 0.5], "model": [1.0, 0.5], "look": look}
+    channels = [curve, {**curve, "spin": "+"}]
+    (block, *_) = refl_fit_figure_blocks({"channels": channels, "sld": []}, "dr")
+    points, line = block["spec"]["series_styles"]
+    assert points == {"marker": True, "width": 0, "color": "#112233", "marker_shape": "circle",
+                      "marker_fill": "hollow"}
+    assert line == {"color": "#112233", "width": 1.2}
+    root = Path(__file__).resolve().parents[1]
+    src = (root / "frontend/src/lib/reflDataSets.ts").read_text("utf8")
+    table = dict(re.findall(r'"([+-]{2})": \{ shape: "(\w+)"', src))
+    assert table == {"++": "circle", "--": "circle", "+-": "triangle", "-+": "downtriangle"}

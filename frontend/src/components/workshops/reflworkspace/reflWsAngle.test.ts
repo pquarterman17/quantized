@@ -128,11 +128,18 @@ const fit = (): WsResultLike & { magnetic_profiles: NonNullable<WsResultLike["ma
 describe("four curves and the magnetic profile", () => {
   const input = fromFitResult(fit());
 
-  it("names the chips ++, +-, -+, --, with distinct colours and the usual decades", () => {
+  it("is ONE data set of four cross sections: one chip, one decade, four distinct marks", () => {
     const chips = rChips(input);
-    expect(chips.map((c) => c.name)).toEqual(["++", "+-", "-+", "--"]);
-    expect(chips.map((c) => c.exponent)).toEqual([null, 1, 2, 3]);
-    expect(new Set(chips.map((c) => c.index)).size).toBe(4);
+    expect(chips.map((c) => c.name)).toEqual(["file"]);
+    expect(chips.map((c) => c.exponent)).toEqual([null]);
+    expect(chips[0].marks?.map((m) => m.spin)).toEqual(["++", "+-", "-+", "--"]);
+    expect(new Set(chips[0].marks?.map((m) => m.glyph)).size).toBe(4);
+    const looks = rPanel(input)!.looks.filter((l) => !l.edge);
+    expect(new Set(looks.map((l) => l.index))).toEqual(new Set([0]));
+    // never offset from each other: all four are drawn at the one decade
+    const col = (k: number) => (rPanel(input)!.payload.data[1 + 2 * k] as (number | null)[]).find((v) => v != null);
+    expect(col(0)).toBeCloseTo(1e-2, 12);
+    expect(col(1)).toBeCloseTo(1e-3, 12);
   });
 
   it("keeps non-positive points off the log axis, as for any curve", () => {
@@ -148,7 +155,10 @@ describe("four curves and the magnetic profile", () => {
     expect(input.sld).toEqual([]);
     const panel = sldPanel(input)!;
     expect(panel.payload.series.map((s) => s.label)).toEqual(["SLD nuclear", "SLD magnetic"]);
-    expect(panel.payload.data[1]).toEqual([0, 4e-6, 4e-6, 4e-6, 2e-6]);
+    // the nuclear SLD on the left axis in 10^-6 A^-2, the magnetic SLD on the right axis in the chosen unit
+    expect(panel.payload.data[1]).toEqual([0, 4, 4, 4, 2]);
+    expect(panel.payload.data[2]).toEqual([0, 1, 1, 1, 0]);
+    expect(panel.payload.series.map((s) => s.axis)).toEqual([0, 1]);
     expect(sldChips(input).map((c) => c.name)).toEqual(["nuclear", "magnetic"]);
     const angle = anglePanel(input)!;
     expect(angle.payload.data[1]).toEqual([null, 40, 40, 40, null]);
@@ -159,7 +169,8 @@ describe("four curves and the magnetic profile", () => {
     const plain = fromFitResult({ ...fit(), magnetic_profiles: undefined, curves: fit().curves.filter((c) => c.spin === "+" || c.spin === "-") });
     expect(plain.sld).toHaveLength(2);
     expect(anglePanel(plain)).toBeNull();
-    expect(rChips(plain).map((c) => c.name)).toEqual(["file · R+ (+)", "file · R- (-)"]);
+    expect(rChips(plain).map((c) => c.name)).toEqual(["file"]);
+    expect(rChips(plain)[0].marks?.map((m) => m.spin)).toEqual(["++", "--"]);
   });
 });
 

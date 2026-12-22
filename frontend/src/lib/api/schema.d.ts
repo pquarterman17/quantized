@@ -4948,7 +4948,7 @@ export interface paths {
         put?: never;
         /**
          * Sld Profile Route
-         * @description SLD(z) depth profile (error-function interfaces) for the layer stack.
+         * @description SLD against the distance from the substrate surface (error-function interfaces).
          */
         post: operations["sld_profile_route_api_reflectivity_sld_profile_post"];
         delete?: never;

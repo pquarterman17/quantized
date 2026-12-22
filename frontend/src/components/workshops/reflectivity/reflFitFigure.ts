@@ -25,6 +25,8 @@ import {
 } from "../../../lib/pageDocument";
 import { defaultPlotView } from "../../../lib/plotview";
 import type { PlotView } from "../../../lib/plotview";
+import { crossLook } from "../../../lib/reflDataSets";
+import { DEPTH_LABEL } from "../../../lib/reflDepth";
 import type { Weighting } from "./reflFitData";
 import { magneticTag, sldGroups, spinName, type CurvesLike } from "./reflFitCurves";
 import { channelResiduals, residualUnit } from "./reflFitResiduals";
@@ -120,7 +122,7 @@ export function reflFitFigurePage(src: FigureSources, mint: FigureIdSource): { f
       `${base} SLD${g.stacked ? (g.spin ? ` (${g.spin})` : "") : manySld ? ` (${g.spin ?? j + 1})` : ""}`,
       view({
         yKeys: g.cols.map((_, k) => k),
-        xAxisLabel: "z (Å)",
+        xAxisLabel: DEPTH_LABEL,
         yAxisLabel: "SLD (Å⁻²)",
         showLegend: g.stacked,
         ...(g.stacked ? { seriesLabels: Object.fromEntries(g.cols.map((c, k) => [k, c.label])) } : {}),
@@ -161,10 +163,10 @@ function magneticFigures(
   const at = (i: number): string => src.ids[src.curves.channels.length + groups + i];
   const tag = (i: number): string => magneticTag(mags, mags[i], i);
   const sld = mags.map((_, i) =>
-    make(at(i), `${src.base} SLD${tag(i)}`, view({ yKeys: [0, 1], xAxisLabel: "z (Å)", yAxisLabel: "SLD (Å⁻²)", seriesLabels: { 0: "nuclear", 1: "magnetic" } })),
+    make(at(i), `${src.base} SLD${tag(i)}`, view({ yKeys: [0, 1], xAxisLabel: DEPTH_LABEL, yAxisLabel: "SLD (Å⁻²)", seriesLabels: { 0: "nuclear", 1: "magnetic" } })),
   );
   const angle = mags.map((_, i) =>
-    make(at(i), `${src.base} magnetisation angle${tag(i)}`, view({ yKeys: [2], xAxisLabel: "z (Å)", yAxisLabel: "angle from the guide field (°)", showLegend: false })),
+    make(at(i), `${src.base} magnetisation angle${tag(i)}`, view({ yKeys: [2], xAxisLabel: DEPTH_LABEL, yAxisLabel: "angle from the guide field (°)", showLegend: false })),
   );
   return [sld, angle];
 }
@@ -183,7 +185,14 @@ function offsetPage(
   const { base, curves, weighting } = src;
   const id = src.ids[src.ids.length - 1];
   const sets = off.sets;
-  const style = (s: (typeof sets)[number], marker: boolean) => ({ color: seriesColor(s.index), ...(marker ? { ...POINTS } : {}) });
+  // One colour per data set; the cross section is the mark (lib/reflDataSets.ts), the same as on screen.
+  const style = (s: (typeof sets)[number], marker: boolean) => {
+    const look = crossLook(s.spin);
+    return {
+      color: seriesColor(s.index),
+      ...(marker ? { ...POINTS, markerShape: look.shape, markerFill: look.hollow ? ("hollow" as const) : ("solid" as const) } : { width: look.width, ...(look.dash.length ? { line: look.dash[0] > 4 ? ("dashed" as const) : ("dotted" as const) } : {}) }),
+    };
+  };
   const rKeys = sets.flatMap((s) => [s.dataKey, s.fitKey]);
   const rRow = [
     make(id, `${base} R(Q)`, view({
@@ -191,7 +200,7 @@ function offsetPage(
       yScale: "log",
       xLim,
       xAxisLabel: Q_LABEL,
-      yAxisLabel: "R (each data set x10^-k)",
+      yAxisLabel: "R (each data set a decade lower than the one before)",
       legendPos: "ne", // R falls with Q: the high-Q, high-R corner is the empty one
       errKeys: Object.fromEntries(sets.flatMap((s) => (s.errKey == null ? [] : [[s.dataKey, s.errKey]]))),
       seriesStyles: Object.fromEntries(sets.flatMap((s) => [[s.dataKey, style(s, true)], [s.fitKey, style(s, false)]])),
@@ -220,7 +229,7 @@ function offsetPage(
       `${base} SLD${g.stacked ? (g.spin ? ` (${g.spin})` : "") : manySld ? g.tag || ` (${j + 1})` : ""}`,
       view({
         yKeys: g.cols.map((_, k) => k),
-        xAxisLabel: "z (Å)",
+        xAxisLabel: DEPTH_LABEL,
         yAxisLabel: "SLD (Å⁻²)",
         showLegend: g.stacked,
         ...(g.stacked ? { seriesLabels: Object.fromEntries(g.cols.map((c, k) => [k, c.label])) } : {}),

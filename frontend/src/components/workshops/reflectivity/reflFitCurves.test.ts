@@ -66,7 +66,7 @@ describe("axis names of the output sheets (S19)", () => {
     const res = fitResponse({ sld_profiles: [{ spin: null, z: [0, 1], sld: [0, 1] }] });
     const [model, sld] = curveDatasets(savedCurves(res), null, [], { weighting: "dr", radiation: "xray" });
     expect(model!.data.metadata).toMatchObject({ x_column_name: "Q", x_column_unit: "Å⁻¹" });
-    expect(sld!.data.metadata).toMatchObject({ x_column_name: "Depth", x_column_unit: "Å" });
+    expect(sld!.data.metadata).toMatchObject({ x_column_name: "Distance from substrate", x_column_unit: "Å" });
   });
 });
 

@@ -62,7 +62,7 @@ def test_the_sld_bands_show_both_stacks_of_the_mixture() -> None:
     assert z.size == len(bands[1]["z"]) and np.allclose(z, bands[1]["z"])
     # stack 2 is the bare substrate: flat at the substrate SLD, the film stack is not
     s2 = np.asarray(bands[1]["median"])
-    assert np.isclose(s2[-1], SI, rtol=1e-3) and np.isclose(s2[0], 0.0, atol=1e-9)
+    assert np.isclose(s2[0], SI, rtol=1e-3) and np.isclose(s2[-1], 0.0, atol=1e-9)
     assert np.ptp(np.asarray(bands[0]["median"])) > 1e-6
 
 

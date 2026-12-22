@@ -130,6 +130,9 @@ export interface SavedSldProfile {
 /** The fit's curves, so a saved fit can overlay and add them without
  *  re-running. Absent on records written before curves were stored. */
 export interface SavedCurves {
+  /** `substrate`: every profile is measured from the substrate surface (lib/reflDepth.ts). Absent: a record written before
+   *  the convention, whose profiles run from the top of the stack; it is read through `displayCurves`, never rewritten. */
+  frame?: "substrate";
   channels: SavedChannelCurve[];
   sld: SavedSldProfile[];
   /** Tilted or spin-flip fits only; absent on every other record. */

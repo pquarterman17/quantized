@@ -14,6 +14,7 @@ import { linkX, RESIDUAL_MEANING } from "../reflectivity/reflFitResiduals";
 import PlotChips from "./PlotChips";
 import { residualPanel, rChips, rPanel, type WsPlotInput } from "./reflWsPlots";
 import PlotBox from "./PlotBox";
+import { dataSetsOf } from "../../../lib/reflDataSets";
 import "./reflWsPanes.css";
 
 /** "6", "3×10⁴": the strip spacing as a short number. */
@@ -44,11 +45,12 @@ export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
     );
   }
   const strip = res?.panel;
+  const several = dataSetsOf(input.curves).length > 1;
   return (
     <div className="qzk-wsp" aria-label="reflectivity plots">
       <PlotChips chips={chips} label="Data sets" />
       <PlotBox testId="ws-r-plot" kind="r" share={2} fallback={300}>
-        {(h) => <SmallUPlot payload={r.payload} label="data and model" height={h} yLog link={link} compact looks={r.looks} bands={r.bands} />}
+        {(h) => <SmallUPlot payload={r.payload} label="data and model" height={h} yLog link={link} compact looks={r.looks} bands={r.bands} edgeLabels={r.labels} />}
       </PlotBox>
       {strip ? (
         <PlotBox testId="ws-residual-plot" kind="residual" share={1} fallback={150}>
@@ -75,8 +77,8 @@ export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
       )}
       {strip && (
         <div className="qzk-wsp-head">
-          <span className="qzk-wsp-chip" title={`Residual ${RESIDUAL_MEANING[input.weighting]} in ${strip.unit}${input.curves.length > 1 ? `; each set is shifted down by ${strip.step} ${strip.unit}` : ""}.`} data-testid="ws-residual-chip">
-            residual {strip.unit}{input.curves.length > 1 ? ` · offset ${offsetText(strip.step)}` : ""}
+          <span className="qzk-wsp-chip" title={`Residual ${RESIDUAL_MEANING[input.weighting]} in ${strip.unit}${several ? `; each data set is shifted down by ${strip.step} ${strip.unit}` : ""}.`} data-testid="ws-residual-chip">
+            residual {strip.unit}{several ? ` · offset ${offsetText(strip.step)}` : ""}
           </span>
           <HelpButton topic="refl-plots" label="the plots" />
         </div>

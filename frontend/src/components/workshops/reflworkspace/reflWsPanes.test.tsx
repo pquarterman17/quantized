@@ -42,13 +42,16 @@ describe("PlotsPane", () => {
   it("draws the data sets on one plot with the residual strip under it, and a chip per data set", () => {
     render(<PlotsPane input={input} />);
     const chips = screen.getAllByTestId("ws-plot-chip");
-    expect(chips.map((c) => c.getAttribute("title"))).toEqual(["S1 ++", "S1 -- x10^-1", "S2 ++ x10^-2", "S2 -- x10^-3"]);
+    expect(chips.map((c) => c.getAttribute("title"))).toEqual(["S1 (++, --)", "S2 ×10⁻¹ (++, --)"]);
     const rPlot = plots.find((p) => p.label === "data and model")!;
     const strip = plots.find((p) => p.label === "residuals")!;
     expect(rPlot.data).toHaveLength(1 + 8);
     expect(strip.data).toHaveLength(1 + 4);
     expect(rPlot.opts.legend?.show).toBe(false); // nothing in the plot names the curves: the chips do
-    expect(strip.opts.axes?.[1].splits?.()).toHaveLength(4);
+    // one zero line per data set, each labelled while the labels fit; where they would touch, fewer are written
+    const at = (gap: number) => (strip.opts.axes?.[1].splits as unknown as (u: unknown) => number[])({ valToPos: (v: number) => (-v / 6) * gap });
+    expect(at(40)).toHaveLength(2);
+    expect(at(6)).toHaveLength(1);
     expect(screen.getByTestId("ws-residual-chip").textContent).toBe("residual σ · offset 6");
   });
 
@@ -59,10 +62,11 @@ describe("PlotsPane", () => {
 });
 
 describe("SldPane", () => {
-  it("draws one profile per spin and sample, keyed by chips", () => {
+  it("draws the nuclear SLD and one magnetic line per data set, keyed by chips", () => {
     render(<SldPane input={input} />);
-    expect(screen.getAllByTestId("ws-plot-chip")).toHaveLength(4);
-    expect(plots.find((p) => p.label === "SLD profile")!.data).toHaveLength(1 + 4);
+    const lines = sldChips(input).length;
+    expect(screen.getAllByTestId("ws-plot-chip")).toHaveLength(lines);
+    expect(plots.find((p) => p.label === "SLD profile")!.data).toHaveLength(1 + lines);
   });
 });
 
@@ -74,7 +78,7 @@ describe("ResultsPane", () => {
     expect(chips.some((t) => /stack 1 · 74\.5 %/.test(t ?? ""))).toBe(true);
     expect(chips.some((t) => /stack 2 · 25\.5 %/.test(t ?? ""))).toBe(true);
     const keyed = sldChips(stacked).map((c) => c.index);
-    expect(new Set(keyed).size).toBe(2);
+    expect(sldChips(stacked).map((c) => !!c.dash)).toEqual([false, true]); // the second stack is dashed
     expect(sldPanel(stacked)!.looks.map((x) => x.index)).toEqual(keyed);
   });
 
