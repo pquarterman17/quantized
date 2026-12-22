@@ -80,7 +80,7 @@ export function drawEdgeLabels(labels: readonly EdgeLabel[]): (u: uPlot) => void
       if (!ys) continue;
       const scale = u.series[l.series + 1]?.scale ?? "y";
       let i = x.length - 1;
-      while (i >= 0 && (ys[i] == null || x[i] == null || (x[i] as number) > hi || (x[i] as number) < lo || (scale !== "x" && u.scales[scale]?.distr === 3 && (ys[i] as number) <= 0))) i--;
+      while (i >= 0 && (ys[i] == null || x[i] == null || (x[i] as number) > hi || (x[i] as number) < lo || (scale !== "x" && (u.scales[scale]?.distr as number | undefined) === 3 && (ys[i] as number) <= 0))) i--;
       if (i < 0) continue;
       placed.push({ l, y: u.valToPos(ys[i] as number, scale, true) });
     }
