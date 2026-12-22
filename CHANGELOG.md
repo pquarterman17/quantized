@@ -15,13 +15,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Spin-flip fits.** All four neutron cross sections (++, +-, -+, --) with an in-plane magnetisation angle per layer, checked against refl1d. Data must be polarisation-corrected (#1974, #1978).
 - **Two magnetic domains with spin flip.** Choose "a magnetic domain" for the second stack: it is the first stack with its magnetisation scaled and turned as a whole, so it has three numbers: the share of the area, one moment factor from -1 to 1 (negative reverses it) and one angle from the field. The factor starts at 0.9 and is fitted; the angle starts at 90 degrees and is fixed. A fit says plainly when the data cannot tell the share, the factor and the angles apart. Graded layers work with spin flip too (#1979, #1982, #1988).
 - **The model is drawn before you fit.** Every curve and SLD profile follows the layer table as you type, for polarised data, mixtures, graded layers and several samples too, with the starting model's reduced chi-squared. Fit messages name layers instead of `L1.roughness` (#1983).
-<<<<<<< HEAD
-- **A second domain for every data set.** With several data sets, each may give its own share, moment factor and angle for the second domain (`S2.mix.fraction`, `S2.mix.moment_scale`, `S2.mix.moment_angle`); a value it does not give follows the first data set. The second domain is the data set's own film; a second stack with layers of its own is still refused together with several data sets.
-- **Angle offset and sample broadening per data set** (`theta_offset`, `sample_broadening`, in degrees, any parameter name per curve like scale and background), with the data set's `wavelength` and, for the broadening, `angular_divergence`; defined as refl1d defines them and checked against it. A fit that cannot tell an offset from the thickness and scale of a film without fringes says so and gives no error bars. Each fit result also lists its chi-squared per data set (`sets`).
-- **Smearing the way refl1d does it** (`smearing: "data_points"` on a curve, for comparing only): the model at the data points, joined by lines, then averaged.
-=======
+- **Fit one film measured at several fields together**, up to 8 data sets of 4 cross sections: thickness, SLD and roughness shared, and per data set its own magnetism, second domain, scale, background, angle offset and sample broadening. X-ray and neutron data of one film can share a fit. In the calculation and API; the workspace controls follow (#PRNUM).
 - A reflectivity fit starts at the beam intensity written in a refl1d file; a scale you set yourself is kept (#1986).
->>>>>>> origin/main
 
 ### Changed
 
