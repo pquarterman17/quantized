@@ -3,6 +3,7 @@
 // row that fits whole; what lies past it scrolls a whole row at a time.
 
 import { useCallback, useLayoutEffect, useState } from "react";
+import { observeResize } from "../../lib/ownDocument";
 
 /** The max-height (px) that ends on a row boundary: the largest of `bottoms + tail` not over `cap`, but never less than
  *  the first row; null when the whole tray fits under `cap` (nothing to cap). `bottoms` are row feet, px from the tray's top. */
@@ -53,9 +54,8 @@ export function useTrayRowCap(outer: (el: HTMLElement | null) => void, share: nu
     };
     apply();
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(apply);
-    ro.observe(host);
-    return () => ro.disconnect();
+    const ro = observeResize(host, apply);
+    return () => ro();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [el, share, ...deps]);
   return ref;

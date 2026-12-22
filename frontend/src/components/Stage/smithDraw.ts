@@ -12,6 +12,7 @@ import type { SmithModel } from "../../lib/smithModel";
 import { resolvePlotBg, seriesColor } from "../../lib/uplotOpts";
 import { RADAR_RIM_PX } from "./radarDraw";
 import type { PolarCurveStyle } from "./PolarStageCore";
+import { pxRatioOf } from "../../lib/ownDocument";
 
 export interface SmithLayout { cx: number; cy: number; R: number }
 
@@ -40,7 +41,7 @@ export function drawSmith(
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   const W = host.clientWidth || 600, H = host.clientHeight || 400;
-  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+  const dpr = pxRatioOf(canvas);
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

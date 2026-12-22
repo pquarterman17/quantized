@@ -41,7 +41,8 @@ from typing import Any, NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from quantized.calc.reflectivity import SMEAR_SIGMAS, gaussian_smear, parratt_refl
+from quantized.calc.refl_edges import branch_points
+from quantized.calc.reflectivity import gaussian_smear, parratt_refl, relative_sld
 
 __all__ = ["RowBlock", "drift_periods", "drifts", "expand_rows", "explode_drifted",
            "parratt_blocks", "reflect_rows"]
@@ -182,7 +183,7 @@ def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], blocks: Sequence[Se
     n = q.size
     m_rows = lay.shape[0]
     d, sigma = lay[:, 0], lay[:, 3]
-    sld = lay[:, 1] + 1j * lay[:, 2]
+    sld = relative_sld(lay)
     kz = np.sqrt((q[:, None] / 2) ** 2 - 4 * np.pi * sld[None, :])
     ones = np.ones(n, dtype=complex)
 
@@ -229,10 +230,20 @@ def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], blocks: Sequence[Se
     return np.asarray(np.abs(r) ** 2, dtype=float)
 
 
+def stack_span(rows: NDArray[np.float64], blocks: Sequence[Sequence[Any]]) -> float:
+    """Total thickness (Angstrom) of the compact stack with its blocks written out: how far
+    its reflectivity fringes reach (``calc.refl_quad``)."""
+    d = rows[:, 0]
+    total = float(d[1:-1].sum())
+    for b in _blocks(blocks):
+        total += (b.reps - 1) * float(d[b.first:b.last + 1].sum())
+    return total
+
+
 def parratt_blocks(
     q: ArrayLike, rows: ArrayLike, blocks: Sequence[Sequence[Any]], *, roughness: bool = True,
     scale: float = 1.0, background: float = 0.0, resolution: ArrayLike | None = None,
-    smear_sigmas: float = SMEAR_SIGMAS,
+    smear_sigmas: float | None = None,
 ) -> NDArray[np.float64]:
     """Reflectivity of the compact stack ``rows`` with ``blocks`` repeated, as
     :func:`quantized.calc.reflectivity.parratt_refl` gives for :func:`expand_rows`'s output."""
@@ -244,7 +255,7 @@ def parratt_blocks(
         q2, resolution,
         lambda qf: parratt_blocks(qf, lay, blocks, roughness=roughness, scale=scale,
                                   background=background),
-        smear_sigmas=smear_sigmas)
+        smear_sigmas=smear_sigmas, span=stack_span(lay, blocks), edges=branch_points(lay))
     if smeared is not None:
         return smeared
     refl = scale * _sharp(q2, lay, blocks, roughness) + background

@@ -14,6 +14,8 @@ import type { PlotPayload } from "../../../lib/plotdata";
 import type { SeriesStyle } from "../../../lib/seriesStyleTypes";
 import { buildOpts } from "../../../lib/uplotOpts";
 import { useApp } from "../../../store/useApp";
+import { observeResize } from "../../../lib/ownDocument";
+import { mountUPlot } from "../../../lib/mountUPlot";
 
 interface Props {
   payload: PlotPayload;
@@ -55,13 +57,12 @@ export default function ReflPanel({ payload, yLog, height, label, yLabel, errorB
       seriesStyles: seriesStyles ? [...seriesStyles] : undefined,
     });
     setColors(opts.series.slice(1).map((s) => (typeof s.stroke === "string" ? s.stroke : "")));
-    plotRef.current = new uPlot(opts, payload.data, host);
-    const ro = new ResizeObserver(() =>
+    plotRef.current = mountUPlot(opts, payload.data, host);
+    const ro = observeResize(host, () =>
       plotRef.current?.setSize({ width: host.clientWidth || w, height }),
     );
-    ro.observe(host);
     return () => {
-      ro.disconnect();
+      ro();
       plotRef.current?.destroy();
       plotRef.current = null;
     };

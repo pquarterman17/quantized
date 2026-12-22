@@ -7,6 +7,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.refl_spinflip import _FOUR_PI, _K_FLOOR, _inv2, _root, _spinors
+from quantized.calc.reflectivity import relative_sld
 
 
 def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], msld: NDArray[np.float64],
@@ -14,7 +15,7 @@ def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], msld: NDArray[np.fl
     """(4, N) cross sections ``++, +-, -+, --`` at the points ``q``, no resolution."""
     n_pts, n_lay = q.size, lay.shape[0]
     d, sigma = lay[:, 0], lay[:, 3]
-    sld = lay[:, 1] + 1j * lay[:, 2]
+    sld = relative_sld(lay)  # Q is measured in the incident medium (refl1d's rule)
     q2 = (q / 2.0) ** 2
     floor = _K_FLOOR * np.maximum(q / 2.0, 1e-30)
     ks: list[NDArray[np.complex128]] = []

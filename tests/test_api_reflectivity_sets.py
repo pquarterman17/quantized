@@ -152,9 +152,12 @@ def test_bad_models_are_a_422_on_every_route(route: str) -> None:
                              "tie": "L2.thickness"}), "expression and a tie")
     _422(route, with_params({"name": "S2.L1.knot0.sld", "value": 1e-6}), "first sample")
     _422(route, with_params({"name": "S3.L1.sld", "value": 1e-6}), "no data set")
-    mix = with_params({"name": "B.L0.sld", "value": 0.0}, {"name": "B.L1.sld", "value": 2e-6},
-                      {"name": "mix.fraction", "value": 0.2})
-    _422(route, mix, "mixture")
+    # (a mixture of two stacks with several samples is no longer a 422: calc.refl_mixture takes
+    # a second stack of its own values per data set, tests/test_refl_mixture_sets.py)
+    bad_cell = with_params({"name": "B.L0.sld", "value": 0.0}, {"name": "B.L1.sld", "value": 2e-6},
+                           {"name": "mix.fraction", "value": 0.2},
+                           {"name": "S2.B.L9.sld", "value": 1e-6})
+    _422(route, bad_cell, "second stack has")
     body = with_params({"name": "S2.L2.thickness", "value": 1.0})
     body["graded"] = [{"layer": 1}]
     _422(route, body, "")

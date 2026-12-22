@@ -13,6 +13,7 @@ import { noteTitleBox, noteYTitle } from "./pageTitleBoxes";
 import { fitTitleScaled } from "./titleFit";
 import { neighbourRightOf, noteFrame, slotYTitleX } from "./statYTitleSlot";
 import { noteDrawnText, textWidth } from "./statTitleHit";
+import { isHtml } from "../../lib/ownDocument";
 
 /** Draw the rotated Y title `full` of the panel `rect` (set smaller to hold its height, cut only at the smallest size) at `x`, or at the nearest place clear of a neighbouring
  *  panel's frame; not at all, with the full text in the canvas's tooltip, when there is none (`statYTitleSlot`). */
@@ -23,7 +24,7 @@ function drawYTitle(ctx: CanvasRenderingContext2D, rect: Rect, x0: number, size:
   const len = typeof ctx.measureText === "function" ? (ctx.measureText(text)?.width ?? 0) * scale : 0;
   const cy = rect.y + rect.h / 2;
   const x = slotYTitleX(x0, size, rect.x, tickW, neighbourRightOf(ctx, rect.x, cy - len / 2, cy + len / 2));
-  if (ctx.canvas instanceof HTMLCanvasElement) ctx.canvas.title = x === null ? full : "";
+  if (isHtml(ctx.canvas, "canvas")) ctx.canvas.title = x === null ? full : "";
   if (x === null) return noteTitleBox(ctx, "y", null);
   ctx.save();
   if (scale < 1 && font) ctx.font = font.replace(/([\d.]+)px/, (_m, px: string) => `${+(Number(px) * scale).toFixed(2)}px`);

@@ -21,6 +21,7 @@ import { useApp } from "../../store/useApp";
 import { RichText } from "../primitives";
 import LegendSample from "./LegendSample";
 import { legendRowStyle } from "./legendRowStyle";
+import { observeResize } from "../../lib/ownDocument";
 
 export interface MoreLegendsProps {
   legends: unknown;
@@ -93,11 +94,10 @@ function useClearOfEarlier(els: Map<string, HTMLElement>, ids: readonly string[]
     const frameMoved = new MutationObserver(go);
     frameMoved.observe(stage, { attributes: true, attributeFilter: ["style"] });
     if (typeof ResizeObserver === "undefined") return () => frameMoved.disconnect(); // (no layout engine to watch)
-    const watcher = new ResizeObserver(go);
-    watcher.observe(stage);
-    stage.querySelectorAll(":scope > .qzk-legend").forEach((e) => watcher.observe(e)); // the first legend and every box: text or rows changing change their size
+    // the stage, the first legend and every box: text or rows changing change their size
+    const watcher = observeResize([stage, ...stage.querySelectorAll(":scope > .qzk-legend")], go);
     return () => {
-      watcher.disconnect();
+      watcher();
       frameMoved.disconnect();
     };
   }, [els, watch]);

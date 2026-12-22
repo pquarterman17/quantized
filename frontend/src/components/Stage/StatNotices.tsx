@@ -10,6 +10,7 @@ import type { Dataset } from "../../lib/types";
 import { Button } from "../primitives";
 import { xColumnNote, xColumnOffer } from "./statXColumnNote";
 import type { StatStageState } from "./useStatStageTypes";
+import { observeResize } from "../../lib/ownDocument";
 
 interface Props {
   st: StatStageState;
@@ -37,9 +38,8 @@ export default function StatNotices({ st, ds, hasXBreaks, xBreakText, insetWhy, 
     const measure = () => onRoom(Math.ceil(el.getBoundingClientRect().height) + 20);
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
+    const watch = observeResize(el, measure);
+    return () => watch();
   }, [any, onRoom, st.note, offer?.name, summed]);
   if (!any) return null;
   return (

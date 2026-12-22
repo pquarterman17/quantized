@@ -20,6 +20,7 @@ import { insetDraw, statInsetDomain, statInsetMode } from "./statInsetDomain";
 import { BOX_PAD, HEADER, HOST_INSET, insetBox, mainFrame } from "./statInsetLayout";
 import { plotRect, type StatDrawData } from "./statRender";
 import StatStageCanvas from "./StatStageCanvas";
+import { observeResize } from "../../lib/ownDocument";
 
 interface Props {
   /** The plot's settled draw (decorated: the same one the canvas and the export read). */
@@ -63,9 +64,8 @@ export default function StatInsetBox({ draw, theme, accent, legendFont, legendLo
     if (!stage) return;
     const read = () => setSize([stage.clientWidth, stage.clientHeight]);
     read();
-    const ro = new ResizeObserver(read);
-    ro.observe(stage);
-    return () => ro.disconnect();
+    const ro = observeResize(stage, read);
+    return () => ro();
   }, []);
 
   const at = dragAt ?? clampAt(saved?.at);

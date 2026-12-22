@@ -16,8 +16,9 @@ from typing import Any
 import numpy as np
 import pytest
 
+from _dense_smear import dense_smear
 from quantized.calc.refl_spinflip import CHANNELS, cross_sections, spin_reflectivity
-from quantized.calc.reflectivity import SMEAR_SAMPLES, SMEAR_SIGMAS, parratt_refl
+from quantized.calc.reflectivity import parratt_refl
 
 _DOC = json.loads((Path(__file__).parent / "golden" / "refl_spinflip_refl1d.json")
                   .read_text(encoding="utf-8"))
@@ -139,12 +140,9 @@ def test_resolution_smears_a_flip_channel_like_the_others() -> None:
     q = np.linspace(0.02, 0.2, 25)
     sig = 0.05 * q
     got = cross_sections(q, rows, m, a, resolution=sig)
-    off = np.linspace(-SMEAR_SIGMAS, SMEAR_SIGMAS, SMEAR_SAMPLES)
     for k in (0, 7, 24):
-        qs = np.maximum(q[k] + sig[k] * off, 1e-6)
-        w = np.exp(-0.5 * (off * sig[k] / sig[k]) ** 2)
-        sharp = cross_sections(qs, rows, m, a)
-        np.testing.assert_allclose(got[:, k], (sharp * w).sum(axis=1) / w.sum(), rtol=1e-12)
+        want = dense_smear(q[k], sig[k], lambda qf: cross_sections(qf, rows, m, a))
+        np.testing.assert_allclose(got[:, k], want[:, 0], rtol=2e-5)
     # a scalar dQ/Q is the same thing as sigma = dQ/Q * Q, and zero means no smearing
     np.testing.assert_allclose(cross_sections(q, rows, m, a, resolution=0.05), got, rtol=1e-12)
     np.testing.assert_allclose(cross_sections(q, rows, m, a, resolution=0.0),
@@ -157,7 +155,7 @@ def test_the_collinear_smeared_curve_equals_the_scalar_engines() -> None:
     sc = rows.copy()
     sc[:, 1] += np.asarray(m)
     got = cross_sections(Q, rows, m, 0.0, resolution=0.03)
-    np.testing.assert_allclose(got[0], parratt_refl(Q, sc, resolution=0.03), rtol=1e-9, atol=1e-15)
+    np.testing.assert_allclose(got[0], parratt_refl(Q, sc, resolution=0.03), rtol=2e-5, atol=1e-15)
 
 
 def test_scale_and_background_apply_to_a_flip_channel() -> None:

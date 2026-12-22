@@ -30,7 +30,9 @@ XRAY_WAVELENGTH = 1.5418
 def _critical_q(sld_real_1e6: float) -> float:
     """Critical wavevector Qc (1/Å) for total external reflection.
 
-    Qc = 4·√(π·SLD) with SLD the *real* coherent SLD (1/Å²). Below Qc a
+    Qc = 4·√(π·SLD) with SLD the *real* coherent SLD (1/Å²), against vacuum or air as the
+    incident medium (a denser one has its own SLD subtracted first, as the reflectivity
+    engines do: ``calc.reflectivity.relative_sld``). Below Qc a
     beam totally externally reflects; it is the headline number for a
     reflectometry substrate. Returns 0 for a non-positive (over-/under-
     dense relative to vacuum) SLD, where no critical edge exists.

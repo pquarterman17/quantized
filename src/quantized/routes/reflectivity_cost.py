@@ -14,26 +14,32 @@ wall-clock budget and returns its best point.
 Counted here, so that a request cannot hide its cost in a feature: every data set's own rows
 (several data sets share the layer count of the first one), the second stack of a mixture or a
 domain in every data set, the matrix engine, the sharp curve the refl1d-style smearing
-averages (``n^2`` pairs, no 21 samples), a sample broadening (which smears points that had no
+averages (``n^2`` pairs), a smeared curve (the nodes of its shared grid,
+``calc.refl_quad_grid.estimate_nodes``), a sample broadening (which smears points that had no
 resolution), and the profiles a result is built with.
 """
 
 from __future__ import annotations
 
+from typing import Any
+
+import numpy as np
 from fastapi import HTTPException
 
+from quantized.calc.refl_dead import declared_dead
 from quantized.calc.refl_graded import default_slices
 from quantized.calc.refl_model import layer_field
+from quantized.calc.refl_quad_grid import estimate_nodes
 from quantized.calc.refl_repeat import RepeatBlock, engine_row_count
 from quantized.calc.refl_sets import PRIMARY, sample_name
 from quantized.calc.refl_spin_model import needs_spin_matrix
-from quantized.calc.reflectivity import SMEAR_SAMPLES
 from quantized.routes.reflectivity_models import ReflDreamRequest, ReflFitRequest
 
-FIT_MAX_EVAL_UNITS = 4_000_000  # points x layers x (SMEAR_SAMPLES if smeared), summed
+FIT_MAX_EVAL_UNITS = 4_000_000  # evaluations x layers, summed (a smeared curve: estimate_nodes)
 MATRIX_WEIGHT = 2  # one matrix-engine call against one scalar curve
 PROFILE_POINTS = 400  # the depth grid a result's SLD profiles are drawn on (more for repeats)
-_SMEAR_SAMPLES = SMEAR_SAMPLES
+#: A resolution only a free broadening gives is not known here: this share of Q stands in.
+_BROADENING_FRACTION = 0.03
 
 Request = ReflFitRequest | ReflDreamRequest
 
@@ -72,6 +78,10 @@ def rows_of(req: Request, sample: str) -> int:
     for g in req.graded:
         if 0 <= g.layer < len(sizes):
             sizes[g.layer] = g.slices or default_slices(values.get(f"L{g.layer}.thickness", 0.0))
+    # A layer with dead layers (calc.refl_dead) is one to three rows, from what is declared.
+    for i, d in declared_dead(p.name for p in req.parameters).items():
+        if i < len(sizes) and sizes[i] == 1:
+            sizes[i] = d.rows
     blocks = [RepeatBlock(r.first, r.last, r.count) for r in req.repeats
               if r.stack == "A" and 1 <= r.first <= r.last < len(sizes)]
     layers = engine_row_count(sizes, blocks)
@@ -96,6 +106,16 @@ def _matrix(req: Request) -> bool:
         return False  # refused with its own sentence when the model is checked
 
 
+def _smear_nodes(ch: Any) -> int:
+    """Evaluations of the sharp curve of one smeared channel (``calc.refl_quad``)."""
+    q = np.asarray(ch.q, dtype=float)
+    if ch.dq is not None:
+        sigma = np.asarray(ch.dq, dtype=float)
+    else:
+        sigma = q * float(ch.resolution or _BROADENING_FRACTION)
+    return estimate_nodes(q, np.maximum(sigma, 0.0))
+
+
 def curve_units(req: Request) -> int:
     """Point-row units of the model curves of one evaluation."""
     rows = {s: rows_of(req, s) for s in {sample_name(c.stack) for c in req.channels}}
@@ -109,7 +129,7 @@ def curve_units(req: Request) -> int:
         if ch.smearing == "data_points" and smeared:
             cost = n * r + n * n // 4
         else:
-            cost = n * r * (_SMEAR_SAMPLES if smeared else 1)
+            cost = (_smear_nodes(ch) if smeared else n) * r
         if matrix and ch.spin:  # all four cross sections of a grid come from one call
             key = (sample_name(ch.stack), tuple(ch.q))
             if key in shared:

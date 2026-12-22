@@ -62,6 +62,7 @@ import type { QQLooks } from "../../lib/statQQLooks";
 import { leftMargin, numericBottom } from "./statTextLayout";
 import { forgetDrawnTexts } from "./statTitleHit";
 import { bandHeight, bandOf, drawHeaderBand } from "./statHeaderBand";
+import { pxRatioOf } from "../../lib/ownDocument";
 
 const MARGIN = { left: 60, right: 20, top: 20, bottom: 48 };
 
@@ -373,7 +374,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: StatDra
   if (!ctx) return null; // jsdom / headless — nothing to paint
   const W = host.clientWidth || 600;
   const H = host.clientHeight || 400;
-  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+  const dpr = pxRatioOf(canvas);
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

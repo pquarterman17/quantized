@@ -13,6 +13,8 @@ import { buildOpts } from "../../../lib/uplotOpts";
 import { useApp } from "../../../store/useApp";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import ToolWindow from "../../overlays/ToolWindow";
+import { observeResize } from "../../../lib/ownDocument";
+import { mountUPlot } from "../../../lib/mountUPlot";
 
 const Waterfall3dSection = lazyRegion(() => import("./Waterfall3dSection"), "3-D waterfall");
 
@@ -55,13 +57,12 @@ export default function WaterfallView() {
       pointsPaths: POINTS_PATHS,
       xReversed: w.xReversed,
     });
-    plotRef.current = new uPlot(opts, payload.data, host);
-    const ro = new ResizeObserver(() =>
+    plotRef.current = mountUPlot(opts, payload.data, host);
+    const ro = observeResize(host, () =>
       plotRef.current?.setSize({ width: host.clientWidth || width, height: host.clientHeight || height }),
     );
-    ro.observe(host);
     return () => {
-      ro.disconnect();
+      ro();
       plotRef.current?.destroy();
       plotRef.current = null;
     };

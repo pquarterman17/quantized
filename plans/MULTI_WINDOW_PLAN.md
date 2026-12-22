@@ -1,7 +1,7 @@
 # Multi-window plan: a window of the app in a desktop window of its own
 
-Status: **direction signed off 2026-12-22**. Steps 0 and 1 are built (see
-"Done"); steps 2 to 9 are not started. This is the plan behind decision **D11**
+Status: **direction signed off 2026-12-22**. Steps 0 to 2 are built (see
+"Done"); steps 3 to 9 are not started. This is the plan behind decision **D11**
 of [WORKSPACE_LAYOUT_PLAN.md](WORKSPACE_LAYOUT_PLAN.md) ("OS pop-out"), which
 had no design. It supersedes the sketch of one "second webview" there.
 
@@ -103,7 +103,7 @@ Each ships by itself. Sizes: S under a day, M a few days, L about a week or more
 |---|---|---|---|
 | 0 | **Shell** (done): main window built in code with a new-window handler; pop-out close semantics | a new installer, so it rides a release; invisible to users | S-M / medium |
 | 1 | **Helper and ratchet** (done): `lib/ownDocument.ts`, `src/ownDocument.ratchet.test.ts`; two Library hooks as a proof | nothing | S / low |
-| 2 | **Migrate the crash class**: a `mountUPlot` helper for the 10 `new uPlot` sites, `observeResize` for the ResizeObserver sites, `isElement` for the `instanceof` sites, `pxRatioOf` for devicePixelRatio. Also a jsdom test per migrated area that renders into a second document | step 1; start after the lanes that touch the same files have merged | M / low-medium (mechanical, the existing tests cover most) |
+| 2 | **Migrate the crash class** (done): a `mountUPlot` helper for the 10 `new uPlot` sites, `observeResize` for the ResizeObserver sites, `isElement` for the `instanceof` sites, `pxRatioOf` for devicePixelRatio. Also a jsdom test per migrated area that renders into a second document | step 1; start after the lanes that touch the same files have merged | M / low-medium (mechanical, the existing tests cover most) |
 | 3 | **Migrate gestures and overlays**: the uPlot tool modules, legend/panel/inset drags, `ContextMenu*`, `TooltipLayer`, `SymbolPalette`, `IconSelect`, `SizeCombo`, `useDialogFocus`, `modalInert`, `escapeStack`, shortcuts per document. Pins drop each time | step 2; 4 or 5 PRs | L / medium: dialog focus and Escape order are the delicate part (intent, exact provenance, side effects of unmount) |
 | 4 | **Pop-out host and tool windows**: a lazy chunk with window open, style and theme mirror, lifecycle contract, per-document tooltip, menu and shortcut roots, inert-while-modal; an eager store and button; the Window menu entry; Style | steps 2 and 3 for the content it moves; the 5 kB of eager headroom (host lazy; eager part under about 1 kB) | M / medium. First visible step |
 | 5 | **Worksheet and plot windows** (Data, Analysis, plots), linked selection across windows; DPR re-render when a window moves to another monitor | step 4 | M / medium |
@@ -149,6 +149,20 @@ returns exactly what the direct call did (the main document maps to the global
 with its own classes). `useListVirtualization` and `useTileVirtualization` use
 it; eager chunk 809,874 to 809,873 B (no change), eager total 791.5 kB.
 
+**Step 2, the crash class.** `lib/mountUPlot.ts` builds every uPlot (10 sites);
+`observeResize` replaced 36 of 38 `new ResizeObserver` (the 2 left are in
+`reflworkspace/`); `isElement`/`isHtml` replaced the `instanceof` checks outside
+gestures and overlays (about 25 are left for step 3); `pxRatioOf` is used by the
+16 canvases the app draws itself. Pins 752 to 677. A plot in a `window.open("")`
+window draws, zooms and resizes in Chromium (`e2e/specs/popout-plot.spec.ts`,
+through a test-only seam). Not checked in the Tauri shell or on two monitors.
+
+**Found:** uPlot 1.6.32 keeps ONE pixel ratio for all its plots, that of the main
+window, with no option per plot. A uPlot on a monitor with another scaling will
+draw at the main window's ratio (blurred or oversampled, not misplaced) until
+step 5 solves it; about 55 reads inside uPlot hooks deliberately follow uPlot's
+value.
+
 **The ratchet** (`src/ownDocument.ratchet.test.ts`) counts, per file, direct
 `document`/`window` listeners and lookups, `window.innerWidth/innerHeight`,
 `devicePixelRatio`, `new ResizeObserver`, `instanceof <DOM class>` and
@@ -171,7 +185,7 @@ In order of damage:
 | Tooltips | `TooltipLayer` delegates `mouseover` from the main document: no tips in a pop-out | one delegate per document, mounted by the host |
 | Escape, shortcuts | `escapeStack` and the global shortcuts are main-`window` keydown listeners: Escape, Ctrl+K and Ctrl+Z do nothing in a pop-out | register per document (decision above) |
 | Modal dialogs | `modalInert` marks only the main document inert, so a click in a pop-out is accepted while a modal is open | the host marks pop-outs inert too |
-| Device pixel ratio | canvases stay 1:1 on a 2x monitor: blurry; uPlot reads the ratio once, on the main window. 41 reads | uPlot's per-instance `pxRatio` option from `pxRatioOf(host)`; re-create on a `matchMedia` change of that window |
+| Device pixel ratio | canvases stay 1:1 on a 2x monitor: blurry; uPlot reads the ratio once, on the main window. 41 reads | own canvases: `pxRatioOf(canvas)` (done). uPlot 1.6.32 has only a module-wide ratio, no per-plot option: step 5 needs a patched uPlot or its own answer, and a redraw on a `matchMedia` change of that window |
 | `instanceof` | `popEl instanceof HTMLElement` is false; events from the pop-out are not `MouseEvent` of the main realm. 38 sites | `isElement`, or `ownerWin(el).HTMLElement` |
 | Orphans | after a main reload, or when the content's frame unmounts, a pop-out stays open and blank | shell destroys on page load (step 0, done); the host closes on `pagehide` and on slot unmount |
 | Drag and drop | a window made from config swallows HTML5 drops on Windows | built in code without the drag-drop handler (step 0, done) |

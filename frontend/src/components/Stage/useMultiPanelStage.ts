@@ -70,6 +70,8 @@ import { decideSharedTitles, drawSharedTitles } from "./spatialSharedTitles";
 import { pageInkColor } from "../../lib/pageInk";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import type { SharedTitle } from "../../lib/panelSharedTitle";
+import { mountUPlot } from "../../lib/mountUPlot";
+import { observeResize } from "../../lib/ownDocument";
 
 export type { MultiPanelStageParams, MultiPanelStageState, SpatialLegendPortal } from "./useMultiPanelStageTypes";
 
@@ -285,7 +287,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           const { opts, legendEntries, yTitle } = spatialPanelOpts(p, entry, i, rect, suppressed.has(i), ctx, next, sharedDrop.has(i), !!decodedRects);
           if (!next) baseInfo[i] = panelBandInfo(opts);
           yTitles[i] = yTitle;
-          plotsRef.current.push(clampBoxDragToPanel(new uPlot(opts, entry.payload.data, div), tool));
+          plotsRef.current.push(clampBoxDragToPanel(mountUPlot(opts, entry.payload.data, div), tool));
           if (p.emptyNote) { const o = plotsRef.current[plotsRef.current.length - 1]?.over; (o ?? div).appendChild(spatialEmptyNote(p.emptyNote, o)); }
           if ((legendEntries.length > 0 || p.legendTitle) && p.showLegend !== false) {
             const target = document.createElement("div");
@@ -316,7 +318,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       shared = decideSharedTitles(panels, rects, baseInfo, yTitles).filter((t) => t.drop.every((j) => !((first?.yDrop[j] ?? 0) & DROP_TITLE)));
       shared.forEach((t) => t.drop.forEach((j) => sharedDrop.add(j)));
       if (first || shared.length) build(first, w, h);
-      const ro = new ResizeObserver(() => {
+      const ro = observeResize(host, () => {
         const width = host.clientWidth || w;
         const height = host.clientHeight || h;
         const want = replan(width, height);
@@ -339,9 +341,8 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           u?.setSize({ width: rect.width, height: rect.height });
         });
       });
-      ro.observe(host);
       return () => {
-        ro.disconnect();
+        ro();
         destroyAll();
       };
     }
@@ -374,10 +375,9 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           tool, onReadout: setReadout, bg,
         },
       });
-      const ro = new ResizeObserver(() => resizeBreakPanels(host, plotsRef.current, box));
-      ro.observe(host);
+      const ro = observeResize(host, () => resizeBreakPanels(host, plotsRef.current, box));
       return () => {
-        ro.disconnect();
+        ro();
         destroyAll();
       };
     }
@@ -408,10 +408,9 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
           tool, onReadout: setReadout, bg,
         },
       });
-      const ro = new ResizeObserver(() => resizeFacetGrid(host, plotsRef.current, facetGrid, GRID_GAP, box, titleFont));
-      ro.observe(host);
+      const ro = observeResize(host, () => resizeFacetGrid(host, plotsRef.current, facetGrid, GRID_GAP, box, titleFont));
       return () => {
-        ro.disconnect();
+        ro();
         destroyAll();
       };
     }
@@ -444,10 +443,9 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       },
     });
 
-    const ro = new ResizeObserver(() => resizeStackPanels(host, plotsRef.current, w));
-    ro.observe(host);
+    const ro = observeResize(host, () => resizeStackPanels(host, plotsRef.current, w));
     return () => {
-      ro.disconnect();
+      ro();
       destroyAll();
     };
   }, [

@@ -4,6 +4,7 @@
 // the two never overlap, whatever the frame size or the number of chips.
 
 import { useLayoutEffect, type RefObject } from "react";
+import { observeResize } from "../../lib/ownDocument";
 
 const GAP_PX = 6;
 
@@ -15,10 +16,9 @@ export function useChipsRaise(ref: RefObject<HTMLElement | null>, shown: boolean
     if (!shown || !el || !stage) return;
     const set = () => stage.style.setProperty("--qz-chips-h", `${Math.ceil(el.getBoundingClientRect().height) + GAP_PX}px`);
     set();
-    const watch = typeof ResizeObserver === "function" ? new ResizeObserver(set) : null;
-    watch?.observe(el);
+    const watch = observeResize(el, set);
     return () => {
-      watch?.disconnect();
+      watch();
       stage.style.removeProperty("--qz-chips-h");
     };
   }, [ref, shown]);

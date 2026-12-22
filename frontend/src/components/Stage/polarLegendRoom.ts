@@ -6,6 +6,7 @@
 // circle gives it the room it measures.
 
 import { FRAME_VARS } from "../../lib/uplotFrameVars";
+import { observeResize } from "../../lib/ownDocument";
 
 /** The `.qzk-stage` (or background stage) the canvas host sits in. */
 const stageOf = (host: HTMLElement): HTMLElement | null => host.parentElement;
@@ -37,14 +38,14 @@ export function watchLegend(host: HTMLElement, width: () => number, repaint: () 
     const now = legendRoom(host, width());
     if (now !== last) { last = now; repaint(); }
   };
-  const ro = typeof ResizeObserver === "function" ? new ResizeObserver(check) : null;
+  let ro: (() => void) | null = null;
   const attach = () => {
-    ro?.disconnect();
+    ro?.();
     const box = stage.querySelector<HTMLElement>(":scope > .qzk-legend");
-    if (box) ro?.observe(box);
+    ro = box ? observeResize(box, check) : null;
   };
   const mo = new MutationObserver(() => { attach(); check(); });
   mo.observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   attach();
-  return () => { mo.disconnect(); ro?.disconnect(); };
+  return () => { mo.disconnect(); ro?.(); };
 }

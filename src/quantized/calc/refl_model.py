@@ -55,13 +55,14 @@ __all__ = [
     "validate_model",
 ]
 
-LAYER_FIELDS = ("thickness", "sld", "isld", "roughness", "msld", "mangle")
+LAYER_FIELDS = ("thickness", "sld", "isld", "roughness", "msld", "mangle", "dead_above",
+                "dead_below")
 POLARISED = ("+", "-", "+-", "-+")  # channel spins that see the magnetism
 FWHM_TO_SIGMA = 1.0 / (2.0 * math.sqrt(2.0 * math.log(2.0)))
 # Canonical ASCII only: "L01.sld" or a non-ASCII digit would pass int() yet
 # never match the canonical name layer_stack looks up.
-_LAYER_NAME = re.compile(r"^L(0|[1-9][0-9]*)\.([a-z]+)$", re.ASCII)
-_NON_NEGATIVE = ("thickness", "roughness")
+_LAYER_NAME = re.compile(r"^L(0|[1-9][0-9]*)\.([a-z_]+)$", re.ASCII)
+_NON_NEGATIVE = ("thickness", "roughness", "dead_above", "dead_below")
 # A graded layer's knot (calc.refl_graded): "L2.knot0.sld", "L2.knot0.isld".
 _KNOT_NAME = re.compile(r"^L(0|[1-9][0-9]*)\.knot(0|[1-9][0-9]*)\.(sld|isld)$", re.ASCII)
 
@@ -280,6 +281,13 @@ def validate_model(
             raise ValueError("L0.msld must be 0: the incident medium is not magnetic")
         if lf and lf[1] in ("msld", "mangle") and varies and not polarised:
             raise ValueError(f"{name} cannot be fitted without a polarised (+/-) channel")
+        if lf and lf[1] in ("dead_above", "dead_below"):
+            if lf[0] in (0, n - 1):
+                raise ValueError(f"{name}: the incident medium and the substrate are not "
+                                 "magnetic layers and have no dead layers")
+            if "msld" not in layers.get(lf[0], set()):
+                raise ValueError(f"{name} needs L{lf[0]}.msld: a dead layer is part of a "
+                                 "magnetic layer where the moment is zero")
         if lf and lf[1] == "mangle" and varies and "msld" not in layers.get(lf[0], set()):
             raise ValueError(f"{name} has no effect without L{lf[0]}.msld, the magnetic SLD "
                              "it turns")

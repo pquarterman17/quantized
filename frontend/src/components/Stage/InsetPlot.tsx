@@ -35,6 +35,8 @@ import type { SeriesStyle } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import { patchBackgroundView } from "../../store/windowViewEdit";
 import { insetCellStyle } from "./insetStyle";
+import { mountUPlot } from "../../lib/mountUPlot";
+import { observeResize } from "../../lib/ownDocument";
 
 interface Props {
   payload: PlotPayload;
@@ -184,7 +186,7 @@ export default function InsetPlot({ payload, styleList, seriesCycle, view, windo
       setTimeout(capture, 0, u);
     };
     opts.hooks = { ...opts.hooks, setScale: [...(opts.hooks?.setScale ?? []), onScale] };
-    const u = new uPlot(opts, payload.data, host);
+    const u = mountUPlot(opts, payload.data, host);
     // Seed the saved (or a magnified central) view *after* creation: a static
     // scale range would pin it and disable box-zoom; setScale leaves it zoomable.
     const s = savedRef.current;
@@ -208,12 +210,11 @@ export default function InsetPlot({ payload, styleList, seriesCycle, view, windo
     window.addEventListener("mouseup", up);
     plotRef.current = u;
 
-    const ro = new ResizeObserver(() =>
+    const ro = observeResize(host, () =>
       plotRef.current?.setSize({ width: host.clientWidth || w, height: host.clientHeight || h }),
     );
-    ro.observe(host);
     return () => {
-      ro.disconnect();
+      ro();
       window.removeEventListener("mouseup", up);
       plotRef.current?.destroy();
       plotRef.current = null;

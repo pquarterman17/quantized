@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { plainNumber } from "../../lib/statOptionRules";
 import { NumberField } from "../primitives/NumberField";
 import { useCommitDraft } from "../primitives/useCommitDraft";
+import { isHtml } from "../../lib/ownDocument";
 
 export default function StatOptionField({
   value, onValue, refusal, label, width = 56, disabled, required = false, placeholder,
@@ -32,7 +33,7 @@ export default function StatOptionField({
     if (!reason) return;
     const away = (e: FocusEvent) => {
       const t = e.target;
-      if (t instanceof HTMLInputElement && t.dataset.statOption && t.getAttribute("aria-label") !== label) setReason(null);
+      if (isHtml(t, "input") && t.dataset.statOption && t.getAttribute("aria-label") !== label) setReason(null);
     };
     document.addEventListener("focusin", away);
     return () => document.removeEventListener("focusin", away);

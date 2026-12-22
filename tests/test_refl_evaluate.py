@@ -211,5 +211,5 @@ def test_the_cost_cap_applies() -> None:
     body = _case_repeats()
     body["repeats"][0]["count"] = 500
     q = np.linspace(0.01, 0.2, 400)
-    body["channels"] = [_chan(q, dq=(0.02 * q).tolist())]
+    body["channels"] = [_chan(q, dq=(1e-5 * q).tolist())]
     assert client.post("/api/reflectivity/evaluate", json=body).status_code == 422

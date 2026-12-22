@@ -164,7 +164,7 @@ def test_fit_refuses_a_request_too_costly_to_evaluate() -> None:
     body = _fit_body()
     n = 20_000
     q = np.linspace(0.01, 0.2, n).tolist()
-    body["channels"] = [{"q": q, "r": [1.0] * n, "dr": [0.1] * n, "resolution": 0.02}] * 4
+    body["channels"] = [{"q": q, "r": [1.0] * n, "dr": [0.1] * n, "resolution": 1e-5}] * 4
     resp = client.post("/api/reflectivity/fit", json=body)
     assert resp.status_code == 422
     assert "point-layer evaluations" in resp.json()["detail"]

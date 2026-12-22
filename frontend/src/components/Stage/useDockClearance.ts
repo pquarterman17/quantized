@@ -6,6 +6,7 @@
 // value that is right at every width.
 
 import { useEffect, useState } from "react";
+import { observeResize } from "../../lib/ownDocument";
 
 /** Gap (px) between the dock's bottom edge and the plot host. */
 export const DOCK_GAP = 6;
@@ -28,10 +29,9 @@ export function usePublishDockClearance(dockRef: { readonly current: HTMLElement
     const measure = () =>
       stage.style.setProperty(DOCK_CLEAR_VAR, `${Math.ceil(dock.offsetTop + dock.offsetHeight + DOCK_GAP)}px`);
     measure();
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    ro?.observe(dock);
+    const ro = observeResize(dock, measure);
     return () => {
-      ro?.disconnect();
+      ro();
       stage.style.removeProperty(DOCK_CLEAR_VAR);
     };
   }, [dockRef]);
@@ -50,9 +50,8 @@ export function useDockClearance(dock: HTMLElement | null, fallback = 8): number
     const measure = () => setTop(Math.max(fallback, Math.ceil(dock.offsetTop + dock.offsetHeight + DOCK_GAP)));
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(dock);
-    return () => ro.disconnect();
+    const ro = observeResize(dock, measure);
+    return () => ro();
   }, [dock, fallback]);
   return top;
 }

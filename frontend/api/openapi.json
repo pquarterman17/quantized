@@ -28158,6 +28158,17 @@
             ],
             "title": "Stderr"
           },
+          "stderr_unscaled": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stderr Unscaled"
+          },
           "value": {
             "title": "Value",
             "type": "number"

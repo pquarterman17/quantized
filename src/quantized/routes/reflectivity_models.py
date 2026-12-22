@@ -204,7 +204,9 @@ class ReflFitParameterOut(BaseModel):
 
     name: str
     value: float
-    stderr: float | None = None
+    stderr: float | None = None  # the covariance scaled by the reduced chi-squared (lmfit)
+    # the same covariance NOT scaled, which is what refl1d and bumps report; None where stderr is
+    stderr_unscaled: float | None = None
     vary: bool = False
     derived: bool | None = None  # True: computed from `expr`, no error bar
     expr: str | None = None

@@ -46,7 +46,7 @@ import { usePlotKeyboard } from "./usePlotKeyboard";
 // The props interface lives in plotViewportProps.ts (moved verbatim to keep
 // this component under its 400-line ceiling); re-exported for importers.
 import type { PlotViewportProps } from "./plotViewportProps";
-import { useFigureFontEpoch } from "../../lib/figureFont";
+import { useFigureFontEpoch } from "../../lib/figureFont"; import { mountUPlot } from "../../lib/mountUPlot"; import { observeResize } from "../../lib/ownDocument";
 export type { PlotViewportProps };
 
 /** The uPlot host + its create/resize/destroy effect. Renders a single
@@ -262,14 +262,14 @@ export default function PlotViewport(props: PlotViewportProps) {
     // The focused stage (the one recording view history) publishes the tick
     // increments it draws, offered to an export as a hint (lib/liveTickSteps.ts).
     if (args.onViewChange) opts.plugins = [...(opts.plugins ?? []), liveTicksPlugin()];
-    const plot = new uPlot(opts, plotData, host);
+    const plot = mountUPlot(opts, plotData, host);
     plotRef.current = noteLivePlot(plot);
     const unregister = syncKey ? registerSyncPlot(syncKey, plot) : null;
     const unregisterY = ySyncKey ? registerSyncPlot(ySyncKey, plot) : null;
 
     let lastWidth = w;
     let lastHeight = h;
-    const ro = new ResizeObserver(() => {
+    const ro = observeResize(host, () => {
       const width = host.clientWidth || w;
       const height = Math.max(1, (host.clientHeight || 400) - titleH);
       // Chromium can deliver duplicate observations while a parent flex/grid
@@ -282,9 +282,8 @@ export default function PlotViewport(props: PlotViewportProps) {
       if (fontStepped(args.fontSize, width, w) || titleStepped(width, w) || titleStepped(height, h) || args.fitStepped?.(width, height, w, h)) setRebuildEpoch((e) => e + 1);
       plotRef.current?.setSize({ width, height });
     });
-    ro.observe(host);
     return () => {
-      ro.disconnect();
+      ro();
       unregister?.();
       unregisterY?.();
       plotRef.current?.destroy();

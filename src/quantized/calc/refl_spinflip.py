@@ -57,7 +57,8 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from quantized.calc.reflectivity import gaussian_smear
+from quantized.calc.refl_edges import branch_points
+from quantized.calc.reflectivity import gaussian_smear, relative_sld
 
 __all__ = ["CHANNELS", "cross_sections", "spin_reflectivity"]
 
@@ -128,7 +129,7 @@ def _sharp(q: NDArray[np.float64], lay: NDArray[np.float64], msld: NDArray[np.fl
     1e-12), several times faster because numpy's batched small matrix products are slow."""
     n_lay = lay.shape[0]
     d, sigma = lay[:, 0], lay[:, 3]
-    sld = lay[:, 1] + 1j * lay[:, 2]
+    sld = relative_sld(lay)
     q2 = (q / 2.0) ** 2
     floor = _K_FLOOR * np.maximum(q / 2.0, 1e-30)
     ks: list[tuple[NDArray[np.complex128], NDArray[np.complex128]]] = []
@@ -217,7 +218,8 @@ def cross_sections(
     qa = np.asarray(q, dtype=float).ravel()
     if not np.all(np.isfinite(qa)):
         raise ValueError("Q values must be finite")
-    smeared = gaussian_smear(qa, resolution, lambda qf: _sharp(qf, lay, m, a, roughness))
+    smeared = gaussian_smear(qa, resolution, lambda qf: _sharp(qf, lay, m, a, roughness),
+                             span=float(lay[1:-1, 0].sum()), edges=branch_points(lay, m))
     return smeared if smeared is not None else _sharp(qa, lay, m, a, roughness)
 
 

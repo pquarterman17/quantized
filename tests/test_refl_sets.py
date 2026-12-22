@@ -161,13 +161,16 @@ def test_a_sample_must_be_in_range() -> None:
         fit_reflectivity(_base(**NI_VARY), chans)
 
 
-def test_a_mixture_cannot_be_combined_with_several_samples() -> None:
+def test_a_mixture_can_be_combined_with_several_samples() -> None:
+    """Was refused ("a mixture cannot be combined with several samples"); a second stack of
+    its own values together with several data sets is taken since calc.refl_mixture learned the
+    per data set cells (tests/test_refl_mixture_sets.py): the fit runs and reports the share."""
     params = _base(**NI_VARY) + [
         {"name": "B.L0.sld", "value": 0.0}, {"name": "B.L1.sld", "value": 2.07e-6},
         {"name": "mix.fraction", "value": 0.2}]
     chans = [_chan(sample_rows(100.0), None), _chan(sample_rows(100.0), "S2")]
-    with pytest.raises(ValueError, match="mixture"):
-        fit_reflectivity(params, chans)
+    out = fit_reflectivity(params, chans, max_nfev=5)
+    assert out["mixture"]["fraction"] == 0.2
 
 
 def _same(old: Any, new: Any, path: str = "") -> None:
