@@ -14,7 +14,7 @@ const NOTES: readonly (readonly [RegExp, string])[] = [
   [/^the share and .* move together/, "The share and an angle move together: the data fix only a mix of the two."],
   [/^the second domain has no moment/, "The second domain has no moment, so its angle has no effect."],
   [/^the two domains have the same moment and angle/, "The two domains are the same, so the share and the angles are not determined."],
-  [/^the data cannot tell the sign of the moment of the second domain at 90 degrees/, "At 90 degrees the sign of the moment is not determined."],
+  [/^the data cannot tell the sign of the moment of the second domain( of data set S\d)? at 90 degrees/, "At 90 degrees the sign of the moment is not determined."],
 ];
 
 /** The short sentence for a server warning about the two domains, or null for any other warning. */
