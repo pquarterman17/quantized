@@ -9,12 +9,16 @@ numerical Jacobian over 600 random models.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
 
+from _refl_flip_mix_build import model as golden_model
 from _refl_moment_build import SPINS, engine_model, hand_model, random_first, resolved
+from quantized.calc.refl_domain import moment_domain
 from quantized.calc.refl_fit import model_curves
 from quantized.calc.refl_graded import model_stack
 
@@ -136,3 +140,31 @@ def test_the_stack_swap_exists_only_for_equal_moments() -> None:
     with pytest.raises(ValueError, match="between -1 and 1"):
         _check([{**p, "value": 1.0 / 0.6} if p["name"] == "mix.moment_scale" else p
                 for p in engine_model(wrong, 0.65, 0.6, 30.0)])
+
+
+# The oracle is refl1d itself: ``golden/refl_flip_mix_refl1d.json`` holds the four cross sections
+# refl1d computes (``MixedExperiment``) for stacks of the same layers at two angles. A pair whose
+# magnetic layers share one size of moment is a second domain with factor +-1: the second angle
+# a2 is the angle itself when |a2| <= 90, else the reversed moment at a2 -/+ 180.
+_GOLDEN = Path(__file__).parent / "golden" / "refl_flip_mix_refl1d.json"
+
+
+@pytest.mark.parametrize(("case", "f", "a"), [
+    ("same_layers_two_angles", -1.0, -80.0),  # 30 degrees and 100 degrees
+    ("absorbing_domains", 1.0, -30.0),        # 70 and -30
+    ("critical_edge", -1.0, -50.0),           # 50 and 130
+])
+def test_a_domain_of_equal_moment_agrees_with_refl1d(case: str, f: float, a: float) -> None:
+    doc = json.loads(_GOLDEN.read_text(encoding="utf-8"))
+    c = next(v for k, v in doc["cases"].items() if k == case) if isinstance(doc["cases"], dict) \
+        else next(v for v in doc["cases"] if v["name"] == case)
+    params, _graded, _repeats = golden_model(c)
+    first = [p for p in params if not p["name"].startswith(("B.", "mix."))]
+    second = moment_domain(first, share=c["share"], scale=f, angle=a)
+    second = [{**p, "vary": False} for p in second]
+    got = np.array(model_curves(first + second, list(c["q"]), SPINS))
+    ref = np.array(c["refl1d"])
+    big = ref > 1e-10
+    np.testing.assert_allclose(got[big], ref[big], rtol=1e-6, atol=0)
+    np.testing.assert_allclose(got[~big], ref[~big], atol=1e-8)
+    assert ref[1].max() > 1e-6  # a real spin-flip signal
