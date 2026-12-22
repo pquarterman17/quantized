@@ -134,6 +134,8 @@ export function curveDatasetFor(record: ReflFitRecord, datasets: readonly Datase
         reflFit: provenance,
         weighting: record.result.weighting,
         radiation: record.model.radiation,
+        // A superlattice's curves say how many repeats of which rows made them.
+        ...(record.request.repeats?.length ? { repeats: record.request.repeats.map((r) => ({ ...r })) } : {}),
         ...(inputs !== undefined ? { inputs } : {}),
         ...extra,
       };

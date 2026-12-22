@@ -22,6 +22,7 @@ import { gradedSlices, type GradedFitSpec } from "../reflectivity/reflGraded";
 import { evaluateSystem, exprNames, exprProblem } from "./reflWsConstraints";
 import { layerAlias } from "./reflWsLayerOps";
 import { angleProblems, showsAngle } from "./reflWsAngle";
+import { compileRepeats, type WireRepeat } from "./reflWsRepeatCompile";
 
 /** One request parameter. `min`/`max` are null on a derived row. */
 export interface WireParam {
@@ -44,6 +45,8 @@ export interface Compiled {
   params: WireParam[];
   channels: CompiledChannel[];
   graded: GradedFitSpec[];
+  /** The repeat groups, positions in the listed layers (the request's `repeats`). */
+  repeats: WireRepeat[];
   /** The primary sample's [thickness, sld, isld, roughness] rows. */
   layers: ReflLayer[];
   problems: string[];
@@ -114,6 +117,7 @@ function baseRows(model: WsModel, withMsld: boolean, withAngle: boolean): WirePa
   });
   rows.push(row("scale", "scale", model.globals.scale));
   rows.push(row("background", "background", model.globals.background));
+  for (const t of compileRepeats(model).tops.filter((x) => !x.name.startsWith("B."))) rows.push(row(t.name, "roughness", t.param));
   if (model.mixture) {
     const second = model.mixture.layers;
     second.forEach((l, i) => {
@@ -121,6 +125,7 @@ function baseRows(model: WsModel, withMsld: boolean, withAngle: boolean): WirePa
     });
     const fr = model.mixture.fraction;
     rows.push({ name: "mix.fraction", value: fr.value, vary: fr.vary, min: fr.min ?? 0, max: fr.max ?? 1, tie: null });
+    for (const t of compileRepeats(model).tops.filter((x) => x.name.startsWith("B."))) rows.push(row(t.name, "roughness", t.param));
   }
   return rows;
 }
@@ -233,7 +238,7 @@ function applyConstraints(model: WsModel, rows: WireParam[], problems: string[])
 }
 
 function modelProblems(model: WsModel): string[] {
-  const out: string[] = [];
+  const out: string[] = compileRepeats(model).problems;
   const ids = new Set(model.samples.map((s) => s.id));
   for (const d of model.data) if (!ids.has(d.sample)) out.push(`a data set is assigned to sample ${d.sample}, which does not exist`);
   const several = model.data.some((d) => d.sample !== "S1");
@@ -276,6 +281,7 @@ export function compile(model: WsModel): Compiled {
     params,
     channels: model.data.map((d) => ({ binding: d.channel, stack: d.sample === "S1" ? null : d.sample })),
     graded,
+    repeats: compileRepeats(model).repeats,
     layers: model.layers.map((l): ReflLayer => [l.thickness.value, l.sld.value, l.isld.value, l.roughness.value]),
     problems,
   };

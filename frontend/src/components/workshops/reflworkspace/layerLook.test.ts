@@ -44,7 +44,7 @@ describe("the drawing", () => {
   });
 
   it("reads its heights from a list of blocks (one per row for now)", () => {
-    expect(drawBlocks(stack())).toEqual([0, 1, 2, 3].map((i) => ({ first: i, last: i })));
+    expect(drawBlocks(stack())).toEqual([0, 1, 2, 3].map((i) => ({ first: i, last: i, count: 1 })));
     expect(dropIndex(stack(), 1, 1000, 104)).toBe(2);
   });
 

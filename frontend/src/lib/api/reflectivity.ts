@@ -25,6 +25,8 @@ export function reflSimulate(body: {
   scale?: number;
   background?: number;
   resolution?: number | null;
+  /** Repeat blocks of the layer rows (`calc/refl_repeat.py`); rows are written out `count` times. */
+  repeats?: components["schemas"]["SimRepeat"][];
 }): Promise<{ q: number[]; r: (number | null)[] }> {
   return postJSON("/api/reflectivity/simulate", body);
 }
@@ -34,6 +36,7 @@ export function reflSldProfile(body: {
   layers: ReflLayer[];
   n_points?: number;
   padding?: number;
+  repeats?: components["schemas"]["SimRepeat"][];
 }): Promise<{ z: number[]; sld: (number | null)[] }> {
   return postJSON("/api/reflectivity/sld-profile", body);
 }

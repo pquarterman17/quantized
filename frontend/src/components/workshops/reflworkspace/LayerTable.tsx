@@ -4,7 +4,7 @@
 // shows only while some value uses it. Stateless apart from which graded rows are open, the hand-picked columns and
 // the measured geometry that lines the drawing up with the rows.
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { Button } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
@@ -12,7 +12,13 @@ import AddLayerControl from "./AddLayerControl";
 import BoundsEditor from "./BoundsEditor";
 import LayerRow, { type RowEdits } from "./LayerRow";
 import StackPicture from "./StackPicture";
-import { absorptionInUse, inlineNeed, NAME_COL_MAX, NAME_COL_W, ROW_H, shownColumns } from "./layerLook";
+import { absorptionInUse, inlineNeed, NAME_COL_MAX, NAME_COL_W, ROW_H, shownColumns, type DrawGroup, type RowBox } from "./layerLook";
+import RepeatBar from "./RepeatBar";
+import RepeatBrackets from "./RepeatBrackets";
+import SuperlatticeForm from "./SuperlatticeForm";
+import type { RepeatEdits } from "./repeatEdits";
+import { groupOf, orderedGroups } from "../../../lib/reflWsRepeat";
+import type { SldPreset } from "../../../lib/types";
 import { FIELD_FULL, FIELD_HEAD, FIELD_LABEL, FIELD_UNIT, visibleFields, type RowBadges } from "./modelPaneView";
 import { showsAngle } from "./reflWsAngle";
 import type { SampleId, WsModel } from "./reflWsTypes";
@@ -21,6 +27,7 @@ interface Geometry {
   top: number;
   height: number;
   width: number;
+  rows: RowBox[];
 }
 
 export default function LayerTable({
@@ -33,6 +40,8 @@ export default function LayerTable({
   allowGraded = true,
   label = "Layers",
   tied,
+  repeat,
+  presets,
 }: {
   model: WsModel;
   polarized: boolean;
@@ -43,11 +52,20 @@ export default function LayerTable({
   label?: string;
   /** Cells a constraint sets (`tiedKey`), with the expression. */
   tied?: ReadonlyMap<string, string>;
+  /** Repeat groups of this stack (its layers are `model.layers`, its groups `model.repeats`); absent: none are offered. */
+  repeat?: RepeatEdits;
+  /** The materials the superlattice form offers. */
+  presets?: SldPreset[];
   onBounds: (id: string, field: Parameters<RowEdits["vary"]>[1], sample: SampleId, bound: "min" | "max", v: number | null) => void;
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [byHand, setByHand] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [form, setForm] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [focusTick, setFocusTick] = useState(0);
+  // Selected rows: from where the selection began to where it was last extended.
+  const [span, setSpan] = useState<{ from: string; to: string } | null>(null);
   const inUse = absorptionInUse(model.layers, model.constraints);
   const fields = shownColumns(visibleFields(polarized, showsAngle(model)), inUse || byHand);
   const extra = model.samples.map((s) => s.id).filter((id) => id !== "S1");
@@ -59,12 +77,38 @@ export default function LayerTable({
     });
   const selected = model.layers.find((l) => l.id === selectedLayerId) ?? null;
   const first = label === "Layers";
+  const stackId = first ? "A" : "B";
+  const groups = useMemo(() => orderedGroups(model.layers, model.repeats), [model.layers, model.repeats]);
+  const drawGroups: DrawGroup[] = useMemo(() => groups.map((g) => ({ first: g.span.first, last: g.span.last, count: g.group.count })), [groups]);
+  const index = (id: string): number => model.layers.findIndex((l) => l.id === id);
+  const lo = span ? Math.min(index(span.from), index(span.to)) : -1;
+  const hi = span ? Math.max(index(span.from), index(span.to)) : -1;
+  const at = selectedLayerId ? index(selectedLayerId) : -1;
+  const spanned = span !== null && lo >= 0 && hi >= 0 && at >= lo && at <= hi;
+  const range = model.layers.filter((l, i) => (spanned ? i >= lo && i <= hi : l.id === selectedLayerId)).map((l) => l.id);
+  const picked = new Set(range.length ? range : selectedLayerId ? [selectedLayerId] : []);
+  const selectedGroup = selectedLayerId ? groupOf(model.repeats, selectedLayerId) : undefined;
+  const rowEdits: RowEdits = {
+    ...edits,
+    select: (id) => {
+      setSpan({ from: id, to: id });
+      edits.select(id);
+    },
+    extend: (id) => {
+      setSpan({ from: spanned && span ? span.from : (selectedLayerId ?? id), to: id });
+      edits.select(id);
+    },
+    extendBy: (id, dir) => {
+      const to = model.layers[Math.max(1, Math.min(model.layers.length - 2, index(span?.to ?? id) + dir))]?.id;
+      if (to) rowEdits.extend?.(to);
+    },
+  };
 
   // The drawing is as tall as the layer rows and starts at the first one; the dots go under their numbers when the
   // pane cannot hold them beside (below).
   const block = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
-  const [geo, setGeo] = useState<Geometry>({ top: 0, height: model.layers.length * ROW_H, width: 0 });
+  const [geo, setGeo] = useState<Geometry>({ top: 0, height: model.layers.length * ROW_H, width: 0, rows: [] });
   useLayoutEffect(() => {
     const measure = () => {
       const rows = Array.from(wrap.current?.querySelectorAll<HTMLElement>("tbody tr[data-layer-id]") ?? []);
@@ -74,8 +118,9 @@ export default function LayerTable({
         top: rows.length && box ? Math.round(rows[0].getBoundingClientRect().top - box.top) : 0,
         height: Math.round(height) || model.layers.length * ROW_H,
         width: wrap.current?.clientWidth ?? 0,
+        rows: box ? rows.map((r) => ({ id: r.dataset.layerId ?? "", top: Math.round(r.getBoundingClientRect().top - box.top), height: Math.round(r.getBoundingClientRect().height) })) : [],
       };
-      setGeo((g) => (g.top === next.top && g.height === next.height && g.width === next.width ? g : next));
+      setGeo((g) => (g.top === next.top && g.height === next.height && g.width === next.width && JSON.stringify(g.rows) === JSON.stringify(next.rows) ? g : next));
     };
     measure();
     if (typeof ResizeObserver === "undefined" || !wrap.current) return;
@@ -95,14 +140,27 @@ export default function LayerTable({
           <StackPicture
             layers={model.layers}
             selectedId={selectedLayerId}
-            onSelect={edits.select}
+            selectedIds={picked}
+            onSelect={rowEdits.select}
             onMove={edits.move}
+            groups={drawGroups}
             height={geo.height}
             label={first ? "Layer stack" : "Second layer stack"}
           />
         </div>
-        {/* A narrow free gutter: a repeat group's bracket and count will sit here later. */}
-        <div className="qzk-ws-gutter" aria-hidden="true" />
+        {/* The gutter: a bracket and the count of each repeat group. */}
+        <div className="qzk-ws-gutter">
+          <RepeatBrackets
+            groups={groups.map((g) => ({ id: g.group.id, firstId: model.layers[g.span.first].id, lastId: model.layers[g.span.last].id, count: g.group.count }))}
+            rows={geo.rows}
+            selectedGroupId={selectedGroup?.id}
+            onEdit={(gid) => {
+              const g = groups.find((x) => x.group.id === gid);
+              if (g) rowEdits.select(model.layers[g.span.first].id);
+              setFocusTick((t) => t + 1);
+            }}
+          />
+        </div>
         <div className="qzk-ws-tablewrap" ref={wrap}>
           <table className="qzk-ws-table" aria-label={label} data-dots={stacked ? "stacked" : "beside"} style={{ "--qzk-name-w": `${nameW}px` } as CSSProperties}>
             <thead>
@@ -145,11 +203,11 @@ export default function LayerTable({
                   count={model.layers.length}
                   fields={fields}
                   extraSamples={extra}
-                  selected={layer.id === selectedLayerId}
+                  selected={picked.has(layer.id)}
                   badges={badges[layer.id] ?? []}
                   open={open.has(layer.id)}
                   onToggleOpen={toggle}
-                  edits={edits}
+                  edits={rowEdits}
                   allowGraded={allowGraded}
                   tied={tied}
                 />
@@ -159,7 +217,10 @@ export default function LayerTable({
         </div>
       </div>
       <div className="qzk-ws-foot">
-        <AddLayerControl onAddLayer={() => edits.add(selected?.id ?? model.layers[Math.max(0, model.layers.length - 2)].id)} />
+        <AddLayerControl
+          onAddLayer={() => edits.add(selected?.id ?? model.layers[Math.max(0, model.layers.length - 2)].id)}
+          onSuperlattice={repeat && presets ? () => setForm(true) : undefined}
+        />
         <span className="qzk-ws-key">
           <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark qzk-ws-free-mark" aria-hidden="true" /> free</span>
           <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark" aria-hidden="true" /> fixed</span>
@@ -169,6 +230,20 @@ export default function LayerTable({
           Columns
         </Button>
       </div>
+      {repeat && <RepeatBar idPrefix={`ws-${stackId}`} layers={model.layers} repeats={model.repeats} group={selectedGroup} range={range} edits={repeat} focusTick={focusTick} />}
+      {form && repeat && presets && (
+        <SuperlatticeForm
+          presets={presets}
+          radiation={model.radiation}
+          error={formError}
+          onCancel={() => setForm(false)}
+          onInsert={(period, count) => {
+            const err = repeat.insert(selected?.id ?? model.layers[Math.max(0, model.layers.length - 2)].id, period, count);
+            setFormError(err);
+            if (!err) setForm(false);
+          }}
+        />
+      )}
       {menu && (
         <div className="qzk-ws-colmenu" role="group" aria-label="Columns">
           <Checkbox

@@ -318,3 +318,11 @@ def test_no_curves_no_figures_and_a_failed_curve_costs_only_itself() -> None:
     sheet = from_refl_fit(_result(curves=broken)).to_dict()
     figs = [b for b in _blocks(sheet) if b["type"] == "figure"]
     assert [f["name"] for f in figs] == ["SLD profile"]
+
+
+def test_repeated_layers_are_stated_where_the_model_is_described() -> None:
+    sheet = from_refl_fit(_result(repeats_note="Ni, Ti repeated 20 times"), title="t").to_dict()
+    validate_report(sheet)
+    assert "Repeated layers: Ni, Ti repeated 20 times" in _texts(sheet)
+    plain = _texts(from_refl_fit(_result(), title="t").to_dict())
+    assert not any(t.startswith("Repeated layers") for t in plain)

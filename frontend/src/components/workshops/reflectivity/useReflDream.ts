@@ -168,6 +168,8 @@ export function useReflDream(datasets: Dataset[]): ReflDreamState {
         channels,
         // The fit's graded layers, so their knots are sampled like any parameter.
         ...(record.request.graded?.length ? { graded: record.request.graded } : {}),
+        // The fit's repeat groups: without them the sampler would draw a model with one period.
+        ...(record.request.repeats?.length ? { repeats: record.request.repeats } : {}),
         weighting: "dr",
         centre,
         samples: chosen.samples,

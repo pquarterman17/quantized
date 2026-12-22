@@ -9,7 +9,13 @@
 /* The layer block: a slim to-scale drawing, a free gutter (a repeat group's bracket goes there later), the table. */
 .qzk-ws-block { display: flex; align-items: flex-start; min-width: 0; }
 .qzk-ws-drawing { flex: none; width: 44px; }
-.qzk-ws-gutter { flex: none; width: 16px; }
+.qzk-ws-gutter { flex: none; width: 16px; position: relative; align-self: stretch; }
+/* A repeat group's bracket: a "[" along its rows (its ends point at the table) with the count read upward beside it. */
+.qzk-ws-bracket { position: absolute; left: 0; width: 16px; box-sizing: border-box; }
+.qzk-ws-bracket::after { content: ""; position: absolute; right: 1px; top: 2px; bottom: 2px; width: 4px; border: 1.5px solid var(--text-dim); border-right: none; border-radius: 2px 0 0 2px; }
+.qzk-ws-bracket.qzk-ws-sel::after { border-color: var(--accent); }
+.qzk-ws-bracket-count { position: absolute; left: 0; top: 0; bottom: 0; width: 11px; padding: 0; border: 0; background: none; color: var(--text-dim); font: 600 10px/1 var(--font-mono, monospace); letter-spacing: -0.3px; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; white-space: nowrap; }
+.qzk-ws-bracket-count:hover, .qzk-ws-bracket.qzk-ws-sel .qzk-ws-bracket-count { color: var(--accent); }
 .qzk-ws-stack { display: block; user-select: none; touch-action: none; overflow: visible; }
 .qzk-ws-stack-layer { cursor: grab; outline: none; --qzk-layer: var(--border-strong); }
 .qzk-ws-stack-layer.qzk-ws-fixed { cursor: default; }
@@ -120,3 +126,20 @@
 .qzk-ws-table[data-dots="stacked"] :is(.qzk-ws-a-add, .qzk-ws-a-remove) { grid-row: 2; }
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-a-add { grid-column: 1; }
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-a-remove { grid-column: 2; }
+
+/* The Add menu, the superlattice form and the repeat bar: all in the pane's flow, wrapping, never wider than it. */
+.qzk-ws-addmenu { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.qzk-ws-menu { display: inline-flex; gap: 4px; }
+.qzk-ws-sform { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--border); border-radius: 4px; min-width: 0; }
+.qzk-ws-sform-head { display: flex; align-items: center; gap: 6px; }
+.qzk-ws-sform-grid { display: grid; grid-template-columns: minmax(0, 1fr) 64px 56px 24px; gap: 4px; align-items: center; }
+.qzk-ws-sform-row { display: contents; }
+.qzk-ws-sform-lbl { color: var(--text-dim); font-size: 11px; }
+.qzk-ws-sform-grid .qz-select { min-width: 0; width: 100%; }
+.qzk-ws-sform-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qzk-ws-sform-count, .qzk-ws-rbar-count { display: inline-flex; align-items: center; gap: 4px; }
+.qzk-ws-sform-sum { font-variant-numeric: tabular-nums; color: var(--text-dim); }
+.qzk-ws-rbar { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; min-width: 0; }
+.qzk-ws-rbar-top { display: inline-flex; align-items: center; gap: 4px; }
+.qzk-ws-rbar-btns { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.qzk-ws-rbar-note { flex-basis: 100%; }

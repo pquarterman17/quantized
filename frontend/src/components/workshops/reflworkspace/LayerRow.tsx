@@ -17,6 +17,10 @@ const MARK_GLYPH: Record<RowBadge["kind"], string> = { rhat: "R", bound: "|", un
 
 export interface RowEdits {
   select: (id: string) => void;
+  /** Shift-click: extend the selection to this row. */
+  extend?: (id: string) => void;
+  /** Shift plus an arrow key in a name: extend the selection one row up (-1) or down (1). */
+  extendBy?: (id: string, dir: -1 | 1) => void;
   rename: (id: string, name: string) => void;
   value: (id: string, field: LayerField, value: number, sample: SampleId) => void;
   vary: (id: string, field: LayerField, vary: boolean, sample: SampleId) => void;
@@ -74,7 +78,14 @@ export default function LayerRow({
 
   return (
     <Fragment>
-      <tr aria-selected={selected} data-layer-id={layer.id} onClick={() => edits.select(layer.id)}>
+      <tr aria-selected={selected} data-layer-id={layer.id} onMouseDownCapture={(e) => {
+          // Shift plus a click anywhere in the row extends the selection (and keeps the cursor out of the cell).
+          if (e.shiftKey && edits.extend) {
+            e.preventDefault();
+            edits.extend(layer.id);
+          }
+        }}
+        onClick={(e) => !e.shiftKey && edits.select(layer.id)}>
         <th scope="row" className="qzk-ws-name">
           <span className="qzk-ws-namebox">
             <span className={`qzk-ws-sw qzk-ws-k-${kind}`} style={color ? ({ "--qzk-layer": color } as CSSProperties) : undefined} aria-hidden="true" />
@@ -85,6 +96,12 @@ export default function LayerRow({
               value={layer.name}
               onChange={(e) => edits.rename(layer.id, e.target.value)}
               onFocus={() => edits.select(layer.id)}
+              onKeyDown={(e) => {
+                if (e.shiftKey && edits.extendBy && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+                  e.preventDefault();
+                  edits.extendBy(layer.id, e.key === "ArrowUp" ? -1 : 1);
+                }
+              }}
             />
             {badges.length > 0 && (
               <span className="qzk-ws-marks">

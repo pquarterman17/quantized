@@ -125,7 +125,7 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
     channels: bindings,
     settings: settings as FitDataSettings,
     sentParams,
-    sentGraded: plan?.request.graded ?? [],
+    sentGraded: [plan?.request.graded ?? [], plan?.request.repeats ?? []],
     datasets,
     hasResult: result !== null,
     overlay: null,
@@ -178,7 +178,7 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
       const weighting = effectiveWeighting(settings.weighting, bindings);
       const prepared = await prepareRunChannels(bindings, datasets, resolveDataset, settings, weighting);
       if (controller.signal.aborted) return;
-      const launched = fresh.launch(bindings, settings, sentParams, plan.request.graded ?? []);
+      const launched = fresh.launch(bindings, settings, sentParams, [plan.request.graded ?? [], plan.request.repeats ?? []]);
       const { channels: _templates, ...rest } = plan.request;
       const body: ReflFitRequest = {
         ...rest,
@@ -201,6 +201,7 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
         settings: { ...settings },
         weighting,
         graded: (plan.request.graded ?? []) as never,
+        repeats: plan.request.repeats ?? [],
         layers: plan.model.layers,
         radiation: plan.model.radiation,
         ...(plan.model.mixture ? { mixture: plan.model.mixture } : {}),
@@ -242,7 +243,7 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
 
   /** Each channel's sample stack: a version 2 record names it; the live fit knows it; any other record has one sample. */
   function stacksOf(record: ReflFitRecord): (string | null)[] | undefined {
-    if (record.version === 2) return record.request.channels.map((c) => ((c as { sample?: string }).sample && (c as { sample?: string }).sample !== "S1" ? (c as { sample: string }).sample : null));
+    if (record.version >= 2) return record.request.channels.map((c) => ((c as { sample?: string }).sample && (c as { sample?: string }).sample !== "S1" ? (c as { sample: string }).sample : null));
     return record.id === liveRecord?.id && hasStacks ? stacks : undefined;
   }
 

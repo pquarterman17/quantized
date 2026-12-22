@@ -107,11 +107,29 @@ export interface WsGlobals {
   background: WsParam;
 }
 
+/** A group of film layers written `count` times in a row (a superlattice; calc/refl_repeat.py).
+ *  The group holds layer IDS, never positions, so reordering, inserting and deleting rows cannot move
+ *  it onto other layers; positions become the request's first/last only at compile time. Its layers
+ *  are one run of consecutive film rows (top to bottom) of ONE stack; groups never overlap or nest.
+ *  Every repeat shares the one thickness, SLD and roughness of each member. */
+export interface WsRepeat {
+  /** Stable for the life of the group ("repeat-1"...). */
+  id: string;
+  layerIds: string[];
+  /** 1 to 500; never fitted; the same for every sample. */
+  count: number;
+  /** The roughness of the very top interface of the group, when it differs from the first member's own roughness
+   *  (which is also the interface between one period and the next). Absent = not used. */
+  topRoughness?: WsParam;
+}
+
 /** A second, non-interfering stack (calc/refl_mixture.py). Refused together
  *  with several samples in v1. */
 export interface WsMixture {
   layers: WsLayer[];
   fraction: WsParam;
+  /** Repeat groups of this stack's rows. */
+  repeats?: WsRepeat[];
 }
 
 export interface WsModel {
@@ -126,4 +144,6 @@ export interface WsModel {
   constraints: WsConstraint[];
   globals: WsGlobals;
   mixture?: WsMixture;
+  /** Repeat groups of `layers` (absent: none). */
+  repeats?: WsRepeat[];
 }

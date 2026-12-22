@@ -67,6 +67,10 @@ export interface ResultsContext {
   samples?: readonly { id: string; label: string }[];
   posterior?: SavedPosterior | null;
   stale?: boolean;
+  /** How the model repeats layers, as one sentence ("Ni, Ti repeated 20 times"), or absent. */
+  repeatsText?: string;
+  /** The repeat counts alone ("×20"), for the one-line summary. */
+  repeatCounts?: string;
 }
 
 const FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld", "mangle"];

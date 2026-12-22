@@ -84,7 +84,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
               <GlobalsPane />
               <SimulatePane model={model} presets={s.presets} />
               <SlabsImport presets={s.presets} onLoad={(loaded) => s.loadModel(model.mixture ? { ...loaded, data: model.data, mixture: model.mixture, constraints: mixtureDefaultTies(loaded.layers.length, model.mixture.layers.length) } : { ...loaded, data: model.data })} />
-              <ModelPane badges={s.badges} validate={s.validate} />
+              <ModelPane badges={s.badges} validate={s.validate} presets={s.presets} />
               <MixturePane model={model} presets={s.presets} hasStash={s.hasStash} edit={s.editModel} onToggle={s.toggleMixture} />
             </div>
             <div className="qzk-wsw-right">

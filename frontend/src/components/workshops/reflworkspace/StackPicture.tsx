@@ -7,29 +7,40 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 
-import { dropIndex, layerColorVar, layerKind, layerTops, STACK_GAP, STACK_W } from "./layerLook";
+import { dropIndex, groupStripes, layerColorVar, layerKind, layerTops, STACK_GAP, STACK_W, type DrawGroup } from "./layerLook";
 import type { WsLayer } from "./reflWsTypes";
+
+const NO_GROUPS: readonly DrawGroup[] = [];
 
 export default function StackPicture({
   layers,
   selectedId,
+  selectedIds,
   onSelect,
   onMove,
   height,
   label = "Layer stack",
+  groups = NO_GROUPS,
 }: {
   layers: WsLayer[];
   selectedId: string | null;
+  /** Every selected layer (a run of rows); defaults to `selectedId` alone. */
+  selectedIds?: ReadonlySet<string>;
   onSelect: (id: string) => void;
   onMove: (id: string, toIndex: number) => void;
   /** The drawing's height in px: the height of the table's layer rows. */
   height: number;
   label?: string;
+  /** Repeat groups: each is drawn as a few periods in proportion, not every repeat. */
+  groups?: readonly DrawGroup[];
 }) {
+  const isSel = (id: string): boolean => (selectedIds ? selectedIds.has(id) : id === selectedId);
   const svg = useRef<SVGSVGElement>(null);
   const refocus = useRef<string | null>(null);
   const [drag, setDrag] = useState<{ id: string; startY: number; dy: number; scale: number } | null>(null);
-  const { y, h } = layerTops(layers, height);
+  const { y, h } = layerTops(layers, height, groups);
+  const stripes = new Map<number, { y: number; h: number }[]>();
+  for (const g of groups) groupStripes(layers, y, h, g).forEach((rows, m) => stripes.set(g.first + m, rows));
   const order = layers.map((l) => l.id).join("|");
 
   // A reordered node is moved in the DOM, which drops its focus: put it back.
@@ -75,7 +86,7 @@ export default function StackPicture({
     if (drag) setDrag({ ...drag, dy: (e.clientY - drag.startY) / drag.scale });
   };
   const from = drag ? layers.findIndex((l) => l.id === drag.id) : -1;
-  const to = drag && from > 0 ? dropIndex(layers, from, y[from] + h[from] / 2 + drag.dy, height) : -1;
+  const to = drag && from > 0 ? dropIndex(layers, from, y[from] + h[from] / 2 + drag.dy, height, groups) : -1;
   const up = () => {
     if (drag && from > 0 && to !== from && Math.abs(drag.dy) > 2) onMove(drag.id, to);
     setDrag(null);
@@ -109,16 +120,18 @@ export default function StackPicture({
             data-layer-id={layer.id}
             role="button"
             tabIndex={0}
-            aria-pressed={layer.id === selectedId}
+            aria-pressed={isSel(layer.id)}
             aria-label={`${layer.name}${t ? `, ${t}` : ""}, ${i + 1} of ${layers.length}${end ? ", fixed" : ", Alt plus arrow moves it"}`}
-            className={`qzk-ws-stack-layer qzk-ws-k-${kind}${end ? " qzk-ws-fixed" : ""}${layer.id === selectedId ? " qzk-ws-sel" : ""}${dragging ? " qzk-ws-drag" : ""}`}
+            className={`qzk-ws-stack-layer qzk-ws-k-${kind}${end ? " qzk-ws-fixed" : ""}${isSel(layer.id) ? " qzk-ws-sel" : ""}${dragging ? " qzk-ws-drag" : ""}`}
             style={color ? ({ "--qzk-layer": color } as CSSProperties) : undefined}
             transform={dragging ? `translate(0 ${drag.dy})` : undefined}
             onPointerDown={(e) => down(e, i)}
             onKeyDown={(e) => onKey(e, i)}
           >
             <title>{t ? `${layer.name}, ${t}` : layer.name}</title>
-            <rect x={1} y={y[i] + 0.5} width={STACK_W - 2} height={Math.max(1, h[i] - 1)} rx={2} />
+            {(stripes.get(i) ?? [{ y: y[i], h: h[i] }]).map((rect, k) => (
+              <rect key={k} x={1} y={rect.y + 0.5} width={STACK_W - 2} height={Math.max(1, rect.h - 1)} rx={2} />
+            ))}
           </g>
         );
       })}

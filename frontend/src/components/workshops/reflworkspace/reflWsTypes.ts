@@ -21,6 +21,7 @@ export type {
   WsMixture,
   WsModel,
   WsParam,
+  WsRepeat,
   WsSample,
 } from "../../../lib/reflWsModel";
 
