@@ -84,7 +84,7 @@ const READERS: Record<string, [Kind, string]> = {
 
   // Changes the sheet: the output holds the measured cells only (filled ones blank) or keeps the record, or the run refuses.
   "./lib/transformResample.ts": ["whole", "the run refuses a SIMS element (computeResampleRanged -> rangedInput); resampleSource only seeds the panel's defaults (measuredTransforms.test)"],
-  "./lib/transformRun.ts": ["door", "reshape, merge, algebra, clean: rowsOf reads measuredAnalysisData; the SIMS tools keep the analysis rows and measure by sims_own_depths (measuredTransforms.test)"],
+  "./lib/transformFilled.ts": ["door", "what reshape, merge, algebra and clean do with filled cells (transformRun reads measuredAnalysisData); the SIMS tools keep the analysis rows and measure by sims_own_depths (measuredTransforms.test)"],
   "./store/textToColumnsRun.ts": ["rows", "adds columns and keeps every cell, the depths and sims_own_depths, so the filled rows stay named (measuredTransforms.test)"],
 
   // Does not care, and why.

@@ -35,8 +35,8 @@ import { blanksToNaN } from "./blankCells";
 import { mergeDatasets } from "./merge";
 import type { AppendMatch } from "./mergeByName";
 import { runMetaStep, type MetaStepParams } from "./metadataRun";
-import { blankFilledCells, filledElementNames, measuredAnalysisData } from "./measuredCut";
-import { analysisData } from "./rowstate";
+import { measuredAnalysisData } from "./measuredCut";
+import { filledBlankWarning, sheetOf, simsRowsOf } from "./transformFilled";
 import { dataXUnit } from "./signalRecipe";
 import { secondaryRecipeInputData } from "./spectralSecondaryWindow";
 import { assertStepXUnit } from "./signalXUnit";
@@ -148,19 +148,6 @@ const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
  *  `.data`, kept as they were (`sheetOf`). Exported for `lib/transformPreviewCompute.ts`,
  *  whose bounded live preview must read the SAME rows the full compute does. */
 export const rowsOf = (ds: Dataset): DataStruct => measuredAnalysisData(ds) ?? ds.data;
-/** The same analysis rows with the filled cells kept: for the SIMS tools, which measure by the element's own depths themselves. */
-const simsRowsOf = (ds: Dataset): DataStruct => analysisData(ds) ?? ds.data;
-/** The whole sheet (`.data`) with the cells a SIMS element never measured left blank. */
-const sheetOf = (ds: Dataset): DataStruct => blankFilledCells(ds.data, ds.data, null);
-
-/** The SIMS elements whose filled cells `op` leaves blank, said in one sentence (null: none, or the op measures by its own depths). */
-const FILLED_OPS: ReadonlySet<string> = new Set(["transpose", "stack", "unstack", "join", "merge", "algebra", "resample", "average", "dedupe", "fillmissing", "standardize"]);
-function filledBlankWarning(op: string, inputs: readonly Dataset[]): TransformWarning | null {
-  if (!FILLED_OPS.has(op)) return null;
-  const names = [...new Set(inputs.flatMap((d) => filledElementNames(d.data)))];
-  return names.length === 0 ? null : { code: "filled-blank", info: true, columns: names, text: `${names.join(", ")}: measured at depths of its own, so the rows between were filled, not measured; those cells are left blank.` };
-}
-
 /** One transform's result, before anything is committed. */
 export interface TransformComputed {
   data: DataStruct;
