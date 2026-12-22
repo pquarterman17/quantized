@@ -18,7 +18,7 @@
 import type { ReflLayer } from "../../../lib/api/reflectivity";
 import type { LayerField, SampleId, SetField, WsChannelBinding, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
 import { activeModel } from "../../../lib/reflWsActive";
-import { rerootOffTies } from "./reflWsOffTies";
+import { promoteGroupHeirs, rerootOffTies } from "./reflWsOffTies";
 import { channelNames, globalSetRows, isSetWire, ownSetRows, usesInstrument } from "./reflWsSetValues";
 import { defaultBounds, knotName, layerFields, paramName, type GlobalField } from "../reflectivity/reflFitModel";
 import { gradedSlices, type GradedFitSpec } from "../reflectivity/reflGraded";
@@ -296,7 +296,7 @@ export function compile(whole: WsModel): Compiled {
   // A cross section that is switched off is not in the request, in its parameters or in the problems.
   const base = activeModel(whole);
   const rerooted = base === whole ? null : rerootOffTies(whole, base, resolveWireName);
-  const model = rerooted ? { ...base, constraints: rerooted.constraints } : base;
+  const model = rerooted ? promoteGroupHeirs(whole, { ...base, constraints: rerooted.constraints }) : base;
   const withMsld = model.data.some((d) => d.channel.spin !== "none");
   const withAngle = showsAngle(model);
   const problems = [...(rerooted?.problems ?? []), ...modelProblems(model)];

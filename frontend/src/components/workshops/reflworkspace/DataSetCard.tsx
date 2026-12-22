@@ -2,7 +2,7 @@
 // a line per cross section (switch, mark, spin, its own Q range), the scale, and "More" (background, angle offset, sample
 // broadening, the file's columns, "This is a different film", removing the data set).
 
-import { useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 
 import type { Dataset } from "../../../lib/types";
 import type { ChannelBinding, FitDataSettings } from "../reflectivity/reflFitData";
@@ -11,12 +11,13 @@ import { IconButton } from "../../primitives/IconButton";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import ColumnsEditor from "./ColumnsEditor";
 import CrossSectionRow, { spinText } from "./CrossSectionRow";
+import SetValueMenu from "./SetValueMenu";
 import SetValueRow from "./SetValueRow";
 import { isDifferentFilm, moveRow, removeSet, rename, rowOff, rowWindow, setDifferentFilm, setOff, type DataSetView } from "./reflWsDataOps";
 import { chipColour } from "./reflWsPlots";
 import { setDivergence, shownValue } from "./reflWsSetValues";
 import { paletteIndex } from "../../../lib/reflDataSets";
-import type { WsModel } from "./reflWsTypes";
+import type { SetField, WsModel } from "./reflWsTypes";
 
 export default function DataSetCard({
   view,
@@ -27,6 +28,7 @@ export default function DataSetCard({
   patchChannel,
   onlyOne,
   others,
+  defaultOpen = true,
 }: {
   view: DataSetView;
   model: WsModel;
@@ -39,9 +41,20 @@ export default function DataSetCard({
   onlyOne: boolean;
   /** The other data sets, to move a cross section to. */
   others: DataSetView[];
+  /** A few data sets are all open (they fit the tab); many are closed but the first. */
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(view.id === "S1");
+  const [open, setOpen] = useState(defaultOpen);
   const [more, setMore] = useState(false);
+  // The value menu that is open under a line of this card (one at a time).
+  const [menu, setMenu] = useState<SetField | null>(null);
+  const toggle = (f: SetField) => () => setMenu((cur) => (cur === f ? null : f));
+  const names = useMemo(() => new Map(datasets.map((d) => [d.id, d.name])), [datasets]);
+  const valueMenu = (f: SetField) => menu === f && (
+    <div className="qzk-wsd-menu">
+      <SetValueMenu model={model} field={f} id={view.id} names={names} edit={edit} />
+    </div>
+  );
   const [renaming, setRenaming] = useState(false);
   const colour = paletteIndex(Number(view.id.slice(1)) - 1);
   const name = view.name;
@@ -77,10 +90,15 @@ export default function DataSetCard({
         )}
         <span className="qzk-wsd-sp" />
         {view.on === "some" && <span className="qzk-wsd-dim">{nOn} of {view.rows.length} on</span>}
+        <SetValueRow model={model} id={view.id} field="scale" name={name} edit={edit} compact open={menu === "scale"} onToggle={toggle("scale")} />
+        <button type="button" className="qzk-wsd-more" aria-expanded={more} onClick={() => setMore(!more)}>
+          {more ? "Less ▴" : "More ▾"}
+        </button>
         <IconButton aria-label={`Rename ${name}`} title="Rename" onClick={() => setRenaming(true)}>
           ✎
         </IconButton>
       </div>
+      {valueMenu("scale")}
       {open && (
         <div className="qzk-wsd-setbody">
           {view.rows.map((r) => {
@@ -98,15 +116,14 @@ export default function DataSetCard({
               />
             );
           })}
-          <SetValueRow model={model} id={view.id} field="scale" name={name} edit={edit} />
-          <button type="button" className="qzk-wsd-more" aria-expanded={more} onClick={() => setMore(!more)}>
-            {more ? "Less ▴" : "More ▾"}
-          </button>
           {more && (
             <div className="qzk-wsd-morebody">
-              <SetValueRow model={model} id={view.id} field="background" name={name} edit={edit} />
-              <SetValueRow model={model} id={view.id} field="theta_offset" name={name} edit={edit} />
-              <SetValueRow model={model} id={view.id} field="sample_broadening" name={name} edit={edit} />
+              {(["background", "theta_offset", "sample_broadening"] as const).map((f) => (
+                <Fragment key={f}>
+                  <SetValueRow model={model} id={view.id} field={f} name={name} edit={edit} open={menu === f} onToggle={toggle(f)} />
+                  {valueMenu(f)}
+                </Fragment>
+              ))}
               {(broad.value !== 0 || broad.vary) && (
                 <div className="qzk-wsv-row">
                   <span className="qzk-wsv-lbl">Beam divergence (°)</span>

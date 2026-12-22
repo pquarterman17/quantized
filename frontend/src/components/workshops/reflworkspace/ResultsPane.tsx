@@ -20,13 +20,11 @@ import "./reflWsPanes.css";
 const NOT_DETERMINED = "The data do not determine this parameter (its error would exceed its allowed range): no error is shown, and the other errors were computed with it held at its fitted value.";
 
 export interface ResultsActions {
-  onApply?: () => void;
   onAddToReport?: () => void;
   onAddCurves?: () => void;
   onSendToFigure?: () => void;
   onOpenLogPlot?: () => void;
   onOverlay?: () => void;
-  applyBlocked?: string | null;
   reporting?: boolean;
   curvesAdded?: boolean;
 }
@@ -42,7 +40,6 @@ export default function ResultsPane({
   uncertainty,
   live = true,
   chipHost,
-  startingChi2 = null,
 }: {
   /** The fit on show: the live one, or a saved one (which keeps no curves). */
   result: Omit<ReflFitResult, "curves" | "sld_profiles"> | null;
@@ -59,8 +56,6 @@ export default function ResultsPane({
   live?: boolean;
   /** Where the status chip is drawn: undefined, here; an element, there (the workspace header); null, nowhere yet. */
   chipHost?: HTMLElement | null;
-  /** While no fit is on show: the reduced chi-squared of the model's current values (the starting model's, 1/dR weighting only). */
-  startingChi2?: number | null;
 }) {
   const [open, setOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
@@ -92,11 +87,6 @@ export default function ResultsPane({
       )}
       {/* The last fit, in one line: the verdict, then what is behind it and where it can go. */}
       <div className="qzk-wsr-line" role="group" aria-label="last fit">
-        {chipHost !== undefined && (
-          <span className="qzk-wsr-verdict" data-testid="ws-verdict" data-state={chip.state}>
-            {chip.label}
-          </span>
-        )}
         <button type="button" className="qz-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           Details
         </button>
@@ -104,9 +94,6 @@ export default function ResultsPane({
           <>
             <button type="button" className="qz-btn" aria-expanded={sendOpen} onClick={() => setSendOpen((o) => !o)}>
               Send to
-            </button>
-            <button type="button" className="qz-btn" disabled={!actions.onApply || stale || !!actions.applyBlocked} title={actions.applyBlocked ?? "Write the fitted values into the model."} onClick={actions.onApply}>
-              Apply to model
             </button>
           </>
         )}
@@ -130,11 +117,6 @@ export default function ResultsPane({
             </li>
           ))}
         </ul>
-      )}
-      {!result && startingChi2 !== null && Number.isFinite(startingChi2) && (
-        <div className="qzk-wsr-start" data-testid="ws-start-chi" title="The model as it stands against the data, not a fit result">
-          Starting model: reduced chi-squared {formatNum(startingChi2)}
-        </div>
       )}
       {result && obj && (
         <div className="qzk-wsr-grid">

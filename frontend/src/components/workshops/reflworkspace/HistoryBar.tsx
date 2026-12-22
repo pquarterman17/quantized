@@ -15,6 +15,7 @@ export default function HistoryBar({
   onRestore,
   pickerOnly = false,
   applyBlocked = null,
+  wouldChange,
 }: {
   history: ReflFitHistory;
   /** Gets the saved fit's fitted values by wire name; the store owner applies them. */
@@ -24,6 +25,8 @@ export default function HistoryBar({
   pickerOnly?: boolean;
   /** Why the picked fit cannot be applied to the model as it is now, or null. */
   applyBlocked?: string | null;
+  /** Whether writing these values into the table would change it: Apply is only offered when it would. */
+  wouldChange?: (values: Record<string, number>) => boolean;
 }) {
   const { records, selected } = history;
   if (records.length === 0) return null;
@@ -64,9 +67,11 @@ export default function HistoryBar({
       )}
       {selected && !pickerOnly && (
         <div className="qzk-wsr-actions">
-          <button type="button" className="qz-btn" disabled={!onApply || applyBlocked !== null} title={applyBlocked ?? undefined} onClick={() => onApply?.(fittedValues(selected.result.parameters as WsParamResult[]))}>
-            Apply to model
-          </button>
+          {(!wouldChange || wouldChange(fittedValues(selected.result.parameters as WsParamResult[]))) && (
+            <button type="button" className="qz-btn" disabled={!onApply || applyBlocked !== null} title={applyBlocked ?? undefined} onClick={() => onApply?.(fittedValues(selected.result.parameters as WsParamResult[]))}>
+              Apply to model
+            </button>
+          )}
           <button type="button" className="qz-btn" disabled={history.reporting} onClick={() => void history.addToReport(selected)}>
             Add to report
           </button>

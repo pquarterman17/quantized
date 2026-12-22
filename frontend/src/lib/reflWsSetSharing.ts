@@ -25,7 +25,13 @@ export function setFamily(field: SetField): Family {
       return hit && hit[2] === field ? ((hit[1] ?? "S1") as SampleId) : null;
     },
     own: (m, id) => (id === "S1" ? m.globals[key] : m.samples.find((s) => s.id === id)?.[key]),
-    put: (m, id, p) => (id === "S1" ? { ...m, globals: { ...m.globals, [key]: p } } : mapSample(m, id, (s) => ({ ...s, [key]: p }))),
+    put: (m, id, p) => {
+      if (id !== "S1") return mapSample(m, id, (s) => ({ ...s, [key]: p }));
+      // An edit makes the scale the user's: the file's intensity no longer re-seeds it.
+      const { scaleSource, ...rest } = m.globals;
+      const moved = key === "scale" && p.value !== m.globals.scale.value;
+      return { ...m, globals: { ...(moved ? rest : { ...rest, ...(scaleSource ? { scaleSource } : {}) }), [key]: p } };
+    },
     drop: (m, id) =>
       mapSample(m, id, (s) => {
         const { [key]: _gone, ...rest } = s;

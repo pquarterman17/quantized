@@ -166,3 +166,4 @@
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-vline { flex-direction: column; align-items: flex-end; }
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-vmark { height: 14px; width: 24px; }
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-verr { padding-right: 3px; }
+.qzk-ws-vlim { display: inline-flex; align-items: center; gap: 4px; }

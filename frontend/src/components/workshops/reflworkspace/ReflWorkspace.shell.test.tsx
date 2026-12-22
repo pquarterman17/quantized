@@ -135,8 +135,10 @@ describe("the Data tab", () => {
     const first = sets()[0];
     expect(within(first).getAllByTestId("ws-cross-section")).toHaveLength(2);
     expect(within(first).getByLabelText("R1 ++ Q min")).toBeVisible();
-    await user.click(within(sets()[2]).getByRole("button", { name: "Open R3" }));
+    // four data sets fit the tab, so every card is open at once
     expect(within(sets()[2]).getAllByTestId("ws-cross-section")).toHaveLength(2);
+    await user.click(within(sets()[2]).getByRole("button", { name: "Close R3" }));
+    expect(within(sets()[2]).queryAllByTestId("ws-cross-section")).toHaveLength(0);
   });
 
   it("a data set off, or one of its cross sections, leaves the request and the plots, and comes back whole", async () => {
@@ -181,26 +183,26 @@ describe("the Data tab", () => {
     expect(model().data[1].channel.qMin).toBeUndefined();
   });
 
-  it("scale: typing edits the shared value; a data set gets its own only on purpose, and then the fit carries it", async () => {
+  it("scale: a new data set's is its own; the menu makes it one value for all, and typing then edits that", async () => {
     const user = userEvent.setup();
     await open();
-    await user.click(within(sets()[1]).getByRole("button", { name: "Open R2" }));
     const scale = within(sets()[1]).getByLabelText("R2 scale") as HTMLInputElement;
     await user.clear(scale);
     await user.type(scale, "0.9{Enter}");
-    expect(model().globals.scale.value).toBe(0.9); // the shared one
+    expect(model().samples[1].scale?.value).toBe(0.9); // its own: separate is where a new data set starts
+    expect(model().globals.scale.value).toBe(1);
+    await user.click(within(sets()[1]).getByRole("button", { name: /^R2 scale (fixed|fitted)/ }));
+    await user.click(screen.getByRole("button", { name: /Fit, one value for all data/ }));
     expect(model().samples[1].scale).toBeUndefined();
-    await user.click(within(sets()[1]).getByRole("button", { name: "R2 scale separate" }));
-    await user.clear(scale);
-    await user.type(scale, "0.8{Enter}");
-    expect(model().samples[1].scale?.value).toBe(0.8);
-    expect(model().globals.scale.value).toBe(0.9);
+    const again = within(sets()[1]).getByLabelText("R2 scale") as HTMLInputElement;
+    await user.clear(again);
+    await user.type(again, "1.2{Enter}");
+    expect(model().globals.scale.value).toBe(1.2);
   });
 
   it("More holds the background, the columns in plain words and 'a different film'", async () => {
     const user = userEvent.setup();
     await open();
-    await user.click(within(sets()[1]).getByRole("button", { name: "Open R2" }));
     await user.click(within(sets()[1]).getByRole("button", { name: "More ▾" }));
     expect(within(sets()[1]).getByLabelText("R2 background")).toBeVisible();
     expect(within(sets()[1]).getByLabelText("R2 ++ reflectivity column")).toBeVisible();

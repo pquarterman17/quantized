@@ -253,7 +253,10 @@ export function appendSample(m: WsModel): { model: WsModel; id: SampleId } | nul
   for (let k = 2; k <= 8; k++) {
     const id = `S${k}` as SampleId;
     if (!m.samples.some((s) => s.id === id)) {
-      return { model: withSeparateMsld({ ...m, samples: [...m.samples, { id, label: `Sample ${k}` }] }, id), id };
+      // A new data set starts with its own scale (the beam on each measurement differs) and its own magnetic SLD; its background
+      // is the shared one. Both are the value the others have now, not fitted until the menu says so.
+      const own = { scale: { ...m.globals.scale } };
+      return { model: withSeparateMsld({ ...m, samples: [...m.samples, { id, label: `Sample ${k}`, ...own }] }, id), id };
     }
   }
   return null;

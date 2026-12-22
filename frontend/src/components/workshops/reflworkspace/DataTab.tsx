@@ -66,6 +66,7 @@ export default function DataTab({
             patchChannel={edits.patchChannel}
             onlyOne={views.length === 1}
             others={views.filter((o) => o.id !== v.id)}
+            defaultOpen={views.length <= 4 || v.id === "S1"}
           />
         ))
       )}

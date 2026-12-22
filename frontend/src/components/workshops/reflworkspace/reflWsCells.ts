@@ -49,7 +49,7 @@ const DEFAULT_LABEL = /^(?:Sample \d+|S\d)$/;
 export function setInfos(model: WsModel, fileNames: ReadonlyMap<string, string>): SetInfo[] {
   const order: SampleId[] = [];
   for (const d of model.data) if (!order.includes(d.sample)) order.push(d.sample);
-  if (!order.includes("S1")) order.unshift("S1");
+  if (order.length === 0) order.push("S1");
   const raw = order.map((id) => {
     const label = model.samples.find((s) => s.id === id)?.label ?? id;
     const file = fileNames.get(model.data.find((d) => d.sample === id)?.channel.datasetId ?? "");

@@ -9,7 +9,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "
 import { Button, Select } from "../../primitives";
 import { useReflWsView } from "../../../store/reflWsView";
 import { Checkbox } from "../../primitives/Checkbox";
-import AddLayerControl from "./AddLayerControl";
+import AddLayerControl, { type SlabsLoad } from "./AddLayerControl";
 import BoundsEditor from "./BoundsEditor";
 import LayerRow, { type RowEdits } from "./LayerRow";
 import { absorptionInUse, inlineNeed, NAME_COL_MAX, NAME_COL_W, ROW_H, shownColumns, type RowBox } from "./layerLook";
@@ -46,6 +46,7 @@ export default function LayerTable({
   presets,
   locked = false,
   sharing,
+  slabs,
 }: {
   model: WsModel;
   polarized: boolean;
@@ -64,6 +65,8 @@ export default function LayerTable({
   locked?: boolean;
   /** How values are shared between the data sets (the first stack); absent: one plain value per cell. */
   sharing?: RowSharing;
+  /** The first stack can be read from a refl1d slabs file, from the add menu. */
+  slabs?: SlabsLoad;
   onBounds: (id: string, field: Parameters<RowEdits["vary"]>[1], sample: SampleId, bound: "min" | "max", v: number | null) => void;
 }) {
   const setMagUnit = useReflWsView((st) => st.setMagUnit);
@@ -200,6 +203,7 @@ export default function LayerTable({
           <AddLayerControl
             onAddLayer={() => edits.add(selected?.id ?? model.layers[Math.max(0, model.layers.length - 2)].id)}
             onSuperlattice={repeat && presets ? () => setForm(true) : undefined}
+            slabs={slabs}
           />
         )}
         <span className="qzk-ws-key">

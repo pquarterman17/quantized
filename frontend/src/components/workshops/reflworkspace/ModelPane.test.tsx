@@ -166,11 +166,12 @@ describe("ModelPane data sets", () => {
     useReflWsView.getState().setMagUnit("sld");
   });
 
-  it("adds and removes a data set", async () => {
-    const user = userEvent.setup();
+  it("lists only the data sets that have cross sections", () => {
+    twoSets();
+    useReflWorkspace.getState().addSample(); // a third sample, with no cross section
     render(<ModelPane />);
-    await user.click(screen.getByRole("button", { name: "Add a data set" }));
-    expect(model().samples.map((s) => s.id)).toEqual(["S1", "S2"]);
+    const group = screen.getByRole("group", { name: "Show values for" });
+    expect(within(group).getAllByRole("button")).toHaveLength(2);
   });
 });
 

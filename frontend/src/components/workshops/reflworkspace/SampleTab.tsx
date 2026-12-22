@@ -1,5 +1,5 @@
-// Reflectometry workspace: the Sample tab. Today it holds the model table and the fit results one after the other; the sample
-// lane rebuilds them as one table.
+// Reflectometry workspace: the Sample tab. The layer table comes first (it is the model and the fit result in one), then the
+// second domain, the saved fits and the last fit; what simulates the model into the library is one closed fold at the foot.
 
 import type { SldPreset } from "../../../lib/types";
 import HistoryBar from "./HistoryBar";
@@ -9,7 +9,7 @@ import ModelPane from "./ModelPane";
 import ReflUncertainty from "./ReflUncertainty";
 import ResultsPane from "./ResultsPane";
 import SimulatePane from "./SimulatePane";
-import SlabsImport from "./SlabsImport";
+import { applyFitted } from "./reflWsModelOps";
 import { withSecondKept } from "./reflWsMixtureOps";
 import type { useReflWsSession } from "./useReflWsSession";
 import type { WsModel } from "./reflWsTypes";
@@ -22,12 +22,10 @@ export default function SampleTab({ s, model, chipHost, selectedLayerId }: { s: 
   const shown = (s.showingLive ? (run.history.records.find((r) => r.id === run.liveRecord?.id) ?? run.liveRecord) : run.history.selected) ?? null;
   return (
     <div className="qzk-wsw-tab" data-testid="ws-sample-tab">
+      <ModelPane badges={s.badges} validate={s.validate} presets={presets} onSlabs={(loaded) => s.loadModel(withSecondKept(loaded, model))} />
       <MaterialPicker model={model} selectedId={selectedLayerId} presets={presets} onPick={s.setMaterial} />
-      <SimulatePane model={model} presets={presets} />
-      <SlabsImport presets={presets} onLoad={(loaded) => s.loadModel(withSecondKept(loaded, model))} />
-      <ModelPane badges={s.badges} validate={s.validate} presets={presets} />
       <MixturePane model={model} presets={presets} hasStash={s.hasStash} edit={s.editModel} onToggle={s.toggleMixture} />
-      <HistoryBar history={run.history} onApply={s.applyValues} onRestore={() => run.history.restore()} pickerOnly={s.showingLive} applyBlocked={s.savedApplyBlocked(run.history.selected)} />
+      <HistoryBar history={run.history} onApply={s.applyValues} onRestore={() => run.history.restore()} pickerOnly={s.showingLive} applyBlocked={s.savedApplyBlocked(run.history.selected)} wouldChange={(values) => applyFitted(model, values) !== model} />
       <ResultsPane
         result={(s.showingLive ? run.result : run.history.selected?.result) ?? null}
         live={s.showingLive}
@@ -38,9 +36,7 @@ export default function SampleTab({ s, model, chipHost, selectedLayerId }: { s: 
         blocked={s.problems[0] ?? null}
         uncertainty={shown && <ReflUncertainty dream={run.dream} record={shown} runDream={run.runDream} blockedReason={run.dreamBlocked(shown)} names={s.ctx} />}
         context={s.ctx}
-        startingChi2={s.startingChi2}
         actions={{
-          onApply: s.applyToModel,
           onAddToReport: () => void run.addToReport(),
           onAddCurves: run.addCurves,
           onSendToFigure: run.sendToFigure,
@@ -50,6 +46,10 @@ export default function SampleTab({ s, model, chipHost, selectedLayerId }: { s: 
           curvesAdded: run.curvesAdded,
         }}
       />
+      <details className="qzk-wsw-fold">
+        <summary>Simulate</summary>
+        <SimulatePane model={model} presets={presets} />
+      </details>
     </div>
   );
 }

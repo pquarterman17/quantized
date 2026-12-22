@@ -97,9 +97,11 @@ describe("ResultsPane", () => {
   });
 
   it("marks a stale fit and disables what would use it", () => {
-    render(<ResultsPane result={result} running={false} stale error={null} context={ctx} actions={{ onApply: () => undefined }} />);
+    render(<ResultsPane result={result} running={false} stale error={null} context={ctx} actions={{ onAddCurves: () => undefined }} />);
     expect(screen.getByTestId("ws-status-chip").getAttribute("data-state")).toBe("stale");
-    expect((screen.getByRole("button", { name: "Apply to model" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Send to" }));
+    expect((screen.getByRole("button", { name: "Curves" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Apply to model" })).toBeNull();
   });
 });
 

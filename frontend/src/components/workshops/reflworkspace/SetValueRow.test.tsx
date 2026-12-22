@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { SampleId, SetField, WsModel } from "../../../lib/reflWsModel";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { appendSample } from "../../../lib/reflWsLayerOps";
+import { applySetSharing } from "../../../lib/reflWsSetSharing";
 import SetValueRow from "./SetValueRow";
 import { fromLegacy } from "./reflWsFromLegacy";
 
@@ -17,7 +18,9 @@ const Row = ({ id = "S1", field = "scale" }: { id?: SampleId; field?: SetField }
 };
 const two = (): WsModel => {
   const m = fromLegacy({ layers: [], presets: [], radiation: "xray" });
-  return (appendSample(m) as { model: WsModel }).model;
+  const made = (appendSample(m) as { model: WsModel }).model;
+  const row = (sample: SampleId) => ({ sample, channel: { datasetId: "d", rCol: 0, drCol: 1, dqCol: null, dqIsFwhm: false, spin: "none" as const } });
+  return { ...made, data: [row("S1"), row("S2")] };
 };
 
 beforeEach(() => {
@@ -42,7 +45,7 @@ describe("the note beside the scale", () => {
 });
 
 describe("the value of a data set", () => {
-  it("typing edits the shared value and makes it the user's; the dot frees and fixes it", async () => {
+  it("typing edits the shared value and makes it the user's; the mark says fixed until the menu fits it", async () => {
     const user = userEvent.setup();
     render(<Row />);
     const field = screen.getByLabelText("1 T scale");
@@ -50,27 +53,29 @@ describe("the value of a data set", () => {
     await user.type(field, "1.3{Enter}");
     expect(useReflWorkspace.getState().model?.globals.scale.value).toBe(1.3);
     expect(useReflWorkspace.getState().model?.globals.scaleSource).toBeUndefined();
-    await user.click(screen.getByRole("button", { name: "1 T scale fixed" }));
-    expect(useReflWorkspace.getState().model?.globals.scale.vary).toBe(true);
+    expect(screen.getByRole("button", { name: "1 T scale fixed" })).toHaveAttribute("data-state", "fixed");
   });
 
-  it("a second data set shows the shared value, edits it by typing, and has its own only after 'own'", async () => {
+  it("a second data set starts with a scale of its own, and typing edits that one", async () => {
     const user = userEvent.setup();
     useReflWorkspace.setState({ model: two() });
     render(<Row id="S2" />);
-    expect((screen.getByLabelText("1 T scale") as HTMLInputElement).value).toBe("1");
-    await user.clear(screen.getByLabelText("1 T scale"));
-    await user.type(screen.getByLabelText("1 T scale"), "2{Enter}");
-    expect(useReflWorkspace.getState().model?.globals.scale.value).toBe(2);
-    expect(useReflWorkspace.getState().model?.samples[1].scale).toBeUndefined();
-    await user.click(screen.getByRole("button", { name: "1 T scale separate" }));
-    expect(useReflWorkspace.getState().model?.samples[1].scale).toMatchObject({ value: 2, vary: false });
+    expect(useReflWorkspace.getState().model?.samples[1].scale).toMatchObject({ value: 1, vary: false });
     await user.clear(screen.getByLabelText("1 T scale"));
     await user.type(screen.getByLabelText("1 T scale"), "3{Enter}");
     expect(useReflWorkspace.getState().model?.samples[1].scale?.value).toBe(3);
+    expect(useReflWorkspace.getState().model?.globals.scale.value).toBe(1);
+  });
+
+  it("a second data set that shares the scale edits the shared value", async () => {
+    const user = userEvent.setup();
+    const m = two();
+    const shared = applySetSharing(m, "scale", { state: "shared" }) as WsModel;
+    useReflWorkspace.setState({ model: shared });
+    render(<Row id="S2" />);
+    await user.clear(screen.getByLabelText("1 T scale"));
+    await user.type(screen.getByLabelText("1 T scale"), "2{Enter}");
     expect(useReflWorkspace.getState().model?.globals.scale.value).toBe(2);
-    // back to the shared value: the own one goes
-    await user.click(screen.getByRole("button", { name: "1 T scale separate" }));
     expect(useReflWorkspace.getState().model?.samples[1].scale).toBeUndefined();
   });
 

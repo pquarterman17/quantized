@@ -5,6 +5,7 @@
 // previews or exports reads `activeModel` (lib/reflWsActive), so nothing is lost when it is switched on again.
 
 import { appendSample, dropSample } from "../../../lib/reflWsLayerOps";
+import { removeDataSet } from "../../../lib/reflWsRemoveSet";
 import type { LayerField, SampleId, WsData, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
 import { MAX_CHANNELS } from "../reflectivity/reflFitData";
 import type { DataSetSpec } from "./reflWsGroups";
@@ -149,10 +150,8 @@ export function addSpecs(m: WsModel, specs: readonly DataSetSpec[]): { model: Ws
 
 /** Take a data set away with its cross sections and its own values. The last one cannot go: the model needs data to fit. */
 export function removeSet(m: WsModel, id: SampleId): WsModel {
-  const left = m.data.filter((d) => d.sample !== id);
-  if (left.length === 0 || left.length === m.data.length) return m;
-  // S1 is the primary and stays (dropSample leaves it): it holds the shared values, with no cross section of its own.
-  return dropSample({ ...m, data: left }, id);
+  // The first data set may go too: the next one takes its place as the primary and the shared values stay (lib/reflWsRemoveSet).
+  return removeDataSet(m, id);
 }
 
 /** Move one cross section to another data set, or to a new one ("new"). The data set it leaves may end up empty and go. */
@@ -169,9 +168,9 @@ export function moveRow(m: WsModel, index: number, to: SampleId | "new"): WsMode
   }
   const data = next.data.map((d, i) => (i === index ? { ...d, sample: target as SampleId } : d));
   next = seedMagnetic({ ...next, data }, target as SampleId);
-  // A data set left with no cross section goes (its own values with it), unless it is the primary, which stays a name.
+  // A data set left with no cross section goes, with its own values; if it was the first, the next takes its place.
   const left = row.sample;
-  if (left !== "S1" && !next.data.some((d) => d.sample === left)) next = dropSample(next, left);
+  if (!next.data.some((d) => d.sample === left)) next = removeDataSet(next, left);
   return next;
 }
 

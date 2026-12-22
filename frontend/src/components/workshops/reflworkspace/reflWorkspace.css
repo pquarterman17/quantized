@@ -147,3 +147,15 @@
 .qzk-wsmo-lbl { min-width: 0; overflow-wrap: anywhere; }
 .qzk-wsmo-head { color: var(--text-dim); font-size: 11px; text-align: right; }
 .qzk-wsmo-head > span { padding-right: 4px; }
+
+/* A data set's card: the scale on the header line, the value menu in the flow under it, one tight line per cross section. */
+.qzk-wsd-set { overflow: hidden; }
+.qzk-wsd-sethead { padding: 3px 6px; gap: 6px; flex-wrap: wrap; }
+.qzk-wsd-setbody { padding: 3px 6px 5px 22px; gap: 3px; }
+.qzk-wsd-menu { padding: 4px 8px 6px 30px; border-top: 1px solid var(--border); background: var(--surface-2); }
+.qzk-wsv-compact { flex-wrap: nowrap; gap: 3px; }
+.qzk-wsv-compact .qzk-wsv-lbl { width: auto; font-size: 11px; }
+.qzk-wsd-cs { gap: 6px; flex-wrap: nowrap; }
+.qzk-wsd-spinpick { width: 58px; padding-left: 2px; padding-right: 2px; }
+.qzk-wsd-more { padding: 0 2px; white-space: nowrap; }
+.qzk-wsw-fold > summary { cursor: default; color: var(--text-dim); padding: 2px 0; }

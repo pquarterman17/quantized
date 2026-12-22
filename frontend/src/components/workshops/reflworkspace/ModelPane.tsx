@@ -21,7 +21,7 @@ import { applySharing, cellOf, isGroupTie, readSharing, setSharedLimits, setShar
 import type { RowSharing } from "./rowSharing";
 import ShowValuesFor from "./ShowValuesFor";
 import { useReflWsLive } from "./useReflWsLive";
-import type { LayerField, SampleId } from "./reflWsTypes";
+import type { LayerField, SampleId, WsModel } from "./reflWsTypes";
 import type { WsParamResult } from "./reflWsResults";
 import type { SldPreset } from "../../../lib/types";
 import "./reflModelPane.css";
@@ -32,6 +32,7 @@ export default function ModelPane({
   badges = NO_BADGES,
   validate,
   presets,
+  onSlabs,
 }: {
   /** Row badges by layer id (R-hat poor, at a bound, not determined, derived, stale). */
   badges?: RowBadges;
@@ -39,6 +40,8 @@ export default function ModelPane({
   validate?: ValidateExpr;
   /** The materials of the superlattice form; without them the menu offers a plain layer only. */
   presets?: SldPreset[];
+  /** A refl1d slabs file was read as the layer model (the add menu). */
+  onSlabs?: (loaded: WsModel) => void;
 }) {
   const model = useReflWorkspace((s) => s.model);
   const selectedLayerId = useReflWorkspace((s) => s.selectedLayerId);
@@ -104,7 +107,7 @@ export default function ModelPane({
         <HelpButton topic="refl-model" label="the model" />
         {showsAngle(model) && <HelpButton topic="refl-angle" label="the magnetisation angle" />}
       </header>
-      <ShowValuesFor sets={sets} shown={shown} onPick={(id) => store().selectSample(id)} onAdd={() => store().addSample()} onRemove={(id) => store().removeSample(id)} />
+      <ShowValuesFor sets={sets} shown={shown} onPick={(id) => store().selectSample(id)} />
       <LayerTable
         model={model}
         polarized={polarized}
@@ -114,6 +117,7 @@ export default function ModelPane({
         repeat={repeatEditsFor("A")}
         presets={presets}
         sharing={sharing}
+        slabs={presets && onSlabs ? { radiation: model.radiation, presets, onLoad: onSlabs } : undefined}
         tied={tiedCells(model.constraints.filter((c) => !isGroupTie(c)), model.layers, (t) => toFriendly(t, model))}
         onBounds={(id, field, sample, bound, v) => store().updateLayerParam(id, field, { [bound]: v }, sample)}
       />

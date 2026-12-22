@@ -116,10 +116,10 @@ export default function ValueMenu({
             const info = sets.find((s) => s.id === id);
             return (
               <label key={id} className="qzk-ws-vgroup" style={{ color: info?.colour }}>
-                <span className="qzk-ws-vgname">{info?.name ?? id}</span>
+                <span className="qzk-ws-vgname">{info?.name ?? "data set"}</span>
                 <select
                   className="qz-select"
-                  aria-label={`Group of ${info?.name ?? id}`}
+                  aria-label={`Group of ${info?.name ?? "data set"}`}
                   value={letters[id] ?? "A"}
                   onChange={(e) => onChoose({ state: "groups", letters: { ...letters, [id]: e.target.value } })}
                 >
@@ -134,24 +134,28 @@ export default function ValueMenu({
           })}
         </div>
       )}
-      <div className="qzk-ws-vlimits">
+      <div className="qzk-ws-vlimits" role="group" aria-label="Limits">
         <span>Limits</span>
-        <BufferedNumberField
-          className="qzk-ws-num"
-          aria-label={`${label} minimum`}
-          placeholder="min"
-          width={64}
-          value={limits.min === null ? undefined : limits.show(limits.min)}
-          onValue={(v) => onLimits({ min: v === undefined ? null : limits.store(v) })}
-        />
-        <BufferedNumberField
-          className="qzk-ws-num"
-          aria-label={`${label} maximum`}
-          placeholder="max"
-          width={64}
-          value={limits.max === null ? undefined : limits.show(limits.max)}
-          onValue={(v) => onLimits({ max: v === undefined ? null : limits.store(v) })}
-        />
+        <label className="qzk-ws-vlim">
+          <span>min</span>
+          <BufferedNumberField
+            className="qzk-ws-num"
+            aria-label={`${label} minimum`}
+            width={64}
+            value={limits.min === null ? undefined : limits.show(limits.min)}
+            onValue={(v) => onLimits({ min: v === undefined ? null : limits.store(v) })}
+          />
+        </label>
+        <label className="qzk-ws-vlim">
+          <span>max</span>
+          <BufferedNumberField
+            className="qzk-ws-num"
+            aria-label={`${label} maximum`}
+            width={64}
+            value={limits.max === null ? undefined : limits.show(limits.max)}
+            onValue={(v) => onLimits({ max: v === undefined ? null : limits.store(v) })}
+          />
+        </label>
       </div>
       {message && (
         <div className="qzk-ws-msg" role="alert">
