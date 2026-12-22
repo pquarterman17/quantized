@@ -183,7 +183,7 @@ def test_random_stacks_thinner_than_1000_angstrom_meet_the_target() -> None:
     """30 random stacks (1-4 layers, SLD -1e-6..9e-6, roughness 0-8, a little absorption)
     with a total thickness under 1000 A: every point within 1e-4 of the converged integral.
     Thicker stacks can hold guided-mode resonances narrower than the grid (the survey in
-    the commit message: 0 of 199 stacks under 1000 A miss, 17 % above 5000 A)."""
+    ``calc.refl_quad`` header: 1 of 199 stacks under 1000 A miss, 49 % above 5000 A)."""
     rng = np.random.default_rng(101)
     q = np.linspace(0.006, 0.15, 25)
     n = 0
