@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { compile } from "../reflworkspace/reflWsCompile";
 import { fromLegacy, fromRecord } from "../reflworkspace/reflWsFromLegacy";
 import { patchLayerParam } from "../../../lib/reflWsLayerOps";
+import { startDomain } from "../../../lib/reflWsDomain";
 import type { WsModel } from "../../../lib/reflWsModel";
 import { fitResponse, makeDataset, makeRecord, TEST_PRESETS } from "./reflFit.testkit";
 import { decodeRecord, decodeRecordUpTo, encodeRecord, recordsFor, withFitRecord, type ReflFitRecord } from "./reflFitRecord";
@@ -52,6 +53,16 @@ describe("which version is written", () => {
     expect(needsWorkspaceRecord(compile(twoSamples(one())))).toBe(true);
     expect(needsWorkspaceRecord(compile(sumConstraint(one())))).toBe(true);
     expect(buildFitRecord(parts(sumConstraint(one()))).version).toBe(2);
+  });
+
+  it("a magnetic domain: version 2, and it reopens as a domain, not as an ordinary second stack", () => {
+    const model = startDomain(one());
+    const p = parts(model);
+    const rec = buildFitRecord({ ...p, mixture: { layers: LAYERS, fraction: 0.25 } });
+    expect(rec.version).toBe(2);
+    const back = decodeRecord(JSON.parse(JSON.stringify(encodeRecord(rec))));
+    expect(back?.model.ws?.mixture).toMatchObject({ domain: true });
+    expect(back?.model.ws?.constraints).toEqual(model.constraints);
   });
 
   it("a version 1 record is byte-identical to what the fit wrote before the workspace existed", () => {

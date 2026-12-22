@@ -53,7 +53,9 @@ export function buildFitRecord(p: RecordParts): ReflFitRecord {
   const graded = p.graded.length ? { graded: p.graded } : {};
   const mixture = p.mixture ? { mixture: p.mixture } : {};
   const repeats = p.repeats?.length ? { repeats: p.repeats } : {};
-  if (!p.repeats?.length && !needsWorkspaceRecord(p.workspace.compiled)) {
+  // A magnetic domain is only a set of ties to the request: version 1 would reopen it as an ordinary second stack.
+  const domain = p.workspace.model?.mixture?.domain === true;
+  if (!p.repeats?.length && !domain && !needsWorkspaceRecord(p.workspace.compiled)) {
     return {
       version: REFL_FIT_RECORD_VERSION,
       id: p.id,

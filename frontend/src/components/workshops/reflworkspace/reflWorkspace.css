@@ -51,9 +51,11 @@
   .qzk-wsw-grid > .qzk-wsw-left { grid-column: 1; grid-row: 1; }
   .qzk-wsw-grid > .qzk-wsw-results { grid-column: 1; grid-row: 2; }
   .qzk-wsw-grid > .qzk-wsw-right { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
-  .qzk-wsw-plots { flex: 1.6 1 0; min-height: 330px; }
-  /* The profile, its angle strip and the key of up to four curves need room: they are not squeezed into the old 250 px. */
-  .qzk-wsw-sld { flex: 1.2 1 0; min-height: 360px; }
+  .qzk-wsw-plots { flex: 1.8 1 0; min-height: 350px; }
+  .qzk-wsw-sld { flex: 1 1 0; min-height: 250px; }
+  /* With an angle strip under the profile, and a key of up to four curves, the pane needs more room; other fits keep theirs. */
+  .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-plots { flex-grow: 1.6; min-height: 330px; }
+  .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-sld { flex-grow: 1.2; min-height: 360px; }
 }
 /* One column: no room for panes side by side, so the page scrolls and the R(Q) plot with its residuals stays at the top of it
    (sticky, shorter), then the model, the fit and results, and the SLD profile. Nothing is drawn over anything: the content scrolls under the plot. */
@@ -62,7 +64,8 @@
   .qzk-wsw-grid { display: flex; flex-direction: column; flex: none; }
   .qzk-wsw-grid > div, .qzk-wsw-grid > section { overflow: visible; flex: none; }
   .qzk-wsw-grid > .qzk-wsw-right { display: contents; }
-  .qzk-wsw-plots { order: 1; position: sticky; top: 0; z-index: 3; height: var(--qzk-wsw-sticky); flex: none; min-height: 0; border-bottom: 1px solid var(--border); --qzk-min-r: 170px; --qzk-min-res: 80px; }
+  .qzk-wsw-plots { order: 1; position: sticky; top: 0; z-index: 3; height: var(--qzk-wsw-sticky); flex: none; border-bottom: 1px solid var(--border); --qzk-min-r: 170px; --qzk-min-res: 80px; }
+  .qzk-wsw-plots, .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-plots { min-height: 0; }
   .qzk-wsw-left { order: 2; }
   .qzk-wsw-results { order: 3; }
   .qzk-wsw-sld { order: 4; height: 214px; flex: none; }
