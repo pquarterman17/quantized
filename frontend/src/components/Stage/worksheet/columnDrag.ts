@@ -10,6 +10,7 @@ import { COLUMN_DND } from "../../Library/dnd";
 import { reorderPerm, type DropSide } from "../../../lib/columnReorder";
 import { moveColumn, reorderColumns } from "../../../store/worksheetColumns";
 import { columnDragStatus, publishColumnDrag } from "../../../store/columnDragState";
+import { listenEachDocument } from "../../../lib/focusedDoc";
 
 interface Live { datasetId: string; cols: number[] }
 let live: Live | null = null;
@@ -48,12 +49,12 @@ export function columnDragSource(datasetId: string, col: number, selected: Reado
         live = null;
         mark(null);
         publishColumnDrag(null);
-        document.removeEventListener("dragend", end, true);
-        document.removeEventListener("drop", later, true);
+        offEnd();
+        offDrop();
       };
       const later = (): number => window.setTimeout(end); // after the drop handlers have read `live`
-      document.addEventListener("dragend", end, true);
-      document.addEventListener("drop", later, true);
+      const offEnd = listenEachDocument("dragend", end, true);
+      const offDrop = listenEachDocument("drop", later, true);
     },
   };
 }

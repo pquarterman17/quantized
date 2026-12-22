@@ -23,6 +23,8 @@
 // `docEpoch` differs from the one it was saved under (Open, restore, Remove all, undo).
 
 import { useApp } from "../store/useApp";
+import { focusedDoc } from "./focusedDoc";
+import { ownerWin } from "./ownDocument";
 
 export interface FsWritable {
   write(data: string): Promise<void>;
@@ -65,7 +67,10 @@ const liveEpoch = (): number => useApp.getState().docEpoch;
 /** Mirror the learned name into the store so the title bar can show it. */
 const shown = (name: string | null): void => useApp.getState().setBrowserFileName(name);
 
-const picker = (): PickerWindow["showSaveFilePicker"] => (window as unknown as PickerWindow).showSaveFilePicker;
+const picker = (): PickerWindow["showSaveFilePicker"] => {
+  const w = ownerWin(focusedDoc()) as unknown as PickerWindow & Window; // the window the user is in holds the gesture
+  return w.showSaveFilePicker?.bind(w) as PickerWindow["showSaveFilePicker"];
+};
 const stampOf = (f: File): string => `${f.lastModified}:${f.size}`;
 const errName = (e: unknown): string => (e instanceof Error ? e.name : "");
 const errMsg = (e: unknown): string => (e instanceof Error && e.message ? e.message : "error");
