@@ -11,6 +11,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { DataTable } from "../../primitives/DataTable";
+import { observeResize } from "../../../lib/ownDocument";
 
 const CI = "95 % CI";
 const VALUE = "Value ± SE";
@@ -39,9 +40,8 @@ export default function FitParamTable({ columns, rows }: { columns: string[]; ro
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
+    const ro = observeResize(el, measure);
+    return () => ro();
   }, [sig, stacked]);
 
   // Stacked: the value column carries the CI as a faint second line, its

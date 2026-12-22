@@ -16,6 +16,7 @@ import { miniHistogram } from "../../../lib/multivar";
 import { finiteDomain } from "../../../lib/statstage";
 import { seriesColor } from "../../../lib/uplotOpts";
 import { figureFont } from "../../../lib/figureFont";
+import { pxRatioOf } from "../../../lib/ownDocument";
 
 export interface SplomDrawData {
   labels: string[];
@@ -43,7 +44,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: SplomDr
   if (!ctx) return; // jsdom / headless — nothing to paint
   const W = host.clientWidth || 600;
   const H = host.clientHeight || 600;
-  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+  const dpr = pxRatioOf(canvas);
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

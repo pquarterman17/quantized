@@ -12,6 +12,7 @@
 import { finiteDomain } from "../../../lib/statstage";
 import { seriesColor } from "../../../lib/uplotOpts";
 import { figureFont } from "../../../lib/figureFont";
+import { pxRatioOf } from "../../../lib/ownDocument";
 
 export interface PcaVector {
   x: number;
@@ -49,7 +50,7 @@ export function draw(canvas: HTMLCanvasElement, host: HTMLElement, data: PcaDraw
   if (!ctx) return;
   const W = host.clientWidth || 400;
   const H = host.clientHeight || 320;
-  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+  const dpr = pxRatioOf(canvas);
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

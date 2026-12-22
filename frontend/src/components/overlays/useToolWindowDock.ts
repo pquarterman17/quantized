@@ -14,6 +14,7 @@ import {
   undockToolWindow,
   useToolDock,
 } from "../../store/toolDock";
+import { observeResize } from "../../lib/ownDocument";
 
 export interface DockRect {
   left: number;
@@ -37,7 +38,7 @@ function useDockSlotRect(docked: boolean): DockRect | null {
       return;
     }
     let raf = 0;
-    let observer: ResizeObserver | null = null;
+    let observer: (() => void) | null = null;
     let observed: Element | null = null;
     let retries = 3;
     const measure = () => {
@@ -49,9 +50,8 @@ function useDockSlotRect(docked: boolean): DockRect | null {
         return;
       }
       if (slot !== observed && typeof ResizeObserver !== "undefined") {
-        observer?.disconnect();
-        observer = new ResizeObserver(measure);
-        observer.observe(slot);
+        observer?.();
+        observer = observeResize(slot, measure);
         observed = slot;
       }
       const r = slot.getBoundingClientRect();
@@ -62,7 +62,7 @@ function useDockSlotRect(docked: boolean): DockRect | null {
     window.addEventListener("resize", measure);
     return () => {
       cancelAnimationFrame(raf);
-      observer?.disconnect();
+      observer?.();
       window.removeEventListener("resize", measure);
     };
   }, [docked]);

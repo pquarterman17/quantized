@@ -6,6 +6,7 @@
 import { useEffect, useRef } from "react";
 
 import { useApp } from "../../../store/useApp";
+import { pxRatioOf } from "../../../lib/ownDocument";
 
 interface Props {
   x: number[];
@@ -27,7 +28,7 @@ export default function EllipsePlot({ x, y, curveX, curveY, cx: centerX, cy: cen
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     const w = canvas.clientWidth || 420;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = pxRatioOf(canvas);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

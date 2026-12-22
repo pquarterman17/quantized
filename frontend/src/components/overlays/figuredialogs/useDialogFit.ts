@@ -2,6 +2,7 @@
 // as its content when that is shorter; it sits 18 % from the top, or higher when it would not fit below. A body that overflows is marked
 // (`data-overflow`: bottom padding so the last whole row is not jammed against the footer, and it becomes a focus stop so PageDown scrolls it).
 import { useEffect, type RefObject } from "react";
+import { observeResize } from "../../../lib/ownDocument";
 
 const MARGIN = 16;
 
@@ -29,10 +30,7 @@ export function useDialogFit(dialog: RefObject<HTMLElement | null>, body: RefObj
     fit();
     window.addEventListener("resize", fit);
     if (typeof ResizeObserver === "undefined") return () => { window.removeEventListener("resize", fit); bd.removeEventListener("scroll", cue); };
-    const ro = new ResizeObserver(fit);
-    ro.observe(dlg);
-    ro.observe(bd);
-    if (bd.firstElementChild) ro.observe(bd.firstElementChild);
-    return () => { window.removeEventListener("resize", fit); bd.removeEventListener("scroll", cue); ro.disconnect(); };
+    const ro = observeResize([dlg, bd, bd.firstElementChild], fit);
+    return () => { window.removeEventListener("resize", fit); bd.removeEventListener("scroll", cue); ro(); };
   }, [dialog, body, active]);
 }
