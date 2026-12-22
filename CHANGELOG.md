@@ -15,6 +15,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Spin-flip fits.** All four neutron cross sections (++, +-, -+, --) with an in-plane magnetisation angle per layer, checked against refl1d. Data must be polarisation-corrected (#1974, #1978).
 - **Two magnetic domains with spin flip.** Choose "a magnetic domain" for the second stack: it follows the first stack's layers and has only its own angles and share. Graded layers work with spin flip too (#1979, #1982).
 - **The model is drawn before you fit.** Every curve and SLD profile follows the layer table as you type, for polarised data, mixtures, graded layers and several samples too, with the starting model's reduced chi-squared. Fit messages name layers instead of `L1.roughness` (#1983).
+- **A second domain for every data set.** With several data sets, each may give its own share, moment factor and angle for the second domain (`S2.mix.fraction`, `S2.mix.moment_scale`, `S2.mix.moment_angle`); a value it does not give follows the first data set. The second domain is the data set's own film; a second stack with layers of its own is still refused together with several data sets.
+- **Angle offset and sample broadening per data set** (`theta_offset`, `sample_broadening`, in degrees, any parameter name per curve like scale and background), with the data set's `wavelength` and, for the broadening, `angular_divergence`; defined as refl1d defines them and checked against it. A fit that cannot tell an offset from the thickness and scale of a film without fringes says so and gives no error bars. Each fit result also lists its chi-squared per data set (`sets`).
+- **Smearing the way refl1d does it** (`smearing: "data_points"` on a curve, for comparing only): the model at the data points, joined by lines, then averaged.
 
 ### Changed
 
