@@ -194,7 +194,7 @@ def place_look_bar(
     def frac(bbox: Any) -> Any:
         return bbox.transformed(inv)
 
-    pos = ax.get_position()
+    pos = ax.get_position(original=True)  # the slot, not the box an equal aspect draws
     along = (pos.height * fig_h) if vertical else (pos.width * fig_w)
     thick_in = along * length * thick_pct
     thick_x, thick_y = (thick_in / fig_w, pos.height) if vertical else (pos.width, thick_in / fig_h)

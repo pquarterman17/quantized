@@ -47,6 +47,7 @@ from quantized.calc.figure_map3d_ext import EXT_3D_KINDS
 from quantized.calc.figure_map3d_ext_render import figure_rc, render_ext_figure
 from quantized.calc.figure_map3d_layout import axes_3d, colorbar_axes, finish_3d
 from quantized.calc.figure_map3d_scatter import scatter_active
+from quantized.calc.figure_map_centre import centre_map_group
 from quantized.calc.figure_map_contour import (
     band_bar_kwargs,
     draw_look_contours,
@@ -392,6 +393,9 @@ def render_map_figure(
                     fig, ax, mappable, bar, z_label,
                     log10=colorbar_log10, log_ticks=log_decade_ticks, contour=contour,
                 )
+            if equal_aspect:  # a narrow or short map: bar beside it, the group centred
+                lone = colorbar and mappable is not None and bar is None
+                centre_map_group(fig, ax, attach_bar=lone)
             if cell_labels and contour_source == "grid":
                 draw_cell_labels(
                     fig, ax, mappable, kind, x, y, z, cell_labels,
