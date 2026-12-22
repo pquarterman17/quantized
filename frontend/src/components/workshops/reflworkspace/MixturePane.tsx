@@ -72,7 +72,7 @@ export default function MixturePane({
           Mixture of two stacks (areas that do not interfere)
         </Checkbox>
         <HelpButton topic="refl-mixture" label="the mixture of two stacks" />
-        {domain && <HelpButton topic="refl-domain" label="the magnetic domain" />}
+        {domain && <HelpButton topic="Magnetic domains" label="the magnetic domain" />}
       </div>
       {!mix && !hasStash && (
         <label className="qzk-wsd-note qzk-wsm">

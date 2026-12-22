@@ -3,6 +3,7 @@
 // "refl-dream". Names are the layer names of the model table; the wire name stays in the row's tooltip. Pure.
 
 import type { SavedPosterior } from "../reflectivity/reflPosterior";
+import { domainNote } from "./reflWsDomainNotes";
 import { friendlyParam, type ResultsContext } from "./reflWsResults";
 
 export type NameContext = Pick<ResultsContext, "layerNames" | "secondLayerNames">;
@@ -34,6 +35,8 @@ const LISTED = /^(.*\bfor: )(.+?)(;.*)?$/;
 
 /** A warning of the sampler, shortened and with layer names; one the caveat line already says is dropped (null). */
 export function shortWarning(w: string, ctx: NameContext): string | null {
+  const domain = domainNote(w);
+  if (domain) return domain;
   const bound = BOUND.exec(w);
   if (bound) return `Interval limited by a bound: ${nameList(bound[1].split(", "), ctx)}.`;
   if (w.startsWith("sampling stopped at the") || w.startsWith("the sampler ended after")) return null;

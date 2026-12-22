@@ -326,5 +326,12 @@
       "min": 0.0,
       "max": 1.0
     }
+  ],
+  "warnings": [
+    "the two stacks can trade places: swapping them and using a share of 75.0 % fits equally well",
+    "the data cannot tell the sign of the angles of the second stack (B.L1.mangle): a stack and its mirror image give the same intensities",
+    "the data cannot tell the sign of the angles (L1.mangle): negating all of them fits equally well",
+    "the angles of the two domains (L1.mangle, B.L1.mangle) and the share cannot all be fitted: with the same layers",
+    "the share and B.L1.mangle move together (correlation +1.00): a stack adds spin-flip intensity"
   ]
 }

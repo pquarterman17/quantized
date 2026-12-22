@@ -41,6 +41,22 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
     detail: "The angle is in degrees from the guide field: 0 is along it (the default), 180 against it and 90 across it, and refl1d's thetaM is 270 plus this angle. The data cannot tell an angle from its negative, so keep its bounds on one side of zero.",
   },
   {
+    id: "refl-domain",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Magnetic domains",
+    detail:
+      "A magnetic domain is a second stack with the same layers, where only the angle of the magnetisation and the share of the area differ: use it when parts of the film are magnetised in two directions, as spin-flip curves show. Every other value is tied to the first stack, so the copy follows when you add, remove, move or regroup its layers, and each layer keeps its own domain angle. The share is bounded to 0 to 0.5, so the two domains cannot trade places. Usually one angle has to be fixed, for example a domain along the field (0), and only the other fitted: with the same layers, two free angles and the share fit equally well in a whole family of values, because the intensities depend on the angles only through two averages. A graded layer cannot be copied.",
+  },
+  {
+    id: "refl-degeneracy",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Domain degeneracies",
+    detail:
+      "After a fit with two domains the chip lists what the data cannot say. The two stacks can trade places: bound the share to one side of 50 % or fix a value of one stack. The sign of the angles is not determined, because a stack and its mirror image give the same intensities: bound the angles to one side of zero. Two angles and the share cannot all be fitted over the same layers: fix one angle or give the stacks different layers. The share and an angle move together when the spin-flip intensity, share times sin(angle) squared, fixes mostly one combination of them. No error bar is shown for what is not determined, and the other errors were computed with it held at its fitted value; hover a message for the full sentence.",
+  },
+  {
     id: "refl-spin",
     window: "reflectivity",
     windowTitle: "Reflectivity",

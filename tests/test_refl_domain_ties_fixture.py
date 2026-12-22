@@ -27,3 +27,16 @@ def test_only_the_angle_and_the_share_are_free() -> None:
     own = [r["name"] for r in fx["expected"] if not r.get("tie")]
     assert sorted(own) == sorted(
         [r["name"] for r in fx["expected"] if r["name"].endswith(".mangle")] + ["mix.fraction"])
+
+
+def test_the_warnings_the_workspace_shortens_are_still_what_calc_says() -> None:
+    """reflWsDomainNotes.ts recognises the server's sentences by their start; each start in the fixture must still be
+    in refl_domain.py, so a reworded warning cannot silently stop being shortened."""
+    src = (Path(__file__).parents[1] / "src" / "quantized" / "calc" / "refl_domain.py").read_text(encoding="utf-8")
+    flat = " ".join(src.replace('f"', '"').replace('"', " ").split())
+    starts = ["the two stacks can trade places", "the data cannot tell the sign of the angles",
+              "the angles of the two domains", "the share and"]
+    for start in starts:
+        assert start in flat, start
+    fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    assert all(any(w.startswith(s) for s in starts) for w in fx["warnings"])
