@@ -94,7 +94,7 @@ export default function ResultsPane({
         </ul>
       )}
       {!result && startingChi2 !== null && Number.isFinite(startingChi2) && (
-        <div className="qzk-wsr-start" data-testid="ws-start-chi" title="The model as it stands against the data. Not a fit result.">
+        <div className="qzk-wsr-start" data-testid="ws-start-chi" title="The model as it stands against the data, not a fit result">
           Starting model: reduced chi-squared {formatNum(startingChi2)}
         </div>
       )}
