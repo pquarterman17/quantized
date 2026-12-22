@@ -80,3 +80,18 @@ describe("a per-channel stack of a SIMS sheet", () => {
     for (const x of FILLED_N) expect(n[1][GRID.indexOf(x)] ?? null).toBeNull();
   });
 });
+
+describe("the shared X of a stack", () => {
+  it("reaches every channel's own end points, not only the first panel's", async () => {
+    // N is measured from 0.5 to 9, O from 0 to 10: O's first and last points used to be cut off.
+    useApp.setState({ datasets: [sims()], activeId: "sims", yKeys: [0, 1], xKey: null, stackMode: true });
+    render(<MultiPanelStage composition={null} />);
+    await waitFor(() => {
+      expect(panels()).toHaveLength(2);
+      for (const u of panels()) {
+        expect(u.scales.x.min!).toBeLessThanOrEqual(0);
+        expect(u.scales.x.max!).toBeGreaterThanOrEqual(10);
+      }
+    });
+  });
+});
