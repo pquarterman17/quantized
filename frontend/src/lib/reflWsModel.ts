@@ -140,9 +140,21 @@ export interface WsDrift {
 
 /** A second, non-interfering stack (calc/refl_mixture.py). Refused together
  *  with several samples in v1. */
+/** The second domain's magnetisation as a whole (calc/refl_mixture.py `mix.moment_scale`, `mix.moment_angle`): every
+ *  magnetic layer of the second stack has `scale` times the first stack's magnetic SLD, at the one `angle` from the
+ *  field. `scale` runs from -1 to 1 (negative: reversed), `angle` from -90 to 90 degrees. */
+export interface WsMoment {
+  scale: WsParam;
+  angle: WsParam;
+}
+
 export interface WsMixture {
   layers: WsLayer[];
   fraction: WsParam;
+  /** A domain only: the size factor and the angle of its moment. */
+  moment?: WsMoment;
+  /** One sentence about how this second stack was opened (a record written before the moment existed). */
+  note?: string;
   /** Repeat groups of this stack's rows. */
   repeats?: WsRepeat[];
   /** The second stack is a magnetic domain of the first (lib/reflWsDomain.ts): derived from it, every field but the angle tied. */

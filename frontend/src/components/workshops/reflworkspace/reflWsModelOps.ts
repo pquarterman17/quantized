@@ -120,6 +120,9 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
       globals = name === "scale" ? { ...rest, scale: moved } : { ...globals, [name]: moved };
     } else if (name === "mix.fraction") {
       if (mixture) mixture = { ...mixture, fraction: withValue(mixture.fraction, value) };
+    } else if (name === "mix.moment_scale" || name === "mix.moment_angle") {
+      const key = name === "mix.moment_scale" ? "scale" : "angle";
+      if (mixture?.moment) mixture = { ...mixture, moment: { ...mixture.moment, [key]: withValue(mixture.moment[key], value) } };
     } else if ((hit = TOP.exec(name))) {
       const second = hit[1] !== undefined;
       const stackLayers = second ? mixture?.layers : layers;

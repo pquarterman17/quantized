@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { DOMAIN_ANGLE, DOMAIN_TIE, domainProblem, isDomainTie, startDomain, syncDomain } from "../../../lib/reflWsDomain";
+import { DOMAIN_MOMENT, DOMAIN_TIE, domainProblem, isDomainTie, setMoment, startDomain, syncDomain } from "../../../lib/reflWsDomain";
 import type { WsModel, WsParam } from "../../../lib/reflWsModel";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { compile, type WireParam } from "./reflWsCompile";
@@ -38,35 +38,52 @@ describe("a magnetic domain is the same result as domain_ties (calc/refl_domain.
     expect(mine).toEqual(JSON.parse(readFileSync(FIXTURE, "utf-8")).first);
   });
 
-  it("every second-stack row matches the rows domain_ties builds from them (the share differs on purpose: 0 to 0.5)", () => {
+  it("every second-stack row, the share and the moment included, is what moment_domain builds from them", () => {
     const fx = JSON.parse(readFileSync(FIXTURE, "utf-8")) as { expected: Record<string, unknown>[] };
     const got = rows(domain());
     for (const e of fx.expected) {
       const name = String(e.name);
       const r = got.get(name);
       expect(r, name).toBeDefined();
-      if (name === "mix.fraction") {
-        expect([r?.min, r?.max, r?.vary]).toEqual([0, 0.5, true]);
-        continue;
-      }
-      if (name.endsWith(".mangle")) {
-        // The one deliberate difference: domain_ties gives the second angle the first one's fit flag and bounds, which
-        // would make two free angles and a share (a family of equal fits). Here it starts fixed, in default bounds.
-        expect({ tie: r?.tie ?? null, value: r?.value, vary: r?.vary }, name).toEqual({ tie: null, value: e.value, vary: false });
-        continue;
-      }
       expect({ vary: r?.vary, tie: r?.tie ?? null, value: r?.value, min: r?.min, max: r?.max }, name).toEqual({ vary: e.vary, tie: e.tie ?? null, value: e.value, min: e.min, max: e.max });
     }
-    expect([...got.keys()].filter((n) => n.startsWith("B.") || n === "mix.fraction").sort()).toEqual(fx.expected.map((e) => String(e.name)).sort());
+    expect([...got.keys()].filter((n) => n.startsWith("B.") || n.startsWith("mix.")).sort()).toEqual(fx.expected.map((e) => String(e.name)).sort());
   });
 });
 
 describe("what is free", () => {
-  it("only the angle and the share are the second domain's own", () => {
-    const own = compile(domain()).params.filter((r) => (r.name.startsWith("B.") || r.name === "mix.fraction") && !r.tie).map((r) => r.name);
-    expect(own.sort()).toEqual(["B.L1.mangle", "B.L2.mangle", "B.L3.mangle", "mix.fraction"]);
+  it("only the share, the factor and the angle are the second domain's own, and there is no angle row per layer", () => {
+    const own = compile(domain()).params.filter((r) => (r.name.startsWith("B.") || r.name.startsWith("mix.")) && !r.tie).map((r) => r.name);
+    expect(own.sort()).toEqual(["mix.fraction", "mix.moment_angle", "mix.moment_scale"]);
+    expect(compile(domain()).params.some((r) => /^B\.L\d+\.mangle$/.test(r.name))).toBe(false);
     expect(compile(domain()).params.filter((r) => r.name.startsWith("B.") && r.vary)).toEqual([]);
-    expect(rows(domain()).get("B.L1.mangle")?.value).toBe(DOMAIN_ANGLE);
+  });
+
+  it("starts as the owner decided: factor 0.9 free in -1..1, angle 90 fixed, share 0.25 free in 0..0.5", () => {
+    const by = rows(domain());
+    expect(by.get("mix.moment_scale")).toMatchObject({ value: 0.9, vary: true, min: -1, max: 1 });
+    expect(by.get("mix.moment_angle")).toMatchObject({ value: 90, vary: false, min: 0, max: 90 });
+    expect(by.get("mix.fraction")).toMatchObject({ value: 0.25, vary: true, min: 0, max: 0.5 });
+    expect(DOMAIN_MOMENT.scale.value).toBe(0.9);
+  });
+
+  it("without a polarised data set no moment row is sent (there is no magnetic SLD to scale)", () => {
+    const m = first();
+    const unpolarised = domain({ ...m, data: m.data.map((d) => ({ ...d, channel: { ...d.channel, spin: "none" as const } })) });
+    expect(rows(unpolarised).has("mix.moment_scale")).toBe(false);
+  });
+
+  it("the factor and the angle are held inside what the server accepts, value and bounds", () => {
+    let m = domain();
+    m = setMoment(m, "scale", { value: 3 });
+    expect(m.mixture!.moment!.scale.value).toBe(1);
+    m = setMoment(m, "scale", { min: -5 });
+    expect(m.mixture!.moment!.scale.min).toBe(-1);
+    m = setMoment(m, "angle", { value: 120 });
+    expect(m.mixture!.moment!.angle.value).toBe(90);
+    m = setMoment(m, "angle", { max: 200, min: -200 });
+    expect([m.mixture!.moment!.angle.min, m.mixture!.moment!.angle.max]).toEqual([-90, 90]);
+    expect(setMoment(m, "angle", { min: 90 })).toBe(m); // an empty range changes nothing
   });
 
   it("the ties are not listed among the user's constraints, and the model compiles without problems", () => {
@@ -87,39 +104,35 @@ describe("when the first stack changes, the copy follows (never a silent mismatc
     expect(rows(st().model!).get("B.L1.thickness")?.value).toBe(130);
   });
 
-  it("an added layer appears in the copy with the default angle, the others keep theirs", () => {
-    useReflWorkspace.setState({ model: patchSecond(st().model!, "dom-a", "mangle", { value: 33 }) });
-    expect(second()[1].mangle.value).toBe(33);
+  it("an added layer appears in the copy; the moment stays the domain's", () => {
+    useReflWorkspace.setState({ model: setMoment(st().model!, "angle", { value: 33 }) });
     st().addLayer("a");
     const m = st().model!;
     expect(m.layers).toHaveLength(5);
     expect(second()).toHaveLength(5);
     expect(second().map((l) => l.id)).toEqual(m.layers.map((l) => `dom-${l.id}`));
-    expect(second()[1].mangle.value).toBe(33);
-    expect(second()[2].mangle.value).toBe(DOMAIN_ANGLE);
+    expect(m.mixture!.moment!.angle.value).toBe(33);
     expect(compile(m).problems).toEqual([]);
   });
 
-  it("a removed layer takes its angle with it; a reordered one keeps its own angle", () => {
+  it("a reordered layer takes its copy with it; a removed one takes it away", () => {
     st().updateLayerParam("b", "thickness", { value: 321 });
-    // the second stack's angle of layer b is its own
-    useReflWorkspace.setState({ model: patchSecond(st().model!, "dom-b", "mangle", { value: 77 }) });
     st().moveLayer("b", 1);
     const m = st().model!;
     expect(m.layers.map((l) => l.id)).toEqual(["amb", "b", "a", "sub"]);
-    expect(second().map((l) => [l.id, l.mangle.value])[1]).toEqual(["dom-b", 77]);
+    expect(second().map((l) => l.id)[1]).toBe("dom-b");
     expect(rows(m).get("B.L1.thickness")?.value).toBe(321);
-    expect(rows(m).get("B.L1.mangle")?.value).toBe(77);
+    expect(patchSecond(m, "dom-b", "thickness", { value: 1 })).toBe(m); // the copy is not edited by hand
     st().removeLayer("b");
     expect(second().map((l) => l.id)).toEqual(["dom-amb", "dom-a", "dom-sub"]);
     expect(compile(st().model!).problems).toEqual([]);
   });
 
   it("a constraint on the copy follows the layer it named", () => {
-    st().setConstraint({ id: "mine", target: "B.L2.mangle", expr: "B.L1.mangle" });
+    st().setConstraint({ id: "mine", target: "L1.roughness", expr: "B.L2.thickness" });
     st().moveLayer("b", 1);
     const c = st().model!.constraints.find((x) => x.id === "mine");
-    expect([c?.target, c?.expr]).toEqual(["B.L1.mangle", "B.L2.mangle"]);
+    expect([c?.target, c?.expr]).toEqual(["L2.roughness", "B.L1.thickness"]);
     st().removeLayer("b");
     expect(st().model!.constraints.find((x) => x.id === "mine")).toBeUndefined();
   });
@@ -138,9 +151,9 @@ describe("when the first stack changes, the copy follows (never a silent mismatc
 });
 
 describe("turning it off and on, and the one thing a copy cannot do", () => {
-  it("the second stack set aside keeps its angle and share, and comes back in line with the first", () => {
+  it("the second stack set aside keeps its factor, angle and share, and comes back in line with the first", () => {
     let m = domain();
-    m = { ...m, mixture: { ...m.mixture!, fraction: p(0.3, true, 0, 0.5), layers: m.mixture!.layers.map((l) => (l.id === "dom-a" ? { ...l, mangle: p(55, true, 0, 180) } : l)) } };
+    m = setMoment({ ...m, mixture: { ...m.mixture!, fraction: p(0.3, true, 0, 0.5) } }, "angle", { value: 55, vary: true });
     const off = disableMixture(m);
     expect(off.model.mixture).toBeUndefined();
     expect(off.model.constraints.some(isDomainTie)).toBe(false);
@@ -148,7 +161,7 @@ describe("turning it off and on, and the one thing a copy cannot do", () => {
     const back = enableMixture(edited, off.stash, "bare");
     expect(back.mixture?.domain).toBe(true);
     expect(back.mixture?.fraction.value).toBe(0.3);
-    expect(rows(back).get("B.L1.mangle")).toMatchObject({ value: 55, vary: true });
+    expect(rows(back).get("mix.moment_angle")).toMatchObject({ value: 55, vary: true });
     expect(rows(back).get("B.L1.thickness")?.value).toBe(222);
   });
 

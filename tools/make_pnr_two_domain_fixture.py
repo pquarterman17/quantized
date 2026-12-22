@@ -4,11 +4,12 @@
         frontend/e2e/fixtures/pnr-two-domain.refl
 
 A 260 A nickel film on silicon with two magnetic domains of the same layers: 65 % of the area is
-magnetised along the guide field (0 degrees, which flips no spin), 35 % at 60 degrees from it
-(magnetic SLD 1.2e-6 A^-2). The four cross sections ++, +-, -+, -- come from the spin matrix
-engine as the share-weighted sum of the two stacks (``calc.refl_domain.domain_ties`` builds the
-second one), with 4 % Gaussian noise from a fixed seed and dQ/Q = 1 %. The truth is written into
-the file's header, so the e2e can check a fit against it.
+magnetised along the guide field (0 degrees, which flips no spin), 35 % has 0.7 of that moment at
+60 degrees from the field (magnetic SLD 1.2e-6 A^-2 in the first domain). The four cross sections
+++, +-, -+, -- come from the spin matrix engine as the share-weighted sum of the two stacks
+(``calc.refl_domain.moment_domain`` builds the second one), with 4 % Gaussian noise from a fixed
+seed and dQ/Q = 1 %. The truth is written into the file's header, so the e2e can check a fit
+against it.
 """
 
 from __future__ import annotations
@@ -17,10 +18,10 @@ import sys
 
 import numpy as np
 
-from quantized.calc.refl_domain import domain_ties
+from quantized.calc.refl_domain import moment_domain
 from quantized.calc.refl_fit import model_curves
 
-TRUTH = {"thickness": 260.0, "msld": 1.2e-6, "angle2": 60.0, "share": 0.35}
+TRUTH = {"thickness": 260.0, "msld": 1.2e-6, "scale": 0.7, "angle2": 60.0, "share": 0.35}
 SEED = 20261222
 CHANNELS = ("+", "+-", "-+", "-")
 NAMES = ("++", "+-", "-+", "--")
@@ -37,7 +38,7 @@ def main(path: str) -> None:
         {"name": "L2.sld", "value": 2.073e-6},
         {"name": "L2.roughness", "value": 3.0},
     ]
-    second = domain_ties(first, angle=TRUTH["angle2"], share=TRUTH["share"])
+    second = moment_domain(first, scale=TRUTH["scale"], angle=TRUTH["angle2"], share=TRUTH["share"])
     q = np.geomspace(0.01, 0.2, 60)
     rng = np.random.default_rng(SEED)
     curves = model_curves(first + second, q.tolist(), list(CHANNELS), resolution=0.01)
@@ -53,7 +54,7 @@ def main(path: str) -> None:
         '# "name": "e2e_pnr_two_domain"',
         '# "polarization": ""',
         f'# "truth": {{"thickness": {TRUTH["thickness"]}, "msld": {TRUTH["msld"]}, '
-        f'"angle2": {TRUTH["angle2"]}, "share": {TRUTH["share"]}}}',
+        f'"scale": {TRUTH["scale"]}, "angle2": {TRUTH["angle2"]}, "share": {TRUTH["share"]}}}',
         "# \"columns\": [" + ", ".join(f'"{c}"' for c in labels) + "]",
         "# \"units\": [" + ", ".join(['"1/Ang"'] + ['"arb. units"'] * 8 + ['"1/Ang"']) + "]",
     ]
