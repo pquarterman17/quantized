@@ -75,6 +75,9 @@ class SimRepeat(BaseModel):
     last: int = Field(ge=0)
     count: int = Field(ge=1, le=MAX_COUNT)
     top_roughness: float | None = Field(default=None, ge=0.0, allow_inf_nan=False)
+    # Optional drift from the block's first period to its last (``calc.refl_drift``); 0 = none.
+    thickness_drift: float = Field(default=0.0, gt=-2.0, lt=2.0, allow_inf_nan=False)
+    roughness_drift: float = Field(default=0.0, ge=-1000.0, le=1000.0, allow_inf_nan=False)
 
 
 class SimulateRequest(BaseModel):

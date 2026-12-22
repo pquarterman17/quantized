@@ -141,5 +141,6 @@
 .qzk-ws-sform-sum { font-variant-numeric: tabular-nums; color: var(--text-dim); }
 .qzk-ws-rbar { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; min-width: 0; }
 .qzk-ws-rbar-top { display: inline-flex; align-items: center; gap: 4px; }
+.qzk-ws-rbar-drift { display: inline-flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
 .qzk-ws-rbar-btns { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .qzk-ws-rbar-note { flex-basis: 100%; }

@@ -70,7 +70,7 @@ from quantized.calc.refl_model import (
     validate_model,
 )
 from quantized.calc.refl_period import RowBlock, expand_rows, reflect_rows
-from quantized.calc.refl_repeat import RepeatBlock, row_blocks, top_name
+from quantized.calc.refl_repeat import RepeatBlock, drift_name, row_blocks, top_name
 
 __all__ = ["MIX_FRACTION", "Mixture", "split_mixture", "stack_labels"]
 
@@ -110,7 +110,9 @@ class Mixture:
         rows = layer_stack(view, v, self.n_layers, spin)
         tops = [None if math.isnan(t := view.get(v, top_name(k), math.nan)) else t
                 for k in range(len(self.blocks))]
-        return rows, row_blocks([1] * self.n_layers, self.blocks, tops)
+        drifts = [(view.get(v, drift_name(k, "thickness"), 0.0),
+                   view.get(v, drift_name(k, "roughness"), 0.0)) for k in range(len(self.blocks))]
+        return rows, row_blocks([1] * self.n_layers, self.blocks, tops, drifts)
 
     def second_rows(
         self, params: ReflParams, v: NDArray[np.float64], spin: int

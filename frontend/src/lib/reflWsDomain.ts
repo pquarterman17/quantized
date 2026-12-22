@@ -52,6 +52,10 @@ export function domainTies(first: readonly WsLayer[], repeats: readonly WsRepeat
   first.forEach((_, i) => TIED.forEach((f) => add(`B.L${i}.${f}`, `L${i}.${f}`)));
   orderedGroups(first, repeats).forEach(({ group }, k) => {
     if (group.topRoughness) add(`B.repeat${k + 1}.top_roughness`, `repeat${k + 1}.top_roughness`);
+    if (group.drift?.on) {
+      add(`B.repeat${k + 1}.thickness_drift`, `repeat${k + 1}.thickness_drift`);
+      add(`B.repeat${k + 1}.roughness_drift`, `repeat${k + 1}.roughness_drift`);
+    }
   });
   return out;
 }
@@ -65,7 +69,7 @@ export function syncDomain(m: WsModel): WsModel {
   if (!mix?.domain) return m;
   const own = new Map(mix.layers.map((l) => [l.id, l]));
   const layers = m.layers.map((l, i) => copyLayer(l, i, own.get(twin(l.id))));
-  const repeats = m.repeats?.map((g) => ({ ...g, id: twin(g.id), layerIds: g.layerIds.map(twin), ...(g.topRoughness ? { topRoughness: fixed(g.topRoughness) } : {}) }));
+  const repeats = m.repeats?.map((g) => ({ ...g, id: twin(g.id), layerIds: g.layerIds.map(twin), ...(g.topRoughness ? { topRoughness: fixed(g.topRoughness) } : {}), ...(g.drift ? { drift: { on: g.drift.on, thickness: fixed(g.drift.thickness), roughness: fixed(g.drift.roughness) } } : {}) }));
   const user = m.constraints.filter((c) => !isDomainTie(c));
   const at = new Map(layers.map((l, i) => [l.id, i]));
   const followed = same(mix.layers.map((l) => l.id), layers.map((l) => l.id)) ? user : remapSecondRefs(user, (i) => at.get(mix.layers[i]?.id ?? "") ?? null);

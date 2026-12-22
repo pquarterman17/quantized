@@ -82,6 +82,10 @@ function repeatGroups(v: unknown, layers: WsLayer[]): WsRepeat[] | undefined {
     if (count == null || count < 1 || count > 500) throw new Bad("repeat count");
     const out: WsRepeat = { id: need(str(g.id), "id"), layerIds: list(g.layerIds, (x) => need(str(x), "layer id")), count };
     if (g.topRoughness !== undefined) out.topRoughness = param(g.topRoughness);
+    if (g.drift !== undefined) {
+      if (!isObj(g.drift) || typeof g.drift.on !== "boolean") throw new Bad("repeat drift");
+      out.drift = { on: g.drift.on, thickness: param(g.drift.thickness), roughness: param(g.drift.roughness) };
+    }
     if (!spanOf(layers, out)) throw new Bad("repeat layers");
     return out;
   });

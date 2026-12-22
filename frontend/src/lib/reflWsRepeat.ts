@@ -71,7 +71,23 @@ export function repeatProblems(layers: readonly WsLayer[], repeats: readonly WsR
       seen.add(i);
     }
     if (g.topRoughness && g.topRoughness.value < 0) out.push(`${who}The roughness of the top interface of a repeat group cannot be negative.`);
+    if (g.drift?.on) out.push(...driftProblems(g.drift, layers.slice(span.first, span.last + 1).map((l) => l.roughness.value), who));
   }
+  return out;
+}
+
+/** Why a drift cannot be used as it stands (plain sentences; the server refuses the same cases). `roughness` are the
+ *  group's own layer roughnesses. */
+export function driftProblems(drift: NonNullable<WsRepeat["drift"]>, roughness: readonly number[], who = ""): string[] {
+  const out: string[] = [];
+  const t = drift.thickness;
+  const edge = (v: number | null | undefined, fallback: number): number => Math.abs(v ?? fallback);
+  if (!Number.isFinite(t.value) || Math.abs(t.value) >= 2 || (t.vary && Math.max(edge(t.min, 0), edge(t.max, 0)) >= 2)) {
+    out.push(`${who}The thickness drift of a repeat group must stay between -200 % and 200 %.`);
+  }
+  const s = drift.roughness.value;
+  if (!Number.isFinite(s)) out.push(`${who}The roughness drift of a repeat group must be a number.`);
+  else if (roughness.some((r) => r < Math.abs(s) / 2)) out.push(`${who}The roughness drift of a repeat group is more than twice the roughness of one of its layers, so a period would get a negative roughness.`);
   return out;
 }
 
@@ -160,7 +176,11 @@ export function addGroup(
 }
 
 /** The group with `patch` applied (the SAME array when nothing changes); a count outside 1..500 is refused with a sentence. */
-export function patchGroup(repeats: readonly WsRepeat[] | undefined, id: string, patch: { count?: number; topRoughness?: WsRepeat["topRoughness"] | null }): WsRepeat[] | string | undefined {
+export function patchGroup(
+  repeats: readonly WsRepeat[] | undefined,
+  id: string,
+  patch: { count?: number; topRoughness?: WsRepeat["topRoughness"] | null; drift?: WsRepeat["drift"] },
+): WsRepeat[] | string | undefined {
   const g = repeats?.find((r) => r.id === id);
   if (!repeats || !g) return repeats as WsRepeat[] | undefined;
   if (patch.count !== undefined && (!Number.isInteger(patch.count) || patch.count < 1 || patch.count > MAX_REPEAT_COUNT)) return `The repeat count must be a whole number from 1 to ${MAX_REPEAT_COUNT}.`;
@@ -168,7 +188,8 @@ export function patchGroup(repeats: readonly WsRepeat[] | undefined, id: string,
   if (patch.count !== undefined) next.count = patch.count;
   if (patch.topRoughness === null) delete next.topRoughness;
   else if (patch.topRoughness) next.topRoughness = patch.topRoughness;
-  if (next.count === g.count && next.topRoughness === g.topRoughness) return repeats as WsRepeat[];
+  if (patch.drift) next.drift = patch.drift;
+  if (next.count === g.count && next.topRoughness === g.topRoughness && next.drift === g.drift) return repeats as WsRepeat[];
   return repeats.map((r) => (r === g ? next : r));
 }
 

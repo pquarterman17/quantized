@@ -19223,7 +19223,9 @@ export interface components {
          * @description A repeat block (``calc.refl_repeat``): film layers ``first..last`` written ``count``
          *     times. Parameters stay one per listed layer; the block's own top roughness is the optional
          *     parameter ``repeat{k}.top_roughness`` (``B.repeat{k}...`` for ``stack`` "B", the second
-         *     stack of a mixture).
+         *     stack of a mixture). Optional parameters ``repeat{k}.thickness_drift`` and
+         *     ``repeat{k}.roughness_drift`` let the periods change from the first to the last
+         *     (``calc.refl_drift``).
          */
         ReflRepeat: {
             /** Count */
@@ -20324,6 +20326,16 @@ export interface components {
             first: number;
             /** Last */
             last: number;
+            /**
+             * Roughness Drift
+             * @default 0
+             */
+            roughness_drift?: number;
+            /**
+             * Thickness Drift
+             * @default 0
+             */
+            thickness_drift?: number;
             /** Top Roughness */
             top_roughness?: number | null;
         };
