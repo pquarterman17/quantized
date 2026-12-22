@@ -100,6 +100,8 @@ export interface ReflFitCurve {
 /** One sample's magnetic depth profile (calc/refl_magnetic_profile.py). */
 export interface ReflMagneticProfile {
   set?: string | null;
+  /** A mixture of two stacks: the stack and its share of the area ("stack 2 · 25.0 %"). */
+  stack?: string;
   z: number[];
   nuclear: (number | null)[];
   magnetic: (number | null)[];
@@ -273,6 +275,9 @@ export interface ReflPosteriorResult {
   r_bands: ({ label: string; spin: "+" | "-" | "+-" | "-+" | null; q: number[]; r: number[]; dr: number[] | null } & Percentiles)[];
   /** SLD(z) percentiles per spin state (and per stack of a mixture), on one z grid. */
   sld_bands: ({ spin: "+" | "-" | "+-" | "-+" | null; stack?: string; set?: string | null; z: number[] } & Percentiles)[];
+  /** Tilted or spin-flip models: the credible bands of the nuclear SLD, the magnetic SLD and the angle, per sample and
+   *  (for a mixture) stack ("stack 1" / "stack 2"). The angle is null at depths where no draw has a magnetic layer. */
+  magnetic_bands?: ({ set?: string | null; stack?: string; z: number[] } & Record<"nuclear" | "magnetic" | "angle", Percentiles>)[];
   warnings: string[];
 }
 

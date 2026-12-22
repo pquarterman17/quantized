@@ -65,7 +65,7 @@ export function savedCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles"> 
       ? {
           magnetic: res.magnetic_profiles.map((m): SavedMagneticProfile => {
             const idx = decimateIndices(m.z.length, max);
-            return { ...(keepSet && m.set ? { set: m.set } : {}), z: pick(m.z, idx), nuclear: pick(m.nuclear, idx), magnetic: pick(m.magnetic, idx), angle: pick(m.angle, idx), total: m.z.length };
+            return { ...(keepSet && m.set ? { set: m.set } : {}), ...(m.stack ? { stack: m.stack } : {}), z: pick(m.z, idx), nuclear: pick(m.nuclear, idx), magnetic: pick(m.magnetic, idx), angle: pick(m.angle, idx), total: m.z.length };
           }),
         }
       : {}),
@@ -161,7 +161,7 @@ export interface CurvesLike {
   }[];
   sld: { spin: "+" | "-" | "+-" | "-+" | null; stack?: string; set?: string | null; z: number[]; sld: (number | null)[]; total?: number }[];
   /** Tilted or spin-flip fits: the nuclear SLD, magnetic SLD and angle (degrees) against depth, per sample. */
-  magnetic?: { set?: string | null; z: number[]; nuclear: (number | null)[]; magnetic: (number | null)[]; angle: (number | null)[]; total?: number }[];
+  magnetic?: { set?: string | null; stack?: string; z: number[]; nuclear: (number | null)[]; magnetic: (number | null)[]; angle: (number | null)[]; total?: number }[];
 }
 
 export function liveCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles"> & { magnetic_profiles?: ReflFitResult["magnetic_profiles"] }): CurvesLike {
@@ -201,9 +201,16 @@ export interface CurveDataset {
   name: string;
   /** Which part of the fit (or band run) this worksheet holds: the envelope's
    *  output `part` (reflFitOutputsCommit.ts). */
-  part: "model" | "sld" | "offset" | "r-band" | "sld-band";
+  part: "model" | "sld" | "offset" | "r-band" | "sld-band" | "magnetic-band";
   data: DataStruct;
   placement: { workbookId?: string; folderId?: string };
+}
+
+/** "(S2, stack 2 · 25.0 %)": which sample and which stack of a mixture a magnetic profile is; empty when there is only one. */
+export function magneticTag(all: readonly { set?: string | null; stack?: string }[], m: { set?: string | null; stack?: string }, i: number): string {
+  if (all.length <= 1) return "";
+  const sets = new Set(all.map((x) => x.set ?? ""));
+  return ` (${[sets.size > 1 ? (m.set ?? `sample ${i + 1}`) : "", m.stack ?? ""].filter(Boolean).join(", ")})`;
 }
 
 /** How many datasets "Add fit curves" makes for these curves (several data sets add one offset worksheet). */
@@ -270,14 +277,14 @@ export function curveDatasets(
     })),
     ...(curves.magnetic ?? []).map((m, i) => ({
       part: "sld" as const,
-      name: `${base} magnetic profile${(curves.magnetic?.length ?? 0) > 1 ? ` (${m.set ?? `sample ${i + 1}`})` : ""}`,
+      name: `${base} magnetic profile${magneticTag(curves.magnetic ?? [], m, i)}`,
       placement,
       data: {
         time: m.z,
         values: m.z.map((_, k) => [m.nuclear[k] ?? Number.NaN, m.magnetic[k] ?? Number.NaN, m.angle[k] ?? Number.NaN]),
         labels: ["nuclear SLD", "magnetic SLD", "angle"],
         units: ["Å⁻²", "Å⁻²", "deg"],
-        metadata: meta({ ...DEPTH_AXIS, magnetic: true, angleFrom: "guide field", ...thinned(m.z.length, m.total) }),
+        metadata: meta({ ...DEPTH_AXIS, magnetic: true, angleFrom: "guide field", ...(m.stack ? { stack: m.stack } : {}), ...thinned(m.z.length, m.total) }),
       },
     })),
     ...offsetDatasets(curves, weighting, base, placement, meta),

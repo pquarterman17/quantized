@@ -12,9 +12,11 @@
 // A "data set" is one fitted curve (one entry of the response's `curves`), in
 // the order the response lists them; its offset index is its position there.
 
-import type { PlotPayload, PlotSeriesSpec } from "../../../lib/plotdata";
+import type { PlotSeriesSpec } from "../../../lib/plotdata";
 import type { RefLine } from "../../../lib/types";
 import type { BandSpec, SeriesLook } from "../SmallUPlot";
+import { addBand, onUnion, onUnionOf, paletteIndex, type Col, type PanelSpec } from "./reflWsPlotKit";
+import { anglePanel, magneticBands, magneticKeys, magneticSeries } from "./reflWsMagPlots";
 import type { SavedCurves } from "../reflectivity/reflFitRecord";
 import type { Weighting } from "../reflectivity/reflFitData";
 import { channelResiduals, RESIDUALS_NOT_STORED, residualUnit } from "../reflectivity/reflFitResiduals";
@@ -44,6 +46,8 @@ export interface WsSldProfile {
  *  from the guide field (null where a layer is not magnetic). It replaces the two spin profiles of its sample. */
 export interface WsMagneticProfile {
   set: string;
+  /** The stack of a mixture ("stack 2 · 25.0 %"): each stack of a mixture has its own profile. */
+  stack?: string;
   z: number[];
   nuclear: (number | null)[];
   magnetic: (number | null)[];
@@ -54,6 +58,16 @@ type Percentiles = Record<"lo95" | "lo68" | "median" | "hi68" | "hi95", (number 
 
 /** A DREAM band on a data set's fitted points. */
 export type WsRBand = Percentiles & { set?: string; spin: "+" | "-" | "+-" | "-+" | null; q: number[] };
+/** DREAM bands on a magnetic profile: its nuclear SLD, magnetic SLD and angle (the angle is null where no layer is magnetic). */
+export interface WsMagBand {
+  set?: string;
+  /** "stack 1" / "stack 2" (the profile's label without its share). */
+  stack?: string;
+  z: number[];
+  nuclear: Percentiles;
+  magnetic: Percentiles;
+  angle: Percentiles;
+}
 export type WsSldBand = Percentiles & { set?: string; spin: "+" | "-" | "+-" | "-+" | null; stack?: string; z: number[] };
 
 export interface WsPlotInput {
@@ -63,6 +77,7 @@ export interface WsPlotInput {
   sldBands: WsSldBand[];
   /** Tilted or spin-flip fits only. */
   magnetic?: WsMagneticProfile[];
+  magBands?: WsMagBand[];
   weighting: Weighting;
   /** DREAM bands were estimated for a sample whose SLD is drawn as nuclear and magnetic profiles, where they are not drawn. */
   bandsNotDrawn?: boolean;
@@ -84,13 +99,17 @@ export interface WsResultLike {
     residual: (number | null)[];
   }[];
   sld_profiles: { spin: "+" | "-" | "+-" | "-+" | null; set?: string | null; stack?: string; z: number[]; sld: (number | null)[] }[];
-  magnetic_profiles?: { set?: string | null; z: number[]; nuclear: (number | null)[]; magnetic: (number | null)[]; angle: (number | null)[] }[];
+  magnetic_profiles?: { set?: string | null; stack?: string; z: number[]; nuclear: (number | null)[]; magnetic: (number | null)[]; angle: (number | null)[] }[];
 }
 
 export interface WsBandsLike {
   r_bands: (Percentiles & { set?: string | null; spin: "+" | "-" | "+-" | "-+" | null; q: number[] })[];
   sld_bands: (Percentiles & { set?: string | null; spin: "+" | "-" | "+-" | "-+" | null; stack?: string; z: number[] })[];
+  magnetic_bands?: { set?: string | null; stack?: string; z: number[]; nuclear: Percentiles; magnetic: Percentiles; angle: Percentiles }[];
 }
+
+export { anglePanel, paletteIndex };
+export type { PanelSpec };
 
 const DEFAULT_SET = "S1";
 
@@ -102,6 +121,7 @@ function magneticOf(list: WsResultLike["magnetic_profiles"]): { magnetic: WsMagn
 
 export function fromFitResult(res: WsResultLike, bands?: WsBandsLike | null): WsPlotInput {
   const { magnetic, replaced } = magneticOf(res.magnetic_profiles);
+  const magBands = (bands?.magnetic_bands ?? []).map((b) => ({ ...b, set: b.set ?? DEFAULT_SET }));
   return {
     weighting: res.weighting,
     curves: res.curves.map((c) => ({ ...c, set: c.set ?? DEFAULT_SET })),
@@ -109,7 +129,8 @@ export function fromFitResult(res: WsResultLike, bands?: WsBandsLike | null): Ws
     rBands: (bands?.r_bands ?? []).map((b) => ({ ...b, set: b.set ?? undefined })),
     sldBands: (bands?.sld_bands ?? []).map((b) => ({ ...b, set: b.set ?? undefined })).filter((b) => !replaced.has(b.set ?? DEFAULT_SET)),
     ...(magnetic.length ? { magnetic } : {}),
-    ...((bands?.sld_bands ?? []).some((b) => replaced.has(b.set ?? DEFAULT_SET)) ? { bandsNotDrawn: true } : {}),
+    ...(magBands.length ? { magBands } : {}),
+    ...(magneticBands(bands?.sld_bands ?? [], magnetic, magBands, replaced) ? { bandsNotDrawn: true } : {}),
   };
 }
 
@@ -134,11 +155,6 @@ export function offsetFactor(k: number): number {
   return Math.pow(10, -k);
 }
 
-/** The palette position (colour) of data set `k`; the same one its chip shows. */
-export function paletteIndex(k: number): number {
-  return k % 8;
-}
-
 export function chipColour(k: number): string {
   return `var(--series-${paletteIndex(k) + 1})`;
 }
@@ -153,6 +169,8 @@ export interface HeaderChip {
   name: string;
   /** k of "x10^-k"; null for the first data set and for SLD profiles. */
   exponent: number | null;
+  /** Drawn dashed (the second stack of a mixture). */
+  dash?: boolean;
   /** The whole chip as one string (tooltips, tests, accessible names). */
   text: string;
 }
@@ -204,41 +222,6 @@ export function sldChips(input: WsPlotInput): HeaderChip[] {
   return [...spin, ...magneticKeys(input).flatMap((m) => m.chips)];
 }
 
-/** The nuclear and magnetic curves of a magnetic profile: names and palette positions (two free colours each). */
-function magneticKeys(input: WsPlotInput): { profile: WsMagneticProfile; chips: HeaderChip[] }[] {
-  const mags = input.magnetic ?? [];
-  const many = mags.length > 1;
-  return mags.map((profile, j) => {
-    const at = input.curves.length + input.sld.length + 2 * j;
-    const name = (what: string): string => (many ? `${profile.set} ${what}` : what);
-    const chip = (key: string, index: number, what: string): HeaderChip => ({ key: `${key}-${j}`, index: paletteIndex(index), name: name(what), exponent: null, text: name(what) });
-    return { profile, chips: [chip("nuclear", at, "nuclear"), chip("magnetic", at + 1, "magnetic")] };
-  });
-}
-
-// ── column helpers ───────────────────────────────────────────────────────────
-
-type Col = (number | null)[];
-
-/** Sorted union of every x, and for each series its values on that union. */
-function onUnion(xs: readonly (readonly number[])[]): { x: number[]; at: (i: number, ys: readonly (number | null)[]) => Col } {
-  // levels-allowlist: the sorted union of measured Q (or z) points of the data
-  // sets, a continuous axis, never a column's category levels.
-  const x = [...new Set(xs.flat())].sort((a, b) => a - b);
-  const pos = new Map(x.map((v, i) => [v, i]));
-  return {
-    x,
-    at: (i, ys) => {
-      const out: Col = x.map(() => null);
-      xs[i].forEach((v, k) => {
-        const y = ys[k];
-        out[pos.get(v) as number] = y == null || !Number.isFinite(y) ? null : y;
-      });
-      return out;
-    },
-  };
-}
-
 const positive = (col: Col, f = 1): Col => col.map((v) => (v != null && v > 0 ? v * f : null));
 const scaled = (col: Col, f: number): Col => col.map((v) => (v == null ? null : v * f));
 
@@ -249,32 +232,6 @@ function bandFor<B extends { set?: string; spin: "+" | "-" | "+-" | "-+" | null 
   return sameLength && bands[i] && bands[i].set === undefined ? bands[i] : null;
 }
 
-export interface PanelSpec {
-  payload: PlotPayload;
-  looks: SeriesLook[];
-  bands: BandSpec[];
-}
-
-const BAND_95 = 18;
-const BAND_68 = 32;
-
-/** Push a band's four edge series (95% then 68%) and the bands that shade them. */
-function addBand(
-  series: PlotSeriesSpec[],
-  cols: Col[],
-  looks: SeriesLook[],
-  bands: BandSpec[],
-  index: number,
-  edges: { lo95: Col; hi95: Col; lo68: Col; hi68: Col },
-): void {
-  const at = series.length;
-  for (const [name, col] of [["lo95", edges.lo95], ["hi95", edges.hi95], ["lo68", edges.lo68], ["hi68", edges.hi68]] as const) {
-    series.push({ label: `band ${name}`, unit: "", kind: "line", legend: "" });
-    cols.push(col);
-    looks.push({ index, edge: true });
-  }
-  bands.push({ hi: at + 1, lo: at, index, alphaPct: BAND_95 }, { hi: at + 3, lo: at + 2, index, alphaPct: BAND_68 });
-}
 
 /** R(Q): every data set (points) and its fit (line), set k scaled by 10^-k, with its DREAM band when there is one. */
 export function rPanel(input: WsPlotInput): PanelSpec | null {
@@ -300,17 +257,6 @@ export function rPanel(input: WsPlotInput): PanelSpec | null {
     }
   });
   return { payload: { data: [q.x, ...cols], series, xLabel: "Q", xUnit: "Å⁻¹", yTitle: "R" }, looks, bands };
-}
-
-/** `ys` given on `xs`, placed on the union axis `x`. */
-function onUnionOf(x: readonly number[], xs: readonly number[], ys: readonly (number | null)[]): Col {
-  const pos = new Map(x.map((v, i) => [v, i]));
-  const out: Col = x.map(() => null);
-  xs.forEach((v, k) => {
-    const y = ys[k];
-    if (y != null && Number.isFinite(y)) out[pos.get(v) as number] = y;
-  });
-  return out;
 }
 
 // ── residual strip ───────────────────────────────────────────────────────────
@@ -379,12 +325,12 @@ export function residualPanel(input: WsPlotInput): ResidualResult {
 
 // ── SLD ──────────────────────────────────────────────────────────────────────
 
-/** SLD(z): one profile per (spin, sample), a band behind it when DREAM ran. */
+/** SLD(z): one profile per (spin, sample), a band behind it when DREAM ran; a tilted or spin-flip fit adds its nuclear and magnetic curves. */
 export function sldPanel(input: WsPlotInput): PanelSpec | null {
   const { sld } = input;
   const mags = magneticKeys(input);
   if (!sld.length && !mags.length) return null;
-  const z = onUnion([...sld.map((p) => p.z), ...mags.map((m) => m.profile.z)]);
+  const z = onUnion([...sld.map((p) => p.z), ...mags.map((m) => m.profile.z), ...(input.magBands ?? []).map((b) => b.z)]);
   const series: PlotSeriesSpec[] = [];
   const cols: Col[] = [];
   const looks: SeriesLook[] = [];
@@ -404,21 +350,6 @@ export function sldPanel(input: WsPlotInput): PanelSpec | null {
     cols.push(z.at(i, p.sld));
     looks.push({ index });
   });
-  mags.forEach((m, j) => {
-    const [nuclear, magnetic] = m.chips;
-    series.push({ label: `SLD ${nuclear.name}`, unit: "Å⁻²", kind: "line" }, { label: `SLD ${magnetic.name}`, unit: "Å⁻²", kind: "line" });
-    cols.push(z.at(sld.length + j, m.profile.nuclear), z.at(sld.length + j, m.profile.magnetic));
-    looks.push({ index: nuclear.index }, { index: magnetic.index });
-  });
+  magneticSeries(mags, z, { series, cols, looks, bands });
   return { payload: { data: [z.x, ...cols], series, xLabel: "z", xUnit: "Å", yTitle: "SLD (Å⁻²)" }, looks, bands };
-}
-
-/** The magnetisation angle against depth, degrees from the guide field: one curve per sample, below the SLD plot. */
-export function anglePanel(input: WsPlotInput): PanelSpec | null {
-  const mags = magneticKeys(input);
-  if (!mags.length) return null;
-  const z = onUnion(mags.map((m) => m.profile.z));
-  const series: PlotSeriesSpec[] = mags.map((m) => ({ label: `angle ${m.profile.set}`, unit: "°", kind: "line" }));
-  const cols = mags.map((m, j) => z.at(j, m.profile.angle));
-  return { payload: { data: [z.x, ...cols], series, xLabel: "z", xUnit: "Å", yTitle: "angle (°)" }, looks: mags.map((m) => ({ index: m.chips[1].index })), bands: [] };
 }

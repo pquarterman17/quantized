@@ -23,6 +23,8 @@ import { useApp } from "../../store/useApp";
 export interface SeriesLook {
   index: number;
   edge?: boolean;
+  /** A dashed line (the second stack of a mixture). */
+  dash?: boolean;
 }
 
 /** A shaded band between two series (indices into `payload.series`). */
@@ -115,6 +117,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
         return;
       }
       sr.stroke = colour;
+      if (look.dash) sr.dash = [6, 4];
       if (sr.points?.show !== false) sr.points = { ...sr.points, stroke: colour, fill: colour };
     });
     if (bands?.length) {

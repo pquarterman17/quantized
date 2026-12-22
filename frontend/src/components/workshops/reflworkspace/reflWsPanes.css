@@ -4,12 +4,15 @@
 .qzk-wsp-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 1px 7px; border: 1px solid var(--border); border-radius: 10px; font-size: var(--font-size-sm); color: var(--text); background: var(--surface-1); line-height: 18px; }
 .qzk-wsp-chip > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qzk-wsp-swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+/* The second stack's curves are dashed: a dashed bar in the curve's colour. */
+.qzk-wsp-swatch-dash { width: 14px; height: 0; border-radius: 0; border-top: 2px dashed; }
 .qzk-wsp-plot { flex: 1 1 0; min-width: 0; min-height: 0; contain: size; overflow: hidden; }
 /* The floors under a plot: below these a pane scrolls rather than squeeze the plot until its ticks and labels collide. */
 .qzk-wsp-plot-r { min-height: var(--qzk-min-r, 150px); }
 .qzk-wsp-plot-residual { min-height: var(--qzk-min-res, 100px); }
-.qzk-wsp-plot-sld { min-height: 170px; }
-.qzk-wsp-plot-angle { min-height: 110px; }
+.qzk-wsp-plot-sld { min-height: 150px; }
+/* The angle is a short strip under the profile, on the same depth axis. */
+.qzk-wsp-plot-angle { min-height: 84px; }
 .qzk-wsp-note { flex: none; color: var(--text-faint); font-size: var(--font-size-sm); }
 .qzk-wsp-empty { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-faint); text-align: center; padding: 12px; }
 .qzk-wsr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; }

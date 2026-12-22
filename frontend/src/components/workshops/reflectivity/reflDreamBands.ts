@@ -9,7 +9,7 @@
 
 import type { ReflPosteriorResult } from "../../../lib/api/reflectivity";
 import type { Dataset, SeriesStyle } from "../../../lib/types";
-import { curveDatasetFor, type CurveDataset } from "./reflFitCurves";
+import { curveDatasetFor, magneticTag, type CurveDataset } from "./reflFitCurves";
 import { DEPTH_AXIS, Q_AXIS, sldTag } from "./reflAxisMeta";
 import type { ReflFitRecord } from "./reflFitRecord";
 
@@ -21,12 +21,15 @@ export const SLD_BAND_LABELS = ["SLD median", "SLD 2.5%", "SLD 97.5%", "SLD 16%"
 /** The band plot's fills, keyed by channel: 2.5% to 97.5%, then 16% to 84%. */
 export const R_BAND_FILLS: Record<number, SeriesStyle> = { 2: { fill: { vs: 3 } }, 4: { fill: { vs: 5 } } };
 
+/** Magnetic band columns: nuclear SLD, magnetic SLD and the angle, each as median, 2.5 %, 97.5 %, 16 % and 84 %. */
+export const MAGNETIC_BAND_LABELS = ["nuclear", "magnetic", "angle"].flatMap((w) => ["median", "2.5%", "97.5%", "16%", "84%"].map((p) => `${w} ${p}`));
+
 const nan = (v: number | null | undefined): number => v ?? Number.NaN;
 
 /** The library datasets for a run's bands: one per channel (Q, then
  *  `R_BAND_LABELS`) and one per spin state's SLD profile. */
 export function bandDatasets(
-  res: Pick<ReflPosteriorResult, "r_bands" | "sld_bands" | "convergence">,
+  res: Pick<ReflPosteriorResult, "r_bands" | "sld_bands" | "convergence"> & Partial<Pick<ReflPosteriorResult, "magnetic_bands">>,
   record: ReflFitRecord,
   datasets: readonly Dataset[],
   ranAt: string,
@@ -46,6 +49,18 @@ export function bandDatasets(
         labels: [...R_BAND_LABELS],
         units: R_BAND_LABELS.map(() => ""),
         metadata: out.metadata({ ...Q_AXIS, spin: b.spin, channel: i + 1, band }),
+      },
+    })),
+    ...(res.magnetic_bands ?? []).map((b, i, all) => ({
+      part: "magnetic-band" as const,
+      name: `${out.base} magnetic band${magneticTag(all, b, i)}`,
+      placement: out.placement,
+      data: {
+        time: b.z,
+        values: b.z.map((_, k) => (["nuclear", "magnetic", "angle"] as const).flatMap((w) => [b[w].median[k], b[w].lo95[k], b[w].hi95[k], b[w].lo68[k], b[w].hi68[k]].map(nan))),
+        labels: [...MAGNETIC_BAND_LABELS],
+        units: MAGNETIC_BAND_LABELS.map((l) => (l.startsWith("angle") ? "deg" : "Å⁻²")),
+        metadata: out.metadata({ ...DEPTH_AXIS, magnetic: true, angleFrom: "guide field", ...(b.set ? { set: b.set } : {}), ...(b.stack ? { stack: b.stack } : {}), band }),
       },
     })),
     ...res.sld_bands.map((b, i) => ({

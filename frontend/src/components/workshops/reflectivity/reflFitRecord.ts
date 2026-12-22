@@ -128,6 +128,8 @@ export interface SavedSldProfile {
 /** One sample's nuclear SLD, magnetic SLD and magnetisation angle (degrees) against depth, as stored. */
 export interface SavedMagneticProfile {
   set?: string;
+  /** The stack of a mixture this profile is ("stack 2 · 25.0 %"). */
+  stack?: string;
   z: number[];
   nuclear: (number | null)[];
   magnetic: (number | null)[];

@@ -11,7 +11,7 @@ export default function PlotChips({ chips, label }: { chips: readonly HeaderChip
     <div className="qzk-wsp-head" role="group" aria-label={label}>
       {chips.map((c) => (
         <span key={c.key} className="qzk-wsp-chip" title={c.text} data-testid="ws-plot-chip">
-          <span className="qzk-wsp-swatch" aria-hidden style={{ background: chipColour(c.index) }} />
+          <span className={c.dash ? "qzk-wsp-swatch qzk-wsp-swatch-dash" : "qzk-wsp-swatch"} aria-hidden style={c.dash ? { borderColor: chipColour(c.index) } : { background: chipColour(c.index) }} />
           <span>{c.name}</span>
           {c.exponent != null && (
             <span aria-label={`times 10 to the minus ${c.exponent}`}>
