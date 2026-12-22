@@ -6,6 +6,7 @@
 .qzk-wsp-swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 /* The second stack's curves are dashed: a dashed bar in the curve's colour. */
 .qzk-wsp-swatch-dash { width: 14px; height: 0; border-radius: 0; border-top: 2px dashed; }
+.qzk-wsp-swatch-dotted { border-top-style: dotted; }
 .qzk-wsp-plot { flex: 1 1 0; min-width: 0; min-height: 0; contain: size; overflow: hidden; }
 /* The floors under a plot: below these a pane scrolls rather than squeeze the plot until its ticks and labels collide. */
 .qzk-wsp-plot-r { min-height: var(--qzk-min-r, 150px); }

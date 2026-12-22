@@ -39,6 +39,10 @@ interface Line {
   dash: boolean;
   /** The chosen data set's line (or the shared nuclear line): heavy and solid. */
   heavy: boolean;
+  /** A nuclear profile (the plain ink, or a muted tint of its data set's colour when data sets differ). */
+  nuclear?: boolean;
+  /** A muted tint of the data set's colour, drawn dotted. */
+  muted?: boolean;
   z: number[];
   values: (number | null)[];
   /** DREAM band edges belonging to this line (on the same axis), when there is one. */
@@ -73,7 +77,7 @@ function linesOf(input: WsPlotInput, view: SldView, sets: WsDataSet[]): Line[] {
     const heavy = p.set === chosen;
     const dash = !heavy || m.dash;
     out.push(
-      { key: `n-${out.length}`, name: `${several ? `${nameOf(p.set)} ` : ""}nuclear${stack}`, axis: 0, index: colour(p.set), setId: p.set, dash: m.dash, heavy, z: p.z, values: scaleCol(p.nuclear, NUCLEAR_SCALE), band: m.band ? { z: m.band.z, p: percentiles(m.band.nuclear, NUCLEAR_SCALE), scale: 1 } : undefined },
+      { key: `n-${out.length}`, nuclear: true, name: `${several ? `${nameOf(p.set)} ` : ""}nuclear${stack}`, axis: 0, index: colour(p.set), setId: p.set, dash: m.dash, heavy, z: p.z, values: scaleCol(p.nuclear, NUCLEAR_SCALE), band: m.band ? { z: m.band.z, p: percentiles(m.band.nuclear, NUCLEAR_SCALE), scale: 1 } : undefined },
       { key: `m-${out.length}`, name: `${several ? `${nameOf(p.set)} ` : ""}magnetic${stack}`, axis: 1, index: colour(p.set), setId: p.set, dash, heavy, z: p.z, values: scaleCol(p.magnetic, f), band: m.band ? { z: m.band.z, p: percentiles(m.band.magnetic, f), scale: 1 } : undefined },
     );
   }
@@ -93,7 +97,7 @@ function linesOf(input: WsPlotInput, view: SldView, sets: WsDataSet[]): Line[] {
         const mean = up.sld.map((v, i) => (v == null || down.sld[i] == null ? null : (v + (down.sld[i] as number)) / 2));
         const half = up.sld.map((v, i) => (v == null || down.sld[i] == null ? null : (v - (down.sld[i] as number)) / 2));
         out.push(
-          { key: `n-${out.length}`, name: `${several ? `${nameOf(set)} ` : ""}nuclear${tag}`, axis: 0, index: colour(set), setId: set, dash: stack.startsWith("stack 2"), heavy, z: up.z, values: scaleCol(mean, NUCLEAR_SCALE) },
+          { key: `n-${out.length}`, nuclear: true, name: `${several ? `${nameOf(set)} ` : ""}nuclear${tag}`, axis: 0, index: colour(set), setId: set, dash: stack.startsWith("stack 2"), heavy, z: up.z, values: scaleCol(mean, NUCLEAR_SCALE) },
           { key: `m-${out.length}`, name: `${several ? `${nameOf(set)} ` : ""}magnetic${tag}`, axis: 1, index: colour(set), setId: set, dash: !heavy || stack.startsWith("stack 2"), heavy, z: up.z, values: scaleCol(half, f) },
         );
         continue;
@@ -116,33 +120,37 @@ function linesOf(input: WsPlotInput, view: SldView, sets: WsDataSet[]): Line[] {
       }
     }
   }
-  return shareNuclear(out, sets.length);
+  return inkNuclear(out, sets.length, chosen);
 }
 
-/** Nuclear lines that every data set shares (the same stack, the same numbers) become one line in the plain ink. */
-function shareNuclear(lines: Line[], setCount: number): Line[] {
-  if (setCount < 2) return lines;
-  const nuclear = lines.filter((l) => l.axis === 0 && !l.band);
+/** The nuclear SLD is ALWAYS the plain ink, the magnetic SLD always the data set's colour. Where the data sets have nuclear
+ *  profiles of their own (the same stack, different numbers) the chosen data set's is the ink and the others are a muted
+ *  tint of their colour, dotted (the magnetic ones are dashed), so the two kinds are told apart by style as well. */
+function inkNuclear(lines: Line[], setCount: number, chosen: string | undefined): Line[] {
+  const nuclear = lines.filter((l) => l.nuclear && !l.band);
+  const tagOf = (l: Line): string => l.name.replace(/^.*?nuclear/, "nuclear");
   const out: Line[] = [];
   const done = new Set<string>();
   for (const l of lines) {
-    if (l.axis !== 0 || l.band) {
+    if (!l.nuclear || l.band) {
       out.push(l);
       continue;
     }
-    const tag = l.name.replace(/^.*?nuclear/, "nuclear");
+    const tag = tagOf(l);
     if (done.has(tag)) continue;
-    const peers = nuclear.filter((o) => o.name.replace(/^.*?nuclear/, "nuclear") === tag);
-    if (peers.length === setCount && peers.every((o) => o.z.length === l.z.length && sameValues(o.values, l.values))) {
+    const peers = nuclear.filter((o) => tagOf(o) === tag);
+    const alike = peers.every((o) => o.z.length === l.z.length && sameValues(o.values, l.values));
+    if (alike) {
       done.add(tag);
-      out.push({ ...l, name: tag === "nuclear" ? "SLD" : tag.replace("nuclear", "SLD"), index: null, heavy: true, dash: l.dash });
-    } else out.push(l);
+      out.push({ ...l, name: setCount > 1 ? tag.replace("nuclear", "SLD") : tag, index: null, heavy: true });
+    } else if (l.setId === chosen) out.push({ ...l, index: null, heavy: true });
+    else out.push({ ...l, heavy: false, muted: true });
   }
   return out;
 }
 
 /** The SLD plot: nuclear on the left axis, magnetic on the right. */
-export function sldPanel(input: WsPlotInput, view: SldView = { unit: "sld" }): (PanelSpec & { y2Title?: string }) | null {
+export function sldPanel(input: WsPlotInput, view: SldView = { unit: "sld" }): (PanelSpec & { y2Title?: string; y2Range?: [number, number] }) | null {
   const sets = dataSetsOf(input.curves.length ? input.curves : []);
   const lines = linesOf(input, view, sets.length ? sets : dataSetsOf(input.sld.map((p) => ({ set: p.set, label: p.set, spin: p.spin }))));
   if (!lines.length) return null;
@@ -161,14 +169,19 @@ export function sldPanel(input: WsPlotInput, view: SldView = { unit: "sld" }): (
     }
     series.push({ label: `SLD ${l.name}`, unit: l.axis ? MAG_UNIT_LABEL[view.unit] : "10⁻⁶ Å⁻²", kind: "line", axis: l.axis });
     cols.push(onUnionOf(z.x, l.z, l.values));
-    looks.push({ index, ink: l.index === null, width: l.heavy ? 2.6 : 1.2, ...(l.dash ? { dashArray: [6, 4] } : {}) });
+    looks.push({ index, ink: l.index === null, ...(l.muted ? { muted: true } : {}), width: l.heavy ? 2.6 : 1.2, ...(l.muted ? { dashArray: [2, 3] } : l.dash ? { dashArray: [6, 4] } : {}) });
   }
   const magnetic = lines.some((l) => l.axis === 1);
+  // A polarised model with no magnetism at all: the axis is kept (the lines are there, on zero) with a small honest range,
+  // 0 to 1 in 10^-6 A^-2 or its equivalent in the chosen unit, not an auto range that makes zero look like a signal.
+  const flat = lines.filter((l) => l.axis === 1).every((l) => l.values.every((v) => v == null || Math.abs(v) < 1e-18 * perAngstromSq(view.unit) + 1e-12));
+  const one = 1e-6 * perAngstromSq(view.unit);
   return {
     payload: { data: [z.x, ...cols], series, xLabel: "Distance from substrate", xUnit: "Å", yTitle: "SLD (10⁻⁶ Å⁻²)" },
     looks,
     bands,
     ...(magnetic ? { y2Title: `Magnetic SLD (${MAG_UNIT_LABEL[view.unit]})` } : {}),
+    ...(magnetic && flat ? { y2Range: [-0.1 * one, one] as [number, number] } : {}),
   };
 }
 
@@ -189,9 +202,9 @@ export function sldChips(input: WsPlotInput, view: SldView = { unit: "sld" }): H
       key.push({ key: "mag-others", index: 0, name: "magnetic, other data sets", exponent: null, text: "magnetic, other data sets", dash: true, ink: true });
     }
     const rest = lines.filter((l) => l.axis === 0 && l.index !== null);
-    return [...key, ...rest.map((l) => ({ key: l.key, index: l.index ?? 0, name: l.name, exponent: null, text: l.name, ...(l.dash ? { dash: true } : {}) }))];
+    return [...key, ...rest.map((l) => ({ key: l.key, index: l.index ?? 0, name: l.name, exponent: null, text: l.name, ...(l.dash || l.muted ? { dash: true } : {}), ...(l.muted ? { muted: true, dotted: true } : {}) }))];
   }
-  return lines.map((l) => ({ key: l.key, index: l.index ?? 0, name: l.name, exponent: null, text: l.name, ...(l.dash ? { dash: true } : {}), ...(l.index === null ? { ink: true } : {}) }));
+  return lines.map((l) => ({ key: l.key, index: l.index ?? 0, name: l.name, exponent: null, text: l.name, ...(l.dash || l.muted ? { dash: true } : {}), ...(l.muted ? { muted: true, dotted: true } : {}), ...(l.index === null ? { ink: true } : {}) }));
 }
 
 /** The names the older code used for a profile: kept for the DREAM and export code that still names a spin profile. */

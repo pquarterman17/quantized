@@ -35,6 +35,8 @@ export interface SeriesLook {
   dashArray?: number[];
   /** The plain ink (the theme's text colour) instead of a palette colour: a profile every data set shares. */
   ink?: boolean;
+  /** A muted tint of the colour (half transparent): a profile of a data set that is not the chosen one. */
+  muted?: boolean;
 }
 
 /** A shaded band between two series (indices into `payload.series`). */
@@ -69,6 +71,8 @@ interface PlotProps {
   edgeLabels?: readonly EdgeLabel[];
   /** The title of the right-hand axis (series with `axis: 1`). */
   y2Title?: string;
+  /** A fixed range of the right-hand axis (data units). */
+  y2Range?: readonly [number, number];
   /** The title of the left axis, when it is not the one the series name. */
   yAxisLabel?: string;
   /** Told the plot area's pixels and x range after every draw, so a strip beneath can share the axis. */
@@ -85,13 +89,18 @@ function inkColour(): string {
   return getComputedStyle(document.documentElement).getPropertyValue("--text").trim() || "#888888";
 }
 
+/** The least distance between two tick labels of a given tick list, px. */
+const TICK_GAP = 14;
+/** A compact plot shorter than this (px) has no Y title: it would not fit and could only be cut. */
+const TINY = 96;
+
 /** Compact axis bands (px): the x tick row and an axis title. `buildOpts`
  *  reserves at least 50 + 30 px below the plot for the main graph's fonts,
  *  which left a 110 px residual plot under 20 px of data area — a flat line of
  *  markers with one tick. */
 const COMPACT = { fontSize: 10, xTicks: 28, title: 18, titleLine: 13, marker: 4 } as const;
 
-export default function SmallUPlot({ payload, label, height, yLog = false, xLog = false, refLines, link, compact = false, looks, bands, yTicks, yRange, edgeLabels, y2Title, yAxisLabel, onFrame, shades, onPickX }: PlotProps) {
+export default function SmallUPlot({ payload, label, height, yLog = false, xLog = false, refLines, link, compact = false, looks, bands, yTicks, yRange, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX }: PlotProps) {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -106,7 +115,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
       yScale: yLog ? "log" : "linear",
       xScale: xLog ? "log" : "linear",
       ...(y2Title ? { y2AxisLabel: y2Title } : {}),
-      ...(yAxisLabel ? { yAxisLabel } : {}),
+      ...(yAxisLabel ? { yAxisLabel } : compact && height < TINY ? { yAxisLabel: " " } : {}),
       showGrid: true,
       tool: "zoom",
       onReadout: () => {},
@@ -119,7 +128,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
     if (compact) {
       opts.axes?.forEach((a, i) => {
         const moreLines = (a as { _qzLines?: string[] })._qzLines?.length ?? 0; // a wrapped title's other lines (lib/axisTitleFit)
-        a.labelSize = COMPACT.title + moreLines * COMPACT.titleLine;
+        a.labelSize = i === 1 && !yAxisLabel && height < TINY ? 0 : COMPACT.title + moreLines * COMPACT.titleLine; // a plot too short for its title has none: its chip says what it is
         if (i === 0) a.size = COMPACT.xTicks;
       });
       opts.series.forEach((sr, i) => {
@@ -138,7 +147,8 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
     looks?.forEach((look, i) => {
       const sr = opts.series[i + 1];
       if (!sr) return;
-      const colour = look.ink ? inkColour() : seriesColor(look.index);
+      const base = look.ink ? inkColour() : seriesColor(look.index);
+      const colour = look.muted ? translucent(base, 50) : base;
       if (look.edge) {
         sr.stroke = "transparent";
         sr.width = 0;
@@ -186,9 +196,17 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
     }
     if (onFrame) opts.hooks = { ...opts.hooks, draw: [...(opts.hooks?.draw ?? []), reportFrame(onFrame)] };
     if (yTicks && opts.axes?.[1]) {
-      opts.axes[1].splits = () => [...yTicks.at];
-      opts.axes[1].values = () => [...yTicks.text];
+      // Labels never touch: where the pane is too short for every one, every other (or third...) is dropped, the first kept.
+      const kept = (u: uPlot): number[] => {
+        const px = (v: number): number => u.valToPos(v, "y", false);
+        const out: number[] = [];
+        for (const v of [...yTicks.at].sort((a, b) => b - a)) if (!out.length || Math.abs(px(v) - px(out[out.length - 1])) >= TICK_GAP) out.push(v);
+        return out;
+      };
+      opts.axes[1].splits = (u) => kept(u);
+      opts.axes[1].values = (_u, splits) => splits.map((v) => yTicks.text[yTicks.at.indexOf(v as number)] ?? "");
     }
+    if (y2Range && opts.scales?.y2) opts.scales.y2 = { ...opts.scales.y2, range: () => [y2Range[0], y2Range[1]] };
     if (yRange && opts.scales?.y) opts.scales.y = { ...opts.scales.y, range: () => [yRange[0], yRange[1]] };
     if (link) {
       opts.cursor = { ...opts.cursor, sync: { key: link.key } };
@@ -203,7 +221,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
       link?.group.delete(plot);
       plot.destroy();
     };
-  }, [payload, label, height, yLog, xLog, refLines, link, compact, looks, bands, yTicks, yRange, edgeLabels, y2Title, yAxisLabel, onFrame, shades, onPickX, theme, accent]);
+  }, [payload, label, height, yLog, xLog, refLines, link, compact, looks, bands, yTicks, yRange, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX, theme, accent]);
 
   return <div ref={hostRef} role="img" aria-label={label} style={{ width: "100%", height }} />;
 }

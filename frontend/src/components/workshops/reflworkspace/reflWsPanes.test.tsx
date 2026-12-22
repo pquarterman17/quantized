@@ -42,13 +42,16 @@ describe("PlotsPane", () => {
   it("draws the data sets on one plot with the residual strip under it, and a chip per data set", () => {
     render(<PlotsPane input={input} />);
     const chips = screen.getAllByTestId("ws-plot-chip");
-    expect(chips.map((c) => c.getAttribute("title"))).toEqual(["S1 (++, --)", "S2 x10^-1 (++, --)"]);
+    expect(chips.map((c) => c.getAttribute("title"))).toEqual(["S1 (++, --)", "S2 ×10⁻¹ (++, --)"]);
     const rPlot = plots.find((p) => p.label === "data and model")!;
     const strip = plots.find((p) => p.label === "residuals")!;
     expect(rPlot.data).toHaveLength(1 + 8);
     expect(strip.data).toHaveLength(1 + 4);
     expect(rPlot.opts.legend?.show).toBe(false); // nothing in the plot names the curves: the chips do
-    expect(strip.opts.axes?.[1].splits?.()).toHaveLength(2); // one zero line per data set
+    // one zero line per data set, each labelled while the labels fit; where they would touch, fewer are written
+    const at = (gap: number) => (strip.opts.axes?.[1].splits as unknown as (u: unknown) => number[])({ valToPos: (v: number) => (-v / 6) * gap });
+    expect(at(40)).toHaveLength(2);
+    expect(at(6)).toHaveLength(1);
     expect(screen.getByTestId("ws-residual-chip").textContent).toBe("residual σ · offset 6");
   });
 

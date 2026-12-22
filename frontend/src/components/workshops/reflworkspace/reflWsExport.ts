@@ -8,6 +8,7 @@
 
 import type { DataStruct } from "../../../lib/types";
 import { fromSavedCurves, offsetFactor, rPanel, residualPanel, dataSetName, type WsPlotInput } from "./reflWsPlots";
+import { timesTen } from "../../../lib/fitValueFormat";
 import { dataSetsOf, setColourIndex, setOfCurve, type Spin } from "../../../lib/reflDataSets";
 import type { SavedCurves } from "../reflectivity/reflFitRecord";
 import type { Weighting } from "../reflectivity/reflFitData";
@@ -69,7 +70,7 @@ export function offsetExport(curves: { channels: readonly object[]; sld: readonl
     const fitKey = push(`${name} fit`, "", r.payload.data[2 + 2 * i] as (number | null)[]);
     const ds = setOfCurve(sets0, i);
     // The decade and the colour are the DATA SET's: its cross sections share them.
-    return { label: ds.index === 0 ? name : `${name} x10^-${ds.index}`, index: setColourIndex(ds), dataKey, fitKey, residualKey: null, errKey: null, exponent: ds.index, spin: c.spin };
+    return { label: ds.index === 0 ? name : `${name} ${timesTen(-ds.index)}`, index: setColourIndex(ds), dataKey, fitKey, residualKey: null, errKey: null, exponent: ds.index, spin: c.spin };
   });
   if (res) sets.forEach((s, i) => (s.residualKey = push(`${dataSetName(input.curves, i)} residual`, res.unit, res.payload.data[1 + i] as (number | null)[])));
   input.curves.forEach((c, i) => {

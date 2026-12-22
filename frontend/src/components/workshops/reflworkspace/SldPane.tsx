@@ -78,6 +78,7 @@ export default function SldPane({ input, strips = null, selectedLayerId = null, 
             bands={panel.bands}
             link={angle ? link : undefined}
             y2Title={panel.y2Title}
+            y2Range={panel.y2Range}
             yAxisLabel={panel.payload.yTitle}
             onFrame={onFrame}
             shades={shades}

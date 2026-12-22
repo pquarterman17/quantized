@@ -75,7 +75,9 @@
 @media (max-height: 820px) {
   @container (max-width: 760px) {
     .qzk-wsw-main { --qzk-wsw-sticky: 300px; }
-    .qzk-wsw-plots { --qzk-min-r: 140px; --qzk-min-res: 84px; }
+    .qzk-wsw-plots { --qzk-min-r: 185px; --qzk-min-res: 64px; }
+    /* The data sets are named at their curves; the key row of marks gives way to the room for four labelled decades. */
+    .qzk-wsw-plots .qzk-wsp-head[role="group"] { display: none; }
     .qzk-wsw-sld { height: 206px; }
     .qzk-wsw-sld .qzk-wsp-plot-sld { min-height: 70px; }
   }

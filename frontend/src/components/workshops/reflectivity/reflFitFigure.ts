@@ -200,7 +200,7 @@ function offsetPage(
       yScale: "log",
       xLim,
       xAxisLabel: Q_LABEL,
-      yAxisLabel: "R (each data set x10^-k)",
+      yAxisLabel: "R (each data set a decade lower than the one before)",
       legendPos: "ne", // R falls with Q: the high-Q, high-R corner is the empty one
       errKeys: Object.fromEntries(sets.flatMap((s) => (s.errKey == null ? [] : [[s.dataKey, s.errKey]]))),
       seriesStyles: Object.fromEntries(sets.flatMap((s) => [[s.dataKey, style(s, true)], [s.fitKey, style(s, false)]])),

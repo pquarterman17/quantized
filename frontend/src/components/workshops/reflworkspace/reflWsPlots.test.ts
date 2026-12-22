@@ -43,7 +43,7 @@ describe("offsets by decade", () => {
     expect(chips).toHaveLength(2);
     expect(chips.map((c) => c.exponent)).toEqual([null, 1]);
     expect(chips[0].text).toBe("S1 (++, --)");
-    expect(chips[1].text).toBe("S2 x10^-1 (++, --)");
+    expect(chips[1].text).toBe("S2 ×10⁻¹ (++, --)");
     expect(chips[0].marks?.map((m) => m.glyph)).toEqual(["●", "○"]);
     expect(new Set(chips.map((c) => c.index)).size).toBe(2);
   });
@@ -55,7 +55,7 @@ describe("offsets by decade", () => {
     expect(pp).toMatchObject({ shape: "circle", hollow: false });
     expect(mm).toMatchObject({ shape: "circle", hollow: true });
     expect((fm.width as number) < (fp.width as number)).toBe(true);
-    expect(panel.labels?.map((l) => [l.text, l.index])).toEqual([["S1", 0], ["S2 ×10⁻1", 1]]);
+    expect(panel.labels?.map((l) => [l.text, l.index])).toEqual([["S1", 0], ["S2 ×10⁻¹", 1]]);
   });
 });
 
@@ -183,6 +183,43 @@ describe("SLD", () => {
     expect(chips).toContain("magnetic, other data sets");
     // the plot still has every line: one shared nuclear line and five magnetic ones
     expect(sldPanel(many)!.payload.series.filter((s) => s.axis === 1)).toHaveLength(5);
+  });
+
+  const pair = (set: string, nuclear: number, mag: number) =>
+    (["+", "-"] as const).flatMap((spin) => ({ set, spin, z: [-50, 0, 100, 150], sld: [2e-6, nuclear + (spin === "+" ? mag : -mag), 0, 0] }));
+  const curvesOf = (sets: string[]) => sets.flatMap((set) => (["+", "-"] as const).map((spin) => ({ label: `f · R (${spin})`, spin, set, q: [0.01, 0.02], r: [1, 0.5], model: [1, 0.5] })));
+
+  it("always draws the nuclear SLD in the plain ink and the magnetic SLD in the data set's colour, told apart in the key too", () => {
+    const one: WsPlotInput = { weighting: "dr", curves: curvesOf(["S1"]), sld: pair("S1", 5e-6, 1e-6), rBands: [], sldBands: [] };
+    const panel = sldPanel(one)!;
+    const nuc = panel.payload.series.findIndex((s) => s.axis === 0);
+    const mag = panel.payload.series.findIndex((s) => s.axis === 1);
+    expect(panel.looks[nuc].ink).toBe(true);
+    expect(panel.looks[mag].ink).toBe(false);
+    const chips = sldChips(one);
+    expect(chips.map((c) => !!c.ink)).toEqual([true, false]); // the key matches the lines
+  });
+
+  it("several data sets with their own nuclear profiles: the chosen one's is the ink, the others a muted dotted tint, the magnetic ones dashed", () => {
+    const two: WsPlotInput = { weighting: "dr", curves: curvesOf(["S1", "S2"]), sld: [...pair("S1", 5e-6, 1e-6), ...pair("S2", 7e-6, 1e-6)], rBands: [], sldBands: [] };
+    const panel = sldPanel(two, { chosen: "S2", unit: "sld" })!;
+    const looks = (axis: number) => panel.looks.filter((_, i) => (panel.payload.series[i].axis ?? 0) === axis);
+    const [n1, n2] = looks(0);
+    expect(n1).toMatchObject({ muted: true, dashArray: [2, 3] });
+    expect(n2.ink).toBe(true);
+    const [m1, m2] = looks(1);
+    expect(m1.dashArray).toEqual([6, 4]);
+    expect(m2.dashArray).toBeUndefined();
+    const chips = sldChips(two);
+    expect(chips.filter((c) => c.muted).map((c) => c.dotted)).toEqual([true]);
+  });
+
+  it("gives a polarised model with no magnetism a small magnetic axis, 0 to 1 in 10^-6 A^-2, not an automatic range", () => {
+    const none: WsPlotInput = { weighting: "dr", curves: curvesOf(["S1"]), sld: pair("S1", 5e-6, 0), rBands: [], sldBands: [] };
+    expect(sldPanel(none, { unit: "sld" })!.y2Range).toEqual([-0.1, 1]);
+    const kam = sldPanel(none, { unit: "kam" })!.y2Range as [number, number];
+    expect(kam[1]).toBeCloseTo(1 / 2.9104e-3, 0);
+    expect(sldPanel({ ...none, sld: pair("S1", 5e-6, 1e-6) })!.y2Range).toBeUndefined();
   });
 
   it("draws a band behind its profile", () => {

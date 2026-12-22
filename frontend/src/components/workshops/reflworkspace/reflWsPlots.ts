@@ -18,6 +18,7 @@ import type { RefLine } from "../../../lib/types";
 import type { BandSpec, EdgeLabel, SeriesLook } from "../SmallUPlot";
 import { addBand, onUnion, onUnionOf, paletteIndex, type Col, type PanelSpec } from "./reflWsPlotKit";
 import { anglePanel, magneticBands } from "./reflWsMagPlots";
+import { timesTen } from "../../../lib/fitValueFormat";
 import { crossLook, dataSetsOf, setColourIndex, setMarks, setOfCurve } from "../../../lib/reflDataSets";
 import { displayCurves } from "../../../lib/reflDepth";
 import type { SavedCurves } from "../reflectivity/reflFitRecord";
@@ -181,6 +182,9 @@ export interface HeaderChip {
   dash?: boolean;
   /** A data set's cross sections as the marks they are drawn with ("●" filled, "○" open, ...). */
   marks?: { spin: string; glyph: string }[];
+  /** A muted tint of the colour, and the dash is dotted (a nuclear profile of a data set that is not the chosen one). */
+  muted?: boolean;
+  dotted?: boolean;
   /** The colour is the plain ink, not a data set's (a nuclear profile every data set shares). */
   ink?: boolean;
   /** The whole chip as one string (tooltips, tests, accessible names). */
@@ -188,7 +192,7 @@ export interface HeaderChip {
 }
 
 function chipText(name: string, exponent: number | null): string {
-  return exponent ? `${name} x10^-${exponent}` : name;
+  return exponent ? `${name} ${timesTen(-exponent)}` : name;
 }
 
 /** Name of data set `i`: the curve's own label, led by its sample when several samples are fitted. */
@@ -243,7 +247,7 @@ export function rPanel(input: WsPlotInput): PanelSpec | null {
     cols.push(positive(q.at(i, c.r), f), positive(q.at(i, c.model), f));
     looks.push({ index, shape: look.shape, hollow: look.hollow }, { index, width: look.width, dashArray: look.dash });
     // The data set's name is written level with where its first cross section's fit ends.
-    if (ds.curves[0] === i) labels.push({ text: ds.index ? `${ds.name} ×10⁻${ds.index}` : ds.name, index, series: series.length - 1 });
+    if (ds.curves[0] === i) labels.push({ text: ds.index ? `${ds.name} ${timesTen(-ds.index)}` : ds.name, index, series: series.length - 1 });
     const b = bandFor(input.rBands, c, i, sameLength);
     if (b && b.q.length === c.q.length) {
       const at = (col: (number | null)[]) => positive(onUnionOf(q.x, b.q, col), f);
