@@ -10,6 +10,7 @@ import numpy as np
 from fastapi.testclient import TestClient
 
 from quantized.app import app
+from quantized.calc.refl_quad_grid import estimate_nodes
 from quantized.routes.reflectivity_cost import (
     FIT_MAX_EVAL_UNITS,
     MATRIX_WEIGHT,
@@ -78,19 +79,24 @@ def test_the_refl1d_smearing_and_a_broadening_are_counted() -> None:
     sharp = curve_units(_req(FILM, [_chan()]))
     assert sharp == 300
     near = curve_units(_req(FILM, [_chan(resolution=0.02)]))
-    assert near == 21 * sharp
+    # a smeared curve costs what its shared grid evaluates (calc.refl_quad), no longer 21 per point
+    q = np.linspace(0.01, 0.2, 100)
+    assert near == estimate_nodes(q, 0.02 * q) * 3
+    assert near > sharp
     lines = curve_units(_req(FILM, [_chan(resolution=0.02, smearing="data_points")]))
     assert lines == 300 + 100 * 100 // 4
     wide = FILM + [_p("sample_broadening", 0.02)]
-    assert curve_units(_req(wide, [_chan(wavelength=4.75, angular_divergence=0.02)])) == near
+    # a broadening alone gives no resolution to read: 3 % of Q stands in for it
+    assert curve_units(_req(wide, [_chan(wavelength=4.75, angular_divergence=0.02)])) == (
+        estimate_nodes(q, 0.03 * q) * 3)
     zero = FILM + [_p("sample_broadening", 0.0)]
     assert curve_units(_req(zero, [_chan(wavelength=4.75, angular_divergence=0.02)])) == sharp
 
 
 def test_a_request_over_the_cap_through_sets_is_refused_before_it_runs() -> None:
-    n = 20_000
+    n = 4500  # narrow windows: the points do not share a grid, so each costs its own nodes
     p = FILM + [_p("S2.L1.sld", 3e-6), _p("S3.L1.sld", 3e-6)]
-    ch = [_chan(n, resolution=0.01, stack=st) for st in (None, "S2", "S3", "S3")]
+    ch = [_chan(n, resolution=2e-5, stack=st) for st in (None, "S2", "S3", "S3")]
     assert eval_units(_req(p, ch)) > FIT_MAX_EVAL_UNITS > eval_units(_req(p, ch[:3]))
     for route in ("evaluate", "fit", "fit/job"):
         r = client.post(f"/api/reflectivity/{route}", json={"parameters": p, "channels": ch})

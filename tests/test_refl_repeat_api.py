@@ -119,7 +119,7 @@ def test_fit_route_returns_curve_and_profile_of_the_block() -> None:
 def test_fit_route_refuses_a_cost_over_the_limit_with_the_row_count() -> None:
     body = _fit_body(count=500)
     q = np.linspace(0.01, 0.3, 2000)
-    body["channels"] = [{"q": q.tolist(), "r": np.ones(2000).tolist(), "resolution": 0.02}]
+    body["channels"] = [{"q": q.tolist(), "r": np.ones(2000).tolist(), "resolution": 1e-5}]
     body["weighting"] = "log"
     r = client.post("/api/reflectivity/fit", json=body)
     assert r.status_code == 422

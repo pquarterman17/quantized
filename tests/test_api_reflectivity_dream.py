@@ -121,34 +121,35 @@ def test_bad_requests_are_422_before_anything_is_queued(over: dict[str, Any], ne
 def test_a_run_too_costly_per_evaluation_is_refused_like_a_fit() -> None:
     n = 20_000
     q = np.linspace(0.01, 0.2, n).tolist()
-    chans = [{"q": q, "r": [1.0] * n, "dr": [0.1] * n, "resolution": 0.02}] * 4
+    chans = [{"q": q, "r": [1.0] * n, "dr": [0.1] * n, "resolution": 1e-5}] * 4
     r = client.post("/api/reflectivity/dream", json=_body(channels=chans))
     assert r.status_code == 422
     assert "point-layer evaluations" in r.json()["detail"]
 
 
-def _big_channel(n: int = 20_000) -> list[dict[str, Any]]:
-    """One smeared channel of n points: n x 3 layers x 21 = 1.26M eval-units."""
+def _big_channel(n: int = 5_000) -> list[dict[str, Any]]:
+    """One smeared channel of n points with windows too narrow to share a grid: 72 evaluations
+    each (calc.refl_quad_grid.estimate_nodes) x 3 layers, plus the profile: 1.36M eval-units."""
     q = np.linspace(0.01, 0.2, n).tolist()
-    return [{"q": q, "r": [1.0] * n, "dr": [0.1] * n, "resolution": 0.02}]
+    return [{"q": q, "r": [1.0] * n, "dr": [0.1] * n, "resolution": 1e-5}]
 
 
 def test_one_generation_too_costly_is_refused() -> None:
-    # 40 chains x 1.26M units = 50.4M > the 40M per-generation cap. The 1,261,200 are the curve's
-    # 1,260,000 plus the 48,000 of the SLD profile a result carries (400 points x 120 rows).
+    # 40 chains x 1.36M units = 54.2M > the 40M per-generation cap. The 1,355,700 are the curve's
+    # 1,307,700 plus the 48,000 of the SLD profile a result carries (400 points x 120 rows).
     r = client.post("/api/reflectivity/dream", json=_body(channels=_big_channel(), pop=20,
                                                           samples=400))
     assert r.status_code == 422
-    assert "one generation would cost 50,448,000" in r.json()["detail"]
+    assert "one generation would cost 54,228,000" in r.json()["detail"]
     assert r.json()["detail"].isascii()
 
 
 def test_band_draws_are_clamped_to_one_generations_budget() -> None:
-    # 40M // 1.26M = 31 band draws; the job is cancelled at once.
+    # 40M // 1.36M = 29 band draws; the job is cancelled at once.
     body = _body(channels=_big_channel(), samples=1000, band_draws=200)
     r = client.post("/api/reflectivity/dream", json=body)
     assert r.status_code == 200, r.text
-    assert r.json()["plan"]["band_draws"] == 31
+    assert r.json()["plan"]["band_draws"] == 29
     job_id = r.json()["job_id"]
     client.post(f"/api/jobs/{job_id}/cancel")
     assert _poll_terminal(job_id)[-1]["status"] == "cancelled"
