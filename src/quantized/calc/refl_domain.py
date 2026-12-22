@@ -38,19 +38,20 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from numpy.typing import NDArray
 
-from quantized.calc.refl_mixture import MIX_FRACTION
+from quantized.calc.refl_mixture import MIX_FRACTION, MOMENT_ANGLE, MOMENT_SCALE
 from quantized.calc.refl_model import LAYER_FIELDS, ReflParams, layer_field
 from quantized.calc.refl_repeat import is_block_name
 
 if TYPE_CHECKING:
     from quantized.calc.refl_graded import ReflStack
 
-__all__ = ["CORRELATED", "domain_ties", "moment_notes", "share_correlation_notes",
+__all__ = ["CORRELATED", "domain_ties", "moment_domain", "moment_notes", "share_correlation_notes",
            "sign_notes", "swap_notes"]
 
 #: |correlation| of the share with an angle above which the two are reported as one number.
 CORRELATED = 0.99
-_ANGLE = re.compile(r"^((?:S[0-9]+\.|B\.)?)L(?:0|[1-9][0-9]*)\.mangle$", re.ASCII)
+_ANGLE = re.compile(
+    r"^((?:S[0-9]+\.|B\.)?)L(?:0|[1-9][0-9]*)\.mangle$|^()mix\.moment_angle$", re.ASCII)
 _TOL = 1e-9
 
 
@@ -85,7 +86,36 @@ def domain_ties(
     return out
 
 
+def moment_domain(
+    first: Sequence[dict[str, Any]], *, share: float = 0.25, scale: float = 0.9,
+    angle: float = 90.0,
+) -> list[dict[str, Any]]:
+    """The second domain as the first stack with its magnetisation scaled and turned as a
+    whole: ``B.L{i}.{field}`` TIED to its first-stack twin for every layer parameter of
+    ``first`` except the angle, plus ``mix.moment_scale`` (``scale``, free, -1 to 1),
+    ``mix.moment_angle`` (``angle`` from the field, fixed, bounds 0 to 90 once freed) and
+    ``mix.fraction`` (``share``, free, 0 to 0.5). Without any ``msld`` in ``first`` there is
+    no moment to scale and only the share is added."""
+    out: list[dict[str, Any]] = []
+    magnetic = False
+    for p in first:
+        name = str(p["name"])
+        lf = layer_field(name)
+        if lf is None or lf[1] not in LAYER_FIELDS or lf[1] == "mangle":
+            continue
+        magnetic = magnetic or lf[1] == "msld"
+        out.append({**{k: v for k, v in p.items() if k not in ("expr", "tie")},
+                    "name": "B." + name, "tie": name, "vary": False})
+    out.append({"name": MIX_FRACTION, "value": share, "vary": True, "min": 0.0, "max": 0.5})
+    if magnetic:
+        out.append({"name": MOMENT_SCALE, "value": scale, "vary": True, "min": -1.0, "max": 1.0})
+        out.append({"name": MOMENT_ANGLE, "value": angle, "vary": False, "min": 0.0, "max": 90.0})
+    return out
+
+
 def _stack_of(name: str) -> str:
+    if name == MOMENT_ANGLE:  # the second domain's one angle belongs to the second stack
+        return "B."
     m = _ANGLE.match(name)
     return m.group(1) if m else ""
 
@@ -166,6 +196,8 @@ def swap_notes(params: ReflParams, v: NDArray[np.float64], stack: ReflStack
     mix = stack.mixture
     if mix is None or stack.graded or stack.sets is not None:
         return [], set()
+    if MOMENT_ANGLE in params.index or MOMENT_SCALE in params.index:
+        return [], set()  # a domain: only |factor| = 1 can swap (calc.refl_domain_moment)
     if mix.n_layers != stack.n_layers or [(b.first, b.last, b.count) for b in mix.blocks] != [
             (b.first, b.last, b.count) for b in stack.blocks]:
         return [], set()

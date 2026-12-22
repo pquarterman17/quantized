@@ -70,6 +70,7 @@ from numpy.typing import NDArray
 
 from quantized.calc.dream_seed import DreamCancelled, seed_reproducible, seeded_dream
 from quantized.calc.refl_domain import moment_notes, sign_notes, swap_notes
+from quantized.calc.refl_domain_moment import moment_degeneracies, moment_factor_sign_notes
 from quantized.calc.refl_dream_bands import PERCENTILES, derived_posteriors, posterior_bands
 from quantized.calc.refl_fit import channel_model, channel_residuals
 from quantized.calc.refl_graded import ReflStack, model_stack
@@ -445,8 +446,10 @@ def sample_reflectivity(
     # posterior then has two equal modes, and an interval of either is not the answer.
     v_best = params.full(np.asarray(best_x, dtype=float))
     warnings.extend(sign_notes(params, v_best))
-    warnings.extend(moment_notes(params, v_best, stack)[0]
+    warnings.extend(moment_degeneracies(params, v_best, stack)[0]
+                    or moment_notes(params, v_best, stack)[0]
                     or swap_notes(params, v_best, stack)[0])
+    warnings.extend(moment_factor_sign_notes(params, v_best))
 
     completed = stopped["why"] == "completed"
     reproducible = seed is not None and seed_reproducible()

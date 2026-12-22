@@ -72,9 +72,18 @@ from quantized.calc.refl_model import (
 from quantized.calc.refl_period import RowBlock, expand_rows, reflect_rows
 from quantized.calc.refl_repeat import RepeatBlock, drift_name, row_blocks, top_name
 
-__all__ = ["MIX_FRACTION", "Mixture", "split_mixture", "stack_labels"]
+__all__ = ["MIX_FRACTION", "MOMENT_ANGLE", "MOMENT_SCALE", "Mixture", "split_mixture",
+           "stack_labels"]
 
 MIX_FRACTION = "mix.fraction"
+#: One size factor in [-1, 1] and one angle in [-90, 90] degrees from the field for the whole
+#: second stack: ``B.L{i}.msld`` is read as ``factor * B.L{i}.msld`` and ``B.L{i}.mangle`` as
+#: ``angle``, for every layer where the second stack has an msld. (f, a) and (-f, a + 180) are
+#: one state, so the angle is held to one half turn and a reversed domain is a negative factor.
+MOMENT_SCALE = "mix.moment_scale"
+MOMENT_ANGLE = "mix.moment_angle"
+_MOMENT = (MOMENT_SCALE, MOMENT_ANGLE)
+_LIMIT = {MOMENT_SCALE: (-1.0, 1.0), MOMENT_ANGLE: (-90.0, 90.0)}
 _PREFIX = "B."
 
 
@@ -82,14 +91,41 @@ def _is_second(name: str) -> bool:
     return name.startswith(_PREFIX)
 
 
+def moment_value(params: ReflParams, v: NDArray[np.float64], name: str) -> float | None:
+    """The size factor or the angle of the second stack's magnetisation, None when absent.
+    Refuses a value outside its range (a tie or an expression can leave it)."""
+    if name not in params.index:
+        return None
+    x = float(v[params.index[name]])
+    lo, hi = _LIMIT[name]
+    if not lo <= x <= hi:
+        raise ValueError(f"{name} is {x:g}, outside {lo:g} to {hi:g}")
+    return x
+
+
 class _SecondView:
-    """The second stack's parameters under their plain names (``L2.sld``)."""
+    """The second stack's parameters under their plain names (``L2.sld``). With a moment
+    factor and angle (``mix.moment_*``) the magnetic SLD of every layer that has one is read
+    scaled and its angle read as the shared angle; without them, exactly the stored values."""
 
     def __init__(self, params: ReflParams) -> None:
         self._p = params
+        self._moment = any(n in params.index for n in _MOMENT)
 
     def get(self, v: NDArray[np.float64], name: str, default: float) -> float:
-        return self._p.get(v, _PREFIX + name, default)
+        x = self._p.get(v, _PREFIX + name, default)
+        if not self._moment:
+            return x
+        lf = layer_field(name)
+        if lf is None or lf[1] not in ("msld", "mangle"):
+            return x
+        if _PREFIX + f"L{lf[0]}.msld" not in self._p.index:
+            return x
+        if lf[1] == "msld":
+            f = moment_value(self._p, v, MOMENT_SCALE)
+            return x if f is None else f * x
+        a = moment_value(self._p, v, MOMENT_ANGLE)
+        return x if a is None else a
 
 
 class Mixture:
@@ -153,6 +189,32 @@ def stack_labels(f: float) -> tuple[str, str]:
     return f"stack 1 · {100 * (1 - f):.1f} %", f"stack 2 · {100 * f:.1f} %"
 
 
+def _check_moment(moment: list[dict[str, Any]], second: list[dict[str, Any]],
+                  channels: list[dict[str, Any]]) -> None:
+    """Refuse a size factor or angle outside its range, in value or bounds, plainly."""
+    magnetic = any(re.match(r"^B\.L(0|[1-9][0-9]*)\.msld$", str(p["name"])) for p in second)
+    polarised = any(c.get("spin") in ("+", "-", "+-", "-+") for c in channels)
+    for p in moment:
+        name = str(p["name"])
+        lo, hi = _LIMIT[name]
+        what = "the size factor" if name == MOMENT_SCALE else "the angle"
+        if not lo <= float(p["value"]) <= hi:
+            raise ValueError(f"{name} ({what} of the second domain) must lie between "
+                             f"{lo:g} and {hi:g}")
+        for key in ("min", "max"):
+            b = p.get(key)
+            if b is not None and not lo <= float(b) <= hi:
+                raise ValueError(f"{name}: its bounds must lie between {lo:g} and {hi:g}")
+        varies = bool(p.get("vary")) and p.get("tie") in (None, "") and not has_expr(p)
+        if varies and (p.get("min") is None or p.get("max") is None):
+            raise ValueError(f"{name} needs bounds between {lo:g} and {hi:g} to vary")
+        if varies and not magnetic:
+            raise ValueError(f"{name} has no effect: the second stack has no magnetic layer "
+                             "(B.L<i>.msld)")
+        if varies and not polarised:
+            raise ValueError(f"{name} cannot be fitted without a polarised (+/-) channel")
+
+
 def split_mixture(
     parameters: list[dict[str, Any]], channels: list[dict[str, Any]]
 ) -> tuple[list[dict[str, Any]], Mixture | None]:
@@ -163,13 +225,18 @@ def split_mixture(
     ``ValueError`` naming the first problem."""
     second = [p for p in parameters if _is_second(str(p["name"]))]
     frac = [p for p in parameters if p["name"] == MIX_FRACTION]
-    first = [p for p in parameters if not _is_second(str(p["name"])) and p["name"] != MIX_FRACTION]
-    if not second and not frac:
+    moment = [p for p in parameters if p["name"] in _MOMENT]
+    first = [p for p in parameters if not _is_second(str(p["name"])) and p["name"] != MIX_FRACTION
+             and p["name"] not in _MOMENT]
+    if not second and not frac and not moment:
         return first, None
+    if not frac and moment and not second:
+        raise ValueError("the moment of the second domain needs a second stack")
     if not frac:
         raise ValueError(f"the second stack needs its share of the area ({MIX_FRACTION})")
     if not second:
         raise ValueError(f"{MIX_FRACTION} is given but there is no second stack (B.L0.sld, ...)")
+    _check_moment(moment, second, channels)
     if any(c.get("stack") for c in channels) or any(
             re.match(r"^S[0-9]+\.", str(p["name"])) for p in parameters):
         raise ValueError("a mixture of two stacks cannot be combined with several samples")
@@ -203,5 +270,10 @@ def mixture_summary(
     """The fitted share of the second stack, for the fit result."""
     f = params.get(v, MIX_FRACTION, 0.0)
     first, second = stack_labels(f)
-    return {"fraction": f, "stderr": stderr(params.index[MIX_FRACTION]),
-            "stacks": [first, second]}
+    out: dict[str, Any] = {"fraction": f, "stderr": stderr(params.index[MIX_FRACTION]),
+                           "stacks": [first, second]}
+    for key, name in (("moment_scale", MOMENT_SCALE), ("moment_angle", MOMENT_ANGLE)):
+        if name in params.index:
+            out[key] = float(v[params.index[name]])
+            out[key + "_stderr"] = stderr(params.index[name])
+    return out
