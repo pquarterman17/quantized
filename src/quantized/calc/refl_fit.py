@@ -50,6 +50,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc._bounded_lsq import solve_bounded
+from quantized.calc.refl_domain import (
+    moment_notes,
+    share_correlation_notes,
+    sign_notes,
+    swap_notes,
+)
 from quantized.calc.refl_errors import reflectivity_errors
 from quantized.calc.refl_fit_verdict import fit_verdict
 from quantized.calc.refl_graded import ReflStack, model_stack
@@ -62,7 +68,7 @@ from quantized.calc.refl_model import (
 )
 from quantized.calc.refl_period import reflect_rows
 from quantized.calc.refl_profile_grid import profile_points
-from quantized.calc.refl_spin_model import field_line_angles, mirror_warning, spin_matrix_curve
+from quantized.calc.refl_spin_model import field_line_angles, spin_matrix_curve
 from quantized.calc.sld import plateau_range, sld_profile
 
 __all__ = ["channel_model", "check_model", "channel_residuals", "fit_reflectivity", "model_curves"]
@@ -226,9 +232,16 @@ def fit_reflectivity(
                 warnings.append(text + ": " + ", ".join(
                     params.names[i] for i in params.free if flag[i]))
 
-    sign_note = mirror_warning(params, v)
-    if sign_note:
-        warnings.append(sign_note)
+    warnings.extend(sign_notes(params, v))
+    # What the data cannot say about two domains: no error bar for those parameters
+    # (calc.refl_domain). The exact family of angles and share subsumes the stack swap.
+    note, idx = moment_notes(params, v, stack)
+    if not note:
+        note, idx = swap_notes(params, v, stack)
+    for i in idx:
+        undetermined[i] = True
+    warnings.extend(note)
+    warnings.extend(share_correlation_notes(params, corr))
 
     on_line = field_line_angles(params, v, errs, at_bound | undetermined | not_determined)
     for i in on_line:

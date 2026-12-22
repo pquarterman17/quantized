@@ -1,0 +1,69 @@
+"""DREAM bands for the nuclear, magnetic and angle profiles of a tilted fit
+(``calc.refl_dream_magnetic``): an additive ``magnetic_bands`` field of the result."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from quantized.calc.refl_dream import sample_reflectivity
+from quantized.calc.refl_dream_magnetic import _fold
+from test_refl_flip_domains import _START, _data, _domains
+
+pytest.importorskip("bumps")
+KEYS = {"lo95", "lo68", "median", "hi68", "hi95"}
+
+
+def _run(params: list[dict], truth: list[dict]) -> dict:
+    return sample_reflectivity(params, _data(truth, 11), samples=1500, burn=20, pop=4,
+                               band_draws=30, seed=1)
+
+
+def test_two_domains_get_bands_for_each_stack() -> None:
+    truth = _domains(False, b=(70.0, False), share=(0.4, 0.0, 1.0))
+    out = _run(_domains(True, b=(60.0, True), share=(0.35, 0.0, 1.0), start=_START), truth)
+    bands = out["magnetic_bands"]
+    assert [b["stack"] for b in bands] == ["stack 1", "stack 2"]
+    for b in bands:
+        assert len(b["z"]) == len(b["nuclear"]["median"]) == len(b["angle"]["median"])
+        for field in ("nuclear", "magnetic", "angle"):
+            assert set(b[field]) == KEYS
+        lo = np.array(b["nuclear"]["lo95"])
+        hi = np.array(b["nuclear"]["hi95"])
+        assert (lo <= hi + 1e-18).all()
+    film = [i for i, z in enumerate(bands[1]["z"]) if 50 < z < 250]
+    ang1 = [bands[0]["angle"]["median"][i] for i in film]
+    ang2 = [bands[1]["angle"]["median"][i] for i in film]
+    assert all(a == 0.0 for a in ang1) and all(20 < a < 150 for a in ang2)
+    assert bands[1]["angle"]["median"][0] is None  # the incident medium is not magnetic
+    assert "magnetic_bands" in out and out["sld_bands"]
+
+
+def test_a_run_says_which_domain_values_the_data_cannot_fix() -> None:
+    truth = _domains(False, a=(20.0, False), b=(80.0, False), share=(0.4, 0.0, 1.0))
+    out = _run(_domains(True, a=(25.0, True), b=(70.0, True), share=(0.35, 0.0, 1.0),
+                        start=_START), truth)
+    assert any("cannot all be fitted" in w for w in out["warnings"])
+
+
+def test_a_collinear_model_has_no_magnetic_bands() -> None:
+    p = [{"name": "L0.sld", "value": 0.0}, {"name": "L1.thickness", "value": 300.0, "vary": True,
+                                            "min": 250, "max": 350},
+         {"name": "L1.sld", "value": 4e-6}, {"name": "L1.roughness", "value": 4.0},
+         {"name": "L2.sld", "value": 2.07e-6}, {"name": "L1.msld", "value": 1e-6}]
+    q = np.geomspace(0.01, 0.2, 40)
+    from quantized.calc.refl_fit import model_curves
+    r = model_curves(p, q.tolist(), ["+", "-"])
+    ch = [{"q": q.tolist(), "r": c.tolist(), "dr": (0.05 * c + 1e-7).tolist(), "spin": s}
+          for c, s in zip(r, ["+", "-"], strict=True)]
+    out = sample_reflectivity(p, ch, samples=300, burn=10, pop=4, band_draws=10, seed=1)
+    assert "magnetic_bands" not in out
+
+
+def test_the_angle_band_shows_one_sign_of_the_mirror_pair() -> None:
+    """A posterior that visits +angle and -angle would average to zero; each draw is shown
+    with its first tilted layer positive (the data cannot tell the sign)."""
+    a = np.array([np.nan, -40.0, 0.0, -120.0, np.nan])
+    np.testing.assert_array_equal(_fold(a)[1:4], [40.0, 0.0, 120.0])
+    np.testing.assert_array_equal(_fold(np.array([np.nan, 30.0, 0.0])), [np.nan, 30.0, 0.0])
+    np.testing.assert_array_equal(_fold(np.array([0.0, 180.0, 0.0])), [0.0, 180.0, 0.0])

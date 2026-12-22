@@ -19165,6 +19165,8 @@ export interface components {
             nuclear: number[];
             /** Set */
             set: string;
+            /** Stack */
+            stack?: string | null;
             /** Z */
             z: number[];
         };

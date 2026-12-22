@@ -144,7 +144,7 @@ export default function DataPane({
       </div>
       {flips.length > 0 && (
         <div className="qzk-wsd-note" role="note">
-          The file does not say which spin flip {[...new Set(flips)].join(", ")} is. Set the data set to spin-flip +− or −+.
+          Choose +− or −+ for {[...new Set(flips)].join(", ")}: the file does not say which it is
         </div>
       )}
       {settings.xKind === "twotheta" && lambda == null && (
