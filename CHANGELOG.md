@@ -15,6 +15,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Spin-flip fits.** All four neutron cross sections (++, +-, -+, --) with an in-plane magnetisation angle per layer, checked against refl1d. Data must be polarisation-corrected (#1974, #1978).
 - **Two magnetic domains with spin flip.** Choose "a magnetic domain" for the second stack: it follows the first stack's layers and has only its own angles and share. Graded layers work with spin flip too (#1979, #1982).
 - **The model is drawn before you fit.** Every curve and SLD profile follows the layer table as you type, for polarised data, mixtures, graded layers and several samples too, with the starting model's reduced chi-squared. Fit messages name layers instead of `L1.roughness` (#1983).
+- A reflectivity fit starts at the beam intensity written in a refl1d file; a scale you set yourself is kept (#1986).
 
 ### Changed
 
