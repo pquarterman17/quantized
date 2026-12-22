@@ -15,6 +15,7 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
 
 import { fitToolGroups } from "../plotToolbarOverflow";
+import { observeResize } from "../../../lib/ownDocument";
 
 export function useWorksheetToolbarFit(barRef: RefObject<HTMLDivElement | null>, total: number, watch: unknown): number {
   const [visible, setVisible] = useState(total);
@@ -36,9 +37,8 @@ export function useWorksheetToolbarFit(barRef: RefObject<HTMLDivElement | null>,
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(bar);
-    return () => ro.disconnect();
+    const ro = observeResize(bar, measure);
+    return () => ro();
   }, [barRef, total, watch]);
 
   return visible;

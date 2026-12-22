@@ -6,6 +6,7 @@
 // GAP MARKS: a row that follows hidden rows says how many (`gapOf`), from a prefix count built once per hidden set.
 
 import { useLayoutEffect, useMemo, useState, type ReactNode, type RefObject } from "react";
+import { observeResize } from "../../../lib/ownDocument";
 
 export interface RowBand {
   /** Frozen display rows. */
@@ -37,9 +38,8 @@ export function useRowBand(
     if (!head) return setHeaderH(0);
     setHeaderH(head.offsetHeight);
     if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(() => setHeaderH(head.offsetHeight)); // a longer comment makes the header taller
-    watch.observe(head);
-    return () => watch.disconnect();
+    const watch = observeResize(head, () => setHeaderH(head.offsetHeight)); // a longer comment makes the header taller
+    return watch;
   }, [k, scrollRef]);
   // before[i] = how many hidden rows have a source index below i.
   const before = useMemo(() => {
