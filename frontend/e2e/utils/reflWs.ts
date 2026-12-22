@@ -8,7 +8,7 @@ export type WsTab = "Data" | "Sample";
 /** Make the workspace open on the Sample tab in this page (call before `gotoApp`). */
 export async function sampleTabFirst(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    if (!localStorage.getItem("qz.reflWsLayout")) localStorage.setItem("qz.reflWsLayout", JSON.stringify({ tab: "sample", width: 540, folded: false }));
+    if (!localStorage.getItem("qz.reflWsLayout")) localStorage.setItem("qz.reflWsLayout", JSON.stringify({ tab: "sample", width: 620, folded: false }));
   });
 }
 

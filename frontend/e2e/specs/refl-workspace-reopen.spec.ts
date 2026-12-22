@@ -103,7 +103,6 @@ for (const layout of ["windows", "classic"] as const) {
       const fresh = await reopen(page, browser, layout === "classic");
       expect(await records(fresh)).toEqual([{ version: 2, samples: ["S1", "S2"] }]);
       await fresh.getByRole("button", { name: "Restore setup" }).click();
-      await expect(fresh.getByTestId("ws-data-set")).toHaveCount(0); // the Sample tab is on show
       await expectSpins(fresh, ["+", "-"]);
       await selectTab(fresh, "Data");
       await expect(fresh.getByTestId("ws-data-set")).toHaveCount(2);

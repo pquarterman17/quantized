@@ -108,7 +108,10 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(page.getByLabel("Roughness drift (Å)")).toBeVisible();
       await page.getByRole("button", { name: "Thickness drift fixed" }).click();
       await paneFits(page);
+      // Restore setup brings back the values the fit STARTED from; the fit itself overwrites them.
+      const driftBox = await page.getByLabel("Thickness drift (%)").inputValue();
       await runFit(page);
+      expect(await page.getByLabel("Thickness drift (%)").inputValue(), "the fit wrote its value into the box").not.toBe(driftBox);
 
       const names = await page.getByTestId("ws-param-row").allInnerTexts();
       expect(names.some((t) => t.includes("Repeat 1 thickness drift")), "the result names the drift in words").toBe(true);
@@ -121,7 +124,6 @@ for (const layout of ["windows", "classic"] as const) {
       const row = page.getByTestId("ws-param-row").filter({ hasText: "Repeat 1 thickness drift" }).first();
       await expect(row).toContainText("%");
       const kept = [await fitted(page, "Nickel thickness"), await fitted(page, "Titanium thickness")];
-      const driftBox = await page.getByLabel("Thickness drift (%)").inputValue();
 
       const records = (p: Page) => p.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { datasets: { reflFits?: { request: { parameters: { name: string }[] } }[] }[] } } } }).__qz.useApp.getState().datasets[0]?.reflFits?.map((r) => r.request.parameters.filter((x) => x.name.endsWith("_drift")).map((x) => x.name)) ?? []);
       expect(await records(page)).toEqual([["repeat1.thickness_drift", "repeat1.roughness_drift"]]);

@@ -118,12 +118,14 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
               </div>
             </div>
             <LeftDivider gridRef={gridRef} leftRef={leftRef} />
-            <div className="qzk-wsw-right">
-              <div className="qzk-wsw-plots">
-                <PlotsPane input={s.plotInput} />
-              </div>
-              <div className="qzk-wsw-sld">
-                <SldPane input={s.plotInput} strips={strips} selectedLayerId={selectedLayerId} onSelectLayer={selectLayer} chosen={chosen} unit={magUnit} onUnit={setMagUnit} />
+            <div className="qzk-wsw-rightbox">
+              <div className="qzk-wsw-right">
+                <div className="qzk-wsw-plots">
+                  <PlotsPane input={s.plotInput} />
+                </div>
+                <div className="qzk-wsw-sld">
+                  <SldPane input={s.plotInput} strips={strips} selectedLayerId={selectedLayerId} onSelectLayer={selectLayer} chosen={chosen} unit={magUnit} onUnit={setMagUnit} />
+                </div>
               </div>
             </div>
           </div>

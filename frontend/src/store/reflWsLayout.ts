@@ -6,7 +6,7 @@ import { create } from "zustand";
 
 export type WsTab = "data" | "sample";
 
-export const LEFT_DEFAULT = 540;
+export const LEFT_DEFAULT = 620;
 export const LEFT_MIN = 330;
 /** Arrow keys on the divider move it by this many px (Shift: 1). */
 export const LEFT_STEP = 16;
