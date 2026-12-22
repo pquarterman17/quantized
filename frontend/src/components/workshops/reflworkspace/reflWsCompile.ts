@@ -21,6 +21,7 @@ import { defaultBounds, knotName, layerFields, paramName, type GlobalField } fro
 import { gradedSlices, type GradedFitSpec } from "../reflectivity/reflGraded";
 import { evaluateSystem, exprNames, exprProblem } from "./reflWsConstraints";
 import { layerAlias } from "./reflWsLayerOps";
+import { domainProblem, isDomainTie } from "../../../lib/reflWsDomain";
 import { angleProblems, showsAngle } from "./reflWsAngle";
 import { compileRepeats, type WireRepeat } from "./reflWsRepeatCompile";
 
@@ -163,6 +164,8 @@ function applyConstraints(model: WsModel, rows: WireParam[], problems: string[])
   const fresh: WireParam[] = [];
   const n = model.layers.length;
   for (const c of model.constraints) {
+    // A tie of the domain copy to a field the request does not carry (the angle column is off, a layer has no msld) is not an error.
+    if (isDomainTie(c) && !(byName.has(c.target) && byName.has(c.expr))) continue;
     const t = resolveWireName(model, c.target.trim());
     if ("error" in t) {
       problems.push(t.error);
@@ -243,6 +246,9 @@ function modelProblems(model: WsModel): string[] {
   for (const d of model.data) if (!ids.has(d.sample)) out.push(`a data set is assigned to sample ${d.sample}, which does not exist`);
   const several = model.data.some((d) => d.sample !== "S1");
   if (several && model.mixture) out.push("A mixture of two stacks cannot be fitted together with several samples.");
+  if (model.mixture?.layers.some((l) => l.graded)) out.push("The second stack takes flat layers only: a graded layer cannot be in it.");
+  const domain = domainProblem(model);
+  if (domain) out.push(domain);
   const n = model.layers.length;
   if (several && model.layers.some((l, i) => gradedOf(l, i, n))) {
     out.push("A graded layer can only be used with the first sample.");
@@ -269,8 +275,7 @@ export function compile(model: WsModel): Compiled {
     r.value = t.value;
   }
   const n = model.layers.length;
-  const hasGraded = model.layers.some((l, i) => gradedOf(l, i, n));
-  if (problems.length === 0) problems.push(...angleProblems(model, params, hasGraded));
+  if (problems.length === 0) problems.push(...angleProblems(model, params));
   const graded = model.layers.flatMap((l, i): GradedFitSpec[] => {
     const g = gradedOf(l, i, n);
     if (!g) return [];

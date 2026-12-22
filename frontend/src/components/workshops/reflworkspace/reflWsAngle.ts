@@ -33,21 +33,14 @@ export interface AngleRow {
   expr?: string;
 }
 
-/** True for an angle the data can move off the guide-field line: free, tied, derived, or fixed
- *  at anything but a multiple of 180 degrees (the server's own definition of "tilted"). */
-function tilted(r: AngleRow): boolean {
-  return r.vary || !!r.tie || !!r.expr || r.value % 180 !== 0;
-}
-
-/** The first reasons the server would refuse this model, in plain words (none when it would not). */
-export function angleProblems(model: WsModel, rows: readonly AngleRow[], graded: boolean): string[] {
+/** The reasons the server would still refuse this model, in plain words (none when it would not): a flip channel with
+ *  no magnetic layer, and an angle fitted without a polarised channel. Spin flip with graded layers and with two
+ *  stacks is computed (calc/refl_spin_model.py), so it is not refused here. */
+export function angleProblems(model: WsModel, rows: readonly AngleRow[]): string[] {
   const out: string[] = [];
   const angles = rows.filter((r) => /(^|\.)L\d+\.mangle$/.test(r.name));
   const flip = model.data.some((d) => isFlip(d.channel.spin));
   const polarised = model.data.some((d) => d.channel.spin !== "none");
-  const what = flip ? "A spin-flip channel" : angles.some(tilted) ? "A tilted magnetisation" : null;
-  if (what && graded) out.push(`${what} cannot be combined with a graded layer yet: its slabs carry no magnetisation angle.`);
-  if (what && model.mixture) out.push(`${what} cannot be combined with a mixture of two stacks yet.`);
   if (flip && !rows.some((r) => /(^|\.)L\d+\.msld$/.test(r.name) && (r.value !== 0 || r.vary || !!r.tie || !!r.expr))) {
     out.push("A spin-flip channel needs a magnetic layer: give a layer a magnetic SLD and the angle of its magnetisation.");
   }

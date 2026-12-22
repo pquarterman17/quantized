@@ -78,11 +78,13 @@ describe("what the server would refuse is said before a request", () => {
     expect(problems(flipModel())).toEqual([]);
   });
 
-  it("a flip channel or a tilt with a graded layer or a mixture", () => {
+  it("a flip channel with a graded layer or a second stack is computed, so not refused", () => {
     const graded = withLayer(flipModel(), 1, { graded: { knots: [1e-6, 2e-6], method: "pchip" } });
-    expect(problems(graded)[0]).toMatch(/graded layer/);
+    expect(problems(graded)).toEqual([]);
     const mix = { ...flipModel(), mixture: { layers: flipModel().layers, fraction: p(0.5) } };
-    expect(problems(mix)[0]).toMatch(/mixture of two stacks/);
+    expect(problems(mix)).toEqual([]);
+    const tilt = withLayer(makeModel({ data: [chan("+"), chan("-", 1)] }), 1, { msld: p(1e-6), mangle: p(40, true) });
+    expect(problems({ ...tilt, mixture: { layers: tilt.layers, fraction: p(0.5) } })).toEqual([]);
   });
 
   it("a free angle with no polarised channel", () => {

@@ -42,6 +42,7 @@ export default function LayerTable({
   tied,
   repeat,
   presets,
+  locked = false,
 }: {
   model: WsModel;
   polarized: boolean;
@@ -56,6 +57,8 @@ export default function LayerTable({
   repeat?: RepeatEdits;
   /** The materials the superlattice form offers. */
   presets?: SldPreset[];
+  /** The rows are derived from another stack (a magnetic domain): no adding, moving, removing or renaming. */
+  locked?: boolean;
   onBounds: (id: string, field: Parameters<RowEdits["vary"]>[1], sample: SampleId, bound: "min" | "max", v: number | null) => void;
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -209,6 +212,7 @@ export default function LayerTable({
                   onToggleOpen={toggle}
                   edits={rowEdits}
                   allowGraded={allowGraded}
+                  locked={locked}
                   tied={tied}
                 />
               ))}
@@ -217,10 +221,12 @@ export default function LayerTable({
         </div>
       </div>
       <div className="qzk-ws-foot">
-        <AddLayerControl
-          onAddLayer={() => edits.add(selected?.id ?? model.layers[Math.max(0, model.layers.length - 2)].id)}
-          onSuperlattice={repeat && presets ? () => setForm(true) : undefined}
-        />
+        {!locked && (
+          <AddLayerControl
+            onAddLayer={() => edits.add(selected?.id ?? model.layers[Math.max(0, model.layers.length - 2)].id)}
+            onSuperlattice={repeat && presets ? () => setForm(true) : undefined}
+          />
+        )}
         <span className="qzk-ws-key">
           <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark qzk-ws-free-mark" aria-hidden="true" /> free</span>
           <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark" aria-hidden="true" /> fixed</span>

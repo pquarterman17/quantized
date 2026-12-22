@@ -21,7 +21,7 @@ import ReflUncertainty from "./ReflUncertainty";
 import ResultsPane from "./ResultsPane";
 import RunBar, { RunButton } from "./RunBar";
 import SldPane from "./SldPane";
-import { mixtureDefaultTies } from "../../../lib/reflWsLayerOps";
+import { withSecondKept } from "./reflWsMixtureOps";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { useReflWsSession } from "./useReflWsSession";
 import type { Radiation } from "./reflWsTypes";
@@ -83,7 +83,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
               <MaterialPicker model={model} selectedId={selectedLayerId} presets={s.presets} onPick={s.setMaterial} />
               <GlobalsPane />
               <SimulatePane model={model} presets={s.presets} />
-              <SlabsImport presets={s.presets} onLoad={(loaded) => s.loadModel(model.mixture ? { ...loaded, data: model.data, mixture: model.mixture, constraints: mixtureDefaultTies(loaded.layers.length, model.mixture.layers.length) } : { ...loaded, data: model.data })} />
+              <SlabsImport presets={s.presets} onLoad={(loaded) => s.loadModel(withSecondKept(loaded, model))} />
               <ModelPane badges={s.badges} validate={s.validate} presets={s.presets} />
               <MixturePane model={model} presets={s.presets} hasStash={s.hasStash} edit={s.editModel} onToggle={s.toggleMixture} />
             </div>

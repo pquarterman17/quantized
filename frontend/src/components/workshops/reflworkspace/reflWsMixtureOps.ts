@@ -8,12 +8,13 @@
 // ON again restores that stash, so an entered second stack is never thrown away by a click.
 
 import type { LayerField, WsConstraint, WsLayer, WsMixture, WsModel, WsParam } from "../../../lib/reflWsModel";
+import { isDomainTie, startDomain } from "../../../lib/reflWsDomain";
 import { remapSecondRefs, deleteLayer, insertLayer, mixtureDefaultTies, patchLayerParam, renameLayer, reorderLayer } from "../../../lib/reflWsLayerOps";
 
-export type MixtureStart = "bare" | "copy";
+export type MixtureStart = "bare" | "copy" | "domain";
 
 const TIE = "mix-tie";
-const isDefaultTie = (c: WsConstraint): boolean => c.id.startsWith(TIE);
+const isDefaultTie = (c: WsConstraint): boolean => c.id.startsWith(TIE) || isDomainTie(c);
 const FRACTION: WsParam = { value: 0.1, vary: true, min: 0, max: 1 };
 
 /** The second stack as a model of its own, so the first stack's layer operations apply to it. */
@@ -43,7 +44,8 @@ export function startSecond(m: WsModel, how: MixtureStart): WsMixture {
 /** Turn the mixture on: the stash if the user had one, else a fresh second stack; its default ties come with it. */
 export function enableMixture(m: WsModel, stash: WsMixture | null, how: MixtureStart): WsModel {
   if (m.mixture) return m;
-  const mixture = stash ?? startSecond(m, how);
+  if (stash?.domain || (!stash && how === "domain")) return startDomain(m, stash);
+  const mixture = stash ?? startSecond(m, how === "copy" ? "copy" : "bare");
   const ties = mixtureDefaultTies(m.layers.length, mixture.layers.length);
   const own = new Set(m.constraints.map((c) => c.target));
   return { ...m, mixture, constraints: [...m.constraints, ...ties.filter((t) => !own.has(t.target))] };
@@ -58,20 +60,23 @@ export function disableMixture(m: WsModel): { model: WsModel; stash: WsMixture |
 
 const withSecond = (m: WsModel, mix: WsMixture | null, constraints = m.constraints): WsModel => (mix ? { ...m, mixture: mix, constraints } : m);
 
+/** The second stack of a magnetic domain is derived from the first (lib/reflWsDomain.ts): only its angles are its own. */
+const derived = (m: WsModel): boolean => m.mixture?.domain === true;
+
 export function patchSecond(m: WsModel, layerId: string, field: LayerField, patch: Partial<WsParam>): WsModel {
-  if (!m.mixture) return m;
+  if (!m.mixture || (derived(m) && field !== "mangle")) return m;
   const next = patchLayerParam(asModel(m, m.mixture), layerId, field, patch);
   return next.layers === m.mixture.layers && next.repeats === m.mixture.repeats ? m : withSecond(m, back(m.mixture, next));
 }
 
 export function renameSecond(m: WsModel, layerId: string, name: string): WsModel {
-  if (!m.mixture) return m;
+  if (!m.mixture || derived(m)) return m;
   const next = renameLayer(asModel(m, m.mixture), layerId, name);
   return next.layers === m.mixture.layers && next.repeats === m.mixture.repeats ? m : withSecond(m, back(m.mixture, next));
 }
 
 export function addSecondLayer(m: WsModel, afterId: string): { model: WsModel; id: string } | null {
-  if (!m.mixture) return null;
+  if (!m.mixture || derived(m)) return null;
   const r = insertLayer(asModel(m, m.mixture), afterId);
   if (!r) return null;
   const id = `mix-${r.id}`;
@@ -82,14 +87,14 @@ export function addSecondLayer(m: WsModel, afterId: string): { model: WsModel; i
 }
 
 export function removeSecondLayer(m: WsModel, layerId: string): WsModel {
-  if (!m.mixture) return m;
+  if (!m.mixture || derived(m)) return m;
   const next = deleteLayer(asModel(m, m.mixture), layerId);
   if (next.layers === m.mixture.layers) return m;
   return withSecond(m, back(m.mixture, next), remapSecondRefs(m.constraints, idMap(m.mixture.layers, next.layers)));
 }
 
 export function moveSecondLayer(m: WsModel, layerId: string, toIndex: number): WsModel {
-  if (!m.mixture) return m;
+  if (!m.mixture || derived(m)) return m;
   const next = reorderLayer(asModel(m, m.mixture), layerId, toIndex);
   if (next.layers === m.mixture.layers) return m;
   return withSecond(m, back(m.mixture, next), remapSecondRefs(m.constraints, idMap(m.mixture.layers, next.layers)));
@@ -105,6 +110,13 @@ export function setFraction(m: WsModel, patch: Partial<WsParam>): WsModel {
 
 /** The second stack replaced by a loaded slab table (neutron SLDs, as the legacy loader did). */
 export function loadSecond(m: WsModel, layers: WsLayer[]): WsModel {
-  if (!m.mixture) return m;
+  if (!m.mixture || derived(m)) return m;
   return withSecond(m, { fraction: m.mixture.fraction, layers: layers.map((l, i) => ({ ...l, id: `mix-layer-${i}`, graded: undefined, perSample: {} })) }, [...remapSecondRefs(m.constraints, () => null), ...mixtureDefaultTies(m.layers.length, layers.length)]);
+}
+
+/** A loaded first stack (a slabs file) with the second stack the model already had: its default ties follow the new rows, and a magnetic domain is copied from the new layers. */
+export function withSecondKept(loaded: WsModel, kept: WsModel): WsModel {
+  if (!kept.mixture) return { ...loaded, data: kept.data };
+  if (kept.mixture.domain) return startDomain({ ...loaded, data: kept.data, mixture: kept.mixture, constraints: [] });
+  return { ...loaded, data: kept.data, mixture: kept.mixture, constraints: mixtureDefaultTies(loaded.layers.length, kept.mixture.layers.length) };
 }

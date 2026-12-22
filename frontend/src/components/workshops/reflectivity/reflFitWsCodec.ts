@@ -126,7 +126,7 @@ export function decodeWsModel(v: unknown): WsModel {
     if (!isObj(v.mixture)) throw new Bad("mixture");
     const second = list(v.mixture.layers, layer);
     const repeats = repeatGroups(v.mixture.repeats, second);
-    out.mixture = { layers: second, fraction: param(v.mixture.fraction), ...(repeats ? { repeats } : {}) };
+    out.mixture = { layers: second, fraction: param(v.mixture.fraction), ...(repeats ? { repeats } : {}), ...(v.mixture.domain === true ? { domain: true as const } : {}) };
   }
   const repeats = repeatGroups(v.repeats, layers);
   if (repeats) out.repeats = repeats;
