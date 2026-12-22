@@ -343,7 +343,8 @@ def split_mixture(
 def mixture_summary(
     params: ReflParams, v: NDArray[np.float64], stderr: Callable[[int], float | None]
 ) -> dict[str, Any]:
-    """The fitted share of the second stack, for the fit result."""
+    """The fitted share of the second stack, for the fit result; ``by_set`` adds the values of
+    each data set that gives its own (``S2.mix.fraction`` ...), under the same names."""
     f = params.get(v, MIX_FRACTION, 0.0)
     first, second = stack_labels(f)
     out: dict[str, Any] = {"fraction": f, "stderr": stderr(params.index[MIX_FRACTION]),
@@ -352,4 +353,14 @@ def mixture_summary(
         if name in params.index:
             out[key] = float(v[params.index[name]])
             out[key + "_stderr"] = stderr(params.index[name])
+    by_set: dict[str, dict[str, Any]] = {}
+    for name, i in params.index.items():
+        m = _SET_MIX.match(name)
+        if m:
+            key = m.group(2)[len("mix."):]
+            rec = by_set.setdefault(f"S{int(m.group(1))}", {})
+            rec[key] = float(v[i])
+            rec[key + "_stderr"] = stderr(i)
+    if by_set:
+        out["by_set"] = dict(sorted(by_set.items()))
     return out
