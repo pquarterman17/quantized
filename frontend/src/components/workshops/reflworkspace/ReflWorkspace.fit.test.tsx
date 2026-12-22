@@ -93,12 +93,13 @@ describe("what Run sends", () => {
     expect(sent.find((p) => p.name === "L1.sld")?.value).toBe(7e-5);
   });
 
-  it("shows the server's refusal as it came", async () => {
+  it("shows the server's refusal with the layer's name where it named a value", async () => {
     vi.mocked(reflFit).mockRejectedValue(new Error("L1.msld has no effect on the model and cannot be fitted"));
     render(<Harness />);
     await waitFor(() => expect((screen.getByRole("button", { name: "Run fit" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Run fit" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("L1.msld has no effect on the model and cannot be fitted");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/has no effect on the model and cannot be fitted/);
+    expect(screen.getByRole("alert")).not.toHaveTextContent("L1.msld");
   });
 });
 
