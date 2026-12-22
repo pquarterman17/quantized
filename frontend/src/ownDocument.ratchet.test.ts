@@ -175,7 +175,6 @@ const LEGACY: Record<string, number> = {
   "./components/workshops/windowlayout/useMoveMode.ts": 5,
   "./components/workshops/windowlayout/useNarrowTile.ts": 3,
   "./lib/annotationNoteDraw.ts": 2,
-  "./lib/appShortcuts.ts": 2,
   "./lib/autoTickValues.ts": 2,
   "./lib/axisBreakNote.ts": 1,
   "./lib/axisExtras.ts": 1,
@@ -190,10 +189,8 @@ const LEGACY: Record<string, number> = {
   "./lib/bubbleScalePad.ts": 1,
   "./lib/categoricalTicks.ts": 2,
   "./lib/currentViewport.ts": 2,
-  "./lib/deleteSelection.ts": 5,
   "./lib/diagnostics.ts": 1,
   "./lib/download.ts": 1,
-  "./lib/editTargets.ts": 4,
   "./lib/exportPageCommand.ts": 1,
   "./lib/fitmodels.ts": 2,
   "./lib/lastPointerPress.ts": 1,
@@ -257,7 +254,7 @@ const LEGACY: Record<string, number> = {
   "./store/windowLayoutReset.ts": 1,
   "./store/windowLayoutRun.ts": 3,
   "./store/windowLayoutWorksheet.ts": 1,
-  "./useGlobalShortcuts.ts": 3,
+  "./useGlobalShortcuts.ts": 1,
   "./useWorkspaceAutosave.ts": 6,
 };
 

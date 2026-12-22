@@ -6,6 +6,9 @@
 // (commands/editClipboardCommands.ts) call the SAME functions its Ctrl+C /
 // Ctrl+X / Delete handlers call — no second implementation of cell copy/cut.
 
+import { isElement, ownerDoc } from "./ownDocument";
+import { watchDocuments } from "./focusedDoc";
+
 /** The slice of the worksheet's `BlockOpsApi` the Edit commands call (declared
  *  here, structurally, so lib/ never imports a component). */
 export interface SheetBlockOps {
@@ -30,17 +33,24 @@ const TRANSIENT = '[role="menu"],[role="menubar"],[role="dialog"],[role="listbox
 
 function onInteract(ev: Event): void {
   const t = ev.target;
-  if (!(t instanceof Element)) return;
+  if (!isElement(t)) return;
   const hit = [...entries].find((e) => e.root?.contains(t));
   if (hit) focused = hit;
   else if (!t.closest(TRANSIENT)) focused = null; // plot, Library, inspector...: the sheet is no longer the target
 }
 
-function listen(on: boolean): void {
-  for (const type of ["pointerdown", "focusin"]) {
-    if (on) document.addEventListener(type, onInteract, true);
-    else document.removeEventListener(type, onInteract, true);
-  }
+let unwatch: (() => void) | null = null;
+/** Note presses and focus in EVERY document the app is shown in. */
+function watching(on: boolean): void {
+  unwatch?.();
+  unwatch = on
+    ? watchDocuments((doc, added) => {
+        for (const type of ["pointerdown", "focusin"]) {
+          if (added) doc.addEventListener(type, onInteract, true);
+          else doc.removeEventListener(type, onInteract, true);
+        }
+      })
+    : null;
 }
 
 /** The worksheet pane publishes its block operations while mounted. `get` is
@@ -51,13 +61,13 @@ function listen(on: boolean): void {
  *  Returns the unregister function. */
 export function publishSheetBlockOps(root: Element | null, get: () => SheetBlockOps): () => void {
   const entry: Entry = { root, get };
-  if (entries.size === 0) listen(true);
+  if (entries.size === 0) watching(true);
   entries.add(entry);
-  if (root?.contains(document.activeElement)) focused = entry;
+  if (root?.contains(ownerDoc(root).activeElement)) focused = entry;
   return () => {
     entries.delete(entry);
     if (focused === entry) focused = null;
-    if (entries.size === 0) listen(false);
+    if (entries.size === 0) watching(false);
   };
 }
 

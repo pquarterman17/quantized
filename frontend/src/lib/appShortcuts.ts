@@ -35,6 +35,9 @@
 // `useDialogFocus`'s lazy chunk and must stay there (bundle pin). This file is
 // the small eager seam both sides import.
 
+import { ownerWin } from "./ownDocument";
+import { watchDocuments } from "./focusedDoc";
+
 const holds = new Set<object>();
 
 /** Take (`on`) or drop a modal hold keyed by `key`. Idempotent both ways. */
@@ -60,6 +63,11 @@ export function listenForAppShortcuts(handler: (e: KeyboardEvent) => void): () =
   const onKey = (e: KeyboardEvent): void => {
     if (holds.size === 0 || layersOverModal(e)) handler(e);
   };
-  window.addEventListener("keydown", onKey);
-  return () => window.removeEventListener("keydown", onKey);
+  // On the window of EVERY document the app is shown in (`lib/focusedDoc`), each key with its own real target:
+  // nothing is forwarded between windows, so a Delete typed in a text field of one never reaches another's handler.
+  return watchDocuments((doc, added) => {
+    const win = ownerWin(doc);
+    if (added) win.addEventListener("keydown", onKey);
+    else win.removeEventListener("keydown", onKey);
+  });
 }
