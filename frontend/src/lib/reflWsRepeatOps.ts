@@ -69,17 +69,21 @@ function remap(m: WsModel, stack: Stack, map: (i: number) => number): WsModel["c
   return stack === "B" ? remapSecondRefs(m.constraints, map) : remapConstraints(m.constraints, map);
 }
 
-/** Move the whole group so its first row sits at `toIndex` (clamped between the ambient and the substrate). */
+/** Move the whole group so its first row sits at `toIndex` (clamped between the ambient and the substrate). A place inside
+ *  another group is passed over: groups never nest, so the move lands on that group's far side. */
 export function moveGroup(m: WsModel, stack: Stack, groupId: string, toIndex: number): WsModel {
   const layers = stackLayers(m, stack);
   const g = stackRepeats(m, stack)?.find((x) => x.id === groupId);
   const span = g ? spanOf(layers, g) : null;
   if (!g || !span) return m;
   const size = span.last - span.first + 1;
-  const to = Math.max(1, Math.min(layers.length - 1 - size, Math.trunc(toIndex)));
-  if (to === span.first) return m;
+  let to = Math.max(1, Math.min(layers.length - 1 - size, Math.trunc(toIndex)));
   const block = layers.slice(span.first, span.last + 1);
   const rest = [...layers.slice(0, span.first), ...layers.slice(span.last + 1)];
+  for (const other of orderedGroups(rest, stackRepeats(m, stack))) {
+    if (to > other.span.first && to <= other.span.last) to = toIndex > span.first ? other.span.last + 1 : other.span.first;
+  }
+  if (to === span.first) return m;
   const next = [...rest.slice(0, to), ...block, ...rest.slice(to)];
   const at = new Map(next.map((l, i) => [l.id, i]));
   const map = (i: number): number => at.get(layers[i].id) ?? i;

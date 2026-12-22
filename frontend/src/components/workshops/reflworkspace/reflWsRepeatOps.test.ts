@@ -202,3 +202,55 @@ describe("a group in the second stack of a mixture", () => {
     expect(ops.removeSecondLayer(added, second[1].id).mixture!.repeats![0].layerIds).toHaveLength(2);
   });
 });
+
+describe("two groups", () => {
+  const two = (): WsModel => {
+    const m = makeModel({ layers: ["amb", "a", "b", "c", "d", "sub"].map((id) => layer(id, id, 10)) });
+    const one = groupRows(m, "A", ["a", "b"], 5) as { model: WsModel };
+    return (groupRows(one.model, "A", ["c", "d"], 7) as { model: WsModel }).model;
+  };
+  it("one step down or up takes a group past its whole neighbour, never into it", () => {
+    const m = two();
+    const down = moveGroup(m, "A", m.repeats![0].id, 2);
+    expect(ids(down)).toEqual(["amb", "c", "d", "a", "b", "sub"]);
+    expect(spans(down)).toEqual([[1, 2, 7], [3, 4, 5]]);
+    expect(ids(moveGroup(down, "A", m.repeats![0].id, 2))).toEqual(ids(m));
+  });
+  it("a layer moved from one group into the middle of the other changes groups", () => {
+    const m = reorderLayer(two(), "a", 3);
+    expect(ids(m)).toEqual(["amb", "b", "c", "a", "d", "sub"]);
+    expect(members(m)).toEqual([["b"], ["c", "a", "d"]]);
+  });
+});
+
+describe("any run of edits", () => {
+  it("leaves every group whole: consecutive film rows, no overlap, nothing to refuse", () => {
+    let seed = 7;
+    const rnd = (n: number): number => ((seed = (seed * 48271) % 2147483647), seed % n);
+    for (let run = 0; run < 150; run++) {
+      let m = grouped();
+      const log: string[] = [];
+      for (let step = 0; step < 25; step++) {
+        const at = rnd(m.layers.length);
+        const id = m.layers[at].id;
+        const groups = m.repeats ?? [];
+        const g = groups.length ? groups[rnd(groups.length)].id : "";
+        const op = rnd(6);
+        log.push(`${op}@${at}`);
+        if (op === 0) m = insertLayer(m, id)?.model ?? m;
+        else if (op === 1) m = deleteLayer(m, id);
+        else if (op === 2) m = reorderLayer(m, id, rnd(m.layers.length));
+        else if (op === 3 && g) m = moveGroup(m, "A", g, rnd(m.layers.length));
+        else if (op === 4) {
+          const r = groupRows(m, "A", m.layers.slice(at, at + 1 + rnd(3)).map((l) => l.id), 3);
+          if (typeof r !== "string") m = r.model;
+        } else if (op === 5) {
+          const r = insertSuperlattice(m, "A", id, [layer("x", "X", 10), layer("y", "Y", 10)], 4);
+          if (typeof r !== "string") m = r.model;
+        }
+        expect(repeatProblems(m.layers, m.repeats), log.join(" ")).toEqual([]);
+        expect(new Set(ids(m)).size, "row ids stay unique").toBe(m.layers.length);
+      }
+    }
+  });
+});

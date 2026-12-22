@@ -125,7 +125,7 @@ export function repeatsAfterMove(
     }
     // The members' extent now, whether or not the moved row sits between them.
     const at = g.layerIds.map((x) => after.findIndex((l) => l.id === x));
-    if (own || at.some((i) => i < 0) || to <= Math.min(...at) || to >= Math.max(...at)) return [g];
+    if (at.some((i) => i < 0) || to <= Math.min(...at) || to >= Math.max(...at)) return [g];
     const ids = [...g.layerIds, id].sort((a, b) => after.findIndex((l) => l.id === a) - after.findIndex((l) => l.id === b));
     return [{ ...g, layerIds: ids }];
   });
