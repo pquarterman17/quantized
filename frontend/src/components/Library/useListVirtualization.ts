@@ -34,6 +34,7 @@ import { useCallback, useEffect, useState, type RefObject } from "react";
 
 import { computeAxisWindow } from "../../lib/gridwindow";
 import { frameCoalesced } from "../../lib/frameCoalesce";
+import { listen, observeResize } from "../../lib/ownDocument";
 import { SCROLL_OUT_FOCUS_SELECTOR } from "../../lib/scrollOutFocus";
 
 export const VIRTUALIZE_ABOVE = 150;
@@ -97,14 +98,12 @@ export function useListVirtualization(
     const onScroll = scrollFrame.request;
     remeasure();
     setScrollTop(scrollEl.scrollTop);
-    scrollEl.addEventListener("scroll", onScroll, { passive: true });
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(remeasure) : null;
-    observer?.observe(scrollEl);
-    if (rowsRef.current) observer?.observe(rowsRef.current);
+    const offScroll = listen(scrollEl, "scroll", onScroll, { passive: true });
+    const offResize = observeResize([scrollEl, rowsRef.current], remeasure);
     return () => {
-      scrollEl.removeEventListener("scroll", onScroll);
+      offScroll();
       scrollFrame.cancel();
-      observer?.disconnect();
+      offResize();
     };
   }, [virtualized, scrollRef, rowsRef, rowSelector]);
 
