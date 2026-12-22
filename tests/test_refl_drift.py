@@ -337,7 +337,7 @@ def test_a_mixture_and_several_samples_carry_the_drift() -> None:
         s["sd"] = float(np.clip(s["sd"], -1.9 * floor, 1.9 * floor))
         s["top"] = None
         (drifted, reps), exp = _models(s, magnetic=False)
-        # a mixture: the second stack is the drifted block (B.repeat1.*), compared with it written out
+        # a mixture: the second stack is the drifted block (B.repeat1.*), against it written out
         second = [dict(p, name="B." + p["name"]) for p in drifted if p["name"] not in
                   ("scale", "background")]
         second_exp = [dict(p, name="B." + p["name"]) for p in exp if p["name"] not in
