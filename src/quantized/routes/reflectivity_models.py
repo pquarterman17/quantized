@@ -52,7 +52,7 @@ class ReflFitChannel(BaseModel):
     dq: list[FiniteFloat] | None = Field(default=None, max_length=FIT_MAX_POINTS)
     dq_is_fwhm: bool = False
     resolution: float | None = Field(default=None, ge=0.0, le=0.5, allow_inf_nan=False)
-    spin: Literal["+", "-"] | None = None
+    spin: Literal["+", "-", "+-", "-+"] | None = None
     q_min: FiniteFloat | None = None
     q_max: FiniteFloat | None = None
     scale: str = Field(default="scale", max_length=64)
