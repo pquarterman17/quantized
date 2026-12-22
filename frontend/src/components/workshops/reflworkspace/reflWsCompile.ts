@@ -16,6 +16,8 @@
 // empty the model must not be run.
 
 import type { ReflLayer } from "../../../lib/api/reflectivity";
+import { ownMixRows } from "./reflWsMixRows";
+import { isMixSetWire } from "../../../lib/reflWsMixSets";
 import { DEAD_FIELDS } from "../../../lib/reflWsDead";
 import type { DeadField, LayerField, SampleId, SetField, WsChannelBinding, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
 import { activeModel } from "../../../lib/reflWsActive";
@@ -69,6 +71,7 @@ export function attachStacks<T extends object>(built: T[], channels: CompiledCha
   return built.map((c, i) => (channels[i]?.stack ? { ...c, stack: channels[i].stack as SampleId } : c));
 }
 
+const TIED_FIELDS = ["thickness", "sld", "isld", "roughness", "msld"] as const;
 const FIELDS = "thickness|sld|isld|roughness|msld|mangle|dead_above|dead_below";
 const WIRE = new RegExp(`^(?:(S[1-8])\\.)?L\\d+\\.(?:${FIELDS}|knot\\d+\\.(?:sld|isld))$`);
 const FRIENDLY = new RegExp(`^([A-Za-z_][A-Za-z0-9_]*)\\.((?:${FIELDS})|knot\\d+\\.(?:sld|isld))$`);
@@ -83,7 +86,7 @@ export function resolveWireName(model: WsModel, text: string): { wire: string } 
   if (sample && !model.samples.some((s) => s.id === sample)) return { error: `${text}: sample ${sample} does not exist` };
   const prefix = (id: SampleId | null): string => (id && id !== "S1" ? `${id}.` : "");
   if (isSetWire(base)) return sample ? { error: `${text}: the sample is named twice` } : { wire: base };
-  if (GLOBAL_NAMES.has(base) || base.startsWith("B.")) {
+  if (GLOBAL_NAMES.has(base) || isMixSetWire(base) || base.startsWith("B.")) {
     return sample ? { error: `${text}: only a layer value can be set per sample` } : { wire: base };
   }
   const wire = WIRE.exec(base);
@@ -176,6 +179,7 @@ function sampleRows(model: WsModel, withMsld: boolean, withAngle: boolean): Wire
   const n = model.layers.length;
   const used = new Set(model.data.map((d) => d.sample));
   rows.push(...ownSetRows(model, used));
+  rows.push(...ownMixRows(model, used, withMsld));
   for (const s of model.samples) {
     if (s.id === "S1" || !used.has(s.id)) continue;
     model.layers.forEach((l, i) => {
@@ -186,6 +190,12 @@ function sampleRows(model: WsModel, withMsld: boolean, withAngle: boolean): Wire
         if (p) rows.push(row(`${s.id}.${paramName(i, f)}`, f, p));
       }
       for (const f of deadDeclared(cells, i, n, withMsld)) rows.push(row(`${s.id}.L${i}.${f}`, f, cells[f] as WsParam));
+      // A magnetic domain is the same layers: a data set's own value of the first stack is its copy's too.
+      if (model.mixture?.domain) {
+        for (const f of [...TIED_FIELDS, ...DEAD_FIELDS] as LayerField[]) {
+          if (cells[f] && rows.some((r) => r.name === `${s.id}.L${i}.${f}`)) rows.push({ ...row(`${s.id}.B.L${i}.${f}`, f, { ...(cells[f] as WsParam), vary: false }), tie: `${s.id}.L${i}.${f}` });
+        }
+      }
     });
   }
   return rows;
@@ -289,7 +299,6 @@ function modelProblems(model: WsModel): string[] {
   const ids = new Set(model.samples.map((s) => s.id));
   for (const d of model.data) if (!ids.has(d.sample)) out.push(`a data set is assigned to sample ${d.sample}, which does not exist`);
   const several = model.data.some((d) => d.sample !== "S1");
-  if (several && model.mixture) out.push("A mixture of two stacks cannot be fitted together with several samples.");
   if (model.mixture?.layers.some((l) => l.graded)) out.push("The second stack takes flat layers only: a graded layer cannot be in it.");
   const domain = domainProblem(model);
   if (domain) out.push(domain);

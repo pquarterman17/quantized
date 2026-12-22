@@ -100,6 +100,12 @@ function repeatGroups(v: unknown, layers: WsLayer[]): WsRepeat[] | undefined {
   return groups.length ? groups : undefined;
 }
 
+const MIX_KEYS = ["fraction", "moment_scale", "moment_angle"] as const;
+/** A data set's own share and moment cells: the ones that are there. */
+function mixCells(v: Record<string, unknown>): Partial<Record<(typeof MIX_KEYS)[number], WsParam>> {
+  return Object.fromEntries(MIX_KEYS.filter((k) => v[k] !== undefined).map((k) => [k, param(v[k])]));
+}
+
 /** The stored model, or throws `Bad`. */
 export function decodeWsModel(v: unknown): WsModel {
   if (!isObj(v) || v.engine !== "collinear") throw new Bad("ws model");
@@ -116,6 +122,7 @@ export function decodeWsModel(v: unknown): WsModel {
       ...own("thetaOffset"),
       ...own("broadening"),
       ...(div !== undefined && div >= 0 ? { divergence: div } : {}),
+      ...(isObj(s.mix) ? { mix: mixCells(s.mix) } : {}),
     };
   });
   if (layers.length < 2 || samples.length === 0 || samples[0].id !== "S1") throw new Bad("ws shape");

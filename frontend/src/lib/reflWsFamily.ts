@@ -206,7 +206,7 @@ export function applyFamily(m: WsModel, f: Family, choice: Choice): WsModel | { 
   }
   const old = new Map(info.sets.map((s) => [s, wasLeader(s) ? f.own(m, s) : undefined]));
   const next = writeGroups(m, f, info.sets, groups, params, old);
-  return JSON.stringify([next.layers, next.samples, next.globals, next.constraints]) === JSON.stringify([m.layers, m.samples, m.globals, m.constraints]) ? m : next;
+  return JSON.stringify([next.layers, next.samples, next.globals, next.constraints, next.mixture]) === JSON.stringify([m.layers, m.samples, m.globals, m.constraints, m.mixture]) ? m : next;
 }
 
 /** A data set's value typed: the group's value changes, and so do the mirrors of the group's other members. */

@@ -48,7 +48,6 @@ export default function MixturePane({
   const [start, setStart] = useState<MixtureStart>("domain");
   const selectedLayerId = useReflWorkspace((s) => s.selectedLayerId);
   const mix = model.mixture;
-  const several = model.data.some((d) => d.sample !== "S1");
   const domain = mix?.domain === true;
   const view: WsModel | null = mix ? { ...model, layers: mix.layers, samples: [model.samples[0]], constraints: model.constraints, repeats: mix.repeats } : null;
   const edits: RowEdits = {
@@ -84,7 +83,6 @@ export default function MixturePane({
       {mix && view && (
         <>
           {mix.note && <div className="qzk-wsd-note" role="note">{mix.note}</div>}
-          {several && <div className="qzk-wsd-note qzk-wsd-bad" role="note">A mixture takes one sample: give every data set sample 1 or turn it off.</div>}
           {!domain && (
             <SlabsImport
               label="Load second stack from refl1d slabs"

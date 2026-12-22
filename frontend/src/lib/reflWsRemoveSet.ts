@@ -10,6 +10,7 @@
 // other data sets are kept.
 
 import { dropSample } from "./reflWsLayerOps";
+import { MIX_FIELDS, mixFamily } from "./reflWsMixSets";
 import { setFamily } from "./reflWsSetSharing";
 import { layerFamily } from "./reflWsSharing";
 import { isGroupTie, readFamily, writeGroups, type Family } from "./reflWsFamily";
@@ -18,7 +19,7 @@ import type { LayerField, SampleId, SetField, WsModel, WsParam } from "./reflWsM
 const LAYER_FIELDS: readonly LayerField[] = ["thickness", "sld", "isld", "roughness", "msld", "mangle", "dead_above", "dead_below"];
 const SET_FIELDS: readonly SetField[] = ["scale", "background", "theta_offset", "sample_broadening"];
 
-const families = (m: WsModel): Family[] => [...m.layers.flatMap((l) => LAYER_FIELDS.map((f) => layerFamily(l.id, f))), ...SET_FIELDS.map((f) => setFamily(f))];
+const families = (m: WsModel): Family[] => [...m.layers.flatMap((l) => LAYER_FIELDS.map((f) => layerFamily(l.id, f))), ...SET_FIELDS.map((f) => setFamily(f)), ...(m.mixture ? MIX_FIELDS.map((f) => mixFamily(f)) : [])];
 
 /** Read one value as groups of the data sets in `keep` (in order), each with the number its group had. */
 function groupsOf(m: WsModel, f: Family, keep: readonly SampleId[]): { groups: SampleId[][]; params: WsParam[] } {

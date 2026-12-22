@@ -112,7 +112,13 @@ export interface WsSample {
   divergence?: number;
   /** Values this data set had of its own and gave up by joining a group (reflWsSetSharing): going back finds them. Never sent. */
   kept?: Partial<Record<SetField, WsParam>>;
+  /** The data set's own share of the second domain and its moment (several data sets with a domain); absent = follows the first. */
+  mix?: Partial<Record<MixField, WsParam>>;
+  mixKept?: Partial<Record<MixField, WsParam>>;
 }
+
+/** The values of a second domain a data set may have of its own, named `mix.<field>` on the wire. */
+export type MixField = "fraction" | "moment_scale" | "moment_angle";
 
 /** The instrument values a data set may have of its own, by the wire name they are sent under. */
 export type SetField = "scale" | "background" | "theta_offset" | "sample_broadening";
