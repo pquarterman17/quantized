@@ -23,6 +23,8 @@ import RunBar, { RunButton } from "./RunBar";
 import SldPane from "./SldPane";
 import { withSecondKept } from "./reflWsMixtureOps";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { useReflWsView } from "../../../store/reflWsView";
+import { useReflWsStrip } from "./useReflWsStrip";
 import { useReflWsSession } from "./useReflWsSession";
 import type { Radiation } from "./reflWsTypes";
 import "./reflWorkspace.css";
@@ -30,6 +32,10 @@ import "./reflWorkspace.css";
 export default function ReflWorkspace({ onClose, hosted = false }: { onClose: () => void; hosted?: boolean }) {
   const s = useReflWsSession();
   const selectedLayerId = useReflWorkspace((st) => st.selectedLayerId);
+  const selectLayer = useReflWorkspace((st) => st.selectLayer);
+  const chosen = useReflWorkspace((st) => st.selectedSample);
+  const magUnit = useReflWsView((st) => st.magUnit);
+  const setMagUnit = useReflWsView((st) => st.setMagUnit);
   // A window never closes on Escape; the Stage tab does, like the other workspaces.
   useEscapeSurface("workspace", () => {
     if (hosted) return false;
@@ -47,6 +53,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
     wasBusy.current = run.busy;
   }, [run.busy]);
   const why = s.problems[0] ?? null;
+  const strips = useReflWsStrip(s.model, s.showingLive ? run.result : null, s.showingLive ? null : run.history.selected, chosen);
   // The record the results describe: the live fit as the library holds it now (with any posterior), else the picked saved fit.
   const shown = (s.showingLive ? (run.history.records.find((r) => r.id === run.liveRecord?.id) ?? run.liveRecord) : run.history.selected) ?? null;
 
@@ -92,7 +99,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
                 <PlotsPane input={s.plotInput} />
               </div>
               <div className="qzk-wsw-sld">
-                <SldPane input={s.plotInput} />
+                <SldPane input={s.plotInput} strips={strips} selectedLayerId={selectedLayerId} onSelectLayer={selectLayer} chosen={chosen} unit={magUnit} onUnit={setMagUnit} />
               </div>
             </div>
             <div className="qzk-wsw-results qzk-wsw-col" ref={runRef} aria-label="fit and results">

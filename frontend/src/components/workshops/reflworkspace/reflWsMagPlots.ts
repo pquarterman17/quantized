@@ -9,6 +9,7 @@
 import type { PlotSeriesSpec } from "../../../lib/plotdata";
 import type { BandSpec, SeriesLook } from "../SmallUPlot";
 import { addBand, onUnion, onUnionOf, paletteIndex, type Col, type PanelSpec } from "./reflWsPlotKit";
+import { dataSetsOf, setColourIndex } from "./reflWsSets";
 import type { HeaderChip, WsMagBand, WsMagneticProfile, WsPlotInput } from "./reflWsPlots";
 
 export interface MagKey {
@@ -28,12 +29,13 @@ export function magneticKeys(input: WsPlotInput): MagKey[] {
   const mags = input.magnetic ?? [];
   const many = new Set(mags.map((m) => m.set)).size > 1;
   return mags.map((profile, j) => {
-    const at = input.curves.length + input.sld.length + 2 * j;
+    const ds = dataSetsOf(input.curves).find((x) => x.set === profile.set);
+    const colour = ds ? setColourIndex(ds) : j;
     const dash = stackOf(profile.stack) === "stack 2";
     const name = (what: string): string => [many ? profile.set : "", what, profile.stack ?? ""].filter(Boolean).join(" ");
     const chip = (key: string, index: number, what: string): HeaderChip => ({ key: `${key}-${j}`, index: paletteIndex(index), name: name(what), exponent: null, text: name(what), ...(dash ? { dash: true } : {}) });
     const band = input.magBands?.find((b) => b.set === profile.set && b.stack === stackOf(profile.stack)) ?? null;
-    return { profile, chips: [chip("nuclear", at, "nuclear"), chip("magnetic", at + 1, "magnetic")], dash, band };
+    return { profile, chips: [chip("nuclear", colour, "nuclear"), chip("magnetic", colour, "magnetic")], dash, band };
   });
 }
 
