@@ -112,10 +112,10 @@ def moment_degeneracies(params: ReflParams, v: NDArray[np.float64], stack: ReflS
         # the angles of the first stack and the second domain's one angle share one direction.
         if rs is not None:
             idx.add(rs)
-        roots = [*rt, ra]
+        group = [*rt, ra]
         if (target % 180.0 != 0.0 and ra is not None and all(r is not None for r in rt)
-                and len(set(roots)) == len(roots)):
-            idx |= {r for r in roots if r is not None}
+                and len(set(group)) == len(group)):
+            idx |= {r for r in group if r is not None}
         if idx:
             out.append("the two domains have the same moment and angle, so the share has no "
                        "effect and the angles cannot be told apart (no error reported for "
