@@ -120,8 +120,8 @@ def check_bands(fit: dict[str, Any], post: dict[str, Any]) -> None:
     assert sld["spin"] is None
     s = np.array([sld[k] for k in keys])
     assert np.all(np.diff(s, axis=0) >= 0) and s.shape[1] == len(sld["z"])
-    # ambient to substrate: the band runs 0 (air) to Si's 2.07e-6
-    assert abs(s[2][0]) < 1e-8 and s[2][-1] == pytest.approx(2.07e-6, rel=1e-3)
+    # substrate to ambient (distance from the substrate surface): Si's 2.07e-6 to 0 (air)
+    assert abs(s[2][-1]) < 1e-8 and s[2][0] == pytest.approx(2.07e-6, rel=1e-3)
 
 
 # ── a model the data cannot determine ────────────────────────────────────────

@@ -84,8 +84,12 @@ class MagneticBands:
                              step=False)
                 pct = np.percentile(np.vstack(rows), _PERCENTILES, axis=0)
                 band[field] = {k: r.tolist() for k, r in zip(_KEYS, pct, strict=True)}
-            ang = [_fold(np.array([np.nan if a is None else a for a in d["angle"]], dtype=float))
-                   for d in draws]
+            # The sign is fixed by the layer nearest the AMBIENT (the top of the stack), the far end
+            # of the substrate axis the profiles are drawn on.
+            ang = []
+            for d in draws:
+                raw = np.array([np.nan if a is None else a for a in d["angle"]], dtype=float)
+                ang.append(_fold(raw[::-1])[::-1])
             stacked = np.vstack(_rows(ang, grid, zs, step=True))
             with warnings.catch_warnings():  # a column with no magnetic draw is all-NaN: None
                 warnings.simplefilter("ignore", RuntimeWarning)

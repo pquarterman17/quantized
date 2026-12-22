@@ -103,14 +103,15 @@ def test_both_stacks_share_one_depth_axis_and_one_sld_figure() -> None:
     out = fit_reflectivity(model(0.25), [{"q": Q, "r": truth, "dr": 0.03 * truth}])
     first, second = out["sld_profiles"]
     assert first["z"] == second["z"]  # the bare substrate is a step on the film's axis
-    assert second["sld"][0] == pytest.approx(0.0, abs=1e-12)
-    assert second["sld"][-1] == pytest.approx(SI)
+    # distance from the substrate surface: the substrate on the left, the ambient at the far end
+    assert second["sld"][-1] == pytest.approx(0.0, abs=1e-12)
+    assert second["sld"][0] == pytest.approx(SI)
     blocks = [b for b in refl_fit_figure_blocks(
         {"channels": out["curves"], "sld": out["sld_profiles"]}, "dr") if "SLD" in b["name"]]
     assert len(blocks) == 1  # one figure, both stacks
     data = blocks[0]["spec"]["dataset"]
     assert data["labels"] == [first["stack"], second["stack"]]
-    assert [row[1] for row in data["values"]][-1] == pytest.approx(SI)
+    assert [row[1] for row in data["values"]][0] == pytest.approx(SI)
     assert blocks[0]["spec"]["overrides"]["legend"]["show"] is True
 
 
@@ -130,7 +131,8 @@ def test_report_blocks_split_by_spin_and_keep_unmixed_profiles_alone() -> None:
 def test_depth_axis_reaches_every_drawn_stacks_plateaus() -> None:
     """A rough substrate interface (stack 1's, and stack 2's tied to it) reaches far beyond the
     50 A padding: the SLD figure's depth axis ends where every drawn profile is flat again, at the
-    ambient's SLD before the film and the substrate's after it (both stacks, one shared axis)."""
+    substrate's SLD before the film and the ambient's after it (both stacks, one shared axis,
+    measured from the substrate surface)."""
     ps = [{**p, "value": 30.0} if p["name"] == "L2.roughness" else p for p in model(0.3)]
     ps = [{**p, "vary": True, "min": 0.0, "max": 1.0} if p["name"] == "mix.fraction" else p
           for p in ps]
@@ -141,5 +143,5 @@ def test_depth_axis_reaches_every_drawn_stacks_plateaus() -> None:
     assert len({(p["z"][0], p["z"][-1]) for p in profiles}) == 1  # one shared depth axis
     tol = 1e-3 * SI
     for p in profiles:
-        assert abs(p["sld"][0] - 0.0) < tol, f"{p['stack']}: the ambient is cut off"
-        assert abs(p["sld"][-1] - SI) < tol, f"{p['stack']}: the substrate is cut off"
+        assert abs(p["sld"][-1] - 0.0) < tol, f"{p['stack']}: the ambient is cut off"
+        assert abs(p["sld"][0] - SI) < tol, f"{p['stack']}: the substrate is cut off"

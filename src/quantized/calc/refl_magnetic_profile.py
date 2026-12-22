@@ -24,7 +24,11 @@ from numpy.typing import NDArray
 
 from quantized.calc.refl_mixture import stack_labels
 from quantized.calc.refl_profile_grid import profile_points
-from quantized.calc.sld import plateau_range, sld_profile
+from quantized.calc.sld_substrate import (
+    plateau_range_substrate,
+    sld_profile_substrate,
+    substrate_total,
+)
 
 if TYPE_CHECKING:
     from quantized.calc.refl_graded import ReflStack
@@ -61,19 +65,19 @@ def profile_curves(stack: ReflStack, params: ReflParams, v: NDArray[np.float64],
     """One ``{set, [stack,] z, nuclear, magnetic, angle}`` per stack of one sample, on a depth
     axis the stacks of a mixture share."""
     shown = _stacks(stack, params, v, sample)
-    z_range = plateau_range([r for _, r, _, _ in shown])
+    z_range = plateau_range_substrate([r for _, r, _, _ in shown])
     # A short period needs a finer depth grid than the default (calc.refl_profile_grid).
     n = (profile_points([r for _, r, _, _ in shown], n_points, z_range[1] - z_range[0])
          if stack.has_repeats else n_points)
     out = []
     for name, rows, msld, angle in shown:
-        z, nuclear = sld_profile(rows, n_points=n, z_range=z_range)
+        z, nuclear = sld_profile_substrate(rows, n_points=n, d_range=z_range)
         magnetic_rows = rows.copy()
         magnetic_rows[:, 1] = msld
-        _, magnetic = sld_profile(magnetic_rows, n_points=n, z_range=z_range)
+        _, magnetic = sld_profile_substrate(magnetic_rows, n_points=n, d_range=z_range)
         out.append({"set": sample, **({"stack": name} if name else {}),
                     "z": z.tolist(), "nuclear": nuclear.tolist(), "magnetic": magnetic.tolist(),
-                    "angle": _angle_curve(z, rows[:, 0], msld, angle)})
+                    "angle": _angle_curve(substrate_total(rows) - z, rows[:, 0], msld, angle)})
     return out
 
 

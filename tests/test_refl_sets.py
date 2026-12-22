@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from pathlib import Path
 from typing import Any
 
@@ -203,6 +204,16 @@ def test_an_old_two_spin_payload_gives_the_response_it_gave_before() -> None:
     saved = json.loads((FIX / "refl_fit_two_spin_baseline.json").read_text())
     req = saved["request"]
     new = to_jsonable(fit_reflectivity(req["parameters"], req["channels"]))
+    # The baseline predates the depth convention (distance from the substrate surface,
+    # calc.sld_substrate): its profiles run from the ambient. Everything else is unchanged; the
+    # profiles are the same curves read the other way round, the substrate surface at the summed
+    # fitted film thickness.
+    thick = [p["value"] for p in new["parameters"] if re.fullmatch(r"L\d+\.thickness", p["name"])]
+    total = sum(thick)
+    for prof in new["sld_profiles"]:
+        z = [total - d for d in reversed(prof["z"])]
+        assert z[0] == pytest.approx(-50.0) and z[-1] == pytest.approx(total + 50.0)
+        prof["z"], prof["sld"] = z, list(reversed(prof["sld"]))
     _same(saved["response"], new)
     assert all(c["set"] == "S1" for c in new["curves"])
 

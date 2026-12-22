@@ -60,7 +60,10 @@ def test_simulate_refuses_bad_blocks(reps: list[dict[str, Any]], words: str) -> 
 
 
 def _fine(rows: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    return sld_profile(rows, n_points=40_000, padding=50.0)
+    """A very fine reference profile on the app's depth axis (distance from the substrate surface):
+    the profile measured from the top, read the other way round."""
+    z, s = sld_profile(rows, n_points=40_000, padding=50.0)
+    return float(np.sum(rows[1:-1, 0])) - z[::-1], s[::-1]
 
 
 def test_sld_profile_shows_every_period_not_an_aliased_one() -> None:
@@ -73,7 +76,7 @@ def test_sld_profile_shows_every_period_not_an_aliased_one() -> None:
     assert np.max(np.abs(np.interp(ref_z, z, s) - ref_s)) < 0.02 * 4e-6
     assert z.size > 1000
     # twenty distinct high plateaus, each reaching close to the film value
-    inside = (z > 0) & (z < 900)
+    inside = (z > 0) & (z < 900)  # 20 x 45 A
     peaks = np.flatnonzero(inside[1:-1] & (s[1:-1] > s[:-2]) & (s[1:-1] >= s[2:]))
     assert len(peaks) == 20
     assert s[peaks].min() > 0.9 * 4e-6 - 1e-8

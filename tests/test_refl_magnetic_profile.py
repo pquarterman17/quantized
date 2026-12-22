@@ -17,7 +17,7 @@ def test_a_four_channel_fit_reports_nuclear_magnetic_and_angle_against_depth() -
     assert prof["set"] == "S1"
     z = np.asarray(prof["z"])
     assert len(z) == len(prof["nuclear"]) == len(prof["magnetic"]) == len(prof["angle"]) == 300
-    film = (z > 30.0) & (z < TRUTH["L1.thickness"] - 30.0)
+    film = (z > 30.0) & (z < TRUTH["L1.thickness"] - 30.0)  # distance from the substrate surface
     nuclear = np.asarray(prof["nuclear"])
     magnetic = np.asarray(prof["magnetic"])
     assert np.allclose(nuclear[film], TRUTH["L1.sld"])
@@ -26,7 +26,7 @@ def test_a_four_channel_fit_reports_nuclear_magnetic_and_angle_against_depth() -
     assert set(angle) == {TRUTH["L1.mangle"]}
     # the ambient and the substrate carry no magnetisation, so no angle
     assert prof["angle"][0] is None and prof["angle"][-1] is None
-    assert abs(nuclear[-1] - 2.07e-6) < 1e-9 and magnetic[-1] == 0.0
+    assert abs(nuclear[0] - 2.07e-6) < 1e-9 and magnetic[0] == 0.0 and z[0] < 0.0
 
 
 def test_a_collinear_fit_keeps_its_response_unchanged() -> None:
@@ -69,7 +69,8 @@ def test_a_magnetic_superlattice_shows_every_period() -> None:
     z, magnetic = np.asarray(prof["z"]), np.asarray(prof["magnetic"])
     high = magnetic > 0.5 * magnetic.max()
     assert int(np.sum(high[1:] & ~high[:-1])) == count  # one magnetic layer per period
-    centres = np.arange(count) * sum(period) + period[0] / 2
+    # from the substrate surface the spacer of each period comes first, then the magnetic layer
+    centres = np.arange(count) * sum(period) + period[1] + period[0] / 2
     assert np.allclose(np.interp(centres, z, magnetic), magnetic.max(), rtol=1e-3)
     on = np.array([a is not None for a in prof["angle"]])
     assert int(np.sum(on[1:] & ~on[:-1])) == count

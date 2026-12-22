@@ -29,6 +29,10 @@ def _clean(seq: Any) -> list[float | None]:
     return out
 
 
+#: The depth axis of every SLD figure: the app's one convention (calc.sld_substrate).
+DEPTH_LABEL = "Distance from substrate (Å)"
+
+
 def _spec(x: list[float | None], cols: list[list[float | None]], labels: list[str],
           **extra: Any) -> dict[str, Any]:
     return {
@@ -72,13 +76,14 @@ def _magnetic_blocks(profiles: Sequence[Any]) -> list[dict[str, Any]]:
             tag = f" ({m.get('set') or i + 1})" if many else ""
         blocks.append(figure_block(
             f"SLD profile{tag}",
-            spec=_spec(z, cols[:2], ["nuclear", "magnetic"], x_label="z (Å)", y_label="SLD (Å⁻²)",
+            spec=_spec(z, cols[:2], ["nuclear", "magnetic"], x_label=DEPTH_LABEL,
+                       y_label="SLD (Å⁻²)",
                        overrides={"legend": {"show": True}}),
             caption="Nuclear and magnetic scattering length density against depth, as fitted.",
         ))
         blocks.append(figure_block(
             f"Magnetisation angle{tag}",
-            spec=_spec(z, cols[2:], ["angle"], x_label="z (Å)",
+            spec=_spec(z, cols[2:], ["angle"], x_label=DEPTH_LABEL,
                        y_label="angle from the guide field (°)"),
             caption="Direction of the in-plane magnetisation: 0 is along the guide field, "
                     "180 against it. Blank where a layer is not magnetic.",
@@ -128,7 +133,7 @@ def refl_fit_figure_blocks(curves: Mapping[str, Any], weighting: str) -> list[di
     for tag, z, cols, names in _sld_groups(profiles):
         blocks.append(figure_block(
             f"SLD profile{tag}",
-            spec=_spec(z, cols, names, x_label="z (Å)", y_label="SLD (Å⁻²)",
+            spec=_spec(z, cols, names, x_label=DEPTH_LABEL, y_label="SLD (Å⁻²)",
                        **({"overrides": {"legend": {"show": True}}} if len(cols) > 1 or
                           names[0] != "SLD" else {})),
             caption="Scattering length density against depth, as fitted."

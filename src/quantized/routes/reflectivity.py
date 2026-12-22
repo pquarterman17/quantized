@@ -40,7 +40,8 @@ from quantized.calc.refl_repeat import (
 from quantized.calc.refl_sets import PRIMARY, sample_name
 from quantized.calc.refl_strategy import DE_BUDGET_S, fringe_seed_fit, global_search_fit
 from quantized.calc.reflectivity import SMEAR_SAMPLES
-from quantized.calc.sld import refl_sld_presets, sld_profile
+from quantized.calc.sld import refl_sld_presets
+from quantized.calc.sld_substrate import sld_profile_substrate
 from quantized.extras_hint import install_hint
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._errors import call_calc
@@ -140,7 +141,7 @@ def simulate(req: SimulateRequest) -> dict[str, Any]:
 
 @router.post("/sld-profile")
 def sld_profile_route(req: SldProfileRequest) -> dict[str, Any]:
-    """SLD(z) depth profile (error-function interfaces) for the layer stack."""
+    """SLD against the distance from the substrate surface (error-function interfaces)."""
     _validate_layers(req.layers)
     layers: Any = req.layers
     n_points = req.n_points
@@ -156,7 +157,7 @@ def sld_profile_route(req: SldProfileRequest) -> dict[str, Any]:
         layers = call_calc(expand_rows, layers, blocks)
         # A short period needs a finer depth grid (calc.refl_profile_grid).
         n_points = profile_points([layers], n_points, padding=req.padding)
-    z, sld = call_calc(sld_profile, layers, n_points=n_points, padding=req.padding)
+    z, sld = call_calc(sld_profile_substrate, layers, n_points=n_points, padding=req.padding)
     return {"z": to_jsonable(z), "sld": to_jsonable(sld)}
 
 

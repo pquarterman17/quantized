@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+import pytest
 from fastapi.testclient import TestClient
 from numpy.testing import assert_allclose
 
@@ -72,9 +73,13 @@ def test_sld_profile_matches_calc() -> None:
         "/api/reflectivity/sld-profile",
         json={"layers": LAYERS, "n_points": 300, "padding": 40.0},
     ).json()
+    # The app's depth convention: the distance from the substrate surface, the substrate at
+    # negative depth. The same profile as the one measured from the top, read the other way round.
     z, sld = sld_profile(LAYERS, n_points=300, padding=40.0)
-    assert_allclose(out["z"], z, rtol=1e-12)
-    assert_allclose(out["sld"], sld, rtol=1e-9, atol=1e-15)
+    total = LAYERS[1][0]
+    assert_allclose(out["z"], total - z[::-1], rtol=1e-12, atol=1e-9)
+    assert_allclose(out["sld"], sld[::-1], rtol=1e-9, atol=1e-15)
+    assert out["sld"][0] == pytest.approx(LAYERS[-1][1]) and out["sld"][-1] == pytest.approx(0.0)
 
 
 def test_presets_nonempty_and_shaped() -> None:

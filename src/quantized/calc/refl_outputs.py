@@ -20,7 +20,7 @@ from quantized.calc.refl_model import ReflChannel, ReflParams
 from quantized.calc.refl_period import reflect_rows
 from quantized.calc.refl_profile_grid import profile_points
 from quantized.calc.refl_spin_model import spin_matrix_curve
-from quantized.calc.sld import plateau_range, sld_profile
+from quantized.calc.sld_substrate import plateau_range_substrate, sld_profile_substrate
 
 _TINY = 1e-300
 
@@ -83,13 +83,14 @@ def profile_records(chans: list[ReflChannel], params: ReflParams, v: NDArray[np.
         shown = stack.for_sample(sample).profiles(params, v, spin)
         # The stacks of a mixture share one depth axis, so a bare substrate is a step drawn
         # against the film, not a separate short profile; it reaches every stack's ambient
-        # and substrate plateau, a rough interface's tail included (calc.sld.plateau_range).
-        z_range = plateau_range([r for _, r in shown])
+        # and substrate plateau, a rough interface's tail included (calc.sld_substrate). The depth
+        # is the distance from the substrate surface (calc.sld_substrate), the app's one convention.
+        z_range = plateau_range_substrate([r for _, r in shown])
         # A short period needs a finer depth grid than the default (calc.refl_profile_grid).
         n_z = (profile_points([r for _, r in shown], sld_points, z_range[1] - z_range[0])
                if stack.has_repeats else sld_points)
         for name, rows in shown:
-            z, sld = sld_profile(rows, n_points=n_z, z_range=z_range)
+            z, sld = sld_profile_substrate(rows, n_points=n_z, d_range=z_range)
             profiles.append({"set": sample, "spin": {0: None, 1: "+", -1: "-"}[spin],
                              **({"stack": name} if name else {}),
                              "z": np.asarray(z).tolist(), "sld": np.asarray(sld).tolist()})
