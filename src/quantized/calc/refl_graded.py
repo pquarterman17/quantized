@@ -43,6 +43,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.refl_drift import check_drift_model
 from quantized.calc.refl_mixture import Mixture, split_mixture, stack_labels
 from quantized.calc.refl_model import (
     ReflParams,
@@ -58,6 +59,7 @@ from quantized.calc.refl_period import RowBlock, expand_rows
 from quantized.calc.refl_repeat import (
     RepeatBlock,
     check_tops,
+    drift_name,
     engine_row_count,
     parse_blocks,
     row_blocks,
@@ -145,7 +147,8 @@ class ReflStack:
             msld, angle = np.repeat(msld, sizes), np.repeat(angle, sizes)
         if self.blocks:
             wide = expand_rows(np.column_stack([rows, msld, angle]),
-                               row_blocks(sizes, self.blocks, self.tops(params, v)))
+                               row_blocks(sizes, self.blocks, self.tops(params, v),
+                                      self.drifts(params, v)))
             rows, msld, angle = wide[:, :4], wide[:, 4], wide[:, 5]
         return rows, msld, angle
 
@@ -156,6 +159,12 @@ class ReflStack:
             t = params.get(v, top_name(k), math.nan)
             out.append(None if math.isnan(t) else t)
         return out
+
+    def drifts(self, params: Any, v: NDArray[np.float64]) -> list[tuple[float, float]]:
+        """Each block's ``(thickness, roughness)`` drift, 0 where not given."""
+        return [(params.get(v, drift_name(k, "thickness"), 0.0),
+                 params.get(v, drift_name(k, "roughness"), 0.0))
+                for k in range(len(self.blocks))]
 
     @property
     def has_repeats(self) -> bool:
@@ -188,7 +197,8 @@ class ReflStack:
         rows, sizes = self._layer_rows(params, v, spin)
         if not self.blocks:
             return rows, []
-        return rows, row_blocks(sizes, self.blocks, self.tops(params, v))
+        return rows, row_blocks(sizes, self.blocks, self.tops(params, v),
+                                      self.drifts(params, v))
 
     def build(self, params: ReflParams, v: NDArray[np.float64], spin: int) -> NDArray[np.float64]:
         """(M, 4) engine rows for one spin state (0 = none, ±1), repeat blocks written out."""
@@ -241,7 +251,9 @@ def model_stack(
     needs_matrix = needs_spin_matrix(parameters, channels)
     parameters, tops = split_tops(parameters)
     specs_a, specs_b = split_blocks(repeats)
+    before_mixture = parameters
     parameters, mixture = split_mixture(parameters, channels)
+    second_params = [p for p in before_mixture if str(p["name"]).startswith("B.")]
     parameters, sets = split_sets(parameters, channels)
     specs = list(graded or [])
     ids: list[int] = []
@@ -274,6 +286,9 @@ def model_stack(
         blocks_b = parse_blocks(specs_b, mixture.n_layers, second=True, label="second stack: ")
         mixture.blocks = blocks_b
     check_tops(tops, stack.blocks, blocks_b)
+    check_drift_model(tops, stack.blocks, blocks_b, parameters,
+                      [{**p, "name": str(p["name"])[2:]} for p in second_params], ids,
+                      sets.cells if sets is not None else None)
     stack.mixture = mixture
     stack.matrix = needs_matrix
     stack.sets = sets
