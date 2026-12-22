@@ -14,13 +14,25 @@ engine was rewritten element by element on 2026-12-22 and equals the old one to 
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from _legacy_smear import fixed_sample_smearing
 from _refl_identity_requests import requests
 from quantized.calc.refl_fit import evaluate_reflectivity, fit_reflectivity
+
+
+@pytest.fixture(autouse=True)
+def _old_smearing() -> Iterator[None]:
+    """The numbers were frozen with the old 21-sample smearing (``_legacy_smear``): the test
+    is about the engines, so it is computed the same way. The new smearing is judged against
+    a converged integral in test_refl_quad.py."""
+    with fixed_sample_smearing():
+        yield
+
 
 DOC = json.loads((Path(__file__).parent / "golden" / "refl_identity_origin_main.json")
                  .read_text(encoding="utf8"))["requests"]

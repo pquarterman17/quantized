@@ -217,7 +217,8 @@ def cross_sections(
     qa = np.asarray(q, dtype=float).ravel()
     if not np.all(np.isfinite(qa)):
         raise ValueError("Q values must be finite")
-    smeared = gaussian_smear(qa, resolution, lambda qf: _sharp(qf, lay, m, a, roughness))
+    smeared = gaussian_smear(qa, resolution, lambda qf: _sharp(qf, lay, m, a, roughness),
+                             span=float(lay[1:-1, 0].sum()))
     return smeared if smeared is not None else _sharp(qa, lay, m, a, roughness)
 
 
