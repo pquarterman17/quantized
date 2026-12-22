@@ -12,7 +12,7 @@ from typing import Any
 
 import numpy as np
 
-from _refl_recovery import _data, _film, _p, _q, _spread
+from _refl_recovery import LAM, _data, _film, _p, _q, _spread
 from quantized.calc.refl_dream import sample_reflectivity
 from quantized.calc.refl_fit import evaluate_reflectivity, fit_reflectivity
 
@@ -139,3 +139,66 @@ def test_evaluate_and_dream_read_each_curves_own_names() -> None:
     p = {x["name"]: x for x in post["parameters"]}
     assert "scale_b" in p and abs(p["scale_b"]["median"] - SCALES[1]) < 0.08
     assert abs(p["scale"]["median"] - SCALES[0]) < 0.08
+
+
+def test_a_data_sets_own_values_may_be_written_with_its_sample_prefix() -> None:
+    """The workspace names a data set's own scale ``S2.scale``: an ordinary parameter, not a layer cell."""
+    q = _q(2.6, 110).tolist()
+    truth = [
+        *_film(300.0, ("t",)),
+        _p("scale", 1.0, vary=True, min=0.5, max=1.5),
+        _p("S2.scale", 0.85, vary=True, min=0.5, max=1.5),
+    ]
+    chans = [{"q": q, "r": []}, {"q": q, "r": [], "scale": "S2.scale", "stack": "S2"}]
+    out = fit_reflectivity(truth, _data(truth, chans, 1), max_nfev=400)
+    by = {p["name"]: p for p in out["parameters"]}
+    assert out["n_free"] == 3
+    assert abs(by["S2.scale"]["value"] - 0.85) < 3 * by["S2.scale"]["stderr"]
+    assert abs(by["scale"]["value"] - 1.0) < 3 * by["scale"]["stderr"]
+
+
+def test_angle_offset_and_broadening_per_data_set_in_a_real_fit() -> None:
+    """Two data sets of one film, each its own angle offset (0.03 and -0.02 degrees) and the second a
+    sample broadening of 0.05 degrees; wavelength and beam divergence given per curve."""
+    q = _q(3.0, 120)
+    base = {
+        "q": q.tolist(),
+        "r": [],
+        "dq": (0.03 * q + 3e-4).tolist(),
+        "wavelength": LAM,
+        "angular_divergence": 0.02,
+    }
+    truth = [
+        *_film(300.0, ("t",)),
+        _p("scale", 1.0),
+        _p("theta_offset", 0.03, vary=True, min=-0.2, max=0.2),
+        _p("S2.theta_offset", -0.02, vary=True, min=-0.2, max=0.2),
+        _p("S2.sample_broadening", 0.05, vary=True, min=-0.2, max=0.2),
+    ]
+    chans = [
+        base,
+        {
+            **base,
+            "theta_offset": "S2.theta_offset",
+            "sample_broadening": "S2.sample_broadening",
+            "stack": "S2",
+        },
+    ]
+    data = _data(truth, chans, 4)
+    start = [
+        {**p, "value": 0.0} if p["name"].endswith(("offset", "broadening")) else p for p in truth
+    ]
+    out = fit_reflectivity(start, data, max_nfev=500)
+    by = {p["name"]: p for p in out["parameters"]}
+    assert out["n_free"] == 4
+    for name, want in (
+        ("theta_offset", 0.03),
+        ("S2.theta_offset", -0.02),
+        ("S2.sample_broadening", 0.05),
+    ):
+        assert by[name]["stderr"], name
+        assert abs(by[name]["value"] - want) < 3.5 * by[name]["stderr"] + 1e-4, (
+            name,
+            by[name],
+            want,
+        )

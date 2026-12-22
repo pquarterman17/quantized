@@ -14,9 +14,9 @@ Rules:
 * a given cell is an ordinary parameter: its own value, vary flag, bounds, and
   optionally a ``tie`` or an ``expr`` (``S2.L1.thickness`` = ``L1.thickness*1.1``);
 * scale and background (and the angle offset and sample broadening) belong to a data set: every
-  curve names its own (`channel.scale`, `channel.background`, ...), curves that name the same
-  parameter share it, and the samples do not carry them,
-  and a graded layer's knots belong to ``S1`` only (the other samples reuse its
+  curve names its own (`channel.scale`, `channel.background`, ...; a data set's own may be written
+  `S2.scale`), curves that name the same parameter share it;
+* a graded layer's knots belong to ``S1`` only (the other samples reuse its
   shape, with their own thickness, roughness and msld);
 * a data channel names its sample with ``stack`` (``None`` or ``S1`` = the first);
 * each sample is validated as its own model, then the set as a whole.
@@ -55,9 +55,16 @@ def sample_name(stack: str | None) -> str:
     return PRIMARY if stack in (None, "") else str(stack)
 
 
+#: The values of a data set that a curve names itself (``S2.scale`` and so on are ordinary parameters
+#: a channel's ``scale`` ... points at, not cells of the sample's layer rows).
+_CURVE_VALUES = ("scale", "background", "theta_offset", "sample_broadening")
+
+
 def _cell(name: str) -> tuple[str, str] | None:
-    """``("S2", "L1.sld")`` for a per-sample parameter name, else None."""
+    """``("S2", "L1.sld")`` for a per-sample layer parameter name, else None."""
     m = _CELL.match(name)
+    if m and m.group(2) in _CURVE_VALUES:
+        return None
     return (f"S{int(m.group(1))}", m.group(2)) if m else None
 
 
