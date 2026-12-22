@@ -48,11 +48,11 @@ if TYPE_CHECKING:
 
 __all__ = ["field_line_angles", "needs_spin_matrix", "spin_matrix_curve", "warm_sections"]
 
-_MANGLE = re.compile(r"^(?:S[0-9]+\.|B\.)?L(0|[1-9][0-9]*)\.mangle$", re.ASCII)
+_MANGLE = re.compile(r"^(?:S[0-9]+\.)?(?:B\.)?L(0|[1-9][0-9]*)\.mangle$", re.ASCII)
 # The second domain's one angle (calc.refl_mixture), the first data set's or a data set's own.
 _MOMENT_ANGLE = re.compile(r"^(?:S[0-9]+\.)?mix\.moment_angle$", re.ASCII)
 _ANGLE_TAIL = "mix.moment_angle"
-_MSLD = re.compile(r"^(?:S[0-9]+\.|B\.)?L(0|[1-9][0-9]*)\.msld$", re.ASCII)
+_MSLD = re.compile(r"^(?:S[0-9]+\.)?(?:B\.)?L(0|[1-9][0-9]*)\.msld$", re.ASCII)
 
 
 def _is_collinear_fixed(spec: dict[str, Any]) -> bool:
@@ -75,7 +75,7 @@ def needs_spin_matrix(parameters: list[dict[str, Any]], channels: list[dict[str,
 
 
 _FRACTION = re.compile(r"^(?:S[0-9]+\.)?mix\.fraction$", re.ASCII)
-_SECOND = re.compile(r"^B\.|^(?:S[0-9]+\.)?mix\.", re.ASCII)
+_SECOND = re.compile(r"^(?:S[0-9]+\.)?(?:B\.|mix\.)", re.ASCII)
 _OTHER_SET = re.compile(r"^S([0-9]+)\.", re.ASCII)
 
 

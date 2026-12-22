@@ -118,10 +118,11 @@ def test_a_flip_channel_with_two_stacks_and_no_magnetic_layer_is_refused() -> No
         model_stack(p, [{"q": [0.02], "r": [1.0], "spin": "+-"}])
 
 
-def test_two_free_stacks_with_several_data_sets_stay_refused() -> None:
-    """Only a second domain of each data set's own film (every value tied to its twin) may
-    be combined with several data sets (tests/test_refl_sets_domain.py); free stacks may not."""
+def test_two_free_stacks_with_several_data_sets_are_taken() -> None:
+    """Two free stacks with several data sets used to be refused (only a second domain tied to
+    its first-stack twin was allowed); they are taken since the second stack may have a cell
+    of its own per data set (tests/test_refl_mixture_sets.py)."""
     p = _two(30.0, 60.0, 0.3) + [{"name": "S2.L1.thickness", "value": 280.0}]
-    with pytest.raises(ValueError, match="several data sets"):
-        model_stack(p, [{"q": [0.02], "r": [1.0], "spin": "+-"},
-                        {"q": [0.02], "r": [1.0], "spin": "+-", "stack": "S2"}])
+    stack = model_stack(p, [{"q": [0.02], "r": [1.0], "spin": "+-"},
+                            {"q": [0.02], "r": [1.0], "spin": "+-", "stack": "S2"}])
+    assert stack.mixture is not None and stack.samples() == ["S1", "S2"]

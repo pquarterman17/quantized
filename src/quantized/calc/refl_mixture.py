@@ -101,6 +101,7 @@ MOMENT_ANGLE = "mix.moment_angle"
 _MOMENT = (MOMENT_SCALE, MOMENT_ANGLE)
 _LIMIT = {MOMENT_SCALE: (-1.0, 1.0), MOMENT_ANGLE: (-90.0, 90.0)}
 _PREFIX = "B."
+_SET_SECOND = re.compile(r"^S([0-9]+)\.B\.(.+)$", re.ASCII)
 _SET_MIX = re.compile(r"^S([0-9]+)\.(mix\.(?:fraction|moment_scale|moment_angle))$", re.ASCII)
 
 
@@ -152,6 +153,10 @@ class _SecondView:
         self._moment = any(_mix_name(params, n, sample) for n in _MOMENT)
 
     def _stored(self, v: NDArray[np.float64], name: str, default: float) -> float:
+        if self._s != PRIMARY:  # the data set's own cell of the second stack (S2.B.L1.sld)
+            own = f"{self._s}.{_PREFIX}{name}"
+            if own in self._p.index:
+                return self._p.get(v, own, default)
         i = self._p.index.get(_PREFIX + name)
         if i is not None and self._s != PRIMARY and self._p.tie[i] == name:
             cell = f"{self._s}.{name}"
@@ -183,6 +188,10 @@ class Mixture:
         # layers written as dead / core rows (calc.refl_dead)
         self.dead: dict[int, Dead] = dict(dead or {})
         self.blocks: tuple[RepeatBlock, ...] = ()  # repeat blocks of this stack (calc.refl_repeat)
+
+    def view(self, params: ReflParams, sample: str = PRIMARY) -> Any:
+        """The second stack's parameters of one data set under their plain names."""
+        return _SecondView(params, sample)
 
     def fraction(self, params: ReflParams, v: NDArray[np.float64], sample: str = PRIMARY) -> float:
         """The share of the area of the second stack, a data set's own where it gives one."""
@@ -296,19 +305,10 @@ def _check_share(f: dict[str, Any]) -> None:
         raise ValueError(f"{name} needs bounds inside 0 to 1 to vary")
 
 
-def _check_sets(second: list[dict[str, Any]], channels: list[dict[str, Any]],
-                own: list[dict[str, Any]]) -> None:
-    """A mixture with several data sets: the second stack must be the same layers as the
-    first (every value tied to its twin, so each data set's film is its own domain), and a data
-    set's own share, factor and angle name a data set that has data."""
-    for p in second:
-        twin = str(p["name"])[len(_PREFIX):]
-        if p.get("tie") != twin or has_expr(p):
-            raise ValueError(
-                f"{p['name']}: a mixture of two stacks with several data sets must be one film's "
-                f"second domain, the same layers as the first stack, so tie it to {twin}; give "
-                "each data set its own share and moment as S2.mix.fraction, "
-                "S2.mix.moment_scale and S2.mix.moment_angle")
+def _check_sets(channels: list[dict[str, Any]], own: list[dict[str, Any]]) -> None:
+    """A mixture with several data sets: a data set's own share, factor and angle name a data
+    set that has data. (The second stack itself may differ from data set to data set:
+    ``S2.B.L1.sld`` is data set S2's own value, the others read ``B.L1.sld``.)"""
     have = {str(c.get("stack") or PRIMARY) for c in channels}
     for p in own:
         sid = f"S{_SET_MIX.match(str(p['name'])).group(1)}"  # type: ignore[union-attr]
@@ -329,13 +329,18 @@ def split_mixture(
     ``ValueError`` naming the first problem. With several data sets the second stack is a
     domain of each data set's own film and a data set may give its own ``S{k}.mix.*``."""
     second = [p for p in parameters if _is_second(str(p["name"]))]
+    own_second = [p for p in parameters if _SET_SECOND.match(str(p["name"]))]
     frac = [p for p in parameters if p["name"] == MIX_FRACTION]
     moment = [p for p in parameters if p["name"] in _MOMENT]
     own = [p for p in parameters if _SET_MIX.match(str(p["name"]))]
     first = [p for p in parameters if not _is_second(str(p["name"])) and p["name"] != MIX_FRACTION
-             and p["name"] not in _MOMENT and not _SET_MIX.match(str(p["name"]))]
-    if not second and not frac and not moment and not own:
+             and p["name"] not in _MOMENT and not _SET_MIX.match(str(p["name"]))
+             and not _SET_SECOND.match(str(p["name"]))]
+    if not second and not frac and not moment and not own and not own_second:
         return first, None
+    if own_second and not second:
+        raise ValueError(f"{own_second[0]['name']} is a data set's own value of the second "
+                         "stack, but there is no second stack (B.L0.sld, ...)")
     if not frac and (moment or own) and not second:
         raise ValueError("the moment of the second domain needs a second stack")
     if not frac:
@@ -346,7 +351,7 @@ def split_mixture(
     sets_used = any(c.get("stack") for c in channels) or any(
         re.match(r"^S[0-9]+\.", str(p["name"])) for p in parameters)
     if sets_used:
-        _check_sets(second, channels, own)
+        _check_sets(channels, own)
     elif own:
         raise ValueError(f"{own[0]['name']} names a data set, but no data set other than the "
                          "first has data")
@@ -368,7 +373,50 @@ def split_mixture(
         n = validate_model(plain, channels)
     except ValueError as exc:
         raise ValueError(f"second stack: {exc}") from exc
-    return first, Mixture(n, declared_dead(str(p["name"]) for p in plain))
+    cells = _check_own_second(own_second, plain, channels, n)
+    return first, Mixture(n, declared_dead([str(p["name"]) for p in plain]
+                                           + [str(p["name"]) for p in cells]))
+
+
+def _check_own_second(own_second: list[dict[str, Any]], plain: list[dict[str, Any]],
+                      channels: list[dict[str, Any]], n: int) -> list[dict[str, Any]]:
+    """Each data set's own cells of the second stack (``S2.B.L1.sld``): a layer field of one of
+    the ``n`` layers, of a data set that has data; the second stack read through each data set
+    is validated as a model of its own. Returns the cells under their plain names."""
+    have = {str(c.get("stack") or PRIMARY) for c in channels}
+    by_set: dict[str, dict[str, dict[str, Any]]] = {}
+    for p in own_second:
+        m = _SET_SECOND.match(str(p["name"]))
+        assert m is not None
+        sid, name = f"S{int(m.group(1))}", m.group(2)
+        if not 2 <= int(sid[1:]) <= 8:
+            raise ValueError(f"{p['name']}: data sets are S2 to S8; the first one's values are "
+                             "written B.L1.sld, not S1.B.L1.sld")
+        if sid not in have:
+            raise ValueError(f"{sid} has parameters but no data set is assigned to it")
+        lf = layer_field(name)
+        if lf is None or lf[1] not in LAYER_FIELDS:
+            raise ValueError(f"{p['name']}: a data set takes layer fields of the second stack "
+                             "only (S2.B.L1.thickness, ...)")
+        if lf[0] >= n:
+            raise ValueError(f"{p['name']}: the second stack has {n} layers and every data set "
+                             "has the same layer rows")
+        by_set.setdefault(sid, {})[name] = {**p, "name": name}
+    for sid, over in by_set.items():
+        merged = [over.get(str(p["name"]), p) for p in plain]
+        polarised = any(c.get("spin") in ("+", "-", "+-", "-+") and
+                        str(c.get("stack") or PRIMARY) == sid for c in channels)
+        for name, spec in over.items():
+            lf = layer_field(name)
+            free = spec.get("vary") and spec.get("tie") in (None, "") and not has_expr(spec)
+            if lf and lf[1] in ("msld", "mangle") and free and not polarised:
+                raise ValueError(f"{sid}.B.{name} cannot be fitted without a polarised (+/-) "
+                                 f"channel in data set {sid}")
+        try:
+            validate_model(merged, channels)
+        except ValueError as exc:
+            raise ValueError(f"second stack of data set {sid}: {exc}") from exc
+    return [s for over in by_set.values() for s in over.values()]
 
 
 def mixture_summary(

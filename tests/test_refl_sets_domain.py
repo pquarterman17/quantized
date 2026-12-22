@@ -119,13 +119,19 @@ def test_profiles_and_the_fit_report_each_data_sets_own_domain() -> None:
     assert fit["mixture"]["by_set"]["S2"]["moment_scale"] == -0.5
 
 
-def test_a_free_second_stack_with_several_data_sets_stays_refused() -> None:
+def test_a_free_second_stack_with_several_data_sets_is_taken() -> None:
+    """Was refused ("a mixture of two stacks with several data sets must be one film's second
+    domain"): the engine now takes a second stack of its own values with several data sets
+    (calc.refl_mixture, tests/test_refl_mixture_sets.py), so this model evaluates, every data
+    set reading the same second stack."""
     rng = np.random.default_rng(4)
     first = random_first(rng, expr=False, layers=1)
     free_b = [{**p, "name": "B." + p["name"]} for p in first if ".mangle" not in p["name"]]
     params = [*first, *free_b, {"name": "mix.fraction", "value": 0.3}]
-    with pytest.raises(ValueError, match="mixture of two stacks with several data sets"):
-        evaluate_reflectivity(params, _channels(2, ["+", "-"]))
+    out = evaluate_reflectivity(params, _channels(2, ["+", "-"]))
+    assert len(out["curves"]) == 4
+    for a, b in zip(out["curves"][:2], out["curves"][2:], strict=True):
+        np.testing.assert_allclose(a["model"], b["model"], rtol=1e-12)
 
 
 @pytest.mark.parametrize(("extra", "text"), [

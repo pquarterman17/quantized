@@ -12,7 +12,12 @@ is written as up to three rows, top to bottom, all with the layer's nuclear SLD:
 and the layer's row count follows what the model DECLARES, not the values: a dead layer of
 0 Å is a row of zero thickness, so the fitted value can cross 0 with no change of structure and
 a finite-difference slope there is clean. A layer that declares neither field is the single row
-it always was, bit for bit.
+it always was, bit for bit. A dead layer DECLARED as 0 is not bit for bit the layer without one:
+the row of no thickness puts the magnetic interface and the nuclear one at one plane as two
+interfaces (Nevot-Croce does not add them up), which moves R by about 1e-6 of itself, up to
+2e-4 where the neighbouring roughness is large. refl1d merges the two at 1e-6 Å and under, which
+is a step in the curve (1e-6 of R in a thickness of 1e-6 Å) that a finite-difference slope
+cannot cross; this model has none, and equals refl1d for any thickness above that.
 
 Roughness, the rule refl1d follows (``Magnetism.render`` in ``refl1d/sample/layers.py``): the
 magnetic interface above the core has the width of the layer's own interface (``L{i}.roughness``),
@@ -107,11 +112,9 @@ def split(t: float, above: float, below: float) -> tuple[float, float, float]:
     return above, t - s, below
 
 
-def overfull(params: ReflParams, v: NDArray[np.float64], dead: dict[int, Dead],
-             sample: str | None = None) -> list[int]:
-    """The layers whose dead layers do not fit in them at values ``v`` (``sample``'s own cells
-    where it gives them), by index."""
-    view: Any = params if sample in (None, PRIMARY) else SetParams(params, str(sample))
+def overfull(view: Any, v: NDArray[np.float64], dead: dict[int, Dead]) -> list[int]:
+    """The layers whose dead layers do not fit in them at values ``v``, by index; ``view`` is
+    any view of the parameters (the stack's own, a data set's, the second stack's)."""
     out = []
     for i, d in dead.items():
         t = float(view.get(v, layer_param_name(i, "thickness"), 0.0))
@@ -122,60 +125,45 @@ def overfull(params: ReflParams, v: NDArray[np.float64], dead: dict[int, Dead],
     return out
 
 
-class _SecondParams:
-    """The second stack's parameters under their plain names (``L2.thickness``)."""
-
-    def __init__(self, params: ReflParams) -> None:
-        self._p = params
-
-    def get(self, v: NDArray[np.float64], name: str, default: float) -> float:
-        return self._p.get(v, "B." + name, default)
-
-
 def _overfull_all(params: ReflParams, v: NDArray[np.float64], stack: Any
-                  ) -> list[tuple[str, int]]:
-    """``(stack label, layer)`` of every layer whose dead layers do not fit at ``v``."""
-    out: list[tuple[str, int]] = []
-    if stack.dead:
-        for sid in stack.samples():
-            out += [(sid, i) for i in overfull(params, v, stack.dead, sid)]
-    mix = stack.mixture
-    if mix is not None and mix.dead:
-        second: Any = _SecondParams(params)
-        out += [("B", i) for i in mix.dead
-                if _fits(second, v, i, mix.dead[i])]
+                  ) -> list[tuple[str, bool, int]]:
+    """``(data set, second stack, layer)`` of every layer whose dead layers do not fit."""
+    out: list[tuple[str, bool, int]] = []
+    for sid in stack.samples():
+        if stack.dead:
+            view: Any = params if sid == PRIMARY else SetParams(params, sid)
+            out += [(sid, False, i) for i in overfull(view, v, stack.dead)]
+        mix = stack.mixture
+        if mix is not None and mix.dead:
+            out += [(sid, True, i) for i in overfull(mix.view(params, sid), v, mix.dead)]
     return out
 
 
-def _fits(view: Any, v: NDArray[np.float64], i: int, d: Dead) -> bool:
-    t = float(view.get(v, layer_param_name(i, "thickness"), 0.0))
-    a = _thickness(view, v, i, "dead_above") if d.above else 0.0
-    b = _thickness(view, v, i, "dead_below") if d.below else 0.0
-    return a + b > t * (1.0 + 1e-12) + 1e-12
-
-
-def _where(label: str, i: int) -> str:
-    return f"layer {i}" + ("" if label == "S1" else " of the second stack" if label == "B"
-                           else f" of data set {label}")
+def _where(sid: str, second: bool, i: int, many: bool) -> str:
+    return (f"layer {i}" + (" of the second stack" if second else "")
+            + (f" of data set {sid}" if many and sid != PRIMARY else ""))
 
 
 def check_dead_start(params: ReflParams, v: NDArray[np.float64], stack: Any) -> None:
     """Refuse a model whose dead layers do not fit in their layer at the start values."""
     bad = _overfull_all(params, v, stack)
     if bad:
-        label, i = bad[0]
+        sid, second, i = bad[0]
+        pre = "B." if second else ""
         raise ValueError(
-            f"the dead layers of {_where(label, i)} (L{i}.dead_above + L{i}.dead_below) are "
-            f"thicker than the layer itself (L{i}.thickness): make them thinner or the layer "
-            "thicker, or the layer would have no magnetic part")
+            f"the dead layers of {_where(sid, second, i, len(stack.samples()) > 1)} "
+            f"({pre}L{i}.dead_above + {pre}L{i}.dead_below) are thicker than the layer itself "
+            f"({pre}L{i}.thickness): make them thinner or the layer thicker, or the layer would "
+            "have no magnetic part")
 
 
 def dead_notes(params: ReflParams, v: NDArray[np.float64], stack: Any) -> list[str]:
     """A warning for each layer whose dead layers do not fit at a fitted point: they were
     scaled down together to the layer, so its magnetic part is gone."""
-    return [f"the dead layers of {_where(label, i)} do not fit in it: they are cut to the "
-            f"layer's thickness together and it has no magnetic part left"
-            for label, i in _overfull_all(params, v, stack)]
+    many = len(stack.samples()) > 1
+    return [f"the dead layers of {_where(sid, second, i, many)} do not fit in it: they are cut "
+            "to the layer's thickness together and it has no magnetic part left"
+            for sid, second, i in _overfull_all(params, v, stack)]
 
 
 def dead_layer_rows(base: NDArray[np.float64], params: Any, v: NDArray[np.float64], i: int,
