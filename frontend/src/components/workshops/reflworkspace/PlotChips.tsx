@@ -17,7 +17,7 @@ export default function PlotChips({ chips, label }: { chips: readonly HeaderChip
           <span>{c.name}</span>
           {c.marks && (
             <span className="qzk-wsp-marks" style={{ color: tone(c) }} role="img" aria-label={`cross sections ${c.marks.map((m) => m.spin).join(", ")}`} title={c.marks.map((m) => `${m.glyph} ${m.spin}`).join("  ")}>
-              {c.marks.map((m) => m.glyph).join(" ")}
+              {c.marks.map((m) => `${m.glyph} ${m.spin}`).join("  ")}
             </span>
           )}
           {c.exponent != null && (

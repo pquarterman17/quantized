@@ -13,3 +13,5 @@
 .qzk-wss-name { font-size: var(--font-size-sm); color: var(--text); white-space: nowrap; pointer-events: none; }
 .qzk-wss-thin .qzk-wss-name { display: none; }
 .qzk-wss-hit:focus-visible .qzk-wss-seg, .qzk-wss-sel .qzk-wss-seg { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+/* The second strip's room is kept free, so turning a second stack on never moves or shrinks the plot above. */
+.qzk-wss-reserve { height: 14px; }

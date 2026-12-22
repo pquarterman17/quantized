@@ -74,10 +74,10 @@
 /* A short window in one column: the sticky plots take less, so the SLD pane, strip and all, fits under them at the end of the page. */
 @media (max-height: 820px) {
   @container (max-width: 760px) {
-    .qzk-wsw-main { --qzk-wsw-sticky: 320px; }
-    .qzk-wsw-plots { --qzk-min-r: 150px; --qzk-min-res: 64px; }
-    .qzk-wsw-sld { height: 236px; }
-    .qzk-wsw-sld .qzk-wsp-plot-sld { min-height: 100px; }
+    .qzk-wsw-main { --qzk-wsw-sticky: 300px; }
+    .qzk-wsw-plots { --qzk-min-r: 140px; --qzk-min-res: 84px; }
+    .qzk-wsw-sld { height: 206px; }
+    .qzk-wsw-sld .qzk-wsp-plot-sld { min-height: 70px; }
   }
 }
 /* A window too short for a plot that stays AND room under it: the plot scrolls with the page, so nothing is ever left behind it. */

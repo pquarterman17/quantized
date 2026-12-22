@@ -79,7 +79,7 @@ export default function SampleStrip({ strip, second, frame, selectedId, onSelect
   return (
     <div className="qzk-wss" data-testid="ws-strip" aria-label="Sample, drawn at true depth">
       <Row strip={strip} frame={frame} selectedId={selectedId} onSelect={onSelect} label="Sample strip" />
-      {second && <Row strip={second} frame={frame} selectedId={selectedId} onSelect={onSelect} thin label="Second stack strip" />}
+      {second ? <Row strip={second} frame={frame} selectedId={selectedId} onSelect={onSelect} thin label="Second stack strip" /> : <div className="qzk-wss-reserve" aria-hidden />}
     </div>
   );
 }
