@@ -21,6 +21,8 @@
     windows_subsystem = "windows"
 )]
 
+mod popout;
+
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
@@ -30,7 +32,7 @@ use std::time::{Duration, Instant};
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::Manager;
+use tauri::{Manager, WebviewWindowBuilder};
 
 struct ServerProc(Mutex<Option<Child>>);
 
@@ -182,7 +184,10 @@ fn hide_console(_cmd: &mut Command) {}
 /// the same `{"status": "ok", ...}` shape, and adopting it navigates this
 /// window into the wrong app's UI — so the body must also name this app.
 fn health_body_ok(buf: &str) -> bool {
-    buf.contains(" 200") && buf.contains("\"status\"") && buf.contains("\"app\"") && buf.contains("\"quantized\"")
+    buf.contains(" 200")
+        && buf.contains("\"status\"")
+        && buf.contains("\"app\"")
+        && buf.contains("\"quantized\"")
 }
 
 /// One HTTP GET /api/health attempt — distinguishes *our* server (200 + a
@@ -288,6 +293,29 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
+            // The main window is built here, from its tauri.conf.json entry
+            // (`"create": false` there), instead of being created by Tauri
+            // before setup runs. Only a window built in code can carry the
+            // new-window handler that lets the page open pop-outs (see
+            // popout.rs); config and behaviour are otherwise unchanged
+            // (loading page, size, colour, no native drag-drop handler).
+            let main_cfg = app
+                .config()
+                .app
+                .windows
+                .iter()
+                .find(|w| w.label == popout::MAIN_LABEL)
+                .cloned()
+                .expect("tauri.conf.json defines the main window");
+            let main_app = app.handle().clone();
+            let page_app = app.handle().clone();
+            WebviewWindowBuilder::from_config(app.handle(), &main_cfg)?
+                .on_new_window(popout::new_window_handler(main_app))
+                .on_page_load(move |_win, payload| {
+                    popout::on_main_page_load(&page_app, payload.event());
+                })
+                .build()?;
+
             let repo = repo_root();
             // Whatever holds a busy default port (a foreign app, or another
             // Quantized whose API token we cannot know) is left alone: fall
@@ -381,7 +409,7 @@ fn main() {
                             let _ = win.navigate(url);
                         }
                     } else {
-                        let _ = win.eval(&format!(
+                        let _ = win.eval(format!(
                             "window.__qzError && window.__qzError('Quantized \
                              could not reach its local server on port {port}. \
                              Your antivirus may be scanning the first launch, \
@@ -403,8 +431,14 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
+            // Only the main window owns the server: a pop-out closing (its
+            // own X, or the page taking it back) must leave the app running.
+            // Closing main closes every pop-out with it.
+            if window.label() == popout::MAIN_LABEL
+                && matches!(event, tauri::WindowEvent::CloseRequested { .. })
+            {
                 kill_server(window.app_handle());
+                popout::close_popouts(window.app_handle());
             }
         })
         .build(tauri::generate_context!())
@@ -469,7 +503,10 @@ mod tests {
 
     #[test]
     fn webview_url_normal_mode_is_untouched() {
-        assert_eq!(webview_url(&app_url(DEFAULT_PORT), Mode::Normal), "http://127.0.0.1:8000");
+        assert_eq!(
+            webview_url(&app_url(DEFAULT_PORT), Mode::Normal),
+            "http://127.0.0.1:8000"
+        );
     }
 
     #[test]
