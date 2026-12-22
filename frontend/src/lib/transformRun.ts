@@ -35,7 +35,8 @@ import { blanksToNaN } from "./blankCells";
 import { mergeDatasets } from "./merge";
 import type { AppendMatch } from "./mergeByName";
 import { runMetaStep, type MetaStepParams } from "./metadataRun";
-import { analysisData } from "./rowstate";
+import { measuredAnalysisData } from "./measuredCut";
+import { filledBlankWarning, sheetOf, simsRowsOf } from "./transformFilled";
 import { dataXUnit } from "./signalRecipe";
 import { secondaryRecipeInputData } from "./spectralSecondaryWindow";
 import { assertStepXUnit } from "./signalXUnit";
@@ -142,12 +143,11 @@ export type ReviewFn = (preview: TransformPreview) => Promise<boolean>;
 const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
 
 /** The dataset's ANALYSIS rows (exclusion ∪ filter pruned) — the reshape
- *  commands have always derived from these (architecture-guards #11). Merge
- *  and algebra have always used `.data`; both are kept exactly as they were,
- *  so recording changed no output. Exported for `lib/transformPreviewCompute.ts`,
+ *  commands have always derived from these (architecture-guards #11) — with the cells a SIMS element never measured left blank
+ *  (lib/measuredCut): a filled row is not a measurement, so no transform may carry it as one. Merge and algebra have always used
+ *  `.data`, kept as they were (`sheetOf`). Exported for `lib/transformPreviewCompute.ts`,
  *  whose bounded live preview must read the SAME rows the full compute does. */
-export const rowsOf = (ds: Dataset): DataStruct => analysisData(ds) ?? ds.data;
-
+export const rowsOf = (ds: Dataset): DataStruct => measuredAnalysisData(ds) ?? ds.data;
 /** One transform's result, before anything is committed. */
 export interface TransformComputed {
   data: DataStruct;
@@ -189,7 +189,9 @@ export async function computeTransform(
   signal?: AbortSignal,
   options?: SignalBindOptions,
 ): Promise<TransformComputed> {
-  const c = await computeTransformRaw(p, primary, others, signal, options);
+  const raw = await computeTransformRaw(p, primary, others, signal, options);
+  const note = filledBlankWarning(p.op, [primary, ...others]);
+  const c = note ? { ...raw, preview: { ...raw.preview, warnings: [note, ...raw.preview.warnings] } } : raw;
   // Along the source's X (lib/inheritXAxis.ts): the reshape ops build another table and keep their own.
   return ALONG_X.has(p.op) ? { ...c, data: inheritXAxis(c.data, [primary.data, ...others.map((o) => o.data)]) } : c;
 }
@@ -232,9 +234,10 @@ async function computeTransformRaw(
     case "merge": {
       const all = [primary, ...others];
       const names = all.map((d) => d.name);
-      const data = mergeDatasets(all.map((d) => d.data), names, p.match, p.sourceFactor);
-      const w = analyzeMerge(all.map((d) => d.data), names, p.match);
-      return { data, name: `merged (${all.length})`, preview: preview(`Append ${all.length} datasets`, data, w, all.map((d) => [d.name, d.data])) };
+      const sheets = all.map(sheetOf);
+      const data = mergeDatasets(sheets, names, p.match, p.sourceFactor);
+      const w = analyzeMerge(sheets, names, p.match);
+      return { data, name: `merged (${all.length})`, preview: preview(`Append ${all.length} datasets`, data, w, all.map((d, i) => [d.name, sheets[i]])) };
     }
     case "algebra": {
       const b = others[0];
@@ -243,15 +246,15 @@ async function computeTransformRaw(
       // the same fix `transformSims.ts`/`transformResample.ts` apply
       // (lib/blankCells.ts).
       const data = blanksToNaN(await datasetAlgebra({
-        dataset_a: primary.data,
-        dataset_b: b.data,
+        dataset_a: sheetOf(primary),
+        dataset_b: sheetOf(b),
         operation: p.operation,
         interp_method: p.interp,
       }));
       const sym = ALGEBRA_SYMBOL[p.operation] ?? p.operation;
-      const w = analyzeAlgebra(primary.data, b.data, p.operation, primary.name, b.name);
+      const w = analyzeAlgebra(sheetOf(primary), sheetOf(b), p.operation, primary.name, b.name);
       const stamped = { ...data, metadata: { ...data.metadata, algebra_operands: [primary.name, b.name] } };
-      return { data: stamped, name: `${stem(primary.name)} ${sym} ${stem(b.name)}`, preview: preview("Dataset math", data, w, [[primary.name, primary.data], [b.name, b.data]]) };
+      return { data: stamped, name: `${stem(primary.name)} ${sym} ${stem(b.name)}`, preview: preview("Dataset math", data, w, [[primary.name, sheetOf(primary)], [b.name, sheetOf(b)]]) };
     }
     case "resample": {
       // One compute for the workshop's live preview and this commit/replay.
@@ -274,18 +277,19 @@ async function computeTransformRaw(
       return { data: r.data, name: r.name, preview: preview(cleanLabel(p, primary.name), r.data, r.warnings, [[primary.name, src]]) };
     }
     case "sims": {
-      const r = await computeSims(p, { id: primary.id, name: primary.name, data: src });
-      return { data: r.data, name: r.name, preview: preview("SIMS processing", r.data, r.warnings, [[primary.name, src]]) };
+      const own = simsRowsOf(primary); // the SIMS tools measure by the element's own depths themselves
+      const r = await computeSims(p, { id: primary.id, name: primary.name, data: own });
+      return { data: r.data, name: r.name, preview: preview("SIMS processing", r.data, r.warnings, [[primary.name, own]]) };
     }
     case "simscompare": {
       // Every profile's ANALYSIS rows, as the single-profile `sims` op reads.
-      const all = [primary, ...others].map((d) => ({ id: d.id, name: d.name, data: rowsOf(d) }));
+      const all = [primary, ...others].map((d) => ({ id: d.id, name: d.name, data: simsRowsOf(d) }));
       const r = await computeSimsCompare(p, all);
       return { data: r.data, name: r.name, preview: preview("SIMS comparison", r.data, r.warnings, all.map((d) => [d.name, d.data])) };
     }
     case "simsalign": {
       // Same inputs as the comparison: each profile's ANALYSIS rows, primary first.
-      const all = [primary, ...others].map((d) => ({ id: d.id, name: d.name, data: rowsOf(d) }));
+      const all = [primary, ...others].map((d) => ({ id: d.id, name: d.name, data: simsRowsOf(d) }));
       const r = await computeSimsAlign(p, all, { signal });
       return { data: r.data, name: r.name, preview: preview("SIMS alignment", r.data, r.warnings, all.map((d) => [d.name, d.data])) };
     }

@@ -59,6 +59,7 @@ from quantized.calc.plotting import (
     _resolve,
 )
 from quantized.datastruct import DataStruct, is_categorical, level_of
+from quantized.sims_depths import measured_masks
 from quantized.unit_display import with_unit
 
 __all__ = [
@@ -205,6 +206,7 @@ def build_encoded_series(
         for k in combos
     }
 
+    own = measured_masks(ds.metadata, list(ds.labels), np.asarray(ds.time, dtype=float))
     series: list[PlotSeries] = []
     legends: list[str | None] = []
     color_levels: list[int | None] = []
@@ -219,6 +221,8 @@ def build_encoded_series(
             mask = np.zeros(y_vals.shape[0], dtype=bool)
             mask[combo_rows[k]] = True
             mask &= np.isfinite(y_vals)
+            if yi in own:  # a SIMS element: only its own measured rows are points (sims_depths)
+                mask &= own[yi]
             parts = [
                 f"{ds.labels[f]}={_level_text(ds, f, float(levels[j][k[j]]))}"
                 for j, f in enumerate(factors)

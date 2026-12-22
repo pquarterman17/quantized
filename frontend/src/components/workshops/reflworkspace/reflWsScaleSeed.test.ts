@@ -1,0 +1,133 @@
+import { describe, expect, it } from "vitest";
+
+import type { Dataset } from "../../../lib/types";
+import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { xrrDataset } from "../reflectivity/reflFit.testkit";
+import { applyFitted } from "./reflWsModelOps";
+import { fromLegacy } from "./reflWsFromLegacy";
+import { fileIntensity, reconcileScale, SCALE_FROM_FILE_NOTE, SCALE_MIXED_NOTE, scaleFromFile, scaleMixedNote, scaleSeed } from "./reflWsScaleSeed";
+import type { WsModel } from "./reflWsTypes";
+
+const file = (id: string, intensity?: unknown, extra: Partial<Dataset> = {}): Dataset => {
+  const base = xrrDataset(id);
+  const metadata = intensity === undefined ? base.data.metadata : { ...base.data.metadata, intensity };
+  return { ...base, ...extra, data: { ...base.data, metadata } } as Dataset;
+};
+const bound = (m: WsModel, ...ids: string[]): WsModel => ({
+  ...m,
+  data: ids.map((id) => ({ sample: "S1" as const, channel: { datasetId: id, rCol: 0, drCol: 1, dqCol: 2, dqIsFwhm: false, spin: "none" as const } })),
+});
+const fresh = (): WsModel => fromLegacy({ layers: [], presets: [], radiation: "xray" });
+const base = (): WsModel => {
+  const m = fresh();
+  return { ...m, layers: [{ id: "a" }, { id: "b" }] as unknown as WsModel["layers"] };
+};
+const user = (m: WsModel, value: number): WsModel => {
+  const { scaleSource: _s, ...rest } = m.globals;
+  return { ...m, globals: { ...rest, scale: { ...m.globals.scale, value } } };
+};
+
+describe("the intensity a file states", () => {
+  it("is a finite positive number, nothing else", () => {
+    expect(fileIntensity(file("a", 0.86))).toBe(0.86);
+    for (const bad of [0, -1, NaN, Infinity, "0.86", null]) expect(fileIntensity(file("a", bad))).toBeNull();
+    expect(fileIntensity(file("a"))).toBeNull();
+  });
+});
+
+describe("what the bound files say", () => {
+  const m = base();
+  it("one file, or several with the same value (1e-6 relative): that value", () => {
+    expect(scaleSeed(bound(m, "a"), [file("a", 0.8628)])).toEqual({ kind: "value", value: 0.8628 });
+    expect(scaleSeed(bound(m, "a", "b"), [file("a", 0.8628), file("b", 0.8628 * (1 + 5e-7))])).toMatchObject({ kind: "value", value: 0.8628 });
+    // the same file bound twice (two cross sections) is one file
+    expect(scaleSeed(bound(m, "a", "a"), [file("a", 0.5)])).toEqual({ kind: "value", value: 0.5 });
+  });
+  it("different values, or only some files stating one: mixed, and never a silent choice", () => {
+    expect(scaleSeed(bound(m, "a", "b"), [file("a", 0.8), file("b", 0.9)]).kind).toBe("mixed");
+    expect(scaleSeed(bound(m, "a", "b"), [file("a", 0.8), file("b")]).kind).toBe("mixed");
+    expect(scaleSeed(bound(m, "a", "b"), [file("a", 0.8), file("b", 0.8 * (1 + 1e-4))]).kind).toBe("mixed");
+  });
+  it("a file that says exactly 1 was never fitted: the fitted value of the others is used", () => {
+    // refl1d's four files of one spin-flip measurement: ++ and -- carry the fitted intensity, the two flips say 1.
+    const four = [file("a", 0.8628), file("b", 1), file("c", 1), file("d", 0.8628)];
+    expect(scaleSeed(bound(m, "d", "a", "b", "c"), four)).toEqual({ kind: "value", value: 0.8628 });
+    expect(scaleSeed(bound(m, "b", "c"), four)).toEqual({ kind: "value", value: 1 });
+    expect(scaleSeed(bound(m, "a", "b", "e"), [...four, file("e", 0.9)]).kind).toBe("mixed");
+  });
+  it("no file states one, or nothing is bound: none; a file still loading: wait", () => {
+    expect(scaleSeed(bound(m, "a"), [file("a")]).kind).toBe("none");
+    expect(scaleSeed(m, [file("a", 0.8)]).kind).toBe("none");
+    expect(scaleSeed(bound(m, "a"), [file("a", 0.8, { pending: {} } as Partial<Dataset>)]).kind).toBe("wait");
+  });
+});
+
+describe("reconciling the scale", () => {
+  const sets = [file("a", 0.8628), file("b"), file("c", 0.5)];
+  it("a starting scale takes the file's value and says so", () => {
+    const m = reconcileScale(bound(base(), "a"), sets);
+    expect(m.globals.scale.value).toBe(0.8628);
+    expect(m.globals.scaleSource).toBe("file");
+    expect(scaleFromFile(m)).toBe(SCALE_FROM_FILE_NOTE);
+    expect(m.globals.scale.vary).toBe(false); // free or fixed is not touched
+  });
+  it("rebinding follows the data: another file's value, none puts the starting 1 back", () => {
+    let m = reconcileScale(bound(base(), "a"), sets);
+    m = reconcileScale(bound(m, "c"), sets);
+    expect(m.globals.scale.value).toBe(0.5);
+    m = reconcileScale(bound(m, "b"), sets);
+    expect(m.globals.scale.value).toBe(1);
+    expect(m.globals.scaleSource).toBe("default");
+    expect(scaleFromFile(m)).toBeNull();
+  });
+  it("files that disagree keep the starting 1 and say so in one sentence", () => {
+    const m = reconcileScale(bound(base(), "a", "c"), sets);
+    expect(m.globals.scale.value).toBe(1);
+    expect(scaleMixedNote(m, sets)).toBe(SCALE_MIXED_NOTE);
+    expect(scaleMixedNote(bound(base(), "a"), sets)).toBeNull();
+    // and a seeded value falls back to 1 when a second, different file joins
+    const seeded = reconcileScale(bound(base(), "a"), sets);
+    expect(reconcileScale(bound(seeded, "a", "c"), sets).globals.scale.value).toBe(1);
+  });
+  it("a scale the user typed, a restored one or a constrained one is never overwritten", () => {
+    const typed = user(bound(base(), "a"), 2.5);
+    expect(reconcileScale(typed, sets)).toBe(typed);
+    const constrained = { ...bound(base(), "a"), constraints: [{ id: "c1", target: "scale", expr: "1" }] };
+    expect(reconcileScale(constrained, sets)).toBe(constrained);
+    // even a typed 1 (what the old guess `value === 1` would have taken for untouched)
+    const typedOne = user(bound(base(), "a"), 1);
+    expect(reconcileScale(typedOne, sets)).toBe(typedOne);
+  });
+  it("waits for a lazy file instead of putting the scale back to 1", () => {
+    const seeded = reconcileScale(bound(base(), "a"), sets);
+    const lazy = [file("a", undefined, { pending: {} } as Partial<Dataset>)];
+    expect(reconcileScale(seeded, lazy)).toBe(seeded);
+  });
+  it("a model built with a scale of its own (a restored fit) is not seeded", () => {
+    const legacy = fromLegacy({ layers: [], presets: [], radiation: "xray", globals: { scale: 1, background: 0 } });
+    expect(legacy.globals.scaleSource).toBeUndefined();
+    const m = bound(legacy, "a");
+    expect(reconcileScale(m, sets)).toBe(m);
+  });
+});
+
+describe("an edit makes the scale the user's", () => {
+  const seeded = (): WsModel => reconcileScale(bound(base(), "a"), [file("a", 0.8)]);
+  it("typing, freeing, bounding: through the store", () => {
+    for (const patch of [{ value: 1.5 }, { vary: true }, { min: 0.1 }, { max: 3 }]) {
+      useReflWorkspace.setState({ model: seeded() });
+      useReflWorkspace.getState().setGlobal("scale", patch);
+      expect(useReflWorkspace.getState().model?.globals.scaleSource).toBeUndefined();
+    }
+    useReflWorkspace.setState({ model: seeded() });
+    useReflWorkspace.getState().setGlobal("background", { value: 3 });
+    expect(useReflWorkspace.getState().model?.globals.scaleSource).toBe("file"); // the background is not the scale
+    useReflWorkspace.getState().setGlobal("scale", { value: 0.8 }); // no change: still the file's
+    expect(useReflWorkspace.getState().model?.globals.scaleSource).toBe("file");
+  });
+  it("applying a fit", () => {
+    expect(applyFitted(seeded(), { scale: 0.7 }).globals.scaleSource).toBeUndefined();
+    const same = seeded();
+    expect(applyFitted(same, { scale: 0.8 })).toBe(same);
+  });
+});

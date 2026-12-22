@@ -9,7 +9,7 @@ import { categoricalLevels } from "../../../lib/categorical";
 import { originTextColumns } from "../../../lib/originTextColumns";
 import { PIVOT_RULES, type PivotRule } from "../../../lib/pivot";
 import { buildLong, buildWide, columnNameOf, type PivotKey } from "../../../lib/pivotSheet";
-import { analysisData } from "../../../lib/rowstate";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
 import { runPivot, runUnpivot } from "../../../store/pivotRun";
 import { useApp } from "../../../store/useApp";
 import ToolWindowFrame from "../../overlays/ToolWindowFrame";
@@ -21,7 +21,7 @@ const NO_LABELS: string[] = [];
 
 export default function PivotDialog({ datasetId, onClose }: { datasetId: string; onClose: () => void }) {
   const ds = useApp((s) => s.datasets.find((d) => d.id === datasetId));
-  const rows = useMemo(() => (ds && !ds.pending ? analysisData(ds) : null), [ds]);
+  const rows = useMemo(() => (ds && !ds.pending ? measuredAnalysisData(ds) : null), [ds]);
   const labels = rows ? rows.labels : NO_LABELS;
   const texts = useMemo(() => (rows ? originTextColumns(rows) : []), [rows]);
   const [mode, setMode] = useState<Mode>("wide");

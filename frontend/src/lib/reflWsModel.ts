@@ -105,6 +105,10 @@ export interface WsConstraint {
 export interface WsGlobals {
   scale: WsParam;
   background: WsParam;
+  /** Where the scale's value came from while nobody has touched it: "default" (the starting 1) or "file" (the
+   *  intensity a bound data file states). Absent = the user's own, a restored fit's or an applied fit's: never
+   *  overwritten. Not saved with a fit (the codec drops it), so a restored model keeps its scale. */
+  scaleSource?: "default" | "file";
 }
 
 /** A group of film layers written `count` times in a row (a superlattice; calc/refl_repeat.py).

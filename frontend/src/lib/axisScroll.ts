@@ -10,7 +10,8 @@
 import { inProbDomain, probBackward, probForward, type ProbUnit } from "./axisScales";
 import { effectiveChannels } from "./plotdata";
 import { curveX } from "./perSeriesX";
-import { analysisData } from "./rowstate";
+import { filledPositions } from "./measuredCut";
+import { analysisView } from "./rowstate";
 import type { Dataset } from "./types";
 
 export type Extent = readonly [number, number];
@@ -38,7 +39,8 @@ export function dataExtents(
   side: YSide = "primary",
   axisOf: Readonly<Record<number, number>> = {},
 ): { x: Extent | null; y: Extent | null } {
-  const view = analysisData(ds);
+  const rows = analysisView(ds);
+  const view = rows.data;
   if (!view) return { x: null, y: null };
   const chans = effectiveChannels(ds.data, yKeys, xKey, ds.channelRoles, seriesOrder).filter((c) => !hidden.includes(c));
   const own = curveX(ds, xKey);
@@ -56,7 +58,9 @@ export function dataExtents(
     const xc = own[c] === undefined ? xKey : own[c];
     const ownAxis = axisOf[c] ?? (y2.includes(c) ? 2 : 1); // a channel on Y3+ is never also Y2 (the canvas' tie-break)
     const yRule = ownAxis === 1 ? "y" : `y${ownAxis}`;
+    const filled = filledPositions(ds.data, rows.rowIds, c); // a SIMS element's curve spans its own measured points only
     for (let r = 0; r < view.time.length; r++) {
+      if (filled.has(r)) continue;
       const y = view.values[r]?.[c];
       const x = xc == null ? view.time[r] : view.values[r][xc];
       if (!drawable(yRule, y) || !drawable("x", x)) continue;

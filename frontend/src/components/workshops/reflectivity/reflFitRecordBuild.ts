@@ -49,6 +49,14 @@ export interface RecordParts {
   workspace: { model: WsModel; compiled: Pick<Compiled, "params" | "channels"> };
 }
 
+/** The model as a record keeps it: the scale a fit used is a plain value, whatever file it started from, so the note of
+ *  where it came from stays out (a restored scale is the user's: reflWsScaleSeed.ts). */
+function storedModel(m: WsModel): WsModel {
+  if (!m.globals.scaleSource) return m;
+  const { scaleSource: _gone, ...globals } = m.globals;
+  return { ...m, globals };
+}
+
 export function buildFitRecord(p: RecordParts): ReflFitRecord {
   const graded = p.graded.length ? { graded: p.graded } : {};
   const mixture = p.mixture ? { mixture: p.mixture } : {};
@@ -86,7 +94,7 @@ export function buildFitRecord(p: RecordParts): ReflFitRecord {
       ...graded,
       ...repeats,
     },
-    model: { layers: p.layers, radiation: p.radiation, ...mixture, ws: p.workspace.model },
+    model: { layers: p.layers, radiation: p.radiation, ...mixture, ws: storedModel(p.workspace.model) },
     result: p.result,
     curves: p.curves,
   };

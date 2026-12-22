@@ -25,6 +25,7 @@
 
 import type { ColorScatterSpec } from "./colorscatter";
 import { categoryLevels, resolveCategoryLabels } from "./barlayout";
+import { joinFilledRows } from "./measuredJoin";
 import { sliceRowSidecars } from "./rowSidecars";
 import { breakComposition, facetComposition, type Composition } from "./composition";
 import { buildColumns, defaultDenseChannels, type PlotPayload } from "./plotdata";
@@ -121,7 +122,7 @@ export function facetPayloads(
     const channels = yChannels ?? defaultDenseChannels(s.data, xKey);
     return {
       label: s.label,
-      payload: buildColumns(s.data, null, xKey, channels, columnProps),
+      payload: joinFilledRows(buildColumns(s.data, null, xKey, channels, columnProps), channels, data, s.rows), // a SIMS element: its own points
       channels,
       rows: s.rows,
     };
@@ -249,7 +250,7 @@ export function breakPayloads(
     // `buildColumns`, so `channels[i]` is the channel behind
     // `payload.series[i]` by construction -- identical to `facetPayloads`.
     const channels = yChannels ?? defaultDenseChannels(sliced, xKey);
-    const payload = buildColumns(sliced, null, xKey, channels);
+    const payload = joinFilledRows(buildColumns(sliced, null, xKey, channels), channels, data, rows);
     panels.push({ payload, channels, xRange: [Math.max(lo, dataLo), Math.min(hi, dataHi)], data: sliced, rows });
   }
   return panels;
