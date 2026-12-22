@@ -46,13 +46,16 @@ from numpy.typing import NDArray
 from quantized.calc.refl_mixture import Mixture, split_mixture, stack_labels
 from quantized.calc.refl_model import (
     ReflParams,
+    along_guide,
     has_expr,
     knot_field,
+    layer_magnetics,
     layer_param_name,
     layer_stack,
     validate_model,
 )
 from quantized.calc.refl_sets import PRIMARY, SetParams, Sets, split_sets
+from quantized.calc.refl_spin_model import needs_spin_matrix
 from quantized.calc.sld import spline_sld
 
 __all__ = ["MAX_KNOTS", "MAX_SLICES", "METHODS", "GradedLayer", "ReflStack", "default_slices",
@@ -93,6 +96,10 @@ class ReflStack:
         # the one this stack object builds rows for (see for_sample).
         self.sets: Sets | None = None
         self.sample = PRIMARY
+        # True: some channel or layer needs the spin matrix engine (calc.refl_spin_model).
+        self.matrix = False
+        # Spin-matrix curves already computed (calc.refl_spin_model), shared by the views.
+        self.xs_cache: dict[Any, Any] = {}
 
     def for_sample(self, sample: str) -> ReflStack:
         """The same model read through one sample's parameters (``S2.L1.sld`` where given)."""
@@ -111,6 +118,15 @@ class ReflStack:
     def samples(self) -> list[str]:
         """Every sample the model has: the first, then the others."""
         return [PRIMARY, *(self.sets.ids if self.sets else [])]
+
+    def build_magnetic(self, params: ReflParams, v: NDArray[np.float64]
+                       ) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
+        """``(rows, msld, mangle)`` for the spin matrix engine: the nuclear (M, 4) rows plus
+        each layer's magnetic SLD and angle (this sample's view of the parameters)."""
+        if self.sample != PRIMARY:
+            params = SetParams(params, self.sample)  # type: ignore[assignment]
+        msld, angle = layer_magnetics(params, v, self.n_layers)
+        return layer_stack(params, v, self.n_layers, 0), msld, angle
 
     @property
     def n_rows(self) -> int:
@@ -151,7 +167,7 @@ def _slabs(g: GradedLayer, params: ReflParams, v: NDArray[np.float64],
            row: NDArray[np.float64], spin: int) -> NDArray[np.float64]:
     t = float(row[0])
     knots = [float(v[params.index[n]]) for n in g.sld]
-    shift = spin * params.get(v, layer_param_name(g.layer, "msld"), 0.0) if spin else 0.0
+    shift = spin * along_guide(params, v, g.layer) if spin else 0.0
     if not t > 0:  # only a tie can get here; a zero-thickness layer is absent
         return np.array([[0.0, knots[0] + shift, row[2], row[3]]])
     out = np.zeros((g.slices, 4))
@@ -171,6 +187,7 @@ def model_stack(
 ) -> ReflStack:
     """Validate the whole model (``validate_model`` plus the graded layers) and
     return its stack. Raises ``ValueError`` naming the first problem."""
+    needs_matrix = needs_spin_matrix(parameters, channels, graded)
     parameters, mixture = split_mixture(parameters, channels)
     parameters, sets = split_sets(parameters, channels)
     specs = list(graded or [])
@@ -197,6 +214,7 @@ def model_stack(
         sets.validate(parameters, channels, n, ids)
     stack = ReflStack(n, [_graded(g, n, by_name, knots.get(g["layer"], {})) for g in specs])
     stack.mixture = mixture
+    stack.matrix = needs_matrix
     stack.sets = sets
     return stack
 

@@ -59,6 +59,7 @@ from quantized.calc.refl_model import (
     ReflParams,
     layer_field,
 )
+from quantized.calc.refl_spin_model import field_line_angles, mirror_warning, spin_matrix_curve
 from quantized.calc.reflectivity import parratt_refl
 from quantized.calc.sld import plateau_range, sld_profile
 
@@ -76,6 +77,8 @@ _DEGENERATE = 1e-6
 def channel_model(ch: ReflChannel, params: ReflParams, v: NDArray[np.float64], stack: ReflStack,
            m: NDArray[np.bool_]) -> NDArray[np.float64]:
     stack = stack.for_channel(ch)  # this curve's sample (calc.refl_sets)
+    if stack.matrix and ch.spin:  # spin-flip or tilted magnetisation (calc.refl_spin_model)
+        return spin_matrix_curve(ch, params, v, stack, m)
     if stack.mixture is not None:
         return stack.mixture.reflect(ch, params, v, stack.build(params, v, ch.spin), m)
     res: Any = ch.dq[m] if ch.dq is not None else ch.resolution
@@ -217,6 +220,18 @@ def fit_reflectivity(
             if np.any(flag):
                 warnings.append(text + ": " + ", ".join(
                     params.names[i] for i in params.free if flag[i]))
+
+    sign_note = mirror_warning(params, v)
+    if sign_note:
+        warnings.append(sign_note)
+
+    on_line = field_line_angles(params, v, errs, at_bound | undetermined | not_determined)
+    for i in on_line:
+        undetermined[i] = True
+    if on_line:
+        warnings.append("the data are consistent with the magnetisation lying along the guide "
+                        "field, where its angle has no measurable effect (no error reported): "
+                        + ", ".join(params.names[i] for i in on_line))
 
     def stderr(i: int) -> float | None:
         j = params.root[i]

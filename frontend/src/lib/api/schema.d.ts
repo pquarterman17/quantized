@@ -18963,7 +18963,7 @@ export interface components {
              */
             scale?: string;
             /** Spin */
-            spin?: ("+" | "-") | null;
+            spin?: ("+" | "-" | "+-" | "-+") | null;
             /** Stack */
             stack?: string | null;
         };
