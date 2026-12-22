@@ -151,8 +151,8 @@ def test_a_stretched_map_still_fills_the_page(monkeypatch: pytest.MonkeyPatch) -
     assert kept[-1].axes[0].get_position().width > 0.6
 
 
-@pytest.mark.parametrize("side", ["right", "left"])
-@pytest.mark.parametrize("shape", ["narrow", "square"])
+@pytest.mark.parametrize("side", ["right", "left", "top", "bottom"])
+@pytest.mark.parametrize("shape", ["narrow", "wide", "square"])
 def test_a_look_bar_beside_a_narrow_map_neither_overlaps_nor_leaves_the_page(
     monkeypatch: pytest.MonkeyPatch, shape: str, side: str
 ) -> None:
@@ -167,3 +167,9 @@ def test_a_look_bar_beside_a_narrow_map_neither_overlaps_nor_leaves_the_page(
     assert not ax.get_window_extent().overlaps(cax.get_window_extent())
     left, right, _top, _bottom, w, _h = _ink_margins(png)
     assert abs(left - right) <= 0.03 * w, (left, right)
+    # Along a sliver's short side the bar is still long enough to read, and clear of the map.
+    size = fig.get_figheight() if side in ("right", "left") else fig.get_figwidth()
+    box = cax.get_position()
+    assert (box.height if side in ("right", "left") else box.width) * size >= 1.4
+    renderer = fig.canvas.get_renderer()
+    assert not ax.get_tightbbox(renderer).overlaps(cax.get_tightbbox(renderer))
