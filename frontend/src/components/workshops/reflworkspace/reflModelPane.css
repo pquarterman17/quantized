@@ -112,3 +112,11 @@
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-cell { flex-direction: column; align-items: flex-end; min-width: 52px; }
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-na { min-width: 52px; padding-right: 3px; }
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-dot, .qzk-ws-table[data-dots="stacked"] .qzk-ws-tie { height: 14px; width: 24px; }
+/* The rows are taller here, so the row's buttons pack two by two and leave the width to the values. */
+.qzk-ws-table[data-dots="stacked"] .qzk-ws-act { width: 44px; min-width: 44px; max-width: 44px; }
+.qzk-ws-table[data-dots="stacked"] .qzk-ws-actions { grid-template-columns: repeat(2, 18px); }
+.qzk-ws-table[data-dots="stacked"] .qzk-ws-actions .qz-icon-btn { height: 16px; }
+.qzk-ws-table[data-dots="stacked"] .qzk-ws-move .qz-icon-btn { height: 8px; line-height: 8px; }
+.qzk-ws-table[data-dots="stacked"] :is(.qzk-ws-a-add, .qzk-ws-a-remove) { grid-row: 2; }
+.qzk-ws-table[data-dots="stacked"] .qzk-ws-a-add { grid-column: 1; }
+.qzk-ws-table[data-dots="stacked"] .qzk-ws-a-remove { grid-column: 2; }

@@ -18905,6 +18905,8 @@ export interface components {
              * @default 10
              */
             pop?: number;
+            /** Repeats */
+            repeats?: components["schemas"]["ReflRepeat"][];
             /**
              * Samples
              * @default 10000
@@ -19075,6 +19077,8 @@ export interface components {
             max_nfev?: number;
             /** Parameters */
             parameters: components["schemas"]["ReflFitParameter"][];
+            /** Repeats */
+            repeats?: components["schemas"]["ReflRepeat"][];
             /**
              * Seed
              * @default 0
@@ -19163,6 +19167,27 @@ export interface components {
             set: string;
             /** Z */
             z: number[];
+        };
+        /**
+         * ReflRepeat
+         * @description A repeat block (``calc.refl_repeat``): film layers ``first..last`` written ``count``
+         *     times. Parameters stay one per listed layer; the block's own top roughness is the optional
+         *     parameter ``repeat{k}.top_roughness`` (``B.repeat{k}...`` for ``stack`` "B", the second
+         *     stack of a mixture).
+         */
+        ReflRepeat: {
+            /** Count */
+            count: number;
+            /** First */
+            first: number;
+            /** Last */
+            last: number;
+            /**
+             * Stack
+             * @default A
+             * @enum {string}
+             */
+            stack?: "A" | "B";
         };
         /** ReflectivityFFTRequest */
         ReflectivityFFTRequest: {
@@ -20235,6 +20260,23 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /**
+         * SimRepeat
+         * @description A repeat block of a plain layer array (``calc.refl_repeat``): rows ``first..last``
+         *     (film rows, never the first or last) written ``count`` times. ``top_roughness`` replaces the
+         *     roughness above the block's first row at the very top of the block (default: that row's own
+         *     roughness, which is also the roughness between periods).
+         */
+        SimRepeat: {
+            /** Count */
+            count: number;
+            /** First */
+            first: number;
+            /** Last */
+            last: number;
+            /** Top Roughness */
+            top_roughness?: number | null;
+        };
         /** SimsBackground */
         SimsBackground: {
             /** Hi */
@@ -20506,6 +20548,8 @@ export interface components {
              * @default 0.005
              */
             q_min?: number;
+            /** Repeats */
+            repeats?: components["schemas"]["SimRepeat"][];
             /** Resolution */
             resolution?: number | null;
             /**
@@ -20550,6 +20594,8 @@ export interface components {
              * @default 50
              */
             padding?: number;
+            /** Repeats */
+            repeats?: components["schemas"]["SimRepeat"][];
         };
         /** SldRequest */
         SldRequest: {

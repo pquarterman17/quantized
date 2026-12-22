@@ -181,7 +181,8 @@ class _Setup:
     def __init__(self, parameters: list[dict[str, Any]], channels: list[dict[str, Any]],
                  centre: dict[str, float] | None, weighting: str, samples: int, burn: int,
                  pop: int, thin: int, band_draws: int,
-                 graded: list[dict[str, Any]] | None = None) -> None:
+                 graded: list[dict[str, Any]] | None = None,
+                 repeats: list[dict[str, Any]] | None = None) -> None:
         if weighting != "dr":
             raise ValueError(
                 "DREAM needs dR weighting: the log-weighted objective is not a chi-square, "
@@ -193,7 +194,7 @@ class _Setup:
                 raise ValueError(f"{name} must be an integer >= {least}")
         if not channels:
             raise ValueError("need at least one data channel")
-        self.stack = model_stack(parameters, channels, graded)
+        self.stack = model_stack(parameters, channels, graded, repeats)
         self.params = params = ReflParams(parameters)
         self.chans = [ReflChannel(c, i) for i, c in enumerate(channels)]
         self.masks = [c.points("dr") for c in self.chans]
@@ -245,6 +246,7 @@ def plan_sampling(
     thin: int = 1,
     band_draws: int = 200,
     graded: list[dict[str, Any]] | None = None,
+    repeats: list[dict[str, Any]] | None = None,
 ) -> dict[str, int]:
     """Validate a sampling request without running it, and size it.
 
@@ -254,7 +256,7 @@ def plan_sampling(
     (upper-bound) model-evaluation counts the run would make.
     """
     s = _Setup(parameters, channels, centre, weighting, samples, burn, pop, thin, band_draws,
-               graded)
+               graded, repeats)
     return {"n_free": s.n_free, "n_chains": s.n_chains, "n_generations": burn + s.steps,
             "n_evaluations": s.n_evaluations}
 
@@ -276,6 +278,7 @@ def sample_reflectivity(
     progress_callback: ProgressFn | None = None,
     abort_check: AbortFn | None = None,
     graded: list[dict[str, Any]] | None = None,
+    repeats: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Sample the posterior of a layer-model fit with DREAM.
 
@@ -307,7 +310,7 @@ def sample_reflectivity(
     except ImportError as exc:
         raise ValueError(_INSTALL_HINT) from exc
     s = _Setup(parameters, channels, centre, weighting, samples, burn, pop, thin, band_draws,
-               graded)
+               graded, repeats)
     params, chans, masks, stack = s.params, s.chans, s.masks, s.stack
     n_free, n_points, x0, n_chains, steps = s.n_free, s.n_points, s.x0, s.n_chains, s.steps
     total_gens = burn + steps

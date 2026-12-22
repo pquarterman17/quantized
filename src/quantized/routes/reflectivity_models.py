@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from quantized.calc.refl_graded import MAX_KNOTS, MAX_SLICES
 from quantized.calc.refl_multistart import MAX_STARTS
+from quantized.calc.refl_repeat import MAX_BLOCKS, MAX_COUNT
 
 # 600: a refl1d slab table of ~90 layers is 5 fields a layer (loaded from the fit window).
 FIT_MAX_POINTS = 20_000
@@ -76,12 +77,25 @@ class ReflGradedLayer(BaseModel):
     slices: int | None = Field(default=None, ge=1, le=MAX_SLICES)
 
 
+class ReflRepeat(BaseModel):
+    """A repeat block (``calc.refl_repeat``): film layers ``first..last`` written ``count``
+    times. Parameters stay one per listed layer; the block's own top roughness is the optional
+    parameter ``repeat{k}.top_roughness`` (``B.repeat{k}...`` for ``stack`` "B", the second
+    stack of a mixture)."""
+
+    first: int = Field(ge=0, le=FIT_MAX_PARAMETERS)
+    last: int = Field(ge=0, le=FIT_MAX_PARAMETERS)
+    count: int = Field(ge=1, le=MAX_COUNT)
+    stack: Literal["A", "B"] = "A"
+
+
 class ReflFitRequest(BaseModel):
     parameters: list[ReflFitParameter] = Field(min_length=1, max_length=FIT_MAX_PARAMETERS)
     channels: list[ReflFitChannel] = Field(min_length=1, max_length=FIT_MAX_CHANNELS)
     weighting: Literal["dr", "log"] = "dr"
     max_nfev: int = Field(default=200, ge=1, le=2000)
     graded: list[ReflGradedLayer] = Field(default_factory=list, max_length=FIT_MAX_GRADED)
+    repeats: list[ReflRepeat] = Field(default_factory=list, max_length=MAX_BLOCKS)
     # 1 = the single local fit (the default). More = "try several starting
     # points": the user's start plus seeded, bounded ones (calc.refl_multistart).
     starts: int = Field(default=1, ge=1, le=MAX_STARTS)
@@ -112,7 +126,7 @@ class ReflDreamRequest(BaseModel):
     seed: int | None = Field(default=None, ge=0, le=2**32 - 1)
     band_draws: int = Field(default=200, ge=10, le=1_000)
     graded: list[ReflGradedLayer] = Field(default_factory=list, max_length=FIT_MAX_GRADED)
-
+    repeats: list[ReflRepeat] = Field(default_factory=list, max_length=MAX_BLOCKS)
 
 
 # ── responses (declared for the schema; the routes still return calc's dict) ──

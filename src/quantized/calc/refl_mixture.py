@@ -33,6 +33,7 @@ first stack only.
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Callable
 from typing import Any
@@ -49,7 +50,8 @@ from quantized.calc.refl_model import (
     layer_stack,
     validate_model,
 )
-from quantized.calc.reflectivity import parratt_refl
+from quantized.calc.refl_period import RowBlock, expand_rows, reflect_rows
+from quantized.calc.refl_repeat import RepeatBlock, row_blocks, top_name
 
 __all__ = ["MIX_FRACTION", "Mixture", "split_mixture", "stack_labels"]
 
@@ -76,26 +78,39 @@ class Mixture:
 
     def __init__(self, n_layers: int) -> None:
         self.n_layers = n_layers
+        self.blocks: tuple[RepeatBlock, ...] = ()  # repeat blocks of this stack (calc.refl_repeat)
 
     def fraction(self, params: ReflParams, v: NDArray[np.float64]) -> float:
         return params.get(v, MIX_FRACTION, 0.0)
 
+    def second_compact(
+        self, params: ReflParams, v: NDArray[np.float64], spin: int
+    ) -> tuple[NDArray[np.float64], list[RowBlock]]:
+        """The second stack's rows with its repeat blocks unwritten (``ReflStack.compact``)."""
+        view: Any = _SecondView(params)
+        rows = layer_stack(view, v, self.n_layers, spin)
+        tops = [None if math.isnan(t := view.get(v, top_name(k), math.nan)) else t
+                for k in range(len(self.blocks))]
+        return rows, row_blocks([1] * self.n_layers, self.blocks, tops)
+
     def second_rows(
         self, params: ReflParams, v: NDArray[np.float64], spin: int
     ) -> NDArray[np.float64]:
-        return layer_stack(_SecondView(params), v, self.n_layers, spin)  # type: ignore[arg-type]
+        rows, blocks = self.second_compact(params, v, spin)
+        return expand_rows(rows, blocks) if blocks else rows
 
     def reflect(self, ch: ReflChannel, params: ReflParams, v: NDArray[np.float64],
-                first_rows: NDArray[np.float64], m: NDArray[np.bool_]) -> NDArray[np.float64]:
+                first: tuple[NDArray[np.float64], list[RowBlock]], m: NDArray[np.bool_]
+                ) -> NDArray[np.float64]:
         """The mixed curve of one channel on its masked points."""
         res: Any = ch.dq[m] if ch.dq is not None else ch.resolution
         scale = params.get(v, ch.scale_name, 1.0)
         bg = params.get(v, ch.background_name, 0.0)
         f = self.fraction(params, v)
         q = ch.q_all[m]
-        r1 = parratt_refl(q, first_rows, scale=scale, background=bg, resolution=res)
-        r2 = parratt_refl(q, self.second_rows(params, v, ch.spin), scale=scale, background=bg,
-                          resolution=res)
+        r1 = reflect_rows(q, *first, scale=scale, background=bg, resolution=res)
+        r2 = reflect_rows(q, *self.second_compact(params, v, ch.spin), scale=scale,
+                          background=bg, resolution=res)
         return np.asarray((1.0 - f) * r1 + f * r2, dtype=float)
 
 

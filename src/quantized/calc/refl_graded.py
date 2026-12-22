@@ -54,6 +54,17 @@ from quantized.calc.refl_model import (
     layer_stack,
     validate_model,
 )
+from quantized.calc.refl_period import RowBlock, expand_rows
+from quantized.calc.refl_repeat import (
+    RepeatBlock,
+    check_tops,
+    engine_row_count,
+    parse_blocks,
+    row_blocks,
+    split_blocks,
+    split_tops,
+    top_name,
+)
 from quantized.calc.refl_sets import PRIMARY, SetParams, Sets, split_sets
 from quantized.calc.refl_spin_model import needs_spin_matrix
 from quantized.calc.sld import spline_sld
@@ -96,6 +107,8 @@ class ReflStack:
         # the one this stack object builds rows for (see for_sample).
         self.sets: Sets | None = None
         self.sample = PRIMARY
+        # Repeat blocks of the first stack (calc.refl_repeat); () = none.
+        self.blocks: tuple[RepeatBlock, ...] = ()
         # True: some channel or layer needs the spin matrix engine (calc.refl_spin_model).
         self.matrix = False
         # Spin-matrix curves already computed (calc.refl_spin_model), shared by the views.
@@ -126,24 +139,55 @@ class ReflStack:
         if self.sample != PRIMARY:
             params = SetParams(params, self.sample)  # type: ignore[assignment]
         msld, angle = layer_magnetics(params, v, self.n_layers)
-        return layer_stack(params, v, self.n_layers, 0), msld, angle
+        rows = layer_stack(params, v, self.n_layers, 0)
+        if self.blocks:  # no graded layers here (the matrix engine refuses them)
+            wide = expand_rows(np.column_stack([rows, msld, angle]),
+                               row_blocks([1] * self.n_layers, self.blocks, self.tops(params, v)))
+            rows, msld, angle = wide[:, :4], wide[:, 4], wide[:, 5]
+        return rows, msld, angle
+
+    def tops(self, params: Any, v: NDArray[np.float64]) -> list[float | None]:
+        """Each block's own top roughness (``repeat{k}.top_roughness``), None where not given."""
+        out: list[float | None] = []
+        for k in range(len(self.blocks)):
+            t = params.get(v, top_name(k), math.nan)
+            out.append(None if math.isnan(t) else t)
+        return out
+
+    @property
+    def has_repeats(self) -> bool:
+        """Whether any stack of the model has a repeat block (``calc.refl_repeat``)."""
+        return bool(self.blocks) or bool(self.mixture is not None and self.mixture.blocks)
 
     @property
     def n_rows(self) -> int:
         """Rows the engine sees (a model evaluation's cost scales with it)."""
-        return self.n_layers + sum(g.slices - 1 for g in self.graded.values())
+        per = [self.graded[i].slices if i in self.graded else 1 for i in range(self.n_layers)]
+        return engine_row_count(per, self.blocks)
 
-    def build(self, params: ReflParams, v: NDArray[np.float64], spin: int) -> NDArray[np.float64]:
-        """(M, 4) engine rows for one spin state (0 = none, ±1)."""
+    def compact(self, params: ReflParams, v: NDArray[np.float64], spin: int
+                ) -> tuple[NDArray[np.float64], list[RowBlock]]:
+        """``(rows, blocks)``: one period of every repeat block written once, and the blocks in
+        row indices (``calc.refl_period``): the engine's input without the repetition."""
         if self.sample != PRIMARY:
             params = SetParams(params, self.sample)  # type: ignore[assignment]
         base = layer_stack(params, v, self.n_layers, spin)
         if not self.graded:
-            return base
-        parts = [row[None, :] if (g := self.graded.get(i)) is None
-                 else _slabs(g, params, v, row, spin) for i, row in enumerate(base)]
-        return np.asarray(np.vstack(parts), dtype=float)
+            rows = base
+            sizes = [1] * self.n_layers
+        else:
+            parts = [row[None, :] if (g := self.graded.get(i)) is None
+                     else _slabs(g, params, v, row, spin) for i, row in enumerate(base)]
+            sizes = [p.shape[0] for p in parts]
+            rows = np.asarray(np.vstack(parts), dtype=float)
+        if not self.blocks:
+            return rows, []
+        return rows, row_blocks(sizes, self.blocks, self.tops(params, v))
 
+    def build(self, params: ReflParams, v: NDArray[np.float64], spin: int) -> NDArray[np.float64]:
+        """(M, 4) engine rows for one spin state (0 = none, ±1), repeat blocks written out."""
+        rows, blocks = self.compact(params, v, spin)
+        return expand_rows(rows, blocks) if blocks else rows
 
     def profiles(self, params: ReflParams, v: NDArray[np.float64], spin: int
                  ) -> list[tuple[str | None, NDArray[np.float64]]]:
@@ -184,10 +228,13 @@ def model_stack(
     parameters: list[dict[str, Any]],
     channels: list[dict[str, Any]],
     graded: list[dict[str, Any]] | None = None,
+    repeats: list[dict[str, Any]] | None = None,
 ) -> ReflStack:
-    """Validate the whole model (``validate_model`` plus the graded layers) and
-    return its stack. Raises ``ValueError`` naming the first problem."""
+    """Validate the whole model (``validate_model`` plus the graded layers and the repeat
+    blocks) and return its stack. Raises ``ValueError`` naming the first problem."""
     needs_matrix = needs_spin_matrix(parameters, channels, graded)
+    parameters, tops = split_tops(parameters)
+    specs_a, specs_b = split_blocks(repeats)
     parameters, mixture = split_mixture(parameters, channels)
     parameters, sets = split_sets(parameters, channels)
     specs = list(graded or [])
@@ -213,6 +260,14 @@ def model_stack(
     if sets is not None:
         sets.validate(parameters, channels, n, ids)
     stack = ReflStack(n, [_graded(g, n, by_name, knots.get(g["layer"], {})) for g in specs])
+    stack.blocks = parse_blocks(specs_a, n)
+    blocks_b: tuple[RepeatBlock, ...] = ()
+    if specs_b:
+        if mixture is None:
+            raise ValueError("a repeat block of the second stack needs a mixture of two stacks")
+        blocks_b = parse_blocks(specs_b, mixture.n_layers, second=True, label="second stack: ")
+        mixture.blocks = blocks_b
+    check_tops(tops, stack.blocks, blocks_b)
     stack.mixture = mixture
     stack.matrix = needs_matrix
     stack.sets = sets

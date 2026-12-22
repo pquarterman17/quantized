@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.refl_profile_grid import profile_points
 from quantized.calc.sld import plateau_range, sld_profile
 
 if TYPE_CHECKING:
@@ -53,10 +54,12 @@ def magnetic_profiles(stack: ReflStack, params: ReflParams, v: NDArray[np.float6
     for sample in sorted({c.sample for c in chans if c.spin}):
         rows, msld, angle = stack.for_sample(sample).build_magnetic(params, v)
         z_range = plateau_range([rows])
-        z, nuclear = sld_profile(rows, n_points=n_points, z_range=z_range)
+        # A short period needs a finer depth grid than the default (calc.refl_profile_grid).
+        n = profile_points([rows], n_points, z_range[1] - z_range[0]) if stack.has_repeats else n_points
+        z, nuclear = sld_profile(rows, n_points=n, z_range=z_range)
         magnetic_rows = rows.copy()
         magnetic_rows[:, 1] = msld
-        _, magnetic = sld_profile(magnetic_rows, n_points=n_points, z_range=z_range)
+        _, magnetic = sld_profile(magnetic_rows, n_points=n, z_range=z_range)
         out.append({"set": sample, "z": z.tolist(), "nuclear": nuclear.tolist(),
                     "magnetic": magnetic.tolist(),
                     "angle": _angle_curve(z, rows[:, 0], msld, angle)})

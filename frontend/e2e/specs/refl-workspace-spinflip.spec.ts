@@ -91,8 +91,19 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "idle");
 
       await expect(page.getByLabel("Layers", { exact: true }).getByRole("columnheader", { name: /angle/ })).toBeVisible();
+      // The angle column joins the magnetic one without pushing any column or row button out of the pane.
+      const wrap = page.locator(".qzk-ws-tablewrap", { has: page.getByRole("columnheader", { name: /angle/ }) }).first();
+      expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
       await setNumber(page, "Nickel angle", "40");
       await setNumber(page, "Nickel thickness", "240");
+      await wrap.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      const clear = await wrap.locator("tr[aria-selected=true], tr:focus-within").first().evaluate((tr) => {
+        const box = (sel: string) => [...tr.querySelectorAll(sel)].map((e) => e.getBoundingClientRect());
+        const values = Math.max(...box(".qzk-ws-cell, .qzk-ws-dot, input").map((r) => r.right));
+        return Math.min(...box(".qzk-ws-actions button").map((r) => r.left)) - values;
+      });
+      expect(clear, "the row buttons stay clear of the values").toBeGreaterThanOrEqual(0);
+      await page.screenshot({ path: test.info().outputPath("table.png") });
       for (const f of ["thickness", "mSLD", "angle"]) await page.getByRole("button", { name: `Nickel ${f} fixed` }).click();
       await page.getByRole("button", { name: "Run fit", exact: true }).click();
       await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "good", { timeout: 120_000 });
@@ -115,6 +126,19 @@ for (const layout of ["windows", "classic"] as const) {
       }
       await expect(fresh.getByRole("button", { name: "Nickel angle fitted" })).toBeVisible();
       await fresh.context().close();
+
+      // DREAM: the angle's interval is in degrees and holds the fitted value, and the bands draw.
+      await setNumber(page, "samples", "3000");
+      await page.getByRole("button", { name: "Estimate uncertainty (DREAM)" }).click();
+      const intervals = page.getByRole("table", { name: "posterior intervals" });
+      await expect(intervals).toBeVisible({ timeout: 120_000 });
+      const row = intervals.getByRole("row").filter({ hasText: "angle" });
+      const [lo, hi] = ((await row.getByRole("cell").nth(2).textContent()) ?? "").match(/[\d.]+/g)!.map(Number);
+      expect(lo).toBeLessThan(angle.value);
+      expect(hi).toBeGreaterThan(angle.value);
+      expect(hi - lo, "a 95% interval near four error bars wide").toBeLessThan(8 * (angle.error as number));
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: test.info().outputPath("dream.png") });
     });
   });
 }
