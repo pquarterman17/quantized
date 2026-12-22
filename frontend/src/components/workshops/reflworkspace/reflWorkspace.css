@@ -9,34 +9,86 @@
 .qzk-wsw { container-type: inline-size; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; }
 /* The main area is the one thing that scrolls when the host is too narrow for panes side by side (one column); the header stays. */
 .qzk-wsw-main { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.qzk-wsw-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 6px 12px; border-bottom: 1px solid var(--border); flex: none; }
+.qzk-wsw-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 6px 12px; border-bottom: 1px solid var(--border); flex: none; }
 .qzk-wsw-head h1 { margin: 0; font-size: var(--type-body); font-weight: var(--weight-semibold); }
 .qzk-wsw-head h1:not(.qzk-wsw-vh) { flex: 0 1 auto; margin-right: 4px; }
-/* Run fit and the status chip: always in the header, so the fit starts and reads out whatever the panes below are scrolled to. */
-.qzk-wsw-run-strip { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; }
+/* The status chip and its number: always in the header, so the fit reads out whatever the panes below are scrolled to. */
+.qzk-wsw-run-strip { display: inline-flex; align-items: center; gap: 8px; }
 .qzk-wsw-chip { display: inline-flex; align-items: center; gap: 4px; }
-/* Wide: the model, the R(Q) plot with its residuals, the SLD profile, then the fit and its results, each its own pane. */
-.qzk-wsw-grid { flex: 1; min-height: 0; display: grid; gap: 1px; background: var(--border); grid-template-columns: minmax(340px, 1.15fr) minmax(530px, 2.15fr) minmax(250px, 0.9fr); grid-template-rows: minmax(0, 1fr); }
-.qzk-wsw-grid > div, .qzk-wsw-grid > section { background: var(--bg); min-width: 0; min-height: 0; overflow: auto; }
-.qzk-wsw-left { grid-column: 1; grid-row: 1; }
-.qzk-wsw-right { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: minmax(320px, 1.4fr) minmax(210px, 0.75fr); gap: 1px; background: var(--border); }
-.qzk-wsw-results { grid-column: 3; grid-row: 1; }
+.qzk-wsw-chi { font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); color: var(--text-dim); }
+.qzk-wsw-chi[data-kind="starting"] { color: var(--text-faint); }
+.qzk-wsw-sp { flex: 1 1 0; min-width: 0; }
+.qzk-wsw-runsplit { display: inline-flex; gap: 2px; }
+/* The fit options and the notices sit in flow under the header; the panes below give way. */
+.qzk-wsw-runopts { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: flex-start; padding: 6px 12px 10px; border-bottom: 1px solid var(--border); flex: none; font-size: var(--font-size-sm); }
+.qzk-wsw-runopts > div { margin-top: 0 !important; }
+.qzk-wsw-runopts-dream { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; max-width: 360px; }
+.qzk-wsw-notices { flex: none; display: flex; flex-direction: column; gap: 3px; padding: 4px 12px; max-height: 120px; overflow: auto; border-bottom: 1px solid var(--border); }
+.qzk-wsw-problems { margin: 0; padding-left: 16px; color: var(--warn); font-size: var(--font-size-sm); }
+
+/* Wide: the left side (Data and Sample in tabs), a divider, then the plots. The left side's width is the user's (remembered), kept
+   between a floor and what leaves the plots 520 px; folded, it takes none. */
+.qzk-wsw-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(330px, var(--qzk-left, 540px), max(330px, calc(100cqw - 520px))) 12px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); background: var(--bg); }
+.qzk-wsw-grid[data-folded="true"] { grid-template-columns: 0 12px minmax(0, 1fr); }
+.qzk-wsw-left { grid-column: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+.qzk-wsw-left[hidden] { display: none; }
+.qzk-wsw-tabs { display: flex; gap: 4px; padding: 6px 8px 0; border-bottom: 1px solid var(--border); flex: none; }
+.qzk-wsw-tab-btn { padding: 4px 14px; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; background: transparent; color: var(--text-dim); font: inherit; margin-bottom: -1px; }
+.qzk-wsw-tab-btn:hover { color: var(--text); }
+.qzk-wsw-tab-on { background: var(--bg); color: var(--text); border-color: var(--border); border-bottom: 1px solid var(--bg); font-weight: var(--weight-semibold); }
+.qzk-wsw-panel { flex: 1 1 0; min-height: 0; overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.qzk-wsw-panel[hidden] { display: none; }
+.qzk-wsw-tab { display: flex; flex-direction: column; gap: 8px; }
+.qzk-wsw-tab > * { flex: none; }
+.qzk-wsw-panel .qzk-wsp-flow { height: auto; overflow: visible; }
+.qzk-wsw-divider { grid-column: 2; position: relative; background: var(--border); width: 12px; }
+.qzk-wsw-grip { position: absolute; left: 4px; top: 0; bottom: 0; width: 4px; cursor: col-resize; touch-action: none; background: transparent; }
+.qzk-wsw-grip:hover, .qzk-wsw-grip:focus-visible { background: var(--accent); outline: none; }
+.qzk-wsw-divider[data-folded="true"] .qzk-wsw-grip { cursor: default; }
+.qzk-wsw-fold { position: absolute; left: -1px; top: 8px; width: 14px; height: 40px; padding: 0; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-1); color: var(--text-dim); line-height: 1; z-index: 2; }
+.qzk-wsw-fold:hover { color: var(--text); border-color: var(--accent); }
+/* The plots: R(Q) with its residuals, and the SLD profile with its strip. Wide enough, side by side; else one over the other. */
+.qzk-wsw-right { grid-column: 3; container-type: inline-size; container-name: wsright; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(320px, 1.4fr) minmax(210px, 0.75fr); gap: 1px; background: var(--border); }
 .qzk-wsw-plots, .qzk-wsw-sld { background: var(--bg); min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 /* A pane in the plot column takes the height of its box and scrolls when its floors do not fit. */
 .qzk-wsw-plots > .qzk-wsp, .qzk-wsw-sld > .qzk-wsp { flex: 1 1 0; height: auto; min-height: 0; }
-.qzk-wsw-col { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
-/* A column scrolls as a whole: a section is never squeezed below its content (that hid the run options). */
-.qzk-wsw-col > * { flex: none; }
-.qzk-wsw-col .qzk-wsp-flow { height: auto; overflow: visible; }
 .qzk-wsw-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .qzk-wsw-title { margin: 0; font-size: var(--font-size-sm); font-weight: 600; flex: 1; }
 .qzk-wsw-sub { display: flex; align-items: center; gap: 6px; }
-.qzk-wsw-problems { margin: 0; padding-left: 16px; color: var(--warn); font-size: var(--font-size-sm); }
-.qzk-wsd { display: flex; flex-direction: column; gap: 6px; font-size: var(--font-size-sm); }
+
+/* The Data tab. */
+.qzk-wsd { display: flex; flex-direction: column; gap: 8px; font-size: var(--font-size-sm); }
+.qzk-wsd-set { border: 1px solid var(--border); border-radius: 7px; background: var(--surface-1); }
+.qzk-wsd-sethead { display: flex; align-items: center; gap: 8px; padding: 6px 8px; min-width: 0; }
+.qzk-wsd-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: none; padding: 0; font: inherit; font-weight: var(--weight-semibold); text-align: left; }
+.qzk-wsd-rename { flex: 1 1 0; min-width: 0; }
+.qzk-wsd-sp { flex: 1 1 0; }
+.qzk-wsd-dim { color: var(--text-faint); }
+.qzk-wsd-off .qzk-wsd-name { opacity: 0.5; }
+.qzk-wsd-setbody { border-top: 1px solid var(--border); padding: 6px 8px 8px 30px; display: flex; flex-direction: column; gap: 6px; }
+.qzk-wsd-cs { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.qzk-wsd-cs.qzk-wsd-off { opacity: 0.5; }
+.qzk-wsd-mark { flex: none; width: 12px; text-align: center; }
+.qzk-wsd-spinpick { width: 74px; flex: none; }
+.qzk-wsd-q { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.qzk-wsd-more { align-self: flex-start; border: 0; background: none; padding: 2px 0; color: var(--text-dim); font: inherit; }
+.qzk-wsd-more:hover { color: var(--text); }
+.qzk-wsd-morebody { display: flex; flex-direction: column; gap: 6px; padding-top: 2px; }
+.qzk-wsd-cslist { display: flex; flex-direction: column; gap: 8px; }
+.qzk-wsd-colrow { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; border-top: 1px solid var(--border); }
+.qzk-wsd-add { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.qzk-wsd-addlist { display: flex; flex-direction: column; gap: 2px; align-self: stretch; border: 1px solid var(--border); border-radius: 6px; padding: 3px; }
+.qzk-wsd-additem { text-align: left; border: 0; background: none; color: var(--text); font: inherit; padding: 4px 8px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qzk-wsd-additem:hover { background: var(--accent-soft); }
+.qzk-wsd-shared { border-top: 1px solid var(--border); padding-top: 8px; }
+.qzk-wsv-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.qzk-wsv-lbl { flex: none; width: 128px; color: var(--text-dim); }
+.qzk-wsv-own { border: 1px solid var(--border); border-radius: 9px; background: none; padding: 0 7px; color: var(--text-dim); font: inherit; font-size: 11px; line-height: 16px; }
+.qzk-wsv-own[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
 .qzk-wsd-row { display: flex; flex-direction: column; gap: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 .qzk-wsd-line { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .qzk-wsd-line > select { flex: 1; min-width: 90px; }
-.qzk-wsd-cols { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px 6px; align-items: center; }
+.qzk-wsd-cols { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 6px; align-items: center; }
 .qzk-wsd-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; align-items: center; }
 .qzk-wsd-pair { display: inline-flex; gap: 6px; align-items: center; }
 .qzk-wsd-dash { color: var(--text-faint); }
@@ -44,36 +96,34 @@
 .qzk-wsd-bad { color: var(--danger); }
 .qzk-wsm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-/* Two columns: the model above the fit and its results on the left, the plots (R(Q) over its residuals, then SLD) on the right.
-   The workspace does not scroll as a whole; each pane does. The plot column scrolls only when the host is shorter than the floors. */
-@container (max-width: 1280px) {
-  .qzk-wsw-grid { grid-template-columns: minmax(400px, 1.15fr) minmax(340px, 1fr); grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr); }
-  .qzk-wsw-grid > .qzk-wsw-left { grid-column: 1; grid-row: 1; }
-  .qzk-wsw-grid > .qzk-wsw-results { grid-column: 1; grid-row: 2; }
-  .qzk-wsw-grid > .qzk-wsw-right { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+/* The plots one over the other when their side is too narrow for two columns; the side scrolls only when the host is shorter than the floors. */
+@container wsright (max-width: 780px) {
+  .qzk-wsw-right { display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
   .qzk-wsw-plots { flex: 1.8 1 0; min-height: 350px; }
   .qzk-wsw-sld { flex: 1 1 0; min-height: 280px; }
   /* With an angle strip under the profile, and a key of up to four curves, the pane needs more room; other fits keep theirs. */
   .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-plots { flex-grow: 1.6; min-height: 330px; }
   .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-sld { flex-grow: 1.2; min-height: 400px; }
 }
-/* One column: no room for panes side by side, so the page scrolls and the R(Q) plot with its residuals stays at the top of it
-   (sticky, shorter), then the model, the fit and results, and the SLD profile. Nothing is drawn over anything: the content scrolls under the plot. */
-@container (max-width: 760px) {
+/* One column: no room for two sides, so the page scrolls: the R(Q) plot with its residuals stays at the top of it (sticky), then the SLD
+   profile, then the tabs. Nothing is drawn over anything: the content scrolls under the plot. */
+@container (max-width: 820px) {
   .qzk-wsw-main { overflow: auto; --qzk-wsw-sticky: 344px; }
   .qzk-wsw-grid { display: flex; flex-direction: column; flex: none; }
-  .qzk-wsw-grid > div, .qzk-wsw-grid > section { overflow: visible; flex: none; }
-  .qzk-wsw-grid > .qzk-wsw-right { display: contents; }
+  .qzk-wsw-grid > div { overflow: visible; flex: none; }
+  .qzk-wsw-divider { display: none; }
+  .qzk-wsw-left, .qzk-wsw-left[hidden] { display: flex; order: 3; overflow: visible; }
+  .qzk-wsw-panel { overflow: visible; flex: none; }
+  .qzk-wsw-panel[hidden] { display: none; }
+  .qzk-wsw-right { display: contents; }
   .qzk-wsw-plots { order: 1; position: sticky; top: 0; z-index: 3; height: var(--qzk-wsw-sticky); flex: none; border-bottom: 1px solid var(--border); --qzk-min-r: 170px; --qzk-min-res: 80px; }
   .qzk-wsw-plots, .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-plots { min-height: 0; }
-  .qzk-wsw-left { order: 2; }
-  .qzk-wsw-results { order: 3; }
-  .qzk-wsw-sld { order: 4; height: 340px; flex: none; }
-  .qzk-wsw-results [data-testid="ws-results"], .qzk-wsr-msgs { scroll-margin-top: calc(var(--qzk-wsw-sticky) + 6px); }
+  .qzk-wsw-sld { order: 2; height: 340px; flex: none; }
+  .qzk-wsw-left [data-testid="ws-results"], .qzk-wsr-msgs { scroll-margin-top: calc(var(--qzk-wsw-sticky) + 6px); }
 }
-/* A short window in one column: the sticky plots take less, so the SLD pane, strip and all, fits under them at the end of the page. */
+/* A short window in one column: the sticky plots take less, so the SLD pane, strip and all, fits under them. */
 @media (max-height: 820px) {
-  @container (max-width: 760px) {
+  @container (max-width: 820px) {
     .qzk-wsw-main { --qzk-wsw-sticky: 300px; }
     .qzk-wsw-plots { --qzk-min-r: 176px; --qzk-min-res: 64px; }
     /* The data sets are named at their curves; the key row of marks gives way to the room for four labelled decades. */
@@ -84,7 +134,7 @@
 }
 /* A window too short for a plot that stays AND room under it: the plot scrolls with the page, so nothing is ever left behind it. */
 @media (max-height: 680px) {
-  @container (max-width: 760px) {
+  @container (max-width: 820px) {
     .qzk-wsw-plots { position: static; }
   }
 }

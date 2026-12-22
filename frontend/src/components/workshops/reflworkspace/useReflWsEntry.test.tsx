@@ -15,6 +15,7 @@ import { TEST_PRESETS, xrrDataset } from "../reflectivity/reflFit.testkit";
 import { useBoth } from "./reflWsHarness.testkit";
 import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsSettings } from "./useReflWsSettings";
+import { useReflWsLayout } from "../../../store/reflWsLayout";
 
 vi.mock("uplot", async () => ({ default: (await import("../reflectivity/reflFit.testkit")).UPlotStub }));
 vi.mock("../../../store/confirmDialog", () => ({ askConfirm: vi.fn() }));
@@ -38,6 +39,7 @@ async function mount() {
 }
 
 beforeEach(() => {
+  useReflWsLayout.setState({ tab: "sample", folded: false, width: 540 });
   vi.clearAllMocks();
   vi.mocked(reflPresets).mockResolvedValue({ presets: TEST_PRESETS });
   useReflWsLive.getState().clear();
@@ -158,6 +160,6 @@ describe("film-stack hand-off", () => {
     await waitFor(() => expect(result.current.session.problems.join(" ")).toMatch(/SLD not set for layer 1/));
     act(() => result.current.session.applyToModel());
     expect(result.current.fit.error).toMatch(/cannot apply: SLD not set for layer 1/);
-    expect(model().layers[1].thickness.value).toBe(200);
+    expect(model().layers[1].thickness.value).toBe(150); // the fit's own value, written when it finished
   });
 });

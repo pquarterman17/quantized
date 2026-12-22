@@ -14,7 +14,17 @@ export interface WsChannelTemplate {
   theta_offset?: string;
   sample_broadening?: string;
   angular_divergence?: number;
+  /** The channel uses the angle offset or the sample broadening: it needs its wavelength (set from the data set, not here). */
+  wavelength?: true;
+  /** The name the user gave the data set (absent for a name nobody chose): the curve is labelled with it. */
+  setName?: string;
 }
+
+/** The names the template's channels are labelled with: the user's own name of the data set, else null (the file's name). */
+export const setNamesOf = (request: Pick<WsRequestTemplate, "channels">): (string | null)[] => (request.channels ?? []).map((c) => c.setName ?? null);
+
+/** Which channels of a template need their wavelength put on them. */
+export const wantsWavelength = (request: Pick<WsRequestTemplate, "channels">): boolean[] => (request.channels ?? []).map((c) => c.wavelength === true);
 export type WsRequestTemplate = Omit<ReflFitRequest, "channels" | "weighting"> & { channels?: WsChannelTemplate[] };
 
 /** The template's channel `i` sample ("S2".."S8"), or null for the primary. */
@@ -29,7 +39,7 @@ export function wsFitBody(request: WsRequestTemplate, built: { channel: ReflFitC
   return {
     ...rest,
     channels: built.map((b, i) => {
-      const { stack: _stack, ...own } = request.channels?.[i] ?? {};
+      const { stack: _stack, wavelength: _wl, setName: _name, ...own } = request.channels?.[i] ?? {};
       return { ...b.channel, ...(stacks[i] ? { stack: stacks[i] } : {}), ...own };
     }),
     weighting,

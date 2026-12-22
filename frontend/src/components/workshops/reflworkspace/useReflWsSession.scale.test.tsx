@@ -11,6 +11,8 @@ import { useApp } from "../../../store/useApp";
 import { TEST_PRESETS, xrrDataset } from "../reflectivity/reflFit.testkit";
 import { decodeWsModel } from "../reflectivity/reflFitWsCodec";
 import { useBoth } from "./reflWsHarness.testkit";
+import { removeSet } from "./reflWsDataOps";
+import type { LibraryGroup } from "./reflWsGroups";
 import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsSettings } from "./useReflWsSettings";
 
@@ -27,6 +29,11 @@ const B = withIntensity("b", 0.5);
 const NONE = withIntensity("n");
 const model = () => useReflWorkspace.getState().model!;
 const scale = () => model().globals.scale.value;
+/** The library group "+ Data set" offers for one file. */
+const group = (id: string): LibraryGroup => {
+  const f = useApp.getState().datasets.find((d) => d.id === id) as Dataset;
+  return { key: id, name: id, files: [f], sets: 1 };
+};
 
 async function mount(active: string) {
   useApp.setState({ activeId: active });
@@ -67,7 +74,7 @@ describe("the starting scale", () => {
     await waitFor(() => expect(scale()).toBe(0.8628));
     act(() => useReflWorkspace.getState().setGlobal("scale", { value: 2.5 }));
     act(() => result.current.session.dataEdits.pickDataset("b"));
-    act(() => result.current.session.dataEdits.add());
+    act(() => result.current.session.dataEdits.addGroup(group("n")));
     act(() => result.current.session.dataEdits.pickDataset("n"));
     expect(scale()).toBe(2.5);
     expect(model().globals.scaleSource).toBeUndefined();
@@ -86,11 +93,10 @@ describe("the starting scale", () => {
     useApp.setState({ datasets: [A, second] });
     const { result } = await mount("a");
     await waitFor(() => expect(scale()).toBe(0.8628));
-    act(() => result.current.session.dataEdits.add());
-    act(() => result.current.session.dataEdits.patchChannel(1, { datasetId: "c" }));
+    act(() => result.current.session.dataEdits.addGroup(group("c")));
     await waitFor(() => expect(scale()).toBe(1));
     expect(result.current.session.scaleNote).toMatch(/not all state the same intensity/);
-    act(() => result.current.session.dataEdits.remove(1));
+    act(() => result.current.session.dataEdits.edit((m) => removeSet(m, "S2")));
     await waitFor(() => expect(scale()).toBe(0.8628));
     expect(result.current.session.scaleNote).toBeNull();
   });
@@ -140,8 +146,8 @@ describe("a user-entered scale is never lost, in any order", () => {
           if (op === "a") edits.pickDataset("a");
           else if (op === "b") edits.pickDataset("b");
           else if (op === "none") edits.pickDataset("n");
-          else if (op === "add") edits.add();
-          else if (op === "remove") edits.remove(model().data.length - 1);
+          else if (op === "add") edits.addGroup(group("b"));
+          else if (op === "remove") edits.edit((m) => removeSet(m, m.samples[m.samples.length - 1].id));
           else if (op === "type") {
             owned = 1 + Math.floor(next() * 100) / 10;
             useReflWorkspace.getState().setGlobal("scale", { value: owned });

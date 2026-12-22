@@ -1,0 +1,175 @@
+// Reflectometry workspace: one data set in the Data tab. Closed: an arrow, the on/off switch, its name in its own colour. Opened:
+// a line per cross section (switch, mark, spin, its own Q range), the scale, and "More" (background, angle offset, sample
+// broadening, the file's columns, "This is a different film", removing the data set).
+
+import { useState } from "react";
+
+import type { Dataset } from "../../../lib/types";
+import type { ChannelBinding, FitDataSettings } from "../reflectivity/reflFitData";
+import { Switch } from "../../primitives/Switch";
+import { IconButton } from "../../primitives/IconButton";
+import BufferedNumberField from "../../primitives/BufferedNumberField";
+import ColumnsEditor from "./ColumnsEditor";
+import CrossSectionRow, { spinText } from "./CrossSectionRow";
+import SetValueRow from "./SetValueRow";
+import { isDifferentFilm, moveRow, removeSet, rename, rowOff, rowWindow, setDifferentFilm, setOff, type DataSetView } from "./reflWsDataOps";
+import { chipColour } from "./reflWsPlots";
+import { setDivergence, shownValue } from "./reflWsSetValues";
+import { paletteIndex } from "../../../lib/reflDataSets";
+import type { WsModel } from "./reflWsTypes";
+
+export default function DataSetCard({
+  view,
+  model,
+  datasets,
+  settings,
+  edit,
+  patchChannel,
+  onlyOne,
+  others,
+}: {
+  view: DataSetView;
+  model: WsModel;
+  datasets: readonly Dataset[];
+  settings: FitDataSettings;
+  /** One edit of the model. */
+  edit: (fn: (m: WsModel) => WsModel) => void;
+  patchChannel: (index: number, patch: Partial<ChannelBinding>) => void;
+  /** The only data set: it cannot be removed. */
+  onlyOne: boolean;
+  /** The other data sets, to move a cross section to. */
+  others: DataSetView[];
+}) {
+  const [open, setOpen] = useState(view.id === "S1");
+  const [more, setMore] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const colour = paletteIndex(Number(view.id.slice(1)) - 1);
+  const name = view.name;
+  const nOn = view.rows.filter((r) => !r.data.off).length;
+  const broad = shownValue(model, view.id, "sample_broadening");
+  return (
+    <section className={`qzk-wsd-set${view.on === "none" ? " qzk-wsd-off" : ""}`} aria-label={name} data-testid="ws-data-set" data-on={view.on}>
+      <div className="qzk-wsd-sethead">
+        <IconButton aria-label={`${open ? "Close" : "Open"} ${name}`} aria-expanded={open} title={open ? "Close" : "Open"} onClick={() => setOpen(!open)}>
+          {open ? "▾" : "▸"}
+        </IconButton>
+        <Switch checked={view.on !== "none"} onChange={(v) => edit((m) => setOff(m, view.id, !v))} aria-label={`${name} on`} />
+        {renaming ? (
+          <input
+            className="qz-input qzk-wsd-rename"
+            aria-label={`Name of ${name}`}
+            defaultValue={name}
+            autoFocus
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={(e) => {
+              edit((m) => rename(m, view.id, e.currentTarget.value));
+              setRenaming(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+              if (e.key === "Escape") setRenaming(false);
+            }}
+          />
+        ) : (
+          <button type="button" className="qzk-wsd-name" style={{ color: chipColour(colour) }} title="Rename" onDoubleClick={() => setRenaming(true)} onClick={() => setOpen(!open)}>
+            {name}
+          </button>
+        )}
+        <span className="qzk-wsd-sp" />
+        {view.on === "some" && <span className="qzk-wsd-dim">{nOn} of {view.rows.length} on</span>}
+        <IconButton aria-label={`Rename ${name}`} title="Rename" onClick={() => setRenaming(true)}>
+          ✎
+        </IconButton>
+      </div>
+      {open && (
+        <div className="qzk-wsd-setbody">
+          {view.rows.map((r) => {
+            const rn = `${name} ${spinText(r.data.channel.spin) || "curve"}`;
+            return (
+              <CrossSectionRow
+                key={r.index}
+                row={r.data}
+                name={rn}
+                colour={colour}
+                window={settings}
+                onOff={(off) => edit((m) => rowOff(m, r.index, off))}
+                onWindow={(w) => edit((m) => rowWindow(m, r.index, w))}
+                onSpin={(spin) => patchChannel(r.index, { spin })}
+              />
+            );
+          })}
+          <SetValueRow model={model} id={view.id} field="scale" name={name} edit={edit} />
+          <button type="button" className="qzk-wsd-more" aria-expanded={more} onClick={() => setMore(!more)}>
+            {more ? "Less ▴" : "More ▾"}
+          </button>
+          {more && (
+            <div className="qzk-wsd-morebody">
+              <SetValueRow model={model} id={view.id} field="background" name={name} edit={edit} />
+              <SetValueRow model={model} id={view.id} field="theta_offset" name={name} edit={edit} />
+              <SetValueRow model={model} id={view.id} field="sample_broadening" name={name} edit={edit} />
+              {(broad.value !== 0 || broad.vary) && (
+                <div className="qzk-wsv-row">
+                  <span className="qzk-wsv-lbl">Beam divergence (°)</span>
+                  <BufferedNumberField
+                    className="qzk-ws-num"
+                    aria-label={`${name} beam divergence`}
+                    value={model.samples.find((s) => s.id === view.id)?.divergence}
+                    placeholder="needed"
+                    width={84}
+                    min={0}
+                    title="The angular divergence of the beam (FWHM, degrees), which the sample broadening needs."
+                    onValue={(v) => edit((m) => setDivergence(m, view.id, v ?? null))}
+                  />
+                </div>
+              )}
+              <div className="qzk-wsd-cslist">
+                {view.rows.map((r) => {
+                  const rn = `${name} ${spinText(r.data.channel.spin) || "curve"}`;
+                  return (
+                    <div key={r.index} className="qzk-wsd-colrow">
+                      <span className="qzk-wsd-dim">{spinText(r.data.channel.spin) || "curve"}</span>
+                      <ColumnsEditor binding={r.data.channel} datasets={datasets} name={rn} patch={(p) => patchChannel(r.index, p)} />
+                      {others.length > 0 && (
+                        <label className="qzk-wsd-line">
+                          <span className="qzk-wsd-dim">belongs to</span>
+                          <select
+                            className="qz-select"
+                            aria-label={`${rn} belongs to`}
+                            value={view.id}
+                            onChange={(e) => edit((m) => moveRow(m, r.index, e.target.value as never))}
+                          >
+                            <option value={view.id}>{name}</option>
+                            {others.map((o) => (
+                              <option key={o.id} value={o.id}>
+                                {o.name}
+                              </option>
+                            ))}
+                            <option value="new">a new data set</option>
+                          </select>
+                        </label>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              {view.id !== "S1" && (
+                <label className="qz-check" title="Gives this data set its own thickness, SLD and roughness, starting from the shared ones.">
+                  <input
+                    type="checkbox"
+                    aria-label={`${name} is a different film`}
+                    checked={isDifferentFilm(model, view.id)}
+                    onChange={(e) => edit((m) => setDifferentFilm(m, view.id, e.target.checked))}
+                  />
+                  This is a different film
+                </label>
+              )}
+              <button type="button" className="qz-btn" disabled={onlyOne} title={onlyOne ? "The only data set cannot be removed." : "Remove this data set and its cross sections from the fit."} onClick={() => edit((m) => removeSet(m, view.id))}>
+                Remove {name}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

@@ -305,6 +305,13 @@ export function reflDream(
   return postJSON("/api/reflectivity/dream", body);
 }
 
+export type ReflDreamEstimate = components["schemas"]["ReflDreamEstimate"];
+
+/** How long that run would take (the server's own sizes and measured time per evaluation), before it is queued. */
+export function reflDreamEstimate(body: ReflDreamRequest, signal?: AbortSignal): Promise<ReflDreamEstimate> {
+  return postJSON("/api/reflectivity/dream/estimate", body, signal);
+}
+
 // ── the job's poll loop ──────────────────────────────────────────────────────
 //
 // lib/jobs.ts's `pollJob`/`cancelJob`, RESTATED here rather than imported,

@@ -143,8 +143,12 @@ export function setOfCurve(sets: readonly WsDataSet[], i: number): WsDataSet {
   return sets.find((s) => s.curves.includes(i)) ?? sets[0];
 }
 
-/** The palette position of a data set: one colour for all its cross sections. */
-export const setColourIndex = (set: WsDataSet): number => paletteIndex(set.index);
+/** The palette position of a data set: one colour for all its cross sections, and the same colour whatever else is switched off
+ *  (it follows the sample's number on the wire, not its place among the data sets that happen to be drawn). */
+export function setColourIndex(set: WsDataSet): number {
+  const k = /^S([1-9])$/.exec(set.set);
+  return paletteIndex(k ? Number(k[1]) - 1 : set.index);
+}
 
 /** The marks of a data set's cross sections, for a chip or a key. */
 export function setMarks(curves: readonly SetCurve[], set: WsDataSet): { spin: string; glyph: string; look: CrossLook }[] {

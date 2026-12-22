@@ -65,6 +65,7 @@ export const KNOWN_STORAGE_KEYS: readonly string[] = [
   "qz.prefsDialog", // the Preferences dialog's last tab (browser-local, not synced)
   "qz.recent",
   "qz.recipeIndex",
+  "qz.reflWsLayout", // the reflectometry workspace's tab, left width and folding (store/reflWsLayout.ts); numbers and one word
   "qz.recentProjects",
   "qz.session.active",
   "qz.toolbarPrefs",

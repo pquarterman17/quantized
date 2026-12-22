@@ -26,6 +26,7 @@ import { DREAM_DEFAULTS, posteriorSummary } from "./reflPosterior";
 import { Harness, useBoth } from "../reflworkspace/reflWsHarness.testkit";
 import { useReflWsLive } from "../reflworkspace/useReflWsLive";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { useReflWsLayout } from "../../../store/reflWsLayout";
 
 vi.mock("uplot", async () => ({ default: (await import("./reflFit.testkit")).UPlotStub }));
 vi.mock("../../../lib/api/reflectivity", async () => {
@@ -71,6 +72,7 @@ function controllableJob() {
 const stored = () => recordsFor(useApp.getState().datasets[0]);
 
 beforeEach(() => {
+  useReflWsLayout.setState({ tab: "sample", folded: false, width: 540 });
   // Reset, not just clear: a never-settling job from one test must not leak
   // its implementation into the next.
   vi.resetAllMocks();

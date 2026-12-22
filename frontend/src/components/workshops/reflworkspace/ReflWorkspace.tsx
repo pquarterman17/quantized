@@ -1,33 +1,37 @@
-// The reflectometry workspace: one screen with the data and model (left), the
-// R(Q) plot with its residual strip (centre), the SLD profile, and the fit
-// results (right). The panes are fixed in a grid; nothing floats over a plot.
+// The reflectometry workspace: a header (title, status, Undo, Reset, Run fit), the data and the sample on the left in two tabs, the
+// plots on the right, a divider between them. The left side folds away and comes back; its tab, width and folding are
+// remembered. In a narrow window the plots are on top and the tabs below. Nothing floats over a plot.
 // All wiring lives in useReflWsSession; this file only lays the panes out.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { useEscapeSurface } from "../../../lib/escapeStack";
-import { SegmentedControl } from "../../primitives/SegmentedControl";
-import HelpButton from "../../primitives/HelpButton";
-import DataPane from "./DataPane";
-import GlobalsPane from "./GlobalsPane";
-import SimulatePane from "./SimulatePane";
-import HistoryBar from "./HistoryBar";
-import MaterialPicker from "./MaterialPicker";
-import MixturePane from "./MixturePane";
-import ModelPane from "./ModelPane";
-import SlabsImport from "./SlabsImport";
-import PlotsPane from "./PlotsPane";
-import ReflUncertainty from "./ReflUncertainty";
-import ResultsPane from "./ResultsPane";
-import RunBar, { RunButton } from "./RunBar";
-import SldPane from "./SldPane";
-import { withSecondKept } from "./reflWsMixtureOps";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { useReflWsLayout, type WsTab } from "../../../store/reflWsLayout";
 import { useReflWsView } from "../../../store/reflWsView";
+import DataTab from "./DataTab";
+import LeftDivider from "./LeftDivider";
+import PlotsPane from "./PlotsPane";
+import ReflWsHeader from "./ReflWsHeader";
+import SampleTab from "./SampleTab";
+import SldPane from "./SldPane";
+import WsNotices from "./WsNotices";
+import { undo } from "./reflWsUndo";
+import { useDreamEstimate } from "./useDreamEstimate";
 import { useReflWsStrip } from "./useReflWsStrip";
 import { useReflWsSession } from "./useReflWsSession";
-import type { Radiation } from "./reflWsTypes";
 import "./reflWorkspace.css";
+
+const TABS: { id: WsTab; label: string }[] = [
+  { id: "data", label: "Data" },
+  { id: "sample", label: "Sample" },
+];
+
+/** A field that edits text keeps its own Ctrl+Z. */
+const editsText = (t: EventTarget): boolean => {
+  const el = t as HTMLElement;
+  return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable === true;
+};
 
 export default function ReflWorkspace({ onClose, hosted = false }: { onClose: () => void; hosted?: boolean }) {
   const s = useReflWsSession();
@@ -36,6 +40,10 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
   const chosen = useReflWorkspace((st) => st.selectedSample);
   const magUnit = useReflWsView((st) => st.magUnit);
   const setMagUnit = useReflWsView((st) => st.setMagUnit);
+  const tab = useReflWsLayout((st) => st.tab);
+  const setTab = useReflWsLayout((st) => st.setTab);
+  const width = useReflWsLayout((st) => st.width);
+  const folded = useReflWsLayout((st) => st.folded);
   // A window never closes on Escape; the Stage tab does, like the other workspaces.
   useEscapeSurface("workspace", () => {
     if (hosted) return false;
@@ -45,56 +53,71 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
   const { model, run } = s;
   // The status chip is the workspace header's, drawn by the results pane that owns its messages.
   const [chipHost, setChipHost] = useState<HTMLElement | null>(null);
-  const runRef = useRef<HTMLDivElement>(null);
-  // A finished fit puts its results at the top of the pane that holds them (the plots never move).
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const leftRef = useRef<HTMLDivElement>(null);
+  // A finished fit puts its results at the top of the Sample tab (the plots never move).
   const wasBusy = useRef(false);
   useEffect(() => {
-    if (wasBusy.current && !run.busy) runRef.current?.querySelector('[data-testid="ws-results"]')?.scrollIntoView?.({ block: "start" });
+    if (wasBusy.current && !run.busy) leftRef.current?.querySelector('[data-testid="ws-results"]')?.scrollIntoView?.({ block: "start" });
     wasBusy.current = run.busy;
   }, [run.busy]);
   const why = s.problems[0] ?? null;
   const strips = useReflWsStrip(s.model, s.showingLive ? run.result : null, s.showingLive ? null : run.history.selected, chosen);
-  // The record the results describe: the live fit as the library holds it now (with any posterior), else the picked saved fit.
   const shown = (s.showingLive ? (run.history.records.find((r) => r.id === run.liveRecord?.id) ?? run.liveRecord) : run.history.selected) ?? null;
+  const estimate = useDreamEstimate({ enabled: optionsOpen && run.dreamAfter, plan: s.plan, weighting: s.weighting, datasets: s.datasets, resolve: s.resolveDataset, settings: run.dream.settings });
+  const onKey = (e: KeyboardEvent): void => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !editsText(e.target) && !run.busy) {
+      e.preventDefault();
+      undo();
+    }
+  };
 
   return (
-    <section className="qzk-wsw" aria-labelledby="refl-ws-title">
-      <header className="qzk-wsw-head">
-        <h1 id="refl-ws-title" className={hosted ? "qzk-wsw-vh" : undefined}>Reflectometry</h1>
-        <span className="qzk-wsw-alpha" title="Not final, but ready to try.">Alpha</span>
-        {model && (
-          <>
-            <label className="qzk-field-lbl">Radiation</label>
-            <SegmentedControl<Radiation>
-              options={[{ value: "xray", label: "X-ray" }, { value: "neutron", label: "Neutron" }]}
-              value={model.radiation}
-              onChange={s.setRadiation}
-            />
-          </>
-        )}
-        {model && (
-          <span className="qzk-wsw-run-strip">
-            <RunButton run={run} canRun={s.problems.length === 0 && !run.busy} whyNot={why} />
-            <span className="qzk-wsw-chip" ref={setChipHost} />
-          </span>
-        )}
-        <HelpButton topic="refl-workspace" label="the reflectometry workspace" />
-        {!hosted && <button type="button" className="qz-btn" onClick={onClose}>Back to plot</button>}
-      </header>
+    <section className="qzk-wsw" aria-labelledby="refl-ws-title" onKeyDown={onKey}>
+      <ReflWsHeader
+        hosted={hosted}
+        onClose={onClose}
+        run={run}
+        canRun={s.problems.length === 0 && !run.busy}
+        why={why}
+        hasModel={!!model}
+        startingChi2={s.startingChi2}
+        setChipHost={setChipHost}
+        estimate={estimate}
+        onOptions={setOptionsOpen}
+      />
+      {model && <WsNotices problems={s.problems} run={run} shown={shown} />}
       {!model ? (
         <div className="qzk-wsd-note" style={{ padding: 16 }}>Loading the materials…</div>
       ) : (
         <div className="qzk-wsw-main">
-          <div className="qzk-wsw-grid">
-            <div className="qzk-wsw-left qzk-wsw-col" aria-label="data and model">
-              <DataPane data={model.data} datasets={s.datasets} samples={model.samples} settings={s.settings} lambda={s.lambda} scaleNote={s.scaleNote} edits={s.dataEdits} />
-              <MaterialPicker model={model} selectedId={selectedLayerId} presets={s.presets} onPick={s.setMaterial} />
-              <GlobalsPane />
-              <SimulatePane model={model} presets={s.presets} />
-              <SlabsImport presets={s.presets} onLoad={(loaded) => s.loadModel(withSecondKept(loaded, model))} />
-              <ModelPane badges={s.badges} validate={s.validate} presets={s.presets} />
-              <MixturePane model={model} presets={s.presets} hasStash={s.hasStash} edit={s.editModel} onToggle={s.toggleMixture} />
+          <div className="qzk-wsw-grid" ref={gridRef} data-folded={folded} style={{ ["--qzk-left" as string]: `${width}px` }}>
+            <div className="qzk-wsw-left" ref={leftRef} hidden={folded} aria-label="data and sample">
+              <div className="qzk-wsw-tabs" role="tablist" aria-label="Data and sample">
+                {TABS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    id={`ws-tab-${t.id}`}
+                    aria-selected={tab === t.id}
+                    aria-controls={`ws-panel-${t.id}`}
+                    className={`qzk-wsw-tab-btn${tab === t.id ? " qzk-wsw-tab-on" : ""}`}
+                    onClick={() => setTab(t.id)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <div className="qzk-wsw-panel" role="tabpanel" id="ws-panel-data" aria-labelledby="ws-tab-data" hidden={tab !== "data"}>
+                <DataTab model={model} datasets={s.datasets} settings={s.settings} lambda={s.lambda} scaleNote={s.scaleNote} edits={s.dataEdits} />
+              </div>
+              <div className="qzk-wsw-panel" role="tabpanel" id="ws-panel-sample" aria-labelledby="ws-tab-sample" hidden={tab !== "sample"}>
+                <SampleTab s={s} model={model} chipHost={chipHost} selectedLayerId={selectedLayerId} />
+              </div>
             </div>
+            <LeftDivider gridRef={gridRef} leftRef={leftRef} />
             <div className="qzk-wsw-right">
               <div className="qzk-wsw-plots">
                 <PlotsPane input={s.plotInput} />
@@ -102,39 +125,6 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
               <div className="qzk-wsw-sld">
                 <SldPane input={s.plotInput} strips={strips} selectedLayerId={selectedLayerId} onSelectLayer={selectLayer} chosen={chosen} unit={magUnit} onUnit={setMagUnit} />
               </div>
-            </div>
-            <div className="qzk-wsw-results qzk-wsw-col" ref={runRef} aria-label="fit and results">
-              <RunBar run={run} />
-              {s.problems.length > 0 && (
-                <ul className="qzk-wsw-problems" aria-label="why the fit cannot run">
-                  {s.problems.map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ul>
-              )}
-              <HistoryBar history={run.history} onApply={s.applyValues} onRestore={() => run.history.restore()} pickerOnly={s.showingLive} applyBlocked={s.savedApplyBlocked(run.history.selected)} />
-              <ResultsPane
-                result={(s.showingLive ? run.result : run.history.selected?.result) ?? null}
-                live={s.showingLive}
-                running={run.busy}
-                chipHost={chipHost}
-                stale={s.showingLive && run.stale}
-                error={run.error}
-                blocked={s.problems[0] ?? null}
-                uncertainty={shown && <ReflUncertainty dream={run.dream} record={shown} runDream={run.runDream} blockedReason={run.dreamBlocked(shown)} names={s.ctx} />}
-                context={s.ctx}
-                startingChi2={s.startingChi2}
-                actions={{
-                  onApply: s.applyToModel,
-                  onAddToReport: () => void run.addToReport(),
-                  onAddCurves: run.addCurves,
-                  onSendToFigure: run.sendToFigure,
-                  onOpenLogPlot: run.openLogPlot,
-                  onOverlay: run.history.showOverlay,
-                  reporting: run.history.reporting,
-                  curvesAdded: run.curvesAdded,
-                }}
-              />
             </div>
           </div>
         </div>

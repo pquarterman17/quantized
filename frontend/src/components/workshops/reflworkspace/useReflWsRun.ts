@@ -34,7 +34,8 @@ import { useReflFitFreshness } from "../reflectivity/useReflFitFreshness";
 import { useReflFitHistory, type ReflFitHistory } from "../reflectivity/useReflFitHistory";
 import type { ModelLayer, Radiation } from "../reflectivity/reflModelTypes";
 import { fittedValues } from "./reflWsResults";
-import { channelStacks, wsFitBody, type WsRequestTemplate } from "./reflWsBody";
+import { beginFit, setFitCurrent, silently, useReflUndo } from "./reflWsUndo";
+import { channelStacks, setNamesOf, wantsWavelength, wsFitBody, type WsRequestTemplate } from "./reflWsBody";
 
 /** What a run needs from the compile step. */
 export interface ReflWsRunPlan {
@@ -67,6 +68,9 @@ export interface ReflWsRun {
   setStrategy: (c: StrategyChoice) => void;
   maxNfev: number;
   setMaxNfev: (n: number) => void;
+  /** Estimate the uncertainty (DREAM) as soon as a fit has finished. */
+  dreamAfter: boolean;
+  setDreamAfter: (on: boolean) => void;
   history: ReflFitHistory;
   dream: ReflDreamState;
   /** Why DREAM cannot run for this record, or null. */
@@ -86,19 +90,26 @@ export interface ReflWsRun {
 const NO_OVERLAY = { current: null };
 const noop = (): void => undefined;
 
-export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup: RestoredSetup) => void): ReflWsRun {
+export function useReflWsRun(
+  plan: ReflWsRunPlan | null,
+  onRestoreSetup?: (setup: RestoredSetup) => void,
+  /** A finished fit overwrites the values at once: gets the fitted values by wire name. */
+  onFitted?: (values: Record<string, number>) => void,
+): ReflWsRun {
   const datasets = useApp((s) => s.datasets);
   const resolveDataset = useApp((s) => s.resolveDataset);
   const setStatus = useApp((s) => s.setStatus);
   const [starts, setStarts] = useState(1);
   const [strategy, setStrategy] = useState<StrategyChoice>("fringes");
   const [maxNfev, setMaxNfev] = useState(DEFAULT_MAX_NFEV);
+  const [dreamAfter, setDreamAfter] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The fit on show lives in a store: leaving the workspace and coming back finds it.
   const result = useReflWsLive((s) => s.result);
   const liveRecord = useReflWsLive((s) => s.record);
   const curveIds = useReflWsLive((s) => s.curveIds);
+  const hideSaved = useReflWsLive((s) => s.hideSaved);
   const setCurveIds = (ids: string[]): void => useReflWsLive.getState().set({ curveIds: ids });
   const abortRef = useRef<AbortController | null>(null);
   const runIdRef = useRef(0);
@@ -140,6 +151,15 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, []);
   const stale = result !== null && fresh.stale;
+  // Undo and Reset put a fit back only when it was current, and say so when they do (reflWsUndo).
+  setFitCurrent(() => result !== null && !stale);
+  const restored = useReflUndo((s) => s.restored);
+  useEffect(() => {
+    if (restored > 0 && useReflWsLive.getState().result) fresh.rebase();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a fit is put back
+  }, [restored]);
+  const planRef = useRef(plan);
+  planRef.current = plan;
 
   const dream = useReflDream(datasets);
   const history = useReflFitHistory({
@@ -171,13 +191,14 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
     const id = ++runIdRef.current;
     const controller = new AbortController();
     abortRef.current = controller;
+    beginFit();
     setBusy(true);
     clearResult();
     const op = trackJob("Reflectivity fit");
     op.cancellable(() => controller.abort());
     try {
       const weighting = effectiveWeighting(settings.weighting, bindings);
-      const prepared = await prepareRunChannels(bindings, datasets, resolveDataset, settings, weighting);
+      const prepared = await prepareRunChannels(bindings, datasets, resolveDataset, settings, weighting, wantsWavelength(plan.request), setNamesOf(plan.request));
       if (controller.signal.aborted) return;
       const launched = fresh.launch(bindings, settings, sentParams, [plan.request.graded ?? [], plan.request.repeats ?? []]);
       const body: ReflFitRequest = {
@@ -210,7 +231,15 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
       // Stored FIRST, so no render ever sees a live record the library lacks.
       const stored = history.publish(record);
       useReflWsLive.getState().set({ result: res, record: stored, launched });
+      // The fit overwrites the values at once, unless the model was edited while it ran: then the result stays out of date.
+      const now = planRef.current;
+      const same = now !== null && JSON.stringify([now.request, now.bindings, now.settings]) === JSON.stringify([plan.request, plan.bindings, plan.settings]);
+      if (same && onFitted) {
+        fresh.rebase();
+        silently(() => onFitted(fittedValues(res.parameters)));
+      }
       setStatus(`reflectivity fit: ${res.success ? "the optimiser stopped normally" : "did not converge"} after ${res.n_evaluations} evaluations`);
+      if (dreamAfter && same && stored) void runDream(stored);
     } catch (e) {
       if (id !== runIdRef.current) return;
       if (controller.signal.aborted) setStatus("reflectivity fit cancelled");
@@ -287,7 +316,12 @@ export function useReflWsRun(plan: ReflWsRunPlan | null, onRestoreSetup?: (setup
     setStrategy,
     maxNfev,
     setMaxNfev,
-    history,
+    dreamAfter,
+    setDreamAfter,
+    // After an Undo of the fit on show, no saved fit is on show until one is picked.
+    history: hideSaved
+      ? { ...history, selected: null, pickedId: null, pick: (id: string | null) => { useReflWsLive.getState().set({ hideSaved: false }); history.pick(id); } }
+      : history,
     dream,
     dreamBlocked,
     run,

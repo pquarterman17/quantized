@@ -19,7 +19,7 @@ import type { ReflLayer } from "../../../lib/api/reflectivity";
 import type { LayerField, SampleId, SetField, WsChannelBinding, WsLayer, WsModel, WsParam } from "../../../lib/reflWsModel";
 import { activeModel } from "../../../lib/reflWsActive";
 import { rerootOffTies } from "./reflWsOffTies";
-import { channelNames, globalSetRows, isSetWire, ownSetRows } from "./reflWsSetValues";
+import { channelNames, globalSetRows, isSetWire, ownSetRows, usesInstrument } from "./reflWsSetValues";
 import { defaultBounds, knotName, layerFields, paramName, type GlobalField } from "../reflectivity/reflFitModel";
 import { gradedSlices, type GradedFitSpec } from "../reflectivity/reflGraded";
 import { evaluateSystem, exprNames, exprProblem } from "./reflWsConstraints";
@@ -47,6 +47,8 @@ export interface CompiledChannel {
   names?: Partial<Record<SetField, string>>;
   /** The beam's angular divergence of this data set (degrees, FWHM), when the data set states one. */
   divergence?: number;
+  /** The channel uses an angle offset or a sample broadening, so the server needs its wavelength. */
+  instrument?: true;
 }
 
 export interface Compiled {
@@ -326,6 +328,7 @@ export function compile(whole: WsModel): Compiled {
         stack: d.sample === "S1" ? null : d.sample,
         ...(Object.keys(names).length ? { names } : {}),
         ...(divergence !== undefined ? { divergence } : {}),
+        ...(usesInstrument(model, d.sample) ? { instrument: true as const } : {}),
       };
     }),
     graded,

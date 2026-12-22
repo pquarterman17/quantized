@@ -98,3 +98,51 @@ export function withOwnValue(m: WsModel, id: SampleId, wire: SetField, p: WsPara
     }),
   };
 }
+
+const zero = (): WsParam => ({ value: 0, vary: false, min: null, max: null });
+
+/** What the screen shows for a data set's `wire` value: its own, else the shared one, else (an instrument value nobody has used) 0 fixed. */
+export function shownValue(m: WsModel, id: SampleId, wire: SetField): WsParam {
+  return valueOf(m, id, wire) ?? zero();
+}
+
+/** Does this data set have a value of its own (it is "separate"), as opposed to following the shared one? */
+export const hasOwn = (m: WsModel, id: SampleId, wire: SetField): boolean => ownValue(m, id, wire) !== undefined;
+
+/** Edit the value a data set shows. A data set with a value of its own edits that; otherwise it edits the shared one (one value for all data):
+ *  typing in a field never gives a data set a value of its own by surprise. */
+export function patchSetValue(m: WsModel, id: SampleId, wire: SetField, patch: Partial<WsParam>): WsModel {
+  const own = ownValue(m, id, wire);
+  if (own) {
+    const next = { ...own, ...patch };
+    return next.value === own.value && next.vary === own.vary && next.min === own.min && next.max === own.max ? m : withOwnValue(m, id, wire, next);
+  }
+  const key = infoOf(wire).global;
+  const cur = m.globals[key] ?? zero();
+  const next = { ...cur, ...patch };
+  if (m.globals[key] && next.value === cur.value && next.vary === cur.vary && next.min === cur.min && next.max === cur.max) return m;
+  // An edit makes the scale the user's: the file's intensity no longer re-seeds it.
+  const { scaleSource: _gone, ...rest } = m.globals;
+  return { ...m, globals: key === "scale" ? { ...rest, scale: next } : { ...m.globals, [key]: next } };
+}
+
+/** Give a data set its own value, starting from the shared one (`on`), or let it follow the shared one again. */
+export function setOwn(m: WsModel, id: SampleId, wire: SetField, on: boolean): WsModel {
+  if (id === "S1" || on === hasOwn(m, id, wire)) return m;
+  return withOwnValue(m, id, wire, on ? { ...shownValue(m, id, wire) } : undefined);
+}
+
+/** The beam's angular divergence of a data set (degrees, FWHM); null takes it away. */
+export function setDivergence(m: WsModel, id: SampleId, value: number | null): WsModel {
+  return { ...m, samples: m.samples.map((s) => (s.id !== id ? s : value === null ? omitDivergence(s) : { ...s, divergence: value })) };
+}
+
+function omitDivergence(s: WsSample): WsSample {
+  const { divergence: _gone, ...rest } = s;
+  return rest;
+}
+
+/** Does this data set send an angle offset or a sample broadening (its own or the shared one)? Then it needs its wavelength. */
+export function usesInstrument(m: WsModel, id: SampleId): boolean {
+  return (["theta_offset", "sample_broadening"] as const).some((w) => valueOf(m, id, w) !== undefined);
+}
