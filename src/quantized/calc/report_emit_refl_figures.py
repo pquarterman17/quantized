@@ -57,12 +57,18 @@ def _magnetic_blocks(profiles: Sequence[Any]) -> list[dict[str, Any]]:
     the guide field)."""
     blocks: list[dict[str, Any]] = []
     many = len(profiles) > 1
+    # A mixture of two stacks (two magnetic domains) has one profile per stack: each is named with its stack.
+    several_sets = len({m.get("set") for m in profiles if isinstance(m, Mapping)}) > 1
     for i, m in enumerate(p for p in profiles if isinstance(p, Mapping)):
         z = _clean(m.get("z"))
         cols = [_clean(m.get(k)) for k in ("nuclear", "magnetic", "angle")]
         if not z or any(len(c) != len(z) for c in cols):
             continue
-        tag = f" ({m.get('set') or i + 1})" if many else ""
+        stack = m.get("stack")
+        if stack:
+            tag = f" ({', '.join(str(x) for x in ((m.get('set') or i + 1) if several_sets else None, stack) if x)})"
+        else:
+            tag = f" ({m.get('set') or i + 1})" if many else ""
         blocks.append(figure_block(
             f"SLD profile{tag}",
             spec=_spec(z, cols[:2], ["nuclear", "magnetic"], x_label="z (Å)", y_label="SLD (Å⁻²)",

@@ -40,3 +40,16 @@ def test_the_warnings_the_workspace_shortens_are_still_what_calc_says() -> None:
         assert start in flat, start
     fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
     assert all(any(w.startswith(s) for s in starts) for w in fx["warnings"])
+
+
+def test_the_report_names_each_domains_profiles() -> None:
+    from quantized.calc.report_emit_refl_figures import refl_fit_figure_blocks
+
+    z = [0.0, 10.0, 20.0]
+    prof = {"z": z, "nuclear": [0.0, 4e-6, 0.0], "magnetic": [0.0, 1e-6, 0.0], "angle": [None, 0.0, None]}
+    curves = {"channels": [], "sld": [], "magnetic": [
+        {**prof, "set": "S1", "stack": "stack 1 · 75.0 %"},
+        {**prof, "set": "S1", "stack": "stack 2 · 25.0 %", "angle": [None, 90.0, None]}]}
+    titles = [b["name"] for b in refl_fit_figure_blocks(curves, "dr")]
+    assert titles == ["SLD profile (stack 1 · 75.0 %)", "Magnetisation angle (stack 1 · 75.0 %)",
+                      "SLD profile (stack 2 · 25.0 %)", "Magnetisation angle (stack 2 · 25.0 %)"]
