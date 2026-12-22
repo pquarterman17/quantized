@@ -16,7 +16,7 @@ about ``log2(count)`` products instead of ``count * rows`` steps.
 Stability. Only decaying phases (``|p| <= 1``) enter the matrices. Every product is rescaled
 by its largest entry per Q point (a Moebius map is unchanged by a common factor), so a thick
 or absorbing stack neither overflows nor flushes to zero. The result is checked against the
-row-by-row recursion in ``tests/test_refl_period.py`` (thick absorbing blocks included).
+row-by-row recursion in ``tests/test_refl_repeat.py`` (thick absorbing blocks included).
 
 ``blocks`` are in ENGINE ROW indices of the compact ``rows`` (one period written once):
 ``(first_row, last_row, count, top_sigma)``; ``top_sigma`` None keeps the first row's own
