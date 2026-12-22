@@ -125,17 +125,26 @@ def moment_degeneracies(params: ReflParams, v: NDArray[np.float64], stack: ReflS
 
 def moment_factor_sign_notes(params: ReflParams, v: NDArray[np.float64]) -> list[str]:
     """The discrete ambiguity of item 4: at 90 degrees a moment and its reverse look alike.
-    Only a warning (the value of the factor is still fixed up to its sign)."""
-    rf = _free(params, MOMENT_SCALE)
-    if rf is None or MOMENT_ANGLE not in params.index:
-        return []
-    if abs(float(v[params.index[MOMENT_ANGLE]]) % 180.0 - 90.0) > _TOL:
-        return []
-    f = float(v[rf])
-    k = params.free.index(rf)
-    lo, hi = float(params.lo[k]), float(params.lo[k] + params.span[k])
-    if f == 0.0 or not lo <= -f <= hi or not math.isfinite(f):
-        return []
-    return ["the data cannot tell the sign of the moment of the second domain at 90 degrees: "
-            "a moment and its reverse give the same intensities. Bound the factor to one side "
-            "of zero to choose"]
+    Only a warning (the value of the factor is still fixed up to its sign). One for the first
+    data set's factor and one for each data set's own (``S2.mix.moment_scale``)."""
+    out = []
+    for prefix in ("", *sorted({n[:-len(MOMENT_SCALE)] for n in params.names
+                                if re.fullmatch(r"S[0-9]+\." + re.escape(MOMENT_SCALE), n)})):
+        scale, angle = prefix + MOMENT_SCALE, prefix + MOMENT_ANGLE
+        rf = _free(params, scale)
+        # a data set without its own angle turns by the first data set's
+        angle = angle if angle in params.index else MOMENT_ANGLE
+        if rf is None or angle not in params.index:
+            continue
+        if abs(float(v[params.index[angle]]) % 180.0 - 90.0) > _TOL:
+            continue
+        f = float(v[rf])
+        k = params.free.index(rf)
+        lo, hi = float(params.lo[k]), float(params.lo[k] + params.span[k])
+        if f == 0.0 or not lo <= -f <= hi or not math.isfinite(f):
+            continue
+        who = "the second domain" if not prefix else f"the second domain of data set {prefix[:-1]}"
+        out.append(f"the data cannot tell the sign of the moment of {who} at 90 degrees: "
+                   "a moment and its reverse give the same intensities. Bound "
+                   f"{'the factor' if not prefix else scale} to one side of zero to choose")
+    return out

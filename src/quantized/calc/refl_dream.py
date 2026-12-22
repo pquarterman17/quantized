@@ -74,6 +74,7 @@ from quantized.calc.refl_domain_moment import moment_degeneracies, moment_factor
 from quantized.calc.refl_dream_bands import PERCENTILES, derived_posteriors, posterior_bands
 from quantized.calc.refl_fit import channel_model, channel_residuals
 from quantized.calc.refl_graded import ReflStack, model_stack
+from quantized.calc.refl_instrument import check_instrument
 from quantized.calc.refl_model import ReflChannel, ReflParams
 from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
@@ -200,6 +201,7 @@ class _Setup:
         self.params = params = ReflParams(parameters)
         self.chans = [ReflChannel(c, i) for i, c in enumerate(channels)]
         self.masks = [c.points("dr") for c in self.chans]
+        check_instrument(self.chans, params)
         self.n_free = len(params.free)
         if self.n_free == 0:
             raise ValueError("no free parameters to sample: vary at least one")

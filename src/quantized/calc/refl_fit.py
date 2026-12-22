@@ -127,7 +127,8 @@ def check_model(parameters: list[dict[str, Any]], channels: list[dict[str, Any]]
     """Refuse a model that cannot mean what it says (``ValueError``) without fitting:
     names, expressions, samples, graded layers. Lets a queued job fail as a 422 up front."""
     model_stack(parameters, channels, graded, repeats)
-    ReflParams(parameters)
+    params = ReflParams(parameters)
+    check_instrument([ReflChannel(c, i) for i, c in enumerate(channels)], params)
 
 
 def evaluate_reflectivity(
@@ -364,6 +365,7 @@ def model_curves(
     params = ReflParams(fixed)
     v = params.full(np.zeros(0))
     out = []
+    check_instrument([ReflChannel(c, i) for i, c in enumerate(chans)], params)
     for i, spec in enumerate(chans):
         ch = ReflChannel(spec, i)
         out.append(channel_model(ch, params, v, stack, np.ones(qa.size, dtype=bool)))

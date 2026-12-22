@@ -188,3 +188,15 @@ def test_collinear_data_sets_equal_an_independent_parratt_calculation() -> None:
         b = parratt(Q, rows, sign, [0.0, factor[k] * msld[k], 0.0])
         np.testing.assert_allclose(c["model"], (1 - shares[k]) * a + shares[k] * b,
                                    rtol=1e-10, atol=0)
+
+
+def test_the_sign_ambiguity_at_90_degrees_is_reported_for_a_data_sets_own_factor() -> None:
+    rng = np.random.default_rng(8)
+    first = random_first(rng, expr=False, layers=1)
+    params = first + [{**p, "vary": False} for p in moment_domain(
+        first, share=0.3, scale=0.7, angle=90.0)]
+    params += [{"name": "S2.mix.moment_scale", "value": 0.4, "vary": True, "min": -1.0,
+                "max": 1.0}]
+    fit = fit_reflectivity(params, _channels(2, ["+", "-", "+-"]), max_nfev=5)
+    notes = [w for w in fit["warnings"] if "sign of the moment" in w]
+    assert len(notes) == 1 and "data set S2" in notes[0]
