@@ -27562,6 +27562,107 @@
         "title": "ReflDreamRequest",
         "type": "object"
       },
+      "ReflEvaluateResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "chi2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chi2"
+          },
+          "curves": {
+            "items": {
+              "$ref": "#/components/schemas/ReflFitCurveOut"
+            },
+            "title": "Curves",
+            "type": "array"
+          },
+          "magnetic_profiles": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReflMagneticProfileOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Magnetic Profiles"
+          },
+          "n_points": {
+            "title": "N Points",
+            "type": "integer"
+          },
+          "reduced_chi2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reduced Chi2"
+          },
+          "reduced_sum_sq_log": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reduced Sum Sq Log"
+          },
+          "sld_profiles": {
+            "items": {
+              "$ref": "#/components/schemas/ReflFitProfileOut"
+            },
+            "title": "Sld Profiles",
+            "type": "array"
+          },
+          "sum_sq_log": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sum Sq Log"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "weighting": {
+            "title": "Weighting",
+            "type": "string"
+          }
+        },
+        "required": [
+          "curves",
+          "sld_profiles",
+          "n_points",
+          "weighting"
+        ],
+        "title": "ReflEvaluateResponse",
+        "type": "object"
+      },
       "ReflFitChannel": {
         "description": "One measured curve. ``dq`` is a per-point 1-sigma resolution unless\n``dq_is_fwhm``; ``resolution`` is a constant 1-sigma dQ/Q, used instead of\n``dq`` (never together).",
         "properties": {
@@ -50535,6 +50636,48 @@
           }
         },
         "summary": "Dream Route",
+        "tags": [
+          "reflectivity"
+        ]
+      }
+    },
+    "/api/reflectivity/evaluate": {
+      "post": {
+        "description": "The model at the request's values (``vary`` and bounds ignored); no fit is run.",
+        "operationId": "evaluate_route_api_reflectivity_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReflFitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReflEvaluateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Evaluate Route",
         "tags": [
           "reflectivity"
         ]
