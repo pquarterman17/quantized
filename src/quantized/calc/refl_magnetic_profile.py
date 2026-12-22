@@ -55,7 +55,8 @@ def magnetic_profiles(stack: ReflStack, params: ReflParams, v: NDArray[np.float6
         rows, msld, angle = stack.for_sample(sample).build_magnetic(params, v)
         z_range = plateau_range([rows])
         # A short period needs a finer depth grid than the default (calc.refl_profile_grid).
-        n = profile_points([rows], n_points, z_range[1] - z_range[0]) if stack.has_repeats else n_points
+        n = (profile_points([rows], n_points, z_range[1] - z_range[0]) if stack.has_repeats
+             else n_points)
         z, nuclear = sld_profile(rows, n_points=n, z_range=z_range)
         magnetic_rows = rows.copy()
         magnetic_rows[:, 1] = msld
