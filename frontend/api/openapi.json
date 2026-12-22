@@ -27445,6 +27445,54 @@
         "title": "RecommendRequest",
         "type": "object"
       },
+      "ReflDreamEstimate": {
+        "properties": {
+          "deadline_s": {
+            "title": "Deadline S",
+            "type": "number"
+          },
+          "eval_units": {
+            "title": "Eval Units",
+            "type": "integer"
+          },
+          "n_chains": {
+            "title": "N Chains",
+            "type": "integer"
+          },
+          "n_evaluations": {
+            "title": "N Evaluations",
+            "type": "integer"
+          },
+          "n_free": {
+            "title": "N Free",
+            "type": "integer"
+          },
+          "n_generations": {
+            "title": "N Generations",
+            "type": "integer"
+          },
+          "reaches_deadline": {
+            "title": "Reaches Deadline",
+            "type": "boolean"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "n_free",
+          "n_chains",
+          "n_generations",
+          "n_evaluations",
+          "eval_units",
+          "seconds",
+          "deadline_s",
+          "reaches_deadline"
+        ],
+        "title": "ReflDreamEstimate",
+        "type": "object"
+      },
       "ReflDreamRequest": {
         "description": "A completed fit's parameters and channels (as sent to /fit), the fitted\nvalues to start the population about, and the sampling budget. ``pop`` is\nchains per free parameter; ``burn`` and the kept length are generations;\n``seed`` makes the run reproducible.",
         "properties": {
@@ -50802,6 +50850,48 @@
           }
         },
         "summary": "Dream Route",
+        "tags": [
+          "reflectivity"
+        ]
+      }
+    },
+    "/api/reflectivity/dream/estimate": {
+      "post": {
+        "description": "The size and estimated time of the run ``/dream`` would queue for this request.",
+        "operationId": "dream_estimate_api_reflectivity_dream_estimate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReflDreamRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReflDreamEstimate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dream Estimate",
         "tags": [
           "reflectivity"
         ]
