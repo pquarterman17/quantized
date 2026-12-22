@@ -156,12 +156,12 @@ def instrument_notes(params: ReflParams, chans: list[ReflChannel],
     with each other) is at least :data:`CORRELATED` in size. The indices are reported as not
     determined, like any other direction the data do not fix (``calc.refl_errors``).
 
-    What the checks on simulated data found (tests/test_refl_instrument_fit.py): a thin film
-    without fringes measured over a short range cannot tell the offset, the thickness and the
-    scale apart (correlations above 0.98), while a film with fringes over the whole range fixes
-    all three (correlation of offset and thickness near -0.7). The broadening and the roughness
-    both wash out fringes and are told apart only where the curve has them: without fringes
-    the broadening is not determined at all, which ``calc.refl_errors`` already reports."""
+    What simulated data showed (tests/test_refl_instrument_fit.py): a thin film without
+    fringes measured over a short range cannot tell the offset, the thickness and the scale
+    apart (correlations above 0.98), while a film with fringes over the whole range fixes all
+    three (correlation of offset and thickness near -0.7). The broadening and the roughness
+    did not move together in any of 27 simulated curves (largest correlation 0.59); the marking
+    is there for the pair that does."""
     pos = {i: k for k, i in enumerate(params.free)}
 
     def r(i: int, j: int) -> float:
