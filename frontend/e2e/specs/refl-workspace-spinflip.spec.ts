@@ -13,7 +13,7 @@ import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
-import { openDetails } from "../utils/reflWs";
+import { fitValue, openDetails } from "../utils/reflWs";
 
 const TRUTH = { thickness: 260, msld: 1.2, angle: 55 };
 
@@ -106,7 +106,7 @@ for (const layout of ["windows", "classic"] as const) {
       });
       expect(clear, "the row buttons stay clear of the values").toBeGreaterThanOrEqual(0);
       await page.screenshot({ path: test.info().outputPath("table.png") });
-      for (const f of ["thickness", "mSLD", "angle"]) await page.getByRole("button", { name: `Nickel ${f} fixed` }).click();
+      for (const f of ["thickness", "mSLD", "angle"]) await fitValue(page, `Nickel ${f}`);
       await page.getByRole("button", { name: "Run fit", exact: true }).click();
       await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "good", { timeout: 120_000 });
 
