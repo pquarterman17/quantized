@@ -202,12 +202,12 @@ def test_refusals_say_what_they_cannot_do() -> None:
     flip = [{"q": [0.02, 0.05], "r": [1.0, 1.0], "spin": "+-"}]
     graded_p = [s for s in _params(False) if s["name"] not in ("L1.sld",)] + [
         {"name": "L1.knot0.sld", "value": 3e-6}, {"name": "L1.knot1.sld", "value": 5e-6}]
-    with pytest.raises(ValueError, match="graded layers"):
-        model_stack(graded_p, flip, [{"layer": 1}])
+    # graded layers and a second stack used to be refused here; they are computed now
+    # (tests/test_refl_flip_mixture.py), so the stacks build and use the matrix engine
+    assert model_stack(graded_p, flip, [{"layer": 1}]).matrix
     mix = _params(False) + [{"name": "mix.fraction", "value": 0.2},
                             {"name": "B.L0.sld", "value": 0.0}, {"name": "B.L1.sld", "value": 2e-6}]
-    with pytest.raises(ValueError, match="mixture"):
-        model_stack(mix, flip)
+    assert model_stack(mix, flip).matrix
     nonmag = [s for s in _params(False) if s["name"] not in ("L1.msld", "L1.mangle")]
     with pytest.raises(ValueError, match="needs a magnetic layer"):
         model_stack(nonmag, flip)
@@ -246,14 +246,15 @@ def test_the_fit_route_accepts_flip_channels_and_returns_them() -> None:
     assert {p["spin"] for p in out["sld_profiles"]} == {"+", "-"}
 
 
-def test_the_fit_route_refuses_a_flip_channel_with_a_graded_layer() -> None:
+def test_the_fit_route_accepts_a_flip_channel_with_a_graded_layer() -> None:
     body = _api_body()
     body["parameters"] = [s for s in body["parameters"] if s["name"] != "L1.sld"] + [
         {"name": "L1.knot0.sld", "value": 3.5e-6, "vary": True, "min": 3e-6, "max": 5e-6},
         {"name": "L1.knot1.sld", "value": 4.5e-6, "vary": True, "min": 3e-6, "max": 5e-6}]
     body["graded"] = [{"layer": 1}]
-    r = client.post("/api/reflectivity/fit", json=body)
-    assert r.status_code == 422 and "graded" in r.text
+    r = client.post("/api/reflectivity/fit", json=body)  # refused ("yet") before graded slabs
+    assert r.status_code == 200, r.text            # carried an angle
+    assert r.json()["magnetic_profiles"]
 
 
 def test_the_route_refuses_an_unknown_spin() -> None:

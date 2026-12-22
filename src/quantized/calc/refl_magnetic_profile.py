@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.refl_mixture import stack_labels
 from quantized.calc.refl_profile_grid import profile_points
 from quantized.calc.sld import plateau_range, sld_profile
 
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
     from quantized.calc.refl_graded import ReflStack
     from quantized.calc.refl_model import ReflChannel, ReflParams
 
-__all__ = ["magnetic_profiles"]
+__all__ = ["magnetic_profiles", "profile_curves"]
 
 
 def _angle_curve(z: NDArray[np.float64], thickness: NDArray[np.float64],
@@ -42,26 +43,50 @@ def _angle_curve(z: NDArray[np.float64], thickness: NDArray[np.float64],
     return [float(angle[k]) if msld[k] != 0.0 else None for k in layer]
 
 
+def _stacks(stack: ReflStack, params: ReflParams, v: NDArray[np.float64], sample: str
+            ) -> list[tuple[str | None, NDArray[np.float64], NDArray[np.float64],
+                            NDArray[np.float64]]]:
+    """``(label, rows, msld, angle)`` of the sample's stack, or of both stacks of a mixture."""
+    view = stack.for_sample(sample)
+    rows, msld, angle = view.build_magnetic(params, v)
+    if view.mixture is None:
+        return [(None, rows, msld, angle)]
+    first, second = stack_labels(view.mixture.fraction(params, v))
+    r2, m2, a2 = view.mixture.second_magnetic(params, v)
+    return [(first, rows, msld, angle), (second, r2, m2, a2)]
+
+
+def profile_curves(stack: ReflStack, params: ReflParams, v: NDArray[np.float64], sample: str,
+                   *, n_points: int = 500) -> list[dict[str, Any]]:
+    """One ``{set, [stack,] z, nuclear, magnetic, angle}`` per stack of one sample, on a depth
+    axis the stacks of a mixture share."""
+    shown = _stacks(stack, params, v, sample)
+    z_range = plateau_range([r for _, r, _, _ in shown])
+    # A short period needs a finer depth grid than the default (calc.refl_profile_grid).
+    n = (profile_points([r for _, r, _, _ in shown], n_points, z_range[1] - z_range[0])
+         if stack.has_repeats else n_points)
+    out = []
+    for name, rows, msld, angle in shown:
+        z, nuclear = sld_profile(rows, n_points=n, z_range=z_range)
+        magnetic_rows = rows.copy()
+        magnetic_rows[:, 1] = msld
+        _, magnetic = sld_profile(magnetic_rows, n_points=n, z_range=z_range)
+        out.append({"set": sample, **({"stack": name} if name else {}),
+                    "z": z.tolist(), "nuclear": nuclear.tolist(), "magnetic": magnetic.tolist(),
+                    "angle": _angle_curve(z, rows[:, 0], msld, angle)})
+    return out
+
+
 def magnetic_profiles(stack: ReflStack, params: ReflParams, v: NDArray[np.float64],
                       chans: list[ReflChannel], *, n_points: int = 500) -> list[dict[str, Any]]:
-    """One ``{set, z, nuclear, magnetic, angle}`` per sample that has a polarised channel.
+    """The profiles of every sample that has a polarised channel (one per stack of a mixture,
+    named with its share of the area).
 
     Empty unless the model needs the matrix engine (a spin-flip channel or a tilted layer):
     a collinear model keeps its two spin profiles and its response unchanged."""
     if not stack.matrix:
         return []
-    out = []
+    out: list[dict[str, Any]] = []
     for sample in sorted({c.sample for c in chans if c.spin}):
-        rows, msld, angle = stack.for_sample(sample).build_magnetic(params, v)
-        z_range = plateau_range([rows])
-        # A short period needs a finer depth grid than the default (calc.refl_profile_grid).
-        n = (profile_points([rows], n_points, z_range[1] - z_range[0]) if stack.has_repeats
-             else n_points)
-        z, nuclear = sld_profile(rows, n_points=n, z_range=z_range)
-        magnetic_rows = rows.copy()
-        magnetic_rows[:, 1] = msld
-        _, magnetic = sld_profile(magnetic_rows, n_points=n, z_range=z_range)
-        out.append({"set": sample, "z": z.tolist(), "nuclear": nuclear.tolist(),
-                    "magnetic": magnetic.tolist(),
-                    "angle": _angle_curve(z, rows[:, 0], msld, angle)})
+        out += profile_curves(stack, params, v, sample, n_points=n_points)
     return out

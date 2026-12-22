@@ -69,6 +69,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.dream_seed import DreamCancelled, seed_reproducible, seeded_dream
+from quantized.calc.refl_domain import sign_notes, swap_notes
 from quantized.calc.refl_dream_bands import PERCENTILES, derived_posteriors, posterior_bands
 from quantized.calc.refl_fit import channel_model, channel_residuals
 from quantized.calc.refl_graded import ReflStack, model_stack
@@ -438,8 +439,13 @@ def sample_reflectivity(
     pool = kept.reshape(-1, n_free)
     pick = np.sort(np.random.default_rng(seed).choice(
         pool.shape[0], size=min(band_draws, pool.shape[0]), replace=False))
-    r_bands, sld_bands = posterior_bands(params, chans, masks, stack, pool[pick], sld_points,
-                                progress_callback, abort_check)
+    r_bands, sld_bands, mag_bands = posterior_bands(
+        params, chans, masks, stack, pool[pick], sld_points, progress_callback, abort_check)
+    # What the data cannot say about the angles and the two stacks (calc.refl_domain): the
+    # posterior then has two equal modes, and an interval of either is not the answer.
+    v_best = params.full(np.asarray(best_x, dtype=float))
+    warnings.extend(sign_notes(params, v_best))
+    warnings.extend(swap_notes(params, v_best, stack)[0])
 
     completed = stopped["why"] == "completed"
     reproducible = seed is not None and seed_reproducible()
@@ -475,5 +481,6 @@ def sample_reflectivity(
         },
         "r_bands": r_bands,
         "sld_bands": sld_bands,
+        **({"magnetic_bands": mag_bands} if mag_bands else {}),
         "warnings": warnings,
     }
