@@ -7,10 +7,12 @@ resolution smearing. Internally complex (Fresnel); the returned R = |r|^2 is rea
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-__all__ = ["SMEAR_SAMPLES", "SMEAR_SIGMAS", "parratt_refl"]
+__all__ = ["SMEAR_SAMPLES", "SMEAR_SIGMAS", "gaussian_smear", "parratt_refl"]
 
 # Resolution smearing: a Gaussian-weighted mean over SMEAR_SAMPLES points spread evenly across
 # +-SMEAR_SIGMAS of the point's sigma_Q. MATLAB's parrattRefl uses +-3 sigma
@@ -25,6 +27,46 @@ __all__ = ["SMEAR_SAMPLES", "SMEAR_SIGMAS", "parratt_refl"]
 # evaluation budget (routes/reflectivity) relies on.
 SMEAR_SAMPLES = 21
 SMEAR_SIGMAS = 5.0
+
+
+def gaussian_smear(
+    q: NDArray[np.float64],
+    resolution: ArrayLike | None,
+    evaluate: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    *,
+    smear_sigmas: float = SMEAR_SIGMAS,
+) -> NDArray[np.float64] | None:
+    """Gaussian-weighted resolution mean of ``evaluate`` at the points ``q``.
+
+    ``resolution`` is None, a scalar dQ/Q, or a per-point sigma_Q vector; None (or all zeros)
+    means no smearing and the result is None, so the caller computes the sharp curve itself.
+    ``evaluate`` takes a flat Q vector and returns an array whose LAST axis runs over it (a
+    scalar curve, or one row per cross section), so one smearing serves every engine.
+    """
+    if resolution is None or not np.any(np.asarray(resolution, dtype=float) > 0):
+        return None
+    q2 = np.asarray(q, dtype=float).ravel()
+    n = q2.size
+    res = np.asarray(resolution, dtype=float)
+    if res.size == 1:
+        dq = q2 * float(res)
+    elif res.size == n:
+        dq = res.ravel()
+    else:
+        raise ValueError("resolution must be empty, a scalar dQ/Q, or an N-vector sigma_Q")
+    n_over, n_sigma = SMEAR_SAMPLES, float(smear_sigmas)
+    offsets = np.linspace(-n_sigma, n_sigma, n_over)
+    zero_res = dq <= 0
+    dq_safe = dq.copy()
+    dq_safe[zero_res] = 1.0
+    q_full = np.maximum(q2[:, None] + dq_safe[:, None] * offsets[None, :], 1e-6)
+    r_flat = np.asarray(evaluate(q_full.ravel()), dtype=float)
+    r_mat = r_flat.reshape(*r_flat.shape[:-1], n, n_over)
+    w = np.exp(-0.5 * ((q_full - q2[:, None]) / dq_safe[:, None]) ** 2)
+    r_out = np.sum(w * r_mat, axis=-1) / np.sum(w, axis=-1)
+    if np.any(zero_res):
+        r_out[..., zero_res] = r_mat[..., zero_res, n_over // 2]
+    return np.asarray(r_out, dtype=float)
 
 
 def parratt_refl(
@@ -51,29 +93,13 @@ def parratt_refl(
     q2 = np.asarray(q, dtype=float).ravel()
     n = q2.size
 
-    if resolution is not None and np.any(np.asarray(resolution, dtype=float) > 0):
-        res = np.asarray(resolution, dtype=float)
-        if res.size == 1:
-            dq = q2 * float(res)
-        elif res.size == n:
-            dq = res.ravel()
-        else:
-            raise ValueError("resolution must be empty, a scalar dQ/Q, or an N-vector sigma_Q")
-        n_over, n_sigma = SMEAR_SAMPLES, float(smear_sigmas)
-        offsets = np.linspace(-n_sigma, n_sigma, n_over)
-        zero_res = dq <= 0
-        dq_safe = dq.copy()
-        dq_safe[zero_res] = 1.0
-        q_full = np.maximum(q2[:, None] + dq_safe[:, None] * offsets[None, :], 1e-6)
-        r_flat = parratt_refl(
-            q_full.ravel(), lay, roughness=roughness, scale=scale, background=background
-        )
-        r_mat = r_flat.reshape(n, n_over)
-        w = np.exp(-0.5 * ((q_full - q2[:, None]) / dq_safe[:, None]) ** 2)
-        r_out = np.sum(w * r_mat, axis=1) / np.sum(w, axis=1)
-        if np.any(zero_res):
-            r_out[zero_res] = r_mat[zero_res, n_over // 2]
-        return np.asarray(r_out, dtype=float)
+    smeared = gaussian_smear(
+        q2, resolution,
+        lambda qf: parratt_refl(qf, lay, roughness=roughness, scale=scale, background=background),
+        smear_sigmas=smear_sigmas,
+    )
+    if smeared is not None:
+        return smeared
 
     d = lay[:, 0]
     sigma = lay[:, 3]
