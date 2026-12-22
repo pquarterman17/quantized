@@ -1,22 +1,26 @@
 // Reflectometry workspace: what the plot panes draw. Pure: no React, no store.
 //
-// Owner decisions (2026-12-21): several data sets go on ONE R(Q) plot and EACH
+// Owner decisions (2026-12-21, 2026-12-22): several data sets go on ONE R(Q) plot and EACH
 // DATA SET is offset by its own decade (the first at x1, the next at x10^-1,
-// ...), and its fit curve and DREAM band are scaled with it. Residuals always
-// sit in a strip under it, one strip with a per-set offset and a zero line for
-// each set. The SLD pane shows one profile per (spin, sample), with a band
-// when DREAM ran. Nothing is drawn over a plot: what a legend used to say is
-// a chip in the pane header ("colour + name + x10^-k"), and a data set, its
-// fit, its band, its residuals and its SLD profile all share one colour.
+// ...), and its fit curve and DREAM band are scaled with it. The cross sections
+// of ONE data set (++, --, +-, -+) are never offset from each other: they share
+// the decade, the colour and the residual zero line, and differ by their mark
+// (lib/reflDataSets.ts). Residuals sit in a strip under the R(Q) plot, one strip
+// with a per-data-set offset and a zero line for each. The SLD pane is in
+// reflWsSld.ts. A data set's name is written at its curves in its colour, and a chip in
+// the pane header says the same ("colour + name + x10^-k").
 //
-// A "data set" is one fitted curve (one entry of the response's `curves`), in
-// the order the response lists them; its offset index is its position there.
+// A "data set" is the curves of one sample (reflWsSets.ts); its offset index is
+// its position among the data sets, in the order the response lists them.
 
 import type { PlotSeriesSpec } from "../../../lib/plotdata";
 import type { RefLine } from "../../../lib/types";
-import type { BandSpec, SeriesLook } from "../SmallUPlot";
+import type { BandSpec, EdgeLabel, SeriesLook } from "../SmallUPlot";
 import { addBand, onUnion, onUnionOf, paletteIndex, type Col, type PanelSpec } from "./reflWsPlotKit";
-import { anglePanel, magneticBands, magneticKeys, magneticSeries } from "./reflWsMagPlots";
+import { anglePanel, magneticBands } from "./reflWsMagPlots";
+import { timesTen } from "../../../lib/fitValueFormat";
+import { crossLook, dataSetsOf, setColourIndex, setMarks, setOfCurve } from "../../../lib/reflDataSets";
+import { displayCurves } from "../../../lib/reflDepth";
 import type { SavedCurves } from "../reflectivity/reflFitRecord";
 import type { Weighting } from "../reflectivity/reflFitData";
 import { channelResiduals, RESIDUALS_NOT_STORED, residualUnit } from "../reflectivity/reflFitResiduals";
@@ -112,6 +116,7 @@ export interface WsBandsLike {
 }
 
 export { anglePanel, paletteIndex };
+export { sldChips, sldPanel, sldColourIndex, sldName } from "./reflWsSld";
 export type { PanelSpec };
 
 const DEFAULT_SET = "S1";
@@ -138,7 +143,8 @@ export function fromFitResult(res: WsResultLike, bands?: WsBandsLike | null): Ws
 }
 
 /** A saved fit's stored curves (no bands: the chains are never stored). */
-export function fromSavedCurves(curves: SavedCurves, weighting: Weighting): WsPlotInput {
+export function fromSavedCurves(stored: SavedCurves, weighting: Weighting): WsPlotInput {
+  const curves = displayCurves(stored); // an older record is read from the substrate too (lib/reflDepth.ts)
   const sets = curves as { channels: { set?: string }[]; sld: { set?: string }[] };
   const { magnetic, replaced } = magneticOf(curves.magnetic);
   return {
@@ -172,14 +178,21 @@ export interface HeaderChip {
   name: string;
   /** k of "x10^-k"; null for the first data set and for SLD profiles. */
   exponent: number | null;
-  /** Drawn dashed (the second stack of a mixture). */
+  /** Drawn dashed (the second stack of a mixture, or a line that is not the chosen data set's). */
   dash?: boolean;
+  /** A data set's cross sections as the marks they are drawn with ("●" filled, "○" open, ...). */
+  marks?: { spin: string; glyph: string }[];
+  /** A muted tint of the colour, and the dash is dotted (a nuclear profile of a data set that is not the chosen one). */
+  muted?: boolean;
+  dotted?: boolean;
+  /** The colour is the plain ink, not a data set's (a nuclear profile every data set shares). */
+  ink?: boolean;
   /** The whole chip as one string (tooltips, tests, accessible names). */
   text: string;
 }
 
 function chipText(name: string, exponent: number | null): string {
-  return exponent ? `${name} x10^-${exponent}` : name;
+  return exponent ? `${name} ${timesTen(-exponent)}` : name;
 }
 
 /** Name of data set `i`: the curve's own label, led by its sample when several samples are fitted. */
@@ -191,38 +204,14 @@ export function dataSetName(curves: readonly WsCurve[], i: number): string {
   return new Set(curves.map((x) => x.set)).size > 1 ? `${c.set} ${c.label}` : c.label;
 }
 
-/** The R(Q) header: one chip per data set, with its decade. */
+/** The R(Q) header: one chip per data set, with its decade and the marks of its cross sections. */
 export function rChips(input: WsPlotInput): HeaderChip[] {
-  return input.curves.map((_, i) => {
-    const name = dataSetName(input.curves, i);
-    const exponent = i === 0 ? null : i;
-    return { key: `r-${i}`, index: paletteIndex(i), name, exponent, text: chipText(name, exponent) };
+  return dataSetsOf(input.curves).map((ds) => {
+    const exponent = ds.index === 0 ? null : ds.index;
+    const marks = setMarks(input.curves, ds);
+    const text = `${chipText(ds.name, exponent)}${marks.length > 1 ? ` (${marks.map((m) => m.spin).join(", ")})` : ""}`;
+    return { key: `r-${ds.index}`, index: setColourIndex(ds), name: ds.name, exponent, marks: marks.length > 1 ? marks.map((m) => ({ spin: m.spin, glyph: m.glyph })) : undefined, text };
   });
-}
-
-/** The colour of SLD profile `i`: its data set's (same sample and spin). A second profile of that data set
- *  (a mixture's second stack) takes a free colour, so the two curves can be told apart. */
-export function sldColourIndex(input: WsPlotInput, i: number): number {
-  const same = (x: { set: string; spin: "+" | "-" | "+-" | "-+" | null }) => x.set === input.sld[i].set && x.spin === input.sld[i].spin;
-  const k = input.curves.findIndex(same);
-  return paletteIndex(k >= 0 && input.sld.findIndex(same) === i ? k : input.curves.length + i);
-}
-
-/** An SLD profile is named as its data set is in the R(Q) chips ("S1 ++"); a profile with no data set says its sample and spin. */
-export function sldName(input: WsPlotInput, p: WsSldProfile): string {
-  const k = input.curves.findIndex((c) => c.set === p.set && c.spin === p.spin);
-  if (k >= 0 && !p.stack) return dataSetName(input.curves, k);
-  const many = new Set(input.sld.map((x) => x.set)).size > 1;
-  return [many ? p.set : "", spinText(p.spin), p.stack ?? ""].filter(Boolean).join(" ") || p.set;
-}
-
-/** The SLD header: one chip per (spin, sample) profile. */
-export function sldChips(input: WsPlotInput): HeaderChip[] {
-  const spin = input.sld.map((p, i) => {
-    const name = sldName(input, p);
-    return { key: `sld-${i}`, index: sldColourIndex(input, i), name, exponent: null, text: name };
-  });
-  return [...spin, ...magneticKeys(input).flatMap((m) => m.chips)];
 }
 
 const positive = (col: Col, f = 1): Col => col.map((v) => (v != null && v > 0 ? v * f : null));
@@ -236,30 +225,36 @@ function bandFor<B extends { set?: string; spin: "+" | "-" | "+-" | "-+" | null 
 }
 
 
-/** R(Q): every data set (points) and its fit (line), set k scaled by 10^-k, with its DREAM band when there is one. */
+/** R(Q): every cross section (points) and its fit (line); data set k is scaled by 10^-k, its cross sections all alike, with its DREAM band when there is one. */
 export function rPanel(input: WsPlotInput): PanelSpec | null {
   const { curves } = input;
   if (!curves.length) return null;
+  const sets = dataSetsOf(curves);
   const q = onUnion(curves.map((c) => c.q));
   const series: PlotSeriesSpec[] = [];
   const cols: Col[] = [];
   const looks: SeriesLook[] = [];
   const bands: BandSpec[] = [];
+  const labels: EdgeLabel[] = [];
   const sameLength = input.rBands.length === curves.length;
   curves.forEach((c, i) => {
-    const f = offsetFactor(i);
+    const ds = setOfCurve(sets, i);
+    const f = offsetFactor(ds.index);
     const name = dataSetName(curves, i);
+    const index = setColourIndex(ds);
+    const look = crossLook(c.spin);
     series.push({ label: `${name} data`, unit: "", kind: "points" }, { label: `${name} fit`, unit: "", kind: "line" });
     cols.push(positive(q.at(i, c.r), f), positive(q.at(i, c.model), f));
-    looks.push({ index: paletteIndex(i) }, { index: paletteIndex(i) });
+    looks.push({ index, shape: look.shape, hollow: look.hollow }, { index, width: look.width, dashArray: look.dash });
+    // The data set's name is written level with where its first cross section's fit ends.
+    if (ds.curves[0] === i) labels.push({ text: ds.index ? `${ds.name} ${timesTen(-ds.index)}` : ds.name, index, series: series.length - 1 });
     const b = bandFor(input.rBands, c, i, sameLength);
     if (b && b.q.length === c.q.length) {
-      const idx = curves.indexOf(c);
       const at = (col: (number | null)[]) => positive(onUnionOf(q.x, b.q, col), f);
-      addBand(series, cols, looks, bands, paletteIndex(idx), { lo95: at(b.lo95), hi95: at(b.hi95), lo68: at(b.lo68), hi68: at(b.hi68) });
+      addBand(series, cols, looks, bands, index, { lo95: at(b.lo95), hi95: at(b.hi95), lo68: at(b.lo68), hi68: at(b.hi68) });
     }
   });
-  return { payload: { data: [q.x, ...cols], series, xLabel: "Q", xUnit: "Å⁻¹", yTitle: "R" }, looks, bands };
+  return { payload: { data: [q.x, ...cols], series, xLabel: "Q", xUnit: "Å⁻¹", yTitle: "R" }, looks, bands, labels };
 }
 
 // ── residual strip ───────────────────────────────────────────────────────────
@@ -302,19 +297,22 @@ export function residualPanel(input: WsPlotInput): ResidualResult {
   const half = niceUp(Math.max(weighting === "dr" ? 2 : 0.05, biggest * 1.05));
   const step = 2 * half;
   const q = onUnion(curves.map((c) => c.q));
-  const zeros = curves.map((_, i) => (i === 0 ? 0 : -i * step));
+  // One zero line per DATA SET: its cross sections share it.
+  const sets = dataSetsOf(curves);
+  const zeros = sets.map((ds) => (ds.index === 0 ? 0 : -ds.index * step));
+  const zeroOf = (i: number): number => zeros[setOfCurve(sets, i).index];
   const series: PlotSeriesSpec[] = curves.map((_, i) => ({
     label: `${dataSetName(curves, i)} residual`,
     unit: residualUnit(weighting),
     kind: "points",
   }));
-  const cols = curves.map((_, i) => scaled(q.at(i, res[i] as Col), 1).map((v) => (v == null ? null : v + zeros[i])));
-  const n = curves.length;
+  const cols = curves.map((_, i) => scaled(q.at(i, res[i] as Col), 1).map((v) => (v == null ? null : v + zeroOf(i))));
+  const n = sets.length;
   return {
     note: null,
     panel: {
       payload: { data: [q.x, ...cols], series, xLabel: "Q", xUnit: "Å⁻¹", yTitle: `residual (${residualUnit(weighting)})` },
-      looks: curves.map((_, i) => ({ index: paletteIndex(i) })),
+      looks: curves.map((c, i) => ({ index: setColourIndex(setOfCurve(sets, i)), shape: crossLook(c.spin).shape, hollow: crossLook(c.spin).hollow })),
       bands: [],
       step,
       zeros,
@@ -324,35 +322,4 @@ export function residualPanel(input: WsPlotInput): ResidualResult {
       unit: residualUnit(weighting),
     },
   };
-}
-
-// ── SLD ──────────────────────────────────────────────────────────────────────
-
-/** SLD(z): one profile per (spin, sample), a band behind it when DREAM ran; a tilted or spin-flip fit adds its nuclear and magnetic curves. */
-export function sldPanel(input: WsPlotInput): PanelSpec | null {
-  const { sld } = input;
-  const mags = magneticKeys(input);
-  if (!sld.length && !mags.length) return null;
-  const z = onUnion([...sld.map((p) => p.z), ...mags.map((m) => m.profile.z), ...(input.magBands ?? []).map((b) => b.z)]);
-  const series: PlotSeriesSpec[] = [];
-  const cols: Col[] = [];
-  const looks: SeriesLook[] = [];
-  const bands: BandSpec[] = [];
-  const sameLength = input.sldBands.length === sld.length;
-  sld.forEach((p, i) => {
-    const index = sldColourIndex(input, i);
-    const b = (() => {
-      const named = input.sldBands.find((x) => x.set !== undefined && x.set === p.set && x.spin === p.spin && x.stack === p.stack);
-      return named ?? (sameLength && input.sldBands[i]?.set === undefined ? input.sldBands[i] : null);
-    })();
-    if (b) {
-      const at = (col: (number | null)[]) => onUnionOf(z.x, b.z, col);
-      addBand(series, cols, looks, bands, index, { lo95: at(b.lo95), hi95: at(b.hi95), lo68: at(b.lo68), hi68: at(b.hi68) });
-    }
-    series.push({ label: `SLD ${sldName(input, p)}`, unit: "Å⁻²", kind: "line" });
-    cols.push(z.at(i, p.sld));
-    looks.push({ index });
-  });
-  magneticSeries(mags, z, { series, cols, looks, bands });
-  return { payload: { data: [z.x, ...cols], series, xLabel: "z", xUnit: "Å", yTitle: "SLD (Å⁻²)" }, looks, bands };
 }

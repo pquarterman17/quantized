@@ -2,8 +2,11 @@
 // plot's key (nothing is drawn over a plot): colour, name and, for the data
 // sets of the R(Q) plot, the decade the set is drawn at ("x10^-k").
 
+import { timesTen } from "../../../lib/fitValueFormat";
 import { chipColour, type HeaderChip } from "./reflWsPlots";
 import "./reflWsPanes.css";
+
+const tone = (c: HeaderChip): string => (c.ink ? "var(--text)" : c.muted ? `color-mix(in oklab, ${chipColour(c.index)} 50%, var(--bg))` : chipColour(c.index));
 
 export default function PlotChips({ chips, label }: { chips: readonly HeaderChip[]; label: string }) {
   if (!chips.length) return null;
@@ -11,13 +14,14 @@ export default function PlotChips({ chips, label }: { chips: readonly HeaderChip
     <div className="qzk-wsp-head" role="group" aria-label={label}>
       {chips.map((c) => (
         <span key={c.key} className="qzk-wsp-chip" title={c.text} data-testid="ws-plot-chip">
-          <span className={c.dash ? "qzk-wsp-swatch qzk-wsp-swatch-dash" : "qzk-wsp-swatch"} aria-hidden style={c.dash ? { borderColor: chipColour(c.index) } : { background: chipColour(c.index) }} />
+          <span className={c.dash ? `qzk-wsp-swatch qzk-wsp-swatch-dash${c.dotted ? " qzk-wsp-swatch-dotted" : ""}` : "qzk-wsp-swatch"} aria-hidden style={c.dash ? { borderColor: tone(c) } : { background: tone(c) }} />
           <span>{c.name}</span>
-          {c.exponent != null && (
-            <span aria-label={`times 10 to the minus ${c.exponent}`}>
-              ×10<sup>−{c.exponent}</sup>
+          {c.marks && (
+            <span className="qzk-wsp-marks" style={{ color: tone(c) }} role="img" aria-label={`cross sections ${c.marks.map((m) => m.spin).join(", ")}`} title={c.marks.map((m) => `${m.glyph} ${m.spin}`).join("  ")}>
+              {c.marks.map((m) => `${m.glyph} ${m.spin}`).join("  ")}
             </span>
           )}
+          {c.exponent != null && <span aria-label={`times 10 to the minus ${c.exponent}`}>{timesTen(-c.exponent)}</span>}
         </span>
       ))}
     </div>

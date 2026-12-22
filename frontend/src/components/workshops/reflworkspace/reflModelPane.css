@@ -8,7 +8,6 @@
 
 /* The layer block: a slim to-scale drawing, a free gutter (a repeat group's bracket goes there later), the table. */
 .qzk-ws-block { display: flex; align-items: flex-start; min-width: 0; }
-.qzk-ws-drawing { flex: none; width: 44px; }
 .qzk-ws-gutter { flex: none; width: 16px; position: relative; align-self: stretch; }
 /* A repeat group's bracket: a "[" along its rows (its ends point at the table) with the count read upward beside it. */
 .qzk-ws-bracket { position: absolute; left: 0; width: 16px; box-sizing: border-box; }
@@ -16,16 +15,6 @@
 .qzk-ws-bracket.qzk-ws-sel::after { border-color: var(--accent); }
 .qzk-ws-bracket-count { position: absolute; left: 0; top: 0; bottom: 0; width: 11px; padding: 0; border: 0; background: none; color: var(--text-dim); font: 600 10px/1 var(--font-mono, monospace); letter-spacing: -0.3px; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; white-space: nowrap; }
 .qzk-ws-bracket-count:hover, .qzk-ws-bracket.qzk-ws-sel .qzk-ws-bracket-count { color: var(--accent); }
-.qzk-ws-stack { display: block; user-select: none; touch-action: none; overflow: visible; }
-.qzk-ws-stack-layer { cursor: grab; outline: none; --qzk-layer: var(--border-strong); }
-.qzk-ws-stack-layer.qzk-ws-fixed { cursor: default; }
-.qzk-ws-stack-layer rect { stroke-width: 1; }
-.qzk-ws-stack-layer.qzk-ws-k-film rect { fill: color-mix(in oklab, var(--qzk-layer) 55%, var(--surface-1)); stroke: var(--qzk-layer); }
-.qzk-ws-stack-layer.qzk-ws-k-ambient rect { fill: none; stroke: var(--text-faint); stroke-dasharray: 3 2; }
-.qzk-ws-stack-layer.qzk-ws-k-substrate rect { fill: var(--surface-3); stroke: var(--border-strong); }
-.qzk-ws-stack-layer.qzk-ws-sel rect, .qzk-ws-stack-layer:focus-visible rect { stroke: var(--accent); stroke-width: 2; }
-.qzk-ws-stack-layer.qzk-ws-sel.qzk-ws-k-ambient rect { stroke-dasharray: 3 2; }
-.qzk-ws-stack-layer.qzk-ws-drag { cursor: grabbing; opacity: 0.8; }
 .qzk-ws-drop { stroke: var(--accent); stroke-width: 2; }
 /* The swatch by a layer's name: the same look as its block in the drawing. */
 .qzk-ws-sw { flex: none; width: 10px; height: 10px; border-radius: 2px; box-sizing: border-box; border: 1px solid var(--qzk-layer, var(--border-strong)); background: color-mix(in oklab, var(--qzk-layer, var(--surface-3)) 55%, var(--surface-1)); }

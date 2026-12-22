@@ -49,6 +49,8 @@ function pick<T>(xs: readonly T[], idx: number[] | null): T[] {
 /** The fit response's curves in their stored form, decimated if needed. */
 export function savedCurves(res: Pick<ReflFitResult, "curves" | "sld_profiles"> & { magnetic_profiles?: ReflFitResult["magnetic_profiles"] }, max = MAX_CURVE_POINTS, keepSet = false): SavedCurves {
   return {
+    // The server draws every profile from the substrate surface, so a new record says so (lib/reflDepth.ts).
+    frame: "substrate",
     channels: res.curves.map((c): SavedChannelCurve => {
       const idx = decimateIndices(c.q.length, max);
       const out: SavedChannelCurve = { label: c.label, spin: c.spin, q: pick(c.q, idx), r: pick(c.r, idx), model: pick(c.model, idx), total: c.q.length };

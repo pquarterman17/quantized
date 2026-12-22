@@ -23,7 +23,7 @@ from quantized.calc.refl_graded import ReflStack
 from quantized.calc.refl_model import ReflChannel, ReflParams
 from quantized.calc.refl_profile_grid import MAX_POINTS, profile_points
 from quantized.calc.refl_spin_model import warm_sections
-from quantized.calc.sld import plateau_range, sld_profile
+from quantized.calc.sld_substrate import plateau_range_substrate, sld_profile_substrate
 
 __all__ = ["PERCENTILES", "derived_posteriors", "posterior_bands"]
 
@@ -72,12 +72,12 @@ def posterior_bands(
         for sample, s in spins:
             shown = stack.for_sample(sample).profiles(params, v, s)
             # The stacks of a mixture share one depth axis, as in the fit result.
-            z_range = plateau_range([r for _, r in shown]) if len(shown) > 1 else None
+            z_range = plateau_range_substrate([r for _, r in shown]) if len(shown) > 1 else None
             if stack.has_repeats and j == 0 and (sample, s) == spins[0]:
                 # The grid is fixed from the first draw (margin: a draw may be thicker).
                 n_z = min(MAX_POINTS, profile_points([r for _, r in shown], sld_points) * 5 // 4)
             for k, (name, rows) in enumerate(shown):
-                z, sld = sld_profile(rows, n_points=n_z, z_range=z_range)
+                z, sld = sld_profile_substrate(rows, n_points=n_z, d_range=z_range)
                 profiles.setdefault((sample, s, k), []).append(
                     (np.asarray(z, dtype=float), np.asarray(sld, dtype=float)))
                 names[(sample, s, k)] = None if name is None else f"stack {k + 1}"

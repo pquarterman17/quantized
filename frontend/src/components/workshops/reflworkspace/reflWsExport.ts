@@ -7,7 +7,9 @@
 // Pure: no React, no store.
 
 import type { DataStruct } from "../../../lib/types";
-import { fromSavedCurves, offsetFactor, paletteIndex, rPanel, residualPanel, dataSetName, type WsPlotInput } from "./reflWsPlots";
+import { fromSavedCurves, offsetFactor, rPanel, residualPanel, dataSetName, type WsPlotInput } from "./reflWsPlots";
+import { timesTen } from "../../../lib/fitValueFormat";
+import { dataSetsOf, setColourIndex, setOfCurve, type Spin } from "../../../lib/reflDataSets";
 import type { SavedCurves } from "../reflectivity/reflFitRecord";
 import type { Weighting } from "../reflectivity/reflFitData";
 import { Q_AXIS } from "../reflectivity/reflAxisMeta";
@@ -24,6 +26,8 @@ export interface OffsetSet {
   /** The dR column (scaled with R), or null. */
   errKey: number | null;
   exponent: number;
+  /** The cross section this curve is (its mark and line look follow it). */
+  spin: Spin;
 }
 
 export interface OffsetExport {
@@ -39,6 +43,8 @@ export interface OffsetExport {
 /** The offset worksheet of a fit's curves, or null when there are fewer than two data sets. */
 export function offsetExport(curves: { channels: readonly object[]; sld: readonly object[] }, weighting: Weighting): OffsetExport | null {
   const input: WsPlotInput = fromSavedCurves(curves as SavedCurves, weighting);
+  const sets0 = dataSetsOf(input.curves);
+  // Several curves: one worksheet and one R(Q) panel for all of them. Offsets are per DATA SET (a data set's cross sections share a decade).
   if (input.curves.length < 2) return null;
   const r = rPanel(input);
   if (!r) return null;
@@ -58,11 +64,13 @@ export function offsetExport(curves: { channels: readonly object[]; sld: readonl
   const full = input.curves.map((_c, i) => dataSetName(input.curves, i));
   const head = full[0].includes(" · ") ? full[0].slice(0, full[0].indexOf(" · ") + 3) : "";
   const short = head && full.every((n) => n.startsWith(head)) ? full.map((n) => n.slice(head.length)) : full;
-  const sets: OffsetSet[] = input.curves.map((_c, i) => {
+  const sets: OffsetSet[] = input.curves.map((c, i) => {
     const name = short[i];
     const dataKey = push(`${name} data`, "", r.payload.data[1 + 2 * i] as (number | null)[]);
     const fitKey = push(`${name} fit`, "", r.payload.data[2 + 2 * i] as (number | null)[]);
-    return { label: i === 0 ? name : `${name} x10^-${i}`, index: paletteIndex(i), dataKey, fitKey, residualKey: null, errKey: null, exponent: i };
+    const ds = setOfCurve(sets0, i);
+    // The decade and the colour are the DATA SET's: its cross sections share them.
+    return { label: ds.index === 0 ? name : `${name} ${timesTen(-ds.index)}`, index: setColourIndex(ds), dataKey, fitKey, residualKey: null, errKey: null, exponent: ds.index, spin: c.spin };
   });
   if (res) sets.forEach((s, i) => (s.residualKey = push(`${dataSetName(input.curves, i)} residual`, res.unit, res.payload.data[1 + i] as (number | null)[])));
   input.curves.forEach((c, i) => {
@@ -70,7 +78,7 @@ export function offsetExport(curves: { channels: readonly object[]; sld: readonl
     const col: (number | null)[] = x.map(() => null);
     c.q.forEach((q, k) => {
       const v = c.dr?.[k];
-      if (v != null && Number.isFinite(v)) col[pos.get(q) as number] = v * offsetFactor(i);
+      if (v != null && Number.isFinite(v)) col[pos.get(q) as number] = v * offsetFactor(setOfCurve(sets0, i).index);
     });
     sets[i].errKey = push(`${dataSetName(input.curves, i)} dR`, "", col);
   });

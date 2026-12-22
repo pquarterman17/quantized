@@ -25,6 +25,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- **Reflectometry: depth is the distance from the substrate surface, everywhere.** The substrate is on the left of every SLD plot, worksheet, figure and report figure, the surface is 0, and the distance grows towards the ambient. Saved fits keep their numbers and open in the new direction; worksheets already in a project are not rewritten (their column says what it was). **Recheck** exported profiles you pasted into other tools: they run the other way round now (#1992).
+- **Reflectometry (alpha): the plots.** Cross sections of one data set share one colour and decade and differ by mark (++ filled, -- open, +- and -+ triangles); each data set is named at its curves. The SLD plot has the magnetic SLD on its own right axis (10^-6 A^-2, emu/cm3 or kA/m) and a strip under it that draws the stack at true depth on the plot's own axis; clicking a layer selects it in strip, plot and table. The stack drawing beside the layer table is gone (#1992).
 - The layer section is a slim stack drawing beside plain numbers, with a dot for free (filled) or fixed (hollow). The absorption column appears only when a layer uses it (#1976).
 - A reflectivity fit is no longer drawn over the data's own plot window by itself; use "Overlay on data" (#1972).
 - Changing the data while a reflectivity fit runs marks the result out of date instead of stopping the fit (#1972).

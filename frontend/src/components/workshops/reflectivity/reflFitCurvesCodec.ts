@@ -40,6 +40,7 @@ export function decodeCurves(v: unknown): SavedCurves | undefined {
   if (!isObj(v)) return undefined;
   try {
     return {
+      ...(v.frame === "substrate" ? { frame: "substrate" as const } : {}),
       channels: list(v.channels, (c) => {
         if (!isObj(c)) throw new Bad("curve");
         const out: SavedChannelCurve = { label: str(c.label) ?? "", spin: spinOf(c.spin), q: nums(c.q), r: nums(c.r), model: gappy(c.model), total: num(c.total) ?? 0, ...(str(c.set) ? { set: str(c.set) as string } : {}) };

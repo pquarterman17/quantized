@@ -29,6 +29,10 @@ def _clean(seq: Any) -> list[float | None]:
     return out
 
 
+#: The depth axis of every SLD figure: the app's one convention (calc.sld_substrate).
+DEPTH_LABEL = "Distance from substrate (Å)"
+
+
 def _spec(x: list[float | None], cols: list[list[float | None]], labels: list[str],
           **extra: Any) -> dict[str, Any]:
     return {
@@ -43,6 +47,34 @@ def _spec(x: list[float | None], cols: list[list[float | None]], labels: list[st
         "fmt": "svg",
         **extra,
     }
+
+
+_SHAPES = {"circle", "triangle", "downtriangle"}
+
+
+def _looks(look: Any) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """The data points' style and the fit line's style of one curve, from the ``look`` the app
+    sends (its data set's colour, its cross section's mark and line: the plots' own, see
+    ``lib/reflDataSets.ts``). Without one: plain markers and the default line."""
+    points: dict[str, Any] = {"marker": True, "width": 0}
+    if not isinstance(look, Mapping):
+        return points, None
+    color = look.get("color")
+    shape = look.get("shape")
+    line: dict[str, Any] = {}
+    if isinstance(color, str) and color.startswith("#"):
+        points["color"] = line["color"] = color
+    if shape in _SHAPES:
+        points["marker_shape"] = shape
+    if look.get("hollow") is True:
+        points["marker_fill"] = "hollow"
+    width = look.get("width")
+    if isinstance(width, (int, float)) and not isinstance(width, bool) and width > 0:
+        line["width"] = float(width)
+    dash = look.get("dash")
+    if isinstance(dash, list) and dash and all(isinstance(d, (int, float)) for d in dash):
+        line["line"] = "dashed" if dash[0] > 4 else "dotted"
+    return points, (line or None)
 
 
 def _suffix(spin: Any, i: int, many: bool, flip: bool = False) -> str:
@@ -72,13 +104,14 @@ def _magnetic_blocks(profiles: Sequence[Any]) -> list[dict[str, Any]]:
             tag = f" ({m.get('set') or i + 1})" if many else ""
         blocks.append(figure_block(
             f"SLD profile{tag}",
-            spec=_spec(z, cols[:2], ["nuclear", "magnetic"], x_label="z (Å)", y_label="SLD (Å⁻²)",
+            spec=_spec(z, cols[:2], ["nuclear", "magnetic"], x_label=DEPTH_LABEL,
+                       y_label="SLD (Å⁻²)",
                        overrides={"legend": {"show": True}}),
             caption="Nuclear and magnetic scattering length density against depth, as fitted.",
         ))
         blocks.append(figure_block(
             f"Magnetisation angle{tag}",
-            spec=_spec(z, cols[2:], ["angle"], x_label="z (Å)",
+            spec=_spec(z, cols[2:], ["angle"], x_label=DEPTH_LABEL,
                        y_label="angle from the guide field (°)"),
             caption="Direction of the in-plane magnetisation: 0 is along the guide field, "
                     "180 against it. Blank where a layer is not magnetic.",
@@ -104,12 +137,13 @@ def refl_fit_figure_blocks(curves: Mapping[str, Any], weighting: str) -> list[di
         if len(dr) == len(q):  # the measured points carry their uncertainty
             spans[0] = {"y": {"plus": dr, "minus": dr}}
         tag = _suffix(c.get("spin"), i, many, flip)
+        points, line = _looks(c.get("look"))
         blocks.append(figure_block(
             f"Data and fit{tag}",
             spec=_spec(q, [r, model], ["data", "mixed fit" if mixed else "fit"],
                        y_scale="log", x_label="Q (Å⁻¹)",
-                       y_label="R", error_spans=spans, series_styles=[{"marker": True,
-                       "width": 0}, None], overrides={"legend": {"show": True}}),
+                       y_label="R", error_spans=spans, series_styles=[points, line],
+                       overrides={"legend": {"show": True}}),
             caption=f"Measured reflectivity{' with its uncertainty' if len(dr) == len(q) else ''}"
                     " and the fitted model.",
         ))
@@ -128,7 +162,7 @@ def refl_fit_figure_blocks(curves: Mapping[str, Any], weighting: str) -> list[di
     for tag, z, cols, names in _sld_groups(profiles):
         blocks.append(figure_block(
             f"SLD profile{tag}",
-            spec=_spec(z, cols, names, x_label="z (Å)", y_label="SLD (Å⁻²)",
+            spec=_spec(z, cols, names, x_label=DEPTH_LABEL, y_label="SLD (Å⁻²)",
                        **({"overrides": {"legend": {"show": True}}} if len(cols) > 1 or
                           names[0] != "SLD" else {})),
             caption="Scattering length density against depth, as fitted."

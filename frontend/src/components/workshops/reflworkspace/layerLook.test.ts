@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { absorptionInUse, drawBlocks, dropIndex, filmSeries, layerHeights, shownColumns, tiedCells, tiedKey } from "./layerLook";
+import { absorptionInUse, filmSeries, shownColumns, tiedCells, tiedKey } from "./layerLook";
 import { layer } from "./modelPane.testkit";
 import { visibleFields } from "./modelPaneView";
 
@@ -32,22 +32,7 @@ describe("the absorption column cannot hide a value that is in use", () => {
   });
 });
 
-describe("the drawing", () => {
-  it("fills exactly its height, in proportion to thickness with a readable minimum", () => {
-    const l = stack();
-    const h = layerHeights(l, 104);
-    expect(h.reduce((a, b) => a + b, 0) + 2 * 3).toBeCloseTo(104, 5);
-    expect(h[2]).toBeGreaterThan(h[1]);
-    l[1].thickness.value = 1;
-    l[2].thickness.value = 5000;
-    expect(Math.min(...layerHeights(l, 104).slice(1, 3))).toBeGreaterThanOrEqual(10 - 1e-9);
-  });
-
-  it("reads its heights from a list of blocks (one per row for now)", () => {
-    expect(drawBlocks(stack())).toEqual([0, 1, 2, 3].map((i) => ({ first: i, last: i, count: 1 })));
-    expect(dropIndex(stack(), 1, 1000, 104)).toBe(2);
-  });
-
+describe("a film's colour", () => {
   it("gives a film one colour for good, whatever its position", () => {
     expect(filmSeries("layer-1")).toBe(filmSeries("layer-1"));
     const colours = ["layer-1", "layer-2", "layer-3", "layer-4"].map(filmSeries);
