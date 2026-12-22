@@ -23,7 +23,8 @@ import { pawleyRefine } from "../../../lib/api/reductions";
 import { xChannelIdentity } from "../../../lib/peakTableFit";
 import type { PawleyResult } from "../../../lib/reductionTypes";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
-import { analysisData, rowStateIdentity } from "../../../lib/rowstate";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
+import { rowStateIdentity } from "../../../lib/rowstate";
 import type { Dataset } from "../../../lib/types";
 import { wavelengthFromMetadata } from "../../../lib/xrdWavelength";
 import { nextPlotObjectId } from "../../../store/idSeq";
@@ -272,7 +273,7 @@ export function usePawley(): PawleyState {
       // old ones, so abandon it rather than stamp it with the new key.
       if (settingsRef.current !== clickSettings) return;
       const launchKey = active.pending ? stamp.launchKey() : clickKey;
-      const d = analysisData(ds) ?? ds.data;
+      const d = measuredAnalysisData(ds) ?? ds.data;
       const pairs = dropGapRows(d.time, d.values.map((row) => row[col]));
       if (pairs.keep.length < 3) throw new Error("Pawley refinement needs at least 3 finite points.");
       const range = scanRange(pairs.x);

@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { polarChannels, polarRadialRange } from "../../../lib/polar";
 import { readPolarOptions, resolvePolar, type PolarOptions } from "../../../lib/polarOptions";
-import { polarRows } from "../../../lib/polarRows";
+import { polarView } from "../../../lib/polarRows";
 import { useApplySession } from "../../../lib/useApplySession";
 import { commitPolarOptions } from "../../../store/polarActions";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -51,8 +51,8 @@ export default function PolarDialog({ part, onClose }: { part: "angle" | "radius
 
   // The data's own radial range: what "blank" means, and what a log scale can start from.
   const auto = useMemo(() => {
-    const d = polarRows(active ?? null, rowRange);
-    return d ? polarRadialRange(d.values, polarChannels(yKeys, d.labels.length)) : ([0, 1] as const);
+    const { data: d, filled } = polarView(active ?? null, rowRange);
+    return d ? polarRadialRange(d.values, polarChannels(yKeys, d.labels.length), filled) : ([0, 1] as const);
   }, [active, yKeys, rowRange]);
 
   const v = { zero: parse(zero, 0, 359.999999), step: parse(step, 0.001, 360), from: parse(from, -ANY, ANY), to: parse(to, -ANY, ANY), rStep: parse(rStep, 1e-12, ANY) };

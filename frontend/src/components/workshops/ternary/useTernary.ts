@@ -1,14 +1,14 @@
 // Ternary diagram workshop — state hook (the React analogue of the MATLAB
 // workshop pattern). Owns the three composition picks, the optional colour
 // pick, title and export format; derives ONE request from the active
-// dataset's ANALYSIS view (lib/rowstate.analysisData: excluded and filtered
+// dataset's ANALYSIS view (lib/measuredCut.measuredAnalysisData: excluded and filtered
 // rows already gone), previews it through the route as a PNG and exports
 // that same request. The view stays thin.
 
 import { useEffect, useMemo, useState } from "react";
 
 import { stemFromName } from "../../../lib/exportActive";
-import { analysisData } from "../../../lib/rowstate";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
 import { textColumnEntries } from "../../../lib/originTextColumnCells";
 import { takeTernaryPicks } from "../../../lib/ternaryPending";
 import { DEFAULT_TERNARY_FIELD, isMapKind, type TernaryField, type TernarySaved } from "../../../lib/ternaryProject";
@@ -64,7 +64,7 @@ export function useTernary(): TernaryState {
   const saveFigure = useApp((s) => s.saveTernaryFigure);
   const { sheet, windowProblem } = useWindowedActive(active); // the plot's row window: the figure is drawn from the window's rows
   const windowNoteText = useWindowNote();
-  const data = useMemo(() => analysisData(sheet), [sheet]);
+  const data = useMemo(() => measuredAnalysisData(sheet), [sheet]);
   const activeId = active?.id ?? null;
   const activeName = active?.name ?? "";
 

@@ -61,6 +61,7 @@ from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_overrides import legend_kwargs
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_ring_fit import RIM_GID
+from quantized.calc.figure_skip_rows import drop_skipped_rows
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_text_fonts import apply_text_fonts
 
@@ -267,7 +268,9 @@ def render_polar_figure(
             if r_scale == "log":  # no place for a value that is not positive: a line break
                 r = np.where(np.asarray(y, dtype=float) > 0, r, np.nan)
             kw = _plot_kwargs(st.line_width, st.marker_size, spec)
-            (line,) = ax.plot(th, r, label=safe_mathtext_label(label), **kw)
+            # Rows this series does not draw (a SIMS element's filled rows): the line joins them.
+            th_i, r = drop_skipped_rows(th, r, spec)
+            (line,) = ax.plot(th_i, r, label=safe_mathtext_label(label), **kw)
             drawn.append(line)
         if r_scale == "log":
             ax.set_rscale("log")

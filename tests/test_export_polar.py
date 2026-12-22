@@ -167,3 +167,26 @@ def test_radial_range_matches_the_canvas_rule() -> None:
     assert radial_range([[1.0, float("nan"), 3.0], [-2.0]]) == (-2.0, 3.0)
     assert radial_range([[5.0, 5.0]]) == (0.0, 1.0)
     assert radial_range([[float("nan")]]) == (0.0, 1.0)
+
+
+def test_skip_rows_join_the_measured_points_across_the_filled_rows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A SIMS element's filled rows (``skip_rows``) are not drawn and do not break its line."""
+    body = {
+        "dataset": {
+            "time": [0.0, 90.0, 180.0, 270.0],
+            "values": [[1.0], [99.0], [3.0], [4.0]],  # row 1 is only filled for this curve
+            "labels": ["N"],
+            "units": [""],
+            "metadata": {},
+        },
+        "y_keys": [0],
+        "polar": {"r_lim": [1.0, 4.0], "r_ticks": [1.0, 4.0], "grid": True},
+        "series_styles": [{"skip_rows": [1]}],
+        "fmt": "png",
+    }
+    line = _polar_axes(_figure(monkeypatch, body)).get_lines()[0]
+    theta, r = line.get_data()
+    assert np.degrees(theta).tolist() == pytest.approx([0.0, 180.0, 270.0])
+    assert list(r) == pytest.approx([1.0, 3.0, 4.0])

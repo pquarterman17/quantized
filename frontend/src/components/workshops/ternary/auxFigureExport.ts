@@ -14,7 +14,8 @@
 import { askExcludedRows } from "../../../lib/excludedRowsChoice";
 import { exportActive } from "../../../lib/exportActive";
 import { withTextGroupChannels } from "../../../lib/groupableColumns";
-import { analysisData, droppedRows } from "../../../lib/rowstate";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
+import { droppedRows } from "../../../lib/rowstate";
 import { windowForExport } from "./auxRowWindow";
 import type { DataStruct } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
@@ -45,7 +46,7 @@ export function exportAuxFigure<Spec>(opts: AuxExport<Spec>): Promise<void> {
       const choice = await askExcludedRows(store().excludedDisplay, AUX_OMIT_REASON);
       if (choice === null) return false;
     }
-    const data = analysisData(ds);
+    const data = measuredAnalysisData(ds);
     const spec = data ? opts.build(data, stem) : null;
     if (!spec) throw new Error(opts.empty);
     await opts.send(spec, signal);

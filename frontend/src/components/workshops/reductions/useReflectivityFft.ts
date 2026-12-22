@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { reflectivityFft } from "../../../lib/api/reductions";
 import type { ReflectivityFftResult } from "../../../lib/reductionTypes";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
-import { analysisData } from "../../../lib/rowstate";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
 import type { Dataset } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { recordedPickExtra, reflectivityFftSeed } from "../../../lib/reductionsReopenSeed";
@@ -164,7 +164,7 @@ export function useReflectivityFft(): ReflectivityFftState {
       // old ones, so abandon it rather than stamp it with the new key.
       if (settingsRef.current !== clickSettings) return;
       const launchKey = active.pending ? stamp.launchKey() : clickKey;
-      const d = ownScan(analysisData(ds) ?? ds.data, col);
+      const d = ownScan(measuredAnalysisData(ds) ?? ds.data, col);
       const gap = gapProblem(d, col);
       if (gap) throw new Error(gap);
       const res = await reflectivityFft(reflectivityFftBody(d, col, settings));

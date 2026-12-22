@@ -18,7 +18,7 @@ import { polarChannels, polarLineWidth, polarRadialRange, polarToXY } from "../.
 import { angleLabel, polarCaption, radiusPlace, resolvePolar, screenAngle, type PolarGeometry } from "../../lib/polarOptions";
 import { drawPolarMarker } from "../../lib/polarMarks";
 import type { LineStyle, MarkerShape } from "../../lib/seriesStyleTypes";
-import { polarRows } from "../../lib/polarRows";
+import { polarView } from "../../lib/polarRows";
 import type { RowRange } from "../../lib/rowRange";
 import type { Dataset, DataStruct } from "../../lib/types";
 import { seriesColor } from "../../lib/uplotOpts";
@@ -87,19 +87,19 @@ export default function PolarStageCore({
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { from, to } = rowRange ?? {}; // by value: a window's view is a fresh object
-  const data = useMemo(() => polarRows(dataset, from === undefined ? null : { from, to: to! }), [dataset, from, to]);
+  const { data, filled } = useMemo(() => polarView(dataset, from === undefined ? null : { from, to: to! }), [dataset, from, to]);
 
   useEffect(() => {
     const host = hostRef.current;
     const canvas = canvasRef.current;
     if (!host || !canvas) return;
-    const paint = () => draw(canvas, host, data, yKeys, seriesStyles, showGrid, options, text);
+    const paint = () => draw(canvas, host, data, filled, yKeys, seriesStyles, showGrid, options, text);
     paint();
     const stopResize = observeResizePaint(host, paint);
     // The legend beside the circle (an auto legend) takes room on the right: repaint when it comes, goes or changes size.
     const stopLegend = watchLegend(host, () => host.clientWidth || 600, paint);
     return () => { stopResize(); stopLegend(); };
-  }, [data, yKeys, seriesStyles, showGrid, options, text, theme, accent]);
+  }, [data, filled, yKeys, seriesStyles, showGrid, options, text, theme, accent]);
 
   // Where the double-click landed: on the ring and its angle labels (the angle's popup) or inside the circle (the radius's).
   const onDoubleClick = (e: React.MouseEvent) => {
@@ -136,6 +136,7 @@ function draw(
   canvas: HTMLCanvasElement,
   host: HTMLElement,
   data: DataStruct | null,
+  filled: ReadonlyMap<number, ReadonlySet<number>>,
   yKeys: number[] | null,
   seriesStyles: Record<number, PolarCurveStyle>,
   showGrid: boolean,
@@ -165,7 +166,7 @@ function draw(
   const plotted = polarChannels(yKeys, data.labels.length);
 
   // The geometry (unit, direction, zero, radius range and rings): the export sends these same numbers (`polarWire`).
-  const g = resolvePolar(options, polarRadialRange(data.values, plotted));
+  const g = resolvePolar(options, polarRadialRange(data.values, plotted, filled));
 
   // Radial grid rings + value labels.
   ctx.strokeStyle = muted;
@@ -216,7 +217,9 @@ function draw(
     ctx.beginPath();
     let started = false;
     const spots: [number, number][] = [];
+    const skip = filled.get(ch); // the rows filled between this element's own depths: the line joins the measured points across them
     for (let k = 0; k < angle.length; k++) {
+      if (skip?.has(k)) continue;
       const place = radiusPlace(g, data.values[k]?.[ch]);
       if (!Number.isFinite(angle[k]) || place === null) {
         started = false;

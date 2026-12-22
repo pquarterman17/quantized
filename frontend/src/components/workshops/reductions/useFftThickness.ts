@@ -14,7 +14,7 @@ import type { WindowReportSource } from "../../../store/windowReportSend";
 import { fftThicknessReportSource } from "./fftThicknessReport";
 import { fftThickness } from "../../../lib/api/reductions";
 import type { FftThicknessResult } from "../../../lib/reductionTypes";
-import { analysisData } from "../../../lib/rowstate";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import type { Dataset } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -160,7 +160,7 @@ export function useFftThickness(): FftThicknessState {
       // old ones, so abandon it rather than stamp it with the new key.
       if (settingsRef.current !== clickSettings) return;
       const launchKey = active.pending ? stamp.launchKey() : clickKey;
-      const d = ownScan(analysisData(ds) ?? ds.data, col);
+      const d = ownScan(measuredAnalysisData(ds) ?? ds.data, col);
       const gap = gapProblem(d, col);
       if (gap) throw new Error(gap);
       const res = await fftThickness(fftThicknessBody(d, col, settings));
