@@ -6,6 +6,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Recheck results made with earlier versions
+
+- **Reflectivity fits with a resolution, simulated curves and DREAM runs.** The resolution average was too coarse at a sharp critical edge: the curve was up to 1.4 % off in R on a nickelate film and 5 % on a Nb/Au polarised sample, chi-squared per point 2 % and 31 % too high, and fitted values up to 1.1 and 9.9 standard errors away. Curves without a sharp edge (X-ray films, thick or rough stacks) change by less than 1e-5. Refit, or re-run the DREAM, where the data start below the substrate's critical edge. The average is now the converged integral, with fewer evaluations than before on most data.
+
 ### Added
 
 - **Reflectometry workspace.** One screen for reflectivity replaces the old floating window: data and layer model on the left, R(Q) with residuals and the SLD profile always in view on the right. Find it in the command palette, or from the SLD calculator, film stack and Analysis Results. Saved fits open in it unchanged (#1967, #1969, #1972, #1975).
