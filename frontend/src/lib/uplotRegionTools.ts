@@ -12,6 +12,7 @@ import { trapz } from "./integrate";
 import { resolvePeakDirection } from "./peakDirection";
 import { fwhm, type FwhmResult } from "./peakwidth";
 import { pointerVal } from "./uplotPointerPx";
+import { ownerDoc } from "./ownDocument";
 
 /** Index of the first *visible* y data column (skips legend-hidden series), or 0
  *  if the plot has no series. The integrate/FWHM tools operate on this series —
@@ -65,8 +66,8 @@ export function integratePlugin(
                   u.redraw();
                 };
                 const onUp = (ev: MouseEvent) => {
-                  document.removeEventListener("mousemove", onMove);
-                  document.removeEventListener("mouseup", onUp);
+                  ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                  ownerDoc(u.over).removeEventListener("mouseup", onUp);
                   setActiveGestureCancel(null);
                   const x1 = pointerVal(u, rect, ev, "x");
                   band = null;
@@ -86,14 +87,14 @@ export function integratePlugin(
                     area: trapz(xs, ys, x0, x1),
                   });
                 };
-                document.addEventListener("mousemove", onMove);
-                document.addEventListener("mouseup", onUp);
+                ownerDoc(u.over).addEventListener("mousemove", onMove);
+                ownerDoc(u.over).addEventListener("mouseup", onUp);
                 // GUI_INTERACTION #9: Escape/right-click cancel — discard the
                 // live band (no onIntegrate commit) and tear down like a
                 // normal release.
                 setActiveGestureCancel(() => {
-                  document.removeEventListener("mousemove", onMove);
-                  document.removeEventListener("mouseup", onUp);
+                  ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                  ownerDoc(u.over).removeEventListener("mouseup", onUp);
                   band = null;
                   u.redraw();
                 });
@@ -194,8 +195,8 @@ export function fwhmPlugin(
                   u.redraw();
                 };
                 const onUp = (ev: MouseEvent) => {
-                  document.removeEventListener("mousemove", onMove);
-                  document.removeEventListener("mouseup", onUp);
+                  ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                  ownerDoc(u.over).removeEventListener("mouseup", onUp);
                   setActiveGestureCancel(null);
                   const x1 = pointerVal(u, rect, ev, "x");
                   band = null;
@@ -211,14 +212,14 @@ export function fwhmPlugin(
                   if (r) onFwhm(r);
                   else u.redraw();
                 };
-                document.addEventListener("mousemove", onMove);
-                document.addEventListener("mouseup", onUp);
+                ownerDoc(u.over).addEventListener("mousemove", onMove);
+                ownerDoc(u.over).addEventListener("mouseup", onUp);
                 // GUI_INTERACTION #9: Escape/right-click cancel — discard the
                 // live band (no onFwhm commit) and tear down like a normal
                 // release.
                 setActiveGestureCancel(() => {
-                  document.removeEventListener("mousemove", onMove);
-                  document.removeEventListener("mouseup", onUp);
+                  ownerDoc(u.over).removeEventListener("mousemove", onMove);
+                  ownerDoc(u.over).removeEventListener("mouseup", onUp);
                   band = null;
                   u.redraw();
                 });

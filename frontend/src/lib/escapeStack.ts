@@ -108,6 +108,8 @@
 import { useEffect, useRef } from "react";
 
 import { isEditingTarget } from "./editingTarget";
+import { focusedDoc } from "./focusedDoc";
+import { listen, ownerWin } from "./ownDocument";
 import { useApp } from "../store/useApp";
 
 /** Which tier a surface sits in, outermost first.
@@ -245,7 +247,8 @@ const TRAPS_ESCAPE: EscapeLayer = "modal";
  *  the dispatcher acted on the SAME key. */
 const RESOLVES_AT_KEYDOWN: EscapeLayer = "gesture";
 
-type Entry = { layer: EscapeLayer; seq: number; handler: EscapeHandler };
+/** `doc` is the document the surface stands in: an Escape pressed in a document walks only that document's surfaces. */
+type Entry = { layer: EscapeLayer; seq: number; handler: EscapeHandler; doc: Document };
 
 const stack: Entry[] = [];
 let nextSeq = 0;
@@ -259,8 +262,8 @@ let pending: number | null = null;
 let pendingOrder: Entry[] = [];
 
 /** The stack innermost-first: the order Escape is offered in. */
-function orderInnermostFirst(): Entry[] {
-  return [...stack].sort(
+function orderInnermostFirst(doc: Document): Entry[] {
+  return stack.filter((e) => e.doc === doc).sort(
     (a, b) => LAYER_RANK[b.layer] - LAYER_RANK[a.layer] || b.seq - a.seq,
   );
 }
@@ -326,16 +329,15 @@ function walk(event: KeyboardEvent): void {
   }
 }
 
-function onKeyDown(event: KeyboardEvent): void {
+function onKeyDown(event: KeyboardEvent, doc: Document): void {
   if (event.key !== "Escape") return;
   // An auto-repeating Escape is ONE intent, not one per repeat frame. Measured
   // on the round-2 tree: holding the key for a second called a workshop's
   // `onClose` twelve times, eleven of them after the panel had unmounted.
   // `ConfirmDialog` has had this guard from the start and documents why.
   if (event.repeat) return;
-  if (stack.length === 0) return;
-
-  const ordered = orderInnermostFirst();
+  const ordered = orderInnermostFirst(doc);
+  if (ordered.length === 0) return;
   // A modal TRAPS Escape (round 9, BUG-018). Resolved from the CLAIMANT — the
   // one entry certain to be offered this key — rather than from "is a modal
   // registered": see `TRAPS_ESCAPE` for why, and for why the walk below is
@@ -354,7 +356,7 @@ function onKeyDown(event: KeyboardEvent): void {
     // `ContextMenu` stops propagation on document-bubble, so this listener is
     // normally not even reached; the check keeps the promise true for any menu
     // that forgets to. The Shell's own menus are `menu`-layer surfaces instead.
-    if (document.querySelector(".qzk-ctx")) return;
+    if (doc.querySelector(".qzk-ctx")) return;
   }
   // Resolve the layers that cannot wait, NOW, inside the keydown listener.
   // Only surfaces ABOVE the first non-synchronous one can be offered the key
@@ -431,21 +433,31 @@ function onKeyDown(event: KeyboardEvent): void {
   pending = window.setTimeout(walk, 0, event);
 }
 
-/** Register a surface. Returns the unregister function (an effect cleanup). */
-export function pushEscapeSurface(layer: EscapeLayer, handler: EscapeHandler): () => void {
-  const entry: Entry = { layer, seq: nextSeq++, handler };
+/** One keydown listener per document that has a surface registered. */
+const listeners = new Map<Document, { count: number; off: () => void }>();
+
+/** Register a surface. Returns the unregister function (an effect cleanup).
+ *  The surface stands in `doc`, by default the document focused when it opens
+ *  (`lib/focusedDoc`): one Escape stack per document, so an Escape pressed in a
+ *  window of its own never reaches a surface of another. */
+export function pushEscapeSurface(layer: EscapeLayer, handler: EscapeHandler, doc: Document = focusedDoc()): () => void {
+  const entry: Entry = { layer, seq: nextSeq++, handler, doc };
   stack.push(entry);
-  if (stack.length === 1) window.addEventListener("keydown", onKeyDown);
+  const held = listeners.get(doc) ?? { count: 0, off: listen(ownerWin(doc), "keydown", (e) => onKeyDown(e, doc)) };
+  held.count++;
+  listeners.set(doc, held);
   return () => {
     const at = stack.indexOf(entry);
-    if (at !== -1) stack.splice(at, 1);
-    if (stack.length === 0) {
-      window.removeEventListener("keydown", onKeyDown);
-      if (pending !== null) {
-        clearTimeout(pending);
-        pending = null;
-        pendingOrder = [];
-      }
+    if (at === -1) return;
+    stack.splice(at, 1);
+    if (--held.count === 0) {
+      held.off();
+      listeners.delete(doc);
+    }
+    if (stack.length === 0 && pending !== null) {
+      clearTimeout(pending);
+      pending = null;
+      pendingOrder = [];
     }
   };
 }

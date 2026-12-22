@@ -17,6 +17,7 @@ import { pointerOff, pointerVal } from "./uplotPointerPx";
 import { overlayFrame } from "./turnedOverlayHit";
 import { shapeLayout, type ShapeAnchorConversion, type ShapeEditOpts } from "./uplotShapes";
 import type { Shape } from "./types";
+import { ownerDoc } from "./ownDocument";
 
 type Conv = { toPage: ShapeAnchorConversion & { pts: [number, number][] }; toData: ShapeAnchorConversion & { pts: [number, number][] } };
 
@@ -38,6 +39,7 @@ export function polyShapesPlugin(all: Shape[], inkColor: string, opts?: PolyOpts
   let drawing: { kind: PolyKind; pts: [number, number][]; cursor: [number, number] | null; stroke: Pt[] } | null = null;
   let destroyed = false;
   let onKey: ((e: KeyboardEvent) => void) | null = null;
+  let keyDoc: Document = document; // the document the key listener went on
 
   const redrawSoon = (u: uPlot) => requestAnimationFrame(() => { if (!destroyed) u.redraw(); });
   const ptsOf = (s: Shape): [number, number][] => (dragPts?.id === s.id ? dragPts.pts : s.pts!);
@@ -51,7 +53,7 @@ export function polyShapesPlugin(all: Shape[], inkColor: string, opts?: PolyOpts
     hooks: {
       destroy: () => {
         destroyed = true;
-        if (onKey) document.removeEventListener("keydown", onKey);
+        if (onKey) keyDoc.removeEventListener("keydown", onKey);
       },
       ready:
         opts?.interactive || drawKind
@@ -102,7 +104,8 @@ export function polyShapesPlugin(all: Shape[], inkColor: string, opts?: PolyOpts
                   commit(d.kind, d.pts);
                 };
                 onKey = (e) => { if (e.key === "Enter" && drawing) { e.preventDefault(); finish(); } };
-                document.addEventListener("keydown", onKey);
+                keyDoc = ownerDoc(u.over);
+                keyDoc.addEventListener("keydown", onKey);
                 let lastClick = { x: 0, y: 0, t: 0 };
                 root.addEventListener("mousemove", (e) => {
                   if (!drawing || drawing.kind === "freehand") return;
@@ -129,8 +132,8 @@ export function polyShapesPlugin(all: Shape[], inkColor: string, opts?: PolyOpts
                       u.redraw();
                     };
                     const up = () => {
-                      document.removeEventListener("mousemove", move);
-                      document.removeEventListener("mouseup", up);
+                      ownerDoc(u.over).removeEventListener("mousemove", move);
+                      ownerDoc(u.over).removeEventListener("mouseup", up);
                       const d = drawing;
                       if (d && Math.hypot(d.stroke[d.stroke.length - 1]![0] - px.x, d.stroke[d.stroke.length - 1]![1] - px.y) >= CLICK_PX) {
                         // thin in px, keep the data of the points that survive
@@ -144,8 +147,8 @@ export function polyShapesPlugin(all: Shape[], inkColor: string, opts?: PolyOpts
                       u.redraw();
                       redrawSoon(u);
                     };
-                    document.addEventListener("mousemove", move);
-                    document.addEventListener("mouseup", up);
+                    ownerDoc(u.over).addEventListener("mousemove", move);
+                    ownerDoc(u.over).addEventListener("mouseup", up);
                     return;
                   }
                   // click kinds: a second press on the same spot within 400 ms is the double-click that ends
@@ -218,8 +221,8 @@ export function polyShapesPlugin(all: Shape[], inkColor: string, opts?: PolyOpts
                   u.redraw();
                 };
                 const up = (ev: MouseEvent) => {
-                  document.removeEventListener("mousemove", move);
-                  document.removeEventListener("mouseup", up);
+                  ownerDoc(u.over).removeEventListener("mousemove", move);
+                  ownerDoc(u.over).removeEventListener("mouseup", up);
                   const moved = Math.hypot(ev.clientX - rect.left - down.x, ev.clientY - rect.top - down.y) >= CLICK_PX;
                   if (handle < 0) lastPolyClick = moved ? { id: null, time: 0 } : { id: hit.id, time: ev.timeStamp };
                   const d = dragPts;
@@ -228,8 +231,8 @@ export function polyShapesPlugin(all: Shape[], inkColor: string, opts?: PolyOpts
                   u.redraw();
                   redrawSoon(u);
                 };
-                document.addEventListener("mousemove", move);
-                document.addEventListener("mouseup", up);
+                ownerDoc(u.over).addEventListener("mousemove", move);
+                ownerDoc(u.over).addEventListener("mouseup", up);
               }, { capture: true });
 
               root.addEventListener("contextmenu", (e: MouseEvent) => {

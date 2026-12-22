@@ -7,6 +7,9 @@
 
 import { useRef, type RefObject } from "react";
 
+import { focusedDoc, watchDocuments } from "../../lib/focusedDoc";
+import { isHtml, listen } from "../../lib/ownDocument";
+
 // UX10-D (audit 10 P2-2): a dialog opened from a menu is mounted from a lazy
 // chunk, so by the render that captures the opener the menu is gone and focus
 // is already on <body>: the restore then had nowhere to go. This remembers the
@@ -16,9 +19,10 @@ import { useRef, type RefObject } from "react";
 let lastFocus: { el: HTMLElement; at: number } | null = null;
 const FRESH_MS = 5000;
 if (typeof document !== "undefined") {
-  document.addEventListener("focusin", (e) => {
-    lastFocus = e.target instanceof HTMLElement ? { el: e.target, at: Date.now() } : null;
-  }, true);
+  watchDocuments((doc, added) => {
+    if (added) listen(doc, "focusin", noteFocus, true);
+    else doc.removeEventListener("focusin", noteFocus as EventListener, true);
+  });
 }
 
 // Only an element the restore can still reach: connected, or a menu item that
@@ -27,6 +31,10 @@ if (typeof document !== "undefined") {
 // the restore down `focusSafeLanding` (Library tile list) on a workshop's first
 // Escape, which broke the Escape ladder in WebKit/Firefox (e2e
 // workshop-escape-ladder). Such an open keeps the pre-D `<body>` opener.
+function noteFocus(e: FocusEvent): void {
+  lastFocus = isHtml(e.target) ? { el: e.target, at: Date.now() } : null;
+}
+
 function recentFocus(): HTMLElement | null {
   if (!lastFocus || Date.now() - lastFocus.at >= FRESH_MS) return null;
   const el = lastFocus.el as HTMLElement & { qzMenuReturn?: HTMLElement };
@@ -55,8 +63,9 @@ export function useOpenerCapture(open: boolean): RefObject<HTMLElement | null> {
   if (open !== wasOpen.current) {
     wasOpen.current = open;
     if (open) {
-      const active = document.activeElement as HTMLElement | null;
-      opener.current = !active || active === document.body ? (recentFocus() ?? active) : active;
+      const doc = focusedDoc(); // the window the dialog opens in
+      const active = doc.activeElement as HTMLElement | null;
+      opener.current = !active || active === doc.body ? (recentFocus() ?? active) : active;
     }
   }
   return opener;

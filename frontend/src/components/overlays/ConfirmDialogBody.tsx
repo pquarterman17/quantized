@@ -16,6 +16,9 @@ import { Button } from "../primitives";
 import { useEscapeSurface } from "../../lib/escapeStack";
 import { useConfirm } from "../../store/confirmDialog";
 import { useFocusTrap, useOpenerCapture } from "./useDialogFocus";
+import { DialogSurface } from "./DialogSurface";
+import { watchDocuments } from "../../lib/focusedDoc";
+import { ownerWin } from "../../lib/ownDocument";
 
 export default function ConfirmDialog() {
   const title = useConfirm((s) => s.title);
@@ -87,8 +90,10 @@ export default function ConfirmDialog() {
       resolve?.(true);
       close();
     };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    return watchDocuments((doc, added) => { // every window the app is shown in (the others are inert while this stands)
+      if (added) ownerWin(doc).addEventListener("keydown", onKey, true);
+      else ownerWin(doc).removeEventListener("keydown", onKey, true);
+    });
   }, [title, resolve, close, danger]);
 
   // Escape always cancels — now as a `modal` surface in `lib/escapeStack.ts`,
@@ -146,6 +151,7 @@ export default function ConfirmDialog() {
   };
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={() => finish(false)}>
       {/* role/labelledby so assistive tech announces this as a dialog and
           reads the question. Without them the backdrop is just a div, and the
@@ -181,5 +187,6 @@ export default function ConfirmDialog() {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

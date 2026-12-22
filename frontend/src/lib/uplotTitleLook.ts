@@ -11,6 +11,7 @@ import { onLoadFailure, runLazy } from "./runLazy";
 import { defaultRot, lookOf } from "./titleLook";
 import { turnedBox } from "./titleLookCss";
 import type { AxisKey, AxisLabelStyle, AxisLabelStyles } from "./types";
+import { ownerDoc } from "./ownDocument";
 
 const KEYS: readonly AxisKey[] = ["x", "y", "y2"];
 
@@ -109,8 +110,8 @@ export function enableTitleDrag(root: HTMLElement, getStyle: () => AxisLabelStyl
       el.style.transform = `translate(${dx}px, ${dy}px)`;
     };
     const onUp = (ev: MouseEvent): void => {
-      document.removeEventListener("mousemove", onMove);
-      document.removeEventListener("mouseup", onUp);
+      ownerDoc(el).removeEventListener("mousemove", onMove);
+      ownerDoc(el).removeEventListener("mouseup", onUp);
       if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < DRAG_MIN) return;
       const [dx, dy] = at(ev);
       // Loaded at the drop: this module loads at app start, and a static link would pull the whole store into every plot's title drawing.
@@ -119,8 +120,8 @@ export function enableTitleDrag(root: HTMLElement, getStyle: () => AxisLabelStyl
         onLoadFailure,
       );
     };
-    document.addEventListener("mousemove", onMove);
-    document.addEventListener("mouseup", onUp);
+    ownerDoc(el).addEventListener("mousemove", onMove);
+    ownerDoc(el).addEventListener("mouseup", onUp);
   });
 }
 

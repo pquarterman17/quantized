@@ -45,6 +45,7 @@ import { useApp } from "../../store/useApp";
 import { useDialogFocus } from "./useDialogFocus";
 import { Button } from "../primitives";
 import { RecipeThumbnail } from "../workshops/recipemanager/RecipeThumbnail";
+import { DialogSurface } from "./DialogSurface";
 
 /** Human-readable "recipe field -> current column" rows, built straight off
  *  the resolution's already-re-keyed indices + the live dataset's labels --
@@ -134,6 +135,7 @@ export default function PlotRecipeApplyDialog() {
   const warnings = pending.resolution.warnings;
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={cancel}>
       <div
         className="qzk-glass qz-dialog"
@@ -201,5 +203,6 @@ export default function PlotRecipeApplyDialog() {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

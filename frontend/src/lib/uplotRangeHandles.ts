@@ -17,6 +17,7 @@ import { RANGE_EDGE_HI, RANGE_EDGE_LO } from "./rangeEdgeIds";
 import { pointerOff, scaleVertical } from "./uplotPointerPx";
 import { setRangeLive, useRangeDrag } from "../store/rangeDragLive";
 import { useRangeEdges } from "../store/rangeEdges";
+import { ownerDoc } from "./ownDocument";
 
 const MOVE = "mousemove", UP = "mouseup";
 /** Css px: how near an edge the pointer grabs it, the grip tab's size, and the height of the grip bar. */
@@ -81,8 +82,8 @@ export function rangeHandlesPlugin(lo: number, hi: number, accent: string, opts?
                 return { ...next, ok: Number.isFinite(next.lo) && Number.isFinite(next.hi) && next.lo < next.hi };
               };
               const end = () => {
-                document.removeEventListener(MOVE, move);
-                document.removeEventListener(UP, up);
+                ownerDoc(u.over).removeEventListener(MOVE, move);
+                ownerDoc(u.over).removeEventListener(UP, up);
                 over.style.cursor = "";
                 setActiveGestureCancel(null);
                 live = null;
@@ -105,8 +106,8 @@ export function rangeHandlesPlugin(lo: number, hi: number, accent: string, opts?
                 end();
                 u.redraw();
               });
-              document.addEventListener(MOVE, move);
-              document.addEventListener(UP, up);
+              ownerDoc(u.over).addEventListener(MOVE, move);
+              ownerDoc(u.over).addEventListener(UP, up);
             }, { capture: true });
           }
         : undefined,

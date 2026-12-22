@@ -2,10 +2,13 @@ import { createContext, useContext, useLayoutEffect, useRef, useState } from "re
 import { createPortal } from "react-dom";
 
 import { Z } from "../../lib/layers";
+import { ownerWin } from "../../lib/ownDocument";
 
 /** True inside a root that scrolls (UX menus M7): a flyout there would be clipped by the root's `overflow`, so it
  *  portals to <body> with viewport coordinates instead. */
 const ScrollingRoot = createContext(false);
+/** The document the menu stands in (a submenu portaled out of a scrolling root goes to the same one). */
+export const MenuDoc = createContext<Document | null>(null);
 
 /** Root popup: fixed to the viewport so panel overflow cannot clip it. */
 export function PopupBox({
@@ -27,16 +30,17 @@ export function PopupBox({
     const el = localRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
+    const win = ownerWin(el); // the window the menu stands in
     const pad = 8;
     // max-height constrains the border box before this measurement, while
     // overflow remains visible by default. Check the content dimensions too,
     // otherwise a tall menu appears to "fit" even though its final rows run
     // below the viewport and the compact-row pass never activates.
-    if (stage === 0 && (r.height + 2 * pad > window.innerHeight || el.scrollHeight > el.clientHeight))
+    if (stage === 0 && (r.height + 2 * pad > win.innerHeight || el.scrollHeight > el.clientHeight))
       return setStage(1);
     if (stage === 1 && el.scrollHeight > el.clientHeight + 1) return setStage(2);
-    const nx = x + r.width + pad > window.innerWidth ? Math.max(pad, window.innerWidth - r.width - pad) : x;
-    const ny = y + r.height + pad > window.innerHeight ? Math.max(pad, window.innerHeight - r.height - pad) : y;
+    const nx = x + r.width + pad > win.innerWidth ? Math.max(pad, win.innerWidth - r.width - pad) : x;
+    const ny = y + r.height + pad > win.innerHeight ? Math.max(pad, win.innerHeight - r.height - pad) : y;
     setPos({ x: nx, y: ny });
   }, [x, y, stage]);
   return (
@@ -62,6 +66,7 @@ export function FlyoutBox({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
   const scrolling = useContext(ScrollingRoot);
+  const menuDoc = useContext(MenuDoc);
   const [side, setSide] = useState<"right" | "left">("right");
   const [shiftY, setShiftY] = useState(0);
   const [fixed, setFixed] = useState<{ left: number; top: number } | null>(null);
@@ -69,14 +74,15 @@ export function FlyoutBox({ children }: { children: React.ReactNode }) {
     const el = ref.current;
     if (!el) return;
     const pad = 8;
+    const win = ownerWin(el);
     if (scrolling) {
       const anchor = marker.current?.parentElement;
       if (!anchor) return;
       const place = () => {
         const a = anchor.getBoundingClientRect();
         const r = el.getBoundingClientRect();
-        const left = a.right + r.width + pad > window.innerWidth ? a.left - r.width + 3 : a.right - 3;
-        const top = Math.max(pad, Math.min(a.top - 4, window.innerHeight - pad - r.height));
+        const left = a.right + r.width + pad > win.innerWidth ? a.left - r.width + 3 : a.right - 3;
+        const top = Math.max(pad, Math.min(a.top - 4, win.innerHeight - pad - r.height));
         setFixed({ left, top });
       };
       place();
@@ -86,8 +92,8 @@ export function FlyoutBox({ children }: { children: React.ReactNode }) {
     }
     const r = el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) return;
-    if (r.right > window.innerWidth - pad) setSide("left");
-    const overflowY = r.bottom - (window.innerHeight - pad);
+    if (r.right > win.innerWidth - pad) setSide("left");
+    const overflowY = r.bottom - (win.innerHeight - pad);
     if (overflowY > 0) setShiftY(-overflowY);
   }, [scrolling]);
   const sidePos = side === "right" ? { left: "calc(100% - 3px)" } : { right: "calc(100% - 3px)" };
@@ -110,7 +116,7 @@ export function FlyoutBox({ children }: { children: React.ReactNode }) {
   return (
     <>
       <span ref={marker} hidden />
-      {createPortal(box, document.body)}
+      {createPortal(box, (menuDoc ?? document).body)}
     </>
   );
 }

@@ -66,5 +66,31 @@ test("a plot in a second window draws, zooms and resizes there", async ({ page, 
   await popup.setViewportSize({ width: 600, height: 500 });
   await expect.poll(async () => (await state()).width).toBeLessThan(before.width - 100);
 
+  // Step 3: overlays, dialogs, Escape and shortcuts belong to the window they are used in.
+  const over = popup.locator("#qz-popout-root .u-over");
+  const inertCount = () => page.evaluate(() => document.querySelectorAll("[inert]").length);
+
+  // A context menu opens in the popup, on the popup's own coordinates, and Escape pressed there closes it.
+  await over.click({ button: "right", position: { x: 40, y: 40 } });
+  await expect(popup.locator(".qzk-ctx")).toBeVisible();
+  await expect(page.locator(".qzk-ctx")).toHaveCount(0);
+  await popup.keyboard.press("Escape");
+  await expect(popup.locator(".qzk-ctx")).toHaveCount(0);
+
+  // A shortcut pressed in the popup acts there: "?" opens the shortcuts dialog IN the popup, the main window goes inert.
+  await over.click({ position: { x: 60, y: 60 } });
+  await popup.keyboard.press("?");
+  await expect(popup.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(inertCount).toBeGreaterThan(0);
+  // Typing in the popup's field while the dialog is open does not reach the main window's shortcuts; Escape closes the dialog.
+  await popup.keyboard.press("Escape");
+  await expect(popup.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(inertCount).toBe(0);
+
+  // A key typed in a text field of the popup is the field's: no shortcut of the main window runs.
+  await popup.locator("#qz-popout-field").fill("a?");
+  await expect(popup.getByRole("dialog")).toHaveCount(0);
+
   expect(errors).toEqual([]);
 });

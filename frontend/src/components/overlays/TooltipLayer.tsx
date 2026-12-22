@@ -36,7 +36,9 @@ function readTip(el: HTMLElement): { name: string; desc: string | null; hint: st
   return { name, desc: el.getAttribute("data-tip-desc"), hint: el.getAttribute("data-tip-key") };
 }
 
-export default function TooltipLayer() {
+/** `doc` is the document this delegate listens in and shows its tips in. The main window mounts one on its own
+ *  document; a window of its own mounts another on its (a delegate on one document never hears the other). */
+export default function TooltipLayer({ doc = document }: { doc?: Document }) {
   const [tip, setTip] = useState<Tip | null>(null);
   // "What is this?" mode reveals help INSTANTLY. Read through a ref so the one
   // delegated listener below sees the current value without re-subscribing.
@@ -82,22 +84,22 @@ export default function TooltipLayer() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") dismiss();
     };
-    document.addEventListener("mouseover", onOver);
-    document.addEventListener("mouseout", dismiss);
-    document.addEventListener("mousedown", dismiss);
-    document.addEventListener("focusin", onFocusIn);
-    document.addEventListener("focusout", dismiss);
-    document.addEventListener("keydown", onKey);
+    doc.addEventListener("mouseover", onOver);
+    doc.addEventListener("mouseout", dismiss);
+    doc.addEventListener("mousedown", dismiss);
+    doc.addEventListener("focusin", onFocusIn);
+    doc.addEventListener("focusout", dismiss);
+    doc.addEventListener("keydown", onKey);
     return () => {
       clear();
-      document.removeEventListener("mouseover", onOver);
-      document.removeEventListener("mouseout", dismiss);
-      document.removeEventListener("mousedown", dismiss);
-      document.removeEventListener("focusin", onFocusIn);
-      document.removeEventListener("focusout", dismiss);
-      document.removeEventListener("keydown", onKey);
+      doc.removeEventListener("mouseover", onOver);
+      doc.removeEventListener("mouseout", dismiss);
+      doc.removeEventListener("mousedown", dismiss);
+      doc.removeEventListener("focusin", onFocusIn);
+      doc.removeEventListener("focusout", dismiss);
+      doc.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [doc]);
 
-  return tip ? <TooltipBubble tip={tip} /> : null;
+  return tip ? <TooltipBubble tip={tip} doc={doc} /> : null;
 }

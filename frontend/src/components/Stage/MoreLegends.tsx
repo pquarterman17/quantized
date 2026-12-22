@@ -21,7 +21,7 @@ import { useApp } from "../../store/useApp";
 import { RichText } from "../primitives";
 import LegendSample from "./LegendSample";
 import { legendRowStyle } from "./legendRowStyle";
-import { observeResize } from "../../lib/ownDocument";
+import { observeResize, ownerDoc } from "../../lib/ownDocument";
 
 export interface MoreLegendsProps {
   legends: unknown;
@@ -135,6 +135,7 @@ function LegendBox({ m, p, reg, relayout }: { m: MoreLegend; p: MoreLegendsProps
     const grip: [number, number] = [e.clientX - r.left, e.clientY - r.top];
     const [sx, sy] = [e.clientX, e.clientY];
     let stepped = false;
+    const doc = ownerDoc(box);
     const move = (ev: globalThis.MouseEvent) => {
       if (!stepped && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 3) return; // a click with a little jitter is no drag
       const at = frameFraction(box, ev.clientX, ev.clientY, grip);
@@ -145,11 +146,11 @@ function LegendBox({ m, p, reg, relayout }: { m: MoreLegend; p: MoreLegendsProps
     const up = () => {
       delete box.dataset.dragging;
       relayout(); // only its result is corrected
-      document.removeEventListener("mousemove", move);
-      document.removeEventListener("mouseup", up);
+      doc.removeEventListener("mousemove", move);
+      doc.removeEventListener("mouseup", up);
     };
-    document.addEventListener("mousemove", move);
-    document.addEventListener("mouseup", up);
+    doc.addEventListener("mousemove", move);
+    doc.addEventListener("mouseup", up);
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!p.interactive || (e.key !== "Delete" && e.key !== "Backspace")) return;

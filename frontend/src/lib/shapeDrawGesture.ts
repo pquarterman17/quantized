@@ -9,6 +9,7 @@ import type { Shape } from "./types";
 import { drawnExtras, snapDraw } from "./uplotMeasureShapes";
 import { isTurned, uprightView } from "./uplotTurnView";
 import { pointerVal } from "./uplotPointerPx";
+import { ownerDoc } from "./ownDocument";
 
 export type DrawKind = Shape["kind"] | "textbox";
 export type DrawLive = { kind: DrawKind; x1: number; y1: number; x2: number; y2: number; x3?: number; y3?: number };
@@ -38,8 +39,8 @@ export function runShapeDraw(u: uPlot, e: MouseEvent, kind: DrawKind, h: DrawGes
     u.redraw();
   };
   const onUp = (ev: MouseEvent) => {
-    document.removeEventListener("mousemove", onMoveEv);
-    document.removeEventListener("mouseup", onUp);
+    ownerDoc(u.over).removeEventListener("mousemove", onMoveEv);
+    ownerDoc(u.over).removeEventListener("mouseup", onUp);
     const up = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
     // "textbox" commits on ANY click (a point placement); a real shape kind needs actual drag travel — a plain click
     // leaves the mode active for a retry.
@@ -49,6 +50,6 @@ export function runShapeDraw(u: uPlot, e: MouseEvent, kind: DrawKind, h: DrawGes
     u.redraw();
     h.redrawSoon(u);
   };
-  document.addEventListener("mousemove", onMoveEv);
-  document.addEventListener("mouseup", onUp);
+  ownerDoc(u.over).addEventListener("mousemove", onMoveEv);
+  ownerDoc(u.over).addEventListener("mouseup", onUp);
 }

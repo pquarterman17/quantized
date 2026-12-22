@@ -22,6 +22,7 @@ import { floatAtPointer, restoreToolLayout, toolLayoutOf } from "../../../store/
 import { PLOT_LIMITS } from "./plotLimits";
 import { dropZoneAt } from "./dropZoneHitTest";
 import { announce } from "./layoutAnnounce";
+import { ownerWin } from "../../../lib/ownDocument";
 
 /** Pointer travel (px) before a press on a docked title bar becomes a drag. */
 export const DRAG_THRESHOLD = 5;
@@ -103,11 +104,12 @@ export function beginLayoutDrag(o: DragOptions): void {
     if (o.docked || plotIdOf(o.ref) !== null) return;
     restoreToolLayout(o.ref, toolBefore);
   };
+  const win = ownerWin(o.desk); // the window the desk is shown in
   const cleanup = () => {
-    window.removeEventListener("pointermove", onMove, true);
-    window.removeEventListener("pointerup", onUp, true);
-    window.removeEventListener("pointercancel", onLost, true);
-    window.removeEventListener("blur", onLost);
+    win.removeEventListener("pointermove", onMove, true);
+    win.removeEventListener("pointerup", onUp, true);
+    win.removeEventListener("pointercancel", onLost, true);
+    win.removeEventListener("blur", onLost);
     if (endActive === abort) endActive = null;
   };
   const offEscape = pushEscapeSurface("gesture", () => (cancel(true), true));
@@ -150,10 +152,10 @@ export function beginLayoutDrag(o: DragOptions): void {
     }
   }
   endActive = abort;
-  window.addEventListener("pointermove", onMove, true);
-  window.addEventListener("pointerup", onUp, true);
-  window.addEventListener("pointercancel", onLost, true);
-  window.addEventListener("blur", onLost);
+  win.addEventListener("pointermove", onMove, true);
+  win.addEventListener("pointerup", onUp, true);
+  win.addEventListener("pointercancel", onLost, true);
+  win.addEventListener("blur", onLost);
 }
 
 /** Begin a drag from a React pointerdown inside a window's title bar: a docked

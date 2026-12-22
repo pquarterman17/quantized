@@ -4,6 +4,7 @@ import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { frameAnchorStyle } from "../../lib/uplotFrameVars";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { useApp, type PlotTool } from "../../store/useApp";
+import { ownerDoc } from "../../lib/ownDocument";
 
 /** Pointer travel (px) before a press on the legend box becomes a drag. */
 const DRAG_THRESHOLD_PX = 3;
@@ -42,6 +43,7 @@ export function useLegendBox(tool: PlotTool) {
     // cursor instead of snapping its top-left corner to it.
     const box = boxRef.current?.getBoundingClientRect();
     const [gx, gy] = box ? [sx - box.left, sy - box.top] : [0, 0];
+    const doc = ownerDoc(boxRef.current); // the window the box is shown in
     const onMove = (ev: MouseEvent) => {
       // A click with a little hand jitter is not a drag: it must neither move
       // the box nor spoil the double-click that opens legend formatting.
@@ -56,11 +58,11 @@ export function useLegendBox(tool: PlotTool) {
       rafRef.current = requestAnimationFrame(() => setLegendXY(xy));
     };
     const onUp = () => {
-      document.removeEventListener("mousemove", onMove);
-      document.removeEventListener("mouseup", onUp);
+      doc.removeEventListener("mousemove", onMove);
+      doc.removeEventListener("mouseup", onUp);
     };
-    document.addEventListener("mousemove", onMove);
-    document.addEventListener("mouseup", onUp);
+    doc.addEventListener("mousemove", onMove);
+    doc.addEventListener("mouseup", onUp);
   };
 
   // A row's swatch and label handle their own double-click (PlotLegend). Everything else on

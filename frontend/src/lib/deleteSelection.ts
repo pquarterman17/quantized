@@ -16,6 +16,8 @@ import { requestDatasetRemoval } from "./datasetRemoval";
 import { sheetBlockOps } from "./editTargets";
 import type { StoreGet } from "./exportActive";
 import { onLoadFailure, runLazy } from "./runLazy";
+import { isElement } from "./ownDocument";
+import { watchDocuments, focusedDoc } from "./focusedDoc";
 
 export type DeleteTarget =
   | { kind: "cells" }
@@ -35,16 +37,22 @@ const TRANSIENT = '[role="menu"],[role="menubar"],[role="dialog"],[role="listbox
 let libraryLast = false;
 function note(ev: Event): void {
   const t = ev.target;
-  if (t instanceof Element && !t.closest(TRANSIENT)) libraryLast = t.closest(LIBRARY) !== null;
+  if (isElement(t) && !t.closest(TRANSIENT)) libraryLast = t.closest(LIBRARY) !== null;
 }
 if (typeof document !== "undefined") {
-  for (const type of ["pointerdown", "focusin"]) document.addEventListener(type, note, true);
+  watchDocuments((doc, added) => {
+    for (const type of ["pointerdown", "focusin"]) {
+      if (added) doc.addEventListener(type, note, true);
+      else doc.removeEventListener(type, note, true);
+    }
+  });
 }
 
 /** Is the keyboard focus (or, when a menu holds it, the last surface worked in) in the Library? */
 function inLibrary(): boolean {
-  const a = document.activeElement;
-  if (a instanceof Element && !a.closest(TRANSIENT) && a !== document.body) return a.closest(LIBRARY) !== null;
+  const doc = focusedDoc(); // the window the user is working in
+  const a = doc.activeElement;
+  if (isElement(a) && !a.closest(TRANSIENT) && a !== doc.body) return a.closest(LIBRARY) !== null;
   return libraryLast;
 }
 

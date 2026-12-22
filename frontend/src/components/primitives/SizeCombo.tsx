@@ -13,6 +13,7 @@ import clsx from "clsx";
 import { Z } from "../../lib/layers";
 import { SIZE_PRESETS, type SizePresetKind } from "../../lib/sizePresets";
 import { listPlacement } from "./IconSelect";
+import { ownerDoc, ownerWin } from "../../lib/ownDocument";
 
 interface ChildProps {
   value?: string | number;
@@ -74,11 +75,11 @@ export default function SizeCombo({ presets, onPick, label, children }: Props) {
     const rowH = list.querySelector<HTMLElement>('[role="option"]')?.offsetHeight ?? 0;
     const r = wrap.getBoundingClientRect();
     // a short list of numbers: as wide as it needs, not as the (possibly stretched) box
-    setPos(listPlacement({ left: r.left, right: Math.min(r.right, r.left + 96), top: r.top, bottom: r.bottom }, { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }, { width: list.scrollWidth + 16, height: list.scrollHeight }, rowH));
+    setPos(listPlacement({ left: r.left, right: Math.min(r.right, r.left + 96), top: r.top, bottom: r.bottom }, { left: 0, top: 0, right: ownerWin(wrap).innerWidth, bottom: ownerWin(wrap).innerHeight }, { width: list.scrollWidth + 16, height: list.scrollHeight }, rowH));
   }, [open, values.length]);
 
   useEffect(() => {
-    if (open) document.getElementById(`${uid}-o${active}`)?.scrollIntoView?.({ block: "nearest" });
+    if (open) ownerDoc(wrapRef.current).getElementById(`${uid}-o${active}`)?.scrollIntoView?.({ block: "nearest" });
   }, [open, active, uid, pos]);
 
   useEffect(() => {
@@ -90,13 +91,15 @@ export default function SizeCombo({ presets, onPick, label, children }: Props) {
     const onScroll = (e: Event) => {
       if (!listRef.current?.contains(e.target as Node)) close();
     };
-    document.addEventListener("mousedown", onDown);
-    window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", close);
+    const doc = ownerDoc(wrapRef.current); // the window the box is shown in
+    const win = ownerWin(wrapRef.current);
+    doc.addEventListener("mousedown", onDown);
+    win.addEventListener("scroll", onScroll, true);
+    win.addEventListener("resize", close);
     return () => {
-      document.removeEventListener("mousedown", onDown);
-      window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", close);
+      doc.removeEventListener("mousedown", onDown);
+      win.removeEventListener("scroll", onScroll, true);
+      win.removeEventListener("resize", close);
     };
   }, [open]);
 
@@ -194,7 +197,7 @@ export default function SizeCombo({ presets, onPick, label, children }: Props) {
               </div>
             ))}
           </div>,
-          document.body,
+          ownerDoc(wrapRef.current).body,
         )}
     </span>
   );

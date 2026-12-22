@@ -24,6 +24,7 @@ import { mergeSearchable } from "../../commands/hookCommandDocs";
 import { PALETTE_LABEL, runAction, useCommands, type Action } from "../../store/commands";
 import { useApp } from "../../store/useApp";
 import { useOpenerCapture } from "./openerCapture";
+import { DialogSurface } from "./DialogSurface";
 
 export type { Action };
 
@@ -226,6 +227,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
   });
 
   return (
+    <DialogSurface>
     <div
       className="qz-overlay-backdrop"
       // preventDefault: the click's default focus move would otherwise land
@@ -307,6 +309,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }
 

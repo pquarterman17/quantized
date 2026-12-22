@@ -12,6 +12,7 @@
 import type uPlot from "uplot";
 
 import { CLICK_PX, hitTestPoints, pointPixels, type GesturePoint } from "./pointGesture";
+import { ownerDoc } from "./ownDocument";
 
 /** A wizard candidate marker tagged with its index into the FULL `candidates`
  *  array (what `removePeak`/`togglePeak` expect — NOT its position among only
@@ -77,7 +78,7 @@ export function peakMarkerEditPlugin(
           down = { x: e.clientX - rect.left, y: e.clientY - rect.top };
 
           const onUp = (ev: MouseEvent) => {
-            document.removeEventListener("mouseup", onUp);
+            ownerDoc(u.over).removeEventListener("mouseup", onUp);
             const up = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
             const moved = down ? Math.hypot(up.x - down.x, up.y - down.y) : Infinity;
             down = null;
@@ -86,7 +87,7 @@ export function peakMarkerEditPlugin(
             if (hit != null) opts.onRemove(hit);
             else opts.onAdd(u.posToVal(up.x, "x"));
           };
-          document.addEventListener("mouseup", onUp);
+          ownerDoc(u.over).addEventListener("mouseup", onUp);
         });
       },
     },

@@ -1,17 +1,18 @@
 import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
+import { ownerWin } from "../../lib/ownDocument";
 import type { Tip } from "./TooltipLayer";
 
 /** The portal-only half of TooltipLayer, loaded on the first actual tip. */
-export default function TooltipBubble({ tip }: { tip: Tip }) {
+export default function TooltipBubble({ tip, doc = document }: { tip: Tip; doc?: Document }) {
   const tipRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = tipRef.current;
     if (!el) return;
     el.style.marginLeft = "";
     const r = el.getBoundingClientRect();
-    el.style.marginLeft = `${Math.min(0, window.innerWidth - 8 - r.right) || Math.max(0, 8 - r.left)}px`;
+    el.style.marginLeft = `${Math.min(0, ownerWin(el).innerWidth - 8 - r.right) || Math.max(0, 8 - r.left)}px`;
   }, [tip]);
 
   return createPortal(
@@ -31,6 +32,6 @@ export default function TooltipBubble({ tip }: { tip: Tip }) {
       </div>
       {tip.desc && <div className="qz-tip-desc">{tip.desc}</div>}
     </div>,
-    document.body,
+    doc.body,
   );
 }

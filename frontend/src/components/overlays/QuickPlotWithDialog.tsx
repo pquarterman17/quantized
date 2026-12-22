@@ -29,6 +29,7 @@ import { Button } from "../primitives";
 import { useApp } from "../../store/useApp";
 import { useQuickPlotWithDialog } from "../../store/quickPlotWithDialog";
 import { useDialogFocus } from "./useDialogFocus";
+import { DialogSurface } from "./DialogSurface";
 
 const NO_WORKSHEETS: QuickPlotTemplateResolution = { ok: false, unmatched: [], reason: "workbook has no worksheets" };
 
@@ -71,6 +72,7 @@ export default function QuickPlotWithDialog() {
 
   if (datasetId !== null && !dataset) {
     return (
+      <DialogSurface>
       <div className="qz-overlay-backdrop" onMouseDown={close}>
         <div
           className="qzk-glass qz-dialog"
@@ -86,6 +88,7 @@ export default function QuickPlotWithDialog() {
           <div className="qz-btn-row"><Button onClick={close}>Close</Button></div>
         </div>
       </div>
+      </DialogSurface>
     );
   }
 
@@ -104,6 +107,7 @@ export default function QuickPlotWithDialog() {
     : "No Quick Plot templates are scoped to this workbook yet.";
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={close}>
       <div
         className="qzk-glass qz-dialog"
@@ -167,5 +171,6 @@ export default function QuickPlotWithDialog() {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }

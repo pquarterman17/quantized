@@ -18,6 +18,7 @@
 
 import type { ContextMenuItem } from "./contextMenuTypes";
 import { openHelpTopic } from "../../store/help";
+import { ownerDoc } from "../../lib/ownDocument";
 
 export interface ContextMenuHelp {
   /** Human-readable object name used in the footer label ("Help with <label>…"). */
@@ -42,7 +43,7 @@ export function appendContextHelp(
     {
       label: `Help with ${help.label}…`,
       run: () => {
-        if (opener && opener !== document.body && opener.isConnected) opener.focus({ preventScroll: true });
+        if (opener && opener !== ownerDoc(opener).body && opener.isConnected) opener.focus({ preventScroll: true });
         openHelpTopic(help.query);
       },
     },

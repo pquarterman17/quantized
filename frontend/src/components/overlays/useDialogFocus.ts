@@ -29,6 +29,8 @@ import { APP_ROOT_FOCUS_SELECTOR } from "../../lib/appRoot";
 import { isTopModal, registerModal, releaseModal } from "../../lib/modalInert";
 import { SCROLL_OUT_FOCUS_SELECTOR } from "../../lib/scrollOutFocus";
 import { useOpenerCapture } from "./openerCapture";
+import { watchDocuments } from "../../lib/focusedDoc";
+import { isHtml, listen, ownerDoc } from "../../lib/ownDocument";
 
 // Deliberately NOT filtered by visibility/offsetParent. jsdom performs no
 // layout, so every element reports zero size and `offsetParent === null`; a
@@ -93,11 +95,11 @@ export function focusablesIn(root: HTMLElement | null): HTMLElement[] {
  *  gives a whole group ONE Tab stop, so its siblings are never the next stop. */
 function nextStop(list: HTMLElement[], from: HTMLElement, back: boolean): HTMLElement | undefined {
   const dir = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
-  const group = from instanceof HTMLInputElement && from.type === "radio" && from.name ? from.name : null;
+  const group = isHtml(from, "input") && from.type === "radio" && from.name ? from.name : null;
   return (back ? [...list].reverse() : list).find(
     (el) =>
       (from.compareDocumentPosition(el) & dir) !== 0 &&
-      !(group && el instanceof HTMLInputElement && el.type === "radio" && el.name === group),
+      !(group && isHtml(el, "input") && el.type === "radio" && el.name === group),
   );
 }
 
@@ -121,10 +123,10 @@ function nextStop(list: HTMLElement[], from: HTMLElement, back: boolean): HTMLEl
  *  LAST RESORT, documented rather than silent: in a harness that renders
  *  neither (a bare unit test, an embedded widget) nothing is focusable and the
  *  browser's own `<body>` fallback stands. */
-function focusSafeLanding(): void {
+function focusSafeLanding(doc: Document): void {
   const landing =
-    document.querySelector<HTMLElement>(SCROLL_OUT_FOCUS_SELECTOR)
-    ?? document.querySelector<HTMLElement>(APP_ROOT_FOCUS_SELECTOR);
+    doc.querySelector<HTMLElement>(SCROLL_OUT_FOCUS_SELECTOR)
+    ?? doc.querySelector<HTMLElement>(APP_ROOT_FOCUS_SELECTOR);
   landing?.focus();
 }
 
@@ -195,7 +197,7 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, open: boolean):
         return;
       }
       const wrapTo = e.shiftKey ? items[items.length - 1] : items[0];
-      const active = document.activeElement as HTMLElement | null;
+      const active = ownerDoc(root).activeElement as HTMLElement | null;
       if (!active || !root.contains(active)) {
         e.preventDefault();
         wrapTo.focus();
@@ -209,8 +211,8 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, open: boolean):
       e.preventDefault();
       (nextStop(items, active, e.shiftKey) ?? wrapTo).focus();
     };
-    document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
+    // The trap listens in the document the dialog stands in (a dialog opened in a window of its own has its own).
+    return listen(ownerDoc(ref.current), "keydown", onKey, true);
   }, [ref, open]);
 }
 
@@ -227,8 +229,9 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, open: boolean):
  *  and backstop calls idempotent: once focus is back on the opener, the
  *  second call sees a live control outside the surface and does nothing. */
 function restoreFocusTo(cameFrom: HTMLElement | null, root: HTMLElement | null): void {
-  const active = document.activeElement as HTMLElement | null;
-  const dropped = active === null || active === document.body;
+  const doc = ownerDoc(root ?? cameFrom);
+  const active = doc.activeElement as HTMLElement | null;
+  const dropped = active === null || active === doc.body;
   if (!dropped && !(root && root.contains(active))) return;
   // `isConnected` matches ConfirmDialog: a surface whose action removed its
   // own trigger must not reach for a detached node — it lands on the shared
@@ -236,9 +239,9 @@ function restoreFocusTo(cameFrom: HTMLElement | null, root: HTMLElement | null):
   // A menu-launched dialog's opener is the menu item, unmounted with the menu:
   // fall back to the trigger that menu was opened from (`qzMenuReturn`, set by ContextMenu).
   const target = cameFrom?.isConnected ? cameFrom : (cameFrom as (HTMLElement & { qzMenuReturn?: HTMLElement }) | null)?.qzMenuReturn;
-  swallowEnterActivation();
+  swallowEnterActivation(doc);
   if (target?.isConnected) target.focus();
-  else focusSafeLanding();
+  else focusSafeLanding(doc);
 }
 
 /** A dialog that closes on an Enter KEYDOWN hands focus back to its opener before the browser has
@@ -248,15 +251,23 @@ function restoreFocusTo(cameFrom: HTMLElement | null, root: HTMLElement | null):
  *  the keypress is untouched. */
 let enterAwaitingKeypress = false;
 if (typeof document !== "undefined") {
-  document.addEventListener("keydown", (e) => { enterAwaitingKeypress = e.key === "Enter"; }, true);
-  document.addEventListener("keypress", () => { enterAwaitingKeypress = false; }, true);
-  document.addEventListener("keyup", () => { enterAwaitingKeypress = false; }, true);
+  watchDocuments((doc, added) => {
+    const on = added ? listen : unlisten;
+    on(doc, "keydown", noteEnterDown, true);
+    on(doc, "keypress", noteEnterPress, true);
+    on(doc, "keyup", noteEnterPress, true);
+  });
 }
-function swallowEnterActivation(): void {
+function noteEnterDown(e: KeyboardEvent): void { enterAwaitingKeypress = e.key === "Enter"; }
+function noteEnterPress(): void { enterAwaitingKeypress = false; }
+function unlisten(doc: Document, type: "keydown" | "keypress" | "keyup", fn: (e: KeyboardEvent) => void, capture: boolean): void {
+  doc.removeEventListener(type, fn as EventListener, capture);
+}
+function swallowEnterActivation(doc: Document): void {
   if (!enterAwaitingKeypress) return;
   const stop = (e: Event) => e.preventDefault();
-  document.addEventListener("keypress", stop, { capture: true, once: true });
-  setTimeout(() => document.removeEventListener("keypress", stop, true), 0);
+  doc.addEventListener("keypress", stop, { capture: true, once: true });
+  setTimeout(() => doc.removeEventListener("keypress", stop, true), 0);
 }
 
 // `useOpenerCapture` (render-time opener read) lives in the leaf
@@ -339,7 +350,8 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, open: boolean
   useEffect(() => {
     if (!open) return;
     const root = ref.current;
-    if (root && !(document.activeElement && root.contains(document.activeElement))) {
+    const at = ownerDoc(root).activeElement;
+    if (root && !(at && root.contains(at))) {
       // preventScroll: the first control of a long, scrolling sheet (the shortcuts list's Close button) is at its END; focusing it
       // scrolled the dialog open at the bottom, past its title. It opens at the top; the user scrolls or Tabs as they choose.
       (focusablesIn(root)[0] ?? root).focus({ preventScroll: true });

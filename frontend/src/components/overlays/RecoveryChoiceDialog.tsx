@@ -19,6 +19,7 @@ import { useRecoveryChoice } from "../../store/recoveryChoice";
 import { Button } from "../primitives";
 import { useDialogFocus } from "./useDialogFocus";
 import { useEscapeSurface } from "../../lib/escapeStack";
+import { DialogSurface } from "./DialogSurface";
 
 function formatWhen(ms: number): string {
   const d = new Date(ms);
@@ -64,6 +65,7 @@ export default function RecoveryChoiceDialog() {
   const { autosaveAt, datasetCount, lastProject } = prompt;
 
   return (
+    <DialogSurface>
     <div className="qz-overlay-backdrop" onMouseDown={applyCancelRecovery}>
       <div
         className="qzk-glass qz-dialog"
@@ -108,5 +110,6 @@ export default function RecoveryChoiceDialog() {
         </div>
       </div>
     </div>
+    </DialogSurface>
   );
 }
