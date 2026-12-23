@@ -5,5 +5,5 @@
 import type { AnalysisInputsResolved } from "./analysisInputs";
 import type { TestRows } from "./spcSubgroups";
 
-export const testRowsOf = (i: Pick<AnalysisInputsResolved, "rowIds" | "rowRange" | "totalRows">): TestRows =>
-  ({ ids: i.rowIds, from: i.rowRange?.from ?? 0, to: i.rowRange?.to ?? i.totalRows - 1 });
+export const testRowsOf = (i: Pick<AnalysisInputsResolved, "rowIds" | "rowRange" | "totalRows" | "dataset">): TestRows =>
+  ({ ids: i.rowIds, from: i.rowRange?.from ?? 0, to: i.rowRange?.to ?? i.totalRows - 1, sheet: i.dataset.id });

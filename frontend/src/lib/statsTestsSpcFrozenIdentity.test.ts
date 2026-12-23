@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import type { FrozenLimitSet } from "./api/statsTestsSpc";
 import { spcFigureSpec } from "./spcFigureSpec";
-import { appliedSet, conversionInput, convertedLimits, convertiblePair, matchFrozen, measurementOf } from "./spcFrozenMatch";
+import wireUnits from "../../../tests/fixtures/wire/spc_limit_units.json";
+import { appliedSet, CONVERTIBLE, usedStatement, conversionInput, convertedLimits, convertiblePair, matchFrozen, measurementOf, statementFor } from "./spcFrozenMatch";
 import { DEFAULT_PARAMS, type TestParams, type TestSelection } from "./statsTests";
 import { describeSpc } from "./statsTestsResultsSpc";
 import { buildSpcRequest, DEFAULT_SPC, restoreSpc } from "./statsTestsSpc";
@@ -61,6 +62,32 @@ describe("limits frozen for a thickness in nm", () => {
     expect(apply(two(["roughness", "thickness"]))).toMatch(/Confirm/);
     expect(apply(two(["thickness", "thickness"]))).toMatch(/rename one/);
   });
+  it("are not converted onto another measurement without saying so", () => {
+    const now = { name: "roughness", unit: "µm" };
+    expect(matchFrozen(frozen.frozen!, undefined, now)).toMatchObject({ status: "convert", alsoConfirms: true, reason: expect.stringMatching(/If it is the same measurement, confirm/) });
+    expect(matchFrozen(frozen.frozen!, undefined, UM)).not.toHaveProperty("alsoConfirms");
+  });
+  it("arbitrary units are not blank units: only the same text applies on its own", () => {
+    const au = { ...frozen, frozen: { ...frozen.frozen!, measured: { name: "signal", unit: "a.u." } } };
+    expect(apply(sheet("signal", "a.u."), au)).toMatchObject({ applied_to: { how: "same" } });
+    expect(apply(sheet("signal", ""), au)).toMatch(/Confirm/);
+  });
+  it("a default column name identifies nothing: it is confirmed for each worksheet", () => {
+    for (const name of ["Col2", "col 2", "ch3", "Column 4", "x", "B", ""]) expect(measurementOf(sheet(name, ""), 0).generic, name).toBe(true);
+    for (const name of ["thickness", "Tc", "Hc2", "x_pos", "Field"]) expect(measurementOf(sheet(name, ""), 0).generic, name).toBeUndefined();
+    const set = { ...frozen.frozen!, measured: { name: "Col2", unit: "" } };
+    const on = (id: string) => measurementOf(sheet("Col2", ""), 0, id);
+    expect(matchFrozen(set, undefined, on("d1"))).toMatchObject({ status: "confirm", reason: expect.stringMatching(/default name/) });
+    const said = statementFor(on("d1"));
+    expect(matchFrozen(set, said, on("d1"))).toEqual({ status: "confirmed" });
+    expect(matchFrozen(set, said, on("d2")).status).toBe("confirm");
+    expect(restoreSpcBaseline(JSON.parse(JSON.stringify({ ...frozen, applied: said })))?.applied).toEqual(said);
+  });
+  it("a statement the run did not use is not recorded with it", () => {
+    const b: SpcBaseline = { ...frozen, applied: { ...UM, converted: { center: 0.1, sigma_hat: 1e-3, dispersion_mean: null } } };
+    expect(usedStatement(b, NM)).not.toHaveProperty("applied");
+    expect(usedStatement(b, UM)).toBe(b);
+  });
   it("name the X column too", () => {
     expect(measurementOf({ ...sheet("a", "nm"), metadata: { x_column_name: "Field", x_column_unit: "Oe" } }, -1)).toEqual({ name: "Field", unit: "Oe" });
   });
@@ -79,11 +106,12 @@ describe("limits frozen before the measurement was recorded", () => {
 });
 
 describe("conversion", () => {
+  it("uses the names the backend test converts", () => expect(CONVERTIBLE).toEqual(wireUnits.families));
   it("is offered only for units the backend converts, letter case kept", () => {
     expect(convertiblePair("nm", "μm")).toEqual({ from: "nm", to: "um" });
-    expect(convertiblePair("Å", "nm")).toEqual({ from: "ang", to: "nm" });
-    expect(convertiblePair("degC", "K")).toEqual({ from: "C", to: "K" });
-    expect(convertiblePair("emu", "A·m²")).toEqual({ from: "emu", to: "A_m2" });
+    expect(convertiblePair("Å", "nm")).toEqual({ from: "Ang", to: "nm" });
+    expect(convertiblePair("degC", "K")).toEqual({ from: "degC", to: "K" });
+    expect(convertiblePair("emu", "A·m²")).toEqual({ from: "emu", to: "A*m^2" });
     for (const [a, b] of [["nm", "K"], ["mT", "MT"], ["C", "K"], ["nm", ""], ["nm", "constructor"]]) expect(convertiblePair(a, b)).toBeNull();
   });
   it("moves an offset scale's center and only scales its sigma (25 ± 2 °C is 298.15 ± 2 K)", () => {
@@ -132,14 +160,16 @@ describe("the chart, its export and the tables", () => {
   });
   it("say when the user matched or converted them", () => {
     const t = { name: "t_film", unit: "nm" };
-    expect(shown(t, t).title.replace(/\n/g, " ")).toMatch(/applied to t_film \(nm\) as confirmed$/);
+    expect(shown(t, t).title!.replace(/\n/g, " ")).toMatch(/applied to t_film \(nm\) as confirmed$/);
     const c = shown({ ...UM, converted: { center: 0.1, sigma_hat: 1e-3, dispersion_mean: 2e-3 } }, UM);
     expect(c.title).toMatch(/, converted to µm$/);
+    const r = { name: "roughness", unit: "µm" };
+    expect(shown({ ...r, converted: { center: 0.1, sigma_hat: 1e-3, dispersion_mean: 2e-3 } }, r).title!.replace(/\n/g, " ")).toMatch(/converted to µm and applied to roughness as confirmed$/);
     expect(c.out.tables[0].rows).toContainEqual(["measurement match", "converted from nm at the user's request (frozen center 100, sigma-hat 1)"]);
   });
   it("wrap a long caption on the exported figure", () => {
     const t = { name: `${"film ".repeat(30)}${"x".repeat(90)}`.trim(), unit: "nm" };
-    expect(Math.max(...shown(t, t).title.split("\n").map((l) => l.length))).toBeLessThanOrEqual(70);
+    expect(Math.max(...shown(t, t).title!.split("\n").map((l) => l.length))).toBeLessThanOrEqual(70);
   });
   it("matchFrozen agrees with what the request does", () => {
     expect(matchFrozen(frozen.frozen!, undefined, NM)).toEqual({ status: "same" });

@@ -32,8 +32,8 @@ export default function SpcBaselineInputs({ t }: { t: StatsTestsState }) {
   const freeze = () => {
     if (canFreeze && shown?.limit_set && t.active) {
       t.setParams({ spc: { ...p, baseline: freezeLimits(b, shown.limit_set, {
-        id: t.active.id, name: t.active.name, measured: measurementOf(t.active.data, t.sel.x), revision: analysisDataFingerprint(t.active),
-        grouping: spcGrouping(t.active.data, t.sel, p),
+        id: t.active.id, name: t.active.name, measured: measurementOf(t.active.data, t.sel.x, t.active.id), revision: analysisDataFingerprint(t.active),
+        grouping: spcGrouping((c) => t.groupColumns.find((g) => g.index === c)?.label ?? `column ${c + 1}`, t.sel, p),
         rows: [range ? `rows ${range.from + 1}-${range.to + 1}` : "", t.inputs?.ok && t.inputs.rowsNarrowed ? "selected rows only" : ""].filter(Boolean).join(", "),
       }) } });
     }

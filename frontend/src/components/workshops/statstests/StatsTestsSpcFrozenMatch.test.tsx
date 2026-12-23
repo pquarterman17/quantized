@@ -106,5 +106,35 @@ describe("frozen limits and the current measurement", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Convert limits to µm" }));
     expect(await screen.findByText("no backend")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Convert limits to µm" })).toBeEnabled();
+    openSheet("d1"); // back where the limits apply: the failure is not about this sheet
+    expect(await screen.findByText("Same measurement and unit.")).toBeInTheDocument();
+    expect(screen.queryByText("no backend")).toBeNull();
+  });
+
+  it("a mistaken confirmation can be withdrawn without losing the limits", async () => {
+    await freezeOnA();
+    openSheet("d3");
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm same measurement" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw confirmation" }));
+    expect(await screen.findByRole("button", { name: "Confirm same measurement" })).toBeInTheDocument();
+    expect(sides()).toHaveTextContent("Measurementthicknessroughness");
+  });
+
+  it("names a CSV text column that forms the subgroups", async () => {
+    const csv = run("d4", "Run D", "thickness", "nm");
+    csv.data.metadata = { text_columns: { batch: ["a", "a", "a", "a", "a", "b", "b", "b", "b", "b"] } };
+    useApp.setState({ datasets: [csv], activeId: "d4" });
+    render(<StatsTestsPanel />);
+    pick("Test", "control-chart");
+    pick("Chart", "xbar-r");
+    pick("Subgroups from", "column");
+    pick("Subgroup column", "1");
+    pick("Baseline", "rows");
+    pick("Baseline to subgroup", "2");
+    fireEvent.blur(screen.getByLabelText("Baseline to subgroup"));
+    go();
+    await screen.findByTestId("spc-phase-legend");
+    fireEvent.click(screen.getByRole("button", { name: "Freeze limits" }));
+    expect(sides()).toHaveTextContent("Subgroupsby column batchby column batch");
   });
 });

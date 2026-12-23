@@ -28,6 +28,7 @@ import {
 } from "../../../lib/statsTests";
 import { describeResult, outputToCSV, outputToTSV, type TestOutput } from "../../../lib/statsTestsResults";
 import { testRowsOf } from "../../../lib/spcSubgroupRows";
+import { measurementOf, usedStatement } from "../../../lib/spcFrozenMatch";
 import { settledSpc, spcForSave } from "../../../lib/statsTestsSpc";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
@@ -263,6 +264,8 @@ export function useStatsTests(): StatsTestsState {
       const result = await runStatsTest(built.request);
       if (request !== seq.current) return;
       const sourceRows = ranRows;
+      const ranSheet = resultSource as Dataset | null;
+      const ranSpc = ranSheet ? { ...runParams.spc, baseline: usedStatement(runParams.spc.baseline, measurementOf(ranSheet.data, runSelection.x, ranSheet.id)) } : runParams.spc;
       const described = describeResult(result, built.labels, runParams.alpha, sourceRows, built.groups, built.trace);
       stamp.record(launchKey);
       setOutput(described);
@@ -288,7 +291,7 @@ export function useStatsTests(): StatsTestsState {
       try {
         // Selected rows are not a window a result can record: the test ran, but it is not saved as if it read every row.
         if (ranPicked) setSaveError(SELECTED_ROWS_REFUSAL);
-        else setSavedId(publishStatisticalTestResult(resultSource, id, runSelection, { ...runParams, spc: spcForSave(id, runParams.spc, built.trace) }, built.labels, described, ranView, ranRange));
+        else setSavedId(publishStatisticalTestResult(resultSource, id, runSelection, { ...runParams, spc: spcForSave(id, ranSpc, built.trace) }, built.labels, described, ranView, ranRange));
       } catch (e) {
         setSaveError(`This run could not be saved to the Library (${e instanceof Error ? e.message : "unknown error"}); run the test again.`);
       }

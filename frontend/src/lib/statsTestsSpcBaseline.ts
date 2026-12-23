@@ -50,7 +50,7 @@ export function restoreSpcBaseline(raw: unknown): SpcBaseline | null {
   const f = raw.frozen;
   if (f !== null && !(isObj(f) && knownVersion(f) && isObj(f.source) && fin(f.center) && fin(f.sigma_hat) && (f.chart === "xbar-r" || f.chart === "xbar-s"))) return null;
   const said = raw.applied;
-  if (said !== undefined && !(named(said) && (said.converted === undefined || (isObj(said.converted) && numbers(said.converted))))) return null;
+  if (said !== undefined && !(named(said) && (said.sheet === undefined || typeof said.sheet === "string") && (said.converted === undefined || (isObj(said.converted) && numbers(said.converted))))) return null;
   return { mode: raw.mode as SpcBaselineMode, from: raw.from, to: raw.to, frozen: f as FrozenLimitSet | null, ...(said !== undefined ? { applied: said as SpcApplied } : {}) };
 }
 

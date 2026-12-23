@@ -236,7 +236,7 @@ export function buildSpcRequest(id: string, data: DataStruct | null, sel: TestSe
     return { ok: true, request: { id: "control-chart", body } as StatsTestRequest, labels };
   }
   if (p.chart === "xbar-r" || p.chart === "xbar-s") {
-    const phase = baselineRequest(p.baseline, p.chart, measurementOf(data, sel.x));
+    const phase = baselineRequest(p.baseline, p.chart, measurementOf(data, sel.x, source?.sheet));
     if ("error" in phase) return fail(phase.error);
     return { ok: true, request: { id: "control-chart", body: { ...common, subgroups, ...phase.fields } } as StatsTestRequest, labels, ...groups };
   }
@@ -252,8 +252,8 @@ const fixedSizeText = (p: SpcParams): string =>
   `fixed size ${p.subgroupSize}${p.subgroupRows === "worksheet" ? ", by worksheet rows" : p.subgroupRows === "usable" ? ", consecutive usable rows" : ""}`;
 
 /** The subgroup definition in words, naming the column: what a frozen limit set records. */
-export const spcGrouping = (data: DataStruct, sel: TestSelection, p: SpcParams): string =>
-  p.subgroupMode === "column" ? `by column ${columnDisplayName(data, sel.byCol)}` : fixedSizeText(p);
+export const spcGrouping = (nameOf: (column: number) => string, sel: TestSelection, p: SpcParams): string =>
+  p.subgroupMode === "column" ? `by column ${nameOf(sel.byCol)}` : fixedSizeText(p);
 
 /** The SPC settings a result / input review shows (label, value). */
 export function spcSettings(id: string, tp: TestParams): [string, string][] {

@@ -19,6 +19,8 @@ export interface TestRows {
   /** The tool's row window, 0-based inclusive: the row range, or the whole sheet. */
   from: number;
   to: number;
+  /** The worksheet's dataset id. */
+  sheet?: string;
 }
 
 export type SubgroupRows = "worksheet" | "usable";
