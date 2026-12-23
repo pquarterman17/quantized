@@ -66,7 +66,10 @@ def test_corrections_magnetometry_matches_matlab(
             "fieldUnit": "T", "momentUnit": "emu/g", "sampleMass": 2.0,
         },
     )
-    assert_allclose(out.time, np.asarray(g["output"]["time"], dtype=float), rtol=1e-9, atol=1e-12)
+    # Documented departure: MATLAB's Oe->T is 1000x high (see test_calc_units);
+    # the golden keeps the frozen value.
+    assert_allclose(out.time, np.asarray(g["output"]["time"], dtype=float) * 1e-3,
+                    rtol=1e-9, atol=1e-12)
     assert_allclose(out.values[:, 0], np.asarray(g["output"]["values"], dtype=float),
                     rtol=1e-9, atol=1e-12)
 
@@ -545,8 +548,8 @@ def test_bound_uncertainty_follows_footprint_and_field_unit_scales() -> None:
         },
         error_bindings=bindings,
     )
-    assert_allclose(out.time, [0.01, 0.02])
-    assert_allclose(out.values[:, 1], [0.1, 0.1])
+    assert_allclose(out.time, [1e-5, 2e-5])
+    assert_allclose(out.values[:, 1], [1e-4, 1e-4])
     assert_allclose(out.values[:, 2] / np.abs(out.values[:, 0]), [0.2, 0.15])
 
 

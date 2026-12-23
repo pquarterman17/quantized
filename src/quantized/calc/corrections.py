@@ -33,6 +33,7 @@ from .corrections_errors import (
     parse_error_bindings,
     propagate_linear_errors,
 )
+from .corrections_mag import apply_mag_units
 from .linear_uncertainty import Operator, smoothing_operator
 from .processing import (
     check_savgol_window,
@@ -46,7 +47,6 @@ from .signal_corrections import detrend_channels, reference_divisors
 from .transform_units import derived_labels as _derived_labels
 from .transform_units import unit_product as _unit_product
 from .transform_units import unit_quotient as _unit_quotient
-from .units import convert_units
 
 __all__ = ["apply_corrections"]
 
@@ -307,30 +307,12 @@ def apply_corrections(
         for k in numeric:
             values[:, k] = values[:, k] - bg_vals
 
-    # 5. Magnetometry unit conversion.
+    # 5. Magnetometry unit conversion (values and their unit labels).
+    converted_x: str | None = None
     if params.get("isMag", False):
-        f_unit = params.get("fieldUnit", "")
-        if f_unit and f_unit != "Oe (raw)":
-            target = f_unit.replace(" (raw)", "")
-            time = np.asarray(convert_units(time, "Oe", target)[0], dtype=float)
-            converted = convert_units(np.asarray([0.0, 1.0]), "Oe", target)[0]
-            scale_errors("x", float(converted[1] - converted[0]))
-        m_unit = params.get("momentUnit", "")
-        if m_unit == "emu/g" and params.get("sampleMass", 0.0) > 0 and numeric:
-            factor = 1.0 / params["sampleMass"]
-            values[:, numeric] = values[:, numeric] * factor
-            scale_errors("y", factor)
-        elif (
-            m_unit in ("emu/cm³", "kA/m")
-            and params.get("sampleVolume", 0.0) > 0
-            and numeric
-        ):
-            factor = 1.0 / params["sampleVolume"]
-            values[:, numeric] = values[:, numeric] * factor
-            scale_errors("y", factor)
-        elif m_unit == "A·m²" and numeric:
-            values[:, numeric] = values[:, numeric] * 1e-3
-            scale_errors("y", 1e-3)
+        time, converted_x = apply_mag_units(
+            params, time, values, numeric, units, scale_errors, set_signal_unit
+        )
 
     # 6. Smoothing (linear: bound Y errors propagate, see corrections_errors).
     if params.get("smoothEnabled", False) and signal_numeric:
@@ -400,7 +382,7 @@ def apply_corrections(
             scale_errors("y", norm_factor, k)
             set_signal_unit(k, "")
     elif norm == "Area (integral=1)":
-        normalized_unit = _unit_quotient("", x_unit_of(data))
+        normalized_unit = _unit_quotient("", converted_x or x_unit_of(data))
         for k in signal_numeric:
             area = float(np.trapezoid(values[:, k], time))
             if len(time) > 1 and time[-1] < time[0]:
@@ -440,7 +422,7 @@ def apply_corrections(
     integrand = (
         values[:, signal_numeric].copy() if has_y_errors and deriv == "∫Y dx" else None
     )
-    x_unit = x_unit_of(data)
+    x_unit = converted_x or x_unit_of(data)
     if deriv == "dY/dX" and signal_numeric:
         values[:, signal_numeric] = derivative(time, values[:, signal_numeric], order=1)
         for k in signal_numeric:
@@ -475,6 +457,10 @@ def apply_corrections(
         if kept_rows is None
         else slice_row_sidecars(data.metadata, kept_rows)
     )
+    if converted_x is not None:
+        metadata = {**metadata, "x_column_unit": converted_x}
+        if "xUnit" in metadata:  # `x_unit_of` reads this key first
+            metadata["xUnit"] = converted_x
     metadata = correlated_mark(metadata, labels, propagated=propagated, dropped=dropped)
     return DataStruct.create(
         time,
