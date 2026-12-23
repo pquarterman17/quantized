@@ -39,6 +39,9 @@ __all__ = ["Call", "Inputs", "Stencil", "gather", "stencil_for"]
 F64 = NDArray[np.float64]
 #: Step of the central differences of the builders, in the bound-normalised coordinate.
 H = 1e-4
+#: A roughness at or below this (Angstrom) is 0 for the derivative (the solver keeps a start on a
+#: bound strictly inside by ~1e-10 of the range).
+ZERO_SIGMA = 1e-3
 N_HEAD = 5  # scale, background, share, angle offset, sample broadening
 
 
@@ -115,12 +118,12 @@ def gather(ch: ReflChannel, params: ReflParams, v: F64, stack: ReflStack) -> Inp
     for c in calls:
         pieces = [c.lay.ravel()]
         zr = np.zeros(c.lay.shape, dtype=bool)
-        zr[1:, 3] = c.lay[1:, 3] <= 0.0
+        zr[1:, 3] = c.lay[1:, 3] <= ZERO_SIGMA
         flags = [zr.ravel()]
         if c.kind == "scalar":
             tops = np.array([0.0 if b[3] is None else b[3] for b in c.blocks], dtype=float)
             pieces.append(tops)
-            flags.append(np.array([b[3] is not None and b[3] <= 0.0 for b in c.blocks],
+            flags.append(np.array([b[3] is not None and b[3] <= ZERO_SIGMA for b in c.blocks],
                                   dtype=bool))
         else:
             assert c.msld is not None and c.angle is not None
