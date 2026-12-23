@@ -54,8 +54,8 @@ def test_sauerbrey_extreme_finite_input_is_422_not_500(client: TestClient) -> No
     assert r.status_code == 422, r.text
 
 
-def test_kiessig_thickness_extreme_finite_input_is_422_not_500(client: TestClient) -> None:
-    """Regression: a huge delta_q with an sld correction overflows
-    calc.thin_film.kiessig_thickness's delta_q**2 term."""
+def test_kiessig_thickness_extreme_finite_input_is_not_500(client: TestClient) -> None:
+    """Regression: a huge delta_q with an sld overflowed a delta_q**2 term (since
+    removed with the refraction "correction"), so the request now just computes."""
     r = client.post("/api/thin-film/kiessig-thickness", json={"delta_q": 1e308, "sld": 1.0})
-    assert r.status_code == 422, r.text
+    assert r.status_code == 200, r.text

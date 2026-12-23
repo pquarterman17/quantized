@@ -47,7 +47,7 @@ export function KiessigCard() {
             void c6.run("Kiessig thickness", `ΔQ=${kDq} Å⁻¹, SLD=${kSld} Å⁻²`, async () => {
               const sld = kSld.trim() === "" ? undefined : Number(kSld);
               const r = await thinFilmKiessig(Number(kDq), sld);
-              const corr = Number.isNaN(r.Qc) ? "" : dual` (Qc = ${r.Qc} Å⁻¹)`;
+              const corr = r.note ? " (no refraction correction: it needs the fringe positions)" : "";
               return dual`t = ${r.thickness} Å · ${r.thickness_nm} nm${corr}`;
             })
           }

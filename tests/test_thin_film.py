@@ -80,34 +80,19 @@ def test_scherrer_rejects_invalid_geometry(
         tf.scherrer_grain_size(fwhm, wavelength, two_theta)
 
 
-def test_kiessig_thickness_sld_correction() -> None:
-    # Refraction-corrected: Qc = 4*sqrt(pi*SLD); t = 2*pi/sqrt(dQ^2 - 4*Qc^2).
-    sld = 6.3e-6
-    dq = 0.050
-    r = tf.kiessig_thickness(dq, sld=sld)
-    qc = 4 * math.sqrt(math.pi * sld)
-    assert r["Qc"] == pytest.approx(qc, rel=1e-12)
-    assert r["thickness"] == pytest.approx(2 * math.pi / math.sqrt(dq**2 - 4 * qc**2), rel=1e-12)
-    # Corrected value exceeds the raw kinematic value near the edge.
-    assert r["thickness"] > r["thickness_raw"]
-
-
-def test_kiessig_thickness_qc_direct() -> None:
-    # Passing Qc directly is equivalent to the SLD-derived branch.
-    sld = 6.3e-6
-    qc = 4 * math.sqrt(math.pi * sld)
-    r = tf.kiessig_thickness(0.050, qc=qc)
-    assert r["Qc"] == pytest.approx(qc, rel=1e-12)
-
-
-def test_kiessig_thickness_below_edge_falls_back() -> None:
-    # deltaQ at/below 2*Qc -> correction diverges -> kinematic fallback, Qc NaN.
-    sld = 6.3e-6
-    qc = 4 * math.sqrt(math.pi * sld)
-    dq = 1.5 * qc  # < 2*Qc so arg = dq^2 - 4*Qc^2 < 0
-    r = tf.kiessig_thickness(dq, sld=sld)
+@pytest.mark.parametrize("edge", [{"sld": 6.3e-6}, {"qc": 0.0178}])
+def test_kiessig_thickness_spacing_alone_is_not_refraction_corrected(
+    edge: dict[str, float],
+) -> None:
+    # The old 2*pi/sqrt(dQ^2 - 4*Qc^2) gave a 100 A film several times too thick.
+    r = tf.kiessig_thickness(2 * math.pi / 100.0, **edge)
+    assert r["thickness"] == pytest.approx(100.0, rel=1e-12)
     assert math.isnan(r["Qc"])
-    assert r["thickness"] == pytest.approx(2 * math.pi / dq, rel=1e-12)
+    assert "fringe positions" in r["note"]
+
+
+def test_kiessig_thickness_without_an_edge_has_no_note() -> None:
+    assert tf.kiessig_thickness(0.0628)["note"] == ""
 
 
 def test_multilayer_thermal_conductivity_reference() -> None:
@@ -180,21 +165,22 @@ def test_stoney_stress_zero_radius_raises() -> None:
 def test_thermal_mismatch_strain_only() -> None:
     # strain = (alphaFilm - alphaSub)*deltaT; no E -> stress NaN.
     r = tf.thermal_mismatch_strain(17e-6, 3e-6, -500.0)
-    assert r["strain"] == pytest.approx((17e-6 - 3e-6) * -500.0, rel=1e-12)
+    assert r["strain"] == pytest.approx((3e-6 - 17e-6) * -500.0, rel=1e-12)
     assert math.isnan(r["stress_MPa"])
-    assert r["description"] == "compressive"
+    # The film expands more than the substrate: in tension after cooling.
+    assert r["description"] == "tensile"
 
 
 def test_thermal_mismatch_strain_with_stress() -> None:
     # stress = E*strain/(1-nu); MPa = Pa*1e-6.
     r = tf.thermal_mismatch_strain(17e-6, 3e-6, -500.0, e=200e9, nu=0.28)
-    strain = (17e-6 - 3e-6) * -500.0
+    strain = (3e-6 - 17e-6) * -500.0
     assert r["stress_MPa"] == pytest.approx((200e9 * strain / (1 - 0.28)) * 1e-6, rel=1e-12)
-    assert r["description"] == "compressive"
+    assert r["description"] == "tensile"
 
 
 def test_thermal_mismatch_tensile_and_none() -> None:
-    assert tf.thermal_mismatch_strain(17e-6, 3e-6, 500.0)["description"] == "tensile"
+    assert tf.thermal_mismatch_strain(17e-6, 3e-6, 500.0)["description"] == "compressive"
     assert tf.thermal_mismatch_strain(5e-6, 5e-6, 500.0)["description"] == "none"
 
 

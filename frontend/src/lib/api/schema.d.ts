@@ -8349,7 +8349,7 @@ export interface paths {
         put?: never;
         /**
          * Kiessig Thickness
-         * @description t = 2π/ΔQ (refraction-corrected when SLD/Qc supplied).
+         * @description t = 2π/ΔQ (no refraction correction; a note says so when SLD/Qc is sent).
          */
         post: operations["kiessig_thickness_api_thin_film_kiessig_thickness_post"];
         delete?: never;

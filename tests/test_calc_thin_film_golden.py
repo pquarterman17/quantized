@@ -19,10 +19,12 @@ extension, not golden-tested here.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from typing import Any
 
 import pytest
+from numpy.testing import assert_allclose
 
 from quantized.calc import thin_film
 
@@ -103,11 +105,15 @@ def test_kiessig_thickness_sld_matches_matlab(
     load_golden: Callable[[str], dict[str, Any]],
     compare_calc: Callable[..., None],
 ) -> None:
-    """Refraction-corrected branch (Pt-like film, SLD above the critical edge)."""
+    """MATLAB's SLD branch. Documented departure: its 2pi/sqrt(dQ^2 - 4Qc^2) is
+    not a refraction correction, so Python returns the uncorrected 2pi/dQ."""
     g = load_golden("calc_dira_thinfilm_kiessig_sld.json")
     result = thin_film.kiessig_thickness(0.050, sld=6.3e-6)
-    expected = _remap(g, {"thicknessNm": "thickness_nm", "thicknessRaw": "thickness_raw"})
-    compare_calc(result, expected)
+    raw = g["output"]["thicknessRaw"]
+    assert_allclose(result["thickness"], raw, rtol=1e-9)
+    assert_allclose(result["thickness_nm"], raw * 0.1, rtol=1e-9)
+    assert math.isnan(result["Qc"])
+    assert "No refraction correction" in result["note"]
 
 
 @pytest.mark.golden
@@ -169,4 +175,8 @@ def test_thermal_mismatch_strain_matches_matlab(
     g = load_golden("calc_dira_thinfilm_thermal_mismatch.json")
     result = thin_film.thermal_mismatch_strain(17e-6, 3e-6, -500.0, e=200e9, nu=0.28)
     expected = _remap(g, {"stressMPa": "stress_MPa"})
+    # Documented departure: MATLAB's sign is inverted (golden kept as frozen).
+    expected["strain"] *= -1
+    expected["stress_MPa"] *= -1
+    expected["description"] = "tensile"
     compare_calc(result, expected)

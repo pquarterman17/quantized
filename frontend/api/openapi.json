@@ -58929,7 +58929,7 @@
     },
     "/api/thin-film/kiessig-thickness": {
       "post": {
-        "description": "t = 2\u03c0/\u0394Q (refraction-corrected when SLD/Qc supplied).",
+        "description": "t = 2\u03c0/\u0394Q (no refraction correction; a note says so when SLD/Qc is sent).",
         "operationId": "kiessig_thickness_api_thin_film_kiessig_thickness_post",
         "requestBody": {
           "content": {

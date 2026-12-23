@@ -53,12 +53,13 @@ export function thinFilmDoseToConcentration(
   return postJSON("/api/thin-film/dose-to-concentration", { dose, rp, delta_rp: deltaRp });
 }
 
-/** Kiessig fringe thickness from Δq (with refraction correction). */
+/** Kiessig fringe thickness from Δq. No refraction correction (that needs the
+ * fringe positions); `note` says so when an SLD or Qc was sent. */
 export function thinFilmKiessig(
   deltaQ: number,
   sld?: number,
   qc?: number,
-): Promise<{ thickness: number; thickness_nm: number; Qc: number; thickness_raw: number }> {
+): Promise<{ thickness: number; thickness_nm: number; Qc: number; thickness_raw: number; note?: string }> {
   return postJSON("/api/thin-film/kiessig-thickness", { delta_q: deltaQ, sld, qc });
 }
 

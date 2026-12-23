@@ -118,7 +118,7 @@ def dose_to_concentration(req: DoseToConcentrationRequest) -> dict[str, Any]:
 
 @router.post("/kiessig-thickness")
 def kiessig_thickness(req: KiessigRequest) -> dict[str, Any]:
-    """t = 2π/ΔQ (refraction-corrected when SLD/Qc supplied)."""
+    """t = 2π/ΔQ (no refraction correction; a note says so when SLD/Qc is sent)."""
     return _call(thin_film.kiessig_thickness, req.delta_q, sld=req.sld, qc=req.qc)
 
 

@@ -72,6 +72,20 @@ describe("ThinFilmTab", () => {
     expect(thinFilmKiessig).toHaveBeenCalledWith(0.0628, undefined);
   });
 
+  it("says when a supplied SLD did not correct the Kiessig thickness", async () => {
+    vi.mocked(thinFilmKiessig).mockResolvedValue({
+      thickness: 125.66,
+      thickness_nm: 12.566,
+      Qc: NaN,
+      thickness_raw: 125.66,
+      note: "No refraction correction applied",
+    });
+    render(<ThinFilmTab />);
+
+    fireEvent.click(screen.getAllByText("Calculate")[5]);
+    expect(await screen.findByText(/no refraction correction/)).toBeInTheDocument();
+  });
+
   it("passes ion / target symbols to the projected-range call", async () => {
     vi.mocked(thinFilmProjectedRange).mockResolvedValue({
       Rp: 120.5,
