@@ -62,7 +62,7 @@ class Ridge:
     notes: list[str] = field(default_factory=list)
     #: ``(position about offset, share, interpolation variance)``: the beam at fixed exit angle.
     beam: tuple[F, F, float] | None = None
-    spread: float = 0.0  # deg of 2theta: the offset differs between ranges of exit angle, over noise
+    spread: float = 0.0  # deg of 2theta: offset difference between ranges of exit angle, over noise
 
     @property
     def theta_offset(self) -> float:
