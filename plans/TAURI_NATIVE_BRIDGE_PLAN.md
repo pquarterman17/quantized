@@ -96,7 +96,7 @@ Tray Quit and Update & Restart go through the same guard. `close_guard.rs` is a 
 - [x] **PR 1** `shell` CI job (Ubuntu + Windows): `cargo fmt --check`, `clippy -D warnings`, `cargo test --locked`. No behaviour change.
 - [x] **PR 2** `desktop_shell_channel.py`, CLI flag, `DesktopApi(shell=)`, EOF shutdown, real-subprocess test on the three-OS matrix. Dormant.
 - [x] **PR 3** Bridge and pack routes, strict Origin, OpenAPI/types, invariant wording (`desktop_consent.py`, `desktop_bridge.py`, `routes/parsers.py`, `docs/api_auth.md`). 404 everywhere.
-- [ ] **PR 4** Rust channel + dialogs, graceful shutdown, capability-absence test, frozen-sidecar smoke in `release.yml`.
+- [x] **PR 4** Rust channel + dialogs, graceful shutdown, capability-absence test, frozen-sidecar smoke in `release.yml`.
 - [ ] **PR 5** Shell cookie, HTTP adapter, fake-shell Playwright e2e, `QZ_NATIVE_BRIDGE=0` off switch, docs. **Bridge goes live**; cut an rc.
 - [ ] **PR 6** Close guard (Rust + page).
 - [ ] **PR 7** pywebview onto the same routes; drop `js_api`; same close guard. Disable the bridge in `_run_desktop`'s reuse-a-running-server branch.
@@ -147,6 +147,25 @@ JS IPC, OS file associations / single instance, native file-drop paths.
 - RELEASE.md says the shell reuses a dev server on :8000; `main.rs` never does.
 
 ## Completed
+
+- 2026-12-23 **PR 4** (Rust side; no page behaviour change, no route opens a dialog until PR 3/5).
+  `shell_channel.rs` (tests in `shell_channel_tests.rs`), protocol fixture
+  `tests/fixtures/shell_channel_protocol.jsonl` read by cargo and pytest, IPC-absence test
+  `tests/test_tauri_no_remote_ipc.py`, `tools/bundle/smoke_shell_channel.py` in `release.yml`.
+  Deviations: the shutdown wait is 6 s, not ~2 s (the server's own watchdog is 5 s), with the
+  windows hidden first; the updater now stops the sidecar in `on_before_exit` (the Windows
+  installer path exits without a run event) and restarts the app if the installer fails to
+  launch; a release Windows shell gives the sidecar a null stderr. `"*"` filters: kept on
+  Linux, `*.*` and never first on Windows, dropped on macOS (all filters for Open).
+  Known limit: rfd 0.18 panics on a Windows name with an unpaired surrogate, so that pick is
+  never answered (no lossy path is sent).
+  Verified on Linux: fmt, clippy (also `x86_64-pc-windows-gnu`), `cargo test --locked`
+  (`Cargo.lock` unchanged), the Python tests, the smoke against the unfrozen server, and a
+  one-off run of the Rust channel against the real Python sidecar with faked dialogs.
+  **Unverified until an rc:** the native dialogs on each OS (parenting, start folder, suggested
+  name, filters including extensionless files); the spawn and pipes of a release Windows build;
+  the frozen sidecar with `--shell-channel`; close, tray Quit and Update & Restart timing and
+  that no `qz-server` survives them; the MSVC build and Rust tests on Windows (CI).
 
 - 2026-12-23 PR 1: `shell` job in `ci.yml` (`shell-checks` on Ubuntu + Windows, aggregate `shell`).
   No Rust source changes were needed. Verified locally on Linux (rustc 1.97.0 and 1.100.1):
