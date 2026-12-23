@@ -1,0 +1,151 @@
+# TAURI_NATIVE_BRIDGE_PLAN — native file/project bridge for the installed app
+
+**Status:** PRIORITY (owner, 2026-12-23): next after the 2026-12-23 numeric-correctness
+fixes. Closes PRIMARY_SOFTWARE_AUDIT_PLAN P1.1. Design verified by reading the repo;
+nothing compiled or run yet. The design pass read a v0.39.0 checkout; the core premise (no bridge in
+the Tauri shell, `hasDesktopShell()` = `window.pywebview` present) was rechecked on v0.59.0, but PR 1 must re-read
+`src-tauri/src/main.rs` and the new `popout.rs` before any code. **[A]** marks an assumption to confirm during implementation.
+
+## Problem
+
+`qz --desktop` (pywebview) exposes `DesktopApi` (`desktop_bridge*.py`, ~4,000 lines) as
+`window.pywebview`: native dialogs, real paths, in-place save, re-import, relink, project
+locks, Pack Project. The shipped installer (Tauri over a PyInstaller sidecar) has no
+bridge, so `hasDesktopShell()` is false and everything falls back to browser
+upload/download. Neither shell prompts for unsaved changes on close.
+
+## Goal
+
+One code path for both shells: the existing Python `DesktopApi` served by the sidecar,
+the shell supplying only the native dialog and close interception. pywebview ends as a
+thin dev shell on the same routes, with `js_api` removed.
+
+## Design
+
+```
+page --POST /api/desktop/<method> (cookie + own Origin)--> sidecar: DesktopApi
+                                                             | _window = ShellWindow
+                                         {"op":"dialog",...} | stdout pipe
+                                                             v
+                                       Tauri (Rust): native dialog, human picks
+                                                             | stdin pipe {"id","paths"}
+page <-- same dict pywebview returns <-- grant_paths(...) <--+
+```
+
+- **Seam:** all six dialog methods make one call, `self._window.create_file_dialog(...)`,
+  then grant consent on its return value. Replacing `_window` with a proxy that asks the
+  shell over the sidecar's private stdin/stdout leaves every consent line unchanged.
+- **Consent invariant (reworded, not weakened):** *no route accepts a path and grants it;
+  a route may only ask for a dialog.* The page can request a dialog; it cannot supply the
+  result. The page gets no Tauri IPC; `tauri.conf.json` and the capability set do not change.
+- **Rejected:** `tauri-plugin-dialog` from JS (path passes through the page, needs remote
+  IPC); a Rust command from JS (same grant); Rust POSTing the path with a shell secret
+  (adds a consent-granting route and a Rust HTTP client).
+
+### Python
+- `desktop_shell_channel.py` (new, stdlib only): `ShellChannel` (newline-delimited JSON,
+  reader thread, replies matched by id) and `ShellWindow.create_file_dialog` with
+  pywebview's signature.
+- `cli.py`: hidden `--shell-channel stdio`. At startup, before heavy imports, dup fds 0/1
+  to private non-inheritable fds and point 0/1 at devnull (stray prints, including the
+  token URL, must never reach the protocol; a blocked stdin read can hang DLL loads on
+  Windows **[A]**).
+- `app.state.desktop_bridge = DesktopApi(shell="tauri")`; default `None`.
+- stdin EOF or `{"op":"shutdown"}`: release held locks, clear grants, exit (also fixes
+  sidecars orphaned by a shell crash).
+- Routes (thin): `routes/desktop_bridge.py`, `routes/desktop_pack.py`,
+  `routes/_desktop_bridge.py` (`require_bridge`: 404 without a bridge; Origin must equal
+  this server's own, via a new `security.is_own_origin`). All POST. One dialog at a time
+  (409 if busy), on its own thread. `write_project_file`, `pack_preview`, `pack_start` go
+  as multipart (largest measured workspace is 188 MB; JSON escaping could pass 256 MiB).
+
+### Frontend
+- Detection stays synchronous: `web_guard._bootstrap` sets a readable non-secret cookie
+  `qz_shell_<port>=tauri` only when a bridge is attached.
+- `lib/desktopHttpBridge.ts` implements the existing `PyWebviewApi` interface with
+  `fetch`; `api()` becomes `window.pywebview?.api ?? httpBridge()`. No caller changes.
+- The cookie is set only once every method works: `hasDesktopShell()` switches about ten
+  behaviours at once.
+
+### Rust
+- `src-tauri/src/shell_channel.rs`: serde request/reply types, pure parse/encode, reader
+  thread, dialogs via `app.dialog().file()` off the UI thread. A non-Unicode path returns
+  an error, never a lossy string. No new crates.
+- `spawn_server`: pass `--shell-channel stdio`, pipe stdin/stdout. `kill_server`: send
+  `shutdown`, wait ~2 s, then kill.
+
+### Unsaved changes on close (page decides, shell enforces)
+1. The main app arms a close guard (`window/close-guard {armed}`); splash and DiraCulator never arm.
+2. On `CloseRequested` while armed, Rust prevents close and dispatches `qz:close-requested`.
+3. The page acknowledges; if dirty, shows Save / Don't save / Cancel through the normal save path.
+4. The page flushes autosave, releases its lock, then posts `close-decision`.
+5. No acknowledgement in ~3 s: native "not responding, close anyway?".
+Tray Quit and Update & Restart go through the same guard. `close_guard.rs` is a pure state machine.
+
+### Threat model
+| Attacker | Result |
+|---|---|
+| Script injected in the page | Same reach as a pywebview page today; cannot consent to a path |
+| DNS rebinding | Refused by `host_allowed`; no cookie |
+| Another local page/port | Foreign Origin: 403 |
+| Another OS user | No token; cannot reach the anonymous pipes |
+| Same-user process | Could trigger a dialog, not answer it (process injection is out of scope per SECURITY.md) |
+
+## PR plan
+
+- [ ] **PR 1** `shell` CI job (Ubuntu + Windows): `cargo fmt --check`, `clippy -D warnings`, `cargo test --locked`. No behaviour change.
+- [ ] **PR 2** `desktop_shell_channel.py`, CLI flag, `DesktopApi(shell=)`, EOF shutdown, real-subprocess test on the three-OS matrix. Dormant.
+- [ ] **PR 3** Bridge and pack routes, strict Origin, OpenAPI/types, invariant wording (`desktop_consent.py`, `desktop_bridge.py`, `routes/parsers.py`, `docs/api_auth.md`). 404 everywhere.
+- [ ] **PR 4** Rust channel + dialogs, graceful shutdown, capability-absence test, frozen-sidecar smoke in `release.yml`.
+- [ ] **PR 5** Shell cookie, HTTP adapter, fake-shell Playwright e2e, `QZ_NATIVE_BRIDGE=0` off switch, docs. **Bridge goes live**; cut an rc.
+- [ ] **PR 6** Close guard (Rust + page).
+- [ ] **PR 7** pywebview onto the same routes; drop `js_api`; same close guard. Disable the bridge in `_run_desktop`'s reuse-a-running-server branch.
+
+Tests that must exist: every public `DesktopApi` method has a route or an explicit
+exclusion; a path in a request body never changes any grant count; 404 without a bridge;
+403 for missing/foreign/Tauri Origin; GET refused; second concurrent dialog 409; HTTP
+adapter keys equal `PyWebviewApi` keys.
+
+## Owner acceptance (packaged Windows rc, upgraded in place)
+
+1. One entry in Installed apps; both Start Menu shortcuts work.
+2. Open a data file from another drive and from a network share; close, reopen, re-import.
+3. Cancel every dialog: nothing happens, no browser picker follows.
+4. Save As to a path with spaces and non-English characters, edit, Ctrl+S: same file updates, no dialog.
+5. Saving over a raw data file is refused with a reason.
+6. Same project in a second window: read-only or takeover offered.
+7. Disconnect the share and re-import: says offline, not missing.
+8. Relink with Browse; Pack Project to a new folder.
+9. Leave a dialog open five minutes, then choose a file.
+10. Close with unsaved changes: Save, Don't save, Cancel; repeat from tray Quit and Update & Restart.
+11. End `Quantized.exe` in Task Manager: `qz-server.exe` disappears too.
+12. DiraCulator closes without a prompt.
+13. Repeat 2 and 4 with port 8000 already in use.
+
+## Risks
+
+- Windows pipe hang or corrupted stdout: fd redirection, subprocess test on Windows CI, frozen smoke.
+- PR 5 flips many behaviours at once: off switch, fake-shell e2e, rc before release.
+- A request stays open while a dialog is up; if a webview times out **[A]**, switch dialogs to ticket + poll.
+- Close guard trapping the user: arm step plus native timeout fallback.
+
+## Out of scope
+
+Vector clipboard (needs pywin32 in the bundle), consent remembered across launches, Tauri
+JS IPC, OS file associations / single instance, native file-drop paths.
+
+## Open owner questions
+
+1. Should an unnamed workspace with data prompt on close? (Proposed: only if changed since restore.)
+2. Consent is per launch, so reopening a Recent project shows the Open dialog once after a restart. Keep for the first release? (Proposed: yes.)
+3. Windows-only first acceptance, macOS/Linux untested? (Proposed: yes.)
+4. PR 7 now or after one release of real use? (Proposed: after.)
+
+## Found on the way (not part of this work)
+
+- RELEASE.md / `release.yml` pin Tauri CLI 2.11.2 to "match the locked crate", but `Cargo.lock` has tauri 2.12.3.
+- RELEASE.md says the shell reuses a dev server on :8000; `main.rs` never does.
+
+## Completed
+
+(nothing yet)

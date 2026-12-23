@@ -57,7 +57,7 @@ their order and exact scope; it does not make them complete:
 
 | Item | Plan / item |
 |------|-------------|
-| Native packaged-desktop file/project bridge and real paths | PRIMARY SOFTWARE P1.1 |
+| **PRIORITY (owner 2026-12-23): native file/project bridge for the installed Tauri app**, one shared path through the sidecar, pywebview moved onto it, unsaved-changes prompt on close; seven-PR plan | TAURI_NATIVE_BRIDGE_PLAN / PRIMARY SOFTWARE P1.1 / BUG-036 |
 | First-class categorical/text/metadata channels | PRIMARY SOFTWARE P1.4 |
 | Import Wizard multi-row metadata and complete error-role mapping | PRIMARY SOFTWARE P1.6 |
 | Live Stage parity for Graph Builder grouping/faceting | PRIMARY SOFTWARE P1.5 |
