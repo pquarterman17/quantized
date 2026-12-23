@@ -191,13 +191,13 @@ def main() -> None:
     if path.exists():
         for line in path.read_text(encoding="utf8").splitlines():
             r = json.loads(line)
-            done.add((r["scenario"], r["t"], r["seed"], r["kind"] == "thorough"))
+            done.add((r["scenario"], r["t"], r["seed"]))  # any record of it (thorough or not)
     with path.open("a", encoding="utf8") as f:
         for name in a.scenarios.split(","):
             for t in SCENARIOS[name][1]:
                 for seed in range(*a.seeds):
                     thorough = seed < a.thorough_seeds
-                    if (name, float(t), seed, thorough) in done:
+                    if (name, float(t), seed) in done:
                         continue
                     try:
                         row = one(name, float(t), seed, thorough)

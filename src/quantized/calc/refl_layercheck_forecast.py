@@ -17,7 +17,7 @@ from typing import Any
 
 import numpy as np
 
-from quantized.calc.refl_fit import evaluate_reflectivity
+from quantized.calc.refl_fit import evaluate_reflectivity, fit_reflectivity
 from quantized.calc.refl_grad_request import gradient_objective
 
 __all__ = ["forecast_higher_q"]
@@ -86,3 +86,31 @@ def forecast_higher_q(parameters: list[dict[str, Any]], channels: list[dict[str,
                 f"it: the thickness of layer {layer} would be known to about {later:.1f} A "
                 f"instead of {now:.1f} A.")
     return ""
+
+
+def thickness_ceiling(parameters: list[dict[str, Any]], channels: list[dict[str, Any]],
+                      weighting: str, graded: Any, repeats: Any, layer: int, objective: float,
+                      scale2: float) -> str:
+    """How thick a layer the data would still allow: the thickness of ``layer`` held at 2, 4, 8,
+    ... Angstrom and the rest refitted from the fit, until the objective (divided by ``scale2``,
+    the error scale squared, 1 where dR is believed) is worse than the best by 4 (about 95 %).
+    One sentence, or "" where thickness is not a free value of the layer."""
+    name = f"L{layer}.thickness"
+    spec = next((p for p in parameters if p["name"] == name), None)
+    if spec is None or not spec.get("vary") or spec.get("max") is None:
+        return ""
+    top = float(spec["max"])
+    ladder = [t for t in (1, 2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128) if t < top] + [top]
+    prev_t, prev_d = 0.0, 0.0
+    for t in ladder:
+        held = [{**p, "value": t, "vary": False} if p["name"] == name else p for p in parameters]
+        fit = fit_reflectivity(held, channels, weighting=weighting, graded=graded,
+                               repeats=repeats, max_nfev=100)
+        obj = float(fit["chi2"] if fit["chi2"] is not None else fit["sum_sq_log"])
+        d = (obj - objective) / max(scale2, 1e-300)
+        if d >= 4.0:
+            at = prev_t + (t - prev_t) * (4.0 - prev_d) / max(d - prev_d, 1e-9)
+            return (f"The data would still allow layer {layer} up to about {at:.0f} A thick "
+                    "(chi-squared 4 worse).")
+        prev_t, prev_d = float(t), d
+    return f"The data do not limit the thickness of layer {layer} within its range (to {top:g} A)."

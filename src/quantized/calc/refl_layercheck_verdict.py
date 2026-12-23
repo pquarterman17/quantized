@@ -18,11 +18,15 @@ from typing import Any
 
 __all__ = ["CUTS", "decide"]
 
-#: ``(cut for "supported", cut for "better without")`` in nats, and the cuts between the
-#: strengths, per kind of check; measured, see the module doc.
+#: Per kind of check, in nats (a log Bayes factor): ``support`` is the statistic at or above which
+#: the part is "supported"; ``without`` is the margin PER FREE VALUE the part adds below which the
+#: data are "better without" it (the statistic of data with no part at all sits near minus the
+#: penalty of those values, so a fixed cut would mean different things for one value and for
+#: three); ``strong`` is where a verdict is called strong. Set from simulation, see the module
+#: doc; ``rank_fits`` uses ``support`` and ``strong``.
 CUTS: dict[str, dict[str, Any]] = {
-    "quick": {"support": 3.0, "without": 3.0, "strong": 6.0},
-    "thorough": {"support": 3.0, "without": 3.0, "strong": 6.0},
+    "quick": {"support": 3.0, "without": 1.7, "strong": 6.0},
+    "thorough": {"support": 3.0, "without": 1.0, "strong": 6.0},
 }
 
 
@@ -32,7 +36,7 @@ def _strength(stat: float, cut: float, strong: float) -> str:
 
 
 def decide(stat: float, kind: str, *, judge: bool, refit_ok: bool, what: str,
-           reason: str = "", help_text: str = "") -> dict[str, Any]:
+           reason: str = "", help_text: str = "", n_values: int = 1) -> dict[str, Any]:
     """The verdict for the statistic ``stat`` (nats, positive = the part is supported).
 
     ``judge`` False (the errors or the model are too far off) and an unconverged smaller fit
@@ -48,9 +52,10 @@ def decide(stat: float, kind: str, *, judge: bool, refit_ok: bool, what: str,
         else:
             why = ("the smaller model did not converge, and a poor fit of it would make the "
                    "part look needed; refit it with more starting points before trusting this")
-    elif stat <= -cuts["without"]:
+    elif n_values > 0 and stat <= -cuts["without"] * n_values:
         state = "better_without"
-    strength = _strength(stat, cuts["support"] if stat >= 0 else cuts["without"], cuts["strong"])
+    cut = cuts["support"] if stat >= 0 else cuts["without"] * max(n_values, 1)
+    strength = _strength(stat, cut, cuts["strong"] if stat >= 0 else 2.0 * cut)
     if state == "supported":
         msg = (f"The data support {what} ({strength}: the fuller model is favoured by "
                f"{stat:.1f} nats).")
@@ -58,6 +63,8 @@ def decide(stat: float, kind: str, *, judge: bool, refit_ok: bool, what: str,
         msg = (f"The data are better described without {what} ({strength}: the smaller model "
                f"is favoured by {-stat:.1f} nats). That is about this measurement, not about "
                "the sample: a part this data does not need can still be there.")
+        if help_text:
+            msg += " " + help_text
     else:
         msg = f"The data cannot tell whether {what} is needed (the statistic is {stat:+.1f} nats)."
         if why:

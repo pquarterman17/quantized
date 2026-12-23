@@ -63,6 +63,11 @@ class Reduced:
     removed_free: list[str] = field(default_factory=list)
     #: New name -> the full model's name, where they differ (a layer below the removed one).
     name_map: dict[str, str] = field(default_factory=dict)
+    #: Values of the FULL model's removed values at which it IS the smaller model (a thickness
+    #: of 0, no dead layer, a held 0): a number, or ``("copy", name)`` for the value of that
+    #: name in the smaller fit. The fuller model is refitted from there as well, so it can never
+    #: end worse than the smaller one only for want of a start.
+    neutral: dict[str, Any] = field(default_factory=dict)
 
 
 def _free(p: dict[str, Any]) -> bool:
@@ -190,6 +195,10 @@ def without_layer(parameters: list[dict[str, Any]], channels: list[dict[str, Any
 
     kept = [str(p["name"]) for p in red.parameters if str(p["name"]) not in gone]
     red.name_map = {layer_map(k): k for k in kept if layer_map(k) != k}
+    # a layer of no thickness and no roughness above it is no layer: the interface that stays is
+    # the lower layer's own (the rule above)
+    red.neutral = {n_: 0.0 for n_ in gone if (m_ := _LAYER.match(n_)) is not None
+                   and m_.group(4) in ("thickness", "roughness") and not m_.group(2)}
     red.parameters = _rename([p for p in red.parameters if str(p["name"]) not in gone],
                              layer_map)
     # the thickness goes to a neighbour in one start each
@@ -259,6 +268,7 @@ def without_dead_layers(parameters: list[dict[str, Any]], channels: list[dict[st
     red.removed_free = [str(p["name"]) for p in red.parameters if str(p["name"]) in gone
                         and _free(p)]
     red.removed, red.n_free_removed = sorted(gone), len(red.removed_free)
+    red.neutral = dict.fromkeys(gone, 0.0)
     red.parameters = [p for p in red.parameters if str(p["name"]) not in gone]
     red.starts = [("start from the present values", red.parameters)]
     return _check(red, channels)
@@ -335,6 +345,7 @@ def without_own_value(parameters: list[dict[str, Any]], channels: list[dict[str,
     _tied_to_removed(parameters, gone, what)
     red.removed_free = [name for p in red.parameters if p["name"] == name and _free(p)]
     red.removed, red.n_free_removed = [name], len(red.removed_free)
+    red.neutral = {name: ("copy", re.sub(r"^S[0-9]+\.", "", name))}
     red.parameters = [p for p in red.parameters if p["name"] != name]
     red.starts = [("start from the present values", red.parameters)]
     return _check(red, channels)
@@ -353,6 +364,7 @@ def with_zero(parameters: list[dict[str, Any]], channels: list[dict[str, Any]], 
         raise Refused(f"{name} is tied or computed: ask about the value it follows")
     red.removed_free = [name] if _free(spec) else []
     red.removed, red.n_free_removed = [name], len(red.removed_free)
+    red.neutral = {name: 0.0}
     spec.update(value=0.0, vary=False)
     if spec.get("min") is not None and float(spec["min"]) > 0:
         spec["min"] = 0.0

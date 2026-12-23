@@ -99,3 +99,29 @@ def test_the_thorough_check_gives_the_evidence_with_an_error_bar_and_the_limits_
     d = ev["limits_doubled"]
     assert d["values"] == 3 and d["shift"] == pytest.approx(-3 * np.log(2))
     assert any(r["label"] == "ln evidence" for r in out["table"])
+
+
+def test_doubling_the_limits_of_the_part_moves_the_evidence_by_ln_two_per_value() -> None:
+    """The reported shift (``-n ln 2``) is what an actual evidence with the limits doubled gives
+    when the posterior is well inside them (a 25 Angstrom oxide, well measured)."""
+    from quantized.calc.refl_evidence import build, importance
+    from quantized.calc.refl_fit import fit_reflectivity
+
+    truth = _model(25.0)
+    data = _data(truth, 1)
+    fit = fit_reflectivity(truth, data)
+    got = {p["name"]: p["value"] for p in fit["parameters"]}
+    at = [{**p, "value": got[p["name"]]} for p in truth]
+
+    def widen(p: dict[str, Any]) -> dict[str, Any]:
+        if not p["name"].startswith("L2.") or not p.get("vary"):
+            return p
+        lo, hi = float(p["min"]), float(p["max"])
+        lo2 = max(lo - (hi - lo) / 2, 0.0) if p["name"] != "L2.sld" else lo - (hi - lo) / 2
+        return {**p, "min": lo2, "max": lo2 + 2 * (hi - lo)}
+
+    zs = []
+    for params in (at, [widen(p) for p in at]):
+        m = build(params, data, weighting="dr", graded=None, repeats=None, form="given")
+        zs.append(importance(m, m.x0, n=4000, seed=2))
+    assert zs[1].log_z - zs[0].log_z == pytest.approx(-3 * np.log(2), abs=0.5)

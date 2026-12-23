@@ -16,7 +16,8 @@ The smaller model is refitted FAIRLY, because a poor refit fakes evidence for th
 present values with the part's thickness given to either neighbour, each through the fringe seed
 (``calc.refl_strategy``), and from several starting points (``calc.refl_multistart``); the best
 of all is the smaller model, and the result says how many fits that was and whether the best
-converged. The fuller model is polished from the values given (they should be a fit).
+converged. The fuller model gets the same effort (the fringe seed from the values given, and a fit started
+where it IS the smaller model's solution), so neither can win for want of a start.
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ from quantized.calc.refl_evidence import (
     widening_shift,
 )
 from quantized.calc.refl_fit import fit_reflectivity
-from quantized.calc.refl_layercheck_forecast import forecast_higher_q
+from quantized.calc.refl_layercheck_forecast import forecast_higher_q, thickness_ceiling
 from quantized.calc.refl_layercheck_stats import changed_values, error_scale, information, table
 from quantized.calc.refl_layercheck_verdict import decide
 from quantized.calc.refl_multistart import multistart_reflectivity
@@ -175,12 +176,18 @@ def check_part(
     kw_red = {**kw, "graded": red.graded, "repeats": red.repeats}
     say(0.05, "fitting the model with the part")
     try:
-        full = fit_reflectivity(parameters, channels, abort_check=abort_check, **kw)
+        full = fringe_seed_fit(parameters, channels, abort_check=abort_check, **kw)
         say(0.2, f"fitting the model without {what}")
         small, rep = refit(red, channels, kw_red, starts=starts, seed=seed, screen=screen,
                          abort_check=abort_check)
     except FitAborted:
         raise
+    grown = _grown(parameters, red, small)
+    if grown is not None:
+        again = fit_reflectivity(grown, channels, abort_check=abort_check, **kw)
+        if _objective(again) < _objective(full):
+            full = again
+            rep["grown"] = True
     n = int(full["n_points"])
     obj_f, obj_r = _objective(full), _objective(small)
     k_f, k_r = int(full["n_free"]), int(small["n_free"])
@@ -223,13 +230,18 @@ def check_part(
                       "near_limits": ev_f.near_limits}
         ev["limits_doubled"] = shift_note
         warnings += [n_ for n_ in ev_f.notes + ev_r.notes if "Laplace value" not in n_]
-    help_text = _help(_values(full, parameters), part, channels, weighting, graded, repeats, stat,
-                      scale["judge"])
+    at_fit = _values(full, parameters)
+    n_values = max(k_f - k_r, 0)
+    s2 = 1.0 if scale["form"] == "given" or scale["reduced"] is None else float(scale["reduced"])
     verdict = decide(stat, kind, judge=scale["judge"], refit_ok=rep["ok"], what=what,
-                     reason=scale["note"], help_text=help_text)
+                     reason=scale["note"], n_values=n_values)
+    if verdict["state"] != "supported" and scale["judge"]:
+        extra = _help(at_fit, part, channels, weighting, graded, repeats, stat, obj_f, s2)
+        if extra:
+            verdict["message"] += " " + extra
     if shift_note is not None:
         again = decide(shift_note["log_bayes_factor_if_doubled"], "thorough", judge=scale["judge"],
-                       refit_ok=rep["ok"], what=what)
+                       refit_ok=rep["ok"], what=what, n_values=n_values)
         verdict["if_limits_doubled"] = again["state"]
         if again["state"] != verdict["state"]:
             verdict["message"] += (f" With the part's limits twice as wide the verdict would be "
@@ -249,6 +261,36 @@ def check_part(
     }
 
 
+def _grown(parameters: list[dict[str, Any]], red: Reduced, small: dict[str, Any]
+           ) -> list[dict[str, Any]] | None:
+    """The fuller model started where it IS the smaller model's solution (the part's thickness
+    0, its dead layers 0, a held value 0): the smaller model is a case of the fuller, so the
+    fuller must fit at least as well, and a fuller fit that is worse is a failed fit, not
+    evidence against the part."""
+    if not red.neutral:
+        return None
+    rv = {p["name"]: float(p["value"]) for p in small["parameters"]}
+    inv = {old: new for new, old in red.name_map.items()}
+    out = []
+    for p in parameters:
+        name = str(p["name"])
+        value: float | None = None
+        if name in red.neutral:
+            n_ = red.neutral[name]
+            value = rv.get(n_[1]) if isinstance(n_, tuple) else float(n_)
+        elif name in rv or name in inv:
+            value = rv.get(inv.get(name, name))
+        if value is not None:
+            lo, hi = p.get("min"), p.get("max")
+            if lo is not None:
+                value = max(value, float(lo))
+            if hi is not None:
+                value = min(value, float(hi))
+            p = {**p, "value": value}
+        out.append(p)
+    return out
+
+
 def _ev(e: Evidence) -> dict[str, Any]:
     return {"log_z": e.log_z, "log_z_err": e.log_z_err, "method": e.method, "ess": e.ess,
             "evaluations": e.n_evaluations, "near_limits": e.near_limits}
@@ -260,12 +302,18 @@ def _brief(fit: dict[str, Any]) -> dict[str, Any]:
 
 
 def _help(at_fit: list[dict[str, Any]], part: dict[str, Any], channels: list[dict[str, Any]],
-          weighting: str, graded: Any, repeats: Any, stat: float, judge: bool) -> str:
-    """What would settle a part the data cannot decide, where that is cheap to compute."""
-
-    if not judge or abs(stat) >= 3.0 or part.get("kind") != "layer":
+          weighting: str, graded: Any, repeats: Any, stat: float, objective: float, scale2: float
+          ) -> str:
+    """What the data allow, and what would settle a part they cannot decide, where cheap."""
+    if part.get("kind") != "layer":
         return ""
+    layer = int(part["layer"])
     try:
-        return forecast_higher_q(at_fit, channels, weighting, graded, repeats, int(part["layer"]))
+        out = thickness_ceiling(at_fit, channels, weighting, graded, repeats, layer, objective,
+                                scale2)
+        if abs(stat) < 3.0:
+            out = (out + " " + forecast_higher_q(at_fit, channels, weighting, graded, repeats,
+                                                 layer)).strip()
+        return out
     except (ValueError, ArithmeticError, np.linalg.LinAlgError):
-        return ""  # a forecast is a courtesy, never the reason a check fails
+        return ""  # a hint is a courtesy, never the reason a check fails
