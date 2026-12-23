@@ -174,6 +174,33 @@ drives a drag, a right-click menu, a dialog, Escape and a shortcut in a
 `PlotSelectionLayer`, the Library listeners, HTML5 drag-end sites, `floatingX`
 and `ToolWindowFrame`.
 
+### Step 5, the rules (written before the code)
+
+Step 5 ships in two parts: **5a** the Data window and the Analysis window go out like
+Style and the tools (the same mechanism, step 4); **5b** plot windows.
+
+**Which plot is meant when plots live in several documents.** There is exactly ONE
+focused plot in the app (`focusedWindowId`), whichever document shows it, and it is the
+one thing every plot-directed action reads: the Data window (unless pinned), a tool
+that follows the plot, the menu and palette commands, the toolbar of the interactive
+stage, and every export. Rules:
+
+1. A press (pointer or focus) inside a plot window, in any document, focuses that plot.
+   The frame's own React handlers do this, and they run in every document.
+2. The *focused document* (`lib/focusedDoc`) is a different thing and decides only where
+   menus, dialogs and key events go; it never changes which plot is meant. A menu
+   command run from the main window acts on the focused plot even when that plot is in a
+   window of its own, and a dialog it opens appears in the document focused when it was
+   asked for.
+3. Data follows the focused plot or its pin, as in one window; so does Analysis.
+   Selection, brushing, row exclusion and the active dataset live in the store, so a
+   change in any window shows in all of them at once; nothing is copied between windows.
+4. A plot out in its own window stays in the layout: the layout is not touched while it
+   is out (the same rule as Style, step 4), so a save, the autosave and Undo keep its
+   place, and closing the main window closes every window.
+5. Exports render from the plot's state, never from the window that shows it: the
+   same plot exports the same bytes in either place.
+
 **Step 4, the pop-out host and tool windows.** Every tool window (`ToolWindowFrame`,
 which also draws the layout's floating tools and the floating Style) and the layout's
 docked tool windows and Style have "Move to its own window" (a title-bar button with a
