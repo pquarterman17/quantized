@@ -8,20 +8,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reflPresets } from "../../../lib/api/reflectivity";
 import type { Dataset, SldPreset } from "../../../lib/types";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { useReflWsView } from "../../../store/reflWsView";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import {
   channelLambda,
-  defaultChannels,
   defaultXKind,
   DEFAULT_SETTINGS,
   effectiveWeighting,
-  MAX_CHANNELS,
   probeRadiation,
   type ChannelBinding,
   type FitDataSettings,
 } from "../reflectivity/reflFitData";
-import type { Radiation, SampleId, WsData, WsModel } from "./reflWsTypes";
-import type { DataEdits } from "./DataPane";
+import type { Radiation, WsData, WsModel } from "./reflWsTypes";
+import { activeData, activeModel } from "../../../lib/reflWsActive";
+import type { DataEdits } from "./DataTab";
 import { compile } from "./reflWsCompile";
 import { repeatSummary } from "./reflWsRepeatCompile";
 import { fromRecord } from "./reflWsFromLegacy";
@@ -33,7 +33,8 @@ import { disableMixture, enableMixture, type MixtureStart } from "./reflWsMixtur
 import { useReflWsLive } from "./useReflWsLive";
 import { gradedFitBlock } from "../reflectivity/reflGraded";
 import { spinRefusal } from "../reflectivity/reflSpinGuard";
-import { addedData } from "./reflWsAddData";
+import { addSpecs, bindSpecs } from "./reflWsDataOps";
+import { companions, specsOf } from "./reflWsGroups";
 import { reconcileScale, scaleMixedNote } from "./reflWsScaleSeed";
 import { applyBlockedReason } from "../reflectivity/reflFitModel";
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
@@ -41,9 +42,16 @@ import { useReflWsEntry } from "./useReflWsEntry";
 import { useReflWsPreview } from "./useReflWsPreview";
 import { useReflWsRun, type ReflWsRunPlan } from "./useReflWsRun";
 import { useReflWsSettings } from "./useReflWsSettings";
+import { clearBase, silently } from "./reflWsUndo";
 
 /** The spin a second data set takes after the first (the other half of the pair). */
 const blank = (datasetId: string): ChannelBinding => ({ datasetId, rCol: 0, drCol: null, dqCol: null, dqIsFwhm: false, spin: "none" });
+
+/** The name the user gave a data set; a name the app made up ("Sample 1", from before data sets had names) is not one. */
+const namedSet = (m: WsModel, id: string): string | null => {
+  const label = m.samples.find((s) => s.id === id)?.label.trim();
+  return label && !/^Sample \d+$/.test(label) ? label : null;
+};
 
 export function useReflWsSession() {
   const model = useReflWorkspace((s) => s.model);
@@ -86,15 +94,25 @@ export function useReflWsSession() {
           if (full && !full.pending && now?.every((d) => d.channel.datasetId === id)) bindDataset(id, full);
         });
       }
-      const next = defaultChannels(ds);
-      const channels = next.length ? next : [blank(ds.id)];
-      useReflWorkspace.getState().setData(channels.map((channel) => ({ channel, sample: "S1" as SampleId })));
-      useReflWsSettings.getState().reset({ ...DEFAULT_SETTINGS, xKind: defaultXKind(ds.data) });
-      const probe = probeRadiation(ds.data.metadata);
-      const cur = useReflWorkspace.getState().model;
-      if (probe && cur && presets) useReflWorkspace.getState().setModel(withRadiation(cur, probe, presets));
+      clearBase();
+      // The files that go with this one (the other cross sections of a refl1d stem) are bound with it, as one data set.
+      const specs = specsOf(companions(ds, datasetsRef.current).map((f) => (f.id === ds.id ? ds : f))).map((sp) => (sp.channels.length ? sp : { ...sp, channels: [blank(ds.id)] }));
+      // Binding the data a user chose is not an edit of theirs: Undo never takes the data away again.
+      silently(() => {
+        const cur0 = useReflWorkspace.getState().model;
+        if (cur0) {
+          const bound = bindSpecs(cur0, specs);
+          useReflWorkspace.setState({ model: bound.model });
+          if (bound.skipped) setStatus(`${bound.skipped} data sets or cross sections do not fit: the fit takes at most 8 data sets and 32 cross sections`, "warn");
+        }
+        useReflWsSettings.getState().reset({ ...DEFAULT_SETTINGS, xKind: defaultXKind(ds.data) });
+        // Cross sections with a spin come from polarised neutrons, whatever else the file leaves unsaid.
+        const probe = probeRadiation(ds.data.metadata) ?? (specs.some((sp) => sp.channels.some((c) => c.spin !== "none")) ? "neutron" : null);
+        const cur = useReflWorkspace.getState().model;
+        if (probe && cur && presets) useReflWorkspace.getState().setModel(withRadiation(cur, probe, presets));
+      });
     },
-    [presets],
+    [presets, setStatus],
   );
 
   useReflWsEntry(model, presets, bindDataset);
@@ -110,11 +128,12 @@ export function useReflWsSession() {
   useEffect(() => {
     const m = useReflWorkspace.getState().model;
     const next = m ? reconcileScale(m, datasets) : m;
-    if (m && next !== m) useReflWorkspace.setState({ model: next });
+    if (m && next !== m) silently(() => useReflWorkspace.setState({ model: next }));
   }, [model, datasets]);
 
   const data: WsData[] = useMemo(() => model?.data ?? [], [model]);
-  const channels = useMemo(() => data.map((d) => d.channel), [data]);
+  // What a fit, a preview and a record describe: the cross sections that are on.
+  const channels = useMemo(() => activeData(data).map((d) => d.channel), [data]);
   const weighting = effectiveWeighting(settings.weighting, channels);
   const firstData = datasets.find((d) => d.id === channels[0]?.datasetId)?.data;
   const lambda = channelLambda(settings, firstData);
@@ -146,7 +165,13 @@ export function useReflWsSession() {
         parameters: compiled.params as unknown as ReflWsRunPlan["request"]["parameters"],
         ...(compiled.graded.length ? { graded: compiled.graded as unknown as ReflWsRunPlan["request"]["graded"] } : {}),
         ...(compiled.repeats.length ? { repeats: compiled.repeats } : {}),
-        channels: compiled.channels.map((c) => ({ stack: c.stack })),
+        channels: compiled.channels.map((c) => ({
+          stack: c.stack,
+          ...(c.names ?? {}),
+          ...(c.divergence !== undefined ? { angular_divergence: c.divergence } : {}),
+          ...(c.instrument ? { wavelength: true as const } : {}),
+          ...(namedSet(model, c.stack ?? "S1") ? { setName: namedSet(model, c.stack ?? "S1") as string } : {}),
+        })),
       },
       bindings: channels,
       settings,
@@ -155,13 +180,14 @@ export function useReflWsSession() {
         radiation: model.radiation,
         ...(model.mixture ? { mixture: { layers: toModelLayers(model.mixture.layers, presets, model.radiation), fraction: model.mixture.fraction.value } } : {}),
       },
-      workspace: { model, compiled },
+      workspace: { model: activeModel(model), compiled },
       blocked: compiled.problems[0] ?? null,
     };
   }, [model, compiled, presets, channels, settings]);
 
   const restoreRef = useRef<() => void>(() => undefined);
-  const run = useReflWsRun(plan, () => restoreRef.current());
+  const fittedRef = useRef<(values: Record<string, number>) => void>(() => undefined);
+  const run = useReflWsRun(plan, () => restoreRef.current(), (values) => fittedRef.current(values));
 
   /** "Restore setup": the saved fit's model, samples, constraints and data, back in the workspace. */
   restoreRef.current = () => {
@@ -169,6 +195,7 @@ export function useReflWsSession() {
     if (!rec || !presets) return;
     const got = fromRecord(rec, datasetsRef.current, presets);
     if (typeof got === "string") return setStatus(got, "warn");
+    clearBase();
     setModel(got.model);
     useReflWsSettings.getState().reset(rec.request.settings);
     if (got.skipped.length) setStatus(`restored without: ${got.skipped.join("; ")}`, "warn");
@@ -183,14 +210,17 @@ export function useReflWsSession() {
     },
     [],
   );
+  fittedRef.current = apply;
 
   // The live fit is on show until another saved fit is picked from the history; then that one is.
   const showingLive = run.result !== null && (run.history.pickedId === null || run.history.pickedId === run.liveRecord?.id);
   const resultParams = ((showingLive ? run.result : null)?.parameters ?? run.history.selected?.result.parameters) as WsParamResult[] | undefined;
   // A saved fit of the workspace names its own layers (version 2 and 3): the model on screen may be another stack by now.
   const shownWs = showingLive ? model : (run.history.selected?.model.ws ?? model);
+  const errors = useReflWsView((s) => s.errors);
   const ctx: ResultsContext = useMemo(
     () => ({
+      errors,
       layerIds: shownWs?.layers.map((l) => l.id) ?? [],
       layerNames: shownWs?.layers.map((l) => l.name) ?? [],
       secondLayerNames: shownWs?.mixture?.layers.map((l) => l.name) ?? [],
@@ -201,7 +231,7 @@ export function useReflWsSession() {
       // The repeats the SHOWN fit used: the live fit's model, or the saved fit's own.
       ...repeatSummary(showingLive ? (run.liveRecord?.model.ws ?? null) : (run.history.selected?.model.ws ?? null)),
     }),
-    [shownWs, run.liveRecord, run.history.selected, run.stale, showingLive],
+    [shownWs, run.liveRecord, run.history.selected, run.stale, showingLive, errors],
   );
   const badges = useMemo(() => (resultParams ? resultBadges(resultParams, ctx) : {}), [resultParams, ctx]);
 
@@ -224,25 +254,19 @@ export function useReflWsSession() {
     patchChannel: (i, patch) => {
       const cur = data[i];
       if (!cur) return;
-      let channel: ChannelBinding = { ...cur.channel, ...patch };
-      if (patch.datasetId && patch.datasetId !== cur.channel.datasetId) {
-        const ds = datasets.find((d) => d.id === patch.datasetId);
-        const sugs = ds ? defaultChannels(ds) : [];
-        const sug = sugs.find((s) => s.spin === cur.channel.spin) ?? sugs[0];
-        // A spin the file states wins over the row's; a file that says nothing keeps the row's.
-        const spin = sug && sug.spin !== "none" ? sug.spin : cur.channel.spin;
-        channel = { ...(sug ?? blank(patch.datasetId)), spin };
-      }
+      const channel: ChannelBinding = { ...cur.channel, ...patch };
       setData(data.map((d, k) => (k === i ? { ...d, channel } : d)));
     },
-    setSample: (i, sample) => setData(data.map((d, k) => (k === i ? { ...d, sample } : d))),
-    remove: (i) => setData(data.filter((_, k) => k !== i)),
-    add: () => {
-      if (data.length === 0 || data.length >= MAX_CHANNELS) return;
-      setData(addedData(data, datasets));
-    },
+    edit: keepSelection,
+    addGroup: (g) =>
+      keepSelection((m) => {
+        const added = addSpecs(m, specsOf(g.files));
+        if (added.skipped) setStatus(`${added.skipped} data sets do not fit: the fit takes at most 8 data sets and 32 cross sections`, "warn");
+        return added.model;
+      }),
     pickDataset: bindDataset,
     settings: (patch: Partial<FitDataSettings>) => useReflWsSettings.getState().patch(patch),
+    setRadiation: (r: Radiation) => keepSelection((m) => withRadiation(m, r, presets ?? [])),
   };
 
   return {
@@ -263,9 +287,14 @@ export function useReflWsSession() {
     /** The starting model's reduced chi-squared while no fit is on show (1/dR weighting only), else null. */
     startingChi2: fitted ? null : (preview?.startingReducedChi2 ?? null),
     showingLive,
+    plan,
+    resolveDataset,
     dataEdits,
     validate: (expr: string, target: string): string | null => (model ? compileConstraintCheck(model, expr, target) : null),
-    loadModel: (next: WsModel) => setModel(next),
+    loadModel: (next: WsModel) => {
+      clearBase();
+      setModel(next);
+    },
     /** Why a saved fit cannot be written into the model as it is now (its layers or radiation differ), or null. */
     savedApplyBlocked: (record: ReflFitRecord | null): string | null => {
       if (!record || !model || !presets) return null;

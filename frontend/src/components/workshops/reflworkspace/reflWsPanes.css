@@ -9,7 +9,7 @@
 .qzk-wsp-swatch-dotted { border-top-style: dotted; }
 .qzk-wsp-plot { flex: 1 1 0; min-width: 0; min-height: 0; contain: size; overflow: hidden; }
 /* The floors under a plot: below these a pane scrolls rather than squeeze the plot until its ticks and labels collide. */
-.qzk-wsp-plot-r { min-height: var(--qzk-min-r, 150px); }
+.qzk-wsp-plot-r { min-height: var(--qzk-min-r, 226px); }
 .qzk-wsp-plot-residual { min-height: var(--qzk-min-res, 100px); }
 .qzk-wsp-plot-sld { min-height: 120px; }
 /* The angle is a short strip under the profile, on the same depth axis. */
@@ -38,3 +38,9 @@
 .qzk-wsp-head-row > .qzk-wsp-head { flex: 0 1 auto; min-width: 0; }
 .qzk-wsp-unit { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font-size: var(--font-size-sm); color: var(--text-dim); }
 .qzk-wsp-marks { letter-spacing: 1px; font-size: var(--font-size-sm); }
+
+/* The last-fit line: the verdict, Details, Send to. */
+.qzk-wsr-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.qzk-wsr-verdict { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.qzk-wsr-verdict[data-state="good"] { color: var(--ok, var(--text)); }
+.qzk-wsr-verdict[data-state="poor"] { color: var(--danger); }

@@ -9,6 +9,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { openDetails, sampleTabFirst, replaceData } from "../utils/reflWs";
 
 type Box = { x: number; y: number; width: number; height: number };
 const PLOTS = ["ws-r-plot", "ws-residual-plot", "ws-sld-plot"] as const;
@@ -64,6 +65,7 @@ for (const layout of ["classic", "windows"] as const) {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       if (layout === "classic") await classicLayout(page);
+      await sampleTabFirst(page);
       await gotoApp(page);
       await open(page);
     });
@@ -84,7 +86,7 @@ for (const layout of ["classic", "windows"] as const) {
       await expect(page.getByTestId("ws-status-chip")).toBeInViewport();
 
       await page.getByLabel("second stack starts as").selectOption("copy");
-      await page.getByRole("checkbox", { name: /Mixture of two stacks/ }).check();
+      await page.getByRole("checkbox", { name: /Second domain/ }).check();
       await expect(page.getByLabel("Second stack layers", { exact: true })).toBeVisible();
       await scrollLeftToEnd(page);
       same(start, await allInView(page));
@@ -92,6 +94,7 @@ for (const layout of ["classic", "windows"] as const) {
       await scrollLeftToEnd(page);
       same(start, await allInView(page));
       // Results rows name layers like the constraints editor, with the raw name as the tooltip.
+      await openDetails(page);
       const second = page.getByRole("table", { name: /parameters Second stack/ });
       await expect(second).toContainText("Silicon");
       await expect(second).not.toContainText(/B\.L\d/);
@@ -103,9 +106,8 @@ for (const layout of ["classic", "windows"] as const) {
         if (file !== "xrr-film.refl") {
           await dropFileOnto(page, page.locator(".qzk-library"), fixturePath(file), "text/plain");
           await waitForDatasetCount(page, 2);
-          await page.getByLabel("data set 1", { exact: true }).selectOption({ label: file });
-          await page.getByLabel("data set 1 spin", { exact: true }).selectOption({ index: 1 });
-          await expect(page.getByRole("columnheader", { name: /mSLD/ })).toHaveCount(1);
+          await replaceData(page, file);
+          await expect(page.getByRole("columnheader", { name: /mSLD/ }).first()).toBeVisible(); // (the sample lane shows a column group per data set that has data)
           await expect(page.getByLabel("reflectivity plots")).toContainText(file); // the preview follows the data set
         }
         const wrap = page.locator(".qzk-ws-tablewrap", { has: page.getByRole("columnheader", { name: /thickness/ }) }).first();
@@ -135,7 +137,7 @@ for (const layout of ["classic", "windows"] as const) {
       const wrap = page.locator(".qzk-ws-tablewrap", { has: page.getByRole("columnheader", { name: /thickness/ }) }).first();
       await wrap.evaluate((el) => el.scrollIntoView({ block: "center" }));
       const m = await page.evaluate(() => {
-        const samples = document.querySelector(".qzk-ws-samples")!.getBoundingClientRect();
+        const samples = (document.querySelector(".qzk-ws-showfor") ?? document.querySelector("section[aria-label=\"Model\"] > header"))!.getBoundingClientRect();
         const foot = document.querySelector(".qzk-ws-foot")!.getBoundingClientRect();
         const rows = Array.from(document.querySelectorAll("tbody tr[data-layer-id]")).map((r) => r.getBoundingClientRect());
         return { block: foot.bottom - samples.top, drawn: document.querySelectorAll(".qzk-ws-stack").length, rowH: rows[0].height };
@@ -148,14 +150,11 @@ for (const layout of ["classic", "windows"] as const) {
       const film = page.getByLabel(/^Name of /).nth(1);
       await film.click();
       await expect(page.locator(".qzk-wss-sel")).not.toHaveCount(0);
-      // The key draws the two states as the dots do: free filled, fixed hollow.
+      // The key draws the states as the marks do: hollow is fixed, filled is fitted.
       await page.getByRole("button", { name: "Nickel thickness fixed" }).click();
-      await page.getByRole("button", { name: "Nickel roughness fixed" }).click();
-      await page.mouse.move(5, 5);
-      const fill = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
-      expect(await fill(".qzk-ws-key-i:nth-child(1) .qzk-ws-dot-mark")).toBe(await fill('.qzk-ws-dot[aria-pressed="true"] .qzk-ws-dot-mark'));
-      expect(await fill(".qzk-ws-key-i:nth-child(2) .qzk-ws-dot-mark")).toBe(await fill('.qzk-ws-dot[aria-pressed="false"] .qzk-ws-dot-mark'));
-      expect(await fill(".qzk-ws-key-i:nth-child(1) .qzk-ws-dot-mark")).not.toBe(await fill(".qzk-ws-key-i:nth-child(2) .qzk-ws-dot-mark"));
+      await page.getByRole("group", { name: "How Nickel thickness is fitted" }).getByRole("button", { name: "Fit", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Nickel thickness fitted" })).toHaveText("●");
+      await expect(page.getByRole("button", { name: "Nickel roughness fixed" })).toHaveText("○");
       await page.screenshot({ path: test.info().outputPath("block.png") });
     });
 
@@ -180,6 +179,7 @@ test.describe("Reflectometry workspace, one column (classic, 1100x760)", () => {
   test("the R(Q) plot and its residuals stay in view while the page scrolls", async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 760 });
     await classicLayout(page);
+    await sampleTabFirst(page);
     await gotoApp(page);
     await open(page);
     const ids = ["ws-r-plot", "ws-residual-plot"] as const;
@@ -188,7 +188,11 @@ test.describe("Reflectometry workspace, one column (classic, 1100x760)", () => {
     await scrollLeftToEnd(page);
     same(start, await allInView(page, ids), ids);
     await expect(page.getByRole("button", { name: "Run fit", exact: true })).toBeInViewport();
-    // The sticky plot covers nothing: the SLD profile, last on the page, ends up below it, fully visible.
+    // The sticky plot covers nothing: the SLD profile sits right under it at the top of the page (the tabs are below both), fully visible.
+    await page.evaluate(() => {
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>(".qzk-wsw-main"))) el.scrollTop = 0;
+    });
+    await page.waitForTimeout(300);
     const sld = (await allInView(page, ["ws-sld-plot"]))["ws-sld-plot"];
     const sticky = (await page.getByLabel("reflectivity plots").boundingBox())!;
     expect(sld.y).toBeGreaterThanOrEqual(sticky.y + sticky.height - 1);

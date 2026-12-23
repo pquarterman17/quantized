@@ -9,6 +9,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { sampleTabFirst, selectTab } from "../utils/reflWs";
 
 async function openWorkspace(page: Page): Promise<void> {
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("refl1d-intensity-refl.dat"), "text/plain");
@@ -17,13 +18,14 @@ async function openWorkspace(page: Page): Promise<void> {
   await expect(page.getByTestId("ws-r-plot")).toBeVisible();
 }
 
-const scaleBox = (page: Page) => page.getByLabel("Scale value", { exact: true });
+// The scale is the first data set's, on the Data tab.
+const scaleBox = (page: Page) => page.getByLabel(/ scale$/).first();
 const note = (page: Page) => page.getByRole("note").filter({ hasText: "From the file." });
 
-/** The starting model's reduced chi-squared as the results pane shows it. */
+/** The starting model's reduced chi-squared as the header shows it. */
 async function startChi(page: Page): Promise<number> {
-  const text = await page.getByTestId("ws-start-chi").innerText();
-  return Number(/chi-squared\s+([0-9.e+-]+)/.exec(text)?.[1]);
+  const text = await page.getByTestId("ws-chi").innerText();
+  return Number(/χ²\s+([0-9.e+-]+)/.exec(text)?.[1]);
 }
 
 for (const layout of ["windows", "classic"] as const) {
@@ -32,29 +34,24 @@ for (const layout of ["windows", "classic"] as const) {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       if (layout === "classic") await classicLayout(page);
+      await sampleTabFirst(page);
       await gotoApp(page);
       await openWorkspace(page);
+      await selectTab(page, "Data");
     });
 
     test("the file's intensity is the scale, the starting chi-squared uses it, an edit sticks", async ({ page }) => {
       await expect(scaleBox(page)).toHaveValue("0.75");
       await expect(note(page)).toBeVisible();
-      await expect(page.getByRole("button", { name: "Scale fixed" })).toBeVisible(); // free or fixed is unchanged
+      await expect(page.getByRole("button", { name: / scale fixed$/ })).toBeVisible(); // free or fixed is unchanged
       await expect.poll(() => startChi(page)).toBeLessThan(2.5);
       const withFile = await startChi(page);
 
-      // Add data set keeps the seeded value and its note.
-      await page.getByRole("button", { name: "Add data set", exact: true }).click();
-      await expect(scaleBox(page)).toHaveValue("0.75");
-      await expect(note(page)).toBeVisible();
-
-      // Typing 1 makes it the user's: the note goes, the chi-squared follows, and Add data set / Remove leave it.
+      // Typing 1 makes it the user's: the note goes and the chi-squared follows.
       await scaleBox(page).fill("1");
       await scaleBox(page).press("Enter");
       await expect(note(page)).toHaveCount(0);
       await expect.poll(() => startChi(page)).toBeGreaterThan(5 * withFile);
-      await page.getByRole("button", { name: "Add data set", exact: true }).click();
-      await page.getByRole("button", { name: "Remove data set 2" }).click();
       await expect(scaleBox(page)).toHaveValue("1");
       await expect(note(page)).toHaveCount(0);
     });

@@ -27,7 +27,8 @@ import { trackJob } from "../../../store/pendingOpActions";
 import { useApp } from "../../../store/useApp";
 import { bandDatasets, R_BAND_FILLS } from "./reflDreamBands";
 import { existingFitDatasetIds } from "./reflFitCurves";
-import { buildChannel } from "./reflFitData";
+import { buildChannel, channelLambda } from "./reflFitData";
+import { instrumentFields } from "./reflFitInstrument";
 import { channelDigest, recordsFor, withPosterior, type ReflFitRecord } from "./reflFitRecord";
 import { resolveBinding } from "./reflFitRestore";
 import { DREAM_DEFAULTS, posteriorSummary, type DreamSettings } from "./reflPosterior";
@@ -88,7 +89,10 @@ async function rebuildChannels(record: ReflFitRecord, resolve: (id: string) => P
       throw new Error(changed);
     }
     if (ch.digest && channelDigest(channel) !== ch.digest) throw new Error(changed);
-    out.push(channel);
+    // The data set's own scale, background, angle offset and broadening, by the names the fit sent them under.
+    const { wavelength, ...own } = instrumentFields(record, i);
+    const lam = wavelength ? channelLambda(settings, d.data) : null;
+    out.push({ ...channel, ...own, ...(lam !== null ? { wavelength: lam } : {}) });
   }
   return out;
 }

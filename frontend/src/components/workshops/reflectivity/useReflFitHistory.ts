@@ -9,6 +9,7 @@
 // snapshot reads (architecture.test.ts's getState file-count ratchet).
 
 import type { SldPreset } from "../../../lib/types";
+import { useReflWsView } from "../../../store/reflWsView";
 import { useEffect, useRef, useState } from "react";
 
 import { reportEmit } from "../../../lib/api/report";
@@ -221,7 +222,8 @@ export function useReflFitHistory(deps: HistoryDeps): ReflFitHistory {
         // The posterior summary rides along: the report adds its interval
         // columns and R-hat note (calc/report_emit.from_refl_fit).
         // The saved curves ride along too: the report draws data and fit, residual and SLD profile from them.
-        result: { ...record.result, ...(record.model.ws && describeRepeats(record.model.ws) ? { repeats_note: describeRepeats(record.model.ws) } : {}), ...(record.posterior ? { posterior: record.posterior } : {}), ...(record.curves ? { curves: reportCurves(record.curves) } : {}) } as unknown as Record<
+        // The report says which standard errors its table holds: the ones the workspace shows (scaled by the reduced chi-squared, or as refl1d).
+        result: { ...record.result, error_convention: useReflWsView.getState().errors, ...(record.model.ws && describeRepeats(record.model.ws) ? { repeats_note: describeRepeats(record.model.ws) } : {}), ...(record.posterior ? { posterior: record.posterior } : {}), ...(record.curves ? { curves: reportCurves(record.curves) } : {}) } as unknown as Record<
           string,
           unknown
         >,

@@ -8,10 +8,12 @@ import type { GradedProfile } from "../reflectivity/reflGraded";
 import type { Radiation as ComponentRadiation } from "../reflectivity/reflModelTypes";
 import type { Radiation, WsChannelBinding, WsGradedProfile } from "../../../lib/reflWsModel";
 
+export type { MixField } from "../../../lib/reflWsModel";
 export type {
   LayerField,
   Radiation,
   SampleId,
+  SetField,
   WsChannelBinding,
   WsConstraint,
   WsData,

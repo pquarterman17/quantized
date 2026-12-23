@@ -231,6 +231,8 @@ function decodeChannel(v: unknown): SavedChannel {
     dqCol: needNullable(index(v.dqCol), "dqCol"),
     dqIsFwhm: v.dqIsFwhm === true,
     spin: oneOf<Spin>(v.spin, ["none", "+", "-", "+-", "-+"]),
+    ...(numOrNull(v.qMin) != null ? { qMin: numOrNull(v.qMin) } : {}),
+    ...(numOrNull(v.qMax) != null ? { qMax: numOrNull(v.qMax) } : {}),
     datasetName: str(v.datasetName) ?? "",
     rLabel: str(v.rLabel) ?? "",
     drLabel: str(v.drLabel),
@@ -303,6 +305,7 @@ function decodeParamResult(v: unknown): ReflFitParamResult {
     value: need(num(v.value), "value"),
     // null stays null: "not reported" is not a number, and never becomes 0/NaN.
     stderr: numOrNull(v.stderr) ?? null,
+    ...(numOrNull(v.stderr_unscaled) !== undefined ? { stderr_unscaled: numOrNull(v.stderr_unscaled) ?? null } : {}),
     vary: v.vary === true,
     tie: str(v.tie),
     at_bound: v.at_bound === true,

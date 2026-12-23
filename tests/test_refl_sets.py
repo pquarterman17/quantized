@@ -144,7 +144,7 @@ def test_two_derived_parameters_in_a_loop_are_refused() -> None:
 
 @pytest.mark.parametrize(("extra", "message"), [
     ([{"name": "S2.L1.knot0.sld", "value": 1e-6}], "graded layers belong to the first sample"),
-    ([{"name": "S2.scale", "value": 1.0}], "layer fields only"),
+    ([{"name": "S2.scale", "value": 1.0}], "scale/background any channel uses"),
     ([{"name": "S1.L1.sld", "value": 1e-6}], "first sample's parameters"),
     ([{"name": "S3.L1.sld", "value": 1e-6}], "no data set is assigned"),
     ([{"name": "S2.L7.sld", "value": 1e-6}], "same layer rows"),

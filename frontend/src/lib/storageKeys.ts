@@ -47,6 +47,8 @@ export const KNOWN_STORAGE_KEYS: readonly string[] = [
   "qz.libraryViewPrefs",
   "qz.map3dPanel", // the Map toolbar 3-D panel open/closed (lib/map3dPanelPrefs.ts)
   "qz.menuRecents", // command ids last used from each menu (lib/menuRecents.ts)
+  "qz.reflErrors", // which standard errors the reflectivity workspace shows: scaled or as refl1d (store/reflWsView.ts)
+  "qz.reflMagUnit", // the unit the reflectometry workspace shows a magnetic SLD in (store/reflWsView.ts)
   "qz.numberPrefs", // reserved: PREFS_AUDIT lane 3, numbers / locale (lib/locale.ts)
   "qz.paletteUsage",
   "qz.panelPrefs", // the Library / Inspector dock-or-strip choice and the interface look (lib/panelPrefs.ts)
@@ -65,6 +67,7 @@ export const KNOWN_STORAGE_KEYS: readonly string[] = [
   "qz.prefsDialog", // the Preferences dialog's last tab (browser-local, not synced)
   "qz.recent",
   "qz.recipeIndex",
+  "qz.reflWsLayout", // the reflectometry workspace's tab, left width and folding (store/reflWsLayout.ts); numbers and one word
   "qz.recentProjects",
   "qz.session.active",
   "qz.toolbarPrefs",

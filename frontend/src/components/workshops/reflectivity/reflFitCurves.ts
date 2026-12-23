@@ -11,6 +11,8 @@
 // the fit did not report stays null.
 
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
+import { MAG_UNIT_LABEL, showMagSld, type MagUnit } from "../../../lib/reflMagUnit";
+import { useReflWsView } from "../../../store/reflWsView";
 import { droppedRows } from "../../../lib/rowstate";
 import type { DataStruct, Dataset, FitOverlay } from "../../../lib/types";
 import { alignToRows, buildChannel } from "./reflFitData";
@@ -229,6 +231,8 @@ export function curveDatasets(
   record: ReflFitRecord | null,
   datasets: readonly Dataset[],
   fallback: { weighting: string; radiation: string },
+  /** The unit the workspace shows a magnetic SLD in (store/reflWsView): the worksheet's magnetic column is in it and says so. */
+  magUnit: MagUnit = useReflWsView.getState().magUnit,
 ): CurveDataset[] {
   const out = record ? curveDatasetFor(record, datasets) : null;
   const base = out?.base ?? "Reflectivity fit";
@@ -283,9 +287,9 @@ export function curveDatasets(
       placement,
       data: {
         time: m.z,
-        values: m.z.map((_, k) => [m.nuclear[k] ?? Number.NaN, m.magnetic[k] ?? Number.NaN, m.angle[k] ?? Number.NaN]),
+        values: m.z.map((_, k) => [m.nuclear[k] ?? Number.NaN, (m.magnetic[k] == null ? null : magUnit === "sld" ? m.magnetic[k] : showMagSld(m.magnetic[k], magUnit)) ?? Number.NaN, m.angle[k] ?? Number.NaN]),
         labels: ["nuclear SLD", "magnetic SLD", "angle"],
-        units: ["Å⁻²", "Å⁻²", "deg"],
+        units: ["Å⁻²", magUnit === "sld" ? "Å⁻²" : MAG_UNIT_LABEL[magUnit], "deg"],
         metadata: meta({ ...DEPTH_AXIS, magnetic: true, angleFrom: "guide field", ...(m.stack ? { stack: m.stack } : {}), ...thinned(m.z.length, m.total) }),
       },
     })),

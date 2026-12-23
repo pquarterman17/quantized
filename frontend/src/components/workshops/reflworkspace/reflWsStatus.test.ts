@@ -84,7 +84,7 @@ describe("parameters named in a server sentence", () => {
   it("writes each wire name by its layer and keeps the server's sentence as the tooltip", () => {
     const w = "parameters ended on a bound (no error reported): L1.roughness, L3.roughness, S2.L2.thickness, B.L1.sld, mix.fraction";
     const m = msg(w)!;
-    expect(m.text).toBe("parameters ended on a bound (no error reported): Nickel roughness, Si roughness, S2 Titanium thickness, Stack 2 Cobalt SLD, Stack 2 share");
+    expect(m.text).toBe("parameters ended on a bound (no error reported): Nickel roughness, Si roughness, Data set Titanium thickness, Stack 2 Cobalt SLD, Stack 2 share");
     expect(m.full).toBe(w);
   });
 

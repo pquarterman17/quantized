@@ -11,7 +11,7 @@ import { reflEvaluate, type ReflEvaluateResult } from "../../../lib/api/reflecti
 import type { Dataset } from "../../../lib/types";
 import type { FitDataSettings, Weighting } from "../reflectivity/reflFitData";
 import { prepareRunChannels } from "../reflectivity/reflFitRunPrep";
-import { wsFitBody } from "./reflWsBody";
+import { setNamesOf, wantsWavelength, wsFitBody } from "./reflWsBody";
 import type { QGrid } from "./reflWsSimulate";
 import { fromFitResult, type WsCurve, type WsPlotInput } from "./reflWsPlots";
 import type { ReflWsRunPlan } from "./useReflWsRun";
@@ -73,7 +73,7 @@ export function useReflWsPreview(args: {
             return;
           }
           const { datasets: ds, resolve: res } = live.current;
-          const prepared = await prepareRunChannels(plan.bindings, ds, res, plan.settings, weighting);
+          const prepared = await prepareRunChannels(plan.bindings, ds, res, plan.settings, weighting, wantsWavelength(plan.request), setNamesOf(plan.request));
           if (!current()) return;
           // The data points alone: the model has problems, or the server will not describe it.
           const dataOnly = (): WsPlotInput => {
@@ -81,7 +81,7 @@ export function useReflWsPreview(args: {
               const spin = plan.bindings[i].spin === "none" ? null : plan.bindings[i].spin;
               const saved = prepared.saved[i];
               return {
-                label: `${saved.datasetName} · ${saved.rLabel || "R"}${spin ? ` (${spin})` : ""}`,
+                label: `${setNamesOf(plan.request)[i] ?? saved.datasetName} · ${saved.rLabel || "R"}${spin ? ` (${spin})` : ""}`,
                 spin,
                 set: plan.request.channels?.[i]?.stack ?? "S1",
                 q: b.channel.q,

@@ -162,3 +162,16 @@ describe("fromRecord", () => {
     expect(typeof fromRecord(makeRecord(), [], TEST_PRESETS)).toBe("string");
   });
 });
+
+describe("a magnetic domain fitted with two data sets", () => {
+  it("is written as a workspace record and read back with its data sets' own cells", () => {
+    let model = startDomain(twoSamples(one()));
+    model = { ...model, samples: model.samples.map((s) => (s.id === "S2" ? { ...s, mix: { moment_scale: { value: 0.4, vary: true, min: -1, max: 1 } } } : s)) };
+    const p = parts(model);
+    const rec = buildFitRecord({ ...p, mixture: { layers: LAYERS, fraction: 0.25 } });
+    const back = decodeRecord(JSON.parse(JSON.stringify(encodeRecord(rec))));
+    expect(back).not.toBeNull();
+    expect(back?.model.ws?.samples[1].mix?.moment_scale?.value).toBe(0.4);
+  });
+});
+

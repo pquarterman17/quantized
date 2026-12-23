@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import mock from "../../../../../tests/fixtures/refl_ws_mock_fit.json";
 import { TEST_PRESETS, xrrDataset } from "../reflectivity/reflFit.testkit";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { useReflWsLayout } from "../../../store/reflWsLayout";
 import { useApp } from "../../../store/useApp";
 import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsSettings } from "./useReflWsSettings";
@@ -37,6 +38,7 @@ beforeEach(() => {
   );
   useReflWorkspace.setState({ model: null, selectedLayerId: null, selectedSample: "S1" });
   useReflWsSettings.getState().reset();
+  useReflWsLayout.setState({ tab: "sample", folded: false, width: 540 });
   useApp.setState({ datasets: [xrrDataset()], activeId: "xrr", pages: [], editableFigures: [] });
 });
 afterEach(() => {
@@ -54,28 +56,32 @@ describe("ReflWorkspace", () => {
     expect(screen.getByRole("button", { name: "Run fit" })).toBeEnabled();
   });
 
-  it("runs the fit with the compiled model and applies the fitted values to the store", async () => {
+  it("runs the fit with the compiled model, and the fit overwrites the values at once", async () => {
     const user = userEvent.setup();
     render(<ReflWorkspace onClose={() => undefined} />);
     await waitFor(() => expect(useReflWorkspace.getState().model?.data).toHaveLength(1));
+    const before = useReflWorkspace.getState().model;
     await user.click(screen.getByRole("button", { name: "Run fit" }));
     const chip = await screen.findByTestId("ws-status-chip");
     await waitFor(() => expect(chip.getAttribute("data-state")).not.toBe("idle"));
     const sent = bodies.find((b) => b.url.endsWith("/fit/job"))?.body as { parameters: { name: string }[]; channels: unknown[] };
     expect(sent.parameters.map((p) => p.name)).toContain("L1.thickness");
     expect(sent.channels).toHaveLength(1);
-    const before = useReflWorkspace.getState().model;
-    await act(async () => {
-      await user.click(screen.getByRole("button", { name: "Apply to model" }));
-    });
-    expect(useReflWorkspace.getState().model).not.toBe(before);
+    // No "Apply" step: the table holds the fitted values as soon as the fit is in, and Undo takes them back.
+    await waitFor(() => expect(useReflWorkspace.getState().model).not.toBe(before));
+    expect(useReflWorkspace.getState().model?.layers[1].thickness.value).not.toBe(before?.layers[1].thickness.value);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(useReflWorkspace.getState().model?.layers[1].thickness.value).toBe(before?.layers[1].thickness.value);
+    expect(useReflWsLive.getState().result).toBeNull();
+    expect(screen.queryByTestId("ws-objective")).toBeNull();
   });
 
   it("turns a second stack on and off without losing it, and shows the share and the second stack's layers", async () => {
     const user = userEvent.setup();
     render(<ReflWorkspace onClose={() => undefined} />);
     await waitFor(() => expect(useReflWorkspace.getState().model?.data).toHaveLength(1));
-    const box = screen.getByRole("checkbox", { name: /Mixture of two stacks/ });
+    const box = screen.getByRole("checkbox", { name: /Second domain/ });
+    await user.selectOptions(screen.getByLabelText("second stack starts as"), "bare");
     await user.click(box);
     expect(await screen.findByLabelText("Second stack layers")).toBeTruthy();
     // the second stack takes flat layers only: no graded toggle in its table
@@ -100,10 +106,12 @@ describe("ReflWorkspace", () => {
     await waitFor(() => expect(useReflWorkspace.getState().model?.data).toHaveLength(1));
     const weighting = screen.getByLabelText("weighting") as HTMLSelectElement;
     expect((weighting.querySelector('option[value="dr"]') as HTMLOptionElement).disabled).toBe(false);
-    await user.selectOptions(screen.getByLabelText("data set 1 dR column"), "__none__");
+    await user.click(screen.getByRole("tab", { name: "Data" }));
+    await user.click(screen.getByRole("button", { name: "More ▾" }));
+    await user.selectOptions(screen.getByLabelText(/ error column$/), "__none__");
     expect((weighting.querySelector('option[value="dr"]') as HTMLOptionElement).disabled).toBe(true);
     expect(weighting.value).toBe("log");
-    expect(weighting.querySelector('option[value="dr"]')!.textContent).toMatch(/needs a dR column/);
+    expect(weighting.querySelector('option[value="dr"]')!.textContent).toMatch(/needs an error column/);
   });
 
   it("blocks the run and says why when the model cannot be sent", async () => {

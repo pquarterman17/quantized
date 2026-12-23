@@ -67,7 +67,12 @@ describe("store snapshot identity", () => {
   it("adding a sample, a constraint and a global edit keep unrelated parts shared", () => {
     const before = s().model!;
     s().addSample();
-    expect(s().model!.layers).toBe(before.layers);
+    // A new data set starts with its own magnetic SLD in every film layer (it differs from field to field): the film rows change,
+    // the ambient and the substrate stay the very same objects.
+    const after = s().model!.layers;
+    expect(after[0]).toBe(before.layers[0]);
+    expect(after[after.length - 1]).toBe(before.layers[before.layers.length - 1]);
+    expect(after[1].perSample.S2?.msld).toBeDefined();
     expect(s().selectedSample).toBe("S2");
     s().setConstraint({ id: "c", target: "L1.thickness", expr: "100" });
     expect(s().model!.samples).not.toBe(before.samples);

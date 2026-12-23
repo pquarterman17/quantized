@@ -10,6 +10,7 @@ import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { fitValue, openDetails, sampleTabFirst } from "../utils/reflWs";
 
 
 async function openWorkspace(page: Page, file: string): Promise<void> {
@@ -28,6 +29,7 @@ async function runFit(page: Page): Promise<void> {
 
 /** "Nickel thickness" -> its fitted value and error as the results list shows them. */
 async function fitted(page: Page, label: string): Promise<{ value: number; error: number }> {
+  await openDetails(page);
   const row = page.getByTestId("ws-param-row").filter({ hasText: label }).first();
   const value = Number((await row.locator('[role="cell"]').nth(0).innerText()).replace(/e.*$/, ""));
   const error = Number((await row.getByTestId("ws-param-err").innerText()).replace(/[^0-9.]/g, ""));
@@ -67,6 +69,7 @@ async function reopen(page: Page, browser: Browser, classic: boolean): Promise<P
   const context = await browser.newContext();
   const fresh = await context.newPage();
   if (classic) await classicLayout(fresh);
+  await sampleTabFirst(fresh);
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), path!);
@@ -82,6 +85,7 @@ for (const layout of ["windows", "classic"] as const) {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       if (layout === "classic") await classicLayout(page);
+      await sampleTabFirst(page);
       await gotoApp(page);
     });
 
@@ -91,8 +95,8 @@ for (const layout of ["windows", "classic"] as const) {
       await page.getByRole("button", { name: /^\+ Add layer/ }).click();
       await page.getByRole("menuitem", { name: "Superlattice" }).click();
       await page.getByRole("button", { name: "Insert", exact: true }).click();
-      await page.getByRole("button", { name: "Nickel thickness fixed" }).click();
-      await page.getByRole("button", { name: "Titanium thickness fixed" }).click();
+      await fitValue(page, "Nickel thickness");
+      await fitValue(page, "Titanium thickness");
       // The fixture's own roughness: with a wrong one held fixed, the drift takes up the difference and is not zero.
       await setNumber(page, "Titanium roughness", "2");
       await page.getByRole("button", { name: "Repeated 20 times, edit the count" }).click();
@@ -105,8 +109,12 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(page.getByLabel("Roughness drift (Å)")).toBeVisible();
       await page.getByRole("button", { name: "Thickness drift fixed" }).click();
       await paneFits(page);
+      // Restore setup brings back the values the fit STARTED from; the fit itself overwrites them.
+      const driftBox = await page.getByLabel("Thickness drift (%)").inputValue();
       await runFit(page);
+      expect(await page.getByLabel("Thickness drift (%)").inputValue(), "the fit wrote its value into the box").not.toBe(driftBox);
 
+      await openDetails(page);
       const names = await page.getByTestId("ws-param-row").allInnerTexts();
       expect(names.some((t) => t.includes("Repeat 1 thickness drift")), "the result names the drift in words").toBe(true);
       const before = await fitted(page, "Repeat 1 thickness drift");
@@ -118,7 +126,6 @@ for (const layout of ["windows", "classic"] as const) {
       const row = page.getByTestId("ws-param-row").filter({ hasText: "Repeat 1 thickness drift" }).first();
       await expect(row).toContainText("%");
       const kept = [await fitted(page, "Nickel thickness"), await fitted(page, "Titanium thickness")];
-      const driftBox = await page.getByLabel("Thickness drift (%)").inputValue();
 
       const records = (p: Page) => p.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { datasets: { reflFits?: { request: { parameters: { name: string }[] } }[] }[] } } } }).__qz.useApp.getState().datasets[0]?.reflFits?.map((r) => r.request.parameters.filter((x) => x.name.endsWith("_drift")).map((x) => x.name)) ?? []);
       expect(await records(page)).toEqual([["repeat1.thickness_drift", "repeat1.roughness_drift"]]);

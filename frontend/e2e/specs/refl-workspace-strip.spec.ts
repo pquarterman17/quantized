@@ -8,6 +8,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { sampleTabFirst, chooseRadiation, expectSpins } from "../utils/reflWs";
 
 async function openWorkspace(page: Page, file: string): Promise<void> {
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath(file), "text/plain");
@@ -38,6 +39,7 @@ for (const layout of ["classic", "windows"] as const) {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       if (layout === "classic") await classicLayout(page);
+      await sampleTabFirst(page);
       await gotoApp(page);
     });
 
@@ -99,9 +101,9 @@ for (const layout of ["classic", "windows"] as const) {
 
     test("two domains: a second thin strip on the same axis, and the whole depth range in view", async ({ page }) => {
       await openWorkspace(page, "pnr-two-domain.refl");
-      await page.getByRole("radio", { name: "Neutron" }).click();
+      await chooseRadiation(page, "Neutron");
       await page.getByLabel("second stack starts as").selectOption("domain");
-      await page.getByRole("checkbox", { name: /Mixture of two stacks/ }).check();
+      await page.getByRole("checkbox", { name: /Second domain/ }).check();
       await expect(page.getByRole("group", { name: "Second stack strip" })).toBeVisible({ timeout: 30_000 });
       await aligned(page, "two domains");
       // the substrate (negative distance) is in view on the left: the angle plot's blank ends do not trim the shared axis
@@ -117,9 +119,8 @@ for (const layout of ["classic", "windows"] as const) {
 
     test("four data sets of two cross sections: four colours, two marks each, one decade each", async ({ page }) => {
       await openWorkspace(page, "pnr-four-fields.refl");
-      for (let i = 0; i < 8; i++) await expect(page.getByLabel(`data set ${i + 1} spin`)).toHaveValue(i % 2 === 0 ? "+" : "-");
-      for (let k = 0; k < 3; k++) await page.getByRole("button", { name: "Add a sample" }).click();
-      for (let i = 2; i < 8; i++) await page.getByLabel(`data set ${i + 1} sample`).selectOption(`S${Math.floor(i / 2) + 1}`);
+      // the file's columns (R1++ R1-- ... R4--) are four data sets of two cross sections already
+      await expectSpins(page, ["+", "-", "+", "-", "+", "-", "+", "-"]);
       const chips = page.getByRole("group", { name: "Data sets" }).getByTestId("ws-plot-chip");
       await expect(chips).toHaveCount(4);
       const text = await chips.allTextContents();

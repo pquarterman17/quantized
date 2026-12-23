@@ -26,7 +26,7 @@ The second stack covers the share mix.fraction of the beam footprint and the fir
 
 ### Workspace
 
-Pick the data and the layer model, press Run fit, and read the curves, the SLD profile and the results side by side.
+Switch data sets and cross sections on and off in Data, edit the layers in Sample, press Run fit, which writes the fitted values into the table at once, and read the plots on the right; Undo goes back one step and Reset to before your first fit.
 
 ### Plots
 
@@ -34,7 +34,7 @@ Each data set sits one decade below the last; residuals are fit minus data over 
 
 ### Layer model
 
-Rows run from the incident medium to the substrate; a value that differs per sample gets its own column. After each number a filled dot means the fit may move it, a hollow dot means it stays fixed, and a diamond means a constraint sets it. The absorption column appears by itself when any value uses it.
+Rows run from the incident medium to the substrate; Show values for picks the data set whose numbers are shown, the mark after a number says how it is fitted (hollow fixed, filled one value for all data sets, a diamond separate, half filled in groups) and opens its choices and limits, and the absorption column appears when a value uses it.
 
 ### Repeated layers
 

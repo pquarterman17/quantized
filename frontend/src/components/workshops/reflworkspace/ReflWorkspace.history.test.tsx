@@ -15,6 +15,7 @@ import { encodeRecord, recordsFor } from "../reflectivity/reflFitRecord";
 import { Harness, useBoth } from "./reflWsHarness.testkit";
 import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsSettings } from "./useReflWsSettings";
+import { useReflWsLayout } from "../../../store/reflWsLayout";
 
 vi.mock("uplot", async () => ({ default: (await import("../reflectivity/reflFit.testkit")).UPlotStub }));
 vi.mock("../../../lib/api/reflectivity", () => ({
@@ -53,6 +54,7 @@ async function fitOnce(res = fitResponse(), setup?: () => void) {
 const realResolve = useApp.getState().resolveDataset;
 
 beforeEach(() => {
+  useReflWsLayout.setState({ tab: "sample", folded: false, width: 540 });
   vi.clearAllMocks();
   vi.mocked(reflPresets).mockResolvedValue({ presets: TEST_PRESETS });
   vi.mocked(reportEmit).mockImplementation(async (body) => ({ report: { title: body.title ?? "", sections: [], source_refs: body.source_refs ?? [] } }));
@@ -105,6 +107,7 @@ describe("a finished fit is stored and restored", () => {
     render(<Harness />);
     expect(await screen.findByText(/Saved fit #1/)).toBeTruthy();
     expect((await screen.findByTestId("ws-objective")).textContent).toBe("1.25");
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
     expect(screen.getAllByTestId("ws-param-err").some((e) => /0\.8/.test(e.textContent ?? ""))).toBe(true);
     expect(screen.getByText(/at a bound/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Restore setup" })).toBeTruthy();
@@ -163,12 +166,17 @@ describe("a saved fit's actions", () => {
     const apply = async () => (await screen.findByRole("button", { name: "Apply to model" })) as HTMLButtonElement;
     expect((await apply()).disabled).toBe(false);
 
+    const goTo = (name: "Data" | "Sample"): void => void fireEvent.click(screen.getByRole("tab", { name }));
+    goTo("Data");
     fireEvent.click(screen.getByRole("radio", { name: "Neutron" }));
+    goTo("Sample");
     expect((await apply()).disabled).toBe(true);
     expect(screen.getByText(/Apply is unavailable: the radiation changed/)).toBeTruthy();
     expect(film().thickness.value).toBe(200);
 
+    goTo("Data");
     fireEvent.click(screen.getByRole("radio", { name: "X-ray" }));
+    goTo("Sample");
     act(() => useReflWorkspace.getState().removeLayer(film().id));
     await waitFor(() => expect(screen.getByText(/Apply is unavailable: the layer stack changed/)).toBeTruthy());
 

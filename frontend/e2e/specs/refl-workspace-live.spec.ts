@@ -9,6 +9,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { sampleTabFirst, chooseRadiation } from "../utils/reflWs";
 
 interface Answer {
   curves: { model: (number | null)[]; spin: string | null }[];
@@ -23,6 +24,7 @@ for (const layout of ["windows", "classic"] as const) {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: Number(process.env.QZ_W ?? 1440), height: Number(process.env.QZ_H ?? 900) });
       if (layout === "classic") await classicLayout(page);
+      await sampleTabFirst(page);
       await gotoApp(page);
     });
 
@@ -41,7 +43,7 @@ for (const layout of ["windows", "classic"] as const) {
       await waitForDatasetCount(page, 1);
       await runPaletteCommand(page, "Reflectometry workspace…");
       await expect(page.getByTestId("ws-r-plot")).toBeVisible();
-      await page.getByRole("radio", { name: "Neutron" }).click();
+      await chooseRadiation(page, "Neutron");
       const mag = page.getByLabel("Nickel mSLD", { exact: true }).first();
       await mag.fill("1");
       await mag.press("Enter");
@@ -53,8 +55,8 @@ for (const layout of ["windows", "classic"] as const) {
       expect(first.curves[0].model.some((v) => (v ?? 0) > 0), "the first cross section has a curve").toBe(true);
       expect(first.sld_profiles.length + (first.magnetic_profiles?.length ?? 0)).toBeGreaterThan(0);
       await expect(page.getByTestId("ws-plot-chip")).not.toHaveCount(0);
-      const start = page.getByTestId("ws-start-chi");
-      await expect(start).toHaveText(/^Starting model: reduced chi-squared [0-9.e+-]+$/);
+      const start = page.getByTestId("ws-chi");
+      await expect(start).toHaveText(/^start reduced χ² [0-9.e+-]+$/);
       await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "idle");
       await expect(page.getByTestId("ws-status-chip")).toContainText("Not run");
       await page.waitForTimeout(500);

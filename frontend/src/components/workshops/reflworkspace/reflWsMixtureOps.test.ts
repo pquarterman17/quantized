@@ -67,8 +67,8 @@ describe("mixture ops", () => {
     expect(applied.layers[1].thickness.value).toBe(200); // the first stack is untouched
   });
 
-  it("several samples refuse the mixture, in plain words", () => {
+  it("several samples take the mixture (the engine fits a second stack for every data set)", () => {
     const m = enableMixture({ ...base(), samples: [...base().samples, { id: "S2", label: "Sample 2" }], data: [{ channel: { datasetId: "d", rCol: 1, drCol: null, dqCol: null, dqIsFwhm: false, spin: "none" }, sample: "S2" }] }, null, "bare");
-    expect(compile(m).problems.join(" ")).toMatch(/mixture of two stacks cannot be fitted together with several samples/);
+    expect(compile(m).problems.join(" ")).not.toMatch(/several samples/);
   });
 });

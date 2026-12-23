@@ -15,6 +15,7 @@ import { Harness, useBoth } from "../reflworkspace/reflWsHarness.testkit";
 import { useReflWsLive } from "../reflworkspace/useReflWsLive";
 import { useReflWsSettings } from "../reflworkspace/useReflWsSettings";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { useReflWsLayout } from "../../../store/reflWsLayout";
 
 vi.mock("uplot", async () => ({ default: (await import("./reflFit.testkit")).UPlotStub }));
 vi.mock("../../../lib/api/reflectivity", () => ({
@@ -27,6 +28,7 @@ vi.mock("../../../lib/api/reflectivity", () => ({
 const realResolve = useApp.getState().resolveDataset;
 
 beforeEach(() => {
+  useReflWsLayout.setState({ tab: "sample", folded: false, width: 540 });
   vi.clearAllMocks();
   useReflWsLive.getState().clear();
   useReflWsSettings.getState().reset();

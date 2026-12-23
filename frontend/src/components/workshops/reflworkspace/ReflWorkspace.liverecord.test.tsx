@@ -16,6 +16,7 @@ import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { Harness, useBoth } from "./reflWsHarness.testkit";
 import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsSettings } from "./useReflWsSettings";
+import { useReflWsLayout } from "../../../store/reflWsLayout";
 
 vi.mock("uplot", async () => ({ default: (await import("../reflectivity/reflFit.testkit")).UPlotStub }));
 vi.mock("../../../lib/api/reflectivity", () => ({
@@ -59,6 +60,7 @@ async function startHeldFit() {
 const realResolve = useApp.getState().resolveDataset;
 
 beforeEach(() => {
+  useReflWsLayout.setState({ tab: "sample", folded: false, width: 540 });
   vi.clearAllMocks();
   useReflWsLive.getState().clear();
   useReflWsSettings.getState().reset();

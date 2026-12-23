@@ -6,7 +6,7 @@
 import type { LayerField, SampleId, WsGradedProfile, WsLayer, WsModel } from "./reflWsTypes";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
 
-function apply(edit: (m: WsModel) => WsModel): void {
+export function apply(edit: (m: WsModel) => WsModel): void {
   const { model, selectedLayerId, selectedSample, setModel, selectLayer, selectSample } = useReflWorkspace.getState();
   if (!model) return;
   const next = edit(model);

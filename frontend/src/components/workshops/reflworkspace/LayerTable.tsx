@@ -6,21 +6,26 @@
 
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
-import { Button } from "../../primitives";
+import { Button, Select } from "../../primitives";
+import { useReflWsView } from "../../../store/reflWsView";
 import { Checkbox } from "../../primitives/Checkbox";
-import AddLayerControl from "./AddLayerControl";
+import AddLayerControl, { type SlabsLoad } from "./AddLayerControl";
 import BoundsEditor from "./BoundsEditor";
 import LayerRow, { type RowEdits } from "./LayerRow";
-import { absorptionInUse, inlineNeed, NAME_COL_MAX, NAME_COL_W, ROW_H, shownColumns, type RowBox } from "./layerLook";
+import { DEAD_FIELDS } from "../../../lib/reflWsDead";
+import type { DeadField, LayerField } from "../../../lib/reflWsModel";
+import { absorptionInUse, deadInUse, inlineNeed, NAME_COL_MAX, NAME_COL_W, ROW_H, shownColumns, type RowBox } from "./layerLook";
 import RepeatBar from "./RepeatBar";
 import RepeatBrackets from "./RepeatBrackets";
 import SuperlatticeForm from "./SuperlatticeForm";
 import type { RepeatEdits } from "./repeatEdits";
+import { MAG_UNITS, MAG_UNIT_LABEL } from "../../../lib/reflMagUnit";
 import { groupOf, orderedGroups } from "../../../lib/reflWsRepeat";
 import type { SldPreset } from "../../../lib/types";
 import { FIELD_FULL, FIELD_HEAD, FIELD_LABEL, FIELD_UNIT, visibleFields, type RowBadges } from "./modelPaneView";
 import { showsAngle } from "./reflWsAngle";
 import type { SampleId, WsModel } from "./reflWsTypes";
+import type { RowSharing } from "./rowSharing";
 
 interface Geometry {
   top: number;
@@ -42,6 +47,8 @@ export default function LayerTable({
   repeat,
   presets,
   locked = false,
+  sharing,
+  slabs,
 }: {
   model: WsModel;
   polarized: boolean;
@@ -58,8 +65,13 @@ export default function LayerTable({
   presets?: SldPreset[];
   /** The rows are derived from another stack (a magnetic domain): no adding, moving, removing or renaming. */
   locked?: boolean;
+  /** How values are shared between the data sets (the first stack); absent: one plain value per cell. */
+  sharing?: RowSharing;
+  /** The first stack can be read from a refl1d slabs file, from the add menu. */
+  slabs?: SlabsLoad;
   onBounds: (id: string, field: Parameters<RowEdits["vary"]>[1], sample: SampleId, bound: "min" | "max", v: number | null) => void;
 }) {
+  const setMagUnit = useReflWsView((st) => st.setMagUnit);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [byHand, setByHand] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -69,8 +81,10 @@ export default function LayerTable({
   // Selected rows: from where the selection began to where it was last extended.
   const [span, setSpan] = useState<{ from: string; to: string } | null>(null);
   const inUse = absorptionInUse(model.layers, model.constraints);
-  const fields = shownColumns(visibleFields(polarized, showsAngle(model)), inUse || byHand);
-  const extra = model.samples.map((s) => s.id).filter((id) => id !== "S1");
+  // The dead layers are columns of the polarised first stack only, off until asked for (or until a layer declares one).
+  const [deadByHand, setDeadByHand] = useState<{ dead_above: boolean; dead_below: boolean }>({ dead_above: false, dead_below: false });
+  const deadOn = (f: DeadField): boolean => !!sharing && polarized && (deadInUse(model.layers, f) || deadByHand[f]);
+  const fields: LayerField[] = [...shownColumns(visibleFields(polarized, showsAngle(model)), inUse || byHand), ...DEAD_FIELDS.filter(deadOn)];
   const toggle = (id: string) =>
     setOpen((prev) => {
       const next = new Set(prev);
@@ -153,33 +167,16 @@ export default function LayerTable({
         <div className="qzk-ws-tablewrap" ref={wrap}>
           <table className="qzk-ws-table" aria-label={label} data-dots={stacked ? "stacked" : "beside"} style={{ "--qzk-name-w": `${nameW}px` } as CSSProperties}>
             <thead>
-              {extra.length > 0 && (
-                <tr>
-                  <th />
-                  <th colSpan={fields.length} scope="colgroup">S1</th>
-                  {extra.map((s) => (
-                    <th key={s} colSpan={fields.length} scope="colgroup" className="qzk-ws-sample">
-                      {model.samples.find((x) => x.id === s)?.label ?? s}
-                    </th>
-                  ))}
-                  <th />
-                </tr>
-              )}
               <tr>
                 <th scope="col">Layer</th>
-                {[...Array(1 + extra.length)].flatMap((_, g) =>
-                  fields.map((f) => (
-                    <th
-                      key={`${g}-${f}`}
-                      scope="col"
-                      className={`qzk-ws-head-num${g > 0 ? " qzk-ws-sample" : ""}`}
-                      aria-label={`${FIELD_LABEL[f]} (${FIELD_UNIT[f]})`}
-                      title={`${FIELD_FULL[f]} (${FIELD_UNIT[f]})`}
-                    >
-                      {FIELD_HEAD[f]}
+                {fields.map((f) => {
+                  const unit = f === "msld" && sharing ? MAG_UNIT_LABEL[sharing.unit] : FIELD_UNIT[f];
+                  return (
+                    <th key={f} scope="col" className="qzk-ws-head-num" aria-label={`${FIELD_LABEL[f]} (${unit})`} title={`${FIELD_FULL[f]} (${unit})`}>
+                      {f === "msld" && sharing ? `mSLD (${unit})` : FIELD_HEAD[f]}
                     </th>
-                  )),
-                )}
+                  );
+                })}
                 <th className="qzk-ws-act" aria-label="Row actions" />
               </tr>
             </thead>
@@ -191,7 +188,7 @@ export default function LayerTable({
                   index={i}
                   count={model.layers.length}
                   fields={fields}
-                  extraSamples={extra}
+                  sharing={sharing}
                   selected={picked.has(layer.id)}
                   badges={badges[layer.id] ?? []}
                   open={open.has(layer.id)}
@@ -211,13 +208,34 @@ export default function LayerTable({
           <AddLayerControl
             onAddLayer={() => edits.add(selected?.id ?? model.layers[Math.max(0, model.layers.length - 2)].id)}
             onSuperlattice={repeat && presets ? () => setForm(true) : undefined}
+            slabs={slabs}
           />
         )}
         <span className="qzk-ws-key">
-          <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark qzk-ws-free-mark" aria-hidden="true" /> free</span>
-          <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark" aria-hidden="true" /> fixed</span>
-          <span className="qzk-ws-key-i"><span className="qzk-ws-tie-mark" aria-hidden="true" /> tied</span>
+          {sharing ? (
+            <>
+              <span className="qzk-ws-key-i">○ fixed</span>
+              <span className="qzk-ws-key-i">● one value</span>
+              <span className="qzk-ws-key-i">◆ separate</span>
+              <span className="qzk-ws-key-i">◐ groups</span>
+            </>
+          ) : (
+            <>
+              <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark qzk-ws-free-mark" aria-hidden="true" /> free</span>
+              <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark" aria-hidden="true" /> fixed</span>
+              <span className="qzk-ws-key-i"><span className="qzk-ws-tie-mark" aria-hidden="true" /> tied</span>
+            </>
+          )}
         </span>
+        {sharing && polarized && (
+          <Select
+            aria-label="Magnetic unit"
+            title="The unit the magnetic SLD is shown in, here and in the plots (stored values do not change)"
+            options={MAG_UNITS.map((u) => ({ value: u, label: MAG_UNIT_LABEL[u] }))}
+            value={sharing.unit}
+            onChange={(e) => setMagUnit(e.target.value as (typeof MAG_UNITS)[number])}
+          />
+        )}
         <Button size="sm" aria-expanded={menu} onClick={() => setMenu(!menu)} title="Choose the columns">
           Columns
         </Button>
@@ -238,6 +256,18 @@ export default function LayerTable({
       )}
       {menu && (
         <div className="qzk-ws-colmenu" role="group" aria-label="Columns">
+          {sharing && polarized &&
+            DEAD_FIELDS.map((f) => (
+              <Checkbox
+                key={f}
+                checked={deadOn(f)}
+                disabled={deadInUse(model.layers, f)}
+                onChange={(on) => setDeadByHand((d) => ({ ...d, [f]: on }))}
+                title={deadInUse(model.layers, f) ? "Some layer has one, so the column stays" : "Show the magnetic dead layer of every magnetic layer, in Å. Nothing is sent for a layer you leave empty."}
+              >
+                {f === "dead_above" ? "Dead layer above (surface side)" : "Dead layer below (substrate side)"}
+              </Checkbox>
+            ))}
           <Checkbox
             checked={inUse || byHand}
             disabled={inUse}
@@ -248,7 +278,7 @@ export default function LayerTable({
           </Checkbox>
         </div>
       )}
-      {selected && <BoundsEditor layer={selected} fields={fields} samples={extra} onBound={onBounds} />}
+      {selected && !sharing && <BoundsEditor layer={selected} fields={fields} samples={[]} onBound={onBounds} />}
     </>
   );
 }

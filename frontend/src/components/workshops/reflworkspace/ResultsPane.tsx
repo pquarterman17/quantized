@@ -5,6 +5,7 @@
 // by layer id (`resultBadges`). The actions on the fit sit under the table.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ERROR_SENTENCE } from "../../../lib/reflErrors";
 import { createPortal } from "react-dom";
 
 import type { ReflFitResult } from "../../../lib/api/reflectivity";
@@ -20,13 +21,11 @@ import "./reflWsPanes.css";
 const NOT_DETERMINED = "The data do not determine this parameter (its error would exceed its allowed range): no error is shown, and the other errors were computed with it held at its fitted value.";
 
 export interface ResultsActions {
-  onApply?: () => void;
   onAddToReport?: () => void;
   onAddCurves?: () => void;
   onSendToFigure?: () => void;
   onOpenLogPlot?: () => void;
   onOverlay?: () => void;
-  applyBlocked?: string | null;
   reporting?: boolean;
   curvesAdded?: boolean;
 }
@@ -42,7 +41,6 @@ export default function ResultsPane({
   uncertainty,
   live = true,
   chipHost,
-  startingChi2 = null,
 }: {
   /** The fit on show: the live one, or a saved one (which keeps no curves). */
   result: Omit<ReflFitResult, "curves" | "sld_profiles"> | null;
@@ -59,10 +57,9 @@ export default function ResultsPane({
   live?: boolean;
   /** Where the status chip is drawn: undefined, here; an element, there (the workspace header); null, nowhere yet. */
   chipHost?: HTMLElement | null;
-  /** While no fit is on show: the reduced chi-squared of the model's current values (the starting model's, 1/dR weighting only). */
-  startingChi2?: number | null;
 }) {
   const [open, setOpen] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
   const input = { running, result, stale, error, blocked, names: context };
   const chip = wsStatusChip(input);
   const messages = wsMessages(input);
@@ -75,12 +72,41 @@ export default function ResultsPane({
     if (open) listRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [open]);
   const chipEl = <StatusChip chip={chip} open={open} count={messages.length} onToggle={() => setOpen((o) => !o)} />;
+  const sendTo = [
+    { label: "Report", on: actions.onAddToReport, off: stale || actions.reporting, tip: undefined },
+    { label: actions.curvesAdded ? "Curves (added)" : "Curves", on: actions.onAddCurves, off: stale, tip: "Add the fit curves to the library as worksheets." },
+    { label: "Figure page", on: actions.onSendToFigure, off: stale, tip: undefined },
+    { label: "Plot (log Y)", on: actions.onOpenLogPlot, off: stale, tip: undefined },
+    { label: "Overlay on data", on: actions.onOverlay, off: stale, tip: "Draw the fitted curve over the data on its plot." },
+  ];
   return (
     <div className="qzk-wsp qzk-wsp-flow" aria-label="fit results" data-testid="ws-results">
       {chipHost === undefined ? (
         <div className="qzk-wsr-bar">{chipEl}</div>
       ) : (
         chipHost && createPortal(chipEl, chipHost)
+      )}
+      {/* The last fit, in one line: the verdict, then what is behind it and where it can go. */}
+      <div className="qzk-wsr-line" role="group" aria-label="last fit">
+        <button type="button" className="qz-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          Details
+        </button>
+        {result && live && (
+          <>
+            <button type="button" className="qz-btn" aria-expanded={sendOpen} onClick={() => setSendOpen((o) => !o)}>
+              Send to
+            </button>
+          </>
+        )}
+      </div>
+      {result && live && sendOpen && (
+        <div className="qzk-wsr-actions" role="group" aria-label="send the fit to">
+          {sendTo.map((t) => (
+            <button key={t.label} type="button" className="qz-btn" disabled={!t.on || t.off} title={t.tip} onClick={t.on}>
+              {t.label}
+            </button>
+          ))}
+        </div>
       )}
       {open && (
         <ul ref={listRef} className="qzk-wsr-msgs" aria-label="fit messages" data-testid="ws-messages">
@@ -92,11 +118,6 @@ export default function ResultsPane({
             </li>
           ))}
         </ul>
-      )}
-      {!result && startingChi2 !== null && Number.isFinite(startingChi2) && (
-        <div className="qzk-wsr-start" data-testid="ws-start-chi" title="The model as it stands against the data, not a fit result">
-          Starting model: reduced chi-squared {formatNum(startingChi2)}
-        </div>
       )}
       {result && obj && (
         <div className="qzk-wsr-grid">
@@ -119,7 +140,12 @@ export default function ResultsPane({
         </div>
       )}
       {result?.multistart && <MultistartList multistart={result.multistart} weighted={result.weighting === "dr"} />}
-      {groups.map((g) => (
+      {open && groups.length > 0 && (
+        <div className="qzk-wsd-note" role="note" data-testid="ws-error-convention">
+          {ERROR_SENTENCE[context.errors ?? "scaled"]}
+        </div>
+      )}
+      {open && groups.map((g) => (
         <div key={g.id} role="table" aria-label={`parameters ${g.label}`}>
           {(groups.length > 1 || g.id !== "S1") && <div className="qzk-wsr-group">{g.label}</div>}
           {g.rows.map((r) => (
@@ -144,29 +170,7 @@ export default function ResultsPane({
         </div>
       ))}
       {!result && !running && <div className="qzk-wsp-empty">No fit yet.</div>}
-      {result && live && (
-        <div className="qzk-wsr-actions">
-          <button type="button" className="qz-btn" disabled={!actions.onApply || stale || !!actions.applyBlocked} title={actions.applyBlocked ?? undefined} onClick={actions.onApply}>
-            Apply to model
-          </button>
-          <button type="button" className="qz-btn" disabled={!actions.onAddToReport || stale || actions.reporting} onClick={actions.onAddToReport}>
-            Add to report
-          </button>
-          <button type="button" className="qz-btn" disabled={!actions.onAddCurves || stale} onClick={actions.onAddCurves}>
-            {actions.curvesAdded ? "Fit curves added" : "Add fit curves"}
-          </button>
-          <button type="button" className="qz-btn" disabled={!actions.onSendToFigure || stale} onClick={actions.onSendToFigure}>
-            Send to figure page
-          </button>
-          <button type="button" className="qz-btn" disabled={!actions.onOpenLogPlot || stale} onClick={actions.onOpenLogPlot}>
-            Open log-Y plot
-          </button>
-          <button type="button" className="qz-btn" disabled={!actions.onOverlay || stale} title="Draw the fitted curve over the data on its plot." onClick={actions.onOverlay}>
-            Overlay on data
-          </button>
-        </div>
-      )}
-      {uncertainty}
+      {open && uncertainty}
     </div>
   );
 }

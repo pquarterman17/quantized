@@ -22,6 +22,8 @@ interface LiveState {
   record: ReflFitRecord | null;
   launched: LiveLaunch | null;
   curveIds: string[];
+  /** Undo took the live fit away: the saved fits stay in the library, but none is on show until one is picked or a fit runs. */
+  hideSaved: boolean;
   /** The second stack of a mixture that was turned off (kept, so turning it on again brings it back). */
   mixtureStash: WsMixture | null;
   set: (patch: Partial<Omit<LiveState, "set" | "clear">>) => void;
@@ -33,7 +35,8 @@ export const useReflWsLive = create<LiveState>((set) => ({
   record: null,
   launched: null,
   curveIds: [],
+  hideSaved: false,
   mixtureStash: null,
   set: (patch) => set(patch),
-  clear: () => set({ result: null, record: null, launched: null, curveIds: [] }),
+  clear: () => set({ result: null, record: null, launched: null, curveIds: [], hideSaved: false }),
 }));

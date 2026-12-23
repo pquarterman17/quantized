@@ -13,6 +13,7 @@ import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { fitValue, openDetails, sampleTabFirst, chooseRadiation } from "../utils/reflWs";
 
 const TRUTH = { thickness: 260, scale: 0.7, angle2: 60, share: 0.35 };
 
@@ -30,6 +31,7 @@ async function openWorkspace(page: Page): Promise<void> {
 }
 
 async function fitted(page: Page): Promise<Record<string, { value: number; error: number | null }>> {
+  await openDetails(page);
   const rows = await page.getByTestId("ws-param-row").evaluateAll((els) =>
     els.map((el) => ({
       name: el.querySelector("[role=rowheader]")?.getAttribute("title") ?? "",
@@ -48,6 +50,7 @@ async function save(page: Page, browser: Browser, classic: boolean): Promise<Pag
   const context = await browser.newContext();
   const fresh = await context.newPage();
   if (classic) await classicLayout(fresh);
+  await sampleTabFirst(fresh);
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), path!);
@@ -80,12 +83,13 @@ for (const layout of ["windows", "classic"] as const) {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: Number(process.env.QZ_W ?? 1360), height: Number(process.env.QZ_H ?? 900) });
       if (layout === "classic") await classicLayout(page);
+      await sampleTabFirst(page);
       await gotoApp(page);
     });
 
     test("choose a magnetic domain, fit its moment, angle and share, save, reopen", async ({ page, browser }) => {
       await openWorkspace(page);
-      await page.getByRole("radio", { name: "Neutron" }).click();
+      await chooseRadiation(page, "Neutron");
       await setNumber(page, "Nickel mSLD", "1");
       const dir = process.env.QZ_SHOTS ?? "";
       const shot = async (name: string): Promise<void> => {
@@ -97,7 +101,7 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(how.locator("option")).toHaveText(["bare substrate", "a copy of the first stack", "a magnetic domain"]);
       await how.selectOption("domain");
       await shot("choice");
-      await page.getByRole("checkbox", { name: /Mixture of two stacks/ }).check();
+      await page.getByRole("checkbox", { name: /Second domain/ }).check();
       // The second domain is three numbers, not a table of layers: no row-by-row angles, no layer buttons.
       const domain = page.getByRole("group", { name: "Second domain", exact: true });
       await expect(domain).toBeVisible();
@@ -113,10 +117,10 @@ for (const layout of ["windows", "classic"] as const) {
 
       // Free the first stack's thickness and magnetic SLD and the second domain's angle; its factor and share are free already.
       await setNumber(page, "Nickel thickness", "240");
-      await page.getByRole("button", { name: "Nickel thickness fixed" }).first().click();
-      await page.getByRole("button", { name: "Nickel mSLD fixed" }).first().click();
+      await fitValue(page, "Nickel thickness");
+      await fitValue(page, "Nickel mSLD");
       await setNumber(page, "mix.moment_angle", "40");
-      await page.getByRole("button", { name: "mix.moment_angle fixed" }).click();
+      await fitValue(page, "mix.moment_angle");
       await setNumber(page, "mix.moment_scale", "0.5");
       await setNumber(page, "mix.fraction", "0.25");
       await shot("domain");

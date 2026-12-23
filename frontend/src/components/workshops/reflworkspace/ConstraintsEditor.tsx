@@ -10,6 +10,7 @@ import { IconButton } from "../../primitives/IconButton";
 import HelpButton from "../../primitives/HelpButton";
 import { targetOptions, toFriendly, toWire, type TargetOption } from "./modelPaneView";
 import { isDomainTie } from "../../../lib/reflWsDomain";
+import { isGroupTie } from "./reflWsSharing";
 import type { WsConstraint, WsModel } from "./reflWsTypes";
 
 /** `null` = fine; otherwise the reason, in one short sentence. */
@@ -122,11 +123,13 @@ export default function ConstraintsEditor({
   };
 
   // The ties that make the second stack a magnetic domain of the first are the domain's, not the user's: they are not listed.
-  const own = model.constraints.filter((c) => !isDomainTie(c));
+  // The ties of the value menu's groups are the menu's: they are not listed either.
+  const own = model.constraints.filter((c) => !isDomainTie(c) && !isGroupTie(c));
   return (
-    <section className="qzk-ws-section" aria-label="Constraints">
+    <details className="qzk-ws-section qzk-ws-fold" aria-label="Constraints">
+      <summary>Constraints{own.length > 0 ? ` (${own.length})` : ""}</summary>
       <header className="qzk-ws-head">
-        <h3>Constraints</h3>
+        <h3 className="qz-sr-only">Constraints</h3>
         <HelpButton topic="refl-constraints" label="constraints" />
         <Button size="sm" onClick={() => setAdding(options[0]?.value ?? "scale")} disabled={adding !== null}>
           Add constraint
@@ -170,6 +173,6 @@ export default function ConstraintsEditor({
       {own.length === 0 && adding === null && (
         <p className="qzk-ds-meta qzk-ws-empty">No constraints.</p>
       )}
-    </section>
+    </details>
   );
 }
