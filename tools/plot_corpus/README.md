@@ -13,6 +13,7 @@ Origin's own answers as `oracle.json` for the import and from-scratch scorers
 | `styles.py` | Known per-curve styles; LabTalk designation codes derived from quantized's writer table. |
 | `origin_session.py` | One owned `Origin.Application` instance: exact-PID kill, job object, deadline. |
 | `origin_oracle.py` | Reads the built graph back from Origin (plot type, `%Z`, refs, axes, styles). |
+| `com_readout.py` | One pass over real projects (copies): every layer's `%Z`, plot type and datasets, every sheet and column name, as JSON. Keep the output outside the repo for private files. |
 | `qz_oracle.c` | Origin C `DataPlot::GetPlotType()`, the only plot-type readback found. |
 | `origin_build.py` | Builds every (family × type) specimen: `.opju`, PNG, `oracle.json`, `manifest.json`. |
 | `scratch_recipes.py` | Plan item 3: the clicks that build each type from scratch in quantized, or what is missing. |
