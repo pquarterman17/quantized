@@ -45,12 +45,24 @@ export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
     );
   }
   const strip = res?.panel;
+  // Why there is no model or no residuals under the data: said in a sentence, never an older fit drawn in its place.
+  const why = input.notDrawn ? `The model is not drawn: ${input.notDrawn}` : input.modelOnly ? "No data is chosen, so there are no residuals." : null;
   const several = dataSetsOf(input.curves).length > 1;
   return (
     <div className="qzk-wsp" aria-label="reflectivity plots">
-      <PlotChips chips={chips} label="Data sets" />
+      <div className="qzk-wsp-head-row">
+        <PlotChips chips={chips} label="Data sets" />
+        {strip && (
+          <div className="qzk-wsp-head qzk-wsp-resnote">
+            <span className="qzk-wsp-chip" title={`Residual ${RESIDUAL_MEANING[input.weighting]} in ${strip.unit}${several ? `; each data set is shifted down by ${strip.step} ${strip.unit}` : ""}.`} data-testid="ws-residual-chip">
+              residual {strip.unit}{several ? ` · offset ${offsetText(strip.step)}` : ""}
+            </span>
+            <HelpButton topic="refl-plots" label="the plots" />
+          </div>
+        )}
+      </div>
       <PlotBox testId="ws-r-plot" kind="r" share={2} fallback={300}>
-        {(h) => <SmallUPlot payload={r.payload} label="data and model" height={h} yLog link={link} compact looks={r.looks} bands={r.bands} edgeLabels={r.labels} />}
+        {(h) => <SmallUPlot payload={r.payload} label="data and model" height={h} yLog link={link} compact bareX={!!strip} looks={r.looks} bands={r.bands} edgeLabels={r.labels} />}
       </PlotBox>
       {strip ? (
         <PlotBox testId="ws-residual-plot" kind="residual" share={1} fallback={150}>
@@ -69,19 +81,11 @@ export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
           )}
         </PlotBox>
       ) : (
-        (input.preview ? "The residuals appear after a fit." : res?.note) && (
-          <div className="qzk-wsp-note" role="note">
-            {input.preview ? "The residuals appear after a fit." : res?.note}
+        (why ?? res?.note) && (
+          <div className="qzk-wsp-note" role="note" data-testid="ws-plot-note">
+            {why ?? res?.note}
           </div>
         )
-      )}
-      {strip && (
-        <div className="qzk-wsp-head">
-          <span className="qzk-wsp-chip" title={`Residual ${RESIDUAL_MEANING[input.weighting]} in ${strip.unit}${several ? `; each data set is shifted down by ${strip.step} ${strip.unit}` : ""}.`} data-testid="ws-residual-chip">
-            residual {strip.unit}{several ? ` · offset ${offsetText(strip.step)}` : ""}
-          </span>
-          <HelpButton topic="refl-plots" label="the plots" />
-        </div>
       )}
     </div>
   );

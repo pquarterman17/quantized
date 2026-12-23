@@ -11,6 +11,7 @@ import { useReflWsLayout, type WsTab } from "../../../store/reflWsLayout";
 import { useReflWsView } from "../../../store/reflWsView";
 import DataTab from "./DataTab";
 import LeftDivider from "./LeftDivider";
+import RightDivider from "./RightDivider";
 import PlotsPane from "./PlotsPane";
 import ReflWsHeader from "./ReflWsHeader";
 import SampleTab from "./SampleTab";
@@ -55,6 +56,8 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
   const [chipHost, setChipHost] = useState<HTMLElement | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
+  const rightRef = useRef<HTMLDivElement>(null);
+  const sldHeight = useReflWsLayout((st) => st.sldHeight);
   const leftRef = useRef<HTMLDivElement>(null);
   // A finished fit puts its results at the top of the Sample tab (the plots never move).
   const wasBusy = useRef(false);
@@ -119,10 +122,11 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
             </div>
             <LeftDivider gridRef={gridRef} leftRef={leftRef} />
             <div className="qzk-wsw-rightbox">
-              <div className="qzk-wsw-right">
+              <div className="qzk-wsw-right" ref={rightRef} data-sldh={sldHeight ?? undefined} style={sldHeight ? ({ ["--qzk-sld-h" as string]: `${sldHeight}px` }) : undefined}>
                 <div className="qzk-wsw-plots">
                   <PlotsPane input={s.plotInput} />
                 </div>
+                <RightDivider rightRef={rightRef} />
                 <div className="qzk-wsw-sld">
                   <SldPane input={s.plotInput} strips={strips} selectedLayerId={selectedLayerId} onSelectLayer={selectLayer} chosen={chosen} unit={magUnit} onUnit={setMagUnit} model={s.modelOnShow && !run.busy ? model : null} />
                 </div>

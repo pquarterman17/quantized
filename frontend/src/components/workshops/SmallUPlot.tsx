@@ -67,6 +67,10 @@ interface PlotProps {
   bands?: readonly BandSpec[];
   /** The left axis shows ticks only at these values, each worded as given. */
   yTicks?: { at: readonly number[]; text: readonly string[] };
+  /** The x axis keeps its grid but no tick labels and no title: a plot above another that shares its x axis (the lower one names it). */
+  bareX?: boolean;
+  /** The x axis has no title: its unit rides on the last tick label instead ("400 Å"). */
+  xUnitOnTicks?: string;
   /** A fixed X range (data units): held while something is dragged on the plot, so the axis never runs away under the pointer. */
   xRange?: readonly [number, number];
   /** A fixed Y range (data units); default autoranges. */
@@ -104,7 +108,7 @@ const TINY = 96;
  *  markers with one tick. */
 const COMPACT = { fontSize: 10, xTicks: 28, title: 18, titleLine: 13, marker: 4 } as const;
 
-export default function SmallUPlot({ payload, label, height, yLog = false, xLog = false, refLines, link, compact = false, looks, bands, yTicks, yRange, xRange, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX }: PlotProps) {
+export default function SmallUPlot({ payload, label, height, yLog = false, xLog = false, refLines, link, compact = false, looks, bands, yTicks, yRange, xRange, bareX, xUnitOnTicks, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX }: PlotProps) {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -134,6 +138,21 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
         const moreLines = (a as { _qzLines?: string[] })._qzLines?.length ?? 0; // a wrapped title's other lines (lib/axisTitleFit)
         a.labelSize = i === 1 && !yAxisLabel && height < TINY ? 0 : COMPACT.title + moreLines * COMPACT.titleLine; // a plot too short for its title has none: its chip says what it is
         if (i === 0) a.size = COMPACT.xTicks;
+        if (i === 0 && bareX) {
+          a.size = 6;
+          a.labelSize = 0;
+          a.label = undefined;
+          a.values = (_u, splits) => splits.map(() => "");
+          a.ticks = { ...a.ticks, show: false };
+        } else if (i === 0 && xUnitOnTicks) {
+          const base = a.values;
+          a.labelSize = 0;
+          a.label = undefined;
+          a.values = (u, splits, ...rest) => {
+            const shown = typeof base === "function" ? (base as (u: uPlot, s: number[], ...r: unknown[]) => (string | number | null)[])(u, splits as number[], ...rest) : (splits as number[]).map(String);
+            return shown.map((t, k) => (k === shown.length - 1 && t !== "" && t != null ? `${t} ${xUnitOnTicks}` : t));
+          };
+        }
       });
       opts.series.forEach((sr, i) => {
         if (i > 0 && payload.series[i - 1]?.kind === "points" && sr.points) sr.points = { ...sr.points, size: COMPACT.marker };
@@ -225,7 +244,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
       link?.group.delete(plot);
       plot.destroy();
     };
-  }, [payload, label, height, yLog, xLog, refLines, link, compact, looks, bands, yTicks, yRange, xRange, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX, theme, accent]);
+  }, [payload, label, height, yLog, xLog, refLines, link, compact, looks, bands, yTicks, yRange, xRange, bareX, xUnitOnTicks, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX, theme, accent]);
 
   return <div ref={hostRef} role="img" aria-label={label} style={{ width: "100%", height }} />;
 }

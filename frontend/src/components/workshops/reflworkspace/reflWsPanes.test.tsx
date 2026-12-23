@@ -71,12 +71,12 @@ describe("SldPane", () => {
 });
 
 describe("ResultsPane", () => {
-  it("names the two stacks of a mixture, with their shares, in the SLD profile key", () => {
+  it("names the two stacks of a mixture in the SLD profile key, each share in its tooltip (the key stays on one row)", () => {
     const stacked = { ...input, sld: [{ ...input.sld[0], stack: "stack 1 · 74.5 %" }, { ...input.sld[0], stack: "stack 2 · 25.5 %" }] };
     render(<SldPane input={stacked} />);
-    const chips = screen.getAllByTestId("ws-plot-chip").map((c) => c.textContent);
-    expect(chips.some((t) => /stack 1 · 74\.5 %/.test(t ?? ""))).toBe(true);
-    expect(chips.some((t) => /stack 2 · 25\.5 %/.test(t ?? ""))).toBe(true);
+    const chips = screen.getAllByTestId("ws-plot-chip");
+    expect(chips.some((c) => /stack 1$/.test(c.textContent ?? "") && /stack 1 · 74\.5 %/.test(c.getAttribute("title") ?? ""))).toBe(true);
+    expect(chips.some((c) => /stack 2$/.test(c.textContent ?? "") && /stack 2 · 25\.5 %/.test(c.getAttribute("title") ?? ""))).toBe(true);
     const keyed = sldChips(stacked).map((c) => c.index);
     expect(sldChips(stacked).map((c) => !!c.dash)).toEqual([false, true]); // the second stack is dashed
     expect(sldPanel(stacked)!.looks.map((x) => x.index)).toEqual(keyed);

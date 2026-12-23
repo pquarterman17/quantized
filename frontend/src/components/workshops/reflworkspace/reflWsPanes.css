@@ -12,6 +12,7 @@
 .qzk-wsp-plot-r { min-height: var(--qzk-min-r, 226px); }
 .qzk-wsp-plot-residual { min-height: var(--qzk-min-res, 100px); }
 .qzk-wsp-plot-sld { min-height: 120px; }
+/* Stacked under R(Q): the profile keeps the room to drag in (140 px of plot area, plus its ticks and top margin). */
 /* The angle is a short strip under the profile, on the same depth axis. */
 .qzk-wsp-plot-angle { min-height: 84px; }
 .qzk-wsp-note { flex: none; color: var(--text-faint); font-size: var(--font-size-sm); }
@@ -45,3 +46,9 @@
 .qzk-wsr-verdict[data-state="good"] { color: var(--ok, var(--text)); }
 .qzk-wsr-verdict[data-state="poor"] { color: var(--danger); }
 .qzk-wsp-fold { flex: none; font-size: var(--font-size-sm); color: var(--text-dim); } .qzk-wsp-fold > summary { cursor: default; padding: 1px 0; } .qzk-wsp-fold[open] > .qzk-wsp-plot-angle { height: 110px; }
+.qzk-wsp-resnote { margin-left: auto; }
+.qzk-wsw-sld .qzk-wsp-head-row { flex-wrap: nowrap; align-items: center; min-width: 0; }
+.qzk-wsw-sld .qzk-wsp-head-row > .qzk-wsp-head { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; }
+.qzk-wsw-sld .qzk-wsp-head-row .qzk-wsp-chip { flex: 0 1 auto; min-width: 0; }
+.qzk-wsp-angle { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: var(--font-size-sm); color: var(--text-dim); white-space: nowrap; }
+.qzk-wsp-angle-btn { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); color: var(--text-dim); padding: 0 7px; line-height: 18px; cursor: default; }

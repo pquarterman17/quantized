@@ -180,7 +180,7 @@ export function sldPanel(input: WsPlotInput, view: SldView = { unit: "sld" }): (
     payload: { data: [z.x, ...cols], series, xLabel: "Distance from substrate", xUnit: "Å", yTitle: "SLD (10⁻⁶ Å⁻²)" },
     looks,
     bands,
-    ...(magnetic ? { y2Title: `Magnetic SLD (${MAG_UNIT_LABEL[view.unit]})` } : {}),
+    ...(magnetic ? { y2Title: `mSLD (${MAG_UNIT_LABEL[view.unit]})` } : {}),
     ...(magnetic && flat ? { y2Range: [-0.1 * one, one] as [number, number] } : {}),
   };
 }

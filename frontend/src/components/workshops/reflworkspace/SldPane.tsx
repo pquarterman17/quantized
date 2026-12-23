@@ -39,8 +39,6 @@ const sameFrame = (a: PlotFrame | null, b: PlotFrame): boolean => a !== null && 
 
 const NOOP = (): void => undefined;
 
-/** The band above the plot area that the drag readout has to itself, px: it never lies over the curves. */
-const READOUT_BAND = 20;
 
 export default function SldPane({ input, strips = null, selectedLayerId = null, onSelectLayer = NOOP, chosen = "S1" as SampleId, unit = "sld", onUnit = NOOP, model = null }: SldPaneProps) {
   const frozen = useReflDrag((s) => s.frozen);
@@ -77,11 +75,20 @@ export default function SldPane({ input, strips = null, selectedLayerId = null, 
     );
   }
   const magnetic = panel.y2Title !== undefined;
-  const handlesOn = !!(model && first && selectedLayerId);
   return (
     <div className="qzk-wsp" aria-label="SLD profiles">
       <div className="qzk-wsp-head-row">
-        <PlotChips chips={chips} label="Profiles" />
+        <PlotChips chips={chips} label="Profiles" short />
+        {angle && flatAngle !== undefined && flatAngle !== null && (
+          <span className="qzk-wsp-angle" data-testid="ws-angle-note" title={`Magnetisation angle: ${flatAngle}° in every magnetic layer.${same ? ` ${same}` : ""}`}>
+            angle {flatAngle}° <HelpButton topic="refl-angle" label="the magnetisation angle" />
+          </span>
+        )}
+        {angle && flatAngle === undefined && (
+          <button type="button" className="qzk-wsp-angle qzk-wsp-angle-btn" aria-expanded={angleOpen} aria-label="Magnetisation angle along the depth" title={`Show the magnetisation angle along the depth.${same ? ` ${same}` : ""}`} onClick={() => setAngleOpen((o) => !o)}>
+            angle {angleOpen ? "▴" : "▾"}
+          </button>
+        )}
         {magnetic && (
           <label className="qzk-wsp-unit" title="The unit the magnetic SLD is shown in.">
             <span>Unit</span>
@@ -98,11 +105,12 @@ export default function SldPane({ input, strips = null, selectedLayerId = null, 
       <PlotBox testId="ws-sld-plot" share={1} kind="sld" fallback={300}>
         {(h) => (
           <>
-            <div style={{ marginTop: handlesOn ? READOUT_BAND : 0 }}>
+            <div>
               <SmallUPlot
                 payload={panel.payload}
                 label="SLD profile"
-                height={h - (handlesOn ? READOUT_BAND : 0)}
+                height={h}
+                  xUnitOnTicks="Å"
                 compact
                 looks={panel.looks}
                 bands={panel.bands}
@@ -117,7 +125,7 @@ export default function SldPane({ input, strips = null, selectedLayerId = null, 
                 onPickX={first ? onPickX : undefined}
               />
             </div>
-            {model && first && selectedLayerId && <SldHandles model={model} strip={first} layerId={selectedLayerId} sample={chosen} unit={unit} frame={frame} top={handlesOn ? READOUT_BAND : 0} />}
+            {model && first && selectedLayerId && <SldHandles model={model} strip={first} layerId={selectedLayerId} sample={chosen} unit={unit} frame={frame} />}
             {readout && (
               <div className="qzk-wsh-readout" data-kind={readout.kind} data-testid="ws-drag-readout" title={readout.text} role={readout.kind === "hint" ? undefined : "status"}>
                 {readout.text}
@@ -127,22 +135,11 @@ export default function SldPane({ input, strips = null, selectedLayerId = null, 
         )}
       </PlotBox>
       {first && <SampleStrip strip={first} second={strips?.second ?? null} frame={frame} selectedId={selectedLayerId} onSelect={onSelectLayer} drag={model ? { model, sample: chosen, unit } : undefined} />}
-      {angle && flatAngle !== undefined && flatAngle !== null && (
-        <div className="qzk-wsp-note" role="note" data-testid="ws-angle-note">
-          Magnetisation angle: {flatAngle}° in every magnetic layer. <HelpButton topic="refl-angle" label="the magnetisation angle" />
-        </div>
+      {angle && flatAngle === undefined && angleOpen && (
+        <PlotBox testId="ws-angle-plot" kind="angle" share={0.5} fallback={100}>
+          {(h) => <SmallUPlot payload={angle.payload} label="magnetisation angle" height={h} compact looks={angle.looks} bands={angle.bands} link={link} />}
+        </PlotBox>
       )}
-      {angle && flatAngle === undefined && (
-        <details className="qzk-wsp-fold" open={angleOpen} onToggle={(e) => setAngleOpen(e.currentTarget.open)}>
-          <summary>Magnetisation angle along the depth</summary>
-          {angleOpen && (
-            <PlotBox testId="ws-angle-plot" kind="angle" share={0.5} fallback={100}>
-              {(h) => <SmallUPlot payload={angle.payload} label="magnetisation angle" height={h} compact looks={angle.looks} bands={angle.bands} link={link} />}
-            </PlotBox>
-          )}
-        </details>
-      )}
-      {same && <div className="qzk-wsp-note" role="note">{same}</div>}
       {input.bandsNotDrawn && <div className="qzk-wsp-note">Uncertainty bands are not drawn on the nuclear and magnetic profiles.</div>}
       {input.sldBands.length > 0 && <div className="qzk-wsp-note">Shaded: 68% and 95% ranges.</div>}
     </div>

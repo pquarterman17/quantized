@@ -14,7 +14,7 @@ path.qzk-wsh { fill: var(--surface-1); stroke: var(--accent); stroke-width: 1.4;
 .qzk-wsh-locked .qzk-wsh-line { stroke-dasharray: 2 4; }
 .qzk-wsh-key { position: absolute; width: 16px; height: 16px; border-radius: 4px; pointer-events: none; outline: none; }
 .qzk-wsh-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.qzk-wsh-readout { position: absolute; top: 1px; left: 50%; transform: translateX(-50%); z-index: 2; max-width: calc(100% - 16px); padding: 0 8px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); color: var(--text-dim); font-size: var(--font-size-sm); line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.qzk-wsh-readout { position: absolute; top: 0; left: 46px; z-index: 2; max-width: calc(100% - 100px); padding: 0 8px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); color: var(--text-dim); font-size: var(--font-size-sm); line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .qzk-wsh-readout[data-kind="value"] { color: var(--text); border-color: var(--accent); }
 .qzk-wsh-readout[data-kind="refusal"] { color: var(--text); border-color: var(--warn, var(--border-strong)); }
 /* The strip's thickness grip: the selected layer's surface-side edge. */
