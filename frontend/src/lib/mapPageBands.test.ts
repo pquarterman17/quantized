@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { normalize, type RGB, sampleColormap } from "./colormap";
 import { pagePaletteInUse, resolveCmap } from "./mapLook";
-import { bandEdges, reverseBands, stepBandsOf, stepStops } from "./mapPageView";
+import { bandEdges, reverseBands, stepStops, type StepStops } from "./mapPageView";
 
 const R: RGB = [255, 0, 0];
 const G: RGB = [0, 255, 0];
@@ -40,7 +40,7 @@ describe("banded page scale", () => {
     const want = reverseBands({ edges: [0, 0.25, 1], colors: [R, G] });
     expect(want).toEqual({ edges: [0, 0.75, 1], colors: [G, R] });
     const look = { reverse: true };
-    expect(stepBandsOf(resolveCmap("viridis", page, look))).toEqual(want);
-    expect(stepBandsOf(pagePaletteInUse("viridis", page, { palette: look }) as RGB[])).toEqual(want);
+    expect((resolveCmap("viridis", page, look) as StepStops).bands).toEqual(want);
+    expect((pagePaletteInUse("viridis", page, { palette: look }) as StepStops).bands).toEqual(want);
   });
 });

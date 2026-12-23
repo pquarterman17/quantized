@@ -3,7 +3,7 @@
 // heatmap uses, so the bar cannot disagree with the pixels it labels.
 
 import { type CmapSpec, normalize, sampleColormap } from "../../lib/colormap";
-import { paintStepBar, stepBandsOf, stopsOf } from "../../lib/mapPageView";
+import { paintStepBar, stopsOf, type StepStops } from "../../lib/mapPageView";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { niceTicks } from "../../lib/niceTicks";
 import { withUnit } from "../../lib/unitDisplay";
@@ -59,7 +59,7 @@ export function drawColorbar(
   const bw = BAR_W;
   const grad = ctx.createLinearGradient(0, rect.y + rect.h, 0, rect.y);
   for (let s = 0; s <= 8; s++) grad.addColorStop(s / 8, `rgb(${sampleColormap(stopsOf(cmap), s / 8).join(", ")})`);
-  const steps = stepBandsOf(cmap);
+  const steps = (cmap as StepStops).bands;
   const part = (f0: number, f1: number): [number, number, number, number] => [bx, rect.y + rect.h - f1 * rect.h, bw, (f1 - f0) * rect.h];
   if (bands && lo != null && hi != null) paintBands(ctx, bands, lo, hi, logZ, part);
   else if (steps) paintStepBar(ctx, steps, part);

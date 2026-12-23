@@ -109,7 +109,9 @@ export interface StepBands {
   colors: RGB[];
 }
 
-export type StepStops = RGB[] & { bands?: StepBands };
+/** `flip` is the same scale the other way round: a method, so a reader needs only this module's types (no import of its
+ *  code, which would add its chunk to every lazy caller's preload list, in the eager bundle). */
+export type StepStops = RGB[] & { bands?: StepBands; flip?: () => StepStops };
 
 const MIN_SAMPLES = 4096;
 const MAX_SAMPLES = 65536;
@@ -139,12 +141,11 @@ export function stepStops(bands: StepBands): StepStops {
     stops[j] = colors[k];
   }
   stops.bands = bands;
+  stops.flip = () => stepStops(reverseBands(bands));
   return stops;
 }
 
-export const stepBandsOf = (cmap: CmapSpec): StepBands | undefined => (typeof cmap === "string" ? undefined : (cmap as StepStops).bands);
-
-/** The same scale the other way round. */
+/** The same bands the other way round. */
 export const reverseBands = ({ edges, colors }: StepBands): StepBands => ({ edges: edges.map((e) => 1 - e).reverse(), colors: [...colors].reverse() });
 
 /** The bands on a colour bar: `pos(f0, f1)` is the rectangle of the part of the bar between two ramp positions. */

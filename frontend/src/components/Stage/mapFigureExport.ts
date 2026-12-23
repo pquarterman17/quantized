@@ -53,12 +53,12 @@ import { lookBody, lookEnds } from "./mapLookExport";
 import { FIGURE_STYLES } from "../workshops/figurebuilder/figureOutputConstants";
 import { presetLabels } from "../../lib/figurePresets";
 import { withUnit } from "../../lib/unitDisplay";
-import { stepBandsOf } from "../../lib/mapPageView";
+import type { StepStops } from "../../lib/mapPageView";
 
 /** The route's `page`: the page's axis ends, increments, notes and colour scale, as the canvas draws them (`mapPageDraw.ts`). */
 /** A banded scale goes out as its own colours and edges, not as the canvas's long stop list. */
 function pageColours(palette: readonly RGB[], hex: (c: number) => string): { palette: string[]; band_edges?: number[] } {
-  const bands = stepBandsOf(palette);
+  const { bands } = palette as StepStops;
   return { palette: (bands?.colors ?? palette).map(([r, g, b]) => `#${hex(r)}${hex(g)}${hex(b)}`), ...(bands ? { band_edges: bands.edges } : {}) };
 }
 

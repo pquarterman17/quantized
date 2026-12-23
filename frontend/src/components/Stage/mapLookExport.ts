@@ -9,7 +9,7 @@ import { type MapLook, MPL_CMAP, mplName, resolveBar } from "../../lib/mapLook";
 import type { ResolvedContours } from "../../lib/mapLookContour";
 import { barLabel } from "./mapColorbarLook";
 import type { MapFigureSpec } from "../../lib/api/mapFigure";
-import { stepBandsOf } from "../../lib/mapPageView";
+import type { StepStops } from "../../lib/mapPageView";
 
 const hex = ([r, g, b]: RGB) => `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 
@@ -30,7 +30,7 @@ export function lookBody(colormap: ColormapName, pageStops: readonly RGB[] | nul
   if (own) {
     out.stops = (p?.reverse ? own.map((s) => ({ at: 1 - s.at, color: s.color })).reverse() : own).map((s) => ({ at: s.at, color: s.color }));
     cmap = MPL_CMAP[colormap];
-  } else if (pageActive && p?.reverse && !stepBandsOf(pageStops as readonly RGB[])) {
+  } else if (pageActive && p?.reverse && !(pageStops as StepStops).bands) {
     const list = [...(pageStops as readonly RGB[])].reverse();
     out.stops = list.map((c, i) => ({ at: list.length === 1 ? 0 : i / (list.length - 1), color: hex(c) }));
     cmap = MPL_CMAP[colormap];
