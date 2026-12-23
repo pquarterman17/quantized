@@ -132,10 +132,14 @@ describe("the chart, its export and the tables", () => {
   });
   it("say when the user matched or converted them", () => {
     const t = { name: "t_film", unit: "nm" };
-    expect(shown(t, t).title).toMatch(/applied to t_film \(nm\) as confirmed$/);
+    expect(shown(t, t).title.replace(/\n/g, " ")).toMatch(/applied to t_film \(nm\) as confirmed$/);
     const c = shown({ ...UM, converted: { center: 0.1, sigma_hat: 1e-3, dispersion_mean: 2e-3 } }, UM);
     expect(c.title).toMatch(/, converted to µm$/);
     expect(c.out.tables[0].rows).toContainEqual(["measurement match", "converted from nm at the user's request (frozen center 100, sigma-hat 1)"]);
+  });
+  it("wrap a long caption on the exported figure", () => {
+    const t = { name: `${"film ".repeat(30)}${"x".repeat(90)}`.trim(), unit: "nm" };
+    expect(Math.max(...shown(t, t).title.split("\n").map((l) => l.length))).toBeLessThanOrEqual(70);
   });
   it("matchFrozen agrees with what the request does", () => {
     expect(matchFrozen(frozen.frozen!, undefined, NM)).toEqual({ status: "same" });
