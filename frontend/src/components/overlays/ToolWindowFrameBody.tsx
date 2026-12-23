@@ -47,9 +47,6 @@ import { useToolWindowDock } from "./useToolWindowDock";
 import { useToolWindowMenu } from "./useToolWindowMenu";
 import { openHelpTopic } from "../../store/help";
 
-/** Windows that stay in the main window for now (steps 5 and 9 of plans/MULTI_WINDOW_PLAN.md). */
-const NO_POP: ReadonlySet<string> = new Set(["data", "analysis"]);
-
 export interface ToolWindowProps {
   /** Stable identity for the persisted-layout registry (store/toolwindows.ts)
    *  — e.g. "baseline", "curvefit", "report". Must be unique across every
@@ -381,7 +378,7 @@ export default function FrameBody({
           onDock={dock.dock}
           onFloat={dock.undock}
           onCollapseToggle={onCollapseToggle}
-          popOut={NO_POP.has(id) || (titleExtra && !popped) ? undefined : { out: popped, toggle: () => togglePopOut(id, panelName) }}
+          popOut={(titleExtra && !popped) ? undefined : { out: popped, toggle: () => togglePopOut(id, panelName) }}
         />
       </div>
       {!collapsed && (

@@ -86,10 +86,10 @@ export default function FloatLayer({
 }) {
   const plotWindows = useApp((s) => s.plotWindows);
   const datasets = useApp((s) => s.datasets);
-  // Style out in a window of its own while docked: its frame is drawn here (and moved out), the dock draws nothing.
-  const styleOut = usePopOut("style") !== undefined;
-  const styleOutDocked = styleOut && layout.placements.style?.open === true && layout.placements.style.slot !== null;
-  const floating = [...layout.z.filter((r) => layout.placements[r]?.open && layout.placements[r]?.slot === null), ...(styleOutDocked ? (["style"] as const) : [])];
+  // Style, Data or Analysis out in a window of its own while docked: its frame is drawn here (and moved out), the dock draws nothing.
+  const outs: Record<string, boolean> = { style: usePopOut("style") !== undefined, data: usePopOut("data") !== undefined, analysis: usePopOut("analysis") !== undefined };
+  const outDocked = (["style", "data", "analysis"] as const).filter((r) => outs[r] && layout.placements[r]?.open === true && layout.placements[r]?.slot !== null);
+  const floating = [...layout.z.filter((r) => layout.placements[r]?.open && layout.placements[r]?.slot === null), ...outDocked];
   // The desk's top edge in viewport px: a floating Style/Data window opens below the toolbar, never over it.
   const layerRef = useRef<HTMLDivElement>(null);
   const [deskTop, setDeskTop] = useState<number | null>(null);
@@ -154,7 +154,7 @@ export default function FloatLayer({
                 classic
                 id={ref}
                 title={title}
-                onClose={ref === "style" && styleOut ? () => closeFromChrome(ref) : undefined} // out, the X closes Style and its window
+                onClose={outs[ref] ? () => closeFromChrome(ref) : undefined} // out, the X closes the window and with it the frame
                 keepOnEscape // docked ones never close on Escape either (UX pass 3 M5, provisional)
                 // Never floated before: against the right edge, below a plot title bar, Data beside Style.
                 x={SINGLETON_X[ref]()}

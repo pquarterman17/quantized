@@ -92,7 +92,7 @@ for (const size of [
       expect(r.w).toBeGreaterThanOrEqual(200);
       expect(r.h).toBeGreaterThanOrEqual(120);
       // At the floor the title bar is whole (Close and the collapse chevron inside the frame) and the body scrolls.
-      for (const name of ["Close Data", "Collapse"]) {
+      for (const name of ["Close Data", "Move Data to its own window", "Collapse"]) {
         const btn = win.getByRole("button", { name, exact: true });
         if (await btn.count()) expect((await btn.boundingBox())!.x + (await btn.boundingBox())!.width, name).toBeLessThanOrEqual(r.x + r.w);
       }
