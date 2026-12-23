@@ -1023,3 +1023,32 @@ describe("BUG-011 residual — a book that goes pending DURING the resolve await
     vi.mocked(fetchBookData).mockReset(); // `clearAllMocks` keeps an implementation
   });
 });
+
+describe("an edit made during a slow native write leaves the project unsaved", () => {
+  function slowShell(path: string) {
+    let land!: () => void;
+    let writing = false;
+    setShell({
+      save_file_dialog: async () => ({ path }),
+      write_project_file: () => {
+        writing = true;
+        return new Promise((r) => (land = () => r({ ok: true, path })));
+      },
+    });
+    return { started: () => writing, land: () => land() };
+  }
+
+  it.each(["saveWorkspace", "saveWorkspaceToFile"] as const)("%s", async (action) => {
+    const shell = slowShell("/proj/run3.dwk");
+    useApp.getState().setCurrentProject({ name: "run3.dwk", path: "/proj/run3.dwk" });
+    useProjectLock.setState({ openedAsCopy: true }); // quick save needs no lock bound here
+    useApp.getState().markProjectDirty();
+    const save = useApp.getState()[action]();
+    await vi.waitUntil(shell.started);
+    useApp.getState().markProjectDirty(); // what the autosave subscriber does on an edit
+    shell.land();
+    await save;
+    expect(useApp.getState().currentProject?.path).toBe("/proj/run3.dwk");
+    expect(useApp.getState().projectDirty).toBe(true);
+  });
+});

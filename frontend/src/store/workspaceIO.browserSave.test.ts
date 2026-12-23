@@ -494,3 +494,35 @@ describe("the title bar's name after a browser Save As", () => {
     expect(useApp.getState().projectDirty).toBe(true);
   });
 });
+
+describe("an edit made during a slow write leaves the workspace unsaved", () => {
+  it("Ctrl+S in place", async () => {
+    const file = new FakeFile();
+    installPicker([file, "p.dwk"]);
+    useApp.setState({ datasets: [dataset("a")] });
+    await useApp.getState().saveWorkspaceToFile();
+    expect(useApp.getState().projectDirty).toBe(false);
+    useApp.getState().markProjectDirty();
+    file.holdClose = true;
+    const save = useApp.getState().saveWorkspace();
+    await vi.waitUntil(() => file.closeWaiters.length === 1);
+    useApp.getState().markProjectDirty(); // what the autosave subscriber does on an edit
+    file.releaseClose();
+    await save;
+    expect(file.writes).toBe(2);
+    expect(useApp.getState().projectDirty).toBe(true);
+  });
+
+  it("Save As", async () => {
+    const file = new FakeFile();
+    installPicker([file, "p.dwk"]);
+    useApp.setState({ datasets: [dataset("a")] });
+    file.holdClose = true;
+    const save = useApp.getState().saveWorkspaceToFile();
+    await vi.waitUntil(() => file.closeWaiters.length === 1);
+    useApp.getState().markProjectDirty();
+    file.releaseClose();
+    await save;
+    expect(useApp.getState().projectDirty).toBe(true);
+  });
+});

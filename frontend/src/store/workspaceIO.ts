@@ -52,8 +52,13 @@ function savedMsg(n: number, path?: string): string {
  *  project). Save As (`runSaveWorkspaceToFile`) calls `prepareWorkspaceState`
  *  and `serializeWorkspace` separately instead — see that function's own
  *  comment for why. */
-async function serializeCurrentWorkspace(get: SliceGet, projectDir?: string): Promise<string | null> {
+async function serializeCurrentWorkspace(
+  get: SliceGet,
+  projectDir?: string,
+  onSnapshot?: (revision: number) => void, // the change count the content holds
+): Promise<string | null> {
   const state = await prepareWorkspaceState(get);
+  onSnapshot?.(get().dirtyRevision);
   const codec = state && (await workspaceCodecOrReport("save", get().setStatus));
   return state && codec ? codec.serializeWorkspace(state, projectDir !== undefined ? { projectDir } : undefined) : null;
 }
@@ -119,6 +124,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
   // is only writable as `kind: "bundle"` relative to WHERE this save is
   // actually landing, which isn't known yet at this line).
   const state = await prepareWorkspaceState(get);
+  const revision = get().dirtyRevision; // an edit after this is not in the file
   // The `.dwk` writer is a lazy chunk (lib/workspaceCodecLazy.ts): loaded before the dialog, so a
   // load failure is reported (status + toast) before the user picks anything.
   const codec = state && (await workspaceCodecOrReport("save", get().setStatus));
@@ -246,7 +252,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
     // P1.2 box 1: a native Save As always establishes (or renames) the
     // project's identity and clears the dirty marker — this IS the moment
     // the live workspace and disk agree.
-    get().setCurrentProject({ name: baseName(native.path), path: native.path });
+    get().setCurrentProject({ name: baseName(native.path), path: native.path }, revision);
     useRecentProjects.getState().pushRecentProject(baseName(native.path), native.path);
     const dir = parentDirectory(native.path); // P1.1: the folder saved into floats to the top
     if (dir) useWorkingPaths.getState().use(dir);
@@ -266,18 +272,18 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
   // otherwise the download, named after the opened/saved file.
   const browser = await import("./browserSave");
   const name = projectSaveName(get());
-  if (!hasDesktopShell() && (await browser.browserSaveAs(content, name, browserReport(get), state.docEpoch))) return; // desktop (a failed native write): plain download, never the browser picker
+  if (!hasDesktopShell() && (await browser.browserSaveAs(content, name, browserReport(get, () => revision), state.docEpoch))) return; // desktop (a failed native write): plain download, never the browser picker
   browser.browserDownload(content, name, state.docEpoch);
-  if (!hasDesktopShell()) get().markProjectClean(); // the downloaded file IS this workspace (a failed native write is not)
+  if (!hasDesktopShell()) get().markProjectClean(revision); // the downloaded file IS this workspace (a failed native write is not)
   const msg = savedMsg(all.length);
   get().setStatus(msg);
   toast(msg, "ok");
 }
 
-const browserReport = (get: SliceGet) => ({
+const browserReport = (get: SliceGet, revision: () => number | undefined) => ({
   setStatus: (m: string) => get().setStatus(m),
   saved: (file: string) => savedMsg(get().datasets.length, file),
-  clean: () => get().markProjectClean(),
+  clean: () => get().markProjectClean(revision()),
 });
 
 /** "Save" (Ctrl+S) — P1.2 box 1: write straight to the CURRENT project's
@@ -300,7 +306,12 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
     // Browser tab: single-flight, overwrite the Save As file in place when it is still
     // ours (store/browserSave.ts fails closed and re-prompts); no handle yet = Save As.
     const browser = await import("./browserSave");
-    return browser.quickSave(() => serializeCurrentWorkspace(get), () => runSaveWorkspaceToFile(get), browserReport(get));
+    let saved: number | undefined;
+    return browser.quickSave(
+      () => serializeCurrentWorkspace(get, undefined, (r) => (saved = r)),
+      () => runSaveWorkspaceToFile(get),
+      browserReport(get, () => saved),
+    );
   }
   if (project === null) return runSaveWorkspaceToFile(get);
   // PR I2 (L0.47): quick-save is the ONE write that lands on a KNOWN path
@@ -345,7 +356,8 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
   }
   // P1.7 PR 3: a quick save's destination IS `project.path` — no dialog, no
   // uncertainty — so `projectDir` is knowable up front, unlike Save As.
-  const content = await serializeCurrentWorkspace(get, parentDirectory(project.path) || undefined);
+  let revision: number | undefined;
+  const content = await serializeCurrentWorkspace(get, parentDirectory(project.path) || undefined, (r) => (revision = r));
   if (content === null) return;
 
   // I2 (P0-3/P1-1): THE actual enforcement point — the CURRENTLY held
@@ -415,7 +427,7 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
     toast(msg, "danger");
     return;
   }
-  get().markProjectClean();
+  get().markProjectClean(revision);
   useRecentProjects.getState().pushRecentProject(project.name, project.path);
   const msg = savedMsg(get().datasets.length, result.path);
   get().setStatus(msg);
