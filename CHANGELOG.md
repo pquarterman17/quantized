@@ -25,10 +25,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- **Analysis tools act on the plotted dataset.** Opening a tool from the menu or toolbar while another Library row is highlighted no longer moves the plot to that row and analyses it.
 - DREAM first checks that it starts from the chi-squared of the fit it is asked about, and says so if it cannot (#2012).
 
 ### Fixed
 
+- A slow result or error from one dataset no longer shows up after you switch to another (Find X/Y, peak fit, integration and labels, hysteresis background subtraction, and several fit tools).
 - Corrections: after a magnetometry conversion the unit labels now match the values, and an unsupported moment unit is refused instead of ignored.
 - The Friedman test skips incomplete blocks instead of returning NaN.
 - Pipe-delimited files with thousands separators (`1,234.5`) import as numbers.

@@ -365,6 +365,7 @@ Order: general analysis and plotting, then domain families (XRD, reflectometry, 
 
 - Command target rule (`frontend/src/lib/commandTarget.ts`): a command acts on the dataset last pointed at, the single Tree-highlighted row when it is not the plotted one, else the focused plot's dataset. L0.25 (Tree single-click selects without plotting) is unchanged.
 - Opening an analysis tool with another row highlighted puts that row on the focused plot first; a plot-bound tool (Curve fit, Peaks, Hysteresis, Baseline) also switches the stage to its Plot/Map tab (`frontend/src/lib/toolTarget.ts`). A pinned tool keeps its pin and does not rebind.
+- **Decided by the owner 2026-12-23 (replaces the two bullets above for analysis tools):** an analysis tool opened from the menu or toolbar acts on the plotted dataset; a lone Tree highlight does not retarget it and the plot does not move. Still open: with two or more rows selected that exclude the plotted dataset, the plot moves to the first selected row as before.
 - Baseline still keeps excluded and filtered-out rows (every other neighbouring tool drops them). Its input line now says so in the shared sentence template; whether Baseline should drop them like the rest is a behaviour change left to the owner.
 
 ## GATED items (deliberately deferred)
