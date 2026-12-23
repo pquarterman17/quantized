@@ -27939,6 +27939,13 @@
             ],
             "title": "Centre"
           },
+          "chains": {
+            "default": 4,
+            "maximum": 16.0,
+            "minimum": 2.0,
+            "title": "Chains",
+            "type": "integer"
+          },
           "channels": {
             "items": {
               "$ref": "#/components/schemas/ReflFitChannel"
@@ -27967,6 +27974,15 @@
             "maxItems": 16,
             "title": "Graded",
             "type": "array"
+          },
+          "method": {
+            "default": "dream",
+            "enum": [
+              "dream",
+              "nuts"
+            ],
+            "title": "Method",
+            "type": "string"
           },
           "parameters": {
             "items": {
@@ -28017,6 +28033,13 @@
             "maximum": 100.0,
             "minimum": 1.0,
             "title": "Thin",
+            "type": "integer"
+          },
+          "warmup": {
+            "default": 500,
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Warmup",
             "type": "integer"
           },
           "weighting": {

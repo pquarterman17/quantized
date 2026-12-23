@@ -19285,12 +19285,23 @@ export interface components {
             centre?: {
                 [key: string]: number;
             } | null;
+            /**
+             * Chains
+             * @default 4
+             */
+            chains?: number;
             /** Channels */
             channels: components["schemas"]["ReflFitChannel"][];
             /** Expect Chi2 */
             expect_chi2?: number | null;
             /** Graded */
             graded?: components["schemas"]["ReflGradedLayer"][];
+            /**
+             * Method
+             * @default dream
+             * @enum {string}
+             */
+            method?: "dream" | "nuts";
             /** Parameters */
             parameters: components["schemas"]["ReflFitParameter"][];
             /**
@@ -19312,6 +19323,11 @@ export interface components {
              * @default 1
              */
             thin?: number;
+            /**
+             * Warmup
+             * @default 500
+             */
+            warmup?: number;
             /**
              * Weighting
              * @default dr

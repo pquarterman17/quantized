@@ -27,6 +27,7 @@ from quantized.calc.refl_dream import plan_sampling, sample_reflectivity
 from quantized.calc.refl_fit import check_model, fit_reflectivity
 from quantized.calc.refl_multistart import multistart_reflectivity
 from quantized.calc.refl_period import expand_rows, reflect_rows
+from quantized.calc.refl_posterior_nuts import sample_reflectivity_nuts
 from quantized.calc.refl_profile_grid import profile_points
 from quantized.calc.refl_repeat import (
     MAX_BLOCKS,
@@ -302,7 +303,7 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
     clamp.
     """
     _check_units(req, "run")
-    if not bumps_available():
+    if req.method == "dream" and not bumps_available():
         raise HTTPException(
             status_code=422,
             detail=(
@@ -319,8 +320,13 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
         "graded": [g.model_dump() for g in req.graded],
         "repeats": [r.model_dump() for r in req.repeats],
     }
-    plan = call_calc(plan_sampling, params, chans, **kwargs)
-    if plan["n_chains"] * units > DREAM_MAX_GENERATION_UNITS:
+    plan: dict[str, Any] = call_calc(plan_sampling, params, chans, **kwargs)
+    nuts = req.method == "nuts"
+    if nuts:
+        plan = {"method": "nuts", "n_free": plan["n_free"], "n_chains": req.chains,
+                "n_generations": req.warmup + -(-req.samples // req.chains),
+                "n_evaluations": 0}
+    if not nuts and plan["n_chains"] * units > DREAM_MAX_GENERATION_UNITS:
         raise HTTPException(
             status_code=422,
             detail=(
@@ -330,7 +336,7 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
                 "points or the layers"
             ),
         )
-    if plan["n_evaluations"] > DREAM_MAX_EVALUATIONS:
+    if not nuts and plan["n_evaluations"] > DREAM_MAX_EVALUATIONS:
         raise HTTPException(
             status_code=422,
             detail=(
@@ -344,11 +350,23 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
             progress(fraction, "sampling posterior" if fraction < 0.95 else "computing bands")
 
         try:
-            out = sample_reflectivity(
-                params, chans, seed=req.seed, deadline_s=DREAM_DEADLINE_S,
-                progress_callback=on_fraction, abort_check=abort_check,
-                expect_chi2=req.expect_chi2, **kwargs,
-            )
+            if nuts:
+                out = sample_reflectivity_nuts(
+                    params, chans, centre=req.centre, weighting=req.weighting,
+                    chains=req.chains, warmup=req.warmup,
+                    draws=max(20, -(-req.samples // req.chains)), seed=req.seed,
+                    deadline_s=DREAM_DEADLINE_S, band_draws=band_draws,
+                    progress_callback=on_fraction, abort_check=abort_check,
+                    graded=kwargs["graded"], repeats=kwargs["repeats"],
+                    expect_chi2=req.expect_chi2,
+                    dream={"samples": req.samples, "burn": req.burn, "pop": req.pop,
+                           "thin": req.thin, "deadline_s": DREAM_DEADLINE_S})
+            else:
+                out = sample_reflectivity(
+                    params, chans, seed=req.seed, deadline_s=DREAM_DEADLINE_S,
+                    progress_callback=on_fraction, abort_check=abort_check,
+                    expect_chi2=req.expect_chi2, **kwargs,
+                )
         except DreamCancelled as exc:  # gave up waiting for another DREAM run
             raise JobCancelled(str(exc)) from exc
         return to_jsonable(out)

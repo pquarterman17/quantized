@@ -56,6 +56,8 @@ Z_CLIP = 30.0
 #: A chain's step cap and the share of divergent draws beyond which the run is not converged.
 MAX_DIVERGENT_SHARE = 1e-3
 BFMI_OK = 0.3
+#: Beyond this reduced chi-squared of the fit the posterior is that of a misfit; NUTS is not tried.
+MAX_REDUCED_CHI2 = 10.0
 
 
 def _softplus(z: F64) -> F64:
@@ -138,7 +140,8 @@ def sample_reflectivity_nuts(  # noqa: C901
     centre: dict[str, float] | None = None, weighting: str = "dr", chains: int = DEFAULT_CHAINS,
     warmup: int = 500, draws: int = 500, seed: int | None = None, deadline_s: float | None = None,
     transform: str = "reflect",
-    band_draws: int = 200, sld_points: int = 400, starts: int = 4, target_accept: float = 0.8,
+    band_draws: int = 200, sld_points: int = 400, starts: int = 4,
+    target_accept: float = 0.8, max_depth: int = 8,
     progress_callback: Callable[[float], None] | None = None,
     abort_check: Callable[[], bool] | None = None, graded: list[dict[str, Any]] | None = None,
     repeats: list[dict[str, Any]] | None = None, expect_chi2: float | None = None,
@@ -169,6 +172,14 @@ def sample_reflectivity_nuts(  # noqa: C901
         return _fallback(f"the gradient could not be computed at the fit ({exc})", parameters,
                          channels, fallback_args)
     start_chi2 = check_reproduces(r0, expect_chi2)
+    reduced = start_chi2 / max(s.n_points - n_free, 1)
+    if reduced > MAX_REDUCED_CHI2:
+        return _fallback(
+            f"the fit's reduced chi-squared is {reduced:.0f}: dR or the model is wrong by too much "
+            "for a gradient sampler, which needs hundreds of gradient steps per draw on a "
+            "posterior that sharp and that far from Gaussian (measured on real files, "
+            "docs/refl_posterior.md); fix the model or the errors, or read the DREAM result "
+            "as the posterior of a misfit", parameters, channels, fallback_args)
     bad = {n: why for n, why in go.model.columns.items() if why - {"roughness of 0"}}
     if bad or not np.all(np.isfinite(jac0)):
         what = "; ".join(f"{n} ({', '.join(sorted(w - {'roughness of 0'}))})"
@@ -237,6 +248,7 @@ def sample_reflectivity_nuts(  # noqa: C901
         try:
             res = nuts_chain(tgt, starts_z[c], n_warmup=warmup, n_draws=draws, rng=rng,
                              cov0=cov_z, target_accept=target_accept, should_stop=stop,
+                             max_depth=max_depth,
                              box=reflect)
         except ValueError:  # no finite density at the start of this chain
             res = NutsResult(np.zeros((0, n_free)), np.zeros(0), np.zeros(0), 0.0, cov_z, 0, 0)
@@ -275,7 +287,7 @@ def sample_reflectivity_nuts(  # noqa: C901
     n_total = sum(r.draws[:n_have].shape[0] for r in runs)
     bfmi = [r.bfmi for r in runs]
     bfmi_low = [b for b in bfmi if math.isfinite(b) and b < BFMI_OK]
-    max_depth_hits = sum(1 for r in runs for dpt in r.depths if dpt >= 10)
+    max_depth_hits = sum(1 for r in runs for dpt in r.depths if dpt >= max_depth)
     if flagged:
         warnings.append(
             f"R-hat above {R_HAT_OK} (the chains disagree or have not mixed) for: "

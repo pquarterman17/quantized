@@ -149,6 +149,13 @@ class ReflDreamRequest(BaseModel):
     band_draws: int = Field(default=200, ge=10, le=1_000)
     graded: list[ReflGradedLayer] = Field(default_factory=list, max_length=FIT_MAX_GRADED)
     repeats: list[ReflRepeat] = Field(default_factory=list, max_length=MAX_BLOCKS)
+    # The sampler: DREAM (the default) or NUTS, a gradient sampler (calc.refl_posterior_nuts):
+    # then ``samples`` is the total number of draws over ``chains`` chains after ``warmup``
+    # iterations each; ``pop``, ``burn`` and ``thin`` are DREAM's and are used only if a model
+    # without an exact gradient falls back to it (the result says so).
+    method: Literal["dream", "nuts"] = "dream"
+    chains: int = Field(default=4, ge=2, le=16)
+    warmup: int = Field(default=500, ge=0, le=5_000)
 
 
 # ── responses (declared for the schema; the routes still return calc's dict) ──
