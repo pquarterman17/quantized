@@ -19,7 +19,7 @@ def test_three_states_and_never_there_is_no_layer() -> None:
                                                          "cannot_tell")
     for v in (up, down, mid):
         assert "no layer" not in v["message"].lower() and "not there" not in v["message"].lower()
-    assert "can still be there" in down["message"]
+    assert "may still be there" in down["message"]
     # the margin is per free value: 1.7 nats is enough for one value, not for three
     assert decide(-2.0, "quick", n_values=1, **ok)["state"] == "better_without"
     assert decide(-2.0, "quick", n_values=3, **ok)["state"] == "cannot_tell"
