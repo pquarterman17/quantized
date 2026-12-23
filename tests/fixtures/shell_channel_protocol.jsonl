@@ -1,0 +1,15 @@
+{"case": "limit", "max_line_bytes": 8388608}
+{"case": "request", "name": "open several", "line": "{\"kind\": \"open\", \"title\": \"Open\", \"directory\": \"\", \"multiple\": true, \"filename\": \"\", \"filters\": [{\"name\": \"Data files\", \"extensions\": [\"csv\", \"dat\", \"*\"]}], \"id\": 1, \"op\": \"dialog\"}", "want": {"kind": "open", "title": "Open", "directory": "", "multiple": true, "filename": "", "filters": [{"name": "Data files", "extensions": ["csv", "dat", "*"]}]}, "call": {"dialog_type": 10, "allow_multiple": true, "file_types": ["Data files (*.csv;*.dat;*.*)"]}}
+{"case": "request", "name": "save with a suggested name", "line": "{\"kind\": \"save\", \"title\": \"Save As\", \"directory\": \"/data/µ é\", \"multiple\": false, \"filename\": \"workspace.dwk\", \"filters\": [{\"name\": \"Quantized workspaces\", \"extensions\": [\"dwk\", \"json\"]}, {\"name\": \"All files\", \"extensions\": [\"*\"]}], \"id\": 1, \"op\": \"dialog\"}", "want": {"kind": "save", "title": "Save As", "directory": "/data/µ é", "multiple": false, "filename": "workspace.dwk", "filters": [{"name": "Quantized workspaces", "extensions": ["dwk", "json"]}, {"name": "All files", "extensions": ["*"]}]}, "call": {"dialog_type": 30, "directory": "/data/µ é", "save_filename": "workspace.dwk", "file_types": ["Quantized workspaces (*.dwk;*.json)", "All files (*.*)"]}}
+{"case": "request", "name": "folder", "line": "{\"kind\": \"folder\", \"title\": \"Choose Folder\", \"directory\": \"\", \"multiple\": false, \"filename\": \"\", \"filters\": [], \"id\": 1, \"op\": \"dialog\"}", "want": {"kind": "folder", "title": "Choose Folder", "directory": "", "multiple": false, "filename": "", "filters": []}, "call": {"dialog_type": 20}}
+{"case": "reply", "platform": "posix", "name": "chosen", "multiple": true, "paths": ["/abs/path", "/data/µ é.csv"], "line": "{\"id\":7,\"paths\":[\"/abs/path\",\"/data/µ é.csv\"]}"}
+{"case": "reply", "platform": "windows", "name": "chosen", "multiple": true, "paths": ["C:\\abs\\path", "\\\\server\\share\\µ é.csv"], "line": "{\"id\":7,\"paths\":[\"C:\\\\abs\\\\path\",\"\\\\\\\\server\\\\share\\\\µ é.csv\"]}"}
+{"case": "reply", "name": "cancelled", "paths": null, "line": "{\"id\":7,\"paths\":null}"}
+{"case": "reply", "name": "failed", "error": "the file dialog failed", "line": "{\"id\":7,\"error\":\"the file dialog failed\"}"}
+{"case": "shutdown", "line": "{\"op\":\"shutdown\"}"}
+{"case": "shell_ignores", "line": ""}
+{"case": "shell_ignores", "line": "noise from a child"}
+{"case": "shell_ignores", "line": "[1, 2]"}
+{"case": "shell_ignores", "line": "{\"id\": 7}"}
+{"case": "shell_ignores", "line": "{\"id\": 7, \"op\": \"reboot\"}"}
+{"case": "shell_ignores", "line": "{\"op\": \"dialog\", \"id\": \"7\"}"}
