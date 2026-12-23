@@ -12,6 +12,7 @@ import { moreSettings } from "../../../lib/statsTestsMore";
 import { lifeSettings } from "../../../lib/statsTestsLife";
 import { rowTGroups, rowTSettings } from "../../../lib/statsTestsRows";
 import { screenSettings } from "../../../lib/statsTestsScreen";
+import { measurementOf, usedStatement } from "../../../lib/spcFrozenMatch";
 import { spcColumns, spcSettings } from "../../../lib/statsTestsSpc";
 import type { Dataset } from "../../../lib/types";
 
@@ -129,7 +130,7 @@ export function statsTestsRows(inputs: AnalysisInputs | null, s: { testId: Stats
       const cols = spcColumns(s.testId, sel, params.spc);
       rows.push({ label: "Data / counts", value: name(ds, cols[0]) });
       if (cols.length > 1) rows.push({ label: "Subgroup / sample size", value: cols.slice(1).map((c) => name(ds, c)).join(", ") });
-      rows.push(...spcSettings(s.testId, params).map(([label, value]) => ({ label, value })));
+      rows.push(...spcSettings(s.testId, ds ? { ...params, spc: { ...params.spc, baseline: usedStatement(params.spc.baseline, measurementOf(ds.data, sel.x, ds.id)) } } : params).map(([label, value]) => ({ label, value })));
       if (s.testId === "capability") rows.push({ label: "Alpha", value: String(params.alpha) });
       return rows;
     }

@@ -32,7 +32,8 @@
 // Tests ids `row-t-tests` / `mann-kendall` / `seasonal-mann-kendall` and `more.posthoc: "steel-dwass"` (v0.45.0's
 // `statisticalTestRecipe` returns null for them, so the result keeps its tables but cannot be reopened as a run). The
 // same way, every release up to v0.59.0 refuses `spc.subgroupMode: "size-by-row"` (`statsTestsSpc.spcForSave`): an SPC
-// run whose gaps thinned its fixed-size subgroups, which those releases would regroup differently.
+// run whose gaps thinned its fixed-size subgroups, which those releases would regroup differently. So is a
+// frozen limit set of version 2 (`spc.baseline.frozen`, `spcFrozenMatch.ts`): those releases would apply it to any column.
 //
 // This module is a leaf: types only, plus pure functions. It must not import `workspaceForwardCompat.ts`.
 

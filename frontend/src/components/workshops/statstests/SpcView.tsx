@@ -6,6 +6,7 @@
 
 import type { CapabilityResult } from "../../../lib/api/statsTestsSpc";
 import { phaseLabel, phaseSpans } from "../../../lib/spcChartGeometry";
+import { appliedCaption } from "../../../lib/spcFrozenMatch";
 import type { SpcDisplay } from "../../../lib/statsTestsResultsSpc";
 import ControlPanel, { extent, H, PAD, tick, W } from "./SpcControlPanel";
 import SpcExportButton from "./SpcExportButton";
@@ -74,6 +75,7 @@ export default function SpcView({ spc }: { spc: SpcDisplay }) {
           ))}
         </div>
       )}
+      {result.limits_mode === "frozen" && result.limit_set && <div className="qzk-ds-meta" data-testid="spc-limits-caption" style={{ marginBottom: 4 }}>{appliedCaption(result.limit_set)}</div>}
       {result.panels.map((p) => <ControlPanel key={p.name} panel={p} names={spc.pointNames} phases={result.phases} />)}
       {result.chart !== "ewma" && result.chart !== "cusum" && <SpcExportButton result={result} names={spc.pointNames} />}
     </>

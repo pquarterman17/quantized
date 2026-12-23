@@ -18,20 +18,23 @@ const data: DataStruct = {
 const sel = { x: 0, y: 1, cols: [0], byCol: 1, byCol2: 1, groupMode: "columns" } as TestSelection;
 const tp = (baseline: typeof DEFAULT_SPC_BASELINE): TestParams => ({ ...DEFAULT_PARAMS, spc: { ...DEFAULT_SPC, chart: "xbar-r", subgroupMode: "column", baseline } });
 
+const X = { name: "x", unit: "" };
+const FROM = { id: "d1", name: "Run A", measured: X, revision: "f1", grouping: "by column g", rows: "" };
+
 describe("baseline request", () => {
   it("is empty when off and for non-X-bar charts", () => {
-    expect(baselineRequest(DEFAULT_SPC_BASELINE, "xbar-r")).toEqual({ fields: {} });
-    expect(baselineRequest({ ...DEFAULT_SPC_BASELINE, mode: "rows" }, "imr")).toEqual({ fields: {} });
+    expect(baselineRequest(DEFAULT_SPC_BASELINE, "xbar-r", X)).toEqual({ fields: {} });
+    expect(baselineRequest({ ...DEFAULT_SPC_BASELINE, mode: "rows" }, "imr", X)).toEqual({ fields: {} });
   });
   it("converts 1-based inclusive subgroups to [start, stop) and bumps the revision", () => {
-    expect(baselineRequest({ mode: "rows", from: 1, to: 4, frozen: null }, "xbar-s")).toEqual({ fields: { baseline: [0, 4], limit_revision: 1 } });
-    expect(baselineRequest({ mode: "rows", from: 3, to: 9, frozen: SET }, "xbar-r")).toEqual({ fields: { baseline: [2, 9], limit_revision: 3 } });
+    expect(baselineRequest({ mode: "rows", from: 1, to: 4, frozen: null }, "xbar-s", X)).toEqual({ fields: { baseline: [0, 4], limit_revision: 1 } });
+    expect(baselineRequest({ mode: "rows", from: 3, to: 9, frozen: SET }, "xbar-r", X)).toEqual({ fields: { baseline: [2, 9], limit_revision: 3 } });
   });
   it("refuses a one-subgroup baseline, a missing frozen set and a frozen set for another chart", () => {
-    expect("error" in baselineRequest({ mode: "rows", from: 4, to: 4, frozen: null }, "xbar-r")).toBe(true);
-    expect("error" in baselineRequest({ mode: "frozen", from: 1, to: 2, frozen: null }, "xbar-r")).toBe(true);
-    expect("error" in baselineRequest({ mode: "frozen", from: 1, to: 2, frozen: SET }, "xbar-s")).toBe(true);
-    expect(baselineRequest({ mode: "frozen", from: 1, to: 2, frozen: SET }, "xbar-r")).toEqual({ fields: { frozen_limits: SET } });
+    expect("error" in baselineRequest({ mode: "rows", from: 4, to: 4, frozen: null }, "xbar-r", X)).toBe(true);
+    expect("error" in baselineRequest({ mode: "frozen", from: 1, to: 2, frozen: null }, "xbar-r", X)).toBe(true);
+    expect("error" in baselineRequest({ mode: "frozen", from: 1, to: 2, frozen: SET }, "xbar-s", X)).toBe(true);
+    expect(baselineRequest({ mode: "frozen", from: 1, to: 2, frozen: SET, applied: X }, "xbar-r", X)).toEqual({ fields: { frozen_limits: { ...SET, applied_to: { ...X, how: "confirmed" } } } });
   });
 });
 
@@ -49,9 +52,9 @@ describe("through the SPC request builder", () => {
 
 describe("freezing and restoring", () => {
   it("freeze records the dataset and row scope and switches to Phase II", () => {
-    const b = freezeLimits({ mode: "rows", from: 1, to: 4, frozen: null }, SET, { id: "d1", name: "Run A" });
+    const b = freezeLimits({ mode: "rows", from: 1, to: 4, frozen: null }, SET, FROM);
     expect(b.mode).toBe("frozen");
-    expect(b.frozen?.source).toEqual({ dataset_id: "d1", dataset_name: "Run A", row_scope: "subgroups 1-4" });
+    expect(b.frozen?.source).toEqual({ dataset_id: "d1", dataset_name: "Run A", row_scope: "subgroups 1-4", revision: "f1", grouping: "by column g" });
     expect(b.frozen?.revision).toBe(2);
   });
   it("a saved result keeps the frozen set across restore; absent -> default; invalid -> null", () => {
