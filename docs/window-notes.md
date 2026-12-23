@@ -700,7 +700,7 @@ The workflow follows the technique recorded when the worksheet was imported. A w
 
 Data > Combine scans (also in the palette, and in the Library row menu for a selection; the Library's "Combine into workbook" button is a different thing: it puts worksheets in one workbook). Joins scans taken at different count times into one curve with error bars, and subtracts background scans. It works for any data; the footprint line shows only for angle or Q data. The plot takes the room: scans in their own colours (the dot in the table), the joined curve on top, error bars on request, and under it the ratio of each seam, with a line at 1.
 
-### What it does, in order
+**What it does, in order**
 
 Each scan becomes a rate (counts over count time), then its own background scans are subtracted, then the footprint is corrected, then each scan is scaled to the one before it over their overlap, then the scans are joined. The result is a new worksheet (x, rate, error, source scan, points pooled), recorded as a step that names every source.
 
