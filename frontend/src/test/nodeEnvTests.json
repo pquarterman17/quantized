@@ -99,6 +99,7 @@
   "src/components/Stage/worksheet/dateColumn.readers.test.ts",
   "src/components/Stage/worksheet/extractRows.test.ts",
   "src/components/Stage/worksheet/revealColumnStart.test.ts",
+  "src/components/Stage/worksheet/worksheetFormulas.wire.test.ts",
   "src/components/Stage/worksheet/worksheetFormulasWire.test.ts",
   "src/components/Stage/worksheet/worksheetLabelRowsWire.test.ts",
   "src/components/Stage/worksheet/worksheetRows.test.ts",
