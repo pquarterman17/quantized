@@ -300,9 +300,11 @@ def depairing_current(
 ) -> dict[str, float]:
     """Depairing (pair-breaking) current density (``depairingCurrent.m``).
 
-    ``Jd(T) = Hc(T) / (3√6·π·λ(T))`` in Gaussian CGS, converted to A/cm² via
-    ``1 Oe/cm = (10³/4π) A/cm²``. Hc(T) from :func:`critical_fields`, λ(T) from
-    :func:`london_depth`.
+    ``Jd(T) = 10·Hc(T) / (3√6·π·λ(T))`` in A/cm², with Hc in Oe and λ in cm
+    (Gaussian ``J = c·Hc/(3√6·π·λ)`` in statA/cm², and 1 A = c/10 statA).
+    Departure from MATLAB ``depairingCurrent.m``, which uses ``10³/4π`` in
+    place of 10 and is a factor 25/π (about 7.96) high.
+    Hc(T) from :func:`critical_fields`, λ(T) from :func:`london_depth`.
 
     >>> r = depairing_current(1980.0, 39.0, 9.25, 4.2)
     >>> r["JdMA"] > 0
@@ -322,7 +324,7 @@ def depairing_current(
 
     lam_cm = lam_t * 1e-7
     jd_cgs = hc_t / (3 * math.sqrt(6) * math.pi * lam_cm)
-    jd_acm2 = jd_cgs * (1e3 / (4 * math.pi))
+    jd_acm2 = jd_cgs * 10.0  # Oe/cm -> A/cm^2 (departure from MATLAB, above)
     return {"Jd": jd_acm2, "JdMA": jd_acm2 * 1e-6, "T": t, "Tc": tc_v}
 
 

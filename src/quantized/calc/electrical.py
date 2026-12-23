@@ -127,9 +127,10 @@ def current_density(i: float, area: float) -> dict[str, float]:
 def hall_single_point(v_h: float, i: float, b: float, t: float) -> dict[str, Any]:
     """Single-point Hall analysis (DiraCulator ``doHallEffect``).
 
-    From one Hall-voltage measurement: ``R_H = V_H·t/(I·B)`` (cm³/C, with ``t``
-    in cm), majority carrier density ``n = 1/(|R_H|·q)`` (cm⁻³), and carrier
-    type from ``sign(R_H)``.
+    From one Hall-voltage measurement: ``R_H = V_H·t/(I·B)·1e4`` (cm³/C, with
+    ``t`` in cm and ``B`` in T, matching :func:`hall_analysis`; departure from
+    MATLAB ``doHallEffect``, which omits the 1e4), majority carrier density
+    ``n = 1/(|R_H|·q)`` (cm⁻³), and carrier type from ``sign(R_H)``.
 
     Args:
         v_h: Hall voltage (V); sign carries the carrier type.
@@ -139,7 +140,7 @@ def hall_single_point(v_h: float, i: float, b: float, t: float) -> dict[str, Any
 
     >>> r = hall_single_point(1e-3, 1e-3, 1.0, 1e-5)
     >>> round(r["r_h"], 8)
-    1e-05
+    0.1
     >>> r["carrier_type"]
     'hole'
     """
@@ -147,7 +148,7 @@ def hall_single_point(v_h: float, i: float, b: float, t: float) -> dict[str, Any
         raise ValueError("Current I and field B must be non-zero")
     if t <= 0:
         raise ValueError("thickness t must be positive")
-    r_h = v_h * t / (i * b)  # cm^3/C
+    r_h = v_h * t / (i * b) * 1e4  # cm^3/C (1e4: V*cm/(A*T) -> cm^3/C)
     q = constants()["e"]
     n_abs = float("inf") if r_h == 0 else abs(1.0 / (r_h * q))
     return {

@@ -20,6 +20,7 @@ here.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from typing import Any
 
@@ -92,7 +93,13 @@ def test_depairing_current_matches_matlab(
 ) -> None:
     g = load_golden("calc_dira_superconductor_depairing_current.json")
     result = superconductor.depairing_current(1980.0, 39.0, 9.25, 4.2)
-    compare_calc(result, g["output"])
+    # Documented departure: MATLAB converts Oe/cm to A/cm^2 with 1e3/4pi; the
+    # CGS-to-practical factor is 10 (golden kept as frozen).
+    scale = 10.0 / (1e3 / (4 * math.pi))
+    expected = dict(g["output"])
+    expected["Jd"] *= scale
+    expected["JdMA"] *= scale
+    compare_calc(result, expected)
 
 
 @pytest.mark.golden

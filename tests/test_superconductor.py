@@ -124,8 +124,12 @@ def test_depairing_current_closed_form() -> None:
     lam = sc.london_depth(39.0, 4.2, 9.25)["lambda"]
     lam_cm = lam * 1e-7
     jd_cgs = hc / (3 * math.sqrt(6) * math.pi * lam_cm)
-    expected = jd_cgs * (1e3 / (4 * math.pi))
+    expected = jd_cgs * 10.0  # Oe/cm -> A/cm^2
     assert sc.depairing_current(1980.0, 39.0, 9.25, 4.2)["Jd"] == pytest.approx(expected, rel=1e-12)
+
+
+def test_depairing_current_nb_magnitude() -> None:
+    assert sc.depairing_current(1980.0, 39.0, 9.25, 4.2)["Jd"] == pytest.approx(1.708e8, rel=2e-3)
 
 
 def test_bcs_gap_weak_coupling() -> None:
