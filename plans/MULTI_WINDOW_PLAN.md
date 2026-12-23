@@ -190,13 +190,21 @@ command). Plots, Data, Analysis and the Library do not offer it (steps 5 and 9).
   cut mounted the frame one commit later, which reordered the effects of tools against the
   hooks of their callers and broke the Baseline range replay; a test now guards that order.)
 
-- **Layout tools** (Curve fit, Peaks, ... , `tool:*`): `LayoutToolWindow` unregisters
+- **Layout tools** (Curve fit, Peaks, ..., `tool:*`): `LayoutToolWindow` unregisters
   from the layout registry while out, so the layout window closes and its placement is
   remembered exactly as when the tool closes, and the classic frame (adopting the same
   header and body nodes) is drawn in the window. Back, it registers again and the
-  layout host opens the window where it was (docked or floating). **Style**: a docked
-  Style is floated first and docks again where it was on the way back; a floating one
-  comes back to its rect, which the frame never touched while out.
+  layout host opens the window where it was (docked or floating). **Style**: the layout is
+  never touched. `isShown` says Style is not shown while it is out, so the dock draws
+  nothing, and the float layer draws its frame (which is what moves out); a project
+  saved, the autosave and Undo all see Style docked where it comes back, and a floating
+  Style simply stays floating. **A classic-layout tool docked in the side column** leaves
+  it when it goes out and docks again when it returns (`useRedockOnReturn`). A **collapsed**
+  tool is drawn open while out (the stored state is untouched) and is collapsed again back.
+- **Window size:** it opens at the size the tool has on screen (floor 480 x 360, ceiling the
+  screen's available size; the reflectometry workspace asks for at least 1200 x 800).
+- **The X of a tool out there closes the tool and the window** (its tooltip says "Close
+  <name> and this window."); Style has the same X out there and closes Style.
 - **The host** (`components/overlays/popOutHost.tsx`, a lazy chunk): `window.open("")`,
   accepted only when it answers with `about:blank` (otherwise it closes it, says "This
   version cannot open a separate window; update the app to use this." and the buttons
@@ -206,7 +214,7 @@ command). Plots, Data, Analysis and the Library do not offer it (steps 5 and 9).
   own, so tips, toasts and busy or error messages show where the user looks; the
   document is tracked (`trackDocument`). It closes on the window's `pagehide` (the X), a
   500 ms `closed` check, the main page's `pagehide`, and when the frame unmounts (the
-  tool closed while out). A window that draws nothing within 5 s is taken back.
+  tool closed while out). A window that draws nothing within 5 s is taken back; a veil in the page colour hides it until its stylesheets are in.
 - **Closing with a dialog up** (`releaseDocumentSurfaces`, `dropDocumentModals`): every
   Escape surface that stands in the document is offered an Escape innermost first, so
   each takes its normal cancel path (a confirm resolves false), then the document's
@@ -222,13 +230,18 @@ command). Plots, Data, Analysis and the Library do not offer it (steps 5 and 9).
   asked for (a picker needs that window's user gesture).
 - **Decided, owner may change:** Escape never closes a tool that is out; the popped
   frame keeps a slim title bar (the name, Help, Close and the way back) with no drag
-  or resize grip; a classic-layout tool docked in the side column is undocked when it
-  goes out and comes back floating; a docked Style saved while out is saved floating;
-  a second toast area exists in the window (screen readers may hear a toast twice);
-  Escape-closing is the layout's rule for layout tools (they never close on Escape).
-- **Not done:** the reflectometry workspace (`tool:refl-workspace`, in the other lane's
-  area) is wired through `FrameWhenOut` but could not be opened in the e2e default state
-  and has not been tried out; a window out is not remembered across restarts (step 7).
+  or resize grip and no move hint; a second toast area exists in the window (screen
+  readers may hear a toast twice); a tool's layout window is closed (placement kept) in a
+  project saved while it is out, as when the tool is closed.
+- **Realm trap found by the reflectometry run:** an element built while its tool was out
+  has the other window's classes; moved back to the main document it fails the main
+  window's `instanceof HTMLElement`, which uPlot tests. `mountUPlot` decides by the class,
+  not the document. The same holds for any `instanceof` left on a moved element.
+- **Reflectometry workspace** (`tool:refl-workspace`): out, fits, plots (hover, resize),
+  divider, Undo and close all work (`e2e/specs/popout-refl.spec.ts`). Two ResizeObservers
+  of `reflworkspace/` (`usePaneBox`, `LayerTable`) were the main window's and are now
+  `observeResize`: the smallest change there.
+- **Not done:** a window out is not remembered across restarts (step 7).
 - Texts: tooltip "Show this tool in a separate desktop window, for example on a second monitor." and, out, "Put this tool back in the main window, where it was."; command "Show the tool you are working in as a separate desktop window, for example on a second monitor; the same command brings it back where it was."; refusal "This version cannot open a separate window; update the app to use this." (`docs/window-notes.md` follows `lib/windowHelp.ts` only, which did not change.)
 - **Real shell** (debug build, own identifier, scratch folders, CDP): out by the button gives a real OS window titled with the tool; a field typed there reads back; the X (WM_CLOSE) brings the tool back with the value; a reload of main with one out closes it; closing main with one out ends the shell and the server. Found there: a new window from the shell is a different target for Playwright until you reconnect, and its first blank document can be swapped, so the host waits for it to settle.
 - Eager 793.4 kB (+0.4 kB; the budget is 796.9). Pins 377 to 351.
