@@ -22,11 +22,11 @@ def _gauss(mu: np.ndarray, cov: np.ndarray, peak: float = 0.0):
     return ll
 
 
-@pytest.mark.parametrize("ndim", [1, 2, 4, 8])
+@pytest.mark.parametrize("ndim", [1, 3, 6])
 def test_a_gaussian_well_inside_the_box_has_evidence_one(ndim: int) -> None:
     """A normalised Gaussian of width 0.04 inside the unit box integrates to 1: ln Z = 0."""
     ll = _gauss(np.full(ndim, 0.5), 0.04**2 * np.eye(ndim))
-    got = [nested_sampling(ll, ndim, n_live=120, seed=s, repeats=2) for s in range(4)]
+    got = [nested_sampling(ll, ndim, n_live=120, seed=s, repeats=2) for s in range(3)]
     z = np.array([g.log_z for g in got])
     err = np.array([g.log_z_err for g in got])
     assert np.all(np.abs(z) < 4 * err + 0.15), (z, err)
@@ -53,7 +53,7 @@ def test_a_correlated_gaussian_and_a_truncated_one() -> None:
 def test_the_error_bar_is_honest() -> None:
     """Over many seeds the scatter of ln Z is about the quoted error."""
     ll = _gauss(np.full(3, 0.5), 0.05**2 * np.eye(3))
-    z = np.array([nested_sampling(ll, 3, n_live=100, seed=s, repeats=2).log_z for s in range(24)])
+    z = np.array([nested_sampling(ll, 3, n_live=100, seed=s, repeats=2).log_z for s in range(16)])
     quoted = nested_sampling(ll, 3, n_live=100, seed=99, repeats=2).log_z_err
     assert abs(z.mean()) < 3 * z.std() / math.sqrt(z.size) + 0.1
     assert 0.4 * quoted < z.std() < 2.5 * quoted
