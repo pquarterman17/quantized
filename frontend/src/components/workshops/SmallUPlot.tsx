@@ -67,6 +67,8 @@ interface PlotProps {
   bands?: readonly BandSpec[];
   /** The left axis shows ticks only at these values, each worded as given. */
   yTicks?: { at: readonly number[]; text: readonly string[] };
+  /** A fixed X range (data units): held while something is dragged on the plot, so the axis never runs away under the pointer. */
+  xRange?: readonly [number, number];
   /** A fixed Y range (data units); default autoranges. */
   yRange?: readonly [number, number];
   /** Names at the end of the curves, in the curves' colours, in a margin right of the plot area. */
@@ -102,7 +104,7 @@ const TINY = 96;
  *  markers with one tick. */
 const COMPACT = { fontSize: 10, xTicks: 28, title: 18, titleLine: 13, marker: 4 } as const;
 
-export default function SmallUPlot({ payload, label, height, yLog = false, xLog = false, refLines, link, compact = false, looks, bands, yTicks, yRange, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX }: PlotProps) {
+export default function SmallUPlot({ payload, label, height, yLog = false, xLog = false, refLines, link, compact = false, looks, bands, yTicks, yRange, xRange, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX }: PlotProps) {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -209,6 +211,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
       opts.axes[1].values = (_u, splits) => splits.map((v) => yTicks.text[yTicks.at.indexOf(v as number)] ?? "");
     }
     if (y2Range && opts.scales?.y2) opts.scales.y2 = { ...opts.scales.y2, range: () => [y2Range[0], y2Range[1]] };
+    if (xRange && opts.scales?.x) opts.scales.x = { ...opts.scales.x, range: () => [xRange[0], xRange[1]] };
     if (yRange && opts.scales?.y) opts.scales.y = { ...opts.scales.y, range: () => [yRange[0], yRange[1]] };
     if (link) {
       opts.cursor = { ...opts.cursor, sync: { key: link.key } };
@@ -222,7 +225,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
       link?.group.delete(plot);
       plot.destroy();
     };
-  }, [payload, label, height, yLog, xLog, refLines, link, compact, looks, bands, yTicks, yRange, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX, theme, accent]);
+  }, [payload, label, height, yLog, xLog, refLines, link, compact, looks, bands, yTicks, yRange, xRange, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX, theme, accent]);
 
   return <div ref={hostRef} role="img" aria-label={label} style={{ width: "100%", height }} />;
 }

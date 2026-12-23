@@ -63,7 +63,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
     wasBusy.current = run.busy;
   }, [run.busy]);
   const why = s.problems[0] ?? null;
-  const strips = useReflWsStrip(s.model, s.showingLive ? run.result : null, s.showingLive ? null : run.history.selected, chosen);
+  const strips = useReflWsStrip(s.model, s.showingLive && !run.stale ? run.result : null, s.showingLive ? null : run.history.selected, chosen);
   const shown = (s.showingLive ? (run.history.records.find((r) => r.id === run.liveRecord?.id) ?? run.liveRecord) : run.history.selected) ?? null;
   const estimate = useDreamEstimate({ enabled: optionsOpen && run.dreamAfter, plan: s.plan, weighting: s.weighting, datasets: s.datasets, resolve: s.resolveDataset, settings: run.dream.settings });
   const onKey = (e: KeyboardEvent): void => {
@@ -124,7 +124,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
                   <PlotsPane input={s.plotInput} />
                 </div>
                 <div className="qzk-wsw-sld">
-                  <SldPane input={s.plotInput} strips={strips} selectedLayerId={selectedLayerId} onSelectLayer={selectLayer} chosen={chosen} unit={magUnit} onUnit={setMagUnit} />
+                  <SldPane input={s.plotInput} strips={strips} selectedLayerId={selectedLayerId} onSelectLayer={selectLayer} chosen={chosen} unit={magUnit} onUnit={setMagUnit} model={s.modelOnShow && !run.busy ? model : null} />
                 </div>
               </div>
             </div>

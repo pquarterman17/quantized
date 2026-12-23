@@ -14,7 +14,11 @@ import { prepareRunChannels } from "../reflectivity/reflFitRunPrep";
 import { setNamesOf, wantsWavelength, wsFitBody } from "./reflWsBody";
 import type { QGrid } from "./reflWsSimulate";
 import { fromFitResult, type WsCurve, type WsPlotInput } from "./reflWsPlots";
+import { useReflDrag } from "./reflWsDragState";
 import type { ReflWsRunPlan } from "./useReflWsRun";
+
+/** While something is dragged the curves are asked for at most this often (a drag never goes quiet, so waiting for quiet would show nothing). */
+const DRAG_EVERY_MS = 110;
 
 /** The model alone on the grid: one channel with no data (r and dr are placeholders the evaluation never reads for the curve). */
 function gridBody(plan: ReflWsRunPlan, grid: QGrid, signal: AbortSignal) {
@@ -47,6 +51,8 @@ export function useReflWsPreview(args: {
   const [out, setOut] = useState<WsPlotInput | null>(null);
   const live = useRef({ datasets, resolve });
   live.current = { datasets, resolve };
+  const lastAsk = useRef(0);
+  const asked = useRef(0);
   const noData = plan !== null && plan.bindings.length === 0;
   const settings: FitDataSettings | undefined = plan?.settings;
   // The bound data sets themselves: leaving out rows or correcting a column changes the points and the chi-squared.
@@ -62,8 +68,14 @@ export function useReflWsPreview(args: {
     }
     const ctl = new AbortController();
     // The one switch for "this answer is still the latest": a superseded request is aborted, and a late answer is dropped.
-    const current = (): boolean => !ctl.signal.aborted;
+    // While dragging, an answer in flight is let finish (a newer key does not cancel it) and only the newest answer is drawn.
+    let mine = 0;
+    const current = (): boolean => !ctl.signal.aborted && mine === asked.current;
+    const dragging = useReflDrag.getState().active;
+    const wait = dragging ? Math.max(0, DRAG_EVERY_MS - (Date.now() - lastAsk.current)) : 250;
     const timer = setTimeout(() => {
+      lastAsk.current = Date.now();
+      mine = ++asked.current;
       void (async () => {
         try {
           if (noData) {
@@ -103,9 +115,9 @@ export function useReflWsPreview(args: {
           if (current()) setOut(null);
         }
       })();
-    }, 250);
+    }, wait);
     return () => {
-      ctl.abort();
+      if (!useReflDrag.getState().active) ctl.abort();
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the content of every input

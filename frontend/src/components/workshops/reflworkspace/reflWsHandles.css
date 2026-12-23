@@ -1,0 +1,26 @@
+/* Reflectometry workspace: the drag handles on the SLD plot and the sample strip, and their one-line readout. Tokens only.
+   Quiet by default (a faint accent); the one the pointer would take is lit; a value no drag can set is dashed and faint. */
+.qzk-wsp-plot-sld { position: relative; }
+.qzk-wsh-root { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+.qzk-wsh-svg { position: absolute; inset: 0; overflow: hidden; }
+.qzk-wsh { color: var(--accent); opacity: 0.55; }
+.qzk-wsh-grip { fill: var(--surface-1); stroke: var(--accent); stroke-width: 1.4; }
+path.qzk-wsh { fill: var(--surface-1); stroke: var(--accent); stroke-width: 1.4; }
+.qzk-wsh-line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.6; }
+.qzk-wsh-lit { opacity: 1; }
+.qzk-wsh-lit .qzk-wsh-grip, path.qzk-wsh-lit { fill: var(--accent); }
+.qzk-wsh-lit .qzk-wsh-line { opacity: 1; stroke-width: 1.6; }
+.qzk-wsh-locked { opacity: 0.3; }
+.qzk-wsh-locked .qzk-wsh-line { stroke-dasharray: 2 4; }
+.qzk-wsh-key { position: absolute; width: 16px; height: 16px; border-radius: 4px; pointer-events: none; outline: none; }
+.qzk-wsh-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.qzk-wsh-readout { position: absolute; top: 1px; left: 50%; transform: translateX(-50%); z-index: 2; max-width: calc(100% - 16px); padding: 0 8px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); color: var(--text-dim); font-size: var(--font-size-sm); line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.qzk-wsh-readout[data-kind="value"] { color: var(--text); border-color: var(--accent); }
+.qzk-wsh-readout[data-kind="refusal"] { color: var(--text); border-color: var(--warn, var(--border-strong)); }
+/* The strip's thickness grip: the selected layer's surface-side edge. */
+.qzk-wss-grip { position: absolute; top: -2px; bottom: -2px; width: 12px; margin-left: -6px; padding: 0; border: 0; background: transparent; cursor: ew-resize; touch-action: none; outline: none; }
+.qzk-wss-grip::after { content: ""; position: absolute; left: 4px; right: 4px; top: 5px; bottom: 5px; border-radius: 2px; background: var(--accent); opacity: 0.5; }
+.qzk-wss-grip:hover::after, .qzk-wss-grip:focus-visible::after, .qzk-wss-grip[data-lit="true"]::after { opacity: 1; }
+.qzk-wss-grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-radius: 3px; }
+.qzk-wss-grip[data-locked="true"] { cursor: not-allowed; }
+.qzk-wss-grip[data-locked="true"]::after { opacity: 0.25; }
