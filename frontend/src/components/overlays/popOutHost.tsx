@@ -11,6 +11,7 @@ import { releaseDocumentSurfaces } from "../../lib/escapeStack";
 import { markFocused, trackDocument } from "../../lib/focusedDoc";
 import { dropDocumentModals } from "../../lib/modalInert";
 import { listen } from "../../lib/ownDocument";
+import { mirrorStyles } from "../../lib/popoutStyles";
 import { markPopOutUnsupported, popOutOf, setPopOut } from "../../store/popouts";
 import { toast } from "../../store/toasts";
 
@@ -25,38 +26,6 @@ function mirrorAttributes(from: HTMLElement, to: HTMLElement): () => void {
   copy();
   const mo = new MutationObserver(copy);
   mo.observe(from, { attributes: true });
-  return () => mo.disconnect();
-}
-
-/** Keep the page's stylesheets in `doc`, including those lazy chunks add later (a cloned `href`, which the CSP allows). */
-function mirrorStyles(doc: Document, loaded: Promise<void>[]): () => void {
-  const made = new Map<Node, HTMLElement>();
-  const sync = (): void => {
-    const live = new Set<Node>();
-    for (const n of Array.from(document.head.children)) {
-      const isLink = n.tagName === "LINK" && (n as HTMLLinkElement).rel === "stylesheet";
-      if (!isLink && n.tagName !== "STYLE") continue;
-      live.add(n);
-      if (made.has(n)) continue;
-      const copy = doc.createElement(n.tagName.toLowerCase());
-      if (isLink) {
-        (copy as HTMLLinkElement).rel = "stylesheet";
-        (copy as HTMLLinkElement).href = (n as HTMLLinkElement).href;
-        loaded.push(new Promise((done) => { copy.addEventListener("load", () => done(), { once: true }); copy.addEventListener("error", () => done(), { once: true }); }));
-      } else copy.textContent = n.textContent;
-      doc.head.appendChild(copy);
-      made.set(n, copy);
-    }
-    for (const [n, copy] of made) {
-      if (!live.has(n)) {
-        copy.remove();
-        made.delete(n);
-      }
-    }
-  };
-  sync();
-  const mo = new MutationObserver(sync);
-  mo.observe(document.head, { childList: true });
   return () => mo.disconnect();
 }
 
@@ -120,13 +89,16 @@ function dress(id: string, title: string, win: Window, doc: Document, onBack?: (
   if (win.closed) return;
   doc.title = title;
   const loaded: Promise<void>[] = [];
-  const offs: (() => void)[] = [mirrorStyles(doc, loaded), mirrorAttributes(document.documentElement, doc.documentElement), mirrorAttributes(document.body, doc.body)]; // own-document: main-only (the page whose look the window follows)
+  const offs: (() => void)[] = [mirrorStyles(document, doc, loaded), mirrorAttributes(document.documentElement, doc.documentElement), mirrorAttributes(document.body, doc.body)]; // own-document: main-only (the page whose look the window follows)
   doc.body.style.margin = "0";
-  // The window shows nothing until its stylesheets are in (an unstyled page for a moment looks broken): a veil in the page's colour.
-  const veil = doc.body.appendChild(doc.createElement("div"));
-  veil.dataset.qzVeil = "";
-  veil.style.cssText = `position:fixed;inset:0;z-index:2147483647;background:${getComputedStyle(document.body).backgroundColor}`; // own-document: main-only (the colour of the page whose look the window follows)
-  void Promise.race([Promise.all(loaded), new Promise((r) => setTimeout(r, 3000))]).then(() => veil.remove());
+  // Rules copied from the page are in before the first paint. Only a sheet that had to be fetched again (cloned) can
+  // arrive late: then the window shows nothing until it is in, a veil in the page's colour, and for 3 s at most.
+  if (loaded.length > 0) {
+    const veil = doc.body.appendChild(doc.createElement("div"));
+    veil.dataset.qzVeil = "";
+    veil.style.cssText = `position:fixed;inset:0;z-index:2147483647;background:${getComputedStyle(document.body).backgroundColor}`; // own-document: main-only (the colour of the page whose look the window follows)
+    void Promise.race([Promise.all(loaded), new Promise((r) => setTimeout(r, 3000))]).then(() => veil.remove());
+  }
   const body = doc.body.appendChild(doc.createElement("div"));
   body.className = "qz-popout-root";
   body.style.cssText = "position:fixed;inset:0;";

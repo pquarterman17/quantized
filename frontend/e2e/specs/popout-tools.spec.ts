@@ -229,3 +229,53 @@ test("picture: a collapsed classic-frame tool in its own window (window layout)"
   await popup.getByRole("button", { name: /back/ }).click();
   await expect(win.locator(".qzk-win-body")).toHaveCount(0); // collapsed again
 });
+
+// The popup is styled from the rules the main page holds, not from the network: every css request is refused once the main
+// page has its own, and the popup must still look like the page (computed styles, the font family and the theme variables).
+for (const classic of [false, true]) {
+  test(`the popup is styled with every css request blocked (${classic ? "classic" : "window"} layout)`, async ({ page, context }) => {
+    if (classic) await classicLayout(page);
+    await gotoApp(page);
+    await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
+    await waitForDatasetCount(page, 1);
+    await runPaletteCommand(page, "Find peaks…");
+    const win = page.locator('[data-tool-window="peaks"], [data-wl-window="tool:peaks"]').first();
+    await expect(win).toBeVisible();
+    if (classic) await win.getByRole("button", { name: "Float Peaks" }).click();
+    await context.route("**/*.css", (route) => route.abort());
+    const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+    await popup.waitForSelector(".qzk-win-popped");
+    const look = (p: Page) =>
+      p.evaluate(() => {
+        const css = (el: Element | null, k: string) => (el ? getComputedStyle(el).getPropertyValue(k) : "");
+        return {
+          font: css(document.body, "font-family"),
+          bg: css(document.documentElement, "--bg"),
+          text: css(document.documentElement, "--text"),
+          titleDisplay: css(document.querySelector(".qzk-win-title"), "display"),
+          titleBorder: css(document.querySelector(".qzk-win-title"), "border-bottom-width"),
+          frameBg: css(document.querySelector(".qzk-win"), "background-color"),
+          sheets: document.adoptedStyleSheets.length,
+          fonts: document.fonts.size,
+        };
+      });
+    const outside = await look(page);
+    const inside = await look(popup);
+    expect(inside.font).toBe(outside.font);
+    expect(inside.bg).toBe(outside.bg);
+    expect(inside.text).toBe(outside.text);
+    expect(inside.titleDisplay).toBe("flex");
+    expect(inside.titleBorder).toBe("1px");
+    expect(inside.frameBg).not.toBe("rgba(0, 0, 0, 0)");
+    expect(inside.sheets, "the rules were adopted, not fetched").toBeGreaterThan(0);
+    expect(inside.fonts, "the fonts came with them").toBeGreaterThan(0);
+    await expect(popup.locator("[data-qz-veil]")).toHaveCount(0);
+    // the theme still follows while it is out
+    const before = await popup.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg"));
+    await page.evaluate(() => {
+      const s = (window as unknown as { __qz: { useApp: { getState: () => { theme: string; setTheme: (t: string) => void } } } }).__qz.useApp.getState();
+      s.setTheme(s.theme === "dark" ? "light" : "dark");
+    });
+    await expect.poll(() => popup.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg"))).not.toBe(before);
+  });
+}
