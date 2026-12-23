@@ -22,7 +22,7 @@ export default function SampleTab({ s, model, chipHost, selectedLayerId }: { s: 
   const shown = (s.showingLive ? (run.history.records.find((r) => r.id === run.liveRecord?.id) ?? run.liveRecord) : run.history.selected) ?? null;
   return (
     <div className="qzk-wsw-tab" data-testid="ws-sample-tab">
-      <ModelPane badges={s.badges} validate={s.validate} presets={presets} onSlabs={(loaded) => s.loadModel(withSecondKept(loaded, model))} />
+      <ModelPane fitStale={s.run.stale} badges={s.badges} validate={s.validate} presets={presets} onSlabs={(loaded) => s.loadModel(withSecondKept(loaded, model))} />
       <MaterialPicker model={model} selectedId={selectedLayerId} presets={presets} onPick={s.setMaterial} />
       <MixturePane model={model} presets={presets} hasStash={s.hasStash} edit={s.editModel} onToggle={s.toggleMixture} />
       <HistoryBar history={run.history} onApply={s.applyValues} onRestore={() => run.history.restore()} pickerOnly={s.showingLive} applyBlocked={s.savedApplyBlocked(run.history.selected)} wouldChange={(values) => applyFitted(model, values) !== model} />

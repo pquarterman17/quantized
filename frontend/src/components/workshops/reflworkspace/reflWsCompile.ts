@@ -23,7 +23,8 @@ import type { DeadField, LayerField, SampleId, SetField, WsChannelBinding, WsLay
 import { activeModel } from "../../../lib/reflWsActive";
 import { holdUnread, promoteGroupHeirs, rerootOffTies } from "./reflWsOffTies";
 import { channelNames, globalSetRows, isSetWire, ownSetRows, usesInstrument } from "./reflWsSetValues";
-import { defaultBounds, knotName, layerFields, paramName, type GlobalField } from "../reflectivity/reflFitModel";
+import { defaultLimits } from "./reflWsLimits";
+import { knotName, layerFields, paramName, type GlobalField } from "../reflectivity/reflFitModel";
 import { gradedSlices, type GradedFitSpec } from "../reflectivity/reflGraded";
 import { evaluateSystem, exprNames, exprProblem } from "./reflWsConstraints";
 import { layerAlias } from "./reflWsLayerOps";
@@ -119,8 +120,7 @@ const deadDeclared = (cells: Partial<Record<LayerField, WsParam>>, i: number, n:
   withMsld && i > 0 && i < n - 1 ? DEAD_FIELDS.filter((f) => cells[f] !== undefined) : [];
 
 function row(name: string, field: LayerField | GlobalField, p: WsParam): WireParam {
-  if (field === "dead_above" || field === "dead_below") return { name, value: p.value, vary: p.vary, min: p.min ?? 0, max: p.max ?? Math.max(100, 2 * p.value), tie: null };
-  const [lo, hi] = defaultBounds(field, p.value);
+  const [lo, hi] = defaultLimits(field, p.value);
   return { name, value: p.value, vary: p.vary, min: p.min ?? lo, max: p.max ?? hi, tie: null };
 }
 

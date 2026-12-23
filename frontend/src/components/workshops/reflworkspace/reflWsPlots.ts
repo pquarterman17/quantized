@@ -17,7 +17,7 @@ import type { PlotSeriesSpec } from "../../../lib/plotdata";
 import type { RefLine } from "../../../lib/types";
 import type { BandSpec, EdgeLabel, SeriesLook } from "../SmallUPlot";
 import { addBand, onUnion, onUnionOf, paletteIndex, type Col, type PanelSpec } from "./reflWsPlotKit";
-import { anglePanel, magneticBands } from "./reflWsMagPlots";
+import { anglePanel, constantAngle, magneticBands } from "./reflWsMagPlots";
 import { timesTen } from "../../../lib/fitValueFormat";
 import { crossLook, dataSetsOf, setColourIndex, setMarks, setOfCurve } from "../../../lib/reflDataSets";
 import { displayCurves } from "../../../lib/reflDepth";
@@ -85,8 +85,12 @@ export interface WsPlotInput {
   weighting: Weighting;
   /** DREAM bands were estimated for a sample whose SLD is drawn as nuclear and magnetic profiles, where they are not drawn. */
   bandsNotDrawn?: boolean;
-  /** The data and the model before any fit: no residuals exist yet. */
+  /** The model as the table has it now (not a fit): drawn live, with the residuals against the data when data is bound. */
   preview?: boolean;
+  /** Preview only: no data is bound, so the model is drawn alone and there are no residuals. */
+  modelOnly?: boolean;
+  /** Preview only: why the model could not be drawn (one sentence); the data points are shown alone. */
+  notDrawn?: string;
   /** Preview only: the reduced chi-squared of the model's CURRENT values against the data (1/dR weighting), or null.
    *  The starting model's, never a fit result. */
   startingReducedChi2?: number | null;
@@ -115,7 +119,7 @@ export interface WsBandsLike {
   magnetic_bands?: { set?: string | null; stack?: string; z: number[]; nuclear: Percentiles; magnetic: Percentiles; angle: Percentiles }[];
 }
 
-export { anglePanel, paletteIndex };
+export { anglePanel, constantAngle, paletteIndex };
 export { sldChips, sldPanel, sldColourIndex, sldName } from "./reflWsSld";
 export type { PanelSpec };
 

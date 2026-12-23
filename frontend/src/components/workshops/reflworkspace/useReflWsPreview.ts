@@ -14,7 +14,11 @@ import { prepareRunChannels } from "../reflectivity/reflFitRunPrep";
 import { setNamesOf, wantsWavelength, wsFitBody } from "./reflWsBody";
 import type { QGrid } from "./reflWsSimulate";
 import { fromFitResult, type WsCurve, type WsPlotInput } from "./reflWsPlots";
+import { useReflDrag } from "./reflWsDragState";
 import type { ReflWsRunPlan } from "./useReflWsRun";
+
+/** While something is dragged the curves are asked for at most this often (a drag never goes quiet, so waiting for quiet would show nothing). */
+const DRAG_EVERY_MS = 110;
 
 /** The model alone on the grid: one channel with no data (r and dr are placeholders the evaluation never reads for the curve). */
 function gridBody(plan: ReflWsRunPlan, grid: QGrid, signal: AbortSignal) {
@@ -26,10 +30,11 @@ function gridBody(plan: ReflWsRunPlan, grid: QGrid, signal: AbortSignal) {
 
 /** What the evaluation answers, drawn like a fit's curves without its residuals, and the starting model's reduced chi-squared. */
 function previewOf(res: ReflEvaluateResult, withChi: boolean): WsPlotInput {
-  const input = fromFitResult({ ...res, curves: res.curves.map((c) => ({ ...c, residual: [] })) });
+  // With data bound the residuals are the fit's own (R fit - R) / dR of the table's values; the model alone has none.
+  const input = fromFitResult(withChi ? res : { ...res, curves: res.curves.map((c) => ({ ...c, residual: [] })) });
   return {
     ...input,
-    curves: input.curves.map(({ residual: _drop, ...c }) => c),
+    ...(withChi ? {} : { curves: input.curves.map(({ residual: _drop, ...c }) => c), modelOnly: true }),
     preview: true,
     startingReducedChi2: withChi && res.weighting === "dr" ? res.reduced_chi2 : null,
   };
@@ -47,6 +52,8 @@ export function useReflWsPreview(args: {
   const [out, setOut] = useState<WsPlotInput | null>(null);
   const live = useRef({ datasets, resolve });
   live.current = { datasets, resolve };
+  const lastAsk = useRef(0);
+  const asked = useRef(0);
   const noData = plan !== null && plan.bindings.length === 0;
   const settings: FitDataSettings | undefined = plan?.settings;
   // The bound data sets themselves: leaving out rows or correcting a column changes the points and the chi-squared.
@@ -62,8 +69,14 @@ export function useReflWsPreview(args: {
     }
     const ctl = new AbortController();
     // The one switch for "this answer is still the latest": a superseded request is aborted, and a late answer is dropped.
-    const current = (): boolean => !ctl.signal.aborted;
+    // While dragging, an answer in flight is let finish (a newer key does not cancel it) and only the newest answer is drawn.
+    let mine = 0;
+    const current = (): boolean => !ctl.signal.aborted && mine === asked.current;
+    const dragging = useReflDrag.getState().active;
+    const wait = dragging ? Math.max(0, DRAG_EVERY_MS - (Date.now() - lastAsk.current)) : 250;
     const timer = setTimeout(() => {
+      lastAsk.current = Date.now();
+      mine = ++asked.current;
       void (async () => {
         try {
           if (noData) {
@@ -76,7 +89,7 @@ export function useReflWsPreview(args: {
           const prepared = await prepareRunChannels(plan.bindings, ds, res, plan.settings, weighting, wantsWavelength(plan.request), setNamesOf(plan.request));
           if (!current()) return;
           // The data points alone: the model has problems, or the server will not describe it.
-          const dataOnly = (): WsPlotInput => {
+          const dataOnly = (why: string): WsPlotInput => {
             const curves: WsCurve[] = prepared.built.map((b, i) => {
               const spin = plan.bindings[i].spin === "none" ? null : plan.bindings[i].spin;
               const saved = prepared.saved[i];
@@ -90,22 +103,23 @@ export function useReflWsPreview(args: {
                 model: b.channel.q.map(() => null),
               };
             });
-            return { curves, weighting, preview: true, rBands: [], sldBands: [], sld: [], startingReducedChi2: null };
+            return { curves, weighting, preview: true, notDrawn: why, rBands: [], sldBands: [], sld: [], startingReducedChi2: null };
           };
-          if (plan.blocked) return void setOut(dataOnly());
+          if (plan.blocked) return void setOut(dataOnly(plan.blocked));
           try {
             const answer = await reflEvaluate(wsFitBody(plan.request, prepared.built, weighting), ctl.signal);
             if (current()) setOut(previewOf(answer, true));
-          } catch {
-            if (current()) setOut(dataOnly());
+          } catch (e) {
+            if (e instanceof DOMException && e.name === "AbortError") return;
+            if (current()) setOut(dataOnly(e instanceof Error && e.message ? e.message : "the server could not work it out"));
           }
         } catch {
           if (current()) setOut(null);
         }
       })();
-    }, 250);
+    }, wait);
     return () => {
-      ctl.abort();
+      if (!useReflDrag.getState().active) ctl.abort();
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the content of every input
