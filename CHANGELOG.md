@@ -22,6 +22,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- An Origin workbook's later sheet goes by its tab name in a curve's legend key and in a batch conversion to Excel or CSV, where it used to be "Book@5" or "Sheet5" (#NNNN).
 - An Origin workbook's other sheets are titled with their own tab names ("Book (Cooling)", not "Book (sheet 2)") in the library, the sheet tabs, the title and status bar, and an export to `.opj` keeps the names. "sheet N" stays only where the file does not give the name (#2019).
 - A name with a decimal point, such as a fit's "R²=0.99986", is no longer cut there as if the digits were a file extension: in the library, in derived dataset names and in export file names (#2019).
 - **Excel export with "Formulas instead of values" could write formulas that give other numbers than the worksheet.** A formula reading a time of day, a date, a category, a text column or a cell dropped by a merged block looked right but was computed by Excel from what the file holds: 3,600 s doubled came out as 0.083 instead of 7,200. Such a formula is now written as its value, and so is one whose stored result is out of date or that Excel may round differently. The message after the export counts live formulas and fixed values, with the reasons. If you exported a workbook with this option, export it again.

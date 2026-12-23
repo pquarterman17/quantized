@@ -29,9 +29,10 @@ sheet (notes, sample lists) is written as its text columns.
 e.g. ``run1.opj``, every part made filename-safe):
 
 * ``csv``  -- one file per sheet: ``<prefix>__<Book>.csv``, and
-  ``<prefix>__<Book>__sheet<k>.csv`` for sheet ``k >= 2`` of a book;
+  ``<prefix>__<Book>__<tab name>.csv`` for a later sheet of a book
+  (``__sheet<k>`` where its name is not proven);
 * ``xlsx`` -- one workbook per Origin book, ``<prefix>__<Book>.xlsx``, a tab
-  per sheet (``Sheet1``, ``Sheet2``, ...);
+  per sheet, under its own tab name (``Sheet<k>`` where unproven);
 * ``dwk``  -- one Quantized workspace per project, ``<prefix>.dwk``, the
   same Library an import of the project in the app gives (``io/workspace_dwk``);
 * ``xy`` -- one file per sheet (``<prefix>__<Book>.xy``, ``__sheet<k>``);
@@ -122,6 +123,17 @@ def book_label(ds: DataStruct, index: int) -> str:
     return base if sheet == 1 else f"{base}__sheet{sheet}"
 
 
+def _tab(ds: DataStruct) -> str:
+    """The sheet's own tab name where the import proved one, else ``""``."""
+    return str(ds.metadata.get("origin_sheet_name") or "")
+
+
+def _csv_name(stem: str, ds: DataStruct, base: str, sheet: int) -> str:
+    """``<stem>__<Book>`` for sheet 1; a later sheet adds its tab name (``sheet<k>`` if unproven)."""
+    tail = "" if sheet == 1 else f"__{safe_name(_tab(ds)) if _tab(ds) else f'sheet{sheet}'}"
+    return f"{stem}__{safe_name(base)}{tail}"
+
+
 def _extra_names(keys: Sequence[tuple[str, int]], taken: set[str]) -> list[str]:
     """Group names inside a quick-converter file: ``Book``, ``Book__sheet2`` ..."""
     return [
@@ -142,10 +154,8 @@ def planned_outputs(books: Sequence[DataStruct], stem: str, fmt: str) -> list[st
         bases = dict.fromkeys(b for b, _ in keys)
         return [f"{_unique(f'{stem}__{safe_name(b)}', taken)}.xlsx" for b in bases]
     if fmt == "csv":
-        return [
-            f"{_unique(f'{stem}__{safe_name(b)}' + ('' if s == 1 else f'__sheet{s}'), taken)}.csv"
-            for b, s in keys
-        ]
+        pairs = zip(books, keys, strict=True)
+        return [f"{_unique(_csv_name(stem, ds, b, s), taken)}.csv" for ds, (b, s) in pairs]
     return [n for n, _ in plan_outputs(stem, fmt, _extra_names(keys, taken))]
 
 
@@ -371,7 +381,8 @@ def _write(  # noqa: PLR0913 - one call site, every argument is the project's
             name = _unique(f"{stem}__{safe_name(base)}", taken)
             target = out_dir / f"{name}.xlsx"
             try:
-                write_table([(f"Sheet{sheet}", ds) for ds, sheet, _ in sheets], target, **guard)
+                tabs = [(_tab(ds) or f"Sheet{sheet}", ds) for ds, sheet, _ in sheets]
+                write_table(tabs, target, **guard)
             except WriteRefused as exc:
                 _refused([entry for *_, entry in sheets], exc)
                 continue
@@ -380,11 +391,10 @@ def _write(  # noqa: PLR0913 - one call site, every argument is the project's
             report["outputs"].append(target.name)
         return
     for ds, base, sheet, entry in keep:
-        suffix = "" if sheet == 1 else f"__sheet{sheet}"
-        name = _unique(f"{stem}__{safe_name(base)}{suffix}", taken)
+        name = _unique(_csv_name(stem, ds, base, sheet), taken)
         target = out_dir / f"{name}.csv"
         try:
-            write_table([(f"Sheet{sheet}", ds)], target, **guard)
+            write_table([(_tab(ds) or f"Sheet{sheet}", ds)], target, **guard)
         except WriteRefused as exc:
             _refused([entry], exc)
             continue

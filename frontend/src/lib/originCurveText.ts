@@ -245,7 +245,7 @@ export function curveLegendLabel(
  *  - a fit-looking sheet (`sheet_name` / `origin_book_long` mentions "fit") →
  *    "Fit of <parent curve name>" when a curve of the parent book (the part
  *    before `@`) is in the same figure, else "Fit (<sheet long name>)";
- *  - any other `Book@N` sheet → "<parent curve name> (sheet N)" when that
+ *  - any other `Book@N` sheet → "<parent curve name> (<tab name>)", or "(sheet N)" where the name is unproven, when that
  *    parent curve exists;
  *  - otherwise undefined: leave the original label alone.
  *  `yLabel` is the resolved column label; a bare column letter counts as
@@ -266,5 +266,6 @@ export function readableSheetCurveLabel(
     return parentName ? `Fit of ${parentName}` : `Fit (${long || sheet})`;
   }
   const n = book.slice(at + 1);
-  return parentName && n ? `${parentName} (sheet ${n})` : undefined;
+  const tab = String(meta.origin_sheet_name ?? "").trim();
+  return parentName && n ? `${parentName} (${tab || `sheet ${n}`})` : undefined;
 }

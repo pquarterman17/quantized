@@ -18,6 +18,7 @@ import { sanitizeBindings, type ErrorBinding } from "./errorRoles";
 import { curveErrorBindings } from "./originCurveErrorRoles";
 import { hostedReadMap, hostedYMap, onHostY } from "./originHostedLayers";
 import { yAxisColumns } from "./originMultiYLayers";
+import { originSheetName } from "./grouping";
 import { assembleOverlay, ORIGIN_OVERLAY_VERSION, textColumnLabels, type OverlayBound } from "./originOverlay";
 import { stampFillBetween } from "./originOverlayFill";
 import { framesCoincide } from "./originPanels";
@@ -118,6 +119,14 @@ export function overlayCurveLabels(data: DataStruct | null | undefined): Record<
   return out;
 }
 
+/** How a curve's book reads in its key: a later sheet by its tab name where the
+ *  import proved one (`FitBook (FitNLCurve1)`), else Origin's `Book@N`. */
+function bookKey(book: string, ds: Dataset): string {
+  const at = book.indexOf("@");
+  const sheet = at > 0 ? originSheetName(ds) : "";
+  return sheet ? `${book.slice(0, at)} (${sheet})` : book;
+}
+
 /** Each of `figure`'s curves resolved to an overlay column (dataset, x and y
  *  channel, label, style, legend caption), in curve order. Curves whose
  *  letters don't map to decoded channels are skipped -- partial recall must
@@ -190,7 +199,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
       xCh,
       ...(xText ? { xText } : {}),
       yCh,
-      label: `${c.book}: ${label}`,
+      label: `${bookKey(c.book, ds)}: ${label}`,
       unit: ds.data.units[yCh] ?? "",
       style: withOriginPage(originCurveSeriesStyle(c, figure), figure), // Origin's page rides with the sizes (F-530)
       designation: cd ? String(cd[c.y] ?? "Y") : "Y",
@@ -215,7 +224,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
     if (eCh >= 0 && eCh !== yCh) {
       errorCols[at] = bound.length;
       bound.push({
-        ds, xCh, ...(xText ? { xText } : {}), yCh: eCh, label: `${c.book}: ${ds.data.labels[eCh] || c.yErr}`,
+        ds, xCh, ...(xText ? { xText } : {}), yCh: eCh, label: `${bookKey(c.book, ds)}: ${ds.data.labels[eCh] || c.yErr}`,
         unit: ds.data.units[eCh] ?? "", style: null, designation: "Y-error", legendLabel: undefined,
       });
     }
@@ -224,7 +233,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
     for (const e of curveErrorBindings(c, yCh, (l) => channelOf(meta, l))) {
       roles.push({ ...e, channel: bound.length, target: at });
       bound.push({
-        ds, xCh, ...(xText ? { xText } : {}), yCh: e.channel, label: `${c.book}: ${ds.data.labels[e.channel] || e.channel}`,
+        ds, xCh, ...(xText ? { xText } : {}), yCh: e.channel, label: `${bookKey(c.book, ds)}: ${ds.data.labels[e.channel] || e.channel}`,
         unit: ds.data.units[e.channel] ?? "", style: null, designation: "Y", legendLabel: undefined,
       });
     }
