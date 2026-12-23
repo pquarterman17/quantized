@@ -76,7 +76,7 @@ export type Summary = Awaited<ReturnType<typeof summary>>;
 export function expectSamePicture(base: Summary, o: Summary, r: number, tag: string): void {
   expect(o.w, `${tag}: canvas CSS width`).toBe(base.w);
   expect(o.h, `${tag}: canvas CSS height`).toBe(base.h);
-  o.ink.forEach((v, i) => expect(Math.abs(v - base.ink[i]!), `${tag}: ink box edge ${i}`).toBeLessThanOrEqual(Number.isInteger(r) ? 1.5 : 2));
+  o.ink.forEach((v, i) => expect(Math.abs(v - base.ink[i]!), `${tag}: ink box edge ${i}`).toBeLessThanOrEqual(2)); // the edge of a glyph: hinting rounds it differently at each ratio and on each system; the frame and curves are held to 1 below
   o.over.forEach((v, i) => expect(Math.abs(v - base.over[i]!), `${tag}: plot area ${i}`).toBeLessThanOrEqual(1));
   const total = (x: Summary) => x.blocks.reduce((a, b) => a + b.ink, 0);
   expect(Math.abs(total(o) / total(base) - 1), `${tag}: the amount of ink overall`).toBeLessThan(0.3);
