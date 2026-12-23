@@ -76,7 +76,7 @@ follows from those tables, not from a textbook scale. See the results below.
 
 ## Results of the study (cuts: `calc.refl_layercheck_verdict.CUTS`)
 
-740 + 80 simulated data sets: 90 points, 3 % counting-like noise, 2 % resolution; scenarios
+740 simulated data sets: 90 points, 3 % counting-like noise, 2 % resolution; scenarios
 `oxide` (an oxide between Ni and Si, neutrons), `weak` (an interdiffusion layer whose SLD lies
 between its neighbours', the weakest contrast a layer can have), `dead` (a magnetic dead layer, PNR),
 `superlattice` (an interlayer in a [Ni/Ti] x 8 block), `errors_small` and `errors_large` (the oxide
