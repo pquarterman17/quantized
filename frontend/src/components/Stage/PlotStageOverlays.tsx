@@ -187,6 +187,7 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
           inkColor={p.inkColor}
           defaultTrace={p.defaultTrace}
           staggeredRows={waterfallStaggeredRows(p.displayPayload)}
+          rowShift={p.displayPayload?.yShift}
         />
       )}
       {/* After the legend: a layer paints over it, as the export stacks them (Origin's layer 2 over layer 1). */}

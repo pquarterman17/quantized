@@ -155,3 +155,31 @@ def test_top_first_order_reverses_only_the_staggered_slots() -> None:
     assert top_first_order([0, 1, 2, 3], 3) == [2, 1, 0, 3]
     assert top_first_order([0, 2, None, 3], 3) == [1, 0, 2, 3]
     assert top_first_order([0, 1], 0) == [0, 1]
+
+
+def test_cross_sections_of_one_measurement_share_a_height_and_keep_their_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two files, ++ and -- each: the offsets are [0, 0, s, s]. The top measurement lists first,
+    and ++ stays above -- inside one; a trailing overlay column is not a stagger row."""
+    x = np.linspace(0.0, 1.0, 5)
+    series = [("a++", x), ("a--", x), ("b++", x + 1.0), ("b--", x + 1.0), ("fit", x)]
+    offsets = [0.0, 0.0, 5.0, 5.0, 0.0]
+    ov = with_waterfall_legend({"legend": {"show": True}}, offsets, count=4)
+    assert ov is not None and ov["legend_top_first"] == 4
+
+    def render() -> None:
+        render_figure(x, series, fmt="svg", overrides=ov)
+
+    assert _legend_rows(_saved_figure(monkeypatch, render)) == ["b++", "b--", "a++", "a--", "fit"]
+
+
+def test_a_later_curve_of_the_first_measurement_still_counts_as_staggered() -> None:
+    assert waterfall_legend_rows([0, 5, 0], count=3) == 3
+    assert waterfall_legend_rows([0, 5, 0]) == 2  # without the count, as before
+    assert waterfall_legend_rows([0, 0, 0], count=3) == 0
+    assert top_first_order([0, 1, 2], 3, [0.0, 5.0, 0.0]) == [1, 0, 2]
+
+
+def test_rising_offsets_leave_the_bag_exactly_as_before() -> None:
+    assert with_waterfall_legend(None, [0.0, 1.0, 2.0], count=3) == {"legend_top_first": 3}

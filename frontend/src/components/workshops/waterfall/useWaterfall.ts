@@ -19,6 +19,7 @@ import {
   type WaterfallSeries,
 } from "../../../lib/waterfall";
 import type { Dataset } from "../../../lib/types";
+import { nameSlots } from "../../../lib/measurementSlots";
 import { withUnit } from "../../../lib/unitDisplay";
 import { useApp } from "../../../store/useApp";
 import { noCommonChannelNote, unstackableReason } from "./waterfallSheets";
@@ -55,6 +56,12 @@ export interface WaterfallState {
   setReverse: (on: boolean) => void;
   setLogY: (on: boolean) => void;
   exportCSV: (baked: boolean) => Promise<void>;
+}
+
+/** One series per dataset; the files of one measurement (refl1d .datA to .datD) share a slot, so they share a step, on screen and in the baked CSV. */
+function stackSeries(sets: readonly Dataset[], channel: string): WaterfallSeries[] {
+  const slots = nameSlots(sets.map((d) => d.name));
+  return sets.map((d, i) => ({ ...extractSeries(d.data, d.id, d.name, channel), slot: slots[i] }));
 }
 
 export function useWaterfall(): WaterfallState {
@@ -106,9 +113,7 @@ export function useWaterfall(): WaterfallState {
 
   const series = useMemo(
     () =>
-      activeChannel
-        ? included.map((d) => extractSeries(d.data, d.id, d.name, activeChannel))
-        : [],
+      activeChannel ? stackSeries(included, activeChannel) : [],
     [included, activeChannel],
   );
 
@@ -157,9 +162,7 @@ export function useWaterfall(): WaterfallState {
       setStatus(`waterfall export failed: ${e instanceof Error ? e.message : "error"}`, "danger");
       return;
     }
-    const resolvedSeries = activeChannel
-      ? resolved.map((d) => extractSeries(d.data, d.id, d.name, activeChannel))
-      : [];
+    const resolvedSeries = activeChannel ? stackSeries(resolved, activeChannel) : [];
     const csv = waterfallToCSV(resolvedSeries, opts, activeChannel, baked);
     const tag = baked ? "offset" : "raw";
     saveBlob(csvBlob(csv), `waterfall_${activeChannel}_${tag}.csv`);

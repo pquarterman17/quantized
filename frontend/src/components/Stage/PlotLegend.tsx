@@ -69,6 +69,8 @@ export interface PlotLegendProps {
    *  (`waterfallStaggeredRows` of the display payload); 0/absent = none. Those
    *  rows list the TOP trace first, as the export legend does. */
   staggeredRows?: number;
+  /** The display payload's `yShift`: rows that share a shift (the cross sections of one measurement) keep their order. */
+  rowShift?: readonly number[];
   /** The polar plot's legend: its rows are not hidden, moved or sent to an axis (it draws every curve, in its columns' order), and an
    *  auto legend stands beside the circle (the export's "outside right"). Absent everywhere else. */
   polar?: boolean;
@@ -88,6 +90,7 @@ export default function PlotLegend(props: PlotLegendProps) {
   inkColor,
   defaultTrace,
   staggeredRows = 0,
+  rowShift,
   polar,
   } = props;
   const active = useActiveDataset();
@@ -195,7 +198,7 @@ export default function PlotLegend(props: PlotLegendProps) {
           <RichText text={legendTitle} />
         </div>
       ) : null}
-      {cols((lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows)) : waterfallLegendOrder(series.length, staggeredRows)).filter((i) => series[i] !== undefined).map((i) => { // an order naming a row that is not drawn is skipped, never read (TEA Graph13)
+      {cols((lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows, rowShift)) : waterfallLegendOrder(series.length, staggeredRows, rowShift)).filter((i) => series[i] !== undefined).map((i) => { // an order naming a row that is not drawn is skipped, never read (TEA Graph13)
         const s = series[i];
         // Swatch + sample: shared with the background window's read-only
         // legend (`legendRowStyle`), so focus never changes how a row looks.

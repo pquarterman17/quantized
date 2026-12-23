@@ -44,6 +44,7 @@ export interface BackgroundLegendProps {
   inkColor?: string;
   defaultTrace?: DefaultTrace;
   staggeredRows: number;
+  rowShift?: readonly number[]; // the display payload's `yShift` (see PlotLegend)
   /** A panel of a facet grid or an axis break: one legend per panel, so no legend after the first. */
   noMore?: boolean;
   /** A polar plot: an auto legend stands beside the circle (`PlotLegend`'s `polar`). */
@@ -54,7 +55,7 @@ export interface BackgroundLegendProps {
 
 export default function BackgroundLegend({
   dataset, view, series, styleList, labels, seriesCycle, plotted, hidden, colorByColumns,
-  isDarkBg, inkColor, defaultTrace, staggeredRows, noMore, polar, windowId,
+  isDarkBg, inkColor, defaultTrace, staggeredRows, rowShift, noMore, polar, windowId,
 }: BackgroundLegendProps) {
   const nonCurves = useMemo(() => legendNonCurves(dataset, view.errKeys), [dataset, view.errKeys]);
   // The box look and rows, as the live legend reads them (through the marks chunk a view with a look loads).
@@ -92,7 +93,7 @@ export default function BackgroundLegend({
             <RichText text={legendTitle} />
           </div>
         ) : null}
-        {cols((lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows)) : waterfallLegendOrder(series.length, staggeredRows)).map((i) => {
+        {cols((lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows, rowShift)) : waterfallLegendOrder(series.length, staggeredRows, rowShift)).map((i) => {
           const s = series[i];
           if (omitted(i)) return null;
           const text = rowText(s, i);

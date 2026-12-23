@@ -94,31 +94,31 @@ export function waterfallApplies(fraction: number): boolean {
 }
 
 /** How many leading value columns of a display payload the waterfall actually
- *  staggered: one past the last column with a non-zero `yShift`. 0 when the
- *  canvas staggered nothing (no waterfall, a single series, or an encoded view
- *  whose canvas refuses the offset). Read off the PAYLOAD rather than the store's fraction so the legend
+ *  staggered: all of them when any column has a non-zero `yShift` (the cross
+ *  sections of the first measurement have none, and a later curve can join it),
+ *  else 0. 0 when the canvas staggered nothing (no waterfall, a single series or one
+ *  measurement, or an encoded view whose canvas refuses the offset). Read off the PAYLOAD rather than the store's fraction so the legend
  *  cannot list "top trace first" over a canvas that drew no stagger -- and so
  *  it agrees with the export, whose legend reads the wire's resolved offsets
  *  the same way (`src/quantized/calc/figure_legend_order.py`). */
 export function waterfallStaggeredRows(payload: { yShift?: readonly number[] } | null | undefined): number {
   const shift = payload?.yShift;
-  if (!shift) return 0;
-  let last = 0; // column 0 is x
-  for (let col = 1; col < shift.length; col++) if (shift[col]) last = col;
-  return last;
+  return shift?.some((v) => v) ? shift.length - 1 : 0; // column 0 is x
 }
 
-/** The legend's row order under a waterfall (figures audit #19): series `i`
- *  is lifted `i` steps, so the LAST staggered series is the TOP trace --
- *  listing S0 first put the bottom curve's name at the top of the legend. The
- *  staggered rows (`0..staggeredRows-1`, see `waterfallStaggeredRows`) run top
- *  trace first; any rows after them (overlay companions) keep their place.
- *  Without a stagger, draw order unchanged. */
-export function waterfallLegendOrder(rowCount: number, staggeredRows: number): number[] {
+/** The legend's row order under a waterfall (figures audit #19): the highest
+ *  trace is the TOP trace -- listing S0 first put the bottom curve's name at the
+ *  top of the legend. The staggered rows (`0..staggeredRows-1`, see
+ *  `waterfallStaggeredRows`) run top trace first, by their `yShift` (column `i + 1`;
+ *  without it, series `i` is lifted `i` steps), and rows of one measurement, which
+ *  share a shift, keep their order; any rows after them (overlay companions) keep their
+ *  place. Without a stagger, draw order unchanged. */
+export function waterfallLegendOrder(rowCount: number, staggeredRows: number, yShift?: readonly number[]): number[] {
   const rows = Array.from({ length: rowCount }, (_, i) => i);
   const n = Math.min(staggeredRows, rowCount);
   if (n < 2) return rows;
-  return [...rows.slice(0, n).reverse(), ...rows.slice(n)];
+  const lift = (i: number): number => yShift?.[i + 1] ?? i;
+  return [...rows.slice(0, n).sort((a, b) => lift(b) - lift(a)), ...rows.slice(n)];
 }
 
 /** The X half's guard (Origin's waterfall X step, `view.waterfallDx`): any

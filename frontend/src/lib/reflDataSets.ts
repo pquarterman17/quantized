@@ -66,10 +66,15 @@ export interface DataSetGroup {
 /** refl1d writes one file per cross section: `name.refl.datA` ... `.datD` (or `.A`..`.D`); the stem names the measurement. */
 const REFL1D_PART = /^(.*?)(?:\.refl)?\.(?:dat)?([A-D])$/i;
 
+/** "film.refl.datA" gives { stem: "film", letter: "A" }; a name that is not one of the four gives null. */
+export function refl1dPart(fileName: string): { stem: string; letter: string } | null {
+  const m = REFL1D_PART.exec(fileName.trim());
+  return m && m[1] ? { stem: m[1], letter: m[2].toUpperCase() } : null;
+}
+
 /** "film.refl.datA" gives "film"; a name that is not one of the four gives null. */
 export function refl1dStem(fileName: string): string | null {
-  const m = REFL1D_PART.exec(fileName.trim());
-  return m && m[1] ? m[1] : null;
+  return refl1dPart(fileName)?.stem ?? null;
 }
 
 /** Group measured curves into data sets, in the order the first member appears.

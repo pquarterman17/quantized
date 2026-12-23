@@ -175,7 +175,10 @@ def request_overrides(req: Any) -> dict[str, Any] | None:
     its series (``calc.figure_legend_order`` -- the screen lists the top trace
     first, so the export must). ``req.overrides`` itself when the request sets
     none of them."""
-    return with_waterfall_legend(_axis_title_overrides(req), _staggering_offsets(req))
+    keys = getattr(req, "y_keys", None)
+    return with_waterfall_legend(
+        _axis_title_overrides(req), _staggering_offsets(req), len(keys) if keys else None
+    )
 
 
 def _staggering_offsets(req: Any) -> list[float] | None:

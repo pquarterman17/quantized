@@ -362,6 +362,7 @@ export function clampPlottedRange(
 export interface DisplayCompose {
   id: string | null;
   waterfall: number;
+  slots?: readonly number[]; // the waterfall slot of each plotted curve (lib/measurementSlots.ts); absent = one per curve
   dropped: Set<number>;
   /** Filter-dropped rows drawn nowhere (a subset of `dropped`, `rowstate.hiddenOnPlot`); absent = none. */
   hidden?: Set<number>;
@@ -383,7 +384,7 @@ export interface DisplayCompose {
  *  selection brush (#50). The x-length is preserved throughout so every
  *  overlay stays index-aligned with the base series. */
 export function composeDisplayPayload(payload: PlotPayload, o: DisplayCompose): PlotPayload {
-  const base = applyWaterfall(payload, o.waterfall);
+  const base = applyWaterfall(payload, o.waterfall, o.slots);
   const masked = maskExcludedPayload(base, o.dropped, o.excludedDisplay, o.hidden);
   const withFit = withFitOverlay(masked, o.fitOverlay, o.id, o.plotted, o.dropped);
   const withBase = withBaselineOverlay(withFit, o.baselineOverlay, o.id, o.plotted);
@@ -402,16 +403,16 @@ export function composeDisplayPayload(payload: PlotPayload, o: DisplayCompose): 
  *  the value columns) is shifted up by (s-1)·fraction·span, where span is the
  *  combined y-range. `fraction` is 0..1 (0 = off); a no-op with <2 series. Display
  *  only: `yShift` lets the cursor readout report true values. Apply before overlays. */
-export function applyWaterfall(payload: PlotPayload, fraction: number): PlotPayload {
+export function applyWaterfall(payload: PlotPayload, fraction: number, slots?: readonly number[]): PlotPayload {
   if (!waterfallApplies(fraction) || payload.data.length <= 2) return payload;
   const cols = payload.data as unknown as (number | null)[][];
-  // The span/step rule lives in lib/waterfallOffset.ts because the EXPORT wire has to
-  // resolve the identical number (BUG-013) — see that module's header.
+  // The span/step rule lives in lib/waterfallOffset.ts: the EXPORT wire resolves the identical number (BUG-013).
   const step = waterfallStep(cols.slice(1), fraction);
+  const at = (s: number): number => (slots?.length === cols.length - 1 ? slots[s - 1] : s - 1); // cross sections of one measurement share a slot
   const data = cols.map((col, s) =>
-    s === 0 ? col : col.map((v) => (v == null ? v : v + (s - 1) * step)),
+    s === 0 ? col : col.map((v) => (v == null ? v : v + at(s) * step)),
   );
-  return { ...payload, data: data as unknown as uPlot.AlignedData, yShift: cols.map((_, s) => (s && (s - 1) * step)) };
+  return { ...payload, data: data as unknown as uPlot.AlignedData, yShift: cols.map((_, s) => (s && at(s) * step)) };
 }
 
 /** Fetch plot series from the backend; fall back to client packing offline.

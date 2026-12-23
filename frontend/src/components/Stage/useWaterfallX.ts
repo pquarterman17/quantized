@@ -27,6 +27,7 @@ export function useWaterfallX(
   fraction: number,
   { errorBars, errorSpans, colorByColumns }: WaterfallXCompanions,
   curve?: CurveOpts, // per-curve offsets and factors (lib/curveStage.ts) in place of the step
+  slots?: readonly number[], // the step each curve takes: cross sections of one measurement share it (lib/measurementSlots.ts)
 ): WaterfallXCompanions & { displayPayload: PlotPayload | null } {
   const base = fetched?.series.length ?? 0;
   const on = !!display && (curve ? base > 0 : base > 1 && waterfallXApplies(fraction));
@@ -36,6 +37,6 @@ export function useWaterfallX(
   }, [on]);
   return useMemo(() => {
     const c = { errorBars, errorSpans, colorByColumns };
-    return on && lib ? lib.expandWaterfallX(display!, base, fraction, c, waterfallXSpanOf(fetched!), curve) : { displayPayload: display, ...c };
-  }, [on, lib, display, fetched, base, fraction, errorBars, errorSpans, colorByColumns, curve]);
+    return on && lib ? lib.expandWaterfallX(display!, base, fraction, c, waterfallXSpanOf(fetched!), curve, slots) : { displayPayload: display, ...c };
+  }, [on, lib, display, fetched, base, fraction, errorBars, errorSpans, colorByColumns, curve, slots]);
 }

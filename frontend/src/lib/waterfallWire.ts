@@ -11,6 +11,7 @@
 // is loaded with the export — so the builder no longer rides the first paint.
 
 import { buildColumns, dropTrailingEmptyRows } from "./plotdata";
+import { channelSlots } from "./measurementSlots";
 import { overlayModesMatchTheCanvas, type CycleView } from "./seriesStyleCycle";
 import type { DataStruct } from "./types";
 import { waterfallApplies, waterfallSpan, waterfallXApplies } from "./waterfallOffset";
@@ -109,8 +110,11 @@ export function waterfallWire(args: {
   // stagger at all. An overflow to Infinity needs no guard here: the backend
   // skips any non-finite offset (`calc.plotting.apply_waterfall_offsets`,
   // `calc.plot_waterfall_x`).
+  // The cross sections of one measurement share a slot (lib/measurementSlots.ts), as on the canvas, which asks the same function.
+  const slots = channelSlots(args.data, args.canvasChannels);
+  const lifted = slots.some(Boolean); // the canvas draws one measurement only: nothing is lifted, so nothing rides the wire
   return {
-    ...(step ? { waterfall_offsets: args.positions.map((p) => p * step) } : {}),
-    ...(xStep ? { waterfall_x_offsets: args.positions.map((p) => p * xStep) } : {}),
+    ...(step && lifted ? { waterfall_offsets: args.positions.map((p) => (slots[p] ?? p) * step) } : {}),
+    ...(xStep && lifted ? { waterfall_x_offsets: args.positions.map((p) => (slots[p] ?? p) * xStep) } : {}),
   };
 }

@@ -42,6 +42,7 @@ import { useEncodedLists, useStageEncoding } from "./usePlotEncoding";
 import { useRowStateColumns } from "./useRowStateColumns";
 import { waterfallXFetchWindow, withFullXSpan } from "../../lib/waterfallOffset";
 import { useWaterfallX } from "./useWaterfallX";
+import { channelSlots } from "../../lib/measurementSlots";
 import { anyCurveOffset } from "../../lib/curveOffsetSet";
 import { topXLeftOut } from "../../lib/topXCurves";
 import { withAxisCategories } from "../../lib/catExtraY";
@@ -154,6 +155,8 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   const rowWindow = useRowWindow(rowRange, curvesKey !== "");
   const waterfall = encoded ? 0 : p.waterfall;
   const waterfallDx = encoded || grouped || blockRows ? 0 : (p.waterfallDx ?? 0); // the X step: refused with a split, as on the wire
+  // The cross sections of one measurement share a waterfall slot (lib/measurementSlots.ts); the wire asks the same function.
+  const slots = useMemo(() => (data && !grouped && (waterfall || waterfallDx) ? channelSlots(data, plotted) : undefined), [data, grouped, waterfall, waterfallDx, plotted]);
 
   const { offsetsApply, offsetsKey, scaledFitOverlay, scaledBaselineOverlay, scaledPeakOverlay, scaledDerivOverlay } =
     useLogOffsetScaling({ // P2.3 decade offsets -- see usePlotPayloadLogOffsets.ts
@@ -179,6 +182,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
         ? rowWindow(legendUnitOnAxis(composeDisplayPayload(applyLogOffsets(bridgeUnmeasured(payload, plotted, grouped || encoded ? null : data), plotted, p.seriesStyles, offsetsApply), {
             id: activeId ?? null,
             waterfall,
+            slots,
             dropped,
             hidden: filterHidden,
             excludedDisplay: p.excludedDisplay,
@@ -199,7 +203,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       scaledPeakOverlay,
       scaledBaselineOverlay,
       scaledDerivOverlay,
-      waterfall,
+      waterfall, slots,
       activeId,
       dropped, filterHidden,
       p.excludedDisplay,
@@ -440,7 +444,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
     active, plotted, grouped, useDocumentErrors ? documentErrors! : active?.errorRoles, p.seriesStyles, offsetsApply,
   );
   // Waterfall X step: LAST, over the composed payload + its row-aligned companions; refused with a split, as on the wire.
-  const shown = useWaterfallX(displayPayload, payload, waterfallDx, { errorBars, errorSpans, colorByColumns }, curve);
+  const shown = useWaterfallX(displayPayload, payload, waterfallDx, { errorBars, errorSpans, colorByColumns }, curve, slots);
 
   const own = plotted.find((c) => !p.y2Keys?.includes(c));
   // the sheet and the columns the axes show: tick labels taken from a column read it (lib/labelColumn.ts)
