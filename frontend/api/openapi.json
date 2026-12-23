@@ -19511,7 +19511,7 @@
       "MapPageStyle": {
         "description": "What the page decided about the picture (``frontend/src/lib/mapPageView.ts``).",
         "properties": {
-          "band_edges": {
+          "band_levels": {
             "anyOf": [
               {
                 "items": {
@@ -19525,7 +19525,7 @@
                 "type": "null"
               }
             ],
-            "title": "Band Edges"
+            "title": "Band Levels"
           },
           "contour_levels": {
             "anyOf": [

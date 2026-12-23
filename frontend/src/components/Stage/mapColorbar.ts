@@ -62,7 +62,7 @@ export function drawColorbar(
   const steps = (cmap as StepStops).bands;
   const part = (f0: number, f1: number): [number, number, number, number] => [bx, rect.y + rect.h - f1 * rect.h, bw, (f1 - f0) * rect.h];
   if (bands && lo != null && hi != null) paintBands(ctx, bands, lo, hi, logZ, part);
-  else if (steps) paintStepBar(ctx, steps, part);
+  else if (steps) paintStepBar(ctx, steps, part, lo, hi, logZ);
   else {
     ctx.fillStyle = grad;
     ctx.fillRect(bx, rect.y, bw, rect.h);

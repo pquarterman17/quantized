@@ -6,9 +6,10 @@ text objects; this module gives the matplotlib figure the same, so the export
 equals the screen (``tests/fixtures/wire/map_page_view.json`` pins both).
 
 ``page`` is ``{"frame": [left, right, bottom, top] | None, "x_step", "y_step",
-"palette": ["#RRGGBB", ...] | None, "band_edges": [...] | None, "notes": [{"x", "y", "text"}]}``.
-With ``band_edges`` (``len(palette) + 1`` rising positions from 0 to 1 over the colour range)
-colour k fills [edge k, edge k+1), the last one including 1 (``lib/mapPageView.ts``). A frame with
+"palette": ["#RRGGBB", ...] | None, "band_levels": [...] | None, "notes": [{"x", "y", "text"}]}``.
+With ``band_levels`` (``len(palette) + 1`` rising values in the grid's units) colour k fills
+[level k, level k+1), the last one including the top level; over another colour range the levels
+keep their relative places (``lib/mapPageView.ts``). A frame with
 ``bottom > top`` is a reversed axis. Ticks land on the multiples of the step, not
 on ``from + k * step``. A note is drawn with its box's top-left corner at its
 data position, in the ink that reads on the cell under it.
@@ -42,32 +43,38 @@ def page_cmap(page: Mapping[str, Any] | None) -> Colormap | None:
     palette = (page or {}).get("palette")
     if not palette or len(palette) < 2:
         return None
-    edges = _band_edges(page)
-    if edges is not None:  # sampled, for the notes' ink; the mesh itself takes the exact norm
-        at = np.clip(np.searchsorted(edges, np.linspace(0, 1, 4097), side="right") - 1, 0, None)
-        return ListedColormap([palette[min(int(k), len(palette) - 1)] for k in at])
+    levels = _band_levels(page)
+    if levels is not None:  # sampled, for the notes' ink; the mesh itself takes the exact norm
+        samples = np.linspace(levels[0], levels[-1], 4097)
+        at = np.clip(np.searchsorted(levels, samples, side="right") - 1, 0, len(palette) - 1)
+        return ListedColormap([palette[int(k)] for k in at])
     return LinearSegmentedColormap.from_list("origin_page", list(palette), N=256)
 
 
-def _band_edges(page: Mapping[str, Any] | None) -> list[float] | None:
-    edges = (page or {}).get("band_edges")
-    if edges is None:
+def _band_levels(page: Mapping[str, Any] | None) -> list[float] | None:
+    levels = (page or {}).get("band_levels")
+    if levels is None:
         return None
-    out = [float(v) for v in edges]
+    out = [float(v) for v in levels]
     n = len((page or {}).get("palette") or [])
-    if len(out) != n + 1 or out[0] != 0.0 or out[-1] != 1.0 or not np.all(np.diff(out) > 0):
-        raise ValueError("band_edges must rise from 0 to 1, one more than the palette's colours")
+    if len(out) != n + 1 or not np.all(np.isfinite(out)) or not np.all(np.diff(out) > 0):
+        raise ValueError("band_levels must rise, one more than the palette's colours")
     return out
 
 
 def band_mesh(mappable: Any, page: Mapping[str, Any] | None, span: tuple[float, float]) -> None:
-    """Give a banded page's heatmap its exact bands over ``span`` (nothing for any other)."""
-    edges = _band_edges(page)
-    if edges is None or mappable is None or not span[1] > span[0]:
+    """Give a banded page's heatmap its bands: the stored levels themselves while ``span`` is the
+    scale's own (a cell is compared with them, not with a rebuilt copy), else at their relative
+    places over ``span``. Nothing for any other page."""
+    levels = _band_levels(page)
+    if levels is None or mappable is None or not span[1] > span[0]:
         return
     palette = list((page or {})["palette"])
-    bounds = [span[0] + e * (span[1] - span[0]) for e in edges]
-    bounds[-1] = span[1]
+    lo, hi = levels[0], levels[-1]
+    bounds = levels
+    if (span[0], span[1]) != (lo, hi):
+        bounds = [span[0] + (v - lo) / (hi - lo) * (span[1] - span[0]) for v in levels]
+        bounds[-1] = span[1]
     mappable.set_cmap(ListedColormap(palette).with_extremes(under=palette[0], over=palette[-1]))
     mappable.set_norm(BoundaryNorm(bounds, len(palette)))
     mappable.qz_band = True  # the colour bar's bands are as wide as their values

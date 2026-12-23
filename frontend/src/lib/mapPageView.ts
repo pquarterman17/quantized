@@ -57,7 +57,7 @@ function pagePalette(scale: OriginMapScale | undefined): MapPageView["palette"] 
   if (!scale || !range || !(range[1] > range[0]) || !colors.every((s): s is RGB => s !== null)) return null;
   if (!scale.levels) return colors.length >= 2 ? { range, stops: colors } : null;
   const edges = bandEdges(scale.levels, colors.length);
-  return edges ? { range, stops: stepStops({ edges, colors }) } : null;
+  return edges ? { range, stops: stepStops({ edges, levels: scale.levels, colors }) } : null;
 }
 
 /** The page view of the map window bound to `datasetId`: the page `figureId` names when it maps that dataset, else the one
@@ -106,12 +106,17 @@ export function pageTicks(lo: number, hi: number, step: number | null): number[]
 export interface StepBands {
   /** N + 1 rising positions on the ramp, 0 first and 1 last. */
   edges: number[];
+  /** The N + 1 stored levels: a cell's band is found by comparing its value with these, never through `edges` (a level
+   *  of 3e-16 in a -4 to 4 scale is the same ramp position as 0, and Origin paints the two bands differently). */
+  levels: number[];
   colors: RGB[];
 }
 
-/** `flip` is the same scale the other way round: a method, so a reader needs only this module's types (no import of its
- *  code, which would add its chunk to every lazy caller's preload list, in the eager bundle). */
-export type StepStops = RGB[] & { bands?: StepBands; flip?: () => StepStops };
+/** `flip` is the same bands with the colours in reverse order; `colourAt` is the band of value `v` while the colour
+ *  limits [lo, hi] are the scale's own, else null (the reader then samples the stops over its limits). Methods, so a
+ *  reader needs only this module's types (no import of its code, which would add its chunk to every lazy caller's
+ *  preload list, in the eager bundle). */
+export type StepStops = RGB[] & { bands?: StepBands; flip?: () => StepStops; colourAt?: (v: number, lo: number, hi: number) => RGB | null };
 
 const MIN_SAMPLES = 4096;
 const MAX_SAMPLES = 65536;
@@ -142,16 +147,30 @@ export function stepStops(bands: StepBands): StepStops {
   }
   stops.bands = bands;
   stops.flip = () => stepStops(reverseBands(bands));
+  const { levels } = bands;
+  stops.colourAt = (v, lo, hi) => {
+    if (lo !== levels[0] || hi !== levels[n] || !(v >= lo && v <= hi)) return null;
+    let [a, b] = [0, n - 1]; // the last band whose level is at or below v
+    while (a < b) {
+      const m = (a + b + 1) >> 1;
+      if (levels[m] <= v) a = m;
+      else b = m - 1;
+    }
+    return colors[a];
+  };
   return stops;
 }
 
-/** The same bands the other way round. */
-export const reverseBands = ({ edges, colors }: StepBands): StepBands => ({ edges: edges.map((e) => 1 - e).reverse(), colors: [...colors].reverse() });
+/** The same levels with the colours in reverse order (mirroring the levels instead would round them). */
+export const reverseBands = (bands: StepBands): StepBands => ({ ...bands, colors: [...bands.colors].reverse() });
 
 /** The bands on a colour bar: `pos(f0, f1)` is the rectangle of the part of the bar between two ramp positions. */
-export function paintStepBar(ctx: CanvasRenderingContext2D, { edges, colors }: StepBands, pos: (f0: number, f1: number) => [number, number, number, number]): void {
+export function paintStepBar(ctx: CanvasRenderingContext2D, { edges, levels, colors }: StepBands, pos: (f0: number, f1: number) => [number, number, number, number], lo: number | null, hi: number | null, log: boolean): void {
+  // a log colour scale over the scale's own limits: cells go by their level, so each level sits at its log tick
+  const byLog = log && lo === levels[0] && hi === levels[colors.length] && lo > 0;
+  const at = byLog ? levels.map((v) => Math.log(v / levels[0]) / Math.log(levels[colors.length] / levels[0])) : edges;
   colors.forEach((rgb, k) => {
     ctx.fillStyle = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
-    ctx.fillRect(...pos(edges[k], 1)); // to the bar's end, painted over by the next band: no seams between narrow bands
+    ctx.fillRect(...pos(at[k], 1)); // to the bar's end, painted over by the next band: no seams between narrow bands
   });
 }

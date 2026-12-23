@@ -3189,7 +3189,10 @@ within 4096 bytes):
 
 The entries are: a head (not read), the below-range colour, `N` pairs of colour `k` and level `z_k`, and the
 above-range colour with `zmax`. A colour is `0x01BBGGRR`, a 0-based index into Origin's 24 colours, or
-`0xFFFFFFFC` for none. Band `k` is `[z_k, z_k+1)`; the last band includes `zmax`.
+`0xFFFFFFFC` for none. Band `k` is `[z_k, z_k+1)`; the last band includes `zmax`. A value is compared with the
+stored level itself: Origin stores 3.33e-16 where 0 was meant on some pages, and draws zero cells in the lower band.
+The evidence that the index is 0-based (17 is white) is Origin's own picture of the pages, which shows white and no
+pink there; `layer.cmap.color` reads the raw index back.
 
 ### 6.3 Origin → quantized figure mapping + gap list
 

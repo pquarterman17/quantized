@@ -186,29 +186,48 @@ def test_contour_lines_run_where_the_values_are(frame) -> None:  # type: ignore[
     plt.close(fig)
 
 
-def test_a_banded_page_scale_paints_each_cell_its_bands_colour() -> None:
-    """Uneven levels: cells on a level take the band above it, the top level takes the last."""
+@pytest.mark.parametrize(
+    ("levels", "cells", "bands"),
+    [
+        ([-4.0, 3.3306690738754696e-16, 4.0], [0.0, 3.3306690738754696e-16], [0, 1]),
+        ([-4.0, 0.0, 4.0], [0.0], [1]),
+        ([-8.0, -7.333333333333333, 0.1, 8.0], [-7.333333333333333, 0.1, 8.0], [1, 2, 2]),
+        ([0.0, 1.0, 50.0, 100.0], [0.0, 0.5, 1.0, 50.0, 99.0, 100.0], [0, 0, 1, 2, 2, 2]),
+    ],
+)
+def test_a_banded_export_compares_each_value_with_the_stored_levels(
+    levels: list[float], cells: list[float], bands: list[int]
+) -> None:
     from matplotlib.figure import Figure
 
-    from quantized.calc.figure_map_page import band_mesh, page_cmap
+    from quantized.calc.figure_map_page import band_mesh
 
-    page = {"palette": ["#ff0000", "#00ff00", "#0000ff"], "band_edges": [0.0, 0.01, 0.5, 1.0]}
-    z = np.array([[0.0, 0.5], [1.0, 50.0], [99.0, 100.0]])
+    colours = ["#ff0000", "#00ff00", "#0000ff"][: len(levels) - 1]
     ax = Figure().subplots()
-    mesh = ax.pcolormesh(z, cmap=page_cmap(page))
-    band_mesh(mesh, page, (0.0, 100.0))
-    drawn = [tuple(round(float(v)) for v in c[:3]) for c in mesh.to_rgba(z.ravel())]
-    red, green, blue = (1, 0, 0), (0, 1, 0), (0, 0, 1)
-    assert drawn == [red, red, green, blue, blue, blue]
+    mesh = ax.pcolormesh(np.array([cells]))
+    band_mesh(mesh, {"palette": colours, "band_levels": levels}, (levels[0], levels[-1]))
+    drawn = [tuple(round(float(v)) for v in c[:3]) for c in mesh.to_rgba(np.array(cells))]
+    assert drawn == [tuple(int(i == k) for i in range(3)) for k in bands]
     assert mesh.qz_band  # type: ignore[attr-defined]
 
 
-@pytest.mark.parametrize("edges", [[0.0, 1.0], [0.0, 0.5, 0.5, 1.0], [0.1, 0.5, 0.6, 1.0]])
-def test_band_edges_that_do_not_fit_the_palette_are_refused(edges: list[float]) -> None:
+def test_banded_levels_keep_their_places_over_a_colour_range_the_user_changed() -> None:
+    from matplotlib.figure import Figure
+
+    from quantized.calc.figure_map_page import band_mesh
+
+    ax = Figure().subplots()
+    mesh = ax.pcolormesh(np.array([[1.0, 3.0]]))
+    band_mesh(mesh, {"palette": ["#ff0000", "#00ff00"], "band_levels": [0.0, 1.0, 4.0]}, (0, 8))
+    assert list(mesh.norm.boundaries) == [0.0, 2.0, 8.0]  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("levels", [[0.0, 1.0], [0.0, 0.5, 0.5, 1.0], [0.0, 0.5, 0.4, 1.0]])
+def test_band_levels_that_do_not_fit_the_palette_are_refused(levels: list[float]) -> None:
     from quantized.calc.figure_map_page import page_cmap
 
-    with pytest.raises(ValueError, match="band_edges"):
-        page_cmap({"palette": ["#ff0000", "#00ff00", "#0000ff"], "band_edges": edges})
+    with pytest.raises(ValueError, match="band_levels"):
+        page_cmap({"palette": ["#ff0000", "#00ff00", "#0000ff"], "band_levels": levels})
 
 
 def test_a_banded_bar_of_many_colours_is_ticked_at_round_values() -> None:
@@ -218,7 +237,7 @@ def test_a_banded_bar_of_many_colours_is_ticked_at_round_values() -> None:
     from quantized.calc.figure_map_page import band_mesh
 
     colours = [f"#{i:02x}{i:02x}ff" for i in range(256)]
-    page = {"palette": colours, "band_edges": [i / 256 for i in range(257)]}
+    page = {"palette": colours, "band_levels": [i / 256 for i in range(257)]}
     fig = Figure()
     ax = fig.subplots()
     mesh = ax.pcolormesh(np.array([[0.0, 1.0]]))

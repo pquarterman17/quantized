@@ -55,7 +55,7 @@ export function drawColorbarLook(
     const steps = centre === null ? (cmap as StepStops).bands : undefined; // a centre value bends the ramp: the gradient follows it
     const part = (f0: number, f1: number): [number, number, number, number] => (g.vertical ? [x, y + h - f1 * h, w, (f1 - f0) * h] : [x + f0 * w, y, (f1 - f0) * w, h]);
     if (bands) paintBands(ctx, bands, lo, hi, logZ, part);
-    else if (steps) paintStepBar(ctx, steps, part);
+    else if (steps) paintStepBar(ctx, steps, part, lo, hi, logZ);
     else for (let s = 0; s <= 32; s++) {
       const f = s / 32;
       const v = logZ ? Math.exp(Math.log(lo) + f * (Math.log(hi) - Math.log(lo))) : lo + f * (hi - lo);
