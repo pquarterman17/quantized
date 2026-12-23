@@ -93,31 +93,36 @@ export function waterfallApplies(fraction: number): boolean {
   return fraction > 0;
 }
 
+/** The height rank of each data column of a display payload (column 0 is x): its waterfall slot (`slotRank`, which a decade stagger has too),
+ *  else its additive lift (`yShift`). Absent when nothing was staggered. */
+export const waterfallRowRank = (payload: { slotRank?: readonly number[]; yShift?: readonly number[] } | null | undefined): readonly number[] | undefined =>
+  payload?.slotRank ?? payload?.yShift;
+
 /** How many leading value columns of a display payload the waterfall actually
- *  staggered: all of them when any column has a non-zero `yShift` (the cross
- *  sections of the first measurement have none, and a later curve can join it),
- *  else 0. 0 when the canvas staggered nothing (no waterfall, a single series or one
+ *  staggered: all of them when any column ranks above the first measurement
+ *  (the cross sections of the first measurement have none, and a later curve
+ *  can join it), else 0. 0 when the canvas staggered nothing (no waterfall, a single series or one
  *  measurement, or an encoded view whose canvas refuses the offset). Read off the PAYLOAD rather than the store's fraction so the legend
  *  cannot list "top trace first" over a canvas that drew no stagger -- and so
  *  it agrees with the export, whose legend reads the wire's resolved offsets
  *  the same way (`src/quantized/calc/figure_legend_order.py`). */
-export function waterfallStaggeredRows(payload: { yShift?: readonly number[] } | null | undefined): number {
-  const shift = payload?.yShift;
-  return shift?.some((v) => v) ? shift.length - 1 : 0; // column 0 is x
+export function waterfallStaggeredRows(payload: { slotRank?: readonly number[]; yShift?: readonly number[] } | null | undefined): number {
+  const rank = waterfallRowRank(payload);
+  return rank?.some((v) => v) ? rank.length - 1 : 0; // column 0 is x
 }
 
 /** The legend's row order under a waterfall (figures audit #19): the highest
  *  trace is the TOP trace -- listing S0 first put the bottom curve's name at the
  *  top of the legend. The staggered rows (`0..staggeredRows-1`, see
- *  `waterfallStaggeredRows`) run top trace first, by their `yShift` (column `i + 1`;
+ *  `waterfallStaggeredRows`) run top trace first, by their `waterfallRowRank` (column `i + 1`;
  *  without it, series `i` is lifted `i` steps), and rows of one measurement, which
  *  share a shift, keep their order; any rows after them (overlay companions) keep their
  *  place. Without a stagger, draw order unchanged. */
-export function waterfallLegendOrder(rowCount: number, staggeredRows: number, yShift?: readonly number[]): number[] {
+export function waterfallLegendOrder(rowCount: number, staggeredRows: number, rank?: readonly number[]): number[] {
   const rows = Array.from({ length: rowCount }, (_, i) => i);
   const n = Math.min(staggeredRows, rowCount);
   if (n < 2) return rows;
-  const lift = (i: number): number => yShift?.[i + 1] ?? i;
+  const lift = (i: number): number => rank?.[i + 1] ?? i;
   return [...rows.slice(0, n).sort((a, b) => lift(b) - lift(a)), ...rows.slice(n)];
 }
 
@@ -199,12 +204,12 @@ export function waterfallStep(
 // no-ops in the alternate render modes), read back by the export at command
 // time. Not store state — publishing must cause no re-render.
 
-let _liveSpan: { datasetId: string | null; span: number; xSpan?: number } | null = null;
+let _liveSpan: { datasetId: string | null; span: number; xSpan?: number; logSpan?: number } | null = null;
 
 /** Publish (or clear, with null) the y-span the focused XY canvas measured its
  *  waterfall stagger from, and the x-span its X step (`xSpan`) is a fraction
  *  of. The ONLY writer is `Stage/useLiveSnapshotPublish`. */
-export function publishLiveWaterfallSpan(v: { datasetId: string | null; span: number; xSpan?: number } | null): void {
+export function publishLiveWaterfallSpan(v: { datasetId: string | null; span: number; xSpan?: number; logSpan?: number } | null): void {
   _liveSpan = v;
 }
 
@@ -213,6 +218,6 @@ export function publishLiveWaterfallSpan(v: { datasetId: string | null; span: nu
  *  documented refocus race (`figureSpecStage.buildStageFigureSpec`): a span measured
  *  from a DIFFERENT dataset's payload must never silently stagger this one.
  *  `key: "xSpan"` reads the X step's span instead, behind the same guard. */
-export function readLiveWaterfallSpan(datasetId: string, key: "span" | "xSpan" = "span"): number | null {
+export function readLiveWaterfallSpan(datasetId: string, key: "span" | "xSpan" | "logSpan" = "span"): number | null {
   return _liveSpan && _liveSpan.datasetId === datasetId ? (_liveSpan[key] ?? null) : null;
 }

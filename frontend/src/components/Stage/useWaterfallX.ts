@@ -12,7 +12,7 @@ import type { PlotPayload } from "../../lib/plotdata";
 import type { CurveOpts } from "../../lib/curveStage";
 import { waterfallXApplies, waterfallXSpanOf } from "../../lib/waterfallOffset";
 import type { DataStruct } from "../../lib/types";
-import type { WaterfallPlan } from "../../lib/waterfallPlan";
+import type { PlanScales, WaterfallPlan } from "../../lib/waterfallPlan";
 import type { WaterfallXCompanions } from "../../lib/waterfallX";
 
 type Lib = typeof import("../../lib/waterfallX");
@@ -28,10 +28,13 @@ function useLib(on: boolean): Lib | undefined {
 }
 
 /** The Y stagger plan (lib/waterfallPlan.ts, in the same chunk): `undefined` with no step on, `null` until the chunk has landed, so the caller
- *  holds the un-staggered payload instead of drawing a stagger by curve that then jumps to the stagger by measurement. */
-export function useWaterfallPlan(data: DataStruct | undefined, plotted: readonly number[], fraction: number, on: boolean): WaterfallPlan | null | undefined {
-  const lib = useLib(on);
-  return useMemo(() => (on ? (lib && data ? lib.waterfallPlan(data, plotted, fraction) : null) : undefined), [on, lib, data, plotted, fraction]);
+ *  holds the un-staggered payload instead of drawing a stagger by curve that then jumps to the stagger by measurement. `payload` is the
+ *  fetched one the steps are measured on; `scales` the axes the curves are on (a log axis steps by decades). */
+export function useWaterfallPlan(a: { data: DataStruct | undefined; payload: PlotPayload | null; plotted: readonly number[]; fraction: number; on: boolean; scales: PlanScales }): WaterfallPlan | null | undefined {
+  const lib = useLib(a.on);
+  const { data, payload, plotted, fraction, on } = a;
+  const { yScale, y2Scale, y2Keys } = a.scales;
+  return useMemo(() => (on ? (lib && data ? lib.waterfallPlan({ data, payload, plotted, fraction, scales: { yScale, y2Scale, y2Keys } }) : null) : undefined), [on, lib, data, payload, plotted, fraction, yScale, y2Scale, y2Keys]);
 }
 
 /** `fetched`: the payload before compose — its series count is the slot

@@ -226,6 +226,9 @@ export interface FigureSpec {
    *  and for the `group_col`/`facets` shapes whose renderer cannot align a
    *  `y_keys`-keyed list. */
   waterfall_offsets?: number[];
+  /** A waterfall that lifts curves on a LOG axis by decades: each such curve's factor rides `curve_offsets` (`y_factor`); this names each series'
+   *  slot (the cross sections of one measurement share one) for the legend order and the fill. Moves nothing (`lib/waterfallPlan.ts`). */
+  waterfall_slots?: number[];
   /** Origin's waterfall X step: per-series horizontal offset in X data units,
    *  aligned to `y_keys` and resolved the same way (`lib/waterfallOffset.ts`).
    *  The backend lays the series out one x block each

@@ -14,8 +14,8 @@ import { runPaletteCommand } from "../utils/palette";
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 
-type Store = { __qz: { useApp: { getState: () => { selectedIds: string[]; waterfall: number; setWaterfall: (v: number) => void } } } };
-type Wire = { waterfall_offsets?: number[]; curve_offsets?: Record<string, number>[] };
+type Store = { __qz: { useApp: { getState: () => { selectedIds: string[]; waterfall: number; setWaterfall: (v: number) => void; setYScale: (s: string) => void } } } };
+type Wire = { waterfall_offsets?: number[]; waterfall_slots?: number[]; curve_offsets?: Record<string, number>[] };
 const SHOTS = process.env.QZ_SHOTS;
 
 function pnr(scale: number, tail: number): string {
@@ -85,14 +85,30 @@ test("++ and -- of one file share their offset; the other file is apart (Waterfa
   const quick = page.getByRole("dialog", { name: "Export figure" });
   const posted = await capture(page, () => quick.getByRole("button", { name: "Export", exact: true }).click());
   const wf = posted[posted.length - 1];
-  expect(wf.waterfall_offsets).toHaveLength(4);
-  const [a, b, c, d] = wf.waterfall_offsets!;
-  expect(a).toBe(0);
-  expect(b).toBe(a);
-  expect(c).toBeGreaterThan(0);
-  expect(d).toBe(c);
+  // These files open on a LOG axis: the waterfall lifts by decades, a factor per curve, the same for ++ and -- of one file.
+  expect(wf.waterfall_offsets).toBeUndefined();
+  expect(wf.waterfall_slots).toEqual([0, 0, 1, 1]);
+  const f = wf.curve_offsets!.map((e) => e.y_factor ?? 1);
+  expect(f[0]).toBe(1);
+  expect(f[1]).toBe(1);
+  expect(f[2]).toBeGreaterThan(1);
+  expect(f[3]).toBe(f[2]);
   await png(page, wf, "waterfall-export");
   await page.keyboard.press("Escape");
+
+  // The same plot on a LINEAR axis re-steps at once: an added step, equal within a measurement, no factor.
+  await page.evaluate(() => (window as unknown as Store).__qz.useApp.getState().setYScale("linear"));
+  await page.waitForTimeout(600);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/waterfall-canvas-linear.png` });
+  await runPaletteCommand(page, "Export figure (quick dialog)…");
+  const lin = (await capture(page, () => page.getByRole("dialog", { name: "Export figure" }).getByRole("button", { name: "Export", exact: true }).click())).pop()!;
+  expect(lin.curve_offsets).toBeUndefined();
+  const [a, b, c, d] = lin.waterfall_offsets!;
+  expect([a, b]).toEqual([0, 0]);
+  expect(c).toBeGreaterThan(0);
+  expect(d).toBe(c);
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => (window as unknown as Store).__qz.useApp.getState().setYScale("log"));
 
   // Stack curves: each curve's own offset, one per measurement.
   await page.evaluate(() => (window as unknown as Store).__qz.useApp.getState().setWaterfall(0));

@@ -28,8 +28,9 @@ const OFF: DisplayCompose = { id: "g", waterfall: 0, dropped: new Set(), exclude
 
 /** What the canvas draws (compose with the slots the hook computes) and what the wire carries, for the same graph. */
 function both(data: DataStruct, channels: number[], fraction: number, xFraction = 0) {
-  const { slots, stagger } = waterfallPlan(data, channels, fraction);
-  const payload = composeDisplayPayload(buildColumns(data, null, null, channels), { ...OFF, waterfall: fraction, stagger, plotted: channels });
+  const fetched = buildColumns(data, null, null, channels);
+  const { slots, stagger } = waterfallPlan({ data, payload: fetched, plotted: channels, fraction, scales: { yScale: "linear", y2Keys: null } });
+  const payload = composeDisplayPayload(fetched, { ...OFF, waterfall: fraction, stagger, plotted: channels });
   const wire = waterfallWire({ data, canvasChannels: channels, positions: channels.map((_, i) => i), fraction, view: VIEW, xFraction, groupCol: null });
   return { slots, payload, wire };
 }

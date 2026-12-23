@@ -311,5 +311,6 @@ function appendOverlays(
     ...(spec.waterfall_offsets ? { waterfall_offsets: pad(spec.waterfall_offsets, 0) } : {}),
     ...(spec.waterfall_x_offsets ? { waterfall_x_offsets: pad(spec.waterfall_x_offsets, 0) } : {}),
     ...(spec.log_offsets ? { log_offsets: pad(spec.log_offsets, 0) } : {}),
+    ...(spec.waterfall_slots ? { waterfall_slots: pad(spec.waterfall_slots, 0) } : {}), // an overlay is not part of a stack
   };
 }

@@ -95,11 +95,13 @@ export function useLiveSnapshotPublish(args: LiveSnapshotArgs): void {
   const datasetId = args.payloadDatasetId;
   const rawPayload = args.payload;
   // The X step's span: the full-range one even after a zoom re-fetch (`waterfallXSpanOf`, as the canvas).
+  const { lin, dec } = displayPayload?.wfSpans ?? {};
   const span = useMemo(() => {
     if (!rawPayload) return null;
     const cols = rawPayload.data as unknown as (number | null)[][];
-    return { span: waterfallSpan(cols.slice(1)), xSpan: waterfallXSpanOf(rawPayload) };
-  }, [rawPayload]);
+    // `lin`, `dec`: what the stagger itself measured -- the linear curves' span and the log curves' decades (lib/waterfallPlan.ts).
+    return { span: lin ?? waterfallSpan(cols.slice(1)), xSpan: waterfallXSpanOf(rawPayload), ...(dec ? { logSpan: dec } : {}) };
+  }, [rawPayload, lin, dec]);
   // P3.3: the bundle carries the RESOLVED styles — the cycle applied, not the
   // cycle itself. A snapshot window has no export and no live view; its whole
   // contract (this module's header, and `plotsnapshot.ts`'s) is "freezes exactly

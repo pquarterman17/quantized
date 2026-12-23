@@ -22,7 +22,7 @@ import type { Measurement } from "../../lib/measure";
 import type { FwhmResult } from "../../lib/peakwidth";
 import type { PlotPayload } from "../../lib/plotdata";
 import type { RegionStats } from "../../lib/regionStats";
-import { waterfallStaggeredRows } from "../../lib/waterfallOffset";
+import { waterfallRowRank, waterfallStaggeredRows } from "../../lib/waterfallOffset";
 import type { SeriesCycle } from "../../lib/seriesStyleCycle";
 import type { Dataset, DefaultTrace, SeriesStyle } from "../../lib/types";
 import type { PlotTool } from "../../lib/uplotOpts";
@@ -187,7 +187,7 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
           inkColor={p.inkColor}
           defaultTrace={p.defaultTrace}
           staggeredRows={waterfallStaggeredRows(p.displayPayload)}
-          rowShift={p.displayPayload?.yShift}
+          rowShift={waterfallRowRank(p.displayPayload)}
         />
       )}
       {/* After the legend: a layer paints over it, as the export stacks them (Origin's layer 2 over layer 1). */}

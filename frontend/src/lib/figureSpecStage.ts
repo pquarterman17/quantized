@@ -153,6 +153,7 @@ export function buildStageFigureSpec(
   // showing a different dataset) falls back to the full DataStruct.
   const waterfallSpan = readLiveWaterfallSpan(ds.id);
   const waterfallXSpan = readLiveWaterfallSpan(ds.id, "xSpan"); // the X step's twin
+  const waterfallLogSpan = readLiveWaterfallSpan(ds.id, "logSpan"); // and the decade step's (log curves)
   // The Preferences default trace the focused canvas draws in (Scatter / Line +
   // markers / Step), read like `autoSeriesStyles` from the live store.
   const defaultTrace = st.defaultTrace;
@@ -169,6 +170,7 @@ export function buildStageFigureSpec(
         autoSeriesStyles,
         waterfallSpan,
         waterfallXSpan,
+        waterfallLogSpan,
         greyscale: o.greyscale,
         greyExcluded: o.greyExcluded,
         defaultTrace,
@@ -177,7 +179,7 @@ export function buildStageFigureSpec(
         // document's saved copy of them (lib/figureOverlays) would draw twice.
         analysisOverlays: false,
       }, view)
-    : buildFigureSpec(s, ds, stem, { ...o, defaultTrace, defaultLineWidth }, { autoSeriesStyles, waterfallSpan, waterfallXSpan }, view);
+    : buildFigureSpec(s, ds, stem, { ...o, defaultTrace, defaultLineWidth }, { autoSeriesStyles, waterfallSpan, waterfallXSpan, waterfallLogSpan }, view);
   // The increments THIS window's canvas drew ride as hints (lib/liveTickStepsSpec.ts) -- on the
   // document route of a live, unsaved document only (windowTickHints): the fallback may race a refocus.
   // `noTickHints`: a report snapshot renders later, at its own size (review N1).

@@ -75,7 +75,11 @@ export function expandWaterfallX(
   cur?: CurveOpts, // the curves' own offsets and factors in place of the step (lib/curveStage.ts)
   meas?: readonly number[], // the block of each plotted curve: the cross sections of one measurement share one (lib/measurementSlots.ts)
 ): WaterfallXCompanions & { displayPayload: PlotPayload } {
-  if (cur) return curveStage(payload, base, companions, cur);
+  if (cur) {
+    // The curves' own Y factors first (a waterfall on a log axis lifts by decades: lib/waterfallPlan.ts), then the X step on the result.
+    const staged = curveStage(payload, base, companions, cur);
+    return waterfallXApplies(fraction) ? expandWaterfallX(staged.displayPayload, base, fraction, staged, xSpan, undefined, meas) : staged;
+  }
   const [x, ...ys] = payload.data as unknown as Col[];
   const step = fraction * (xSpan ?? waterfallSpan([x]));
   if (!waterfallXApplies(fraction) || base < 2 || !step) return { displayPayload: payload, ...companions };
