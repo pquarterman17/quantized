@@ -19722,9 +19722,11 @@ export interface components {
         /** ReflMapRequest */
         ReflMapRequest: {
             /** Dataset */
-            dataset: {
+            dataset?: {
                 [key: string]: unknown;
-            };
+            } | null;
+            /** Dataset Handle */
+            dataset_handle?: string | null;
             /**
              * @default {
              *       "background": "line",
@@ -19741,6 +19743,11 @@ export interface components {
              *     }
              */
             options?: components["schemas"]["ReflMapOptions"];
+            /**
+             * Quick
+             * @default false
+             */
+            quick?: boolean;
         };
         /**
          * ReflRepeat

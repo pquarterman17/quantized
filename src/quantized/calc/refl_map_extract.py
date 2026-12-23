@@ -109,12 +109,13 @@ def _resolve_ridge(strips: list[Strip], opt: MapOptions, direct: DirectBeam | No
 
 
 def extract_reflectivity(
-    ds: DataStruct, opt: MapOptions | None = None
+    ds: DataStruct, opt: MapOptions | None = None, *, checks: bool = True
 ) -> tuple[DataStruct, dict[str, Any]]:
     """The reflectivity curve of a detector map and the record behind it.
 
     ``ValueError`` (one plain sentence) when the map is not a low-angle strip map, has no ridge,
-    or lacks what an error needs."""
+    or lacks what an error needs. ``checks=False`` leaves ``details["checks"]`` None and skips
+    the two extra passes over the map they need (for a live preview)."""
     opt = opt or MapOptions()
     md = dict(ds.metadata)
     sset = read_strips(ds, wavelength=opt.wavelength)
@@ -273,31 +274,33 @@ def extract_reflectivity(
         )
     if opt.footprint is False:
         warnings.append("No footprint correction was made.")
-    by_scale = {1.0: recs, 0.7: run(0.7), 1.5: run(1.5)}
-    checks = build_checks(
-        ridge,
-        recs,
-        half=half,
-        pixel=pixel,
-        band_scale=band_scale_check(by_scale),
-        resolution_range=ridge.sigma_theta_range,
-        resolution_source=src,
-        sigma_theta=sig_t,
-        n_angles=len(strips),
-        bad_channels=sset.bad_channels,
-        unsure_channels=sset.unsure_channels,
-        layout=sset.kind,
-        direct=None
-        if direct is None
-        else {"two_theta_deg": direct.two_theta, "half_width_deg": float(direct.half_width)},
-        intensity_tag=str(md.get("intensity_tag") or ""),
-        dead_time=opt.dead_time,
-        follow_trend=opt.follow_trend,
-        max_rate=peak,
-    )
-    if checks["verdict"] != "ok":
-        bad = [c["title"] for c in checks["checks"] if c["status"] != "ok"]
-        warnings.append("Check before using the curve: " + "; ".join(bad) + ".")
+    report: dict[str, Any] | None = None
+    if checks:
+        by_scale = {1.0: recs, 0.7: run(0.7), 1.5: run(1.5)}
+        report = build_checks(
+            ridge,
+            recs,
+            half=half,
+            pixel=pixel,
+            band_scale=band_scale_check(by_scale),
+            resolution_range=ridge.sigma_theta_range,
+            resolution_source=src,
+            sigma_theta=sig_t,
+            n_angles=len(strips),
+            bad_channels=sset.bad_channels,
+            unsure_channels=sset.unsure_channels,
+            layout=sset.kind,
+            direct=None
+            if direct is None
+            else {"two_theta_deg": direct.two_theta, "half_width_deg": float(direct.half_width)},
+            intensity_tag=str(md.get("intensity_tag") or ""),
+            dead_time=opt.dead_time,
+            follow_trend=opt.follow_trend,
+            max_rate=peak,
+        )
+        if report["verdict"] != "ok":
+            bad = [c["title"] for c in report["checks"] if c["status"] != "ok"]
+            warnings.append("Check before using the curve: " + "; ".join(bad) + ".")
     labels = ["R", "dR", "dQ", "Theta"]
     units = ["" if normalized else "cps", "" if normalized else "cps", "Å⁻¹", "deg"]
     values = np.column_stack([r_val, r_err, dq, theta])
@@ -312,6 +315,11 @@ def extract_reflectivity(
         "normalized": normalized,
         "offset_applied_deg": applied,
         "scale_rel_err": scale_err,
+        # Declared, so the plot draws the bars and a fit weighs by dR without guessing.
+        "error_roles": [
+            {"channel": 1, "target": 0, "axis": "y", "side": "both"},
+            {"channel": 2, "target": -1, "axis": "x", "side": "both"},
+        ],
         **refl_fit_role_metadata(labels),
     }
     out = DataStruct.create(q, values, labels=labels, units=units, metadata=meta)
@@ -344,7 +352,7 @@ def extract_reflectivity(
             for r in recs
         ],
         "warnings": warnings,
-        "checks": checks,
+        "checks": report,
         "normalized": normalized,
         "scale_rel_err": scale_err,
         "n_points": int(theta.size),

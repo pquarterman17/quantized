@@ -29162,9 +29162,27 @@
       "ReflMapRequest": {
         "properties": {
           "dataset": {
-            "additionalProperties": true,
-            "title": "Dataset",
-            "type": "object"
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset"
+          },
+          "dataset_handle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Handle"
           },
           "options": {
             "$ref": "#/components/schemas/ReflMapOptions",
@@ -29181,11 +29199,13 @@
               "sampleLength": 0.0,
               "useEstimatedOffset": false
             }
+          },
+          "quick": {
+            "default": false,
+            "title": "Quick",
+            "type": "boolean"
           }
         },
-        "required": [
-          "dataset"
-        ],
         "title": "ReflMapRequest",
         "type": "object"
       },

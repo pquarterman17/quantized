@@ -71,6 +71,7 @@ def cut_strip(
 ) -> dict[str, Any]:
     """Everything for one angle; ``reason`` is set (and no numbers) when it cannot be used."""
     rec: dict[str, Any] = {"row": s.row, "omega": s.omega, "flags": [], "reason": None}
+    rec["centre"] = off  # deg of 2theta - 2 omega the band is centred on (moves with follow_trend)
     band, left, right, gapm = _band_window(s, off, half, gap, win)
     dm = direct.masks(s) if direct is not None else np.zeros(s.counts.size, bool)
     ok = np.isfinite(s.counts) & ~dm

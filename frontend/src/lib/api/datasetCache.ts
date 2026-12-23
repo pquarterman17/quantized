@@ -97,6 +97,8 @@ export function rememberHandle(dataset: object, handle: string | null): void {
  *  itself stays OUT: a download is one-shot (and goes through
  *  postDownload/postBlob, which never consult this allowlist); the backend
  *  accepts a handle there but does not cache a posted dataset for it.
+ *  /api/refl-map/extract: a detector map is tens of MB and the window
+ *  re-extracts on every setting.
  *  /api/rsm/strain matches the prefix but never carries a `dataset` field
  *  (it takes q_sub/q_film directly), so it falls through
  *  `postJSONDatasetAware` unchanged below -- no explicit exclusion needed. */
@@ -105,6 +107,7 @@ export function isDatasetCachePath(path: string): boolean {
     path === "/api/plot/map" ||
     path === "/api/plot/series" ||
     path === "/api/export/figure-hitmap" ||
+    path === "/api/refl-map/extract" ||
     path.startsWith("/api/rsm/")
   );
 }
