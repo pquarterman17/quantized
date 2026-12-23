@@ -17,6 +17,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Origin: a saved fit reopens on the worksheet it was fitted on.** A fit on a second or later sheet was not listed, and a renamed sheet could not be told apart. Most single fits now appear, with their rows, weights, held and bounded parameters; where the project does not prove the worksheet, the app says why and lets you choose (#NNNN).
 - The help of the sample table described the marks that the checkboxes replaced in 0.59.0 (#2012).
 
 ## [0.59.0] - 2026-12-23

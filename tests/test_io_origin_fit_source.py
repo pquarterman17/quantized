@@ -1,4 +1,4 @@
-"""Which worksheet a saved ``.opju`` fit read (ledger F-1421, F-1422).
+"""Which worksheet a saved ``.opju`` fit read (ledger F-1521, F-1522).
 
 The text of a fit names its sheet as it was called at fit time, so these pin the rule that
 the name never picks a sheet: Origin's link record does, else the fit's own statistics.
@@ -138,3 +138,12 @@ def test_a_link_that_cannot_be_followed_is_not_guessed(
     _link(monkeypatch, sheet_id, *ranges)
     ((at,),) = locate_fits(BOOKS, b"", [_session(BOOKS[1], uid=77)])
     assert at.y_channel is None and reason in at.unresolved
+
+
+def test_a_linked_sheet_whose_data_changed_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
+    _link(monkeypatch, 12, DataRange("X", 0, 0, -1, 0), DataRange("Y", 0, 1, -1, 1))
+    ((same,),) = locate_fits(BOOKS, b"", [_session(BOOKS[1], uid=77)])
+    assert same.note == ""
+    short = _session(BOOKS[1], slice(0, 9), uid=77)  # a row was added after the fit
+    ((at,),) = locate_fits(BOOKS, b"", [short])
+    assert at.y_channel == 0 and "new fit may differ" in at.note

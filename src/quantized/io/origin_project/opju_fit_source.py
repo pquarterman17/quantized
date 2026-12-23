@@ -1,4 +1,4 @@
-"""Which worksheet, columns and rows a saved ``.opju`` fit read (ledger F-1421, F-1422).
+"""Which worksheet, columns and rows a saved ``.opju`` fit read (ledger F-1521, F-1522).
 
 The range text in a fit's tree (``[Book]Sheet2!A``) is the sheet's name AT FIT TIME: a rename,
 a reorder or a swap of names does not update it, so it never picks a sheet here. Two proofs do:
@@ -55,9 +55,11 @@ class FitSource(NamedTuple):
     y_name: str = ""
     w_channel: int | None = None
     rows: tuple[int, int] | None = None
+    x_ends: tuple[float, float] | None = None  # X at both ends of ``rows``, to catch an edit
     masked: tuple[int, ...] = ()
     unresolved: str = ""
     blocked: str = ""  # the source is known but the fit cannot be rerun as Origin ran it
+    note: str = ""  # the source is known but its data no longer gives Origin's numbers
 
 
 def _names(ds: DataStruct) -> list[str]:
@@ -147,6 +149,9 @@ def _place(
         y_name=y,
         w_channel=w_channel,
         rows=None if (lo, hi) == (0, n - 1) else (lo, hi),
+        x_ends=None
+        if (lo, hi) == (0, n - 1)
+        else (float(_values(ds, x_channel)[lo]), float(_values(ds, x_channel)[hi])),
         masked=_masked(ds, [x, y], (lo, hi)),
         blocked=blocked,
     )
@@ -214,6 +219,17 @@ def _reproduces(ds: DataStruct, s: FitSession, at: FitSource) -> bool:
     return math.isfinite(ssr) and abs(ssr - s.ssr) <= max(1e-7 * s.ssr, exact)
 
 
+def _checked(ds: DataStruct, s: FitSession, at: FitSource) -> FitSource:
+    """A linked source with a note when its rows no longer give the saved statistics (data
+    edited or rows added after Origin computed them)."""
+    model = map_origin_function(s.function, [n for n, _ in s.params]).model
+    if model is None or at.blocked or s.pts is None or s.ssr is None or _reproduces(ds, s, at):
+        return at
+    return at._replace(
+        note="The worksheet no longer gives Origin's saved statistics, so a new fit may differ."
+    )
+
+
 def _by_statistics(books: Sequence[DataStruct], s: FitSession) -> list[FitSource]:
     """No link was saved: the worksheets of the named book that reproduce the saved fit."""
     assert s.book and s.x_col and s.y_col
@@ -253,7 +269,7 @@ def locate_fits(
         link = link or _Link(raw)
         found = _linked(books, s, rec, link)
         if isinstance(found, FitSource):
-            out.append([found])
+            out.append([_checked(books[found.dataset], s, found)])
             continue
         mine = [i for i, ds in enumerate(books) if _key(ds).partition("@")[0] == s.book]
         out.append([FitSource(mine[0], unresolved=found)] if mine else [])

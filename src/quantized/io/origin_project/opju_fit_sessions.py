@@ -8,7 +8,7 @@ is stored as the same token stream ``opju_blocks.rle_expand`` reads: a count byt
 text is cut at the first byte below 0x20 and never parsed as a whole document; the
 fields are read by pattern.
 
-**The proven field** (ledger F-123, F-1420). A fit's tree is a run of parameter-name nodes
+**The proven field** (ledger F-123, F-1520). A fit's tree is a run of parameter-name nodes
 ``<n_A>A</n_A>`` (each preceded by its value ``<A>9.5</A>``, with its ``f_A`` / ``lbon_A`` /
 ``lb_A`` settings) followed, within a few hundred characters, by the fitted function
 ``<func>Line</func><nfuncparams>2</nfuncparams>``, whose count must equal the run's length.
@@ -252,10 +252,13 @@ def _record(s: FitSession, at: FitSource) -> dict[str, object]:
         rec["xChannel"] = at.x_channel
     if at.rows is not None:
         rec["rows"] = list(at.rows)
+        rec["xEnds"] = [v if math.isfinite(v) else None for v in at.x_ends or ()]
     if at.masked:
         rec["maskedRows"] = list(at.masked)
     if at.w_channel is not None:
         rec["weightChannel"] = at.w_channel
+    if at.note:
+        rec["note"] = at.note
     if at.unresolved:
         rec["unresolved"] = at.unresolved
     if mapped.model:
