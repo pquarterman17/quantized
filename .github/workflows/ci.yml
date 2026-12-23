@@ -253,6 +253,64 @@ jobs:
       - name: Require every shard and every collected test
         run: python3 tools/ci/check_shards.py shard-reports "$BACKEND_SHARDS"
 
+  # Nightly and manual only: the whole backend suite in a seeded random order
+  # (tests/_ci_order.py), to surface order-dependent tests before a PR's
+  # shard layout happens to trip one (2026-12-21: a memo left by one test
+  # evicted another's stream, test_io_origin_import_scan_counts). Same tests
+  # as the required run, different order; the seed is the run id and is
+  # printed in the pytest header, so `QZ_PYTEST_RANDOM_ORDER=<seed>` replays a
+  # failure. Windows, because the Linux legs carry a known font failure that
+  # would keep this red and hide what it is for. Not a required check.
+  backend-random-order:
+    name: backend random order
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+      - name: Sync deps
+        run: uv sync --group dev
+      - name: Tests in random order (seed = run id)
+        env:
+          QZ_PYTEST_RANDOM_ORDER: ${{ github.run_id }}
+        run: uv run pytest -q -n auto --dist worksteal
+
+  # Nightly and manual only: rebuild the shard-balance record
+  # (tools/ci/pytest_durations.json) from this run's Windows junit timings and
+  # upload it as an artifact. Committing it stays a human step (download,
+  # copy over, commit); a stale record only costs balance, never coverage.
+  backend-durations:
+    name: backend shard durations
+    if: >-
+      always() &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    needs: [backend-tests, backend-tests-more]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            tools/ci
+            tests
+      - name: Download the Windows 3.11 and 3.13 junit timings
+        uses: actions/download-artifact@v8
+        with:
+          pattern: backend-junit-windows-latest-3.1[13]-*
+          path: junit
+      - name: Rebuild the record
+        run: python3 tools/ci/update_pytest_durations.py junit
+      - name: Upload it
+        uses: actions/upload-artifact@v7
+        with:
+          name: pytest-durations
+          path: tools/ci/pytest_durations.json
+          retention-days: 30
+
   # POST_SPRINT_INDEPENDENT_REVIEW.md R7: bounded performance-regression
   # protection for the large-2-D-map import+regrid path. `tests/test_perf_
   # map_guard.py`'s `perfguard`-marked tests already run inside the required
