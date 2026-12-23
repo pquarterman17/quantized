@@ -1,5 +1,9 @@
 # Silent State Corruption
 
+> **Archived 2026-12-23.** All tasks #1-#10 shipped. The two open questions in
+> Notes (the XRD CSV export label and the D5 empty-cell residual) are carried in
+> the Owner-gated section of `plans/BUGS_AND_ISSUES.md`.
+
 Two defect classes that a fully green test suite has now failed to catch eight
 times between them. Both corrupt data or bindings **silently** — no toast, no
 error, nothing on screen — and both recur because the precondition each depends

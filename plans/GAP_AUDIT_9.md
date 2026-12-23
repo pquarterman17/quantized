@@ -47,7 +47,7 @@ is a UI option); MATLAB is not a gate.
    FITANN, CLEAN, FITPRE, SEL2, RL2, STATUI, CFMT, STFT: all shipped, see
    CHANGELOG 0.40–0.42), `plans/JMP_GAP_PLAN.md` (J1–J17),
    `plans/ORIGIN_PLOT_TYPE_PARITY_PLAN.md`,
-   `plans/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md`,
+   `plans/archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md`,
    `plans/PRIMARY_SOFTWARE_AUDIT_PLAN.md` (skimmed: P0–P4, P2.8, P4.4),
    `plans/OPEN_ITEMS.md` and `plans/PORT_CHECKLIST.md`. Earlier items that are
    still open are listed under "Still open", not as new gaps.

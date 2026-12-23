@@ -2836,7 +2836,7 @@ build, and focused interaction coverage where appropriate.
 
     **Day-5 evidence verdict (2026-08-19, QA lane reconciliation): DEFER WITH
     EVIDENCE.** The sprint plan gates N on existing large-data evidence
-    (`ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md`: "N ships only if existing
+    (`archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md`: "N ships only if existing
     large-data evidence justifies it; otherwise its evidence-backed defer is
     the correct closure"). The evidence in hand does not justify building it
     this sprint:

@@ -1,5 +1,9 @@
 # Post-sprint independent review and correction plan
 
+> **Archived 2026-12-23.** The engineering work here is finished and releases have
+> continued to v0.59.0. The open owner-acceptance rows moved to
+> `plans/PRIMARY_SOFTWARE_AUDIT_PLAN.md` P0.5; this file is a historical record.
+
 **Reviewer:** ChatGPT-Sol  
 **Audit date:** 2026-08-22  
 **Audited revision:** `origin/main` at `844a35c2`  
@@ -201,7 +205,7 @@ review; Claude Sonnet for implementation and platform tests.
 were accepted; the final file always belongs to the process holding the current
 token at replacement time.
 
-### [ ] R2. Complete packaged-app and owner acceptance
+### R2. Complete packaged-app and owner acceptance (open; moved to PRIMARY P0.5)
 
 **Status (2026-08-23, R10 reconciliation): OPEN — owner-gated, unchanged.**
 This item runs against the exact `v0.23.0-rc1` build (tag `069616d1`,
@@ -235,17 +239,17 @@ fidelity or daily-driver usability.
 
 **Required work:**
 
-- [ ] [owner] Install the Windows RC and run import → browse → Quick Plot/Quick Figure →
+- (open; moved to PRIMARY_SOFTWARE_AUDIT_PLAN P0.5) Install the Windows RC and run import → browse → Quick Plot/Quick Figure →
   edit → annotate → copy/paste to Word and PowerPoint → save/reopen → recovery.
-- [ ] [owner] Repeat the supported macOS workflow on an installed artifact.
-- [ ] [owner] Exercise real native dialogs: cancel, long Unicode path, disconnected
+- (open; moved to PRIMARY_SOFTWARE_AUDIT_PLAN P0.5) Repeat the supported macOS workflow on an installed artifact.
+- (open; moved to PRIMARY_SOFTWARE_AUDIT_PLAN P0.5) Exercise real native dialogs: cancel, long Unicode path, disconnected
   network location, reopen/relink and Save As.
-- [ ] [owner] Verify desktop, Start menu/Dock and taskbar icons from the installer.
-- [ ] [owner] Run the owner's 60–90 minute real-data session with Origin/JMP closed and
+- (open; moved to PRIMARY_SOFTWARE_AUDIT_PLAN P0.5) Verify desktop, Start menu/Dock and taskbar icons from the installer.
+- (open; moved to PRIMARY_SOFTWARE_AUDIT_PLAN P0.5) Run the owner's 60–90 minute real-data session with Origin/JMP closed and
   record every workaround, failure and switch-back trigger.
-- [ ] [owner] Judge representative Origin comparison images for visual fidelity; a
+- (open; moved to PRIMARY_SOFTWARE_AUDIT_PLAN P0.5) Judge representative Origin comparison images for visual fidelity; a
   zero-renderer-failure corpus does not close this criterion.
-- [ ] [owner] Record OS, artifact name, exact SHA, dataset/workflow and verdict.
+- (open; moved to PRIMARY_SOFTWARE_AUDIT_PLAN P0.5) Record OS, artifact name, exact SHA, dataset/workflow and verdict.
 
 **Suggested owner:** Owner for experiential verdicts; Claude Sonnet for packaged
 artifact support; ChatGPT-Sol for wording, menus, recovery and workflow review.  

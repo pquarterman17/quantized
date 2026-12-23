@@ -1,5 +1,9 @@
 # ChatGPT-Sol to Claude: post-sprint release handoff
 
+> **Archived 2026-12-23.** The engineering work here is finished and releases have
+> continued to v0.59.0. The open owner-acceptance rows moved to
+> `plans/PRIMARY_SOFTWARE_AUDIT_PLAN.md` P0.5; this file is a historical record.
+
 **Created:** 2026-08-22  
 **Author:** ChatGPT-Sol  
 **Status:** actionable handoff; check items only after the named evidence exists  
@@ -62,7 +66,7 @@ This is the product contract for Claude's native implementation. It avoids repea
 - [x] Backend tests cover containment, sibling-prefix rejection, traversal, symlink/junction escape, read-only behavior, and revocation.
 - [x] Frontend tests cover Browse cancellation, session cancellation, every row state/action, and zero mutation before Relink.
 - [x] Integration tests cover identical-at-Preview/changed-before-commit refusal and typed-only paths receiving no grant.
-- [ ] [owner] Smoke-test Windows and macOS native pickers. Ubuntu is bonus coverage, not a blocker. **UNMET** — this lane has no Windows/macOS hardware; owner-gated, carried to R2/C5.
+- (open; moved to PRIMARY_SOFTWARE_AUDIT_PLAN P0.5) Smoke-test Windows and macOS native pickers. Ubuntu is bonus coverage, not a blocker. **UNMET** — this lane has no Windows/macOS hardware; owner-gated, carried to R2/C5.
 
 **Recommended model:** Claude Sonnet. Escalate only platform-specific path-containment/threat-model ambiguity to Claude Opus.
 
@@ -120,8 +124,8 @@ This is the product contract for Claude's native implementation. It avoids repea
 
 **Goal:** validate what static review cannot: window dragging/resizing, intermittent blank subwindows, Origin-project legibility, non-maximized plot/worksheet layout, quick plotting, figure editing, Office copy/paste, relink consent, and recovery.
 
-- [ ] [owner] Record pass/fail with screenshots or concise reproduction steps.
-- [ ] [owner] Copy/paste should take seconds; first production figure remains a 20-minute maximum and unfamiliar-data import a 30-minute maximum.
+- (open; moved to PRIMARY_SOFTWARE_AUDIT_PLAN P0.5) Record pass/fail with screenshots or concise reproduction steps.
+- (open; moved to PRIMARY_SOFTWARE_AUDIT_PLAN P0.5) Copy/paste should take seconds; first production figure remains a 20-minute maximum and unfamiliar-data import a 30-minute maximum.
 - [ ] [standing checklist, not a work item] Route defects through PR review. Change wording/tooltips only for reproducible confusion.
 - [x] (stale: superseded: v0.23.0 was tagged; releases continue to v0.40.1) Promote `v0.23.0` only after blockers close on the exact candidate SHA and rollback/recovery instructions match shipped behavior.
 
@@ -138,7 +142,7 @@ This is the product contract for Claude's native implementation. It avoids repea
 - [x] Cut `v0.23.0-rc3` from the exact reviewed `main` SHA — `412609850e74d83a0e7e4090ed7e8b61e58affc4`, via `cut-tag.yml`. **Subsequently DISQUALIFIED — see below.**
 - [x] Dispatch `release.yml` **with the tag as the ref** — both traps held in practice; the build did not start on its own and required the manual dispatch.
 - [x] Verify the published prerelease — all 5 jobs green, 9 assets (3 installers, 3 server archives, `.sig`, `latest.json`, `SHA256SUMS`), `prerelease: true`, `releases/latest` still `v0.22.0`.
-- [ ] [owner] Owner acceptance on the installed build — **now against RC4**, not RC3 (carries C5 and R2).
+- (open; moved to PRIMARY_SOFTWARE_AUDIT_PLAN P0.5) Owner acceptance on the installed build — **now against RC4**, not RC3 (carries C5 and R2).
 
 ### RC3 is disqualified; RC4 is the candidate
 

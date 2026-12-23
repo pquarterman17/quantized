@@ -1,5 +1,7 @@
 # DiraCulator Calculator Audit Plan
 
+> **Archived 2026-12-23.** Complete; no open items.
+
 **Status:** COMPLETE — merged audit + frozen campaign; final follow-ups implemented 2026-08-28
 **Created:** 2026-08-15  
 **Updated:** 2026-08-28 — 94-case campaign; exact history input snapshots, Scherrer Card 6, and MATLAB-parity critical thickness close the remaining follow-ups

@@ -1,5 +1,10 @@
 # GOTO Plan — make quantized the go-to plotting & analysis tool
 
+> **Archived 2026-12-23.** Items #1-#11 shipped. Of the owner gates: Q4 is moot (an
+> interactive 3-D view shipped in v0.36.0); Q8 is overtaken by the Signal
+> Processing workbench; Q9, the switch-trigger project and its protocol (kept in
+> Context below), is tracked as `plans/PRIMARY_SOFTWARE_AUDIT_PLAN.md` P0.1.
+
 The owner-decided capability gaps that would still send a normal research
 day back to OriginPro, plus the acceptance protocol that decides when
 "go-to" is achieved. Distilled from the 2026-07-10 Origin 2026b install

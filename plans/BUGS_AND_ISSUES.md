@@ -9508,7 +9508,7 @@ of 2026-10-01; grep by content when they drift).
   import-to-first-plot / production figure / routine fit, log every impulse
   to open Origin/JMP) and the release-acceptance rows (~10714–10727);
   `LIBRARY_WORKBOOK_UX_PLAN.md` ~3405 (revisit L0.44 after real cross-workbook
-  work); `ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md` Day-4 SOL review row.
+  work); `archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md` Day-4 SOL review row.
 - **Windows/macOS packaging and the Office paste check** — PRIMARY ~626
   (packaged Windows/macOS E2E), ~8642 (scaling/high-DPI readability),
   ~9530/~9778 (vector copy, 300-DPI fallback, EMF only on evidence),
@@ -9536,6 +9536,10 @@ of 2026-10-01; grep by content when they drift).
   MATLAB freeze first); BUGS BUG-029 ~8922 (whether MATLAB `parrattRefl`
   should change its imaginary-SLD sign — sibling repo, deliberate change
   only).
+- **Carried from the archived SILENT_STATE_CORRUPTION_PLAN (2026-12-23)** —
+  whether `Export XRD CSV…` (first channel only, under `Intensity (counts)`) is
+  labelled honestly enough; D5, a leading 2-column row with a truly empty cell
+  (`0.05,`) is still dropped (needs column-type context; MATLAB-faithful).
 - **Decisions** — PRIMARY: CVD default-palette gap and the `tol-bright`
   `#999933` 8th slot (~8241/~8348/~8373–8374); the raw-code data-export
   question (~1416); F4.2c's per-figure outlier-policy question (~821/~858);

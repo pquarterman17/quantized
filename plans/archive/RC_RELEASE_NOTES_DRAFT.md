@@ -1,5 +1,8 @@
 # Release-candidate notes draft — v0.23.0-rc1 (proposed)
 
+> **Archived 2026-12-23.** Resolved 2026-09-01 (released as v0.24.0). Historical
+> record, including the rollback invariant that `release.yml` cites.
+
 **Status:** **RESOLVED 2026-09-01: released as stable `v0.24.0`** at squash
 `18a50edf` (#285, the 8-file bump on top of `f57dcb5` + #284). A **minor**
 bump, not the planned `v0.23.2` — the delta since rc2 had grown the whole

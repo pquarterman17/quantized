@@ -1,5 +1,9 @@
 # Open items triage (2026-11-22)
 
+Note 2026-12-23: the handoff, sprint and post-sprint plans counted below are now in
+`plans/archive/`; their open owner rows moved to PRIMARY_SOFTWARE_AUDIT_PLAN P0.5.
+Counts and line numbers below are as triaged on 2026-11-22.
+
 Triage of every unticked `- [ ]` box in `plans/*.md` (271 boxes in 18 files; `BACKLOG.md` has none). Each box was checked against `frontend/src`, `src/quantized`, `CHANGELOG.md`, git history (through #883) and `plans/GAP_AUDIT_8.md`.
 
 Classes: **DONE** (feature exists, ticked), **STALE** (superseded or a per-change checklist, not a work item), **OWNER** (needs the owner, a real machine or a decision), **GATED** (deliberately deferred: census, real data, Q4, specimen), **OPEN** (real code work).
@@ -74,10 +78,10 @@ Validated (`tests/test_doe.py`, 90+ checks): generators, resolution, run counts 
 | THIN_FILM_STACK_PLANNING_PLAN.md | 0 | 0 | 3 | 1 | 11 | 15 |
 | ORIGIN_PLOT_TYPE_PARITY_PLAN.md | 0 | 0 | 0 | 0 | 14 | 14 |
 | POST_RELEASE_PROBLEM_AUDIT.md | 0 | 4 | 9 | 0 | 0 | 13 |
-| ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md | 0 | 1 | 9 | 0 | 0 | 10 |
-| POST_SPRINT_INDEPENDENT_REVIEW.md | 0 | 2 | 7 | 0 | 0 | 9 |
+| archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md | 0 | 1 | 9 | 0 | 0 | 10 |
+| archive/POST_SPRINT_INDEPENDENT_REVIEW.md | 0 | 2 | 7 | 0 | 0 | 9 |
 | PRIMARY_WORKFLOW_ROADMAP.md | 0 | 6 | 2 | 0 | 0 | 8 |
-| CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md | 0 | 3 | 4 | 0 | 0 | 7 |
+| archive/CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md | 0 | 3 | 4 | 0 | 0 | 7 |
 | JMP_GAP_PLAN.md | 0 | 0 | 2 | 1 | 0 | 3 |
 | GUI_INTERACTION_PLAN.md | 0 | 0 | 1 | 1 | 0 | 2 |
 | MAIN_PLAN.md | 0 | 0 | 0 | 2 | 0 | 2 |
@@ -236,7 +240,7 @@ Order: general analysis and plotting, then domain families (XRD, reflectometry, 
 - line 9011: Residual: tauri://localhost is the origin of EVERY Tauri app on the
 - line 9383: Owner confirms box and sector resizing feel reliable in the desktop build.
 
-**CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md**
+**archive/CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md**
 
 - line 65: Smoke-test Windows and macOS native pickers. Ubuntu is bonus coverage, not a blocker. UNMET — this lane has no Windows/m
 - line 123: Record pass/fail with screenshots or concise reproduction steps.
@@ -266,7 +270,7 @@ Order: general analysis and plotting, then domain families (XRD, reflectometry, 
 - line 383: Three representative real projects finish with neither Origin
 - line 386: A grouped categorical analysis (text factors) goes from file to
 
-**ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md**
+**archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md**
 
 - line 826: Tag or record the baseline preview build and run the owner’s 20-minute
 - line 828: Owner starts the real switch-trigger project/friction log and confirms
@@ -290,7 +294,7 @@ Order: general analysis and plotting, then domain families (XRD, reflectometry, 
 - line 288: BUG-001 / P0: owner visual verification and a second Reductus variant
 - line 290: UX-001 + UX-004 / P1: compact rows and unique marks landed, but the
 
-**POST_SPRINT_INDEPENDENT_REVIEW.md**
+**archive/POST_SPRINT_INDEPENDENT_REVIEW.md**
 
 - line 238: Install the Windows RC and run import → browse → Quick Plot/Quick Figure →
 - line 240: Repeat the supported macOS workflow on an installed artifact.
@@ -439,17 +443,17 @@ Ticked with `(stale: reason)`:
 - `BUGS_AND_ISSUES.md:8969`: (stale: MATLAB is not a gate (owner decision 2026-11-21); sibling repo) Decide deliberately whether MATLAB parrattRefl should change sign (sibling rep
 - `BUGS_AND_ISSUES.md:9068`: (stale: recorded as not required) Owner verifies when required -- not required.
 - `BUGS_AND_ISSUES.md:9326`: (stale: recorded as not required) Owner verifies when required — not required.
-- `CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md:113`: ~~Perform owner testing on RC2~~ — SUPERSEDED by C6/RC3. RC2 was cut and published but never owner-tested; 19 further merges (#221-#239) landed after 
-- `CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md:126`: (stale: superseded: v0.23.0 was tagged; releases continue to v0.40.1) Promote v0.23.0 only after blockers close on the exact candidate SHA and rollbac
-- `ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md:895`: (stale: sprint over: v0.23.0 shipped, later releases to v0.40.1) Fix release blockers only, using one PR per root cause where practical.
-- `POST_SPRINT_INDEPENDENT_REVIEW.md:636`: (stale: superseded: v0.23.0 shipped; releases continue to v0.40.1) R2 packaged and owner acceptance is recorded against the candidate.
-- `POST_SPRINT_INDEPENDENT_REVIEW.md:641`: (stale: superseded: v0.23.0 shipped; releases continue to v0.40.1) Full backend, frontend, typecheck, lint policy, build, E2E, CodeQL and
+- `archive/CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md:113`: ~~Perform owner testing on RC2~~ — SUPERSEDED by C6/RC3. RC2 was cut and published but never owner-tested; 19 further merges (#221-#239) landed after 
+- `archive/CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md:126`: (stale: superseded: v0.23.0 was tagged; releases continue to v0.40.1) Promote v0.23.0 only after blockers close on the exact candidate SHA and rollbac
+- `archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md:895`: (stale: sprint over: v0.23.0 shipped, later releases to v0.40.1) Fix release blockers only, using one PR per root cause where practical.
+- `archive/POST_SPRINT_INDEPENDENT_REVIEW.md:636`: (stale: superseded: v0.23.0 shipped; releases continue to v0.40.1) R2 packaged and owner acceptance is recorded against the candidate.
+- `archive/POST_SPRINT_INDEPENDENT_REVIEW.md:641`: (stale: superseded: v0.23.0 shipped; releases continue to v0.40.1) Full backend, frontend, typecheck, lint policy, build, E2E, CodeQL and
 
 Standing checklists left unticked (not work items):
 
 - `ANALYSIS_CAPABILITY_ROADMAP.md`: lines 1819, 1820, 1821, 1823, 1825, 1827
 - `BUGS_AND_ISSUES.md`: lines 8548, 8549, 8550, 8551, 8552, 8556, 8557, 8558, 8559, 8563, 8564, 8565, 8566, 8570, 8571, 8572, 8573, 8574
-- `CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md`: lines 125
+- `archive/CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md`: lines 125
 - `FIGURE_AUTHORING_WORKFLOW_PLAN.md`: lines 1873, 1874, 1876, 1877, 1878, 1879, 1880, 1882
 - `POST_RELEASE_PROBLEM_AUDIT.md`: lines 14, 16, 18, 20
 - `PRIMARY_WORKFLOW_ROADMAP.md`: lines 88, 89, 90, 91, 92, 93
