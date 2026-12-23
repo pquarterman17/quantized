@@ -79,3 +79,30 @@ test("the Analysis window goes out and comes back where it was", async ({ page, 
   await expect(page.locator('[data-wl-window="analysis"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("a toast shows in the window in use only, over no data, and moves with the focus", async ({ page, context }) => {
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
+  await waitForDatasetCount(page, 1);
+  await page.locator(".qzk-wl-toolbar").getByRole("button", { name: "Data", exact: true }).click();
+  const win = page.locator('[data-wl-window="data"]');
+  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  await popup.waitForSelector(".qzk-win-popped");
+  await popup.locator(".qzk-win-body").first().click({ position: { x: 4, y: 4 } }); // the popup is the window in use
+  await page.evaluate(() => (window as unknown as { __qz: { toast: (m: string, k?: string) => void } }).__qz.toast("A notice for the window in use", "info"));
+  const notice = (p: Page) => p.getByText("A notice for the window in use");
+  await expect(notice(popup)).toBeVisible();
+  await expect(notice(page)).toHaveCount(0);
+  // over no data: the toast ends above the content, which ends above the toast
+  const [t, content] = await Promise.all([notice(popup).boundingBox(), popup.locator(".qzk-win-popped").boundingBox()]);
+  expect(t!.y).toBeGreaterThanOrEqual(content!.y + content!.height - 1);
+  if (SHOTS) await popup.screenshot({ path: `${SHOTS}/toast-in-popup.png` });
+  // the focus moves to the main window: the toast goes with it
+  await page.locator(".qzk-library").click({ position: { x: 20, y: 200 } });
+  await expect(notice(page)).toBeVisible();
+  await expect(notice(popup)).toHaveCount(0);
+  // the window in use closes: the toast is in the main window
+  await popup.locator(".qzk-win-body").first().click({ position: { x: 4, y: 4 } }).catch(() => undefined);
+  await popup.close();
+  await expect(notice(page)).toBeVisible();
+});

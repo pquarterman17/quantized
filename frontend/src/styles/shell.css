@@ -1896,7 +1896,7 @@ html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the 
 
 /* A tool frame in a desktop window of its own (components/overlays/usePopOutFrame): it fills the window and has no
    place of its own to drag or resize, so the bar keeps only its buttons. */
-.qzk-win.qzk-win-popped { position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; border-radius: 0; box-shadow: none; border: none; z-index: auto; }
+.qzk-win.qzk-win-popped { position: absolute; inset: 0; width: auto; height: auto; max-width: none; max-height: none; border-radius: 0; box-shadow: none; border: none; z-index: auto; }
 .qzk-win-popped .qzk-win-title { cursor: default; }
 /* A tool whose body is given a height of its own while it floats (the reflectometry workspace) fills the window instead. */
 .qzk-win-popped .qzk-win-body { flex: 1 1 0; min-height: 0; }

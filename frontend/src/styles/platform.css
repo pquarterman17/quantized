@@ -822,3 +822,6 @@
 .qz-btn-row--danger .qz-btn-row-gap {
   flex: 1 1 var(--pad);
 }
+
+/* The toast stack of a window of its own: a strip at the bottom; the window's content ends above it (components/overlays/Toaster). */
+.qzk-toaster.qzk-toaster-out { bottom: 8px; max-height: 34vh; overflow-y: auto; }

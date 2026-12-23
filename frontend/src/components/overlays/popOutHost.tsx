@@ -104,7 +104,7 @@ function dress(id: string, title: string, win: Window, doc: Document, onBack?: (
   body.style.cssText = "position:fixed;inset:0;";
   const tipHost = doc.body.appendChild(doc.createElement("div"));
   const tips = createRoot(tipHost);
-  tips.render(<><TooltipLayer doc={doc} /><Toaster /></>); // toasts and busy or gone messages show where the user is looking
+  tips.render(<><TooltipLayer doc={doc} /><Toaster doc={doc} /></>); // toasts and busy or gone messages show where the user is looking
   offs.push(trackDocument(doc));
   let done = false;
   const close = (): void => {
