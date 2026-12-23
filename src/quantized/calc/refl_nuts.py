@@ -212,11 +212,13 @@ def _transition(q: F64, logp: float, grad: F64, eps: float, metric: _Metric, f: 
     return s.q, s.logp, s.grad, h0, depth, accept, divergent, float(tree.n_leapfrog)
 
 
-def _regularised(samples: F64) -> F64:
+def _regularised(samples: F64, prior: F64) -> F64:
+    """The window's covariance shrunk a little (Stan's rule) towards the diagonal of ``prior``, the
+    metric it replaces: scale-aware, since a parameter's variance may be 1e-8, not 1."""
     n = samples.shape[0]
     cov = np.cov(samples.T) if samples.shape[1] > 1 else np.array([[float(np.var(samples))]])
     cov = np.atleast_2d(cov)
-    return np.asarray((n / (n + 5.0)) * cov + 1e-3 * (5.0 / (n + 5.0)) * np.eye(cov.shape[0]),
+    return np.asarray((n / (n + 5.0)) * cov + 1e-3 * (5.0 / (n + 5.0)) * np.diag(np.diag(prior)),
                       dtype=float)
 
 
@@ -280,7 +282,7 @@ def nuts_chain(
                 if a <= it < b:
                     buf.append(q.copy())
                 if it == b - 1 and len(buf) > 10:
-                    new = _regularised(np.array(buf))
+                    new = _regularised(np.array(buf), metric.cov)
                     metric = _Metric(new if dense else np.diag(np.diag(new)))
                     buf = []
                     eps = _find_step(q, metric, logp_grad, rng, eps)

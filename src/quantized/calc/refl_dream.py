@@ -69,15 +69,14 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.dream_seed import DreamCancelled, seed_reproducible, seeded_dream
-from quantized.calc.refl_domain import moment_notes, sign_notes, swap_notes
-from quantized.calc.refl_domain_moment import moment_degeneracies, moment_factor_sign_notes
-from quantized.calc.refl_dream_bands import PERCENTILES, derived_posteriors, posterior_bands
-from quantized.calc.refl_dream_check import check_reproduces, finite, interval
+from quantized.calc.refl_dream_bands import PERCENTILES
+from quantized.calc.refl_dream_check import check_reproduces, finite
 from quantized.calc.refl_fit import channel_model, channel_residuals
 from quantized.calc.refl_grad import exact_jacobian
 from quantized.calc.refl_graded import ReflStack, model_stack
 from quantized.calc.refl_instrument import check_instrument
 from quantized.calc.refl_model import ReflChannel, ReflParams
+from quantized.calc.refl_posterior_report import band_report, model_notes, parameter_report
 from quantized.calc.refl_spin_model import warm_sections
 from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
@@ -97,16 +96,6 @@ MIN_CHAINS = 10
 MIN_KEPT_GENERATIONS = 10
 _JAC_STEP = 1e-6
 _BALL_SD = (1e-6, 0.1)
-# When do the bounds, not the data, limit a 95% interval? When it ends within
-# _NEAR of its own width of a bound (the posterior is cut off there; a Gaussian
-# one is when the bound is within ~2.35 sigma of the median), or spans over
-# _WIDE of the bounds (the data hardly confine it: a flat posterior spans
-# 95%). Relative to the interval, not the span, so a well-determined value
-# far from its bound in a wide range (a background of 2e-7 in [0, 1e-5]) is
-# not flagged. Measured over seeds 1-10: a degenerate thickness pair spans
-# 0.85-0.97 of its range, ending 0.002-0.07 of its width from a bound.
-_NEAR = 0.1
-_WIDE = 0.5
 _INSTALL_HINT = (
     "bumps is not installed - DREAM sampling is unavailable. "
     + install_hint("bumps", uv_sync=True)
@@ -407,52 +396,15 @@ def sample_reflectivity(
         warnings.append("R-hat could not be computed (too few kept generations) for: "
                         + ", ".join(unmeasured) + "; sample longer")
 
-    draws = params.lo + kept.reshape(-1, n_free) * params.span
     best_x, best_logp = state.best()
-    best = params.lo + np.asarray(best_x, dtype=float) * params.span
-    stats: dict[int, dict[str, Any]] = {}
-    edge: list[str] = []
-    for k, i in enumerate(params.free):
-        col = draws[:, k]
-        i95 = interval(col, 2.5, 97.5)
-        width = i95[1] - i95[0]
-        gap = min(i95[0] - params.lo[k], params.lo[k] + params.span[k] - i95[1])
-        reaches = gap <= _NEAR * width or width > _WIDE * params.span[k]
-        if reaches:
-            edge.append(params.names[i])
-        stats[i] = {
-            "median": float(np.median(col)), "interval68": interval(col, 16.0, 84.0),
-            "interval95": i95, "map": float(best[k]), "rhat": finite(rhat[k]),
-            "rhat_flag": params.names[i] in flagged or params.names[i] in unmeasured,
-            "at_bound": reaches,
-        }
-    if edge:
-        warnings.append("the bounds, not the data, limit the 95% interval (it ends at a "
-                        "bound, or spans most of the range; widen the bound, or fix or tie "
-                        "the parameter) for: " + ", ".join(edge))
-    out_params = [{"name": n, "tie": params.tie[i], **stats[params.root[i]]}
-                  for i, n in enumerate(params.names) if params.root[i] in stats]
-    out_params += derived_posteriors(params, kept.reshape(-1, n_free),
-                                     np.asarray(best_x, dtype=float))
-
-    with np.errstate(invalid="ignore", divide="ignore"):
-        corr = np.corrcoef(draws.T) if draws.shape[0] > 1 else np.full((n_free, n_free), np.nan)
-    corr = np.atleast_2d(corr)
-    correlation = [[finite(val) for val in row] for row in corr]
-
     pool = kept.reshape(-1, n_free)
-    pick = np.sort(np.random.default_rng(seed).choice(
-        pool.shape[0], size=min(band_draws, pool.shape[0]), replace=False))
-    r_bands, sld_bands, mag_bands = posterior_bands(
-        params, chans, masks, stack, pool[pick], sld_points, progress_callback, abort_check)
-    # What the data cannot say about the angles and the two stacks (calc.refl_domain): the
-    # posterior then has two equal modes, and an interval of either is not the answer.
-    v_best = params.full(np.asarray(best_x, dtype=float))
-    warnings.extend(sign_notes(params, v_best))
-    warnings.extend(moment_degeneracies(params, v_best, stack)[0]
-                    or moment_notes(params, v_best, stack)[0]
-                    or swap_notes(params, v_best, stack)[0])
-    warnings.extend(moment_factor_sign_notes(params, v_best))
+    out_params, correlation, edge_warn = parameter_report(
+        params, pool, np.asarray(best_x, dtype=float), rhat, flagged, unmeasured)
+    warnings.extend(edge_warn)
+    r_bands, sld_bands, mag_bands, n_picked = band_report(
+        params, chans, masks, stack, pool, band_draws, seed, sld_points, progress_callback,
+        abort_check)
+    warnings.extend(model_notes(params, stack, np.asarray(best_x, dtype=float)))
 
     completed = stopped["why"] == "completed"
     reproducible = seed is not None and seed_reproducible()
@@ -482,7 +434,7 @@ def sample_reflectivity(
             "n_kept_generations": n_kept_gens,
             "n_generations_requested": total_gens,
             "n_draws": int(pool.shape[0]),
-            "n_band_draws": int(pick.size),
+            "n_band_draws": n_picked,
             "n_evaluations": target.n_evaluations,
             "seed": seed,
             "reproducible": reproducible,
