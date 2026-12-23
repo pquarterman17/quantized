@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 
+import quantized.calc.refl_grad_model as _grad
 import quantized.calc.refl_period as _period
 import quantized.calc.refl_spinflip as _spinflip
 import quantized.calc.reflectivity as _refl
@@ -30,7 +31,7 @@ def fixed_sample_smearing() -> Iterator[None]:
 
     patch = pytest.MonkeyPatch()
     try:
-        for mod in (_refl, _period, _spinflip):
+        for mod in (_refl, _period, _spinflip, _grad):
             patch.setattr(mod, "gaussian_smear", old)
         yield
     finally:
