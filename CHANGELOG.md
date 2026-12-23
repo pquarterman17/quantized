@@ -17,6 +17,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Excel export with "Formulas instead of values" could write formulas that give other numbers than the worksheet.** A formula reading a time of day, a date, a category, a text column or a cell dropped by a merged block looked right but was computed by Excel from what the file holds: 3,600 s doubled came out as 0.083 instead of 7,200. Such a formula is now written as its value, and so is one whose stored result is out of date or that Excel may round differently. The message after the export counts live formulas and fixed values, with the reasons. If you exported a workbook with this option, export it again.
+- The same export turned a number such as `1E5` in a formula into `1E6` or more, depending on the header rows above the data.
 - The help of the sample table described the marks that the checkboxes replaced in 0.59.0 (#2012).
 
 ## [0.59.0] - 2026-12-23
