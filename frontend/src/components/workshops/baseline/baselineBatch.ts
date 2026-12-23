@@ -14,6 +14,7 @@ import { placeOnSourceRows } from "../../../lib/rangeColumnWrite";
 import type { CommitSettings } from "../../../lib/committedOutput";
 import { commitAnalysisOutput } from "../../../store/analysisOutputCommit";
 import type { AppState } from "../../../store/useApp";
+import { EXTENSION } from "../../../lib/nameTail";
 
 export const BASELINE_BATCH_PRODUCER = { id: "baseline-batch", label: "Baseline subtract (batch)", version: 1 } as const;
 
@@ -62,7 +63,7 @@ export function subtractBaselineData(
   };
 }
 
-export const bgSubName = (name: string): string => `${name.replace(/\.[^.]+$/, "")} (bg-sub)`;
+export const bgSubName = (name: string): string => `${name.replace(EXTENSION, "")} (bg-sub)`;
 
 /** One batch output with the source it was computed from. */
 export interface BaselineBatchItem {

@@ -1183,6 +1183,21 @@ result).
 
 ---
 
+### 3.8 A sheet's name and number (ledger F-1523)
+
+Each worksheet of an `.opju` book opens, inside the book's window section, with its layer header as a
+run-length token stream that starts `82 02 50 64` (five zeros, `Pd`). Token: `>= 0xC0` a run of one byte,
+`>= 0x80` a run of zeros, else that many literal bytes. In the expanded header:
+
+| Offset | Content |
+|---|---|
+| 5 | `Pd` |
+| 98 | u32 `N - 1`: the number the sheet's datasets carry (`Book_Col@N`; no suffix for 1). Creation order, kept through renames and reorders |
+| varies (158 to 289 in the corpus) | the sheet's name, an optional `\n`, NUL, then the first storage block `<varint length> 01 <name length> <NAME>` (`_SE...`, `__IMPCNGS1`, `XFTHEE_PLOTVM`) |
+
+The name's offset differs between Origin versions, so it is found from its end. A range text inside a fit
+tree (`[Book]Sheet2!A`) is the name at fit time and is not this name (F-125).
+
 ## 4. Windows-section metadata (names/units/designations)
 
 ### 4.1 `.opj` windows section

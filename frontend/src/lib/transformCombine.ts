@@ -13,6 +13,7 @@ import type { ErrorBinding } from "./errorRoles";
 import type { DatasetRef, TransformPreview } from "./transformRun";
 import type { TransformWarning } from "./transformWarnings";
 import type { DataStruct, Dataset } from "./types";
+import { EXTENSION } from "./nameTail";
 
 export interface CombineScanSpec {
   /** Seconds (or monitor counts) typed by the user; null = read it from the file. */
@@ -66,7 +67,7 @@ export const DEFAULT_COMBINE_OPTIONS: CombineOptions = {
   beamWidth: 0, sampleLength: 0, profile: "tophat", overlap: "join", normalize: false, plateau: null,
 };
 
-const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
+const stem = (name: string): string => name.replace(EXTENSION, "");
 
 /** Count time the file recorded: one number, or one per point; null when it did not. */
 export function fileExposure(meta: Record<string, unknown>, rows: number): number | number[] | null {

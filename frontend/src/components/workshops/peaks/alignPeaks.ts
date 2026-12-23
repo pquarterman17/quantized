@@ -21,11 +21,12 @@ import { replaceRequestFor } from "../../../store/toolReopen";
 import { asOneEditStep } from "../../../store/undoStep";
 import type { AppState } from "../../../store/useApp";
 import { commonFolder } from "../groupOutputs";
+import { EXTENSION } from "../../../lib/nameTail";
 
 /** Version 2 records the plotted channels beside the settings, which "Open in Align to peak" needs. */
 export const ALIGN_PRODUCER = { id: "peak-align", label: "Align to peak", version: 2 } as const;
 
-export const alignedName = (name: string): string => `${name.replace(/\.[^.]+$/, "")} (aligned)`;
+export const alignedName = (name: string): string => `${name.replace(EXTENSION, "")} (aligned)`;
 
 export interface AlignProvenance {
   window: [number, number];

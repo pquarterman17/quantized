@@ -163,11 +163,35 @@ def test_grouped_books_are_the_sheets_of_one_workbook(tmp_path) -> None:
     # next name is Book2 (counting on), never Book12.
     assert set(books) == {"Book1", "Book1@2", "Book2"}
     assert books["Book1"].metadata["origin_book_long"] == "Sample"
-    assert books["Book1@2"].metadata["origin_book_long"] == "Sample (sheet 2)"
+    # the file's second sheet is named Sheet2, and the reader now says so (F-1523)
+    assert books["Book1@2"].metadata["origin_book_long"] == "Sample (Sheet2)"
     assert books["Book1@2"].time.tolist() == [7.0, 8.0]
     assert books["Book1@2"].labels == ("Moment", "Error")
     raw = p.read_bytes()
     assert raw.count(b"PdSheet1\x00") == 2 and raw.count(b"PdSheet2\x00") == 1
+
+
+def test_an_origin_sheet_name_is_written_back_where_it_fits(tmp_path) -> None:
+    def sheet(book: str, name: str):
+        return _ds(metadata={"origin_book": book, "origin_sheet_name": name})
+
+    p = tmp_path / "named.opj"
+    # too long for the header's field, and two sheets that would share a tab
+    given = ["Cooling", "x" * 25, "Sheet2", "cooling"]
+    sheets = [sheet("Book1" if k == 0 else f"Book1@{k + 1}", n) for k, n in enumerate(given)]
+    p.write_bytes(opj_bytes(sheets, ["wb"] * len(sheets)))
+    books = {b.metadata["origin_book"]: b.metadata for b in read_origin_books(p)}
+    assert [books[k]["origin_sheet_name"] for k in ("Book1", "Book1@2", "Book1@3", "Book1@4")] == [
+        "Sheet1",
+        "Sheet3",
+        "Sheet2",
+        "Sheet4",
+    ]
+    pair = [sheet("Book1", "Cooling"), sheet("Book1@2", "Warming up")]
+    p.write_bytes(opj_bytes(pair, ["w", "w"]))
+    books = {b.metadata["origin_book"]: b.metadata for b in read_origin_books(p)}
+    assert books["Book1"]["origin_sheet_name"] == "Cooling"
+    assert books["Book1@2"]["origin_book_long"].endswith("(Warming up)")
 
 
 def test_a_lone_sheet_pseudo_book_is_named_after_its_base_book(tmp_path) -> None:

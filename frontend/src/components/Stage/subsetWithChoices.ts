@@ -14,6 +14,7 @@ import { openWorksheet } from "../../store/worksheetOpen";
 import { askSubsetChoices } from "./subsetRegionDialog";
 import { describeExtract, type ExtractPlan } from "./worksheet/extractRows";
 import { commitExtract } from "./worksheet/extractRowsCommit";
+import { EXTENSION } from "../../lib/nameTail";
 
 type Get = () => AppState;
 
@@ -44,7 +45,7 @@ function landing(get: Get, source: Dataset, destination: SubsetDestination): { p
   }
   if (destination.kind === "new") {
     const id = nextWorkbookId();
-    const name = `${source.name.replace(/\.[^.]+$/, "")} (subset)`;
+    const name = `${source.name.replace(EXTENSION, "")} (subset)`;
     return {
       patch: { workbookId: id, ...(source.folderId ? { folderId: source.folderId } : {}) },
       made: () => useApp.setState((st) => ({ workbooks: [...st.workbooks, { id, name, ...(source.folderId ? { folderId: source.folderId } : {}) }] })),

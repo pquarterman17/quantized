@@ -241,10 +241,11 @@ def opj_bytes(
             out += matrix_window(short_book, long_book, grid, serial)
             continue
         out += _block(wb.window_header(short_book, long_book))
+        tabs = _sheet_tabs([ds for ds, _cols in sheets])
         for k, (ds, cols) in enumerate(sheets, start=1):
             if k > 1:
                 out += _NULL * 5
-            out += _block(wb.sheet_subheader(len(ds.time), f"Sheet{k}", k))
+            out += _block(wb.sheet_subheader(len(ds.time), tabs[k - 1], k))
             out += wb.sheet_storage_group()
             out += _NULL  # closes the record-group run (real files: group NULL + one)
             serial = _sheet_properties(out, cols, serial, column_formats(ds))
@@ -253,6 +254,25 @@ def opj_bytes(
     out += wb.tail(len(windows))
     struct.pack_into("<I", out, wb.fh_size_offset(_HEADER_LINE), len(out))
     return bytes(out)
+
+
+def _sheet_tabs(sheets: Sequence[DataStruct]) -> list[str]:
+    """Each sheet's tab name: the one Origin gave it (``origin_sheet_name``) when it
+    fits the header's 24 ASCII bytes and no other sheet of the book has it, else
+    ``Sheet<k>``."""
+    wanted = [str(ds.metadata.get("origin_sheet_name") or "") for ds in sheets]
+    fits = [w if w.isascii() and w.isprintable() and len(w) <= 24 else "" for w in wanted]
+    taken = {w.lower() for w in fits if w}
+    tabs: list[str] = []
+    for k, name in enumerate(fits, start=1):
+        if not name or sum(f.lower() == name.lower() for f in fits) > 1:
+            name, n = f"Sheet{k}", k
+            while name.lower() in taken:
+                n += 1
+                name = f"Sheet{n}"
+        taken.add(name.lower())
+        tabs.append(name)
+    return tabs
 
 
 def _sheet_properties(

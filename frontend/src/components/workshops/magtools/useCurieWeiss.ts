@@ -33,6 +33,7 @@ import { curieWeissReportSource, type CurieWeissRun } from "./curieWeissReport";
 import { magChannelsExtra } from "./magReopen";
 import { seedChoice, seedNumber, useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 import { useReplaceLayoutBlock } from "../resultcommit/useReplaceLayoutBlock";
+import { EXTENSION } from "../../../lib/nameTail";
 
 const CURIE_WEISS_PRODUCER = { id: "curie-weiss", label: "Curie–Weiss", version: 2 } as const;
 const BASIS_CHOICES: readonly CurieWeissBasisChoice[] = ["auto", "molar", "moment"];
@@ -405,7 +406,7 @@ export function useCurieWeiss() {
         settings: { ...runParams, xKey: request.xKey, yKey: current.yKey },
         reopenExtra: magChannelsExtra(dataset, request.xKey, current.yKey),
         xKey: analysed.xKey, // the X the fit read (C9)
-        name: `${dataset.name.replace(/\.[^.]+$/, "")} (Curie–Weiss)`, data,
+        name: `${dataset.name.replace(EXTENSION, "")} (Curie–Weiss)`, data,
         ...(errorRoles.length ? { errorRoles } : {}),
         derivedFrom: { datasetId: dataset.id, pipeline: "curie-weiss" },
         status: `Curie–Weiss fit: θ = ${result.theta_cw.toPrecision(4)} K, R² = ${result.r2.toFixed(4)}`,

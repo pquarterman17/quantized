@@ -6,6 +6,7 @@ import { nextDatasetId, useApp } from "../../../store/useApp";
 import ToolWindow from "../../overlays/ToolWindow";
 import { NumberField } from "../../primitives/NumberField";
 import { Button } from "../../primitives";
+import { EXTENSION } from "../../../lib/nameTail";
 
 /** Loaded lazily on first open and then KEPT MOUNTED while closed, the same
  *  `useKeepMountedAfterOpen` + self-hide shape as SplitDatasetDialog. Mounting
@@ -38,7 +39,7 @@ export default function SqliteQueryDialog() {
         ...(xColumn.trim() ? { x_column: xColumn.trim() } : {}),
         max_rows: maxRows,
       });
-      const base = path.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, "") || "SQLite query";
+      const base = path.split(/[\\/]/).pop()?.replace(EXTENSION, "") || "SQLite query";
       addDataset({ id: nextDatasetId(), name: `${base} (query)`, data });
       setStatus(`loaded ${data.time.length} rows from SQLite`);
       close();

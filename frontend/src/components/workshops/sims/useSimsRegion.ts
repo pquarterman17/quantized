@@ -25,6 +25,7 @@ import { addReportWithProvenance } from "../../../store/addReportWithProvenance"
 import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
+import { EXTENSION } from "../../../lib/nameTail";
 
 export const REGION_DELAY_MS = 250;
 
@@ -60,7 +61,7 @@ export interface SimsRegionState {
 }
 
 const message = (e: unknown, fallback: string): string => (e instanceof Error ? e.message : fallback);
-const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
+const stem = (name: string): string => name.replace(EXTENSION, "");
 const g = (v: number): string => String(Number(v.toPrecision(6)));
 
 /** The dataset's name for the provenance, noting rows the analysis left out. */

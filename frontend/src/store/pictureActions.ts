@@ -14,6 +14,7 @@ import { resolvePendingEdit } from "./pendingEdit";
 import { asOneEditStep } from "./undoStep";
 import { useApp } from "./useApp";
 import type { Dataset, DataStruct } from "../lib/types";
+import { EXTENSION } from "../lib/nameTail";
 
 const FIGURE_STYLES = Object.keys(FIGURE_STYLE_DPI);
 
@@ -116,7 +117,7 @@ export async function exportPicture(id: string): Promise<void> {
     { key: "title", label: "Title", type: "text", default: "" },
   ], { confirmLabel: "Export" });
   if (!v) return;
-  const stem = p.ds.name.replace(/\.[^.]+$/, "") || "picture";
+  const stem = p.ds.name.replace(EXTENSION, "") || "picture";
   const fmt = ["png", "pdf", "svg"].includes(String(v.fmt)) ? String(v.fmt) : "png";
   try {
     await postDownload("/api/export/picture-figure", pictureFigureBody(p.block, { fmt, style: String(v.style), title: String(v.title).trim(), filename: `${stem}_picture` }), `${stem}_picture.${fmt}`);
@@ -148,7 +149,7 @@ export async function greyMatrix(id: string): Promise<string | false> {
   } catch (e) {
     return refuse(`Grey matrix refused: ${e instanceof Error ? e.message : String(e)}`);
   }
-  const base = p.ds.name.replace(/\.[^.]+$/, "");
+  const base = p.ds.name.replace(EXTENSION, "");
   const taken = new Set(get().datasets.map((d) => d.name));
   let name = `${base} (grey matrix)`;
   for (let i = 2; taken.has(name); i++) name = `${base} (grey matrix ${i})`;

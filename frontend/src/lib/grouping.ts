@@ -73,6 +73,12 @@ export function importStem(d: Dataset): string {
   return i < 0 ? d.name : d.name.slice(0, i);
 }
 
+/** Origin's own name of this worksheet; "" where the file did not give one. */
+export function originSheetName(d: Dataset): string {
+  const raw = (d.data.metadata as Record<string, unknown> | undefined)?.["origin_sheet_name"];
+  return typeof raw === "string" ? raw : "";
+}
+
 /** The sheet number encoded in a dataset's `origin_book` metadata:
  *  `"Book4"` → 1 (the base book, i.e. sheet 1), `"Book4@3"` → 3. Datasets
  *  with no `origin_book` metadata (not part of any Origin import) → 1. */

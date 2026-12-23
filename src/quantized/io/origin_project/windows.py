@@ -104,6 +104,7 @@ class BookMeta:
     short: str
     long_name: str
     columns: dict[str, ColumnMeta] = field(default_factory=dict)
+    sheet_names: dict[str, str] = field(default_factory=dict)  # key -> Origin's sheet name
 
 
 def _cstring(payload: bytes, start: int, limit: int = 48) -> str | None:

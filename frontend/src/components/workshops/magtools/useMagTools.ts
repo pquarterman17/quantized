@@ -45,6 +45,7 @@ import { carryNote, sourceErrors, withCarriedErrors, type CarriedColumn } from "
 import { resolveMagInputs } from "./magInputs";
 import { magChannelsExtra, reopenedMagTab } from "./magReopen";
 import { fitRowFlags, fitRowsSentence, type MagFitRows } from "./magRows";
+import { EXTENSION } from "../../../lib/nameTail";
 
 export type MagTab = "background" | "units" | "demag" | "curie-weiss" | "transition" | "compare" | "derived" | "isotherms";
 
@@ -253,7 +254,7 @@ export function useMagTools(): MagToolsState {
     setReadout(EMPTY_READOUT);
   };
 
-  const stem = (): string => (active ? active.name.replace(/\.[^.]+$/, "") : "data");
+  const stem = (): string => (active ? active.name.replace(EXTENSION, "") : "data");
 
   async function subtractBackground(): Promise<void> {
     if (!active) return;

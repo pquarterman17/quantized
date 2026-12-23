@@ -30,6 +30,7 @@ import type { TransformWarning, TransformWarningCode } from "./transformWarnings
 import { rangedInput, resampleBounds, signalRangeParse, type SignalRange } from "./signalRange";
 import { sliceDataStruct } from "./datasetsplit";
 import type { DataStruct, Dataset } from "./types";
+import { EXTENSION } from "./nameTail";
 
 export type ResampleMode = "n_points" | "step" | "range" | "match";
 export type ResampleMethod = "linear" | "pchip" | "spline" | "makima";
@@ -73,7 +74,7 @@ export interface ResampleComputed {
   sourceRange: [number, number];
 }
 
-const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
+const stem = (name: string): string => name.replace(EXTENSION, "");
 
 /** The rows a resample reads from a dataset: its ANALYSIS rows. */
 export const resampleSource = (ds: Dataset): DataStruct => analysisData(ds) ?? ds.data;

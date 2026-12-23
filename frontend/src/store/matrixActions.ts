@@ -21,12 +21,13 @@ import { bookOf, insertAfterBook, sheetRefusal } from "./sheetActions";
 import { asOneEditStep } from "./undoStep";
 import { useApp } from "./useApp";
 import type { Dataset, DataStruct } from "../lib/types";
+import { EXTENSION } from "../lib/nameTail";
 
 const get = () => useApp.getState();
 
 export { blockSourceOf };
 
-const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
+const stem = (name: string): string => name.replace(EXTENSION, "");
 const free = (base: string): string => {
   const taken = new Set(get().datasets.map((d) => d.name));
   if (!taken.has(base)) return base;

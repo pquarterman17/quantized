@@ -1,0 +1,10 @@
+{
+  "about": "Units in which frozen control limits can be converted: the spelling after normalizeUnit (frontend/src/lib/errorUnitEvidence.ts) and the name calc/unit_convert.py takes. Read by statsTestsSpcFrozenIdentity.test.ts and tests/test_calc_spc_varying.py.",
+  "families": [
+    { "nm": "nm", "um": "um", "mm": "mm", "cm": "cm", "m": "m", "Å": "Ang" },
+    { "Oe": "Oe", "T": "T", "mT": "mT", "A/m": "A/m" },
+    { "emu": "emu", "memu": "memu", "Am2": "A*m^2", "J/T": "J/T" },
+    { "°": "deg", "rad": "rad" },
+    { "K": "K", "°C": "degC", "°F": "degF" }
+  ]
+}

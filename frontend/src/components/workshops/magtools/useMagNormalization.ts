@@ -64,6 +64,7 @@ import {
 } from "./useMagTools";
 import { resolveMagInputs } from "./magInputs";
 import { useSampleProfiles, type SampleProfilesApi } from "./useSampleProfiles";
+import { EXTENSION } from "../../../lib/nameTail";
 
 type Texts = Record<ProfileField, string>;
 
@@ -364,7 +365,7 @@ export function useMagNormalization(): MagNormalizationState {
         },
         reopenExtra: magChannelsExtra(ds, request.xKey, yKey),
         xKey: ownXKey(ds, request.xKey, yKey), // the X the data was read against (C9)
-        name: `${ds.name.replace(/\.[^.]+$/, "")} (${res.y_unit})`, data, errorRoles, patch: rowState.patch,
+        name: `${ds.name.replace(EXTENSION, "")} (${res.y_unit})`, data, errorRoles, patch: rowState.patch,
         status: `converted to ${res.x_unit} / ${res.y_unit}${note ? `; ${note}` : ""}${rowState.note ? `; ${rowState.note}` : ""}`,
       });
       if (outcome.kind === "refused") return fail(outcome.reason);

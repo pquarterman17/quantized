@@ -23,6 +23,7 @@ import { uniqueTemplateName } from "./uniqueName";
 import type { FigureOverrides } from "./figureOverrides";
 import type { ExportSeriesStyle } from "./exportStyles";
 import { toast } from "../store/toasts";
+import { EXTENSION } from "./nameTail";
 
 // The "Import Origin template…" command (commands/fileCommands.ts) owns its
 // ".otp,.otpu" picker filter and loads this module only once files are
@@ -96,7 +97,7 @@ function markOriginColorChosen(entry: ExportSeriesStyle | null): ExportSeriesSty
  *  available) so the caller can surface per-file failures. */
 export async function importOriginTemplateFile(file: File, store: GraphTemplateStore): Promise<GraphTemplate> {
   const raw = await uploadOriginTemplate(file);
-  const stem = file.name.replace(/\.[^.]+$/, "");
+  const stem = file.name.replace(EXTENSION, "");
   const t = sanitizeImportedTemplate(raw, stem);
   if (!t) throw new Error(`"${file.name}" did not decode to a graph template`);
   const named = {

@@ -21,7 +21,7 @@
 // never touches `stageTab` away from "worksheet" in the first place — but
 // still applies if the pref is "plot".)
 
-import { originBookFamilies, originSheetGroups, originSheetNumber } from "../../../lib/grouping";
+import { originBookFamilies, originSheetGroups, originSheetName, originSheetNumber } from "../../../lib/grouping";
 import { bookLabel, familyBooks } from "../../../lib/originFamilyBooks";
 import WorkbookSheetTabs from "./WorkbookSheetTabs";
 import { onTabListKeyDown } from "../../../lib/tabListKeys";
@@ -104,7 +104,7 @@ export default function SheetTabs({ datasetId }: SheetTabsProps) {
                 onClick={() => activateFromLibrary(m.id)}
               >
                 <span className="qzk-sheet-tab-num">{n}</span>
-                <span className="qzk-sheet-tab-name">{long || `sheet ${n}`}</span>
+                <span className="qzk-sheet-tab-name">{originSheetName(m) || long || `sheet ${n}`}</span>
               </button>
             );
           })}
