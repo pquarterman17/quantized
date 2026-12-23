@@ -9,7 +9,7 @@ import pytest
 
 from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.refl_fit import evaluate_reflectivity, fit_reflectivity
-from quantized.calc.refl_posterior_is import sample_reflectivity_importance
+from quantized.calc.refl_posterior_is import _adapted, sample_reflectivity_importance
 from quantized.calc.refl_psis import psis, systematic_resample
 
 
@@ -95,3 +95,13 @@ def test_abort_deadline_and_a_posterior_it_cannot_describe() -> None:
     else:
         assert out["fallback"].startswith("importance sampling about the fit")
         assert out["warnings"][0].startswith("importance sampling")
+
+
+def test_adaptation_walks_to_the_weight_whatever_its_scale() -> None:
+    # log weights are -chi2 / 2: of any size. A top taken from 0 lost every weight
+    rng = np.random.default_rng(4)
+    xs = rng.random((2000, 2))
+    lw = -0.5 * np.sum(((xs - [0.7, 0.3]) / 0.05) ** 2, axis=1) - 20_000.0
+    comp = _adapted(xs, lw, 0.01 * np.eye(2))
+    assert np.allclose(comp.mean, [0.7, 0.3], atol=0.02)
+    assert np.all(np.sqrt(np.diag(comp.chol @ comp.chol.T)) < 0.12)

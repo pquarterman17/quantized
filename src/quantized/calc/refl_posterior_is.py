@@ -13,7 +13,7 @@ separate solutions are WEIGHED, which a gradient sampler cannot. All of them tog
 mixture and every draw is weighted by it (deterministic mixture weights, each component in the
 share of the draws it made). While the sample is
 poor, a component with the weighted mean and covariance so far, shrunk toward the fit's by the
-effective size over ten per value, is added. A draw outside the limits has weight 0.
+effective size while that is under two per value, is added. A draw outside the limits has weight 0.
 
 The weights are Pareto smoothed (``calc.refl_psis``). Tail shape above 0.7, or under 100
 effective samples: the importance sample is NOT returned. The gradient sampler is run instead up
@@ -53,6 +53,7 @@ NUTS_MAX_FREE = 15
 #: weighted sample is resampled into for the report.
 ESS_ENOUGH = 3000.0
 POOL = 20_000
+MAX_MISSES = 50
 
 
 class _T:
@@ -80,13 +81,25 @@ class _T:
 
 
 def _draw(comps: list[_T], rng: np.random.Generator, n: int) -> F64:
-    """``n`` draws of the components by their shares, those inside the limits."""
+    """At least ``n`` draws inside the limits (the components by their shares), unless not one
+    draw in :data:`MAX_MISSES` lands there. A draw outside costs no model evaluation; it still
+    counts in the mixture, which is what keeps the weights right across rounds."""
     shares = np.array([c.share for c in comps])
-    counts = rng.multinomial(n, shares / shares.sum())
-    for c, share in zip(comps, shares / shares.sum(), strict=True):
-        c.drawn += n * float(share)
-    x = np.vstack([c.draw(rng, int(m)) for c, m in zip(comps, counts, strict=True) if m])
-    return np.asarray(x[np.all((x >= 0.0) & (x <= 1.0), axis=1)], dtype=float)
+    shares = shares / shares.sum()
+    got: list[F64] = []
+    have = tried = 0
+    m = n
+    while have < n and tried < MAX_MISSES * n:
+        counts = rng.multinomial(m, shares)
+        x = np.vstack([c.draw(rng, int(k)) for c, k in zip(comps, counts, strict=True) if k])
+        x = x[np.all((x >= 0.0) & (x <= 1.0), axis=1)]
+        for c, share in zip(comps, shares, strict=True):
+            c.drawn += m * float(share)
+        tried += m
+        have += len(x)
+        got.append(x)
+        m = int(min(max(1.2 * (n - have) * tried / max(have, 1), 50), 10 * n))
+    return np.asarray(np.vstack(got), dtype=float)
 
 
 def _mixture(comps: list[_T], x: F64) -> F64:
@@ -102,7 +115,7 @@ def _adapted(xs: F64, log_w: F64, cov0: F64) -> _T:
     then walks to it instead of collapsing on its best draw."""
     n_free = xs.shape[1]
     want = min(3.0 * n_free + 20.0, 0.5 * len(xs))
-    top = float(np.max(log_w[np.isfinite(log_w)], initial=0.0))
+    top = float(np.max(log_w[np.isfinite(log_w)])) if np.isfinite(log_w).any() else 0.0
     power = 1.0
     while True:
         w = np.where(np.isfinite(log_w), np.exp(power * (log_w - top)), 0.0)
@@ -113,7 +126,9 @@ def _adapted(xs: F64, log_w: F64, cov0: F64) -> _T:
         power *= 0.7
     mean = w @ xs
     dx = xs - mean
-    lam = ess / (ess + 3.0 * n_free)
+    # shrink toward the fit's covariance only while too few points span the space: where the fit
+    # is a misfit its covariance has the wrong shape, and holding on to it stops the walk
+    lam = 0.999 if ess >= 2.0 * n_free else ess / (ess + 3.0 * n_free)
     cov = lam * (dx * w[:, None]).T @ dx * 1.2**2 + (1.0 - lam) * cov0 * 1.5**2
     return _T(np.clip(mean, 0.0, 1.0), cov, 0.9)
 
@@ -154,6 +169,7 @@ def sample_reflectivity_importance(  # noqa: C901
     cov0 = covariance(x0)
     comps = [_T(x0, cov0 * 1.1**2, 0.9), _T(x0, cov0 * 9.0, 0.1)]
     solutions = 1
+    adapted: list[_T] = []
     if starts > 1:
         check_abort()
         at_fit = [{**p, "value": float(params.full(x0)[params.index[str(p["name"])]])
@@ -179,7 +195,9 @@ def sample_reflectivity_importance(  # noqa: C901
     used, weights, k, stopped = 0, np.zeros(0), math.inf, "completed"
     while used < samples:
         x = _draw(comps, rng, min(batch, samples - used))
-        used += min(batch, samples - used)
+        if not len(x):
+            break
+        used += len(x)
         new = np.empty(len(x))
         for i, v in enumerate(x):
             if i % 50 == 0:
@@ -199,10 +217,17 @@ def sample_reflectivity_importance(  # noqa: C901
             progress_callback(min(0.9, max(used / samples, ess / ESS_ENOUGH)))
         if stopped == "deadline" or (ess >= ESS_ENOUGH and k <= 0.5):
             break
-        if used >= samples // 2 and ess < 20 and not k <= 0.7:
+        if used >= samples // 2 and ess < 10 and not k <= 1.0:
             break  # hopeless: do not spend the rest before the fallback
         if ess < 0.25 * len(xs) or not k <= 0.5:
-            comps.append(_adapted(xs, ll - _mixture(comps, xs), cov0))
+            new_comp = _adapted(xs, ll - _mixture(comps, xs), cov0)
+            # the newest does the drawing: an older adapted one keeps only its place in the
+            # weights, and the first one (about the fit) a small share
+            for old in adapted:
+                old.share = 0.0
+            comps[0].share = 0.2
+            adapted.append(new_comp)
+            comps.append(new_comp)
 
     seen = (weighted_verdict(xs, weights, [params.names[i] for i in params.free], k)
             if len(xs) else None)
