@@ -97,6 +97,7 @@ from quantized.routes import (
     project_search,
     reductions,
     reference,
+    refl_map,
     reflectivity,
     reflectivity_dream_estimate,
     reflectivity_evaluate,
@@ -325,6 +326,7 @@ def create_app(
     application.include_router(convert_quick.router)
     application.include_router(reductions.router)
     application.include_router(reflectivity.router)
+    application.include_router(refl_map.router)
     application.include_router(reflectivity_dream_estimate.router)
     application.include_router(reflectivity_evaluate.router)
     application.include_router(reflectivity_graded.router)

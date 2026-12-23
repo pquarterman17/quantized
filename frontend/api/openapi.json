@@ -28972,6 +28972,223 @@
         "title": "ReflMagneticProfileOut",
         "type": "object"
       },
+      "ReflMapOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "background": {
+            "default": "line",
+            "enum": [
+              "line",
+              "mean"
+            ],
+            "title": "Background",
+            "type": "string"
+          },
+          "bandHalfWidth": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bandhalfwidth"
+          },
+          "beamWidth": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Beamwidth",
+            "type": "number"
+          },
+          "deadTime": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadtime"
+          },
+          "directBeam": {
+            "default": true,
+            "title": "Directbeam",
+            "type": "boolean"
+          },
+          "divergenceSigma": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divergencesigma"
+          },
+          "followTrend": {
+            "default": false,
+            "title": "Followtrend",
+            "type": "boolean"
+          },
+          "footprint": {
+            "default": false,
+            "title": "Footprint",
+            "type": "boolean"
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap"
+          },
+          "incidentRate": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incidentrate"
+          },
+          "incidentRateErr": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Incidentrateerr",
+            "type": "number"
+          },
+          "maxOffset": {
+            "default": 0.3,
+            "exclusiveMinimum": 0.0,
+            "title": "Maxoffset",
+            "type": "number"
+          },
+          "profile": {
+            "default": "tophat",
+            "enum": [
+              "tophat",
+              "gaussian"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
+          "resolution": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "ridge",
+              "slits",
+              "given",
+              "none"
+            ],
+            "title": "Resolution",
+            "type": "string"
+          },
+          "ridgeOffset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ridgeoffset"
+          },
+          "sampleLength": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Samplelength",
+            "type": "number"
+          },
+          "thetaOffset": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thetaoffset"
+          },
+          "useEstimatedOffset": {
+            "default": false,
+            "title": "Useestimatedoffset",
+            "type": "boolean"
+          },
+          "wavelength": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wavelength"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window"
+          }
+        },
+        "title": "ReflMapOptions",
+        "type": "object"
+      },
+      "ReflMapRequest": {
+        "properties": {
+          "dataset": {
+            "additionalProperties": true,
+            "title": "Dataset",
+            "type": "object"
+          },
+          "options": {
+            "$ref": "#/components/schemas/ReflMapOptions",
+            "default": {
+              "background": "line",
+              "beamWidth": 0.0,
+              "directBeam": true,
+              "followTrend": false,
+              "footprint": false,
+              "incidentRateErr": 0.0,
+              "maxOffset": 0.3,
+              "profile": "tophat",
+              "resolution": "auto",
+              "sampleLength": 0.0,
+              "useEstimatedOffset": false
+            }
+          }
+        },
+        "required": [
+          "dataset"
+        ],
+        "title": "ReflMapRequest",
+        "type": "object"
+      },
       "ReflRepeat": {
         "description": "A repeat block (``calc.refl_repeat``): film layers ``first..last`` written ``count``\ntimes. Parameters stay one per listed layer; the block's own top roughness is the optional\nparameter ``repeat{k}.top_roughness`` (``B.repeat{k}...`` for ``stack`` \"B\", the second\nstack of a mixture). Optional parameters ``repeat{k}.thickness_drift`` and\n``repeat{k}.roughness_drift`` let the periods change from the first to the last\n(``calc.refl_drift``).",
         "properties": {
@@ -51476,6 +51693,50 @@
         "summary": "Get Unit Categories",
         "tags": [
           "reference"
+        ]
+      }
+    },
+    "/api/refl-map/extract": {
+      "post": {
+        "description": "The reflectivity curve of a low-angle detector map; 422 says plainly why not.",
+        "operationId": "extract_api_refl_map_extract_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReflMapRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Extract Api Refl Map Extract Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extract",
+        "tags": [
+          "refl-map"
         ]
       }
     },
