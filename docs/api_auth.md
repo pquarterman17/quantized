@@ -195,3 +195,43 @@ Starlette has buffered or spooled it:
 Both cases return `413 {"detail": "request body too large (limit N bytes)"}`
 with `Connection: close`. Unauthenticated requests are refused first, by the
 token check, so their size never matters.
+
+## 4. Desktop bridge over HTTP
+
+A native shell that starts the server with `--shell-channel stdio` gets the
+desktop file bridge (`DesktopApi`, the object `qz --desktop` exposes to its
+page) as `POST /api/desktop/<method>`. In every other run mode these routes
+answer 404. No shipped shell passes the flag yet.
+
+A bridge request must pass the Host and token checks above, and must also
+carry an `Origin` header that names this server itself: the request's scheme,
+the port of the socket it arrived on, and the Host's name (`localhost` and
+`127.0.0.1` pair up; `[::1]` only with an `[::1]` Host). A missing Origin,
+`null`, another local port and the Tauri shell origins all get 403, which is
+stricter than the general guard. Every route is POST, because all loopback
+ports are same-site and a no-CORS GET from another port would carry the cookie
+and no Origin.
+
+**The consent rule: no route accepts a path and grants it; a route may only
+ask for a dialog.** A dialog route takes only dialog options (start directory,
+suggested name, multiple). The shell shows the dialog over the private pipe,
+and consent is granted inside the bridge from what the person picked. Only one
+dialog can be open at a time (409 otherwise). If the request goes away, the
+dialog stays on screen and its result is dropped.
+
+`write_project_file` and `pack_preview` are multipart: an `args` JSON part and
+a `content` file part (send it with a filename).
+
+| Attacker | Result |
+|---|---|
+| Script injected in the page | The same bridge methods the page has, minus `grant_source_paths` and `pack_start`; it can ask for a dialog but not answer it |
+| DNS rebinding | Refused by the Host check; no cookie |
+| Another local page or port | Foreign Origin: 403 |
+| Another OS user | No token; cannot reach the anonymous pipes |
+| Same-user process | Could trigger a dialog, not answer it (process injection is out of scope per SECURITY.md) |
+
+Not served: `attach` (launcher wiring), `clipboard_probe` and
+`copy_figure_clipboard` (pywebview only), and `grant_source_paths` and
+`pack_start`. The last two extend or use read consent based on the sources
+the open project declares, and that rule needs hardening before it is served
+over HTTP (see `plans/TAURI_NATIVE_BRIDGE_PLAN.md`).

@@ -49,8 +49,9 @@ exact frontend-side rule.
 **Write consent:** a path is writable through ``write_project_file`` ONLY
 when ``save_file_dialog`` (or, in tests, a directly-called
 ``desktop_consent.grant_write_path``) returned it THIS process. Read consent
-does NOT double as write consent, and vice versa. There is still,
-deliberately, no HTTP route that grants either kind.
+does NOT double as write consent, and vice versa. No HTTP route accepts a
+path and grants either kind; a route may only ask for a dialog
+(``routes/desktop_bridge.py``, docs/api_auth.md).
 
 ## PR I2 filesystem lock provider (P0-3 + P1-1)
 
@@ -227,9 +228,9 @@ class DesktopApi(
     # -- project write (P1.1 C2 + I2 lock-token binding) ---------------------
 
     def write_project_file(self, path: str, content: str, lock_token: str = "") -> dict[str, Any]:
-        """Write ``content`` to ``path`` IN-PROCESS — never through an HTTP
-        route, which is what keeps desktop_consent's "no HTTP route grants
-        (or spends) consent" boundary intact for writes too.
+        """Write ``content`` to ``path`` IN-PROCESS. The HTTP route for this
+        method only forwards to it, so it spends write consent and never
+        grants it.
 
         Refuses any path that was not returned by ``save_file_dialog`` this
         process. Also refuses (P1.2 box 4) any path the OPEN project's own

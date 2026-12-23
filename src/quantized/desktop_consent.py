@@ -16,9 +16,9 @@ shell. That is precisely the trust model the browser file picker already grants
 that we keep the path instead of only the bytes.
 
 What it is NOT:
-  * Not reachable from the web page. Entries are added by the in-process
-    pywebview ``js_api`` bridge AFTER a modal OS dialog returns; there is no
-    HTTP route that grants consent, so a hostile page cannot self-authorize.
+  * Not the web page's to give. Entries are added by the in-process desktop
+    bridge AFTER a modal OS dialog returns. No HTTP route accepts a path and
+    grants it; a route may only ask for a dialog (docs/api_auth.md).
   * Not a prefix rule. Consent is per exact resolved path, so consenting to
     ``/mnt/share/run1.dat`` grants nothing about its siblings or its directory.
   * Not unbounded or permanent. Entries are capped and live only for the
@@ -42,8 +42,8 @@ per-EXACT-file; this is the one deliberate exception, and it stays narrow:
 
   * Minted ONLY from that picker's return, same "the dialog IS the consent"
     rule ``pick_files`` already follows for single files — never from a
-    typed/pasted path, and there is no HTTP route or other js_api method
-    that can set one.
+    typed/pasted path, and no other bridge method or HTTP route can set
+    one.
   * Read-only and permits only CANONICAL DESCENDANTS of the granted root:
     both the root (at grant time) and the queried path (at check time) are
     ``realpath``-resolved, so a sibling whose name merely shares a text
@@ -302,19 +302,17 @@ def write_consent_count() -> int:
 # itself only ever accepts what a real dialog returned.
 #
 # Wholesale REPLACE on every project open/reopen (never accumulated): opening
-# project B must not leave project A's declared sources still eligible. There
-# is no HTTP route that can set this, and no js_api the frontend can call to
-# set it directly either — it is populated ONLY as a side effect of a
-# successful project-file READ inside this process, the same "only from a
-# real dialog result" discipline every other grant in this module follows.
+# project B must not leave project A's declared sources still eligible. No
+# caller sets this directly — it is populated ONLY as a side effect of a
+# successful project-file READ of an already-consented path inside this
+# process. The HTTP bridge serves that read but not `grant_source_paths`.
 _declared_sources: set[str] = set()
 
 
 def set_declared_sources(paths: Iterable[str]) -> None:
     """Replace the declared-source set with exactly what a just-opened
-    project's OWN payload names. Called only by `desktop_bridge.py`'s
-    `_read_granted`, never from an HTTP route or a frontend-settable js_api
-    — see this section's module doc for the full ruling."""
+    project's OWN payload names. Called only by the bridge's
+    `_read_granted` — see this section's module doc for the full ruling."""
     global _declared_sources
     _declared_sources = {r for p in paths if (r := normalize_path(p)) is not None}
 

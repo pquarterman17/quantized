@@ -6,8 +6,8 @@ native file dialog. :class:`ShellWindow` offers the same
 ``create_file_dialog`` call the pywebview window does, so
 :class:`~quantized.desktop_bridge.DesktopApi` and every consent line behind it
 work unchanged (plans/TAURI_NATIVE_BRIDGE_PLAN.md). Only the process that
-holds the other end of these anonymous pipes can answer a dialog, and no HTTP
-route reaches this module.
+holds the other end of these anonymous pipes can answer a dialog: an HTTP
+route may ask for one, but cannot supply its result.
 
 Wire protocol
 -------------

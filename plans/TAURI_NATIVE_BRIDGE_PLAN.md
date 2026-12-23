@@ -95,7 +95,7 @@ Tray Quit and Update & Restart go through the same guard. `close_guard.rs` is a 
 
 - [x] **PR 1** `shell` CI job (Ubuntu + Windows): `cargo fmt --check`, `clippy -D warnings`, `cargo test --locked`. No behaviour change.
 - [x] **PR 2** `desktop_shell_channel.py`, CLI flag, `DesktopApi(shell=)`, EOF shutdown, real-subprocess test on the three-OS matrix. Dormant.
-- [ ] **PR 3** Bridge and pack routes, strict Origin, OpenAPI/types, invariant wording (`desktop_consent.py`, `desktop_bridge.py`, `routes/parsers.py`, `docs/api_auth.md`). 404 everywhere.
+- [x] **PR 3** Bridge and pack routes, strict Origin, OpenAPI/types, invariant wording (`desktop_consent.py`, `desktop_bridge.py`, `routes/parsers.py`, `docs/api_auth.md`). 404 everywhere.
 - [ ] **PR 4** Rust channel + dialogs, graceful shutdown, capability-absence test, frozen-sidecar smoke in `release.yml`.
 - [ ] **PR 5** Shell cookie, HTTP adapter, fake-shell Playwright e2e, `QZ_NATIVE_BRIDGE=0` off switch, docs. **Bridge goes live**; cut an rc.
 - [ ] **PR 6** Close guard (Rust + page).
@@ -163,3 +163,9 @@ JS IPC, OS file associations / single instance, native file-drop paths.
   and releases only the locks this process won (pywebview's exit releases none).
   `--shell-channel` is refused with `--dev`/`--desktop`. Not run on Windows or
   macOS here.
+- 2026-12-23 **PR 3** (routes, dormant). Routes: `routes/_desktop_bridge.py`,
+  `desktop_bridge.py`, `desktop_pack.py`; `security.is_own_origin`. **Deviation:**
+  `grant_source_paths` and `pack_start` are not served. Both rest on the
+  declared-source set, which does not meet the "a route cannot consent to a
+  path" bar as it stands (pywebview shares the rule). Decide the stronger rule
+  before PR 5: the HTTP adapter needs every `PyWebviewApi` key.

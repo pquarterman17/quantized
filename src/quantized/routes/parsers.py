@@ -228,9 +228,9 @@ def import_file(req: ImportRequest) -> Response:
         # share or a second drive importable at all — the plan's headline pain
         # point. The containment check above still runs first and is unchanged;
         # consent is a narrow, additive second gate, never a replacement. Consent
-        # is per EXACT resolved path, is only ever granted by the in-process
-        # desktop bridge after a modal dialog returns, and has no HTTP route — a
-        # page pointed at this server cannot self-authorize. See
+        # is per EXACT resolved path and is only ever granted by the in-process
+        # desktop bridge after a modal dialog returns. No HTTP route accepts a
+        # path and grants it; a route may only ask for a dialog. See
         # quantized/desktop_consent.py.
         #
         # `consented_path`, not `is_consented`: the value opened below is the one

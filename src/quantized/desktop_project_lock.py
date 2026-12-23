@@ -50,10 +50,9 @@ else might hold it": read-only, never "assume free".
 
 **Pure library, no fastapi/pydantic.** Mirrors ``desktop_project_file.py``:
 importable (and testable) without the web stack, called in-process by
-``desktop_bridge.py``'s ``project_lock_*`` js_api methods — never
-reachable over HTTP, matching every other filesystem-authority module in
-this codebase (``desktop_consent.py``'s module doc has the same rule for
-read/write path consent).
+``desktop_bridge.py``'s ``project_lock_*`` methods, which require write
+consent for the path. No HTTP route grants that consent
+(``desktop_consent.py``'s module doc).
 
 **R1 fix (see ``plans/POST_SPRINT_INDEPENDENT_REVIEW.md``'s R1 section).**
 This module used to expose ``token_still_valid`` — a CAS-protected check
