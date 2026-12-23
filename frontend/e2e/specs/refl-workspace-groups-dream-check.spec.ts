@@ -43,7 +43,7 @@ test("DREAM on a fit with scales of its own and a value in groups: from the live
   await runFit(page);
   await openDetails(page);
   const number = page.getByLabel("samples", { exact: true });
-  await number.fill("3000");
+  await number.fill("1000"); // the model is what is tested, not the posterior: 3000 took over three minutes on a loaded machine
   await number.press("Enter");
   const intervals = page.getByRole("table", { name: "posterior intervals" });
   await page.getByRole("button", { name: "Estimate uncertainty (DREAM)" }).click();

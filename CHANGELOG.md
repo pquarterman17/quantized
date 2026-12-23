@@ -6,6 +6,19 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Added
+
+- **Reflectometry: "Do I need this layer?"** Click a layer and ask: the app fits the model again without it and answers Needed, Not needed or Can't tell, with both fits side by side and what changes without the layer. Remove it is one Undo step. Dead layers, a graded layer and a second domain can be asked about too, and Check thoroughly computes the evidence of both models. "Not needed" does not say the layer is absent: one thinner than about 10 Å is often beyond the data (#2012).
+- **Reflectometry: compare saved fits** of the same data and see the simplest one the data support (#2012).
+
+### Changed
+
+- DREAM first checks that it starts from the chi-squared of the fit it is asked about, and says so if it cannot (#2012).
+
+### Fixed
+
+- The help of the sample table described the marks that the checkboxes replaced in 0.59.0 (#2012).
+
 ## [0.59.0] - 2026-12-23
 
 ### Recheck results made with earlier versions
