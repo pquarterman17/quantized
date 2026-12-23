@@ -8,6 +8,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { clickToClose } from "../utils/popup";
 
 const SHOTS = process.env.QZ_SHOTS_DIR;
 
@@ -89,7 +90,7 @@ test("a tool moves out, works there, survives a dialog and the window closing, a
   const [again] = await Promise.all([context.waitForEvent("page"), page.locator('[data-wl-window="tool:peaks"], [data-tool-window="peaks"]').first().getByRole("button", { name: /to its own window/ }).click()]);
   watch(again, "again");
   await again.waitForSelector(".qzk-win-popped");
-  await again.getByRole("button", { name: /back/ }).click();
+  await clickToClose(again, again.getByRole("button", { name: /back/ }));
   await expect(page.locator('[data-wl-window="tool:peaks"], [data-tool-window="peaks"]').first()).toBeVisible();
   await expect.poll(() => again.isClosed()).toBe(true);
   expect(errors).toEqual([]);
@@ -111,7 +112,7 @@ for (const tool of [
     await popup.waitForSelector(".qzk-win-popped");
     await popup.setViewportSize({ width: 900, height: 720 });
     if (SHOTS) await popup.screenshot({ path: `${SHOTS}/${tool.name.replace(/ /g, "-").toLowerCase()}-out.png` });
-    await popup.getByRole("button", { name: /back/ }).click();
+    await clickToClose(popup, popup.getByRole("button", { name: /back/ }));
     await expect(page.locator(tool.sel).first()).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -141,7 +142,7 @@ test("Style goes out from its window; the layout keeps its place (saved, autosav
   // the X out there closes Style and its window, and the tooltip says so
   expect(await popup.locator(".qzk-win-close").getAttribute("title")).toBe("Close Style and this window.");
   if (SHOTS) await popup.screenshot({ path: `${SHOTS}/style-out.png` });
-  await popup.getByRole("button", { name: /back/ }).click();
+  await clickToClose(popup, popup.getByRole("button", { name: /back/ }));
   await expect(page.locator('[data-wl-window="style"]')).toBeVisible();
   const after = JSON.parse(await placement());
   expect(after).toEqual(before);
@@ -149,7 +150,7 @@ test("Style goes out from its window; the layout keeps its place (saved, autosav
   // the X: Style is closed and the window goes with it
   const [again] = await Promise.all([context.waitForEvent("page"), page.locator('[data-wl-window="style"]').getByRole("button", { name: /to its own window/ }).click()]);
   await again.waitForSelector(".qzk-win-popped");
-  await again.locator(".qzk-win-close").click();
+  await clickToClose(again, again.locator(".qzk-win-close"));
   await expect.poll(() => again.isClosed()).toBe(true);
   expect(JSON.parse(await placement()).open).toBe(false);
   expect(errors).toEqual([]);
@@ -181,7 +182,7 @@ test("tools in a window of their own, small and large, light and dark", async ({
         await popup.screenshot({ path: `${SHOTS}/${c.name}-${theme}-${w}x${h}.png` });
       }
     }
-    await popup.getByRole("button", { name: /back/ }).click();
+    await clickToClose(popup, popup.getByRole("button", { name: /back/ }));
   }
 });
 
@@ -198,7 +199,7 @@ test("a collapsed tool is open in its window and collapsed again where it was; a
   const [docked] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
   await docked.waitForSelector(".qzk-win-popped");
   await expect(page.locator('[data-tool-window="peaks"][data-docked]')).toHaveCount(0);
-  await docked.getByRole("button", { name: /back/ }).click();
+  await clickToClose(docked, docked.getByRole("button", { name: /back/ }));
   await expect(page.locator('[data-tool-window="peaks"]')).toHaveAttribute("data-docked", "");
   // floating and collapsed: out it is open, back it is collapsed
   await win.getByRole("button", { name: "Float Peaks" }).click();
@@ -208,7 +209,7 @@ test("a collapsed tool is open in its window and collapsed again where it was; a
   await popup.waitForSelector(".qzk-win-popped");
   await expect(popup.locator(".qzk-win-body")).toBeVisible();
   await expect(popup.locator("[data-qz-veil]")).toHaveCount(0); // the styles are in
-  await popup.getByRole("button", { name: /back/ }).click();
+  await clickToClose(popup, popup.getByRole("button", { name: /back/ }));
   await expect(page.locator('[data-tool-window="peaks"]')).toBeVisible();
   await expect(page.locator('[data-tool-window="peaks"] .qzk-win-body')).toHaveCount(0);
 });
@@ -226,7 +227,7 @@ test("picture: a collapsed classic-frame tool in its own window (window layout)"
   await expect(popup.locator(".qzk-win-body")).toBeVisible();
   await expect(popup.locator("[data-qz-veil]")).toHaveCount(0);
   await popup.screenshot({ path: `${SHOTS}/collapsed-then-out.png` });
-  await popup.getByRole("button", { name: /back/ }).click();
+  await clickToClose(popup, popup.getByRole("button", { name: /back/ }));
   await expect(win.locator(".qzk-win-body")).toHaveCount(0); // collapsed again
 });
 
