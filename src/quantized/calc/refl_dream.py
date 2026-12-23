@@ -77,6 +77,7 @@ from quantized.calc.refl_graded import ReflStack, model_stack
 from quantized.calc.refl_instrument import check_instrument
 from quantized.calc.refl_model import ReflChannel, ReflParams
 from quantized.calc.refl_posterior_report import band_report, model_notes, parameter_report
+from quantized.calc.refl_posterior_verdict import untrusted_warning, verdict
 from quantized.calc.refl_spin_model import warm_sections
 from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
@@ -396,17 +397,27 @@ def sample_reflectivity(
         warnings.append("R-hat could not be computed (too few kept generations) for: "
                         + ", ".join(unmeasured) + "; sample longer")
 
+    completed = stopped["why"] == "completed"
+    # the stricter split R-hat and effective sizes (calc.refl_posterior_verdict)
+    seen = verdict(np.asarray(kept, dtype=float).transpose(1, 0, 2), target.labels,
+                   bad=target.labels if burn_incomplete else flagged + unmeasured,
+                   cut=short or not completed)
+    more = [n for n in seen.fields["unreliable"] if n not in flagged and n not in unmeasured]
+    if more and not burn_incomplete:  # ``flagged`` stays DREAM's own R-hat
+        warnings.append(untrusted_warning(more))
+    if seen.sentence:
+        warnings.append(seen.sentence)
+
     best_x, best_logp = state.best()
     pool = kept.reshape(-1, n_free)
     out_params, correlation, edge_warn = parameter_report(
-        params, pool, np.asarray(best_x, dtype=float), rhat, flagged, unmeasured)
+        params, pool, np.asarray(best_x, dtype=float), rhat, flagged, unmeasured, seen.per_value)
     warnings.extend(edge_warn)
     r_bands, sld_bands, mag_bands, n_picked = band_report(
         params, chans, masks, stack, pool, band_draws, seed, sld_points, progress_callback,
         abort_check)
     warnings.extend(model_notes(params, stack, np.asarray(best_x, dtype=float)))
 
-    completed = stopped["why"] == "completed"
     reproducible = seed is not None and seed_reproducible()
     if seed is not None and not reproducible:
         warnings.append("this bumps install runs DREAM under numba, which a seed cannot "
@@ -419,8 +430,10 @@ def sample_reflectivity(
         "start_chi2": finite(start_chi2),
         "n_points": n_points,
         "convergence": {
+            **seen.fields,
             "converged": (completed and not short and not flagged and not unmeasured
-                          and not burn_incomplete),
+                          and not burn_incomplete
+                          and seen.state != "unreliable"),
             "rhat_threshold": RHAT_FLAG,
             "rhat_max": finite(float(np.nanmax(rhat))) if np.isfinite(rhat).any() else None,
             "flagged": flagged,

@@ -24,9 +24,9 @@ hundred points NumPy holds the GIL for nearly all of a gradient, and four thread
 times the wall time of one (2.5 times the processor time) for the same draws. A time limit is
 shared out equally, so every chain gets draws.
 
-Diagnostics reported, and what ``convergence.converged`` needs: split rank-normalised R-hat below
-1.01, bulk and tail effective sample size above 400 for EVERY value, no divergent transitions
-(at most 0.1 % of the draws, and then a warning), E-BFMI above 0.3, the run not cut short.
+Diagnostics: the three states of ``calc.refl_posterior_verdict`` (``convergence.state``).
+``convergence.converged`` needs: not ``unreliable``, no divergent transitions beyond 0.1 % of
+the draws, E-BFMI above 0.3, the run not cut short.
 A model whose gradient is not exact (a differenced column: ``calc.refl_grad``) is not sampled by
 this method: the DREAM result is returned instead, with the reason in ``fallback``.
 """
@@ -46,10 +46,11 @@ from quantized.calc.refl_dream import _Setup, sample_reflectivity
 from quantized.calc.refl_dream_check import check_reproduces, finite
 from quantized.calc.refl_evidence import _cov_from_hessian
 from quantized.calc.refl_grad import GradientObjective
-from quantized.calc.refl_mcmc_diag import ESS_OK, R_HAT_OK, ess_bulk, ess_tail, split_rhat
+from quantized.calc.refl_mcmc_diag import split_rhat
 from quantized.calc.refl_multistart import multistart_reflectivity
 from quantized.calc.refl_nuts import NutsResult, nuts_chain
 from quantized.calc.refl_posterior_report import band_report, model_notes, parameter_report
+from quantized.calc.refl_posterior_verdict import R_HAT_BAD, untrusted_warning, verdict
 
 __all__ = ["DEFAULT_CHAINS", "sample_reflectivity_nuts"]
 
@@ -279,26 +280,25 @@ def sample_reflectivity_nuts(  # noqa: C901
                         f"{draws} draws per chain; the intervals are provisional")
 
     rhat = split_rhat(x)
-    eb, et = ess_bulk(x), ess_tail(x)
     labels = [params.names[i] for i in params.free]
-    flagged = [labels[k] for k in range(n_free) if not rhat[k] <= R_HAT_OK]
-    low = [labels[k] for k in range(n_free) if not (eb[k] >= ESS_OK and et[k] >= ESS_OK)]
     div = sum(r.divergences for r in runs)
     n_total = sum(r.draws[:n_have].shape[0] for r in runs)
     bfmi = [r.bfmi for r in runs]
     bfmi_low = [b for b in bfmi if math.isfinite(b) and b < BFMI_OK]
     max_depth_hits = sum(1 for r in runs for dpt in r.depths if dpt >= max_depth)
+    n_div_share = div / max(n_total, 1)
+    sound = n_div_share <= MAX_DIVERGENT_SHARE and not bfmi_low
+    seen = verdict(x, labels, method="nuts", cut=short or not sound)
+    flagged = seen.fields["unreliable"]
     if flagged:
         warnings.append(
-            f"R-hat above {R_HAT_OK} (the chains disagree or have not mixed) for: "
-            + ", ".join(flagged) + ". "
+            untrusted_warning(flagged) + ". "
             + ("The chains started in separate solutions and did not merge: this posterior "
                "has several modes a gradient sampler cannot weigh; use DREAM, or the evidence "
                "(the layer check)." if rivals else
-               "Run longer, or use DREAM: a gradient sampler can miss a second mode."))
-    if low:
-        warnings.append(f"effective sample size under {ESS_OK:g} (bulk or tail) for: "
-                        + ", ".join(low) + "; sample longer")
+               "A gradient sampler can miss a second mode: try DREAM."))
+    if seen.sentence:
+        warnings.append(seen.sentence)
     if div:
         warnings.append(f"{div} divergent transitions ({100 * div / max(n_total, 1):.2f} % of the "
                         "draws): the posterior has a region the integrator cannot follow (a "
@@ -320,18 +320,14 @@ def sample_reflectivity_nuts(  # noqa: C901
     best_i = int(np.argmax(ll))
     best_x = pool_x[best_i] if -2.0 * float(ll[best_i]) < start_chi2 else x0
     best_chi2 = min(-2.0 * float(ll[best_i]), start_chi2)
-    extra = {k: {"ess_bulk": finite(float(eb[k])), "ess_tail": finite(float(et[k]))}
-             for k in range(n_free)}
     out_params, correlation, edge_warn = parameter_report(
-        params, pool_x, np.asarray(best_x, dtype=float), rhat, flagged, [], extra)
+        params, pool_x, np.asarray(best_x, dtype=float), rhat, flagged, [], seen.per_value)
     warnings.extend(edge_warn)
     r_bands, sld_bands, mag_bands, n_picked = band_report(
         params, chans, masks, stack, pool_x, band_draws, seed, sld_points, progress_callback,
         abort_check)
     warnings.extend(model_notes(params, stack, np.asarray(best_x, dtype=float)))
-    n_div_share = div / max(n_total, 1)
-    converged = (stopped["why"] == "completed" and not short and not flagged and not low
-                 and n_div_share <= MAX_DIVERGENT_SHARE and not bfmi_low)
+    converged = stopped["why"] == "completed" and not short and not flagged and sound
     return {
         "method": "nuts",
         "parameters": out_params,
@@ -341,8 +337,9 @@ def sample_reflectivity_nuts(  # noqa: C901
         "start_chi2": finite(start_chi2),
         "n_points": s.n_points,
         "convergence": {
+            **seen.fields,
             "converged": converged,
-            "rhat_threshold": R_HAT_OK,
+            "rhat_threshold": R_HAT_BAD,
             "rhat_max": finite(float(np.nanmax(rhat))) if np.isfinite(rhat).any() else None,
             "flagged": flagged,
             "unmeasured": [],
@@ -360,8 +357,6 @@ def sample_reflectivity_nuts(  # noqa: C901
             "seed": seed,
             "reproducible": seed is not None,
             "transform": transform,
-            "ess_bulk_min": finite(float(np.nanmin(eb))),
-            "ess_tail_min": finite(float(np.nanmin(et))),
             "divergences": int(div),
             "bfmi_min": finite(float(np.nanmin(bfmi))) if np.isfinite(bfmi).any() else None,
             "step_sizes": [float(r.step_size) for r in runs],

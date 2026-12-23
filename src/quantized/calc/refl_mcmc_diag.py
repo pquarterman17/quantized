@@ -15,7 +15,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.special import ndtri
 
-__all__ = ["ESS_OK", "R_HAT_OK", "ess_bulk", "ess_tail", "split_rhat", "summary"]
+__all__ = ["ESS_OK", "R_HAT_OK", "ess_bulk", "ess_mean", "ess_tail", "split_rhat", "summary"]
 
 F64 = NDArray[np.float64]
 R_HAT_OK = 1.01
@@ -96,6 +96,16 @@ def ess_bulk(chains: F64) -> F64:
     if c.ndim == 2:
         c = c[:, :, None]
     return np.array([_ess(_rank_normal(_split(c[:, :, j]))) for j in range(c.shape[2])])
+
+
+def ess_mean(chains: F64) -> F64:
+    """Effective sample size of the plain mean of split chains (of an indicator: of the
+    probability it estimates), per parameter; ``nan`` for a constant one."""
+    c = np.asarray(chains, dtype=float)
+    if c.ndim == 2:
+        c = c[:, :, None]
+    return np.array([_ess(_split(c[:, :, j])) if c[:, :, j].std() > 0 else np.nan
+                     for j in range(c.shape[2])])
 
 
 def ess_tail(chains: F64) -> F64:
