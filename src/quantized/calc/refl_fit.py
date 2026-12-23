@@ -391,6 +391,7 @@ def fit_reflectivity(
         # and each exact Jacobian at its estimated cost (``GradientObjective.costs``), so a
         # finite-difference fit and an exact one compare. ``n_jacobians``: the solver's steps.
         "n_evaluations": fit.n_evaluations + n_extra,
+        "n_residual_evaluations": fit.n_evaluations,  # what ``on_evaluation`` counts
         "n_jacobians": fit.n_jacobians,
         "gradient": grad_info,
         "weighting": weighting,
