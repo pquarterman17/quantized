@@ -7,6 +7,7 @@ import { applyFitted } from "./reflWsModelOps";
 import { fromLegacy } from "./reflWsFromLegacy";
 import { fileIntensity, reconcileScale, SCALE_ESTIMATED_NOTE, SCALE_FROM_FILE_NOTE, SCALE_MIXED_NOTE, scaleFromFile, scaleMixedNote, scaleSeed } from "./reflWsScaleSeed";
 import { patchSetValue } from "./reflWsSetValues";
+import { setSetFree } from "../../../lib/reflWsSetSharing";
 import type { WsModel } from "./reflWsTypes";
 
 const file = (id: string, intensity?: unknown, extra: Partial<Dataset> = {}): Dataset => {
@@ -142,4 +143,10 @@ it("fits a scale that was only estimated from the data, until the user says othe
   expect(scaleFromFile(seeded)).toBe(SCALE_ESTIMATED_NOTE);
   const held = patchSetValue(seeded, "S1", "scale", { vary: false });
   expect(reconcileScale(held, [estimated])).toBe(held);
+  // Ticked or unticked through the sharing path, which keeps the source: the choice stands.
+  for (const [from, set] of [[seeded, estimated], [reconcileScale(m, [file("a", 0.5)]), file("a", 0.5)]] as const) {
+    const flipped = setSetFree(from, "scale", !from.globals.scale.vary);
+    expect(flipped.globals.scaleSource).toBe(from.globals.scaleSource);
+    expect(reconcileScale(flipped, [set])).toBe(flipped);
+  }
 });

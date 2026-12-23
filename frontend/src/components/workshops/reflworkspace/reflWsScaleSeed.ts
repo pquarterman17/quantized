@@ -17,7 +17,7 @@ export type ScaleSeed =
 
 export const SCALE_MIXED_NOTE = "The data files do not all state the same intensity, so the scale is not set from them.";
 export const SCALE_FROM_FILE_NOTE = "From the file.";
-export const SCALE_ESTIMATED_NOTE = "Estimated from the data, and fitted.";
+export const SCALE_ESTIMATED_NOTE = "Estimated from the data.";
 
 /** The intensity a file states: a finite positive number, else null. */
 export function fileIntensity(ds: Dataset): number | null {
@@ -52,17 +52,19 @@ export function reconcileScale(model: WsModel, datasets: readonly Dataset[]): Ws
   if (!g.scaleSource || constrained(model)) return model;
   const seed = scaleSeed(model, datasets);
   if (seed.kind === "wait") return model;
-  const [value, source] = seed.kind === "value" ? [seed.value, "file" as const] : [1, "default" as const];
-  // An untouched scale is fitted exactly when its start is only an estimate (any edit by the user drops the source).
-  const vary = seed.kind === "value" && seed.estimate === true;
-  if (g.scale.value === value && g.scaleSource === source && g.scale.vary === vary) return model;
+  const [value, source] = seed.kind === "value" ? [seed.value, seed.estimate ? ("estimate" as const) : ("file" as const)] : [1, "default" as const];
+  // Unchanged: leave it alone, including whether the user chose to fit it.
+  if (g.scale.value === value && g.scaleSource === source) return model;
+  // An estimate is only a start, so it begins fitted; the user may still fix it.
+  const vary = source === "estimate" ? true : g.scaleSource === "estimate" ? false : g.scale.vary;
   return { ...model, globals: { ...g, scale: { ...g.scale, value, vary }, scaleSource: source } };
 }
 
 /** The short note beside the scale while the value is the data's, else null. */
 export function scaleFromFile(model: WsModel | null): string | null {
-  if (model?.globals.scaleSource !== "file" || constrained(model)) return null;
-  return model.globals.scale.vary ? SCALE_ESTIMATED_NOTE : SCALE_FROM_FILE_NOTE;
+  const source = model?.globals.scaleSource;
+  if (!model || constrained(model) || (source !== "file" && source !== "estimate")) return null;
+  return source === "estimate" ? SCALE_ESTIMATED_NOTE : SCALE_FROM_FILE_NOTE;
 }
 
 /** The sentence for the data notes when the files cannot set one shared scale, else null. */
