@@ -298,6 +298,13 @@ empty slots and 8 function datasets whose block is 8 or 15 bytes against a
 header claiming 800+). A header whose data block is any other size is
 never decoded — that is how Origin's function datasets are kept out.
 
+**`.opju`: the header's rows are not the last word.** `0x1D` / `0x21` usually
+equal the column's display range, but an operation on a row range can leave its
+own range there. The column property record in the worksheet window holds the
+true one (u32 begin at 7, u32 end at 11; ledger F-1524), and the reader takes
+it. With a narrowed header and no record, the stored cells are all imported and
+the import says so.
+
 **Blank cells and the used-row range.** Origin allocates more rows than it
 uses (typically 30 or 32 for a hand-typed sheet). Rows at or past the
 used-row end are allocation: across the corpus they hold *only* blanks —
