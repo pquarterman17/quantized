@@ -81,7 +81,11 @@ def test_recovers_the_xrr_fixture_truth() -> None:
     assert p["L1.roughness"]["value"] == pytest.approx(6.0, abs=0.5)
     assert 0.7 < out["reduced_chi2"] < 1.5  # counting noise, dR-weighted
     assert out["sum_sq_log"] is None
-    assert out["n_evaluations"] > len(out["free"])  # Jacobian evaluations are counted
+    # The exact Jacobian is one sweep, not n_free evaluations: counted apart, and said so.
+    assert out["n_jacobians"] >= 1 and out["gradient"]["method"] == "exact"
+    old = fit_reflectivity(bilayer(), [xrr_channel()], gradient=False)
+    assert old["n_evaluations"] > len(old["free"])  # finite differences are counted
+    assert old["gradient"]["method"] == "finite_difference"
     for name in out["free"]:
         assert p[name]["stderr"] is not None and p[name]["stderr"] > 0
 

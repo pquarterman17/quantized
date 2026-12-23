@@ -17,6 +17,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Waterfall and Stack curves keep the cross sections of one measurement together.** The ++, --, +- and -+ curves of one reflectometry measurement share one offset; only different fields, temperatures or samples are stepped apart, on screen and in exports. Other data stack as before (#2000).
 - **Waterfall on a log axis lifts by decades** instead of adding a constant, so every curve keeps its shape. Saved waterfalls with a log axis look different when reopened (#2000).
 - **The reflectometry plots always show the values in the table.** Curves, residuals and the reduced chi-squared follow every edit as it is made (a typed value, a drag, Undo, a layer added or removed, a data set switched on or off); the fit's errors, bands and results are not drawn against edited values, and the status chip says the fit is out of date. Undo brings the fit and its curves back. A fit picked in "Saved fits" still shows as saved. (#2002)
+- **Faster reflectivity fits.** The fit now works out exactly how every curve changes with every value instead of trying each value in turn. One film at eight fields with 38 fitted values takes about 1.2 s instead of 8.6 s, four spin-flip fields about 1.4 s instead of 3.2 s, and small fits gain less. The result is the same fit, with the same chi-squared and errors (#2004).
 
 ### Fixed
 
