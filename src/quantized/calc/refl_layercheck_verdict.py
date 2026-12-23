@@ -25,8 +25,8 @@ __all__ = ["CUTS", "decide"]
 #: three); ``strong`` is where a verdict is called strong. Set from simulation, see the module
 #: doc; ``rank_fits`` uses ``support`` and ``strong``.
 CUTS: dict[str, dict[str, Any]] = {
-    "quick": {"support": 3.0, "without": 1.7, "strong": 6.0},
-    "thorough": {"support": 3.0, "without": 1.0, "strong": 6.0},
+    "quick": {"support": 2.0, "without": 2.0, "strong": 6.0},
+    "thorough": {"support": 2.0, "without": 1.5, "strong": 6.0},
 }
 
 
