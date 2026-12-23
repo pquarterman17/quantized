@@ -25,6 +25,7 @@ import { seedChoice, seedNumber, useReopenSeed, useSeedHold } from "../resultcom
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { useLoadColumns, parseField, pickColumns, pickUnit, validPick, type PickColumn } from "../analysisextras/columnPicks";
 import { TAUC_SIGNAL_OPTIONS, TAUC_TRANSITION_OPTIONS, TAUC_X_UNIT_OPTIONS } from "./opticalGapOptions";
+import { useLatestRun } from "../workbench/useLatestRun";
 
 export interface OpticalGapState {
   hasData: boolean;
@@ -183,6 +184,7 @@ export function useOpticalGap(): OpticalGapState {
   }, [active?.id, xCol, yCol]);
   useFollowColumnPicks(active, (follow) => setPicks((p) => [follow(p[0]) ?? -1, follow(p[1]) ?? 0]));
 
+  const beginRun = useLatestRun(active?.id);
   async function fit(): Promise<void> {
     if (!active) return;
     const lo = parseField(eMin);
@@ -198,6 +200,7 @@ export function useOpticalGap(): OpticalGapState {
     }
     const clickSettings = settingsKey;
     const clickKey = key;
+    const current = beginRun();
     setBusy(true);
     setError(null);
     try {
@@ -238,6 +241,7 @@ export function useOpticalGap(): OpticalGapState {
       setStored({ key: launchKey, res });
       void import("./presetAdapter").then((m) => m.recordOpticalGapRun(m.presetFromPanel({ columns, xCol, yCol, xUnit, signal, percent, thickness, kind, eMin, eMax }))).catch(() => undefined);
     } catch (e) {
+      if (!current()) return;
       setStored(null);
       setError(e instanceof Error ? e.message : "optical-gap fit failed");
     } finally {

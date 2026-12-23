@@ -24,6 +24,7 @@ import { afterCommit } from "../workbench/afterCommit";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
 import { seedNumber, seedStrings, useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 import { surfaceResultText } from "./surfaceFitText";
+import { useLatestRun } from "../workbench/useLatestRun";
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { rowRangeKey } from "../../../lib/rangedView";
 import { useRowRangeOf } from "../analysisselection/useRowRangeOf";
@@ -187,6 +188,7 @@ export function useSurfaceFit(): SurfaceFitState {
     set((arr) => arr.map((o, j) => (j === i ? v : o)));
   }
 
+  const beginRun = useLatestRun(active?.id);
   async function fit(): Promise<void> {
     if (!active || !model) return;
     const start = p0.map(parseField);
@@ -204,6 +206,7 @@ export function useSurfaceFit(): SurfaceFitState {
     }
     const clickSettings = settingsKey;
     const clickKey = key;
+    const current = beginRun();
     setBusy(true);
     setError(null);
     try {
@@ -225,6 +228,7 @@ export function useSurfaceFit(): SurfaceFitState {
       setStored({ key: launchKey, res, x, y, z, start: { p0, lower, upper } }); // what it ran from, for a reopen
       void import("./presetAdapter").then((m) => m.recordSurfaceFitRun(m.presetFromPanel({ columns, xCol, yCol, zCol, model }))).catch(() => undefined);
     } catch (e) {
+      if (!current()) return;
       setStored(null);
       setError(e instanceof Error ? e.message : "surface fit failed");
     } finally {

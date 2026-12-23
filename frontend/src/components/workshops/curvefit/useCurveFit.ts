@@ -31,6 +31,7 @@ import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
 import { analysisSelectionData } from "../../../lib/analysisSelection";
 import { analysisTargetDataset } from "../../../lib/analysisInputs";
+import { useLatestRun } from "../workbench/useLatestRun";
 import { exportCornerPlot } from "./curveFitCornerPlot";
 import { weightingNow, weightingOf, weightUnusable } from "./fitWeighting";
 import { byColumnOptions } from "./byColumnOptions";
@@ -355,16 +356,18 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
   }, [refitPending]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once the new weighting has rendered
   const weighByErr = () => { setWeightChoice("yerr"); setRefitPending(true); };
 
+  const beginGuess = useLatestRun(active?.id);
   async function run(kind: "guess" | "fit"): Promise<void> {
     if (!active) return;
     if (kind === "fit") return preview.refresh();
+    const current = beginGuess();
     setBusy(true);
     setError(null);
     try {
       const g = await guessFit(active.id, modelName);
       if (g) setFitted(g);
     } catch (e) {
-      setError(failureOf(e, "fit failed"));
+      if (current()) setError(failureOf(e, "fit failed"));
     } finally {
       setBusy(false);
     }

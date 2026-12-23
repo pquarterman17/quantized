@@ -17,6 +17,7 @@ import { useSansModel } from "./useSansModel";
 import { parseField, pickColumns, useLoadColumns, validPick, pickUnit } from "../analysisextras/columnPicks";
 import { guessPicks, guessQUnit, slitLength, type QUnit, type SansPicks } from "./sansInput";
 import { sansSheet } from "./sansOutput";
+import { useLatestRun } from "../workbench/useLatestRun";
 import { seedChoice, seedNumber, useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 
 export type SansMode = "guinier" | "power" | "model" | "derived";
@@ -121,11 +122,13 @@ export function useSans() {
   const run = stored && stored.key === key ? stored.run : null;
   const hadResult = stored !== null && run === null;
 
+  const beginRun = useLatestRun(active?.id);
   async function compute(): Promise<void> {
     if (!active) return;
     const lo = parseField(qMin);
     const hi = parseField(qMax);
     const clickKey = key;
+    const current = beginRun();
     setBusy(true);
     setError(null);
     try {
@@ -167,6 +170,7 @@ export function useSans() {
         setStored({ key: clickKey, run: { mode, res, data } });
       }
     } catch (e) {
+      if (!current()) return;
       setStored(null);
       setError(e instanceof Error ? e.message : "The small-angle analysis failed.");
     } finally {

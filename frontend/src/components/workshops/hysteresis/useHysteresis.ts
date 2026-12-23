@@ -31,6 +31,7 @@ import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSe
 import { magChannelsExtra } from "../magtools/magReopen";
 import type { LoopFigureInput } from "./hysteresisReport";
 import { carryHysteresisErrors } from "./hysteresisBgErrors";
+import { useLatestRun } from "../workbench/useLatestRun";
 import { liveCurveRows } from "../../../store/curveRowsLive";
 
 export type HysteresisInputs = { ok: true; h: number[]; m: number[]; yKey: number } | { ok: false; reason: string };
@@ -225,9 +226,11 @@ export function useHysteresis(): HysteresisState {
   // Remove the linear dia/paramagnetic background fit to the high-field tails
   // and vertically centre the loop (per-tail slope + saturation-midpoint offset,
   // so no vertical shift remains). Writes an "(bg-sub)" dataset, never mutates.
+  const beginSubtract = useLatestRun(active?.id);
   async function subtractBackground(force = false): Promise<void> {
     if (!active) return;
     const sourceId = active.id;
+    const current = beginSubtract();
     const startApp = useApp.getState();
     const startSelectionState = useAnalysisSelection.getState();
     const startSelection = selectionItemForTool("hysteresis", sourceId);
@@ -304,6 +307,8 @@ export function useHysteresis(): HysteresisState {
         );
       }
       const res = await subtractHysteresisBackground({ h: pairs.x, m: pairs.y });
+      // Another dataset is up: its "Subtract anyway" and errors must not come from this answer.
+      if (!current()) return;
       // A background read from tails where the two branches have not merged removes real moment:
       // refused unless the user says go on (the button then offers "Subtract anyway").
       if (res.tails_open && !force) {
@@ -362,7 +367,7 @@ export function useHysteresis(): HysteresisState {
       });
       if (outcome.kind === "refused") setError(outcome.reason);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "background subtraction failed");
+      if (current()) setError(e instanceof Error ? e.message : "background subtraction failed");
     } finally {
       setBgBusy(false);
     }
