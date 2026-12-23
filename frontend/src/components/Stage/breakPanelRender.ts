@@ -58,6 +58,7 @@ import { buildOpts, type BuildOptsArgs } from "../../lib/uplotOpts";
 import { applySeamSides, breakPlotWidths, yTitleKey } from "./breakPanelLayout";
 import { boxCursor, clampBoxDragToPanel, panelRangeSelect, type PanelBoxHandler } from "./panelBoxSelect";
 import { mountUPlot } from "../../lib/mountUPlot";
+import { plotRatio } from "../../lib/plotRatio";
 
 /** The width of the hashed seam drawn between two adjacent break panels. */
 const BREAK_GLYPH_W = 20;
@@ -148,7 +149,7 @@ const rowSpans = new WeakMap<readonly uPlot[], number[]>();
  *  (`breakPanelLayout.ts`). Gutters come off the top: panel 0's y axis, and
  *  the small seam pads of the panels that share it. */
 function layoutRow(plots: readonly uPlot[], spans: readonly number[], width: number, height: number): void {
-  const off = plots.map((u) => Math.max(0, u.width - (u.bbox?.width ?? u.width) / (uPlot.pxRatio || 1)) || 0);
+  const off = plots.map((u) => Math.max(0, u.width - (u.bbox?.width ?? u.width) / plotRatio(u)) || 0);
   const free = Math.max(plots.length, width - (plots.length - 1) * BREAK_GLYPH_W - off.reduce((a, b) => a + b, 0));
   const plotWs = breakPlotWidths(free, spans);
   plots.forEach((u, i) => {

@@ -182,3 +182,21 @@
 .qzk-win:has(.qzk-wl-dock) { min-width: 312px; } /* 280 + the "move to its own window" button and its gap */
 /* Data's title bar also carries the source chip, the "linked" badge and the pin. */
 .qzk-win:has(.qzk-wl-data-src) { min-width: 372px; }
+
+/* A floating plot window of the layout: the title bar carries the dock buttons, "move to its own window", maximize and close
+   (eight 24px buttons with their gaps) and must keep all of them inside the frame at its smallest, so it is never narrower than
+   that. In a narrow bar the dataset, save, link, pin and background buttons step aside (the wide bar has them all). */
+.qzk-plotwin:has(.qzk-wl-dock) { min-width: 330px; }
+.qzk-plotwin:has(.qzk-wl-dock) .qzk-plotwin-titlebar { container-type: inline-size; }
+@container (max-width: 460px) {
+  .qzk-plotwin-titlebar button[aria-label="Rebind window to another dataset"],
+  .qzk-plotwin-titlebar button[aria-label^="Save editable figure"],
+  .qzk-plotwin-titlebar button[aria-label="Cycle window link group"],
+  .qzk-plotwin-titlebar button[aria-label="Cycle window background"],
+  .qzk-plotwin-titlebar button[aria-label="Pin window"], .qzk-plotwin-titlebar button[aria-label="Unpin window"] { display: none; }
+}
+
+/* The quiet line of an empty desk whose plots are in windows of their own. */
+.qzk-wl-plots-out { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--text-dim); font-size: var(--font-size-sm); }
+.qzk-wl-plots-back { border: 1px solid var(--border-soft); background: transparent; color: var(--text-dim); border-radius: var(--radius-sm); padding: 2px 8px; font: inherit; cursor: default; }
+.qzk-wl-plots-back:hover { color: var(--text); border-color: var(--border); }

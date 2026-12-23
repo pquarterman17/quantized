@@ -17,6 +17,7 @@ import type { SeriesStyle } from "./seriesStyleTypes";
 import { validTextColor, validTextFont } from "./symbolLook";
 import { validEvery, validText, validTextSize } from "./symbolSanitize";
 import { seriesStrokeColor } from "./uplotDropLines";
+import { plotRatio } from "./plotRatio";
 
 export const TEXT_SYMBOL_PT = 10;
 export const TEXT_SYMBOL_MAX = 5000;
@@ -71,7 +72,7 @@ export function textSymbolPlugins(styles: readonly (SeriesStyle | undefined)[] |
       draw: (u: uPlot) => {
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
-        const k = window.devicePixelRatio || 1;
+        const k = plotRatio();
         ctx.save();
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";

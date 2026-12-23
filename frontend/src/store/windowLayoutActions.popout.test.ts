@@ -22,6 +22,6 @@ describe("isShown with a window out", () => {
     });
   }
   it("knows which windows can go out", () => {
-    expect(["style", "data", "analysis", "plot:a", "tool:peaks"].map(isSingleWindow)).toEqual([true, true, true, false, false]);
+    expect(["style", "data", "analysis", "plot:a", "tool:peaks"].map(isSingleWindow)).toEqual([true, true, true, true, false]); // a plot window can go out since 5b
   });
 });

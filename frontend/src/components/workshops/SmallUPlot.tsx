@@ -21,6 +21,7 @@ import { useApp } from "../../store/useApp";
 import { drawEdgeLabels, drawShades, labelMargin, reportFrame, type EdgeLabel, type PlotFrame, type Shade } from "./smallUPlotExtras";
 import { mountUPlot } from "../../lib/mountUPlot";
 import { observeResize } from "../../lib/ownDocument";
+import { plotRatio } from "../../lib/plotRatio";
 export type { EdgeLabel, PlotFrame, Shade };
 
 /** How one series is drawn: `index` is its palette position (the colour a header chip shows).
@@ -235,7 +236,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
       draw: [
         ...(opts.hooks?.draw ?? []),
         (u) => {
-          const dpr = uPlot.pxRatio;
+          const dpr = plotRatio();
           const r = (k: string): string => (u.scales[k]?.min != null ? `${u.scales[k].min},${u.scales[k].max}` : "");
           const d = host.dataset;
           d.qzBox = `${u.bbox.left / dpr},${u.bbox.top / dpr},${u.bbox.width / dpr},${u.bbox.height / dpr}`;

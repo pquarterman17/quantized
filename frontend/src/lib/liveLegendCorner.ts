@@ -9,6 +9,7 @@
 // fixed or dragged position. Imported only by the lazily loaded export path.
 
 import type { FigureSpec } from "./api/figures";
+import { focusedDoc, trackedDocs } from "./focusedDoc";
 import { legendPosToLoc } from "./figureOverrides";
 
 const CORNERS = ["ne", "nw", "se", "sw"] as const;
@@ -18,7 +19,7 @@ const CENTER_LOC: Record<string, string> = { nc: "upper center", sc: "lower cent
 
 /** `spec` with an "auto" legend pinned to the corner the focused Stage draws
  *  its in-frame auto legend in; `spec` itself when there is none to read. */
-export function withLiveLegendCorner(spec: FigureSpec, root: ParentNode = document): FigureSpec {
+export function withLiveLegendCorner(spec: FigureSpec, root?: ParentNode): FigureSpec {
   const legend = spec.overrides?.legend;
   if (!legend || legend.loc !== "auto") return spec;
   // Figures audit #12, two fixes. The stage that DRAWS an auto legend (the
@@ -26,9 +27,11 @@ export function withLiveLegendCorner(spec: FigureSpec, root: ParentNode = docume
   // Statistics window's), and its corner re-resolved for the data as it is
   // now (`data-lc-fresh`), not the sticky on-screen pick, which can still be
   // the corner chosen for the first draw.
-  const stage = [...root.querySelectorAll<HTMLElement>(".qzk-stage")].find((el) =>
-    el.querySelector(":scope > .qzk-legend.auto"),
-  );
+  // The Stage may be in a window of its own: the document the user is in first, then the others (plans/MULTI_WINDOW_PLAN.md step 5b).
+  const roots: ParentNode[] = root ? [root] : [focusedDoc(), ...trackedDocs()];
+  const stage = roots
+    .flatMap((r) => [...r.querySelectorAll<HTMLElement>(".qzk-stage")])
+    .find((el) => el.querySelector(":scope > .qzk-legend.auto"));
   const lc = stage?.dataset.lcFresh ?? stage?.dataset.lc;
   const loc = lc && CENTER_LOC[lc] ? CENTER_LOC[lc] : CORNERS.includes(lc as Corner) ? legendPosToLoc(lc as Corner) : null;
   if (!stage || !loc) return spec;

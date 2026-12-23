@@ -30,6 +30,7 @@ import { lookOf } from "./titleLook";
 import { drawTopTitle, drawTurned, enableTitleDrag, familyOf, fitTitleBands, rotOf, styleTitleEl, styleTopTitle, weightOf, withSpans } from "./uplotTitleLook";
 import type { AxisKey, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles } from "./types";
 import { ownerDoc } from "./ownDocument";
+import { plotRatio } from "./plotRatio";
 
 /** Drag-to-reposition the axis titles (Origin-parity, persisted in the view).
  *  `offsets` ALWAYS apply (a moved title stays moved in every tool); the drag
@@ -205,7 +206,7 @@ export function richLabelsPlugin(
         el.appendChild(richDomFragment(title, el.ownerDocument));
       },
       draw: (u: uPlot): void => {
-        const pxr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+        const pxr = plotRatio();
         const { ctx } = u;
         const cssCenterX = (u.bbox.left + u.bbox.width / 2) / pxr;
         const cssCenterY = (u.bbox.top + u.bbox.height / 2) / pxr;

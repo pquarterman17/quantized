@@ -15,6 +15,7 @@ import { divideFont, divideLabelSpot, divideTopPadding, topAxisLift, type AxisSi
 import { logDecadeLabels, sup } from "./logTicks";
 import { decimalsForIncrement, pow10 } from "./ticks";
 import type { AxisFormat } from "./types";
+import { plotRatio } from "./plotRatio";
 
 export { sup };
 
@@ -188,7 +189,7 @@ export function autoFactorTopPad(base: uPlot.Padding[0], capable: readonly (read
       const at: number = axis?.side ?? (idx === 0 ? 2 : 3);
       if (!drawn(axis) || (at !== 1 && at !== 3)) continue;
       if (factors.get(u)?.has(idx) || (sc && autoTickExponent([sc.min, sc.max]) != null)) {
-        const pr = devicePixelRatio || 1;
+        const pr = plotRatio();
         need = Math.max(need, divideTopPadding(`${divideFont(axis.font, pr).px / pr}px`));
       }
     }
@@ -202,7 +203,7 @@ export function autoFactorTopPad(base: uPlot.Padding[0], capable: readonly (read
 export function drawAutoFactors(u: uPlot): void {
   const map = factors.get(u);
   if (!map?.size) return;
-  const pr = devicePixelRatio || 1;
+  const pr = plotRatio();
   const { ctx } = u;
   ctx.save();
   for (const [idx, n] of map) {

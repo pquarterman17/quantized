@@ -13,19 +13,31 @@
 // for a drag that began on this plot.
 
 import uPlot from "uplot";
-import { listen, ownerDoc } from "./ownDocument";
+import { listen, ownerDoc, pxRatioOf } from "./ownDocument";
+
+// A plot in a window on another monitor is drawn with that window's pixel ratio, not the main window's (uPlot has one, module
+// wide; scripts/uplotPerWindowRatio.mjs makes it per plot: `opts.pxRatio`, `u.pxRatio`). The ratio is read when the plot is
+// built, and live after (`u.pxRatio` is a getter of wherever its host is now). Redrawing when the window is moved to another
+// monitor is the pop-out host's (lib/followMonitor): it finds the plots by their root, which carries the plot as `__qzPlot`.
+
+const at = (opts: uPlot.Options, host: HTMLElement): uPlot.Options => ({ ...opts, pxRatio: pxRatioOf(host) }) as uPlot.Options;
+const track = (u: uPlot, host: HTMLElement): uPlot => {
+  Object.defineProperty(u, "pxRatio", { get: () => pxRatioOf(host) });
+  if (u.root) (u.root as HTMLElement & { __qzPlot?: uPlot }).__qzPlot = u; // (a test double has no root)
+  return u;
+};
 
 export function mountUPlot(opts: uPlot.Options, data: uPlot.AlignedData, host: HTMLElement): uPlot {
   const doc = ownerDoc(host);
   // uPlot tests its host with the MAIN window's HTMLElement. A host built while its tool was in a window of its own and moved back
   // is in the main document with that window's classes, so the document is not the answer: the class is.
-  if (host instanceof HTMLElement) return new uPlot(opts, data, host); // own-document: main-only (a host of the main window's own realm, as before)
+  if (host instanceof HTMLElement) return track(new uPlot(at(opts, host), data, host), host); // own-document: main-only (a host of the main window's own realm, as before)
   let off = (): void => undefined;
   const hooks = { ...opts.hooks, destroy: [...(opts.hooks?.destroy ?? []), () => off()] };
-  const u = new uPlot({ ...opts, hooks }, data, (plot, init) => { // own-document: main-only (the callback form is the point)
+  const u = track(new uPlot({ ...at(opts, host), hooks }, data, (plot, init) => { // own-document: main-only (the callback form is the point)
     (host as Node).appendChild(plot.root); // (host is of another realm here: not narrowed to the main one)
     (init as () => void)();
-  });
+  }), host);
   const over = u.over as HTMLElement | undefined; // a test double has none
   if (over && doc !== document) {
     off = listen(over, "mousedown", () => {

@@ -5,6 +5,7 @@
 // plot drawn before the chunk lands rebuilds once it settles
 // (`Stage/useLazyPlotParts`, which counts error bars as overlays).
 
+import { plotRatio } from "./plotRatio";
 import type uPlot from "uplot";
 
 import type { ErrorSpan } from "./errorbars";
@@ -24,7 +25,7 @@ export function beginErrorDraw(ctx: CanvasRenderingContext2D, bbox: { left: numb
   ctx.beginPath();
   ctx.rect(bbox.left, bbox.top, bbox.width, bbox.height);
   ctx.clip();
-  ctx.lineWidth = 1;
+  ctx.lineWidth = plotRatio(); // 1 CSS px, which is more device pixels on a denser screen
   ctx.setLineDash([]);
 }
 
@@ -40,8 +41,9 @@ export function styleErrorDraw(u: uPlot, col: number, color: string, defaultCap:
   const e = s?.qzErr ?? {};
   const ink = typeof s?.stroke === "function" ? (s.stroke as (u: uPlot, i: number) => string | null)(u, col) : null;
   u.ctx.strokeStyle = e.color || ink || color;
-  u.ctx.lineWidth = (e.width ?? 0) > 0 ? e.width! : 1; // a bad stored value draws the default
-  return (e.cap ?? -1) >= 0 ? (e.cap! * 4) / 3 : defaultCap;
+  const k = plotRatio(); // widths and caps are CSS px: the plot may sit on a denser screen than the main window
+  u.ctx.lineWidth = ((e.width ?? 0) > 0 ? e.width! : 1) * k; // a bad stored value draws the default
+  return ((e.cap ?? -1) >= 0 ? (e.cap! * 4) / 3 : defaultCap) * k;
 }
 
 /** How far (device px) a side-by-side bar's whisker sits from its X: the bar's own place in its slot (`uplotBarKinds` sets `qzSideShift` on
