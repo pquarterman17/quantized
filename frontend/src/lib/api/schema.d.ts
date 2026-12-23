@@ -4977,6 +4977,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reflectivity/layercheck/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Limits Route
+         * @description The reduced chi-squared range a check can judge in (the screen waits outside it).
+         */
+        get: operations["limits_route_api_reflectivity_layercheck_limits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reflectivity/layercheck/preview": {
         parameters: {
             query?: never;
@@ -19267,6 +19287,8 @@ export interface components {
             } | null;
             /** Channels */
             channels: components["schemas"]["ReflFitChannel"][];
+            /** Expect Chi2 */
+            expect_chi2?: number | null;
             /** Graded */
             graded?: components["schemas"]["ReflGradedLayer"][];
             /** Parameters */
@@ -32141,6 +32163,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    limits_route_api_reflectivity_layercheck_limits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
