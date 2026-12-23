@@ -1,7 +1,7 @@
 # Multi-window plan: a window of the app in a desktop window of its own
 
-Status: **direction signed off 2026-12-22**. Steps 0 to 3 are built (see
-"Done"); steps 4 to 9 are not started. This is the plan behind decision **D11**
+Status: **direction signed off 2026-12-22**. Steps 0 to 4 are built (see
+"Done"); steps 5 to 9 are not started. This is the plan behind decision **D11**
 of [WORKSPACE_LAYOUT_PLAN.md](WORKSPACE_LAYOUT_PLAN.md) ("OS pop-out"), which
 had no design. It supersedes the sketch of one "second webview" there.
 
@@ -105,7 +105,7 @@ Each ships by itself. Sizes: S under a day, M a few days, L about a week or more
 | 1 | **Helper and ratchet** (done): `lib/ownDocument.ts`, `src/ownDocument.ratchet.test.ts`; two Library hooks as a proof | nothing | S / low |
 | 2 | **Migrate the crash class** (done): a `mountUPlot` helper for the 10 `new uPlot` sites, `observeResize` for the ResizeObserver sites, `isElement` for the `instanceof` sites, `pxRatioOf` for devicePixelRatio. Also a jsdom test per migrated area that renders into a second document | step 1; start after the lanes that touch the same files have merged | M / low-medium (mechanical, the existing tests cover most) |
 | 3 | **Migrate gestures and overlays** (done): the uPlot tool modules, legend/panel/inset drags, `ContextMenu*`, `TooltipLayer`, `SymbolPalette`, `IconSelect`, `SizeCombo`, `useDialogFocus`, `modalInert`, `escapeStack`, shortcuts per document. Pins drop each time | step 2; 4 or 5 PRs | L / medium: dialog focus and Escape order are the delicate part (intent, exact provenance, side effects of unmount) |
-| 4 | **Pop-out host and tool windows**: a lazy chunk with window open, style and theme mirror, lifecycle contract, per-document tooltip, menu and shortcut roots, inert-while-modal; an eager store and button; the Window menu entry; Style | steps 2 and 3 for the content it moves; the 5 kB of eager headroom (host lazy; eager part under about 1 kB) | M / medium. First visible step |
+| 4 | **Pop-out host and tool windows**: a lazy chunk with window open, style and theme mirror, lifecycle contract, per-document tooltip, menu and shortcut roots, inert-while-modal; an eager store and button; the Window menu entry; Style | steps 2 and 3 for the content it moves; the 5 kB of eager headroom (host lazy; eager part under about 1 kB) | M / medium. First visible step. **Done** |
 | 5 | **Worksheet and plot windows** (Data, Analysis, plots), linked selection across windows; DPR re-render when a window moves to another monitor | step 4 | M / medium |
 | 6 | **Several windows in one desktop window**, with docking inside it | step 5 in use; the layout engine takes a second root | L / high |
 | 7 | **Remember**: geometry and monitor in the layout, monitor-loss clamp, named layouts (D12) | step 5 | M / low |
@@ -174,22 +174,82 @@ drives a drag, a right-click menu, a dialog, Escape and a shortcut in a
 `PlotSelectionLayer`, the Library listeners, HTML5 drag-end sites, `floatingX`
 and `ToolWindowFrame`.
 
-**Step 4 must also handle** (cannot happen before a window can be moved out):
+**Step 4, the pop-out host and tool windows.** Every tool window (`ToolWindowFrame`,
+which also draws the layout's floating tools and the floating Style) and the layout's
+docked tool windows and Style have "Move to its own window" (a title-bar button with a
+tooltip, the Window menu and palette entry "Move this tool to its own window", acting on
+the tool last worked in) and, once out, "Bring back" (the same button, the same
+command). Plots, Data, Analysis and the Library do not offer it (steps 5 and 9).
 
-- A pop-out closed while a dialog stands in it. Its elements still count as
-  connected, so `modalInert` and the shortcut hold keep the main window blocked.
-  The host must cancel that dialog, or move it to the main window, before it
-  drops the document; `escapeStack` entries of that document go the same way.
-- A document tracked while a modal is already open is not marked inert:
-  `modalInert` reads the list only when it walks. It must walk again when a
-  document is added or dropped.
-- A surface registered for Escape while in the main window and then moved out
-  keeps the old document in its entry; it must register again after the move.
+- **No remount.** The frame is drawn into ONE stable host element (`usePopOutFrame`):
+  right after an empty anchor, in place, while in the main window; in the new window's
+  `<body>` while out. Moving that element keeps every React tree and every typed value
+  (a half-filled form comes back as the same element with its value). The anchor comes
+  before the portal in the same fragment, so its ref puts the host in the page before the
+  frame's layout effects run and the frame mounts in the same commit as its caller. (A first
+  cut mounted the frame one commit later, which reordered the effects of tools against the
+  hooks of their callers and broke the Baseline range replay; a test now guards that order.)
+
+- **Layout tools** (Curve fit, Peaks, ..., `tool:*`): `LayoutToolWindow` unregisters
+  from the layout registry while out, so the layout window closes and its placement is
+  remembered exactly as when the tool closes, and the classic frame (adopting the same
+  header and body nodes) is drawn in the window. Back, it registers again and the
+  layout host opens the window where it was (docked or floating). **Style**: the layout is
+  never touched. `isShown` says Style is not shown while it is out, so the dock draws
+  nothing, and the float layer draws its frame (which is what moves out); a project
+  saved, the autosave and Undo all see Style docked where it comes back, and a floating
+  Style simply stays floating. **A classic-layout tool docked in the side column** leaves
+  it when it goes out and docks again when it returns (`useRedockOnReturn`). A **collapsed**
+  tool is drawn open while out (the stored state is untouched) and is collapsed again back.
+- **Window size:** it opens at the size the tool has on screen (floor 480 x 360, ceiling the
+  screen's available size; the reflectometry workspace asks for at least 1200 x 800).
+- **The X of a tool out there closes the tool and the window** (its tooltip says "Close
+  <name> and this window."); Style has the same X out there and closes Style.
+- **The host** (`components/overlays/popOutHost.tsx`, a lazy chunk): `window.open("")`,
+  accepted only when it answers with `about:blank` (otherwise it closes it, says "This
+  version cannot open a separate window; update the app to use this." and the buttons
+  go); the title follows the tool's name; `<html>` and `<body>` attributes (theme,
+  density, accent, zoom, font) are mirrored live; the page's stylesheets are cloned by
+  `href`, including those lazy chunks add later; a `TooltipLayer` and a `Toaster` of its
+  own, so tips, toasts and busy or error messages show where the user looks; the
+  document is tracked (`trackDocument`). It closes on the window's `pagehide` (the X), a
+  500 ms `closed` check, the main page's `pagehide`, and when the frame unmounts (the
+  tool closed while out). A window that draws nothing within 5 s is taken back; a veil in the page colour hides it until its stylesheets are in.
+- **Closing with a dialog up** (`releaseDocumentSurfaces`, `dropDocumentModals`): every
+  Escape surface that stands in the document is offered an Escape innermost first, so
+  each takes its normal cancel path (a confirm resolves false), then the document's
+  entries and modal marks are dropped; the main window is not left inert and keeps its
+  shortcuts. `modalInert` also walks again when a document is tracked or dropped.
+- **Escape.** Surfaces register in the document of the surface (`SurfaceDoc` context,
+  or the document focused at the time) and register again after a move. Escape in a
+  window of its own never closes the tool or the window (the frame declines while out).
+- **Other leftovers:** the title bar's re-clamp and `floatingX` are main-only on purpose
+  (marked); `Toaster` and `WhatIsThis` use the owner document; the HTML5 drag-end
+  listeners of the fit table and column drags run on every tracked document; file
+  pickers, downloads and the save picker are made in the document focused when they were
+  asked for (a picker needs that window's user gesture).
+- **Decided, owner may change:** Escape never closes a tool that is out; the popped
+  frame keeps a slim title bar (the name, Help, Close and the way back) with no drag
+  or resize grip and no move hint; a second toast area exists in the window (screen
+  readers may hear a toast twice); a tool's layout window is closed (placement kept) in a
+  project saved while it is out, as when the tool is closed.
+- **Realm trap found by the reflectometry run:** an element built while its tool was out
+  has the other window's classes; moved back to the main document it fails the main
+  window's `instanceof HTMLElement`, which uPlot tests. `mountUPlot` decides by the class,
+  not the document. The same holds for any `instanceof` left on a moved element.
+- **Reflectometry workspace** (`tool:refl-workspace`): out, fits, plots (hover, resize),
+  divider, Undo and close all work (`e2e/specs/popout-refl.spec.ts`). Two ResizeObservers
+  of `reflworkspace/` (`usePaneBox`, `LayerTable`) were the main window's and are now
+  `observeResize`: the smallest change there.
+- **Not done:** a window out is not remembered across restarts (step 7).
+- Texts: tooltip "Show this tool in a separate desktop window, for example on a second monitor." and, out, "Put this tool back in the main window, where it was."; command "Show the tool you are working in as a separate desktop window, for example on a second monitor; the same command brings it back where it was."; refusal "This version cannot open a separate window; update the app to use this." (`docs/window-notes.md` follows `lib/windowHelp.ts` only, which did not change.)
+- **Real shell** (debug build, own identifier, scratch folders, CDP): out by the button gives a real OS window titled with the tool; a field typed there reads back; the X (WM_CLOSE) brings the tool back with the value; a reload of main with one out closes it; closing main with one out ends the shell and the server. Found there: a new window from the shell is a different target for Playwright until you reconnect, and its first blank document can be swapped, so the host waits for it to settle.
+- Eager 793.4 kB (+0.4 kB; the budget is 796.9). Pins 377 to 351.
 
 **The ratchet** (`src/ownDocument.ratchet.test.ts`) counts, per file, direct
 `document`/`window` listeners and lookups, `window.innerWidth/innerHeight`,
 `devicePixelRatio`, `new ResizeObserver`, `instanceof <DOM class>` and
-`new uPlot(`. 752 uses in 249 files at the start, 377 after step 3, pinned. A file may not exceed its
+`new uPlot(`. 752 uses in 249 files at the start, 351 after step 4, pinned. A file may not exceed its
 pin; a lower count fails until the pin is lowered; a file at zero leaves the
 map; a new file starts at zero; the message names the helper. A use that is
 main-window-only on purpose carries `// own-document: main-only (reason)` on

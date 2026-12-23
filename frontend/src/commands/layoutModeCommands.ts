@@ -6,9 +6,11 @@
 
 import type { StoreGet } from "../lib/exportActive";
 import type { Action } from "../store/commands";
+import { buildPopOutCommands } from "./popOutCommand";
 
 export function buildLayoutModeCommands(s: StoreGet): Action[] {
   return [
+    ...buildPopOutCommands(),
     {
       id: "window-layout-preview",
       group: "View",

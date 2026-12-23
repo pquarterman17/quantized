@@ -41,6 +41,16 @@ describe("mountUPlot", () => {
     u.destroy();
   });
 
+  it("builds into a host made in another window and moved back into the main document (its class is not the main window's)", () => {
+    const host = otherHost();
+    document.body.appendChild(host); // adopted: the element keeps the other window's classes
+    expect(host.ownerDocument).toBe(document);
+    expect(host instanceof HTMLElement).toBe(false);
+    const u = mountUPlot(OPTS, DATA, host);
+    expect(host.contains(u.root)).toBe(true);
+    u.destroy();
+  });
+
   it("ends a drag that is released in the other window", () => {
     const host = otherHost();
     const u = mountUPlot(OPTS, DATA, host);

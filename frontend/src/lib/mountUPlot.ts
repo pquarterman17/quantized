@@ -17,15 +17,17 @@ import { listen, ownerDoc } from "./ownDocument";
 
 export function mountUPlot(opts: uPlot.Options, data: uPlot.AlignedData, host: HTMLElement): uPlot {
   const doc = ownerDoc(host);
-  if (doc === document) return new uPlot(opts, data, host); // own-document: main-only (a main-document host, as before)
+  // uPlot tests its host with the MAIN window's HTMLElement. A host built while its tool was in a window of its own and moved back
+  // is in the main document with that window's classes, so the document is not the answer: the class is.
+  if (host instanceof HTMLElement) return new uPlot(opts, data, host); // own-document: main-only (a host of the main window's own realm, as before)
   let off = (): void => undefined;
   const hooks = { ...opts.hooks, destroy: [...(opts.hooks?.destroy ?? []), () => off()] };
   const u = new uPlot({ ...opts, hooks }, data, (plot, init) => { // own-document: main-only (the callback form is the point)
-    host.appendChild(plot.root);
+    (host as Node).appendChild(plot.root); // (host is of another realm here: not narrowed to the main one)
     (init as () => void)();
   });
   const over = u.over as HTMLElement | undefined; // a test double has none
-  if (over) {
+  if (over && doc !== document) {
     off = listen(over, "mousedown", () => {
       const end = listen(doc, "mouseup", (e) => {
         end();

@@ -2,6 +2,7 @@
 // error handling live in lib/api's postDownload, on its single ensureOk
 // error-extraction path).
 
+import { focusedDoc } from "./focusedDoc";
 /** Extract the filename from a Content-Disposition header, or fall back. */
 export function filenameFromDisposition(cd: string | null, fallback: string): string {
   if (!cd) return fallback;
@@ -12,10 +13,11 @@ export function filenameFromDisposition(cd: string | null, fallback: string): st
 /** Save a Blob to disk via a synthetic anchor click. */
 export function saveBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
+  const doc = focusedDoc(); // a download started in a window of its own is made there
+  const a = doc.createElement("a");
   a.href = url;
   a.download = filename;
-  document.body.appendChild(a);
+  doc.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);

@@ -8,6 +8,7 @@ import type { TableOwner } from "../../lib/graphLayersSanitize";
 import { addFitTableLayer } from "../../store/fitTableAdd";
 import { FIT_TABLE_DND } from "../Library/dnd";
 import { setFitTableDrop } from "./graphDrop";
+import { listenEachDocument } from "../../lib/focusedDoc";
 
 export interface FitTableDrag {
   sourceKey: string;
@@ -28,6 +29,8 @@ export function focusedPlotArea(): { w: number; h: number } | null {
   return r && r.width > 0 && r.height > 0 ? { w: r.width, h: r.height } : null;
 }
 
+let offTrack: (() => void) | null = null;
+
 /** Begin a drag of the table (a handle's `onDragStart`). */
 export function beginFitTableDrag(e: { dataTransfer: DataTransfer }, drag: FitTableDrag): void {
   current = drag;
@@ -35,7 +38,7 @@ export function beginFitTableDrag(e: { dataTransfer: DataTransfer }, drag: FitTa
   e.dataTransfer.setData(FIT_TABLE_DND, drag.sourceKey);
   e.dataTransfer.effectAllowed = "copy";
   document.documentElement.dataset.qzDrag = "fit-table";
-  document.addEventListener("dragover", track, true);
+  offTrack = listenEachDocument("dragover", track as (e: Event) => void, true);
   setFitTableDrop(dropFitTable);
 }
 
@@ -43,7 +46,8 @@ export function beginFitTableDrag(e: { dataTransfer: DataTransfer }, drag: FitTa
 export function endFitTableDrag(): void {
   current = null;
   delete document.documentElement.dataset.qzDrag;
-  document.removeEventListener("dragover", track, true);
+  offTrack?.();
+  offTrack = null;
   setFitTableDrop(null);
 }
 

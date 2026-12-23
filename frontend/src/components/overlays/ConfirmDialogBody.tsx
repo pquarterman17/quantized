@@ -17,8 +17,7 @@ import { useEscapeSurface } from "../../lib/escapeStack";
 import { useConfirm } from "../../store/confirmDialog";
 import { useFocusTrap, useOpenerCapture } from "./useDialogFocus";
 import { DialogSurface } from "./DialogSurface";
-import { watchDocuments } from "../../lib/focusedDoc";
-import { ownerWin } from "../../lib/ownDocument";
+import { listenEachWindow } from "../../lib/focusedDoc";
 
 export default function ConfirmDialog() {
   const title = useConfirm((s) => s.title);
@@ -90,10 +89,7 @@ export default function ConfirmDialog() {
       resolve?.(true);
       close();
     };
-    return watchDocuments((doc, added) => { // every window the app is shown in (the others are inert while this stands)
-      if (added) ownerWin(doc).addEventListener("keydown", onKey, true);
-      else ownerWin(doc).removeEventListener("keydown", onKey, true);
-    });
+    return listenEachWindow("keydown", onKey, true); // every window the app is shown in (the others are inert while this stands)
   }, [title, resolve, close, danger]);
 
   // Escape always cancels — now as a `modal` surface in `lib/escapeStack.ts`,
