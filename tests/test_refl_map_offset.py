@@ -201,3 +201,24 @@ def test_dq_r_and_theta_are_those_of_the_band(
     exact = parratt_refl(q.ravel(), layers).reshape(at.shape) @ g / g.sum()
     ratio = v[:, 0] / exact
     assert abs(float(np.median(ratio[theta < 0.9])) - 1.0) < 0.01
+
+
+@pytest.mark.parametrize(
+    ("kw", "warns"),
+    [
+        (dict(), False),
+        (dict(beam="asym"), True),
+        (dict(bend=0.003, widen=0.3), True),
+    ],
+)
+def test_the_offset_warning_names_what_its_error_cannot_cover(
+    tmp_path: Path, kw: dict[str, Any], warns: bool
+) -> None:
+    for seed in (3, 100):
+        path = tmp_path / f"{seed}.xrdml"
+        simulate(path, seed, Truth(), omega=np.arange(0.1, 1.6, 0.025), **kw)
+        _, det = extract_reflectivity(import_xrdml(path), MapOptions())
+        got = [c for c in det["checks"]["checks"] if c["id"] == "angle_offset"]
+        assert bool(got) == warns
+        if warns:
+            assert "may be off by more than its stated error" in got[0]["detail"]

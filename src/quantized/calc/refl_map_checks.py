@@ -19,12 +19,17 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.refl_map_resolution import beam_skew
 from quantized.calc.refl_map_ridge import Ridge
 
 __all__ = ["band_scale_check", "build_checks"]
 
 _RANK = {"ok": 0, "warn": 1, "fail": 2}
 CLEAR_SNR = 5.0
+
+
+#: Skewness of the beam profile past which the offset error is not trusted (a Gaussian: < 0.15).
+LOPSIDED = 0.2
 
 
 def _c(cid: str, status: str, title: str, detail: str, value: Any = None) -> dict[str, Any]:
@@ -138,6 +143,8 @@ def build_checks(
         )
     )
 
+    walking = checks[-1]["status"]
+
     # 3. ridge width constant
     rel, rel_err = ridge.sigma_trend
     change = abs(rel) * span
@@ -153,6 +160,31 @@ def build_checks(
             {"relative_change_over_range": rel * span},
         )
     )
+
+    # The found angle offset rests on a symmetric beam and on one offset for every angle. Where
+    # either fails, its error does not cover the miss, and the reader has to be told so.
+    skew = beam_skew(*ridge.beam[:2]) if ridge.beam is not None else 0.0
+    why = [
+        text
+        for wrong, text in (
+            (abs(skew) > LOPSIDED, "the beam profile is not symmetric"),
+            (
+                st != "ok" or walking != "ok" or ridge.spread > 0.1 * pixel,
+                "the ridge changes with sample angle (a bent sample)",
+            ),
+        )
+        if wrong
+    ]
+    if why and ridge.offset_err > 0:
+        checks.append(
+            _c(
+                "angle_offset",
+                "warn",
+                "Angle offset",
+                f"The angle offset may be off by more than its stated error: {' and '.join(why)}.",
+                {"skew": skew, "lopsided": abs(skew) > LOPSIDED, "bent": why[-1].endswith(")")},
+            )
+        )
 
     # 4. band wide enough
     worst = 0.0

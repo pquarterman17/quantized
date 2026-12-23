@@ -44,6 +44,10 @@ function line(c: ReflMapCheck, ctx: CheckContext, nAngles: number): [string, str
     case "width_constant":
       return [ok ? "The beam width is steady" : "The beam width changes with angle",
         `It changes by ${pct(n(v.relative_change_over_range))} over the scan${ok ? "." : ", so one resolution does not fit every angle."}`];
+    case "angle_offset": {
+      const why = [v.lopsided ? "The beam profile is lopsided." : "", v.bent ? "The beam changes with angle, as on a bent sample." : ""].filter(Boolean).join(" ");
+      return ["The angle offset may be off by more than its error", `${why} Fit the angle offset with wide limits and check the SLD against a known value.`];
+    }
     case "band_wide_enough":
       return [ok ? "The band is wide enough" : "The curve depends on the band width",
         `With the band 0.7 and 1.5 times as wide the curve changes by ${pct(n(rec(v["0.7"]).median_change))} and ${pct(n(rec(v["1.5"]).median_change))}.`];

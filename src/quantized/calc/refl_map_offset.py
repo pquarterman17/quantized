@@ -50,6 +50,7 @@ class ExitOffset:
     beam_x: F
     beam_m: F
     blur: float  # deg^2: width the interpolation onto a common grid added to it
+    spread: float  # deg of 2theta: how far a range of exit angle differs, beyond 3 sigma of noise
 
 
 def _fine(u: F, f: F) -> tuple[F, F]:
@@ -191,7 +192,7 @@ def exit_angle_offset(
     # agreement between ranges of exit angle (a bent sample, interpolation between coarse angles)
     edges = np.linspace(a, b, BLOCKS + 1)
     inside = np.clip((half - np.abs(grid_x - centre)) / pixel + 0.5, 0.0, 1.0)
-    parts, weights = [], []
+    parts, weights, noises = [], [], []
     for lo, hi in zip(edges[:-1], edges[1:], strict=True):
         m = np.array([_integral(*c, lo, hi) for c in fine]) * inside
         v = np.where((u >= lo) & (u <= hi), var, 0.0)
@@ -200,6 +201,7 @@ def exit_angle_offset(
         if t > 0 and noise / t < 0.5 * pixel:
             parts.append(_centre(grid_x, m))
             weights.append(1.0 / max(noise / t, 0.02 * pixel) ** 2)
+            noises.append(noise / t)
     blocks = 0.0
     if len(parts) > 1:
         p, w = np.array(parts), np.array(weights)
@@ -224,11 +226,14 @@ def exit_angle_offset(
     mu2 = float(np.sum(pos * (grid_x - mean) ** 2) / np.sum(pos))
     mu3 = float(np.sum(pos * (grid_x - mean) ** 3) / np.sum(pos))
     skew = abs(mu3) / (2.0 * mu2) if mu2 > 0 else 0.0
+    spread = max([0.0, *(abs(p - centre) - 3.0 * e for p, e in zip(parts, noises, strict=True))])
     error = math.sqrt(count**2 + blocks**2 + coarse**2 + quant**2 + skew**2)
     bx, bm, blur = _beam(strips, first, centre, half, pixel, direct)
     if bx.size == 0:
         bx, bm = grid_x - centre, mass
-    return ExitOffset(float(centre), error, skew, bx, bm / max(float(np.sum(bm)), 1e-30), blur)
+    return ExitOffset(
+        float(centre), error, skew, bx, bm / max(float(np.sum(bm)), 1e-30), blur, spread
+    )
 
 
 def _blur(strips: list[Strip], grid: F) -> float:

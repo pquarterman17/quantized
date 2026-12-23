@@ -33,7 +33,14 @@ import numpy as np
 
 from quantized.calc.refl_map_strips import F
 
-__all__ = ["band_beam", "gauss_profile", "q_sigma", "sigma_theta_deg", "tophat_profile"]
+__all__ = [
+    "band_beam",
+    "beam_skew",
+    "gauss_profile",
+    "q_sigma",
+    "sigma_theta_deg",
+    "tophat_profile",
+]
 
 
 def _grid(half: float, step: float) -> F:
@@ -74,6 +81,17 @@ def _peak_only(m: F) -> F:
             out[j] = last = float(m[j])
             j += step
     return out
+
+
+def beam_skew(x: F, m: F) -> float:
+    """The third standardised moment of the beam profile: 0 for a symmetric beam. Shares under
+    1 % of the top are left out: where noise alone decides them, so does the third moment."""
+    m = _peak_only(m)
+    m = np.where(m > 0.01 * np.max(m), m, 0.0)
+    total = float(np.sum(m))
+    d = x - float(np.sum(m * x)) / total
+    var = float(np.sum(m * d**2)) / total
+    return float(np.sum(m * d**3)) / total / var**1.5 if var > 0 else 0.0
 
 
 def band_beam(
