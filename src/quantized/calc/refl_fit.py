@@ -61,6 +61,7 @@ from quantized.calc.refl_domain_moment import moment_degeneracies, moment_factor
 from quantized.calc.refl_drift import drift_notes
 from quantized.calc.refl_errors import reflectivity_errors
 from quantized.calc.refl_fit_verdict import fit_verdict
+from quantized.calc.refl_grad import GradientObjective
 from quantized.calc.refl_graded import ReflStack, model_stack
 from quantized.calc.refl_grid_check import grid_check_notes
 from quantized.calc.refl_instrument import check_instrument, instrument_notes
@@ -193,8 +194,14 @@ def fit_reflectivity(
     repeats: list[dict[str, Any]] | None = None,
     abort_check: Callable[[], bool] | None = None,
     on_evaluation: Callable[[int], None] | None = None,
+    gradient: bool | str = "auto",
 ) -> dict[str, Any]:
     """Fit a layer model to one or more reflectivity curves.
+
+    ``gradient`` gives the solver the exact Jacobian (``calc.refl_grad``): ``"auto"`` (default)
+    where it is cheaper than finite differences (``GradientObjective.prefer_differences``),
+    True or ``"exact"`` always, False the finite differences of the earlier releases. The
+    result's ``gradient`` record says which was used, and why when it is not the exact one.
 
     ``abort_check`` / ``on_evaluation`` are the job queue's hooks (cancel and a
     progress count, ``calc._bounded_lsq``); both default to None and neither
@@ -218,9 +225,32 @@ def fit_reflectivity(
     n_free = len(params.free)
 
     warnings: list[str] = []
+    jac_fn = None
+    exact = False
+    grad_info: dict[str, Any] = {"method": "finite_difference", "differenced": {},
+                                 "reason": "asked for"}
+    if gradient and n_free:
+        objective = GradientObjective.from_parts(params, chans, masks, stack, weighting)
+        why = objective.prefer_differences() if gradient == "auto" else None
+        exact = why is None
+        if exact:
+            jac_fn = objective.solver_jacobian(residuals)
+        else:
+            grad_info["reason"] = why
+            sparse = objective.difference_jacobian(residuals)
+            if sparse is not None:
+                residuals, jac_fn = sparse
     fit = solve_bounded(residuals, params.x0(), (0.0, 1.0), max_nfev=max_nfev,
                         deadline_s=deadline_s, abort_check=abort_check,
-                        on_evaluation=on_evaluation)
+                        on_evaluation=on_evaluation, jac=jac_fn)
+    n_extra = 0
+    if jac_fn is not None:
+        n_extra = objective.n_extra_evaluations
+        if exact:
+            grad_info = objective.report()
+        if objective.fallbacks:
+            warnings.append("the exact gradient failed at some points and finite differences "
+                            f"were used there: {objective.fallbacks[0]}")
     x, success, message, jac = fit.x, fit.success, fit.message, fit.jac
     if fit.status == "not_converged":
         hint = ""
@@ -356,7 +386,14 @@ def fit_reflectivity(
         "n_free": n_free,
         "success": success,
         "message": message,
-        "n_evaluations": fit.n_evaluations,
+        # The work, in whole-model evaluations: the residual evaluations, the evaluations of
+        # differences (a sparse one counts the channels it re-evaluates as a part of a model)
+        # and each exact Jacobian at its estimated cost (``GradientObjective.costs``), so a
+        # finite-difference fit and an exact one compare. ``n_jacobians``: the solver's steps.
+        "n_evaluations": fit.n_evaluations + n_extra,
+        "n_residual_evaluations": fit.n_evaluations,  # what ``on_evaluation`` counts
+        "n_jacobians": fit.n_jacobians,
+        "gradient": grad_info,
         "weighting": weighting,
         "curves": curves,
         "sets": set_records(curves),

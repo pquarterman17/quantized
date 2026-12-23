@@ -73,7 +73,11 @@ def test_evaluation_is_what_origin_main_gave(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(DOC))
 def test_fit_is_what_origin_main_gave(name: str) -> None:
     _, ps, chs, w, g, rp = REQ[name]
-    ft = fit_reflectivity(ps, chs, weighting=w, graded=g, repeats=rp, max_nfev=25)
+    # The frozen fits are finite-difference fits that stop after 25 evaluations; an exact
+    # Jacobian takes a different path and stops elsewhere (2026-12-22). What this test holds is
+    # that the engines and the model are unchanged, so it asks for the old solver.
+    ft = fit_reflectivity(ps, chs, weighting=w, graded=g, repeats=rp, max_nfev=25,
+                          gradient=False)
     ref = DOC[name]
     obj = ft["chi2"] if ft["chi2"] is not None else ft["sum_sq_log"]
     if name.startswith("domain"):

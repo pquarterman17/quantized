@@ -72,7 +72,8 @@ def test_hooks_never_change_the_fit() -> None:
     hooked = fit_reflectivity(params, chans, on_evaluation=seen.append, abort_check=lambda: False)
     assert hooked == plain
     # the final reporting pass runs after the solve, unobserved (calc._bounded_lsq)
-    assert seen == list(range(1, plain["n_evaluations"]))
+    # (the observer counts the solver's residual evaluations; ``n_evaluations`` is the work)
+    assert seen == list(range(1, plain["n_residual_evaluations"]))
 
 
 def test_an_observer_that_raises_stops_the_solve() -> None:

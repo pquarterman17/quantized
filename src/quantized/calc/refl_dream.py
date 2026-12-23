@@ -73,6 +73,7 @@ from quantized.calc.refl_domain import moment_notes, sign_notes, swap_notes
 from quantized.calc.refl_domain_moment import moment_degeneracies, moment_factor_sign_notes
 from quantized.calc.refl_dream_bands import PERCENTILES, derived_posteriors, posterior_bands
 from quantized.calc.refl_fit import channel_model, channel_residuals
+from quantized.calc.refl_grad import exact_jacobian
 from quantized.calc.refl_graded import ReflStack, model_stack
 from quantized.calc.refl_instrument import check_instrument
 from quantized.calc.refl_model import ReflChannel, ReflParams
@@ -153,13 +154,17 @@ class _Posterior:
 def _start_ball(target: _Posterior, x0: NDArray[np.float64], n_chains: int,
                 stream: np.random.RandomState) -> NDArray[np.float64]:
     """``n_chains`` starting points about ``x0``, shaped by the Jacobian there."""
-    r0 = target.residuals(x0)
-    jac = np.empty((r0.size, x0.size))
-    for k in range(x0.size):
-        h = _JAC_STEP if x0[k] + _JAC_STEP <= 1.0 else -_JAC_STEP
-        x = x0.copy()
-        x[k] += h
-        jac[:, k] = (target.residuals(x) - r0) / h
+    if target.should_stop is not None and target.should_stop():
+        raise _Stop
+    jac = exact_jacobian(target.params, target.chans, target.masks, target.stack, x0)
+    if jac is None:  # a model the exact derivative cannot do: the finite differences of old
+        r0 = target.residuals(x0)
+        jac = np.empty((r0.size, x0.size))
+        for k in range(x0.size):
+            h = _JAC_STEP if x0[k] + _JAC_STEP <= 1.0 else -_JAC_STEP
+            x = x0.copy()
+            x[k] += h
+            jac[:, k] = (target.residuals(x) - r0) / h
     _, s, vt = np.linalg.svd(jac, full_matrices=False)
     with np.errstate(divide="ignore"):
         sd = np.clip(1.0 / s, *_BALL_SD)
