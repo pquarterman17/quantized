@@ -146,7 +146,7 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(page.locator(".qzk-wsp-swatch-dash")).toHaveCount(2);
       // The angle differs between the two stacks, so it has a plot; folded until asked for, so the profile and the strip stay whole.
       await expect(page.getByTestId("ws-angle-plot")).toHaveCount(0);
-      await page.getByText("Magnetisation angle along the depth", { exact: true }).click();
+      await page.getByRole("button", { name: "Magnetisation angle along the depth" }).click();
       await expect(page.getByTestId("ws-angle-plot")).toBeVisible();
       await page.waitForTimeout(400);
       await shot("fit");
@@ -154,7 +154,9 @@ for (const layout of ["windows", "classic"] as const) {
       const fresh = await save(page, browser, layout === "classic");
       await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "good");
       expect(await fitted(fresh)).toEqual(first);
-      await fresh.getByText("Magnetisation angle along the depth", { exact: true }).click();
+      // The reopened workspace draws the table's values; the saved fit is drawn when it is picked.
+      await fresh.locator("#ws-history-pick").selectOption({ index: 1 });
+      await fresh.getByRole("button", { name: "Magnetisation angle along the depth" }).click();
       await expect(fresh.getByTestId("ws-angle-plot")).toBeVisible();
       await expect(fresh.getByTestId("ws-plot-chip").filter({ hasText: /magnetic stack 2/ })).toBeVisible();
       await fresh.getByRole("button", { name: "Restore setup" }).click();

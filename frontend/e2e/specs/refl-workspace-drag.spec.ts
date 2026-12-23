@@ -46,12 +46,13 @@ function lastRequest(page: Page): { get: () => Record<string, number> } {
 const centre = async (l: Locator): Promise<{ x: number; y: number }> => {
   let last = "";
   let b = { x: 0, y: 0, width: 0, height: 0 };
-  for (let i = 0; i < 40; i++) {
+  let still = 0;
+  for (let i = 0; i < 60 && still < 3; i++) {
     b = (await l.boundingBox()) as typeof b;
     const now = JSON.stringify(b);
-    if (now === last) break;
+    still = now === last ? still + 1 : 0;
     last = now;
-    await l.page().waitForTimeout(150);
+    await l.page().waitForTimeout(250);
   }
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };

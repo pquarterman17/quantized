@@ -71,10 +71,10 @@ for (const layout of ["classic", "windows"] as const) {
     });
 
     test("the plots stay put while the left side scrolls, after a fit and with a mixture", async ({ page }) => {
-      // Before a fit there is no residual strip yet.
-      const before = await allInView(page, ["ws-r-plot", "ws-sld-plot"]);
+      // The residuals are drawn from the table's values, fit or no fit (the plots are live), so all three plots are there from the start.
+      const before = await allInView(page);
       await scrollLeftToEnd(page);
-      same(before, await allInView(page, ["ws-r-plot", "ws-sld-plot"]), ["ws-r-plot", "ws-sld-plot"]);
+      same(before, await allInView(page));
 
       await fit(page);
       const start = await allInView(page);
