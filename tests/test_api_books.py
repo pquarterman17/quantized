@@ -258,3 +258,40 @@ def test_bookcache_invalidates_on_mtime_change(tmp_path: Path) -> None:
     new_mtime = p.stat().st_mtime + 10
     os.utime(p, (new_mtime, new_mtime))
     assert get_cached_book(p, "A") is None
+
+
+def test_book_data_honours_native_dialog_consent_outside_roots(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A project picked in the native dialog from outside the allowed roots
+    must load its non-primary books too; without consent both routes 403."""
+    from quantized import desktop_consent
+    from quantized.routes import books as books_route
+    from quantized.routes import parsers as parsers_route
+
+    p = tmp_path / "outside.opj"
+    p.write_bytes(opj_bytes([_book("Big", n=500, m=3), _book("Small", n=10, m=1)]))
+    nowhere = (str(tmp_path / "allowed-elsewhere") + os.sep,)
+    monkeypatch.setattr(parsers_route, "_allowed_prefixes", lambda: nowhere)
+    monkeypatch.setattr(books_route, "_allowed_prefixes", lambda: nowhere)
+    fetch = {"path": os.path.realpath(p), "book_id": "Small"}
+
+    desktop_consent.clear_consent()
+    try:
+        assert client.post("/api/parsers/import", json={"path": str(p)}).status_code == 403
+        assert client.post("/api/parsers/books/data", json=fetch).status_code == 403
+
+        desktop_consent.grant_paths([str(p)])
+        imp = client.post("/api/parsers/import", json={"path": str(p)})
+        assert imp.status_code == 200, imp.text
+        fetch["path"] = imp.json()["book_source"]["path"]
+        got = client.post("/api/parsers/books/data", json=fetch)
+        assert got.status_code == 200, got.text
+
+        # consent is per file: a sibling in the same folder stays refused
+        sibling = tmp_path / "sibling.opj"
+        sibling.write_bytes(p.read_bytes())
+        other = {"path": str(sibling), "book_id": "Small"}
+        assert client.post("/api/parsers/books/data", json=other).status_code == 403
+    finally:
+        desktop_consent.clear_consent()
