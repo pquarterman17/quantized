@@ -135,8 +135,31 @@ export interface CombineComputed {
   name: string;
   warnings: TransformWarning[];
   /** One joined curve per column joined, in order (the window shows one at a time). */
-  curves: { label: string; curve: CombineCurve }[];
+  /** The curves as plotted AND saved: divided, normalised, footprint-corrected; `yTitle` is their axis title. */
+  curves: { label: string; curve: CombineCurve; yTitle: string }[];
   datasetPatch: Partial<Dataset>;
+}
+
+/** The direct beam the curve is divided by (1 = not divided). */
+export const divisor = (o: Pick<CombineOptions, "divideBy">): number => (o.divideBy != null && o.divideBy > 0 ? o.divideBy : 1);
+
+/** Divide a joined curve (and every scan drawn with it) by `d`, in ONE place: the plot and the saved worksheet read the result. */
+function divided(c: CombineCurve, d: number): CombineCurve {
+  if (d === 1) return c;
+  return { ...c, y: c.y.map((v) => v / d), err: c.err.map((v) => v / d), scanCurves: c.scanCurves.map((s) => ({ ...s, y: s.y.map((v) => v / d) })) };
+}
+
+/** Whether the scan's column is a rate already (cps) rather than raw counts. */
+function wire0Rate(inp: CombineInput, ch: number): boolean {
+  const u = inp.data.units[Math.max(ch, 0)] ?? "";
+  return isRateUnit(u) && !(inp.data.metadata["intensity_tag"] === "counts" && /count/i.test(u));
+}
+
+/** The y axis title the plot shows and the saved column carries. */
+function yTitleOf(o: CombineOptions, label: string, unit: string, rate: boolean): string {
+  if (divisor(o) !== 1) return "R";
+  if (o.normalize) return `${label} (normalised)`;
+  return `${label} (${rate ? unit || "counts/s" : "counts/s"})`;
 }
 
 /** The options as the backend gets them: the footprint only when it is complete. */
@@ -158,7 +181,8 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
     );
     const curve = Object.values(res.curves)[0];
     if (!curve) throw new Error("nothing to combine");
-    curves.push({ label, curve });
+    const ch = inputs[0].data.labels.indexOf(label);
+    curves.push({ label, curve: divided(curve, divisor(p.options)), yTitle: yTitleOf(p.options, label, inputs[0].data.units[Math.max(ch, 0)] ?? "", wire0Rate(inputs[0], ch)) });
   }
   const primary = inputs[0];
   const meta: Record<string, unknown> = {};
@@ -171,13 +195,13 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
   const xs = [...new Set(curves.flatMap((c) => c.curve.x))].sort((a, b) => a - b);
   const at = new Map(xs.map((x, i) => [x, i]));
   const single = curves.length === 1;
-  const div = p.options.divideBy != null && p.options.divideBy > 0 ? p.options.divideBy : 1;
+  const div = divisor(p.options);
   const cols: number[][] = [];
   const labelsOut: string[] = [];
   for (const { label, curve } of curves) {
     const y: number[] = xs.map(() => Number.NaN);
     const e: number[] = xs.map(() => Number.NaN);
-    curve.x.forEach((x, i) => { y[at.get(x)!] = curve.y[i] / div; e[at.get(x)!] = curve.err[i] / div; });
+    curve.x.forEach((x, i) => { y[at.get(x)!] = curve.y[i]; e[at.get(x)!] = curve.err[i]; });
     cols.push(y, e);
     labelsOut.push(label, `${label} error`);
   }

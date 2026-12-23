@@ -16,6 +16,7 @@ vi.mock("./api/combineScans", () => ({
   }),
 }));
 
+import { combinePlot } from "../components/workshops/combinescans/combinePlot";
 import { DEFAULT_COMBINE_OPTIONS, computeCombine, type CombineParams } from "./transformCombine";
 
 const params: CombineParams = { op: "combine", channels: ["++", "--"], nScans: 1, specs: [{ exposure: 1, scale: null, bg: [] }], options: DEFAULT_COMBINE_OPTIONS, with: [] };
@@ -41,5 +42,15 @@ describe("several cross sections", () => {
   });
   it("names a missing column instead of using another", async () => {
     await expect(computeCombine({ ...params, channels: ["++", "xx"] }, [input])).rejects.toThrow(/no column "xx"/);
+  });
+  it("plots both curves of a polarised pair, each with its error bars", async () => {
+    const r = await computeCombine(params, [input]);
+    const [a, b] = r.curves;
+    const plot = combinePlot(a.curve, a.yTitle, "x", "", [b], a.label);
+    expect(plot.payload.series.map((x) => x.label)).toEqual(["++", "--"]);
+    expect(plot.errorBars.size).toBe(2);
+    const col = (k: number) => (plot.payload.data[k] as (number | null)[]).filter((v): v is number => v != null);
+    expect(col(1)).toEqual(r.data.values.map((row) => row[0]).filter((v) => !Number.isNaN(v)));
+    expect(col(2)).toEqual(r.data.values.map((row) => row[2]).filter((v) => !Number.isNaN(v)));
   });
 });

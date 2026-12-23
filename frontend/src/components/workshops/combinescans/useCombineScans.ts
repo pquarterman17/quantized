@@ -19,7 +19,7 @@ export interface CombineState {
   /** Every column the scans share (cross sections, detectors); `channels` are the ones joined. */
   columns: string[];
   channels: string[];
-  curves: { label: string; curve: CombineCurve }[];
+  curves: { label: string; curve: CombineCurve; yTitle: string }[];
   /** Which joined curve the plots show. */
   shown: number;
   notes: string[];

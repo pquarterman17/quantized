@@ -6,7 +6,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { ownerWin } from "../../../lib/ownDocument";
+import { observeResize, ownerDoc, ownerWin } from "../../../lib/ownDocument";
+import { usePopOut } from "../../../store/popouts";
 import { footprintReady } from "../../../lib/transformCombine";
 import { useApp } from "../../../store/useApp";
 import ToolWindow from "../../overlays/ToolWindow";
@@ -25,26 +26,28 @@ const OVERLAP = [
   { value: "last", label: "Keep the later scan" },
   { value: "both", label: "Keep both" },
 ];
+const Y_BAND = 64;
+const PAD = 12;
 const XMODE = [{ value: "", label: "x is…" }, { value: "theta", label: "θ" }, { value: "two_theta", label: "2θ" }, { value: "q", label: "Q" }];
 
 /** The plot takes the window's share of the screen it is in (its own window, when popped out). */
 function usePlotHeight(): [React.RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement>(null);
   const [h, setH] = useState(280);
+  // The frame moves into (or back from) a window of its own: look again, in the window it is in now.
+  const out = usePopOut("combinescans");
   useEffect(() => {
-    // The frame can move into a window of its own without remounting this, so the window is asked on every look.
+    const el = ref.current;
+    if (!el) return;
+    const win = ownerWin(el);
     const calc = (): void => {
-      const el = ref.current;
-      if (!el) return;
-      const win = ownerWin(el);
       // Floating: a share of the screen. In a window of its own: all the room under the table, minus the ratio plot.
       const room = win.innerHeight - el.getBoundingClientRect().top - 150;
-      setH(Math.round(win.opener ? Math.max(200, room) : Math.min(560, Math.max(200, win.innerHeight * 0.36))));
+      setH(Math.round(out ? Math.max(200, room) : Math.min(560, Math.max(200, win.innerHeight * 0.3))));
     };
     calc();
-    const id = setInterval(calc, 400);
-    return () => clearInterval(id);
-  }, []);
+    return observeResize(ownerDoc(el).body, calc);
+  }, [out]);
   return [ref, h];
 }
 
@@ -59,9 +62,12 @@ export default function CombineScansPanel() {
   const geo = geometryDefaults(first);
   const o = m.options;
   const cur = m.curves[m.shown]?.curve ?? null;
-  const main = cur ? combinePlot(cur, "Intensity (counts/s)", m.xLabel, m.xUnit) : null;
+  const main = cur ? combinePlot(cur, m.curves[m.shown].yTitle, m.xLabel, m.xUnit, m.curves.filter((_, i) => i !== m.shown), m.curves[m.shown].label) : null;
   const seam = cur ? seamPlot(cur, m.xLabel, m.xUnit) : null;
+  // The seam plot and the main plot share their left and right edges and their x range: a bad seam is found above its place.
+  const xr = cur ? ([Math.min(...cur.x, ...cur.scanCurves.flatMap((c) => c.x)), Math.max(...cur.x, ...cur.scanCurves.flatMap((c) => c.x))] as const) : undefined;
   const attention = cur ? [...seamSummary(cur).filter((s) => s.flag).map((s) => s.text), ...m.notes] : [];
+  const divideOn = o.divideBy != null && o.divideBy > 0;
   const ready = m.fresh && !m.saving && m.curves.length > 0;
   const actions = (
     <div style={{ display: "flex", gap: 8, padding: "6px 10px", alignItems: "center" }}>
@@ -80,14 +86,17 @@ export default function CombineScansPanel() {
             <Checkbox key={c} checked={m.channels.includes(c)} onChange={(on) => m.setChannels(on ? m.columns.filter((x) => x === c || m.channels.includes(x)) : m.channels.filter((x) => x !== c))}
               title="Each column is joined on its own; they are never mixed">{c}</Checkbox>
           ))}
+          <label className="qzk-field-lbl">Overlap</label>
           <Select aria-label="Overlap" options={OVERLAP} value={o.overlap} onChange={(e) => m.setOptions({ overlap: e.target.value as typeof o.overlap })} />
-          <Checkbox checked={o.normalize} onChange={(c) => m.setOptions({ normalize: c })} title="Divide by the plateau below the critical edge">Normalise to 1</Checkbox>
-          <NumberField aria-label="Divide by" value={o.divideBy ?? ""} placeholder="direct beam" unit="cps" width={80} onChange={(v) => m.setOptions({ divideBy: v === "" || !(Number(v) > 0) ? null : Number(v) })} />
+          <Checkbox checked={o.normalize} disabled={divideOn} onChange={(c) => m.setOptions({ normalize: c })} title="Divide by the plateau below the critical edge">Normalise to 1</Checkbox>
+          <label className="qzk-field-lbl" title="Divides the curve by the direct beam, so it becomes reflectivity.">Direct beam</label>
+          <NumberField aria-label="Direct beam" title="Divides the curve by the direct beam, so it becomes reflectivity." disabled={o.normalize} value={o.divideBy ?? ""} unit="cps" width={80} onChange={(v) => m.setOptions({ divideBy: v === "" || !(Number(v) > 0) ? null : Number(v) })} />
           <Checkbox checked={bars} onChange={setBars}>Error bars</Checkbox>
           {bgs.length > 0 && (
             <>
-              <NumberField aria-label="Background factor" value={o.bgFactor} unit="× background" width={56} onChange={(v) => num(v, (n) => m.setOptions({ bgFactor: n }))} />
-              <Checkbox checked={o.outsideBg === "hold"} onChange={(c) => m.setOptions({ outsideBg: c ? "hold" : "drop" })} title="Outside the background's range, use its end value instead of leaving those points out">Hold the end</Checkbox>
+              <label className="qzk-field-lbl">Background x</label>
+              <NumberField aria-label="Background factor" value={o.bgFactor} width={56} onChange={(v) => num(v, (n) => m.setOptions({ bgFactor: n }))} />
+              <Checkbox checked={o.outsideBg === "hold"} onChange={(c) => m.setOptions({ outsideBg: c ? "hold" : "drop" })} title="Outside the background's range, use its end value instead of leaving those points out">Extend background</Checkbox>
             </>
           )}
         </div>
@@ -115,10 +124,10 @@ export default function CombineScansPanel() {
         {attention.map((n) => <div key={n} role="status" className="qzk-ds-meta" style={{ color: "var(--warn)", marginTop: 4 }}>{n}</div>)}
         {main && (
           <div style={{ marginTop: 8, opacity: m.fresh ? 1 : 0.5 }} aria-busy={!m.fresh}>
-            <SmallUPlot payload={main.payload} yLog label="Scans and the joined curve" height={plotH}
+            <SmallUPlot payload={main.payload} yLog label="Scans and the joined curve" height={plotH} compact bareX={!!seam} xRange={xr} yAxisSize={Y_BAND} rightPad={PAD}
               {...(bars ? { errorBars: main.errorBars } : {})}
-              looks={[...(cur?.scanCurves ?? []).map((_, i) => ({ index: i, width: 3 })), { index: 0, width: 1, ink: true }]} />
-            {seam && <SmallUPlot payload={seam.payload} label="Ratio of each seam" height={96} compact refLines={[{ id: "seam-one", axis: "y", value: 1 }]} looks={seam.colours.map((c) => ({ index: c, width: 1 }))} />}
+              looks={[...(cur?.scanCurves ?? []).map((_, i) => ({ index: i, width: 3 })), { index: 0, width: 1, ink: true }, ...m.curves.filter((_, i) => i !== m.shown).map(() => ({ index: 0, width: 1, ink: true, dash: true }))]} />
+            {seam && <SmallUPlot payload={seam.payload} label="Ratio of each seam" height={96} compact xRange={xr} yAxisSize={Y_BAND} rightPad={PAD} refLines={[{ id: "seam-one", axis: "y", value: 1 }]} looks={seam.colours.map((c) => ({ index: c, width: 1 }))} />}
           </div>
         )}
       </div>

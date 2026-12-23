@@ -55,7 +55,9 @@ export default function CombineTable({ rows, datasets, curve, setRow }: Props) {
               <td><NumberField aria-label={`Count time of ${r.name}`} value={r.exposure} placeholder={fileTimeText(d) || "enter"} width={64} onChange={(v) => setRow(r.id, { exposure: v })} /></td>
               <td style={{ whiteSpace: "nowrap" }}>
                 {r.role === "scan" && (
-                  r.fit ? (
+                  info?.scaleSource === "reference" && r.fit ? (
+                    <span aria-label={`Scale of ${r.name}`} style={{ color: "var(--text-faint)" }}>1 (reference)</span>
+                  ) : r.fit ? (
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                       <span aria-label={`Scale of ${r.name}`} style={{ color: "var(--text-faint)", minWidth: 96, display: "inline-block" }}>
                         {info ? (info.scaleSource === "fitted" ? fmt(info.scale, info.scaleErr) : info.scaleSource === "reference" ? "1 (reference)" : "1") : "—"}

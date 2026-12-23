@@ -11,6 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
+import { chooseFiles } from "../utils/fileChooser";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
 import { fitValue, openDetails, runCaptured, sampleTabFirst } from "../utils/reflWs";
@@ -54,7 +55,7 @@ test("the joined XRR curve fits to the same film as the file it was made from", 
   await runPaletteCommand(page, "Combine scans…");
   await page.getByRole("combobox", { name: "Use bg_all.xrdml as" }).selectOption("background");
   for (const n of ["xrr_low", "xrr_mid", "xrr_high"]) await page.getByRole("combobox", { name: `Background of ${n}.xrdml` }).selectOption({ label: "bg_all.xrdml" });
-  await page.getByLabel("Divide by", { exact: true }).fill("2000000"); // the direct beam of the synthetic scans
+  await page.getByLabel("Direct beam", { exact: true }).fill("2000000"); // the direct beam of the synthetic scans
   await expect(page.getByRole("button", { name: "Save as new data" })).toBeEnabled({ timeout: 30_000 });
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.getByRole("button", { name: "Send to Reflectometry" }).click();
@@ -128,7 +129,7 @@ test("a polarised file is joined per cross section, never mixed", async ({ page 
   expect(out.values[i][0] / out.values[i][2]).toBeLessThan(2.2);
 });
 
-test("footprint is not applied until the geometry is typed, and a changed source is a new result", async ({ page }) => {
+test("footprint is not applied until the geometry is typed; the same inputs find the result already added", async ({ page }) => {
   test.setTimeout(120_000);
   await gotoApp(page);
   await dropAll(page, ["xrr_low", "xrr_mid", "bg_all"].map(xrr), "application/xml");
@@ -147,14 +148,59 @@ test("footprint is not applied until the geometry is typed, and a changed source
   // The same inputs and settings find the result already added.
   await page.getByRole("button", { name: "Save as new data" }).click();
   await expect.poll(results).toBe(1);
-  // A source changes: the same settings give a new result.
-  await page.evaluate(() => {
-    const s = (window as unknown as Store).__qz.useApp;
-    const d = s.getState().datasets.find((x) => x.name === "xrr_low.xrdml")!;
-    s.setState({ datasets: s.getState().datasets.map((x) => (x.id === d.id ? { ...x, data: { ...x.data, values: x.data.values.map((r) => [r[0] * 1.02]) } } : x)) });
-  });
+});
+
+type Cur = { id: string; name: string; v: number[]; stale: boolean };
+const output = (page: Page): Promise<Cur> => page.evaluate(() => {
+  const st = (window as unknown as Store).__qz.useApp.getState() as unknown as { datasets: { id: string; name: string; data: { values: number[][] } }[]; staleDatasets: string[] };
+  const d = st.datasets.find((x) => /combined/.test(x.name))!;
+  return { id: d.id, name: d.name, v: d.data.values.map((r) => r[0]), stale: st.staleDatasets.includes(d.id) };
+});
+/** A source scan changes (its counts scaled), and the app's own Recalculate runs. */
+const changeSourceAndRecalc = (page: Page, factor: number): Promise<void> => page.evaluate(async (f) => {
+  const s = (window as unknown as Store).__qz.useApp;
+  const app = s.getState() as unknown as { touchDataset: (id: string) => void; recalcNow: () => Promise<void> };
+  const d = s.getState().datasets.find((x) => x.name === "xrr_low.xrdml")!;
+  s.setState({ datasets: s.getState().datasets.map((x) => (x.id === d.id ? { ...x, data: { ...x.data, values: x.data.values.map((r) => [r[0] * f]) } } : x)) });
+  app.touchDataset(d.id);
+  await app.recalcNow();
+}, factor);
+
+test("Recalculate gives the new joined curve in the same worksheet, also after save and reopen", async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  await gotoApp(page);
+  await dropAll(page, ["xrr_low", "xrr_mid", "bg_all"].map(xrr), "application/xml");
+  await selectAll(page);
+  await runPaletteCommand(page, "Combine scans…");
+  await page.getByRole("combobox", { name: "Use bg_all.xrdml as" }).selectOption("background");
+  for (const n of ["xrr_low", "xrr_mid"]) await page.getByRole("combobox", { name: `Background of ${n}.xrdml` }).selectOption({ label: "bg_all.xrdml" });
   await expect(page.getByRole("button", { name: "Save as new data" })).toBeEnabled({ timeout: 30_000 });
   await page.getByRole("button", { name: "Save as new data" }).click();
-  await waitForDatasetCount(page, 5);
-  expect(await results()).toBe(2);
+  await waitForDatasetCount(page, 4);
+  const first = await output(page);
+
+  await changeSourceAndRecalc(page, 1.5);
+  const second = await output(page);
+  expect(second.id, "in place: the same worksheet").toBe(first.id);
+  expect(second.name).toBe(first.name);
+  expect(second.stale).toBe(false);
+  expect(second.v.length).toBe(first.v.length);
+  expect(second.v[0] / first.v[0], "the first points follow the scan that changed").toBeGreaterThan(1.3);
+  await expect(page.locator("[data-ds-id]")).toHaveCount(4);
+
+  // Save the workspace, open it in a fresh page: the recipe survived, Recalculate works there too.
+  await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
+  const path = await saved.path();
+  const fresh = await (await browser.newContext()).newPage();
+  await gotoApp(fresh);
+  await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), path!);
+  await waitForDatasetCount(fresh, 4);
+  const reopened = await output(fresh);
+  expect(reopened.v).toEqual(second.v);
+  await changeSourceAndRecalc(fresh, 0.5);
+  const third = await output(fresh);
+  expect(third.id).toBe(reopened.id);
+  expect(third.v[0] / reopened.v[0], "the reopened worksheet recalculated").toBeLessThan(0.7);
 });

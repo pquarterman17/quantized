@@ -8,8 +8,9 @@ import type { PlotPayload } from "../../../lib/plotdata";
 
 type Part = { name: string; x: number[]; y: number[] };
 
-function stack(parts: Part[], extra?: (k: number, i: number) => number | null): { xs: number[]; cols: (number | null)[][]; extra: (number | null)[] } {
+function stack(parts: Part[], extra?: (k: number, i: number) => number | null, _owners?: boolean): { xs: number[]; cols: (number | null)[][]; extra: (number | null)[]; owner: number[] } {
   const xs: number[] = [];
+  const owner: number[] = [];
   const cols: (number | null)[][] = parts.map(() => []);
   const ex: (number | null)[] = [];
   parts.forEach((p, k) => {
@@ -17,19 +18,24 @@ function stack(parts: Part[], extra?: (k: number, i: number) => number | null): 
       xs.push(v);
       cols.forEach((c, j) => c.push(j === k ? p.y[i] : null));
       ex.push(extra ? extra(k, i) : null);
+      owner.push(k);
     });
   });
-  return { xs, cols, extra: ex };
+  return { xs, cols, extra: ex, owner };
 }
 
-/** Scans and the joined curve. `errorBars` is keyed by the joined series' uPlot column (1-based). */
-export function combinePlot(curve: CombineCurve, yLabel: string, xLabel: string, xUnit: string): { payload: PlotPayload; errorBars: Map<number, (number | null)[]> } {
-  const parts: Part[] = [...curve.scanCurves, { name: "Joined", x: curve.x, y: curve.y }];
-  const last = parts.length - 1;
-  const s = stack(parts, (k, i) => (k === last ? curve.err[i] : null));
+/** The scans of the curve on show, then its joined curve, then the other curves' joined ones (a polarised pair shows both):
+ *  every joined curve is drawn with its error bars when asked. `errorBars` is keyed by uPlot column (1-based). */
+export function combinePlot(
+  curve: CombineCurve, yLabel: string, xLabel: string, xUnit: string, others: { label: string; curve: CombineCurve }[] = [], shown = "Joined",
+): { payload: PlotPayload; errorBars: Map<number, (number | null)[]> } {
+  const joined = [{ name: shown, curve }, ...others.map((o) => ({ name: o.label, curve: o.curve }))];
+  const parts: Part[] = [...curve.scanCurves, ...joined.map((j) => ({ name: j.name, x: j.curve.x, y: j.curve.y }))];
+  const firstJoined = curve.scanCurves.length;
+  const s = stack(parts, (k, i) => (k >= firstJoined ? joined[k - firstJoined].curve.err[i] : null), true);
   return {
     payload: { data: [s.xs, ...s.cols] as PlotPayload["data"], series: parts.map((p) => ({ label: p.name, unit: "" })), xLabel, xUnit, yTitle: yLabel },
-    errorBars: new Map([[last + 1, s.extra]]),
+    errorBars: new Map(joined.map((_, j) => [firstJoined + j + 1, s.extra.map((e, r) => (s.owner[r] === firstJoined + j ? e : null))])),
   };
 }
 
