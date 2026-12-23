@@ -229,7 +229,7 @@ across 7 route modules, fixed in the ONE shared constructor),
 | **Installed-app owner acceptance** — Windows/macOS install, native dialogs, icons, a 60–90 min real-data session, comparison images and field-issue feel-checks; no result recorded | PRIMARY SOFTWARE P0.5 |
 | **Menu feel-check** at 100/125/150% in the packaged Windows build (the overhaul merged as #543, v0.30.0) | GUI_INTERACTION 2026-10-04 / BUGS UX-008 |
 | **Desktop shell and server decisions** — native file bridge for the Tauri app; auto-shutdown policy; consent for the SQLite and Origin-template path routes | BUGS BUG-036, BUG-037, BUG-039 |
-| **Unreachable calculations** — a UI for each, or document as API/script-only | BUGS FEATURE-001 |
+| **Unreachable calculations** — a UI for each, or document as API/script-only | BUGS FEATURE-002 |
 | **XRD CSV label and empty-cell header row** — two questions carried from the archived silent-state plan | BUGS Owner-gated |
 | **Library/workbook L0.44 revisit** — after real cross-workbook use, confirm that folder-level placement of multi-workbook figures/analyses stays understandable (provisionally confirmed 2026-08-13; the interview's ONLY remaining owner item — everything else through L0.57 confirmed, spot-verified in the Claude session 2026-08-14) | LIBRARY_WORKBOOK_UX L0.44 |
 | **First dated timed-workflow runs** — follow `docs/timed_workflow_baselines.md` (8 journey checklists, results template at the bottom); the gesture/confusion/discoverability fields need the owner's hands. Fixtures + protocol SHIPPED 2026-07-26 | PRIMARY SOFTWARE P0.3 residue |

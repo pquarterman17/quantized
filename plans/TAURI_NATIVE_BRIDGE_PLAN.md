@@ -136,7 +136,7 @@ JS IPC, OS file associations / single instance, native file-drop paths.
 
 ## Open owner questions
 
-1. Should an unnamed workspace with data prompt on close? (Proposed: only if changed since restore.)
+1. ~~Should an unnamed workspace with data prompt on close?~~ **Decided 2026-12-23:** only if it changed since it was restored.
 2. Consent is per launch, so reopening a Recent project shows the Open dialog once after a restart. Keep for the first release? (Proposed: yes.)
 3. Windows-only first acceptance, macOS/Linux untested? (Proposed: yes.)
 4. PR 7 now or after one release of real use? (Proposed: after.)

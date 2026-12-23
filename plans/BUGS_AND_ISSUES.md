@@ -2,7 +2,7 @@
 
 **Status:** Active working checklist  
 **Created:** 2026-09-08  
-**Updated:** 2026-12-23 (audit findings booked: UX-010 to UX-021, BUG-036 to BUG-043, FEATURE-001); earlier 2026-11-26 (UX-009 and BUG-035 booked from the Origin feature-gap lanes); earlier 2026-11-15 (the three PR #679 follow-ups closed: Export/Copy report a dropped overlay, legacy no-X fits get a figure card with Re-fit, an X column is never recorded as a fitted Y); earlier that day (PR #679 overlay X binding booked: Completed entry, three follow-ups, one owner gate); earlier 2026-09-28 (BUG-009's structural box closed: the last refuse-only pending guard, P2.5's derived-column commit, now resolves then applies; one `withResolved` policy under `resolvePendingEdit`; a failed load says what failed and offers Re-import, Relink re-points the book's fetch, Save names the book; the booked `.dwk` exclusion-clamp item closed as correct; earlier 2026-09-25: P3.3 residual R15 closed: an open modal gates the app's window-level shortcuts except `?` and Ctrl/Cmd+,, see the change log; BUG-030 filed and fixed: the local API Origin guard now admits only its own origin, plus the Vite origin in `qz --dev`; earlier that day P3.3 residual R12 closed: `aria-modal` replaced by a per-element `inert` background with the live regions exempt, see the change log; earlier 2026-09-21: BUG-012 facet-plus-break no-op now surfaced and removable in Publication Preview; screen/export break-panel residual and large-column crash fixed; BUG-009 final queued-analysis race fixes merged in PR #398;
+**Updated:** 2026-12-23 (audit findings booked: UX-010 to UX-021, BUG-036 to BUG-044, FEATURE-002, FEATURE-003); earlier 2026-11-26 (UX-009 and BUG-035 booked from the Origin feature-gap lanes); earlier 2026-11-15 (the three PR #679 follow-ups closed: Export/Copy report a dropped overlay, legacy no-X fits get a figure card with Re-fit, an X column is never recorded as a fitted Y); earlier that day (PR #679 overlay X binding booked: Completed entry, three follow-ups, one owner gate); earlier 2026-09-28 (BUG-009's structural box closed: the last refuse-only pending guard, P2.5's derived-column commit, now resolves then applies; one `withResolved` policy under `resolvePendingEdit`; a failed load says what failed and offers Re-import, Relink re-points the book's fetch, Save names the book; the booked `.dwk` exclusion-clamp item closed as correct; earlier 2026-09-25: P3.3 residual R15 closed: an open modal gates the app's window-level shortcuts except `?` and Ctrl/Cmd+,, see the change log; BUG-030 filed and fixed: the local API Origin guard now admits only its own origin, plus the Vite origin in `qz --dev`; earlier that day P3.3 residual R12 closed: `aria-modal` replaced by a per-element `inert` background with the live regions exempt, see the change log; earlier 2026-09-21: BUG-012 facet-plus-break no-op now surfaced and removable in Publication Preview; screen/export break-panel residual and large-column crash fixed; BUG-009 final queued-analysis race fixes merged in PR #398;
 earlier: BUG-024 through BUG-028 merged in PR #385;
 BUG-002 FIXED — declared-source write protection now
 compares filesystem identity as well as canonical path, so hard-link and
@@ -153,7 +153,9 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-041 | P2 | CSV auto-import | A time-only first column becomes categorical with a row-index x | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | BUG-042 | P3 | CI and repo hygiene | Gaps in CI coverage, linting, dependency metadata and setup docs | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | BUG-043 | P3 | React hooks | About 50 `react-hooks/exhaustive-deps` disables are unaudited | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| FEATURE-001 | P3 | Unreachable capability | Some ported and ticked calculations have no route or UI | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| FEATURE-002 | P3 | Unreachable capability | Some ported and ticked calculations have no route or UI | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| FEATURE-003 | P3 | Thin Film | Kiessig thickness has no refraction correction: since 2026-12-23 it returns 2π/ΔQ with a note when an SLD is entered. A real correction needs the two fringe positions and the fringe count as new inputs on the function, route and card | — | **Open** 2026-12-23. Owner: not now |
+| BUG-044 | P3 | Corrections (magnetometry) | Dividing by mass or volume scales every numeric column, so a temperature column is labelled `K/g`; `emu/g` with no mass entered is a silent no-op; the conversion assumes Oe and emu input | — | **Open** 2026-12-23. Owner: leave as is for now |
 
 ---
 
@@ -9722,7 +9724,7 @@ not been reproduced locally.
 
 - [ ] Audit each disable; fix it or record why it is safe
 
-## FEATURE-001 — some ported and ticked calculations have no route or UI
+## FEATURE-002 — some ported and ticked calculations have no route or UI
 
 **Priority:** P3 — the checklist says ported, but a user cannot reach them  
 **State:** Open  
@@ -9972,3 +9974,31 @@ of 2026-10-01; grep by content when they drift).
 - 2026-10-08 — X-break export seam: the collision rule now sees the seam tick matplotlib draws a float hair past the view (0.15000000000000002 on a panel ending at 0.15), so a reductus .refl's "0.15"/"0.30" no longer run together. Canvas re-measured after the round-4 widths: no collision. Test: `test_figure_break_seam.py`.
 - 2026-10-08 — Dual-Y magnifier inset exports as drawn: the inset saves its y2 range as drawn (`PlotView.inset.y2`) and `calc/figure_inset.py` draws a twin inset axis for the y2 series on the secondary scale; the screen-only notice is gone. A background window's inset now saves move/resize/zoom/lines/close to that window (undoable) and then focuses it.
 - 2026-10-08 — A flat (zero-span) channel autoscales the same on screen and in the export: uPlot's own rule on x, y and y2 (linear `rangeNum`: a flat 1000 Oe field reads 0..2000, not matplotlib's ~950..1050; log `rangeLog`: a decade each side). `calc/figure_autoscale.flat_auto_range` ports it bit for bit; the canvas' loop/blank-row full-scan paths (`fullYExtents`, `padXDomain`) now land there too. Tests: `flatAutoscaleFixture.test.ts` + `test_export_flat_autoscale.py` over `tests/fixtures/wire/flat_autoscale.json`.
+
+## FEATURE-003 — Kiessig thickness has no refraction correction
+
+**Priority:** P3 — the uncorrected value is honest and says so  
+**State:** Open (owner 2026-12-23: not now)  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `src/quantized/calc/thin_film.py` (`kiessig_thickness`), its route and the Thin Film card.
+
+The old correction, 2π/√(ΔQ²−4Qc²), was removed on 2026-12-23 (a 100 Å film gave 440 Å). The function now
+returns 2π/ΔQ with a note when an SLD is entered.
+
+- [ ] Add optional inputs Q1, Q2 and the fringe count between them, and use
+  d = 2π·(m2−m1)/(√(Q2²−Qc²)−√(Q1²−Qc²)) when they are given
+
+## BUG-044 — magnetometry corrections scale every numeric column
+
+**Priority:** P3 — values are labelled honestly, but the result is odd  
+**State:** Open (owner 2026-12-23: leave as is for now)  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `src/quantized/calc/corrections_mag.py`.
+
+**Repro:** Apply `emu/g` with a mass to a sheet that has a temperature column: it is divided too and labelled `K/g`.
+
+- [ ] Scale only moment columns
+- [ ] `emu/g` with no mass (or `emu/cm³` with no volume) is a silent no-op: say so or refuse
+- [ ] The conversion assumes the input is in Oe and emu
