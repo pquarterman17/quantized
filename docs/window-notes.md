@@ -695,3 +695,23 @@ Resampling is never automatic. For correlation, different worksheet grids need t
 ### Where the workflow comes from
 
 The workflow follows the technique recorded when the worksheet was imported. A worksheet with no recorded technique shows general-purpose tools instead of a guess. Every action stays optional and editable, and Browse analysis tools lists everything else.
+
+## Combine scans
+
+Data > Combine scans (also in the palette, and in the Library row menu for a selection; the Library's "Combine into workbook" button is a different thing: it puts worksheets in one workbook). Joins scans taken at different count times into one curve with error bars, and subtracts background scans. It works for any data; the footprint line shows only for angle or Q data. The plot takes the room: scans in their own colours (the dot in the table), the joined curve on top, error bars on request, and under it the ratio of each seam, with a line at 1.
+
+**What it does, in order**
+
+Each scan becomes a rate (counts over count time), then its own background scans are subtracted, then the footprint is corrected, then each scan is scaled to the one before it over their overlap, then the scans are joined. The result is a new worksheet (x, rate, error, source scan, points pooled), recorded as a step that names every source.
+
+- **Time or monitor** is read from the file (XRDML, Rigaku, Bruker raw, BRML) and shown in grey; type one when the file has none. Nothing is assumed. Reduced data with an error column (an NCNR .refl, for instance) needs no count time.
+- **Columns.** When the scans share more than one measured column (++ and --, detectors), each column ticked is joined on its own and they are never mixed; the worksheet holds every curve with its error.
+- **Errors.** A counted point has sigma = sqrt(N) / count time; N = 0 gets the error of one count, never zero. An attenuator factor the importer already multiplied in (XRDML, BRML) is used to recover the counts really detected. A measured error column wins.
+- **Background.** Each scan names its own background scans. Several in one list (an offset scan on each side) are averaged. Points outside a background's range are left out (and said so) unless you hold its end value. Negative points are kept and counted, because a log plot hides them. Use a background scan where one makes sense: counting experiments (XRD, reflectivity, SANS, Raman), not magnetometry sweeps.
+- **Footprint** is off until you choose what x is and type the beam width and the sample length; nothing is filled in. Flat beam: fraction = min(1, L sin(theta) / w). Gaussian beam (w is the FWHM): fraction = erf(L sin(theta) / (2 sqrt(2) sigma)). The background is subtracted first. A second footprint on data already corrected is refused.
+- **Scale** is fitted from points both scans see well above background, picked from their pooled signal. The scale with its error is in the table; untick Fit to type one. The error belongs to a whole scan; it is not added to each point. A seam more than 3 errors off is flagged.
+- **Join.** Shared points are pooled: sum of counts over sum of effective exposure (count time over attenuation, scale and footprint factor). That is not biased at few counts. Reduced points combine by inverse variance; a mix pools the counted points first, then takes the inverse-variance mean with the measured ones.
+- **Divide by** a direct-beam rate turns counts per second into R.
+- **Send to Reflectometry** saves the result and opens Reflectometry on it (x in 2theta or Q, wavelength from the file). Save and Send stay off while the curve on show is older than the inputs.
+
+Grids that differ in step on a steep slope are not matched: a pair is left out when slope times its x difference would bias the ratio by more than 1%.

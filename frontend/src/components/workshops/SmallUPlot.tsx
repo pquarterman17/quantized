@@ -94,6 +94,8 @@ interface PlotProps {
   shades?: readonly Shade[];
   /** A click on the plot area (not a drag): the x value under it. */
   onPickX?: (x: number) => void;
+  /** Error-bar magnitudes keyed by uPlot data column (1-based): vertical whiskers on those series. */
+  errorBars?: Map<number, (number | null)[]>;
 }
 
 /** The theme's text colour, resolved for a canvas. */
@@ -113,7 +115,7 @@ const TINY = 96;
  *  markers with one tick. */
 const COMPACT = { fontSize: 10, xTicks: 28, title: 18, titleLine: 13, marker: 4 } as const;
 
-export default function SmallUPlot({ payload, label, height, yLog = false, xLog = false, refLines, link, compact = false, looks, bands, yTicks, yRange, xRange, yAxisSize, rightPad, bareX, xUnitOnTicks, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX }: PlotProps) {
+export default function SmallUPlot({ payload, label, height, yLog = false, xLog = false, refLines, link, compact = false, looks, bands, yTicks, yRange, xRange, yAxisSize, rightPad, bareX, xUnitOnTicks, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX, errorBars }: PlotProps) {
   const theme = useApp((s) => s.theme);
   const accent = useApp((s) => s.accent);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -133,6 +135,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
       tool: "zoom",
       onReadout: () => {},
       refLines,
+      ...(errorBars ? { errorBars } : {}),
       linearPaths: LINEAR_PATHS,
       pointsPaths: POINTS_PATHS,
       // A title is wrapped to the room it really has: the plot less the compact bands.
@@ -270,7 +273,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
       link?.group.delete(plot);
       plot.destroy();
     };
-  }, [payload, label, height, yLog, xLog, refLines, link, compact, looks, bands, yTicks, yRange, xRange, yAxisSize, rightPad, bareX, xUnitOnTicks, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX, theme, accent]);
+  }, [payload, label, height, yLog, xLog, refLines, link, compact, looks, bands, yTicks, yRange, xRange, yAxisSize, rightPad, bareX, xUnitOnTicks, edgeLabels, y2Title, y2Range, yAxisLabel, onFrame, shades, onPickX, errorBars, theme, accent]);
 
   return <div ref={hostRef} role="img" aria-label={label} style={{ width: "100%", height }} />;
 }

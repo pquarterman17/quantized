@@ -166,7 +166,7 @@ describe("MultiSelectBar actions dispatch the existing bulk operations", () => {
   // multi-selection entry point as Plot/Move/Tag/Export above.
   it("Combine opens the Combine dialog seeded with the whole selection", () => {
     render(<MultiSelectBar />);
-    fireEvent.click(screen.getByText("Combine"));
+    fireEvent.click(screen.getByText("Combine into workbook"));
     expect(useCombineDialog.getState().seed).toEqual({ workbookIds: [], worksheetIds: ["a", "b"] });
   });
 });

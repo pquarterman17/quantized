@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xrdMeasurements xmlns="http://www.xrdml.com/XRDMeasurement/1.5" status="Completed">
+  <xrdMeasurement measurementType="Scan" status="Completed" sampleMode="Reflection">
+    <usedWavelength intended="K-Alpha 1"><kAlpha1 unit="Angstrom">1.540598</kAlpha1></usedWavelength>
+    <scan appendNumber="0" mode="Continuous" scanAxis="Gonio" status="Completed">
+      <dataPoints>
+        <positions axis="2Theta" unit="deg"><listPositions>0.000000 0.051017 0.102034 0.153051 0.204067 0.255084 0.306101 0.357118 0.408135 0.459152 0.510169 0.561186 0.612202 0.663219 0.714236 0.765253 0.816270 0.867287 0.918304 0.969321 1.020337 1.071354 1.122371 1.173388 1.224405 1.275422 1.326439 1.377456 1.428472 1.479489 1.530506 1.581523 1.632540 1.683557 1.734574 1.785591 1.836607 1.887624 1.938641 1.989658 2.040675 2.091692 2.142709 2.193725 2.244742 2.295759 2.346776 2.397793 2.448810 2.499827 2.550844 2.601860 2.652877 2.703894 2.754911 2.805928 2.856945 2.907962 2.958979 3.009995</listPositions></positions>
+        <commonCountingTime unit="seconds">100.0</commonCountingTime>
+        <counts unit="counts">26 33 26 26 26 36 48 27 27 22 39 26 38 28 35 24 34 38 29 38 31 28 31 36 28 28 21 30 37 32 24 27 32 27 28 29 26 43 37 41 31 34 32 30 26 45 24 28 23 40 32 34 28 21 25 27 27 36 37 25</counts>
+      </dataPoints>
+    </scan>
+  </xrdMeasurement>
+</xrdMeasurements>

@@ -173,7 +173,7 @@ export function replaceBlockedReason(result: AnalysisResult, output: Dataset | u
 }
 
 /** Fields a producer writes itself for display (widths, formats): carried over by a replace, never an edit. */
-const DISPLAY_ONLY: Readonly<Record<string, readonly string[]>> = { "curvefit-report": ["columnProps"] };
+const DISPLAY_ONLY: Readonly<Record<string, readonly string[]>> = { "curvefit-report": ["columnProps"], "transform-combine": ["columnDesignations"] }; // Combine scans designates its own columns (Y, Y-error, the rest off)
 
 /** Worksheet state a user attaches to an output that is shaped by its data
  *  (column indexes, rows, fits): a replace could not carry it over honestly. */

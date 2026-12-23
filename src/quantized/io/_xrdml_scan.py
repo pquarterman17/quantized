@@ -29,7 +29,7 @@ _TILT_AXES = ("Psi", "Chi")
 class _Scan:
     """Per-scan data collected during the parse (1D concat + 2D classification)."""
 
-    __slots__ = ("tt_range", "tt_list", "counts", "sec_value", "sec_ranges")
+    __slots__ = ("tt_range", "tt_list", "counts", "sec_value", "sec_ranges", "att")
 
     def __init__(
         self,
@@ -46,6 +46,8 @@ class _Scan:
         # (start, end) per present secondary axis — start == end means the
         # axis was held fixed for this scan.
         self.sec_ranges = sec_ranges
+        # Per-pixel attenuator factor already multiplied into ``counts`` (None = none).
+        self.att: NDArray[np.float64] | None = None
 
     def two_theta(self) -> NDArray[np.float64]:
         """This scan's per-pixel 2theta vector (listPositions or linspace)."""

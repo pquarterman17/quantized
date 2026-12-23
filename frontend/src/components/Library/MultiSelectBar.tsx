@@ -110,8 +110,8 @@ export default function MultiSelectBar() {
       <button className="qz-btn" onClick={onExport}>
         Export
       </button>
-      <button className="qz-btn" onClick={onCombine}>
-        Combine
+      <button className="qz-btn" onClick={onCombine} title="Put the selected worksheets together in one new workbook">
+        Combine into workbook
       </button>
       <button className="qz-btn" onClick={onClear}>
         Clear
