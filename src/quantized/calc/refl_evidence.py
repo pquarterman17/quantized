@@ -138,44 +138,102 @@ def laplace(model: EvidenceModel, xhat: F64) -> Evidence:
     return Evidence(ll + logdet_term + wall, 0.0, "laplace", 1 + 1, None, notes)
 
 
-def importance(model: EvidenceModel, xhat: F64, *, n: int = 3000, seed: int = 0) -> Evidence:
-    """Importance sampling with a multivariate-t proposal about ``xhat``, TRUNCATED to the box:
-    ``n`` points inside it are kept, and the proposal's mass inside (a cheap Monte Carlo, no
-    likelihood) normalises it, so no likelihood evaluation is spent outside the prior."""
+class _Proposal:
+    """A multivariate-t proposal truncated to the unit box."""
+
+    def __init__(self, mean: F64, cov: F64, rng: np.random.Generator) -> None:
+        self.mean, self.chol = mean, np.linalg.cholesky(cov)
+        self.d = mean.size
+        self.log_det = float(np.sum(np.log(np.diag(self.chol))))
+        # the proposal's mass inside the box, by a likelihood-free Monte Carlo
+        x = self._raw(rng, 20_000)[0]
+        self.p_in = max(float(np.mean(np.all((x > 0.0) & (x < 1.0), axis=1))), 1e-9)
+
+    def _raw(self, rng: np.random.Generator, m: int) -> tuple[F64, F64]:
+        z = rng.standard_normal((m, self.d))
+        g = rng.chisquare(T_DF, m) / T_DF
+        x = self.mean + (z / np.sqrt(g)[:, None]) @ self.chol.T
+        return x, g
+
+    def draw(self, rng: np.random.Generator, n: int) -> F64:
+        got: list[F64] = []
+        have = 0
+        while have < n:
+            x = self._raw(rng, max(4 * n, 1000))[0]
+            x = x[np.all((x > 0.0) & (x < 1.0), axis=1)]
+            got.append(x)
+            have += len(x)
+        return np.vstack(got)[:n]
+
+    def log_pdf(self, x: F64) -> F64:
+        d = self.d
+        r = np.linalg.solve(self.chol, (x - self.mean).T)
+        m2 = np.sum(r**2, axis=0)
+        return np.asarray(
+            gammaln((T_DF + d) / 2) - gammaln(T_DF / 2) - 0.5 * d * math.log(T_DF * math.pi)
+            - self.log_det - 0.5 * (T_DF + d) * np.log1p(m2 / T_DF) - math.log(self.p_in))
+
+
+def importance(model: EvidenceModel, xhat: F64, *, n: int = 4000, seed: int = 0,
+               rounds: int = 4) -> Evidence:
+    """Two independent adaptive runs (:func:`_adaptive`) of ``n / 2`` points. Their mean is the
+    estimate; its error bar is the larger of the weights' own and half the runs' difference
+    (the weights alone understate the error when few points carry the sum)."""
+    if model.dim == 0:
+        return Evidence(model.log_like(np.zeros(0)), 0.0, "importance", 1)
+    a = _adaptive(model, xhat, n=n // 2, seed=seed, rounds=rounds)
+    b = _adaptive(model, xhat, n=n // 2, seed=seed + 7919, rounds=rounds)
+    if not (math.isfinite(a.log_z) and math.isfinite(b.log_z)):
+        return a if math.isfinite(a.log_z) else b
+    log_z = float(np.logaddexp(a.log_z, b.log_z) - math.log(2.0))
+    err = max(math.hypot(a.log_z_err, b.log_z_err) / 2.0, abs(a.log_z - b.log_z) / 2.0)
+    ess = min(a.ess or 0.0, b.ess or 0.0)
+    notes = list(dict.fromkeys(a.notes + b.notes))
+    if ess < 0.03:
+        notes.append("few points carry the importance sum: the error bar is rough")
+    near = (a.near_limits or 0.0) / 2 + (b.near_limits or 0.0) / 2
+    return Evidence(log_z, err, "importance", a.n_evaluations + b.n_evaluations, ess, notes, near)
+
+
+def _adaptive(model: EvidenceModel, xhat: F64, *, n: int, seed: int, rounds: int) -> Evidence:
+    """Adaptive importance sampling (population Monte Carlo with deterministic-mixture weights,
+    Cornuet et al., Scand. J. Stat. 39, 798 (2012)). Round 1 is a multivariate-t about ``xhat``
+    with the Laplace covariance; each next round's proposal takes the weighted mean and
+    covariance of everything drawn so far, so a posterior that is skewed, or cut by a limit of
+    the box, is found; every proposal is truncated to the box (no likelihood is evaluated outside
+    it). ``n`` points over all rounds; the error bar comes from the weights."""
     d = model.dim
     if d == 0:
         return Evidence(model.log_like(np.zeros(0)), 0.0, "importance", 1)
     h, _c = model.hessian(np.asarray(xhat, dtype=float))
     cov, _w = _cov_from_hessian(h)
-    cov = cov * INFLATE**2
-    chol = np.linalg.cholesky(cov)
     rng = np.random.default_rng(seed)
-    kept_x: list[F64] = []
-    kept_lq: list[F64] = []
-    drawn = 0
-    while sum(len(k) for k in kept_x) < n and drawn < 400 * n:
-        m = 4 * n
-        z = rng.standard_normal((m, d))
-        g = rng.chisquare(T_DF, m) / T_DF
-        x = np.asarray(xhat, dtype=float) + (z / np.sqrt(g)[:, None]) @ chol.T
-        m2 = np.sum(z**2, axis=1) / g
-        log_q = (gammaln((T_DF + d) / 2) - gammaln(T_DF / 2) - 0.5 * d * math.log(T_DF * math.pi)
-                 - float(np.sum(np.log(np.diag(chol)))) - 0.5 * (T_DF + d) * np.log1p(m2 / T_DF))
-        inside = np.all((x > 0.0) & (x < 1.0), axis=1)
-        kept_x.append(x[inside])
-        kept_lq.append(log_q[inside])
-        drawn += m
-    xs, lq = np.vstack(kept_x), np.concatenate(kept_lq)
-    p_in = max(len(xs) / drawn, 1e-12)
-    xs, lq = xs[:n], lq[:n]
-    if len(xs) == 0:
-        return Evidence(-math.inf, math.inf, "importance", 0, 0.0,
-                        ["the proposal never fell inside the limits"])
-    log_w = np.array([model.log_like(x) for x in xs]) - (lq - math.log(p_in))
-    top = float(np.max(log_w)) if np.any(np.isfinite(log_w)) else -math.inf
-    if not math.isfinite(top):
-        return Evidence(-math.inf, math.inf, "importance", len(xs), 0.0,
-                        ["no sample of the proposal had a finite likelihood"])
+    per = max(n // rounds, 50)
+    proposals: list[_Proposal] = []
+    xs = np.zeros((0, d))
+    ll = np.zeros(0)
+    mean, cv = np.asarray(xhat, dtype=float), cov * INFLATE**2
+    for r in range(rounds):
+        prop = _Proposal(mean, cv, rng)
+        proposals.append(prop)
+        x = prop.draw(rng, per)
+        xs = np.vstack([xs, x])
+        ll = np.concatenate([ll, [model.log_like(v) for v in x]])
+        # deterministic mixture of the proposals so far
+        log_mix = logsumexp(np.array([p.log_pdf(xs) for p in proposals]), axis=0) \
+            - math.log(len(proposals))
+        log_w = ll - log_mix
+        if not np.any(np.isfinite(log_w)):
+            return Evidence(-math.inf, math.inf, "importance", len(xs), 0.0,
+                            ["no sample of the proposal had a finite likelihood"])
+        if r < rounds - 1:
+            w = np.exp(log_w - np.max(log_w[np.isfinite(log_w)]))
+            w = np.where(np.isfinite(log_w), w, 0.0)
+            w = w / w.sum()
+            mean = w @ xs
+            dx = xs - mean
+            cv = (dx * w[:, None]).T @ dx * 1.3**2 + 1e-9 * np.eye(d)
+    top = float(np.max(log_w))
     log_z = float(logsumexp(log_w) - math.log(len(xs)))
     w = np.exp(log_w - top)
     ess = float(w.sum() ** 2 / np.sum(w**2)) / len(xs)

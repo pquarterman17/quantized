@@ -30,6 +30,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from quantized.calc.refl_fit import check_model
 from quantized.calc.refl_model import ReflParams
 
 __all__ = ["Reduced", "Refused", "with_zero", "without_dead_layers", "without_domain",
@@ -96,7 +97,6 @@ def _rename(parameters: list[dict[str, Any]], mapping: Any) -> list[dict[str, An
 
 
 def _check(red: Reduced, channels: list[dict[str, Any]]) -> Reduced:
-    from quantized.calc.refl_fit import check_model
 
     try:
         check_model(red.parameters, channels, red.graded, red.repeats)

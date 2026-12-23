@@ -38,6 +38,7 @@ from quantized.calc.refl_evidence import (
     widening_shift,
 )
 from quantized.calc.refl_fit import fit_reflectivity
+from quantized.calc.refl_layercheck_forecast import forecast_higher_q
 from quantized.calc.refl_layercheck_stats import changed_values, error_scale, information, table
 from quantized.calc.refl_layercheck_verdict import decide
 from quantized.calc.refl_multistart import multistart_reflectivity
@@ -60,8 +61,6 @@ PART_KINDS = ("layer", "dead_layers", "gradient", "domain", "own_value", "zero")
 STARTS = 4
 #: Screened draws per starting point of the smaller model (``calc.refl_multistart`` uses 300).
 SCREEN = 40
-#: Model evaluations the nested sampler may spend on one model when importance sampling fails.
-NESTED_BUDGET = 60_000
 
 
 def reduce_part(parameters: list[dict[str, Any]], channels: list[dict[str, Any]],
@@ -139,10 +138,6 @@ def _evidence(model_params: list[dict[str, Any]], channels: list[dict[str, Any]]
             parts.append(nested(m, seed=seed + k, should_stop=abort_check))
             continue
         imp = importance(m, m.x0, seed=seed + k)
-        if method == "auto" and imp.ess is not None and imp.ess < 0.05:
-            # the proposal fails: the sampler that does not, within a budget (a lower bound)
-            imp = nested(m, seed=seed + k, should_stop=abort_check, max_evaluations=NESTED_BUDGET)
-            imp.notes.append("importance sampling failed here; nested sampling was used")
         imp.notes.append(f"the Laplace value was {lap.log_z:.2f}")
         parts.append(imp)
     log_z = float(np.logaddexp.reduce([p.log_z for p in parts]))
@@ -159,7 +154,7 @@ def check_part(
     parameters: list[dict[str, Any]], channels: list[dict[str, Any]], part: dict[str, Any], *,
     weighting: str = "dr", graded: list[dict[str, Any]] | None = None,
     repeats: list[dict[str, Any]] | None = None, thorough: bool = False,
-    evidence: str = "auto", starts: int = STARTS, screen: int = SCREEN, seed: int = 0,
+    evidence: str = "importance", starts: int = STARTS, screen: int = SCREEN, seed: int = 0,
     max_nfev: int = 300,
     abort_check: Callable[[], bool] | None = None,
     progress: Callable[[float, str], None] | None = None,
@@ -267,7 +262,6 @@ def _brief(fit: dict[str, Any]) -> dict[str, Any]:
 def _help(at_fit: list[dict[str, Any]], part: dict[str, Any], channels: list[dict[str, Any]],
           weighting: str, graded: Any, repeats: Any, stat: float, judge: bool) -> str:
     """What would settle a part the data cannot decide, where that is cheap to compute."""
-    from quantized.calc.refl_layercheck_forecast import forecast_higher_q
 
     if not judge or abs(stat) >= 3.0 or part.get("kind") != "layer":
         return ""

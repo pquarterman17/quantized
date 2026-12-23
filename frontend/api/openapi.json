@@ -16739,6 +16739,156 @@
         "title": "LangevinRequest",
         "type": "object"
       },
+      "LayerCheckPart": {
+        "description": "What to ask about: ``layer`` (``layer``), ``dead_layers`` (``layer``), ``gradient``\n(``layer``), ``domain`` (nothing more), ``own_value`` and ``zero`` (``name``).",
+        "properties": {
+          "kind": {
+            "enum": [
+              "layer",
+              "dead_layers",
+              "gradient",
+              "domain",
+              "own_value",
+              "zero"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "layer": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "LayerCheckPart",
+        "type": "object"
+      },
+      "LayerCheckRequest": {
+        "description": "The fit request of the model WITH the part, the part, and how hard to look.",
+        "properties": {
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/ReflFitChannel"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Channels",
+            "type": "array"
+          },
+          "evidence": {
+            "default": "importance",
+            "enum": [
+              "importance",
+              "nested"
+            ],
+            "title": "Evidence",
+            "type": "string"
+          },
+          "global_search": {
+            "default": false,
+            "title": "Global Search",
+            "type": "boolean"
+          },
+          "graded": {
+            "items": {
+              "$ref": "#/components/schemas/ReflGradedLayer"
+            },
+            "maxItems": 16,
+            "title": "Graded",
+            "type": "array"
+          },
+          "max_nfev": {
+            "default": 200,
+            "maximum": 2000.0,
+            "minimum": 1.0,
+            "title": "Max Nfev",
+            "type": "integer"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/ReflFitParameter"
+            },
+            "maxItems": 600,
+            "minItems": 1,
+            "title": "Parameters",
+            "type": "array"
+          },
+          "part": {
+            "$ref": "#/components/schemas/LayerCheckPart"
+          },
+          "repeats": {
+            "items": {
+              "$ref": "#/components/schemas/ReflRepeat"
+            },
+            "maxItems": 8,
+            "title": "Repeats",
+            "type": "array"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "seed_from_fringes": {
+            "default": false,
+            "title": "Seed From Fringes",
+            "type": "boolean"
+          },
+          "starts": {
+            "default": 4,
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Starts",
+            "type": "integer"
+          },
+          "thorough": {
+            "default": false,
+            "title": "Thorough",
+            "type": "boolean"
+          },
+          "weighting": {
+            "default": "dr",
+            "enum": [
+              "dr",
+              "log"
+            ],
+            "title": "Weighting",
+            "type": "string"
+          }
+        },
+        "required": [
+          "parameters",
+          "channels",
+          "part"
+        ],
+        "title": "LayerCheckRequest",
+        "type": "object"
+      },
       "LayerIn": {
         "properties": {
           "a": {
@@ -27429,6 +27579,102 @@
           "curve_names"
         ],
         "title": "RadarSpec",
+        "type": "object"
+      },
+      "RankFit": {
+        "properties": {
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/ReflFitChannel"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Channels",
+            "type": "array"
+          },
+          "graded": {
+            "items": {
+              "$ref": "#/components/schemas/ReflGradedLayer"
+            },
+            "maxItems": 16,
+            "title": "Graded",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/ReflFitParameter"
+            },
+            "maxItems": 600,
+            "minItems": 1,
+            "title": "Parameters",
+            "type": "array"
+          },
+          "repeats": {
+            "items": {
+              "$ref": "#/components/schemas/ReflRepeat"
+            },
+            "title": "Repeats",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "parameters",
+          "channels"
+        ],
+        "title": "RankFit",
+        "type": "object"
+      },
+      "RankRequest": {
+        "properties": {
+          "fits": {
+            "items": {
+              "$ref": "#/components/schemas/RankFit"
+            },
+            "maxItems": 8,
+            "minItems": 2,
+            "title": "Fits",
+            "type": "array"
+          },
+          "max_nfev": {
+            "default": 200,
+            "maximum": 2000.0,
+            "minimum": 1.0,
+            "title": "Max Nfev",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "thorough": {
+            "default": false,
+            "title": "Thorough",
+            "type": "boolean"
+          },
+          "weighting": {
+            "default": "dr",
+            "enum": [
+              "dr",
+              "log"
+            ],
+            "title": "Weighting",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fits"
+        ],
+        "title": "RankRequest",
         "type": "object"
       },
       "RecommendRequest": {
@@ -51046,6 +51292,138 @@
           }
         },
         "summary": "Fit Job Route",
+        "tags": [
+          "reflectivity"
+        ]
+      }
+    },
+    "/api/reflectivity/layercheck/job": {
+      "post": {
+        "description": "The check, queued; the result is ``calc.refl_layercheck.check_part``'s dict.",
+        "operationId": "check_job_route_api_reflectivity_layercheck_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayerCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Check Job Route Api Reflectivity Layercheck Job Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Job Route",
+        "tags": [
+          "reflectivity"
+        ]
+      }
+    },
+    "/api/reflectivity/layercheck/preview": {
+      "post": {
+        "description": "What the model without the part is, before anything is fitted.",
+        "operationId": "preview_route_api_reflectivity_layercheck_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayerCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Preview Route Api Reflectivity Layercheck Preview Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Route",
+        "tags": [
+          "reflectivity"
+        ]
+      }
+    },
+    "/api/reflectivity/layercheck/rank/job": {
+      "post": {
+        "description": "Several saved fits of one data set ranked, queued.",
+        "operationId": "rank_job_route_api_reflectivity_layercheck_rank_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RankRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Rank Job Route Api Reflectivity Layercheck Rank Job Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rank Job Route",
         "tags": [
           "reflectivity"
         ]

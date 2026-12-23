@@ -6,9 +6,9 @@ from typing import Any
 
 import numpy as np
 import pytest
+
 from _refl_moment_build import film
 from _refl_repeat_synth import block_model
-
 from quantized.calc.refl_domain import moment_domain
 from quantized.calc.refl_fit import evaluate_reflectivity
 from quantized.calc.refl_remove import (
@@ -31,7 +31,8 @@ def _chans(spins: tuple[str | None, ...] = (None,), n: int = 40) -> list[dict[st
     return [{"q": q, "r": [1.0] * n, "dr": [1.0] * n, "spin": s} for s in spins]
 
 
-def _curve(params: list[dict[str, Any]], chans: list[dict[str, Any]], **kw: Any) -> np.ndarray[Any, Any]:
+def _curve(params: list[dict[str, Any]], chans: list[dict[str, Any]], **kw: Any
+           ) -> np.ndarray[Any, Any]:
     ev = evaluate_reflectivity([{**p, "vary": False} for p in params], chans, **kw)
     return np.array([c["model"] for c in ev["curves"]])
 
