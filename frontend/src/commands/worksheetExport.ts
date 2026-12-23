@@ -83,7 +83,7 @@ export async function runExportWorksheet(s: StoreGet, scope: WorksheetExportScop
       { key: "skipMasked", label: "Leave out masked rows", type: "boolean", default: false, hint: "Also writes masked cells as blanks; without it a masked cell is written with its number" },
       ...(scopes.size ? [{ key: "skipFiltered", label: "Leave out filtered rows", type: "boolean" as const, default: false, hint: "Writes only the rows the worksheet's filter keeps (CSV, TSV, Excel and PDF); without it every row is written, as fits and statistics never see them" }] : []),
       { key: "skipDisregard", label: "Leave out Disregard columns", type: "boolean", default: false },
-      ...(hasFormulas(s, ids) ? [{ key: "formulas", label: "Formulas instead of values", type: "boolean" as const, default: false, hint: "Excel (.xlsx) only: the file holds no computed values until Excel opens it, so other programs read those cells as empty. A formula Excel might compute differently is written as its value, and the message after the export says how many and why" }] : []),
+      ...(hasFormulas(s, ids) ? [{ key: "formulas", label: "Formulas instead of values", type: "boolean" as const, default: false, hint: "Excel (.xlsx) only: the file holds no computed values until Excel opens it, so other programs read those cells as empty; a formula Excel might compute differently is written as its value, and the message after the export says how many and why" }] : []),
     ],
     { confirmLabel: "Export", message: `Writes ${what}, every column in place (text columns included).${rowScopeLines(scopes, names, several)}${noteLine(s, ids)}${kindLines(s, ids, names, rules)}` },
   );

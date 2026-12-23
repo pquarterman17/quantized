@@ -123,7 +123,7 @@ describe("runExportWorksheet", () => {
 
   it("formulas are judged on the file's own cells, and the message says how many keep their value and why (SC1)", async () => {
     const timed = sheet("t", {
-      columnProps: { 0: { format: { kind: "time", pattern: "HH:MM:SS" } } },
+      columnProps: { 0: { format: { kind: "time", digits: 0, pattern: "HH:MM:SS" } } },
       data: { ...sheet("t").data, values: [[3600, 7200], [20, 40], [30, 60]], labels: ["R", "S"], units: ["", ""], metadata: { __quantized_cell_formulas: { "1": { "0": "=A1*2", "1": "=2*20" } } } },
     });
     const before = JSON.stringify(timed);
