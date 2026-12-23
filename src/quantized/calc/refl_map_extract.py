@@ -31,6 +31,7 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc.combine_scans import Options, plateau_of
 from quantized.calc.footprint_beam import beam_fraction
 from quantized.calc.refl_map_band import MapOptions
 from quantized.calc.refl_map_bands import cut_strips
@@ -94,6 +95,14 @@ def _pick_resolution(
         )
         return "slits", geo, geo
     return "none", None, geo
+
+
+def _intensity_of(q: np.ndarray, r: np.ndarray, dr: np.ndarray) -> dict[str, float]:
+    """The level a curve in counts per second starts from: its plateau below the critical edge
+    (the rule of Combine scans' "Normalise to 1"), else its highest point."""
+    found = plateau_of({"x": q, "y": r, "err": dr}, Options(), [])
+    level = float(found["value"]) if found else float(np.max(r, initial=0.0))
+    return {"intensity": level} if level > 0 else {}
 
 
 def extract_reflectivity(
@@ -304,6 +313,9 @@ def extract_reflectivity(
         ],
         **refl_fit_role_metadata(labels),
     }
+    if not normalized:
+        # The reflectometry workspace starts a fit's scale from a file's stated intensity.
+        meta.update(_intensity_of(q, r_val, r_err))
     out = DataStruct.create(q, values, labels=labels, units=units, metadata=meta)
     details: dict[str, Any] = {
         "ridge": {

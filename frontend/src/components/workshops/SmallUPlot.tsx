@@ -16,7 +16,7 @@ import { seriesColor } from "../../lib/seriesStyleCycle";
 import { seriesPoints } from "../../lib/markers";
 import { buildOpts } from "../../lib/uplotOpts";
 import { translucent } from "../../lib/uplotFill";
-import { LINEAR_PATHS, POINTS_PATHS } from "../../lib/uplotPaths";
+import { LINEAR_PATHS, POINTS_PATHS, STEPPED_MID_PATHS } from "../../lib/uplotPaths";
 import { useApp } from "../../store/useApp";
 import { drawEdgeLabels, drawShades, labelMargin, reportFrame, type EdgeLabel, type PlotFrame, type Shade } from "./smallUPlotExtras";
 import { mountUPlot } from "../../lib/mountUPlot";
@@ -34,6 +34,8 @@ export interface SeriesLook {
   /** A cross section's own mark (lib/reflDataSets.ts `crossLook`): point shape, open or filled, and the line's width and dash. */
   shape?: "circle" | "triangle" | "downtriangle";
   hollow?: boolean;
+  /** Drawn as steps, flat across each point, with no markers: counts per channel. */
+  step?: boolean;
   width?: number;
   dashArray?: number[];
   /** The plain ink (the theme's text colour) instead of a palette colour: a profile every data set shares. */
@@ -192,13 +194,15 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
         return;
       }
       sr.stroke = colour;
+      if (look.step) sr.paths = STEPPED_MID_PATHS;
       if (look.dash) sr.dash = [6, 4];
       if (look.dashArray?.length) sr.dash = look.dashArray;
       if (look.width != null && payload.series[i]?.kind !== "points") sr.width = look.width;
       if (look.shape) {
         // A cross section's mark: the shared marker builder draws the shape, filled or open, in the data set's colour.
         sr.points = { ...seriesPoints({ marker: true, markerShape: look.shape, markerFill: look.hollow ? "hollow" : "solid" }, "Scatter", colour, compact ? COMPACT.marker : 5), width: 1.4 };
-      } else if (sr.points?.show !== false) sr.points = { ...sr.points, stroke: colour, fill: colour };
+      } else if (look.step) sr.points = { show: false };
+      else if (sr.points?.show !== false) sr.points = { ...sr.points, stroke: colour, fill: colour };
     });
     if (bands?.length) {
       opts.bands = [

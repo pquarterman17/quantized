@@ -191,7 +191,7 @@ def cut_strip(
         )
         # The nudge settles an exact tie (equal counts either side of empty channels), which
         # rounding would otherwise decide.
-        half_tot = 0.5 * cum[-1] * (1.0 + 1e-9)
+        half_tot = 0.5 * cum[-1] * (1.0 + 1e-12)
         rec["centre_rel"] = float(np.interp(half_tot, np.concatenate([[0.0], cum]), edges))
     if (
         s.omega_pt is not None

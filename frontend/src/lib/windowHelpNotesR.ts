@@ -120,7 +120,7 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
     window: "reflmap",
     windowTitle: "Detector map to reflectivity",
     topic: "Map settings",
-    detail: "A blank field means the automatic value, shown faintly in it. The angle offset is half the shift of the beam from 2θ = 2ω; it is shown, and applied only if you tick Apply. Without a direct beam R stays in counts per second. The map cannot show how many counts the detector missed, so give its dead time when the count rate is high. With very high counts the counting errors become smaller than real effects and fits complain: Smallest error sets a floor on dR as a share of R, and is recorded with the curve.",
+    detail: "A blank field means the automatic value, shown faintly in it. The angle offset is half the shift of the beam from 2θ = 2ω; it is shown, and applied only if you tick Apply. Without a direct beam R stays in counts per second. Footprint matters for a fit: where the beam spills over the sample at low angles, give the beam width and sample length. Without a direct beam the saved curve states its plateau level, so Reflectometry starts its scale there; tick Fit scale to refine it. The map cannot show how many counts the detector missed, so give its dead time when the count rate is high. With very high counts the counting errors become smaller than real effects and fits complain: Smallest error sets a floor on dR as a share of R, and is recorded with the curve.",
   },
   {
     id: "reflmap-checks",

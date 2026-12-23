@@ -31,7 +31,7 @@ export function useReflMapSave() {
 
 /** The saved curve's dataset id, or null when the save was refused. */
 function commit(map: Dataset, result: Result, form: Form, report: CheckReport): string | null {
-  const problems = report.verdict === "fail" ? report.lines.filter((l) => l.status !== "ok").map((l) => l.text) : null;
+  const problems = report.verdict === "fail" ? report.lines.filter((l) => l.status === "warn" || l.status === "fail").map((l) => l.text) : null;
   const out = savedCurve(result.curve, map.name, form, problems);
   const outcome = commitComputedOutput({
     producer: PRODUCER,

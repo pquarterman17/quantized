@@ -18,7 +18,7 @@ import CurvePlot from "./CurvePlot";
 import { mapFrames, nearest } from "./mapFrames";
 import MapView from "./MapView";
 import { checkReport } from "./reflMapChecks";
-import { dragEdge, geometry, PRODUCER, withSmallestError } from "./reflMapModel";
+import { dragEdge, footprintMissing, geometry, PRODUCER, withSmallestError } from "./reflMapModel";
 import SettingsPanel from "./SettingsPanel";
 import StripPlot from "./StripPlot";
 import { useReflMap } from "./useReflMap";
@@ -71,8 +71,8 @@ function Extract({ map, others, onMap }: { map: Dataset; others: Dataset[]; onMa
   const xRange = useMemo<readonly [number, number]>(() => (whole || !near ? [frames.lo, frames.hi] : near), [whole, near, frames]);
   const centres = useMemo(() => details?.angles.map((a) => ({ omega: a.omega, centre: a.centre })) ?? [], [details]);
   const report = useMemo(
-    () => (m.checked ? checkReport(m.checked, { deadTime: Number(m.form.deadTime) > 0, intensityTag: String(map.data.metadata["intensity_tag"] ?? "") }) : null),
-    [m.checked, m.form.deadTime, map.data],
+    () => (m.checked ? checkReport(m.checked, { deadTime: Number(m.form.deadTime) > 0, footprint: m.form.footprint && !footprintMissing(m.form), intensityTag: String(map.data.metadata["intensity_tag"] ?? "") }) : null),
+    [m.checked, m.form, map.data],
   );
   const raw = m.result?.curve;
   const curve = useMemo(() => (raw ? withSmallestError(raw, m.form.minError) : null), [raw, m.form.minError]);

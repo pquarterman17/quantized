@@ -95,15 +95,24 @@ const details = (checks: NonNullable<ReflMapDetails["checks"]>["checks"], verdic
 
 describe("check wording", () => {
   it("says Looks right when nothing is wrong", () => {
-    const r = checkReport(details([{ id: "channels", status: "ok", value: { channels: [] } }], "ok"), { deadTime: false, intensityTag: "counts" });
+    const r = checkReport(details([{ id: "channels", status: "ok", value: { channels: [] } }], "ok"), { deadTime: false, footprint: true, intensityTag: "counts" });
     expect(r?.headline).toBe("Looks right");
   });
 
   it("says plainly that a high count rate needs the dead time", () => {
-    const r = checkReport(details([{ id: "count_rate", status: "warn", value: { max_channel_rate: 4e5 } }], "check"), { deadTime: false, intensityTag: "counts" });
+    const r = checkReport(details([{ id: "count_rate", status: "warn", value: { max_channel_rate: 4e5 } }], "check"), { deadTime: false, footprint: true, intensityTag: "counts" });
     expect(r?.headline).toBe("Check 1 thing");
     expect(r?.lines[0].text).toBe("High count rate and no dead time given");
-    expect(r?.lines[0].hover).toContain("4.0e+5 per second");
+    expect(r?.lines[0].hover).toContain("400,000 per second");
+  });
+
+  it("states a modest rate as a neutral line, never as no concern", () => {
+    const d = details([{ id: "count_rate", status: "ok", value: { max_channel_rate: 17_200 } }], "ok");
+    const r = checkReport(d, { deadTime: false, footprint: false, intensityTag: "counts" });
+    expect(r?.headline).toBe("Looks right");
+    expect(r?.lines.map((l) => [l.status, l.text])).toEqual([["note", "Brightest channel 17,000 counts/s, dead time not given"], ["note", "No footprint correction"]]);
+    expect(r?.lines[0].hover).toContain("lose 1.7 %");
+    expect(checkReport(d, { deadTime: true, footprint: true, intensityTag: "counts" })?.lines[0].text).toBe("Counts corrected for dead time");
   });
 
   it("puts failures first and counts every problem", () => {
@@ -111,21 +120,21 @@ describe("check wording", () => {
       { id: "direct_beam", status: "ok", value: null },
       { id: "width_constant", status: "warn", value: { relative_change_over_range: 0.4 } },
       { id: "channels", status: "fail", value: { channels: [{ channel: 52, kind: "dead" }], missing_share: 0.3 } },
-    ], "fail", ["footprint_varies"]), { deadTime: true, intensityTag: "counts" });
+    ], "fail", ["footprint_varies"]), { deadTime: true, footprint: true, intensityTag: "counts" });
     expect(r?.headline).toBe("Do not use");
     expect(r?.lines.map((l) => l.status)).toEqual(["fail", "warn", "warn", "ok"]);
     expect(r?.lines[0].hover).toContain("52 dead");
   });
 
   it("never drops a check it does not know, and never shows its id", () => {
-    const r = checkReport(details([{ id: "new_thing", status: "warn", value: null }], "check"), { deadTime: false, intensityTag: "" });
+    const r = checkReport(details([{ id: "new_thing", status: "warn", value: null }], "check"), { deadTime: false, footprint: true, intensityTag: "" });
     expect(r?.headline).toBe("Check 1 thing");
     expect(JSON.stringify(r)).not.toContain("new_thing\",\"text");
     expect(r?.lines[0].text).toBe("Another check did not pass");
   });
 
   it("has nothing to say before the checks are in", () => {
-    expect(checkReport({ ...details([], "ok"), checks: null }, { deadTime: false, intensityTag: "" })).toBeNull();
+    expect(checkReport({ ...details([], "ok"), checks: null }, { deadTime: false, footprint: true, intensityTag: "" })).toBeNull();
   });
 });
 

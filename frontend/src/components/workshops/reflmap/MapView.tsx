@@ -8,11 +8,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { colormap, colormapCss } from "../../../lib/colormap";
 import { observeResize, ownerWin } from "../../../lib/ownDocument";
 import { useApp } from "../../../store/useApp";
+import { sup } from "../../../lib/logTicks";
 import { nearest, ticks, type MapFrames } from "./mapFrames";
 import type { BandGeometry, Edge } from "./reflMapModel";
 
 const M = { l: 46, r: 62, t: 8, b: 36 };
-const decade = (v: number): string => (v >= 0.01 && v < 1e4 ? String(Number(v.toPrecision(1))) : `1e${Math.round(Math.log10(v))}`);
+/** A decade written as the log axes write it: 1, 10, 10², 10⁻³. */
+const decade = (v: number): string => {
+  const k = Math.round(Math.log10(v));
+  return k === 0 ? "1" : k === 1 ? "10" : `10${sup(k)}`;
+};
 
 /** Paint the map into a w x h canvas over [x0, x1] x [y0, y1]. */
 function paint(canvas: HTMLCanvasElement, map: MapFrames, x0: number, x1: number, w: number, h: number): void {

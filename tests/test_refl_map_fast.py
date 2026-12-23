@@ -174,3 +174,12 @@ def test_route_takes_the_import_handle(tmp_path: Path) -> None:
     assert res.json()["details"]["checks"] is None
     gone = client.post("/api/refl-map/extract", json={**body, "dataset_handle": "nope"})
     assert gone.status_code == 409
+
+
+def test_a_curve_in_counts_states_the_level_its_fit_starts_from(tmp_path: Path) -> None:
+    ds = build(tmp_path)
+    foot = {"footprint": True, "beam_width": T.beam_width, "sample_length": T.sample_length}
+    counts, _ = extract_reflectivity(ds, MapOptions(**foot, use_estimated_offset=True))
+    assert counts.metadata["intensity"] == pytest.approx(T.i0, rel=0.1)  # a start, not a fit
+    scaled, _ = extract_reflectivity(ds, MapOptions(**foot, incident_rate=T.i0))
+    assert "intensity" not in scaled.metadata

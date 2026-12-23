@@ -3,16 +3,30 @@
 
 import type { ReflMapCheck, ReflMapDetails } from "../../../lib/api/reflMap";
 
-export type Status = ReflMapCheck["status"];
+/** "note" is information: a neutral mark, never counted as a problem. */
+export type Status = ReflMapCheck["status"] | "note";
 export interface CheckLine { id: string; status: Status; text: string; hover: string }
 export interface CheckReport { verdict: "ok" | "check" | "fail"; headline: string; lines: CheckLine[] }
 
-export interface CheckContext { deadTime: boolean; intensityTag: string }
+export interface CheckContext { deadTime: boolean; footprint: boolean; intensityTag: string }
 
 const n = (v: unknown): number => (typeof v === "number" ? v : 0);
 const pct = (v: number): string => `${(100 * v).toFixed(Math.abs(v) < 0.1 ? 1 : 0)} %`;
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 const count = (k: number, one: string, many = `${one}s`): string => `${k} ${k === 1 ? one : many}`;
+
+/** "17,000": a rate to two figures. */
+const rateText = (v: number): string => Number(v.toPrecision(2)).toLocaleString("en-US");
+
+/** Above this rate (counts per second in one channel) a missing dead time is a problem. */
+const HIGH_RATE = 5e4;
+
+/** The map cannot show what the detector missed: without a dead time, a modest rate is stated, not cleared. */
+function deadTimeNote(c: ReflMapCheck, ctx: CheckContext): CheckLine | null {
+  const rate = n(rec(c.value).max_channel_rate);
+  if (c.id !== "count_rate" || c.status !== "ok" || ctx.deadTime || rate > HIGH_RATE) return null;
+  return { id: c.id, status: "note", text: `Brightest channel ${rateText(rate)} counts/s, dead time not given`, hover: `A dead time of 1 µs would lose ${pct(rate * 1e-6)} there, and the map cannot show it.` };
+}
 
 /** Text and hover of one backend check; null for an id this build does not know. */
 function line(c: ReflMapCheck, ctx: CheckContext, nAngles: number): [string, string] | null {
@@ -38,9 +52,9 @@ function line(c: ReflMapCheck, ctx: CheckContext, nAngles: number): [string, str
         `The two sides differ clearly at ${pct(n(v.fraction_different))} of the angles. Drag the windows away from streaks or peaks.`];
     case "count_rate": {
       const rate = n(v.max_channel_rate);
-      const at = `The brightest channel counts ${rate.toPrecision(2)} per second.`;
-      if (ok) return ["Count rate is no concern", at];
-      if (!ctx.deadTime && rate > 5e4) return ["High count rate and no dead time given", `${at} The map cannot show how many counts the detector missed; enter its dead time.`];
+      const at = `The brightest channel counts ${rateText(rate)} per second.`;
+      if (!ctx.deadTime && rate > HIGH_RATE) return ["High count rate and no dead time given", `${at} The map cannot show how many counts the detector missed; enter its dead time.`];
+      if (ok) return ["Counts corrected for dead time", at];
       if (ctx.intensityTag === "intensities") return ["The file holds corrected intensities", `${at} Any attenuator correction is already in them.`];
       return ["Large dead-time correction", `${at} The correction is more than 10 % there.`];
     }
@@ -70,13 +84,18 @@ function line(c: ReflMapCheck, ctx: CheckContext, nAngles: number): [string, str
   }
 }
 
-const RANK: Record<Status, number> = { fail: 0, warn: 1, ok: 2 };
+const RANK: Record<Status, number> = { fail: 0, warn: 1, note: 2, ok: 3 };
 
 /** The list, problems first, and the one-line verdict. Null while the checks are not in. */
 export function checkReport(details: ReflMapDetails, ctx: CheckContext): CheckReport | null {
   if (!details.checks) return null;
   const lines: CheckLine[] = [];
   for (const c of details.checks.checks) {
+    const note = deadTimeNote(c, ctx);
+    if (note) {
+      lines.push(note);
+      continue;
+    }
     const t = line(c, ctx, details.angles.length);
     // An unknown check still counts when it is not ok: never hide a problem.
     if (t) lines.push({ id: c.id, status: c.status, text: t[0], hover: t[1] });
@@ -84,8 +103,9 @@ export function checkReport(details: ReflMapDetails, ctx: CheckContext): CheckRe
   }
   const low = details.angles.filter((a) => a.included && a.flags.includes("footprint_varies")).length;
   if (low) lines.push({ id: "footprint", status: "warn", text: `${count(low, "low-angle point")} only roughly corrected`, hover: "The beam is not fully on the sample there, so the footprint correction is approximate; fit above them." });
+  if (!ctx.footprint) lines.push({ id: "no_footprint", status: "note", text: "No footprint correction", hover: "If the beam spills over the sample at low angles, R reads low there and a fit goes wrong; tick Footprint." });
   lines.sort((a, b) => RANK[a.status] - RANK[b.status]);
-  const problems = lines.filter((l) => l.status !== "ok").length;
+  const problems = lines.filter((l) => l.status === "warn" || l.status === "fail").length;
   const verdict = details.checks.verdict === "fail" || lines.some((l) => l.status === "fail") ? "fail" : problems ? "check" : "ok";
   const headline = verdict === "fail" ? "Do not use" : verdict === "check" ? `Check ${count(problems, "thing")}` : "Looks right";
   return { verdict, headline, lines };

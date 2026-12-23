@@ -187,7 +187,7 @@ def cut_strips(
         # the median of the net counts across the band's channel edges
         pos = np.where(band, np.maximum(sc * g * n - density[:, None] * w, 0.0), 0.0)
         cum = np.cumsum(pos, axis=1)
-        half_tot = 0.5 * cum[:, -1] * (1.0 + 1e-9)  # the tie-break of ``cut_strip``
+        half_tot = 0.5 * cum[:, -1] * (1.0 + 1e-12)  # the tie-break of ``cut_strip``
         k = np.argmax(cum > half_tot[:, None], axis=1)
         row = np.arange(r.size)
         below = cum[row, k] - pos[row, k]

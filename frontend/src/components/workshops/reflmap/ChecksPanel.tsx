@@ -3,7 +3,7 @@
 
 import type { CheckReport, Status } from "./reflMapChecks";
 
-export const MARK: Record<Status, string> = { ok: "✓", warn: "!", fail: "✕" };
+export const MARK: Record<Status, string> = { ok: "✓", note: "–", warn: "!", fail: "✕" };
 export const TONE: Record<CheckReport["verdict"], Status> = { ok: "ok", check: "warn", fail: "fail" };
 
 export default function ChecksPanel({ report }: { report: CheckReport }) {
