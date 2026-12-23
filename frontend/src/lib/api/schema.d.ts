@@ -4957,6 +4957,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reflectivity/layercheck/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Job Route
+         * @description The check, queued; the result is ``calc.refl_layercheck.check_part``'s dict.
+         */
+        post: operations["check_job_route_api_reflectivity_layercheck_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reflectivity/layercheck/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Route
+         * @description What the model without the part is, before anything is fitted.
+         */
+        post: operations["preview_route_api_reflectivity_layercheck_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reflectivity/layercheck/rank/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rank Job Route
+         * @description Several saved fits of one data set ranked, queued.
+         */
+        post: operations["rank_job_route_api_reflectivity_layercheck_rank_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reflectivity/presets": {
         parameters: {
             query?: never;
@@ -14863,6 +14923,79 @@ export interface components {
             /** Temperature */
             temperature: number;
         };
+        /**
+         * LayerCheckPart
+         * @description What to ask about: ``layer`` (``layer``), ``dead_layers`` (``layer``), ``gradient``
+         *     (``layer``), ``domain`` (nothing more), ``own_value`` and ``zero`` (``name``).
+         */
+        LayerCheckPart: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "layer" | "dead_layers" | "gradient" | "domain" | "own_value" | "zero";
+            /** Layer */
+            layer?: number | null;
+            /** Name */
+            name?: string | null;
+        };
+        /**
+         * LayerCheckRequest
+         * @description The fit request of the model WITH the part, the part, and how hard to look.
+         */
+        LayerCheckRequest: {
+            /** Channels */
+            channels: components["schemas"]["ReflFitChannel"][];
+            /**
+             * Evidence
+             * @default importance
+             * @enum {string}
+             */
+            evidence?: "importance" | "nested";
+            /**
+             * Global Search
+             * @default false
+             */
+            global_search?: boolean;
+            /** Graded */
+            graded?: components["schemas"]["ReflGradedLayer"][];
+            /**
+             * Max Nfev
+             * @default 200
+             */
+            max_nfev?: number;
+            /** Parameters */
+            parameters: components["schemas"]["ReflFitParameter"][];
+            part: components["schemas"]["LayerCheckPart"];
+            /** Repeats */
+            repeats?: components["schemas"]["ReflRepeat"][];
+            /**
+             * Seed
+             * @default 0
+             */
+            seed?: number;
+            /**
+             * Seed From Fringes
+             * @default false
+             */
+            seed_from_fringes?: boolean;
+            /**
+             * Starts
+             * @default 4
+             */
+            starts?: number;
+            /**
+             * Thorough
+             * @default false
+             */
+            thorough?: boolean;
+            /**
+             * Weighting
+             * @default dr
+             * @enum {string}
+             */
+            weighting?: "dr" | "log";
+        };
         /** LayerIn */
         LayerIn: {
             /** A */
@@ -19036,6 +19169,45 @@ export interface components {
              * @description Each spoke's screen angle, degrees counter-clockwise from 3 o'clock.
              */
             spoke_deg: number[];
+        };
+        /** RankFit */
+        RankFit: {
+            /** Channels */
+            channels: components["schemas"]["ReflFitChannel"][];
+            /** Graded */
+            graded?: components["schemas"]["ReflGradedLayer"][];
+            /** Name */
+            name: string;
+            /** Parameters */
+            parameters: components["schemas"]["ReflFitParameter"][];
+            /** Repeats */
+            repeats?: components["schemas"]["ReflRepeat"][];
+        };
+        /** RankRequest */
+        RankRequest: {
+            /** Fits */
+            fits: components["schemas"]["RankFit"][];
+            /**
+             * Max Nfev
+             * @default 200
+             */
+            max_nfev?: number;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed?: number;
+            /**
+             * Thorough
+             * @default false
+             */
+            thorough?: boolean;
+            /**
+             * Weighting
+             * @default dr
+             * @enum {string}
+             */
+            weighting?: "dr" | "log";
         };
         /** RecommendRequest */
         RecommendRequest: {
@@ -31913,6 +32085,111 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReflFitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_job_route_api_reflectivity_layercheck_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayerCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_route_api_reflectivity_layercheck_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayerCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rank_job_route_api_reflectivity_layercheck_rank_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RankRequest"];
             };
         };
         responses: {

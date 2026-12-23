@@ -66,7 +66,11 @@ test.describe("more dragging", () => {
     const names = await page.locator('input[aria-label$=" thickness"]').evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") as string));
     const layer = names.map((n) => n.replace(/ thickness$/, "")).find((n) => n !== "Substrate" && n !== "Ambient") as string;
     await segments.filter({ has: page.locator(`xpath=self::*[contains(@aria-label, "${layer},")]`) }).first().click();
-    await expect.poll(async () => (await widths(new RegExp(`^${layer},`))).length, { timeout: 15_000 }).toBeGreaterThan(5);
+    // The strip shows the inserted periods once the live profile has caught up: wait for as many as the table says, not for "some".
+    const said = await page.getByRole("button", { name: /^Repeated \d+ times/ }).first().getAttribute("aria-label");
+    const periods = Number(/\d+/.exec(said ?? "")?.[0]);
+    expect(periods, "the table names the repeat count").toBeGreaterThan(5);
+    await expect.poll(async () => (await widths(new RegExp(`^${layer},`))).length, { timeout: 15_000 }).toBe(periods);
     const before = await widths(new RegExp(`^${layer},`));
     expect(before.length, "the layer is in every period").toBeGreaterThan(5);
     const t0 = await num(cell(page, `${layer} thickness`));
