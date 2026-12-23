@@ -9,8 +9,6 @@
 //
 // Pure: no store, no React. Falls back to the global document.
 
-import { useSyncExternalStore } from "react";
-
 import { listen } from "./ownDocument";
 
 const tracked = new Map<Document, () => void>();
@@ -53,9 +51,11 @@ export function focusedDoc(): Document {
   return current && tracked.has(current) ? current : document;
 }
 
-/** `focusedDoc()`, live (a component that shows where the user is looking: toasts). */
-export const useFocusedDoc = (): Document =>
-  useSyncExternalStore((l) => (seen.add(l), () => void seen.delete(l)), focusedDoc, () => document);
+/** Call `fn` whenever the focused document changes; returns the call that stops it (the subscription behind `useFocusedDoc`). */
+export function subscribeFocusedDoc(fn: () => void): () => void {
+  seen.add(fn);
+  return () => void seen.delete(fn);
+}
 
 /** Every document the app is shown in, the main one first. */
 export function trackedDocs(): Document[] {

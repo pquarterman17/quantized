@@ -24,7 +24,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type Mou
 
 import { absorbStrayDeleteOnContainer } from "../../lib/focusGuard";
 import { fireToastAction, groupCount, useToasts, type Toast, type ToastAction } from "../../store/toasts";
-import { useFocusedDoc } from "../../lib/focusedDoc";
+import { useFocusedDoc } from "../../lib/useFocusedDoc";
 import { ownerDoc } from "../../lib/ownDocument";
 
 /** What a rendered node holds: the toast ids under it, by pointer and focus. */
@@ -101,15 +101,6 @@ export default function Toaster({ doc = document }: { doc?: Document }) {
     if (lostFocus && (!active || active === own.body)) rootRef.current?.focus();
   });
 
-  // In a window of its own the stack stands in a strip of its own at the bottom, and the window's content ends above it, so a
-  // toast is never over the data (the main window docks it over a side panel for the same reason).
-  const room = polite.length + assertive.length > 0;
-  useLayoutEffect(() => {
-    const host = out ? doc.querySelector<HTMLElement>(".qz-popout-root") : null;
-    if (!host) return;
-    host.style.bottom = room ? `${(rootRef.current?.offsetHeight ?? 0) + 16}px` : "0px";
-    return () => void (host.style.bottom = "0px");
-  });
   // Where focus was before it entered each toast, to give it back after the
   // action button (which unmounts with its toast) is used.
   const cameFrom = useRef(new Map<number, Element | null>());

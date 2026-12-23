@@ -1,0 +1,22 @@
+// Plots of a window of its own follow the monitor it is on (see lib/mountUPlot: `foreignPlots`).
+import { foreignPlots } from "./mountUPlot";
+
+/** The window moved to a monitor of another scaling (or its zoom changed): its plots are drawn again at the new pixel ratio
+ *  (they read it live: lib/mountUPlot). The `resolution` query of the current ratio fires once when it stops holding. */
+export function followMonitor(win: Window, doc: Document): () => void {
+  if (typeof win.matchMedia !== "function") return () => undefined;
+  let off = (): void => undefined;
+  const arm = (): void => {
+    off();
+    const r = win.devicePixelRatio || 1;
+    const q = win.matchMedia(`(min-resolution: ${r - 0.001}dppx) and (max-resolution: ${r + 0.001}dppx)`);
+    const on = (): void => {
+      for (const u of foreignPlots) if (u.root.ownerDocument === doc) u.setSize({ width: u.width, height: u.height }); // a commit re-reads the ratio
+      arm();
+    };
+    q.addEventListener("change", on);
+    off = () => q.removeEventListener("change", on);
+  };
+  arm();
+  return () => off();
+}

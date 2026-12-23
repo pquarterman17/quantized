@@ -10,6 +10,7 @@ import TooltipLayer from "./TooltipLayer";
 import { releaseDocumentSurfaces } from "../../lib/escapeStack";
 import { markFocused, trackDocument } from "../../lib/focusedDoc";
 import { dropDocumentModals } from "../../lib/modalInert";
+import { followMonitor } from "../../lib/followMonitor";
 import { listen } from "../../lib/ownDocument";
 import { mirrorStyles } from "../../lib/popoutStyles";
 import { markPopOutUnsupported, popOutOf, setPopOut } from "../../store/popouts";
@@ -101,11 +102,14 @@ function dress(id: string, title: string, win: Window, doc: Document, onBack?: (
   }
   const body = doc.body.appendChild(doc.createElement("div"));
   body.className = "qz-popout-root";
-  body.style.cssText = "position:fixed;inset:0;";
+  // a column: the window's content, then the toast strip (a notice never lies over the data)
+  doc.body.style.cssText += ";display:flex;flex-direction:column;height:100vh;";
+  body.style.cssText = "position:relative;flex:1 1 0;min-height:0;";
   const tipHost = doc.body.appendChild(doc.createElement("div"));
   const tips = createRoot(tipHost);
   tips.render(<><TooltipLayer doc={doc} /><Toaster doc={doc} /></>); // toasts and busy or gone messages show where the user is looking
   offs.push(trackDocument(doc));
+  offs.push(followMonitor(win, doc));
   let done = false;
   const close = (): void => {
     if (done) return;

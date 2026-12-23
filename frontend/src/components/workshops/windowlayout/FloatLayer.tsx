@@ -20,7 +20,7 @@ import type { PlotWindow } from "../../../lib/plotview";
 import type { WindowLayoutV1, WindowRef } from "../../../lib/windowLayout/types";
 import { useApp } from "../../../store/useApp";
 import { EDGE_GAP, PLOT_BAR_CLEAR, TOOL_W } from "../../../lib/windowLayout/visibility";
-import { floatKeyOf, plotIdOf } from "../../../store/windowLayoutActions";
+import { floatKeyOf, focusRef, plotIdOf } from "../../../store/windowLayoutActions";
 import { closeFromChrome } from "./chromeActions";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import PlotWindowFrame from "../../windows/PlotWindowFrame";
@@ -32,7 +32,7 @@ import FloatingTool from "./FloatingTool";
 import { useClearOfTools } from "./useClearOfTools";
 import { datasetOf, PlotWindowBody } from "./LayoutWindowContent";
 import LayoutWindowContent from "./LayoutWindowContent";
-import { usePopOut } from "../../../store/popouts";
+import { isSingleWindow, useOutIds } from "../../../store/popouts";
 
 // The tool-window frame is already a chunk of its own (every workshop uses it);
 // loading it on demand keeps its preload list out of the entry chunk.
@@ -75,6 +75,17 @@ function FloatingPlot({
   );
 }
 
+/** A plot window out in a window of its own: the classic frame (which moves out) around the plot, whose press focuses it. */
+function PoppedPlot({ refId, win, title }: { refId: WindowRef; win: PlotWindow; title: string }) {
+  return (
+    <ToolWindow classic id={refId} title={title} keepOnEscape onClose={() => closeFromChrome(refId)}>
+      <div className="qzk-wl-body qzk-wl-plot-out" onPointerDownCapture={() => focusRef(refId)}>
+        <PlotWindowBody win={win} />
+      </div>
+    </ToolWindow>
+  );
+}
+
 export default function FloatLayer({
   layout,
   bounds,
@@ -87,8 +98,9 @@ export default function FloatLayer({
   const plotWindows = useApp((s) => s.plotWindows);
   const datasets = useApp((s) => s.datasets);
   // Style, Data or Analysis out in a window of its own while docked: its frame is drawn here (and moved out), the dock draws nothing.
-  const outs: Record<string, boolean> = { style: usePopOut("style") !== undefined, data: usePopOut("data") !== undefined, analysis: usePopOut("analysis") !== undefined };
-  const outDocked = (["style", "data", "analysis"] as const).filter((r) => outs[r] && layout.placements[r]?.open === true && layout.placements[r]?.slot !== null);
+  const outIds = useOutIds();
+  const outs: Record<string, boolean> = Object.fromEntries(outIds.map((id) => [id, true]));
+  const outDocked = outIds.filter((r) => isSingleWindow(r) && layout.placements[r as WindowRef]?.open === true && layout.placements[r as WindowRef]?.slot !== null) as WindowRef[];
   const floating = [...layout.z.filter((r) => layout.placements[r]?.open && layout.placements[r]?.slot === null), ...outDocked];
   // The desk's top edge in viewport px: a floating Style/Data window opens below the toolbar, never over it.
   const layerRef = useRef<HTMLDivElement>(null);
@@ -131,6 +143,7 @@ export default function FloatLayer({
         if (id !== null) {
           const win = plotWindows.find((w) => w.id === id);
           if (!win || win.winState === "minimized") return null;
+          if (outs[ref] && root) return createPortal(<PoppedPlot key={ref} refId={ref} win={win} title={titleOf(ref)} />, root); // out: the frame that moves
           return (
             <div key={`${ref}:${epoch}`} className="qzk-wl-contents" onPointerDownCapture={watch(ref)}>
               <FloatingPlot win={win} datasets={datasets} bounds={bounds} title={titleOf(ref)} />

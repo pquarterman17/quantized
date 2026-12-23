@@ -823,5 +823,6 @@
   flex: 1 1 var(--pad);
 }
 
-/* The toast stack of a window of its own: a strip at the bottom; the window's content ends above it (components/overlays/Toaster). */
-.qzk-toaster.qzk-toaster-out { bottom: 8px; max-height: 34vh; overflow-y: auto; }
+/* The toast stack of a window of its own: a strip below the window's content (a column, see components/overlays/popOutHost). */
+.qzk-toaster.qzk-toaster-out { position: static; transform: none; align-items: center; padding: 8px; max-height: 34vh; overflow-y: auto; }
+.qzk-toaster.qzk-toaster-out:empty, .qzk-toaster.qzk-toaster-out:not(:has(.qzk-toast)) { padding: 0; }

@@ -23,14 +23,19 @@ const out = new Map<string, PopOut>();
 const subs = new Set<() => void>();
 let unsupported = typeof window === "undefined" || typeof window.open !== "function" || "pywebview" in window;
 
-/** The layout's one-of-a-kind windows that can go out: Style, Data and Analysis (the pop-out id is the ref). */
-export const isSingleWindow = (ref: string): boolean => ref === "style" || ref === "data" || ref === "analysis";
+/** The layout windows that can go out by their ref (the pop-out id is the ref): Style, Data, Analysis and any plot window. */
+export const isSingleWindow = (ref: string): boolean => ref === "style" || ref === "data" || ref === "analysis" || ref.startsWith("plot:");
 
 export const popOutOf = (id: string): PopOut | undefined => out.get(id);
+
+/** The ids of every window out, a new array whenever the set changes. */
+let ids: readonly string[] = [];
+export const useOutIds = (): readonly string[] => useSyncExternalStore((l) => (subs.add(l), () => void subs.delete(l)), () => ids, () => ids);
 
 export function setPopOut(id: string, p: PopOut | null): void {
   if (p) out.set(id, p);
   else out.delete(id);
+  ids = [...out.keys()];
   for (const s of subs) s();
 }
 
