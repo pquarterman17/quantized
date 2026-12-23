@@ -43,7 +43,7 @@ from quantized.calc.refl_multistart import multistart_reflectivity
 from quantized.calc.refl_posterior_nuts import sample_reflectivity_nuts
 from quantized.calc.refl_posterior_report import band_report, model_notes, parameter_report
 from quantized.calc.refl_posterior_verdict import weighted_verdict
-from quantized.calc.refl_psis import psis, systematic_resample
+from quantized.calc.refl_psis import judged_k, psis, systematic_resample
 
 __all__ = ["NUTS_MAX_FREE", "sample_reflectivity_importance"]
 
@@ -197,7 +197,8 @@ def sample_reflectivity_importance(  # noqa: C901
     xs = np.zeros((0, n_free))
     ll = np.zeros(0)
     batch = max(samples // 8, 250)
-    used, weights, k, stopped = 0, np.zeros(0), math.inf, "completed"
+    used, weights, stopped = 0, np.zeros(0), "completed"
+    k = k_raw = math.inf
     while used < samples:
         x = _draw(comps, rng, min(batch, samples - used))
         if not len(x):
@@ -216,7 +217,8 @@ def sample_reflectivity_importance(  # noqa: C901
         xs, ll = np.vstack([xs, x]), np.concatenate([ll, new])
         if not len(xs):
             break
-        weights, k = psis(ll - _mixture(comps, xs))
+        weights, k_raw = psis(ll - _mixture(comps, xs))
+        k = judged_k(weights, k_raw)
         ess = float(1.0 / np.sum(weights**2)) if weights.any() else 0.0
         if progress_callback is not None:
             progress_callback(min(0.9, max(used / samples, ess / ESS_ENOUGH)))
@@ -310,7 +312,7 @@ def sample_reflectivity_importance(  # noqa: C901
             "n_evaluations": target.n_evaluations,
             "seed": seed,
             "reproducible": seed is not None,
-            "pareto_k": finite(k),
+            "pareto_k": finite(k_raw),
             "ess": finite(ess),
             "solutions_at_start": solutions,
             "seconds": time.monotonic() - t_start,

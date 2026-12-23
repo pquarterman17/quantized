@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import numpy as np
@@ -10,7 +11,7 @@ import pytest
 from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.refl_fit import evaluate_reflectivity, fit_reflectivity
 from quantized.calc.refl_posterior_is import _adapted, sample_reflectivity_importance
-from quantized.calc.refl_psis import psis, systematic_resample
+from quantized.calc.refl_psis import judged_k, psis, systematic_resample
 
 
 def test_the_tail_shape_of_known_ratios() -> None:
@@ -117,3 +118,17 @@ def test_an_abort_during_the_search_for_other_solutions_is_a_cancel() -> None:
 
     with pytest.raises(DreamCancelled):
         sample_reflectivity_importance(params, ch, seed=1, abort_check=later)
+
+
+def test_a_step_in_nearly_equal_weights_is_not_a_heavy_tail() -> None:
+    # most weights equal, the top few hundred fanning out to three times that and no further:
+    # the shape measured on a one-film posterior the proposal matched (k 1.3, ESS 7000 of 10000)
+    rng = np.random.default_rng(5)
+    top = np.interp(np.arange(301), [0, 10, 50, 100, 200, 300],
+                    [0.0, -0.259, -0.583, -0.848, -1.079, -1.103])
+    w_true = np.exp(np.concatenate([top, -1.103 - 0.3 * rng.random(9709)]))
+    w, k = psis(np.log(w_true))
+    assert k > 0.7 and judged_k(w, k) <= 0.0
+    heavy, kh = psis(1.0 * rng.exponential(size=10_000))
+    assert judged_k(heavy, kh) == kh
+    assert judged_k(np.zeros(3), math.inf) == math.inf
