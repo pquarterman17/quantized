@@ -30,6 +30,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Desktop window (`qz --desktop`): stricter file access.** A project saved during a session can no longer make files readable that you had not already opened, picked or relinked. Re-import, relink and Pack Project work as before.
 - A slow result or error from one dataset no longer shows up after you switch to another (Find X/Y, peak fit, integration and labels, hysteresis background subtraction, and several fit tools).
 - Corrections: after a magnetometry conversion the unit labels now match the values, and an unsupported moment unit is refused instead of ignored.
 - The Friedman test skips incomplete blocks instead of returning NaN.
