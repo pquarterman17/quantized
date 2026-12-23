@@ -151,7 +151,8 @@ def _sample_offsets(root: ET.Element) -> dict[str, Any]:
 
 def instrument_meta(root: ET.Element) -> dict[str, Any]:
     """The instrument fields the file states, as flat metadata keys."""
-    meas = _first(root, "xrdMeasurement") or root
+    found = _first(root, "xrdMeasurement")
+    meas = root if found is None else found
     incident = _first(meas, "incidentBeamPath")
     diffracted = _first(meas, "diffractedBeamPath")
     out: dict[str, Any] = {}

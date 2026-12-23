@@ -18,10 +18,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from quantized.calc.refl_map_extract import MapOptions, extract_reflectivity
 from quantized.routes._datasetcache import CachedDatasetRequest, resolve_or_409
 from quantized.routes._errors import CALC_ERRORS
+from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes._payload import datastruct_payload, to_jsonable
 from quantized.routes._reflmapcache import cached_prepare
 
-router = APIRouter(prefix="/api/refl-map", tags=["refl-map"])
+router = APIRouter(prefix="/api/refl-map", tags=["refl-map"], route_class=OffloopJSONRoute)
 
 
 class ReflMapOptions(BaseModel):
