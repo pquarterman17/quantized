@@ -5,8 +5,8 @@ sample sizes (``calc.refl_mcmc_diag``):
 
 * ``unreliable``: the chains disagree (R-hat above 1.2, the limit DREAM has always flagged at, or
   one that could not be computed): the intervals are not an answer;
-* ``rough``: R-hat above :data:`R_HAT_ROUGH` or an effective sample size under
-  :data:`ESS_ROUGH`: the intervals are usable, their ends are uncertain, and by how much is said
+* ``rough``: R-hat above the sampler's limit or an effective sample size under its floor
+  (:data:`LIMITS`): the intervals are usable, their ends are uncertain, and by how much is said
   (the Monte Carlo error of the 95 % ends, as a share of the interval's width);
 * ``good``: neither, and nothing is said.
 
@@ -15,6 +15,12 @@ section 4.4): the effective sample size ``S`` of the indicator "draw below the e
 central 68 % of the end's probability level, a Beta(S p + 1, S (1 - p) + 1), and the draws'
 quantiles at those levels give the spread of the end itself. DREAM's chains propose from each
 other, so their effective sizes are on the optimistic side; the error said is a lower guide.
+
+DREAM's limits are not the textbook ones (1.01 and 400), which independent chains like the
+gradient sampler's can meet. Calibrated on 30 runs with the fit window's own settings against a
+large importance sample: healthy runs sit at split R-hat 1.01 to 1.05 and their 95 % ends are
+right to 2 to 5 % of the interval's width, so 1.01 would call every run rough. At 1.05 and 300
+effective samples none of 12 one-film runs is rough, and the runs whose ends are off by 7 % are.
 """
 
 from __future__ import annotations
@@ -29,14 +35,15 @@ from quantized.calc.refl_dream_check import finite
 from quantized.calc.refl_mcmc_diag import ess_bulk, ess_mean, ess_tail, split_rhat
 from quantized.calc.refl_psis import K_BAD, K_ROUGH
 
-__all__ = ["ESS_ROUGH", "R_HAT_BAD", "R_HAT_ROUGH", "Verdict", "end_errors",
+__all__ = ["ESS_ROUGH", "LIMITS", "R_HAT_BAD", "Verdict", "end_errors",
            "untrusted_warning", "verdict",
            "weighted_verdict"]
 
 F64 = NDArray[np.float64]
 R_HAT_BAD = 1.2
-#: Above this split R-hat, or under this effective sample size, a run is "rough".
-R_HAT_ROUGH = 1.01
+#: Above this split R-hat, or under this effective sample size, a run is "rough", by sampler.
+LIMITS = {"dream": (1.05, 300.0), "nuts": (1.01, 400.0)}
+#: The floor of an importance sample (its draws are independent).
 ESS_ROUGH = 400.0
 #: An importance sample under this is not an answer.
 ESS_BAD = 100.0
@@ -141,17 +148,18 @@ def verdict(x: F64, names: list[str], *, bad: list[str] | None = None, method: s
         rhat = split_rhat(x)
         eb, et = ess_bulk(x), ess_tail(x)
         err = end_errors(x)
+    r_hat_rough, floor = LIMITS[method]
     unreliable = [names[k] for k in range(n)
                   if names[k] in (bad or []) or not rhat[k] <= R_HAT_BAD]
     rough = [names[k] for k in range(n)
-             if not (rhat[k] <= R_HAT_ROUGH and eb[k] >= ESS_ROUGH and et[k] >= ESS_ROUGH)]
+             if not (rhat[k] <= r_hat_rough and eb[k] >= floor and et[k] >= floor)]
     state = "unreliable" if unreliable else "rough" if rough or cut else "good"
     worst = float(np.nanmax(err)) if np.isfinite(err).any() else float("nan")
     sentence = None
     if state == "rough" and np.isfinite(err).any():
         where = names[int(np.nanargmax(err))]
         least = float(np.nanmin(np.minimum(eb, et)))
-        more = max(ESS_ROUGH / max(least, 1.0), 2.0)
+        more = max(floor / max(least, 1.0), 2.0)
         sentence = (f"the sampling is rough: an end of a 95 % interval may be off by about "
                     f"{100.0 * worst:.0f} % of the interval's width (Monte Carlo error, worst for "
                     f"{where}); for numbers you will quote, sample about "

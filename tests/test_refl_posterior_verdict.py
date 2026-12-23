@@ -82,3 +82,9 @@ def test_dream_reports_the_state_beside_its_own_fields() -> None:
     lc = long["convergence"]
     assert lc["converged"] and lc["state"] != "unreliable"
     assert lc["end_error95_max"] < c["end_error95_max"]
+
+
+def test_dreams_coupled_chains_have_their_own_limits() -> None:
+    x = _iid(90)  # 360 draws: under NUTS's 400, over DREAM's 300
+    assert verdict(x, NAMES, method="dream").state == "good"
+    assert verdict(x, NAMES, method="nuts").state == "rough"
