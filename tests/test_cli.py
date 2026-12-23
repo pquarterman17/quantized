@@ -283,8 +283,9 @@ def test_non_loopback_host_is_refused_without_allow_remote(capsys) -> None:
     assert "--allow-remote" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("mode", [[], ["--dev"]])
 def test_explicit_port_held_by_a_stranger_exits_before_the_link_is_used(
-    capsys: pytest.CaptureFixture[str],
+    mode: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as squatter:
         squatter.bind(("127.0.0.1", 0))
@@ -293,11 +294,13 @@ def test_explicit_port_held_by_a_stranger_exits_before_the_link_is_used(
         with (
             patch("uvicorn.run") as run,
             patch("quantized.cli._open_when_healthy") as opener,
+            patch("quantized.cli._run_dev") as dev,
             pytest.raises(SystemExit) as exc,
         ):
-            cli.main(["--port", port])
+            cli.main(["--port", port, *mode])
     assert exc.value.code == 2
     run.assert_not_called()
     opener.assert_not_called()
+    dev.assert_not_called()
     out = capsys.readouterr()
     assert "already in use" in out.err and "token=" not in out.out + out.err

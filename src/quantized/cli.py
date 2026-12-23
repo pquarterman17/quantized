@@ -156,6 +156,16 @@ def _serve(argv: list[str]) -> None:
     port = _resolve_port(args.host, args.port if explicit_port else 8000, explicit=explicit_port)
     calc_path = "/?view=calc" if args.calc else ""
 
+    # An explicit busy port never falls back: fail before a launch link (it
+    # carries the token) is printed or opened against someone else's server,
+    # directly or through --dev's Vite proxy. --desktop checks for itself.
+    if (
+        explicit_port
+        and not args.desktop
+        and (in_use := _foreign_listener(args.host, port, token))
+    ):
+        parser.error(in_use)
+
     if args.dev:
         if args.calc:
             _run_dev(args.host, port, calc=True)
@@ -177,11 +187,6 @@ def _serve(argv: list[str]) -> None:
         else:
             _run_desktop(args.host, port)
         return
-
-    # An explicit busy port never falls back: fail before the launch link (it
-    # carries the token) is printed or opened against someone else's server.
-    if explicit_port and (in_use := _foreign_listener(args.host, port, token)):
-        parser.error(in_use)
 
     # The launch URL carries the token once; the index trades it for the
     # HttpOnly cookie and redirects it out of the address bar.
