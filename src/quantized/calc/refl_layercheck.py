@@ -157,7 +157,7 @@ def check_part(
     weighting: str = "dr", graded: list[dict[str, Any]] | None = None,
     repeats: list[dict[str, Any]] | None = None, thorough: bool = False,
     evidence: str = "importance", starts: int = STARTS, screen: int = SCREEN, seed: int = 0,
-    max_nfev: int = 300,
+    max_nfev: int = 300, hints: bool = True,
     abort_check: Callable[[], bool] | None = None,
     progress: Callable[[float, str], None] | None = None,
 ) -> dict[str, Any]:
@@ -236,7 +236,7 @@ def check_part(
     s2 = 1.0 if scale["form"] == "given" or scale["reduced"] is None else float(scale["reduced"])
     verdict = decide(stat, kind, judge=scale["judge"], refit_ok=rep["ok"], what=what,
                      reason=scale["note"], n_values=n_values)
-    if verdict["state"] != "supported" and scale["judge"]:
+    if hints and verdict["state"] != "supported" and scale["judge"]:
         extra = _help(at_fit, part, channels, weighting, graded, repeats, stat, obj_f, s2)
         if extra:
             verdict["message"] += " " + extra

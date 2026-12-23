@@ -68,6 +68,7 @@ def information(objective_full: float, k_full: int, objective_red: float, k_red:
         dev = _deviance(obj, n, form)
         aicc = dev + 2 * k + (2 * k * (k + 1) / (n - k - 1) if n - k - 1 > 0 else math.inf)
         out[tag] = {"deviance": dev, "bic": dev + k * math.log(n), "aicc": aicc}
+    out["delta_k"] = k_full - k_red
     out["delta_bic"] = out["reduced"]["bic"] - out["full"]["bic"]
     out["delta_aicc"] = out["reduced"]["aicc"] - out["full"]["aicc"]
     out["delta_deviance"] = out["reduced"]["deviance"] - out["full"]["deviance"]

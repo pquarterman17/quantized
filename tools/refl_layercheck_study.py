@@ -101,6 +101,7 @@ SCENARIOS: dict[str, tuple[Callable[[float], Model], list[float], float, bool]] 
     "errors_small": (oxide, [0, 5, 10, 20, 30], 0.8, False),
     "errors_large": (oxide, [0, 5, 10, 20, 30], 1.2, False),
     "graded": (oxide, [0, 5, 10, 20, 30], 1.0, True),
+    "oxide_log": (oxide, [0, 5, 10, 20, 30], 1.0, False),  # log weighting: no chi-squared
 }
 
 
@@ -164,8 +165,10 @@ def one(scenario: str, t: float, seed: int, thorough: bool) -> dict[str, Any]:
             start.append(p)
     t0 = time.perf_counter()
     out = check_part(start, data, part, graded=kw.get("graded"), repeats=kw.get("repeats"),
-                     thorough=thorough, seed=seed)
+                     thorough=thorough, seed=seed, hints=False,
+                     weighting="log" if scenario.endswith("_log") else "dr")
     row = {"scenario": scenario, "t": t, "seed": seed, "present": t > 0,
+           "dk": out["information"]["delta_k"],
            "seconds": time.perf_counter() - t0,
            "bic_nats": out["information"]["bic_nats"], "aicc_nats": out["information"]["aicc_nats"],
            "red_full": out["error_scale"]["reduced"], "form": out["error_scale"]["form"],

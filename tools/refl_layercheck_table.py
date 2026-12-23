@@ -59,20 +59,30 @@ def per_scenario(rows: list[dict[str, Any]], which: str, cut: float) -> None:
               f"median {np.median(a):9.1f}")
 
 
+DK = {"dead": 1}  # free values the part adds, where the record has none (``dk``)
+GRID_W = (0.5, 1.0, 1.5, 1.7, 2.0, 2.5, 3.0, 4.0)
+
+
+def _dk(r: dict[str, Any]) -> int:
+    return int(r.get("dk") or DK.get(r["scenario"], 3))
+
+
 def pooled(rows: list[dict[str, Any]], which: str, min_t: float, scen: set[str] | None = None
            ) -> None:
     sel = [r for r in rows if scen is None or r["scenario"] in scen]
-    absent = [s for r in sel if r["t"] == 0 and (s := _stat(r, which)) is not None]
-    present = [s for r in sel if r["t"] >= min_t and (s := _stat(r, which)) is not None]
+    absent = [(s, _dk(r)) for r in sel if r["t"] == 0 and (s := _stat(r, which)) is not None]
+    present = [(s, _dk(r)) for r in sel if r["t"] >= min_t and (s := _stat(r, which)) is not None]
     print(f"\n-- pooled, {which}: {len(absent)} data sets without the layer, {len(present)} with "
           f">= {min_t:g} A --")
-    print(" cut   wrong 'supported'      wrong 'without'      (right 'supported' / 'without')")
+    print(" support cut   wrong 'supported'      right 'supported'")
     for c in GRID:
-        wrong_s = _rate(absent, lambda v, c=c: v >= c)
-        wrong_w = _rate(present, lambda v, c=c: v <= -c)
-        right_s = _rate(present, lambda v, c=c: v >= c)
-        right_w = _rate(absent, lambda v, c=c: v <= -c)
-        print(f"{c:5.1f}   {wrong_s}   {wrong_w}   {right_s} / {right_w}")
+        print(f"{c:8.1f}      {_rate([a for a, _ in absent], lambda v, c=c: v >= c)}    "
+              f"{_rate([a for a, _ in present], lambda v, c=c: v >= c)}")
+    print(" without margin per value   wrong 'without'        right 'without'")
+    for c in GRID_W:
+        print(f"{c:8.1f}                  "
+              f"{_rate([s / k for s, k in present], lambda v, c=c: v <= -c)}    "
+              f"{_rate([s / k for s, k in absent], lambda v, c=c: v <= -c)}")
 
 
 def main() -> None:
