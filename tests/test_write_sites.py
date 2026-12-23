@@ -107,6 +107,11 @@ _OS_OPEN_WRITE_FLAGS = frozenset({"O_WRONLY", "O_RDWR", "O_CREAT", "O_APPEND", "
 # appear here (a grep-based pre-scan sees it; this `ast`-based one doesn't,
 # on purpose -- grep has no notion of "inside a string literal").
 WRITE_SITE_ALLOWLIST: dict[str, str] = {
+    "desktop_shell_channel.py": (
+        "os.fdopen(..., 'wb') wraps the process's OWN inherited stdout pipe "
+        "(a duplicated file descriptor, never a path) to write protocol lines "
+        "to the native shell -- no file on disk is opened or created."
+    ),
     "desktop_project_file.py": (
         "cleanup_stray_write_temps: removes this module's OWN "
         "`.qz-write-*` crash-leftover temp files from a project's save "
