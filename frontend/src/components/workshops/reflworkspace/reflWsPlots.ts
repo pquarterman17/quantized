@@ -219,6 +219,17 @@ export function rChips(input: WsPlotInput): HeaderChip[] {
 }
 
 const positive = (col: Col, f = 1): Col => col.map((v) => (v != null && v > 0 ? v * f : null));
+
+/** A model curve more than `DECADES` below the smallest data point is off the plot (a spin-flip model with no angle yet is practically
+ *  zero, and would otherwise stretch the axis to 1e-35 and squash the data): those points are not drawn. */
+const DECADES = 2;
+function aboveData(model: Col, data: Col): Col {
+  let lo = Infinity;
+  for (const v of data) if (v != null && v > 0 && v < lo) lo = v;
+  if (!Number.isFinite(lo)) return model;
+  const floor = lo / 10 ** DECADES;
+  return model.map((v) => (v != null && v < floor ? null : v));
+}
 const scaled = (col: Col, f: number): Col => col.map((v) => (v == null ? null : v * f));
 
 /** The band that belongs to data set `i`: same sample and spin when named, else the same position. */
@@ -248,7 +259,8 @@ export function rPanel(input: WsPlotInput): PanelSpec | null {
     const index = setColourIndex(ds);
     const look = crossLook(c.spin);
     series.push({ label: `${name} data`, unit: "", kind: "points" }, { label: `${name} fit`, unit: "", kind: "line" });
-    cols.push(positive(q.at(i, c.r), f), positive(q.at(i, c.model), f));
+    const dataCol = positive(q.at(i, c.r), f);
+    cols.push(dataCol, aboveData(positive(q.at(i, c.model), f), dataCol));
     looks.push({ index, shape: look.shape, hollow: look.hollow }, { index, width: look.width, dashArray: look.dash });
     // The data set's name is written level with where its first cross section's fit ends.
     if (ds.curves[0] === i) labels.push({ text: ds.index ? `${ds.name} ${timesTen(-ds.index)}` : ds.name, index, series: series.length - 1 });

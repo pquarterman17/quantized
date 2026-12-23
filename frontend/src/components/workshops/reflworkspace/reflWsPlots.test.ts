@@ -232,3 +232,15 @@ describe("SLD", () => {
     expect(panel.payload.series).toHaveLength(4 * 5);
   });
 });
+
+describe("R(Q) model far below the data", () => {
+  it("a model curve more than two decades under the smallest data point is not drawn, so the axis follows the data", () => {
+    const first = input.curves[0];
+    const n = first.q.length;
+    const low = { ...input, curves: [{ ...first, model: first.model.map((_, i) => (i === 0 ? 1e-30 : first.r[i] ?? first.model[i])) }, ...input.curves.slice(1)] };
+    const panel = rPanel(low)!;
+    const model = panel.payload.data[2] as (number | null)[];
+    expect(model[0]).toBeNull();
+    expect(model.filter((v) => v !== null).length).toBeGreaterThan(n / 2);
+  });
+});

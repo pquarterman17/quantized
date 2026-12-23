@@ -58,3 +58,5 @@
 .qzk-wsp-head-row .qzk-wsp-chip { flex: none; max-width: none; white-space: nowrap; }
 .qzk-wsp-head-row .qzk-wsp-chip > span:nth-child(2) { overflow: visible; text-overflow: clip; }
 .qzk-wsp-head-row .qzk-wsp-resnote { flex: none; }
+.qzk-wsw-sld .qzk-wsp-head-row .qzk-wsp-chip { flex: none; }
+.qzk-wsw-sld .qzk-wsp-head-row .qzk-wsp-chip > span:nth-child(2) { overflow: visible; text-overflow: clip; }

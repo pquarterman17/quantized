@@ -16,8 +16,8 @@ export default function PlotChips({ chips, label, short = false, compact = false
       {chips.map((c) => (
         <span key={c.key} className="qzk-wsp-chip" title={c.text} data-testid="ws-plot-chip">
           <span className={c.dash ? `qzk-wsp-swatch qzk-wsp-swatch-dash${c.dotted ? " qzk-wsp-swatch-dotted" : ""}` : "qzk-wsp-swatch"} aria-hidden style={c.dash ? { borderColor: tone(c) } : { background: tone(c) }} />
-          <span>{short ? c.name.replace(/ · [\d.]+ %/, "") : c.name}</span>
-          {c.marks && (
+          <span>{short ? c.name.replace(/ · [\d.]+ %/, "").replace(/\bnuclear\b/, "SLD").replace(/\bmagnetic\b/, "mSLD").replace(/ stack /, " ") : c.name}</span>
+          {c.marks && !compact && (
             <span className="qzk-wsp-marks" style={{ color: tone(c) }} role="img" aria-label={`cross sections ${c.marks.map((m) => m.spin).join(", ")}`} title={c.marks.map((m) => `${m.glyph} ${m.spin}`).join("  ")}>
               {c.marks.map((m) => `${m.glyph} ${m.spin}`).join("  ")}
             </span>
