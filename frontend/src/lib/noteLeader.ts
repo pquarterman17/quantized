@@ -5,6 +5,7 @@ import { annotationBox, type AnnotationLayout } from "./annotationGeometry";
 import { noteOffsetEm } from "./noteOffset";
 import { turnPoint } from "./noteRotate";
 import type { Annotation } from "./types";
+import { plotRatio } from "./plotRatio";
 
 export interface Pt { x: number; y: number }
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
@@ -42,7 +43,7 @@ export function drawLeader(ctx: CanvasRenderingContext2D, path: readonly Pt[], i
   ctx.save();
   ctx.strokeStyle = ink;
   ctx.globalAlpha = 0.7;
-  ctx.lineWidth = Math.max(1, devicePixelRatio || 1);
+  ctx.lineWidth = Math.max(1, plotRatio());
   ctx.beginPath();
   path.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
   ctx.stroke();

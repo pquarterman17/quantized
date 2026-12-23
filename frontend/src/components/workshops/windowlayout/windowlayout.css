@@ -195,3 +195,8 @@
   .qzk-plotwin-titlebar button[aria-label="Cycle window background"],
   .qzk-plotwin-titlebar button[aria-label="Pin window"], .qzk-plotwin-titlebar button[aria-label="Unpin window"] { display: none; }
 }
+
+/* The quiet line of an empty desk whose plots are in windows of their own. */
+.qzk-wl-plots-out { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--text-dim); font-size: var(--font-size-sm); }
+.qzk-wl-plots-back { border: 1px solid var(--border-soft); background: transparent; color: var(--text-dim); border-radius: var(--radius-sm); padding: 2px 8px; font: inherit; cursor: default; }
+.qzk-wl-plots-back:hover { color: var(--text); border-color: var(--border); }

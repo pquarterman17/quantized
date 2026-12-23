@@ -15,12 +15,16 @@ const FILE = /[\\/]uplot[\\/]dist[\\/]uPlot\.(?:esm|cjs)\.js$/;
 /** [needle, replacement] pairs, each needle present exactly once in uPlot 1.6.32. */
 const EDITS = [
   // the main window's own ratio, kept apart from whichever plot drew last
-  ["let pxRatio;", "let pxRatio;\nlet mainPxRatio;"],
+  ["let pxRatio;", "let pxRatio;\nlet mainPxRatio;\n// the plot's own ratio is the one in force while it runs (and the ambient one for code that draws for it: lib/plotRatio)\nfunction useRatio(p) { pxRatio = p.pxRatio || mainPxRatio; uPlot.pxRatio = globalThis.__qzPlotPx = pxRatio; }"],
   ["\tif (pxRatio != _pxRatio) {\n\t\tpxRatio = _pxRatio;", "\tif (mainPxRatio != _pxRatio) {\n\t\tmainPxRatio = pxRatio = _pxRatio;"],
-  ["function uPlot(opts, data, then) {\n\tconst self = {", "function uPlot(opts, data, then) {\n\tpxRatio = opts.pxRatio || mainPxRatio;\n\tconst self = {\n\t\tpxRatio: pxRatio,"],
-  ["\tfunction _commit() {", "\tfunction _commit() {\n\t\tpxRatio = self.pxRatio || mainPxRatio;"],
-  ["\tfunction mouseMove(e, src, _l, _t, _w, _h, _i) {", "\tfunction mouseMove(e, src, _l, _t, _w, _h, _i) {\n\t\tpxRatio = self.pxRatio || mainPxRatio;"],
-  ["\tfunction posToVal(pos, scale, can) {", "\tfunction posToVal(pos, scale, can) {\n\t\tpxRatio = self.pxRatio || mainPxRatio;"],
+  ["function uPlot(opts, data, then) {\n\tconst self = {", "function uPlot(opts, data, then) {\n\tuseRatio(opts);\n\tconst self = {\n\t\tpxRatio: pxRatio,"],
+  ["\tfunction _commit() {", "\tfunction _commit() {\n\t\tuseRatio(self);"],
+  ["\tfunction calcSize(width, height) {", "\tfunction calcSize(width, height) {\n\t\tuseRatio(self);"],
+  ["\tfunction initAxis(axis, i) {", "\tfunction initAxis(axis, i) {\n\t\tuseRatio(self);"],
+  // uPlot's own answer to a ratio change (fonts again, size forced), run at THIS plot's ratio, and reachable: `u.syncPxRatio()`
+  ["\ton(dppxchange, win, syncPxRatio);", "\tself.syncPxRatio = () => { useRatio(self); syncPxRatio(); };\n\ton(dppxchange, win, self.syncPxRatio);"],
+  ["\tfunction mouseMove(e, src, _l, _t, _w, _h, _i) {", "\tfunction mouseMove(e, src, _l, _t, _w, _h, _i) {\n\t\tuseRatio(self);"],
+  ["\tfunction posToVal(pos, scale, can) {", "\tfunction posToVal(pos, scale, can) {\n\t\tuseRatio(self);"],
 ];
 
 /** Apply the edits to uPlot's source; throws unless every one matched exactly once. */

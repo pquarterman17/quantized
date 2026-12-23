@@ -32,7 +32,8 @@ import FloatingTool from "./FloatingTool";
 import { useClearOfTools } from "./useClearOfTools";
 import { datasetOf, PlotWindowBody } from "./LayoutWindowContent";
 import LayoutWindowContent from "./LayoutWindowContent";
-import { isSingleWindow, useOutIds } from "../../../store/popouts";
+import { isSingleWindow } from "../../../store/popouts";
+import { useOutIds } from "./useOutIds";
 
 // The tool-window frame is already a chunk of its own (every workshop uses it);
 // loading it on demand keeps its preload list out of the entry chunk.

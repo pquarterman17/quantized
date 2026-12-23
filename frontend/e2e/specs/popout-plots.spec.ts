@@ -44,6 +44,8 @@ test("two plots, the worksheet and the reflectometry workspace out together", as
   const data = await out('[data-wl-window="data"], [data-tool-window="data"]', /to its own window/);
   const refl = await out('[data-tool-window="refl-workspace"], [data-wl-window="tool:refl-workspace"]', /to its own window/);
   expect(context.pages().length).toBe(5);
+  // the desk says where the plots went, once, instead of standing empty
+  await expect(page.getByText("2 plots are in windows of their own")).toBeVisible();
 
   // each plot draws its own canvas in its own window
   for (const p of [plotA, plotB]) await expect(p.locator(".uplot canvas, canvas").first()).toBeVisible({ timeout: 20_000 });
@@ -112,4 +114,19 @@ test("a plot in a window on a monitor of another scaling is drawn sharp there, a
   await moveTo(1);
   await expect.poll(ratio).toBeCloseTo(1, 1);
   if (SHOTS) await moveTo(2).then(() => popup.waitForTimeout(400)).then(() => popup.screenshot({ path: `${SHOTS}/plot-at-2x.png` }));
+});
+
+test("the desk says where a plot went, and brings it back", async ({ page, context }) => {
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("decay-err.csv"));
+  await waitForDatasetCount(page, 1);
+  const id = await page.evaluate(() => (window as unknown as Q).__qz.useApp.getState().plotWindows[0]!.id);
+  const [popup] = await Promise.all([context.waitForEvent("page"), page.locator(`[data-wl-window="plot:${id}"], [data-tool-window="plot:${id}"], .qzk-plotwin`).first().getByRole("button", { name: /to its own window/ }).click()]);
+  await popup.waitForSelector(".qzk-win-popped canvas");
+  await expect(page.getByText("1 plot is in its own window")).toBeVisible();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/desk-plot-out.png` });
+  await page.getByRole("button", { name: "Bring back" }).click();
+  await expect.poll(() => context.pages().length).toBe(1);
+  await expect(page.getByText("1 plot is in its own window")).toHaveCount(0);
+  await expect(page.locator(".qzk-plotwin, [data-wl-window^='plot:']").first()).toBeVisible();
 });

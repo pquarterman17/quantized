@@ -10,6 +10,7 @@
 // Lazy: the region-decor startup chunk (`uplotPointClip.loopPoints`).
 
 import type uPlot from "uplot";
+import { plotRatio } from "./plotRatio";
 
 /** Rows (markers) in all shown, marker-drawing series from which a series is thinned. */
 export const THIN_ABOVE = 20000;
@@ -21,7 +22,7 @@ type Filter = (u: uPlot, sidx: number, show: boolean, gaps?: number[][] | null) 
 export function thinPoints(p: uPlot.Series.Points): uPlot.Series.Points {
   if (typeof p.fill === "string" && p.fill.includes("color-mix(")) return p;
   const base = typeof p.filter === "function" ? (p.filter as Filter) : null;
-  const margin = (Math.max(p.size ?? 5, 5) + 2) * (window.devicePixelRatio || 1); // a marker this far outside the plot leaves no ink
+  const margin = (Math.max(p.size ?? 5, 5) + 2) * plotRatio(); // a marker this far outside the plot leaves no ink
   const filter: Filter = (u, sidx, show, gaps) => {
     const own = base ? base(u, sidx, show, gaps) : null;
     if (!u.series || !u.bbox) return own; // not a drawn plot (a stand-in that only carries data)

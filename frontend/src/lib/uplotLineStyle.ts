@@ -13,6 +13,7 @@ import type uPlot from "uplot";
 
 import { lineStrokes } from "./lineStyleGeometry";
 import type { LineStyleSpec } from "./lineStyleSanitize";
+import { plotRatio } from "./plotRatio";
 
 /** A built series def that carries line polish (read back by the hook, the live-paint fingerprint). */
 export type LineStyledSeries = uPlot.Series & { qzLine?: LineStyleSpec };
@@ -29,7 +30,7 @@ export function strokesOf(u: uPlot, sidx: number, i0: number, i1: number, spec: 
   const xs = u.data[0] as ArrayLike<number | null | undefined>;
   const ys = u.data[sidx] as ArrayLike<number | null | undefined>;
   const scale = s.scale ?? "y";
-  const k = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1; // lengths are CSS px / points
+  const k = plotRatio(); // lengths are CSS px / points
   const n = Math.max(0, i1 - i0 + 1);
   const px = new Array<number>(n);
   const py = new Array<number>(n);
@@ -100,11 +101,11 @@ export function lineFrontPlugin(): uPlot.Plugin {
         ctx.beginPath();
         ctx.rect(left, top, width, height);
         ctx.clip();
-        ctx.lineWidth = (s.width ?? 1) * (window.devicePixelRatio || 1);
+        ctx.lineWidth = (s.width ?? 1) * plotRatio();
         ctx.lineJoin = "round";
         ctx.lineCap = "butt";
         ctx.strokeStyle = typeof s.stroke === "function" ? String(s.stroke(u, sidx)) : String(s.stroke);
-        ctx.setLineDash((s.dash ?? []).map((d) => d * (window.devicePixelRatio || 1)));
+        ctx.setLineDash((s.dash ?? []).map((d) => d * plotRatio()));
         ctx.stroke(toPath(strokesOf(u, sidx, i0, i1, s.qzLine)));
         ctx.restore();
       },

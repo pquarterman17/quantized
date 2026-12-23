@@ -50,7 +50,9 @@ import { useMoveMode } from "./useMoveMode";
 import { useNarrowTile } from "./useNarrowTile";
 import "./windowlayout.css";
 import { observeResize } from "../../../lib/ownDocument";
-import { isSingleWindow, useOutIds } from "../../../store/popouts";
+import { isSingleWindow } from "../../../store/popouts";
+import { useOutIds } from "./useOutIds";
+import PlotsOutNote from "./PlotsOutNote";
 
 const EmptyProjectStage = lazyRegion(() => import("../../Stage/EmptyProjectStage"), "Empty workspace");
 
@@ -145,7 +147,7 @@ function Desk({ layout, titleOf }: { layout: WindowLayoutV1; titleOf: (ref: Wind
           <DockRegion slot="centre" refs={centre} layout={layout} titleOf={titleOf} />
         ) : (
           // Under a floating window the hint would peek out around it: say nothing then.
-          <div className="qzk-wl-empty">{floatingShown ? null : "Nothing is docked in the center; press ▣ on a window title bar to dock it here."}</div>
+          <PlotsOutNote fallback={floatingShown ? null : "Nothing is docked in the center; press ▣ on a window title bar to dock it here."} />
         )}
         {bottom.length > 0 && (
           <>

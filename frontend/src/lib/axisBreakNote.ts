@@ -19,6 +19,7 @@ import type { SeriesStyle } from "./seriesStyleTypes";
 import { stackBase, stackedBelow, stackSignedOf } from "./uplotStack";
 import { canvasToView, isUprightView } from "./uplotTurnView";
 import { figureFont } from "./figureFont";
+import { plotRatio } from "./plotRatio";
 
 /** One plotted panel (the whole plot, or one panel of an x-break row): what the note reads. */
 export interface CutPart {
@@ -86,7 +87,7 @@ export function reserveNoteBand(opts: uPlot.Options, lines = 1): uPlot.Options {
  *  the canvas: "5 plo"): the anchor is the same CANVAS pixel, placed through the view. */
 export function drawLineCutNote(u: uPlot, note: string, ink: string, line = 0): void {
   const { ctx } = u;
-  const pr = devicePixelRatio || 1;
+  const pr = plotRatio();
   ctx.save();
   ctx.font = figureFont(Math.round(10.5 * pr), "italic ");
   ctx.fillStyle = ink;

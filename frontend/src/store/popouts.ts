@@ -30,7 +30,8 @@ export const popOutOf = (id: string): PopOut | undefined => out.get(id);
 
 /** The ids of every window out, a new array whenever the set changes. */
 let ids: readonly string[] = [];
-export const useOutIds = (): readonly string[] => useSyncExternalStore((l) => (subs.add(l), () => void subs.delete(l)), () => ids, () => ids);
+export const outIds = (): readonly string[] => ids;
+export const subscribePopOuts = (l: () => void): (() => void) => (subs.add(l), () => void subs.delete(l));
 
 export function setPopOut(id: string, p: PopOut | null): void {
   if (p) out.set(id, p);

@@ -8,6 +8,7 @@ import { GAP_PT, alignment, cleanBarValue, formatValue, labelExtent, placeLabel,
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { figureFont } from "./figureFont";
 import { drawOriginValues } from "./uplotBarValueOrigin";
+import { plotRatio } from "./plotRatio";
 
 /** One drawn bar, in canvas pixels: its centre across the value axis, its width, and where it starts and ends along it. */
 export interface DrawnBar { across: number; width: number; from: number; to: number; value: number }
@@ -22,7 +23,7 @@ export function barValuePlugins(styles: readonly (SeriesStyle | undefined)[] | u
       draw: (u: uPlot) => {
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
-        const k = window.devicePixelRatio || 1;
+        const k = plotRatio();
         const px = (pt: number) => pt * PT * k; // points to canvas pixels
         const turned = u.scales?.x?.ori === 1;
         ctx.save();

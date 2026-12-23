@@ -41,6 +41,7 @@ import type { Box } from "./noteKeepInFrame";
 // Gap audit 4 G11: the Y3+ axis builder rides this chunk (lib/axisExtrasHook.ts).
 export { pushExtraYAxes } from "./uplotMultiY";
 import { clockXAxis } from "./clockTicks";
+import { plotRatio } from "./plotRatio";
 export { clockXAxis }; // the `clock` X tick mode rides this chunk
 
 type TickValues = NonNullable<uPlot.Axis["values"]>;
@@ -199,7 +200,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
       },
       draw: (u: uPlot) => {
         const { ctx } = u;
-        const pr = devicePixelRatio || 1;
+        const pr = plotRatio();
         const { left, top, width, height } = u.bbox;
         ctx.save();
         ctx.strokeStyle = ink;

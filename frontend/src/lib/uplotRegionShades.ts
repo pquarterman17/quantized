@@ -32,6 +32,7 @@ import type { RefLine, RegionShade } from "./types";
 import { REGION_SHADE_ALPHA } from "./uplotOverlays";
 import { pointerOff, pointerVal, scaleVertical } from "./uplotPointerPx";
 import { ownerDoc } from "./ownDocument";
+import { plotRatio } from "./plotRatio";
 const MOVE = "mousemove", UP = "mouseup";
 // The last press on a reference line, kept outside the plugin: the rebuilt plot must still know the click before it.
 let lastRefClick: { id: string | null; time: number } = { id: null, time: 0 };
@@ -110,7 +111,6 @@ function applyRefStyle(ctx: CanvasRenderingContext2D, ln: RefLine, ink: string):
   ctx.globalAlpha = st.alpha;
 }
 
-const pixelRatio = (): number => (globalThis as { devicePixelRatio?: number }).devicePixelRatio || 1;
 
 type Rect = { left: number; top: number; width: number; height: number };
 
@@ -119,7 +119,7 @@ type Rect = { left: number; top: number; width: number; height: number };
 function refLabelAt(ctx: CanvasRenderingContext2D, ln: RefLine, text: string, sp: RefLabelSpec, at: number, bbox: Rect, fontPx: number, reach: Reach): { box: LabelBox; ascent: number } {
   const m = labelMetrics(ctx, text, fontPx);
   const anchor = ln.axis === "x" ? { x: at, y: bbox.top + (1 - sp.frac) * bbox.height } : { x: bbox.left + sp.frac * bbox.width, y: at };
-  return { box: refLabelBox(sp, anchor, m.width, m.height, fontPx, reach, pixelRatio()), ascent: m.ascent };
+  return { box: refLabelBox(sp, anchor, m.width, m.height, fontPx, reach, plotRatio()), ascent: m.ascent };
 }
 
 const overlapsBox = (a: Rect, b: Rect): boolean => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
@@ -267,7 +267,7 @@ export function refLinePlugin(
         // Set, not inherited: the axis numbers drawn before are right-aligned, which put every label across its line.
         ctx.textAlign = "left";
         ctx.textBaseline = "alphabetic";
-        const pr = pixelRatio();
+        const pr = plotRatio();
         const fontPx = parseFloat(ctx.font);
         const reach = tickReach(u);
         labelReach.set(u, reach); // the ticks drawn after this plugin repaint the labels if they reach further (lib/noteFace.ts)

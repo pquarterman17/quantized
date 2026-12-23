@@ -20,11 +20,11 @@
 // re-targets a folded node's holds when its members change), and parks focus
 // that fell to <body> on the Delete-absorbing root.
 
-import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FocusEvent, type MouseEvent, type ReactNode } from "react";
 
 import { absorbStrayDeleteOnContainer } from "../../lib/focusGuard";
 import { fireToastAction, groupCount, useToasts, type Toast, type ToastAction } from "../../store/toasts";
-import { useFocusedDoc } from "../../lib/useFocusedDoc";
+import { focusedDoc, subscribeFocusedDoc } from "../../lib/focusedDoc";
 import { ownerDoc } from "../../lib/ownDocument";
 
 /** What a rendered node holds: the toast ids under it, by pointer and focus. */
@@ -58,7 +58,7 @@ function entries(list: Toast[], shown: ReadonlySet<string>): Entry[] {
 /** `doc`: the document this stack belongs to. One stack is shown at a time, in the window the user is in (lib/focusedDoc), so a
  *  toast is neither lost, nor over the data of a window that is not in use, nor announced by two live regions. */
 export default function Toaster({ doc = document }: { doc?: Document }) {
-  const inUse = useFocusedDoc() === doc;
+  const inUse = useSyncExternalStore(subscribeFocusedDoc, focusedDoc, () => document) === doc;
   const out = doc !== document;
   const all = useToasts((s) => s.toasts);
   const toasts = inUse ? all : NONE;

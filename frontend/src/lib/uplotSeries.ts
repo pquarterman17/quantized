@@ -58,7 +58,7 @@ export interface SeriesColors {
  *  and a width of 0 (no line) stays 0. */
 export function screenStrokeWidth(width: number, dpr?: number): number {
   if (!(width > 0)) return width;
-  const ratio = dpr ?? (typeof window !== "undefined" ? window.devicePixelRatio : 1);
+  const ratio = dpr ?? (typeof window !== "undefined" ? window.devicePixelRatio : 1); // own-document: main-only (build-time floor of a line width: one device pixel of the main window; sub-pixel widths only)
   return Math.max(width, 1 / (ratio > 0 ? ratio : 1));
 }
 
