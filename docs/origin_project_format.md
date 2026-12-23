@@ -1159,19 +1159,27 @@ sweep (440 projects under 40 MB) finds no `.opj` window dropped; the 69 `.opju`
 graph pages it does report are the already-diagnosed `unrecovered_graphs`
 class, none of them these two files.
 
-**`.opju` sheet names: partly readable, not proven (gap).** The window section
-writes each sheet under a `82 02 50 64` ("Pd") mark, and the sheet's own name
-follows as a length-prefixed string (`.. 94 04 ff ff 01 00 <len> <name> 0a 00`
-in one framing, ahead of `_SEPD` in another; the paired Altaxo `.opj` files
-name the same sheets). Over 357 `.opju`, 4,017 marks: the first framing names
-only 226, the segments of a fit-report book alternate named and unnamed, and
-the second framing differs from file to file. No single decode covers the
-distribution, so no sheet NAME is read. The fit attach (`opju_fit_sessions`)
-therefore still resolves `Sheet1` only, as the book's first sheet. The corpus
-holds NO fit session whose data range names another sheet (4 sessions in 357
-files: one on `Sheet1`, three with no single data range), so there is neither a
-positive control nor an oracle for an attach by name. Revisit when a specimen
-fit on a renamed or later sheet exists.
+**Which worksheet a saved fit read (F-1521, F-1522; replaces the 2026 "Sheet1 only" rule).**
+The fit tree's range text (`[FitBook]Beta!A`) is the sheet's name when the fit
+ran. Origin never rewrites it: after `Beta` is renamed, moved or has its name
+swapped with another sheet, recalculation still reads the same sheet object
+while the text points elsewhere. So the text picks the book only.
+
+With recalculation Auto or Manual (the operation's `autoupdate` is 1 or 2) the tree also holds `DataRangeUID="834"`, the
+object id of a data-range record (`opju_data_ranges`): the X, Y (and weight)
+sheet object ids, column positions and rows, all kept current by Origin. With
+recalculation off there is no record, and the saved point count and residual
+sum of squares are the only proof: exactly one worksheet must reproduce both.
+Anything else stays unresolved, with the reason shown to the user.
+
+`.opju` sheet names themselves are still not decoded (F-125); nothing here
+needs them. Not reproduced: Origin's bounded fit can stop off the least-squares
+optimum (a line with its slope held at the lower bound: A = 9.53 saved,
+A = 7.85 optimal), so a rerun of such a fit differs. An operation that never
+produced a report lists no fit, and neither does a fit that never completed
+(Origin's missing value in `ssr`). The LabTalk that saves a Manual fit is
+`nlend autoupdate:=au_on_command` (`au_manual` returns False and saves no
+result).
 
 ---
 

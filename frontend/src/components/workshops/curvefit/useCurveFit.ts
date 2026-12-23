@@ -294,7 +294,7 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
     // does not wipe the user's edits.
   }, [modelName, models.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useCurveFitSeed(active?.id, modelName, model, setModelName, setParamRows);
+  useCurveFitSeed(active?.id, modelName, model, setModelName, setParamRows, setWeightChoice, setManualKey, selection);
   // JMP_GAP J7 residual: the SAME custom start/bounds/fixed decision the
   // un-partitioned "Fit" button makes (rowsAreDefault/parseFitParams),
   // memoized so every By level's fetch effect doesn't refire every render.
