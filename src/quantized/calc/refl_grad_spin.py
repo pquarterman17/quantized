@@ -135,8 +135,9 @@ def _sweep(q: F64, lay: F64, msld: F64, angle: F64, roughness: bool,  # noqa: C9
         else:
             e0 = e1 = None
             xp = x
-        saved.append((j, rho, pm, mm, a_, det, x, (e0, e1) if phase else None, evals, gs, t,
-                      bool(rough)))
+        mx = _mm(mm, x)
+        zz = tuple(pm[i] + mx[i] for i in range(4))  # P + M X: rho_bar = G Z^T
+        saved.append((j, rho, zz, a_, det, x, (e0, e1) if phase else None, evals, gs, t))
         rho = xp
     value = np.stack([np.abs(rho[0]) ** 2, np.abs(rho[2]) ** 2, np.abs(rho[1]) ** 2,
                       np.abs(rho[3]) ** 2])[list(seeds)]
@@ -152,7 +153,7 @@ def _sweep(q: F64, lay: F64, msld: F64, angle: F64, roughness: bool,  # noqa: C9
     dbar = np.zeros((n_lay, sd, n))
     sbar = np.zeros((n_lay, sd, n))
     abar = np.zeros((n_lay, sd, n))
-    for (j, rho_in, pm, mm, a_, det, x, ph, evals, gs, t, _rough) in reversed(saved):
+    for (j, rho_in, zz, a_, det, x, ph, evals, gs, t) in reversed(saved):
         up_k, lo_k = ks[j], ks[j + 1]
         if ph is not None:
             e0, e1 = ph
@@ -168,13 +169,12 @@ def _sweep(q: F64, lay: F64, msld: F64, angle: F64, roughness: bool,  # noqa: C9
         g10 = (-a_[1] * xb[0] + a_[0] * xb[2]) / det
         g11 = (-a_[1] * xb[1] + a_[0] * xb[3]) / det
         bb = (g00, g01, g10, g11)
-        ab = (-(g00 * x[0] + g01 * x[1]), -(g00 * x[2] + g01 * x[3]),
-              -(g10 * x[0] + g11 * x[1]), -(g10 * x[2] + g11 * x[3]))
-        rt_a = _mm(_t(rho_in), ab)
-        rt_b = _mm(_t(rho_in), bb)
-        rho_bar = tuple(a - b for a, b in zip(_mm(bb, _t(pm)), _mm(ab, _t(mm)), strict=True))
-        p_bar = tuple(ab[i] + rt_b[i] for i in range(4))
-        m_bar = tuple(-rt_a[i] - bb[i] for i in range(4))
+        h = _mm(_t(rho_in), bb)  # rho^T G
+        gx = _mm(bb, _t(x))  # G X^T
+        hx = _mm(h, _t(x))
+        rho_bar = _mm(bb, _t(zz))
+        p_bar = tuple(h[i] - gx[i] for i in range(4))
+        m_bar = tuple(hx[i] - bb[i] for i in range(4))
         t_bar = []
         idx = 0
         for b in (0, 1):

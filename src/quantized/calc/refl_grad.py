@@ -22,6 +22,8 @@ from typing import Any, NamedTuple
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.refl_grad_diff import SparseDifference
+from quantized.calc.refl_grad_inputs import group_key
 from quantized.calc.refl_grad_model import GradModel
 from quantized.calc.refl_graded import ReflStack
 from quantized.calc.refl_model import ReflChannel, ReflParams
@@ -42,51 +44,80 @@ class GradientObjective:
     """Objective, residuals and Jacobian of one fit request, with exact derivatives."""
 
     def _setup(self, params: ReflParams, chans: list[ReflChannel], masks: list[NDArray[np.bool_]],
-               stack: ReflStack, weighting: str, n_points: int) -> None:
+               stack: ReflStack, weighting: str, n_points: int, sparse: bool = True) -> None:
         self.params, self.chans, self.masks = params, chans, masks
         self.weighting, self.n_points = weighting, n_points
-        self.model = GradModel(params, chans, masks, stack)
+        self.model = GradModel(params, chans, masks, stack, sparse=sparse)
         self.names = [params.names[i] for i in params.free]
         self._residual = _residual_fn(weighting)
         self.fallbacks: list[str] = []
         self._fallback_evals = 0
+        self._sparse: SparseDifference | None = None
 
     @classmethod
     def from_parts(cls, params: ReflParams, chans: list[ReflChannel],
-                   masks: list[NDArray[np.bool_]], stack: ReflStack, weighting: str
-                   ) -> GradientObjective:
+                   masks: list[NDArray[np.bool_]], stack: ReflStack, weighting: str,
+                   *, sparse: bool = True) -> GradientObjective:
         """The objective of a model already validated by ``refl_fit.residual_function``."""
         self = cls.__new__(cls)
-        self._setup(params, chans, masks, stack, weighting, int(sum(int(m.sum()) for m in masks)))
+        self._setup(params, chans, masks, stack, weighting, int(sum(int(m.sum()) for m in masks)),
+                    sparse)
         return self
+
+    def costs(self) -> tuple[float, float]:
+        """``(exact, differences)``: the cost of one Jacobian of each kind in whole-model
+        evaluations, from the model's shape alone (so a fit is the same every run).
+
+        Measured on 69 fits plus 3 joint fits of 4 and 8 data sets (``docs/refl_gradient.md``).
+        Scalar engine: an exact Jacobian is about 3 evaluations. Spin matrix engine: about 1.2
+        per cross section read (one backward sweep per seed) per stack and data set, plus 0.15
+        per column; a difference costs one data set's cross sections per parameter and data set
+        it reaches, and the section cache makes that about 0.64 of its count."""
+        gm = self.model
+        x0 = self.params.x0()
+        deps = gm.deps(x0)
+        keys = {group_key(c, gm.stack.for_channel(c)) for c in gm.chans}
+        spin = {k for k in keys if k[2]}
+        n_samples = len({k[0] for k in spin})
+        if not spin:
+            width = max((deps[k].size for k in keys), default=0)
+            return 3.0 + 0.1 * width, float(width + 1)
+        calls = 2 if gm.stack.mixture is not None else 1
+        exact = sum(1.2 * len(gm.wanted[k[0]]) * calls + 0.15 * deps[k].size for k in spin)
+        reached = sum(int(sum(1 for k in spin if j in deps[k])) for j in range(gm.n_free))
+        return exact / n_samples, 0.64 * (n_samples + reached) / n_samples
 
     def prefer_differences(self) -> str | None:
         """Why finite differences are the cheaper way for this model, None when the exact
-        Jacobian is.
+        Jacobian is (:meth:`costs`; only a spin-matrix model can lose, with few free values)."""
+        if not self.model.wanted:
+            return None
+        exact, diff = self.costs()
+        if exact <= diff:
+            return None
+        return (f"the spin matrix engine with {self.model.n_free} free parameter(s): a "
+                f"difference Jacobian costs about {diff:.1f} model evaluations, the exact one "
+                f"{exact:.1f}")
 
-        Measured on 69 fits (``docs/refl_gradient.md``): one exact Jacobian of the scalar engine
-        costs 2 to 5 model evaluations, of the spin matrix engine about 1.2 per cross section
-        read (the backward sweep is one per seed) per stack; a finite-difference Jacobian costs
-        about 0.75 (free parameters + 1) evaluations (the section cache spares some). With few
-        free parameters a spin-matrix model is cheaper to difference. The rule uses the model's
-        shape only, so a fit is the same every run."""
-        gm = self.model
-        k_free = gm.n_free
-        if not gm.wanted:
-            return None
-        seeds = max(len(v) for v in gm.wanted.values())
-        calls = 2 if gm.stack.mixture is not None else 1
-        cost = 1.2 * seeds * calls
-        if cost <= 0.55 * (k_free + 1):
-            return None
-        return (f"the spin matrix engine with {seeds} cross section(s) and {k_free} free "
-                f"parameter(s): differences cost less than the exact Jacobian below "
-                f"{int(np.ceil(cost / 0.55)) - 1} free parameters")
+    def difference_jacobian(self, residuals: Callable[[F64], F64]) -> Callable[[F64], F64]:
+        """The solver's ``jac`` by sparse forward differences (``calc.refl_grad_diff``); the
+        evaluations it spends are in :attr:`n_extra_evaluations`."""
+        sd = SparseDifference(self.model, self.weighting)
+        self._sparse = sd
+        return sd.jacobian
 
     @property
     def n_extra_evaluations(self) -> int:
-        """Model evaluations spent on differenced columns and on fallbacks."""
-        return self.model.n_differenced + self._fallback_evals
+        """The work beyond the solver's own residual evaluations, in whole-model evaluations:
+        differenced columns and fallbacks, sparse differences, and each exact Jacobian at the
+        cost :meth:`costs` gives it."""
+        n_ch = max(len(self.chans), 1)
+        work = self.model.n_differenced / n_ch + self._fallback_evals
+        if self._sparse is not None:
+            work += self._sparse.equivalents
+        if self.model.n_sweeps:
+            work += self.model.n_sweeps * self.costs()[0]
+        return int(math.ceil(work))
 
     def solver_jacobian(self, residuals: Callable[[F64], F64]) -> Callable[[F64], F64]:
         """The ``jac`` for ``solve_bounded``. A point where the exact path raises or returns

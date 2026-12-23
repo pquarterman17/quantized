@@ -69,9 +69,9 @@ def test_evaluations_are_counted_and_the_exact_jacobians_are_named() -> None:
     new = fit_reflectivity(p, ch, on_evaluation=seen.append)
     old = fit_reflectivity(p, ch, gradient=False)
     assert seen and max(seen) <= new["n_evaluations"]
-    assert new["n_jacobians"] >= 1 and old["n_jacobians"] == 0
-    # exact: the evaluations are the residual calls alone; old: they include n_free per Jacobian
-    assert new["n_evaluations"] < old["n_evaluations"] / 2
+    assert new["n_jacobians"] >= 1 and old["n_jacobians"] >= 1  # the solver's steps, both
+    # the work, in whole-model evaluations, counts an exact Jacobian at its cost: comparable
+    assert new["n_evaluations"] < old["n_evaluations"]
     assert new["gradient"]["method"] == "exact" and old["gradient"]["differenced"] == {}
 
 
@@ -130,6 +130,6 @@ def test_a_small_spin_matrix_model_is_differenced_by_default_and_exact_on_reques
           for c, cur in zip(ch, ev, strict=True)]
     auto = fit_reflectivity(p, ch, max_nfev=30)
     assert auto["gradient"]["method"] == "finite_difference"
-    assert "spin matrix" in auto["gradient"]["reason"] and auto["n_jacobians"] == 0
+    assert "spin matrix" in auto["gradient"]["reason"]
     forced = fit_reflectivity(p, ch, max_nfev=30, gradient=True)
     assert forced["gradient"]["method"] == "exact" and forced["n_jacobians"] >= 1

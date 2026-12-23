@@ -142,6 +142,7 @@ def solve_bounded(
     else:
         # scipy: success is status > 0; status 0 is the max_nfev budget running out.
         fit.x, fit.success, fit.message = sol.x, bool(sol.success), str(sol.message)
+        fit.n_jacobians = fit.n_jacobians or int(getattr(sol, "njev", 0) or 0)
         fit.jac = sol.jac
         fit.status = "converged" if fit.success else "not_converged"
     # The caller's final pass (``residuals``) runs unbudgeted and unabortable:

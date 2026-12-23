@@ -34,7 +34,7 @@ from quantized.calc.refl_graded import ReflStack
 from quantized.calc.refl_model import ReflChannel, ReflParams
 from quantized.calc.refl_period import drifts, explode_drifted, fold_single
 
-__all__ = ["Call", "Inputs", "Stencil", "gather", "stencil_for"]
+__all__ = ["Call", "Inputs", "Stencil", "gather", "group_key", "stencil_for"]
 
 F64 = NDArray[np.float64]
 #: Step of the central differences of the builders, in the bound-normalised coordinate.
@@ -142,34 +142,33 @@ def gather(ch: ReflChannel, params: ReflParams, v: F64, stack: ReflStack) -> Inp
 
 @dataclass
 class Stencil:
-    """The points around ``x`` where the builders are read, per free parameter."""
+    """Where the builders are read around ``x``, per free parameter: ``plan[k]`` is a list of
+    ``(shift of x[k] or None for the base point, coefficient)``; the difference is their sum
+    divided by ``steps[k]``. Points are made on demand (:class:`_Point`), so a parameter nobody
+    asks about costs nothing."""
 
-    points: list[F64]  # normalised free vectors (excluding the base)
-    plan: list[list[tuple[int, float]]]  # per parameter k: (index in ``points`` or -1, coef)
-    steps: F64  # per parameter: the divisor of the difference, in normalised units
+    plan: list[list[tuple[float | None, float]]]
+    steps: F64
 
 
 def stencil_for(x: F64, h: float = H) -> Stencil:
     """Central points ``x +- h e_k`` (three-point one-sided ones against a bound)."""
-    pts: list[F64] = []
-    plan: list[list[tuple[int, float]]] = []
-    steps = np.zeros(x.size)
-
-    def add(k: int, shift: float) -> int:
-        p = x.copy()
-        p[k] += shift
-        pts.append(p)
-        return len(pts) - 1
-
+    plan: list[list[tuple[float | None, float]]] = []
     for k in range(x.size):
         lo_ok, hi_ok = x[k] - h >= 0.0, x[k] + h <= 1.0
         if lo_ok and hi_ok:
-            plan.append([(add(k, h), 1.0), (add(k, -h), -1.0)])
-            steps[k] = 2.0 * h
+            plan.append([(h, 1.0), (-h, -1.0)])
         elif hi_ok:  # at the lower bound
-            plan.append([(-1, -3.0), (add(k, h), 4.0), (add(k, 2 * h), -1.0)])
-            steps[k] = 2.0 * h
+            plan.append([(None, -3.0), (h, 4.0), (2 * h, -1.0)])
         else:  # at the upper bound
-            plan.append([(-1, 3.0), (add(k, -h), -4.0), (add(k, -2 * h), 1.0)])
-            steps[k] = 2.0 * h
-    return Stencil(pts, plan, steps)
+            plan.append([(None, 3.0), (-h, -4.0), (-2 * h, 1.0)])
+    return Stencil(plan, np.full(x.size, 2.0 * h))
+
+
+def group_key(ch: ReflChannel, st: ReflStack) -> tuple[Any, ...]:
+    """What channels must share to read the same kernel inputs: the data set, the spin (only
+    where the scalar engine builds its rows with it), and the names of the values applied to
+    the curve. Channels with one key have the same dependence on every parameter."""
+    spin = bool(st.matrix and ch.spin)
+    return (ch.sample, None if spin else ch.spin, spin, ch.scale_name, ch.background_name,
+            ch.offset_name, ch.broadening_name)

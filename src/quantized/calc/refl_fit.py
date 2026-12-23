@@ -226,22 +226,26 @@ def fit_reflectivity(
 
     warnings: list[str] = []
     jac_fn = None
+    exact = False
     grad_info: dict[str, Any] = {"method": "finite_difference", "differenced": {},
                                  "reason": "asked for"}
     if gradient and n_free:
         objective = GradientObjective.from_parts(params, chans, masks, stack, weighting)
         why = objective.prefer_differences() if gradient == "auto" else None
-        if why is None:
+        exact = why is None
+        if exact:
             jac_fn = objective.solver_jacobian(residuals)
         else:
             grad_info["reason"] = why
+            jac_fn = objective.difference_jacobian(residuals)
     fit = solve_bounded(residuals, params.x0(), (0.0, 1.0), max_nfev=max_nfev,
                         deadline_s=deadline_s, abort_check=abort_check,
                         on_evaluation=on_evaluation, jac=jac_fn)
     n_extra = 0
     if jac_fn is not None:
-        grad_info = objective.report()
         n_extra = objective.n_extra_evaluations
+        if exact:
+            grad_info = objective.report()
         if objective.fallbacks:
             warnings.append("the exact gradient failed at some points and finite differences "
                             f"were used there: {objective.fallbacks[0]}")
@@ -380,9 +384,10 @@ def fit_reflectivity(
         "n_free": n_free,
         "success": success,
         "message": message,
-        # Model evaluations of the residual function, plus those spent on differenced columns
-        # of the exact Jacobian; each exact Jacobian is a few evaluations' work, counted in
-        # ``n_jacobians``.
+        # The work, in whole-model evaluations: the residual evaluations, the evaluations of
+        # differences (a sparse one counts the channels it re-evaluates as a part of a model)
+        # and each exact Jacobian at its estimated cost (``GradientObjective.costs``), so a
+        # finite-difference fit and an exact one compare. ``n_jacobians``: the solver's steps.
         "n_evaluations": fit.n_evaluations + n_extra,
         "n_jacobians": fit.n_jacobians,
         "gradient": grad_info,

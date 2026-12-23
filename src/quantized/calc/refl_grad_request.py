@@ -17,11 +17,12 @@ __all__ = ["gradient_objective"]
 
 def gradient_objective(parameters: list[dict[str, Any]], channels: list[dict[str, Any]], *,
                        weighting: str = "dr", graded: list[dict[str, Any]] | None = None,
-                       repeats: list[dict[str, Any]] | None = None) -> GradientObjective:
+                       repeats: list[dict[str, Any]] | None = None,
+                       sparse: bool = True) -> GradientObjective:
     """Validate a fit request exactly as ``fit_reflectivity`` does (``ValueError`` for what it
     refuses) and return its objective with the exact gradient."""
     params, chans, masks, stack, _res, n_points = residual_function(
         parameters, channels, weighting, graded, repeats)
-    out = GradientObjective.from_parts(params, chans, masks, stack, weighting)
+    out = GradientObjective.from_parts(params, chans, masks, stack, weighting, sparse=sparse)
     out.n_points = n_points
     return out
