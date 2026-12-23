@@ -45,6 +45,11 @@ class ExitOffset:
     offset: float  # deg of 2theta
     error: float  # deg of 2theta, 1 sigma
     skew_shift: float  # deg of 2theta: how far a lopsided profile's peak may sit from its mean
+    #: The beam: channel positions about ``offset`` (deg) and the share of the ridge in each,
+    #: on a window wide enough to hold its tails.
+    beam_x: F
+    beam_m: F
+    blur: float  # deg^2: width the interpolation onto a common grid added to it
 
 
 def _fine(u: F, f: F) -> tuple[F, F]:
@@ -220,4 +225,58 @@ def exit_angle_offset(
     mu3 = float(np.sum(pos * (grid_x - mean) ** 3) / np.sum(pos))
     skew = abs(mu3) / (2.0 * mu2) if mu2 > 0 else 0.0
     error = math.sqrt(count**2 + blocks**2 + coarse**2 + quant**2 + skew**2)
-    return ExitOffset(float(centre), error, skew)
+    bx, bm, blur = _beam(strips, first, centre, half, pixel, direct)
+    if bx.size == 0:
+        bx, bm = grid_x - centre, mass
+    return ExitOffset(float(centre), error, skew, bx, bm / max(float(np.sum(bm)), 1e-30), blur)
+
+
+def _blur(strips: list[Strip], grid: F) -> float:
+    """The mean variance linear interpolation adds: ``f (1 - f) step^2`` for a grid point the
+    fraction ``f`` of the way between two of a strip's channels."""
+    added = []
+    for s in strips:
+        d = np.asarray(s.delta, dtype=float)
+        if d.size > 1 and d[0] <= grid[0] and d[-1] >= grid[-1]:
+            j = np.clip(np.searchsorted(d, grid, side="right") - 1, 0, d.size - 2)
+            step = d[j + 1] - d[j]
+            f = (grid - d[j]) / np.maximum(step, 1e-12)
+            added.append(float(np.mean(f * (1.0 - f) * step**2)))
+    return float(np.mean(added)) if added else 0.0
+
+
+def _beam(
+    strips: list[Strip],
+    first: F,
+    centre: float,
+    half: float,
+    pixel: float,
+    direct: _Mask | None,
+) -> tuple[F, F, float]:
+    """The profile at fixed exit angle on a window reaching past the band, its background taken
+    further out; empty when the strips are too short for that."""
+    for wide in (1.8 * half + 2.0 * pixel, 1.3 * half + pixel):
+        k = np.nonzero(np.abs(first - centre) <= wide)[0]
+        grid = np.asarray(first[k], dtype=float)
+        if k.size < 3 or any(
+            s.delta.size != first.size or np.max(np.abs(s.delta[k] - grid)) >= 0.05 * pixel
+            for s in strips
+        ):
+            n = int(math.ceil(wide / pixel))
+            grid = centre + pixel * np.arange(-n, n + 1)
+        u, net, _ = _columns(strips, grid, wide, centre, pixel, direct)
+        if u.ndim != 2 or u.shape[0] < 4:
+            continue
+        order = np.argsort(u, axis=0)
+        u, net = (np.take_along_axis(v, order, axis=0) for v in (u, net))
+        lost = np.where(np.isfinite(net), -np.inf, u).max(axis=0)
+        a, b = float(np.max(np.maximum(u[0], lost + 0.02))), float(np.min(u[-1]))
+        if not b - a > 4.0 * pixel:
+            continue
+        net = np.nan_to_num(net)
+        mass = np.array(
+            [_integral(*_fine(u[:, j], net[:, j]), a, b) for j in range(grid.size)]
+        )
+        if float(np.sum(mass)) > 0:
+            return grid - centre, mass, _blur(strips, grid)
+    return np.empty(0), np.empty(0), 0.0

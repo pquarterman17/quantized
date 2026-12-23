@@ -43,7 +43,11 @@ def _resolve_ridge(strips: list[Strip], opt: MapOptions, direct: DirectBeam | No
         "The ridge offset was given, not taken from the map; the estimate is shown for comparison."
     )
     ridge.notes.append(f"Estimated from the map: {ridge.offset:.4f} deg.")
-    return replace(ridge, offset=opt.ridge_offset, offset_err=0.0)
+    beam = ridge.beam and (
+        ridge.beam[0] + ridge.offset - opt.ridge_offset,
+        *ridge.beam[1:],
+    )
+    return replace(ridge, offset=opt.ridge_offset, offset_err=0.0, beam=beam)
 
 
 def prepare_map(ds: DataStruct, opt: MapOptions) -> Prepared:

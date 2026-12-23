@@ -60,6 +60,8 @@ class Ridge:
     omega_range: tuple[float, float] = (0.0, 0.0)  # angles the ridge was measured at
     centres: list[tuple[int, float, float]] = field(default_factory=list)  # (row, delta, err)
     notes: list[str] = field(default_factory=list)
+    #: ``(position about offset, share, interpolation variance)``: the beam at fixed exit angle.
+    beam: tuple[F, F, float] | None = None
 
     @property
     def theta_offset(self) -> float:
@@ -391,6 +393,7 @@ def find_ridge(
     se_r = 1.253 * mad / np.sqrt(v.size)
     chi = float(np.sum(((v - off) / e) ** 2) / max(v.size - 1, 1))
     sig = float(np.sqrt(max(_beam_variance(np.array(variances), np.array(weights)), 0.0)))
+    beam: tuple[F, F, float] | None = None  # the profile the band's share, mean and width come from
     # The number reported: read at fixed exit angle, where no slope of the curve can move it.
     exact = exit_angle_offset(strips, off, half, sig, direct)
     if exact is None or abs(exact.offset - off) > half:
@@ -402,6 +405,7 @@ def find_ridge(
     else:
         off = exact.offset
         err = exact.error
+        beam = (exact.beam_x, exact.beam_m, exact.blur)
     if mad > 0.5 * step:
         notes.append(
             f"The ridge position changes from angle to angle (spread {mad:.3f} deg, more than half "
@@ -434,4 +438,5 @@ def find_ridge(
         (float(om_l.min()), float(om_l.max())),
         centres,
         notes,
+        beam,
     )

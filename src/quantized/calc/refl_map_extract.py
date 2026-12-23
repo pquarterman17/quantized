@@ -38,6 +38,7 @@ from quantized.calc.refl_map_bands import cut_strips
 from quantized.calc.refl_map_checks import band_scale_check, build_checks
 from quantized.calc.refl_map_prepare import Prepared, prepare_map
 from quantized.calc.refl_map_resolution import (
+    band_beam,
     gauss_profile,
     q_sigma,
     sigma_theta_deg,
@@ -71,11 +72,13 @@ def _pick_resolution(
         x, p = tophat_profile(float(ang), pixel, step)
         geo = sigma_theta_deg(x, p, half, pixel)
     # The band the ridge was measured in gives its own spread; a narrower band keeps less of it.
-    meas = (
-        ridge.sigma_theta
-        if half >= ridge.half_width
-        else sigma_theta_deg(ridge.profile_x, ridge.profile_p, half, pixel)
-    )
+    meas = _band(ridge, half, pixel)[0]
+    if not math.isfinite(meas):
+        meas = (
+            ridge.sigma_theta
+            if half >= ridge.half_width
+            else sigma_theta_deg(ridge.profile_x, ridge.profile_p, half, pixel)
+        )
     # A beam narrower than a channel cannot be measured: the channel is then the limit.
     if math.isfinite(meas):
         meas = max(meas, pixel / math.sqrt(12.0))
@@ -95,6 +98,17 @@ def _pick_resolution(
         )
         return "slits", geo, geo
     return "none", None, geo
+
+
+def _band(
+    ridge: Ridge, half: float, pixel: float, gap: float = math.inf, win: float = 0.0
+) -> tuple[float, float, float]:
+    """``(spread, mean, share)`` of the beam in the band; ``(nan, 0, 1)`` when no beam profile."""
+    if ridge.beam is None:
+        return float("nan"), 0.0, 1.0
+    x, m, blur = ridge.beam
+    spread, mean, share = band_beam(x, m, half, pixel, gap, win, blur)
+    return spread, mean, share if share > 0.05 else 1.0
 
 
 def _intensity_of(q: np.ndarray, r: np.ndarray, dr: np.ndarray) -> dict[str, Any]:
@@ -145,7 +159,12 @@ def extract_reflectivity(
     def run(scale: float) -> list[dict[str, Any]]:
         offs = [centre(s) for s in strips]
         prof = (ridge.profile_x, ridge.profile_p)
-        return cut_strips(strips, offs, half * scale, gap, win, opt, direct, prof)
+        out = cut_strips(strips, offs, half * scale, gap, win, opt, direct, prof)
+        share = _band(ridge, half * scale, pixel, gap, win)[2]
+        for r in out:  # R is the reflectivity of the whole beam, not of the part the band holds
+            if r["reason"] is None:
+                r["net"], r["err"] = r["net"] / share, r["err"] / share
+        return out
 
     recs = run(1.0)
     used = [(s, r) for s, r in zip(strips, recs, strict=True) if r["reason"] is None]
@@ -163,7 +182,9 @@ def extract_reflectivity(
         else (ridge.theta_offset if opt.use_estimated_offset else 0.0)
     )
     src, sig_t, geo = _pick_resolution(opt, ridge, pixel, half, md, warnings)
-    theta = np.array([s.omega + applied for s, _ in used])
+    # A band that does not hold the whole beam evenly holds rays at another mean angle.
+    tilt = _band(ridge, half, pixel)[1]
+    theta = np.array([s.omega + applied + tilt for s, _ in used])
     keep = theta > 0
     if not keep.all():
         for (_, r), k in zip(used, keep, strict=True):
