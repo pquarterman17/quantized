@@ -98,6 +98,13 @@ for (const mode of ["counts per second", "direct beam"] as const) {
     expect(scale.vary).toBe(mode !== "direct beam");
     expect(fit.values.get("scale")?.stderr == null).toBe(mode === "direct beam");
 
+    // The offset the map removed is free again within its error, so the SLD error carries it.
+    const offset = fit.request.find((x) => x.name === "theta_offset")!;
+    expect(offset.vary).toBe(true);
+    const sld = fit.values.get("L1.sld")!;
+    console.log(`FIT ${mode}: angle offset ${p("theta_offset").toFixed(5)}, SLD error ${(sld.stderr! * 1e6).toFixed(3)}`);
+    expect(Math.abs(sld.value - TRUE.sld)).toBeLessThan(2 * sld.stderr!);
+
     expect(Math.abs(p("L1.thickness") / TRUE.thickness - 1)).toBeLessThan(0.01);
     expect(Math.abs(p("L1.sld") / TRUE.sld - 1)).toBeLessThan(0.02);
     expect(Math.abs(p("L1.roughness") - TRUE.roughness)).toBeLessThan(1);

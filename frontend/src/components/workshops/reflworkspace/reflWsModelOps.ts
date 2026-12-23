@@ -124,7 +124,11 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
     } else if (name === "theta_offset" || name === "sample_broadening") {
       const key = name === "theta_offset" ? "thetaOffset" : "broadening";
       const cur = globals[key];
-      if (cur) globals = { ...globals, [key]: withValue(cur, value) };
+      const moved = cur && withValue(cur, value);
+      if (!cur || moved === cur) continue;
+      // A fitted offset is a result, not the file's seed.
+      const { offsetSource: _gone, ...rest } = globals;
+      globals = key === "thetaOffset" ? { ...rest, [key]: moved } : { ...globals, [key]: moved };
     } else if ((hit = SETCELL.exec(name))) {
       const key = infoOf(hit[2] as SetField).global as "scale";
       samples = samples.map((smp) => (smp.id === hit?.[1] && smp[key] ? { ...smp, [key]: withValue(smp[key] as WsParam, value) } : smp));

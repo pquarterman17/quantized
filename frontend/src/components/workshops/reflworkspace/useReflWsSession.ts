@@ -36,6 +36,7 @@ import { gradedFitBlock } from "../reflectivity/reflGraded";
 import { spinRefusal } from "../reflectivity/reflSpinGuard";
 import { addSpecs, bindSpecs } from "./reflWsDataOps";
 import { companions, specsOf } from "./reflWsGroups";
+import { reconcileOffset } from "./reflWsOffsetSeed";
 import { reconcileScale, scaleMixedNote } from "./reflWsScaleSeed";
 import { applyBlockedReason } from "../reflectivity/reflFitModel";
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
@@ -123,7 +124,7 @@ export function useReflWsSession() {
   // a lazy file arriving). Only an untouched scale moves: see reflWsScaleSeed.
   useEffect(() => {
     const m = useReflWorkspace.getState().model;
-    const next = m ? reconcileScale(m, datasets) : m;
+    const next = m ? reconcileOffset(reconcileScale(m, datasets), datasets) : m;
     if (m && next !== m) silently(() => useReflWorkspace.setState({ model: next }));
   }, [model, datasets]);
 

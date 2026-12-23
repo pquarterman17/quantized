@@ -123,7 +123,8 @@ export function patchSetValue(m: WsModel, id: SampleId, wire: SetField, patch: P
   if (m.globals[key] && next.value === cur.value && next.vary === cur.vary && next.min === cur.min && next.max === cur.max) return m;
   // An edit makes the scale the user's: the file's intensity no longer re-seeds it.
   const { scaleSource: _gone, ...rest } = m.globals;
-  return { ...m, globals: key === "scale" ? { ...rest, scale: next } : { ...m.globals, [key]: next } };
+  const { offsetSource: _off, ...others } = m.globals;
+  return { ...m, globals: key === "scale" ? { ...rest, scale: next } : { ...(key === "thetaOffset" ? others : m.globals), [key]: next } };
 }
 
 /** Give a data set its own value, starting from the shared one (`on`), or let it follow the shared one again. */

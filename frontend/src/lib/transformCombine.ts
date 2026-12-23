@@ -212,6 +212,9 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
   const fp = footprintReady(p.options);
   meta["combine_scans"] = { curves: labels, scans: first.scans.map((s) => ({ name: s.name, scale: s.scale, scaleErr: s.scaleErr, scaleSource: s.scaleSource })), footprint: fp, overlap: p.options.overlap, reference: first.reference };
   if (fp) meta["footprint_corrected"] = true;
+  // The angle offset error of detector-map curves (not in dR): the joined curve keeps the largest.
+  const offsetErrors = inputs.map((i) => i.data.metadata["theta_offset_uncertainty_deg"]).filter((v): v is number => typeof v === "number" && v > 0);
+  if (offsetErrors.length) meta["theta_offset_uncertainty_deg"] = Math.max(...offsetErrors);
   // One row per distinct x; a curve is blank where it has no point (its own grid is never bent onto another's).
   const xs = [...new Set(curves.flatMap((c) => c.curve.x))].sort((a, b) => a - b);
   const at = new Map(xs.map((x, i) => [x, i]));

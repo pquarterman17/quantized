@@ -7,6 +7,7 @@ import type { SampleId, SetField, WsModel } from "./reflWsTypes";
 import { FitBox } from "./FitToggle";
 import { infoOf } from "./reflWsSetValues";
 import { readSetSharing, setSetFree, setSetValue, setValueOf } from "../../../lib/reflWsSetSharing";
+import { offsetFromMap } from "./reflWsOffsetSeed";
 import { scaleFromFile } from "./reflWsScaleSeed";
 
 const UNIT: Partial<Record<SetField, string>> = { theta_offset: "°", sample_broadening: "°" };
@@ -35,7 +36,7 @@ export default function SetValueRow({
   const p = setValueOf(model, field, id);
   const sharing = readSetSharing(model, field);
   const full = `${name} ${label.toLowerCase()}`;
-  const fromFile = field === "scale" && id === "S1" ? scaleFromFile(model) : null;
+  const fromFile = id !== "S1" ? null : field === "scale" ? scaleFromFile(model) : field === "theta_offset" ? offsetFromMap(model) : null;
   return (
     <div className={`qzk-wsv-row${compact ? " qzk-wsv-compact" : ""}`} data-testid={`ws-set-${field}`}>
       <span className="qzk-wsv-lbl">

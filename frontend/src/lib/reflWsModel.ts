@@ -151,6 +151,8 @@ export interface WsGlobals {
    *  intensity a bound data file states). Absent = the user's own, a restored fit's or an applied fit's: never
    *  overwritten. Not saved with a fit (the codec drops it), so a restored model keeps its scale. */
   scaleSource?: "default" | "file" | "estimate"; // estimate: read off the data, fitted from the start
+  /** The same for the angle offset: "default" (none yet) or "estimate" (free within the error a detector-map curve states). */
+  offsetSource?: "default" | "estimate";
 }
 
 /** A group of film layers written `count` times in a row (a superlattice; calc/refl_repeat.py).
