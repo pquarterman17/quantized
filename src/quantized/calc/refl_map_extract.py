@@ -314,6 +314,8 @@ def extract_reflectivity(
         ],
         **refl_fit_role_metadata(labels),
     }
+    if opt.footprint:
+        meta["footprint_corrected"] = True  # Combine scans must not correct it again
     if not normalized:
         # The reflectometry workspace starts a fit's scale from a file's stated intensity.
         meta.update(_intensity_of(q, r_val, r_err))

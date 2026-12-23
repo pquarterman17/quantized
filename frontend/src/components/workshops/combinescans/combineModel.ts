@@ -32,6 +32,18 @@ export function xRange(d: Dataset): [number, number] {
   return [lo, hi];
 }
 
+/** The columns ticked when the window opens. A column with neither error bars nor a count time cannot be joined
+ *  (an angle or a model curve beside R), so it starts unticked; with no other column every one stays ticked. */
+export function defaultChannels(picked: readonly Dataset[], columns: readonly string[]): string[] {
+  const usable = columns.filter((label) =>
+    picked.every((d) => {
+      const ch = d.data.labels.indexOf(label);
+      return (d.errorRoles ?? []).some((b) => b.axis === "y" && b.target === ch) || fileExposure(d.data.metadata, d.data.time.length) !== null;
+    }),
+  );
+  return usable.length ? usable : [...columns];
+}
+
 /** Rows for the picked datasets, sorted by where their x range starts. */
 export function initialRows(picked: readonly Dataset[]): Row[] {
   return [...picked]
