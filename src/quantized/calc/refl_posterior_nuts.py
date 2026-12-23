@@ -4,11 +4,12 @@ Pure calc layer. The SAME model, likelihood and prior as ``calc.refl_dream``: ``
 dR taken at its word, uniform inside each free value's [min, max]; the same result shape (intervals,
 R-hat, correlation, derived values, bands, warnings, ``convergence``), so a caller reads either.
 What differs is the sampler: the No-U-Turn sampler (``calc.refl_nuts``) driven by the exact
-gradient of ``calc.refl_grad``, on the LOGIT of the bound-normalised vector:
-``x = 1 / (1 + exp(-z))``,
-the density in ``z`` carrying the Jacobian ``x (1 - x)``, so the uniform prior inside the limits is
-exact and a value that sits at a limit is a long, exponentially thin tail in ``z`` that the sampler
-walks (``docs/refl_posterior.md`` has the measurement against reflection).
+gradient of ``calc.refl_grad``, on the bound-normalised vector ``x`` in the unit box: the
+trajectory REFLECTS off the limits (``transform="reflect"``, the default; the uniform prior
+inside the limits is exact), or on its
+logit ``x = 1 / (1 + exp(-z))`` with the Jacobian ``x (1 - x)`` (``"logit"``). Measured at
+values that sit at a limit (``docs/refl_posterior.md``): reflection takes 1.4 to 3 times fewer
+gradients per effective sample than the logit, and is as good away from the limits.
 
 Chains. ``chains`` (4) in threads, one at the fit, the others over-dispersed about it (twice the
 fit's own covariance), and, when the multistart of ``calc.refl_multistart`` finds other solutions
@@ -64,12 +65,15 @@ def _softplus(z: F64) -> F64:
 class _Target:
     """``log p(z)`` and its gradient: the likelihood in ``x = sigmoid(z)`` and the Jacobian."""
 
-    def __init__(self, go: GradientObjective) -> None:
+    def __init__(self, go: GradientObjective, transform: str = "reflect") -> None:
         self.go = go
         self.calls = 0
+        self.reflect = transform == "reflect"
 
     def __call__(self, z: F64) -> tuple[float, F64]:
         self.calls += 1
+        if self.reflect:  # the box itself: the sampler folds the trajectory at the limits
+            return self._box(z)
         z = np.clip(z, -Z_CLIP, Z_CLIP)
         x = 1.0 / (1.0 + np.exp(-z))
         try:
@@ -80,6 +84,16 @@ class _Target:
             return -math.inf, np.zeros_like(z)
         logp = -0.5 * v - float(np.sum(_softplus(-z) + _softplus(z)))
         return float(logp), np.asarray(-0.5 * g * x * (1.0 - x) + (1.0 - 2.0 * x), dtype=float)
+
+
+    def _box(self, x: F64) -> tuple[float, F64]:
+        try:
+            v, g = self.go.value_and_gradient(np.clip(x, 0.0, 1.0))
+        except (ValueError, ArithmeticError, np.linalg.LinAlgError):
+            return -math.inf, np.zeros_like(x)
+        if not (math.isfinite(v) and np.all(np.isfinite(g))):
+            return -math.inf, np.zeros_like(x)
+        return -0.5 * float(v), np.asarray(-0.5 * g, dtype=float)
 
 
 def _logit(x: F64) -> F64:
@@ -96,16 +110,17 @@ def _chain_objective(template: GradientObjective) -> GradientObjective:
     return go
 
 
-def _starts(x0: F64, cov_x: F64, n: int, rng: np.random.Generator, rivals: list[F64]
-            ) -> list[F64]:
+def _starts(x0: F64, cov_x: F64, n: int, rng: np.random.Generator, rivals: list[F64],
+            reflect: bool) -> list[F64]:
     chol = np.linalg.cholesky(cov_x + 1e-12 * np.eye(x0.size))
-    out = [_logit(x0)]
+    to = (lambda x: np.clip(x, 1e-4, 1 - 1e-4)) if reflect else _logit
+    out = [to(x0)]
     for c in range(1, n):
         if c - 1 < len(rivals):
             x = rivals[c - 1] + 0.1 * (chol @ rng.standard_normal(x0.size))
         else:
             x = x0 + 2.0 * (chol @ rng.standard_normal(x0.size))
-        out.append(_logit(np.clip(x, 0.002, 0.998)))
+        out.append(to(np.clip(x, 0.002, 0.998)))
     return out
 
 
@@ -122,6 +137,7 @@ def sample_reflectivity_nuts(  # noqa: C901
     parameters: list[dict[str, Any]], channels: list[dict[str, Any]], *,
     centre: dict[str, float] | None = None, weighting: str = "dr", chains: int = DEFAULT_CHAINS,
     warmup: int = 500, draws: int = 500, seed: int | None = None, deadline_s: float | None = None,
+    transform: str = "reflect",
     band_draws: int = 200, sld_points: int = 400, starts: int = 4, target_accept: float = 0.8,
     progress_callback: Callable[[float], None] | None = None,
     abort_check: Callable[[], bool] | None = None, graded: list[dict[str, Any]] | None = None,
@@ -187,7 +203,10 @@ def sample_reflectivity_nuts(  # noqa: C901
                               "well; one chain started on each")
         except (ValueError, ArithmeticError, np.linalg.LinAlgError):
             rivals = []
-    starts_z = _starts(x0, cov_x, chains, rng0, rivals)
+    reflect = transform == "reflect"
+    starts_z = _starts(x0, cov_x, chains, rng0, rivals, reflect)
+    if reflect:
+        cov_z = cov_x + 1e-12 * np.eye(n_free)
 
     stopped = {"why": "completed"}
     end = None if deadline_s is None else t_start + deadline_s
@@ -204,7 +223,7 @@ def sample_reflectivity_nuts(  # noqa: C901
         return stopped["why"] != "completed"
 
     def run(c: int) -> tuple[NutsResult, int]:
-        tgt = _Target(_chain_objective(go))
+        tgt = _Target(_chain_objective(go), transform)
         rng = np.random.default_rng(chain_seeds[c])
         cb = [0]
 
@@ -217,7 +236,8 @@ def sample_reflectivity_nuts(  # noqa: C901
 
         try:
             res = nuts_chain(tgt, starts_z[c], n_warmup=warmup, n_draws=draws, rng=rng,
-                             cov0=cov_z, target_accept=target_accept, should_stop=stop)
+                             cov0=cov_z, target_accept=target_accept, should_stop=stop,
+                             box=reflect)
         except ValueError:  # no finite density at the start of this chain
             res = NutsResult(np.zeros((0, n_free)), np.zeros(0), np.zeros(0), 0.0, cov_z, 0, 0)
         return res, tgt.calls
@@ -237,7 +257,7 @@ def sample_reflectivity_nuts(  # noqa: C901
             f"the time limit ran out before the chains had 20 draws each ({chains} chains, "
             f"{warmup} warmup iterations); lower the points or the free values, or use DREAM")
     z = np.stack([r.draws[:n_have] for r in runs])  # chains, draws, d
-    x = 1.0 / (1.0 + np.exp(-z))
+    x = np.clip(z, 0.0, 1.0) if reflect else 1.0 / (1.0 + np.exp(-z))
     warnings: list[str] = []
     if rival_note:
         warnings.append(rival_note)
@@ -282,7 +302,8 @@ def sample_reflectivity_nuts(  # noqa: C901
     logp_all = np.concatenate([r.logp[:n_have] for r in runs])
     # the log density holds the Jacobian; the likelihood alone is what MAP means here
     z_flat = z.reshape(-1, n_free)
-    jac_term = -np.sum(_softplus(-z_flat) + _softplus(z_flat), axis=1)
+    jac_term = (np.zeros(z_flat.shape[0]) if reflect
+                else -np.sum(_softplus(-z_flat) + _softplus(z_flat), axis=1))
     ll = logp_all - jac_term
     best_i = int(np.argmax(ll))
     best_x = pool_x[best_i] if -2.0 * float(ll[best_i]) < start_chi2 else x0
@@ -326,6 +347,7 @@ def sample_reflectivity_nuts(  # noqa: C901
             "n_evaluations": int(sum(c for _, c in results)),
             "seed": seed,
             "reproducible": seed is not None,
+            "transform": transform,
             "ess_bulk_min": finite(float(np.nanmin(eb))),
             "ess_tail_min": finite(float(np.nanmin(et))),
             "divergences": int(div),

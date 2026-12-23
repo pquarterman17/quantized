@@ -55,11 +55,29 @@ class NutsResult:
 
 
 class _Metric:
-    """``cov`` is the inverse metric; momenta are N(0, cov^-1)."""
+    """``cov`` is the inverse metric; momenta are N(0, cov^-1). ``box`` (a unit box, reflecting
+    walls) makes the integrator fold a position that leaves it back in and reflect the momentum in
+    the metric (its kinetic energy is kept)."""
 
-    def __init__(self, cov: F64) -> None:
+    def __init__(self, cov: F64, box: bool = False) -> None:
         self.cov = np.asarray(cov, dtype=float)
         self.chol = np.linalg.cholesky(self.cov)  # cov = L L^T
+        self.box = box
+
+    def fold(self, q: F64, p: F64) -> tuple[F64, F64]:
+        """Reflect ``q`` into [0, 1]^d and the momentum with it: ``p -> p - 2 v_k / cov_kk e_k``
+        for each wall k crossed, ``v = cov p`` (the velocity component across the wall flips, the
+        kinetic energy is unchanged)."""
+        for _ in range(16):
+            out = np.flatnonzero((q < 0.0) | (q > 1.0))
+            if out.size == 0:
+                break
+            k = int(out[0])
+            q = q.copy()
+            q[k] = -q[k] if q[k] < 0.0 else 2.0 - q[k]
+            p = p.copy()
+            p[k] -= 2.0 * float(self.cov[k] @ p) / float(self.cov[k, k])
+        return q, p
 
     def momentum(self, rng: np.random.Generator) -> F64:
         w = rng.standard_normal(self.cov.shape[0])
@@ -97,6 +115,8 @@ class _Tree:
 def _leapfrog(s: _State, eps: float, metric: _Metric, f: LogpGrad) -> _State:
     p = s.p + 0.5 * eps * s.grad
     q = s.q + eps * metric.velocity(p)
+    if metric.box:
+        q, p = metric.fold(q, p)
     logp, grad = f(q)
     if not math.isfinite(logp) or not np.all(np.isfinite(grad)):
         return _State(q, p, np.zeros_like(q), -math.inf)
@@ -225,9 +245,11 @@ def _regularised(samples: F64, prior: F64) -> F64:
 def nuts_chain(
     logp_grad: LogpGrad, z0: F64, *, n_warmup: int, n_draws: int, rng: np.random.Generator,
     cov0: F64 | None = None, dense: bool = True, target_accept: float = 0.8, max_depth: int = 10,
-    adapt_metric: bool = True, should_stop: Callable[[], bool] | None = None,
+    adapt_metric: bool = True, should_stop: Callable[[], bool] | None = None, box: bool = False,
 ) -> NutsResult:
-    """One chain: ``n_warmup`` adaptation iterations (not returned), then ``n_draws``.
+    """One chain: ``n_warmup`` adaptation iterations (not returned), then ``n_draws``. ``box``:
+    the density lives on the unit box and the trajectory reflects off its walls (the alternative
+    to a logit transform; ``logp_grad`` is then the density in the box itself).
 
     ``cov0`` is the starting covariance (an approximation of the posterior's, e.g. the fit's);
     the identity if None. ``dense=False`` keeps only its diagonal, in the start and in every
@@ -236,7 +258,7 @@ def nuts_chain(
     cov = np.eye(d) if cov0 is None else np.asarray(cov0, dtype=float).copy()
     if not dense:
         cov = np.diag(np.diag(cov))
-    metric = _Metric(cov)
+    metric = _Metric(cov, box)
     q = np.asarray(z0, dtype=float).copy()
     logp, grad = logp_grad(q)
     counter = [1]
@@ -283,7 +305,7 @@ def nuts_chain(
                     buf.append(q.copy())
                 if it == b - 1 and len(buf) > 10:
                     new = _regularised(np.array(buf), metric.cov)
-                    metric = _Metric(new if dense else np.diag(np.diag(new)))
+                    metric = _Metric(new if dense else np.diag(np.diag(new)), box)
                     buf = []
                     eps = _find_step(q, metric, logp_grad, rng, eps)
                     mu, h_bar, log_eps_bar, m = math.log(10.0 * eps), 0.0, 0.0, 0
