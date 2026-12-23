@@ -13,14 +13,18 @@ import { setPlotRowRange } from "../../store/plotRowRangeSet";
 import FigureDialogs from "../overlays/figuredialogs/FigureDialogs";
 import MultiPanelStage from "./MultiPanelStage";
 
-const { created, MockUPlot } = vi.hoisted(() => {
-  const created: { data: unknown[][] }[] = [];
+const { created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<{ data: unknown[][] }>();
+  const created = plots.live;
   class MockUPlot {
     scales = { x: { min: 0, max: 1 } };
     constructor(_opts: unknown, data: unknown[][]) {
-      created.push({ data });
+      plots.add(this, { data });
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
   }

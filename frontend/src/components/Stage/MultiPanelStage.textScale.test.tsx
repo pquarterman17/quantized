@@ -17,9 +17,11 @@ import { bandScaleOf } from "../../lib/annotationGeometry";
 import { scaledNotes } from "../../lib/panelTextScale";
 import MultiPanelStage from "./MultiPanelStage";
 
-const { created, MockUPlot } = vi.hoisted(() => {
+const { plots, created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
   const BANDS = { l: 62, t: 9, r: 11, b: 48 };
-  const created: MockUPlot[] = [];
+  const plots = livePlots<MockUPlot>();
+  const created = plots.live;
   class MockUPlot {
     static pxRatio = 1;
     scales = { x: { min: 0, max: 1 } };
@@ -30,12 +32,14 @@ const { created, MockUPlot } = vi.hoisted(() => {
       this.width = opts.width;
       this.height = opts.height;
       this.measure();
-      created.push(this);
+      plots.add(this, this);
     }
     measure(): void {
       this.bbox = { left: BANDS.l, top: BANDS.t, width: this.width - BANDS.l - BANDS.r, height: this.height - BANDS.t - BANDS.b };
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(s: { width: number; height: number }): void {
       this.width = s.width;
       this.height = s.height;
@@ -43,7 +47,7 @@ const { created, MockUPlot } = vi.hoisted(() => {
     }
     setScale(): void {}
   }
-  return { created, MockUPlot };
+  return { plots, created, MockUPlot };
 });
 vi.mock("uplot", () => ({ default: MockUPlot }));
 vi.mock("../../lib/panelTextScale", async (orig) => {
@@ -71,6 +75,7 @@ const NOTES: Annotation[] = [{ id: "n1", x: 1, y: 1, text: "Voltage\nlimited" },
 
 beforeEach(() => {
   created.length = 0;
+  plots.all.length = 0;
   vi.mocked(scaledNotes).mockClear();
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   useApp.setState(useApp.getInitialState(), true);
@@ -90,7 +95,7 @@ async function mount(hostHeight: number, builds: number) {
   const comp = spatialComposition(panels);
   useApp.setState({ datasets: [ds], activeId: "d1", originFigures: family as never, composition: comp });
   render(<MultiPanelStage composition={comp} />);
-  await waitFor(() => expect(created.length).toBe(builds));
+  await waitFor(() => expect(plots.all.length).toBeGreaterThanOrEqual(builds)); // 2 panels, or 2 and then 2 scaled ones
   const label = await screen.findByLabelText("Page label d");
   return { label, last: lastNotes() };
 }

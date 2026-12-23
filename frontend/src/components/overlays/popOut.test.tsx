@@ -147,8 +147,10 @@ describe("a tool moved to a window of its own", () => {
     // back in the main window they register there again
     popOutOf("t1")?.close();
     await waitFor(() => expect(popOutOf("t1")).toBeUndefined());
+    await act(async () => {}); // let the surfaces register in the main window again
+    // Closing offered every surface in the window an Escape (its own cancel path): that call is not the one below.
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    await waitFor(() => expect(seen.mock.calls.length).toBe(2));
+    await waitFor(() => expect(seen.mock.calls.length).toBe(3)); // a menu claims it one task later
   });
 });
 
