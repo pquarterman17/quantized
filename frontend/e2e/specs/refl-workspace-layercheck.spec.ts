@@ -110,7 +110,18 @@ test.describe("do I need this layer", () => {
     const ranking = page.getByRole("table", { name: "Ranking" });
     await expect(ranking).toBeVisible({ timeout: 90_000 });
     await expect(ranking.getByRole("row")).toHaveCount(3);
-    // The simpler model (fewer free values) is listed first when the data do not need the bigger one.
+    // The numbers on screen are the records' own: the list's reduced chi-squared and the ranking's agree for every fit.
+    const listed = await page.getByTestId("ws-compare").locator("ul label").allTextContents();
+    for (const line of listed) {
+      const name = /(#\d+)/.exec(line)![1];
+      const saved = Number(/χ² ([\d.e+-]+)/.exec(line)![1]);
+      const ranked = Number(await ranking.getByRole("row", { name: new RegExp(`^${name}\\b`) }).locator("td").nth(1).textContent());
+      expect(Math.abs(ranked - saved) / saved, `${name}: the ranking reproduces its saved fit`).toBeLessThan(2e-3);
+    }
+    // The data have no oxide: the smaller model is the best supported and the bigger one is no better, not "worse".
+    const words = await ranking.locator("tbody tr").evaluateAll((rows) => rows.map((r) => [r.querySelector("th")?.textContent, r.querySelector("td.qzk-wck-word")?.textContent]));
+    expect(words.find((w) => w[0] === "#2")?.[1]).toBe("Best supported");
+    expect(words.find((w) => w[0] === "#1")?.[1]).toMatch(/^(As good, but|No better, with) \d+ more fitted values?$/);
     const free = await ranking.locator("tbody tr td:nth-child(2)").allTextContents();
     expect(Number(free[0])).toBeLessThanOrEqual(Number(free[1]));
   });

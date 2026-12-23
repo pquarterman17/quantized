@@ -7,6 +7,8 @@ import type { ReflWsRunPlan } from "./useReflWsRun";
 export interface CheckContext {
   plan: ReflWsRunPlan | null;
   reduced: number | null;
+  /** The reduced chi-squared of the fit on show while it is current (the check's "With" must reproduce it), else null. */
+  fitReduced?: number | null;
 }
 
 export const LayerCheckContext = createContext<CheckContext>({ plan: null, reduced: null });

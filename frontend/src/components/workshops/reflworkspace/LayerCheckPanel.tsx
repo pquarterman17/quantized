@@ -42,7 +42,7 @@ export default function LayerCheckPanel({
   /** What the button does here, for hover (a layer in a repeated block goes from every period). */
   tip?: string;
 }) {
-  const { plan, reduced } = useCheckContext();
+  const { plan, reduced, fitReduced } = useCheckContext();
   const datasets = useApp((s) => s.datasets);
   const resolve = useApp((s) => s.resolveDataset);
   const [range, setRange] = useState<[number, number] | null>(null);
@@ -67,6 +67,9 @@ export default function LayerCheckPanel({
   const why = !plan ? "The model cannot be fitted yet." : !anyFree ? "Tick the values the fit should move first." : tooPoor ? "Get a good fit first: the reduced chi-squared is far from 1." : null;
   const result = entry?.result;
   const needed = result?.verdict.state === "supported";
+  // The "With" fit must be the fit on show: a refit that comes out worse by more than 1e-3 has not reproduced it.
+  const withRed = result?.fits.with.reduced_chi2 ?? null;
+  const notSame = result !== undefined && !stale && fitReduced != null && withRed !== null && withRed > fitReduced * (1 + 1e-3);
   const moved = result ? movedValues(result, names) : [];
   const remove = (): void => {
     if (!result) return;
@@ -98,13 +101,19 @@ export default function LayerCheckPanel({
           </button>
         </div>
       )}
+      {result && entry && result.error_scale.judge && notSame && (
+        <div className="qzk-wck-line" role="note">
+          <span className="qzk-wck-sentence">Can't be trusted: the fit with it does not reproduce the fit on show. Fit again first.</span>
+          <button type="button" className="qzk-wck-x" aria-label="Close" data-tip="Close" onClick={() => drop(key, null)}>×</button>
+        </div>
+      )}
       {result && entry && !result.error_scale.judge && (
         <div className="qzk-wck-line" role="note">
           <span className="qzk-wck-sentence">Get a good fit first: reduced chi-squared is {num3(result.error_scale.reduced)}.</span>
           <button type="button" className="qzk-wck-x" aria-label="Close" data-tip="Close" onClick={() => drop(key, null)}>×</button>
         </div>
       )}
-      {result && entry && result.error_scale.judge && (
+      {result && entry && result.error_scale.judge && !notSame && (
         <div className="qzk-wck-answer">
           <div className="qzk-wck-verdict" style={{ ["--qzk-state" as string]: STATE_COLOUR[result.verdict.state] }}>
             <span className="qzk-wck-mark" aria-hidden="true">{STATE_MARK[result.verdict.state]}</span>

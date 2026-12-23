@@ -30,7 +30,7 @@ export interface LayerCheckResult {
   changed: { name: string; now: string; with: number; without: number; units: number | null }[];
   warnings: string[];
   seconds: number;
-  fits: { with: { parameters: CheckFitParam[] }; without: { parameters: CheckFitParam[] } };
+  fits: { with: { parameters: CheckFitParam[]; reduced_chi2?: number | null }; without: { parameters: CheckFitParam[] } };
 }
 
 export interface RankRow {
