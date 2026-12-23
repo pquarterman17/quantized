@@ -16,8 +16,9 @@ The smaller model is refitted FAIRLY, because a poor refit fakes evidence for th
 present values with the part's thickness given to either neighbour, each through the fringe seed
 (``calc.refl_strategy``), and from several starting points (``calc.refl_multistart``); the best
 of all is the smaller model, and the result says how many fits that was and whether the best
-converged. The fuller model gets the same effort (the fringe seed from the values given, and a fit started
-where it IS the smaller model's solution), so neither can win for want of a start.
+converged. The fuller model gets the same effort (the fringe seed from the values given, and
+a fit started where it IS the smaller model's solution), so neither can win for want of a
+start.
 """
 
 from __future__ import annotations
