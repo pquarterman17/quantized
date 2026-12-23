@@ -99,3 +99,8 @@ def test_ranking_fits_of_one_data_set_and_refusing_other_data() -> None:
         "fits": [{"name": "a", "parameters": with_ox, "channels": data},
                  {"name": "b", "parameters": with_ox, "channels": shorter}]})
     assert api.status_code == 422 and "Q ranges" in api.json()["detail"]
+
+
+def test_the_limits_route_gives_the_range_the_check_can_judge_in() -> None:
+    got = client.get("/api/reflectivity/layercheck/limits").json()
+    assert got["judge_range"] == [0.33, 3.0]

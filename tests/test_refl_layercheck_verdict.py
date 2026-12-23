@@ -26,6 +26,15 @@ def test_three_states_and_never_there_is_no_layer() -> None:
     assert decide(-1.0, "quick", n_values=0, **ok)["state"] == "cannot_tell"
 
 
+def test_the_verdict_speaks_to_the_user_in_short_sentences() -> None:
+    up = decide(8.0, "quick", judge=True, refit_ok=True, what="Nickel oxide")
+    assert up["message"].startswith("Your data support Nickel oxide")
+    down = decide(-8.0, "quick", judge=True, refit_ok=True, what="Nickel oxide", n_values=1)
+    assert down["message"].startswith("Your data don't need Nickel oxide")
+    none = decide(0.0, "quick", judge=True, refit_ok=True, what="Nickel oxide")
+    assert none["message"] == "Your data can't tell whether Nickel oxide is needed."
+
+
 def test_a_poor_refit_and_hopeless_errors_cannot_fake_a_claim() -> None:
     big = 50.0
     assert decide(big, "quick", judge=True, refit_ok=False, what="x")["state"] == "cannot_tell"
@@ -41,6 +50,7 @@ def test_the_error_scale_is_given_rescaled_or_not_judged() -> None:
     assert mid["form"] == "marginal" and mid["judge"] and "error scale" in mid["note"]
     far = error_scale(900.0, 100, 10, "dr")
     assert not far["judge"] and "wrong by too much" in far["note"]
+    assert far["judge_range"] == [0.33, 3.0] and mid["judge_range"] == far["judge_range"]  # the screen's limit
     low = error_scale(9.0, 100, 10, "dr")
     assert not low["judge"]
     log = error_scale(0.4, 100, 10, "log")

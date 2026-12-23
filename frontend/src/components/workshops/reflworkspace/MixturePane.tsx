@@ -13,6 +13,8 @@ import HelpButton from "../../primitives/HelpButton";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import FitToggle from "./FitToggle";
 import DomainMomentRows from "./DomainMomentRows";
+import LayerCheckPanel from "./LayerCheckPanel";
+import { applyFitted } from "./reflWsModelOps";
 import LayerTable from "./LayerTable";
 import { repeatEditsFor } from "./repeatEdits";
 import type { RowEdits } from "./LayerRow";
@@ -87,6 +89,7 @@ export default function MixturePane({
             />
           )}
           {domain && <DomainMomentRows model={model} edit={edit} />}
+          <LayerCheckPanel part={{ kind: "domain" }} layerId={null} button="Do I need the second domain?" removeWord="Turn it off" onRemove={(r) => { onToggle(false, start); const m = useReflWorkspace.getState().model; if (m) useReflWorkspace.setState({ model: applyFitted(m, Object.fromEntries(r.fits.without.parameters.map((q) => [q.name, q.value]))) }); }} />
           {!domain && <LayerTable
             model={view}
             polarized={isPolarized(model)}

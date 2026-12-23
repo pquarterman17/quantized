@@ -3,7 +3,7 @@
 
 import type { ReflFitRequest } from "./reflectivity";
 import { cancelReflJob, pollReflJob, ReflJobCancelled } from "./reflectivity";
-import { postJSON } from "./http";
+import { getJSON, postJSON } from "./http";
 
 /** What to ask about: a layer (1-based, as the fit's L1, L2 ...), its dead layers, its gradient, the second domain. */
 export interface LayerCheckPart {
@@ -24,7 +24,9 @@ export interface CheckFitParam {
 export interface LayerCheckResult {
   part: LayerCheckPart & { what: string; removed: string[]; values_removed: number };
   table: { label: string; with: number | null; without: number | null }[];
-  verdict: { state: CheckState; strength: string | null; message: string; kind: "quick" | "thorough"; if_limits_doubled?: string };
+  verdict: { state: CheckState; strength: string | null; message: string; kind: "quick" | "thorough"; if_limits_doubled?: string; hint?: string; statistic?: number };
+  /** `judge` false: the fit is too poor to say anything (reduced chi-squared outside `judge_range`, the server's own limit). */
+  error_scale: { judge: boolean; reduced: number | null; judge_range?: [number, number]; note?: string };
   changed: { name: string; now: string; with: number; without: number; units: number | null }[];
   warnings: string[];
   seconds: number;
@@ -91,4 +93,14 @@ export function layerCheck(body: ReflFitRequest, part: LayerCheckPart, thorough:
 /** Rank saved fits of the same data. A fit of other data, Q range or weighting is refused with the reason (a thrown error). */
 export function layerRank(fits: RankFit[], weighting: "dr" | "log", thorough: boolean, signal?: AbortSignal, onProgress?: Progress): Promise<RankResult> {
   return runJob<RankResult>("/api/reflectivity/layercheck/rank/job", { fits, weighting, thorough }, signal, onProgress);
+}
+
+let judge: Promise<[number, number]> | null = null;
+/** The reduced chi-squared range the server can judge in (asked once). */
+export function judgeRange(): Promise<[number, number]> {
+  judge ??= getJSON<{ judge_range: [number, number] }>("/api/reflectivity/layercheck/limits").then((r) => r.judge_range).catch(() => {
+    judge = null;
+    return [0, Infinity] as [number, number];
+  });
+  return judge;
 }

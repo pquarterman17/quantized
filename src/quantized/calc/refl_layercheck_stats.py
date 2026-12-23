@@ -31,6 +31,7 @@ __all__ = ["changed_values", "error_scale", "information", "table"]
 
 LOW, HIGH = 0.8, 1.25  # reduced chi-squared taken as "right"
 WIDE_LOW, WIDE_HIGH = 0.33, 3.0  # beyond these nothing is judged
+JUDGE_RANGE = [WIDE_LOW, WIDE_HIGH]  # sent with the answer: the screen uses the same limit
 
 
 def error_scale(objective_full: float, n: int, k_full: int, weighting: str) -> dict[str, Any]:
@@ -42,13 +43,16 @@ def error_scale(objective_full: float, n: int, k_full: int, weighting: str) -> d
                         "approximate"}
     red = objective_full / max(n - k_full, 1)
     if LOW <= red <= HIGH:
-        return {"form": "given", "reduced": red, "judge": True, "note": ""}
+        return {"form": "given", "reduced": red, "judge": True, "note": "",
+                "judge_range": JUDGE_RANGE}
     if WIDE_LOW <= red <= WIDE_HIGH:
         return {"form": "marginal", "reduced": red, "judge": True,
+                "judge_range": JUDGE_RANGE,
                 "note": f"the fuller model's reduced chi-squared is {red:.2f}, not near 1: the "
                         "errors or the model are off, so the comparison was made with the error "
                         "scale taken from the data, not from dR"}
     return {"form": "marginal", "reduced": red, "judge": False,
+            "judge_range": JUDGE_RANGE,
             "note": f"the fuller model's reduced chi-squared is {red:.2f}: dR or the model is "
                     "wrong by too much to say anything about one part of it"}
 

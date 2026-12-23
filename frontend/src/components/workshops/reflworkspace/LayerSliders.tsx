@@ -40,6 +40,7 @@ export interface SliderSource {
   unset?: (field: LayerField) => void;
 }
 
+const SHORT_LABEL: Partial<Record<LayerField, string>> = { dead_above: "dead above", dead_below: "dead below" };
 const unitText = (f: LayerField, unit: MagUnit): string => (f === "msld" ? MAG_UNIT_LABEL[unit] : FIELD_UNIT[f]);
 
 export default function LayerSliders({ layer, fields, source, showFixed = false }: { layer: WsLayer; fields: LayerField[]; source: SliderSource; showFixed?: boolean }) {
@@ -68,7 +69,7 @@ export default function LayerSliders({ layer, fields, source, showFixed = false 
         return (
           <SliderLine
             key={f}
-            label={FIELD_LABEL[f]}
+            label={SHORT_LABEL[f] ?? FIELD_LABEL[f]}
             name={name}
             value={Number(shownValue(f, p.value, unit))}
             lo={show(l.lo)}

@@ -12,7 +12,7 @@ import { incomparable, ordered, rankRecords } from "./reflWsRank";
 import "./reflWsCheck.css";
 
 const WORD = { best: "Best supported", indistinguishable: "As good as the best", worse: "Worse", cannot_tell: "Cannot tell" } as const;
-const COLOUR = { best: "var(--series-3, var(--accent))", indistinguishable: "var(--series-1, var(--accent))", worse: "var(--text-dim)", cannot_tell: "var(--text-dim)" } as const;
+const COLOUR = { best: "var(--ok, var(--accent))", indistinguishable: "var(--text)", worse: "var(--text-dim)", cannot_tell: "var(--text-dim)" } as const;
 
 export default function SavedFitsCompare({ history }: { history: ReflFitHistory }) {
   const datasets = useApp((s) => s.datasets);

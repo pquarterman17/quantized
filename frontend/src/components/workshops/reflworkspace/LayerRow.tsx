@@ -9,6 +9,8 @@ import KnotRows, { type KnotEdits } from "./KnotRows";
 import ParamCell from "./ParamCell";
 import LayerSliders, { type SliderSource } from "./LayerSliders";
 import LayerCheckPanel from "./LayerCheckPanel";
+import { groupOf } from "../../../lib/reflWsRepeat";
+import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { applyRemoval } from "./reflWsCheckApply";
 import ValueCell from "./ValueCell";
 import type { RowSharing } from "./rowSharing";
@@ -98,6 +100,7 @@ export default function LayerRow({
   };
 
   const [fixedOpen, setFixedOpen] = useState(false);
+  const inBlock = useReflWorkspace((st) => groupOf(st.model?.repeats, layer.id) !== undefined);
   const sliders = (() => {
     if (!primary || locked) return null;
         const lines = fields.filter((f) => fieldApplies(f, index, count) && !(graded !== undefined && (f === "sld" || f === "isld")) && !((f === "dead_above" || f === "dead_below") && layer[f] === undefined && !Object.values(layer.perSample).some((c) => c?.[f] !== undefined)));
@@ -271,7 +274,9 @@ export default function LayerRow({
       {primary && !locked && index > 0 && index < count - 1 && (
         <tr className="qzk-ws-srow qzk-ws-crow">
           <td colSpan={span}>
-            <LayerCheckPanel part={{ kind: "layer", layer: index }} layerId={layer.id} button="Do I need this layer?" onRemove={(r) => applyRemoval({ kind: "layer", layer: index }, layer.id, r)} />
+            <LayerCheckPanel part={{ kind: "layer", layer: index }} layerId={layer.id} button="Do I need this layer?" tip={inBlock ? "Refits without this layer in every period of its repeated block and compares the two fits." : undefined} onRemove={(r) => applyRemoval({ kind: "layer", layer: index }, layer.id, r)} />
+            {graded !== undefined && <LayerCheckPanel part={{ kind: "gradient", layer: index }} layerId={layer.id} button="Do I need the gradient?" removeWord="Make it sharp" onRemove={(r) => applyRemoval({ kind: "gradient", layer: index }, layer.id, r)} />}
+            {(layer.dead_above !== undefined || layer.dead_below !== undefined || Object.values(layer.perSample).some((c) => c?.dead_above !== undefined || c?.dead_below !== undefined)) && <LayerCheckPanel part={{ kind: "dead_layers", layer: index }} layerId={layer.id} button="Do I need the dead layers?" removeWord="Give them up" onRemove={(r) => applyRemoval({ kind: "dead_layers", layer: index }, layer.id, r)} />}
           </td>
         </tr>
       )}

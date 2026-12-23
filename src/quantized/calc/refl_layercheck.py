@@ -237,9 +237,11 @@ def check_part(
     verdict = decide(stat, kind, judge=scale["judge"], refit_ok=rep["ok"], what=what,
                      reason=scale["note"], n_values=n_values)
     if hints and verdict["state"] != "supported" and scale["judge"]:
-        extra = _help(at_fit, part, channels, weighting, graded, repeats, stat, obj_f, s2)
+        extra, hint = _help(at_fit, part, channels, weighting, graded, repeats, stat, obj_f, s2)
         if extra:
             verdict["message"] += " " + extra
+        if hint:
+            verdict["hint"] = hint
     if shift_note is not None:
         again = decide(shift_note["log_bayes_factor_if_doubled"], "thorough", judge=scale["judge"],
                        refit_ok=rep["ok"], what=what, n_values=n_values)
@@ -304,17 +306,17 @@ def _brief(fit: dict[str, Any]) -> dict[str, Any]:
 
 def _help(at_fit: list[dict[str, Any]], part: dict[str, Any], channels: list[dict[str, Any]],
           weighting: str, graded: Any, repeats: Any, stat: float, objective: float, scale2: float
-          ) -> str:
+          ) -> tuple[str, str]:
     """What the data allow, and what would settle a part they cannot decide, where cheap."""
     if part.get("kind") != "layer":
-        return ""
+        return "", ""
     layer = int(part["layer"])
     try:
         out = thickness_ceiling(at_fit, channels, weighting, graded, repeats, layer, objective,
                                 scale2)
+        hint = ""
         if abs(stat) < 3.0:
-            out = (out + " " + forecast_higher_q(at_fit, channels, weighting, graded, repeats,
-                                                 layer)).strip()
-        return out
+            hint = forecast_higher_q(at_fit, channels, weighting, graded, repeats, layer).strip()
+        return out, hint
     except (ValueError, ArithmeticError, np.linalg.LinAlgError):
-        return ""  # a hint is a courtesy, never the reason a check fails
+        return "", ""  # a hint is a courtesy, never the reason a check fails

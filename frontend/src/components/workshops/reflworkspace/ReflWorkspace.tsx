@@ -78,7 +78,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
   };
 
   return (
-    <LayerCheckContext.Provider value={s.plan}>
+    <LayerCheckContext.Provider value={{ plan: s.plan, reduced: run.result && !run.stale ? (run.result.reduced_chi2 ?? null) : s.startingChi2 }}>
     <section className="qzk-wsw" aria-labelledby="refl-ws-title" onKeyDown={onKey}>
       <ReflWsHeader
         hosted={hosted}

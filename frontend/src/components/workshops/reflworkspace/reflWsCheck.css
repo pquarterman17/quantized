@@ -24,3 +24,11 @@
 .qzk-wck-off { color: var(--text-faint); }
 .qzk-wck-rank td.qzk-wck-word, .qzk-wck-rank td { text-align: left; }
 .qzk-wck-rank td.qzk-wck-word { color: var(--qzk-state); font-weight: 600; }
+.qzk-wck-x { margin-left: auto; width: 20px; height: 20px; border: 0; background: transparent; color: var(--text-dim); font-size: 14px; line-height: 1; cursor: default; }
+.qzk-wck-x:hover { color: var(--text); }
+.qzk-wck-info { color: var(--text-dim); border: 1px solid var(--border); border-radius: 50%; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; flex: none; }
+.qzk-wck-plain { border: 0; background: transparent; color: var(--text-dim); text-decoration: underline; padding: 0 4px; font-size: var(--font-size-sm); cursor: default; }
+.qzk-wck-plain:disabled { opacity: 0.5; }
+.qzk-wck-moved ul { margin: 0; padding-left: 16px; }
+.qzk-wck-verdict .qzk-wck-sentence { text-align: left; }
+.qzk-wck-rank thead th { text-align: left; }

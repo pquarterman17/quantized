@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from quantized.calc._bounded_lsq import FitAborted
 from quantized.calc.refl_layercheck import PART_KINDS, check_part, reduce_part
+from quantized.calc.refl_layercheck_stats import JUDGE_RANGE
 from quantized.calc.refl_multistart import MAX_STARTS
 from quantized.calc.refl_rank import rank_fits, same_data
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
@@ -86,6 +87,12 @@ def _model(req: LayerCheckRequest) -> tuple[list[dict[str, Any]], list[dict[str,
                                             list[dict[str, Any]], list[dict[str, Any]]]:
     return ([p.model_dump() for p in req.parameters], [c.model_dump() for c in req.channels],
             [g.model_dump() for g in req.graded], [r.model_dump() for r in req.repeats])
+
+
+@router.get("/limits")
+def limits_route() -> dict[str, Any]:
+    """The reduced chi-squared range a check can judge in (the screen waits outside it)."""
+    return {"judge_range": JUDGE_RANGE}
 
 
 @router.post("/preview")
