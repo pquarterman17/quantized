@@ -48,7 +48,7 @@ __all__ = ["GradModel"]
 
 F64 = NDArray[np.float64]
 #: Step of the differenced columns (normalised units) and the roughness step (Angstrom).
-H_DIFF = 1e-5
+H_DIFF = 1e-6
 SIGMA_STEP = 0.5
 HEAD_SCALE, HEAD_BG, HEAD_SHARE, HEAD_OFFSET, HEAD_WIDTH = range(5)
 
@@ -262,11 +262,9 @@ class _Point:
                     continue
                 jac[:, k] = (self._model_at(i, ch, st, k, step) - model) / step
                 continue
-            lo_ok, hi_ok = x[k] - H_DIFF >= 0.0, x[k] + H_DIFF <= 1.0
-            if lo_ok and hi_ok:
-                jac[:, k] = (self._model_at(i, ch, st, k, H_DIFF)
-                             - self._model_at(i, ch, st, k, -H_DIFF)) / (2 * H_DIFF)
-            elif hi_ok:
+            # One forward step (backward at the upper bound): the cost of the old finite
+            # difference, and its error is of order H_DIFF times a second derivative.
+            if x[k] + H_DIFF <= 1.0:
                 jac[:, k] = (self._model_at(i, ch, st, k, H_DIFF) - model) / H_DIFF
             else:
                 jac[:, k] = (model - self._model_at(i, ch, st, k, -H_DIFF)) / H_DIFF
