@@ -5,6 +5,7 @@
 // plot height for X ticks and of its width for Y ticks). Lazy with the other
 // marks (`marksImpl`), keyed by uPlot data-column index (1-based).
 
+import { plotRatio } from "./plotRatio";
 import type uPlot from "uplot";
 
 import { RUG_LENGTH, RUG_OPACITY } from "./statCdf";
@@ -32,7 +33,7 @@ export function rugPlugin(rugs: Map<number, SeriesRug>): uPlot.Plugin {
         ctx.beginPath();
         ctx.rect(left, top, width, height);
         ctx.clip();
-        ctx.lineWidth = 1;
+        ctx.lineWidth = plotRatio(u);
         for (const [col, rug] of rugs) {
           const ys = u.data[col];
           if (!ys || u.series[col]?.show === false) continue;

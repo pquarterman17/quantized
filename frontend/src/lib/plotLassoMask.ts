@@ -22,7 +22,7 @@ import { plotRatio } from "./plotRatio";
 export function lassoMask(u: uPlot, payload: PlotPayload, plotted: readonly number[], ds: Dataset, poly: Polygon, unmask: boolean): void {
   if (poly.length < 3) return; // an outline needs 3 vertices; a click is the Pick tool's, not ours
   // Only a point drawn inside the plotting area can be hit.
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   const w = u.bbox.width / pr;
   const h = u.bbox.height / pr;
   const toPx = (x: number, y: number, axis: number): [number, number] | null => {

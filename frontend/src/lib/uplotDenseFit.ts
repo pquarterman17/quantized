@@ -56,7 +56,7 @@ function drawDense(u: uPlot): void {
   if (!all.some((s) => s.qzDense && s.show !== false)) return;
   const { ctx } = u;
   const { left, top, width, height } = u.bbox;
-  const ratio = plotRatio();
+  const ratio = plotRatio(u);
   const xKey = all[0]?.scale ?? "x";
   const horizontal = (u.scales[xKey]?.ori ?? 0) === 0;
   const logOf = (key: string) => (u.scales[key]?.distr as number | undefined) === 3;

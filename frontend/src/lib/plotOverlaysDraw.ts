@@ -96,7 +96,7 @@ interface KeyRow { color: string; dash: number[]; text: string; muted: boolean; 
 export function drawOverlays(u: uPlot, results: readonly OverlayResult[], refusal: string | null): void {
   const { ctx } = u;
   const { left, top, width, height } = u.bbox;
-  const px = plotRatio();
+  const px = plotRatio(u);
   const several = results.length > 1;
   const rows: KeyRow[] = refusal ? [{ color: "", dash: [], text: `Overlays ${refusal}`, muted: true }] : [];
   ctx.save();

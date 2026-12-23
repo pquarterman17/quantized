@@ -48,7 +48,7 @@ function kindPoints(points: uPlot.Series.Points, style: SeriesStyle, stroke: str
   const half = Math.max(style.markerSize ?? plotStyle.markerSize, MIN_MARKER_PX) / 2; // the drawn size (a circle fallback is one px wider, `markers.seriesPoints`)
   const open = isOpenKind(kind);
   const paths: uPlot.Series.Points.PathBuilder = (u, sidx, i0, i1, filt) => {
-    const r = half * plotRatio(); // positions are device px, and so is uPlot's own circle
+    const r = half * plotRatio(u); // positions are device px, and so is uPlot's own circle
     const path = new Path2D();
     const xd = u.data[0] as (number | null)[];
     const yd = u.data[sidx] as (number | null)[];

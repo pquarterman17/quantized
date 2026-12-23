@@ -164,7 +164,7 @@ export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number
 
 /** `draw` hook: the lines of a wrapped title beyond the first, outward from uPlot's own line. */
 export function drawExtraTitleLines(u: uPlot): void {
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   for (const a of u.axes) {
     const extra = (a as Planned)._qzLines;
     const lf = a.labelFont as unknown as [string, number] | undefined;

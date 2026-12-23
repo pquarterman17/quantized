@@ -236,7 +236,7 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
       draw: [
         ...(opts.hooks?.draw ?? []),
         (u) => {
-          const dpr = plotRatio();
+          const dpr = plotRatio(u);
           const r = (k: string): string => (u.scales[k]?.min != null ? `${u.scales[k].min},${u.scales[k].max}` : "");
           const d = host.dataset;
           d.qzBox = `${u.bbox.left / dpr},${u.bbox.top / dpr},${u.bbox.width / dpr},${u.bbox.height / dpr}`;

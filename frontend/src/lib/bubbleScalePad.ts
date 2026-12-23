@@ -53,7 +53,7 @@ export function padBubbleScales(scales: uPlot.Scales, sized: Map<number, ColorSc
         });
       }
       if (dmin > dmax || lo > dmin || hi < dmax) return base; // none drawn, or a zoomed view
-      const dpr = plotRatio();
+      const dpr = plotRatio(u);
       const bb = u.bbox as { width?: number; height?: number } | undefined;
       const px = key === "x" ? (bb?.width ? bb.width / dpr : u.width - 80) : bb?.height ? bb.height / dpr : u.height - 70;
       return padForRadius(lo, hi, dmin, dmax, radius, px);

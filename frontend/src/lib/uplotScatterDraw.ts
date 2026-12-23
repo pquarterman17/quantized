@@ -22,7 +22,7 @@ export function drawColorScatter(u: uPlot, specs: Map<number, ColorScatterSpec>)
   const { ctx } = u;
   const { left, top, width, height } = u.bbox;
   const xs = u.data[0];
-  const k = plotRatio(); // a chosen size is CSS px, as for the size-by points; the default disc is drawn as ever
+  const k = plotRatio(u); // a chosen size is CSS px, as for the size-by points; the default disc is drawn as ever
   ctx.save();
   ctx.beginPath();
   ctx.rect(left, top, width, height);

@@ -23,7 +23,7 @@ export function barValuePlugins(styles: readonly (SeriesStyle | undefined)[] | u
       draw: (u: uPlot) => {
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
-        const k = plotRatio();
+        const k = plotRatio(u);
         const px = (pt: number) => pt * PT * k; // points to canvas pixels
         const turned = u.scales?.x?.ori === 1;
         ctx.save();

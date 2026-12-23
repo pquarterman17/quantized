@@ -145,7 +145,7 @@ export function topAxis(top: TopAxis, base: uPlot.Axis): uPlot.Axis {
 export function drawMinorGrid(u: uPlot, key: string, horizontal: boolean, majors: readonly number[], grid: NonNullable<AxisLook["minorGrid"]>): void {
   if (majors.length < 2) return;
   const { ctx } = u;
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   const { left, top, width, height } = u.bbox;
   const step = (majors[1] - majors[0]) / (grid.per + 1);
   ctx.save();
@@ -178,7 +178,7 @@ export function drawSpine(u: uPlot, horizontal: boolean, edge: number, stroke: s
   ctx.save();
   ctx.strokeStyle = stroke;
   ctx.setLineDash([]);
-  ctx.lineWidth = plotRatio();
+  ctx.lineWidth = plotRatio(u);
   ctx.beginPath();
   if (horizontal) {
     ctx.moveTo(left, edge);

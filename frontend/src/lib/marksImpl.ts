@@ -63,7 +63,7 @@ export function sizeScatterPlugin(specs: Map<number, ColorScatterSpec>): uPlot.P
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
         const xs = u.data[0];
-        const k = plotRatio(); // a diameter is CSS px, as for uPlot's own points and the key
+        const k = plotRatio(u); // a diameter is CSS px, as for uPlot's own points and the key
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);
@@ -96,7 +96,7 @@ export function sizeScatterPlugin(specs: Map<number, ColorScatterSpec>): uPlot.P
  *  the channel's label, then three discs at its min / middle / max with their values. */
 function drawSizeKey(u: uPlot, specs: ColorScatterSpec[]): void {
   const { ctx } = u;
-  const k = plotRatio();
+  const k = plotRatio(u);
   const { left, top, width, height } = u.bbox;
   const ink = getComputedStyle(document.documentElement).getPropertyValue("--text-faint").trim() || "#888";
   ctx.font = figureFont(11 * k);

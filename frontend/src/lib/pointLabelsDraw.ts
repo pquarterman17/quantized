@@ -48,7 +48,7 @@ export function drawPointLabels(u: uPlot, layout: LabelLayout, plotted: readonly
   if (layout.points.length === 0 && !message) return;
   const { ctx } = u;
   const { left, top, width, height } = u.bbox;
-  const px = plotRatio();
+  const px = plotRatio(u);
   const css = getComputedStyle(document.documentElement);
   ctx.save();
   const family = FIGURE_FAMILY;

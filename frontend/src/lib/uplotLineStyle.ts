@@ -30,7 +30,7 @@ export function strokesOf(u: uPlot, sidx: number, i0: number, i1: number, spec: 
   const xs = u.data[0] as ArrayLike<number | null | undefined>;
   const ys = u.data[sidx] as ArrayLike<number | null | undefined>;
   const scale = s.scale ?? "y";
-  const k = plotRatio(); // lengths are CSS px / points
+  const k = plotRatio(u); // lengths are CSS px / points
   const n = Math.max(0, i1 - i0 + 1);
   const px = new Array<number>(n);
   const py = new Array<number>(n);
@@ -101,11 +101,11 @@ export function lineFrontPlugin(): uPlot.Plugin {
         ctx.beginPath();
         ctx.rect(left, top, width, height);
         ctx.clip();
-        ctx.lineWidth = (s.width ?? 1) * plotRatio();
+        ctx.lineWidth = (s.width ?? 1) * plotRatio(u);
         ctx.lineJoin = "round";
         ctx.lineCap = "butt";
         ctx.strokeStyle = typeof s.stroke === "function" ? String(s.stroke(u, sidx)) : String(s.stroke);
-        ctx.setLineDash((s.dash ?? []).map((d) => d * plotRatio()));
+        ctx.setLineDash((s.dash ?? []).map((d) => d * plotRatio(u)));
         ctx.stroke(toPath(strokesOf(u, sidx, i0, i1, s.qzLine)));
         ctx.restore();
       },

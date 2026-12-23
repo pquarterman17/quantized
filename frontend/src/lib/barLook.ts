@@ -117,7 +117,7 @@ export function barPaint(
   const tile = (scale: number): HTMLCanvasElement => patternTile({ pattern, gap: look.patternGap, width: look.patternWidth, color: ink, background: face, scale });
   const cache = new Map<number, CanvasPattern | null>();
   fill = (u: uPlot) => {
-    const k = plotRatio();
+    const k = plotRatio(u);
     if (!cache.has(k)) cache.set(k, u.ctx.createPattern(tile(k), "repeat"));
     return cache.get(k) ?? face ?? "transparent";
   };

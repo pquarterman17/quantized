@@ -189,7 +189,7 @@ export function autoFactorTopPad(base: uPlot.Padding[0], capable: readonly (read
       const at: number = axis?.side ?? (idx === 0 ? 2 : 3);
       if (!drawn(axis) || (at !== 1 && at !== 3)) continue;
       if (factors.get(u)?.has(idx) || (sc && autoTickExponent([sc.min, sc.max]) != null)) {
-        const pr = plotRatio();
+        const pr = plotRatio(u);
         need = Math.max(need, divideTopPadding(`${divideFont(axis.font, pr).px / pr}px`));
       }
     }
@@ -203,7 +203,7 @@ export function autoFactorTopPad(base: uPlot.Padding[0], capable: readonly (read
 export function drawAutoFactors(u: uPlot): void {
   const map = factors.get(u);
   if (!map?.size) return;
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   const { ctx } = u;
   ctx.save();
   for (const [idx, n] of map) {

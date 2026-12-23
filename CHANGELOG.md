@@ -22,6 +22,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Fixed
 
 - **Limits nobody typed are shown.** A fitted value without limits of its own is still held inside a range around its starting value (thickness: half to one and a half times). The window did not say so; the limit boxes now show that range in grey, and "at limit" names the limit that stopped the fit (#2002).
+- **Notes, shapes and measurements keep their size on a scaled screen.** On a 125, 150 or 200 % display (most Windows laptops) text notes, arrows, rectangles, measurements, their handles and selection outlines, dashed lines and reference-line labels were drawn small and thin; they are now the size they have at 100 %, in the main window and in a window of its own, and the export agrees at every scale. A window moved to a monitor of another scale draws its maps and plots again at once (#2008).
 - "Copy figure" could place the legend by another window's plot (#2006).
 
 ## [0.58.0] - 2026-12-22

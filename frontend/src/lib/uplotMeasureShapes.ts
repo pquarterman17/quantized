@@ -5,6 +5,7 @@
 // from `lib/annotationMeasure.ts`, and `calc/figure_measure_shapes.py` draws
 // the same marks in the export (one table pins both:
 // `tests/fixtures/wire/annotation_measures.json`).
+import { plotRatio } from "./plotRatio";
 import type uPlot from "uplot";
 
 import {
@@ -100,8 +101,13 @@ export function drawMeasureShape(
   s: Shape,
   l: Px,
   style: MeasureStyle,
-  font: string,
+  font0: string,
 ): void {
+  // Sized in CSS px: every length below is in canvas px, so it is multiplied by the plot's pixel ratio (the export agrees at 100 %).
+  const k = plotRatio(u);
+  const font = k === 1 ? font0 : font0.replace(/(\d+(?:\.\d+)?)px/, (_m, px: string) => `${parseFloat(px) * k}px`);
+  style = k === 1 ? style : { ...style, width: style.width * k, dash: style.dash.map((d) => d * k) };
+  const [DOT, ARC, PAD, STEP] = [DOT_R * k, ARC_PX * k, PAD_PX * k, STEP_PX * k];
   const text = shapeLabel(s, axisIsLog(u, "x"), axisIsLog(u, "y")) ?? "";
   ctx.save();
   ctx.globalAlpha = style.opacity;
@@ -121,7 +127,7 @@ export function drawMeasureShape(
     ctx.setLineDash([]);
     ctx.fillStyle = style.stroke;
     ctx.beginPath();
-    ctx.arc(x, y, DOT_R, 0, Math.PI * 2);
+    ctx.arc(x, y, DOT, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   };
@@ -151,7 +157,7 @@ export function drawMeasureShape(
       dot(l.x2, l.y2);
     }
     const below = labelBelow(s.x1, s.y1, s.x2, s.y2);
-    label((l.x1 + l.x2) / 2, (l.y1 + l.y2) / 2, 6, below ? 6 : -6, "left", below ? "top" : "bottom");
+    label((l.x1 + l.x2) / 2, (l.y1 + l.y2) / 2, 6 * k, below ? 6 * k : -6 * k, "left", below ? "top" : "bottom");
   } else if (s.kind === "angle") {
     const x3 = l.x3 ?? l.x1;
     const y3 = l.y3 ?? l.y1;
@@ -173,8 +179,8 @@ export function drawMeasureShape(
       ctx.restore();
     }
     // On the bisector, outside the arc radius, clear of both arms.
-    const clear = arc ? Math.max(ARC_PX, arc.radius + PAD_PX) : ARC_PX;
-    const [cx, cy] = angleLabelCentre([l.x1, l.y1], [l.x2, l.y2], [x3, y3], size[0], size[1], clear, PAD_PX, STEP_PX);
+    const clear = arc ? Math.max(ARC, arc.radius + PAD) : ARC;
+    const [cx, cy] = angleLabelCentre([l.x1, l.y1], [l.x2, l.y2], [x3, y3], size[0], size[1], clear, PAD, STEP);
     drawText(ctx, text, size, cx - size[0] / 2, cy - size[1] / 2, plot, style.stroke);
   } else {
     const g = scalebarGeometry(s);
@@ -187,8 +193,8 @@ export function drawMeasureShape(
     ctx.stroke();
     const mx = (l.x1 + ex) / 2;
     const my = (l.y1 + ey) / 2;
-    if (g.orient === "v") label(mx, my, 8, 0, "left", "middle");
-    else label(mx, my, 0, 6, "center", "top");
+    if (g.orient === "v") label(mx, my, 8 * k, 0, "left", "middle");
+    else label(mx, my, 0, 6 * k, "center", "top");
   }
   ctx.restore();
 }

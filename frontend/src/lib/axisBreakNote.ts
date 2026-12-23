@@ -87,7 +87,7 @@ export function reserveNoteBand(opts: uPlot.Options, lines = 1): uPlot.Options {
  *  the canvas: "5 plo"): the anchor is the same CANVAS pixel, placed through the view. */
 export function drawLineCutNote(u: uPlot, note: string, ink: string, line = 0): void {
   const { ctx } = u;
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   ctx.save();
   ctx.font = figureFont(Math.round(10.5 * pr), "italic ");
   ctx.fillStyle = ink;
