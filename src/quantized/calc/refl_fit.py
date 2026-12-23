@@ -237,7 +237,9 @@ def fit_reflectivity(
             jac_fn = objective.solver_jacobian(residuals)
         else:
             grad_info["reason"] = why
-            jac_fn = objective.difference_jacobian(residuals)
+            sparse = objective.difference_jacobian(residuals)
+            if sparse is not None:
+                residuals, jac_fn = sparse
     fit = solve_bounded(residuals, params.x0(), (0.0, 1.0), max_nfev=max_nfev,
                         deadline_s=deadline_s, abort_check=abort_check,
                         on_evaluation=on_evaluation, jac=jac_fn)

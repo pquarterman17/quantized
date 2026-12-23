@@ -45,16 +45,21 @@ class SparseDifference:
         gm = self.gm
         return channel_residuals(c, channel_model(c, gm.params, v, gm.stack, m), m, self.weighting)
 
-    def jacobian(self, x: F64) -> F64:
+    def jacobian(self, x: F64, base: F64 | None = None) -> F64:
+        """The Jacobian at ``x``; ``base`` (the residuals there, if the caller has them) saves
+        the evaluation of the starting point."""
         gm = self.gm
         x = np.asarray(x, dtype=float)
         deps = gm.deps(x)
         keys = [group_key(c, gm.stack.for_channel(c)) for c in gm.chans]
         v0 = gm.params.full(x)
-        base = [self._res(c, m, v0)
-                for c, m in zip(gm.chans, gm.masks, strict=True)]
-        self.channel_evaluations += len(gm.chans)
-        offsets = np.concatenate([[0], np.cumsum([r.size for r in base])])
+        sizes = [int(m.sum()) for m in gm.masks]
+        offsets = np.concatenate([[0], np.cumsum(sizes)])
+        if base is not None and base.size == offsets[-1]:
+            first = [base[offsets[i]:offsets[i + 1]] for i in range(len(sizes))]
+        else:
+            first = [self._res(c, m, v0) for c, m in zip(gm.chans, gm.masks, strict=True)]
+            self.channel_evaluations += len(gm.chans)
         out = np.zeros((int(offsets[-1]), x.size))
         for k in range(x.size):
             reach = [i for i, key in enumerate(keys) if k in deps[key]]
@@ -68,6 +73,6 @@ class SparseDifference:
             for i in reach:
                 c, m = gm.chans[i], gm.masks[i]
                 r = self._res(c, m, vp)
-                out[offsets[i]:offsets[i + 1], k] = (r - base[i]) / h
+                out[offsets[i]:offsets[i + 1], k] = (r - first[i]) / h
             self.channel_evaluations += len(reach)
         return out

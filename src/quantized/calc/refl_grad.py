@@ -99,12 +99,29 @@ class GradientObjective:
                 f"difference Jacobian costs about {diff:.1f} model evaluations, the exact one "
                 f"{exact:.1f}")
 
-    def difference_jacobian(self, residuals: Callable[[F64], F64]) -> Callable[[F64], F64]:
-        """The solver's ``jac`` by sparse forward differences (``calc.refl_grad_diff``); the
-        evaluations it spends are in :attr:`n_extra_evaluations`."""
+    def difference_jacobian(self, residuals: Callable[[F64], F64]
+                            ) -> tuple[Callable[[F64], F64], Callable[[F64], F64]] | None:
+        """``(residuals, jac)`` for the solver: sparse forward differences
+        (``calc.refl_grad_diff``) whose starting residuals are the ones the solver just
+        computed; None when every channel depends on every parameter (the solver's own
+        differences are then the same work). The evaluations are in :attr:`n_extra_evaluations`."""
+        deps = self.model.deps(self.params.x0())
+        if all(d.size == self.model.n_free for d in deps.values()):
+            return None
         sd = SparseDifference(self.model, self.weighting)
         self._sparse = sd
-        return sd.jacobian
+        last: dict[str, Any] = {}
+
+        def remembered(x: F64) -> F64:
+            r = residuals(x)
+            last["x"], last["r"] = np.array(x, dtype=float), r
+            return r
+
+        def jac(x: F64) -> F64:
+            same = "x" in last and np.array_equal(last["x"], x)
+            return sd.jacobian(x, last["r"] if same else None)
+
+        return remembered, jac
 
     @property
     def n_extra_evaluations(self) -> int:
