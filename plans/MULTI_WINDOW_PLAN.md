@@ -215,6 +215,21 @@ that already had it the app's own "nothing added" notice appeared; there is noth
 refuse. Eager unchanged at 793.4 kB. 5b (plot windows, the pixel ratio per window, export
 parity) follows.
 
+**Step 5b, plot windows out.** Any plot window can go out (`isSingleWindow` covers `plot:<id>`;
+`PoppedPlot` in `FloatLayer` is the frame that moves), several at once, with the worksheet and
+the Reflectometry workspace out too (`popout-plots.spec.ts`: two plots, Data and Reflectometry,
+four windows beside the main one; a press in a plot in any window makes it THE focused plot;
+closing them all puts every window back). **Notices** show in the window in use only
+(`useFocusedDoc`; the stack of a window of its own is a strip under its content, so a notice is
+never over data) and move with the focus; the store holds the queue, so none is lost, and only
+one live region speaks. **Pixel ratio per window:** uPlot 1.6.32 keeps one module-wide ratio, so
+`scripts/uplotPerWindowRatio.mjs` (a build-time transform, every edit asserted to match once) gives
+each plot its own: `opts.pxRatio`, read live from the window its host is in; the pop-out host
+redraws that window's plots when its resolution query changes (`lib/followMonitor.ts`). Pinned in
+`lib/mountUPlot.pxRatio.test.ts` (canvas at 2x, hit-test, move 1 to 2 to 1.5 to 1) and e2e with a
+controllable ratio. Floating plot windows in the layout have a floor of 330px and drop their
+secondary title-bar buttons when narrow, so no button leaves the frame (`plot-window-titlebar.spec.ts`).
+
 **Step 4, the pop-out host and tool windows.** Every tool window (`ToolWindowFrame`,
 which also draws the layout's floating tools and the floating Style) and the layout's
 docked tool windows and Style have "Move to its own window" (a title-bar button with a

@@ -8,7 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
-- **Tools in windows of their own.** Any tool window, the worksheet (Data), Analysis and the Style panel have a button in the title bar that moves them to a separate desktop window, for example on a second monitor, and brings them back. A row excluded or a dataset picked in one window shows in the others at once, and columns can be dragged from the worksheet onto a plot in another window. What you typed, a running fit and Undo carry over; closing the window puts a tool's place back as it was. Plots cannot be moved out yet (#1999, #2001).
+- **Tools in windows of their own.** Any tool window, the worksheet (Data), Analysis and the Style panel have a button in the title bar that moves them to a separate desktop window, for example on a second monitor, and brings them back. A row excluded or a dataset picked in one window shows in the others at once, and columns can be dragged from the worksheet onto a plot in another window. What you typed, a running fit and Undo carry over; closing the window puts a tool's place back as it was. Plot windows can move out too, several at once, each drawn sharp at the scaling of the monitor it is on. Notices show only in the window you are working in (PR pending).
 
 ### Changed
 

@@ -1,5 +1,5 @@
 // Plots of a window of its own follow the monitor it is on (see lib/mountUPlot: `foreignPlots`).
-import { foreignPlots } from "./mountUPlot";
+import { foreignPlots } from "./foreignPlots";
 
 /** The window moved to a monitor of another scaling (or its zoom changed): its plots are drawn again at the new pixel ratio
  *  (they read it live: lib/mountUPlot). The `resolution` query of the current ratio fires once when it stops holding. */

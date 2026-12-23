@@ -13,15 +13,13 @@
 // for a drag that began on this plot.
 
 import uPlot from "uplot";
+import { foreignPlots } from "./foreignPlots";
 import { listen, ownerDoc, pxRatioOf } from "./ownDocument";
 
 // A plot in a window on another monitor is drawn with that window's pixel ratio, not the main window's (uPlot has one, module
 // wide; scripts/uplotPerWindowRatio.mjs makes it per plot: `opts.pxRatio`, `u.pxRatio`). The ratio is read when the plot is
 // built, and live after (`u.pxRatio` is a getter of wherever its host is now). Redrawing when the window is moved to another
-// monitor is the pop-out host's (components/overlays/popOutHost): it walks `foreignPlots`.
-
-/** The plots built in a host outside the main window. */
-export const foreignPlots = new Set<uPlot>();
+// monitor is the pop-out host's (components/overlays/popOutHost): it walks `foreignPlots` (every plot built here).
 
 /** `opts` at the ratio of `host`'s window, and the plot kept at it (read live: a host moved to another window draws at that one). */
 function atHostRatio(opts: uPlot.Options, host: HTMLElement): uPlot.Options {

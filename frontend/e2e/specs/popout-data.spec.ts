@@ -51,7 +51,10 @@ test("the Data window out beside its plot: a row excluded there shows in the plo
   await waitForDatasetCount(page, 2);
   const second = (await state(page)).names.find((n) => /Raman/i.test(n))!;
   await page.locator(".qzk-library").getByText(second, { exact: false }).first().click();
-  await expect(popup.getByText(second, { exact: false }).first()).toBeVisible();
+  // the worksheet in the window shows the second dataset: its column names and row count (not its name in a notice, which
+  // used to be repeated in every window)
+  await expect(popup.getByText("Raman shift").first()).toBeVisible();
+  await expect(popup.getByText("2000 rows")).toBeVisible();
   if (SHOTS) await popup.screenshot({ path: `${SHOTS}/data-out.png` });
 
   // The window closed: the Data window is back docked where it was.
