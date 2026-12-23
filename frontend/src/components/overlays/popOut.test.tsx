@@ -189,6 +189,20 @@ describe("a tool's state out there", () => {
     await waitFor(() => expect(toolDockSnapshot().owner).toBe("t2"));
   });
 
+  it("a docked tool closed with the X out there opens docked again", async () => {
+    useApp.setState({ layoutMode: "classic" });
+    vi.stubGlobal("innerWidth", 2400);
+    const { rerender } = render(<ToolWindow id="t4" title="Docked tool" dockable onClose={() => undefined}><p>x</p></ToolWindow>);
+    expect(toolDockSnapshot().owner).toBe("t4");
+    await openOut("t4", "Docked tool");
+    await waitFor(() => expect(toolDockSnapshot().owner).not.toBe("t4"));
+    rerender(<></>); // the X out there: the tool closes
+    await waitFor(() => expect(popOutOf("t4")).toBeUndefined());
+    expect(JSON.parse(localStorage.getItem("qz.toolDock") ?? "{}").floating ?? []).not.toContain("t4");
+    render(<ToolWindow id="t4" title="Docked tool" dockable onClose={() => undefined}><p>x</p></ToolWindow>);
+    expect(toolDockSnapshot().owner).toBe("t4");
+  });
+
   it("says what its X does out there: closes the tool and its window", async () => {
     render(<Tool />);
     await openOut("t1", "Curve fit");

@@ -4,10 +4,14 @@
 
 import { useEffect, useRef } from "react";
 
+import { forgetFloat } from "../../store/toolDock";
+
 /** A dock-capable frame docked in the classic side column leaves the column when it goes out (the column would hold
  *  nothing) and docks again when it comes back. */
-export function useRedockOnReturn(popped: boolean, dock: { docked: boolean; dock: () => void; undock: () => void }): void {
+export function useRedockOnReturn(id: string, popped: boolean, dock: { docked: boolean; dock: () => void; undock: () => void }): void {
   const was = useRef(false);
+  // Closed with the X out there: the frame goes while it is still undocked for the trip, so it must not stay floated.
+  useEffect(() => () => { if (was.current) forgetFloat(id); }, [id]);
   useEffect(() => {
     if (popped && dock.docked) {
       was.current = true;
@@ -17,6 +21,7 @@ export function useRedockOnReturn(popped: boolean, dock: { docked: boolean; dock
       dock.dock();
     }
   }, [popped, dock]);
+
 }
 
 /** The title bar's hint: nothing while out (there is nothing to drag there). */

@@ -100,7 +100,7 @@ export default function FrameBody({
   const noColumn = useApp((s) => s.layoutMode === "windows");
   const dock = useToolWindowDock(id, dockable && !noColumn, layout.width);
   const popped = out !== undefined; // out: in a window of its own (no drag, no grip, fills the window)
-  useRedockOnReturn(popped, dock);
+  useRedockOnReturn(id, popped, dock);
   const docked = dock.docked;
   // A docked window is never shown collapsed: the column would hold a bare bar.
   const collapsed = layout.collapsed && !docked && !popped; // out, a collapsed tool is shown open (the stored state is untouched)
