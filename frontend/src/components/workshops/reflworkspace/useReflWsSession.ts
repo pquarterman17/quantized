@@ -9,7 +9,7 @@ import { reflPresets } from "../../../lib/api/reflectivity";
 import type { Dataset, SldPreset } from "../../../lib/types";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { useReflWsView } from "../../../store/reflWsView";
-import { useReflDrag } from "./reflWsDragState";
+import { shownFit } from "./reflWsShownFit";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import {
   channelLambda,
@@ -237,10 +237,9 @@ export function useReflWsSession() {
   const badges = useMemo(() => (resultParams ? resultBadges(resultParams, ctx) : {}), [resultParams, ctx]);
 
   const bands = run.liveRecord ? run.dream.bandsFor(run.liveRecord) : null;
-    // After a drag the plots follow the model, not the fit that came before it (the table's fit-out-of-date chip says so).
-  const draggedFit = useReflDrag((st) => st.fitDragged);
-  const fitMoved = showingLive && run.stale && draggedFit !== null && draggedFit === run.result;
-  const fitted = shownPlotInput(showingLive && !fitMoved ? run.result : null, bands, showingLive ? null : run.history.selected);
+    // The plots always draw the values in the table: the fit only while it still is the table (see reflWsShownFit).
+  const shownFitNow = shownFit({ showingLive, stale: run.stale, picked: run.history.pickedId !== null, selected: run.history.selected, request: plan?.request.parameters ?? null, curveCount: plan?.bindings.length ?? 0 });
+  const fitted = shownPlotInput(shownFitNow.live ? run.result : null, bands, shownFitNow.saved);
   const grid = useReflWsSettings((s) => s.grid);
   const preview = useReflWsPreview({ plan, weighting, datasets, resolve: resolveDataset, grid });
   const plotInput = fitted ?? preview;
@@ -292,8 +291,7 @@ export function useReflWsSession() {
     startingChi2: fitted ? null : (preview?.startingReducedChi2 ?? null),
     showingLive,
     /** The plots draw the model as it stands (a fit of it, or the preview), not an older saved fit: only then can they be dragged. */
-    modelOnShow: showingLive || !run.history.selected?.curves,
-    fitMoved,
+    modelOnShow: shownFitNow.saved === null,
     plan,
     resolveDataset,
     dataEdits,

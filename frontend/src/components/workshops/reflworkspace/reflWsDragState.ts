@@ -19,12 +19,9 @@ interface DragState {
   readout: { kind: ReadoutKind; text: string } | null;
   /** The handle the pointer would grab (the plot's), so it can be drawn lit before the press. */
   hover: string | null;
-  /** The fit on show when a drag first changed the model after it: that fit is out of date and the plots follow the model instead
-   *  (until a newer fit replaces it). Null: no drag since the fit on show. */
-  fitDragged: object | null;
 }
 
-export const useReflDrag = create<DragState>(() => ({ active: false, frozen: null, readout: null, hover: null, fitDragged: null }));
+export const useReflDrag = create<DragState>(() => ({ active: false, frozen: null, readout: null, hover: null }));
 
 export const setDrag = (p: Partial<DragState>): void => useReflDrag.setState(p);
 
@@ -44,5 +41,5 @@ export function refuse(text: string): void {
 export function resetDragForTests(): void {
   if (refusalTimer) clearTimeout(refusalTimer);
   refusalTimer = null;
-  useReflDrag.setState({ active: false, frozen: null, readout: null, hover: null, fitDragged: null });
+  useReflDrag.setState({ active: false, frozen: null, readout: null, hover: null });
 }

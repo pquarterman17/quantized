@@ -11,8 +11,8 @@ import type { MagUnit } from "../../../lib/reflMagUnit";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { draggedValue, dragTarget, keyStep, scopeNote, typedValue, withinLimits, writeDrag, KIND_FIELD, type Axes, type DragKind } from "./reflWsDrag";
 import { valueText } from "./reflWsDragHandles";
-import { refuse, setDrag, type Frozen } from "./reflWsDragState";
-import { useReflWsLive } from "./useReflWsLive";
+import { refuse, setDrag, useReflDrag, type Frozen } from "./reflWsDragState";
+import { probeOf, widened } from "./reflWsDragWiden";
 import { end, record, undo } from "./reflWsUndo";
 import type { SampleId } from "./reflWsTypes";
 
@@ -32,9 +32,6 @@ export interface DragArgs {
 const MOVE_PX = 3;
 const KEY_HOLD_MS = 900;
 
-/** The fit on show (if any) is now out of date because of this drag: the plots stop drawing it and follow the model. */
-const markFit = (): void => setDrag({ fitDragged: useReflWsLive.getState().result });
-
 const frozenOf = (a: Axes): Frozen => ({ x: [a.min, a.max], y: a.y, ...(a.y2 ? { y2: a.y2 } : {}) });
 
 let keyTimer: ReturnType<typeof setTimeout> | null = null;
@@ -44,6 +41,11 @@ function write(args: DragArgs, value: number): void {
   if (!st.model) return;
   const next = writeDrag(st.model, args.layerId, KIND_FIELD[args.kind], args.sample, value);
   if (next !== st.model) useReflWorkspace.setState({ model: next });
+  // The held scale makes room, once, when the dragged thing nears its end (the pixels of the running drag are unchanged).
+  const held = useReflDrag.getState().frozen;
+  const at = held ? probeOf(next, args.layerId, args.kind, args.sample, value, args.unit) : null;
+  const room = held && at ? widened(held, at.axis, at.v) : null;
+  if (room) setDrag({ frozen: room });
 }
 
 /** Press on a handle. Returns false (and says why) when the value cannot be dragged. `el` is any element of the pane's document. */
@@ -79,7 +81,6 @@ export function beginDrag(e: { clientX: number; clientY: number; target?: EventT
         end();
         record(`Drag ${args.name}`);
         setDrag({ active: true, frozen: frozenOf(args.axes) });
-        markFit();
       }
       const raw = draggedValue(args.kind, v0, dx, dy, args.axes, args.unit, args.side ?? 1);
       const value = typedValue(KIND_FIELD[args.kind], withinLimits(t.param, raw), args.unit);
@@ -113,8 +114,7 @@ export function nudge(args: DragArgs, dir: -1 | 1, coarse: boolean): void {
   const raw = t.param.value + dir * keyStep(args.kind, args.axes, args.unit, coarse);
   const value = typedValue(KIND_FIELD[args.kind], withinLimits(t.param, args.kind === "thickness" || args.kind === "roughness" ? Math.max(0, raw) : raw), args.unit);
   record(`Nudge ${args.name}`);
-  markFit();
-  setDrag({ active: true, frozen: frozenOf(args.axes), readout: { kind: "value", text: `${args.name} ${valueText(args.kind, value, args.unit)}${scopeNote(model, args.layerId, args.kind, args.sample)}` } });
+  setDrag({ active: true, frozen: useReflDrag.getState().frozen ?? frozenOf(args.axes), readout: { kind: "value", text: `${args.name} ${valueText(args.kind, value, args.unit)}${scopeNote(model, args.layerId, args.kind, args.sample)}` } });
   write(args, value);
   if (keyTimer) clearTimeout(keyTimer);
   keyTimer = setTimeout(() => {

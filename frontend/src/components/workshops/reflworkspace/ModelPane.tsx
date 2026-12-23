@@ -32,7 +32,10 @@ export default function ModelPane({
   validate,
   presets,
   onSlabs,
+  fitStale = false,
 }: {
+  /** The fit on show is out of date: its errors and marks belong to values that are not the table's any more, so none is shown. */
+  fitStale?: boolean;
   /** Row badges by layer id (R-hat poor, at a bound, not determined, derived, stale). */
   badges?: RowBadges;
   /** Checks a constraint's expression; null = fine, else the reason. */
@@ -52,7 +55,7 @@ export default function ModelPane({
   const [menu, setMenu] = useState<{ layerId: string; field: LayerField } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const store = useReflWorkspace.getState;
-  const fits = useMemo(() => fitCells(live?.parameters as WsParamResult[] | undefined, errors), [live, errors]);
+  const fits = useMemo(() => fitCells(fitStale ? undefined : (live?.parameters as WsParamResult[] | undefined), errors), [live, errors, fitStale]);
   const names = useMemo(() => new Map(datasets.map((d) => [d.id, d.name])), [datasets]);
   const sets = useMemo(() => (model ? setInfos(model, names) : []), [model, names]);
   if (!model) return null;

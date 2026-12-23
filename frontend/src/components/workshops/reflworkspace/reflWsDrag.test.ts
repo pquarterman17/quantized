@@ -9,6 +9,7 @@ import type { ChannelBinding } from "../reflectivity/reflFitData";
 import { TEST_PRESETS } from "../reflectivity/reflFit.testkit";
 import { axesOf, depthAt, draggedValue, dragTarget, keyStep, pickHandle, scopeNote, typedValue, valueAtY, withinLimits, writeDrag, xOf, yOf, type Axes, type Hit } from "./reflWsDrag";
 import { plotHandles } from "./reflWsDragHandles";
+import { probeOf, widened } from "./reflWsDragWiden";
 import { fromLegacy } from "./reflWsFromLegacy";
 import { applySharing, setSharedValue, valueOf, type Choice } from "./reflWsSharing";
 import { stripOf } from "./reflWsStrip";
@@ -243,5 +244,28 @@ describe("whom a drag reaches, said in the readout", () => {
     expect(scopeNote(set({ state: "separate" }), id, "msld", "S3")).toBe(" · this data set only");
     expect(scopeNote(set({ state: "groups", letters: { S1: "A", S2: "A", S3: "B", S4: "B", S5: "C", S6: "C", S7: "D", S8: "D" } }), id, "msld", "S3")).toBe(" · its group");
     expect(scopeNote(stack(), ID(stack(), 2), "msld", "S1")).toBe(""); // one data set: nothing to say
+  });
+});
+
+describe("the held scale makes room once, when the dragged thing nears its end", () => {
+  const held = { x: [0, 400] as const, y: [0, 10] as const, y2: [0, 2] as const };
+  it("holds while the thing is comfortably inside, widens one end by a quarter of the range near it, never shrinks", () => {
+    expect(widened(held, "x", 300)).toBeNull();
+    expect(widened(held, "x", 390)).toEqual({ ...held, x: [0, 390 + 100] });
+    expect(widened(held, "x", 450)?.x).toEqual([0, 550]);
+    expect(widened(held, "y", 0.2)?.y).toEqual([0.2 - 2.5, 10]);
+    expect(widened(held, "y2", 1.97)?.y2).toEqual([0, 1.97 + 0.5]);
+    expect(widened(held, "y2", 1)).toBeNull();
+  });
+  it("what a pixel means for the running drag is the press's, however far the view has widened", () => {
+    // draggedValue reads only the axes it is given, and the session gives it the press's: widening the held view never reaches it.
+    expect(draggedValue("thickness", 100, 40, 0, AXES, "sld")).toBeCloseTo(140, 9);
+  });
+  it("the probe of a thickness drag is the layer's surface-side edge, of an SLD drag its height on the left axis", () => {
+    const m = stack();
+    const next = writeDrag(m, ID(m, 2), "thickness", "S1", 90);
+    expect(probeOf(next, ID(m, 2), "thickness", "S1", 90, "sld")).toEqual({ axis: "x", v: 40 + 90 });
+    expect(probeOf(m, ID(m, 2), "sld", "S1", 4e-6, "sld")).toEqual({ axis: "y", v: 4 });
+    expect(probeOf(m, ID(m, 2), "msld", "S1", 1e-6, "sld")).toEqual({ axis: "y2", v: 1 });
   });
 });

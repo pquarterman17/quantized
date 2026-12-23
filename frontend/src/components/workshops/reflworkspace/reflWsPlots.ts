@@ -85,8 +85,12 @@ export interface WsPlotInput {
   weighting: Weighting;
   /** DREAM bands were estimated for a sample whose SLD is drawn as nuclear and magnetic profiles, where they are not drawn. */
   bandsNotDrawn?: boolean;
-  /** The data and the model before any fit: no residuals exist yet. */
+  /** The model as the table has it now (not a fit): drawn live, with the residuals against the data when data is bound. */
   preview?: boolean;
+  /** Preview only: no data is bound, so the model is drawn alone and there are no residuals. */
+  modelOnly?: boolean;
+  /** Preview only: why the model could not be drawn (one sentence); the data points are shown alone. */
+  notDrawn?: string;
   /** Preview only: the reduced chi-squared of the model's CURRENT values against the data (1/dR weighting), or null.
    *  The starting model's, never a fit result. */
   startingReducedChi2?: number | null;

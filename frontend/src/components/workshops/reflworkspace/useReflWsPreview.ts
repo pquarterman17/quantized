@@ -30,10 +30,11 @@ function gridBody(plan: ReflWsRunPlan, grid: QGrid, signal: AbortSignal) {
 
 /** What the evaluation answers, drawn like a fit's curves without its residuals, and the starting model's reduced chi-squared. */
 function previewOf(res: ReflEvaluateResult, withChi: boolean): WsPlotInput {
-  const input = fromFitResult({ ...res, curves: res.curves.map((c) => ({ ...c, residual: [] })) });
+  // With data bound the residuals are the fit's own (R fit - R) / dR of the table's values; the model alone has none.
+  const input = fromFitResult(withChi ? res : { ...res, curves: res.curves.map((c) => ({ ...c, residual: [] })) });
   return {
     ...input,
-    curves: input.curves.map(({ residual: _drop, ...c }) => c),
+    ...(withChi ? {} : { curves: input.curves.map(({ residual: _drop, ...c }) => c), modelOnly: true }),
     preview: true,
     startingReducedChi2: withChi && res.weighting === "dr" ? res.reduced_chi2 : null,
   };
@@ -88,7 +89,7 @@ export function useReflWsPreview(args: {
           const prepared = await prepareRunChannels(plan.bindings, ds, res, plan.settings, weighting, wantsWavelength(plan.request), setNamesOf(plan.request));
           if (!current()) return;
           // The data points alone: the model has problems, or the server will not describe it.
-          const dataOnly = (): WsPlotInput => {
+          const dataOnly = (why: string): WsPlotInput => {
             const curves: WsCurve[] = prepared.built.map((b, i) => {
               const spin = plan.bindings[i].spin === "none" ? null : plan.bindings[i].spin;
               const saved = prepared.saved[i];
@@ -102,14 +103,15 @@ export function useReflWsPreview(args: {
                 model: b.channel.q.map(() => null),
               };
             });
-            return { curves, weighting, preview: true, rBands: [], sldBands: [], sld: [], startingReducedChi2: null };
+            return { curves, weighting, preview: true, notDrawn: why, rBands: [], sldBands: [], sld: [], startingReducedChi2: null };
           };
-          if (plan.blocked) return void setOut(dataOnly());
+          if (plan.blocked) return void setOut(dataOnly(plan.blocked));
           try {
             const answer = await reflEvaluate(wsFitBody(plan.request, prepared.built, weighting), ctl.signal);
             if (current()) setOut(previewOf(answer, true));
-          } catch {
-            if (current()) setOut(dataOnly());
+          } catch (e) {
+            if (e instanceof DOMException && e.name === "AbortError") return;
+            if (current()) setOut(dataOnly(e instanceof Error && e.message ? e.message : "the server could not work it out"));
           }
         } catch {
           if (current()) setOut(null);
