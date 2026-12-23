@@ -139,6 +139,8 @@ class ReflDreamRequest(BaseModel):
     channels: list[ReflFitChannel] = Field(min_length=1, max_length=FIT_MAX_CHANNELS)
     weighting: Literal["dr", "log"] = "dr"
     centre: dict[str, FiniteFloat] | None = Field(default=None, max_length=FIT_MAX_PARAMETERS)
+    #: The saved fit's chi-squared: the model rebuilt here must give it at ``centre`` (1e-3).
+    expect_chi2: FiniteFloat | None = Field(default=None, gt=0)
     samples: int = Field(default=10_000, ge=100, le=200_000)
     burn: int = Field(default=100, ge=0, le=5_000)
     pop: int = Field(default=10, ge=1, le=20)

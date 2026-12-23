@@ -45,10 +45,23 @@ const OWN_NAMES = /^(S[2-8]|B)\./;
  *  then the values it FOUND put in. Nothing reads the table, which may have changed since. A record from before saved models can only
  *  be ranked when it names no value of another data set. Returns the reason instead when it cannot be asked. */
 export async function rankFitOf(r: ReflFitRecord, datasets: readonly Dataset[], resolve: (id: string) => Promise<Dataset | undefined>): Promise<RankFit | string> {
+  return rebuildFit(r, datasets, resolve);
+}
+
+/** A saved fit's request, rebuilt from the record alone, the way ranking and DREAM both need it (one path, `rankFitOf` and DREAM take it
+ *  from here): returns the reason instead when the record cannot be asked, or when the data it was fitted to have changed since. */
+export async function rebuildFit(r: ReflFitRecord, datasets: readonly Dataset[], resolve: (id: string) => Promise<Dataset | undefined>): Promise<RankFit | string> {
   const { settings, weighting } = r.request;
   const template = rankTemplate(r);
   if (typeof template === "string") return template;
-  const prepared = await prepareRunChannels(r.request.channels, datasets, resolve, settings, weighting, template ? wantsWavelength(template) : [], template ? setNamesOf(template) : []);
+  let prepared;
+  try {
+    prepared = await prepareRunChannels(r.request.channels, datasets, resolve, settings, weighting, template ? wantsWavelength(template) : [], template ? setNamesOf(template) : []);
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+  const changed = r.request.channels.findIndex((c, i) => c.digest && prepared.saved[i]?.digest !== c.digest);
+  if (changed >= 0) return `The data of channel ${changed + 1} changed since this fit: run the fit again first.`;
   return template ? rankFitFrom(r, template, prepared.built) : toRankFit(r, prepared.built);
 }
 

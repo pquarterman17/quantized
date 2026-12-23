@@ -29,6 +29,7 @@ import { recordGone, recordId, savedResult, type ReflFitRecord } from "../reflec
 import { prepareRunChannels, reflFitKey } from "../reflectivity/reflFitRunPrep";
 import type { RestoredSetup } from "../reflectivity/reflFitRestore";
 import { useReflDream, type ReflDreamState } from "../reflectivity/useReflDream";
+import { rebuildFit } from "./reflWsRank";
 import { useReflFitCurveActions } from "../reflectivity/useReflFitCurveActions";
 import { useReflFitFreshness } from "../reflectivity/useReflFitFreshness";
 import { useReflFitHistory, type ReflFitHistory } from "../reflectivity/useReflFitHistory";
@@ -117,7 +118,6 @@ export function useReflWsRun(
   const bindings = plan?.bindings ?? [];
   const settings = plan?.settings;
   const stacks = useMemo(() => channelStacks(plan?.request ?? {}), [plan?.request]);
-  const hasStacks = stacks.some((s) => s);
   const model = useMemo(
     () => ({
       layers: plan?.model.layers ?? [],
@@ -174,7 +174,7 @@ export function useReflWsRun(
     if (launched) useReflWsLive.getState().set({ launched: { ...launched, key: liveKey } });
   }, [liveKey]);
 
-  const dream = useReflDream(datasets);
+  const dream = useReflDream(datasets, (record) => rebuildFit(record, datasets, resolveDataset));
   const history = useReflFitHistory({
     hostId: bindings[0]?.datasetId ?? null,
     datasets,
@@ -285,12 +285,6 @@ export function useReflWsRun(
     radiation: plan?.model.radiation ?? "xray",
   });
 
-  /** Each channel's sample stack: a version 2 record names it; the live fit knows it; any other record has one sample. */
-  function stacksOf(record: ReflFitRecord): (string | null)[] | undefined {
-    if (record.version >= 2) return record.request.channels.map((c) => ((c as { sample?: string }).sample && (c as { sample?: string }).sample !== "S1" ? (c as { sample: string }).sample : null));
-    return record.id === liveRecord?.id && hasStacks ? stacks : undefined;
-  }
-
   function dreamBlocked(record: ReflFitRecord): string | null {
     return dream.blocked(record);
   }
@@ -298,7 +292,7 @@ export function useReflWsRun(
   async function runDream(record: ReflFitRecord): Promise<void> {
     const why = dreamBlocked(record);
     if (why) return setError(why);
-    await dream.run(record, stacksOf(record));
+    await dream.run(record);
   }
 
   async function addToReport(): Promise<void> {

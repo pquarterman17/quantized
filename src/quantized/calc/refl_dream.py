@@ -290,6 +290,7 @@ def sample_reflectivity(
     abort_check: AbortFn | None = None,
     graded: list[dict[str, Any]] | None = None,
     repeats: list[dict[str, Any]] | None = None,
+    expect_chi2: float | None = None,
 ) -> dict[str, Any]:
     """Sample the posterior of a layer-model fit with DREAM.
 
@@ -326,6 +327,18 @@ def sample_reflectivity(
     n_free, n_points, x0, n_chains, steps = s.n_free, s.n_points, s.x0, s.n_chains, s.steps
     total_gens = burn + steps
     target = _Posterior(params, chans, masks, stack)
+    # The model rebuilt here must BE the fit it is asked about: its chi-squared at the fitted
+    # values is the fit's own. A different model (another stack, a missing scale) would give the
+    # posterior of something else without a word.
+    start_chi2 = float(np.sum(target.residuals(x0) ** 2))
+    if expect_chi2 is not None and not (
+        abs(start_chi2 - expect_chi2) <= 1e-3 * max(abs(expect_chi2), 1e-12)
+    ):
+        raise ValueError(
+            "this model does not reproduce the saved fit (chi-squared "
+            f"{start_chi2:.4g} here, {expect_chi2:.4g} saved), so its uncertainty would be "
+            "that of another model: fit again, then estimate it"
+        )
     stopped = {"why": "completed"}
     clock: dict[str, float | None] = {"end": None}
 
@@ -470,6 +483,7 @@ def sample_reflectivity(
         "free": target.labels,
         "correlation": correlation,
         "map_chi2": _finite(-2.0 * float(best_logp)),
+        "start_chi2": _finite(start_chi2),
         "n_points": n_points,
         "convergence": {
             "converged": (completed and not short and not flagged and not unmeasured

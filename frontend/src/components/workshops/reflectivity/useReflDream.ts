@@ -17,20 +17,18 @@ import {
   pollReflJob,
   reflDream,
   ReflJobCancelled,
+  type ReflDreamRequest,
   type ReflFitChannel,
+  type ReflFitParameter,
   type ReflPosteriorResult,
 } from "../../../lib/api/reflectivity";
 import { defaultPlotView } from "../../../lib/plotview";
-import { droppedRows } from "../../../lib/rowstate";
 import type { Dataset } from "../../../lib/types";
 import { trackJob } from "../../../store/pendingOpActions";
 import { useApp } from "../../../store/useApp";
 import { bandDatasets, R_BAND_FILLS } from "./reflDreamBands";
 import { existingFitDatasetIds } from "./reflFitCurves";
-import { buildChannel, channelLambda } from "./reflFitData";
-import { instrumentFields } from "./reflFitInstrument";
-import { channelDigest, recordsFor, withPosterior, type ReflFitRecord } from "./reflFitRecord";
-import { resolveBinding } from "./reflFitRestore";
+import { recordsFor, withPosterior, type ReflFitRecord } from "./reflFitRecord";
 import { DREAM_DEFAULTS, posteriorSummary, type DreamSettings } from "./reflPosterior";
 import { commitReflFitOutputs, REFL_BANDS_PRODUCER } from "./reflFitOutputsCommit";
 
@@ -51,8 +49,7 @@ export interface ReflDreamState {
   /** The live run's bands are available for this record's stored posterior. */
   hasBands: (record: ReflFitRecord) => boolean;
   bandsAdded: (record: ReflFitRecord) => boolean;
-  /** `stacks`: each channel's sample stack (null = the primary), for a record whose channels do not store it. */
-  run: (record: ReflFitRecord, stacks?: readonly (string | null)[]) => Promise<void>;
+  run: (record: ReflFitRecord) => Promise<void>;
   /** The live run's R(Q) and SLD percentile bands for this record, or null. */
   bandsFor: (record: ReflFitRecord) => Pick<ReflPosteriorResult, "r_bands" | "sld_bands" | "magnetic_bands"> | null;
   cancel: () => Promise<void>;
@@ -69,36 +66,10 @@ export function dreamBlocked(record: ReflFitRecord): string | null {
   return null;
 }
 
-/** The request's channels, rebuilt from the live library exactly as the fit
- *  sent them — or why they cannot be (a dataset or column gone, the data
- *  changed since the fit). */
-async function rebuildChannels(record: ReflFitRecord, resolve: (id: string) => Promise<Dataset | undefined>): Promise<ReflFitChannel[]> {
-  const { settings, weighting } = record.request;
-  const out: ReflFitChannel[] = [];
-  for (const [i, ch] of record.request.channels.entries()) {
-    const ds = await resolve(ch.datasetId);
-    const b = resolveBinding(ch, ds, i + 1);
-    if (typeof b === "string") throw new Error(b);
-    const d = ds as Dataset;
-    const changed = `channel ${i + 1}: the data of "${d.name}" changed since this fit — run the fit again, then estimate its uncertainty`;
-    const label = `${d.name} · ${ch.rLabel || "R"}${ch.spin === "none" ? "" : ` (${ch.spin})`}`;
-    let channel: ReflFitChannel;
-    try {
-      channel = buildChannel(d.data, droppedRows(d), b, settings, weighting, ch.lambda, label).channel;
-    } catch {
-      throw new Error(changed);
-    }
-    if (ch.digest && channelDigest(channel) !== ch.digest) throw new Error(changed);
-    // The data set's own scale, background, angle offset and broadening, by the names the fit sent them under.
-    const { wavelength, ...own } = instrumentFields(record, i);
-    const lam = wavelength ? channelLambda(settings, d.data) : null;
-    out.push({ ...channel, ...own, ...(lam !== null ? { wavelength: lam } : {}) });
-  }
-  return out;
-}
+/** A saved fit's request, rebuilt from the record alone (the workspace's one path, shared with the ranking), or why it cannot be. */
+export type RebuildFit = (record: ReflFitRecord) => Promise<{ parameters: ReflFitParameter[]; channels: ReflFitChannel[]; graded?: ReflDreamRequest["graded"]; repeats?: ReflDreamRequest["repeats"] } | string>;
 
-export function useReflDream(datasets: Dataset[]): ReflDreamState {
-  const resolveDataset = useApp((s) => s.resolveDataset);
+export function useReflDream(datasets: Dataset[], rebuildFit: RebuildFit): ReflDreamState {
   const recordHistory = useApp((s) => s.recordHistory);
   const createWindow = useApp((s) => s.createWindow);
   const setStatus = useApp((s) => s.setStatus);
@@ -140,7 +111,7 @@ export function useReflDream(datasets: Dataset[]): ReflDreamState {
     return live != null && live.recordId === record.id && record.posterior?.ranAt === live.ranAt;
   }
 
-  async function run(record: ReflFitRecord, stacks?: readonly (string | null)[]): Promise<void> {
+  async function run(record: ReflFitRecord): Promise<void> {
     if (busy) return;
     const why = dreamBlocked(record);
     if (why) {
@@ -164,16 +135,19 @@ export function useReflDream(datasets: Dataset[]): ReflDreamState {
       else cancelEarly.current = true;
     });
     try {
-      const rebuilt = await rebuildChannels(record, resolveDataset);
-      const channels = rebuilt.map((c, i) => (stacks?.[i] ? { ...c, stack: stacks[i] } : c));
+      // The request is rebuilt as the ranking rebuilds it: the record's own model through the compile step and the template a fit sends.
+      const fit = await rebuildFit(record);
+      if (typeof fit === "string") throw new Error(fit);
       const centre = Object.fromEntries(record.result.parameters.filter((p) => p.vary && !p.tie).map((p) => [p.name, p.value]));
       const { job_id } = await reflDream({
-        parameters: record.request.parameters,
-        channels,
+        parameters: fit.parameters,
+        channels: fit.channels,
         // The fit's graded layers, so their knots are sampled like any parameter.
-        ...(record.request.graded?.length ? { graded: record.request.graded } : {}),
+        ...(fit.graded?.length ? { graded: fit.graded } : {}),
         // The fit's repeat groups: without them the sampler would draw a model with one period.
-        ...(record.request.repeats?.length ? { repeats: record.request.repeats } : {}),
+        ...(fit.repeats?.length ? { repeats: fit.repeats } : {}),
+        // The model rebuilt here must give the saved chi-squared at the fitted values, else the run is refused before it samples.
+        ...(typeof record.result.chi2 === "number" && record.result.chi2 > 0 ? { expect_chi2: record.result.chi2 } : {}),
         weighting: "dr",
         centre,
         samples: chosen.samples,
