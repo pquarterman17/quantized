@@ -6,12 +6,19 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-23
+
+### Recheck results made with earlier versions
+
+- **Reflectivity fits with a value "at limit"** that you gave no limit. The window held such values inside a range around the starting value (thickness: half to one and a half times) without showing it, so the fit may have stopped short. Open the fit, widen the limits, which are now shown, and fit again (#2002).
+
 ### Added
 
 - **Reflectometry: sliders and limits under the selected layer.** Click a layer and each value the fit moves gets one line: lower limit, a slider, upper limit and, with two or more data sets, how it is shared (Same, Per data set, Groups). The slider's ends are the limits the fit really uses (grey when none is typed), a fit that stops at one says "at limit 300" and offers Widen, and sliding is one Undo step that Escape cancels. The same line serves a data set's scale, background, angle offset and broadening and the second domain's share, moment and angle. (#2009)
 - **Windows of their own.** Any plot, tool window, the worksheet (Data), Analysis and the Style panel have a button in the title bar that moves them to a separate desktop window, for example on a second monitor, and brings them back. Several plots can be out at once, each drawn sharp at its own monitor's scaling. There is one active plot, the one you clicked last in any window; menus, tools and exports act on it. A row excluded or a dataset picked in one window shows in the others at once, and columns can be dragged from the worksheet onto a plot in another window. What you typed, a running fit and Undo carry over, and closing a window puts it back where it was. Notifications show in the window in use (#1999, #2001, #2006).
 - **Drag the selected layer** on the sample strip and on the SLD profile: an edge sideways for its thickness (the layers above move along, a neighbour never gives up thickness), a plateau up or down for its SLD or, for the chosen data set, its magnetic SLD, an interface's arrows for its roughness. A drag writes what typing the number would, is one Undo step, and Escape cancels it; every handle also moves with the arrow keys. A value a constraint sets, a graded SLD or a drifting period cannot be dragged and says why. The divider between R(Q) and the SLD profile moves, so the profile can have room to drag in. (#2002)
-- **Combine scans.** Join scans of one sample taken with different count times, attenuators or monitors into one curve with error bars: each scan can have its own background scan, the footprint can be corrected (flat or Gaussian beam), and the scale between scans is fitted over their overlap or typed. ++ and -- are joined separately. It works for any data, also for one scan and a background. The result recalculates when a source changes, and goes to Reflectometry with one click. Find it under Data, or by right-clicking a selection in the Library (#2005).
+- **Combine scans.** Join scans of one sample taken with different count times, attenuators or monitors into one curve with error bars: each scan can have its own background scan, the footprint can be corrected (flat or Gaussian beam), and the scale between scans is fitted over their overlap or typed. ++ and -- are joined separately. It works for any data, also for one scan and a background. After a source changes, Recalculate brings the result up to date, and it goes to Reflectometry with one click. Find it under Data, or by right-clicking a selection in the Library (#2005).
+- **Layer check in the API**: does the data need a layer, dead layers, a gradient or a second domain? It refits without the part and answers "supported", "not needed" or "cannot tell", with thresholds set from simulations (`docs/refl_layercheck.md`). The button in the window follows (#2007).
 
 ### Changed
 
