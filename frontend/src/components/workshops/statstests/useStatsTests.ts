@@ -27,6 +27,8 @@ import {
   type TestSelection,
 } from "../../../lib/statsTests";
 import { describeResult, outputToCSV, outputToTSV, type TestOutput } from "../../../lib/statsTestsResults";
+import { testRowsOf } from "../../../lib/spcSubgroupRows";
+import { settledSpc, spcForSave } from "../../../lib/statsTestsSpc";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
 import { withResolved } from "../../../store/pendingEdit";
@@ -243,7 +245,7 @@ export function useStatsTests(): StatsTestsState {
           ranRange = input.rowRange ? recordRowRange(input.rowRange, input.totalRows) : null;
           ranPicked = input.rowsNarrowed;
         }
-        return input.ok ? buildTestRequest(id, input.data, runSelection, runParams) : { ok: false as const, error: input.reason };
+        return input.ok ? buildTestRequest(id, input.data, runSelection, runParams, testRowsOf(input)) : { ok: false as const, error: input.reason };
       });
       if (request !== seq.current) return;
       // A lazy book's arrival moves the source key: let it commit, then take the key.
@@ -261,12 +263,12 @@ export function useStatsTests(): StatsTestsState {
       const result = await runStatsTest(built.request);
       if (request !== seq.current) return;
       const sourceRows = ranRows;
-      const described = describeResult(result, built.labels, runParams.alpha, sourceRows, built.groups);
+      const described = describeResult(result, built.labels, runParams.alpha, sourceRows, built.groups, built.trace);
       stamp.record(launchKey);
       setOutput(described);
       setRanTest(id);
       // Last used is written by a successful run, never by Apply (preset contract P4): what the user set, not the spec-limit prefill.
-      void import("./presetAdapter").then((m) => m.recordStatsTestsRun(id, params)).catch(() => undefined);
+      void import("./presetAdapter").then((m) => m.recordStatsTestsRun(id, { ...params, spc: settledSpc(id, params.spc) })).catch(() => undefined);
       if (result.id === "kaplan-meier" && resultSource) {
         setKm(kmRunOf(
           result.data, resultSource, built.labels, runSelection.x, { testId: id, selection: runSelection, survivalGroups: runParams.survivalGroups },
@@ -286,7 +288,7 @@ export function useStatsTests(): StatsTestsState {
       try {
         // Selected rows are not a window a result can record: the test ran, but it is not saved as if it read every row.
         if (ranPicked) setSaveError(SELECTED_ROWS_REFUSAL);
-        else setSavedId(publishStatisticalTestResult(resultSource, id, runSelection, runParams, built.labels, described, ranView, ranRange));
+        else setSavedId(publishStatisticalTestResult(resultSource, id, runSelection, { ...runParams, spc: spcForSave(id, runParams.spc, built.trace) }, built.labels, described, ranView, ranRange));
       } catch (e) {
         setSaveError(`This run could not be saved to the Library (${e instanceof Error ? e.message : "unknown error"}); run the test again.`);
       }

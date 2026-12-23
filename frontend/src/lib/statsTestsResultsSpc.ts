@@ -7,13 +7,14 @@
 import type { StatsTestResult } from "./api/statsTests";
 import type { CapabilityIndices, CapabilityResult, ControlChartResult } from "./api/statsTestsSpc";
 import type { Cell, ResultTable, TestOutput } from "./statsTestsResults";
+import { numberRanges, plottedSubgroups, subgroupNotes, type SubgroupTrace, type TracedSubgroup } from "./spcSubgroups";
 import { subgroupNames, type GroupNaming } from "./textGroupNames";
 
 export type SpcTestResult = Extract<StatsTestResult, { id: "control-chart" | "capability" }>;
 
 /** What the workshop draws for an SPC output. */
 export type SpcDisplay =
-  | { kind: "chart"; result: ControlChartResult; /** The name of each subgroup (point), when the subgroup column is a text group. */ pointNames?: string[] }
+  | { kind: "chart"; result: ControlChartResult; /** The name of each subgroup (point), when the subgroup column is a text group, or its own number when an empty one was left off. */ pointNames?: string[] }
   | { kind: "capability"; result: CapabilityResult };
 
 type Num = number | null | undefined;
@@ -31,7 +32,28 @@ const PARAM_LABELS: Record<string, string> = {
   target_source: "target source", sigma_source: "sigma source",
 };
 
-function chartTables(r: ControlChartResult, names?: string[]): ResultTable[] {
+/** The subgroups behind the points, or undefined when there is nothing to trace (or it does not fit the answer). */
+function tracedPoints(r: ControlChartResult, trace?: SubgroupTrace): TracedSubgroup[] | undefined {
+  if (!trace || trace.rule === "column") return undefined;
+  const plotted = plottedSubgroups(trace);
+  return plotted.length === r.n_subgroups ? plotted : undefined;
+}
+
+/** Summary lines that say which subgroups the gaps thinned or emptied. */
+function traceRows(trace?: SubgroupTrace): [string, Cell][] {
+  if (!trace) return [];
+  if (trace.rule === "column") return [["subgroups with no usable value", (trace.emptyNames ?? []).join(", ")]];
+  return [
+    ["subgroup boundaries", trace.rule === "usable" ? `every ${trace.size} usable rows, gaps closed up` : `every ${trace.size} worksheet rows from row ${trace.firstRow}`],
+    ...(trace.short.length ? [["subgroups with fewer values", numberRanges(trace.short, Infinity)] as [string, Cell]] : []),
+    ...(trace.empty.length ? [["subgroups with no usable value", numberRanges(trace.empty, Infinity)] as [string, Cell]] : []),
+    ...(trace.regrouped ? [["grouping changed", "saved with gaps closed up; now by worksheet rows"] as [string, Cell]] : []),
+  ];
+}
+
+function chartTables(r: ControlChartResult, names?: string[], trace?: SubgroupTrace): ResultTable[] {
+  const traced = tracedPoints(r, trace);
+  const sizes = r.subgroup_sizes ?? traced?.map((g) => g.n);
   const rows: [string, Cell][] = [
     ["chart", CHART_NAMES[r.chart] ?? r.chart], ["points / subgroups", r.n_subgroups],
     ["subgroup size", r.subgroup_size], ["center (primary chart)", r.grand_mean],
@@ -48,7 +70,8 @@ function chartTables(r: ControlChartResult, names?: string[]): ResultTable[] {
     if (ls) rows.push(["limit set revision", ls.revision], ["limit set source", `${ls.source.dataset_name ?? ls.source.dataset_id ?? "-"} ${ls.source.row_scope ?? ""}`.trim()]);
   }
   if (r.missing_observations) rows.push(["missing observations dropped", r.missing_observations]);
-  if (r.singleton_subgroups?.length) rows.push(["single-observation subgroups", `${r.singleton_subgroups.map((i) => i + 1).join(", ")} (no R / S; X-bar plotted against ± 3 sigma-hat)`]);
+  rows.push(...traceRows(trace));
+  if (r.singleton_subgroups?.length) rows.push(["single-observation subgroups", `${r.singleton_subgroups.map((i) => traced?.[i].id ?? i + 1).join(", ")} (no R / S; X-bar plotted against ± 3 sigma-hat)`]);
   for (const [k, v] of Object.entries(r.params ?? {})) rows.push([PARAM_LABELS[k] ?? k, v]);
   const tables: ResultTable[] = [{ title: "Chart summary", columns: ["statistic", "value"], rows }];
   for (const p of r.panels) {
@@ -59,8 +82,8 @@ function chartTables(r: ControlChartResult, names?: string[]): ResultTable[] {
     const withRules = r.chart !== "ewma" && r.chart !== "cusum";
     tables.push({
       title: `${p.name} chart points`,
-      columns: ["point", ...(names ? ["subgroup"] : []), ...(r.subgroup_sizes ? ["n"] : []), ...(r.phases ? ["phase"] : []), "value", "center", "LCL", "UCL", "beyond limits", ...(withRules ? ["rules"] : [])],
-      rows: p.values.map((value, i): Cell[] => [i + 1, ...(names ? [names[i] ?? null] : []), ...(r.subgroup_sizes ? [r.subgroup_sizes[i] ?? null] : []), ...(r.phases ? [r.phases[i] ?? null] : []),
+      columns: ["point", ...(traced || names ? ["subgroup"] : []), ...(traced ? ["worksheet rows"] : []), ...(sizes ? ["n"] : []), ...(r.phases ? ["phase"] : []), "value", "center", "LCL", "UCL", "beyond limits", ...(withRules ? ["rules"] : [])],
+      rows: p.values.map((value, i): Cell[] => [i + 1, ...(traced ? [traced[i].id, traced[i].rows] : names ? [names[i] ?? null] : []), ...(sizes ? [sizes[i] ?? null] : []), ...(r.phases ? [r.phases[i] ?? null] : []),
         value, p.center_line ? p.center_line[i] : p.center, p.lcl[i], p.ucl[i], beyond.has(i) ? "yes" : "no", ...(withRules ? [(rules.get(i) ?? []).join(", ")] : [])]),
     });
   }
@@ -82,8 +105,11 @@ function describeMemory(r: ControlChartResult, name: string, hits: string[], tab
   return { sentence, tables, spc: { kind: "chart", result: r } };
 }
 
-function describeChart(r: ControlChartResult, naming?: GroupNaming): TestOutput {
-  const names = r.chart === "xbar-r" || r.chart === "xbar-s" ? subgroupNames(naming) : undefined;
+function describeChart(r: ControlChartResult, naming?: GroupNaming, trace?: SubgroupTrace): TestOutput {
+  const traced = tracedPoints(r, trace);
+  // An empty subgroup was left off: the later points are named by their own subgroup number.
+  const renumbered = traced?.some((g, i) => g.id !== i + 1) ? traced.map((g) => `subgroup ${g.id}`) : undefined;
+  const names = r.chart === "xbar-r" || r.chart === "xbar-s" ? subgroupNames(naming) ?? renumbered : undefined;
   const at = (i: number): string => (names?.[i] ? `${i + 1} (${names[i]})` : String(i + 1));
   const hits = r.panels.flatMap((p) => {
     const idx = [...new Set([...p.beyond_limits, ...p.flagged])].sort((a, b) => a - b);
@@ -97,7 +123,8 @@ function describeChart(r: ControlChartResult, naming?: GroupNaming): TestOutput 
   const phaseNote = r.limits_mode === "frozen" || r.limits_mode === "baseline"
     ? ` Phase II is judged against ${r.limits_mode === "frozen" ? "the frozen" : "the baseline"} limits; run rules restart at each phase boundary.` : "";
   const sizeNote = r.subgroup_sizes && Math.min(...r.subgroup_sizes) !== Math.max(...r.subgroup_sizes) ? " Subgroup sizes differ, so each point has its own limits." : "";
-  return { sentence: sentence + sizeNote + phaseNote, tables: chartTables(r, names), spc: { kind: "chart", result: r, ...(names ? { pointNames: names } : {}) } };
+  const gapNote = trace ? ` ${subgroupNotes(trace).join(" ")}` : "";
+  return { sentence: sentence + sizeNote + phaseNote + gapNote, tables: chartTables(r, names, trace), spc: { kind: "chart", result: r, ...(names ? { pointNames: names } : {}) } };
 }
 
 function ciCell(c: [number, number] | null | undefined): [Cell, Cell] {
@@ -113,11 +140,11 @@ function indexRows(w: CapabilityIndices, o: CapabilityIndices, cpm: Num): Cell[]
   ].filter((r) => r.length > 0);
 }
 
-function describeCapability(r: CapabilityResult, level: string): TestOutput {
+function describeCapability(r: CapabilityResult, level: string, trace?: SubgroupTrace): TestOutput {
   const w = r.within, o = r.overall;
   const ppm = `${num(r.ppm_overall.total)} ppm outside the specification expected from the overall spread (normal fit)`;
   const sentence = `Cpk = ${num(w.cpk)} (within), Ppk = ${num(o.ppk)} (overall); ${ppm}. ` +
-    `Within sigma ${num(w.sigma)} by ${r.within_method}; overall sigma ${num(o.sigma)}. Indices assume a normal, stable process (check the control chart first).`;
+    `Within sigma ${num(w.sigma)} by ${r.within_method}; overall sigma ${num(o.sigma)}. Indices assume a normal, stable process (check the control chart first).${trace ? ` ${subgroupNotes(trace).join(" ")}` : ""}`;
   const ppmRow = (label: string, s: CapabilityResult["ppm_within"]): Cell[] => [label, s.below, s.above, s.total];
   return {
     sentence,
@@ -127,14 +154,14 @@ function describeCapability(r: CapabilityResult, level: string): TestOutput {
       {
         title: "Settings and data",
         columns: ["statistic", "value"],
-        rows: [["n", r.n], ["mean", r.mean], ["LSL", r.lsl], ["USL", r.usl], ["target", r.target], ["within sigma", w.sigma], ["overall sigma", o.sigma], ["within method", r.within_method], ["Shapiro-Wilk p (normality)", r.normality_p], ["confidence intervals", r.ci_note]],
+        rows: [["n", r.n], ["mean", r.mean], ["LSL", r.lsl], ["USL", r.usl], ["target", r.target], ["within sigma", w.sigma], ["overall sigma", o.sigma], ["within method", r.within_method], ["Shapiro-Wilk p (normality)", r.normality_p], ["confidence intervals", r.ci_note], ...traceRows(trace)],
       },
     ],
     spc: { kind: "capability", result: r },
   };
 }
 
-export function describeSpc(result: SpcTestResult, alpha: number, groups?: GroupNaming): TestOutput {
-  if (result.id === "control-chart") return describeChart(result.data, groups);
-  return describeCapability(result.data, `${Number(((1 - alpha) * 100).toPrecision(3))}%`);
+export function describeSpc(result: SpcTestResult, alpha: number, groups?: GroupNaming, trace?: SubgroupTrace): TestOutput {
+  if (result.id === "control-chart") return describeChart(result.data, groups, trace);
+  return describeCapability(result.data, `${Number(((1 - alpha) * 100).toPrecision(3))}%`, trace);
 }

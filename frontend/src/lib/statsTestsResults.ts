@@ -12,6 +12,7 @@ import { csvTextCell, neutralizeFormula } from "./csvCell";
 import { describeExtra } from "./statsTestsResultsExtra";
 import { describeLife, type LifeDisplay } from "./statsTestsResultsLife";
 import { describeMore } from "./statsTestsResultsMore";
+import type { SubgroupTrace } from "./spcSubgroups";
 import type { GroupNaming } from "./textGroupNames";
 import { describeRows } from "./statsTestsResultsRows";
 import { describeScreen, type ScreenDisplay } from "./statsTestsResultsScreen";
@@ -105,7 +106,7 @@ function fitTable(m: MultiRegressionResult): ResultTable {
 }
 
 /** Tables + one-sentence interpretation for a test result. */
-export function describeResult(result: StatsTestResult, labels: string[], alpha: number, sourceRows?: readonly number[] | null, groups?: GroupNaming): TestOutput {
+export function describeResult(result: StatsTestResult, labels: string[], alpha: number, sourceRows?: readonly number[] | null, groups?: GroupNaming, trace?: SubgroupTrace): TestOutput {
   const [a = "the column", b = "the second column"] = labels;
   switch (result.id) {
     case "anderson": {
@@ -340,7 +341,7 @@ export function describeResult(result: StatsTestResult, labels: string[], alpha:
       return describeSurvival(result, labels);
     case "control-chart":
     case "capability":
-      return describeSpc(result, alpha, groups);
+      return describeSpc(result, alpha, groups, trace);
     case "life-distribution":
     case "life-by-x":
     case "life-interval":

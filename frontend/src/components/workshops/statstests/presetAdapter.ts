@@ -89,6 +89,10 @@ const rulesCheck: FieldCheck = nested<Record<SpcRuleId, boolean>>(
   Object.fromEntries(RULE_IDS.map((id) => [id, checkBoolean])) as Record<SpcRuleId, FieldCheck>,
 );
 
+/** A preset stored before `subgroupRows` existed still reads: it runs by worksheet rows and the result says so where that matters. */
+const withGroupingRule = (check: FieldCheck): FieldCheck => (v) =>
+  check(typeof v === "object" && v !== null && !("subgroupRows" in v) ? { ...v, subgroupRows: "worksheet" } : v);
+
 const STRICT: { [K in keyof StatsTestsSettings]: FieldCheck } = {
     test: checkOneOf(ids(STATS_TESTS)),
     alpha,
@@ -111,12 +115,12 @@ const STRICT: { [K in keyof StatsTestsSettings]: FieldCheck } = {
       poissonSamples: oneOfValues(POISSON_SAMPLES_OPTIONS), pc1: finiteOrNull, pt1: finiteOrNull, pc2: finiteOrNull, pt2: finiteOrNull,
       rate0: finite, ratio0: finite,
     }),
-    spc: nested<Omit<SpcParams, "baseline">>({
-      chart: checkOneOf(ids(SPC_CHARTS)), subgroupMode: oneOfValues(SPC_SUBGROUP_MODE_OPTIONS), subgroupSize: finite,
+    spc: withGroupingRule(nested<Omit<SpcParams, "baseline">>({
+      chart: checkOneOf(ids(SPC_CHARTS)), subgroupMode: oneOfValues(SPC_SUBGROUP_MODE_OPTIONS), subgroupSize: finite, subgroupRows: checkOneOf(["worksheet", "usable"]),
       useSubgroups: checkBoolean, sigmaMethod: oneOfValues(SPC_SIGMA_OPTIONS), sizeMode: oneOfValues(SPC_SIZE_MODE_OPTIONS),
       sampleSize: finite, rules: rulesCheck, runLength: finite, ewmaLambda: finite, ewmaWidth: finite, cusumK: finite, cusumH: finite,
       chartTarget: finiteOrNull, chartSigma: finiteOrNull, lsl: finiteOrNull, usl: finiteOrNull, target: finiteOrNull,
-    }),
+    })),
     life: nested<LifeParams>({
       distribution: checkOneOf(ids(LIFE_DISTS)), compare: checkBoolean, plotting: oneOfValues(LIFE_PLOTTING_OPTIONS),
       ciMethod: oneOfValues(LIFE_CI_OPTIONS), quantilesText: shortText, timesText: shortText,
