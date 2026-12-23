@@ -9,11 +9,17 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Added
 
 - **Tools in windows of their own.** Any tool window, the worksheet (Data), Analysis and the Style panel have a button in the title bar that moves them to a separate desktop window, for example on a second monitor, and brings them back. A row excluded or a dataset picked in one window shows in the others at once, and columns can be dragged from the worksheet onto a plot in another window. What you typed, a running fit and Undo carry over; closing the window puts a tool's place back as it was. Plots cannot be moved out yet (#1999, #2001).
+- **Drag the selected layer** on the sample strip and on the SLD profile: an edge sideways for its thickness (the layers above move along, a neighbour never gives up thickness), a plateau up or down for its SLD or, for the chosen data set, its magnetic SLD, an interface's arrows for its roughness. A drag writes what typing the number would, is one Undo step, and Escape cancels it; every handle also moves with the arrow keys. A value a constraint sets, a graded SLD or a drifting period cannot be dragged and says why. The divider between R(Q) and the SLD profile moves, so the profile can have room to drag in. (#2002)
 
 ### Changed
 
 - **Waterfall and Stack curves keep the cross sections of one measurement together.** The ++, --, +- and -+ curves of one reflectometry measurement share one offset; only different fields, temperatures or samples are stepped apart, on screen and in exports. Other data stack as before (#2000).
 - **Waterfall on a log axis lifts by decades** instead of adding a constant, so every curve keeps its shape. Saved waterfalls with a log axis look different when reopened (#2000).
+- **The reflectometry plots always show the values in the table.** Curves, residuals and the reduced chi-squared follow every edit as it is made (a typed value, a drag, Undo, a layer added or removed, a data set switched on or off); the fit's errors, bands and results are not drawn against edited values, and the status chip says the fit is out of date. Undo brings the fit and its curves back. A fit picked in "Saved fits" still shows as saved. (#2002)
+
+### Fixed
+
+- **Limits nobody typed are shown.** A fitted value without limits of its own is still held inside a range around its starting value (thickness: half to one and a half times). The window did not say so; the limit boxes now show that range in grey, and "at limit" names the limit that stopped the fit (#2002).
 
 ## [0.58.0] - 2026-12-22
 
@@ -40,7 +46,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
   - **Two domains** and **magnetic dead layers** (from "Columns") have the same choices, with several data sets too.
   - Magnetic SLD in scattering units, emu/cm3 or kA/m, and error bars scaled by chi-squared or as refl1d reports them.
   - Polarised data opens as neutron data when the file does not say.
-- **Drag the selected layer** on the sample strip and on the SLD profile: an edge sideways for its thickness (the layers above move along, a neighbour never gives up thickness), a plateau up or down for its SLD or, for the chosen data set, its magnetic SLD, an interface's arrows for its roughness. A drag writes what typing the number would, is one Undo step, and Escape cancels it; every handle also moves with the arrow keys. A value a constraint sets, a graded SLD or a drifting period cannot be dragged and says why. The divider between R(Q) and the SLD profile moves, so the profile can have room to drag in.
 - A reflectivity fit starts at the beam intensity written in a refl1d file; a scale you set yourself is kept (#1986).
 - **Magnetic dead layers** in the calculation and API: `L{i}.dead_below` (substrate side) and `L{i}.dead_above` (surface side), in angstrom, are the part of a magnetic layer at its interfaces that keeps the layer's nuclear SLD and has no moment, as in refl1d's `Magnetism(dead_below=, dead_above=)`. They can be fixed, free, tied, an expression or one per data set, and work with repeats, a second domain, DREAM and the magnetic profiles. Checked against refl1d on nine stacks to 1e-8 of R (#1994).
 - **A second stack of its own with several data sets** (engine): `S2.B.L1.sld` is data set S2's own value of the second stack, grouped or shared like any other value, together with each data set's own share, moment and angle. Checked against refl1d on a four-field two-domain case (#1994).
@@ -49,7 +54,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
-- **The reflectometry plots always show the values in the table.** Curves, residuals and the reduced chi-squared follow every edit as it is made (a typed value, a drag, Undo, a layer added or removed, a data set switched on or off); the fit's errors, bands and results are not drawn against edited values, and the status chip says the fit is out of date. Undo brings the fit and its curves back. A fit picked in "Saved fits" still shows as saved.
 - **Reflectometry: depth is the distance from the substrate surface, everywhere.** The substrate is on the left of every SLD plot, worksheet, figure and report figure, the surface is 0, and the distance grows towards the ambient. Saved fits keep their numbers and open in the new direction; worksheets already in a project are not rewritten (their column says what it was). **Recheck** exported profiles you pasted into other tools: they run the other way round now (#1992).
 - **Reflectometry (alpha): the plots.** Cross sections of one data set share one colour and decade and differ by mark (++ filled, -- open, +- and -+ triangles); each data set is named at its curves. The SLD plot has the magnetic SLD on its own right axis (10^-6 A^-2, emu/cm3 or kA/m) and a strip under it that draws the stack at true depth on the plot's own axis; clicking a layer selects it in strip, plot and table. The stack drawing beside the layer table is gone (#1992).
 - The layer section is a slim stack drawing beside plain numbers, with a dot for free (filled) or fixed (hollow). The absorption column appears only when a layer uses it (#1976).
