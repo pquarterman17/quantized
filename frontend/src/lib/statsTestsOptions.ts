@@ -72,7 +72,12 @@ export const LIFE_PLOTTING_OPTIONS: readonly OptionPair<LifePlotting>[] = [
 ];
 
 export const SPC_SUBGROUP_MODE_OPTIONS: readonly OptionPair<SpcParams["subgroupMode"]>[] = [
-  ["size", "fixed size (consecutive rows)"], ["column", "a subgroup column"],
+  ["size", "fixed size"], ["column", "a subgroup column"],
+];
+
+/** The panel's one picker over `subgroupMode` and `subgroupRows` (lib/spcSubgroups has the two rules). */
+export const SPC_SUBGROUP_CHOICES: readonly OptionPair<"size" | "usable" | "column">[] = [
+  ["size", "fixed size (worksheet rows)"], ["usable", "fixed size (consecutive usable rows)"], ["column", "a subgroup column"],
 ];
 
 export const SPC_SIGMA_OPTIONS: readonly OptionPair<SpcParams["sigmaMethod"]>[] = [

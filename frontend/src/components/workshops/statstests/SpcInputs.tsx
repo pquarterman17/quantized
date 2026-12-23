@@ -7,17 +7,18 @@ import type { ReactNode } from "react";
 import {
   SPC_CHARTS, SPC_MEMORY_CHARTS, SPC_NELSON_RULES, SPC_RULES, spcUsesSizeColumn, spcUsesSubgroups, type SpcParams, type SpcRuleId,
 } from "../../../lib/statsTestsSpc";
-import { SPC_SIGMA_OPTIONS, SPC_SIZE_MODE_OPTIONS, SPC_SUBGROUP_MODE_OPTIONS, type OptionPair } from "../../../lib/statsTestsOptions";
+import { SPC_SIGMA_OPTIONS, SPC_SIZE_MODE_OPTIONS, SPC_SUBGROUP_CHOICES, type OptionPair } from "../../../lib/statsTestsOptions";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import { Checkbox } from "../../primitives/Checkbox";
 import { Select } from "../../primitives";
 import SpcBaselineInputs from "./SpcBaselineInputs";
+import SpcSubgroupPreview from "./SpcSubgroupPreview";
 import { withColumnSpecs } from "./specPrefill";
 import type { StatsTestsState } from "./useStatsTests";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div style={{ flex: "1 1 110px", minWidth: 0 }}>
+    <div style={{ flex: "1 1 110px", minWidth: "min-content" }}>
       <label className="qzk-field-lbl">{label}</label>
       {children}
     </div>
@@ -75,8 +76,9 @@ export default function SpcInputs({ t }: { t: StatsTestsState }) {
       {grouped && (
         <div style={row}>
           <Field label="Subgroups from">
-            <Select aria-label="Subgroups from" options={opt(SPC_SUBGROUP_MODE_OPTIONS)}
-              value={p.subgroupMode} onChange={(e) => set({ subgroupMode: e.target.value as SpcParams["subgroupMode"] })} />
+            <Select aria-label="Subgroups from" options={opt(SPC_SUBGROUP_CHOICES)}
+              value={p.subgroupMode === "size" && p.subgroupRows === "usable" ? "usable" : p.subgroupMode}
+              onChange={(e) => set(e.target.value === "column" ? { subgroupMode: "column" } : { subgroupMode: "size", subgroupRows: e.target.value === "usable" ? "usable" : "worksheet" })} />
           </Field>
           {p.subgroupMode === "size"
             ? num("Subgroup size", p.subgroupSize, (v) => v != null && set({ subgroupSize: Math.round(v) }))
@@ -89,6 +91,7 @@ export default function SpcInputs({ t }: { t: StatsTestsState }) {
           )}
         </div>
       )}
+      {grouped && <SpcSubgroupPreview t={t} />}
       {isChart && (p.chart === "xbar-r" || p.chart === "xbar-s") && <SpcBaselineInputs t={t} />}
       {isChart && (p.chart === "p" || p.chart === "np" || p.chart === "u") && (
         <div style={row}>

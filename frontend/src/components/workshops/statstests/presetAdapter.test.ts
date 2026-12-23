@@ -93,6 +93,18 @@ describe("stats tests adapter specifics", () => {
     expect(adapter.parse({ ...sample, alternative: "sideways" })).toMatchObject({ error: expect.stringContaining("'alternative'") });
   });
 
+  it("a preset stored before the subgroup rule existed still reads, keeps no rule, and a bad rule is refused", () => {
+    const { subgroupRows: _rule, ...oldSpc } = sample.spc;
+    void _rule;
+    const old = adapter.parse({ ...sample, spc: oldSpc });
+    expect(old).not.toHaveProperty("error");
+    expect((old as StatsTestsSettings).spc.subgroupRows).toBeUndefined(); // so its next run can say the grouping changed
+    adapter.apply(old as StatsTestsSettings);
+    expect(state.params.spc.subgroupRows).toBeUndefined(); // not the value the panel held before
+    expect(adapter.parse({ ...sample, spc: { ...sample.spc, subgroupRows: "usable" } })).not.toHaveProperty("error");
+    expect(adapter.parse({ ...sample, spc: { ...sample.spc, subgroupRows: "nearest" } })).toMatchObject({ error: expect.stringContaining("'subgroupRows'") });
+  });
+
   it("stores no column pick, and Apply leaves the panel's column lists alone", () => {
     expect(JSON.stringify(adapter.capture())).not.toContain("xCols");
     expect(JSON.stringify(adapter.capture())).not.toContain("groupB");

@@ -58,6 +58,8 @@ from quantized.calc.spc_rules import check_rules
 
 MIN_BASELINE = 2
 LIMIT_SET_VERSION = 1
+# Version 2 is version 1 plus the measured column; the caller states what it applies the set to.
+NAMED_LIMIT_SET_VERSION = 2
 
 _ESTIMATOR = {
     "xbar-s": "sigma_hat = sum (n_i-1) s_i/c4(n_i) / sum (n_i-1)",
@@ -182,8 +184,15 @@ def _panel(
 
 
 def _check_frozen(frozen: dict[str, Any], chart: str) -> tuple[float, float]:
-    if frozen.get("version") != LIMIT_SET_VERSION:
+    version = frozen.get("version")
+    if version not in (LIMIT_SET_VERSION, NAMED_LIMIT_SET_VERSION):
         raise ValueError("unknown frozen limit-set version")
+    if version == NAMED_LIMIT_SET_VERSION and not (
+        isinstance(frozen.get("measured"), dict) and isinstance(frozen.get("applied_to"), dict)
+    ):
+        raise ValueError(
+            "a version 2 limit set must say what was measured and what it is applied to"
+        )
     if frozen.get("chart") != chart:
         raise ValueError(
             f"the frozen limit set is for the {frozen.get('chart')!r} chart, not {chart!r}"

@@ -5,8 +5,8 @@
 // Rows keep their worksheet ORDER (a control chart is a time series) and drop
 // any row where a needed column is not finite, so each surviving row is still
 // one observation. Subgroups come from a subgroup column (rows sharing a value,
-// in order of first appearance) or from a fixed size (consecutive rows; a row
-// count that does not divide evenly is refused, never trimmed).
+// in order of first appearance) or from a fixed size counted along the WORKSHEET
+// rows, where a dropped row thins its subgroup and moves nothing (spcSubgroups.ts).
 //
 // Provisional, owner to confirm: there is NO default specification limit (the
 // capability test refuses without one); Western Electric rules are all off by
@@ -16,8 +16,10 @@
 import type { StatsTestRequest } from "./api/statsTests";
 import { baselineRequest, baselineSettings, DEFAULT_SPC_BASELINE, restoreSpcBaseline, type SpcBaseline } from "./statsTestsSpcBaseline";
 import type { SpcChartKind } from "./api/statsTestsSpc";
+import { capabilityRefusal, emptyNamedTrace, fixedSubgroups, gapsMoveSubgroups, type SubgroupRows, type SubgroupTrace, type TestRows } from "./spcSubgroups";
+import { measurementOf } from "./spcFrozenMatch";
 import { columnDisplayName } from "./statschooser";
-import { groupNaming, orderedSubgroups } from "./textGroupNames";
+import { groupLevelName, groupNaming, orderedSubgroups, subgroupNames } from "./textGroupNames";
 import type { DataStruct } from "./types";
 import type { BuildOutcome, TestDef, TestParams, TestSelection } from "./statsTests";
 
@@ -28,6 +30,9 @@ export type SpcParams = {
   /** X-bar charts / capability with subgroups: a subgroup column, or a fixed size. */
   subgroupMode: "column" | "size";
   subgroupSize: number;
+  /** Fixed size: which rows it counts. ABSENT = settings saved before the choice existed, when the gaps were closed
+   *  up: they run by worksheet rows now, and the result says so where that changes the subgroups (owner decision). */
+  subgroupRows?: SubgroupRows;
   /** Capability only: estimate within sigma from subgroups (else moving range). */
   useSubgroups: boolean;
   sigmaMethod: "range" | "sd";
@@ -54,7 +59,7 @@ export type SpcParams = {
 };
 
 export const DEFAULT_SPC: SpcParams = {
-  chart: "imr", subgroupMode: "size", subgroupSize: 5, useSubgroups: false, sigmaMethod: "range",
+  chart: "imr", subgroupMode: "size", subgroupSize: 5, subgroupRows: "worksheet", useSubgroups: false, sigmaMethod: "range",
   sizeMode: "column", sampleSize: 100,
   rules: { we1: false, we2: false, we3: false, we4: false, nel5: false, nel6: false, nel7: false, nel8: false },
   runLength: 8, ewmaLambda: 0.2, ewmaWidth: 3, cusumK: 0.5, cusumH: 5, chartTarget: null, chartSigma: null,
@@ -136,13 +141,42 @@ function rowsOf(data: DataStruct, cols: number[]): number[][] {
   return out;
 }
 
-function groupRows(values: number[], codes: number[] | null, size: number): { groups: number[][]; order?: number[] } | string {
-  if (codes) return orderedSubgroups(values, codes);
-  if (!Number.isInteger(size) || size < 2) return "Subgroup size must be a whole number of at least 2.";
-  if (values.length % size !== 0) {
-    return `${values.length} usable rows do not divide into subgroups of ${size}; remove or add rows (nothing is trimmed for you).`;
+/** Data rows with no worksheet position given are the whole sheet, row for row. */
+const wholeSheet = (n: number): TestRows => ({ ids: Array.from({ length: n }, (_, i) => i), from: 0, to: n - 1 });
+
+/** The subgroups a chart or capability run would use, or why there are none: what Run sends and what the panel previews. */
+export function spcSubgroups(
+  id: string, data: DataStruct, sel: TestSelection, p: SpcParams, rows?: TestRows,
+): { groups: (number | null)[][]; trace?: SubgroupTrace; order?: number[] } | string | null {
+  if (!spcUsesSubgroups(id, p)) return null;
+  if (p.subgroupMode === "column") {
+    const [x, codes] = rowsOf(data, [sel.x, sel.byCol]);
+    const cut = orderedSubgroups(x, codes);
+    const known = new Set(cut.order);
+    const blank = [...new Set(col(data, sel.byCol).filter((c) => Number.isFinite(c) && !known.has(c)))];
+    if (blank.length === 0) return cut;
+    const naming = groupNaming(data, sel.byCol);
+    return { ...cut, trace: emptyNamedTrace(blank.map((c) => String(groupLevelName(naming, c)))) };
   }
-  return { groups: Array.from({ length: values.length / size }, (_, i) => values.slice(i * size, (i + 1) * size)) };
+  const cut = fixedSubgroups(col(data, sel.x), rows ?? wholeSheet(data.time.length), p.subgroupSize, p.subgroupRows ?? "worksheet");
+  if (typeof cut === "string") return p.subgroupRows === undefined ? `${cut} The grouping changed since this setup was saved: it used to close the gaps up.` : cut;
+  if (!cut.trace || p.subgroupRows !== undefined || !gapsMoveSubgroups(cut.trace)) return cut;
+  return { groups: cut.groups, trace: { ...cut.trace, regrouped: true } };
+}
+
+/** The settings a finished run is remembered with: the grouping it used, stated. A run that cut no fixed-size
+ *  subgroups leaves old settings as they are, so the first one that does can still say the grouping changed. */
+export const settledSpc = (id: string, p: SpcParams): SpcParams =>
+  p.subgroupRows || p.subgroupMode !== "size" || !spcUsesSubgroups(id, p) ? p : { ...p, subgroupRows: "worksheet" };
+
+/** Saved form of a run whose gaps thinned its worksheet-row subgroups. Every release before the rule existed checks
+ *  `subgroupMode` against "column" / "size", so it shows such a result but does not offer to rerun it: a rerun there
+ *  would close the gaps up and give another answer without a word. Without short subgroups both rules agree and the
+ *  plain "size" stays. `restoreSpc` reads it back. */
+export const SAVED_BY_ROW = "size-by-row";
+export function spcForSave(id: string, p: SpcParams, trace?: SubgroupTrace): SpcParams {
+  const s = settledSpc(id, p);
+  return gapsMoveSubgroups(trace) ? { ...s, subgroupMode: SAVED_BY_ROW as SpcParams["subgroupMode"] } : s;
 }
 
 function memoryProblem(p: SpcParams): string | null {
@@ -158,7 +192,7 @@ function memoryProblem(p: SpcParams): string | null {
 }
 
 /** Build the request for an SPC test, or say plainly what is missing. */
-export function buildSpcRequest(id: string, data: DataStruct | null, sel: TestSelection, tp: TestParams): BuildOutcome {
+export function buildSpcRequest(id: string, data: DataStruct | null, sel: TestSelection, tp: TestParams, source?: TestRows): BuildOutcome {
   if (!data) return fail("Select a dataset to analyze.");
   const p = tp.spc;
   const name = (c: number) => columnDisplayName(data, c);
@@ -168,22 +202,27 @@ export function buildSpcRequest(id: string, data: DataStruct | null, sel: TestSe
   const rows = rowsOf(data, cols);
   const x = rows[0];
   if (x.length === 0) return fail(`${name(sel.x)} has no finite values.`);
-  const grouped = spcUsesSubgroups(id, p)
-    ? groupRows(x, p.subgroupMode === "column" ? rows[1] : null, p.subgroupSize)
-    : null;
+  const grouped = spcSubgroups(id, data, sel, p, source);
   if (typeof grouped === "string") return fail(grouped);
   const subgroups = grouped?.groups ?? null;
   // A named (text / categorical) subgroup column: the chart's points carry its level names (lib/textGroupNames).
   const naming = p.subgroupMode === "column" && grouped?.order ? groupNaming(data, sel.byCol, grouped.order) : undefined;
-  const groups = naming ? { groups: naming } : {};
+  const groups = { ...(naming ? { groups: naming } : {}), ...(grouped?.trace ? { trace: grouped.trace } : {}) };
 
   if (id === "capability") {
     if (p.lsl == null && p.usl == null) return fail("Enter at least one specification limit (LSL and/or USL); there is no default.");
+    if (subgroups) {
+      const sizes = subgroups.map((g) => g.filter((v) => v !== null).length);
+      const names = p.subgroupMode === "column" ? naming ? subgroupNames(naming) : grouped?.order?.map(String) : undefined;
+      const why = capabilityRefusal(sizes, p.subgroupMode === "size" ? p.subgroupSize : null, names);
+      if (why) return fail(why);
+    }
+    const full = subgroups?.filter((g) => g.some((v) => v !== null)); // an empty subgroup has nothing to estimate from
     const body = {
       values: x, lsl: p.lsl, usl: p.usl, target: p.target, alpha: tp.alpha, sigma_method: p.sigmaMethod,
-      ...(subgroups ? { subgroups } : {}),
+      ...(full ? { subgroups: full } : {}),
     };
-    return { ok: true, request: { id: "capability", body } as StatsTestRequest, labels };
+    return { ok: true, request: { id: "capability", body } as StatsTestRequest, labels, ...groups };
   }
   const rules = (Object.keys(p.rules) as SpcRuleId[]).filter((r) => p.rules[r]);
   const common = { chart: p.chart, rules, run_length: p.runLength };
@@ -197,7 +236,7 @@ export function buildSpcRequest(id: string, data: DataStruct | null, sel: TestSe
     return { ok: true, request: { id: "control-chart", body } as StatsTestRequest, labels };
   }
   if (p.chart === "xbar-r" || p.chart === "xbar-s") {
-    const phase = baselineRequest(p.baseline, p.chart);
+    const phase = baselineRequest(p.baseline, p.chart, measurementOf(data, sel.x, source?.sheet));
     if ("error" in phase) return fail(phase.error);
     return { ok: true, request: { id: "control-chart", body: { ...common, subgroups, ...phase.fields } } as StatsTestRequest, labels, ...groups };
   }
@@ -208,6 +247,13 @@ export function buildSpcRequest(id: string, data: DataStruct | null, sel: TestSe
 }
 
 const fmt = (v: number | null): string => (v == null ? "not set" : String(v));
+
+const fixedSizeText = (p: SpcParams): string =>
+  `fixed size ${p.subgroupSize}${p.subgroupRows === "worksheet" ? ", by worksheet rows" : p.subgroupRows === "usable" ? ", consecutive usable rows" : ""}`;
+
+/** The subgroup definition in words, naming the column: what a frozen limit set records. */
+export const spcGrouping = (nameOf: (column: number) => string, sel: TestSelection, p: SpcParams): string =>
+  p.subgroupMode === "column" ? `by column ${nameOf(sel.byCol)}` : fixedSizeText(p);
 
 /** The SPC settings a result / input review shows (label, value). */
 export function spcSettings(id: string, tp: TestParams): [string, string][] {
@@ -228,7 +274,7 @@ export function spcSettings(id: string, tp: TestParams): [string, string][] {
     out.push(["Within sigma", p.useSubgroups ? (p.sigmaMethod === "sd" ? "S-bar / c4 (subgroups)" : "R-bar / d2 (subgroups)") : "MR-bar / d2 (moving range)"]);
   }
   if (id === "control-chart" && (p.chart === "xbar-r" || p.chart === "xbar-s")) out.push(...baselineSettings(p.baseline));
-  if (spcUsesSubgroups(id, p)) out.push(["Subgroups", p.subgroupMode === "column" ? "by subgroup column" : `fixed size ${p.subgroupSize}`]);
+  if (spcUsesSubgroups(id, p)) out.push(["Subgroups", p.subgroupMode === "column" ? "by subgroup column" : fixedSizeText(p)]);
   if (id === "control-chart" && (p.chart === "p" || p.chart === "np" || p.chart === "u")) {
     out.push(["Sample size", p.sizeMode === "column" ? "from a column" : String(p.sampleSize)]);
   }
@@ -248,10 +294,12 @@ export function restoreSpc(raw: unknown): SpcParams | null {
   const r = { ewmaLambda, ewmaWidth, cusumK, cusumH, chartTarget, chartSigma, baseline: DEFAULT_SPC_BASELINE, ...(raw as Record<string, unknown>) } as Record<string, unknown>;
   const rules = typeof r.rules === "object" && r.rules !== null ? { ...DEFAULT_SPC.rules, ...(r.rules as Record<string, unknown>) } : null;
   r.rules = rules;
+  if (r.subgroupMode === SAVED_BY_ROW) r.subgroupMode = "size"; // see spcForSave
   const ok =
     [r.ewmaLambda, r.ewmaWidth, r.cusumK, r.cusumH].every((v) => typeof v === "number" && Number.isFinite(v)) &&
     [r.chartTarget, r.chartSigma].every(nullNum) &&
     CHART_IDS.includes(String(r.chart)) && ["column", "size"].includes(String(r.subgroupMode)) &&
+    [undefined, "worksheet", "usable"].includes(r.subgroupRows as undefined) &&
     ["column", "constant"].includes(String(r.sizeMode)) && ["range", "sd"].includes(String(r.sigmaMethod)) &&
     typeof r.useSubgroups === "boolean" &&
     [r.subgroupSize, r.sampleSize, r.runLength].every((v) => typeof v === "number" && Number.isFinite(v)) &&

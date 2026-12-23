@@ -165,7 +165,7 @@ export const DEFAULT_PARAMS: TestParams = {
 };
 
 export type BuildOutcome =
-  | { ok: true; request: StatsTestRequest; labels: string[]; /** Row-wise tests: the X value of each tested row. */ rowX?: number[]; /** A text / categorical group pick: its level names (lib/textGroupNames), for the result tables. */ groups?: import("./textGroupNames").GroupNaming }
+  | { ok: true; request: StatsTestRequest; labels: string[]; /** Row-wise tests: the X value of each tested row. */ rowX?: number[]; /** A text / categorical group pick: its level names (lib/textGroupNames), for the result tables. */ groups?: import("./textGroupNames").GroupNaming; /** Fixed-size SPC subgroups with gaps: how they came out (lib/spcSubgroups). */ trace?: import("./spcSubgroups").SubgroupTrace }
   | { ok: false; error: string };
 
 const colValues = (data: DataStruct, index: number): number[] =>
@@ -255,13 +255,15 @@ export function buildTestRequest(
   data: DataStruct | null,
   sel: TestSelection,
   p: TestParams,
+  /** The worksheet rows behind `data` and the tool's row window: fixed-size SPC subgroups are counted along them. */
+  rows?: import("./spcSubgroups").TestRows,
 ): BuildOutcome {
   if (id === "power") {
     const body = { effect_size: p.effectSize, power: p.power, kind: p.kind, alpha: p.alpha, tails: p.tails };
     return { ok: true, request: { id, body: p.n == null ? body : { ...body, n: p.n } }, labels: [] };
   }
   if (MORE_IDS.has(id)) return buildMoreRequest(id, data, sel, p);
-  if (SPC_IDS.has(id)) return buildSpcRequest(id, data, sel, p);
+  if (SPC_IDS.has(id)) return buildSpcRequest(id, data, sel, p, rows);
   if (LIFE_IDS.has(id)) return buildLifeRequest(id, data, sel, p);
   if (SCREEN_IDS.has(id)) return buildScreenRequest(data, sel, p);
   if (ROWS_IDS.has(id)) return buildRowsRequest(id, data, sel, p);
@@ -381,7 +383,7 @@ export function buildTestRequest(
 
     case "control-chart":
     case "capability":
-      return buildSpcRequest(id, data, sel, p);
+      return buildSpcRequest(id, data, sel, p, rows);
 
     case "life-distribution":
     case "life-by-x":

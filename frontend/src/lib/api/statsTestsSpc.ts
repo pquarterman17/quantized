@@ -41,8 +41,13 @@ export type FrozenLimitSet = {
   limits: string;
   constants: string;
   baseline: { start: number; stop: number; n_subgroups: number; subgroup_sizes: number[] } | null;
-  /** Where it came from: dataset_id, dataset_name, row_scope (filled when the limits are frozen). */
+  /** Where it came from (filled when the limits are frozen): dataset_id, dataset_name, row_scope, and from version 2 the
+   *  data's fingerprint (`revision`), the subgroup definition (`grouping`) and the row range (`rows`), when there is one. */
   source: { [k: string]: string };
+  /** Version 2: the measured column. Absent in sets frozen before it was recorded. */
+  measured?: { name: string; unit: string };
+  /** Only in a request and its answer: what the set was applied to and how that was decided (lib/spcFrozenMatch). */
+  applied_to?: { name: string; unit: string; how: "same" | "confirmed" | "converted"; frozen_center?: number; frozen_sigma_hat?: number };
 };
 
 export type SpcLimitsMode = "computed" | "baseline" | "frozen";
