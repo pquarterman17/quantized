@@ -76,8 +76,9 @@ afterEach(() => {
 
 async function panelLimits(): Promise<[number, number][]> {
   render(<MultiPanelStage />);
-  await waitFor(() => expect(calls).toHaveLength(2));
-  return calls.map((c) => c.yLim as [number, number]);
+  // The last pair: a rebuild (an on-demand plot part landing) builds both panels again, so the total depends on timing.
+  await waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(2));
+  return calls.slice(-2).map((c) => c.yLim as [number, number]);
 }
 
 describe("MultiPanelStage: the shared Y of an axis break", () => {

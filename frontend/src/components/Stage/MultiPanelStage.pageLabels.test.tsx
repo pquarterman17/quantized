@@ -17,10 +17,12 @@ import { useApp } from "../../store/useApp";
 import InPlaceTextEditor from "../overlays/InPlaceTextEditor";
 import MultiPanelStage from "./MultiPanelStage";
 
-const { created, MockUPlot, BANDS } = vi.hoisted(() => {
+const { created, MockUPlot, BANDS } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
   // uPlot's axis bands (CSS px): left tick labels + title, top padding, right padding, bottom tick labels + title.
   const BANDS = { l: 62, t: 9, r: 11, b: 48 };
-  const created: MockUPlot[] = [];
+  const plots = livePlots<MockUPlot>();
+  const created = plots.live;
   class MockUPlot {
     static pxRatio = 1;
     scales = { x: { min: 0, max: 1 } };
@@ -31,12 +33,14 @@ const { created, MockUPlot, BANDS } = vi.hoisted(() => {
       this.width = opts.width;
       this.height = opts.height;
       this.measure();
-      created.push(this);
+      plots.add(this, this);
     }
     measure(): void {
       this.bbox = { left: BANDS.l, top: BANDS.t, width: this.width - BANDS.l - BANDS.r, height: this.height - BANDS.t - BANDS.b };
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(s: { width: number; height: number }): void {
       this.width = s.width;
       this.height = s.height;

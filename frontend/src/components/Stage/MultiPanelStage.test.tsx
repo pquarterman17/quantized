@@ -39,18 +39,22 @@ function MultiPanelStage() {
 // vi.mock's factory is hoisted above imports, so the recorder + mock class
 // must be created through vi.hoisted rather than referenced as plain
 // module-scope variables (they'd otherwise be "used before initialization").
-const { created, MockUPlot } = vi.hoisted(() => {
-  const created: unknown[] = [];
+const { plots, created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<unknown>();
+  const created = plots.live;
   class MockUPlot {
     scales = { x: { min: 0, max: 1 } };
     constructor(opts: unknown, data: unknown) {
-      created.push({ opts, data });
+      plots.add(this, { opts, data });
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
   }
-  return { created, MockUPlot };
+  return { plots, created, MockUPlot };
 });
 vi.mock("uplot", () => ({ default: MockUPlot }));
 
@@ -74,6 +78,7 @@ const DATA: DataStruct = {
 
 beforeEach(() => {
   created.length = 0;
+  plots.all.length = 0;
   vi.stubGlobal("ResizeObserver", MockResizeObserver);
   useApp.setState({
     plotTool: "zoom", // these tests count decoration plugins: the Pointer tool also carries the hover tip (lib/uplotHoverTools)
@@ -763,8 +768,8 @@ const RENAME_DATA: DataStruct = {
 
 /** Every panel's y-axis label — the one visible label slot in a multi-panel
  *  mode — in panel order. */
-function yAxisLabels(): (string | undefined)[] {
-  return (created as { opts: { axes: { label?: string }[] } }[]).map((p) => p.opts.axes[1]?.label);
+function yAxisLabels(list = created): (string | undefined)[] {
+  return (list as { opts: { axes: { label?: string }[] } }[]).map((p) => p.opts.axes[1]?.label);
 }
 
 /** Every panel's SECONDARY y-axis label, in panel order — where a y2
@@ -945,8 +950,8 @@ function soloDivergentData(): DataStruct {
 /** Each panel's first finite y value — identifies WHICH channel's data a
  *  panel actually holds, so a label assertion cannot be read the wrong way
  *  round. */
-function firstYs(): (number | null)[] {
-  return (created as { data: (number | null)[][] }[]).map(
+function firstYs(list = created): (number | null)[] {
+  return (list as { data: (number | null)[][] }[]).map(
     (p) => p.data[1]?.find((v) => v != null && Number.isFinite(v)) ?? null,
   );
 }
@@ -987,20 +992,23 @@ describe("MultiPanelStage — break panels carry their OWN channel list (BUG-014
     });
     render(<MultiPanelStage />);
     await waitFor(() => expect(created).toHaveLength(3));
+    const start = plots.all.length; // builds, not live plots: every intermediate one is checked too
     act(() => {
       useApp.setState({ hiddenChannels: [0] });
     });
-    // The settled state is 3 panels + the 2-panel rebuild once the re-fetch
-    // lands. Waiting on ">= 5" rather than "== 5" so a regression that adds a
-    // wrong-labelled intermediate pass reaches the assertion below instead of
-    // hanging here.
-    await waitFor(() => expect(created.length).toBeGreaterThanOrEqual(5));
+    // The settled state is the 2-panel rebuild once the re-fetch lands. Waiting on
+    // ">=" rather than "==" so a regression that adds a wrong-labelled
+    // intermediate pass reaches the assertion below instead of hanging here.
+    await waitFor(() => {
+      expect(plots.all.length).toBeGreaterThanOrEqual(start + 2);
+      expect(created).toHaveLength(2);
+    });
     // Every instance EVER built, intermediates included: its label is its own
     // channel's rename. (With the snapshot there is no intermediate at all —
-    // exactly 5 — because the derived lists only move when the payload does.)
-    expect(created).toHaveLength(5);
-    const ys = firstYs();
-    expect(ys.map((y, i) => [y, yAxisLabels()[i]])).toEqual(ys.map((y) => [y, nameOf[y as number]]));
+    // exactly 2 more — because the derived lists only move when the payload does.)
+    expect(plots.all).toHaveLength(start + 2);
+    const ys = firstYs(plots.all);
+    expect(ys.map((y, i) => [y, yAxisLabels(plots.all)[i]])).toEqual(ys.map((y) => [y, nameOf[y as number]]));
   });
 
   it("labels each break panel by ITS channels when the panels hold different ones", async () => {

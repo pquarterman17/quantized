@@ -9,14 +9,18 @@ import { useApp } from "../../store/useApp";
 import MultiPanelStage from "./MultiPanelStage";
 
 type Opts = { scales?: { x?: { dir?: number } } };
-const { created, MockUPlot } = vi.hoisted(() => {
-  const created: Opts[] = [];
+const { created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<Opts>();
+  const created = plots.live;
   class MockUPlot {
     scales = { x: { min: 0, max: 1 } };
     constructor(opts: Opts) {
-      created.push(opts);
+      plots.add(this, opts);
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
   }

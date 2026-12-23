@@ -3,7 +3,8 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { created } = vi.hoisted(() => {
+const { created, plots } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
   class NoopPath extends (globalThis as unknown as { Path2D: new () => object }).Path2D {
     moveTo() {}
     lineTo() {}
@@ -16,7 +17,8 @@ const { created } = vi.hoisted(() => {
   (globalThis as { Path2D?: unknown }).Path2D = NoopPath;
   const mq = { matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} };
   window.matchMedia ??= (() => mq) as unknown as typeof window.matchMedia;
-  return { created: [] as unknown[] };
+  const plots = livePlots<unknown>();
+  return { plots, created: plots.live };
 });
 vi.mock("uplot", async (orig) => {
   const mod = await orig<{ default: typeof uPlotType }>();
@@ -24,7 +26,12 @@ vi.mock("uplot", async (orig) => {
   class Spy extends Real {
     constructor(...a: ConstructorParameters<typeof uPlotType>) {
       super(...a);
-      created.push(this);
+      plots.add(this, this);
+      const destroy = this.destroy; // uPlot sets its methods on the instance, so wrap it there
+      this.destroy = () => {
+        plots.drop(this);
+        destroy.call(this);
+      };
     }
   }
   return { ...mod, default: Spy };
@@ -63,7 +70,7 @@ beforeEach(() => {
   useToasts.setState({ toasts: [] });
 });
 afterEach(() => {
-  panels().forEach((u) => u.destroy());
+  [...panels()].forEach((u) => u.destroy()); // a copy: destroy() takes the plot out of the list
   cleanup();
   vi.unstubAllGlobals();
 });
