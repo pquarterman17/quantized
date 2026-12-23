@@ -24,7 +24,7 @@ from _refl_moment_build import SPINS, engine_model, film, random_first
 from _refl_repeat_synth import block_model
 from _refl_sets_synth import Q
 from quantized.calc.refl_fit import evaluate_reflectivity, fit_reflectivity, residual_function
-from quantized.calc.refl_grad import GradientObjective
+from quantized.calc.refl_grad_request import gradient_objective
 
 
 def _p(name: str, value: float, **kw: Any) -> dict[str, Any]:
@@ -69,12 +69,12 @@ def _with_data(params: list[dict[str, Any]], chans: list[dict[str, Any]], **kw: 
 
 def check(params: list[dict[str, Any]], chans: list[dict[str, Any]], *, tol: float = 1e-2,
           expect: tuple[str, ...] = (), weighting: str = "dr", h: float = 1e-5,
-          **kw: Any) -> GradientObjective:
+          **kw: Any) -> Any:
     data = _with_data(params, chans, **kw) if weighting == "dr" else [
         {**c, "r": np.maximum(np.array(m["model"]), 1e-9).tolist()}
         for c, m in zip(chans, evaluate_reflectivity(
             [{**p, "vary": False} for p in params], chans, **kw)["curves"], strict=True)]
-    go = GradientObjective(params, data, weighting=weighting, **kw)
+    go = gradient_objective(params, data, weighting=weighting, **kw)
     _p_, _c, _m, _s, res, _n = residual_function(params, data, weighting, kw.get("graded"),
                                                  kw.get("repeats"))
     x = np.clip(go.x0, 0.2, 0.8)
@@ -230,7 +230,7 @@ def test_a_roughness_started_at_zero_gets_a_direction() -> None:
          _p("L2.sld", 2.07e-6), _p("L2.roughness", 3.0)]
     truth = [{**x, "value": 5.0} if x["name"] == "L1.roughness" else x for x in p]
     data = _with_data(truth, _channels((None,), res=None, n=80))
-    go = GradientObjective(p, data)
+    go = gradient_objective(p, data)
     _r, jac = go.residuals_and_jacobian(go.x0)
     assert go.report()["differenced"] == {"L1.roughness": ["roughness of 0"]}
     assert np.abs(jac[:, 1]).max() > 0
@@ -283,7 +283,7 @@ def test_the_gradient_function_is_the_derivative_of_chi_squared() -> None:
     p = free_all([_p("L0.sld", 0.0), _p("L1.thickness", 200.0), _p("L1.sld", 4e-6),
                   _p("L1.roughness", 5.0), _p("L2.sld", 2.07e-6), _p("L2.roughness", 3.0)])
     data = _with_data(p, _channels((None,), res=None, n=70))
-    go = GradientObjective(p, data)
+    go = gradient_objective(p, data)
     x = np.clip(go.x0 * 1.01, 0.1, 0.9)
     v, g = go.value_and_gradient(x)
     _a, _b, _c, _d, res, _e = residual_function(p, data, "dr", None, None)

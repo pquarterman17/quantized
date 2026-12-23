@@ -26,7 +26,7 @@ from quantized.calc.refl_grad_model import GradModel
 from quantized.calc.refl_graded import ReflStack
 from quantized.calc.refl_model import ReflChannel, ReflParams
 
-__all__ = ["GradientObjective", "ValueAndGradient"]
+__all__ = ["GradientObjective", "ValueAndGradient", "exact_jacobian"]
 
 F64 = NDArray[np.float64]
 _TINY = 1e-300
@@ -40,15 +40,6 @@ class ValueAndGradient(NamedTuple):
 
 class GradientObjective:
     """Objective, residuals and Jacobian of one fit request, with exact derivatives."""
-
-    def __init__(self, parameters: list[dict[str, Any]], channels: list[dict[str, Any]], *,
-                 weighting: str = "dr", graded: list[dict[str, Any]] | None = None,
-                 repeats: list[dict[str, Any]] | None = None) -> None:
-        from quantized.calc.refl_fit import residual_function
-
-        params, chans, masks, stack, _res, n_points = residual_function(
-            parameters, channels, weighting, graded, repeats)
-        self._setup(params, chans, masks, stack, weighting, n_points)
 
     def _setup(self, params: ReflParams, chans: list[ReflChannel], masks: list[NDArray[np.bool_]],
                stack: ReflStack, weighting: str, n_points: int) -> None:
@@ -150,6 +141,22 @@ class GradientObjective:
         cols = self.model.columns
         return {"method": "mixed" if cols or self.fallbacks else "exact",
                 "differenced": {k: sorted(v) for k, v in sorted(cols.items())}}
+
+
+def exact_jacobian(params: ReflParams, chans: list[ReflChannel], masks: list[NDArray[np.bool_]],
+                   stack: ReflStack, x: F64) -> F64 | None:
+    """The residual Jacobian (dr weighting) of a validated model at ``x``, a few evaluations'
+    work instead of ``n_free`` of them; None where finite differences are cheaper
+    (:meth:`GradientObjective.prefer_differences`) or the exact path cannot (the caller then
+    differences)."""
+    try:
+        obj = GradientObjective.from_parts(params, chans, masks, stack, "dr")
+        if obj.prefer_differences() is not None:
+            return None
+        jac = obj.residuals_and_jacobian(x)[1]
+    except (ValueError, ArithmeticError, np.linalg.LinAlgError):
+        return None
+    return jac if bool(np.all(np.isfinite(jac))) else None
 
 
 def _residual_fn(weighting: str) -> Any:

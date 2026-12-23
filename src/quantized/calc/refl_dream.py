@@ -73,7 +73,7 @@ from quantized.calc.refl_domain import moment_notes, sign_notes, swap_notes
 from quantized.calc.refl_domain_moment import moment_degeneracies, moment_factor_sign_notes
 from quantized.calc.refl_dream_bands import PERCENTILES, derived_posteriors, posterior_bands
 from quantized.calc.refl_fit import channel_model, channel_residuals
-from quantized.calc.refl_grad import GradientObjective
+from quantized.calc.refl_grad import exact_jacobian
 from quantized.calc.refl_graded import ReflStack, model_stack
 from quantized.calc.refl_instrument import check_instrument
 from quantized.calc.refl_model import ReflChannel, ReflParams
@@ -151,26 +151,12 @@ class _Posterior:
         return out
 
 
-def _exact_jacobian(target: _Posterior, x0: NDArray[np.float64]) -> NDArray[np.float64] | None:
-    """The Jacobian at ``x0`` from ``calc.refl_grad`` (a few evaluations' work, not n_free of
-    them), None when it cannot be had."""
-    if target.should_stop is not None and target.should_stop():
-        raise _Stop
-    try:
-        obj = GradientObjective.from_parts(target.params, target.chans, target.masks,
-                                           target.stack, "dr")
-        if obj.prefer_differences() is not None:
-            return None
-        jac = obj.residuals_and_jacobian(x0)[1]
-    except (ValueError, ArithmeticError, np.linalg.LinAlgError):
-        return None
-    return jac if np.all(np.isfinite(jac)) else None
-
-
 def _start_ball(target: _Posterior, x0: NDArray[np.float64], n_chains: int,
                 stream: np.random.RandomState) -> NDArray[np.float64]:
     """``n_chains`` starting points about ``x0``, shaped by the Jacobian there."""
-    jac = _exact_jacobian(target, x0)
+    if target.should_stop is not None and target.should_stop():
+        raise _Stop
+    jac = exact_jacobian(target.params, target.chans, target.masks, target.stack, x0)
     if jac is None:  # a model the exact derivative cannot do: the finite differences of old
         r0 = target.residuals(x0)
         jac = np.empty((r0.size, x0.size))
