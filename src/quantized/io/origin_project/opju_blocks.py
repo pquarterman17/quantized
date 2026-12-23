@@ -53,6 +53,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from quantized.heavy_import import heavy_imports
 from quantized.io.origin_project.opju_memo import on_scope_end
 
 __all__ = [
@@ -240,7 +241,8 @@ def find_headers(
     if cached is None:
         found_unread: list[tuple[str, int]] = []
         # the window walk reads blocks of this module, so it is imported here
-        from quantized.io.origin_project.opju_window_rows import with_window_rows
+        with heavy_imports("quantized.io.origin_project.opju_window_rows"):
+            from quantized.io.origin_project.opju_window_rows import with_window_rows
 
         cached = (b, with_window_rows(b, _scan_headers(b, found_unread)), found_unread)
         with _scans_lock:

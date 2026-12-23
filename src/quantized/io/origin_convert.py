@@ -129,7 +129,7 @@ def _tab(ds: DataStruct) -> str:
 
 
 def _csv_name(stem: str, ds: DataStruct, base: str, sheet: int) -> str:
-    """``<stem>__<Book>`` for sheet 1; a later sheet adds its tab name (``sheet<k>`` if unproven)."""
+    """``<stem>__<Book>``; a later sheet adds its tab name (``sheet<k>`` if unproven)."""
     tail = "" if sheet == 1 else f"__{safe_name(_tab(ds)) if _tab(ds) else f'sheet{sheet}'}"
     return f"{stem}__{safe_name(base)}{tail}"
 
