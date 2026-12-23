@@ -26,14 +26,18 @@ function MultiPanelStage() {
 }
 
 type Axis = { label?: string };
-const { created, MockUPlot } = vi.hoisted(() => {
-  const created: { axes: Axis[] }[] = [];
+const { created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<{ axes: Axis[] }>();
+  const created = plots.live;
   class MockUPlot {
     scales = { x: { min: 0, max: 1 } };
     constructor(opts: { axes: Axis[] }) {
-      created.push({ axes: opts.axes });
+      plots.add(this, { axes: opts.axes });
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
   }

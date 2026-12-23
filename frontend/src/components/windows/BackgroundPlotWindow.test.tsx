@@ -34,8 +34,10 @@ function noBoxView(): PlotView {
   return { ...defaultPlotView(), showAxisBox: false, showLegend: false };
 }
 
-const { created, MockUPlot, statDrawCalls } = vi.hoisted(() => {
-  const created: { opts: unknown; data: unknown }[] = [];
+const { plots, created, MockUPlot, statDrawCalls } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<{ opts: unknown; data: unknown }>();
+  const created = plots.live;
   const statDrawCalls: unknown[] = [];
   class MockUPlot {
     scales = { x: { min: 0, max: 1 } };
@@ -43,10 +45,12 @@ const { created, MockUPlot, statDrawCalls } = vi.hoisted(() => {
     // the same so a display-only patch (setSeries / redraw) is readable.
     series: { show?: boolean }[];
     constructor(opts: { series: { show?: boolean }[] }, data: unknown) {
-      created.push({ opts, data });
+      plots.add(this, { opts, data });
       this.series = opts.series;
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
     setSeries(i: number, o: { show?: boolean }): void {
@@ -57,7 +61,7 @@ const { created, MockUPlot, statDrawCalls } = vi.hoisted(() => {
       fn();
     }
   }
-  return { created, MockUPlot, statDrawCalls };
+  return { plots, created, MockUPlot, statDrawCalls };
 });
 vi.mock("uplot", () => ({ default: MockUPlot }));
 // The statistics core delegates every paint to statRender.draw — record the
@@ -107,6 +111,7 @@ afterAll(() => vi.unstubAllGlobals());
 
 beforeEach(() => {
   created.length = 0;
+  plots.all.length = 0;
   statDrawCalls.length = 0;
   useApp.setState({ defaultLineWidth: 1.5, defaultTrace: "Line" });
 });
@@ -689,10 +694,11 @@ describe("display-only edits in a background window", () => {
     const base = { ...noBoxView(), yKeys: [0, 1] };
     const { rerender } = render(<BackgroundPlotWindow dataset={DATASET2} view={base} />);
     await waitFor(() => expect(created).toHaveLength(1));
+    const start = plots.all.length;
 
     rerender(<BackgroundPlotWindow dataset={DATASET2} view={{ ...base, seriesStyles: { 0: { color: "#30a0e0" } } }} />);
     await waitFor(() => expect(liveStroke(0)).toBe("#30a0e0"));
-    expect(created).toHaveLength(1);
+    expect(plots.all.length).toBe(start);
 
     rerender(
       <BackgroundPlotWindow
@@ -701,12 +707,12 @@ describe("display-only edits in a background window", () => {
       />,
     );
     await waitFor(() => expect((created[0].opts as { series: { show?: boolean }[] }).series[2].show).toBe(false));
-    expect(created).toHaveLength(1);
+    expect(plots.all.length).toBe(start);
 
     rerender(<BackgroundPlotWindow dataset={DATASET2} view={{ ...base, yKeys: [0] }} />);
     // x + one channel, once the narrower payload lands (a plotted-only rebuild may come first).
     await waitFor(() => expect((created.at(-1)!.opts as { series: unknown[] }).series).toHaveLength(2));
-    expect(created.length).toBeGreaterThanOrEqual(2);
+    expect(plots.all.length).toBeGreaterThan(start);
   });
 
   // Pass 23 W1: an Origin graph window of several layers is a spatial page, which no binding rebuilds. The window keeps it

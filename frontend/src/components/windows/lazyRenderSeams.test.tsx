@@ -59,15 +59,20 @@ vi.mock("uplot", () => ({ default: MockUPlot }));
 // `vi.hoisted` pattern as `Library/lazySectionSeams.test.tsx`; the factory runs
 // once, on first import, and hands back the real module so the window still
 // renders for real.
-const { loaded, track } = vi.hoisted(() => {
+const { loaded, track, release } = vi.hoisted(() => {
   const loaded = new Set<string>();
+  // The chunk is held until the test has looked at the suspended window: on a
+  // slow machine it would otherwise resolve before that look.
+  let release = (): void => {};
+  const held = new Promise<void>((r) => { release = r; });
   const track =
     (name: string) =>
     async (importOriginal: () => Promise<Record<string, unknown>>): Promise<Record<string, unknown>> => {
       loaded.add(name);
+      await held;
       return await importOriginal();
     };
-  return { loaded, track };
+  return { loaded, track, release: () => release() };
 });
 vi.mock("./SnapshotPlotWindow", track("SnapshotPlotWindow"));
 
@@ -212,6 +217,7 @@ describe("snapshot window — chunk-deferred renderer (slice 5)", () => {
     // (The MDI frame is a chunk of its own since slice 38, so it lands first.)
     await waitFor(() => expect(container.querySelectorAll(".qzk-plotwin").length).toBeGreaterThan(0));
     expect(created).toHaveLength(0);
+    release();
 
     await waitFor(() => expect(created.length).toBeGreaterThan(0));
     expect([...loaded]).toContain("SnapshotPlotWindow");

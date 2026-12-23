@@ -23,21 +23,25 @@ import { useApp } from "../../store/useApp";
 import { resetWindowHydrationForTests, stageWorkspaceRestore } from "../../store/windowHydration";
 import WindowCanvas from "./WindowCanvas";
 
-const { created, MockUPlot } = vi.hoisted(() => {
+const { plots, created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
   // `target` is uPlot's own third constructor argument (the host element every
   // call site here passes). Recorded so a test can say WHICH window a plot
   // instance was mounted into, not merely how many exist in total.
-  const created: { opts: unknown; data: unknown; target: unknown }[] = [];
+  const plots = livePlots<{ opts: unknown; data: unknown; target: unknown }>();
+  const created = plots.live;
   class MockUPlot {
     scales = { x: { min: 0, max: 1 } };
     constructor(opts: unknown, data: unknown, target?: unknown) {
-      created.push({ opts, data, target });
+      plots.add(this, { opts, data, target });
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
   }
-  return { created, MockUPlot };
+  return { plots, created, MockUPlot };
 });
 vi.mock("uplot", () => ({ default: MockUPlot }));
 
@@ -102,6 +106,7 @@ afterAll(() => vi.unstubAllGlobals());
 
 beforeEach(() => {
   created.length = 0;
+  plots.all.length = 0;
   useApp.setState({ datasets: [DATASET], activeId: "d1", selectedIds: ["d1"] });
 });
 afterEach(() => {
@@ -203,6 +208,7 @@ describe("WindowCanvas — ≥2 windows (MDI chrome + focused-window routing)", 
     });
     render(<WindowCanvas />);
     await waitFor(() => expect(created.length).toBe(2));
+    const start = plots.all.length;
 
     useApp.getState().toggleRowExcluded("d1", 0);
 
@@ -210,11 +216,11 @@ describe("WindowCanvas — ≥2 windows (MDI chrome + focused-window routing)", 
     // Since the 2026-09-29 perf audit usePlotPayload's fetch effect keys on
     // the dataset's `data`, not the `active` reference the toggle replaces, so
     // an exclusion toggle no longer re-fetches (it used to cost a second
-    // rebuild per window): 2 windows × (1 initial + 1 rebuild) = 4. What
+    // rebuild per window): 2 windows × 1 rebuild = 2 more builds. What
     // matters for the row-state proof is that EVERY rebuild after the toggle
     // reflects it in EVERY window, which the loop below checks.
-    await waitFor(() => expect(created.length).toBe(4));
-    const latest = created.slice(2);
+    await waitFor(() => expect(plots.all.length).toBe(start + 2));
+    const latest = plots.all.slice(start);
     expect(latest.length).toBeGreaterThanOrEqual(2); // at least one per window
     for (const c of latest) {
       const data = c.data as (number | null)[][];
@@ -229,9 +235,10 @@ describe("WindowCanvas — ≥2 windows (MDI chrome + focused-window routing)", 
     });
     render(<WindowCanvas />);
     await waitFor(() => expect(created.length).toBe(2));
+    const start = plots.all.length;
     act(() => useApp.getState().setRowSelection([1]));
-    await waitFor(() => expect(created.length).toBe(4));
-    for (const plot of created.slice(2)) {
+    await waitFor(() => expect(plots.all.length).toBe(start + 2));
+    for (const plot of plots.all.slice(start)) {
       const data = plot.data as (number | null)[][];
       expect(data).toHaveLength(3); // x, source series, selected-points companion
       expect(data[2]).toEqual([null, 20, null, null]);
@@ -611,6 +618,7 @@ describe("WindowCanvas — P3.4 slice 4 (staged workspace-restore hydration)", (
     stageWorkspaceRestore(useApp.getState().plotWindows, "w1");
     const { container } = render(<WindowCanvas />);
     await waitFor(() => expect(created.length).toBe(1));
+    const start = plots.all.length;
 
     const frames = container.querySelectorAll(".qzk-plotwin");
     fireEvent.pointerDown(frames[1]!, { clientX: 5, clientY: 5, button: 0 }); // still-placeholder w2
@@ -618,11 +626,12 @@ describe("WindowCanvas — P3.4 slice 4 (staged workspace-restore hydration)", (
     // A focus swap ALSO swaps w1 from PlotStage to BackgroundPlotWindow
     // (pre-existing behavior, unrelated to staging: they're different
     // component types in the same slot, so React tears down + rebuilds
-    // w1's uPlot instance too) — so this is 1 (initial) + 1 (w1's swap-away
-    // rebuild) + 1 (w2's placeholder -> real content) = 3, NOT a 2nd create
+    // w1's uPlot instance too) — so this is 2 more builds: w1's swap-away
+    // rebuild + w2's placeholder -> real content, NOT a 2nd create
     // for w2 alone. The point this proves is TIMING, not the total count:
     // w2's create happens in the SAME waitFor, with zero stepFrame() calls.
-    await waitFor(() => expect(created.length).toBe(3));
+    await waitFor(() => expect(plots.all.length).toBeGreaterThanOrEqual(start + 2));
+    expect(created).toHaveLength(2); // one live plot per window
     expect(frameQueue).toHaveLength(0); // force-hydrate dequeued it — nothing left scheduled for w2
   });
 

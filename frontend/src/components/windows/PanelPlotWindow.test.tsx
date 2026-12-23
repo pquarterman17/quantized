@@ -17,18 +17,22 @@ import type { DataStruct, Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import PanelPlotWindow from "./PanelPlotWindow";
 
-const { created, MockUPlot } = vi.hoisted(() => {
-  const created: { opts: unknown; data: unknown }[] = [];
+const { plots, created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<{ opts: unknown; data: unknown }>();
+  const created = plots.live;
   class MockUPlot {
     scales = { x: { min: 0, max: 1 } };
     // The opts' own series stand in for uPlot's live ones, so a display-only
     // patch (lib/uplotLivePaint.ts) is readable straight off `created`.
     series: { width?: number; show?: boolean }[];
     constructor(opts: { series: { width?: number }[] }, data: unknown) {
-      created.push({ opts, data });
+      plots.add(this, { opts, data });
       this.series = opts.series;
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
     setSeries(i: number, o: { show: boolean }): void {
@@ -40,7 +44,7 @@ const { created, MockUPlot } = vi.hoisted(() => {
       fn();
     }
   }
-  return { created, MockUPlot };
+  return { plots, created, MockUPlot };
 });
 vi.mock("uplot", () => ({ default: MockUPlot }));
 
@@ -87,6 +91,7 @@ afterAll(() => vi.unstubAllGlobals());
 
 beforeEach(() => {
   created.length = 0;
+  plots.all.length = 0;
   useApp.setState({ datasets: [A, B, C] });
 });
 
@@ -169,12 +174,13 @@ describe("PanelCell — display-only changes keep each cell's live uPlot", () =>
   it("a drag highlight re-render does not rebuild the cells' plots", async () => {
     const { container } = render(<PanelPlotWindow win={win({ panel: { datasetIds: ["a", "b"], layout: "row" } })} datasets={[A, B]} />);
     await waitFor(() => expect(created).toHaveLength(2));
+    const start = plots.all.length;
     const headers = container.querySelectorAll(".qzk-panel-cell-hd");
     const dt = new FakeDataTransfer();
     fireDrag(headers[0], "dragstart", dt);
     fireDrag(headers[1], "dragover", dt);
     expect(container.querySelectorAll(".qzk-panel-cell")[1]).toHaveClass("drop-target");
-    expect(created).toHaveLength(2);
+    expect(plots.all.length).toBe(start);
   });
 
   it("a global default line width change repaints every cell without a rebuild", async () => {
@@ -182,12 +188,13 @@ describe("PanelCell — display-only changes keep each cell's live uPlot", () =>
     try {
       render(<PanelPlotWindow win={win({ panel: { datasetIds: ["a", "b"], layout: "row" } })} datasets={[A, B]} />);
       await waitFor(() => expect(created).toHaveLength(2));
+      const start = plots.all.length;
       const widths = () => created.map((c) => (c.opts as { series: { width?: number }[] }).series[1].width);
       expect(widths()).toEqual([1.5, 1.5]);
 
       act(() => useApp.setState({ defaultLineWidth: 3 }));
       await waitFor(() => expect(widths()).toEqual([3, 3]));
-      expect(created).toHaveLength(2); // the same two instances, repainted
+      expect(plots.all.length).toBe(start); // the same two instances, repainted
     } finally {
       useApp.setState({ defaultLineWidth: before });
     }

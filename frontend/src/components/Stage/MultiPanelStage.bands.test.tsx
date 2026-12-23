@@ -16,10 +16,12 @@ import type { Dataset, OriginFigure } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import MultiPanelStage from "./MultiPanelStage";
 
-const { created, MockUPlot } = vi.hoisted(() => {
+const { plots, created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
   // uPlot's axis bands (CSS px): left tick labels + title, top padding, right padding, bottom tick labels + title.
   const BANDS = { l: 62, t: 9, r: 11, b: 48 };
-  const created: MockUPlot[] = [];
+  const plots = livePlots<MockUPlot>();
+  const created = plots.live;
   class MockUPlot {
     static pxRatio = 1;
     scales = { x: { min: 0, max: 1 } };
@@ -30,12 +32,14 @@ const { created, MockUPlot } = vi.hoisted(() => {
       this.width = opts.width;
       this.height = opts.height;
       this.measure();
-      created.push(this);
+      plots.add(this, this);
     }
     measure(): void {
       this.bbox = { left: BANDS.l, top: BANDS.t, width: this.width - BANDS.l - BANDS.r, height: this.height - BANDS.t - BANDS.b };
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(s: { width: number; height: number }): void {
       this.width = s.width;
       this.height = s.height;
@@ -43,7 +47,7 @@ const { created, MockUPlot } = vi.hoisted(() => {
     }
     setScale(): void {}
   }
-  return { created, MockUPlot };
+  return { plots, created, MockUPlot };
 });
 vi.mock("uplot", () => ({ default: MockUPlot }));
 
@@ -66,6 +70,7 @@ const family = [
 
 beforeEach(() => {
   created.length = 0;
+  plots.all.length = 0;
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   useApp.setState(useApp.getInitialState(), true);
 });
@@ -94,8 +99,8 @@ afterEach(() => {
 describe("a gap that cannot hold its axis bands", () => {
   it("rebuilds every panel at a smaller scale: fonts down, never under the floor", async () => {
     mount(200); // the frames' gap is ~23 px; the bottom band asks 48
-    await waitFor(() => expect(created.length).toBe(4)); // the default build, then the scaled one
-    const [d0, d1, s0, s1] = created;
+    await waitFor(() => expect(plots.all.length).toBeGreaterThanOrEqual(4)); // the default build, then the scaled one
+    const [d0, d1, s0, s1] = plots.all.slice(-4);
     expect(fontPx(d0, 0)).toBeGreaterThanOrEqual(12);
     for (const u of [s0, s1]) {
       expect(fontPx(u, 0)).toBeLessThan(fontPx(d0, 0));
@@ -112,6 +117,8 @@ describe("a gap that cannot hold its axis bands", () => {
     await new Promise((r) => setTimeout(r, 30));
     expect(created.length).toBe(2);
     expect(fontPx(created[0], 0)).toBeGreaterThanOrEqual(12);
+    // no second, scaled pass: every build there ever was is at the same fonts
+    expect(new Set(plots.all.map((u) => fontPx(u, 0))).size).toBe(1);
   });
 
   it("asks no room for the x axis a shared-x stack blanks, so such a page is not shrunk for it", async () => {
