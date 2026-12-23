@@ -53,3 +53,13 @@ def test_release_ships_bare_installer_while_zip_is_off() -> None:
     release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert "*-setup.exe.sig" in release
     assert ".nsis.zip.sig" not in release
+
+
+def test_shell_closes_a_popouts_window_with_its_page() -> None:
+    """wry answers `window.close()` by destroying only the web view: without the shell's own
+    handler, "Bring back" leaves an empty window that keeps the app alive after main closes."""
+    shell = Path(__file__).parents[1] / "src-tauri" / "src"
+    src = (shell / "popout.rs").read_text(encoding="utf-8")
+    assert "add_WindowCloseRequested" in src
+    built = src[src.index("match builder.build()") :]
+    assert built.index("close_with_page(&window)") < built.index("NewWindowResponse::Create")

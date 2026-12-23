@@ -2,7 +2,7 @@
 // as its content when that is shorter; it sits 18 % from the top, or higher when it would not fit below. A body that overflows is marked
 // (`data-overflow`: bottom padding so the last whole row is not jammed against the footer, and it becomes a focus stop so PageDown scrolls it).
 import { useEffect, type RefObject } from "react";
-import { observeResize } from "../../../lib/ownDocument";
+import { listen, observeResize, ownerWin } from "../../../lib/ownDocument";
 
 const MARGIN = 16;
 
@@ -11,8 +11,9 @@ export function useDialogFit(dialog: RefObject<HTMLElement | null>, body: RefObj
     const dlg = dialog.current;
     const bd = body.current;
     if (!active || !dlg || !bd) return;
+    const win = ownerWin(dlg); // the window it stands in: a tool's own window is not as tall as the main one
     const fit = () => {
-      const room = window.innerHeight;
+      const room = win.innerHeight;
       dlg.style.top = `${Math.max(MARGIN, Math.min(room * 0.18, room - MARGIN - dlg.offsetHeight))}px`;
       const over = (bd.firstElementChild as HTMLElement | null ? (bd.firstElementChild as HTMLElement).offsetHeight : 0) > bd.clientHeight + 1;
       if (over) bd.setAttribute("data-overflow", ""); else bd.removeAttribute("data-overflow");
@@ -28,9 +29,8 @@ export function useDialogFit(dialog: RefObject<HTMLElement | null>, body: RefObj
     };
     bd.addEventListener("scroll", cue, { passive: true });
     fit();
-    window.addEventListener("resize", fit);
-    if (typeof ResizeObserver === "undefined") return () => { window.removeEventListener("resize", fit); bd.removeEventListener("scroll", cue); };
+    const off = listen(win, "resize", fit);
     const ro = observeResize([dlg, bd, bd.firstElementChild], fit);
-    return () => { window.removeEventListener("resize", fit); bd.removeEventListener("scroll", cue); ro(); };
+    return () => { off(); bd.removeEventListener("scroll", cue); ro(); };
   }, [dialog, body, active]);
 }

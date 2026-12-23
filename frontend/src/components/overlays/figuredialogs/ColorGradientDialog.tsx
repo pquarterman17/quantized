@@ -12,6 +12,7 @@
 import { useMemo, useState } from "react";
 
 import { effectiveChannels } from "../../../lib/plotdata";
+import { isHtml } from "../../../lib/ownDocument";
 import { loadMyLists, saveMyLists } from "../../../lib/myCurveLists";
 import { RAMP_MAPS, type RampMap, type SeriesRamp } from "../../../lib/seriesRamp";
 import { sanitizeSeriesRamp } from "../../../lib/seriesRampRead";
@@ -93,7 +94,7 @@ export default function ColorGradientDialog({ onClose }: { onClose: () => void }
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== "Enter" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !active) return;
     const el = e.target as HTMLElement;
-    if (!(el instanceof HTMLInputElement) || el.type !== "checkbox") return;
+    if (!isHtml(el, "input") || el.type !== "checkbox") return;
     e.preventDefault();
     apply(draft);
   };

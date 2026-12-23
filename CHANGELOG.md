@@ -6,6 +6,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Desktop app, separate windows.** "Bring back" left an empty window on the screen, and closing Quantized after that left it running in the background (#2025).
+- The axis popup and other object popups opened from a separate window were placed by the main window's height, so OK and Apply could lie below the edge (#2025).
+- Double-clicking a title or label of a plot in a separate window opened the text box in the main window; it now opens over the text (#2025).
+
 ## [0.60.0] - 2026-12-23
 
 ### Recheck results made with earlier versions
