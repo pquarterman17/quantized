@@ -30852,6 +30852,20 @@
             "default": 1.0,
             "title": "Attenuation"
           },
+          "bg": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg"
+          },
           "curve": {
             "default": "",
             "title": "Curve",

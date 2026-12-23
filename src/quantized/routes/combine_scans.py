@@ -40,6 +40,8 @@ class ScanModel(BaseModel):
     dx: list[float] | None = None
     footprint_done: bool = Field(default=False, alias="footprintDone")
     scale: float | None = None
+    # indices (into ``backgrounds``) of the background scans for THIS scan
+    bg: list[int] | None = None
 
 
 class OptionsModel(BaseModel):
@@ -86,6 +88,7 @@ def _scan(m: ScanModel) -> ScanInput:
         dx=opt(m.dx),
         footprint_done=m.footprint_done,
         scale=m.scale,
+        bg=m.bg,
     )
 
 

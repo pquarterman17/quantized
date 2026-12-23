@@ -20198,6 +20198,8 @@ export interface components {
              * @default 1
              */
             attenuation?: number | number[];
+            /** Bg */
+            bg?: number[] | null;
             /**
              * Curve
              * @default

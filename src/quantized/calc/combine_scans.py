@@ -1,92 +1,36 @@
 """Combine scans: normalise to rate, subtract background scans, footprint,
 scale to the overlap and join into one curve with honest error bars.
 
-Order per scan: rate = counts / exposure -> minus background (scaled) ->
+Order per scan: rate = counts / exposure -> minus ITS OWN background scans ->
 footprint -> scale to the previous scan -> join. Counted points carry
-sigma = sqrt(N) / exposure; N = 0 is given the error of ONE count (never a
-zero error). A measured error column wins. Where scans overlap at the same x,
-points are POOLED (sum of counts over sum of effective exposure), not
-inverse-variance weighted from each point's own counts, which is biased low
-for few counts. The scale error of a scan is common to the whole scan and is
-reported, never added to each point.
+sigma = sqrt(N) / effective exposure; N = 0 is given the error of ONE detected
+count (never zero). Where scans overlap at the same x, counted points are
+POOLED: sum of detected counts over sum of effective exposure
+tau = t / (attenuation x scale x footprint factor); this is unbiased at few
+counts, unlike 1/sigma^2 from each point's own counts. Measured points
+(reduced data with an error column) combine by inverse variance; a group
+with both pools the counted points first and then takes the inverse-variance
+mean of that pooled value and the measured ones. A background scan used by
+several points is one error shared by them (fully correlated); different
+background scans are independent. The scale error is common to a whole scan:
+it is reported, never added to each point.
 
-Pure numpy; no web imports. The route in ``routes/combine_scans`` is thin.
+Pure numpy; no web imports. ``routes/combine_scans`` is the thin adapter.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
 
-from quantized.calc.footprint_beam import Profile, XMode, beam_fraction, incidence_angle_deg
+from quantized.calc.combine_pts import F, Options, Pts, ScanInput, prepare
+from quantized.calc.combine_scale import _step, fit_scale
 
-F = NDArray[np.float64]
-Overlap = Literal["join", "first", "last", "both"]
+__all__ = ["Options", "ScanInput", "combine", "combine_by_curve", "looks_like_background"]
+
 _BG_NAME = re.compile(r"(^|[^a-z])(bg|bkg|background|blank|dark|empty|offset)([^a-z]|$)", re.I)
-
-
-@dataclass
-class ScanInput:
-    """One scan. ``exposure`` is seconds (or monitor counts), scalar or per point."""
-
-    name: str
-    x: F
-    y: F
-    y_unit: Literal["counts", "rate"] = "counts"
-    exposure: float | F | None = None
-    err: F | None = None  # measured error, same unit as y (wins over Poisson)
-    attenuation: float | F = 1.0  # factor the importer already multiplied counts by
-    x_unit: str = "deg"
-    quantity: str = "intensity"
-    curve: str = ""
-    dx: F | None = None
-    footprint_done: bool = False
-    scale: float | None = None  # typed / locked absolute scale factor
-
-
-@dataclass
-class Options:
-    bg_factor: float = 1.0
-    outside_bg: Literal["drop", "hold"] = "drop"
-    footprint: bool = False
-    x_mode: XMode = "theta"
-    wavelength: float | None = None
-    beam_width: float = 0.0
-    sample_length: float = 0.0
-    profile: Profile = "tophat"
-    overlap: Overlap = "join"
-    min_snr: float = 3.0
-    min_pairs: int = 3
-    normalize: bool = False
-    plateau: tuple[float, float] | None = None
-
-
-@dataclass
-class _Pts:
-    """Per-point state of one scan after background and footprint."""
-
-    name: str
-    x: F
-    r: F  # rate after background and footprint, before scale
-    t: F  # exposure
-    k0: F  # footprint multiplier 1/F
-    cv: F  # att^2 * N_detected (Poisson counts variance, unfloored)
-    cfloor: F  # att^2 (error of one count)
-    sb: F  # background sigma in rate units (before k)
-    sm: F  # measured rate sigma (before k), nan for Poisson points
-    dx: F
-    f: float = 1.0
-    ferr: float = 0.0
-
-    def var(self, f: float) -> F:
-        k = f * self.k0
-        pois = np.maximum(self.cv, self.cfloor) / self.t**2
-        v = np.where(np.isnan(self.sm), pois, self.sm**2) + self.sb**2
-        return np.asarray(k**2 * v, dtype=float)
 
 
 def looks_like_background(names: list[str], scans: list[ScanInput]) -> list[int]:
@@ -94,8 +38,8 @@ def looks_like_background(names: list[str], scans: list[ScanInput]) -> list[int]
     the median of the others). Only a suggestion; nothing is applied."""
     med = []
     for s in scans:
-        t = s.exposure if s.exposure is not None else 1.0
-        med.append(float(np.median(np.asarray(s.y, float) / np.mean(t))) if len(s.y) else 0.0)
+        t = float(np.mean(s.exposure)) if s.exposure is not None else 1.0
+        med.append(float(np.median(np.asarray(s.y, float) / t)) if len(s.y) else 0.0)
     out = []
     for i, n in enumerate(names):
         others = [m for j, m in enumerate(med) if j != i and m > 0]
@@ -104,158 +48,9 @@ def looks_like_background(names: list[str], scans: list[ScanInput]) -> list[int]
     return out
 
 
-def _arr(v: float | F, n: int, what: str) -> F:
-    a = np.asarray(v, dtype=float)
-    if a.ndim == 0:
-        return np.full(n, float(a))
-    if a.size != n:
-        raise ValueError(f"{what} has {a.size} values for {n} points")
-    return a
-
-
-def _rate(s: ScanInput) -> tuple[F, F, F, F, F, F]:
-    """-> x, rate, sigma_meas(rate or nan), t, cv, cfloor."""
-    x = np.asarray(s.x, float).ravel()
-    y = np.asarray(s.y, float).ravel()
-    n = x.size
-    if y.size != n:
-        raise ValueError(f"{s.name}: x and y differ in length")
-    if s.exposure is None:
-        raise ValueError(f"{s.name}: the count time is not known; enter it")
-    t = _arr(s.exposure, n, f"{s.name}: exposure")
-    if not np.all(t > 0):
-        raise ValueError(f"{s.name}: count time must be positive")
-    att = _arr(s.attenuation, n, f"{s.name}: attenuation")
-    if not np.all(att > 0):
-        raise ValueError(f"{s.name}: attenuation factor must be positive")
-    cnt = y * t if s.y_unit == "rate" else y
-    sm = np.full(n, np.nan)
-    if s.err is not None:
-        e = np.asarray(s.err, float).ravel()
-        if e.size != n:
-            raise ValueError(f"{s.name}: error column has the wrong length")
-        sm = e / t if s.y_unit == "counts" else e
-    n_det = np.clip(cnt, 0.0, None) / att
-    return x, cnt / t, sm, t, att**2 * n_det, att**2
-
-
-def _background(bgs: list[ScanInput], x: F, opt: Options) -> tuple[F, F, int]:
-    """Average of the background scans at x: (rate, sigma, n outside)."""
-    n = x.size
-    vals, vars_ = [], []
-    for b in bgs:
-        bx, br, bsm, bt, bcv, bcf = _rate(b)
-        o = np.argsort(bx)
-        bx, br, bsm, bt, bcv, bcf = (a[o] for a in (bx, br, bsm, bt, bcv, bcf))
-        bv = np.where(np.isnan(bsm), np.maximum(bcv, bcf) / bt**2, bsm**2)
-        inside = (x >= bx[0]) & (x <= bx[-1])
-        v = np.interp(x, bx, br)
-        # linear interpolation: var = (1-w)^2 v1 + w^2 v2
-        j = np.clip(np.searchsorted(bx, x), 1, max(bx.size - 1, 1))
-        if bx.size > 1:
-            lo, hi = np.clip(j - 1, 0, bx.size - 1), np.clip(j, 0, bx.size - 1)
-            den = np.where(bx[hi] > bx[lo], bx[hi] - bx[lo], 1.0)
-            w = np.clip((x - bx[lo]) / den, 0.0, 1.0)
-            iv = (1 - w) ** 2 * bv[lo] + w**2 * bv[hi]
-        else:
-            iv = np.full(n, bv[0])
-        if opt.outside_bg == "drop":
-            v = np.where(inside, v, np.nan)
-            iv = np.where(inside, iv, np.nan)
-        vals.append(v)
-        vars_.append(iv)
-    stack = np.vstack(vals)
-    vstack = np.vstack(vars_)
-    cnt = np.sum(~np.isnan(stack), axis=0)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        mean = np.nansum(stack, axis=0) / cnt
-        sig = np.sqrt(np.nansum(vstack, axis=0)) / cnt
-    mean = np.where(cnt == 0, np.nan, mean)
-    return mean, sig, int(np.sum(cnt == 0))
-
-
-def _prepare(s: ScanInput, bgs: list[ScanInput], opt: Options) -> tuple[_Pts, dict[str, Any]]:
-    x, rate, sm, t, cv, cf = _rate(s)
-    n = x.size
-    info: dict[str, Any] = {"name": s.name, "n": int(n), "nOutsideBackground": 0}
-    bg = np.zeros(n)
-    sb = np.zeros(n)
-    if bgs:
-        b, sg, nout = _background(bgs, x, opt)
-        bg, sb = opt.bg_factor * b, abs(opt.bg_factor) * sg
-        info["nOutsideBackground"] = nout
-    k0 = np.ones(n)
-    if opt.footprint:
-        if s.footprint_done:
-            raise ValueError(f"{s.name}: the footprint was already corrected in this data")
-        th = incidence_angle_deg(x, opt.x_mode, opt.wavelength)
-        k0 = 1.0 / beam_fraction(
-            th, beam_width=opt.beam_width, sample_length=opt.sample_length, profile=opt.profile
-        )
-    r = rate - bg
-    keep = np.isfinite(r) & np.isfinite(sb) & np.isfinite(x)
-    dx = np.full(n, np.nan) if s.dx is None else np.asarray(s.dx, float).ravel()
-    o = np.argsort(x[keep], kind="stable")
-
-    def pick(a: F) -> F:
-        return np.asarray(a[keep][o], dtype=float)
-
-    p = _Pts(
-        s.name,
-        pick(x),
-        pick(r),
-        pick(t),
-        pick(k0),
-        pick(cv),
-        pick(cf),
-        pick(sb),
-        pick(sm),
-        pick(dx),
-    )
-    info["nNegative"] = int(np.sum(p.r < 0))
-    return p, info
-
-
-def _step(x: F) -> float:
-    d = np.diff(x)
-    d = d[d > 0]
-    return float(np.median(d)) if d.size else 0.0
-
-
-def _fit_scale(
-    ref: _Pts, p: _Pts, ref_f: float, opt: Options
-) -> tuple[float | None, float, dict[str, Any]]:
-    """Weighted LSQ factor f with ref ~ f * p over shared points (or None)."""
-    steps = [s for s in (_step(ref.x), _step(p.x)) if s > 0]
-    tol = 0.5 * min(steps) if steps else 0.0
-    ra, va = ref.r * ref_f * ref.k0, ref.var(ref_f)
-    rb, vb = p.r * p.k0, p.var(1.0)
-    xa, xb = [], []
-    for i in range(p.x.size):
-        j = int(np.argmin(np.abs(ref.x - p.x[i])))
-        if abs(ref.x[j] - p.x[i]) <= tol:
-            good = ra[j] > opt.min_snr * np.sqrt(va[j]) and rb[i] > opt.min_snr * np.sqrt(vb[i])
-            if good:
-                xa.append(j)
-                xb.append(i)
-    info: dict[str, Any] = {"nPairs": len(xa), "seam": []}
-    if len(xa) < opt.min_pairs:
-        return None, 0.0, info
-    ja, ib = np.array(xa), np.array(xb)
-    a, b, sa2, sb2 = ra[ja], rb[ib], va[ja], vb[ib]
-    f = float(np.sum(a * b / (sa2 + sb2)) / np.sum(b * b / (sa2 + sb2)))
-    for _ in range(5):
-        w = 1.0 / (sa2 + f * f * sb2)
-        f = float(np.sum(w * a * b) / np.sum(w * b * b))
-    w = 1.0 / (sa2 + f * f * sb2)
-    err = float(1.0 / np.sqrt(np.sum(w * b * b)))
-    info["seam"] = [[float(p.x[i]), float(a[n] / (f * b[n]))] for n, i in enumerate(ib)]
-    return f, err, info
-
-
 def _group(x: F, src: F, tol: float, pool: bool) -> list[list[int]]:
-    """Indices (into the sorted concatenation) pooled at one x: at most one
-    point per scan, within ``tol`` of the first point of the group."""
+    """Indices pooled at one x: at most one point per scan, within ``tol`` of
+    the first point of the group."""
     groups: list[list[int]] = []
     for i in range(x.size):
         g = groups[-1] if groups else None
@@ -266,56 +61,77 @@ def _group(x: F, src: F, tol: float, pool: bool) -> list[list[int]]:
     return groups
 
 
-def _join(pts: list[_Pts], opt: Options, tol: float) -> dict[str, F]:
-    keep_mask = []
+def _join(pts: list[Pts], opt: Options, tol: float) -> dict[str, F]:
+    masks = []
     for i, p in enumerate(pts):
         m = np.ones(p.x.size, bool)
         if opt.overlap == "first" and i > 0:
             m &= p.x > max(float(q.x.max()) for q in pts[:i] if q.x.size)
         if opt.overlap == "last" and i < len(pts) - 1:
             m &= p.x < min(float(q.x.min()) for q in pts[i + 1 :] if q.x.size)
-        keep_mask.append(m)
+        masks.append(m)
 
     def cat(fn: Any) -> F:
         return np.concatenate(
             [
                 np.asarray(fn(i, p, m), float)
-                for i, (p, m) in enumerate(zip(pts, keep_mask, strict=True))
-            ]
+                for i, (p, m) in enumerate(zip(pts, masks, strict=True))
+            ],
+            axis=-1,
         )
 
-    x = cat(lambda i, p, m: p.x[m])
-    src = cat(lambda i, p, m: np.full(int(m.sum()), i))
     k = cat(lambda i, p, m: (p.f * p.k0)[m])
-    r = cat(lambda i, p, m: (p.f * p.k0 * p.r)[m])
-    t = cat(lambda i, p, m: p.t[m])
-    cv = cat(lambda i, p, m: p.cv[m])
-    cf = cat(lambda i, p, m: p.cfloor[m])
-    sb = cat(lambda i, p, m: p.sb[m])
-    sm = cat(lambda i, p, m: p.sm[m])
-    dx = cat(lambda i, p, m: p.dx[m])
-    o = np.argsort(x, kind="stable")
-    x, src, k, r, t, cv, cf, sb, sm, dx = (a[o] for a in (x, src, k, r, t, cv, cf, sb, sm, dx))
-    tau = t / k
+    cols = {
+        "x": cat(lambda i, p, m: p.x[m]),
+        "src": cat(lambda i, p, m: np.full(int(m.sum()), i)),
+        "k": k,
+        "y": cat(lambda i, p, m: (p.f * p.k0 * p.y)[m]),
+        "t": cat(lambda i, p, m: p.t[m]),
+        "n": cat(lambda i, p, m: p.n[m]),
+        "a": cat(lambda i, p, m: p.a[m]),
+        "sm": cat(lambda i, p, m: (p.f * p.k0 * p.sm)[m]),
+        "dx": cat(lambda i, p, m: p.dx[m]),
+        "bw": cat(lambda i, p, m: (p.f * p.k0 * p.bw)[:, m]),
+        "bs": cat(lambda i, p, m: p.bs[:, m]),
+    }
+    o = np.argsort(cols["x"], kind="stable")
+    c = {n: v[..., o] for n, v in cols.items()}
     out: dict[str, list[float]] = {n: [] for n in ("x", "y", "err", "source", "nPooled", "dx")}
-    for g in _group(x, src, tol, opt.overlap == "join"):
+    for g in _group(c["x"], c["src"], tol, opt.overlap == "join"):
         ga = np.array(g)
-        w = tau[ga]
-        pois = np.isnan(sm[ga])  # Poisson points carry no measured error
-        cvs = float(np.sum(cv[ga][pois]))
-        if pois.any() and cvs <= 0:
-            cvs = float(np.max(cf[ga][pois]))
-        meas = float(np.sum((t[ga][~pois] * sm[ga][~pois]) ** 2))
-        var = (cvs + meas + float(np.sum(t[ga] * sb[ga])) ** 2) / float(np.sum(w)) ** 2
-        dxg = dx[ga]
+        counted = ~np.isnan(c["n"][ga])
+        tau = c["t"][ga] / (c["a"][ga] * c["k"][ga])
+        om = np.zeros(ga.size)  # weight of each point on the estimate
+        wsum, num = 0.0, 0.0
+        if counted.any():
+            ts = float(np.sum(tau[counted]))
+            nsum = max(float(np.sum(c["n"][ga][counted])), 1.0)
+            mc = float(np.sum(tau[counted] * c["y"][ga][counted]) / ts)
+            wc = ts**2 / nsum  # 1 / var_c
+            wsum, num = wsum + wc, num + wc * mc
+            om[counted] = wc * tau[counted] / ts
+        meas = ~counted
+        if meas.any():
+            wm = 1.0 / c["sm"][ga][meas] ** 2
+            wsum, num = wsum + float(np.sum(wm)), num + float(np.sum(wm * c["y"][ga][meas]))
+            om[meas] = wm
+        om = om / wsum
+        bvar = 0.0
+        for j in range(c["bw"].shape[0]):
+            coef = float(np.sum(om * c["bw"][j][ga]))
+            if coef != 0.0:
+                wgt = np.abs(om * c["bw"][j][ga])
+                bvar += coef**2 * float(np.sum(wgt * c["bs"][j][ga]) / np.sum(wgt)) ** 2
+        dxg = c["dx"][ga]
         fin = np.isfinite(dxg)
-        out["x"].append(float(np.sum(w * x[ga]) / np.sum(w)) if len(g) > 1 else float(x[g[0]]))
-        out["y"].append(float(np.sum(w * r[ga]) / np.sum(w)))
-        out["err"].append(float(np.sqrt(var)))
-        out["source"].append(float(src[ga][int(np.argmax(w))]))
+        out["x"].append(float(np.sum(om * c["x"][ga])) if len(g) > 1 else float(c["x"][g[0]]))
+        out["y"].append(num / wsum)
+        out["err"].append(float(np.sqrt(1.0 / wsum + bvar)))
+        out["source"].append(float(c["src"][ga][int(np.argmax(om))]))
         out["nPooled"].append(float(len(g)))
-        dxv = float(np.sum(w[fin] * dxg[fin]) / np.sum(w[fin])) if fin.any() else float("nan")
-        out["dx"].append(dxv)
+        out["dx"].append(
+            float(np.sum(om[fin] * dxg[fin]) / np.sum(om[fin])) if fin.any() else float("nan")
+        )
     return {n: np.asarray(v, float) for n, v in out.items()}
 
 
@@ -358,7 +174,7 @@ def combine(scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options) 
             raise ValueError(f"{s.name} is {s.quantity}, not {scans[0].quantity}")
     if opt.footprint and (opt.beam_width <= 0 or opt.sample_length <= 0):
         raise ValueError("footprint needs a beam width and a sample length")
-    prepared = [_prepare(s, backgrounds, opt) for s in scans]
+    prepared = [prepare(s, backgrounds, opt) for s in scans]
     order = sorted(
         range(len(scans)),
         key=lambda i: float(prepared[i][0].x.min()) if prepared[i][0].x.size else 0.0,
@@ -376,14 +192,26 @@ def combine(scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options) 
         elif i == 0:
             p.f, inf["scaleSource"] = 1.0, "reference"
         else:
-            f, err, fi = _fit_scale(pts[i - 1], p, pts[i - 1].f, opt)
+            f, err, fi = fit_scale(pts[i - 1], p, opt)
             seams.append({"between": [pts[i - 1].name, p.name], **fi, "factor": f, "err": err})
             if f is None:
                 p.f, inf["scaleSource"] = 1.0, "none"
                 notes.append(f"{p.name}: too few shared points above background; scale left at 1.")
             else:
-                p.f, p.ferr, inf["scaleSource"] = f, err, "fitted"
+                prev = pts[i - 1]
+                rel = np.hypot(err / f, prev.ferr / prev.f)
+                p.f, p.ferr, inf["scaleSource"] = f, f * float(rel), "fitted"
+            if fi["nSlopeDropped"]:
+                notes.append(
+                    f"{p.name}: {fi['nSlopeDropped']} shared points left out "
+                    "(steps differ on a steep slope)."
+                )
         inf["scale"], inf["scaleErr"] = p.f, p.ferr
+        if inf["nOneSided"]:
+            notes.append(
+                f"{p.name}: {inf['nOneSided']} points are covered by only some of "
+                "its background scans."
+            )
     steps = [_step(p.x) for p in pts if _step(p.x) > 0]
     tol = 0.5 * min(steps) if steps else 0.0
     res = _join(pts, opt, tol)
@@ -411,6 +239,7 @@ def combine(scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options) 
         "nNegative": n_neg,
         "nOutsideBackground": n_out,
         "plateau": plateau,
+        "scaleErrorIsCommon": True,
     }
 
 
@@ -420,9 +249,5 @@ def combine_by_curve(
     """Join each curve (e.g. ++ and --) with its own scans and backgrounds."""
     out: dict[str, dict[str, Any]] = {}
     for c in dict.fromkeys(s.curve for s in scans):
-        out[c] = combine(
-            [s for s in scans if s.curve == c],
-            [b for b in backgrounds if b.curve in (c, "")],
-            opt,
-        )
+        out[c] = combine([s for s in scans if s.curve == c], backgrounds, opt)
     return out
