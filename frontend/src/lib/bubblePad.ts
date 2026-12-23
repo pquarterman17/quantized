@@ -73,7 +73,7 @@ export function padMarkerScales(scales: uPlot.Scales, fixed: { x?: boolean; y?: 
       if (!m || lo == null || hi == null) return base;
       const slack = 1e-9 * Math.max(Math.abs(lo), Math.abs(hi));
       if (lo > m.dmin + slack || hi < m.dmax - slack) return base; // a zoomed view
-      const dpr = plotRatio();
+      const dpr = plotRatio(u);
       const bb = u.bbox as { width?: number; height?: number } | undefined;
       const px = key === "x" ? (bb?.width ? bb.width / dpr : u.width - 80) : bb?.height ? bb.height / dpr : u.height - 70;
       if (!log) return padForRadius(lo, hi, m.dmin, m.dmax, m.r, px);

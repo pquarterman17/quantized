@@ -84,5 +84,10 @@ export function observeResize(
   if (!RO || els.length === 0) return () => undefined;
   const observer = new RO(cb);
   for (const el of els) observer.observe(el, options);
-  return () => observer.disconnect();
+  // A window moved to a monitor of another scaling (lib/followMonitor): observing again reports every element once more, so a canvas that
+  // sizes itself by the ratio is drawn again.
+  const win = ownerWin(els[0]);
+  const again = (): void => els.forEach((el) => (observer.unobserve(el), observer.observe(el, options)));
+  win.addEventListener("qz-pxratio", again);
+  return () => (observer.disconnect(), win.removeEventListener("qz-pxratio", again));
 }

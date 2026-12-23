@@ -7,6 +7,7 @@
 // resize), so the caller can debounce a live re-fit — see store `setQfitRoi`.
 // A sub-6px drag on empty canvas is a click, not a region (no-op / clears).
 
+import { plotRatio } from "./plotRatio";
 import type uPlot from "uplot";
 
 import { setActiveGestureCancel } from "./gestureCancel";
@@ -256,7 +257,7 @@ export function quickFitPlugin(
           ctx.fillRect(x, top, w, height);
         }
         ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
+        ctx.lineWidth = plotRatio(u);
         for (const px of [loPx, hiPx]) {
           if (px < left || px > left + width) continue;
           ctx.beginPath();
@@ -430,8 +431,8 @@ export function gadgetCursorsPlugin(
         ctx.rect(left, top, width, height);
         ctx.clip();
         ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([2, 3]);
+        ctx.lineWidth = 1.5 * plotRatio(u);
+        ctx.setLineDash([2 * plotRatio(u), 3 * plotRatio(u)]);
         for (const v of c) {
           const px = u.valToPos(v, "x", true);
           if (px < left || px > left + width) continue;

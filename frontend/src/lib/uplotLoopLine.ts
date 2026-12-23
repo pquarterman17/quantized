@@ -137,7 +137,7 @@ export function buried(ink: LoopInk, widthDev: number): boolean {
  *  ratio, which is `devicePixelRatio`. */
 export function finishLoop(out: uPlot.Series.Paths, ink: LoopInk, u: uPlot, sidx: number): uPlot.Series.Paths {
   out.stroke = ink.path;
-  const dpr = plotRatio();
+  const dpr = plotRatio(u);
   if (buried(ink, (u.series[sidx]?.width ?? 1) * dpr)) Object.assign(out, { _width: 1 / dpr });
   return out;
 }

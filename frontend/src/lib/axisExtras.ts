@@ -200,7 +200,7 @@ function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
       },
       draw: (u: uPlot) => {
         const { ctx } = u;
-        const pr = plotRatio();
+        const pr = plotRatio(u);
         const { left, top, width, height } = u.bbox;
         ctx.save();
         ctx.strokeStyle = ink;

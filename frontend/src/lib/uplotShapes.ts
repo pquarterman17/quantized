@@ -30,7 +30,8 @@ import { CLICK_PX } from "./pointGesture";
 import { handlesInCanvas, overlayFrame, reshapeHandle, shapeGeoms, type ShapeGeoms } from "./turnedOverlayHit";
 import { moveShapePoints } from "./shapeMove";
 import { pointerOff, pointerVal } from "./uplotPointerPx";
-import { drawOneShape, shapeDrawStyle } from "./shapeDraw";
+import { drawOneShape, scaledShapeStyle, shapeDrawStyle } from "./shapeDraw";
+import { plotRatio } from "./plotRatio";
 import {
   hitTestShapeBody,
   shapeHandles,
@@ -423,28 +424,29 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
           : undefined,
       draw: (u: uPlot) => {
         const { ctx } = u;
+        const k = plotRatio(u); // canvas px per CSS px: every length below is sized in CSS px
         for (const s0 of shapes) {
           const s = live(s0);
           const l = shapeLayout(u, s);
           if (!l) continue;
           const style = shapeDrawStyle(s, inkColor);
-          if (isMeasureKind(s.kind)) drawMeasureShape(u, ctx, s, l, { ...style, width: s.width ?? defaultMeasureWidth(s.kind) }, opts?.font ?? figureFont(11));
-          else drawOneShape(ctx, s.kind, l, style);
+          if (isMeasureKind(s.kind)) drawMeasureShape(u, ctx, s, l, { ...style, width: s.width ?? defaultMeasureWidth(s.kind) }, opts?.font ?? figureFont(11)); // sized by k inside
+          else drawOneShape(ctx, s.kind, l, scaledShapeStyle(style, k));
           if (opts?.interactive && opts.selectedId === s0.id) {
             const selColor = opts.selectColor ?? inkColor;
             ctx.save();
             ctx.strokeStyle = selColor;
             ctx.fillStyle = selColor;
-            ctx.lineWidth = 1;
-            ctx.setLineDash([3, 2]);
-            const x = Math.min(l.x1, l.x2) - 4;
-            const y = Math.min(l.y1, l.y2) - 4;
-            const w = Math.abs(l.x2 - l.x1) + 8;
-            const h = Math.abs(l.y2 - l.y1) + 8;
+            ctx.lineWidth = k;
+            ctx.setLineDash([3 * k, 2 * k]);
+            const x = Math.min(l.x1, l.x2) - 4 * k;
+            const y = Math.min(l.y1, l.y2) - 4 * k;
+            const w = Math.abs(l.x2 - l.x1) + 8 * k;
+            const h = Math.abs(l.y2 - l.y1) + 8 * k;
             ctx.strokeRect(x, y, w, h);
             ctx.setLineDash([]);
             for (const h2 of shapeHandles(s.kind, l)) {
-              ctx.fillRect(h2.x - 3, h2.y - 3, 6, 6);
+              ctx.fillRect(h2.x - 3 * k, h2.y - 3 * k, 6 * k, 6 * k);
             }
             ctx.restore();
           }
@@ -458,13 +460,13 @@ export function shapesPlugin(shapes: Shape[], inkColor: string, opts?: ShapeEdit
           if (l && isMeasureKind(drawLive.kind)) {
             drawMeasureShape(u, ctx, { id: "", ...drawLive } as Shape, l, { stroke: inkColor, opacity: 1, width: defaultMeasureWidth(drawLive.kind), dash: [4, 3] }, opts?.font ?? figureFont(11));
           } else if (l) {
-            drawOneShape(ctx, drawLive.kind, l, {
+            drawOneShape(ctx, drawLive.kind, l, scaledShapeStyle({
               stroke: inkColor,
               fill: drawLive.kind === "rect" || drawLive.kind === "ellipse" ? inkColor : "transparent",
               opacity: defaultShapeOpacity(drawLive.kind),
               width: DEFAULT_SHAPE_WIDTH,
               dash: [4, 3],
-            });
+            }, k));
           }
         }
       },

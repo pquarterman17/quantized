@@ -131,7 +131,7 @@ export interface LinesEdge {
 }
 
 function stroke(u: uPlot, color: string, widthPx: number): void {
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   u.ctx.strokeStyle = color;
   u.ctx.setLineDash([]);
   u.ctx.lineWidth = Math.max(1, Math.round(widthPx * pr));
@@ -153,7 +153,7 @@ function line(u: uPlot, horizontal: boolean, edge: number): void {
 
 function ticks(u: uPlot, e: LinesEdge, values: readonly number[], t: TickExtent, edge: number, inward: number, color: string, own?: (v: number) => { t: TickExtent; color: string } | null): void {
   if (!t.on) return;
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   const { left, top, width, height } = u.bbox;
   const [lo, hi] = e.horizontal ? [left, left + width] : [top, top + height];
   stroke(u, color, t.width);

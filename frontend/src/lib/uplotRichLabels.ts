@@ -206,7 +206,7 @@ export function richLabelsPlugin(
         el.appendChild(richDomFragment(title, el.ownerDocument));
       },
       draw: (u: uPlot): void => {
-        const pxr = plotRatio();
+        const pxr = plotRatio(u);
         const { ctx } = u;
         const cssCenterX = (u.bbox.left + u.bbox.width / 2) / pxr;
         const cssCenterY = (u.bbox.top + u.bbox.height / 2) / pxr;

@@ -156,7 +156,7 @@ export function painterPlugins(styles: readonly (SeriesStyle | undefined)[] | un
       draw: (u: uPlot) => {
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
-        const k = plotRatio();
+        const k = plotRatio(u);
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);

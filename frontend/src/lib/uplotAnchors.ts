@@ -16,6 +16,7 @@
 // uPlot instance down twice per gesture (once for the bridge, once for the
 // debounced preview). The plugin self-redraws after each commit instead.
 
+import { plotRatio } from "./plotRatio";
 import type uPlot from "uplot";
 
 import { CLICK_PX, hitTestPoints, pointPixels, type GesturePoint } from "./pointGesture";
@@ -179,7 +180,7 @@ export function anchorEditPlugin(
           ctx.globalAlpha = drag && drag.index === a.index ? 1 : 0.9;
           ctx.fill();
           ctx.globalAlpha = 1;
-          ctx.lineWidth = 1;
+          ctx.lineWidth = plotRatio(u);
           ctx.strokeStyle = opts.color;
           ctx.stroke();
         }

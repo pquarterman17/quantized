@@ -38,12 +38,13 @@ export function drawNoteFrame(
   inkColor: string,
   paperColor: string,
   keep?: readonly Box[],
+  unit = 1, // canvas px per CSS px: the padding and the line are CSS px
 ): void {
   const frame = a.frame;
   if (!frame) return;
-  const pad = frame.pad ?? DEFAULT_FRAME_PAD;
+  const pad = (frame.pad ?? DEFAULT_FRAME_PAD) * unit;
   const fill = resolveFrameFill(frame, paperColor);
-  const line = noteBorderPx(a.look);
+  const line = noteBorderPx(a.look) * unit;
   const [x, y, w, h] = [box.left - pad, box.top - pad, Math.max(box.width, 1) + pad * 2, box.height + pad * 2];
   ctx.save();
   ctx.globalAlpha = resolveFrameOpacity(frame);
@@ -76,11 +77,11 @@ export function drawNoteBody(
   ctx: CanvasRenderingContext2D,
   a: Annotation,
   layout: AnnotationLayout,
-  o: { font: string; ink: string; frameInk: string; paper: string; turn?: boolean; halo?: string; keep?: readonly Box[] },
+  o: { font: string; ink: string; frameInk: string; paper: string; turn?: boolean; halo?: string; keep?: readonly Box[]; unit?: number },
 ): void {
   const look = readNoteLook(a.look);
   withNoteTurn(ctx, layout, a.corner, () => {
-    if (a.text && a.frame) drawNoteFrame(ctx, annotationBox(layout), a, o.frameInk, o.paper, layout.rot ? undefined : o.keep);
+    if (a.text && a.frame) drawNoteFrame(ctx, annotationBox(layout), a, o.frameInk, o.paper, layout.rot ? undefined : o.keep, o.unit);
     if (!a.text) return;
     const turned = !!layout.rot && o.turn !== false;
     const { tx, ty, align } = layout;

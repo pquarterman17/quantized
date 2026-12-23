@@ -41,7 +41,7 @@ export function styleErrorDraw(u: uPlot, col: number, color: string, defaultCap:
   const e = s?.qzErr ?? {};
   const ink = typeof s?.stroke === "function" ? (s.stroke as (u: uPlot, i: number) => string | null)(u, col) : null;
   u.ctx.strokeStyle = e.color || ink || color;
-  const k = plotRatio(); // widths and caps are CSS px: the plot may sit on a denser screen than the main window
+  const k = plotRatio(u); // widths and caps are CSS px: the plot may sit on a denser screen than the main window
   u.ctx.lineWidth = ((e.width ?? 0) > 0 ? e.width! : 1) * k; // a bad stored value draws the default
   return ((e.cap ?? -1) >= 0 ? (e.cap! * 4) / 3 : defaultCap) * k;
 }

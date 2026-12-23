@@ -8,7 +8,8 @@ import type uPlot from "uplot";
 import { canvasToOverCss, claimCursor, cursorClaimed, overPointerToCanvas } from "./annotationHit";
 import { canvasPxToPageXY, clampToCanvas, overCssToData } from "./annotationGeometry";
 import { CLICK_PX } from "./pointGesture";
-import { shapeDrawStyle } from "./shapeDraw";
+import { scaledShapeStyle, shapeDrawStyle } from "./shapeDraw";
+import { plotRatio } from "./plotRatio";
 import { canvasPoints, drawPolyShape, type PointMapper } from "./shapePolyDraw";
 import { distToSegment, flatten, insidePolygon, isPolyKind, minPoints, pathSegments, thinStroke, type Pt, type PolyKind } from "./shapePath";
 import { DEFAULT_SHAPE_WIDTH, defaultShapeOpacity } from "./shapeLook";
@@ -249,20 +250,21 @@ export function polyShapesPlugin(all: Shape[], inkColor: string, opts?: PolyOpts
           : undefined,
       draw: (u: uPlot) => {
         const { ctx } = u;
+        const k = plotRatio(u); // canvas px per CSS px: sized in CSS px
         for (const s of shapes) {
           const px = canvasPoints({ ...s, pts: ptsOf(s) }, viewMapper(u, s.anchor));
           if (!px) continue;
-          drawPolyShape(ctx, s.kind as PolyKind, px, shapeDrawStyle(s, inkColor));
+          drawPolyShape(ctx, s.kind as PolyKind, px, scaledShapeStyle(shapeDrawStyle(s, inkColor), k));
           if (opts?.interactive && opts.selectedId === s.id) {
             ctx.save();
             const sel = opts.selectColor ?? inkColor;
             ctx.strokeStyle = ctx.fillStyle = sel;
-            ctx.lineWidth = 1;
-            ctx.setLineDash([3, 2]);
+            ctx.lineWidth = k;
+            ctx.setLineDash([3 * k, 2 * k]);
             const [xs, ys] = [px.map((p) => p[0]), px.map((p) => p[1])];
-            ctx.strokeRect(Math.min(...xs) - 4, Math.min(...ys) - 4, Math.max(...xs) - Math.min(...xs) + 8, Math.max(...ys) - Math.min(...ys) + 8);
+            ctx.strokeRect(Math.min(...xs) - 4 * k, Math.min(...ys) - 4 * k, Math.max(...xs) - Math.min(...xs) + 8 * k, Math.max(...ys) - Math.min(...ys) + 8 * k);
             ctx.setLineDash([]);
-            if (s.kind !== "freehand") for (const p of px) ctx.fillRect(p[0] - 3, p[1] - 3, 6, 6);
+            if (s.kind !== "freehand") for (const p of px) ctx.fillRect(p[0] - 3 * k, p[1] - 3 * k, 6 * k, 6 * k);
             ctx.restore();
           }
         }
@@ -271,9 +273,9 @@ export function polyShapesPlugin(all: Shape[], inkColor: string, opts?: PolyOpts
           const pts: [number, number][] = drawing.cursor && drawing.kind !== "freehand" ? [...drawing.pts, drawing.cursor] : drawing.pts;
           const px = canvasPoints({ pts, x1: 0, y1: 0, x2: 0, y2: 0 }, viewMapper(u, undefined));
           if (px && px.length > 1) {
-            drawPolyShape(ctx, drawing.kind, px, {
+            drawPolyShape(ctx, drawing.kind, px, scaledShapeStyle({
               stroke: inkColor, fill: inkColor, opacity: defaultShapeOpacity(drawing.kind), width: DEFAULT_SHAPE_WIDTH, dash: [4, 3],
-            });
+            }, k));
           }
         }
       },

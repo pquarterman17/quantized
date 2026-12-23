@@ -51,7 +51,7 @@ export function statOutsets(plan: BandPlan | null, i: number): Outsets {
 export function plotOutsets(u: uPlot): Outsets {
   const bb = u.bbox;
   if (!bb) return { l: 0, t: 0, r: 0, b: 0 };
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   const band = (v: number) => Math.max(0, Math.round(v) || 0);
   return {
     l: band(bb.left / pr),

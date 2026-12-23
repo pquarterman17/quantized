@@ -21,6 +21,15 @@ export interface ResolvedShapeStyle {
   dash: number[];
   /** Absent: the head every arrow had (to the same pixels as before the popup). Null: no head. */
   heads?: Heads | null;
+  /** Canvas px per CSS px this style is already scaled by (`scaledShapeStyle`); absent: 1. Only the arrow's default head reads it. */
+  unit?: number;
+}
+
+/** `style` with every length (width, dashes, head size) multiplied by `k`, canvas px per CSS px: a shape is the same size at 100, 125, 150 and 200 %. */
+export function scaledShapeStyle(style: ResolvedShapeStyle, k: number): ResolvedShapeStyle {
+  if (k === 1) return style;
+  const h = style.heads;
+  return { ...style, width: style.width * k, dash: style.dash.map((d) => d * k), unit: k, ...(h ? { heads: { ...h, len: h.len * k, wid: h.wid * k } } : {}) };
 }
 
 /** The style a shape is drawn in: its own fields over the plot's ink colour. */
@@ -82,7 +91,8 @@ export function drawOneShape(ctx: CanvasRenderingContext2D, kind: Shape["kind"],
     if (style.heads === undefined) {
       if (kind === "arrow") {
         ctx.setLineDash([]);
-        drawArrowhead(ctx, l.x1, l.y1, l.x2, l.y2, 8 + style.width * 2, style.stroke);
+        const u = style.unit ?? 1;
+        drawArrowhead(ctx, l.x1, l.y1, l.x2, l.y2, (8 + (style.width / u) * 2) * u, style.stroke);
       }
     } else if (style.heads) {
       if (style.heads.end) drawHead(ctx, l.x2, l.y2, l.x1, l.y1, style.heads, style.stroke, style.width);

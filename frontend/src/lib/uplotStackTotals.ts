@@ -66,7 +66,7 @@ export function stackTotalPlugins(styles: readonly (SeriesStyle | undefined)[] |
       draw: (u: uPlot) => {
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
-        const k = plotRatio();
+        const k = plotRatio(u);
         ctx.save();
         ctx.beginPath();
         // A 100 % stack's totals stand above its top edge, outside the plot, as in the export: its clip opens upward.

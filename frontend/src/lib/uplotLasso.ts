@@ -70,7 +70,7 @@ export function lassoPlugin(onLasso: LassoHandler, color: string): RawPixelPlugi
       draw: (u: uPlot) => {
         if (poly.length < 2) return;
         const { ctx } = u;
-        const pr = plotRatio();
+        const pr = plotRatio(u);
         const { left, top } = u.bbox;
         ctx.save();
         ctx.strokeStyle = color;

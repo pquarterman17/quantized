@@ -72,7 +72,7 @@ export function textSymbolPlugins(styles: readonly (SeriesStyle | undefined)[] |
       draw: (u: uPlot) => {
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
-        const k = plotRatio();
+        const k = plotRatio(u);
         ctx.save();
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";

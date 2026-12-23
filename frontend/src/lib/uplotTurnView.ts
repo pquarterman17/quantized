@@ -45,7 +45,7 @@ export const isUprightView = (u: uPlot): boolean => (u as { upright?: boolean })
 export function uprightView(u: uPlot): uPlot {
   const { bbox, matrix } = turnedFrame(u);
   const [, , , , e, f] = matrix;
-  const pxr = plotRatio(); // uPlot's own pxRatio
+  const pxr = plotRatio(u); // uPlot's own pxRatio
   const turnedKey = (key: string): boolean => u.scales[key]?.ori === 1;
   // View position from the plot's own: canvas pixels flip about e/f; CSS
   // (plot-area) pixels about the plot area's turned size.

@@ -4,6 +4,7 @@
 // through `loadedAnnotations()`. The geometry (`annotationLayout`,
 // `annotationBox`, ...) and the edit-option types stay in uplotOverlays.ts,
 // shared with the inspector and the pointer tool.
+import { plotRatio } from "./plotRatio";
 import { noteOffsetEm } from "./noteOffset";
 import { drawLeader, noteLeader } from "./noteLeader";
 import type uPlot from "uplot";
@@ -97,6 +98,10 @@ export function annotationPlugin(
     if (dragText?.id === a.id) return { ...a, look: { ...a.look, dx: dragText.dx, dy: dragText.dy } };
     return a;
   };
+  // What is drawn and hit-tested is sized in CSS px: the note's own size and the base font are scaled by the plot's pixel ratio
+  // (the geometry below is canvas px), so a note is the same size at 100, 125, 150 and 200 %. `size` stays CSS px in the store and the export.
+  const sized = (a: Annotation, k: number): Annotation => (a.size && k !== 1 ? { ...a, size: a.size * k } : a);
+  const fontAt = (k: number): string => (k === 1 ? font : font.replace(/(\d+(?:\.\d+)?)px/, (_m, px: string) => `${parseFloat(px) * k}px`));
 
   return {
     hooks: {
@@ -118,7 +123,8 @@ export function annotationPlugin(
                 const fr = overlayFrame(u);
                 return annotations
                   .map((a) => {
-                    const layout = annotationLayout(fr.lu, live(a), font, annotations);
+                    const k = plotRatio(u);
+                    const layout = annotationLayout(fr.lu, sized(live(a), k), fontAt(k), annotations);
                     return layout ? { id: a.id, layout, hit: annotationHit(layout, fr) } : null;
                   })
                   .filter((v): v is Geom => v != null);
@@ -406,8 +412,9 @@ export function annotationPlugin(
         const boxes: { left: number; top: number; width: number; height: number }[] = [];
         noteBoxes.set(u, boxes);
         for (const a0 of annotations) {
-          const a = live(a0);
-          const layout = annotationLayout(u, a, font, annotations);
+          const k = plotRatio(u);
+          const a = sized(live(a0), k);
+          const layout = annotationLayout(u, a, fontAt(k), annotations);
           if (!layout) continue;
           const { px, py } = layout;
           const ownInk = readNoteLook(a.look)?.color ?? color; // an imported note's own colour (F-471)
@@ -422,12 +429,12 @@ export function annotationPlugin(
           // The dot is not turned with the text; the frame and the text rows are (lib/annotationNoteDraw.ts).
           if (a.dot !== false && !layout.rows) {
             ctx.beginPath();
-            ctx.arc(px, py, 3, 0, Math.PI * 2);
+            ctx.arc(px, py, 3 * k, 0, Math.PI * 2);
             ctx.fill();
           }
           const halo = a0.id.startsWith("figann-") && a.text && !a.frame && !layout.rot ? noteHalo(u, annotationBox(layout), opts?.paperColor) : undefined; // an imported note that data or a tick crosses
           const keep = (halo || a.frame) && !layout.rot ? ticksIn(u, annotationBox(layout)) : undefined; // ticks a halo or a face must leave visible
-          drawNoteBody(ctx, a, layout, { font, ink, frameInk: color, paper: opts?.paperColor ?? "transparent", turn: !turned, halo, keep });
+          drawNoteBody(ctx, a, layout, { font: fontAt(k), ink, frameInk: color, paper: opts?.paperColor ?? "transparent", turn: !turned, halo, keep, unit: k });
           const lead = !turned ? noteLeader(layout, a) : null; // text moved off its dot: the thin line that joins them
           if (lead) drawLeader(ctx, lead, ownInk);
           // Selection outline + resize handle (pointer mode only).
@@ -437,14 +444,14 @@ export function annotationPlugin(
             withNoteTurn(ctx, layout, a.corner, () => {
               ctx.save();
               ctx.strokeStyle = selColor;
-              ctx.lineWidth = 1;
-              ctx.setLineDash([3, 2]);
-              ctx.strokeRect(box.left - 3, box.top - 3, Math.max(box.width, 6) + 6, box.height + 6);
+              ctx.lineWidth = k;
+              ctx.setLineDash([3 * k, 2 * k]);
+              ctx.strokeRect(box.left - 3 * k, box.top - 3 * k, Math.max(box.width, 6 * k) + 6 * k, box.height + 6 * k);
               ctx.setLineDash([]);
               const h =
-                box.width > 0 ? { x: box.left + box.width, y: box.top + box.height } : { x: px + 10, y: py + 10 };
+                box.width > 0 ? { x: box.left + box.width, y: box.top + box.height } : { x: px + 10 * k, y: py + 10 * k };
               ctx.fillStyle = selColor;
-              ctx.fillRect(h.x - 3, h.y - 3, 6, 6);
+              ctx.fillRect(h.x - 3 * k, h.y - 3 * k, 6 * k, 6 * k);
               ctx.restore();
             }, !turned);
           }

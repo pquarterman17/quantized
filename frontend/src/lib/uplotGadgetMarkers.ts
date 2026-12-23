@@ -43,7 +43,7 @@ export function gadgetMarkersPlugin(color: string, source: MarkerSource = STORE_
         if (points.length === 0 && levels.length === 0) return;
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
-        const ratio = plotRatio();
+        const ratio = plotRatio(u);
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);

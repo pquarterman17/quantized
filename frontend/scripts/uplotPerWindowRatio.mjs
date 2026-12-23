@@ -21,6 +21,8 @@ const EDITS = [
   ["\tfunction _commit() {", "\tfunction _commit() {\n\t\tuseRatio(self);"],
   ["\tfunction calcSize(width, height) {", "\tfunction calcSize(width, height) {\n\t\tuseRatio(self);"],
   ["\tfunction initAxis(axis, i) {", "\tfunction initAxis(axis, i) {\n\t\tuseRatio(self);"],
+  // a dash pattern is CSS px like a width, but uPlot hands it to the canvas as it is (widths it multiplies): a dotted line thinned out on a denser screen
+  ["\t\t\tctx.setLineDash(ctxDash = dash);", "\t\t\tctx.setLineDash((ctxDash = dash).map((d) => d * pxRatio));"],
   // uPlot's own answer to a ratio change (fonts again, size forced), run at THIS plot's ratio, and reachable: `u.syncPxRatio()`
   ["\ton(dppxchange, win, syncPxRatio);", "\tself.syncPxRatio = () => { useRatio(self); syncPxRatio(); };\n\ton(dppxchange, win, self.syncPxRatio);"],
   ["\tfunction mouseMove(e, src, _l, _t, _w, _h, _i) {", "\tfunction mouseMove(e, src, _l, _t, _w, _h, _i) {\n\t\tuseRatio(self);"],

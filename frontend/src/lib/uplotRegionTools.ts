@@ -5,6 +5,7 @@
 // pixels each draw, so they stay pinned across zoom/pan. The pure math lives in
 // lib/integrate (trapz) + lib/peakwidth (fwhm) — unit-tested, no uPlot runtime.
 
+import { plotRatio } from "./plotRatio";
 import type uPlot from "uplot";
 
 import { setActiveGestureCancel } from "./gestureCancel";
@@ -141,7 +142,7 @@ export function integratePlugin(
         }
         // Boundary verticals at the exact bounds.
         ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
+        ctx.lineWidth = plotRatio(u);
         ctx.globalAlpha = 0.8;
         for (const xv of [lo, hi]) {
           const px = u.valToPos(xv, "x", true);
@@ -258,9 +259,9 @@ export function fwhmPlugin(
         ctx.clip();
         ctx.strokeStyle = color;
         ctx.fillStyle = color;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.5 * plotRatio(u);
         // Dashed center line: apex → bottom axis.
-        ctx.setLineDash([5, 4]);
+        ctx.setLineDash([5 * plotRatio(u), 4 * plotRatio(u)]);
         ctx.beginPath();
         ctx.moveTo(cx, apexY);
         ctx.lineTo(cx, baseY);
@@ -270,14 +271,14 @@ export function fwhmPlugin(
         ctx.beginPath();
         ctx.moveTo(px1, halfY);
         ctx.lineTo(px2, halfY);
-        ctx.moveTo(px1, halfY - 4);
-        ctx.lineTo(px1, halfY + 4);
-        ctx.moveTo(px2, halfY - 4);
-        ctx.lineTo(px2, halfY + 4);
+        ctx.moveTo(px1, halfY - 4 * plotRatio(u));
+        ctx.lineTo(px1, halfY + 4 * plotRatio(u));
+        ctx.moveTo(px2, halfY - 4 * plotRatio(u));
+        ctx.lineTo(px2, halfY + 4 * plotRatio(u));
         ctx.stroke();
         // Apex dot.
         ctx.beginPath();
-        ctx.arc(cx, apexY, 3, 0, Math.PI * 2);
+        ctx.arc(cx, apexY, 3 * plotRatio(u), 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       },
