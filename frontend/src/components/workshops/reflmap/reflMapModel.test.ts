@@ -71,6 +71,7 @@ describe("the saved curve", () => {
   it("records the map and the settings and carries the error columns", () => {
     const s = savedCurve(curve, "film.xrdml", { ...DEFAULT_FORM, minError: "1" }, null);
     expect(s.name).toBe("film reflectivity");
+    expect(savedCurve(curve, "Pt 1.5 nm", DEFAULT_FORM, null).name).toBe("Pt 1.5 nm reflectivity"); // a decimal is no extension
     expect(s.data.values[0][1]).toBe(10);
     expect(s.data.metadata["refl_map"]).toMatchObject({ map: "film.xrdml", form: { minError: "1" } });
     expect(s.errorRoles).toHaveLength(2);

@@ -4,6 +4,7 @@
 
 import type { ReflMapDetails, ReflMapOptions } from "../../../lib/api/reflMap";
 import { sanitizeBindings } from "../../../lib/errorRolesSanitize";
+import { EXTENSION } from "../../../lib/nameTail";
 import type { DataStruct } from "../../../lib/types";
 
 export const PRODUCER = { id: "refl-map", label: "Detector map to reflectivity", version: 1 } as const;
@@ -131,7 +132,7 @@ export function dragEdge(edge: Edge, distance: number, g: BandGeometry, channel:
   return { window: text(Math.max(d - g.half - g.gap, 4 * channel)) };
 }
 
-const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
+const stem = (name: string): string => name.replace(EXTENSION, "");
 
 /** The worksheet the curve is saved as. `problems` are the reasons of a "Do not use". */
 export function savedCurve(curve: DataStruct, source: string, form: Form, problems: string[] | null) {
