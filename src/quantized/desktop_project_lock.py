@@ -1,5 +1,5 @@
 """Cross-process single-writer project lock (I2 audit fix, Day-6 sprint
-P0-3 + P1-1 — see ``plans/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md``'s
+P0-3 + P1-1 — see ``plans/archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md``'s
 "Independent Day-6 audit" section).
 
 **The bug this closes.** ``frontend/src/store/projectLock.ts``'s default
@@ -54,7 +54,7 @@ importable (and testable) without the web stack, called in-process by
 consent for the path. No HTTP route grants that consent
 (``desktop_consent.py``'s module doc).
 
-**R1 fix (see ``plans/POST_SPRINT_INDEPENDENT_REVIEW.md``'s R1 section).**
+**R1 fix (see ``plans/archive/POST_SPRINT_INDEPENDENT_REVIEW.md``'s R1 section).**
 This module used to expose ``token_still_valid`` — a CAS-protected check
 that verified a token and then RELEASED the OS lock, leaving the caller's
 actual project-file write to happen outside any lock (a takeover could

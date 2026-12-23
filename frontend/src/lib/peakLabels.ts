@@ -1,5 +1,5 @@
 // Pure "Label peaks" support (UX-R6 beta half —
-// plans/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md's UX-R6 status note): token
+// plans/archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md's UX-R6 status note): token
 // template rendering + collision-aware initial placement for turning
 // fitted/detected peaks into ordinary Annotation objects. Deliberately has
 // NO React, NO uPlot, and NO store import (MY RULING 6) — `AxisScale` below

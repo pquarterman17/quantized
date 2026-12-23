@@ -1,5 +1,5 @@
 """Hold-the-lock-through-the-write operation (R1 fix — see
-``plans/POST_SPRINT_INDEPENDENT_REVIEW.md``'s R1 section, "Hold project
+``plans/archive/POST_SPRINT_INDEPENDENT_REVIEW.md``'s R1 section, "Hold project
 ownership through the actual project-file replacement").
 
 **The defect this closes.** Before this module existed,

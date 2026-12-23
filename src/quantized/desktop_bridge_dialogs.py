@@ -3,7 +3,7 @@
 
 Split out once ``desktop_bridge.py`` was about to cross the repo's 500-line
 god-module ceiling (``tests/test_repo_integrity.py``) — the I2 audit fix
-(P0-3/P1-1, ``plans/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md``) adds five new
+(P0-3/P1-1, ``plans/archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md``) adds five new
 ``project_lock_*`` js_api methods to that module, which would have pushed it
 over.
 
