@@ -23,7 +23,7 @@ import { listen, ownerDoc, pxRatioOf } from "./ownDocument";
 const at = (opts: uPlot.Options, host: HTMLElement): uPlot.Options => ({ ...opts, pxRatio: pxRatioOf(host) }) as uPlot.Options;
 const track = (u: uPlot, host: HTMLElement): uPlot => {
   Object.defineProperty(u, "pxRatio", { get: () => pxRatioOf(host) });
-  (u.root as HTMLElement & { __qzPlot?: uPlot }).__qzPlot = u;
+  if (u.root) (u.root as HTMLElement & { __qzPlot?: uPlot }).__qzPlot = u; // (a test double has no root)
   return u;
 };
 
