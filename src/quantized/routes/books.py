@@ -29,7 +29,7 @@ from quantized.io.origin_project import (
     read_origin_project_all,
 )
 from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
-from quantized.routes._bookcache import cache_project_books, get_cached_book
+from quantized.routes._bookcache import book_stamp, cache_project_books, get_cached_book
 from quantized.routes._bookpayload import _book_payload
 from quantized.routes._errors import CALC_ERRORS_IO
 from quantized.routes._payload import DataStructResponse
@@ -129,6 +129,7 @@ def book_data(req: BookDataRequest) -> Response:
 
     # Cache miss: re-parse once and re-prime the cache for any sibling books
     # activated next.
+    stamp = book_stamp(resolved)  # before the read: see _bookcache
     try:
         raw = resolved.read_bytes()
         _primary, all_books = read_origin_project_all(resolved, raw=raw, file_order=req.file_order)
@@ -139,7 +140,7 @@ def book_data(req: BookDataRequest) -> Response:
         ext = resolved.suffix.lower()
         figs, _fid = origin_figures_and_fidelity(raw, ext, books, primary=_primary)
         books = convert_project(raw, ext, _primary, books, figs).books
-    cache_project_books(resolved, books, req.file_order, req.raw_dates)
+    cache_project_books(resolved, books, stamp, req.file_order, req.raw_dates)
     match = next(
         (b for b in books if str(b.metadata.get("origin_book", "")) == req.book_id),
         None,
