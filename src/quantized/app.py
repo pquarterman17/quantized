@@ -101,6 +101,7 @@ from quantized.routes import (
     reflectivity_dream_estimate,
     reflectivity_evaluate,
     reflectivity_graded,
+    reflectivity_layercheck,
     report_export,
     results,
     rsm,
@@ -327,6 +328,7 @@ def create_app(
     application.include_router(reflectivity_dream_estimate.router)
     application.include_router(reflectivity_evaluate.router)
     application.include_router(reflectivity_graded.router)
+    application.include_router(reflectivity_layercheck.router)
     application.include_router(rsm.router)
     application.include_router(xray.router)
     application.include_router(sld.router)
