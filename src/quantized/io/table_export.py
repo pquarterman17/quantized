@@ -24,13 +24,13 @@ from __future__ import annotations
 import csv
 import io
 import math
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from quantized.csv_safe import neutralize_formula
 from quantized.heavy_import import heavy_imports
+from quantized.io.table_export_formulas import ExportFormula, live_formulas
 from quantized.io.table_export_time import check_pattern, clock_text, excel_format
 from quantized.io.table_looks import ExportLooks, apply_looks, apply_merges
 
@@ -65,38 +65,6 @@ _XLSX_ILLEGAL = str.maketrans(
 )
 
 
-#: The Excel formulas written for cell formulas: numbers, single-sheet references (``A1``, ``$B$2``,
-#: ``A1:A9``), ``+ - * / ^``,
-#: parentheses and a closed set of functions every one of which Excel evaluates as the app does.
-_FUNCTIONS = ("SUM", "AVERAGE", "MIN", "MAX", "ABS", "SQRT", "EXP", "SIN", "COS", "TAN")
-_REF = r"\$?[A-Z]{1,3}\$?\d+"
-_TOKEN = re.compile(
-    rf"(?:{_REF})(?::(?:{_REF}))?|(?:{'|'.join(_FUNCTIONS)})(?=\()|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[-+*/^(),]"
-)
-_REF_ROW = re.compile(r"(\$?[A-Z]{1,3}\$?)(\d+)")
-
-
-def _xlsx_formula(text: str, above: int) -> str | None:
-    """``text`` (references numbering DATA rows from 1) as an Excel formula, ``above`` header rows
-    added to every row number; ``None`` when it is not made of the closed grammar above."""
-    body = text[1:] if text.startswith("=") else ""
-    if "**" in body or "//" in body:  # Python power and floor division: not Excel's
-        return None
-    pos = 0
-    out: list[str] = []
-    while pos < len(body):
-        if body[pos] == " ":
-            pos += 1
-            continue
-        m = _TOKEN.match(body, pos)
-        if not m:
-            return None
-        tok = m.group(0)
-        out.append(_REF_ROW.sub(lambda r: f"{r.group(1)}{int(r.group(2)) + above}", tok))
-        pos = m.end()
-    return "=" + "".join(out) if out else None
-
-
 def _xlsx_text(text: str) -> str:
     """``text`` as an Excel cell: XML-illegal control characters (a NUL or
     form feed from a binary-ish import) become U+FFFD instead of 500ing the
@@ -126,18 +94,6 @@ class ExportNote:
     """A cell note: ``row`` is the 0-based DATA row of the exported table (the writer adds the
     header rows above it) and ``col`` the 0-based exported column. Written as an Excel comment;
     CSV and TSV have no place for it."""
-
-    row: int
-    col: int
-    text: str
-
-
-@dataclass(frozen=True)
-class ExportFormula:
-    """A cell formula written into ``.xlsx`` as a real formula: ``row`` is the 0-based DATA row,
-    ``col`` the 0-based exported column, ``text`` an Excel formula whose references number the
-    DATA rows from 1 (the writer adds the header rows above). Only the closed grammar above is
-    written; anything else keeps the cell's value, never a formula Excel would read differently."""
 
     row: int
     col: int
@@ -371,17 +327,10 @@ def format_xlsx(sheets: Sequence[ExportSheet], *, header: bool = True) -> bytes:
         for n in sheet.notes:  # the cell its data landed in, below the header rows
             cell = ws.cell(row=first + n.row, column=n.col + 1)
             cell.comment = Comment(_xlsx_text(n.text), _NOTE_AUTHOR)
-        for fx in (
-            sheet.formulas
-        ):  # a real formula in the cell its value would be: the header rows shift every row number
-            if (
-                0 <= fx.row < n_rows
-                and 0 <= fx.col < len(sheet.columns)
-                and sheet.columns[fx.col].kind == "number"
-            ):
-                text = _xlsx_formula(fx.text, first - 1)
-                if text is not None:
-                    ws.cell(row=first + fx.row, column=fx.col + 1).value = text
+        # A real formula in the cell its value would be: the header rows shift every row number.
+        merges = sheet.looks.merges if sheet.looks else ()
+        for fx, text in live_formulas(sheet.formulas, sheet.columns, merges, first - 1):
+            ws.cell(row=first + fx.row, column=fx.col + 1).value = text
         if sheet.looks:
             with heavy_imports("openpyxl", "openpyxl.styles"):
                 from openpyxl import styles
