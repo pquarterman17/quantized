@@ -71,6 +71,7 @@ def band_mesh(mappable: Any, page: Mapping[str, Any] | None, span: tuple[float, 
     mappable.set_cmap(ListedColormap(palette).with_extremes(under=palette[0], over=palette[-1]))
     mappable.set_norm(BoundaryNorm(bounds, len(palette)))
     mappable.qz_band = True  # the colour bar's bands are as wide as their values
+    mappable.qz_page_band = True  # and it is ticked at round values (``style_band_bar``)
 
 
 def page_ticks(lo: float, hi: float, step: float | None) -> list[float] | None:

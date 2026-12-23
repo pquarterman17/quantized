@@ -209,3 +209,23 @@ def test_band_edges_that_do_not_fit_the_palette_are_refused(edges: list[float]) 
 
     with pytest.raises(ValueError, match="band_edges"):
         page_cmap({"palette": ["#ff0000", "#00ff00", "#0000ff"], "band_edges": edges})
+
+
+def test_a_banded_bar_of_many_colours_is_ticked_at_round_values() -> None:
+    from matplotlib.figure import Figure
+
+    from quantized.calc.figure_map_contour import band_bar_kwargs, style_band_bar
+    from quantized.calc.figure_map_page import band_mesh
+
+    colours = [f"#{i:02x}{i:02x}ff" for i in range(256)]
+    page = {"palette": colours, "band_edges": [i / 256 for i in range(257)]}
+    fig = Figure()
+    ax = fig.subplots()
+    mesh = ax.pcolormesh(np.array([[0.0, 1.0]]))
+    band_mesh(mesh, page, (0.0, 1.0))
+    bar = fig.colorbar(mesh, ax=ax, **band_bar_kwargs(mesh))
+    style_band_bar(bar, None)
+    fig.canvas.draw()
+    labels = [t.get_text() for t in bar.ax.get_yticklabels()]
+    assert labels == ["0", "0.2", "0.4", "0.6", "0.8", "1"]
+    assert not len(bar.ax.yaxis.get_minorticklocs())

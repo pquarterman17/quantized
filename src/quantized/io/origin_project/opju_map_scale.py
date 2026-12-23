@@ -1,4 +1,4 @@
-"""The colour scale of an ``.opju`` heatmap plot: its levels and its colours (F-375, F-1600).
+"""The colour scale of an ``.opju`` heatmap plot: its levels and its colours (F-375, F-1525).
 
 A matrix plot's curve token (``opju_map_plots``) opens a sparse-grammar record
 (``opju_layer_record``: ``0x01..0x7f`` n literals, ``0x80..0xbf`` zero run,

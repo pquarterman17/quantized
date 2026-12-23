@@ -152,6 +152,6 @@ export const reverseBands = ({ edges, colors }: StepBands): StepBands => ({ edge
 export function paintStepBar(ctx: CanvasRenderingContext2D, { edges, colors }: StepBands, pos: (f0: number, f1: number) => [number, number, number, number]): void {
   colors.forEach((rgb, k) => {
     ctx.fillStyle = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
-    ctx.fillRect(...pos(edges[k], edges[k + 1]));
+    ctx.fillRect(...pos(edges[k], 1)); // to the bar's end, painted over by the next band: no seams between narrow bands
   });
 }
