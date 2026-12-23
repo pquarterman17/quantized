@@ -33,6 +33,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.special import gammaln, logsumexp
 
+from quantized.calc._bounded_lsq import FitAborted
 from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.refl_dream import _Posterior, _Setup, sample_reflectivity
 from quantized.calc.refl_dream_check import check_reproduces, finite
@@ -177,7 +178,9 @@ def sample_reflectivity_importance(  # noqa: C901
         try:
             ms = multistart_reflectivity(at_fit, channels, starts=starts, screen=40,
                                          seed=int(rng.integers(2**31)), weighting=weighting,
-                                         graded=graded, repeats=repeats)
+                                         graded=graded, repeats=repeats, abort_check=abort_check,
+                                         total_deadline_s=None if end is None
+                                         else 0.4 * max(end - time.monotonic(), 0.0))
             for q in ms["multistart"]["solutions"][1:]:
                 if q["delta_chi2"] > 25.0:
                     continue
@@ -186,6 +189,8 @@ def sample_reflectivity_importance(  # noqa: C901
                               for k, i in enumerate(params.free)], 0.0, 1.0)
                 comps.append(_T(at, covariance(at) * 1.1**2, 0.9))
                 solutions += 1
+        except FitAborted as exc:
+            raise DreamCancelled("cancelled while looking for other solutions") from exc
         except (ValueError, ArithmeticError, np.linalg.LinAlgError):
             pass  # no other start could be tried: the fit's own solution is sampled
 

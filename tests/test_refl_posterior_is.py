@@ -105,3 +105,15 @@ def test_adaptation_walks_to_the_weight_whatever_its_scale() -> None:
     comp = _adapted(xs, lw, 0.01 * np.eye(2))
     assert np.allclose(comp.mean, [0.7, 0.3], atol=0.02)
     assert np.all(np.sqrt(np.diag(comp.chol @ comp.chol.T)) < 0.12)
+
+
+def test_an_abort_during_the_search_for_other_solutions_is_a_cancel() -> None:
+    params, ch = _problem({"L1.thickness": 210.0, "L1.sld": 4e-6, "L1.roughness": 5.0})
+    calls = [0]
+
+    def later() -> bool:
+        calls[0] += 1
+        return calls[0] > 1  # past the first look: inside the multistart
+
+    with pytest.raises(DreamCancelled):
+        sample_reflectivity_importance(params, ch, seed=1, abort_check=later)

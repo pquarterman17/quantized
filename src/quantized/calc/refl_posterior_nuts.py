@@ -41,6 +41,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc._bounded_lsq import FitAborted
 from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.refl_dream import _Setup, sample_reflectivity
 from quantized.calc.refl_dream_check import check_reproduces, finite
@@ -207,7 +208,9 @@ def sample_reflectivity_nuts(  # noqa: C901
         try:
             ms = multistart_reflectivity(at_fit, channels, starts=starts, screen=40,
                                          seed=int(rng0.integers(2**31)), weighting=weighting,
-                                         graded=graded, repeats=repeats)
+                                         graded=graded, repeats=repeats, abort_check=abort_check,
+                                         total_deadline_s=None if deadline_s is None
+                                         else 0.25 * deadline_s)
             sols = [q for q in ms["multistart"]["solutions"][1:] if q["delta_chi2"] <= 25.0]
             for q in sols:
                 vals = q["parameters"]
@@ -216,6 +219,8 @@ def sample_reflectivity_nuts(  # noqa: C901
             if sols:
                 rival_note = (f"the data allow {len(sols) + 1} different solutions about equally "
                               "well; one chain started on each")
+        except FitAborted as exc:
+            raise DreamCancelled("cancelled while looking for other solutions") from exc
         except (ValueError, ArithmeticError, np.linalg.LinAlgError):
             rivals = []
     reflect = transform == "reflect"
