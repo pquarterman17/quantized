@@ -10,7 +10,7 @@ import { buildPlotCommands } from "../commands/plotCommands";
 import { seedAnalysisSelection, useAnalysisSelection } from "../store/analysisSelection";
 import { useApp } from "../store/useApp";
 import { captureAnalysisSelection } from "./analysisSelection";
-import { commandTargetId } from "./commandTarget";
+import { analysisTargetId, commandTargetId } from "./commandTarget";
 import { watchPlotToolOpens } from "./toolTarget";
 import type { Dataset } from "./types";
 
@@ -41,6 +41,18 @@ describe("commandTargetId: the one rule", () => {
     expect(rule("gone", ["also-gone"])).toBeNull();
     expect(rule("xrd", ["gone"])).toBe("xrd");
     expect(rule(null, [])).toBeNull();
+  });
+});
+
+describe("analysisTargetId: a highlight alone never retargets an analysis tool", () => {
+  const rule = (activeId: string | null, selectedIds: string[]) => analysisTargetId({ datasets, activeId, selectedIds });
+  it("is the plotted dataset under a lone highlight", () => {
+    expect(rule("xrd", ["mpms"])).toBe("xrd");
+  });
+  it("follows the command rule with no plot or with a multi-selection", () => {
+    expect(rule(null, ["mpms"])).toBe("mpms");
+    expect(rule("xrd", ["ppms", "mpms"])).toBe("ppms");
+    expect(rule("xrd", ["mpms", "xrd"])).toBe("xrd");
   });
 });
 
@@ -76,16 +88,23 @@ describe("opening a tool after a Tree single-click (P0-1 repro A) and from anoth
   });
   afterEach(() => stop());
 
-  it("Curve fit analyses the highlighted row and shows it on the focused plot", () => {
-    useApp.getState().selectIds(["mpms"]); // the Tree single-click: highlight, no plot change
-    expect(useApp.getState().activeId).toBe("xrd");
+  it("Curve fit keeps analysing the plotted dataset, not the highlighted row", () => {
+    useApp.getState().setActive("xrd"); // double-click: plots it
+    useApp.getState().selectIds(["mpms"]); // single-click: highlight only
     useApp.setState({ curveFitOpen: true });
     const app = useApp.getState();
-    expect(app.activeId).toBe("mpms");
+    expect(app.activeId).toBe("xrd");
+    expect(app.selectedIds).toEqual(["mpms"]);
     expect(app.stageTab).toBe("plot");
-    // The tool's live capture (what the panel says and the run reads) is the same dataset.
+    // The tool's live capture (what the panel says, runs on and saves to) is the drawn dataset.
     const seed = seedAnalysisSelection("curvefit", "tool-default");
-    expect(seed.items.map((item) => item.datasetId)).toEqual(["mpms"]);
+    expect(seed.items.map((item) => item.datasetId)).toEqual(["xrd"]);
+  });
+
+  it("a multi-selection that leaves the plot out still shows its first sheet, so tool and plot agree", () => {
+    useApp.getState().selectIds(["mpms", "ppms"]);
+    useApp.setState({ curveFitOpen: true });
+    expect(useApp.getState().activeId).toBe("mpms");
   });
 
   it("a plot tool opened over the Analysis Center or the Worksheet switches the stage to the plot", () => {
@@ -115,10 +134,10 @@ describe("opening a tool after a Tree single-click (P0-1 repro A) and from anoth
     expect(useApp.getState().stageTab).toBe("plot");
   });
 
-  it("a non-plot analysis tool also targets the highlighted row", () => {
+  it("a non-plot analysis tool also keeps the plotted dataset", () => {
     useApp.getState().selectIds(["mpms"]);
     useApp.setState({ distributionOpen: true });
-    expect(useApp.getState().activeId).toBe("mpms");
+    expect(useApp.getState().activeId).toBe("xrd");
     expect(useApp.getState().selectedIds).toEqual(["mpms"]);
   });
 });
@@ -132,8 +151,8 @@ describe("Plot ▸ Plot in new window (P0-1 repro B)", () => {
     // The body loads on the click (commands/plotCommandsLazy.ts), so wait on the state it writes.
     await vi.waitFor(() => {
       const app = useApp.getState();
+      expect(app.activeId).toBe("ppms");
       expect(app.plotWindows.find((w) => w.id === app.focusedWindowId)?.datasetId).toBe("ppms");
     });
-    expect(useApp.getState().activeId).toBe("ppms");
   });
 });
