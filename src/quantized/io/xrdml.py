@@ -249,6 +249,9 @@ def import_xrdml(filepath: str | Path, *, intensity: str = "cps") -> DataStruct:
         # (xrayutilities and refnx multiply only <counts>); MATLAB importXRDML
         # multiplied both, a divergence its <counts> golden does not cover.
         baf = _attenuation_factors(dp) if counts_elem.tag.endswith("counts") else None
+        scan_att: NDArray[np.float64] | None = None
+        if baf is not None:
+            scan_att = baf if baf.size == counts.size else np.full(counts.size, float(baf[0]))
         if baf is not None:
             if baf.size == counts.size:
                 if bool(np.any(np.abs(baf - 1.0) > 1e-6)):
@@ -282,7 +285,10 @@ def import_xrdml(filepath: str | Path, *, intensity: str = "cps") -> DataStruct:
             if rng3 is not None and rng3[0] == rng3[1]:
                 sec_value = rng3[0]
 
-        collected.append(_Scan(tt_range, tt_list, counts, sec_value, sec_ranges))
+        new_scan = _Scan(tt_range, tt_list, counts, sec_value, sec_ranges)
+        if scan_att is not None and scan_att.size == counts.size:
+            new_scan.att = scan_att
+        collected.append(new_scan)
 
     if not collected:
         raise ValueError(f"no Completed scan data in {path.name}")
@@ -395,6 +401,11 @@ def _build_1d(
         "is2D": False,
         "wavelength_a": float(wavelength) if np.isfinite(wavelength) else None,
     }
+    if any(s.att is not None and bool(np.any(np.abs(s.att - 1.0) > 1e-6)) for s in scans):
+        # Counts above are already counts x this factor; Combine scans needs it for the error.
+        metadata["attenuation_factors"] = np.concatenate(
+            [np.ones(s.counts.size) if s.att is None else s.att for s in scans]
+        ).tolist()
     if swept is not None:
         metadata["two_theta_deg"] = float(scans[0].tt_range[0])
         # 2theta is parked: a rocking / phi / chi scan, not a 2theta pattern -- its x is
