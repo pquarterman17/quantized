@@ -311,17 +311,7 @@ def record_page_project(path: str, content: str, payload: Mapping[str, Any]) -> 
         path,
         content.encode("utf-8", "surrogatepass"),
         declared_source_paths_of(payload, os.path.dirname(path)),
-        already_readable=_is_readable_string,
-    )
-
-
-def _is_readable_string(path: str) -> bool:
-    """Is ``path``, exactly as spelled, readable under a live grant? Touches
-    the filesystem only for a path inside a granted folder."""
-    if path in _granted:
-        return True
-    return any(_is_within(root, path) for root in _dir_granted) and (
-        normalize_path(path) == path and is_dir_consented(path)
+        already_readable=is_consented,  # exact string; no folder grants
     )
 
 

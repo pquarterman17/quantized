@@ -11,13 +11,15 @@ project file the page did not write. For one it did write, the file only
 repeats what the page asked for. A source it names is eligible only if it is
 eligible NOW (read-consented, under a live directory grant, in the previous
 declared set, inspected under a relink folder grant while this project was
-open, or a copy Pack Project itself made), or was eligible by that same test
-WHEN THIS CONTENT WAS WRITTEN. The second half lets a saved project be
+open, or a copy Pack Project itself made), or was eligible by that test, folder
+grants aside, WHEN THIS CONTENT WAS WRITTEN. The second half lets a saved project be
 reopened after another one, and only restores what held at the write.
 
 **Write-time records.** Each write remembers which of the sources its payload
 names were eligible just before it, from grants and state alone (the payload
-being written contributes nothing). Matching is by exact path string, with no
+being written contributes nothing). A live folder grant does not count here:
+only files actually probed under one do, so a file that merely sits in the
+folder is not carried past the grant. Matching is by exact path string, with no
 filesystem call on a source, so an offline share cannot stall a save. A read
 uses the record for its path when the bytes are the ones last written there,
 else the record for those exact bytes (a moved or copied file), else none. A
@@ -124,7 +126,7 @@ def record_page_write(
 ) -> None:
     """Mark ``path`` and ``data`` as page-authored, remembering which of the
     ``source_paths`` the content names are eligible now. Call BEFORE writing.
-    ``already_readable`` answers from the live grants."""
+    ``already_readable`` answers from the live per-file read grants."""
     resolved = _resolve(path) or path
     digest = hashlib.sha256(data).digest()
     named = {os.path.abspath(p) for p in source_paths if "\x00" not in p}

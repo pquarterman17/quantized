@@ -471,3 +471,14 @@ def test_write_time_records_are_capped_and_cleared(
     assert declared_source_count() == 0
     clear_consent()
     assert not sources_module._path_records and not sources_module._digest_records
+
+
+def test_a_write_under_a_relink_folder_grant_remembers_only_probed_files(desk: Desk) -> None:
+    probed, unprobed = desk.file("moved/a.csv"), desk.file("moved/b.csv")
+    desk.window.result = [str(desk.root / "moved")]
+    assert desk.api.pick_relink_directory()["path"] is not None
+    assert desk.api.probe_source(str(probed))["state"] == "ok"
+    project = desk.save_as(desk.root / "w.dwk", _workspace(probed, unprobed))  # grant live
+    desk.open(desk.file("b.dwk", _workspace()))
+    desk.read(project)
+    assert desk.granted(probed, unprobed) == _real(probed)

@@ -243,7 +243,7 @@ exact content), or is covered only by a save dialog, a source it names is
 eligible only if it is eligible now (read-consented, under a live folder grant,
 in the previous declared set, inspected under a relink folder grant while that
 project was open, or copied by Pack Project) or was so when that content was
-written, so a saved project can be reopened after another. Each write replaces
+written (a folder grant alone does not count there), so a saved project can be reopened after another. Each write replaces
 its write-time record; records are capped. A project file the person opens that
 the page did not write declares everything it names. Overwrite protection
 always covers every named source. All of this is per process: after a restart,
