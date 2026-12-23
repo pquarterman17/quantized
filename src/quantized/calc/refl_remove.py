@@ -60,6 +60,8 @@ class Reduced:
     n_free_removed: int = 0
     #: The full model's names of the removed part's own limits, for the prior-width question.
     removed_free: list[str] = field(default_factory=list)
+    #: New name -> the full model's name, where they differ (a layer below the removed one).
+    name_map: dict[str, str] = field(default_factory=dict)
 
 
 def _free(p: dict[str, Any]) -> bool:
@@ -186,6 +188,8 @@ def without_layer(parameters: list[dict[str, Any]], channels: list[dict[str, Any
             return f"{b.group(1)}repeat{k + 1 - shift}.{b.group(3)}"
         return name
 
+    kept = [str(p["name"]) for p in red.parameters if str(p["name"]) not in gone]
+    red.name_map = {layer_map(k): k for k in kept if layer_map(k) != k}
     red.parameters = _rename([p for p in red.parameters if str(p["name"]) not in gone],
                              layer_map)
     # the thickness goes to a neighbour in one start each
