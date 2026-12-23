@@ -7,8 +7,10 @@ Every route is POST: all loopback ports are same-site, so a cross-port no-CORS
 GET would carry the cookie and no ``Origin``.
 
 No route accepts a path and grants it. A dialog route takes only dialog options
-and consent is granted inside the bridge, from what the dialog returned. See
-docs/api_auth.md, "Desktop bridge over HTTP".
+and consent is granted inside the bridge, from what the dialog returned.
+``grant_source_paths`` takes paths only as a request against the sources the
+open project is eligible to read, which page-written content cannot add to
+(``desktop_consent_sources``). See docs/api_auth.md, "Desktop bridge over HTTP".
 """
 
 from __future__ import annotations
@@ -34,16 +36,10 @@ PREFIX = "/api/desktop"
 
 # Every public ``DesktopApi`` method has a route named after it or an entry
 # here (tests/test_desktop_bridge_routes.py enforces it).
-_DECLARED_SOURCES = (
-    "grants read consent from the open project's declared sources, and page-written "
-    "project content can add to that set; needs a stronger rule before it is served"
-)
 EXCLUDED_METHODS: dict[str, str] = {
     "attach": "launcher wiring, not a page method",
     "clipboard_probe": "native clipboard is pywebview/Windows only",
     "copy_figure_clipboard": "native clipboard is pywebview/Windows only",
-    "grant_source_paths": _DECLARED_SOURCES,
-    "pack_start": _DECLARED_SOURCES,
 }
 
 router = APIRouter(prefix=PREFIX, tags=["desktop"], route_class=BridgeRoute)
@@ -63,6 +59,10 @@ class SaveDialogBody(DirectoryBody):
 
 class PathBody(BridgeBody):
     path: str
+
+
+class PathsBody(BridgeBody):
+    paths: list[str]
 
 
 class LockTokenBody(PathBody):
@@ -127,6 +127,11 @@ def path_status(body: PathBody, api: Bridge) -> dict[str, Any]:
 @router.post("/probe_source")
 def probe_source(body: PathBody, api: Bridge) -> dict[str, Any]:
     return api.probe_source(body.path)
+
+
+@router.post("/grant_source_paths")
+def grant_source_paths(body: PathsBody, api: Bridge) -> dict[str, Any]:
+    return api.grant_source_paths(body.paths)
 
 
 # -- project read / write -----------------------------------------------------

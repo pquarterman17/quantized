@@ -1998,6 +1998,26 @@
         "title": "Body_pack_preview_api_desktop_pack_preview_post",
         "type": "object"
       },
+      "Body_pack_start_api_desktop_pack_start_post": {
+        "properties": {
+          "args": {
+            "title": "Args",
+            "type": "string"
+          },
+          "content": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Content",
+            "type": "string"
+          }
+        },
+        "required": [
+          "args",
+          "content"
+        ],
+        "title": "Body_pack_start_api_desktop_pack_start_post",
+        "type": "object"
+      },
       "Body_upload_file_api_parsers_upload_post": {
         "properties": {
           "file": {
@@ -23210,6 +23230,23 @@
         "title": "PathBody",
         "type": "object"
       },
+      "PathsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paths",
+            "type": "array"
+          }
+        },
+        "required": [
+          "paths"
+        ],
+        "title": "PathsBody",
+        "type": "object"
+      },
       "PatternIn": {
         "properties": {
           "formula": {
@@ -43434,6 +43471,49 @@
         ]
       }
     },
+    "/api/desktop/grant_source_paths": {
+      "post": {
+        "operationId": "grant_source_paths_api_desktop_grant_source_paths_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Grant Source Paths Api Desktop Grant Source Paths Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Grant Source Paths",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
     "/api/desktop/open_project_file": {
       "post": {
         "operationId": "open_project_file_api_desktop_open_project_file_post",
@@ -43562,6 +43642,50 @@
           }
         },
         "summary": "Pack Reset",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/pack_start": {
+      "post": {
+        "description": "Multipart: ``args`` is ``{\"token\", \"include_flagged\"}`` JSON, ``content``\nthe previewed project. The bridge refuses content or a token that does not\nmatch the stored preview.",
+        "operationId": "pack_start_api_desktop_pack_start_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_pack_start_api_desktop_pack_start_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pack Start Api Desktop Pack Start Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pack Start",
         "tags": [
           "desktop"
         ]

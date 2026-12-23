@@ -749,6 +749,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/desktop/grant_source_paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant Source Paths */
+        post: operations["grant_source_paths_api_desktop_grant_source_paths_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/desktop/open_project_file": {
         parameters: {
             query?: never;
@@ -816,6 +833,28 @@ export interface paths {
         put?: never;
         /** Pack Reset */
         post: operations["pack_reset_api_desktop_pack_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/pack_start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pack Start
+         * @description Multipart: ``args`` is ``{"token", "include_flagged"}`` JSON, ``content``
+         *     the previewed project. The bridge refuses content or a token that does not
+         *     match the stored preview.
+         */
+        post: operations["pack_start_api_desktop_pack_start_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10024,6 +10063,16 @@ export interface components {
              */
             content: string;
         };
+        /** Body_pack_start_api_desktop_pack_start_post */
+        Body_pack_start_api_desktop_pack_start_post: {
+            /** Args */
+            args: string;
+            /**
+             * Content
+             * Format: binary
+             */
+            content: string;
+        };
         /** Body_upload_file_api_parsers_upload_post */
         Body_upload_file_api_parsers_upload_post: {
             /**
@@ -17816,6 +17865,11 @@ export interface components {
         PathBody: {
             /** Path */
             path: string;
+        };
+        /** PathsBody */
+        PathsBody: {
+            /** Paths */
+            paths: string[];
         };
         /** PatternIn */
         PatternIn: {
@@ -25867,6 +25921,41 @@ export interface operations {
             };
         };
     };
+    grant_source_paths_api_desktop_grant_source_paths_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     open_project_file_api_desktop_open_project_file_post: {
         parameters: {
             query?: never;
@@ -25977,6 +26066,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    pack_start_api_desktop_pack_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_pack_start_api_desktop_pack_start_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

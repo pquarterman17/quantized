@@ -1,7 +1,6 @@
 """Pack Project over HTTP: thin adapters over
 :class:`~quantized.desktop_bridge_pack.DesktopPackBridge`, under the same gate
-and rules as ``desktop_bridge.py``. ``pack_start`` is not served yet; see
-``desktop_bridge.EXCLUDED_METHODS``.
+and rules as ``desktop_bridge.py``.
 """
 
 from __future__ import annotations
@@ -31,6 +30,11 @@ class PreviewArgs(BridgeBody):
     destination_parent: str
 
 
+class StartArgs(BridgeBody):
+    token: str
+    include_flagged: bool = False
+
+
 @router.post("/pick_pack_destination")
 async def pick_pack_destination(body: DirectoryBody, api: Bridge) -> dict[str, Any]:
     return await run_dialog(lambda: api.pick_pack_destination(body.directory))
@@ -48,6 +52,18 @@ async def pack_preview(
     return await run_in_threadpool(
         api.pack_preview, text, parsed.project_name, parsed.destination_parent
     )
+
+
+@router.post("/pack_start")
+async def pack_start(
+    args: Annotated[str, Form()], content: Annotated[UploadFile, File()], api: Bridge
+) -> dict[str, Any]:
+    """Multipart: ``args`` is ``{"token", "include_flagged"}`` JSON, ``content``
+    the previewed project. The bridge refuses content or a token that does not
+    match the stored preview."""
+    parsed = parse_args(StartArgs, args)
+    text = await read_text_part(content)
+    return await run_in_threadpool(api.pack_start, parsed.token, text, parsed.include_flagged)
 
 
 @router.post("/pack_status")

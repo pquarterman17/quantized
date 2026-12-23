@@ -183,8 +183,9 @@ JS IPC, OS file associations / single instance, native file-drop paths.
   `--shell-channel` is refused with `--dev`/`--desktop`. Not run on Windows or
   macOS here.
 - 2026-12-23 **PR 3** (routes, dormant). Routes: `routes/_desktop_bridge.py`,
-  `desktop_bridge.py`, `desktop_pack.py`; `security.is_own_origin`. **Deviation:**
-  `grant_source_paths` and `pack_start` are not served. Both rest on the
-  declared-source set, which does not meet the "a route cannot consent to a
-  path" bar as it stands (pywebview shares the rule). Decide the stronger rule
-  before PR 5: the HTTP adapter needs every `PyWebviewApi` key.
+  `desktop_bridge.py`, `desktop_pack.py`; `security.is_own_origin`.
+  `grant_source_paths` and `pack_start` followed, once the declared-source rule
+  was settled for both shells: project content the page authored in this process
+  can never add read eligibility (`desktop_consent_sources.py`,
+  docs/api_auth.md). Every `PyWebviewApi` key PR 5 needs is served, bar the
+  two clipboard methods.

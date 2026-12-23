@@ -8,6 +8,7 @@ import contextlib
 import json
 import os
 import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -41,7 +42,7 @@ DIALOGS = {
     "open_project_file",
     "pick_pack_destination",
 }
-MULTIPART = {"write_project_file", "pack_preview"}
+MULTIPART = {"write_project_file", "pack_preview", "pack_start"}
 
 
 class Desk:
@@ -108,7 +109,10 @@ def _request(name: str, path: str) -> dict[str, Any]:
     if name == "pack_preview":
         args = {"project_name": "p", "destination_parent": path}
         return _multipart(args, _workspace(path))
+    if name == "pack_start":
+        return _multipart({"token": path, "include_flagged": True}, _workspace(path))
     bodies: dict[str, dict[str, Any]] = {
+        "grant_source_paths": {"paths": [path]},
         "save_file_dialog": {"suggested_name": path, "directory": path},
         "project_lock_refresh": {"path": path, "token": path},
         "project_lock_release": {"path": path, "token": path},
@@ -243,9 +247,8 @@ def test_no_request_body_changes_a_consent_store(desk: Desk, tmp_path: Path) -> 
 def test_page_written_project_content_cannot_be_turned_into_a_grant(
     desk: Desk, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """After one human Save As, the page can write and re-read a project naming
-    any file. No served route turns that into consent (why ``grant_source_paths``
-    and ``pack_start`` are excluded)."""
+    """Project content the page wrote adds no read eligibility, so no route
+    turns a source it names into consent."""
     monkeypatch.setattr(parsers, "_allowed_prefixes", lambda: ("/nowhere/",))
     secret = tmp_path / "secret.csv"
     secret.write_text("x,y\n1,2\n")
@@ -257,6 +260,8 @@ def test_page_written_project_content_cannot_be_turned_into_a_grant(
     assert "content" in desk.post("read_project_file", json={"path": str(project)}).json()
     for name in ROUTES:
         desk.post(name, **_request(name, str(secret)))
+    assert desk.post("grant_source_paths", json={"paths": [str(secret)]}).json() == {"paths": []}
+    assert consent.declared_source_count() == 0
     assert consent.consented_path(os.path.realpath(secret)) is None
     assert desk.client.post("/api/parsers/import", json={"path": str(secret)}).status_code == 403
 
@@ -274,6 +279,49 @@ def test_a_picked_file_imports_and_its_sibling_does_not(
     assert ok.status_code == 200, ok.text
     refused = desk.client.post("/api/parsers/import", json={"path": str(sibling)})
     assert refused.status_code == 403
+
+
+def test_grant_source_paths_grants_only_eligible_declared_sources(
+    desk: Desk, tmp_path: Path
+) -> None:
+    source, other = tmp_path / "run.csv", tmp_path / "other.csv"
+    for f in (source, other):
+        f.write_text("x,y\n1,2\n")
+    nothing = desk.post("grant_source_paths", json={"paths": [str(source), str(other)]})
+    assert nothing.json() == {"paths": []}
+    assert consent.consent_count() == 0
+    project = tmp_path / "opened.dwk"
+    project.write_text(_workspace(str(source)))
+    assert "content" in desk.pick("open_project_file", project)
+    granted = desk.post("grant_source_paths", json={"paths": [str(source), str(other)]})
+    assert granted.json() == {"paths": [os.path.realpath(source)]}
+
+
+@pytest.mark.parametrize("body", [{"paths": "/x"}, {"paths": [1]}, {"path": "/x"}, {}])
+def test_grant_source_paths_bad_body_is_422(desk: Desk, body: dict[str, Any]) -> None:
+    assert desk.post("grant_source_paths", json=body).status_code == 422
+
+
+def test_pack_start_packs_the_previewed_project(desk: Desk, tmp_path: Path) -> None:
+    source, dest = tmp_path / "run.csv", tmp_path / "dest"
+    source.write_text("x,y\n1,2\n")
+    dest.mkdir()
+    desk.pick("pick_files", source)
+    parent = desk.pick("pick_pack_destination", dest)["path"]
+    content = _workspace(str(source))
+    args = {"project_name": "p", "destination_parent": parent}
+    preview = desk.post("pack_preview", **_multipart(args, content)).json()
+    assert preview["ok"], preview
+    stale = desk.post("pack_start", **_multipart({"token": "no"}, content)).json()
+    assert stale["error"]["code"] == "stale_preview"
+    start = {"token": preview["token"], "include_flagged": True}
+    assert desk.post("pack_start", **_multipart(start, content)).json() == {"ok": True}
+    deadline = time.monotonic() + 30
+    while (status := desk.post("pack_status").json())["phase"] == "packing":
+        assert time.monotonic() < deadline
+        time.sleep(0.01)
+    assert status["phase"] == "completed", status
+    assert (dest / "p" / "p.dwk").is_file()
 
 
 # -- project write ------------------------------------------------------------

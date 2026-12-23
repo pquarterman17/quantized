@@ -219,19 +219,31 @@ and consent is granted inside the bridge from what the person picked. Only one
 dialog can be open at a time (409 otherwise). If the request goes away, the
 dialog stays on screen and its result is dropped.
 
-`write_project_file` and `pack_preview` are multipart: an `args` JSON part and
+`write_project_file`, `pack_preview` and `pack_start` are multipart: an `args` JSON part and
 a `content` file part (send it with a filename).
 
 | Attacker | Result |
 |---|---|
-| Script injected in the page | The same bridge methods the page has, minus `grant_source_paths` and `pack_start`; it can ask for a dialog but not answer it |
+| Script injected in the page | The same bridge methods the page has; it can ask for a dialog but not answer it, and project content it writes adds no read access (below) |
 | DNS rebinding | Refused by the Host check; no cookie |
 | Another local page or port | Foreign Origin: 403 |
 | Another OS user | No token; cannot reach the anonymous pipes |
 | Same-user process | Could trigger a dialog, not answer it (process injection is out of scope per SECURITY.md) |
 
 Not served: `attach` (launcher wiring), `clipboard_probe` and
-`copy_figure_clipboard` (pywebview only), and `grant_source_paths` and
-`pack_start`. The last two extend or use read consent based on the sources
-the open project declares, and that rule needs hardening before it is served
-over HTTP (see `plans/TAURI_NATIVE_BRIDGE_PLAN.md`).
+`copy_figure_clipboard` (pywebview only).
+
+**Declared sources.** `grant_source_paths` and Pack Project may read the
+dataset sources a project file names. The paths in a request are only checked
+against that set. The invariant, in both shells: **content the page authored in
+this process can never add read eligibility.** When the file being read was
+written for the page (by `write_project_file` or `pack_start`, matched by path,
+filesystem identity or exact content), or is covered only by a save dialog, it
+can keep or narrow eligibility, never widen it: a source stays eligible only if
+it was already read-consented, under a live folder grant, in the previous
+declared set, inspected under a relink folder grant while that project was
+open, or copied by Pack Project. A project file the person opens that the page
+did not write declares everything it names. Overwrite protection always covers
+every named source. The record is per process: after a restart, an earlier
+file is treated like any other file the person opens
+(`desktop_consent_sources.py`).
