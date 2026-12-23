@@ -38,6 +38,7 @@ def band_scale_check(recs: dict[float, list[dict[str, Any]]]) -> dict[str, Any]:
     for scale in (0.7, 1.5):
         other = {r["row"]: r for r in recs[scale] if r["reason"] is None}
         rel, nested = [], []
+        strong = 0
         for row, b in base.items():
             o = other.get(row)
             if o is None or not b["net"] > 0:
@@ -47,6 +48,12 @@ def band_scale_check(recs: dict[float, list[dict[str, Any]]]) -> dict[str, Any]:
             dv = abs(big["err"] ** 2 - small["err"] ** 2)
             # a change under half a percent of the net never counts, however small its error
             nested.append(abs(o["net"] - b["net"]) / math.sqrt(dv + (0.005 * b["net"]) ** 2))
+            # An angle where the WIDER band finds more than 5 % (and more than noise) extra: the
+            # band used misses signal there. A narrower band is expected to lose some.
+            if scale > 1 and abs(rel[-1]) > 0.05 and nested[-1] > 3.0:
+                strong += 1
+                if "band_sensitive" not in b["flags"]:
+                    b["flags"].append("band_sensitive")
         out[str(scale)] = {
             "n": len(rel),
             "median_change": float(np.median(rel)) if rel else float("nan"),
@@ -54,6 +61,7 @@ def band_scale_check(recs: dict[float, list[dict[str, Any]]]) -> dict[str, Any]:
             if nested
             else float("nan"),
             "n_lost": len(base) - len(rel),
+            "fraction_band_sensitive": strong / len(rel) if rel else 0.0,
         }
     return out
 
@@ -66,6 +74,7 @@ def build_checks(
     pixel: float,
     band_scale: dict[str, Any],
     layout: str,
+    unsure_channels: list[int],
     resolution_range: tuple[float, float],
     resolution_source: str,
     sigma_theta: float | None,
@@ -151,7 +160,10 @@ def build_checks(
         if v["n"] and math.isfinite(v["median_change"]):
             worst = max(worst, abs(v["median_change"]))
     frac = max((v["fraction_beyond_3_sigma"] for v in band_scale.values() if v["n"]), default=0.0)
-    st = "ok" if worst < 0.02 and frac < 0.05 else ("warn" if worst < 0.1 else "fail")
+    sens = max((v["fraction_band_sensitive"] for v in band_scale.values()), default=0.0)
+    st = "ok" if worst < 0.02 and frac < 0.05 and sens < 0.02 else "warn"
+    if worst >= 0.1 or sens > 0.1:
+        st = "fail"
     checks.append(
         _c(
             "band_wide_enough",
@@ -160,7 +172,7 @@ def build_checks(
             "With a band 0.7 and 1.5 times as wide the curve changes by "
             f"{band_scale['0.7']['median_change'] * 100:+.1f} % "
             f"and {band_scale['1.5']['median_change'] * 100:+.1f} % (median over angles "
-            "with a clear ridge).",
+            f"with a clear ridge); at {sens * 100:.0f} % of them by more than 5 %.",
             band_scale,
         )
     )
@@ -232,18 +244,23 @@ def build_checks(
     # the same guess is made at every angle, so a large share shifts the whole curve and the offset.
     filled = [r for r in used if "channel_filled" in r["flags"]]
     share = float(np.median([r["missing_share"] for r in filled])) if filled else 0.0
-    st = "ok" if not bad_channels and not filled else "warn"
+    st = "ok" if not bad_channels and not filled and not unsure_channels else "warn"
     msg = f"{len(bad_channels)} dead or hot channels were left out."
+    if unsure_channels:
+        msg += (
+            f" Channel(s) {', '.join(str(j + 1) for j in unsure_channels[:8])} may be hot but "
+            "cannot be told apart from the ridge; they were kept."
+        )
     if filled:
         msg += (
             f" At {len(filled)} angles one sat inside the band; its share of the ridge "
             f"(about {share * 100:.0f} %) was taken from the ridge's average shape."
         )
-    if share > 0.05:
+    if share > 0.02:
         st = "fail"
         msg += (
             " That guess cannot be checked: the level of R, the fitted SLD and the angle offset "
-            "can be wrong by several percent."
+            "can be wrong, by more than half when the channel is at the ridge centre."
         )
     checks.append(
         _c(
@@ -255,6 +272,7 @@ def build_checks(
                 "channels": [{"channel": j + 1, "kind": k} for j, k in bad_channels],
                 "filled_angles": len(filled),
                 "missing_share": share,
+                "unsure": [j + 1 for j in unsure_channels],
             },
         )
     )
@@ -279,6 +297,11 @@ def build_checks(
     )
     if sigma_theta is None:
         st, msg = "warn", "The Q resolution is unknown; the dQ column is empty."
+    elif resolution_source == "ridge" and sigma_theta <= 1.001 * pixel / math.sqrt(12.0):
+        st, msg = "warn", (
+            "The beam is narrower than a detector channel; dQ is the channel's limit, so the true "
+            "resolution may be better."
+        )
     elif resolution_source == "ridge" and math.isfinite(spread) and spread > 0.15:
         st, msg = (
             "warn",

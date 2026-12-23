@@ -114,6 +114,18 @@ def _trends(
     return t, rel
 
 
+def _beam_variance(var: F, counts: F) -> float:
+    """The beam's variance from the per-angle ones.
+
+    A curved curve changes one angle's ridge variance by sigma^4 d2(ln R)/d(theta)2: wider at
+    a fringe minimum, narrower at a maximum. That averages out over the angles in the MEAN; the
+    median of the skewed values reads about 5 % low in sigma. Only well-counted angles enter, and
+    wild values (a hundred-fold dip, a spike) are left out."""
+    mid = float(np.median(var))
+    good = (counts >= 1000.0) & (var > -mid) & (var < 5.0 * mid)
+    return float(np.mean(var[good])) if good.sum() >= 5 else mid
+
+
 def find_direct_beam(strips: list[Strip], *, max_search: float = 0.5) -> DirectBeam | None:
     """A spike at a fixed 2theta near 0 in strips whose ridge is elsewhere (beam spill).
 
@@ -172,6 +184,10 @@ def find_direct_beam(strips: list[Strip], *, max_search: float = 0.5) -> DirectB
         a -= 1
     while b + 1 in above:
         b += 1
+    # A direct beam is a spike that stands inside the window, near 2theta = 0. A rise that runs to
+    # the edge of the window is the tail of a wide ridge.
+    if a == 0 or b == centres.size - 1 or abs(centres[peak]) > 0.6 * max_search:
+        return None
     w = r[a : b + 1] - floor
     c = float(np.sum(centres[a : b + 1] * w) / np.sum(w))
     half = max(abs(centres[a] - c), abs(centres[b] - c)) + 2.0 * step
@@ -316,6 +332,7 @@ def find_ridge(
     centres: list[tuple[int, float, float]] = []
     levels: list[tuple[float, float]] = []
     variances: list[float] = []
+    weights: list[float] = []  # net counts behind each variance
     for s, _ in bright:
         d = s.delta - (m + cen)
         ok = np.isfinite(s.counts) & (np.abs(d) <= half)
@@ -347,6 +364,7 @@ def find_ridge(
         mean = float(np.sum(s.delta * net) / tot)
         var = float(np.sum(net * (s.delta - mean) ** 2) / tot) - float(np.mean(s.width)) ** 2 / 12.0
         variances.append(var)
+        weights.append(counts_net)
         levels.append((s.omega, counts_net * float(np.mean(s.atten)) / s.time))
     if len(centres) < 3:
         raise ValueError(
@@ -388,7 +406,7 @@ def find_ridge(
         sl_c, se_c, om0, _ = _line(co[:, 0], co[:, 1])
         trend = (sl_c, se_c, float(np.mean(om_l)), float(off_fine))
     del kept
-    sig = float(np.sqrt(max(float(np.median(variances)), 0.0)))
+    sig = float(np.sqrt(max(_beam_variance(np.array(variances), np.array(weights)), 0.0)))
     rng = (float(np.percentile(sg, 16)), float(np.percentile(sg, 84)))
     return Ridge(
         off,

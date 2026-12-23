@@ -74,6 +74,9 @@ def _pick_resolution(
         if half >= ridge.half_width
         else sigma_theta_deg(ridge.profile_x, ridge.profile_p, half, pixel)
     )
+    # A beam narrower than a channel cannot be measured: the channel is then the limit.
+    if math.isfinite(meas):
+        meas = max(meas, pixel / math.sqrt(12.0))
     want = opt.resolution
     if want == "none":
         return "none", None, geo
@@ -212,9 +215,16 @@ def extract_reflectivity(
         i0 = float(opt.incident_rate or 0.0)
         if not i0 > 0:
             raise ValueError("the incident rate must be positive")
-        rel = opt.incident_rate_err / i0
-        r_err = np.sqrt((r_err / i0) ** 2 + (r_val / i0 * rel) ** 2)
+        r_err = r_err / i0
         r_val = r_val / i0
+    # The incident rate's error moves every point together: it is a scale error, reported once and
+    # NOT part of dR (a fit would treat it as independent point noise).
+    scale_err = opt.incident_rate_err / opt.incident_rate if opt.incident_rate else 0.0
+    if scale_err > 0:
+        warnings.append(
+            f"The direct-beam rate is uncertain by {scale_err * 100:.2g} %: that scales the whole "
+            "curve and is not in dR."
+        )
     extra = np.array([r.get("omega_var", 0.0) for _, r in used])
     dq = (
         q_sigma(theta, np.sqrt(sig_t**2 + extra), lam)
@@ -275,6 +285,7 @@ def extract_reflectivity(
         sigma_theta=sig_t,
         n_angles=len(strips),
         bad_channels=sset.bad_channels,
+        unsure_channels=sset.unsure_channels,
         layout=sset.kind,
         direct=None
         if direct is None
@@ -300,6 +311,7 @@ def extract_reflectivity(
         "scan_kind": "reflectivity",
         "normalized": normalized,
         "offset_applied_deg": applied,
+        "scale_rel_err": scale_err,
         **refl_fit_role_metadata(labels),
     }
     out = DataStruct.create(q, values, labels=labels, units=units, metadata=meta)
@@ -334,6 +346,7 @@ def extract_reflectivity(
         "warnings": warnings,
         "checks": checks,
         "normalized": normalized,
+        "scale_rel_err": scale_err,
         "n_points": int(theta.size),
     }
     for a in details["angles"]:
