@@ -12,7 +12,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
-- **Detector map to reflectivity.** A low-angle 2θ-ω detector map becomes one reflectivity curve with dR and dQ: the background is read beside the beam at every angle, with the band and windows drawn on the map and draggable, checks that say Looks right, Check or Do not use, and the settings kept with the saved curve (right-click the map, Data menu, or the Reflectometry Data tab) (#NNNN).
+- **Detector map to reflectivity.** A low-angle 2θ-ω detector map becomes one reflectivity curve with dR and dQ: the background is read beside the beam at every angle, with the band and windows drawn on the map and draggable, checks that say Looks right, Check or Do not use, and the settings kept with the saved curve (right-click the map, Data menu, or the Reflectometry Data tab). A fit of a saved curve starts with the angle offset free within its error, so the SLD error includes it, and the window says when the offset may be off by more than that (asymmetric beam, bent sample) (#2018).
 - **Reflectometry: "Do I need this layer?"** Click a layer and ask: the app fits the model again without it and answers Needed, Not needed or Can't tell, with both fits side by side and what changes without the layer. Remove it is one Undo step. Dead layers, a graded layer and a second domain can be asked about too, and Check thoroughly computes the evidence of both models. "Not needed" does not say the layer is absent: one thinner than about 10 Å is often beyond the data (#2012).
 - **Reflectometry: compare saved fits** of the same data and see the simplest one the data support (#2012).
 
@@ -27,7 +27,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **SPC subgroups of a fixed size follow the worksheet rows.** They are counted from the first row of the row range (row 1 without one); a blank, excluded, filtered or unselected row leaves a gap in its subgroup and moves nothing. The panel shows the gaps before the run, and the tables, chart, export and saved result name each point's own subgroup, worksheet rows and count. Subgroups with no usable value are left off and listed. Capability from subgroups that are no longer equal is refused, with the subgroups named and what to do. The old grouping is still there as "fixed size (consecutive usable rows)" and is saved with the analysis; analyses and presets saved before the choice existed use the worksheet rows. Older versions open a saved chart with such gaps but do not offer to rerun it.
 - **Origin: a saved fit reopens on the worksheet it was fitted on.** A fit on a second or later sheet was not listed, and a renamed sheet could not be told apart. Most single fits now appear, with their rows, weights, held and bounded parameters; where the project does not prove the worksheet, the app says why and lets you choose (#2016).
 - The help of the sample table described the marks that the checkboxes replaced in 0.59.0 (#2012).
-- Combine scans dropped the x resolution (dQ) of its scans; it now keeps it, and leaves a column that has neither error bars nor a count time unticked instead of failing on it (#NNNN).
+- Combine scans dropped the x resolution (dQ) of its scans; it now keeps it, and leaves a column that has neither error bars nor a count time unticked instead of failing on it (#2018).
 
 ## [0.59.0] - 2026-12-23
 
