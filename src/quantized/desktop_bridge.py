@@ -150,6 +150,7 @@ from quantized.desktop_bridge_dialogs import DesktopDialogBridge
 from quantized.desktop_bridge_exit import DesktopExitBridge
 from quantized.desktop_bridge_pack import DesktopPackBridge
 from quantized.desktop_consent import consented_write_path, is_declared_source
+from quantized.desktop_consent_sources import record_page_write
 from quantized.desktop_project_file import (
     WRITE_TEMP_PREFIX,
     cleanup_stray_write_temps,
@@ -274,6 +275,10 @@ class DesktopApi(
         entirely — the pre-I2, no lock-provider-wired legacy behavior — so a
         caller that never acquired a lock (or the browser/in-memory-only
         path) writes exactly as before, unlocked.
+
+        ``content`` is page-authored, so it is recorded as such before the
+        write: reading it back can never add read eligibility (see
+        ``desktop_consent_sources``).
         """
         try:
             resolved = os.path.realpath(path)
@@ -326,6 +331,7 @@ class DesktopApi(
             # project-file and manifest writes, so neither module duplicates
             # it and this one stays under the 500-line ceiling.
             cleanup_stray_write_temps(directory)
+            record_page_write(granted, content.encode("utf-8", "surrogatepass"))
             atomic_replace_file(directory, granted, content, temp_prefix=WRITE_TEMP_PREFIX)
 
         try:

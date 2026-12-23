@@ -29,6 +29,7 @@ states, unchanged by the split.
 
 from __future__ import annotations
 
+import io
 import os
 from typing import Any
 
@@ -48,7 +49,11 @@ from quantized.desktop_consent import (
     is_consented,
     is_declared_source,
     is_dir_consented,
-    set_declared_sources,
+)
+from quantized.desktop_consent_sources import (
+    declare_sources_from_read,
+    is_eligible_declared_source,
+    record_inspected_source,
 )
 from quantized.desktop_project_file import extract_declared_source_paths
 from quantized.desktop_source_probe import probe_source_path
@@ -230,22 +235,28 @@ class DesktopDialogBridge:
             resolved = os.path.realpath(path)
         except (OSError, ValueError):
             return {"state": "invalid"}
-        consented = is_consented(resolved) or is_dir_consented(resolved)
-        return probe_source_path(resolved, compute_checksum=consented)
+        under_folder = is_dir_consented(resolved)
+        consented = is_consented(resolved) or under_folder
+        probed = probe_source_path(resolved, compute_checksum=consented)
+        if under_folder and probed["state"] == "ok":
+            record_inspected_source(resolved)  # survives the panel closing
+        return probed
 
     def grant_source_paths(self, paths: list[str]) -> dict[str, Any]:
         """Extend READ consent to paths the CALLER ASSERTS are a dataset's
         source in the project open in this app — NOT taken on faith (P1-A
         fix; see ``desktop_bridge.py``'s doc). Intersected against the
         server-tracked declared-source set before ever reaching
-        `grant_paths`; anything not declared is silently dropped."""
+        `grant_paths`; anything not declared is silently dropped. A project
+        file the page wrote cannot add to that set (see
+        ``desktop_consent_sources``)."""
         eligible: list[str] = []
         for p in paths:
             try:
                 resolved = os.path.realpath(p)
             except (OSError, ValueError):
                 continue
-            if is_declared_source(resolved):
+            if is_eligible_declared_source(resolved):
                 eligible.append(resolved)
         return {"paths": grant_paths(eligible)}
 
@@ -310,12 +321,17 @@ class DesktopDialogBridge:
         dialog even though `save_file_dialog` only ever granted WRITE.
 
         P1.7 (P1-A fix): a successful read here IS a project open/reopen, so
-        it also records what that payload declares as its dataset sources
-        (`set_declared_sources`, wholesale-replacing any prior project's) —
-        what `grant_source_paths` enforces against; see `desktop_bridge.py`'s
-        doc. Never runs on a `None`/error read, nor on a save, so a Save-As
-        can't retroactively "declare" a dataset list before it's ever
-        reopened.
+        it also replaces the declared-source set (what `grant_source_paths`
+        enforces against) with what this payload names. Never runs on an
+        error read, nor on a save.
+
+        **Page-authored content never adds eligibility.** If this process
+        wrote the file for the page (by path, filesystem identity or exact
+        content), or only a save dialog covers it, the new set is what the
+        payload names AND what was already eligible before this read. A file
+        the person opened that the page never wrote declares all it names.
+        Write protection always covers everything named. Full rule:
+        ``desktop_consent_sources``.
 
         P1.7 PR 3 ("Pack Project"): `base_dir=os.path.dirname(granted)` is
         passed through so a packed project's `kind: "bundle"` sources
@@ -348,12 +364,19 @@ class DesktopDialogBridge:
         if granted is None:
             return {"path": None, "error": "path not consented — use the dialog"}
         try:
-            with open(granted, encoding="utf-8") as f:
-                content = f.read()
-        except OSError as exc:
+            with open(granted, "rb") as f:
+                data = f.read()
+            # Same decoding (and newline translation) as a text-mode open.
+            content = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8").read()
+        except (OSError, UnicodeDecodeError) as exc:
             return {"path": granted, "error": str(exc)}
-        set_declared_sources(
-            extract_declared_source_paths(content, base_dir=os.path.dirname(granted))
+        # Before `clear_dir_grants`: `already_readable` sees the live grants.
+        declare_sources_from_read(
+            granted,
+            data,
+            extract_declared_source_paths(content, base_dir=os.path.dirname(granted)),
+            opened_by_person=consented_path(resolved) is not None,
+            already_readable=lambda p: is_consented(p) or is_dir_consented(p),
         )
         clear_dir_grants()
         return {"path": granted, "content": content}

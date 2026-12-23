@@ -68,7 +68,8 @@ WORKSPACE_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13)
 def extract_declared_source_paths(content: str, base_dir: str | None = None) -> list[str]:
     """Every dataset/workbook ``source.path`` string a project payload itself
     names — for P1.7's server-side consent-enforcement fix (``desktop_bridge
-    .py``'s ``_read_granted``, ``desktop_consent.set_declared_sources``): the
+    .py``'s ``_read_granted``,
+    ``desktop_consent_sources.declare_sources_from_read``): the
     backend must record what THIS project's own OPENED FILE declares as its
     sources, so ``grant_source_paths`` can refuse to trust an arbitrary
     caller-supplied list later (the frontend's argument becomes a request,

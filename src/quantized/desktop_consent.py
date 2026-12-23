@@ -117,7 +117,15 @@ import os
 from collections import OrderedDict
 from collections.abc import Iterable
 
-from quantized.desktop_source_identity import matches_declared_source
+from quantized.desktop_consent_sources import (
+    _declared_sources as _declared_sources,  # re-export: the eligibility set
+)
+from quantized.desktop_consent_sources import (
+    clear_source_state,
+    declared_source_count,
+    is_declared_source,
+    set_declared_sources,
+)
 
 __all__ = [
     "clear_consent",
@@ -280,62 +288,16 @@ def write_consent_count() -> int:
     return len(_write_granted)
 
 
-# -- declared sources (P1.7: server-side enforcement for grant_source_paths) -
+# -- declared sources (P1.7) -------------------------------------------------
 #
-# The adversarial-review fix: `grant_source_paths` (desktop_bridge.py) used
-# to be a bare passthrough to `grant_paths` — an unconditional arbitrary-
-# file-read-consent oracle, since NOTHING checked that the paths it was
-# asked to grant had anything to do with the project the user actually has
-# open. `store/relink.ts` computes its argument list from the frontend's own
-# in-memory `datasets` array, which is exactly the kind of caller-supplied
-# input this repo's whole `desktop_consent` design otherwise never trusts.
-#
-# The fix is NOT a new consent kind — it is a narrower ELIGIBILITY set that
-# `grant_source_paths` must intersect its request against before handing
-# anything to `grant_paths`. A path is eligible only when it is one this
-# project's own OPENED PAYLOAD named as a dataset's source — recorded here,
-# backend-side, the moment `desktop_bridge.py`'s `_read_granted` successfully
-# reads a project file (i.e. `open_project_file`/`read_project_file`, both of
-# which already required a real native OPEN dialog earlier). The frontend's
-# argument list to `grant_source_paths` is therefore a REQUEST against this
-# set, never an authority of its own — exactly mirroring how `grant_paths`
-# itself only ever accepts what a real dialog returned.
-#
-# Wholesale REPLACE on every project open/reopen (never accumulated): opening
-# project B must not leave project A's declared sources still eligible. No
-# caller sets this directly — it is populated ONLY as a side effect of a
-# successful project-file READ of an already-consented path inside this
-# process. The HTTP bridge serves that read but not `grant_source_paths`.
-_declared_sources: set[str] = set()
-
-
-def set_declared_sources(paths: Iterable[str]) -> None:
-    """Replace the declared-source set with exactly what a just-opened
-    project's OWN payload names. Called only by the bridge's
-    `_read_granted` — see this section's module doc for the full ruling."""
-    global _declared_sources
-    _declared_sources = {r for p in paths if (r := normalize_path(p)) is not None}
-
-
-def is_declared_source(resolved_path: str) -> bool:
-    """True when `resolved_path` was named as a dataset source by the
-    CURRENTLY open project's own payload. Callers must pass an already-
-    ``realpath``-normalized string, same convention as `is_consented`.
-
-    Unlike the ordinary consent stores, this is an overwrite-safety guard,
-    so equality is by filesystem identity as well as canonical path: a hard
-    link or a normalization-insensitive alias of a declared source is still
-    that source for write-protection purposes.
-    """
-    if resolved_path in _declared_sources:
-        # Preserve the O(1) hot path used by pack/relink eligibility checks;
-        # filesystem identity is needed only for a differently named alias.
-        return True
-    return matches_declared_source(resolved_path, _declared_sources)
-
-
-def declared_source_count() -> int:
-    return len(_declared_sources)
+# `grant_source_paths` and Pack Project read a project's dataset sources only
+# if they are in the DECLARED set: an eligibility set filled by the bridge's
+# `_read_granted`, never by the caller's argument list. It is replaced on
+# every project read, never accumulated. Reading a project file does not by
+# itself make its sources trustworthy: the page can write a project file, so
+# content this process wrote for the page can only keep or narrow eligibility,
+# never add to it. The state and the full rule are in
+# :mod:`quantized.desktop_consent_sources`.
 
 
 # -- directory grants (C1: relink "Browse..." folder picker) ----------------
@@ -413,11 +375,11 @@ def clear_dir_grants() -> None:
 
 def clear_consent() -> None:
     """Drop every grant — read, write, directory, AND write-directory —
-    AND the declared-source set. Used by tests, and available for a future
+    AND the declared-source and page-authorship records. Used by tests, and available for a future
     "forget picked files" action."""
     _granted.clear()
     _write_granted.clear()
-    _declared_sources.clear()
+    clear_source_state()
     _dir_granted.clear()
     _write_dir_granted.clear()
 

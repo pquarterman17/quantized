@@ -16,6 +16,7 @@ for that.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Mapping
 from typing import Any
 
@@ -23,13 +24,18 @@ from quantized import data_roots
 from quantized.desktop_consent import (
     grant_paths,
     is_consented,
-    is_declared_source,
     is_dir_consented,
     normalize_path,
+)
+from quantized.desktop_consent_sources import (
+    is_eligible_declared_source,
+    record_packed_copies,
+    record_page_write,
 )
 from quantized.desktop_source_probe import probe_source_path
 from quantized.heavy_import import heavy_imports
 from quantized.portable.attention import annotate_attention
+from quantized.portable.layout import join_bundle_path
 
 __all__ = [
     "grant_eligible_packable_sources",
@@ -42,6 +48,8 @@ __all__ = [
     "initial_progress",
     "probe_checksummed",
     "probe_no_checksum",
+    "record_project_file",
+    "record_published_copies",
 ]
 
 # The exact sentence every terminal `pack_status` error carries — see
@@ -68,7 +76,28 @@ def eligible(path: str) -> bool:
     resolved = normalize_path(path)
     if resolved is None:
         return False
-    return is_consented(resolved) or is_dir_consented(resolved) or is_declared_source(resolved)
+    return (
+        is_consented(resolved)
+        or is_dir_consented(resolved)
+        or is_eligible_declared_source(resolved)
+    )
+
+
+def record_project_file(bundle_dir: str, project_file: str, text: str) -> None:
+    """The published project file carries page-supplied content."""
+    record_page_write(os.path.join(bundle_dir, project_file), text.encode("utf-8"))
+
+
+def record_published_copies(bundle_dir: str, manifest: Mapping[str, Any] | None) -> None:
+    """The source copies a successful pack published: byte copies of files
+    that were eligible, so opening the bundle may declare them."""
+    sources_raw = (manifest or {}).get("sources")
+    rows = sources_raw if isinstance(sources_raw, list) else []
+    record_packed_copies(
+        join_bundle_path(bundle_dir, row["bundle_path"])
+        for row in rows
+        if isinstance(row, dict) and row.get("packed")
+    )
 
 
 def flag_attention(manifest: Mapping[str, Any]) -> dict[str, Any]:
