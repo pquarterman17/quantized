@@ -38,9 +38,11 @@ import json
 import math
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from quantized.calc.spc_charts import control_chart
+from quantized.calc.units import convert_units
 
 G = [
     [10, 12, 14],
@@ -243,3 +245,48 @@ def test_baseline_on_equal_size_data_matches_equal_path_limits() -> None:
     ph = control_chart("xbar-r", subgroups=g, baseline=[0, 4])
     assert ph["panels"][0]["ucl"] == pytest.approx(eq["panels"][0]["ucl"], abs=1e-12)
     assert ph["panels"][1]["ucl"] == pytest.approx(eq["panels"][1]["ucl"], abs=1e-12)
+
+
+def test_a_named_limit_set_states_what_it_measures_and_what_it_is_applied_to() -> None:
+    d = [[1.0, 2.0, 3.0], [2.0, 3.0, 4.0], [3.0, 5.0]]
+    ls = control_chart("xbar-r", subgroups=d, baseline=[0, 2])["limit_set"]
+    nm = {"name": "thickness", "unit": "nm"}
+    named = {**ls, "version": 2, "measured": nm, "applied_to": {**nm, "how": "same"}}
+    out = control_chart("xbar-r", subgroups=d, frozen_limits=named)
+    assert out["limit_set"] == named  # echoed whole, for the table, the chart and the export
+    assert (
+        out["panels"][0]["ucl"]
+        == control_chart("xbar-r", subgroups=d, frozen_limits=ls)["panels"][0]["ucl"]
+    )
+    for key in ("measured", "applied_to"):
+        with pytest.raises(ValueError, match="what was measured"):
+            control_chart(
+                "xbar-r", subgroups=d, frozen_limits={k: v for k, v in named.items() if k != key}
+            )
+    with pytest.raises(ValueError, match="unknown frozen"):
+        control_chart("xbar-r", subgroups=d, frozen_limits={**named, "version": 3})
+
+
+@pytest.mark.parametrize(
+    ("src", "dst", "k", "shift"),
+    [
+        ("nm", "um", 1e-3, 0.0), ("ang", "nm", 0.1, 0.0), ("m", "cm", 100.0, 0.0),
+        ("T", "mT", 1e3, 0.0), ("emu", "A_m2", 1e-3, 0.0), ("J/T", "memu", 1e6, 0.0),
+        ("Oe", "A/m", 1000.0 / (4.0 * np.pi), 0.0), ("deg", "rad", np.pi / 180.0, 0.0),
+        ("C", "K", 1.0, 273.15), ("K", "F", 1.8, -459.67),
+    ],
+)  # fmt: skip
+def test_limits_converted_with_the_data_flag_the_same_points(
+    src: str, dst: str, k: float, shift: float
+) -> None:
+    """The names lib/spcFrozenMatch sends are known, and 0 / 1 / center give the right limits."""
+    d = [[10.0, 11.0, 12.0], [11.0, 12.0, 13.0], [15.0, 16.0, 17.0]]
+    ls = control_chart("xbar-r", subgroups=d, baseline=[0, 2])["limit_set"]
+    zero, one, center = convert_units([0.0, 1.0, ls["center"]], src, dst)[0]
+    assert center == pytest.approx(k * ls["center"] + shift)
+    moved = {**ls, "center": center, "sigma_hat": ls["sigma_hat"] * (one - zero)}
+    there = [convert_units(g, src, dst)[0].tolist() for g in d]
+    a = control_chart("xbar-r", subgroups=d, frozen_limits=ls)["panels"][0]
+    b = control_chart("xbar-r", subgroups=there, frozen_limits=moved)["panels"][0]
+    assert a["beyond_limits"] == b["beyond_limits"] == [2]
+    np.testing.assert_allclose(b["ucl"], k * np.array(a["ucl"]) + shift, rtol=1e-9)

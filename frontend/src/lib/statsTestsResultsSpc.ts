@@ -8,6 +8,7 @@ import type { StatsTestResult } from "./api/statsTests";
 import type { CapabilityIndices, CapabilityResult, ControlChartResult } from "./api/statsTestsSpc";
 import type { Cell, ResultTable, TestOutput } from "./statsTestsResults";
 import { numberRanges, plottedSubgroups, subgroupNotes, type SubgroupTrace, type TracedSubgroup } from "./spcSubgroups";
+import { appliedCaption, appliedLines } from "./spcFrozenMatch";
 import { subgroupNames, type GroupNaming } from "./textGroupNames";
 
 export type SpcTestResult = Extract<StatsTestResult, { id: "control-chart" | "capability" }>;
@@ -68,6 +69,7 @@ function chartTables(r: ControlChartResult, names?: string[], trace?: SubgroupTr
     const ls = r.limit_set;
     rows.push(["limits", r.limits_mode === "frozen" ? "frozen set applied (nothing recomputed)" : "computed on the Phase I baseline, applied to Phase II"]);
     if (ls) rows.push(["limit set revision", ls.revision], ["limit set source", `${ls.source.dataset_name ?? ls.source.dataset_id ?? "-"} ${ls.source.row_scope ?? ""}`.trim()]);
+    if (ls && r.limits_mode === "frozen") rows.push(...appliedLines(ls));
   }
   if (r.missing_observations) rows.push(["missing observations dropped", r.missing_observations]);
   rows.push(...traceRows(trace));
@@ -121,7 +123,7 @@ function describeChart(r: ControlChartResult, naming?: GroupNaming, trace?: Subg
     ? `${name} chart: no points beyond the ±3σ limits or tripping the selected run rules over ${r.n_subgroups} ${r.chart === "imr" ? "observations" : "points"}; the process looks stable on this evidence.`
     : `${name} chart: signals at ${hits.join("; ")}. Investigate those points for an assignable cause before trusting the limits.`;
   const phaseNote = r.limits_mode === "frozen" || r.limits_mode === "baseline"
-    ? ` Phase II is judged against ${r.limits_mode === "frozen" ? "the frozen" : "the baseline"} limits; run rules restart at each phase boundary.` : "";
+    ? ` Phase II is judged against ${r.limits_mode === "frozen" ? "the frozen" : "the baseline"} limits; run rules restart at each phase boundary.${r.limits_mode === "frozen" && r.limit_set ? ` ${appliedCaption(r.limit_set)}.` : ""}` : "";
   const sizeNote = r.subgroup_sizes && Math.min(...r.subgroup_sizes) !== Math.max(...r.subgroup_sizes) ? " Subgroup sizes differ, so each point has its own limits." : "";
   const gapNote = trace ? ` ${subgroupNotes(trace).join(" ")}` : "";
   return { sentence: sentence + sizeNote + phaseNote + gapNote, tables: chartTables(r, names, trace), spc: { kind: "chart", result: r, ...(names ? { pointNames: names } : {}) } };

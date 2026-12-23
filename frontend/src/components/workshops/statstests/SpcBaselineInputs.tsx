@@ -4,9 +4,13 @@
 
 import type { ReactNode } from "react";
 
+import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
+import { measurementOf } from "../../../lib/spcFrozenMatch";
+import { spcGrouping } from "../../../lib/statsTestsSpc";
 import { freezeLimits, SPC_BASELINE_MODES, type SpcBaseline } from "../../../lib/statsTestsSpcBaseline";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import { Button, Select } from "../../primitives";
+import SpcFrozenMatch from "./SpcFrozenMatch";
 import type { StatsTestsState } from "./useStatsTests";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -24,9 +28,14 @@ export default function SpcBaselineInputs({ t }: { t: StatsTestsState }) {
   const set = (patch: Partial<SpcBaseline>) => t.setParams({ spc: { ...p, baseline: { ...b, ...patch } } });
   const shown = t.output?.spc?.kind === "chart" ? t.output.spc.result : null;
   const canFreeze = b.mode === "rows" && shown?.limits_mode === "baseline" && shown.limit_set != null && t.active != null && !t.stale;
+  const range = t.inputs?.ok ? t.inputs.rowRange : null;
   const freeze = () => {
     if (canFreeze && shown?.limit_set && t.active) {
-      t.setParams({ spc: { ...p, baseline: freezeLimits(b, shown.limit_set, { id: t.active.id, name: t.active.name }) } });
+      t.setParams({ spc: { ...p, baseline: freezeLimits(b, shown.limit_set, {
+        id: t.active.id, name: t.active.name, measured: measurementOf(t.active.data, t.sel.x), revision: analysisDataFingerprint(t.active),
+        grouping: spcGrouping(t.active.data, t.sel, p),
+        rows: [range ? `rows ${range.from + 1}-${range.to + 1}` : "", t.inputs?.ok && t.inputs.rowsNarrowed ? "selected rows only" : ""].filter(Boolean).join(", "),
+      }) } });
     }
   };
   const f = b.frozen;
@@ -52,7 +61,7 @@ export default function SpcBaselineInputs({ t }: { t: StatsTestsState }) {
           </>
         )}
         {f && (
-          <Button size="sm" onClick={() => set({ mode: "off", frozen: null })} title="Forget the frozen limit set.">Clear frozen limits</Button>
+          <Button size="sm" onClick={() => set({ mode: "off", frozen: null, applied: undefined })} title="Forget the frozen limit set.">Clear frozen limits</Button>
         )}
       </div>
       {f && (
@@ -60,6 +69,7 @@ export default function SpcBaselineInputs({ t }: { t: StatsTestsState }) {
           Frozen limit set r{f.revision}: {f.chart}, center {f.center}, sigma-hat {f.sigma_hat}, from {f.source.dataset_name ?? "?"} ({f.source.row_scope ?? "?"}){b.mode === "frozen" ? "; applied as Phase II." : "; switch the baseline to Phase II to apply it."}
         </div>
       )}
+      {f && b.mode === "frozen" && <SpcFrozenMatch t={t} />}
     </div>
   );
 }

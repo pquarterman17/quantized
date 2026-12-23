@@ -17,6 +17,7 @@ import type { StatsTestRequest } from "./api/statsTests";
 import { baselineRequest, baselineSettings, DEFAULT_SPC_BASELINE, restoreSpcBaseline, type SpcBaseline } from "./statsTestsSpcBaseline";
 import type { SpcChartKind } from "./api/statsTestsSpc";
 import { capabilityRefusal, emptyNamedTrace, fixedSubgroups, gapsMoveSubgroups, type SubgroupRows, type SubgroupTrace, type TestRows } from "./spcSubgroups";
+import { measurementOf } from "./spcFrozenMatch";
 import { columnDisplayName } from "./statschooser";
 import { groupLevelName, groupNaming, orderedSubgroups, subgroupNames } from "./textGroupNames";
 import type { DataStruct } from "./types";
@@ -235,7 +236,7 @@ export function buildSpcRequest(id: string, data: DataStruct | null, sel: TestSe
     return { ok: true, request: { id: "control-chart", body } as StatsTestRequest, labels };
   }
   if (p.chart === "xbar-r" || p.chart === "xbar-s") {
-    const phase = baselineRequest(p.baseline, p.chart);
+    const phase = baselineRequest(p.baseline, p.chart, measurementOf(data, sel.x));
     if ("error" in phase) return fail(phase.error);
     return { ok: true, request: { id: "control-chart", body: { ...common, subgroups, ...phase.fields } } as StatsTestRequest, labels, ...groups };
   }
@@ -246,6 +247,13 @@ export function buildSpcRequest(id: string, data: DataStruct | null, sel: TestSe
 }
 
 const fmt = (v: number | null): string => (v == null ? "not set" : String(v));
+
+const fixedSizeText = (p: SpcParams): string =>
+  `fixed size ${p.subgroupSize}${p.subgroupRows === "worksheet" ? ", by worksheet rows" : p.subgroupRows === "usable" ? ", consecutive usable rows" : ""}`;
+
+/** The subgroup definition in words, naming the column: what a frozen limit set records. */
+export const spcGrouping = (data: DataStruct, sel: TestSelection, p: SpcParams): string =>
+  p.subgroupMode === "column" ? `by column ${columnDisplayName(data, sel.byCol)}` : fixedSizeText(p);
 
 /** The SPC settings a result / input review shows (label, value). */
 export function spcSettings(id: string, tp: TestParams): [string, string][] {
@@ -266,7 +274,7 @@ export function spcSettings(id: string, tp: TestParams): [string, string][] {
     out.push(["Within sigma", p.useSubgroups ? (p.sigmaMethod === "sd" ? "S-bar / c4 (subgroups)" : "R-bar / d2 (subgroups)") : "MR-bar / d2 (moving range)"]);
   }
   if (id === "control-chart" && (p.chart === "xbar-r" || p.chart === "xbar-s")) out.push(...baselineSettings(p.baseline));
-  if (spcUsesSubgroups(id, p)) out.push(["Subgroups", p.subgroupMode === "column" ? "by subgroup column" : `fixed size ${p.subgroupSize}${p.subgroupRows === "worksheet" ? ", by worksheet rows" : p.subgroupRows === "usable" ? ", consecutive usable rows" : ""}`]);
+  if (spcUsesSubgroups(id, p)) out.push(["Subgroups", p.subgroupMode === "column" ? "by subgroup column" : fixedSizeText(p)]);
   if (id === "control-chart" && (p.chart === "p" || p.chart === "np" || p.chart === "u")) {
     out.push(["Sample size", p.sizeMode === "column" ? "from a column" : String(p.sampleSize)]);
   }
