@@ -9,13 +9,14 @@ import { runLazy } from "../../../lib/runLazy";
 import { useApp } from "../../../store/useApp";
 import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
 import { askParams } from "../../overlays/ParamDialog";
+import { EXTENSION } from "../../../lib/nameTail";
 
 const actions = () => runLazy("Loading sheets…", () => import("../../../store/sheetActions"));
 
 /** A tab's label: the spreadsheet's own sheet name, else the worksheet's. */
 function sheetName(d: Dataset): string {
   const raw = (d.data.metadata as Record<string, unknown> | undefined)?.["sheet_name"];
-  return typeof raw === "string" && raw ? raw : d.name.replace(/\.[^.]+$/, "");
+  return typeof raw === "string" && raw ? raw : d.name.replace(EXTENSION, "");
 }
 
 async function rename(d: Dataset): Promise<void> {

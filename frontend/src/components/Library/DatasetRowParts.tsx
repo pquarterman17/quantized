@@ -28,7 +28,7 @@ import RecomputedMark from "./RecomputedMark";
 import { isOriginBookDataset } from "../../lib/grouping";
 import { innerTabIndex, type TreeItemProps } from "../../lib/libraryTreeNav";
 import type { Dataset } from "../../lib/types";
-import { splitNameTail } from "../../lib/nameTail";
+import { splitNameTail, EXTENSION } from "../../lib/nameTail";
 import { MiddleEllipsis } from "../primitives/MiddleEllipsis";
 import { useApp } from "../../store/useApp";
 
@@ -154,7 +154,7 @@ export function DatasetRowName({ dataset: d, compactOriginName = false, openHint
   const long = typeof meta?.origin_book_long === "string" ? meta.origin_book_long : "";
   const importedLabel = long && long !== short ? `${short} — ${long}` : short;
   const sourceBase = d.source?.path.split(/[\\/]/).pop() ?? "";
-  const sourceStem = sourceBase.replace(/\.[^.]+$/, "");
+  const sourceStem = sourceBase.replace(EXTENSION, "");
   const generatedName = sourceStem && importedLabel ? `${sourceStem}:${importedLabel}` : "";
   const displayName = compactOriginName && generatedName && d.name === generatedName
     ? importedLabel

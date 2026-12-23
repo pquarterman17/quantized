@@ -48,6 +48,7 @@ import { simsDepthUnit, simsWireDataset } from "./transformSims";
 import type { DatasetRef } from "./transformRun";
 import type { TransformWarning } from "./transformWarnings";
 import type { DataStruct } from "./types";
+import { EXTENSION } from "./nameTail";
 
 export type SimsAlignBy = "peak" | "junction";
 
@@ -85,7 +86,7 @@ export interface SimsAlignComputed {
   depthUnit: string;
 }
 
-const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
+const stem = (name: string): string => name.replace(EXTENSION, "");
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 export function simsAlignLabel(p: SimsAlignParams, primaryName: string): string {

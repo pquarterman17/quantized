@@ -43,6 +43,7 @@ import PictureStage from "./PictureStage";
 import { MapStageNotices } from "./MapStageNotice";
 import { useRegisterMapExporter } from "./useRegisterMapExporter";
 import { useMapAddToReport } from "./useMapAddToReport";
+import { EXTENSION } from "../../lib/nameTail";
 const Map3dStageView = lazyRegion(() => import("./Map3D/Map3dStageView"), "3-D view");
 const Map3dDock = lazyRegion(() => import("./Map3dDock"), "3-D view");
 
@@ -213,7 +214,7 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
         cellLabels: mapView.cellLabels, cellNative, scaleBar: mapView.scaleBar, polygon: polygon.polygon?.points, peaks: rsmPeaks && rsmPeaks.datasetId === dsId ? rsmPeaks.peaks : undefined,
         marks: { slices: mapView.slices, annotations: mapView.annotations, space: cutSpace }, view3d: mapView.view3d, source: mapActive ? { data: mapActive.data, keys } : undefined,
       },
-      stem: active?.name.replace(/\.[^.]+$/, "") ?? "map", setStatus, setView3d: (v: Parameters<typeof setMapView3d>[1]) => setMapView3d(dsId, v),
+      stem: active?.name.replace(EXTENSION, "") ?? "map", setStatus, setView3d: (v: Parameters<typeof setMapView3d>[1]) => setMapView3d(dsId, v),
     });
   const exportMap = () => void runMapExport(exportArgs());
   const addToReport = useMapAddToReport(windowId, dsId, exportArgs);

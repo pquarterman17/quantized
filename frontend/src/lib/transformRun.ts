@@ -77,6 +77,7 @@ import { joinWorksheets, stackWorksheet, transposeWorksheet, unstackWorksheet, t
 import type { JoinKey, JoinKeyMode } from "./worksheetJoin";
 import { nextDatasetId, type AppState } from "../store/useApp";
 import { resolveSplitColumn, splitColumnRefusal } from "./splitTextColumn";
+import { EXTENSION } from "./nameTail";
 
 export { transformParamsOf } from "./transformParams";
 export { ALGEBRA_SYMBOL, isInPlaceOp, refsOf, transformStepText };
@@ -142,7 +143,7 @@ export interface TransformPreview {
  *  replay passes nothing (warnings are still stamped and logged). */
 export type ReviewFn = (preview: TransformPreview) => Promise<boolean>;
 
-const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
+const stem = (name: string): string => name.replace(EXTENSION, "");
 
 /** The dataset's ANALYSIS rows (exclusion ∪ filter pruned) — the reshape
  *  commands have always derived from these (architecture-guards #11) — with the cells a SIMS element never measured left blank

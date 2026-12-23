@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitNameTail } from "./nameTail";
+import { EXTENSION, splitNameTail } from "./nameTail";
 
 describe("splitNameTail", () => {
   it("leaves a short name whole", () => {
@@ -26,4 +26,28 @@ describe("splitNameTail", () => {
       expect(tail.length).toBeGreaterThanOrEqual(8);
     }
   });
+
+  it("never cuts a label at a decimal point", () => {
+    expect(splitNameTail("same3:FitLine — R²=0.99986 (overlay)").tail).toBe(" (overlay)");
+    expect(splitNameTail("film_annealed_field_cooled_0.5T").tail).toBe("_cooled_0.5T");
+  });
+  it("strips a file extension, never the digits after a decimal point", () => {
+    const stem = (n: string) => n.replace(EXTENSION, "");
+    expect(stem("run.dat")).toBe("run");
+    expect(stem("scan 2.xrdml")).toBe("scan 2");
+    expect(stem("image.000")).toBe("image");
+    for (const kept of ["FitLine — R²=0.99986 (overlay)", "R²=0.88687", "run_1.5K", "0.5 mm film", "M vs. H"]) {
+      expect(stem(kept)).toBe(kept);
+    }
+  });
+  it("is the only extension pattern in the app: a hand-written one cuts at decimals", () => {
+    const sources = import.meta.glob("../**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const raw = String.raw`.replace(/\.[^.]+$/, "")`;
+    const offenders = Object.entries(sources)
+      .filter(([path]) => !path.includes(".test."))
+      .filter(([, text]) => text.split("\n").some((l) => l.includes(raw) && !/^\s*(\*|\/\/)/.test(l)))
+      .map(([path]) => path);
+    expect(offenders).toEqual([]);
+  });
 });
+

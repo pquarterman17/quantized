@@ -10,6 +10,7 @@ import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives";
 import type { PeakFlag } from "../../../lib/peakFitReview";
 import { peakWindowCsv, peakWindowTable, peakWindowTsv, type DContext, type ExportPeak } from "./peakWindowExport";
+import { EXTENSION } from "../../../lib/nameTail";
 
 interface Props {
   peaks: readonly ExportPeak[];
@@ -22,7 +23,7 @@ interface Props {
   verdict?: string;
 }
 
-const stem = (name: string): string => name.replace(/\.[^.]+$/, "").replace(/[^\w.-]+/g, "_") || "peaks";
+const stem = (name: string): string => name.replace(EXTENSION, "").replace(/[^\w.-]+/g, "_") || "peaks";
 
 export default function PeakTableExport({ peaks, kind, d, datasetName, flags, verdict = "" }: Props) {
   const setStatus = useApp((s) => s.setStatus);

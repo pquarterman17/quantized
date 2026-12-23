@@ -25,6 +25,7 @@ import { runCancellable } from "../../../store/pendingOpActions";
 import { withExportPrefs } from "../../../lib/exportPrefs";
 import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
+import { EXTENSION } from "../../../lib/nameTail";
 
 /** "Rasterize dense markers" (the dialog's per-export choice): only a vector format carries it. */
 const withDense = <T extends { fmt?: string }>(body: T, on?: boolean): T =>
@@ -94,7 +95,7 @@ export async function exportPreviewFigure(deps: PreviewExportDeps): Promise<void
         // document is unchanged and the builder leaves the fit out with its notice (fail closed).
         const document = await withFullSavedFit(canonicalDocument, dataset, useApp.getState().staleFits);
         signal.throwIfAborted();
-        const stem = (dataset?.name ?? canonicalDocument.name).replace(/\.[^.]+$/, "");
+        const stem = (dataset?.name ?? canonicalDocument.name).replace(EXTENSION, "");
         // An overlay the figure cannot carry is reported, never dropped
         // silently (lib/overlayDropNotice — the quick dialog's own notice).
         const drops = overlayDropTracker();
@@ -134,7 +135,7 @@ export async function exportPreviewFigure(deps: PreviewExportDeps): Promise<void
     // dataset -- resolve its full data first rather than silently exporting
     // the small preview. A frozen doc's dataSnapshot is untouched (it was
     // deliberately captured as-is).
-    const stem = (active?.name ?? "figure").replace(/\.[^.]+$/, "");
+    const stem = (active?.name ?? "figure").replace(EXTENSION, "");
     const done = await runCancellable(EXPORT_LABEL, async (signal) => {
       let state = legacyState;
       if (!frozenData && active?.pending) {

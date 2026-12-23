@@ -15,6 +15,7 @@ import { ownXKey } from "../lib/perSeriesX";
 import type { DataStruct, Dataset } from "../lib/types";
 import { commitComputedOutput } from "./commitComputedOutput";
 import { useApp } from "./useApp";
+import { EXTENSION } from "../lib/nameTail";
 
 const SUSCEPTIBILITY_PRODUCER = { id: "mag-susceptibility", label: "Susceptibility", version: 1 } as const;
 const MOMENT_FU_PRODUCER = { id: "mag-moment-fu", label: "Moment per formula unit", version: 1 } as const;
@@ -165,7 +166,7 @@ export async function runSusceptibility(request: DerivedRequest, p: Susceptibili
       sources: [{ id: ds.id, computedOn: analysisDataFingerprint(ds) }],
       settings: { ...p, field: `${p.field.kind}:${p.field.index ?? "time"}`, xKey, yKey },
       xKey: own,
-      name: `${ds.name.replace(/\.[^.]+$/, "")} (susceptibility)`, data, errorRoles, patch: rowState.patch,
+      name: `${ds.name.replace(EXTENSION, "")} (susceptibility)`, data, errorRoles, patch: rowState.patch,
       status: `created ${symbol} susceptibility in ${result.unit}${rowState.note ? `; ${rowState.note}` : ""}`,
     });
     if (outcome.kind === "refused") return fail(outcome.reason);
@@ -252,7 +253,7 @@ export async function runMomentPerFormulaUnit(request: DerivedRequest, p: Moment
       sources: [{ id: ds.id, computedOn: analysisDataFingerprint(ds) }],
       settings: { ...p, xKey, yKey },
       xKey: own,
-      name: `${ds.name.replace(/\.[^.]+$/, "")} (μB per f.u.)`, data, errorRoles, patch: rowState.patch,
+      name: `${ds.name.replace(EXTENSION, "")} (μB per f.u.)`, data, errorRoles, patch: rowState.patch,
       status: `created moment per formula unit in μB/f.u.${rowState.note ? `; ${rowState.note}` : ""}`,
     });
     if (outcome.kind === "refused") return fail(outcome.reason);

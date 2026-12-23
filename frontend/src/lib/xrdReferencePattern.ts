@@ -1,3 +1,4 @@
+import { EXTENSION } from "./nameTail";
 // Pure parser and wavelength conversion for powder-XRD reference-stick files.
 // No File/DOM/store imports: the importer can preview and test an untrusted
 // text file before anything is added to a project.
@@ -214,7 +215,7 @@ export function parseReferencePatternText(
   if (reflections.length < parsed.length) warnings.push(`${parsed.length - reflections.length} duplicate reflection position${parsed.length - reflections.length === 1 ? " was" : "s were"} combined.`);
 
   return {
-    name: fileName.replace(/\.[^.]+$/, "") || "Reference pattern",
+    name: fileName.replace(EXTENSION, "") || "Reference pattern",
     sourceWavelengthA,
     reflections,
     warnings,

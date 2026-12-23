@@ -58,7 +58,7 @@ import { toast } from "./toasts";
 import { nextDatasetId, nextFolderId } from "./idSeq";
 import type { AppState } from "./useApp";
 import { nextWorkbookId } from "./workbookIds";
-
+import { EXTENSION } from "../lib/nameTail";
 export { pathBasename };
 // Double-import guard: its state lives in ./importBatch (eager — the command
 // layer reads it synchronously) since bundle headroom slice 10, which made
@@ -145,7 +145,7 @@ function addFromPayload(
   historyToken: HistoryBatchToken | undefined,
   openFirst?: OpenFirstGraph,
 ): string[] {
-  const stem = origin.name.replace(/\.[^.]+$/, "");
+  const stem = origin.name.replace(EXTENSION, "");
   const src = origin.source ? { source: origin.source } : {};
   // MAIN #33 provenance: recorded on the dataset -- one timestamp per import call.
   const importedAt = new Date().toISOString();

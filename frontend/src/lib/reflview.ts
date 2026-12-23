@@ -7,6 +7,7 @@
 import type { PlotPayload, PlotSeriesSpec } from "./plotdata";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import type { DataStruct } from "./types";
+import { EXTENSION } from "./nameTail";
 
 const lc = (s: string) => s.toLowerCase();
 
@@ -26,7 +27,7 @@ export function isProfile(ds: DataStruct): boolean {
 // optional `-fix`/`-edit`/index tail) and the extension to get the shared stem.
 const SUFFIX_RE = /-(refl|profile|slabs|steps)(-[a-z0-9]+)?$/i;
 export function reflStem(name: string): string {
-  return name.replace(/\.[^.]+$/, "").replace(SUFFIX_RE, "");
+  return name.replace(EXTENSION, "").replace(SUFFIX_RE, "");
 }
 
 function findCol(ds: DataStruct, name: string): number {

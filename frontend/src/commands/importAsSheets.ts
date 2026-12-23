@@ -12,6 +12,7 @@ import type { StoreGet } from "../lib/exportActive";
 import { splitPick, type ImportPick } from "../lib/importEntry";
 import { pathBasename } from "../store/importLoaders";
 import { useApp } from "../store/useApp";
+import { EXTENSION } from "../lib/nameTail";
 
 /** Import `files`, then put every resulting worksheet into one workbook.
  *  Returns that workbook's id (null when fewer than two worksheets landed:
@@ -32,7 +33,7 @@ export async function runImportAsSheets(s: StoreGet, pick: ImportPick | File[]):
   const emptied = new Set(
     s().datasets.flatMap((d) => (idSet.has(d.id) && d.workbookId ? [d.workbookId] : [])),
   );
-  const name = names[0].replace(/\.[^.]+$/, "") || "Book1";
+  const name = names[0].replace(EXTENSION, "") || "Book1";
   const workbookId = s().combineWorkbooks({ workbookIds: [], worksheetIds: ids }, name);
   if (!workbookId) return null;
   useApp.setState((st) => ({

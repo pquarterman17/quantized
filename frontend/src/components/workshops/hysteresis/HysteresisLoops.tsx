@@ -19,6 +19,7 @@ import { loopsPlotData } from "../../../lib/hysteresisLoopsPlot";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import AddToReportButton from "../windowreport/AddToReportButton";
 import type { LoopsState } from "./useHysteresis";
+import { EXTENSION } from "../../../lib/nameTail";
 
 interface Props {
   active: Dataset;
@@ -81,7 +82,7 @@ export default function HysteresisLoops({ active, loops, background, onBackgroun
       producer: { id: "hysteresis-loops-plot", label: "Hysteresis loops plot", version: 1 },
       sources: [{ id: active.id, computedOn: analysisDataFingerprint(active) }],
       settings: { loops: loops.loops.length },
-      name: `${active.name.replace(/\.[^.]+$/, "")} (loops)`, data,
+      name: `${active.name.replace(EXTENSION, "")} (loops)`, data,
       derivedFrom: { datasetId: active.id, pipeline: "hysteresis-loops" },
       status: `${loops.loops.length} loops plotted separately, one colour and legend entry each`,
     });

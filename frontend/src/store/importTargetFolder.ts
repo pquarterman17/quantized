@@ -7,6 +7,7 @@
 // the same shape lib/api/http.ts's extraction was for that file's own pin.
 
 import type { AppState } from "./useApp";
+import { EXTENSION } from "../lib/nameTail";
 
 type SliceGet = () => AppState;
 
@@ -78,7 +79,7 @@ export function batchFolderOffer(
   const idSet = new Set(createdIds);
   const datasets = get().datasets.filter((d) => idSet.has(d.id));
   if (datasets.length !== createdIds.length) return null; // liveness: one was deleted mid-import
-  const stems = datasets.map((d) => d.name.replace(/\.[^.]+$/, ""));
+  const stems = datasets.map((d) => d.name.replace(EXTENSION, ""));
   const prefix = longestCommonPrefix(stems);
   if (prefix.length < 2) return null;
   return { prefix, ids: datasets.map((d) => d.id) };
