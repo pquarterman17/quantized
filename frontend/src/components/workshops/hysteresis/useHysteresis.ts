@@ -33,6 +33,7 @@ import type { LoopFigureInput } from "./hysteresisReport";
 import { carryHysteresisErrors } from "./hysteresisBgErrors";
 import { useLatestRun } from "../workbench/useLatestRun";
 import { liveCurveRows } from "../../../store/curveRowsLive";
+import { EXTENSION } from "../../../lib/nameTail";
 
 export type HysteresisInputs = { ok: true; h: number[]; m: number[]; yKey: number } | { ok: false; reason: string };
 
@@ -346,7 +347,7 @@ export function useHysteresis(): HysteresisState {
       };
       // The source's bound error columns ride along on the same rows (a shift leaves them unchanged).
       const { data, errorRoles, note } = carryHysteresisErrors(ds, ownKey, yKey, base);
-      const stem = ds.name.replace(/\.[^.]+$/, "");
+      const stem = ds.name.replace(EXTENSION, "");
       // One undo step with its Library result; the same subtraction of the same
       // loop adds nothing; the output goes out of date when the source changes.
       const outcome = commitComputedOutput({

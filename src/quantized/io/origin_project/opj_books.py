@@ -134,13 +134,20 @@ def _inventory(
     return out
 
 
+def _sheet_name_meta(book: str, books_meta: dict[str, BookMeta]) -> dict[str, str]:
+    found = books_meta.get(book.partition("@")[0])
+    name = found.sheet_names.get(book) if found else None
+    return {"origin_sheet_name": name} if name else {}
+
+
 def _book_long_name(book: str, books_meta: dict[str, BookMeta]) -> str:
     """The book's display title (Origin rich-text escapes translated — see
-    the module docstring), with a "(sheet N)" suffix for an extra-sheet
-    pseudo-book (``Book@N``)."""
+    the module docstring), with the sheet's name ("sheet N" where it is not
+    proven) in brackets for an extra-sheet pseudo-book (``Book@N``)."""
     base_book, _, sheet_no = book.partition("@")
     if sheet_no and base_book in books_meta:
-        return f"{clean_richtext(books_meta[base_book].long_name)} (sheet {sheet_no})"
+        name = books_meta[base_book].sheet_names.get(book) or f"sheet {sheet_no}"
+        return f"{clean_richtext(books_meta[base_book].long_name)} ({name})"
     return clean_richtext(books_meta[book].long_name) if book in books_meta else book
 
 
@@ -238,6 +245,7 @@ def _build_book(
             "source_format": source_format,
             "origin_book": book,
             "origin_book_long": book_long,
+            **_sheet_name_meta(book, books_meta),
             "origin_books": inventory,
             "origin_report_sheets": {c: rows for c, rows in (report_cols or [])},
         }
@@ -327,6 +335,7 @@ def _build_book(
         "source_format": source_format,
         "origin_book": book,
         "origin_book_long": _book_long_name(book, books_meta),
+        **_sheet_name_meta(book, books_meta),
         "origin_books": inventory,
         "x_column_name": "" if x_unrecovered else (ordered[0][0] if ordered else "A"),
         "x_column_long": (

@@ -36,6 +36,7 @@ import { sliceRowSidecars } from "./rowSidecars";
 import type { TransformWarning } from "./transformWarnings";
 import type { DataStruct } from "./types";
 import type { JoinKey } from "./worksheetJoin";
+import { EXTENSION } from "./nameTail";
 
 export type DedupeKeep = "first" | "last";
 export type FillMethod = "linear" | "previous" | "drop";
@@ -58,7 +59,7 @@ export interface CleanComputed {
   warnings: TransformWarning[];
 }
 
-const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
+const stem = (name: string): string => name.replace(EXTENSION, "");
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 const info = (text: string, count?: number): TransformWarning => ({ code: "clean", text, info: true, ...(count === undefined ? {} : { count }) });
 

@@ -383,6 +383,15 @@ describe("readable labels for sheet-reference curves", () => {
     expect(overlayCurveLabels(buildOverlayDataset(fig, [parent, named])!)[1]).toBeUndefined();
   });
 
+  it("uses the sheet's tab name in the label and in the curve's key where one is proven", () => {
+    const named = sheet("f", "Book2@19", { origin_book_long: "Book2 (Cooling)", origin_sheet_name: "Cooling" });
+    const ds = buildOverlayDataset(fig, [parent, named])!;
+    expect(overlayCurveLabels(ds)[1]).toBe("C-long (Cooling)");
+    expect(ds.labels[1].startsWith("Book2 (Cooling): ")).toBe(true);
+    const unnamed = buildOverlayDataset(fig, [parent, sheet("f", "Book2@19")])!;
+    expect(unnamed.labels[1].startsWith("Book2@19: ")).toBe(true);
+  });
+
   it("keeps a decoded legend entry and a plain (non-@) book unchanged", () => {
     const fit = sheet("f", "Book2@19", { origin_book_long: "FitNLCurve1" });
     const withLegend = { ...fig, legend_labels: ["Data", "Mine"] };

@@ -18,6 +18,7 @@ import type { XWindow } from "./resultInputsRecord";
 import type { TransformWarning } from "./transformWarnings";
 import { ROW_KEEPING_SIGOP, SPECTRAL_NEED, blankOutside, rangedInput, sameRows, signalRangeParse, type SignalRange } from "./signalRange";
 import type { DataStruct, Dataset } from "./types";
+import { EXTENSION } from "./nameTail";
 
 export type SigopMethod =
   | "median" | "despike" | "lowess" | "convolve" | "deconvolve" | "hilbert" | "ifft"
@@ -54,7 +55,7 @@ export interface SigopComputed {
   rowsOut: number;
 }
 
-const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
+const stem = (name: string): string => name.replace(EXTENSION, "");
 
 export const SIGOP_NAMES: Record<SigopMethod, string> = {
   median: "median filter",

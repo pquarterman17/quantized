@@ -31,6 +31,7 @@
 import { beginOp, endOp } from "../store/pendingOps";
 import { toast } from "../store/toasts";
 import type { useApp } from "../store/useApp";
+import { EXTENSION } from "./nameTail";
 
 export type StoreGet = typeof useApp.getState;
 
@@ -86,7 +87,7 @@ export function stemFromName(name: string): string {
   // `mixed.svg`. The stem is `<workbook>_<sheet>` (a one-sheet file keeps its plain name); the sheet part is made safe for a file name.
   const sheet = /^(.+)\.[^.:\\/]+:(.+)$/.exec(name);
   if (sheet) return `${sheet[1]}_${sheet[2].replace(UNSAFE_FILE_CHARS, "_").trim()}`;
-  return name.replace(/\.[^.]+$/, "");
+  return name.replace(EXTENSION, "");
 }
 
 const UNSAFE_FILE_CHARS = /[\\/:*?"<>|\u0000-\u001f]/g;

@@ -56,8 +56,8 @@ export interface RecordParts {
 /** The model as a record keeps it: the scale a fit used is a plain value, whatever file it started from, so the note of
  *  where it came from stays out (a restored scale is the user's: reflWsScaleSeed.ts). */
 function storedModel(m: WsModel): WsModel {
-  if (!m.globals.scaleSource) return m;
-  const { scaleSource: _gone, ...globals } = m.globals;
+  if (!m.globals.scaleSource && !m.globals.offsetSource) return m;
+  const { scaleSource: _gone, offsetSource: _off, ...globals } = m.globals;
   return { ...m, globals };
 }
 

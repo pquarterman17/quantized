@@ -23,6 +23,7 @@ import { simsWarningOf, simsWireDataset } from "./transformSims";
 import type { TransformWarning } from "./transformWarnings";
 import type { DataStruct, SeriesStyle } from "./types";
 import type { AppState } from "../store/useApp";
+import { EXTENSION } from "./nameTail";
 
 export interface SimsCompareParams {
   op: "simscompare";
@@ -39,7 +40,7 @@ export interface SimsCompareComputed {
   traces: Record<string, unknown>[];
 }
 
-const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
+const stem = (name: string): string => name.replace(EXTENSION, "");
 
 export function simsCompareLabel(p: SimsCompareParams, primaryName: string): string {
   const n = p.with.length + 1;

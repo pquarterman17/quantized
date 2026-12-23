@@ -26,14 +26,18 @@ the hand list covered 3 of 18 dataset-bearing routes.)
 
 from __future__ import annotations
 
+import tempfile
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from _refl_map_sim import simulate
 from fixtures.synthetic_rsm import make_synthetic_rsm
 from quantized.app import app
+from quantized.io.xrdml import import_xrdml
 
 client = TestClient(app, raise_server_exceptions=False)
 
@@ -129,6 +133,17 @@ def _rsm_q_good() -> dict[str, Any]:
 
 
 RSM_Q_GOOD = _rsm_q_good()
+
+
+def _refl_map_good() -> dict[str, Any]:
+    """A short low-angle detector map: /api/refl-map/extract needs a ridge to follow."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "map.xrdml"
+        simulate(path, 1, omega=np.arange(0.3, 0.8, 0.02))
+        return import_xrdml(path).to_dict()
+
+
+REFL_MAP_GOOD = _refl_map_good()
 
 
 def _global_fit_body(ds: dict[str, Any]) -> dict[str, Any]:
@@ -362,6 +377,7 @@ CASES = [
     ("/api/math-extras/surface-area", lambda ds: {"dataset": ds}, MAP_GOOD),
     ("/api/math-extras/correlate", lambda ds: {"dataset": ds, "other": MAP_GOOD}, MAP_GOOD),
     ("/api/math-extras/correlate", lambda ds: {"dataset": MAP_GOOD, "other": ds}, MAP_GOOD),
+    ("/api/refl-map/extract", lambda ds: {"dataset": ds}, REFL_MAP_GOOD),
 ]
 
 # Routes the enumeration finds that the sweep deliberately does not probe.

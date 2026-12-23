@@ -56,7 +56,7 @@ def test_csv_writes_one_file_per_sheet_with_deterministic_names(tmp_path: Path) 
     assert report["status"] == "ok" and report["error"] is None
     assert report["outputs"] == [
         "loops.opj__Loop1.csv",
-        "loops.opj__Loop1__sheet2.csv",
+        "loops.opj__Loop1__Sheet2.csv",
         "loops.opj__Scan2.csv",
     ]
     assert [(b["book"], b["sheet"], b["status"]) for b in report["books"]] == [
@@ -64,7 +64,7 @@ def test_csv_writes_one_file_per_sheet_with_deterministic_names(tmp_path: Path) 
         ("Loop1", 2, "written"),
         ("Scan2", 1, "written"),
     ]
-    sheet2 = qz.load(tmp_path / "out" / "loops.opj__Loop1__sheet2.csv")
+    sheet2 = qz.load(tmp_path / "out" / "loops.opj__Loop1__Sheet2.csv")
     assert sheet2.time.tolist() == [1.0, 2.0, 3.0]
     assert sheet2.values[:, 0].tolist() == [0.0, 10.0, 20.0]
     lines = (tmp_path / "out" / "loops.opj__Loop1.csv").read_text(encoding="utf-8").splitlines()

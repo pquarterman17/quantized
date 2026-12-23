@@ -39,6 +39,7 @@ import { analysisData } from "./rowstate";
 import { xUnitOf } from "./transformResample";
 import type { TransformWarning, TransformWarningCode } from "./transformWarnings";
 import type { DataStruct, Dataset } from "./types";
+import { EXTENSION } from "./nameTail";
 
 export type SimsCalMethod = "rate" | "crater" | "scale";
 export type SimsSmoothMethod = "moving" | "gaussian" | "savitzky-golay";
@@ -89,7 +90,7 @@ export interface SimsComputed {
   stages: Record<string, unknown>[];
 }
 
-const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
+const stem = (name: string): string => name.replace(EXTENSION, "");
 
 /** The rows SIMS processing reads: the dataset's ANALYSIS rows. */
 export const simsSource = (ds: Dataset): DataStruct => analysisData(ds) ?? ds.data;

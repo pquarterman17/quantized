@@ -298,6 +298,13 @@ empty slots and 8 function datasets whose block is 8 or 15 bytes against a
 header claiming 800+). A header whose data block is any other size is
 never decoded — that is how Origin's function datasets are kept out.
 
+**`.opju`: the header's rows are not the last word.** `0x1D` / `0x21` usually
+equal the column's display range, but an operation on a row range can leave its
+own range there. The column property record in the worksheet window holds the
+true one (u32 begin at 7, u32 end at 11; ledger F-1524), and the reader takes
+it. With a narrowed header and no record, the stored cells are all imported and
+the import says so.
+
 **Blank cells and the used-row range.** Origin allocates more rows than it
 uses (typically 30 or 32 for a hand-typed sheet). Rows at or past the
 used-row end are allocation: across the corpus they hold *only* blanks —
@@ -1182,6 +1189,21 @@ produced a report lists no fit, and neither does a fit that never completed
 result).
 
 ---
+
+### 3.8 A sheet's name and number (ledger F-1523)
+
+Each worksheet of an `.opju` book opens, inside the book's window section, with its layer header as a
+run-length token stream that starts `82 02 50 64` (five zeros, `Pd`). Token: `>= 0xC0` a run of one byte,
+`>= 0x80` a run of zeros, else that many literal bytes. In the expanded header:
+
+| Offset | Content |
+|---|---|
+| 5 | `Pd` |
+| 98 | u32 `N - 1`: the number the sheet's datasets carry (`Book_Col@N`; no suffix for 1). Creation order, kept through renames and reorders |
+| varies (158 to 289 in the corpus) | the sheet's name, an optional `\n`, NUL, then the first storage block `<varint length> 01 <name length> <NAME>` (`_SE...`, `__IMPCNGS1`, `XFTHEE_PLOTVM`) |
+
+The name's offset differs between Origin versions, so it is found from its end. A range text inside a fit
+tree (`[Book]Sheet2!A`) is the name at fit time and is not this name (F-125).
 
 ## 4. Windows-section metadata (names/units/designations)
 

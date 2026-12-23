@@ -24,6 +24,7 @@ import { magColumns, resolveMagInputs } from "./magInputs";
 import { magChannelsExtra } from "./magReopen";
 import { seedChoice, useReopenSeed } from "../resultcommit/useReopenSession";
 import { useReplaceLayoutBlock } from "../resultcommit/useReplaceLayoutBlock";
+import { EXTENSION } from "../../../lib/nameTail";
 
 const DEMAG_PRODUCER = { id: "mag-demag", label: "Internal-field correction", version: 2 } as const;
 
@@ -289,7 +290,7 @@ export function useDemagCorrection() {
         settings: { shape, xKey: request.xKey, yKey },
         reopenExtra: magChannelsExtra(ds, request.xKey, yKey),
         xKey: ownXKey(ds, request.xKey, yKey), // the X the data was read against (C9)
-        name: `${ds.name.replace(/\.[^.]+$/, "")} (internal field)`, data, errorRoles, patch: rowState.patch,
+        name: `${ds.name.replace(EXTENSION, "")} (internal field)`, data, errorRoles, patch: rowState.patch,
         status: `created internal-field dataset (N = ${response.n_factor.toPrecision(4)})${rowState.note ? `; ${rowState.note}` : ""}`,
       });
       if (outcome.kind === "refused") {

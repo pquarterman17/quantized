@@ -11,6 +11,7 @@ import type { LayerField, SampleId, WsModel } from "./reflWsTypes";
 import { displayValue, fromShown, toShown } from "./modelPaneView";
 import { chipColour } from "./reflWsPlots";
 import type { WsParamResult } from "./reflWsResults";
+import { EXTENSION } from "../../../lib/nameTail";
 
 export interface FitCell {
   value: number;
@@ -70,7 +71,7 @@ export function setInfos(model: WsModel, fileNames: ReadonlyMap<string, string>)
   const raw = order.map((id) => {
     const label = model.samples.find((s) => s.id === id)?.label ?? id;
     const file = fileNames.get(model.data.find((d) => d.sample === id)?.channel.datasetId ?? "");
-    return DEFAULT_LABEL.test(label) && file ? file.replace(/\.[^.]+$/, "") || file : label;
+    return DEFAULT_LABEL.test(label) && file ? file.replace(EXTENSION, "") || file : label;
   });
   // Two data sets of one name (one file fitted as several) are told apart by their number, as the plots do.
   return order.map((id, k) => ({ id, name: raw.indexOf(raw[k]) !== k || raw.lastIndexOf(raw[k]) !== k ? `Data set ${k + 1}` : raw[k], colour: chipColour(k) }));

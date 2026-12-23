@@ -1,3 +1,4 @@
+import { EXTENSION } from "./nameTail";
 // Data sets and their cross sections. Pure: no React, no store.
 //
 // A DATA SET is the cross sections of one measurement (one field, temperature or instrument): up to four of ++, --, +- and -+.
@@ -87,7 +88,7 @@ export function groupDataSets(entries: readonly CrossSectionEntry[], userGroups:
   for (const e of entries) {
     const stem = refl1dStem(e.fileName);
     const key = userGroups[e.id] ?? (stem ? `stem:${stem}|${e.sample ?? "S1"}` : `file:${e.fileId}`);
-    const name = userGroups[e.id] ?? stem ?? e.fileName.replace(/\.[^.]+$/, "");
+    const name = userGroups[e.id] ?? stem ?? e.fileName.replace(EXTENSION, "");
     const have = out.get(key);
     if (have) have.members.push(e.id);
     else out.set(key, { key, name, members: [e.id] });

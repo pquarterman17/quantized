@@ -77,7 +77,7 @@ describe("a .dwk written by qz convert", () => {
 
   it("carries what the app decides from the file: long names, error roles, the primary", () => {
     const names = DWK.datasets.map((d) => d.name);
-    expect(names).toEqual(["loops:Loop1 — 30 nm µ", "loops:Loop1@2 — 30 nm µ (sheet 2)", "loops:Scan2"]);
+    expect(names).toEqual(["loops:Loop1 — 30 nm µ", "loops:Loop1@2 — 30 nm µ (Sheet2)", "loops:Scan2"]);
     expect(DWK.datasets.find((d) => d.id === DWK.activeId)?.name).toBe("loops:Scan2");
     expect(DWK.datasets[0].errorRoles).toEqual([{ channel: 1, target: 0, axis: "y", side: "both" }]);
     expect(DWK.datasets[0].source).toEqual({ kind: "path", path: "/fixture/loops.opj" });

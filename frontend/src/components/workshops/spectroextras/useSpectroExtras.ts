@@ -22,6 +22,7 @@ import { useActiveDataset } from "../../../store/useApp";
 import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
 import { seFigures, seOutputs, type SeFigure } from "./spectroOutputs";
 import { DEFAULT_SE_OPTIONS, runSpectro, seOptionsOf, seProblem, seRunKey, type SeInput, type SeOptions, type SeResult, type SeTab } from "./spectroRun";
+import { EXTENSION } from "../../../lib/nameTail";
 
 const PRODUCER = { id: "spectro-extras", label: "Spectroscopy extras", version: 1 } as const;
 
@@ -114,7 +115,7 @@ export function useSpectroExtras(): SpectroExtrasState {
 
   function commit(): void {
     if (!current || !active || !canCommit) return;
-    const outs = seOutputs(current.result, current.input, active.name.replace(/\.[^.]+$/, ""));
+    const outs = seOutputs(current.result, current.input, active.name.replace(EXTENSION, ""));
     const notes: string[] = [];
     for (const out of outs) {
       const outcome = commitComputedOutput({

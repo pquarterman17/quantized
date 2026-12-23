@@ -285,7 +285,7 @@ def format_delimited(sheet: ExportSheet, delimiter: str = ",", *, header: bool =
 def _sheet_title(name: str, taken: set[str]) -> str:
     base = (name.translate(_SHEET_BAD).strip("' ") or "Sheet")[:_SHEET_NAME_MAX]
     title, k = base, 2
-    while title.lower() in taken:
+    while title.lower() in taken or title.lower() == "history":  # reserved by Excel
         suffix = f" ({k})"
         title, k = base[: _SHEET_NAME_MAX - len(suffix)] + suffix, k + 1
     taken.add(title.lower())

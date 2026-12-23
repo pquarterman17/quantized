@@ -160,6 +160,7 @@ def scan_worksheet(
     complex_cols: list[str] = []
     imag_of: dict[str, NDArray[np.float64]] = {}
     stale_cols: list[str] = []
+    outside_cols: list[str] = []  # kept: the saved range is unproven
     text_unresolved: list[str] = []
     over_budget: list[str] = []
     bad_checksum: list[str] = []  # read, but the stored checksum disagrees
@@ -245,6 +246,9 @@ def scan_worksheet(
         if "stale_cells" in rec.extra:
             stale_cols.append(h.name)
             lose("stale_cells", h.name)
+        if "outside_saved_range" in rec.extra:
+            outside_cols.append(h.name)
+            lose("outside_saved_range", h.name)
         if "text_unresolved" in rec.extra:
             text_unresolved.append(h.name)
             lose("text_unresolved", h.name)
@@ -303,6 +307,7 @@ def scan_worksheet(
         "matrix_datasets": matrix_report,
         "complex_imaginary_omitted": _names(complex_cols),
         "stale_cells_beyond_extent": _names(stale_cols),
+        "cells_outside_saved_range": _names(outside_cols),
         "text_unresolved": _names(text_unresolved),
         "columns_without_header": _names(unanchored_names),
         "over_decode_budget": _names(over_budget),

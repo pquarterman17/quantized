@@ -5247,6 +5247,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/refl-map/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extract
+         * @description The reflectivity curve of a low-angle detector map; 422 says plainly why not.
+         */
+        post: operations["extract_api_refl_map_extract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reflectivity/dream": {
         parameters: {
             query?: never;
@@ -20093,6 +20113,115 @@ export interface components {
             /** Z */
             z: number[];
         };
+        /** ReflMapOptions */
+        ReflMapOptions: {
+            /**
+             * Background
+             * @default line
+             * @enum {string}
+             */
+            background?: "line" | "mean";
+            /** Bandhalfwidth */
+            bandHalfWidth?: number | null;
+            /**
+             * Beamwidth
+             * @default 0
+             */
+            beamWidth?: number;
+            /** Deadtime */
+            deadTime?: number | null;
+            /**
+             * Directbeam
+             * @default true
+             */
+            directBeam?: boolean;
+            /** Divergencesigma */
+            divergenceSigma?: number | null;
+            /**
+             * Followtrend
+             * @default false
+             */
+            followTrend?: boolean;
+            /**
+             * Footprint
+             * @default false
+             */
+            footprint?: boolean;
+            /** Gap */
+            gap?: number | null;
+            /** Incidentrate */
+            incidentRate?: number | null;
+            /**
+             * Incidentrateerr
+             * @default 0
+             */
+            incidentRateErr?: number;
+            /**
+             * Maxoffset
+             * @default 0.3
+             */
+            maxOffset?: number;
+            /**
+             * Profile
+             * @default tophat
+             * @enum {string}
+             */
+            profile?: "tophat" | "gaussian";
+            /**
+             * Resolution
+             * @default auto
+             * @enum {string}
+             */
+            resolution?: "auto" | "ridge" | "slits" | "given" | "none";
+            /** Ridgeoffset */
+            ridgeOffset?: number | null;
+            /**
+             * Samplelength
+             * @default 0
+             */
+            sampleLength?: number;
+            /** Thetaoffset */
+            thetaOffset?: number | null;
+            /**
+             * Useestimatedoffset
+             * @default false
+             */
+            useEstimatedOffset?: boolean;
+            /** Wavelength */
+            wavelength?: number | null;
+            /** Window */
+            window?: number | null;
+        };
+        /** ReflMapRequest */
+        ReflMapRequest: {
+            /** Dataset */
+            dataset?: {
+                [key: string]: unknown;
+            } | null;
+            /** Dataset Handle */
+            dataset_handle?: string | null;
+            /**
+             * @default {
+             *       "background": "line",
+             *       "beamWidth": 0,
+             *       "directBeam": true,
+             *       "followTrend": false,
+             *       "footprint": false,
+             *       "incidentRateErr": 0,
+             *       "maxOffset": 0.3,
+             *       "profile": "tophat",
+             *       "resolution": "auto",
+             *       "sampleLength": 0,
+             *       "useEstimatedOffset": false
+             *     }
+             */
+            options?: components["schemas"]["ReflMapOptions"];
+            /**
+             * Quick
+             * @default false
+             */
+            quick?: boolean;
+        };
         /**
          * ReflRepeat
          * @description A repeat block (``calc.refl_repeat``): film layers ``first..last`` written ``count``
@@ -33192,6 +33321,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    extract_api_refl_map_extract_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReflMapRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

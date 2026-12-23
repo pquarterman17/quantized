@@ -114,7 +114,7 @@ export function fromLegacy(input: LegacyInput): WsModel {
       scale: param(by, "scale", "scale", globals.scale),
       background: param(by, "background", "background", globals.background),
       // A model built with no scale of its own starts at the default, which a bound file's intensity may replace.
-      ...(input.globals ? {} : { scaleSource: "default" as const }),
+      ...(input.globals ? {} : { scaleSource: "default" as const, offsetSource: "default" as const }),
     },
   };
   const m = input.mixture;

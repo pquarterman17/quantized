@@ -45,6 +45,7 @@ from quantized.calc.qspace import compute_qspace
 from quantized.datastruct import DataStruct
 from quantized.io._map_schema import map_datastruct
 from quantized.io._safe_xml import parse_untrusted_xml
+from quantized.io._xrdml_instrument import instrument_meta, per_point_attenuation
 from quantized.io._xrdml_kind import is_reflectivity_scan
 from quantized.io._xrdml_scan import (
     _apply_intensity,
@@ -321,15 +322,16 @@ def import_xrdml(filepath: str | Path, *, intensity: str = "cps") -> DataStruct:
         tilt_axis, two_theta_deg = pole
         return _build_pole(collected, tilt_axis, two_theta_deg, path, intensity,
                            counting_time, intensity_tag, att)
+    map_att = {**att, **instrument_meta(root)}  # detector / slits: maps only
     if _is_2d(collected, sec_name):
         assert sec_name is not None  # guaranteed by _is_2d
         return _build_2d(collected, sec_name, path, intensity, counting_time,
-                         wavelength, intensity_tag, att)
+                         wavelength, intensity_tag, map_att)
     cloud = _classify_cloud(collected)
     if cloud is not None:
         cloud_axis, mesh_kind = cloud
         return _build_2d_cloud(collected, cloud_axis, mesh_kind, path, intensity,
-                               counting_time, wavelength, intensity_tag, att)
+                               counting_time, wavelength, intensity_tag, map_att)
     tt_max = max(max(s.tt_range) for s in collected)
     if is_reflectivity_scan(root, tt_max):
         att = {**att, "scan_kind": "reflectivity"}
@@ -477,5 +479,8 @@ def _build_2d(
         "wavelength_a": float(wavelength) if np.isfinite(wavelength) else None,
     }
     metadata.update(att)
+    pa = per_point_attenuation([scans[i].att for i in order], [scans[i].counts.size for i in order])
+    if pa is not None:
+        metadata["attenuation_factors"] = pa  # counts above are already counts x this
     return map_datastruct(values, labels, units, metadata, x_channel="2Theta")
 

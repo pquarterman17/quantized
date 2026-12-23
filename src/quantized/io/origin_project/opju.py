@@ -81,6 +81,7 @@ from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segme
 from quantized.io.origin_project.opju_vm_import import virtual_matrix_books
 from quantized.io.origin_project.opju_worksheet import MatrixBook, scan_worksheet
 from quantized.io.origin_project.progress import report, stage
+from quantized.io.origin_project.sheet_names import add_opju_sheet_names
 from quantized.io.origin_project.windows import BookMeta
 from quantized.io.origin_project.windows_opju import opju_window_metadata
 
@@ -277,6 +278,7 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
         known += [c for c, _ in tcols if c not in known]
     with stage(0.52, 0.97):
         books_meta = _window_metadata(b, [(n, v) for _, n, v in marked], columns_by_book)
+        add_opju_sheet_names(books_meta, b)
     text_only = OrderedDict((k, v) for k, v in text_books.items() if k not in books)
     side_books = OrderedDict(report_books)
     for k, v in text_only.items():

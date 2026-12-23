@@ -245,10 +245,14 @@ def export_opj(req: OpjRequest) -> Response:
             ds = DataStruct.from_dict(item.dataset)
             if item.group and item.book:
                 # A sheet of a Library workbook: the workbook names the Origin
-                # book; the reader's "(sheet N)" title suffix is dropped.
+                # book; the reader's "(<sheet name>)" title suffix is dropped.
                 meta = dict(ds.metadata)
+                later_sheet = "@" in str(meta.get("origin_book", ""))
                 meta["origin_book"] = item.book
                 long_name = item.book_long or str(meta.get("origin_book_long", "") or item.book)
+                tab = str(meta.get("origin_sheet_name", "") or "")
+                if tab and later_sheet:
+                    long_name = long_name.removesuffix(f" ({tab})")
                 meta["origin_book_long"] = re.sub(r" \(sheet \d+\)$", "", long_name)
                 ds = replace(ds, metadata=meta)
             elif item.name and "origin_book" not in ds.metadata:

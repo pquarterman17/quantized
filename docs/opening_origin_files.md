@@ -62,7 +62,8 @@ qz convert "archive/**/*.opj" "archive/**/*.opju" --to xlsx --out converted/
 ```
 
 - `--to csv`: one file per sheet, `<file>__<Book>.csv` and
-  `<file>__<Book>__sheet<k>.csv` for sheet 2 onwards.
+  `<file>__<Book>__<sheet name>.csv` for sheet 2 onwards (`__sheet<k>` when the
+  name could not be read).
 - `--to xlsx`: one workbook per Origin book, `<file>__<Book>.xlsx`, a tab per sheet.
 - `--to dwk`: one workspace per project, `<file>.dwk`: the same Library an
   import of the project in quantized gives (names, folders, workbooks,
