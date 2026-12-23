@@ -1,39 +1,60 @@
-// Plot payload for the Combine scans window (pure): each scan in its own
-// colour, the joined curve last (drawn on top). Series are laid end to end on
-// one x column with nulls on the other series' rows, like the force curve's.
+// Plot payloads for the Combine scans window (pure): each scan in its own
+// colour, the joined curve last (drawn on top), and a small plot of each seam's
+// ratio. Series are laid end to end on one x column with nulls on the other
+// series' rows, like the force curve's.
 
 import type { CombineCurve } from "../../../lib/api/combineScans";
 import type { PlotPayload } from "../../../lib/plotdata";
 
-export function combinePlot(curve: CombineCurve, yLabel: string, xLabel: string, xUnit: string): PlotPayload {
-  const parts = [
-    ...curve.scanCurves.map((s) => ({ name: s.name, x: s.x, y: s.y })),
-    { name: "Joined", x: curve.x, y: curve.y },
-  ];
+type Part = { name: string; x: number[]; y: number[] };
+
+function stack(parts: Part[], extra?: (k: number, i: number) => number | null): { xs: number[]; cols: (number | null)[][]; extra: (number | null)[] } {
   const xs: number[] = [];
   const cols: (number | null)[][] = parts.map(() => []);
+  const ex: (number | null)[] = [];
   parts.forEach((p, k) => {
     p.x.forEach((v, i) => {
       xs.push(v);
       cols.forEach((c, j) => c.push(j === k ? p.y[i] : null));
+      ex.push(extra ? extra(k, i) : null);
     });
   });
+  return { xs, cols, extra: ex };
+}
+
+/** Scans and the joined curve. `errorBars` is keyed by the joined series' uPlot column (1-based). */
+export function combinePlot(curve: CombineCurve, yLabel: string, xLabel: string, xUnit: string): { payload: PlotPayload; errorBars: Map<number, (number | null)[]> } {
+  const parts: Part[] = [...curve.scanCurves, { name: "Joined", x: curve.x, y: curve.y }];
+  const last = parts.length - 1;
+  const s = stack(parts, (k, i) => (k === last ? curve.err[i] : null));
   return {
-    data: [xs, ...cols] as PlotPayload["data"],
-    series: parts.map((p) => ({ label: p.name, unit: "" })),
-    xLabel, xUnit, yTitle: yLabel,
+    payload: { data: [s.xs, ...s.cols] as PlotPayload["data"], series: parts.map((p) => ({ label: p.name, unit: "" })), xLabel, xUnit, yTitle: yLabel },
+    errorBars: new Map([[last + 1, s.extra]]),
   };
 }
 
-/** Number of seams whose scale differs from 1 by more than its own error twice over. */
-export function seamSummary(curve: CombineCurve): { text: string; flag: boolean }[] {
+/** Each seam's ratio (earlier scan over the later one, scale applied) over the overlap; a line at 1 is the caller's. */
+export function seamPlot(curve: CombineCurve, xLabel: string, xUnit: string): { payload: PlotPayload; colours: number[] } | null {
+  // A seam is drawn in the colour of the later scan, which is what the table's dot shows.
+  const used = curve.seams.map((s, i) => ({ s, colour: i + 1 })).filter((u) => u.s.seam.length);
+  const parts = used.map(({ s }) => ({ name: `${s.between[0]} / ${s.between[1]}`, x: s.seam.map((p) => p[0]), y: s.seam.map((p) => p[1]) }));
+  if (!parts.length) return null;
+  const st = stack(parts);
+  return {
+    payload: { data: [st.xs, ...st.cols] as PlotPayload["data"], series: parts.map((p) => ({ label: p.name, unit: "" })), xLabel, xUnit, yTitle: "ratio" },
+    colours: used.map((u) => u.colour),
+  };
+}
+
+export interface SeamNote { text: string; flag: boolean }
+
+/** Per seam: the scale with its error, and a flag when the ratio is off by more than 3 errors (or there is nothing to fit). */
+export function seamSummary(curve: CombineCurve): SeamNote[] {
   return curve.seams.map((s) => {
-    if (s.factor == null) return { text: `${s.between[0]} to ${s.between[1]}: no shared points above background, scale left at 1`, flag: true };
+    if (s.factor == null) return { text: `${s.between[1]}: too few shared points above background, scale left at 1`, flag: true };
     const ratios = s.seam.map((p) => p[1]).sort((a, b) => a - b);
     const med = ratios.length ? ratios[Math.floor(ratios.length / 2)] : NaN;
-    return {
-      text: `${s.between[0]} to ${s.between[1]}: scale ${s.factor.toPrecision(4)} ± ${s.err.toPrecision(2)} from ${s.nPairs} points; ratio in the overlap ${Number.isFinite(med) ? med.toFixed(3) : "n/a"}`,
-      flag: Number.isFinite(med) && Math.abs(med - 1) > Math.max(3 * s.err / s.factor, 0.02),
-    };
+    const off = Number.isFinite(med) && Math.abs(med - 1) > Math.max(3 * s.err / s.factor, 0.02);
+    return { text: `${s.between[1]}: the seam is off by ${(100 * Math.abs(med - 1)).toFixed(1)}%`, flag: off };
   });
 }

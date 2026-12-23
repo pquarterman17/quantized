@@ -1,12 +1,14 @@
 // Combine scans window: state hook. The picked datasets become rows; every
 // change recomputes (debounced) through lib/transformCombine, the same compute
-// the recorded step replays. Save commits one derived worksheet whose recipe
-// recalculates when any source changes; Send also opens Reflectometry on it.
+// the recorded step replays. Until the new result arrives the one on show is
+// marked out of date and Save is blocked. Save commits one derived worksheet
+// whose recipe recalculates when any source changes; Send also opens
+// Reflectometry on it.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { CombineCurve } from "../../../lib/api/combineScans";
-import { computeCombine, type CombineOptions } from "../../../lib/transformCombine";
+import { commonColumns, computeCombine, footprintMissing, type CombineInput, type CombineOptions } from "../../../lib/transformCombine";
 import { commitTransformOutput } from "../../../store/commitTransformOutput";
 import { useApp } from "../../../store/useApp";
 import { buildParams, defaultOptions, initialRows, type Row } from "./combineModel";
@@ -14,15 +16,24 @@ import { buildParams, defaultOptions, initialRows, type Row } from "./combineMod
 export interface CombineState {
   rows: Row[];
   options: CombineOptions;
-  curve: CombineCurve | null;
+  /** Every column the scans share (cross sections, detectors); `channels` are the ones joined. */
+  columns: string[];
+  channels: string[];
+  curves: { label: string; curve: CombineCurve }[];
+  /** Which joined curve the plots show. */
+  shown: number;
   notes: string[];
   error: string | null;
-  busy: boolean;
+  /** The curve on show was made from the current inputs. */
+  fresh: boolean;
   saving: boolean;
+  missing: string;
   xLabel: string;
   xUnit: string;
   setRow: (id: string, patch: Partial<Row>) => void;
   setOptions: (patch: Partial<CombineOptions>) => void;
+  setChannels: (c: string[]) => void;
+  setShown: (i: number) => void;
   save: (sendToReflectometry: boolean) => Promise<void>;
 }
 
@@ -41,21 +52,27 @@ export function useCombineScans(): CombineState {
   }, []);
   const [rows, setRows] = useState<Row[]>(() => initialRows(picked));
   const [options, setOpts] = useState<CombineOptions>(() => defaultOptions(picked[0]));
-  const [curve, setCurve] = useState<CombineCurve | null>(null);
+  const columns = useMemo(
+    () => commonColumns(picked.map((d): CombineInput => ({ name: d.name, data: d.data, errorRoles: d.errorRoles }))),
+    [picked],
+  );
+  const [channels, setChannels] = useState<string[]>(() => columns);
+  const [curves, setCurves] = useState<CombineState["curves"]>([]);
+  const [shown, setShown] = useState(0);
   const [notes, setNotes] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [doneKey, setDoneKey] = useState("");
   const [saving, setSaving] = useState(false);
-  const built = useMemo(() => buildParams(rows, options), [rows, options]);
+  const built = useMemo(() => buildParams(rows, options, channels), [rows, options, channels]);
+  const key = useMemo(() => JSON.stringify(built), [built]);
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => {
     abort.current?.abort();
-    if (!built) { setCurve(null); setError("Mark at least one dataset as a scan."); return; }
+    if (!built) { setCurves([]); setError("Mark at least one dataset as a scan."); return; }
     const ctl = new AbortController();
     abort.current = ctl;
     const timer = setTimeout(() => {
-      setBusy(true);
       void (async () => {
         try {
           const ids = [built.primaryId, ...built.params.with.map((r) => r.id)];
@@ -67,22 +84,21 @@ export function useCombineScans(): CombineState {
           });
           const r = await computeCombine(built.params, inputs, { signal: ctl.signal });
           if (ctl.signal.aborted) return;
-          setCurve(r.curve); setNotes(r.warnings.map((w) => w.text)); setError(null);
+          setCurves(r.curves); setNotes(r.warnings.map((w) => w.text)); setError(null); setDoneKey(key);
         } catch (e) {
           if (ctl.signal.aborted) return;
-          setCurve(null); setNotes([]);
+          setCurves([]); setNotes([]); setDoneKey("");
           setError(e instanceof Error ? e.message : "could not combine");
-        } finally {
-          if (!ctl.signal.aborted) setBusy(false);
         }
       })();
     }, 300);
     return () => { clearTimeout(timer); ctl.abort(); };
+    // `key` stands for `built`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [built]);
+  }, [key]);
 
   async function save(send: boolean): Promise<void> {
-    if (!built) return;
+    if (!built || doneKey !== key) return;
     setSaving(true);
     try {
       const out = await commitTransformOutput(useApp.getState, built.params, built.primaryId);
@@ -99,11 +115,12 @@ export function useCombineScans(): CombineState {
 
   const first = picked.find((d) => d.id === built?.primaryId);
   return {
-    rows, options, curve, notes, error, busy, saving,
+    rows, options, columns, channels, curves, shown: Math.min(shown, Math.max(curves.length - 1, 0)), notes, error,
+    fresh: doneKey === key && key !== "null", saving, missing: footprintMissing(options),
     xLabel: String(first?.data.metadata["x_column_name"] ?? "x"),
     xUnit: String(first?.data.metadata["x_column_unit"] ?? ""),
     setRow: (id, patch) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r))),
     setOptions: (patch) => setOpts((o) => ({ ...o, ...patch })),
-    save,
+    setChannels, setShown, save,
   };
 }

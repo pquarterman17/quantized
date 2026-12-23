@@ -11,10 +11,11 @@ export interface Row {
   id: string;
   name: string;
   role: Role;
-  /** Typed count time text; "" = read it from the file. */
+  /** Typed count time (or monitor) text; "" = read it from the file. */
   exposure: string;
-  /** Typed scale text; "" = fit it to the previous scan. */
+  /** The scale: typed when `fit` is off, the fitted one is shown when it is on. */
   scale: string;
+  fit: boolean;
   /** "none", "all" (every background, averaged) or the id of one background row. */
   bg: string;
 }
@@ -35,7 +36,7 @@ export function xRange(d: Dataset): [number, number] {
 export function initialRows(picked: readonly Dataset[]): Row[] {
   return [...picked]
     .sort((a, b) => xRange(a)[0] - xRange(b)[0])
-    .map((d) => ({ id: d.id, name: d.name, role: "scan" as Role, exposure: "", scale: "", bg: "none" }));
+    .map((d) => ({ id: d.id, name: d.name, role: "scan" as Role, exposure: "", scale: "", fit: true, bg: "none" }));
 }
 
 /** What the file says about the count time, as text ("" when it says nothing). */
@@ -51,32 +52,32 @@ const num = (t: string): number | null => {
 };
 
 /** The recorded params: the first scan is the primary, `with` lists the other scans then the backgrounds. */
-export function buildParams(rows: readonly Row[], options: CombineOptions): { params: CombineParams; primaryId: string } | null {
+export function buildParams(rows: readonly Row[], options: CombineOptions, channels: readonly string[]): { params: CombineParams; primaryId: string } | null {
   const scans = rows.filter((r) => r.role === "scan");
   const bgs = rows.filter((r) => r.role === "background");
   if (!scans.length) return null;
   const bgIndex = (r: Row): number[] => (r.bg === "all" ? bgs.map((_, i) => i) : r.bg === "none" ? [] : bgs.some((b) => b.id === r.bg) ? [bgs.findIndex((b) => b.id === r.bg)] : []);
-  const spec = (r: Row): CombineScanSpec => ({ exposure: num(r.exposure), scale: num(r.scale), bg: r.role === "scan" ? bgIndex(r) : [] });
+  const spec = (r: Row): CombineScanSpec => ({ exposure: num(r.exposure), scale: r.fit ? null : num(r.scale), bg: r.role === "scan" ? bgIndex(r) : [] });
   const ordered = [...scans, ...bgs];
   return {
     primaryId: scans[0].id,
     params: {
-      op: "combine", channel: "", nScans: scans.length, specs: ordered.map(spec), options,
+      op: "combine", channels: [...channels], nScans: scans.length, specs: ordered.map(spec), options,
       with: ordered.slice(1).map((r) => ({ id: r.id, name: r.name })),
     },
   };
 }
 
-/** Geometry defaults read from the data: which x the scans are in, and the wavelength. */
+/** What x is, only when the file says so; "" otherwise (the user is asked, nothing is guessed). */
 export function geometryDefaults(d: Dataset | undefined): Pick<CombineOptions, "xMode" | "wavelength"> & { angular: boolean } {
   const unit = String(d?.data.metadata["x_column_unit"] ?? "");
   const name = String(d?.data.metadata["x_column_name"] ?? "");
-  const q = /å|a\^?-1|1\/a|nm/i.test(unit) && !/deg/i.test(unit);
+  const q = /å|a\^?-1|1\/a|nm\^?-1|nm⁻/i.test(unit) && !/deg/i.test(unit);
   const angular = q || /deg|°/i.test(unit);
   const wl = d?.data.metadata["wavelength_a"];
   return {
     angular,
-    xMode: q ? "q" : /^theta|^omega/i.test(name) ? "theta" : "two_theta",
+    xMode: q ? "q" : /2.?theta|2θ/i.test(name) ? "two_theta" : /^(theta|omega|ω|θ)$/i.test(name.trim()) ? "theta" : "",
     wavelength: typeof wl === "number" && wl > 0 ? wl : null,
   };
 }

@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { buildParams, looksLikeBackground, type Row } from "../components/workshops/combinescans/combineModel";
 import { seamSummary } from "../components/workshops/combinescans/combinePlot";
 import type { CombineCurve } from "./api/combineScans";
-import { DEFAULT_COMBINE_OPTIONS, combineParamsOf, fileAttenuation, fileExposure, isRateUnit } from "./transformCombine";
+import { DEFAULT_COMBINE_OPTIONS, combineParamsOf, commonColumns, fileAttenuation, fileExposure, footprintMissing, footprintReady, isRateUnit, wireOptions } from "./transformCombine";
+import type { DataStruct } from "./types";
 
-const row = (id: string, over: Partial<Row> = {}): Row => ({ id, name: `${id}.xrdml`, role: "scan", exposure: "", scale: "", bg: "none", ...over });
+const row = (id: string, over: Partial<Row> = {}): Row => ({ id, name: `${id}.xrdml`, role: "scan", exposure: "", scale: "", fit: true, bg: "none", ...over });
 
 describe("count time and attenuation from the file's metadata", () => {
   it("reads a count time, a step time, or a per-point list; never invents one", () => {
@@ -30,8 +31,8 @@ describe("count time and attenuation from the file's metadata", () => {
 
 describe("window rows to the recorded step", () => {
   it("puts the first scan first, the other scans next and the backgrounds last, with bg indexes into the backgrounds", () => {
-    const rows = [row("bg1", { role: "background" }), row("a", { bg: "bg2", exposure: "2" }), row("b", { bg: "all", scale: "0.98" }), row("bg2", { role: "background" })];
-    const { params, primaryId } = buildParams(rows, DEFAULT_COMBINE_OPTIONS)!;
+    const rows = [row("bg1", { role: "background" }), row("a", { bg: "bg2", exposure: "2" }), row("b", { bg: "all", scale: "0.98", fit: false }), row("bg2", { role: "background" })];
+    const { params, primaryId } = buildParams(rows, DEFAULT_COMBINE_OPTIONS, [])!;
     expect(primaryId).toBe("a");
     expect(params.with.map((r) => r.id)).toEqual(["b", "bg1", "bg2"]);
     expect(params.nScans).toBe(2);
@@ -40,10 +41,10 @@ describe("window rows to the recorded step", () => {
     expect(params.specs[1].scale).toBe(0.98);
   });
   it("refuses a step with no scan", () => {
-    expect(buildParams([row("bg", { role: "background" })], DEFAULT_COMBINE_OPTIONS)).toBeNull();
+    expect(buildParams([row("bg", { role: "background" })], DEFAULT_COMBINE_OPTIONS, [])).toBeNull();
   });
   it("round-trips through the validator and rejects a broken recipe", () => {
-    const { params } = buildParams([row("a"), row("bg", { role: "background" })], DEFAULT_COMBINE_OPTIONS)!;
+    const { params } = buildParams([row("a"), row("bg", { role: "background" })], DEFAULT_COMBINE_OPTIONS, ["++", "--"])!;
     expect(combineParamsOf(JSON.parse(JSON.stringify(params)) as Record<string, unknown>)).toEqual(params);
     expect(() => combineParamsOf({ ...params, specs: [] } as unknown as Record<string, unknown>)).toThrow(/one entry per input/);
     expect(() => combineParamsOf({ ...params, nScans: 0 } as unknown as Record<string, unknown>)).toThrow(/nScans/);
@@ -63,5 +64,29 @@ describe("seam summary", () => {
     expect(seamSummary(curve(1, 1.001))[0].flag).toBe(false);
     expect(seamSummary(curve(1, 1.2))[0].flag).toBe(true);
     expect(seamSummary(curve(null, 1))[0].text).toMatch(/scale left at 1/);
+  });
+});
+
+describe("footprint is applied only when complete", () => {
+  const base = { ...DEFAULT_COMBINE_OPTIONS, footprint: true };
+  it("starts with empty geometry and names what is missing", () => {
+    expect(DEFAULT_COMBINE_OPTIONS.beamWidth).toBe(0);
+    expect(DEFAULT_COMBINE_OPTIONS.sampleLength).toBe(0);
+    expect(footprintReady(base)).toBe(false);
+    expect(footprintMissing(base)).toMatch(/what x is/);
+    expect(footprintMissing({ ...base, xMode: "two_theta" })).toMatch(/beam width and the sample length/);
+    expect(footprintMissing({ ...base, xMode: "q", beamWidth: 0.1, sampleLength: 10 })).toMatch(/wavelength/);
+  });
+  it("sends footprint off until both lengths and x are given", () => {
+    expect(wireOptions({ ...base, xMode: "two_theta", beamWidth: 0.1 }).footprint).toBe(false);
+    expect(wireOptions({ ...base, xMode: "two_theta", beamWidth: 0.1, sampleLength: 10 }).footprint).toBe(true);
+  });
+});
+
+describe("curves a set of scans share", () => {
+  const ds = (labels: string[]): { name: string; data: DataStruct } => ({ name: "s", data: { time: [1], values: [labels.map(() => 1)], labels, units: labels.map(() => ""), metadata: {} } });
+  it("lists the columns every scan has, never mixing", () => {
+    expect(commonColumns([ds(["++", "--"]), ds(["--", "++", "extra"])])).toEqual(["++", "--"]);
+    expect(commonColumns([ds(["++", "--"]), ds(["++"])])).toEqual(["++"]);
   });
 });
