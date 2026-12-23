@@ -125,7 +125,7 @@ describe("the knots as fit parameters", () => {
     expect(names()).toEqual([["L1.knot0.sld", false], ["L1.knot1.sld", false]]);
     expect(screen.getByLabelText("Film knot 2 SLD minimum")).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Film knot 2 SLD fixed" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fit Film knot 2 SLD" }));
     expect(names()[1]).toEqual(["L1.knot1.sld", true]);
     expect(screen.getByLabelText("Film knot 2 SLD minimum")).toBeEnabled();
     fireEvent.change(screen.getByLabelText("Film knot 2 SLD maximum"), { target: { value: "9" } });

@@ -13,7 +13,7 @@ import { chooseIn, chooseRadiation, selectTab } from "../utils/reflWs";
 const cell = (page: Page, label: string): Locator => page.locator(`input[aria-label="${label}"]`).first();
 const num = async (l: Locator): Promise<number> => Number(await l.inputValue());
 
-async function open(page: Page, file: string, size: readonly [number, number] = [1440, 900]): Promise<void> {
+async function open(page: Page, file: string, size: readonly [number, number] = [1440, 900], only?: string): Promise<void> {
   await page.setViewportSize({ width: size[0], height: size[1] });
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath(file), "text/plain");
@@ -23,6 +23,11 @@ async function open(page: Page, file: string, size: readonly [number, number] = 
   await chooseRadiation(page, "Neutron");
   await selectTab(page, "Sample");
   await page.getByTestId("ws-strip-layer").filter({ hasText: "Nickel" }).first().click();
+  // The lines are for the values the fit moves: tick every value of the layer.
+  for (const f of only ? [only] : ["thickness", "SLD", "roughness", "mSLD"]) {
+    const box = page.getByRole("checkbox", { name: `Fit Nickel ${f}`, exact: true });
+    if (await box.count()) await box.check();
+  }
   await expect(page.getByTestId("ws-sliders")).toBeVisible();
 }
 
@@ -66,7 +71,7 @@ test.describe("slider lines", () => {
     });
   }
 
-  test("a real mouse moves a fixed value, one Undo step; Escape takes it back; keys move it; no limit is stored by sliding", async ({ page }) => {
+  test("a real mouse moves a value, one Undo step; Escape takes it back; keys move it; no limit is stored by sliding", async ({ page }) => {
     await open(page, "synthetic-domains.refl");
     const s = slider(page, "Nickel thickness");
     const was = await num(cell(page, "Nickel thickness"));
@@ -78,7 +83,7 @@ test.describe("slider lines", () => {
     // Escape in the middle of the gesture.
     await thumbDrag(page, s, 0.2, 3);
     expect(await num(cell(page, "Nickel thickness")), "Escape put it back").toBe(was);
-    await expect(page.getByRole("button", { name: "Nickel thickness fixed" })).toBeVisible(); // still fixed
+    await expect(page.getByRole("checkbox", { name: "Fit Nickel thickness" })).toBeChecked(); // still ticked
     // Keyboard.
     await s.focus();
     await page.keyboard.press("ArrowRight");
@@ -93,17 +98,19 @@ test.describe("slider lines", () => {
   });
 
   test("a limit typed here is honoured by a real fit, and the stop is named", async ({ page }) => {
-    await open(page, "synthetic-domains.refl");
-    await chooseIn(page, "Nickel thickness", "Fit, one value for all data");
+    await open(page, "synthetic-domains.refl", [1440, 900], "thickness");
     const hi = page.getByLabel("Nickel thickness upper limit");
-    await hi.fill("250");
+    await hi.fill("230");
     await hi.press("Enter");
+    await page.getByLabel("Nickel thickness lower limit").fill("190");
+    await page.getByLabel("Nickel thickness lower limit").press("Enter");
     // Lower above upper: refused in a sentence, nothing changes.
     const lo = page.getByLabel("Nickel thickness lower limit");
     await lo.fill("260");
     await lo.press("Enter");
     await expect(page.getByRole("alert").filter({ hasText: "The lower limit must be below the upper limit." })).toBeVisible();
-    await lo.fill("");
+    await lo.fill("190");
+    await lo.press("Enter");
     let sent: { name: string; min: number; max: number }[] = [];
     page.on("request", (r) => {
       if (r.method() === "POST" && r.url().endsWith("/api/reflectivity/fit/job")) sent = (JSON.parse(r.postData() ?? "{}") as { parameters: typeof sent }).parameters;
@@ -111,15 +118,14 @@ test.describe("slider lines", () => {
     await page.getByRole("button", { name: "Run fit", exact: true }).click();
     await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", /good|poor|not-converged/, { timeout: 150_000 });
     const asked = sent.find((p) => p.name === "L1.thickness")!;
-    expect(asked.max, "the typed limit is what the fit used").toBe(250);
-    expect(await num(cell(page, "Nickel thickness")), "the value ends at the bound").toBeCloseTo(250, 3);
-    await expect(page.locator(".qzk-wsl-note", { hasText: /at limit 250/ })).toBeVisible();
+    expect([asked.min, asked.max], "the typed limits are what the fit used").toEqual([190, 230]);
+    expect(await num(cell(page, "Nickel thickness")), "the value ends at the bound").toBeCloseTo(230, 3);
+    await expect(page.locator(".qzk-wsl-note", { hasText: /at limit 230/ })).toBeVisible();
     await expect(page.locator(".qzk-wsl-widen")).toHaveCount(0); // a limit somebody typed is not widened for them
   });
 
   test("a stop at a limit nobody typed says so and widens in one click", async ({ page }) => {
-    await open(page, "synthetic-domains.refl");
-    await chooseIn(page, "Nickel thickness", "Fit, one value for all data");
+    await open(page, "synthetic-domains.refl", [1440, 900], "thickness");
     await page.getByRole("button", { name: "Run fit", exact: true }).click();
     await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", /good|poor|not-converged/, { timeout: 150_000 });
     await expect(page.locator(".qzk-wsl-note", { hasText: /at limit 300/ })).toBeVisible();

@@ -1,21 +1,34 @@
 /* Reflectometry workspace: the slider lines under the selected layer. One line of 26 px per value, columns aligned: name, lower
    limit, slider, upper limit, value, note. Tokens only. */
 .qzk-wsls { display: flex; flex-direction: column; padding: 2px 0 4px; }
-.qzk-wsl { display: grid; grid-template-columns: minmax(58px, 74px) 62px minmax(60px, 1fr) 62px 64px minmax(0, 120px); align-items: center; gap: 6px; height: 26px; font-size: var(--font-size-sm); }
+.qzk-wsl { display: grid; grid-template-columns: minmax(58px, 74px) 62px minmax(60px, 1fr) 62px minmax(0, 120px); align-items: center; gap: 6px; height: 26px; font-size: var(--font-size-sm); }
 .qzk-wsl-name { color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.qzk-wsl-lim { text-align: right; }
+.qzk-wsl-lim { text-align: right; font-family: var(--font-ui, inherit); font-variant-numeric: tabular-nums; }
 .qzk-wsl-lim::placeholder, .qzk-ws-vlim input::placeholder { color: color-mix(in oklab, var(--text) 42%, transparent); font-style: italic; opacity: 1; }
 .qzk-wsl-lim:not(:placeholder-shown), .qzk-ws-vlim input:not(:placeholder-shown) { color: var(--text); font-style: normal; }
 .qzk-wsl-range { width: 100%; min-width: 0; margin: 0; accent-color: var(--accent); cursor: default; }
 .qzk-wsl-range:disabled { opacity: 0.4; }
-.qzk-wsl-val { font-family: var(--font-mono, monospace); text-align: right; white-space: nowrap; color: var(--text); }
-.qzk-wsl-val[data-warn="true"] { color: var(--warn, var(--text)); text-decoration: underline dotted; }
 .qzk-wsl-note { color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .qzk-wsl-note [role="alert"] { color: var(--text); }
 .qzk-wsl-widen { margin-left: 4px; padding: 0 5px; line-height: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); color: var(--text); font-size: var(--font-size-sm); cursor: default; }
 .qzk-wsl-widen:hover { border-color: var(--accent); }
 .qzk-ws-outside { text-decoration: underline dotted var(--warn, currentColor); }
 @container (max-width: 520px) {
-  .qzk-wsl { grid-template-columns: 56px 54px minmax(50px, 1fr) 54px 56px minmax(0, 90px); gap: 4px; }
+  .qzk-wsl { grid-template-columns: 56px 54px minmax(50px, 1fr) 54px minmax(0, 90px); gap: 4px; }
 }
 .qzk-ws-srow > td { padding: 0 4px; background: color-mix(in oklab, var(--accent) 5%, var(--surface-1)); border-bottom: 1px solid var(--border-soft, var(--border)); }
+.qzk-wsl[data-shared="true"] { grid-template-columns: minmax(58px, 74px) 62px minmax(60px, 1fr) 62px 92px minmax(0, 100px); }
+.qzk-wsl[data-limits="false"] { grid-template-columns: minmax(58px, 74px) 0 minmax(60px, 1fr) 0 minmax(0, 120px); }
+.qzk-wsl[data-limits="false"][data-shared="true"] { grid-template-columns: minmax(58px, 74px) 0 minmax(60px, 1fr) 0 92px minmax(0, 100px); }
+.qzk-wsl[data-lead="true"] { grid-template-columns: minmax(150px, 1.1fr) 62px minmax(60px, 1fr) 62px minmax(0, 100px); }
+.qzk-wsl[data-lead="true"][data-shared="true"] { grid-template-columns: minmax(150px, 1.1fr) 62px minmax(60px, 1fr) 62px 92px minmax(0, 100px); }
+.qzk-wsl-lead { display: inline-flex; align-items: center; gap: 2px; min-width: 0; color: var(--text); }
+.qzk-wsl-share { height: 22px; font-size: var(--font-size-sm); padding: 0 2px; min-width: 0; }
+.qzk-wsl-groups { display: flex; flex-wrap: wrap; gap: 2px 10px; height: 26px; align-items: center; padding-left: 80px; font-size: var(--font-size-sm); overflow: hidden; }
+.qzk-wsl-group { display: inline-flex; align-items: center; gap: 4px; }
+.qzk-wsl-group .qz-select { height: 20px; padding: 0 2px; }
+.qzk-wsl-refused { color: var(--text); font-size: var(--font-size-sm); padding: 0 0 2px 80px; }
+.qzk-wsl-more { margin: 2px 0 0 78px; padding: 0 6px; line-height: 18px; border: 0; background: transparent; color: var(--text-dim); font-size: var(--font-size-sm); cursor: default; text-align: left; align-self: flex-start; }
+.qzk-wsl-more:hover { color: var(--text); }
+.qzk-wsl-bare { grid-template-columns: 1fr !important; }
+.qzk-wsmo-lbl { min-width: 46px; color: var(--text-dim); }

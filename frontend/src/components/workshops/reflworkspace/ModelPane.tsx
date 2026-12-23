@@ -2,7 +2,7 @@
 // sets, "Show values for" picks which data set's numbers it shows; the mark after each number says how the value is shared (the
 // value menu) and the fit's error stands under it. Reads and writes the model through the workspace store.
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import HelpButton from "../../primitives/HelpButton";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
@@ -17,11 +17,11 @@ import { isPolarized, toFriendly, type RowBadges } from "./modelPaneView";
 import { repeatEditsFor } from "./repeatEdits";
 import { fitCells, setInfos } from "./reflWsCells";
 import { dragTarget } from "./reflWsDrag";
-import { applySharing, cellOf, isGroupTie, undeclareDead, readSharing, setSharedLimits, setSharedValue, valueOf } from "./reflWsSharing";
+import { cellOf, chooseSharing, isGroupTie, undeclareDead, readSharing, setSharedFree, setSharedLimits, setSharedValue, valueOf } from "./reflWsSharing";
 import type { RowSharing } from "./rowSharing";
 import ShowValuesFor from "./ShowValuesFor";
 import { useReflWsLive } from "./useReflWsLive";
-import type { LayerField, SampleId, WsModel } from "./reflWsTypes";
+import type { SampleId, WsModel } from "./reflWsTypes";
 import type { WsParamResult } from "./reflWsResults";
 import type { SldPreset } from "../../../lib/types";
 import "./reflModelPane.css";
@@ -55,8 +55,6 @@ export default function ModelPane({
   const errors = useReflWsView((s) => s.errors);
   const live = useReflWsLive((s) => s.result);
   const sent = useReflWsLive((s) => s.record?.request.parameters) ?? NO_BOUNDS;
-  const [menu, setMenu] = useState<{ layerId: string; field: LayerField } | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const store = useReflWorkspace.getState;
   const fits = useMemo(() => fitCells(fitStale ? undefined : (live?.parameters as WsParamResult[] | undefined), errors, sent), [live, errors, fitStale, sent]);
   const names = useMemo(() => new Map(datasets.map((d) => [d.id, d.name])), [datasets]);
@@ -68,10 +66,9 @@ export default function ModelPane({
   const sharing: RowSharing = {
     shown,
     sets,
+    onSets: sets.filter((x) => model.data.some((d) => d.sample === x.id && !d.off)),
     unit,
     fits,
-    menu,
-    message,
     read: (layerId, field) => readSharing(model, layerId, field),
     param: (layerId, field) => valueOf(model, layerId, field, shown),
     cell: (layerId, field) => cellOf(model, layerId, field, shown),
@@ -80,22 +77,15 @@ export default function ModelPane({
       const t = dragTarget(model, layerId, field, shown);
       return t.ok ? null : t.why;
     },
-    choose: (layerId, field, choice) => {
-      const r = applySharing(model, layerId, field, choice);
-      if ("refused" in r) {
-        setMessage(r.refused);
-        return r.refused;
-      }
-      setMessage(null);
+    setFree: (layerId, field, on) => apply((m) => setSharedFree(m, layerId, field, on)),
+    share: (layerId, field, choice) => {
+      const r = chooseSharing(model, layerId, field, choice);
+      if ("refused" in r) return r.refused;
       apply(() => r);
       return null;
     },
     unset: (layerId, field) => apply((m) => (field === "dead_above" || field === "dead_below" ? undeclareDead(m, layerId, field) : m)),
     limits: (layerId, field, p) => apply((m) => setSharedLimits(m, layerId, field, p)),
-    toggleMenu: (layerId, field) => {
-      setMessage(null);
-      setMenu((cur) => (cur && cur.layerId === layerId && cur.field === field ? null : { layerId, field }));
-    },
   };
 
   const edits: RowEdits = {

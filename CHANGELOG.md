@@ -8,10 +8,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **Reflectometry: sliders and limits under the selected layer.** Click a layer and each value the fit moves gets one line: lower limit, a slider, upper limit and, with two or more data sets, how it is shared (Same, Per data set, Groups). The slider's ends are the limits the fit really uses (grey when none is typed), a fit that stops at one says "at limit 300" and offers Widen, and sliding is one Undo step that Escape cancels. The same line serves a data set's scale, background, angle offset and broadening and the second domain's share, moment and angle.
+
 - **Tools in windows of their own.** Any tool window, the worksheet (Data), Analysis and the Style panel have a button in the title bar that moves them to a separate desktop window, for example on a second monitor, and brings them back. A row excluded or a dataset picked in one window shows in the others at once, and columns can be dragged from the worksheet onto a plot in another window. What you typed, a running fit and Undo carry over; closing the window puts a tool's place back as it was. Plots cannot be moved out yet (#1999, #2001).
 
 ### Changed
 
+- **Reflectometry: a checkbox by each number says whether the fit moves it.** The circle, dot, diamond and half-moon marks, their key and the Fixed / Fit menu are gone; sharing is a plain choice on the value's line and never changes fitted or fixed. A value set by a constraint shows an "=" with the formula on hover, and explanations moved from standing text to hover tips.
 - **Waterfall and Stack curves keep the cross sections of one measurement together.** The ++, --, +- and -+ curves of one reflectometry measurement share one offset; only different fields, temperatures or samples are stepped apart, on screen and in exports. Other data stack as before (#2000).
 - **Waterfall on a log axis lifts by decades** instead of adding a constant, so every curve keeps its shape. Saved waterfalls with a log axis look different when reopened (#2000).
 

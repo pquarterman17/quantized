@@ -88,6 +88,7 @@ export default function ResultsPane({
         chipHost && createPortal(chipEl, chipHost)
       )}
       {/* The last fit, in one line: the verdict, then what is behind it and where it can go. */}
+      {(result || messages.length > 0) && (
       <div className="qzk-wsr-line" role="group" aria-label="last fit">
         <button type="button" className="qz-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           Details
@@ -100,6 +101,7 @@ export default function ResultsPane({
           </>
         )}
       </div>
+      )}
       {result && live && sendOpen && (
         <div className="qzk-wsr-actions" role="group" aria-label="send the fit to">
           {sendTo.map((t) => (
@@ -170,7 +172,6 @@ export default function ResultsPane({
           ))}
         </div>
       ))}
-      {!result && !running && <div className="qzk-wsp-empty">No fit yet.</div>}
       {open && uncertainty}
     </div>
   );

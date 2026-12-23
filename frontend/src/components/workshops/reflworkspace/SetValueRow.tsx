@@ -1,12 +1,12 @@
 // Reflectometry workspace: one value of a data set (its scale, background, angle offset or sample broadening): a number and the
-// mark that opens the value menu (SetValueMenu, drawn by the card under the line). Typing edits the value the data set shows: its
+// box that says whether the fit moves it (its line, SetValueLine, is drawn by the card under this one once it is ticked). Typing edits the value the data set shows: its
 // group's, which is the shared one unless the menu made it separate. `compact` is the scale on a card's header line.
 
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import type { SampleId, SetField, WsModel } from "./reflWsTypes";
-import { ValueMark } from "./ValueMenu";
+import { FitBox } from "./FitToggle";
 import { infoOf } from "./reflWsSetValues";
-import { readSetSharing, setSetValue, setValueOf } from "../../../lib/reflWsSetSharing";
+import { readSetSharing, setSetFree, setSetValue, setValueOf } from "../../../lib/reflWsSetSharing";
 import { scaleFromFile } from "./reflWsScaleSeed";
 
 const UNIT: Partial<Record<SetField, string>> = { theta_offset: "°", sample_broadening: "°" };
@@ -17,8 +17,6 @@ export default function SetValueRow({
   field,
   name,
   edit,
-  open = false,
-  onToggle,
   compact = false,
   disabled = false,
   note,
@@ -29,16 +27,13 @@ export default function SetValueRow({
   /** The data set's name, for the accessible names. */
   name: string;
   edit: (fn: (m: WsModel) => WsModel) => void;
-  /** The value menu under this line is open. */
-  open?: boolean;
-  onToggle?: () => void;
   compact?: boolean;
   disabled?: boolean;
   note?: string | null;
 }) {
   const label = infoOf(field).label;
   const p = setValueOf(model, field, id);
-  const state = readSetSharing(model, field).state;
+  const sharing = readSetSharing(model, field);
   const full = `${name} ${label.toLowerCase()}`;
   const fromFile = field === "scale" && id === "S1" ? scaleFromFile(model) : null;
   return (
@@ -47,6 +42,7 @@ export default function SetValueRow({
         {label}
         {UNIT[field] ? ` (${UNIT[field]})` : ""}
       </span>
+      <FitBox label={full} checked={sharing.free} mixed={sharing.free && !sharing.allFree} onToggle={() => edit((m) => setSetFree(m, field, !sharing.free))} />
       <BufferedNumberField
         className="qzk-ws-num"
         aria-label={full}
@@ -57,7 +53,6 @@ export default function SetValueRow({
         title={String(p.value)}
         onValue={(v) => v !== undefined && edit((m) => setSetValue(m, field, id, { value: v }))}
       />
-      <ValueMark label={full} state={state} open={open} onClick={() => onToggle?.()} />
       {(note ?? fromFile) && <span className="qzk-wsd-note" role="note">{note ?? fromFile}</span>}
     </div>
   );

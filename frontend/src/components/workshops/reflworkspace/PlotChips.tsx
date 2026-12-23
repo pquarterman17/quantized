@@ -9,10 +9,10 @@ import "./reflWsPanes.css";
 const tone = (c: HeaderChip): string => (c.ink ? "var(--text)" : c.muted ? `color-mix(in oklab, ${chipColour(c.index)} 50%, var(--bg))` : chipColour(c.index));
 
 /** `short`: a stack's share (" · 75.0 %") is left to the tooltip, so a key of four lines fits one row. */
-export default function PlotChips({ chips, label, short = false }: { chips: readonly HeaderChip[]; label: string; short?: boolean }) {
+export default function PlotChips({ chips, label, short = false, compact = false }: { chips: readonly HeaderChip[]; label: string; short?: boolean; compact?: boolean }) {
   if (!chips.length) return null;
   return (
-    <div className="qzk-wsp-head" role="group" aria-label={label}>
+    <div className={`qzk-wsp-head${compact ? " qzk-wsp-head-compact" : ""}`} role="group" aria-label={label}>
       {chips.map((c) => (
         <span key={c.key} className="qzk-wsp-chip" title={c.text} data-testid="ws-plot-chip">
           <span className={c.dash ? `qzk-wsp-swatch qzk-wsp-swatch-dash${c.dotted ? " qzk-wsp-swatch-dotted" : ""}` : "qzk-wsp-swatch"} aria-hidden style={c.dash ? { borderColor: tone(c) } : { background: tone(c) }} />
@@ -22,7 +22,7 @@ export default function PlotChips({ chips, label, short = false }: { chips: read
               {c.marks.map((m) => `${m.glyph} ${m.spin}`).join("  ")}
             </span>
           )}
-          {c.exponent != null && <span aria-label={`times 10 to the minus ${c.exponent}`}>{timesTen(-c.exponent)}</span>}
+          {c.exponent != null && !compact && <span aria-label={`times 10 to the minus ${c.exponent}`}>{timesTen(-c.exponent)}</span>}
         </span>
       ))}
     </div>

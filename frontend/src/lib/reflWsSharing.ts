@@ -8,6 +8,7 @@ import {
   GROUP_TIE,
   LETTERS,
   applyFamily,
+  chooseStructure,
   dataSetIds,
   familyCell,
   familyValue,
@@ -107,6 +108,11 @@ export function applySharing(model: WsModel, layerId: string, field: LayerField,
 /** A data set's value typed: the group's value changes, and so do the mirrors of the group's other members. */
 export function setSharedValue(model: WsModel, layerId: string, field: LayerField, sample: SampleId, patch: Partial<WsParam>): WsModel {
   return has(model, layerId) ? setFamilyValue(model, layerFamily(layerId, field), sample, patch) : model;
+}
+
+/** How a value is shared, leaving fitted or fixed as it is. */
+export function chooseSharing(model: WsModel, layerId: string, field: LayerField, choice: Exclude<Choice, { state: "fixed" }>): WsModel | { refused: string } {
+  return has(model, layerId) ? chooseStructure(model, layerFamily(layerId, field), choice) : { refused: "That layer is gone." };
 }
 
 /** The limits of the value: the same for every group's value. A null is "no limit" (the default bounds apply). */

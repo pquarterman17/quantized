@@ -106,13 +106,13 @@ for (const layout of ["windows", "classic"] as const) {
       const domain = page.getByRole("group", { name: "Second domain", exact: true });
       await expect(domain).toBeVisible();
       await expect(page.getByLabel("Second stack layers", { exact: true })).toHaveCount(0);
-      for (const label of ["Share of the area", "Moment, relative to the first domain", "Angle from the field (degrees)"]) await expect(domain.getByText(label, { exact: true })).toBeVisible();
+      for (const label of ["Share of the area", "Moment, relative to the first domain", "Angle from the field (degrees)"]) await expect(domain.getByLabel(label, { exact: true })).toBeVisible();
       await expect(page.getByLabel("Share of the area", { exact: true })).toHaveValue("0.25");
       await expect(page.getByLabel("Moment, relative to the first domain", { exact: true })).toHaveValue("0.9");
       await expect(page.getByLabel("Angle from the field (degrees)", { exact: true })).toHaveValue("90");
-      await expect(page.getByRole("button", { name: "Share of the area fitted" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Moment, relative to the first domain fitted" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Angle from the field (degrees) fixed" })).toBeVisible();
+      await expect(page.getByRole("checkbox", { name: "Fit Share of the area" })).toBeChecked();
+      await expect(page.getByRole("checkbox", { name: "Fit Moment, relative to the first domain" })).toBeChecked();
+      await expect(page.getByRole("checkbox", { name: "Fit Angle from the field (degrees)" })).not.toBeChecked();
       await insidePane(page, ".qzk-wsw-left");
 
       // Free the first stack's thickness and magnetic SLD and the second domain's angle; its factor and share are free already.
@@ -160,8 +160,8 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(fresh.getByTestId("ws-angle-plot")).toBeVisible();
       await expect(fresh.getByTestId("ws-plot-chip").filter({ hasText: /magnetic stack 2/ })).toBeVisible();
       await fresh.getByRole("button", { name: "Restore setup" }).click();
-      await expect(fresh.getByRole("button", { name: "Angle from the field (degrees) fitted" })).toBeVisible();
-      await expect(fresh.getByRole("button", { name: "Moment, relative to the first domain fitted" })).toBeVisible();
+      await expect(fresh.getByRole("checkbox", { name: "Fit Angle from the field (degrees)" })).toBeChecked();
+      await expect(fresh.getByRole("checkbox", { name: "Fit Moment, relative to the first domain" })).toBeChecked();
       await expect(fresh.getByLabel("Second stack layers", { exact: true })).toHaveCount(0);
       await insidePane(fresh, ".qzk-wsw-left");
       await fresh.context().close();

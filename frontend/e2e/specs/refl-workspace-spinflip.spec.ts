@@ -128,7 +128,7 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(fresh.getByTestId("ws-angle-note")).toBeVisible();
       await fresh.getByRole("button", { name: "Restore setup" }).click();
       await expectSpins(fresh, ["+", "+-", "-+", "-"]);
-      await expect(fresh.getByRole("button", { name: "Nickel angle fitted" })).toBeVisible();
+      await expect(fresh.getByRole("checkbox", { name: "Fit Nickel angle" })).toBeChecked();
       await fresh.context().close();
 
       // DREAM: the angle's interval is in degrees and holds the fitted value, and the bands draw.

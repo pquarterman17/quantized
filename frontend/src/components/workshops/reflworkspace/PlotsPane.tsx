@@ -57,7 +57,7 @@ export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
   return (
     <div className="qzk-wsp" aria-label="reflectivity plots">
       <div className="qzk-wsp-head-row">
-        <PlotChips chips={chips} label="Data sets" />
+        <PlotChips chips={chips} label="Data sets" compact />
         {strip && (
           <div className="qzk-wsp-head qzk-wsp-resnote">
             <span className="qzk-wsp-chip" title={`Residual ${RESIDUAL_MEANING[input.weighting]} in ${strip.unit}${several ? `; each data set is shifted down by ${strip.step} ${strip.unit}` : ""}.`} data-testid="ws-residual-chip">

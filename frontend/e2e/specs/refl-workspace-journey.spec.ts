@@ -42,11 +42,10 @@ for (const layout of ["classic", "windows"] as const) {
       await expect(page.getByTestId("ws-r-plot")).toBeVisible();
 
       // The mark after a number opens its menu: "Fit" frees it for the fit, and the absorption column is not there while unused.
-      await page.getByRole("button", { name: /thickness fixed$/ }).first().click();
-      await page.getByRole("group", { name: /is fitted$/ }).getByRole("button", { name: "Fit", exact: true }).click();
-      await expect(page.getByRole("button", { name: /thickness fitted$/ }).first()).toHaveAttribute("data-state", "shared");
+      await page.getByRole("checkbox", { name: /^Fit .* thickness$/ }).first().check();
+      await expect(page.getByRole("checkbox", { name: /^Fit .* thickness$/ }).first()).toBeChecked();
       await expect(page.getByLabel(/ iSLD$/)).toHaveCount(0);
-      await page.getByRole("group", { name: /is fitted$/ }).getByRole("button", { name: "Fixed", exact: true }).click();
+      await page.getByRole("checkbox", { name: /^Fit .* thickness$/ }).first().uncheck();
 
       await page.getByRole("button", { name: "Run fit", exact: true }).click();
       const chip = page.getByTestId("ws-status-chip");

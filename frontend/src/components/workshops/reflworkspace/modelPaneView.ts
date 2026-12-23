@@ -61,7 +61,7 @@ export function toShown(field: LayerField, v: number): number {
 /** Every value cell shows at most this many characters ("-12.35", "-1.2e-7"). */
 export const PARAM_CELL_CHARS = 6;
 /** The input's width in px: PARAM_CELL_CHARS digits of the tabular face (7 px) and the box's padding and border (8 px). */
-export const PARAM_CELL_WIDTH = PARAM_CELL_CHARS * 7 + 8;
+export const PARAM_CELL_WIDTH = PARAM_CELL_CHARS * 7 + 4;
 
 /** The value as a cell shows it: the most significant digits (5 at most) that still fit the cell's characters.
  *  The stored number is untouched, the tooltip has it whole, and an edit that leaves the text as shown writes nothing. */

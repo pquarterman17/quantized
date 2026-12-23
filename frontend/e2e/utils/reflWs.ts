@@ -69,10 +69,9 @@ export async function openDetails(page: Page): Promise<void> {
   if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
 }
 
-/** Free a value through its menu: the mark opens it, "Fit" fits it (a film with one data set). */
+/** Free a value for the fit: tick the box before its number. */
 export async function fitValue(page: Page, label: string): Promise<void> {
-  await page.getByRole("button", { name: `${label} fixed` }).first().click();
-  await page.getByRole("group", { name: `How ${label} is fitted` }).getByRole("button", { name: "Fit", exact: true }).click();
+  await page.getByRole("checkbox", { name: `Fit ${label}`, exact: true }).first().check();
 }
 
 export interface FitCapture {
@@ -109,10 +108,28 @@ export async function runCaptured(page: Page): Promise<FitCapture> {
   return { request, nFree: r.n_free, reduced: r.reduced_chi2, values: new Map(r.parameters.map((p) => [p.name, { value: p.value, stderr: p.stderr }])) };
 }
 
-/** A value's menu: open it from its mark (once) and pick an option. */
+/** What the old value menu did, with today's controls: the box before the number says fitted or fixed, the sharing choice stands on
+ *  the value's line under the selected layer (data-set values: on the card's line). `option` still reads like the old menu's words. */
 export async function chooseIn(page: Page, cell: string, option: string | RegExp): Promise<void> {
-  const plain = cell.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const mark = page.getByRole("button", { name: new RegExp(`^${plain} (fixed|fitted.*)$`) }).first();
-  if ((await mark.getAttribute("aria-expanded")) !== "true") await mark.click();
-  await page.getByRole("group", { name: `How ${cell} is fitted` }).getByRole("button", { name: option }).click();
+  const text = typeof option === "string" ? option : option.source;
+  const box = page.getByRole("checkbox", { name: `Fit ${cell}`, exact: true }).first();
+  const wantFixed = /^\^?Fixed/.test(text);
+  if (wantFixed) {
+    if (await box.isChecked()) await box.uncheck();
+    return;
+  }
+  if (!(await box.isChecked())) await box.check();
+  const word = /separate/.test(text) ? "separate" : /groups/.test(text) ? "groups" : "shared";
+  if (/^\^?Fit\$?$/.test(text)) return;
+  const pick = page.getByLabel(`Sharing of ${cell}`, { exact: true });
+  if (word === "shared" && !/R\d/.test(cell) && (await page.getByRole("group", { name: "Show values for" }).count()) === 0) return;
+  if (!(await pick.isVisible())) {
+    // Select the layer the cell belongs to (its name is the cell's first words), which opens its lines.
+    const words = cell.split(" ");
+    for (let n = words.length - 1; n >= 1 && !(await pick.isVisible()); n--) {
+      const name = page.getByLabel(`Name of ${words.slice(0, n).join(" ")}`, { exact: true });
+      if (await name.count()) await name.first().click();
+    }
+  }
+  await pick.selectOption(word);
 }

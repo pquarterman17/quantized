@@ -49,6 +49,8 @@ export interface Sharing {
   structure: Exclude<ShareState, "fixed">;
   /** Some value of the group is fitted. */
   free: boolean;
+  /** Every group's value is fitted (`free` with some of them fixed is a mixed state). */
+  allFree: boolean;
   /** Set when a constraint the user wrote sets a cell of this value: the sentence to show instead of changing anything. */
   locked: string | null;
 }
@@ -114,7 +116,8 @@ export function readFamily(m: WsModel, f: Family): Sharing {
   for (const s of sets) letters[s] = LETTERS[roots.indexOf(leaders[s])] ?? "H";
   const structure = roots.length <= 1 ? "shared" : roots.length >= sets.length ? "separate" : "groups";
   const free = roots.some((r) => (f.own(m, r) ?? f.blank).vary === true);
-  return { state: free ? structure : "fixed", sets, letters, leaders, structure, free, locked: lockOf(m, f) };
+  const allFree = roots.every((r) => (f.own(m, r) ?? f.blank).vary === true);
+  return { state: free ? structure : "fixed", sets, letters, leaders, structure, free, allFree, locked: lockOf(m, f) };
 }
 
 /** The value a data set shows and fits: its group's. */
@@ -207,6 +210,16 @@ export function applyFamily(m: WsModel, f: Family, choice: Choice): WsModel | { 
   const old = new Map(info.sets.map((s) => [s, wasLeader(s) ? f.own(m, s) : undefined]));
   const next = writeGroups(m, f, info.sets, groups, params, old);
   return JSON.stringify([next.layers, next.samples, next.globals, next.constraints, next.mixture]) === JSON.stringify([m.layers, m.samples, m.globals, m.constraints, m.mixture]) ? m : next;
+}
+
+/** Choose how a value is shared (the same for all, its own per data set, groups) without touching whether it is fitted: the box beside
+ *  the number is the only thing that does that. Fixed values keep the structure too. */
+export function chooseStructure(m: WsModel, f: Family, choice: Exclude<Choice, { state: "fixed" }>): WsModel | { refused: string } {
+  const was = readFamily(m, f);
+  const out = applyFamily(m, f, choice);
+  if ("refused" in out) return out;
+  // applyFamily fits what it shares; the choice here only shares: the fitted-or-not state is put back as it was, group by group.
+  return setFamilyFree(out, f, was.free);
 }
 
 /** A data set's value typed: the group's value changes, and so do the mirrors of the group's other members. */

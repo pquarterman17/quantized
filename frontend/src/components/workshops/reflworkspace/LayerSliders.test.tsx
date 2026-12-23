@@ -20,6 +20,8 @@ const steps = () => useReflUndo.getState().past.length;
 beforeEach(() => {
   loadModel(makeModel({ data: polarizedData }));
   useReflWorkspace.getState().selectLayer("a");
+  // The slider lines are for the values the fit moves: tick them (the box beside each number).
+  for (const f of ["thickness", "sld", "roughness", "msld"] as const) useReflWorkspace.getState().updateLayerParam("a", f, { vary: true }, "S1");
   useReflWsView.setState({ magUnit: "sld" });
   resetUndoForTests();
   resetDragForTests();
@@ -50,7 +52,7 @@ describe("the selected layer opens into slider lines", () => {
     expect([film().thickness.min, film().thickness.max]).toEqual([null, null]); // nothing was stored
   });
 
-  it("a typed limit replaces its side, is the value menu's limit, and clearing the box removes it", async () => {
+  it("a typed limit replaces its side, and clearing the box removes it", async () => {
     const user = userEvent.setup();
     render(<ModelPane />);
     const hi = lines().getByLabelText("Film thickness upper limit");
@@ -58,8 +60,7 @@ describe("the selected layer opens into slider lines", () => {
     expect(film().thickness.max).toBe(250);
     expect(film().thickness.min).toBeNull();
     expect((lines().getByLabelText("Film thickness slider", { selector: "input" }) as HTMLInputElement).max).toBe("250");
-    await user.click(screen.getByRole("button", { name: "Film thickness fixed" }));
-    expect(screen.getByLabelText("Film thickness maximum")).toHaveDisplayValue("250");
+    expect(lines().getByLabelText("Film thickness upper limit")).toHaveDisplayValue("250");
     await user.clear(hi);
     await user.keyboard("{Enter}");
     expect(film().thickness.max).toBeNull();
@@ -85,7 +86,7 @@ describe("the selected layer opens into slider lines", () => {
 });
 
 describe("sliding writes what typing writes", () => {
-  it("one Undo step for a gesture, and Undo brings the value back; a fixed value slides too, and stays fixed", () => {
+  it("one Undo step for a gesture, and Undo brings the value back; the box stays ticked", () => {
     render(<ModelPane />);
     const slider = lines().getByLabelText("Film thickness slider", { selector: "input" });
     fireEvent.pointerDown(slider);
@@ -93,7 +94,7 @@ describe("sliding writes what typing writes", () => {
     fireEvent.change(slider, { target: { value: "130" } });
     fireEvent.pointerUp(document);
     expect(film().thickness.value).toBe(130);
-    expect(film().thickness.vary).toBe(false);
+    expect(film().thickness.vary).toBe(true);
     expect(steps()).toBe(1);
     undo();
     expect(film().thickness.value).toBe(100);
@@ -142,5 +143,26 @@ describe("sliding writes what typing writes", () => {
     expect(Number(slider.max)).toBeGreaterThan(shown);
     fireEvent.change(slider, { target: { value: String(Number(slider.max) / 2 + shown / 2) } });
     expect(film().msld.value).toBeGreaterThan(1e-6);
+  });
+});
+
+describe("fitted and fixed values", () => {
+  it("a fixed value has no line until asked for, and then a slider alone", async () => {
+    useReflWorkspace.getState().updateLayerParam("a", "sld", { vary: false }, "S1");
+    const user = userEvent.setup();
+    render(<ModelPane />);
+    expect(lines().queryByLabelText("Film SLD slider", { selector: "input" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /Sliders for the fixed values of Film/ }));
+    expect(lines().getByLabelText("Film SLD slider", { selector: "input" })).toBeInTheDocument();
+    expect(lines().queryByLabelText("Film SLD lower limit")).toBeNull();
+  });
+  it("ticking the box changes only fitted or fixed: the limits and the number stay", async () => {
+    const user = userEvent.setup();
+    render(<ModelPane />);
+    await user.type(lines().getByLabelText("Film thickness upper limit"), "250{Enter}");
+    await user.click(screen.getByLabelText("Fit Film thickness"));
+    expect(film().thickness).toMatchObject({ vary: false, value: 100, max: 250 });
+    await user.click(screen.getByLabelText("Fit Film thickness"));
+    expect(film().thickness).toMatchObject({ vary: true, value: 100, max: 250 });
   });
 });

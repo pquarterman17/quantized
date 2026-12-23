@@ -179,8 +179,8 @@ describe("SLD", () => {
     };
     const chips = sldChips(many).map((c) => c.text);
     expect(chips.length).toBeLessThanOrEqual(4);
-    expect(chips).toContain("magnetic, chosen data set");
-    expect(chips).toContain("magnetic, other data sets");
+    expect(chips).toContain("magnetic SLD of the chosen data set");
+    expect(chips).toContain("magnetic SLD of the other data sets");
     // the plot still has every line: one shared nuclear line and five magnetic ones
     expect(sldPanel(many)!.payload.series.filter((s) => s.axis === 1)).toHaveLength(5);
   });

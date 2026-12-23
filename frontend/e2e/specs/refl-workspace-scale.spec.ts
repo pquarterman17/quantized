@@ -19,7 +19,7 @@ async function openWorkspace(page: Page): Promise<void> {
 }
 
 // The scale is the first data set's, on the Data tab.
-const scaleBox = (page: Page) => page.getByLabel(/ scale$/).first();
+const scaleBox = (page: Page) => page.getByRole("textbox", { name: / scale$/ }).first();
 const note = (page: Page) => page.getByRole("note").filter({ hasText: "From the file." });
 
 /** The starting model's reduced chi-squared as the header shows it. */
@@ -43,7 +43,7 @@ for (const layout of ["windows", "classic"] as const) {
     test("the file's intensity is the scale, the starting chi-squared uses it, an edit sticks", async ({ page }) => {
       await expect(scaleBox(page)).toHaveValue("0.75");
       await expect(note(page)).toBeVisible();
-      await expect(page.getByRole("button", { name: / scale fixed$/ })).toBeVisible(); // free or fixed is unchanged
+      await expect(page.getByRole("checkbox", { name: /^Fit .* scale$/ }).first()).not.toBeChecked(); // free or fixed is unchanged
       await expect.poll(() => startChi(page)).toBeLessThan(2.5);
       const withFile = await startChi(page);
 

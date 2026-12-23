@@ -212,22 +212,6 @@ export default function LayerTable({
             slabs={slabs}
           />
         )}
-        <span className="qzk-ws-key">
-          {sharing ? (
-            <>
-              <span className="qzk-ws-key-i">○ fixed</span>
-              <span className="qzk-ws-key-i">● one value</span>
-              <span className="qzk-ws-key-i">◆ separate</span>
-              <span className="qzk-ws-key-i">◐ groups</span>
-            </>
-          ) : (
-            <>
-              <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark qzk-ws-free-mark" aria-hidden="true" /> free</span>
-              <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark" aria-hidden="true" /> fixed</span>
-              <span className="qzk-ws-key-i"><span className="qzk-ws-tie-mark" aria-hidden="true" /> tied</span>
-            </>
-          )}
-        </span>
         {sharing && polarized && (
           <Select
             aria-label="Magnetic unit"

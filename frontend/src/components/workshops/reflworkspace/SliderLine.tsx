@@ -23,6 +23,15 @@ export interface SliderLineProps {
   outsideNote: string | null;
   /** Why the value cannot be moved, or null. The limits stay editable. */
   lockedWhy: string | null;
+  /** A box and a number that stand in the name's place on the line (the domain's rows: one line for the value and its slider). */
+  lead?: ReactNode;
+  /** The limits boxes and slider are shown (a fitted value); without them the line is its lead alone. */
+  open?: boolean;
+  /** The limit boxes are shown (a fitted value); a fixed one has a slider alone, bounded by the same range. */
+  showLimits?: boolean;
+  /** The sharing choice (two or more data sets on), and the row of group letters under the line. */
+  sharing?: ReactNode;
+  groups?: ReactNode;
   /** What the last fit said, to sit at the line's end ("± 0.03", "at limit 300"), with an optional one-click widening. */
   fit?: ReactNode;
   /** A value in the table's unit from the slider. */
@@ -38,6 +47,14 @@ export interface SliderLineProps {
 const STEPS = 400;
 
 export default function SliderLine(p: SliderLineProps) {
+  const showLimits = p.showLimits ?? true;
+  if (p.open === false) {
+    return (
+      <div className="qzk-wsl qzk-wsl-bare" data-lead="true" title={p.name}>
+        <span className="qzk-wsl-lead">{p.lead}</span>
+      </div>
+    );
+  }
   // The range holds still while the slider is used (the defaults follow the value) and is taken again on release.
   const [held, setHeld] = useState<[number, number] | null>(null);
   const release = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -67,16 +84,17 @@ export default function SliderLine(p: SliderLineProps) {
     setMessage(why);
   };
   return (
-    <div className="qzk-wsl" role="group" aria-label={`${p.name} slider`} data-outside={p.outsideNote ? "true" : undefined}>
-      <span className="qzk-wsl-name" title={p.name}>{p.label}</span>
-      <BufferedNumberField
+    <>
+    <div className="qzk-wsl" role="group" aria-label={`${p.name} slider`} data-outside={p.outsideNote ? "true" : undefined} data-shared={p.sharing ? "true" : undefined} data-limits={showLimits ? "true" : "false"} data-lead={p.lead ? "true" : undefined}>
+      {p.lead ? <span className="qzk-wsl-lead" title={p.name}>{p.lead}</span> : <span className="qzk-wsl-name" title={p.name}>{p.label}</span>}
+      {showLimits ? <BufferedNumberField
         className="qzk-ws-num qzk-wsl-lim"
         aria-label={`${p.name} lower limit`}
         placeholder={String(Number(p.lo.toPrecision(5)))}
         width={62}
         value={p.typedLo === null ? undefined : p.typedLo}
         onValue={(v) => edge("lo", v === undefined ? null : v)}
-      />
+      /> : <span />}
       <input
         type="range"
         className="qzk-wsl-range"
@@ -102,17 +120,15 @@ export default function SliderLine(p: SliderLineProps) {
         }}
         onKeyDown={key}
       />
-      <BufferedNumberField
+      {showLimits ? <BufferedNumberField
         className="qzk-ws-num qzk-wsl-lim"
         aria-label={`${p.name} upper limit`}
         placeholder={String(Number(p.hi.toPrecision(5)))}
         width={62}
         value={p.typedHi === null ? undefined : p.typedHi}
         onValue={(v) => edge("hi", v === undefined ? null : v)}
-      />
-      <span className="qzk-wsl-val" data-warn={p.outsideNote ? "true" : undefined} title={p.outsideNote ?? undefined}>
-        {Number(p.value.toPrecision(5))}
-      </span>
+      /> : <span />}
+      {p.sharing ?? null}
       <span className="qzk-wsl-note">
         {message ? (
           <span role="alert">{message}</span>
@@ -123,5 +139,7 @@ export default function SliderLine(p: SliderLineProps) {
         )}
       </span>
     </div>
+    {p.groups ?? null}
+    </>
   );
 }

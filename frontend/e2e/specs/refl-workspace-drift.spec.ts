@@ -102,12 +102,12 @@ for (const layout of ["windows", "classic"] as const) {
       await page.getByRole("button", { name: "Repeated 20 times, edit the count" }).click();
 
       // off by default: nothing about drift is on the screen except the control that turns it on
-      await expect(page.getByRole("checkbox", { name: "Drift" })).not.toBeChecked();
+      await expect(page.getByRole("checkbox", { name: "Drift", exact: true })).not.toBeChecked();
       await expect(page.getByLabel("Thickness drift (%)")).toHaveCount(0);
       await page.getByRole("checkbox", { name: "Drift" }).check();
       await expect(page.getByLabel("Thickness drift (%)")).toBeVisible();
       await expect(page.getByLabel("Roughness drift (Å)")).toBeVisible();
-      await page.getByRole("button", { name: "Thickness drift fixed" }).click();
+      await page.getByRole("checkbox", { name: "Fit Thickness drift" }).check();
       await paneFits(page);
       // Restore setup brings back the values the fit STARTED from; the fit itself overwrites them.
       const driftBox = await page.getByLabel("Thickness drift (%)").inputValue();
@@ -136,7 +136,7 @@ for (const layout of ["windows", "classic"] as const) {
       expect([await fitted(fresh, "Nickel thickness"), await fitted(fresh, "Titanium thickness")]).toEqual(kept);
       await fresh.getByRole("button", { name: "Restore setup" }).click();
       await fresh.getByRole("button", { name: "Repeated 20 times, edit the count" }).click();
-      await expect(fresh.getByRole("checkbox", { name: "Drift" })).toBeChecked();
+      await expect(fresh.getByRole("checkbox", { name: "Drift", exact: true })).toBeChecked();
       expect(await fresh.getByLabel("Thickness drift (%)").inputValue()).toBe(driftBox);
       await paneFits(fresh);
 
