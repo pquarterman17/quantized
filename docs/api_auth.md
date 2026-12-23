@@ -224,7 +224,7 @@ a `content` file part (send it with a filename).
 
 | Attacker | Result |
 |---|---|
-| Script injected in the page | The same bridge methods the page has; it can ask for a dialog but not answer it, and project content it writes adds no read access (below) |
+| Script injected in the page | The same bridge methods the page has; it can ask for a dialog but not answer it, and project content it writes cannot gain read access that was never established (below) |
 | DNS rebinding | Refused by the Host check; no cookie |
 | Another local page or port | Foreign Origin: 403 |
 | Another OS user | No token; cannot reach the anonymous pipes |
@@ -236,14 +236,16 @@ Not served: `attach` (launcher wiring), `clipboard_probe` and
 **Declared sources.** `grant_source_paths` and Pack Project may read the
 dataset sources a project file names. The paths in a request are only checked
 against that set. The invariant, in both shells: **content the page authored in
-this process can never add read eligibility.** When the file being read was
-written for the page (by `write_project_file` or `pack_start`, matched by path,
-filesystem identity or exact content), or is covered only by a save dialog, it
-can keep or narrow eligibility, never widen it: a source stays eligible only if
-it was already read-consented, under a live folder grant, in the previous
-declared set, inspected under a relink folder grant while that project was
-open, or copied by Pack Project. A project file the person opens that the page
-did not write declares everything it names. Overwrite protection always covers
-every named source. The record is per process: after a restart, an earlier
-file is treated like any other file the person opens
+this process can never make eligible a path that had not already been
+established.** When the file being read was written for the page (by
+`write_project_file` or `pack_start`, matched by path, filesystem identity or
+exact content), or is covered only by a save dialog, a source it names is
+eligible only if it is eligible now (read-consented, under a live folder grant,
+in the previous declared set, inspected under a relink folder grant while that
+project was open, or copied by Pack Project) or was so when that content was
+written, so a saved project can be reopened after another. Each write replaces
+its write-time record; records are capped. A project file the person opens that
+the page did not write declares everything it names. Overwrite protection
+always covers every named source. All of this is per process: after a restart,
+an earlier file is treated like any other file the person opens
 (`desktop_consent_sources.py`).

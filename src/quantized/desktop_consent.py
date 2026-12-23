@@ -115,7 +115,8 @@ from __future__ import annotations
 
 import os
 from collections import OrderedDict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 from quantized.desktop_consent_sources import (
     _declared_sources as _declared_sources,  # re-export: the eligibility set
@@ -124,8 +125,10 @@ from quantized.desktop_consent_sources import (
     clear_source_state,
     declared_source_count,
     is_declared_source,
+    record_page_write,
     set_declared_sources,
 )
+from quantized.desktop_project_file import declared_source_paths_of
 
 __all__ = [
     "clear_consent",
@@ -146,6 +149,7 @@ __all__ = [
     "is_write_consented",
     "is_write_dir_consented",
     "normalize_path",
+    "record_page_project",
     "revoke_paths",
     "set_declared_sources",
     "write_consent_count",
@@ -295,9 +299,30 @@ def write_consent_count() -> int:
 # `_read_granted`, never by the caller's argument list. It is replaced on
 # every project read, never accumulated. Reading a project file does not by
 # itself make its sources trustworthy: the page can write a project file, so
-# content this process wrote for the page can only keep or narrow eligibility,
-# never add to it. The state and the full rule are in
+# content this process wrote for the page can never make a path eligible that
+# was not eligible now or when it was written. The state and full rule are in
 # :mod:`quantized.desktop_consent_sources`.
+
+
+def record_page_project(path: str, content: str, payload: Mapping[str, Any]) -> None:
+    """Record a project this process is about to write with page-supplied
+    ``content`` (``payload`` is that content parsed)."""
+    record_page_write(
+        path,
+        content.encode("utf-8", "surrogatepass"),
+        declared_source_paths_of(payload, os.path.dirname(path)),
+        already_readable=_is_readable_string,
+    )
+
+
+def _is_readable_string(path: str) -> bool:
+    """Is ``path``, exactly as spelled, readable under a live grant? Touches
+    the filesystem only for a path inside a granted folder."""
+    if path in _granted:
+        return True
+    return any(_is_within(root, path) for root in _dir_granted) and (
+        normalize_path(path) == path and is_dir_consented(path)
+    )
 
 
 # -- directory grants (C1: relink "Browse..." folder picker) ----------------

@@ -186,6 +186,6 @@ JS IPC, OS file associations / single instance, native file-drop paths.
   `desktop_bridge.py`, `desktop_pack.py`; `security.is_own_origin`.
   `grant_source_paths` and `pack_start` followed, once the declared-source rule
   was settled for both shells: project content the page authored in this process
-  can never add read eligibility (`desktop_consent_sources.py`,
+  can never establish new read eligibility (`desktop_consent_sources.py`,
   docs/api_auth.md). Every `PyWebviewApi` key PR 5 needs is served, bar the
   two clipboard methods.

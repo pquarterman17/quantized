@@ -16,6 +16,7 @@ for that.
 
 from __future__ import annotations
 
+import json
 import os
 from collections.abc import Mapping
 from typing import Any
@@ -26,11 +27,11 @@ from quantized.desktop_consent import (
     is_consented,
     is_dir_consented,
     normalize_path,
+    record_page_project,
 )
 from quantized.desktop_consent_sources import (
     is_eligible_declared_source,
     record_packed_copies,
-    record_page_write,
 )
 from quantized.desktop_source_probe import probe_source_path
 from quantized.heavy_import import heavy_imports
@@ -85,7 +86,7 @@ def eligible(path: str) -> bool:
 
 def record_project_file(bundle_dir: str, project_file: str, text: str) -> None:
     """The published project file carries page-supplied content."""
-    record_page_write(os.path.join(bundle_dir, project_file), text.encode("utf-8"))
+    record_page_project(os.path.join(bundle_dir, project_file), text, json.loads(text))
 
 
 def record_published_copies(bundle_dir: str, manifest: Mapping[str, Any] | None) -> None:

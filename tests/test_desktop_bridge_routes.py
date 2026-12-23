@@ -297,6 +297,24 @@ def test_grant_source_paths_grants_only_eligible_declared_sources(
     assert granted.json() == {"paths": [os.path.realpath(source)]}
 
 
+def test_a_saved_project_keeps_its_sources_after_another_is_opened(
+    desk: Desk, tmp_path: Path
+) -> None:
+    source = tmp_path / "run.csv"
+    source.write_text("x,y\n1,2\n")
+    a, b = tmp_path / "a.dwk", tmp_path / "b.dwk"
+    a.write_text(_workspace(str(source)))
+    b.write_text(_workspace())
+    desk.pick("open_project_file", a)
+    granted = desk.pick("save_file_dialog", a)["path"]
+    wrote = desk.post("write_project_file", **_multipart({"path": granted}, a.read_text()))
+    assert wrote.json()["ok"]
+    desk.pick("open_project_file", b)
+    assert "content" in desk.post("read_project_file", json={"path": granted}).json()
+    out = desk.post("grant_source_paths", json={"paths": [str(source)]})
+    assert out.json() == {"paths": [os.path.realpath(source)]}
+
+
 @pytest.mark.parametrize("body", [{"paths": "/x"}, {"paths": [1]}, {"path": "/x"}, {}])
 def test_grant_source_paths_bad_body_is_422(desk: Desk, body: dict[str, Any]) -> None:
     assert desk.post("grant_source_paths", json=body).status_code == 422

@@ -4,15 +4,25 @@ The state half of :mod:`quantized.desktop_consent`'s "declared sources"
 (P1.7), split out for the 500-line module ceiling. ``desktop_consent`` owns
 the dialog grants; callers reach the common names here through it.
 
-**The rule: content the page authored in this process can never ADD read
-eligibility.** A project file's dataset sources say which files
+**The rule: content the page authored in this process can never make a path
+eligible that had not already been established.** A project file's dataset sources say which files
 ``grant_source_paths`` and Pack Project may read. That is trustworthy for a
 project file the page did not write. For one it did write, the file only
-repeats what the page asked for, so reading it may keep or narrow eligibility
-and never widen it: each source it names stays eligible only if it already was
-(read-consented, under a live directory grant, in the previous declared set,
-inspected under a relink folder grant while this project was open, or a copy
-Pack Project itself made).
+repeats what the page asked for. A source it names is eligible only if it is
+eligible NOW (read-consented, under a live directory grant, in the previous
+declared set, inspected under a relink folder grant while this project was
+open, or a copy Pack Project itself made), or was eligible by that same test
+WHEN THIS CONTENT WAS WRITTEN. The second half lets a saved project be
+reopened after another one, and only restores what held at the write.
+
+**Write-time records.** Each write remembers which of the sources its payload
+names were eligible just before it, from grants and state alone (the payload
+being written contributes nothing). Matching is by exact path string, with no
+filesystem call on a source, so an offline share cannot stall a save. A read
+uses the record for its path when the bytes are the ones last written there,
+else the record for those exact bytes (a moved or copied file), else none. A
+later write REPLACES a record and never unions with it. Records are capped at
+``_MAX_RECORDS`` per kind, oldest evicted first; losing one only narrows.
 
 A file counts as page-authored when this process wrote page-supplied content
 to it (:func:`record_page_write`), matched by resolved path and filesystem
@@ -65,6 +75,12 @@ _protected_sources: set[str] = set()
 _written_paths: set[str] = set()
 _written_digests: set[bytes] = set()
 
+# The sources eligible at write time: the latest write per path (with its
+# content digest), and the latest write per content.
+_MAX_RECORDS = 256
+_path_records: OrderedDict[str, tuple[bytes, frozenset[str]]] = OrderedDict()
+_digest_records: OrderedDict[bytes, frozenset[str]] = OrderedDict()
+
 # Files probed while a relink folder grant covered them. The grant is revoked
 # when the panel closes, before the relinked project is saved and reopened.
 # Cleared on every project read, like the folder grant itself. Eviction only
@@ -99,12 +115,46 @@ def set_declared_sources(paths: Iterable[str]) -> None:
         _protected_sources.update(resolved)
 
 
-def record_page_write(path: str, data: bytes) -> None:
-    """Mark ``path`` and ``data`` as page-authored. Call BEFORE writing."""
+def record_page_write(
+    path: str,
+    data: bytes,
+    source_paths: Iterable[str],
+    *,
+    already_readable: Callable[[str], bool],
+) -> None:
+    """Mark ``path`` and ``data`` as page-authored, remembering which of the
+    ``source_paths`` the content names are eligible now. Call BEFORE writing.
+    ``already_readable`` answers from the live grants."""
     resolved = _resolve(path) or path
+    digest = hashlib.sha256(data).digest()
+    named = {os.path.abspath(p) for p in source_paths if "\x00" not in p}
     with _lock:
+        eligible = frozenset(
+            p
+            for p in named
+            if p in _declared_sources
+            or p in _inspected
+            or p in _packed_copies
+            or already_readable(p)
+        )
         _written_paths.add(resolved)
-        _written_digests.add(hashlib.sha256(data).digest())
+        _written_digests.add(digest)
+        _path_records.pop(resolved, None)
+        _path_records[resolved] = (digest, eligible)
+        _digest_records.pop(digest, None)
+        _digest_records[digest] = eligible
+        while len(_path_records) > _MAX_RECORDS:
+            _path_records.popitem(last=False)
+        while len(_digest_records) > _MAX_RECORDS:
+            _digest_records.popitem(last=False)
+
+
+def _remembered(project_path: str, digest: bytes) -> frozenset[str]:
+    """Caller holds ``_lock``."""
+    record = _path_records.get(project_path)
+    if record is not None and record[0] == digest:
+        return record[1]
+    return _digest_records.get(digest, frozenset())
 
 
 def record_inspected_source(resolved_path: str) -> None:
@@ -144,10 +194,12 @@ def declare_sources_from_read(
         )
         eligible = named
         if authored or not opened_by_person:
+            then = _remembered(project_path, digest)
             eligible = {
                 p
                 for p in named
-                if p in _declared_sources
+                if p in then
+                or p in _declared_sources
                 or p in _inspected
                 or p in _packed_copies
                 or already_readable(p)
@@ -199,5 +251,7 @@ def clear_source_state() -> None:
         _protected_sources.clear()
         _written_paths.clear()
         _written_digests.clear()
+        _path_records.clear()
+        _digest_records.clear()
         _inspected.clear()
         _packed_copies.clear()

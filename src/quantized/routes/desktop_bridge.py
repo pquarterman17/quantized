@@ -9,7 +9,8 @@ GET would carry the cookie and no ``Origin``.
 No route accepts a path and grants it. A dialog route takes only dialog options
 and consent is granted inside the bridge, from what the dialog returned.
 ``grant_source_paths`` takes paths only as a request against the sources the
-open project is eligible to read, which page-written content cannot add to
+open project is eligible to read; page-written content cannot make a path
+eligible that never was
 (``desktop_consent_sources``). See docs/api_auth.md, "Desktop bridge over HTTP".
 """
 

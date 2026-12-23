@@ -248,7 +248,7 @@ class DesktopDialogBridge:
         fix; see ``desktop_bridge.py``'s doc). Intersected against the
         server-tracked declared-source set before ever reaching
         `grant_paths`; anything not declared is silently dropped. A project
-        file the page wrote cannot add to that set (see
+        file the page wrote cannot put a never-eligible path there (see
         ``desktop_consent_sources``)."""
         eligible: list[str] = []
         for p in paths:
@@ -325,10 +325,11 @@ class DesktopDialogBridge:
         enforces against) with what this payload names. Never runs on an
         error read, nor on a save.
 
-        **Page-authored content never adds eligibility.** If this process
+        **Page-authored content never establishes eligibility.** If this process
         wrote the file for the page (by path, filesystem identity or exact
         content), or only a save dialog covers it, the new set is what the
-        payload names AND what was already eligible before this read. A file
+        payload names AND was eligible before this read or when that content
+        was written. A file
         the person opened that the page never wrote declares all it names.
         Write protection always covers everything named. Full rule:
         ``desktop_consent_sources``.

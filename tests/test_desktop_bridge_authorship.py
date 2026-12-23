@@ -1,5 +1,5 @@
 """Read eligibility and page-authored project content: what the page writes
-can keep or narrow the declared-source set, never add to it
+never establishes eligibility; it can only keep or restore what already held
 (``quantized.desktop_consent_sources``). Direct ``DesktopApi`` calls; only the
 dialogs are faked."""
 
@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from quantized import desktop_bridge as bridge_module
+from quantized import desktop_consent_sources as sources_module
 from quantized.desktop_bridge import DesktopApi
 from quantized.desktop_consent import (
     clear_consent,
@@ -382,3 +383,91 @@ def test_the_published_project_file_is_page_authored(desk: Desk, moved: bool) ->
         published = published.rename(desk.root / "elsewhere.dwk")
     desk.open(published)
     _not_readable(desk, absent)
+
+
+# -- eligibility held at write time ------------------------------------------
+
+
+def _saved_then_switched(desk: Desk) -> tuple[Path, Path, list[Path]]:
+    """Open A, save it, open B. A's sources are never individually granted."""
+    sources = [desk.file("1.csv"), desk.file("2.csv")]
+    a = desk.file("a.dwk", _workspace(*sources))
+    desk.open(a)
+    desk.save_as(a, _workspace(*sources, marker="saved"))
+    desk.open(desk.file("b.dwk", _workspace()))
+    assert declared_source_count() == 0
+    return a, desk.root, sources
+
+
+@pytest.mark.parametrize("how", ["read", "open", "moved", "copied"])
+def test_a_saved_project_keeps_its_sources_after_another_is_opened(
+    desk: Desk, how: str
+) -> None:
+    a, root, sources = _saved_then_switched(desk)
+    if how == "read":
+        desk.read(a)
+    elif how == "open":
+        desk.open(a)
+    elif how == "moved":
+        desk.open(a.rename(root / "moved.dwk"))
+    else:
+        desk.open(Path(shutil.copyfile(a, root / "copy.dwk")))
+    assert desk.granted(*sources) == _real(*sources)
+
+
+def test_a_later_write_replaces_the_remembered_set(desk: Desk) -> None:
+    one, two = desk.file("1.csv"), desk.file("2.csv")
+    both = _workspace(one, two)
+    desk.open(desk.file("a.dwk", _workspace(one)))
+    target = desk.save_as(desk.root / "w.dwk", both)  # only `one` held
+    desk.open(desk.file("b.dwk", _workspace(two)))
+    desk.save_as(Path(target), both)  # same path, same bytes: only `two` holds
+    desk.open(desk.file("c.dwk", _workspace()))
+    desk.read(target)
+    assert declared_source_count() == 1
+    assert desk.granted(one, two) == _real(two)
+
+
+def test_the_record_follows_the_bytes_being_read(desk: Desk) -> None:
+    one, two = desk.file("1.csv"), desk.file("2.csv")
+    desk.open(desk.file("a.dwk", _workspace(one)))
+    first = desk.save_as(desk.root / "w.dwk", _workspace(one, two, marker="first"))
+    copy = shutil.copyfile(first, desk.root / "copy.dwk")
+    desk.open(desk.file("b.dwk", _workspace(two)))
+    desk.save_as(Path(first), _workspace(one, two, marker="second"))
+    desk.open(desk.file("c.dwk", _workspace()))
+    desk.open(Path(copy))
+    assert desk.granted(one, two) == _real(one)
+
+
+def test_a_never_eligible_path_stays_so_through_any_sequence(desk: Desk) -> None:
+    mine, other = desk.file("mine.csv"), desk.file("other.csv")
+    a = desk.file("a.dwk", _workspace(mine))
+    b = desk.file("b.dwk", _workspace())
+    desk.open(a)
+    written = [desk.save_as(desk.root / "w.dwk", _workspace(mine, other))]
+    for round_ in range(3):
+        desk.open(b)
+        desk.read(written[-1])
+        written.append(
+            desk.save_as(desk.root / f"w{round_}.dwk", _workspace(mine, other, marker=str(round_)))
+        )
+        for project in (a, *written):
+            desk.read(project) if str(project) in written else desk.open(Path(project))
+            assert str(other.resolve()) not in desk.granted(other)
+    assert consented_path(os.path.realpath(other)) is None
+
+
+def test_write_time_records_are_capped_and_cleared(
+    desk: Desk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sources_module, "_MAX_RECORDS", 2)
+    a, _, sources = _saved_then_switched(desk)
+    for n in range(3):
+        desk.save_as(desk.root / f"n{n}.dwk", _workspace(marker=str(n)))
+    assert len(sources_module._path_records) == 2
+    assert len(sources_module._digest_records) == 2
+    desk.read(a)  # evicted: still page-authored, nothing remembered
+    assert declared_source_count() == 0
+    clear_consent()
+    assert not sources_module._path_records and not sources_module._digest_records
