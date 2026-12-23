@@ -43,6 +43,7 @@ from quantized.routes import (
     database,
     datasets,
     desktop_pack,
+    desktop_window,
     diffusion,
     doe,
     electrical,
@@ -411,6 +412,7 @@ def create_app(
     application.include_router(workbook_transfer.router)
     application.include_router(desktop_bridge_routes.router)
     application.include_router(desktop_pack.router)
+    application.include_router(desktop_window.router)
 
     # Client-presence WebSocket (registered before the SPA mount so the
     # catch-all StaticFiles route never shadows it).

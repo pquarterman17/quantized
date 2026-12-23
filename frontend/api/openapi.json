@@ -4452,6 +4452,34 @@
         "title": "ChiSquareGofRequest",
         "type": "object"
       },
+      "CloseDecisionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "close": {
+            "title": "Close",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "close"
+        ],
+        "title": "CloseDecisionBody",
+        "type": "object"
+      },
+      "CloseGuardBody": {
+        "additionalProperties": false,
+        "properties": {
+          "armed": {
+            "title": "Armed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "armed"
+        ],
+        "title": "CloseGuardBody",
+        "type": "object"
+      },
       "CoDepositionRequest": {
         "properties": {
           "formula": {
@@ -44604,6 +44632,115 @@
           }
         },
         "summary": "Save File Dialog",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/window/close_ack": {
+      "post": {
+        "operationId": "close_ack_api_desktop_window_close_ack_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Close Ack Api Desktop Window Close Ack Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Close Ack",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/window/close_decision": {
+      "post": {
+        "operationId": "close_decision_api_desktop_window_close_decision_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseDecisionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Close Decision Api Desktop Window Close Decision Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Close Decision",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/window/close_guard": {
+      "post": {
+        "operationId": "close_guard_api_desktop_window_close_guard_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseGuardBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Close Guard Api Desktop Window Close Guard Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Close Guard",
         "tags": [
           "desktop"
         ]
