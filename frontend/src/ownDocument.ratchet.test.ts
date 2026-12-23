@@ -159,8 +159,6 @@ const LEGACY: Record<string, number> = {
   "./components/workshops/quickconvert/useFileDrop.ts": 4,
   "./components/workshops/recipelibrary/RecipeRowActions.tsx": 2,
   "./components/workshops/recipemanager/useSavedTransforms.ts": 4,
-  "./components/workshops/reflworkspace/LayerTable.tsx": 1,
-  "./components/workshops/reflworkspace/usePaneBox.ts": 1,
   "./components/workshops/resultbook/useRevealAfterRun.ts": 1,
   "./components/workshops/sheetstructure/openSheetStructure.tsx": 1,
   "./components/workshops/windowlayout/FloatLayer.tsx": 3,

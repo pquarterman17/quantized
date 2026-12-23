@@ -2,6 +2,7 @@
 // fallback where there is none, as in jsdom).
 
 import { useEffect, useRef, useState } from "react";
+import { observeResize } from "../../../lib/ownDocument";
 
 export function usePaneBox(fallback: { width: number; height: number }): [React.RefObject<HTMLDivElement | null>, { width: number; height: number }] {
   const ref = useRef<HTMLDivElement>(null);
@@ -15,9 +16,7 @@ export function usePaneBox(fallback: { width: number; height: number }): [React.
       if (w > 0 && h > 0) setBox((b) => (b.width === w && b.height === h ? b : { width: w, height: h }));
     };
     read();
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
+    return observeResize(el, read); // the observer of the window that shows the pane (a window of its own has its own)
   }, []);
   return [ref, box];
 }
