@@ -97,7 +97,7 @@ for (const layout of ["windows", "classic"] as const) {
       };
 
       // The choice sits beside the others, and the domain's ties show as the usual diamonds.
-      const how = page.getByLabel("second stack starts as");
+      const how = page.getByLabel("Second stack starts as");
       await expect(how.locator("option")).toHaveText(["bare substrate", "a copy of the first stack", "a magnetic domain"]);
       await how.selectOption("domain");
       await shot("choice");
@@ -107,22 +107,22 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(domain).toBeVisible();
       await expect(page.getByLabel("Second stack layers", { exact: true })).toHaveCount(0);
       for (const label of ["Share of the area", "Moment, relative to the first domain", "Angle from the field (degrees)"]) await expect(domain.getByText(label, { exact: true })).toBeVisible();
-      await expect(page.getByLabel("mix.fraction", { exact: true })).toHaveValue("0.25");
-      await expect(page.getByLabel("mix.moment_scale", { exact: true })).toHaveValue("0.9");
-      await expect(page.getByLabel("mix.moment_angle", { exact: true })).toHaveValue("90");
-      await expect(page.getByRole("button", { name: "mix.fraction fitted" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "mix.moment_scale fitted" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "mix.moment_angle fixed" })).toBeVisible();
+      await expect(page.getByLabel("Share of the area", { exact: true })).toHaveValue("0.25");
+      await expect(page.getByLabel("Moment, relative to the first domain", { exact: true })).toHaveValue("0.9");
+      await expect(page.getByLabel("Angle from the field (degrees)", { exact: true })).toHaveValue("90");
+      await expect(page.getByRole("button", { name: "Share of the area fitted" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Moment, relative to the first domain fitted" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Angle from the field (degrees) fixed" })).toBeVisible();
       await insidePane(page, ".qzk-wsw-left");
 
       // Free the first stack's thickness and magnetic SLD and the second domain's angle; its factor and share are free already.
       await setNumber(page, "Nickel thickness", "240");
       await fitValue(page, "Nickel thickness");
       await fitValue(page, "Nickel mSLD");
-      await setNumber(page, "mix.moment_angle", "40");
-      await fitValue(page, "mix.moment_angle");
-      await setNumber(page, "mix.moment_scale", "0.5");
-      await setNumber(page, "mix.fraction", "0.25");
+      await setNumber(page, "Angle from the field (degrees)", "40");
+      await fitValue(page, "Angle from the field (degrees)");
+      await setNumber(page, "Moment, relative to the first domain", "0.5");
+      await setNumber(page, "Share of the area", "0.25");
       await shot("domain");
       await page.getByRole("button", { name: "Run fit", exact: true }).click();
       await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "good", { timeout: 150_000 });
@@ -144,6 +144,9 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(chips.filter({ hasText: /nuclear stack 1/ })).toBeVisible();
       await expect(chips.filter({ hasText: /magnetic stack 2/ })).toBeVisible();
       await expect(page.locator(".qzk-wsp-swatch-dash")).toHaveCount(2);
+      // The angle differs between the two stacks, so it has a plot; folded until asked for, so the profile and the strip stay whole.
+      await expect(page.getByTestId("ws-angle-plot")).toHaveCount(0);
+      await page.getByText("Magnetisation angle along the depth", { exact: true }).click();
       await expect(page.getByTestId("ws-angle-plot")).toBeVisible();
       await page.waitForTimeout(400);
       await shot("fit");
@@ -151,11 +154,12 @@ for (const layout of ["windows", "classic"] as const) {
       const fresh = await save(page, browser, layout === "classic");
       await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "good");
       expect(await fitted(fresh)).toEqual(first);
+      await fresh.getByText("Magnetisation angle along the depth", { exact: true }).click();
       await expect(fresh.getByTestId("ws-angle-plot")).toBeVisible();
       await expect(fresh.getByTestId("ws-plot-chip").filter({ hasText: /magnetic stack 2/ })).toBeVisible();
       await fresh.getByRole("button", { name: "Restore setup" }).click();
-      await expect(fresh.getByRole("button", { name: "mix.moment_angle fitted" })).toBeVisible();
-      await expect(fresh.getByRole("button", { name: "mix.moment_scale fitted" })).toBeVisible();
+      await expect(fresh.getByRole("button", { name: "Angle from the field (degrees) fitted" })).toBeVisible();
+      await expect(fresh.getByRole("button", { name: "Moment, relative to the first domain fitted" })).toBeVisible();
       await expect(fresh.getByLabel("Second stack layers", { exact: true })).toHaveCount(0);
       await insidePane(fresh, ".qzk-wsw-left");
       await fresh.context().close();

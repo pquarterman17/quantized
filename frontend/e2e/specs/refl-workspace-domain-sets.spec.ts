@@ -32,29 +32,29 @@ test.describe("a magnetic domain with two data sets", () => {
     await selectTab(page, "Sample");
     await type(page, "Nickel thickness", "300");
     await type(page, "Nickel mSLD", "1.4");
-    await page.getByLabel("second stack starts as").selectOption("domain");
+    await page.getByLabel("Second stack starts as").selectOption("domain");
     await page.getByRole("checkbox", { name: /Second domain/ }).check();
-    await type(page, "mix.fraction", "0.3");
-    await type(page, "mix.moment_angle", "0");
+    await type(page, "Share of the area", "0.3");
+    await type(page, "Angle from the field (degrees)", "0");
 
     // Share fixed (the truth), moment fitted as one value for both fields: the engine counts one free moment.
-    await chooseIn(page, "mix.fraction", "Fixed");
-    await chooseIn(page, "mix.moment_scale", "Fit, one value for all data");
-    await type(page, "mix.moment_scale", "-0.3");
+    await chooseIn(page, "Share of the area", "Fixed");
+    await chooseIn(page, "Moment, relative to the first domain", "Fit, one value for all data");
+    await type(page, "Moment, relative to the first domain", "-0.3");
     const shared = await runCaptured(page);
     const moments = (c: typeof shared): string[] => c.request.filter((p) => /moment_scale/.test(p.name) && p.vary && !p.tie).map((p) => p.name).sort();
     expect(moments(shared)).toEqual(["mix.moment_scale"]);
     expect(shared.nFree).toBe(1 + shared.request.filter((p) => p.vary && !p.tie && !/moment_scale/.test(p.name)).length);
 
     // Separate for each data set: two moments, each recovered (the second field's film has its own magnetic SLD, fitted too).
-    await chooseIn(page, "mix.moment_scale", "Fit, separate for each data set");
+    await chooseIn(page, "Moment, relative to the first domain", "Fit, separate for each data set");
     await chooseIn(page, "Nickel mSLD", "Fit, separate for each data set");
     // Start each data set near (not at) its truth: the typed number goes to the data set the table shows.
     const show = page.getByRole("group", { name: "Show values for" });
-    await type(page, "mix.moment_scale", "-0.6");
+    await type(page, "Moment, relative to the first domain", "-0.6");
     await show.getByRole("button", { name: "F2", exact: true }).click();
     await type(page, "Nickel mSLD", "1.0");
-    await type(page, "mix.moment_scale", "0.2");
+    await type(page, "Moment, relative to the first domain", "0.2");
     const sep = await runCaptured(page);
     expect(moments(sep)).toEqual(["S2.mix.moment_scale", "mix.moment_scale"]);
     expect(sep.nFree).toBe(sep.request.filter((p) => p.vary && !p.tie).length);

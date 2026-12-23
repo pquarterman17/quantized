@@ -17,7 +17,7 @@ import type { PlotSeriesSpec } from "../../../lib/plotdata";
 import type { RefLine } from "../../../lib/types";
 import type { BandSpec, EdgeLabel, SeriesLook } from "../SmallUPlot";
 import { addBand, onUnion, onUnionOf, paletteIndex, type Col, type PanelSpec } from "./reflWsPlotKit";
-import { anglePanel, magneticBands } from "./reflWsMagPlots";
+import { anglePanel, constantAngle, magneticBands } from "./reflWsMagPlots";
 import { timesTen } from "../../../lib/fitValueFormat";
 import { crossLook, dataSetsOf, setColourIndex, setMarks, setOfCurve } from "../../../lib/reflDataSets";
 import { displayCurves } from "../../../lib/reflDepth";
@@ -115,7 +115,7 @@ export interface WsBandsLike {
   magnetic_bands?: { set?: string | null; stack?: string; z: number[]; nuclear: Percentiles; magnetic: Percentiles; angle: Percentiles }[];
 }
 
-export { anglePanel, paletteIndex };
+export { anglePanel, constantAngle, paletteIndex };
 export { sldChips, sldPanel, sldColourIndex, sldName } from "./reflWsSld";
 export type { PanelSpec };
 

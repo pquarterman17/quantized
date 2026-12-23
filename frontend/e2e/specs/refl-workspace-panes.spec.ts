@@ -85,7 +85,7 @@ for (const layout of ["classic", "windows"] as const) {
       await expect(page.getByRole("button", { name: "Run fit", exact: true })).toBeInViewport();
       await expect(page.getByTestId("ws-status-chip")).toBeInViewport();
 
-      await page.getByLabel("second stack starts as").selectOption("copy");
+      await page.getByLabel("Second stack starts as").selectOption("copy");
       await page.getByRole("checkbox", { name: /Second domain/ }).check();
       await expect(page.getByLabel("Second stack layers", { exact: true })).toBeVisible();
       await scrollLeftToEnd(page);

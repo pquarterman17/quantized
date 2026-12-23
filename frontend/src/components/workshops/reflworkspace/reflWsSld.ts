@@ -196,7 +196,7 @@ export function sldChips(input: WsPlotInput, view: SldView = { unit: "sld" }): H
   if (lines.length > MAX_LINE_CHIPS) {
     const nuclear = lines.filter((l) => l.axis === 0 && l.index === null);
     const chosen = lines.find((l) => l.axis === 1 && l.heavy);
-    const key: HeaderChip[] = nuclear.map((l) => ({ key: l.key, index: 0, name: l.name, exponent: null, text: l.name, ink: true }));
+    const key: HeaderChip[] = nuclear.map((l) => ({ key: l.key, index: 0, name: l.name, exponent: null, text: l.name, ink: true, ...(l.dash ? { dash: true } : {}) }));
     if (lines.some((l) => l.axis === 1)) {
       key.push({ key: "mag-chosen", index: chosen?.index ?? 0, name: "magnetic, chosen data set", exponent: null, text: "magnetic, chosen data set" });
       key.push({ key: "mag-others", index: 0, name: "magnetic, other data sets", exponent: null, text: "magnetic, other data sets", dash: true, ink: true });

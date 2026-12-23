@@ -115,13 +115,15 @@ for (const layout of ["windows", "classic"] as const) {
       expect(angle.error, "the angle has an error bar").not.toBeNull();
       expect(Math.abs(angle.value - TRUTH.angle)).toBeLessThanOrEqual(2 * (angle.error as number) + 0.5);
       expect(Math.abs(first["L1.thickness"].value - TRUTH.thickness)).toBeLessThanOrEqual(3 * (first["L1.thickness"].error as number) + 1);
-      await expect(page.getByTestId("ws-angle-plot")).toBeVisible();
+      // One angle in every magnetic layer: a sentence, not a plot (the profile and the strip keep the room).
+      await expect(page.getByTestId("ws-angle-note")).toContainText(/Magnetisation angle: 5\d/);
+      await expect(page.getByTestId("ws-angle-plot")).toHaveCount(0);
       await expect(page.getByTestId("ws-sld-plot")).toBeVisible();
 
       const fresh = await save(page, browser, layout === "classic");
       await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "good");
       expect(await fitted(fresh)).toEqual(first);
-      await expect(fresh.getByTestId("ws-angle-plot")).toBeVisible();
+      await expect(fresh.getByTestId("ws-angle-note")).toBeVisible();
       await fresh.getByRole("button", { name: "Restore setup" }).click();
       await expectSpins(fresh, ["+", "+-", "-+", "-"]);
       await expect(fresh.getByRole("button", { name: "Nickel angle fitted" })).toBeVisible();

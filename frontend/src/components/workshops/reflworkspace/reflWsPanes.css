@@ -44,3 +44,4 @@
 .qzk-wsr-verdict { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
 .qzk-wsr-verdict[data-state="good"] { color: var(--ok, var(--text)); }
 .qzk-wsr-verdict[data-state="poor"] { color: var(--danger); }
+.qzk-wsp-fold { flex: none; font-size: var(--font-size-sm); color: var(--text-dim); } .qzk-wsp-fold > summary { cursor: default; padding: 1px 0; } .qzk-wsp-fold[open] > .qzk-wsp-plot-angle { height: 110px; }

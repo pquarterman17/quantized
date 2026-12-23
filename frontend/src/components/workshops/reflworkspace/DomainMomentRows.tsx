@@ -60,7 +60,7 @@ export default function DomainMomentRows({ model, edit }: { model: WsModel; edit
               <BufferedNumberField
                 className="qzk-ws-num"
                 id={`ws-${r.id}`}
-                aria-label={r.wire}
+                aria-label={r.label}
                 value={several ? mixValueOf(model, r.field, shown).value : r.param.value}
                 min={r.range[0]}
                 max={r.range[1]}
@@ -68,11 +68,11 @@ export default function DomainMomentRows({ model, edit }: { model: WsModel; edit
                 width={PARAM_CELL_WIDTH}
                 onValue={(v) => v !== undefined && edit(several ? (m) => setMixValue(m, r.field, shown, { value: v }) : r.patch({ value: v }))}
               />
-              <ValueMark label={r.wire} state={several ? readMixSharing(model, r.field).state : r.param.vary ? "shared" : "fixed"} open={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} />
+              <ValueMark label={r.label} state={several ? readMixSharing(model, r.field).state : r.param.vary ? "shared" : "fixed"} open={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} />
             </div>
             {open === r.id && several && (
               <ValueMenu
-                label={r.wire}
+                label={r.label}
                 sharing={readMixSharing(model, r.field)}
                 sets={sets}
                 limits={{ min: mixValueOf(model, r.field, shown).min ?? r.range[0], max: mixValueOf(model, r.field, shown).max ?? r.range[1], show: (v) => v, store: (v) => v }}
@@ -90,7 +90,7 @@ export default function DomainMomentRows({ model, edit }: { model: WsModel; edit
             )}
             {open === r.id && !several && (
               <ValueMenu
-                label={r.wire}
+                label={r.label}
                 sharing={null}
                 sets={[]}
                 free={r.param.vary}

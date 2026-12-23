@@ -13,7 +13,6 @@ import LayerTable from "./LayerTable";
 import type { RowEdits } from "./LayerRow";
 import { apply, clearOverride, renameLayer, setGraded, setKnotSetting, setKnotValue } from "./modelPaneEdits";
 import { tiedCells } from "./layerLook";
-import { showsAngle } from "./reflWsAngle";
 import { isPolarized, toFriendly, type RowBadges } from "./modelPaneView";
 import { repeatEditsFor } from "./repeatEdits";
 import { fitCells, setInfos } from "./reflWsCells";
@@ -107,7 +106,6 @@ export default function ModelPane({
       <header className="qzk-ws-head">
         <h2>Sample</h2>
         <HelpButton topic="refl-model" label="the model" />
-        {showsAngle(model) && <HelpButton topic="refl-angle" label="the magnetisation angle" />}
       </header>
       <ShowValuesFor sets={sets} shown={shown} onPick={(id) => store().selectSample(id)} />
       <LayerTable
