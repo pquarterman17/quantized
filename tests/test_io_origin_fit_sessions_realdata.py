@@ -46,8 +46,10 @@ def test_specimen_line_fit_is_named_and_reopens_with_its_parameters() -> None:
 
 @pytest.mark.skipif(_DEGREE is None or not has_project(_DEGREE), reason="public file not available")
 def test_public_file_names_its_function_with_the_parameters_of_its_run() -> None:
-    (s, *_rest) = fit_sessions(_DEGREE.read_bytes())  # type: ignore[union-attr]
-    assert s.function == "AsymmetricGaussLT"
+    sessions = fit_sessions(_DEGREE.read_bytes())  # type: ignore[union-attr]
+    # two fits: the first tree carries no NodeID and was missed by the earlier reader
+    assert [s.function for s in sessions] == ["HyperbolaMod", "AsymmetricGaussLT"]
+    s = sessions[1]
     assert [n for n, _ in s.params] == ["y0", "A", "xc", "sig1", "sig2"]
     assert all(np.isfinite(v) for _, v in s.params)
 
