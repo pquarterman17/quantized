@@ -1,4 +1,38 @@
-# Desktop window (`qz --desktop`)
+# Desktop: the installed app and `qz --desktop`
+
+## The installed app
+
+The installer's app (Tauri) has the same native file features as
+`qz --desktop`:
+
+- native Open, Save and folder dialogs;
+- real source paths, so **Re-import** needs no second pick;
+- **Save** writes back to the same project file (Save As picks a new one);
+- Recent projects reopen by path (after a restart, the app asks you to choose
+  the file once, because consent to read a path lasts one launch);
+- relink with **Browse**, project locks between instances, and **Pack project**.
+
+It works through the same Python bridge as `qz --desktop`; the page reaches it
+over HTTP and the shell only shows the dialog
+([api_auth.md](api_auth.md#4-desktop-bridge-over-http)).
+
+What it still lacks:
+
+- the native vector clipboard (below);
+- a prompt about unsaved changes when the window closes (`qz --desktop` has none
+  either);
+- a file dragged onto the window is read as a copy, with no source path.
+
+A dialog asked for from a popped-out window opens on the main window.
+
+### Turning the native features off
+
+Set the environment variable `QZ_NATIVE_BRIDGE=0` and start the app again (on
+Windows: `setx QZ_NATIVE_BRIDGE 0`, then quit and reopen it). The app then
+behaves like a browser tab: files are picked with the browser's picker and
+saves are downloads. Unset the variable to turn them back on.
+
+## Desktop window (`qz --desktop`)
 
 `uv run qz --desktop` (or `pip install quantized-lab[desktop]` then
 `qz --desktop`) opens the app in a native pywebview window instead of a

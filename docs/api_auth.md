@@ -201,7 +201,20 @@ token check, so their size never matters.
 A native shell that starts the server with `--shell-channel stdio` gets the
 desktop file bridge (`DesktopApi`, the object `qz --desktop` exposes to its
 page) as `POST /api/desktop/<method>`. In every other run mode these routes
-answer 404. No shipped shell passes the flag yet.
+answer 404. The installed (Tauri) app passes the flag; setting
+`QZ_NATIVE_BRIDGE=0` makes that server attach no bridge.
+
+The page learns that a bridge is there from a second cookie, set by the same
+bootstrap as the token cookie:
+
+```
+qz_shell_<port>=tauri; SameSite=Strict; Path=/
+```
+
+It is not a secret, is readable by the page (no `HttpOnly`) and grants
+nothing: it only selects which client the page uses. Its value comes from the
+server, never from the URL. A server with no bridge clears it, so a plain `qz`
+on a port the installed app used does not leave the page expecting a shell.
 
 A bridge request must pass the Host and token checks above, and must also
 carry an `Origin` header that names this server itself: the request's scheme,

@@ -97,7 +97,7 @@ Tray Quit and Update & Restart go through the same guard. `close_guard.rs` is a 
 - [x] **PR 2** `desktop_shell_channel.py`, CLI flag, `DesktopApi(shell=)`, EOF shutdown, real-subprocess test on the three-OS matrix. Dormant.
 - [x] **PR 3** Bridge and pack routes, strict Origin, OpenAPI/types, invariant wording (`desktop_consent.py`, `desktop_bridge.py`, `routes/parsers.py`, `docs/api_auth.md`). 404 everywhere.
 - [x] **PR 4** Rust channel + dialogs, graceful shutdown, capability-absence test, frozen-sidecar smoke in `release.yml`.
-- [ ] **PR 5** Shell cookie, HTTP adapter, fake-shell Playwright e2e, `QZ_NATIVE_BRIDGE=0` off switch, docs. **Bridge goes live**; cut an rc.
+- [x] **PR 5** Shell cookie, HTTP adapter, fake-shell Playwright e2e, `QZ_NATIVE_BRIDGE=0` off switch, docs. **Bridge goes live**; cut an rc.
 - [ ] **PR 6** Close guard (Rust + page).
 - [ ] **PR 7** pywebview onto the same routes; drop `js_api`; same close guard. Disable the bridge in `_run_desktop`'s reuse-a-running-server branch.
 
@@ -148,6 +148,19 @@ JS IPC, OS file associations / single instance, native file-drop paths.
 
 ## Completed
 
+- 2026-12-23 **PR 5** (bridge live in the installed app; `qz_shell_<port>` cookie,
+  `lib/desktopHttpBridge.ts`, `QZ_NATIVE_BRIDGE=0`, `e2e/specs/desktop-shell.spec.ts`).
+  Deviations: the whole adapter is lazy (eager +403 B, 809,024 to 809,427); a 409 is
+  turned into the method's own error dict (toasted where the caller would read it as
+  a cancel) instead of a rejection; a stale shell cookie is also cleared on an
+  ordinary index load. `grant_source_paths` and `pack_start` are written against the
+  expected request shapes and must be re-checked against their routes. The e2e fake
+  shell is Node, and the spec runs in the existing e2e job.
+  Headless Chromium 161 completed a request left open 330 s.
+  **Unverified until an rc:** everything in WebView2, WKWebView and WebKitGTK (cookie,
+  Origin, multipart, how long a request may stay open: WebKit may cut it at 60 s);
+  the native dialogs; the off switch on a packaged Windows build; dialog placement
+  when asked for from a pop-out.
 - 2026-12-23 **PR 4** (Rust side; no page behaviour change, no route opens a dialog until PR 3/5).
   `shell_channel.rs` (tests in `shell_channel_tests.rs`), protocol fixture
   `tests/fixtures/shell_channel_protocol.jsonl` read by cargo and pytest, IPC-absence test
