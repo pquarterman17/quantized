@@ -6,6 +6,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Added
+
+- **Tools in windows of their own.** Any tool window, and the Style panel, has a button in its title bar that moves it to a separate desktop window, for example on a second monitor, and brings it back. What you typed, a running fit and Undo carry over; closing the window puts a tool's place back as it was. Plots and worksheets cannot be moved out yet (#1999).
+
 ## [0.58.0] - 2026-12-22
 
 ### Recheck results made with earlier versions
