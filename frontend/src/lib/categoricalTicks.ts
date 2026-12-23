@@ -6,6 +6,7 @@
 
 import type uPlot from "uplot";
 import type { DataStruct } from "./types";
+import { plotRatio } from "./plotRatio";
 
 type ValuesFn = Extract<NonNullable<uPlot.Axis["values"]>, (...args: never[]) => unknown>;
 
@@ -49,7 +50,7 @@ export function categoricalXAxis(
   const perUnitOf = (u: uPlot): number => {
     const sc = u?.scales?.x;
     const span = (sc?.max ?? 0) - (sc?.min ?? 0);
-    return span > 0 && u.bbox ? u.bbox.width / (typeof devicePixelRatio === "number" ? devicePixelRatio : 1) / span : 0;
+    return span > 0 && u.bbox ? u.bbox.width / plotRatio(u) / span : 0;
   };
   const turns = (u: uPlot): boolean => turnable && perUnitOf(u) > 0 && space > perUnitOf(u) + 1e-9;
   return {

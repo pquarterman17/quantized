@@ -21,6 +21,7 @@ import type { Box } from "./noteKeepInFrame";
 import { notePivot } from "./noteRotate";
 import { DESCENT_EM, drawRich } from "./richtextCanvas";
 import type { Annotation } from "./types";
+import { plotRatio } from "./plotRatio";
 
 /** A frame width in points as canvas px (1 pt = 4/3 px); an absent width is the one-pixel line every frame had. */
 export const noteBorderPx = (raw: Annotation["look"]): number => {
@@ -96,7 +97,7 @@ export function drawNoteBody(
         ctx.save();
         if (o.halo) { // the halo of a crossed imported note, as a plain note has it
           ctx.save();
-          withoutBoxes(ctx, o.keep, () => drawRich(haloContext(ctx, o.halo!, NOTE_HALO_PX * (devicePixelRatio || 1)), row.rich!, drawX, lineY - DESCENT_EM * richFont.px, richFont, o.ink));
+          withoutBoxes(ctx, o.keep, () => drawRich(haloContext(ctx, o.halo!, NOTE_HALO_PX * plotRatio()), row.rich!, drawX, lineY - DESCENT_EM * richFont.px, richFont, o.ink));
           ctx.restore();
         }
         drawRich(ctx, row.rich, drawX, lineY - DESCENT_EM * richFont.px, richFont, o.ink);
@@ -108,7 +109,7 @@ export function drawNoteBody(
         if (o.halo) { // a crossed imported note: a paper stroke round the glyphs (lib/noteFace.ts)
           ctx.save();
           ctx.strokeStyle = o.halo;
-          ctx.lineWidth = NOTE_HALO_PX * (devicePixelRatio || 1);
+          ctx.lineWidth = NOTE_HALO_PX * plotRatio();
           ctx.lineJoin = "round";
           withoutBoxes(ctx, o.keep, () => ctx.strokeText(row.text, turned ? left : tx, lineY)); // never over a tick
           ctx.restore();

@@ -3,6 +3,7 @@
 // note keeps its place. The export does the same (`calc/figure_note_face.py`, symbols and ticks by `calc/figure_ink_hits.py`).
 import type uPlot from "uplot";
 import type { Box } from "./noteKeepInFrame";
+import { plotRatio } from "./plotRatio";
 
 export const NOTE_HALO_PX = 4; // 3 pt: the stroke width the export gives the same note
 const MAX_POINTS = 3000; // points tested per series: a longer one is sampled (a segment still counts)
@@ -63,7 +64,7 @@ function segmentMeets(b: Box, px: number, py: number, qx: number, qy: number): b
 export function noteCrossed(u: uPlot, box: Box): boolean {
   const ticks = (u as unknown as Ticked)._qzTicks;
   if (ticks && Object.values(ticks).some((rs) => rs.some((r) => meets(box, r)))) return true;
-  const pr = devicePixelRatio || 1, xs = u.data[0];
+  const pr = plotRatio(u), xs = u.data[0];
   for (let i = 1; i < u.series.length; i++) {
     const s = u.series[i], ys = u.data[i];
     if (!s || s.show === false || !ys || !xs) continue;

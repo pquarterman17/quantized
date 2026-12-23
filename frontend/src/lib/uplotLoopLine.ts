@@ -29,6 +29,7 @@
 //     width: a thinner stroke visibly thinned each of them (measured).
 
 import type uPlot from "uplot";
+import { plotRatio } from "./plotRatio";
 
 /** Stroked area / cell area at or above which a cell counts as buried. At 16
  *  a random-order stroke leaves about e^-16 of the cell uncovered at its own
@@ -136,7 +137,7 @@ export function buried(ink: LoopInk, widthDev: number): boolean {
  *  ratio, which is `devicePixelRatio`. */
 export function finishLoop(out: uPlot.Series.Paths, ink: LoopInk, u: uPlot, sidx: number): uPlot.Series.Paths {
   out.stroke = ink.path;
-  const dpr = globalThis.devicePixelRatio || 1;
+  const dpr = plotRatio();
   if (buried(ink, (u.series[sidx]?.width ?? 1) * dpr)) Object.assign(out, { _width: 1 / dpr });
   return out;
 }

@@ -8,7 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
-- **Tools in windows of their own.** Any tool window, the worksheet (Data), Analysis and the Style panel have a button in the title bar that moves them to a separate desktop window, for example on a second monitor, and brings them back. A row excluded or a dataset picked in one window shows in the others at once, and columns can be dragged from the worksheet onto a plot in another window. What you typed, a running fit and Undo carry over; closing the window puts a tool's place back as it was. Plots cannot be moved out yet (#1999, #2001).
+- **Windows of their own.** Any plot, tool window, the worksheet (Data), Analysis and the Style panel have a button in the title bar that moves them to a separate desktop window, for example on a second monitor, and brings them back. Several plots can be out at once, each drawn sharp at its own monitor's scaling. There is one active plot, the one you clicked last in any window; menus, tools and exports act on it. A row excluded or a dataset picked in one window shows in the others at once, and columns can be dragged from the worksheet onto a plot in another window. What you typed, a running fit and Undo carry over, and closing a window puts it back where it was. Notifications show in the window in use (#1999, #2001, #2006).
 - **Drag the selected layer** on the sample strip and on the SLD profile: an edge sideways for its thickness (the layers above move along, a neighbour never gives up thickness), a plateau up or down for its SLD or, for the chosen data set, its magnetic SLD, an interface's arrows for its roughness. A drag writes what typing the number would, is one Undo step, and Escape cancels it; every handle also moves with the arrow keys. A value a constraint sets, a graded SLD or a drifting period cannot be dragged and says why. The divider between R(Q) and the SLD profile moves, so the profile can have room to drag in. (#2002)
 - **Combine scans.** Join scans of one sample taken with different count times, attenuators or monitors into one curve with error bars: each scan can have its own background scan, the footprint can be corrected (flat or Gaussian beam), and the scale between scans is fitted over their overlap or typed. ++ and -- are joined separately. It works for any data, also for one scan and a background. The result recalculates when a source changes, and goes to Reflectometry with one click. Find it under Data, or by right-clicking a selection in the Library (#2005).
 
@@ -22,6 +22,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Fixed
 
 - **Limits nobody typed are shown.** A fitted value without limits of its own is still held inside a range around its starting value (thickness: half to one and a half times). The window did not say so; the limit boxes now show that range in grey, and "at limit" names the limit that stopped the fit (#2002).
+- "Copy figure" could place the legend by another window's plot (#2006).
 
 ## [0.58.0] - 2026-12-22
 

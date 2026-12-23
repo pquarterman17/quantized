@@ -6,6 +6,7 @@
 import type uPlot from "uplot";
 
 import { ellipsize } from "./panelBandScale";
+import { plotRatio } from "./plotRatio";
 
 export const MAX_TITLE_LINES = 3;
 export const TITLE_SCALES = [1, 0.9, 0.8, 0.7] as const;
@@ -163,7 +164,7 @@ export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number
 
 /** `draw` hook: the lines of a wrapped title beyond the first, outward from uPlot's own line. */
 export function drawExtraTitleLines(u: uPlot): void {
-  const pr = devicePixelRatio || 1;
+  const pr = plotRatio();
   for (const a of u.axes) {
     const extra = (a as Planned)._qzLines;
     const lf = a.labelFont as unknown as [string, number] | undefined;

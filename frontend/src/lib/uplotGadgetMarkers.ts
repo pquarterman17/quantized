@@ -14,6 +14,7 @@ import type uPlot from "uplot";
 import { useApp } from "../store/useApp";
 import { measureMarkers, type GadgetMeasure } from "./gadgetMeasure";
 import { placeCurve, type Placement } from "./gadgetMarkerPlace";
+import { plotRatio } from "./plotRatio";
 
 interface MarkerSource {
   get: () => GadgetMeasure | null;
@@ -42,7 +43,7 @@ export function gadgetMarkersPlugin(color: string, source: MarkerSource = STORE_
         if (points.length === 0 && levels.length === 0) return;
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
-        const ratio = window.devicePixelRatio || 1;
+        const ratio = plotRatio();
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);

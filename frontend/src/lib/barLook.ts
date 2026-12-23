@@ -10,6 +10,7 @@ import { cleanGradient, type BarGradient } from "./barGradient";
 import { DEFAULT_PATTERN_GAP, DEFAULT_PATTERN_WIDTH, MAX_PATTERN_GAP, MAX_PATTERN_WIDTH, MIN_PATTERN_GAP, patternTile } from "./fillPattern";
 import type { FillPattern, SeriesStyle } from "./seriesStyleTypes";
 import { translucent } from "./uplotFill";
+import { plotRatio } from "./plotRatio";
 
 export const MIN_BAR_WIDTH = 0.05;
 export const MAX_BAR_WIDTH = 1;
@@ -116,7 +117,7 @@ export function barPaint(
   const tile = (scale: number): HTMLCanvasElement => patternTile({ pattern, gap: look.patternGap, width: look.patternWidth, color: ink, background: face, scale });
   const cache = new Map<number, CanvasPattern | null>();
   fill = (u: uPlot) => {
-    const k = window.devicePixelRatio || 1;
+    const k = plotRatio();
     if (!cache.has(k)) cache.set(k, u.ctx.createPattern(tile(k), "repeat"));
     return cache.get(k) ?? face ?? "transparent";
   };

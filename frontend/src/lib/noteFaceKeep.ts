@@ -3,10 +3,11 @@ import type uPlot from "uplot";
 
 import { meets, NOTE_HALO_PX, ticksOf } from "./noteFace";
 import type { Box } from "./noteKeepInFrame";
+import { plotRatio } from "./plotRatio";
 
 /** The tick marks and tick numbers the plot drew that meet `box` (canvas px): what a halo or a face over `box` leaves visible. */
 export const ticksIn = (u: uPlot, box: Box): Box[] => {
-  const g = NOTE_HALO_PX * (globalThis.devicePixelRatio || 1); // the halo reaches this far past the glyphs
+  const g = NOTE_HALO_PX * plotRatio(); // the halo reaches this far past the glyphs
   const wide = { left: box.left - g, top: box.top - g, width: box.width + 2 * g, height: box.height + 2 * g };
   return ticksOf(u).filter((r) => meets(wide, r));
 };

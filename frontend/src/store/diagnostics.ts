@@ -104,7 +104,7 @@ export function collectDiagnostics(backend: BackendInfo = getBackendHealth()): D
     display: {
       width: window.innerWidth,
       height: window.innerHeight,
-      devicePixelRatio: window.devicePixelRatio,
+      devicePixelRatio: window.devicePixelRatio, // own-document: main-only (the diagnostics report names the main window)
     },
     environment: {
       theme: s.theme,

@@ -14,6 +14,7 @@ import { cssFamily } from "./annotationFont";
 import { cleanLines, type AxisLines, type SpecialTick } from "./axisLines";
 import { GRID_PT, gridDash, ptToPx } from "./axisStyleExtras";
 import { FIGURE_FAMILY } from "./figureFont";
+import { plotRatio } from "./plotRatio";
 
 type Texts = (string | number | null)[];
 type ValuesFn = (u: uPlot, splits: number[], axisIdx: number, space: number, incr: number) => Texts;
@@ -95,7 +96,7 @@ export interface LabelEdge {
 
 function drawSide(u: uPlot, axis: Held, plan: LabelPlan, e: LabelEdge, edge: number, inward: number, ink: string, font: string): void {
   const { ctx } = u;
-  const pr = devicePixelRatio || 1;
+  const pr = plotRatio();
   const texts = axis._qzTexts ?? [];
   const splits = axis._splits ?? [];
   const { left, top, width, height } = u.bbox;
@@ -141,7 +142,7 @@ export function drawSpecialGrid(u: uPlot, idx: number, key: string, horizontal: 
   const axis = u.axes[idx] as Held;
   const splits = axis._splits ?? [];
   const { ctx } = u;
-  const pr = devicePixelRatio || 1;
+  const pr = plotRatio();
   const { left, top, width, height } = u.bbox;
   const gs = axis.grid?.stroke as unknown;
   const dflt = typeof gs === "function" ? String((gs as (u: uPlot, i: number) => unknown)(u, idx)) : String(gs ?? "#888");

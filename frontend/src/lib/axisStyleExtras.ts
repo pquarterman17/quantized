@@ -16,6 +16,7 @@ import type { AxisExtrasContext } from "./axisBreakExtras";
 import { topTicks, type TopTick } from "./axisTop";
 import { topAtRange } from "./axisTopRange";
 import { dashPattern } from "./dashList";
+import { plotRatio } from "./plotRatio";
 
 /** Grid dash patterns, css px: the export's `DASHES` (pt) at 96/72. */
 export const GRID_DASH: Record<"solid" | "dash" | "dot", number[]> = {
@@ -144,7 +145,7 @@ export function topAxis(top: TopAxis, base: uPlot.Axis): uPlot.Axis {
 export function drawMinorGrid(u: uPlot, key: string, horizontal: boolean, majors: readonly number[], grid: NonNullable<AxisLook["minorGrid"]>): void {
   if (majors.length < 2) return;
   const { ctx } = u;
-  const pr = devicePixelRatio || 1;
+  const pr = plotRatio();
   const { left, top, width, height } = u.bbox;
   const step = (majors[1] - majors[0]) / (grid.per + 1);
   ctx.save();
@@ -177,7 +178,7 @@ export function drawSpine(u: uPlot, horizontal: boolean, edge: number, stroke: s
   ctx.save();
   ctx.strokeStyle = stroke;
   ctx.setLineDash([]);
-  ctx.lineWidth = devicePixelRatio || 1;
+  ctx.lineWidth = plotRatio();
   ctx.beginPath();
   if (horizontal) {
     ctx.moveTo(left, edge);

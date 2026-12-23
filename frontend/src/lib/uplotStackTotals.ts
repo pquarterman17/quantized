@@ -17,6 +17,7 @@ import { percentShare } from "./barKinds";
 import { seriesStrokeColor } from "./uplotDropLines";
 import { shown, stackSignedOf } from "./uplotStack";
 import { figureFont } from "./figureFont";
+import { plotRatio } from "./plotRatio";
 
 export const STACK_TOTAL_PT = 9;
 export const STACK_TOTAL_GAP_PT = 3;
@@ -65,7 +66,7 @@ export function stackTotalPlugins(styles: readonly (SeriesStyle | undefined)[] |
       draw: (u: uPlot) => {
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
-        const k = window.devicePixelRatio || 1;
+        const k = plotRatio();
         ctx.save();
         ctx.beginPath();
         // A 100 % stack's totals stand above its top edge, outside the plot, as in the export: its clip opens upward.

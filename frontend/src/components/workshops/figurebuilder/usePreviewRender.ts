@@ -15,6 +15,8 @@
 // the server skips a render whose client has gone by the time it holds the
 // matplotlib render lock, so a stale preview does not delay the fresh one.
 
+import { focusedDoc } from "../../../lib/focusedDoc";
+import { pxRatioOf } from "../../../lib/ownDocument";
 import { useEffect, useState } from "react";
 
 import { renderFigureHitmap, type FigureSpec } from "../../../lib/api/figures";
@@ -59,7 +61,7 @@ export function usePreviewRender(spec: FigureSpec | null, canonical: boolean): P
     let cancelled = false;
     const controller = new AbortController();
     setBusy(true);
-    const dpi = previewDpiFor(spec, typeof window === "undefined" ? 1 : window.devicePixelRatio);
+    const dpi = previewDpiFor(spec, typeof window === "undefined" ? 1 : pxRatioOf(focusedDoc().body) /* the window the user is in shows the preview */);
     const timer = setTimeout(() => {
       renderFigureHitmap({ ...spec, dpi }, controller.signal)
         .then((map) => {

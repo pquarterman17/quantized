@@ -18,6 +18,7 @@ import type { PlotPayload } from "./plotdata";
 import { overlaysWire, type PlotOverlays } from "./plotOverlays";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { figureFont } from "./figureFont";
+import { plotRatio } from "./plotRatio";
 
 type Num = number | null;
 interface Curve { x: Num[]; y: Num[] }
@@ -95,7 +96,7 @@ interface KeyRow { color: string; dash: number[]; text: string; muted: boolean; 
 export function drawOverlays(u: uPlot, results: readonly OverlayResult[], refusal: string | null): void {
   const { ctx } = u;
   const { left, top, width, height } = u.bbox;
-  const px = uPlotRatio();
+  const px = plotRatio();
   const several = results.length > 1;
   const rows: KeyRow[] = refusal ? [{ color: "", dash: [], text: `Overlays ${refusal}`, muted: true }] : [];
   ctx.save();
@@ -196,7 +197,6 @@ function stroke(ctx: CanvasRenderingContext2D, p: Path2D | null, color: string, 
   ctx.restore();
 }
 
-const uPlotRatio = (): number => (typeof devicePixelRatio === "number" && devicePixelRatio > 0 ? devicePixelRatio : 1);
 
 /** The corner of the plot area where the key hides the fewest plotted points (bottom-right on a tie). */
 function keyCorner(u: uPlot, boxW: number, boxH: number, pad: number): [number, number] {

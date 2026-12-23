@@ -21,6 +21,7 @@ import type { MarkerInterior } from "./seriesStyleTypes";
 import { KIND_OUTLINE } from "./symbolGeometry";
 import { validInterior, validJitter, validKind } from "./symbolLook";
 import type { SeriesStyle } from "./types";
+import { plotRatio } from "./plotRatio";
 
 /** What the painter needs to draw one series. */
 export interface PaintSpec {
@@ -155,7 +156,7 @@ export function painterPlugins(styles: readonly (SeriesStyle | undefined)[] | un
       draw: (u: uPlot) => {
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
-        const k = window.devicePixelRatio || 1;
+        const k = plotRatio();
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);
