@@ -35,7 +35,8 @@ export interface SldPaneProps {
   model?: WsModel | null;
 }
 
-const sameFrame = (a: PlotFrame | null, b: PlotFrame): boolean => a !== null && a.left === b.left && a.width === b.width && a.min === b.min && a.max === b.max && a.top === b.top && a.height === b.height;
+const sameRange = (a: readonly [number, number] | undefined, b: readonly [number, number] | undefined): boolean => a?.[0] === b?.[0] && a?.[1] === b?.[1];
+const sameFrame = (a: PlotFrame | null, b: PlotFrame): boolean => a !== null && a.left === b.left && a.width === b.width && a.min === b.min && a.max === b.max && a.top === b.top && a.height === b.height && sameRange(a.y, b.y) && sameRange(a.y2, b.y2);
 
 const NOOP = (): void => undefined;
 

@@ -10,6 +10,7 @@ import type uPlot from "uplot";
 import HelpButton from "../../primitives/HelpButton";
 import { sup } from "../../../lib/autoTickValues";
 import SmallUPlot from "../SmallUPlot";
+import { labelMargin } from "../smallUPlotExtras";
 import { linkX, RESIDUAL_MEANING } from "../reflectivity/reflFitResiduals";
 import PlotChips from "./PlotChips";
 import { residualPanel, rChips, rPanel, type WsPlotInput } from "./reflWsPlots";
@@ -18,6 +19,9 @@ import { dataSetsOf } from "../../../lib/reflDataSets";
 import "./reflWsPanes.css";
 
 /** "6", "3×10⁴": the strip spacing as a short number. */
+/** The band left of the plot area (tick labels and the title), px, the same in R(Q) and its residuals. */
+const Y_BAND = 62;
+
 export function offsetText(step: number): string {
   if (step >= 1000 || step < 0.01) {
     const e = Math.floor(Math.log10(step));
@@ -45,6 +49,8 @@ export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
     );
   }
   const strip = res?.panel;
+  // The two plots share the Q axis, so they share the plot area: the same left band and the same right margin (the curve names).
+  const margin = Math.max(14, labelMargin(r.labels ?? []));
   // Why there is no model or no residuals under the data: said in a sentence, never an older fit drawn in its place.
   const why = input.notDrawn ? `The model is not drawn: ${input.notDrawn}` : input.modelOnly ? "No data is chosen, so there are no residuals." : null;
   const several = dataSetsOf(input.curves).length > 1;
@@ -62,7 +68,7 @@ export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
         )}
       </div>
       <PlotBox testId="ws-r-plot" kind="r" share={2} fallback={300}>
-        {(h) => <SmallUPlot payload={r.payload} label="data and model" height={h} yLog link={link} compact bareX={!!strip} looks={r.looks} bands={r.bands} edgeLabels={r.labels} />}
+        {(h) => <SmallUPlot payload={r.payload} label="data and model" height={h} yLog link={link} compact bareX={!!strip} yAxisSize={Y_BAND} rightPad={margin} looks={r.looks} bands={r.bands} edgeLabels={r.labels} />}
       </PlotBox>
       {strip ? (
         <PlotBox testId="ws-residual-plot" kind="residual" share={1} fallback={150}>
@@ -73,6 +79,9 @@ export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
               height={h}
               link={link}
               compact
+              yAxisSize={Y_BAND}
+              rightPad={margin}
+              yAxisLabel={strip.unit}
               looks={strip.looks}
               refLines={strip.refLines}
               yTicks={strip.yTicks}

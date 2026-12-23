@@ -38,6 +38,9 @@ export function ValueMark({ label, state, open, onClick, tip }: { label: string;
 export interface LimitsView {
   min: number | null;
   max: number | null;
+  /** The limits the fit uses where none is typed (grey in the empty box): the box shows what the fit really does. */
+  usedMin?: number;
+  usedMax?: number;
   /** The stored number as the box shows it, and back. */
   show: (v: number) => number;
   store: (v: number) => number;
@@ -149,6 +152,7 @@ export default function ValueMenu({
           <BufferedNumberField
             className="qzk-ws-num"
             aria-label={`${label} minimum`}
+            placeholder={limits.usedMin === undefined ? undefined : String(Number(limits.show(limits.usedMin).toPrecision(5)))}
             width={64}
             value={limits.min === null ? undefined : limits.show(limits.min)}
             onValue={(v) => onLimits({ min: v === undefined ? null : limits.store(v) })}
@@ -159,6 +163,7 @@ export default function ValueMenu({
           <BufferedNumberField
             className="qzk-ws-num"
             aria-label={`${label} maximum`}
+            placeholder={limits.usedMax === undefined ? undefined : String(Number(limits.show(limits.usedMax).toPrecision(5)))}
             width={64}
             value={limits.max === null ? undefined : limits.show(limits.max)}
             onValue={(v) => onLimits({ max: v === undefined ? null : limits.store(v) })}

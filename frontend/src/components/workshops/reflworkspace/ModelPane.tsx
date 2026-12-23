@@ -26,6 +26,7 @@ import type { SldPreset } from "../../../lib/types";
 import "./reflModelPane.css";
 
 const NO_BADGES: RowBadges = {};
+const NO_BOUNDS: readonly { name: string; min: number | null; max: number | null }[] = [];
 
 export default function ModelPane({
   badges = NO_BADGES,
@@ -52,10 +53,11 @@ export default function ModelPane({
   const unit = useReflWsView((s) => s.magUnit);
   const errors = useReflWsView((s) => s.errors);
   const live = useReflWsLive((s) => s.result);
+  const sent = useReflWsLive((s) => s.record?.request.parameters) ?? NO_BOUNDS;
   const [menu, setMenu] = useState<{ layerId: string; field: LayerField } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const store = useReflWorkspace.getState;
-  const fits = useMemo(() => fitCells(fitStale ? undefined : (live?.parameters as WsParamResult[] | undefined), errors), [live, errors, fitStale]);
+  const fits = useMemo(() => fitCells(fitStale ? undefined : (live?.parameters as WsParamResult[] | undefined), errors, sent), [live, errors, fitStale, sent]);
   const names = useMemo(() => new Map(datasets.map((d) => [d.id, d.name])), [datasets]);
   const sets = useMemo(() => (model ? setInfos(model, names) : []), [model, names]);
   if (!model) return null;
