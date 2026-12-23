@@ -72,9 +72,8 @@ export function setShellOf(kind: ShellKind, api: object | null): void {
   const before = globalThis.fetch;
   stubbed = true;
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input);
-    const prefix = "/api/desktop/";
-    if (!url.startsWith(prefix)) return before(input, init);
-    return answer(api as FakeApi, url.slice(prefix.length), init ?? {});
+    const method = /^\/api\/desktop\/(\w+)$/.exec(String(input))?.[1];
+    if (method === undefined) return before(input, init);
+    return answer(api as FakeApi, method, init ?? {});
   }) as typeof fetch;
 }
