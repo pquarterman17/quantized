@@ -16,6 +16,8 @@ export interface WaterfallSeries {
   x: number[];
   y: number[]; // raw channel values (may contain non-finite)
   range: number; // max−min of the finite y (0 if none) — drives auto-spacing
+  /** The step it takes: files of one measurement (refl1d .datA to .datD) share one (lib/measurementSlots.ts); absent = its own. */
+  slot?: number;
 }
 
 export interface WaterfallOptions {
@@ -78,12 +80,14 @@ export function extractSeries(
   return { id, label, x, y, range: hi > lo ? hi - lo : 0 };
 }
 
-/** Stacking position 0..n−1 per ORIGINAL index (reversed when `reverse`). Unlike
+/** Stacking position 0..n−1 per ORIGINAL index (reversed when `reverse`); series that share a `slot` share a position. Unlike
  *  MATLAB (which reverses paint order only and keeps offset tied to the original
  *  index), we flip the actual vertical positions — the intuitive meaning of
  *  "reverse stacking". */
-function stackPositions(n: number, reverse: boolean): number[] {
-  return Array.from({ length: n }, (_, i) => (reverse ? n - 1 - i : i));
+function stackPositions(series: readonly WaterfallSeries[], reverse: boolean): number[] {
+  const slots = series.map((s, i) => s.slot ?? i);
+  const n = Math.max(-1, ...slots) + 1;
+  return slots.map((k) => (reverse ? n - 1 - k : k));
 }
 
 /** Apply the offset to each series. Additive: y + k·spacing. Multiplicative:
@@ -93,7 +97,7 @@ export function buildWaterfall(
   series: WaterfallSeries[],
   opts: WaterfallOptions,
 ): WaterfallTrace[] {
-  const pos = stackPositions(series.length, opts.reverse);
+  const pos = stackPositions(series, opts.reverse);
   return series.map((s, i) => {
     const k = pos[i];
     const add = opts.mode === "add" ? k * opts.spacing : 0;

@@ -255,6 +255,7 @@ export const FIGURE_SPEC_FIELD_CONTRACT = {
     "plot.waterfall.verticalOffset",
     "BUG-013: the per-series stagger RESOLVED at render time (lib/waterfallOffset.ts) from the canonical fraction above plus the display list -- Y data units, not a second source of the fraction itself. Nothing here is stored on the document.",
   ),
+  waterfall_slots: derived("plot.waterfall.verticalOffset"), // the decade waterfall's slot per series, resolved at render time (lib/waterfallPlan.ts); nothing is stored
   waterfall_x_offsets: derived(
     "plot.waterfall.horizontalOffset",
     "Origin's waterfall X step, RESOLVED at render time (lib/waterfallOffset.ts) from the canonical fraction above plus the display list -- X data units, laid out one x block per series by the backend. Nothing here is stored on the document.",

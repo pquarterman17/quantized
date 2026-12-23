@@ -45,9 +45,9 @@ export function curveWaterfallBody(series: readonly WaterfallSeries[], o: Curve3
       }
     });
     if (x.length < 2) continue; // nothing to draw; the count check below says so
-    const depth = o.depth === "index" ? i : depthFromName(s.label);
+    const depth = o.depth === "index" ? (s.slot ?? i) : depthFromName(s.label); // the files of one measurement stand at one depth
     if (depth === null) return { ok: false, error: `"${s.label}" has no number in its name to place it by; use the curve order instead` };
-    const clash = seen.get(depth);
+    const clash = o.depth === "index" ? undefined : seen.get(depth);
     if (clash !== undefined) return { ok: false, error: `"${clash}" and "${s.label}" both sit at depth ${depth}; rename them or use the curve order` };
     seen.set(depth, s.label);
     curves.push({ x, z, depth });

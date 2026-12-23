@@ -50,6 +50,8 @@ import type { PlotPayload } from "./plotdata";
 import { curveStage, place, slotsOf, type CurveOpts } from "./curveStage";
 import { waterfallSpan, waterfallXApplies } from "./waterfallOffset";
 
+export { waterfallPlan } from "./waterfallPlan"; // the Y stagger plan rides this chunk (Stage/useWaterfallX loads one lib)
+
 type Col = (number | null)[];
 
 export interface WaterfallXCompanions {
@@ -71,13 +73,18 @@ export function expandWaterfallX(
   companions: WaterfallXCompanions,
   xSpan?: number,
   cur?: CurveOpts, // the curves' own offsets and factors in place of the step (lib/curveStage.ts)
+  meas?: readonly number[], // the block of each plotted curve: the cross sections of one measurement share one (lib/measurementSlots.ts)
 ): WaterfallXCompanions & { displayPayload: PlotPayload } {
-  if (cur) return curveStage(payload, base, companions, cur);
+  if (cur) {
+    // The curves' own Y factors first (a waterfall on a log axis lifts by decades: lib/waterfallPlan.ts), then the X step on the result.
+    const staged = curveStage(payload, base, companions, cur);
+    return waterfallXApplies(fraction) ? expandWaterfallX(staged.displayPayload, base, fraction, staged, xSpan, undefined, meas) : staged;
+  }
   const [x, ...ys] = payload.data as unknown as Col[];
   const step = fraction * (xSpan ?? waterfallSpan([x]));
   if (!waterfallXApplies(fraction) || base < 2 || !step) return { displayPayload: payload, ...companions };
   const rows = x.length;
-  const slots = slotsOf(payload.series, base);
+  const slots = slotsOf(payload.series, base).map((s) => (meas?.length === base ? meas[s] : s)); // an overlay is slot 0, and so is the first curve
   const xs: Col = [];
   for (let b = 0; b < base; b++) for (const v of x) xs.push(v == null ? v : v + b * step);
   const at = <T>(col: readonly T[], key: number) => place(col, slots[key - 1] ?? 0, rows, base);

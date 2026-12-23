@@ -29,6 +29,7 @@ import { errorRoleViewDefaults } from "./errorbars";
 import { curveErrorCols } from "./linkedCurvesErrors";
 import { hasFiniteValue } from "./ownXSeries";
 import { curveX } from "./perSeriesX";
+import type { CurveSource } from "./measurementSlots";
 import { droppedRows } from "./rowstate";
 import { sharedAxisTitle } from "./sharedAxisTitle";
 import { overlayXTitle } from "./overlayXTitle";
@@ -76,6 +77,14 @@ function curveLabels(curves: readonly LinkedCurve[], byId: ReadonlyMap<string, D
 function oneSharedUnit(units: readonly (string | undefined)[]): boolean {
   const known = units.filter((u): u is string => u !== undefined);
   return known.length > 0 && known[0] !== "" && known.every((u) => u === known[0]);
+}
+
+/** What a curve's source says about it (its dataset, its file name, its own column label and declared polarization), or null when the
+ *  source is gone: which curves are cross sections of ONE measurement is read from this, never from the legend text. */
+function sourceOf(c: LinkedCurve, ds: Dataset | undefined): CurveSource | null {
+  if (!ds) return null;
+  const pol = ds.data.metadata?.polarization;
+  return { src: ds.id, name: ds.name, label: ds.data.labels[c.yKey] ?? "", ...(typeof pol === "string" ? { pol } : {}) };
 }
 
 /** The graph's DataStruct for `curves` over the CURRENT `datasets`. `previous`
@@ -159,6 +168,7 @@ export function assembleLinkedCurves(
       // Drawn high-to-low only when EVERY source's own X is (an IR overlay): one axis cannot run both ways.
       ...(blocks.length > 0 && blocks.every((b) => b.xKey === null && b.ds.data.metadata?.x_reversed === true) ? { x_reversed: true } : {}),
       origin_column_names: withErrors ? [...names, ...names.map((n) => `${n}e`)] : names,
+      curve_sources: curves.map((c, i) => sourceOf(c, curveBlock[i] < 0 ? undefined : byId.get(c.datasetId))), // who each curve really is, for lib/measurementSlots.ts
       column_comments: {
         ...Object.fromEntries(curves.map((c, i) => [names[i], src(i)?.labels[c.yKey] ?? "(missing)"])),
         ...(withErrors ? Object.fromEntries(curves.map((_, i) => [`${names[i]}e`, `error of ${labels[i]}`])) : {}),

@@ -11,9 +11,12 @@
 // is loaded with the export — so the builder no longer rides the first paint.
 
 import { buildColumns, dropTrailingEmptyRows } from "./plotdata";
+import { yLogOf } from "./curveOffsets";
+import { channelSlots } from "./measurementSlots";
 import { overlayModesMatchTheCanvas, type CycleView } from "./seriesStyleCycle";
 import type { DataStruct } from "./types";
 import { waterfallApplies, waterfallSpan, waterfallXApplies } from "./waterfallOffset";
+import { decadeSpan, type PlanScales } from "./waterfallPlan";
 
 /** The value columns a canvas with no live payload behind it would draw, built
  *  exactly the way `plotdata.fetchPlot`'s offline path builds them: pack the
@@ -85,12 +88,16 @@ export function waterfallWire(args: {
    *  the x column of the same fallback columns the y-span uses. */
   xFraction?: number;
   xSpan?: number | null;
+  /** The decade span of the log curves the live canvas measured (`readLiveWaterfallSpan(id, "logSpan")`); absent, measured from the same fallback
+   *  columns. `scales`: the axes the curves are on; a curve on a log axis is lifted by decades, as on the canvas (lib/waterfallPlan.ts). */
+  logSpan?: number | null;
+  scales?: PlanScales;
   /** The `group_col` this spec emits — `null` means the request draws a plain
    *  ungrouped overlay whatever the view binds. REQUIRED, and the caller's
    *  ONLY resolution of it: see this function's doc for why a fallback here
    *  read a second, possibly-disagreeing answer. */
   groupCol: number | null;
-}): { waterfall_offsets?: number[]; waterfall_x_offsets?: number[] } {
+}): { waterfall_offsets?: number[]; waterfall_x_offsets?: number[]; curve_offsets?: { y_factor?: number }[]; waterfall_slots?: number[] } {
   const y = waterfallApplies(args.fraction);
   const xFraction = args.xFraction ?? 0;
   const x = waterfallXApplies(xFraction);
@@ -103,14 +110,23 @@ export function waterfallWire(args: {
   let packed: (number | null)[][] | null = null;
   const cols = () => (packed ??= canvasColumns(args.data, args.canvasChannels, args.view.xKey));
   const given = (v: number | null | undefined) => (v != null && Number.isFinite(v) ? v : null);
-  const step = y ? args.fraction * (given(args.span) ?? waterfallSpan(cols().slice(1))) : 0;
+  const logs = args.canvasChannels.map((ch) => !!args.scales && yLogOf(args.scales, ch));
+  const lin = () => cols().slice(1).filter((_, i) => !logs[i]);
+  const step = y && logs.some((l) => !l) ? args.fraction * (given(args.span) ?? waterfallSpan(lin())) : 0;
+  const decStep = y && logs.some(Boolean) ? args.fraction * (given(args.logSpan) ?? decadeSpan(cols().slice(1).filter((_, i) => logs[i]))) : 0;
   const xStep = x ? xFraction * (given(args.xSpan) ?? waterfallSpan(cols().slice(0, 1))) : 0;
   // A zero step (an all-equal column set at a vanishing fraction) is no
   // stagger at all. An overflow to Infinity needs no guard here: the backend
   // skips any non-finite offset (`calc.plotting.apply_waterfall_offsets`,
   // `calc.plot_waterfall_x`).
+  // The cross sections of one measurement share a slot (lib/measurementSlots.ts), as on the canvas, which asks the same function.
+  const slots = channelSlots(args.data, args.canvasChannels);
+  const lifted = slots.some(Boolean); // the canvas draws one measurement only: nothing is lifted, so nothing rides the wire
+  const at = (p: number): number => slots[p] ?? p;
   return {
-    ...(step ? { waterfall_offsets: args.positions.map((p) => p * step) } : {}),
-    ...(xStep ? { waterfall_x_offsets: args.positions.map((p) => p * xStep) } : {}),
+    ...(step && lifted ? { waterfall_offsets: args.positions.map((p) => (logs[p] ? 0 : at(p) * step)) } : {}),
+    ...(xStep && lifted ? { waterfall_x_offsets: args.positions.map((p) => at(p) * xStep) } : {}),
+    // A log curve is lifted by a factor, the curve's own Y factor (`curve_offsets`); `waterfall_slots` tells the legend and the fill who is above whom.
+    ...(decStep && lifted ? { curve_offsets: args.positions.map((p) => (logs[p] && at(p) ? { y_factor: 10 ** (at(p) * decStep) } : {})), waterfall_slots: args.positions.map(at) } : {}),
   };
 }

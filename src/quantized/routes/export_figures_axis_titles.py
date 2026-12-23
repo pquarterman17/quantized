@@ -175,17 +175,23 @@ def request_overrides(req: Any) -> dict[str, Any] | None:
     its series (``calc.figure_legend_order`` -- the screen lists the top trace
     first, so the export must). ``req.overrides`` itself when the request sets
     none of them."""
-    return with_waterfall_legend(_axis_title_overrides(req), _staggering_offsets(req))
+    keys = getattr(req, "y_keys", None)
+    return with_waterfall_legend(
+        _axis_title_overrides(req), _staggering_offsets(req), len(keys) if keys else None
+    )
 
 
 def _staggering_offsets(req: Any) -> list[float] | None:
-    """``req.waterfall_offsets`` when the flat resolve path applies them
-    (``export_figures._figure_series``), else ``None``: a ``group_col`` split
-    and an active encoding re-split the rows into synthetic series and never
+    """``req.waterfall_slots`` (a decade waterfall), else ``req.waterfall_offsets``, when the
+    flat resolve path applies them (``export_figures._figure_series``), else ``None``: a
+    ``group_col`` split and an active encoding re-split the rows into synthetic series and never
     stagger them, so their legends keep draw order."""
     encoding = getattr(req, "encoding", None)
     if getattr(req, "group_col", None) is not None or (encoding is not None and encoding.active()):
         return None
+    slots: list[int] | None = getattr(req, "waterfall_slots", None)
+    if slots:  # a decade waterfall: the heights are factors, the slots say who is above whom
+        return [float(s) for s in slots]
     offsets: list[float] | None = getattr(req, "waterfall_offsets", None)
     return offsets
 

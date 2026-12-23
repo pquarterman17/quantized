@@ -41,6 +41,18 @@ describe("waterfallFillPlugin", () => {
     expect(ctx.globalCompositeOperation).toBe("source-over"); // before any other plugin paints
   });
 
+  it("curves at one height (the cross sections of one measurement) are filled after the last of them, never one over another", () => {
+    const plugin = waterfallFillPlugin({ ...payload([0, 5, 5]), series: payload().series.map((s) => ({ ...s })) }, [{}, {}])!;
+    const { u, log } = fakePlot();
+    (u as unknown as { data: unknown[] }).data = [[0, 1, 2], [1, 2, 3], [4, 5, 6]];
+    const draw = (si: number) => (plugin.hooks.drawSeries as (u: uPlot, si: number) => void)(u, si);
+    (plugin.hooks.drawAxes as (u: uPlot) => void)(u);
+    draw(1);
+    expect(log.filter((l) => l.startsWith("fill"))).toEqual([]); // series 2 is at its height: series 1 waits for it
+    draw(2);
+    expect(log.filter((l) => l.startsWith("fill"))).toHaveLength(2); // both fills, behind both curves
+  });
+
   it("a missing value breaks the fill into runs (a lone point fills nothing)", () => {
     const plugin = waterfallFillPlugin(payload([0, 0, 5]), [{}, {}])!;
     const { u, log } = fakePlot();
