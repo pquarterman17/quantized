@@ -175,7 +175,7 @@
 .qzk-ws-chev:hover { color: var(--text); }
 .qzk-ws-verr { padding-right: 4px; }
 /* In the table the box is square (24 x 24 target, 12 x 12 drawn); its negative margin keeps a row at 26 px. */
-.qzk-ws-table .qzk-ws-fit, .qzk-ws-table .qzk-ws-tie { height: 24px; margin: -1px 0; }
+.qzk-ws-table .qzk-ws-fit, .qzk-ws-table .qzk-ws-tie { height: 24px; margin: -1px -2px; }
 /* The choice of how the second stack starts: a small chevron beside the tick, the list opens natively. */
 .qzk-ws-head select[aria-label="Second stack starts as"] { appearance: none; -webkit-appearance: none; width: 18px; padding: 0; border-color: transparent; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23888' stroke-width='1.4'/%3E%3C/svg%3E") center / 10px no-repeat; color: transparent; }
 .qzk-ws-head select[aria-label="Second stack starts as"] option { color: var(--text); background: var(--surface-1); }

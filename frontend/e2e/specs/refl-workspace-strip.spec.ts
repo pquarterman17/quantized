@@ -128,7 +128,7 @@ for (const layout of ["classic", "windows"] as const) {
       // The decade is on hover and beside each curve in the plot, not written on the chip (one row of short chips).
       const titles = await chips.evaluateAll((els) => els.map((e) => e.getAttribute("title") ?? ""));
       expect(titles.slice(1).map((t) => /×10(⁻[¹²³])/.exec(t)?.[1])).toEqual(["⁻¹", "⁻²", "⁻³"]);
-      for (const t of text) expect(t).toMatch(/●.*○/); // ++ filled, -- open
+      for (const t of titles) expect(t).toMatch(/\+\+.*--/); // the cross sections are on hover
       await page.screenshot({ path: test.info().outputPath("four-fields.png") });
     });
   });

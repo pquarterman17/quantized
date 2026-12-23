@@ -82,10 +82,10 @@ for (const layout of ["windows", "classic"] as const) {
       await openWorkspace(page, "pnr-four-spin.refl");
       await chooseRadiation(page, "Neutron"); // the file does not say its probe
       await expectSpins(page, ["+", "+-", "-+", "-"]);
-      await expect(page.getByTestId("ws-plot-chip").filter({ hasText: "++" })).toBeVisible();
-      await expect(page.getByTestId("ws-plot-chip").filter({ hasText: "+-" })).toBeVisible();
-      await expect(page.getByTestId("ws-plot-chip").filter({ hasText: "-+" })).toBeVisible();
-      await expect(page.getByTestId("ws-plot-chip").filter({ hasText: "--" })).toBeVisible();
+      await expect(page.locator('[data-testid="ws-plot-chip"][title*="++"]')).toBeVisible();
+      await expect(page.locator('[data-testid="ws-plot-chip"][title*="+-"]')).toBeVisible();
+      await expect(page.locator('[data-testid="ws-plot-chip"][title*="-+"]')).toBeVisible();
+      await expect(page.locator('[data-testid="ws-plot-chip"][title*="--"]')).toBeVisible();
 
       // no magnetic layer yet: the model says so before any request is sent
       await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "blocked");

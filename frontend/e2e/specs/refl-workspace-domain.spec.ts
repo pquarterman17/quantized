@@ -141,8 +141,8 @@ for (const layout of ["windows", "classic"] as const) {
 
       // Both domains are drawn and keyed: four chips, two of them dashed, and the angle strip under the profile.
       const chips = page.getByTestId("ws-plot-chip");
-      await expect(chips.filter({ hasText: /nuclear stack 1/ })).toBeVisible();
-      await expect(chips.filter({ hasText: /magnetic stack 2/ })).toBeVisible();
+      await expect(chips.filter({ hasText: /^SLD 1$/ })).toBeVisible();
+      await expect(chips.filter({ hasText: /^mSLD 2$/ })).toBeVisible();
       await expect(page.locator(".qzk-wsp-swatch-dash")).toHaveCount(2);
       // The angle differs between the two stacks, so it has a plot; folded until asked for, so the profile and the strip stay whole.
       await expect(page.getByTestId("ws-angle-plot")).toHaveCount(0);
@@ -158,7 +158,7 @@ for (const layout of ["windows", "classic"] as const) {
       await fresh.locator("#ws-history-pick").selectOption({ index: 1 });
       await fresh.getByRole("button", { name: "Magnetisation angle along the depth" }).click();
       await expect(fresh.getByTestId("ws-angle-plot")).toBeVisible();
-      await expect(fresh.getByTestId("ws-plot-chip").filter({ hasText: /magnetic stack 2/ })).toBeVisible();
+      await expect(fresh.getByTestId("ws-plot-chip").filter({ hasText: /^mSLD 2$/ })).toBeVisible();
       await fresh.getByRole("button", { name: "Restore setup" }).click();
       await expect(fresh.getByRole("checkbox", { name: "Fit Angle from the field (degrees)" })).toBeChecked();
       await expect(fresh.getByRole("checkbox", { name: "Fit Moment, relative to the first domain" })).toBeChecked();

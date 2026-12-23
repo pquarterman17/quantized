@@ -104,7 +104,7 @@ for (const layout of ["windows", "classic"] as const) {
       // off by default: nothing about drift is on the screen except the control that turns it on
       await expect(page.getByRole("checkbox", { name: "Drift", exact: true })).not.toBeChecked();
       await expect(page.getByLabel("Thickness drift (%)")).toHaveCount(0);
-      await page.getByRole("checkbox", { name: "Drift" }).check();
+      await page.getByRole("checkbox", { name: "Drift", exact: true }).check();
       await expect(page.getByLabel("Thickness drift (%)")).toBeVisible();
       await expect(page.getByLabel("Roughness drift (Å)")).toBeVisible();
       await page.getByRole("checkbox", { name: "Fit Thickness drift" }).check();
@@ -141,9 +141,9 @@ for (const layout of ["windows", "classic"] as const) {
       await paneFits(fresh);
 
       // turning it off hides the cells and keeps what was typed for turning it on again
-      await fresh.getByRole("checkbox", { name: "Drift" }).uncheck();
+      await fresh.getByRole("checkbox", { name: "Drift", exact: true }).uncheck();
       await expect(fresh.getByLabel("Thickness drift (%)")).toHaveCount(0);
-      await fresh.getByRole("checkbox", { name: "Drift" }).check();
+      await fresh.getByRole("checkbox", { name: "Drift", exact: true }).check();
       expect(await fresh.getByLabel("Thickness drift (%)").inputValue()).toBe(driftBox);
       await fresh.context().close();
     });

@@ -121,10 +121,10 @@
 /* A short screen (1100x760): the floors shrink so R(Q), the profile (110 px of plot at least) and the strip are all in view. */
 @media (max-height: 820px) {
   @container wsright (max-width: 780px) {
-    .qzk-wsw-right { grid-template-rows: minmax(262px, 1fr) 7px minmax(236px, 0.8fr); }
+    .qzk-wsw-right { grid-template-rows: minmax(262px, 1fr) 7px minmax(250px, 0.8fr); }
     .qzk-wsw-plots { min-height: 262px; --qzk-min-r: 140px; --qzk-min-res: 64px; }
-    .qzk-wsw-sld .qzk-wsp-plot-sld { min-height: 110px; }
-    .qzk-wsw-sld { min-height: 236px; }
+    .qzk-wsw-sld .qzk-wsp-plot-sld { min-height: 120px; }
+    .qzk-wsw-sld { min-height: 250px; }
     .qzk-wsw-right[data-sldh] { grid-template-rows: minmax(262px, 1fr) 7px min(var(--qzk-sld-h), calc(100% - 269px)); }
   }
 }
