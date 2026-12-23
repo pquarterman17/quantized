@@ -7,6 +7,7 @@
 import type { StoreGet } from "../lib/exportActive";
 import type { Action } from "../store/commands";
 import type { RecalcMode } from "../lib/recalc";
+import { isLowAngleMap, reflMapTarget } from "../lib/reflmap/isLowAngleMap";
 import { openMetaFactors } from "../store/metaFactorsDialog";
 import { openResampleDialog } from "../store/resampleDialog";
 import { SHOW_SQLITE_QUERY } from "../store/sqliteQueryDialog";
@@ -102,6 +103,18 @@ export function buildDataCommands(s: StoreGet): Action[] {
       section: "Combine & split",
       label: "Combine scans…",
       run: () => s().setDatasetMathOpen(true, "combine-scans"),
+    },
+    {
+      id: "refl-map",
+      group: "Data",
+      section: "Combine & split",
+      label: "Detector map to reflectivity…",
+      disabled: () => !s().datasets.some(isLowAngleMap),
+      disabledReason: "Needs a low-angle 2θ-ω detector map.",
+      run: () => {
+        const map = reflMapTarget(s().datasets, s().activeId);
+        if (map) s().setReflMapFor(map.id);
+      },
     },
     {
       id: "dataset-math",

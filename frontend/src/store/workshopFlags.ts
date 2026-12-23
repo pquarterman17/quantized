@@ -125,6 +125,8 @@ export interface WorkshopFlagsSlice {
   magToolsOpen: boolean;
   rsmOpen: boolean; digitizerOpen: boolean;
   datasetMathOpen: boolean; tabulateOpen: boolean;
+  /** The map "Detector map to reflectivity" is open on. */
+  reflMapFor: string | null;
   /** Dataset Math's tab: combine two, or average N (gap audit 2 #9). */
   datasetMathMode: "combine" | "average" | "function" | "combine-scans";
   distributionOpen: boolean;
@@ -179,6 +181,7 @@ export interface WorkshopFlagsSlice {
   setDigitizerOpen: (open: boolean) => void;
   setDatasetMathOpen: (open: boolean, mode?: "combine" | "average" | "function" | "combine-scans") => void;
   setTabulateOpen: (open: boolean) => void;
+  setReflMapFor: (id: string | null) => void;
   setDistributionOpen: (open: boolean) => void;
   setSignalProcessingOpen: (open: boolean) => void;
   setDataFilterOpen: (open: boolean) => void;
@@ -226,6 +229,7 @@ export function createWorkshopFlagsSlice(set: SliceSet): WorkshopFlagsSlice {
     rsmOpen: false,
     digitizerOpen: false,
     datasetMathOpen: false,
+    reflMapFor: null,
     datasetMathMode: "combine",
     tabulateOpen: false,
     distributionOpen: false,
@@ -275,6 +279,7 @@ export function createWorkshopFlagsSlice(set: SliceSet): WorkshopFlagsSlice {
     setMagToolsOpen: (magToolsOpen) => set({ magToolsOpen }),
     setRsmOpen: (rsmOpen) => set({ rsmOpen }),
     setDigitizerOpen: (digitizerOpen) => set({ digitizerOpen }),
+    setReflMapFor: (reflMapFor) => set({ reflMapFor }),
     setDatasetMathOpen: (datasetMathOpen, datasetMathMode = "combine") => set({ datasetMathOpen, datasetMathMode }),
     setTabulateOpen: (tabulateOpen) => set({ tabulateOpen }),
     setDistributionOpen: (distributionOpen) => set({ distributionOpen }),

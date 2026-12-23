@@ -1,0 +1,30 @@
+.qzk-rm { font-size: var(--font-size-sm); display: flex; flex-direction: column; gap: 8px; }
+.qzk-rm-bar, .qzk-rm-maphead, .qzk-rm-row, .qzk-rm-stripbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.qzk-rm-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.qzk-rm-name { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qzk-rm-faint { color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.qzk-rm-ok { color: var(--ok); }
+.qzk-rm-warn { color: var(--warn); }
+.qzk-rm-fail { color: var(--danger); }
+.qzk-rm-verdict { background: none; border: 1px solid currentColor; border-radius: 12px; padding: 2px 10px; font: inherit; font-weight: 600; }
+.qzk-rm-checks { list-style: none; margin: 0; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; columns: 2 280px; }
+.qzk-rm-checks li { display: flex; gap: 8px; padding: 2px 0; break-inside: avoid; }
+.qzk-rm-mark { width: 10px; flex: none; text-align: center; font-weight: 700; }
+.qzk-rm-cols { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.qzk-rm-left { flex: 11 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.qzk-rm-right { flex: 9 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.qzk-rm-curve { min-height: 300px; }
+.qzk-rm-empty { height: 300px; display: flex; align-items: center; justify-content: center; color: var(--text-faint); }
+.qzk-rm-field { display: inline-flex; align-items: center; gap: 6px; }
+.qzk-rm-more { border-top: 1px solid var(--border); padding-top: 8px; }
+.qzk-rm-map { position: relative; width: 100%; user-select: none; touch-action: none; }
+.qzk-rm-map text { fill: var(--text); font-size: 11px; font-variant-numeric: tabular-nums; }
+.qzk-rm-map .qzk-rm-title { fill: var(--text-faint); }
+.qzk-rm-frame { fill: none; stroke: var(--border); }
+.qzk-rm-tick, .qzk-rm-picked { stroke: var(--text); stroke-width: 1; fill: none; }
+.qzk-rm-picked { stroke-width: 2; }
+.qzk-rm-halo { fill: none; stroke: black; stroke-opacity: 0.55; stroke-width: 3.5; }
+.qzk-rm-band { fill: none; stroke: white; stroke-width: 1.8; }
+.qzk-rm-window { fill: none; stroke: white; stroke-width: 1.2; stroke-dasharray: 5 4; }
+.qzk-rm-grab { fill: none; stroke: transparent; stroke-width: 11; cursor: ew-resize; }
+.qzk-rm-x { margin-left: auto; background: none; border: 0; color: var(--text-faint); font: inherit; }

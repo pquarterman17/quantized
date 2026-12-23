@@ -11,6 +11,7 @@
 
 import type { ContextAction, DatasetActionTarget } from "./contextActions";
 import { is2DMap } from "./mapdata";
+import { isLowAngleMap } from "./reflmap/isLowAngleMap";
 import { multiSelected } from "./multiSelected";
 import { panelCellCount } from "./panelChannelCells";
 import { plotInNewWindow } from "./plotInNewWindow";
@@ -53,6 +54,12 @@ export const datasetCoreActions: ContextAction<DatasetActionTarget>[] = [
       s.setStageTab("map");
       t.onStageOpen?.();
     },
+  },
+  {
+    id: "dataset.reflMap",
+    label: "Detector map to reflectivity…",
+    hidden: (t) => !isLowAngleMap(t.dataset),
+    run: (t) => useApp.getState().setReflMapFor(t.dataset.id),
   },
   {
     id: "dataset.mapOperations",

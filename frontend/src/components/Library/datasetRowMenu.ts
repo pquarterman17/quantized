@@ -132,7 +132,7 @@ export function buildDatasetRowMenu(
     [
       ...pick(["dataset.plot", "dataset.plotInNewWindow", "dataset.quickPlot"]),
       ...submenuItem("Open", joinGroups(
-        pick(["dataset.openMap", "dataset.openWorksheetWindow", "dataset.techniqueWorkspace"]),
+        pick(["dataset.openMap", "dataset.reflMap", "dataset.openWorksheetWindow", "dataset.techniqueWorkspace"]),
         pick(["dataset.configureQuickPlot", "dataset.quickPlotWith"]),
         buildMenuItems(datasetSourceRowsActions, target), // a linked subset: back to its source rows
         wb?.focus ?? [],

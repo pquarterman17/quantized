@@ -10,6 +10,7 @@ import { spinFlipCurves } from "../reflectivity/reflSpinGuard";
 import AddDataSet from "./AddDataSet";
 import DataSetCard from "./DataSetCard";
 import DataShared from "./DataShared";
+import FromDetectorMap from "./FromDetectorMap";
 import { dataSetViews } from "./reflWsDataOps";
 import { usesInstrument } from "./reflWsSetValues";
 import { libraryGroups, type LibraryGroup } from "./reflWsGroups";
@@ -81,6 +82,7 @@ export default function DataTab({
           Choose +− or −+ for {[...new Set(flips)].join(", ")}: the file does not say which it is
         </div>
       )}
+      <FromDetectorMap datasets={datasets} />
       {scaleNote && <div className="qzk-wsd-note" role="note">{scaleNote}</div>}
       <DataShared needsLambda={model.samples.some((x) => usesInstrument(model, x.id))} settings={settings} channels={channels} lambda={lambda} radiation={model.radiation} onRadiation={edits.setRadiation} patch={edits.settings} />
       {settings.xKind === "twotheta" && lambda == null && (
