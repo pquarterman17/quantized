@@ -56,6 +56,7 @@ def _tree(func: str, params: list[tuple[str, str]], x: str = "A", y: str = "B") 
         "<OriginStorage><NLT><OriginStorage><Data1><Name>B</Name>"
         f"<x1>[FitBook]Sheet1!{x}[1*:8*]</x1><y1>[FitBook]Sheet1!{y}[1*:8*]</y1></Data1>"
         f'{nodes}<xintercept NodeID="3">6.33</xintercept><func NodeID="4">{func}</func>'
+        f'<nfuncparams NodeID="5">{len(params)}</nfuncparams>'
         "</OriginStorage></NLT></OriginStorage>"
     )
 
@@ -82,8 +83,9 @@ def test_session_has_function_params_in_order_and_source() -> None:
     assert (s.book, s.sheet, s.x_col, s.y_col) == ("FitBook", "Sheet1", "A", "B")
 
 
-def test_xf_variable_func_without_nodeid_is_not_the_fit_function() -> None:
-    text = _tree("Line", [("A", "9.5"), ("B", "-1.5")]).replace('<func NodeID="4">', "<func>")
+def test_xf_variable_func_without_nfuncparams_is_not_the_fit_function() -> None:
+    text = _tree("Line", [("A", "9.5"), ("B", "-1.5")])
+    text = text.replace('<nfuncparams NodeID="5">2</nfuncparams>', "")
     assert fit_sessions(_encode(text)) == []
 
 
@@ -135,8 +137,15 @@ def _book(**md: object) -> DataStruct:
     )
 
 
+def _stats_tree(func: str = "Line", sheet: str = "Sheet1") -> str:
+    """A tree as Origin writes it, with the point count and residual sum of squares of
+    ``_book()``'s data."""
+    tree = _tree(func, [("A", "9.5"), ("B", "-1.5")]).replace("Sheet1", sheet)
+    return tree.replace("<func ", '<pts NodeID="6">8.</pts><ssr NodeID="7">0.</ssr><func ')
+
+
 def test_stamp_carries_the_registry_start_and_it_reproduces_the_data() -> None:
-    raw = _encode(_tree("Line", [("A", "9.5"), ("B", "-1.5")]))
+    raw = _encode(_stats_tree())
     (out,) = mark_fit_sessions([_book()], raw)
     (rec,) = out.metadata[FIT_SESSIONS_KEY]
     assert rec["model"] == "Line" and rec["refusal"] is None and rec["yChannel"] == 0
@@ -166,7 +175,26 @@ def test_session_attaches_only_to_the_book_and_columns_it_names(book: dict[str, 
     assert FIT_SESSIONS_KEY not in out.metadata
 
 
-def test_a_second_sheet_name_is_not_resolved() -> None:
-    raw = _encode(_tree("Line", [("A", "9.5"), ("B", "-1.5")]).replace("Sheet1", "Sheet2"))
-    (out,) = mark_fit_sessions([_book()], raw)
-    assert FIT_SESSIONS_KEY not in out.metadata
+_NONE = "-1.23456789e-300"  # Origin's missing value
+
+
+def _with_stats(pts: str, ssr: str | None) -> str:
+    stats = f'<pts NodeID="6">{pts}</pts>'
+    stats += "" if ssr is None else f'<ssr NodeID="7">{ssr}</ssr>'
+    return _tree("Line", [("A", "0"), ("B", "0")]).replace("<func ", stats + "<func ")
+
+
+def test_a_fit_that_never_completed_is_not_a_saved_fit() -> None:
+    # Origin's own tree for a one-row range: parameters 0, statistics missing
+    assert fit_sessions(_encode(_with_stats("1", _NONE))) == []
+    assert fit_sessions(_encode(_with_stats("1", None))) == []
+    raw = _encode(_tree("Line", [("A", _NONE), ("B", "0")]))
+    assert fit_sessions(raw) == []
+
+
+def test_an_exact_fit_and_a_tree_without_statistics_are_still_fits() -> None:
+    (exact,) = fit_sessions(_encode(_with_stats("2", "0")))
+    assert (exact.pts, exact.ssr) == (2, 0.0)
+    (bare,) = fit_sessions(_encode(_tree("Line", [("A", "9.5"), ("B", "-1.5")])))
+    assert (bare.pts, bare.ssr) == (None, None)
+

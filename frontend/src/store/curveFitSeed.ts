@@ -9,6 +9,13 @@ export interface CurveFitSeed {
   model: string;
   /** Start values in the registry's parameter order. */
   p0: number[];
+  fixed?: boolean[];
+  lower?: (number | null)[];
+  upper?: (number | null)[];
+  /** 0-based inclusive worksheet rows; absent = all rows. */
+  rows?: [number, number];
+  /** Column holding the 1-sigma weights; absent = unweighted. */
+  weightChannel?: number;
 }
 
 let pending: CurveFitSeed | null = null;
