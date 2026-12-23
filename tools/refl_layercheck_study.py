@@ -54,8 +54,9 @@ def oxide(t: float, sld: float = 3.47e-6, film_sld: float = 9.4e-6) -> Model:
 
 
 def weak(t: float) -> Model:
-    """A layer whose SLD differs from the film's by 12 %."""
-    return oxide(t, sld=4.5e-6, film_sld=4.0e-6)
+    """An interdiffusion layer: its SLD (3.0) lies between the film's (4.0) and the substrate's
+    (2.07), so it only smooths the one interface: the weakest contrast a layer can have."""
+    return oxide(t, sld=3.0e-6, film_sld=4.0e-6)
 
 
 def dead(t: float) -> Model:

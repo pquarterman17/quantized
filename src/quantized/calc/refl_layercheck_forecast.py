@@ -91,17 +91,21 @@ def forecast_higher_q(parameters: list[dict[str, Any]], channels: list[dict[str,
 def thickness_ceiling(parameters: list[dict[str, Any]], channels: list[dict[str, Any]],
                       weighting: str, graded: Any, repeats: Any, layer: int, objective: float,
                       scale2: float) -> str:
-    """How thick a layer the data would still allow: the thickness of ``layer`` held at 2, 4, 8,
-    ... Angstrom and the rest refitted from the fit, until the objective (divided by ``scale2``,
-    the error scale squared, 1 where dR is believed) is worse than the best by 4 (about 95 %).
+    """How thick a layer the data would still allow: the thickness of ``layer`` held at steps
+    above its fitted value and the rest refitted from the fit, until the objective (divided by
+    ``scale2``, the error scale squared, 1 where dR is believed) is worse than the best by 4
+    (about 95 %).
     One sentence, or "" where thickness is not a free value of the layer."""
     name = f"L{layer}.thickness"
     spec = next((p for p in parameters if p["name"] == name), None)
     if spec is None or not spec.get("vary") or spec.get("max") is None:
         return ""
     top = float(spec["max"])
-    ladder = [t for t in (1, 2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128) if t < top] + [top]
-    prev_t, prev_d = 0.0, 0.0
+    best = float(spec["value"])
+    ladder = [float(t) for t in (1, 2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128)
+              if best < t < top]
+    ladder += [top] if best < top else []
+    prev_t, prev_d = best, 0.0  # scan UP from the fitted thickness: the upper end of what it allows
     for t in ladder:
         held = [{**p, "value": t, "vary": False} if p["name"] == name else p for p in parameters]
         fit = fit_reflectivity(held, channels, weighting=weighting, graded=graded,
