@@ -11,14 +11,18 @@ logit ``x = 1 / (1 + exp(-z))`` with the Jacobian ``x (1 - x)`` (``"logit"``). M
 values that sit at a limit (``docs/refl_posterior.md``): reflection takes 1.4 to 3 times fewer
 gradients per effective sample than the logit, and is as good away from the limits.
 
-Chains. ``chains`` (4) in threads, one at the fit, the others over-dispersed about it (twice the
-fit's own covariance), and, when the multistart of ``calc.refl_multistart`` finds other solutions
+Chains. ``chains`` (4), run one after another: one at the fit, the others over-dispersed about
+it (twice the fit's own covariance), and, when the multistart of ``calc.refl_multistart`` finds
+other solutions
 about as good, one chain on each of them. The metric starts as the fit's covariance carried to
 ``z`` and is learnt in warmup (doubling windows, as Stan). A gradient sampler does not hop between
 separate solutions (fringe orders, mirrored angles): if chains that began in different places do
 not agree, R-hat says so, the result says so, and recommends DREAM or the evidence; one mode is
 never
-reported as the whole answer.
+reported as the whole answer. The chains do not run in threads: at a reflectivity curve's few
+hundred points NumPy holds the GIL for nearly all of a gradient, and four threads took 1.3 to 1.5
+times the wall time of one (2.5 times the processor time) for the same draws. A time limit is
+shared out equally, so every chain gets draws.
 
 Diagnostics reported, and what ``convergence.converged`` needs: split rank-normalised R-hat below
 1.01, bulk and tail effective sample size above 400 for EVERY value, no divergent transitions
@@ -32,7 +36,6 @@ from __future__ import annotations
 import math
 import time
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import numpy as np
@@ -104,7 +107,7 @@ def _logit(x: F64) -> F64:
 
 
 def _chain_objective(template: GradientObjective) -> GradientObjective:
-    """A private objective for one chain thread, sharing the model and what is learnt about it."""
+    """A private objective for one chain, sharing the model and what is learnt about it."""
     go = GradientObjective.from_parts(template.params, template.chans, template.masks,
                                       template.model.stack, template.weighting)
     go.model._deps = template.model._deps
@@ -224,26 +227,24 @@ def sample_reflectivity_nuts(  # noqa: C901
     done_iters = [0]
     total_iters = chains * (warmup + draws)
 
-    def should_stop() -> bool:
-        if stopped["why"] != "completed":
-            return True
-        if abort_check is not None and abort_check():
-            stopped["why"] = "cancelled"
-        elif end is not None and time.monotonic() > end:
-            stopped["why"] = "deadline"
-        return stopped["why"] != "completed"
-
     def run(c: int) -> tuple[NutsResult, int]:
         tgt = _Target(_chain_objective(go), transform)
         rng = np.random.default_rng(chain_seeds[c])
-        cb = [0]
+        # this chain's share of the time that is left, so that every chain gets draws
+        now = time.monotonic()
+        chain_end = None if end is None else now + max(end - now, 0.0) / (chains - c)
 
         def stop() -> bool:
-            cb[0] += 1
             done_iters[0] += 1
-            if progress_callback is not None and c == 0 and cb[0] % 5 == 0:
+            if progress_callback is not None and done_iters[0] % 20 == 0:
                 progress_callback(min(0.94, 0.9 * done_iters[0] / total_iters))
-            return should_stop()
+            if stopped["why"] == "cancelled" or (abort_check is not None and abort_check()):
+                stopped["why"] = "cancelled"
+                return True
+            if chain_end is None or time.monotonic() <= chain_end:
+                return False
+            stopped["why"] = "deadline"
+            return True
 
         try:
             res = nuts_chain(tgt, starts_z[c], n_warmup=warmup, n_draws=draws, rng=rng,
@@ -255,8 +256,7 @@ def sample_reflectivity_nuts(  # noqa: C901
         return res, tgt.calls
 
     go.model.deps(x0)  # found once; the chains share it
-    with ThreadPoolExecutor(max_workers=min(chains, 4), thread_name_prefix="qz-nuts") as pool:
-        results = list(pool.map(run, range(chains)))
+    results = [run(c) for c in range(chains)]
     if stopped["why"] == "cancelled":
         raise DreamCancelled("cancelled while sampling")
     runs = [r for r, _ in results]
