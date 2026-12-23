@@ -69,6 +69,29 @@ class GradientObjective:
         self._setup(params, chans, masks, stack, weighting, int(sum(int(m.sum()) for m in masks)))
         return self
 
+    def prefer_differences(self) -> str | None:
+        """Why finite differences are the cheaper way for this model, None when the exact
+        Jacobian is.
+
+        Measured on 69 fits (``docs/refl_gradient.md``): one exact Jacobian of the scalar engine
+        costs 2 to 5 model evaluations, of the spin matrix engine about 1.2 per cross section
+        read (the backward sweep is one per seed) per stack; a finite-difference Jacobian costs
+        about 0.75 (free parameters + 1) evaluations (the section cache spares some). With few
+        free parameters a spin-matrix model is cheaper to difference. The rule uses the model's
+        shape only, so a fit is the same every run."""
+        gm = self.model
+        k_free = gm.n_free
+        if not gm.wanted:
+            return None
+        seeds = max(len(v) for v in gm.wanted.values())
+        calls = 2 if gm.stack.mixture is not None else 1
+        cost = 1.2 * seeds * calls
+        if cost <= 0.55 * (k_free + 1):
+            return None
+        return (f"the spin matrix engine with {seeds} cross section(s) and {k_free} free "
+                f"parameter(s): differences cost less than the exact Jacobian below "
+                f"{int(np.ceil(cost / 0.55)) - 1} free parameters")
+
     @property
     def n_extra_evaluations(self) -> int:
         """Model evaluations spent on differenced columns and on fallbacks."""

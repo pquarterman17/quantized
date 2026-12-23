@@ -113,3 +113,23 @@ def test_several_starts_and_the_global_search_polish_use_it_and_agree() -> None:
     out = global_search_fit(p, ch, budget_s=3.0, seed=3)
     old = fit_reflectivity(p, ch, gradient=False)
     assert out["chi2"] <= old["chi2"] * (1 + 1e-3) + 1e-9
+
+
+def test_a_small_spin_matrix_model_is_differenced_by_default_and_exact_on_request() -> None:
+    """Few free values on the spin matrix engine cost less to difference (measured): the rule
+    reads the model's shape only, and says so; asking for the exact one gets it."""
+    p = [_p("L0.sld", 0.0), _p("L1.thickness", 200.0, vary=True, min=100.0, max=300.0),
+         _p("L1.sld", 4e-6), _p("L1.roughness", 4.0), _p("L1.msld", 1.5e-6),
+         _p("L1.mangle", 40.0, vary=True, min=0.0, max=90.0), _p("L2.sld", 2.07e-6),
+         _p("L2.roughness", 3.0)]
+    q = np.linspace(0.01, 0.12, 40)
+    ch = [{"q": q.tolist(), "r": [1.0] * q.size, "dr": [1.0] * q.size, "spin": s}
+          for s in ("+", "+-", "-+", "-")]
+    ev = evaluate_reflectivity(p, ch)["curves"]
+    ch = [{**c, "r": cur["model"], "dr": (0.05 * np.array(cur["model"]) + 1e-9).tolist()}
+          for c, cur in zip(ch, ev, strict=True)]
+    auto = fit_reflectivity(p, ch, max_nfev=30)
+    assert auto["gradient"]["method"] == "finite_difference"
+    assert "spin matrix" in auto["gradient"]["reason"] and auto["n_jacobians"] == 0
+    forced = fit_reflectivity(p, ch, max_nfev=30, gradient=True)
+    assert forced["gradient"]["method"] == "exact" and forced["n_jacobians"] >= 1

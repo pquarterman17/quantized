@@ -159,6 +159,8 @@ def _exact_jacobian(target: _Posterior, x0: NDArray[np.float64]) -> NDArray[np.f
     try:
         obj = GradientObjective.from_parts(target.params, target.chans, target.masks,
                                            target.stack, "dr")
+        if obj.prefer_differences() is not None:
+            return None
         jac = obj.residuals_and_jacobian(x0)[1]
     except (ValueError, ArithmeticError, np.linalg.LinAlgError):
         return None

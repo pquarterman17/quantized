@@ -194,13 +194,14 @@ def fit_reflectivity(
     repeats: list[dict[str, Any]] | None = None,
     abort_check: Callable[[], bool] | None = None,
     on_evaluation: Callable[[int], None] | None = None,
-    gradient: bool = True,
+    gradient: bool | str = "auto",
 ) -> dict[str, Any]:
     """Fit a layer model to one or more reflectivity curves.
 
-    ``gradient`` (default True) gives the solver the exact Jacobian (``calc.refl_grad``); False
-    keeps the finite differences of the earlier releases. The result's ``gradient`` record
-    says which was used.
+    ``gradient`` gives the solver the exact Jacobian (``calc.refl_grad``): ``"auto"`` (default)
+    where it is cheaper than finite differences (``GradientObjective.prefer_differences``),
+    True or ``"exact"`` always, False the finite differences of the earlier releases. The
+    result's ``gradient`` record says which was used, and why when it is not the exact one.
 
     ``abort_check`` / ``on_evaluation`` are the job queue's hooks (cancel and a
     progress count, ``calc._bounded_lsq``); both default to None and neither
@@ -225,10 +226,15 @@ def fit_reflectivity(
 
     warnings: list[str] = []
     jac_fn = None
-    grad_info: dict[str, Any] = {"method": "finite_difference", "differenced": {}}
+    grad_info: dict[str, Any] = {"method": "finite_difference", "differenced": {},
+                                 "reason": "asked for"}
     if gradient and n_free:
         objective = GradientObjective.from_parts(params, chans, masks, stack, weighting)
-        jac_fn = objective.solver_jacobian(residuals)
+        why = objective.prefer_differences() if gradient == "auto" else None
+        if why is None:
+            jac_fn = objective.solver_jacobian(residuals)
+        else:
+            grad_info["reason"] = why
     fit = solve_bounded(residuals, params.x0(), (0.0, 1.0), max_nfev=max_nfev,
                         deadline_s=deadline_s, abort_check=abort_check,
                         on_evaluation=on_evaluation, jac=jac_fn)
