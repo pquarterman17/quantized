@@ -1,0 +1,26 @@
+/* Reflectometry workspace: "Do I need this layer?" under a row. Tokens only. */
+.qzk-wck { text-align: left; white-space: normal; position: sticky; left: 0; max-width: 520px; display: flex; flex-direction: column; gap: 4px; padding: 2px 0 4px; font-size: var(--font-size-sm); }
+.qzk-wck-line { display: flex; align-items: center; gap: 6px; min-height: 24px; flex-wrap: wrap; }
+.qzk-wck-btn { height: 22px; padding: 0 8px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-1); color: var(--text); font-size: var(--font-size-sm); cursor: default; white-space: nowrap; }
+.qzk-wck-btn:hover:not(:disabled) { border-color: var(--accent); }
+.qzk-wck-btn:disabled { opacity: 0.5; }
+.qzk-wck-msg { color: var(--text-dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qzk-wck-bar { flex: 0 0 90px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.qzk-wck-bar > span { display: block; height: 100%; background: var(--accent); }
+.qzk-wck-answer { display: flex; flex-direction: column; gap: 4px; }
+.qzk-wck-verdict { display: flex; align-items: baseline; gap: 6px; border-left: 3px solid var(--qzk-state); padding: 2px 0 2px 6px; }
+.qzk-wck-mark { color: var(--qzk-state); font-weight: 700; }
+.qzk-wck-word { color: var(--qzk-state); font-weight: 600; white-space: nowrap; }
+.qzk-wck-sentence { color: var(--text); overflow-wrap: anywhere; min-width: 0; flex: 1; }
+.qzk-wck-old { color: var(--text-dim); font-style: italic; }
+.qzk-wck-table { border-collapse: collapse; width: 100%; max-width: 420px; }
+.qzk-wck-table th, .qzk-wck-table td { padding: 1px 6px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 400; }
+.qzk-wck-table thead th { color: var(--text-dim); border-bottom: 1px solid var(--border); }
+.qzk-wck-table tbody th { text-align: left; color: var(--text-dim); }
+.qzk-wck-warn { color: var(--text-dim); text-decoration: underline dotted; width: fit-content; }
+.qzk-wck-cmp { position: static; max-width: none; }
+.qzk-wck-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.qzk-wck-list label { display: inline-flex; align-items: center; gap: 6px; }
+.qzk-wck-off { color: var(--text-faint); }
+.qzk-wck-rank td.qzk-wck-word, .qzk-wck-rank td { text-align: left; }
+.qzk-wck-rank td.qzk-wck-word { color: var(--qzk-state); font-weight: 600; }

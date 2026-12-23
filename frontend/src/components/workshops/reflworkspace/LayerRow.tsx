@@ -8,6 +8,8 @@ import { lazyRegion } from "../../../lib/lazyRegion";
 import KnotRows, { type KnotEdits } from "./KnotRows";
 import ParamCell from "./ParamCell";
 import LayerSliders, { type SliderSource } from "./LayerSliders";
+import LayerCheckPanel from "./LayerCheckPanel";
+import { applyRemoval } from "./reflWsCheckApply";
 import ValueCell from "./ValueCell";
 import type { RowSharing } from "./rowSharing";
 import { effectiveLimits, outside as outsideLimits } from "./reflWsLimits";
@@ -263,6 +265,13 @@ export default function LayerRow({
         <tr className="qzk-ws-srow" hidden={!sliders.lines.some((f) => sliders.source.param(f)?.vary) && !fixedOpen}>
           <td colSpan={span}>
             <LayerSliders layer={layer} fields={sliders.lines} source={sliders.source} showFixed={fixedOpen} />
+          </td>
+        </tr>
+      )}
+      {primary && !locked && index > 0 && index < count - 1 && (
+        <tr className="qzk-ws-srow qzk-ws-crow">
+          <td colSpan={span}>
+            <LayerCheckPanel part={{ kind: "layer", layer: index }} layerId={layer.id} button="Do I need this layer?" onRemove={(r) => applyRemoval({ kind: "layer", layer: index }, layer.id, r)} />
           </td>
         </tr>
       )}

@@ -7,6 +7,7 @@ import { decimationNote } from "../reflectivity/reflFitCurves";
 import { fittedValues, type WsParamResult } from "./reflWsResults";
 import type { RestoredSetup } from "../reflectivity/reflFitRestore";
 import type { ReflFitHistory } from "../reflectivity/useReflFitHistory";
+import SavedFitsCompare from "./SavedFitsCompare";
 import "./reflWsPanes.css";
 
 export default function HistoryBar({
@@ -47,6 +48,7 @@ export default function HistoryBar({
           ))}
         </select>
       </div>
+      <SavedFitsCompare history={history} />
       {selected && !pickerOnly && (
         <div className="qzk-wsp-note">
           Saved fit #{selected.seq}: {selected.request.channels.length} {selected.request.channels.length === 1 ? "channel" : "channels"}, {selected.model.radiation === "xray" ? "X-ray" : "neutron"}
