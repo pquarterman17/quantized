@@ -19,6 +19,7 @@ from numpy.typing import NDArray
 from quantized.calc.qspace import compute_qspace
 from quantized.datastruct import DataStruct
 from quantized.io._map_schema import map_datastruct
+from quantized.io._xrdml_instrument import per_point_attenuation
 
 _SECONDARY_AXES = ("Omega", "Chi", "Phi")
 # Tilt-axis element names PANalytical schemas use for pole-figure cradles:
@@ -270,6 +271,9 @@ def _build_2d_cloud(
         "wavelength_a": float(wavelength) if np.isfinite(wavelength) else None,
     }
     metadata.update(att)
+    pa = per_point_attenuation([scans[i].att for i in order], [scans[i].counts.size for i in order])
+    if pa is not None:
+        metadata["attenuation_factors"] = pa  # counts above are already counts x this
     return map_datastruct(values, labels, units, metadata, x_channel="2Theta")
 
 
