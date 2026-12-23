@@ -148,6 +148,8 @@ def control_chart(
         res = _xbar(chart, _subgroups([g.tolist() for g in groups]), rules, run_length)
         if missing:
             res["missing_observations"] = missing
+        if len(kept) != len(subgroups):  # an empty one was left off: keep the positions
+            res["subgroup_index"] = [int(p) for p in kept]
         return res
     if chart in ("ewma", "cusum"):
         if values is None:

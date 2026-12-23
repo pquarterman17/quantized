@@ -46,6 +46,9 @@ def main(argv: list[str]) -> int:
         for xml_path in sorted(Path(root).rglob("*.xml")):
             for name, secs in file_seconds(xml_path).items():
                 merged[name] = max(merged.get(name, 0.0), secs)
+    if not merged:
+        print("no junit test cases found; the record is left unchanged")
+        return 1
     repo = Path(__file__).resolve().parents[2]
     kept = {k: round(v, 2) for k, v in sorted(merged.items()) if (repo / k).is_file()}
     OUT.write_text(json.dumps(kept, indent=1) + "\n", encoding="utf-8")
