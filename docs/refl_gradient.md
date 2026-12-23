@@ -42,6 +42,25 @@ sampler or optimiser (`value_and_gradient(x)`).
    free parameters).
 4. **Weighting.** `dr`: columns divided by `dR`. `log`: divided by `model * ln 10`.
 
+## Joint fits: only what a channel depends on
+
+A data set's own values (scale, magnetic SLDs, angles, its cells of a second stack) change only
+its own channels. `refl_grad_deps.py` finds once per fit which free values each channel group
+(data set, spin class, the names of its scale, background and instrument values) depends on,
+by moving each value in turn from two points and comparing everything the builders give the
+kernels (`gather`: rows, magnetic SLDs, angles, scale, background, share, offset, broadening),
+so expressions across data sets, ties, graded layers, repeats and drift are covered as the
+builders cover them; never from names. A model of one group is not probed. Everything after
+that is per group: the builders are read only for those values (one step where a builder is
+affine in the value, found by a second difference at the first Jacobian), the chain factor is
+contracted, and the resolution average carries only those columns (or, when a group has more
+columns than kernel inputs, the kernel inputs, contracted after the average). The finite
+differences (`refl_grad_diff.py`) use the same map: a value re-evaluates only the channels it
+reaches, with the solver's own step. The spin-section sweeps of distinct data sets, and the
+scalar channels, run in the thread pool the spin matrix engine already shares. Checked against
+the full computation for every feature (`tests/test_refl_grad_sparse.py`): the columns the map
+leaves out are exactly 0 in the full Jacobian, and the sparse Jacobian is the full one.
+
 ## What is exact, and what is not
 
 - Kernels: relative error below 1e-6 against 4th-order central differences, 520 random scalar
@@ -71,6 +90,11 @@ sampler or optimiser (`value_and_gradient(x)`).
 
 ## Evaluation counts
 
-`n_evaluations` = residual evaluations plus those spent on differenced columns and fallbacks;
-`n_jacobians` = exact Jacobians, each a few evaluations' work. `max_nfev` bounds the residual
-evaluations as before.
+`n_evaluations` is the work in whole-model evaluations, the same unit for every way of fitting:
+the solver's residual evaluations, plus the channel evaluations of differences in units of a
+whole model (a sparse difference of one data set's value counts its channels only), plus each
+exact Jacobian at its estimated cost (`GradientObjective.costs`: about 3 for the scalar engine,
+about 1.2 per cross section and stack for the spin matrix engine). `n_jacobians` is the solver's
+steps (Jacobians asked for), for every way. `max_nfev` bounds the residual evaluations as
+before. Which way a fit takes (`gradient="auto"`) is decided from `costs()`, from the shape of
+the model alone.
