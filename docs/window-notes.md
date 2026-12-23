@@ -723,3 +723,21 @@ Each scan becomes a rate (counts over count time), then its own background scans
 - **Send to Reflectometry** saves the result and opens Reflectometry on it (x in 2theta or Q, wavelength from the file). Save and Send stay off while the curve on show is older than the inputs.
 
 Grids that differ in step on a steep slope are not matched: a pair is left out when slope times its x difference would bias the ratio by more than 1%.
+
+## Detector map to reflectivity
+
+### Detector map to reflectivity
+
+Turns a low-angle 2θ-ω map from a strip detector into one reflectivity curve with dR and dQ. At each sample angle the channels in the band are summed and the background, read from a window on each side of the same strip, is taken off. The map is drawn against 2θ − 2ω, so the specular beam is a vertical line: it should sit inside the solid lines, and the dashed windows should hold only background. Drag any line, or click an angle to see its strip.
+
+### Map settings
+
+A blank field means the automatic value, shown faintly in it. The angle offset is half the shift of the beam from 2θ = 2ω; it is shown, and applied only if you tick Apply. Without a direct beam R stays in counts per second. The map cannot show how many counts the detector missed, so give its dead time when the count rate is high. With very high counts the counting errors become smaller than real effects and fits complain: Smallest error sets a floor on dR as a share of R, and is recorded with the curve.
+
+### Map checks
+
+Looks right, Check things or Do not use. Open the list and hover a line for the number behind it. A curve marked Do not use can still be saved, and its name, tag and notes say so. Before trusting any curve, look that the beam sits in the band at every angle, that the background windows avoid streaks and peaks, and that for a film you know, the thickness and density come out right.
+
+### Saving the curve
+
+The saved curve records its map and settings. Right-click its result and choose Open in Detector map to reflectivity to change them and replace it, or add a new one. Saving is one Undo step. If the map changes, the curve is marked out of date.

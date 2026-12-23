@@ -8,6 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **Detector map to reflectivity.** A low-angle 2θ-ω detector map becomes one reflectivity curve with dR and dQ: the background is read beside the beam at every angle, with the band and windows drawn on the map and draggable, checks that say Looks right, Check or Do not use, and the settings kept with the saved curve (right-click the map, Data menu, or the Reflectometry Data tab) (#NNNN).
 - **Reflectometry: "Do I need this layer?"** Click a layer and ask: the app fits the model again without it and answers Needed, Not needed or Can't tell, with both fits side by side and what changes without the layer. Remove it is one Undo step. Dead layers, a graded layer and a second domain can be asked about too, and Check thoroughly computes the evidence of both models. "Not needed" does not say the layer is absent: one thinner than about 10 Å is often beyond the data (#2012).
 - **Reflectometry: compare saved fits** of the same data and see the simplest one the data support (#2012).
 
