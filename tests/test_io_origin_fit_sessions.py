@@ -173,3 +173,28 @@ def test_session_attaches_only_to_the_book_and_columns_it_names(book: dict[str, 
     raw = _encode(_tree("Line", [("A", "9.5"), ("B", "-1.5")]))
     (out,) = mark_fit_sessions([_book(**book)], raw)
     assert FIT_SESSIONS_KEY not in out.metadata
+
+
+_NONE = "-1.23456789e-300"  # Origin's missing value
+
+
+def _with_stats(pts: str, ssr: str | None) -> str:
+    stats = f'<pts NodeID="6">{pts}</pts>'
+    stats += "" if ssr is None else f'<ssr NodeID="7">{ssr}</ssr>'
+    return _tree("Line", [("A", "0"), ("B", "0")]).replace("<func ", stats + "<func ")
+
+
+def test_a_fit_that_never_completed_is_not_a_saved_fit() -> None:
+    # Origin's own tree for a one-row range: parameters 0, statistics missing
+    assert fit_sessions(_encode(_with_stats("1", _NONE))) == []
+    assert fit_sessions(_encode(_with_stats("1", None))) == []
+    raw = _encode(_tree("Line", [("A", _NONE), ("B", "0")]))
+    assert fit_sessions(raw) == []
+
+
+def test_an_exact_fit_and_a_tree_without_statistics_are_still_fits() -> None:
+    (exact,) = fit_sessions(_encode(_with_stats("2", "0")))
+    assert (exact.pts, exact.ssr) == (2, 0.0)
+    (bare,) = fit_sessions(_encode(_tree("Line", [("A", "9.5"), ("B", "-1.5")])))
+    assert (bare.pts, bare.ssr) == (None, None)
+

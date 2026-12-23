@@ -51,6 +51,7 @@ _FUNC = re.compile(
     r'<func(?: NodeID="\d+")?>([^<]{1,80})</func>'
     r'<nfuncparams(?: NodeID="\d+")?>(\d+)\.?</nfuncparams>'
 )
+_MISSING = -1.23456789e-300  # Origin's missing value, as it writes it in a tree
 _UID = re.compile(r'DataRangeUID="(\d+)"')
 _ROWS = re.compile(r"\[(\d+)(\*?):(\d+)(\*?)\]$")
 _PARAM = re.compile(r'<n_([^ >/]{1,40})(?: NodeID="\d+")?>([^<]{1,40})</n_\1>')
@@ -122,7 +123,7 @@ def _float(text: str) -> float | None:
         v = float(text)
     except ValueError:
         return None
-    return v if math.isfinite(v) else None
+    return v if math.isfinite(v) and v != _MISSING else None
 
 
 def _ref(span: str, tag: str) -> re.Match[str] | None:
@@ -203,7 +204,12 @@ def _blob_sessions(offset: int, text: str) -> list[FitSession]:
         else:
             tree = text[lo : run[-1].end()]
             stats = text[run[-1].end() : func.start()]
-            pts = _node(stats, "pts")
+            pts, ssr = _node(stats, "pts"), _node(stats, "ssr")
+            # A fit that never completed: Origin wrote its statistics and there is no value
+            # in them (one point left, fitstatus 102, parameters left at 0).
+            free = len(names) - sum(bool(_node(text[lo : run[-1].end()], f"f_{n}")) for n in names)
+            if ssr is None and ("<ssr" in stats or (pts is not None and pts < free)):
+                continue
             out.append(
                 FitSession(
                     func.group(1),
@@ -211,7 +217,7 @@ def _blob_sessions(offset: int, text: str) -> list[FitSession]:
                     offset=offset + func.start(),
                     uid=uid,
                     pts=None if pts is None else int(pts),
-                    ssr=_node(stats, "ssr"),
+                    ssr=ssr,
                     constraints=int(_node(text[func.end() : func.end() + 600], "constraints") or 0),
                     **_settings(tree, names),  # type: ignore[arg-type]
                     **{

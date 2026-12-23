@@ -1165,7 +1165,7 @@ ran. Origin never rewrites it: after `Beta` is renamed, moved or has its name
 swapped with another sheet, recalculation still reads the same sheet object
 while the text points elsewhere. So the text picks the book only.
 
-With recalculation Auto or Manual the tree also holds `DataRangeUID="834"`, the
+With recalculation Auto or Manual (the operation's `autoupdate` is 1 or 2) the tree also holds `DataRangeUID="834"`, the
 object id of a data-range record (`opju_data_ranges`): the X, Y (and weight)
 sheet object ids, column positions and rows, all kept current by Origin. With
 recalculation off there is no record, and the saved point count and residual
@@ -1175,8 +1175,11 @@ Anything else stays unresolved, with the reason shown to the user.
 `.opju` sheet names themselves are still not decoded (F-125); nothing here
 needs them. Not reproduced: Origin's bounded fit can stop off the least-squares
 optimum (a line with its slope held at the lower bound: A = 9.53 saved,
-A = 7.85 optimal), so a rerun of such a fit differs; a book whose fit is only an
-operation input (Manual, never computed) lists no fit.
+A = 7.85 optimal), so a rerun of such a fit differs. An operation that never
+produced a report lists no fit, and neither does a fit that never completed
+(Origin's missing value in `ssr`). The LabTalk that saves a Manual fit is
+`nlend autoupdate:=au_on_command` (`au_manual` returns False and saves no
+result).
 
 ---
 
