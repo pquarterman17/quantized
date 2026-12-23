@@ -23,6 +23,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Origin `.opju` heat maps: colours as Origin draws them (#NNNN).** More heat maps now open with Origin's own colour levels, including few, uneven and log levels, and the colours are drawn in bands on screen and in the export. Some heat maps that already opened in color showed the top of the scale fading to white; that is fixed. Contour plots still use the app's colours and say so.
 - An Origin workbook's later sheet goes by its tab name in a curve's legend key and in a batch conversion to Excel or CSV, where it used to be "Book@5" or "Sheet5" (#2020).
 - An Origin workbook's other sheets are titled with their own tab names ("Book (Cooling)", not "Book (sheet 2)") in the library, the sheet tabs, the title and status bar, and an export to `.opj` keeps the names. "sheet N" stays only where the file does not give the name (#2019).
 - A name with a decimal point, such as a fit's "R²=0.99986", is no longer cut there as if the digits were a file extension: in the library, in derived dataset names and in export file names (#2019).
