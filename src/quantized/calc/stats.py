@@ -14,6 +14,7 @@ from numpy.typing import NDArray
 from scipy.special import beta as _beta
 from scipy.special import betainc
 
+from quantized.calc._polyfit_stable import fit_polynomial
 from quantized.calc.moments import excess_kurtosis_g2
 from quantized.calc.stats_effect_sizes import anova_effect_sizes
 
@@ -180,20 +181,8 @@ def lin_regress(
     if n < k + 1:
         raise ValueError(f"need at least {k + 1} points for order-{order} regression")
 
-    # Vandermonde with increasing powers: columns x^0, x^1, ..., x^order.
-    xmat = np.vander(xv, k, increasing=True)
-    xtx = xmat.T @ xmat
-    try:
-        coeffs = np.linalg.solve(xtx, xmat.T @ yv)
-    except np.linalg.LinAlgError as exc:
-        # Singular normal equations: duplicate x-values, a constant predictor, or
-        # collinear columns. MATLAB's backslash returns Inf with a warning; we
-        # surface a clean ValueError instead of an opaque LinAlgError (→ HTTP 422).
-        raise ValueError(
-            f"order-{order} regression is singular -- x has too few distinct values "
-            f"or is collinear; use a lower order or more varied x"
-        ) from exc
-    y_fit = xmat @ coeffs
+    fit = fit_polynomial(xv, yv, order)  # centred QR, not the normal equations
+    coeffs, y_fit = fit.coeffs, fit.y_fit
     residuals = yv - y_fit
     df = n - k
 
@@ -210,8 +199,7 @@ def lin_regress(
     f_stat = (ss_reg / order) / max(mse, _EPS)
     f_pvalue = _f_sf(f_stat, order, df)
 
-    cov_b = mse * np.linalg.inv(xtx)
-    se = np.sqrt(np.maximum(np.diag(cov_b), 0.0))
+    se = np.sqrt(np.maximum(mse * fit.variances(), 0.0))
     t_stats = coeffs / np.maximum(se, _EPS)
     p_values = _t_p2(t_stats, df)
 
@@ -245,7 +233,7 @@ def t_test(
 
     Returns ``testType``, ``meanDiff``, ``tStat``, ``df``, ``pValue``, ``ci``
     (a 2-element CI at level ``alpha``), ``reject`` and ``se``. NaNs are dropped
-    per vector. Two-sample uses Welch's unequal-variance df.
+    per vector, pairwise for the paired test. Two-sample uses Welch's unequal-variance df.
     """
     if tail not in ("both", "left", "right"):
         raise ValueError("tail must be both/left/right")
@@ -262,10 +250,14 @@ def t_test(
         mean_diff = float(np.mean(xv)) - mu
         df = float(n - 1)
     elif paired:
+        # A pair is dropped when either value is NaN (departure from MATLAB
+        # tTest, which drops per vector and so mis-pairs the rows).
+        x_all = np.asarray(x, dtype=float).ravel()
         yv = np.asarray(y, dtype=float).ravel()
-        yv = yv[~np.isnan(yv)]
-        if xv.size != yv.size:
+        if x_all.size != yv.size:
             raise ValueError("paired test requires equal-length vectors")
+        keep = ~(np.isnan(x_all) | np.isnan(yv))
+        xv, yv = x_all[keep], yv[keep]
         test_type = "paired"
         d = xv - yv
         n = d.size

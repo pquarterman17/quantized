@@ -116,7 +116,9 @@ def friedman(groups: list[NDArray[np.float64]]) -> dict[str, Any]:
     """Friedman test (repeated measures on ranks; k treatments x n blocks).
 
     Each entry of ``groups`` is one treatment measured over the same n
-    blocks (equal lengths required). Reference: Friedman, JASA 32 (1937) 675.
+    blocks (equal lengths required). A block with a non-finite value in any
+    treatment is dropped (``n_blocks`` counts those used), as the sibling tests
+    drop non-finite values. Reference: Friedman, JASA 32 (1937) 675.
     """
     arrs = [np.asarray(g, dtype=float).ravel() for g in groups]
     if len(arrs) < 3:
@@ -124,6 +126,11 @@ def friedman(groups: list[NDArray[np.float64]]) -> dict[str, Any]:
     n = arrs[0].size
     if n < 2 or any(a.size != n for a in arrs):
         raise ValueError("friedman: all treatments need the same number (>=2) of blocks")
+    complete = np.all(np.isfinite(np.vstack(arrs)), axis=0)
+    arrs = [a[complete] for a in arrs]
+    n = arrs[0].size
+    if n < 2:
+        raise ValueError("friedman: fewer than 2 blocks have a finite value in every treatment")
     res = sps.friedmanchisquare(*arrs)
     return {
         "chi2": float(res.statistic),
