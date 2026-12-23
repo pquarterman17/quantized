@@ -146,6 +146,7 @@ from quantized import desktop_project_lock as lockmod
 from quantized import desktop_project_lock_write as lockwrite
 from quantized.desktop_bridge_clipboard import DesktopClipboardBridge
 from quantized.desktop_bridge_dialogs import DesktopDialogBridge
+from quantized.desktop_bridge_exit import DesktopExitBridge
 from quantized.desktop_bridge_pack import DesktopPackBridge
 from quantized.desktop_consent import consented_write_path, is_declared_source
 from quantized.desktop_project_file import (
@@ -170,7 +171,9 @@ __all__ = ["DesktopApi"]
 _MAX_CONSECUTIVE_CONTENDED_SOFT_SUCCESSES = 2
 
 
-class DesktopApi(DesktopDialogBridge, DesktopPackBridge, DesktopClipboardBridge):
+class DesktopApi(
+    DesktopDialogBridge, DesktopPackBridge, DesktopClipboardBridge, DesktopExitBridge
+):
     """The object pywebview exposes at ``window.pywebview.api``.
 
     Every method is callable from the page, so each one is written as if the
@@ -185,9 +188,11 @@ class DesktopApi(DesktopDialogBridge, DesktopPackBridge, DesktopClipboardBridge)
     adds the OS-gated native "Copy figure" clipboard write.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, shell: str = "pywebview", window: Any = None) -> None:
         DesktopPackBridge.__init__(self)
-        self._window: Any = None
+        # "tauri" with a `desktop_shell_channel.ShellWindow` in the sidecar.
+        self._shell = shell
+        self._window: Any = window
         # One id per running process, minted ONCE — see this module's "PR I2"
         # section for why the frontend can never supply or override this.
         self._instance_id = str(uuid.uuid4())
@@ -212,7 +217,7 @@ class DesktopApi(DesktopDialogBridge, DesktopPackBridge, DesktopClipboardBridge)
         """What the shell can do. The frontend calls this once and adapts;
         it never assumes a capability just because ``pywebview`` is present."""
         return {
-            "shell": "pywebview",
+            "shell": self._shell,
             "canPickFiles": self._window is not None,
             "canPickDirectory": self._window is not None,
             "cwd": os.getcwd(),

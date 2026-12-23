@@ -12,6 +12,7 @@ import os
 from collections.abc import Collection
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
@@ -144,6 +145,9 @@ from quantized.routes._errors import validation_error_handler
 from quantized.security import dev_origins_from_env, host_allowed
 from quantized.web_guard import authorized, origin_ok, security_guard
 
+if TYPE_CHECKING:
+    from quantized.desktop_bridge import DesktopApi
+
 __all__ = ["create_app", "app"]
 
 # Built SPA (vite build → src/quantized/web/). A build artifact, gitignored;
@@ -222,7 +226,10 @@ async def _app_lifespan(app: FastAPI):  # type: ignore[no-untyped-def]
 
 
 def create_app(
-    *, dev_origins: Collection[str] | None = None, api_token: str | None = None
+    *,
+    dev_origins: Collection[str] | None = None,
+    api_token: str | None = None,
+    desktop_bridge: DesktopApi | None = None,
 ) -> FastAPI:
     """Build the FastAPI app and wire the domain routers.
 
@@ -233,11 +240,16 @@ def create_app(
 
     ``api_token`` is the secret every /api route but /api/health needs
     (``quantized.auth``). None takes ``QZ_API_TOKEN``, which the ``qz``
-    launcher exports, else a fresh random token."""
+    launcher exports, else a fresh random token.
+
+    ``desktop_bridge`` is stored at ``app.state.desktop_bridge``. It is None
+    except in a sidecar started with ``--shell-channel``
+    (``desktop_shell_server``); no route uses it yet."""
     allowed_dev = frozenset(dev_origins_from_env() if dev_origins is None else dev_origins)
     application = FastAPI(title="quantized", version=__version__, lifespan=_app_lifespan)
     application.state.dev_origins = allowed_dev
     application.state.api_token = resolve_token() if api_token is None else api_token
+    application.state.desktop_bridge = desktop_bridge
     application.add_exception_handler(RequestValidationError, validation_error_handler)
     # CORS read access for the Vite dev origin in --dev only (empty otherwise:
     # the served SPA and the desktop shells are same-origin and need none).
