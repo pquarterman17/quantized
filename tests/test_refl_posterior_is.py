@@ -8,6 +8,7 @@ from typing import Any
 import numpy as np
 import pytest
 
+from quantized.calc import refl_posterior_is as module
 from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.refl_fit import evaluate_reflectivity, fit_reflectivity
 from quantized.calc.refl_posterior_is import _adapted, sample_reflectivity_importance
@@ -132,3 +133,26 @@ def test_a_step_in_nearly_equal_weights_is_not_a_heavy_tail() -> None:
     heavy, kh = psis(1.0 * rng.exponential(size=10_000))
     assert judged_k(heavy, kh) == kh
     assert judged_k(np.zeros(3), math.inf) == math.inf
+
+
+def test_a_refusal_leaves_the_fallback_its_half_of_the_time(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    params, ch = _problem({"L1.thickness": 210.0, "L1.sld": 4e-6, "L1.roughness": 5.0})
+    seen: dict[str, Any] = {}
+
+    def nuts(_p: Any, _c: Any, **kw: Any) -> dict[str, Any]:
+        seen.update(kw)
+        return {"method": "nuts", "warnings": [], "convergence": {}}
+
+    real = module.weighted_verdict
+
+    def refuse(*a: Any) -> Any:
+        got = real(*a)
+        got.state = "unreliable"
+        return got
+
+    monkeypatch.setattr(module, "weighted_verdict", refuse)
+    monkeypatch.setattr(module, "sample_reflectivity_nuts", nuts)
+    out = sample_reflectivity_importance(params, ch, seed=1, samples=10**6, deadline_s=20.0)
+    assert out["method"] == "nuts" and out["fallback"].startswith("importance sampling")
+    assert 8.0 < seen["deadline_s"] <= 20.0

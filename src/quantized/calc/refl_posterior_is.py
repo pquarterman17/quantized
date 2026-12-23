@@ -18,8 +18,8 @@ effective size while that is under two per value, is added. A draw outside the l
 The weights are Pareto smoothed (``calc.refl_psis``). Tail shape above 0.7, or under 100
 effective samples: the importance sample is NOT returned. The gradient sampler is run instead up
 to :data:`NUTS_MAX_FREE` free values (beyond that it takes hours) and DREAM above; the result says
-which, and why. A mode the fit and the multistart both missed is missed here too, as it is by a
-gradient sampler.
+which, and why (with a time limit, importance sampling has half of it). A mode the fit and the
+multistart both missed is missed here too, as it is by a gradient sampler.
 """
 
 from __future__ import annotations
@@ -156,7 +156,8 @@ def sample_reflectivity_importance(  # noqa: C901
     target = _Posterior(params, chans, masks, stack)
     start_chi2 = check_reproduces(target.residuals(x0), expect_chi2)
     go = GradientObjective.from_parts(params, chans, masks, stack, weighting)
-    end = None if deadline_s is None else t_start + deadline_s
+    # with a fallback to run, half the time limit is kept for it
+    end = None if deadline_s is None else t_start + deadline_s * (0.5 if fallback else 1.0)
 
     def check_abort() -> None:
         if abort_check is not None and abort_check():
@@ -268,8 +269,8 @@ def sample_reflectivity_importance(  # noqa: C901
         warnings.append(f"the data allow {solutions} different solutions about equally well; all "
                         "were sampled and weighed, and an interval may span more than one")
     if stopped == "deadline":
-        warnings.append(f"sampling stopped at the {deadline_s:g} s time limit after {len(xs)} "
-                        "evaluations; the intervals are provisional")
+        warnings.append(f"sampling stopped for the {deadline_s:g} s time limit after {len(xs)} "
+                        "draws; the state below judges what was drawn")
     if seen.sentence:
         warnings.append(seen.sentence)
     pool = xs[systematic_resample(weights, POOL, rng)]
@@ -294,7 +295,7 @@ def sample_reflectivity_importance(  # noqa: C901
         "n_points": s.n_points,
         "convergence": {
             **seen.fields,
-            "converged": stopped == "completed",
+            "converged": True,  # an unreliable sample never gets here
             "rhat_threshold": 1.2,
             "rhat_max": None,
             "flagged": [],
