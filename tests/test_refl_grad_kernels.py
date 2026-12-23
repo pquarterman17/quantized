@@ -8,6 +8,7 @@ square-root singularity of the slope there is not differenceable). 500+ random s
 layers for the scalar engine, 150 for the spin engine (1 to 12), every component checked on
 a sample of them and a random direction through ALL components on every one.
 """
+# ruff: noqa: B023  (the closures are called inside the loop that defines them)
 
 from __future__ import annotations
 
@@ -40,7 +41,8 @@ def _stack(rng: np.random.Generator, n: int, *, imag: bool = True) -> np.ndarray
     return lay
 
 
-def _away(q: np.ndarray[Any, Any], lay: np.ndarray[Any, Any], msld: Any = None) -> np.ndarray[Any, Any]:
+def _away(q: np.ndarray[Any, Any], lay: np.ndarray[Any, Any], msld: Any = None
+          ) -> np.ndarray[Any, Any]:
     """Points at least 0.6 % of Q from every critical edge (and from Q = 0)."""
     edges = branch_points(lay, msld)
     assert edges is not None

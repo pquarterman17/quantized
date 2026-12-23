@@ -19,10 +19,10 @@ from typing import Any
 
 import numpy as np
 import pytest
+
 from _refl_moment_build import SPINS, engine_model, film, random_first
 from _refl_repeat_synth import block_model
 from _refl_sets_synth import Q
-
 from quantized.calc.refl_fit import evaluate_reflectivity, fit_reflectivity, residual_function
 from quantized.calc.refl_grad import GradientObjective
 
@@ -110,7 +110,8 @@ def test_resolution_scalar_and_a_dq_column_and_log_weighting() -> None:
                   _p("scale", 1.0)])
     check(p, _channels((None,), res=0.03))
     q = np.linspace(0.01, 0.2, 60)
-    check(p, [{"q": q.tolist(), "r": [1.0] * q.size, "dr": [1.0] * q.size, "dq": (0.01 * q + 2e-4).tolist()}])
+    check(p, [{"q": q.tolist(), "r": [1.0] * q.size, "dr": [1.0] * q.size,
+               "dq": (0.01 * q + 2e-4).tolist()}])
     check(p, _channels((None,), res=0.02), weighting="log")
 
 
@@ -143,7 +144,8 @@ def test_tie_and_expression_reach_the_chain() -> None:
 def test_a_mixture_with_a_share() -> None:
     p = free_all([_p("L0.sld", 0.0), _p("L1.thickness", 200.0), _p("L1.sld", 4e-6),
                   _p("L1.roughness", 5.0), _p("L2.sld", 2.07e-6), _p("L2.roughness", 3.0),
-                  _p("B.L0.sld", 0.0), _p("B.L1.thickness", 120.0), _p("B.L1.sld", 5e-6), _p("B.L1.roughness", 4.0),
+                  _p("B.L0.sld", 0.0), _p("B.L1.thickness", 120.0), _p("B.L1.sld", 5e-6),
+                  _p("B.L1.roughness", 4.0),
                   _p("B.L2.sld", 2.07e-6, tie="L2.sld"),
                   _p("B.L2.roughness", 3.0, tie="L2.roughness"),
                   _p("mix.fraction", 0.3, vary=True, min=0.0, max=0.8)])
@@ -209,8 +211,8 @@ def test_an_angle_offset_is_exact_and_a_broadening_is_differenced_and_named() ->
     base = [_p("L0.sld", 0.0), _p("L1.thickness", 250.0, vary=True, min=150.0, max=350.0),
             _p("L1.sld", 4e-6), _p("L1.roughness", 5.0), _p("L2.sld", 2.07e-6),
             _p("L2.roughness", 3.0), _p("scale", 1.0, vary=True, min=0.7, max=1.3)]
-    ch = [{"q": q.tolist(), "r": [1.0] * q.size, "dr": [1.0] * q.size, "dq": (0.02 * q + 3e-4).tolist(), "wavelength": lam,
-           "angular_divergence": 0.02}]
+    ch = [{"q": q.tolist(), "r": [1.0] * q.size, "dr": [1.0] * q.size,
+           "dq": (0.02 * q + 3e-4).tolist(), "wavelength": lam, "angular_divergence": 0.02}]
     check(base + [_p("theta_offset", 0.03, vary=True, min=-0.2, max=0.2)], ch)
     check(base + [_p("sample_broadening", 0.03, vary=True, min=0.0, max=0.2)], ch,
           expect=("sample_broadening",))
