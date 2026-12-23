@@ -267,6 +267,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/combine-scans/combine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Combine
+         * @description Join the scans (one result per curve) with honest error bars.
+         */
+        post: operations["combine_api_combine_scans_combine_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/combine-scans/suggest-backgrounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest
+         * @description Indices of scans that look like backgrounds (a suggestion only).
+         */
+        post: operations["suggest_api_combine_scans_suggest_backgrounds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/composition/atomic-to-weight": {
         parameters: {
             query?: never;
@@ -10413,6 +10453,32 @@ export interface components {
             max_strain?: number;
             substrate: components["schemas"]["PlaneRequest"];
         };
+        /** CombineRequest */
+        CombineRequest: {
+            /**
+             * Backgrounds
+             * @default []
+             */
+            backgrounds?: components["schemas"]["ScanModel"][];
+            /**
+             * @default {
+             *       "beamWidth": 0,
+             *       "bgFactor": 1,
+             *       "footprint": false,
+             *       "minPairs": 3,
+             *       "minSnr": 3,
+             *       "normalize": false,
+             *       "outsideBg": "drop",
+             *       "overlap": "join",
+             *       "profile": "tophat",
+             *       "sampleLength": 0,
+             *       "xMode": "theta"
+             *     }
+             */
+            options?: components["schemas"]["OptionsModel"];
+            /** Scans */
+            scans: components["schemas"]["ScanModel"][];
+        };
         /** CompareEquation */
         CompareEquation: {
             /** Equation */
@@ -16630,6 +16696,75 @@ export interface components {
             /** Variables */
             variables: string[];
         };
+        /** OptionsModel */
+        OptionsModel: {
+            /**
+             * Beamwidth
+             * @default 0
+             */
+            beamWidth?: number;
+            /**
+             * Bgfactor
+             * @default 1
+             */
+            bgFactor?: number;
+            /**
+             * Footprint
+             * @default false
+             */
+            footprint?: boolean;
+            /**
+             * Minpairs
+             * @default 3
+             */
+            minPairs?: number;
+            /**
+             * Minsnr
+             * @default 3
+             */
+            minSnr?: number;
+            /**
+             * Normalize
+             * @default false
+             */
+            normalize?: boolean;
+            /**
+             * Outsidebg
+             * @default drop
+             * @enum {string}
+             */
+            outsideBg?: "drop" | "hold";
+            /**
+             * Overlap
+             * @default join
+             * @enum {string}
+             */
+            overlap?: "join" | "first" | "last" | "both";
+            /** Plateau */
+            plateau?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Profile
+             * @default tophat
+             * @enum {string}
+             */
+            profile?: "tophat" | "gaussian";
+            /**
+             * Samplelength
+             * @default 0
+             */
+            sampleLength?: number;
+            /** Wavelength */
+            wavelength?: number | null;
+            /**
+             * Xmode
+             * @default theta
+             * @enum {string}
+             */
+            xMode?: "theta" | "two_theta" | "q";
+        };
         /** OriginComRequest */
         OriginComRequest: {
             /** Datasets */
@@ -20055,6 +20190,54 @@ export interface components {
             guesses?: number[] | null;
             /** Name */
             name: string;
+        };
+        /** ScanModel */
+        ScanModel: {
+            /**
+             * Attenuation
+             * @default 1
+             */
+            attenuation?: number | number[];
+            /**
+             * Curve
+             * @default
+             */
+            curve?: string;
+            /** Dx */
+            dx?: number[] | null;
+            /** Err */
+            err?: number[] | null;
+            /** Exposure */
+            exposure?: number | number[] | null;
+            /**
+             * Footprintdone
+             * @default false
+             */
+            footprintDone?: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Quantity
+             * @default intensity
+             */
+            quantity?: string;
+            /** Scale */
+            scale?: number | null;
+            /** X */
+            x: number[];
+            /**
+             * Xunit
+             * @default deg
+             */
+            xUnit?: string;
+            /** Y */
+            y: number[];
+            /**
+             * Yunit
+             * @default counts
+             * @enum {string}
+             */
+            yUnit?: "counts" | "rate";
         };
         /** ScanRequest */
         ScanRequest: {
@@ -24219,6 +24402,76 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    combine_api_combine_scans_combine_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CombineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_api_combine_scans_suggest_backgrounds_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CombineRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
