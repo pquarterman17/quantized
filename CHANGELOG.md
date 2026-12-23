@@ -19,6 +19,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Fixed
 
 - The help of the sample table described the marks that the checkboxes replaced in 0.59.0 (#2012).
+- Combine scans dropped the x resolution (dQ) of its scans; it now keeps it, and leaves a column that has neither error bars nor a count time unticked instead of failing on it (#NNNN).
 
 ## [0.59.0] - 2026-12-23
 

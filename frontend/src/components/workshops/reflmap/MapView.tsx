@@ -169,7 +169,7 @@ export default function MapView({ map, xRange, centres, geo, picked, onPick, onD
         {picked !== null && (
           <path className="qzk-rm-picked" d={`M${M.l - 5},${Y(picked)}h9M${M.l + w - 4},${Y(picked)}h9`} />
         )}
-        {ticks(x0, x1, w / 70).map((v) => (
+        {ticks(x0, x1, Math.max(w / 70, 5)).map((v) => (
           <g key={v}><line className="qzk-rm-tick" x1={X(v)} x2={X(v)} y1={M.t + h} y2={M.t + h + 4} /><text x={X(v)} y={M.t + h + 16} textAnchor="middle">{v}</text></g>
         ))}
         {ticks(map.omegaLo, map.omegaHi, h / 50).map((v) => (
