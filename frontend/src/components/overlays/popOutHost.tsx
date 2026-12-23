@@ -29,7 +29,7 @@ function mirrorAttributes(from: HTMLElement, to: HTMLElement): () => void {
 }
 
 /** Keep the page's stylesheets in `doc`, including those lazy chunks add later (a cloned `href`, which the CSP allows). */
-function mirrorStyles(doc: Document): () => void {
+function mirrorStyles(doc: Document, loaded: Promise<void>[]): () => void {
   const made = new Map<Node, HTMLElement>();
   const sync = (): void => {
     const live = new Set<Node>();
@@ -42,6 +42,7 @@ function mirrorStyles(doc: Document): () => void {
       if (isLink) {
         (copy as HTMLLinkElement).rel = "stylesheet";
         (copy as HTMLLinkElement).href = (n as HTMLLinkElement).href;
+        loaded.push(new Promise((done) => { copy.addEventListener("load", () => done(), { once: true }); copy.addEventListener("error", () => done(), { once: true }); }));
       } else copy.textContent = n.textContent;
       doc.head.appendChild(copy);
       made.set(n, copy);
@@ -57,6 +58,20 @@ function mirrorStyles(doc: Document): () => void {
   const mo = new MutationObserver(sync);
   mo.observe(document.head, { childList: true });
   return () => mo.disconnect();
+}
+
+/** Floor of a new window; the reflectometry workspace needs its wide layout. */
+const FLOOR = { w: 480, h: 360 };
+const WIDE: Readonly<Record<string, readonly [number, number]>> = { "refl-workspace": [1200, 800] };
+
+/** The size to open `id`'s window at: what the tool is on screen now, no less than the floor and no more than the
+ *  screen's available size (the floor gives way where the screen is smaller). */
+function sizeFor(id: string): { w: number; h: number } {
+  const q = CSS.escape(id);
+  const on = document.querySelector(`[data-tool-window="${q}"], [data-wl-window="tool:${q}"], [data-wl-window="${q}"]`)?.getBoundingClientRect(); // own-document: main-only (the tool is on screen in the main window)
+  const [fw, fh] = WIDE[id] ?? [FLOOR.w, FLOOR.h];
+  const fit = (want: number, floor: number, room: number): number => Math.round(Math.min(room, Math.max(floor, want)));
+  return { w: fit(on?.width ?? 760, fw, window.screen.availWidth || 1920), h: fit(on?.height ?? 720, fh, window.screen.availHeight || 1080) };
 }
 
 /** Ids whose window has been asked for and has not settled yet. */
@@ -87,7 +102,8 @@ export function openPopOut(id: string, title: string, onBack?: () => void): void
     return;
   }
   if (opening.has(id)) return; // asked twice before the first window has settled
-  const win = window.open("", "", "popup=yes,width=760,height=720");
+  const size = sizeFor(id);
+  const win = window.open("", "", `popup=yes,width=${size.w},height=${size.h}`);
   // Anything but our own blank window (no popup allowed, an old shell, a browser that sent it elsewhere): say so, leave nothing behind.
   if (!win || win.location.href !== "about:blank") {
     win?.close();
@@ -103,8 +119,14 @@ function dress(id: string, title: string, win: Window, doc: Document, onBack?: (
   opening.delete(id);
   if (win.closed) return;
   doc.title = title;
-  const offs: (() => void)[] = [mirrorStyles(doc), mirrorAttributes(document.documentElement, doc.documentElement), mirrorAttributes(document.body, doc.body)]; // own-document: main-only (the page whose look the window follows)
+  const loaded: Promise<void>[] = [];
+  const offs: (() => void)[] = [mirrorStyles(doc, loaded), mirrorAttributes(document.documentElement, doc.documentElement), mirrorAttributes(document.body, doc.body)]; // own-document: main-only (the page whose look the window follows)
   doc.body.style.margin = "0";
+  // The window shows nothing until its stylesheets are in (an unstyled page for a moment looks broken): a veil in the page's colour.
+  const veil = doc.body.appendChild(doc.createElement("div"));
+  veil.dataset.qzVeil = "";
+  veil.style.cssText = `position:fixed;inset:0;z-index:2147483647;background:${getComputedStyle(document.body).backgroundColor}`; // own-document: main-only (the colour of the page whose look the window follows)
+  void Promise.race([Promise.all(loaded), new Promise((r) => setTimeout(r, 3000))]).then(() => veil.remove());
   const body = doc.body.appendChild(doc.createElement("div"));
   body.className = "qz-popout-root";
   body.style.cssText = "position:fixed;inset:0;";

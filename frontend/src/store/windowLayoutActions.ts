@@ -57,6 +57,7 @@ export function isHosted(ref: WindowRef): boolean {
  *  window, not minimized. `plotWindows` is the caller's (subscribed) list. */
 export function isShown(layout: WindowLayoutV1, ref: WindowRef, plotWindows: readonly PlotWindow[] = useApp.getState().plotWindows): boolean {
   if (!isHosted(ref) || layout.placements[ref]?.open !== true) return false;
+  if (ref === "style" && popOutOf("style")) return false; // out in a window of its own: the layout keeps its place, draws nothing
   const id = plotIdOf(ref);
   return id === null || plotWindows.some((w) => w.id === id && w.winState !== "minimized");
 }

@@ -50,6 +50,7 @@ import { useMoveMode } from "./useMoveMode";
 import { useNarrowTile } from "./useNarrowTile";
 import "./windowlayout.css";
 import { observeResize } from "../../../lib/ownDocument";
+import { usePopOut } from "../../../store/popouts";
 
 const EmptyProjectStage = lazyRegion(() => import("../../Stage/EmptyProjectStage"), "Empty workspace");
 
@@ -105,7 +106,8 @@ function Desk({ layout, titleOf }: { layout: WindowLayoutV1; titleOf: (ref: Wind
   const right = shown("right");
   const bottom = shown("bottom");
   const centre = shown("centre");
-  const floatingShown = layout.z.some((r) => layout.placements[r]?.slot === null && isShown(layout, r, plotWindows));
+  const styleOut = usePopOut("style") !== undefined; // out: not drawn by isShown, but its frame must stay mounted in the float layer
+  const floatingShown = layout.z.some((r) => layout.placements[r]?.slot === null && isShown(layout, r, plotWindows)) || (styleOut && layout.placements.style?.open === true);
   const hasPlot = (refs: readonly WindowRef[]) => refs.some((r) => kindOf(r) === "plot");
   const sizes = edgeSizes(
     layout,
