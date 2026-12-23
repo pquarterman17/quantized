@@ -8,6 +8,7 @@
 // once mounted, so a first tool pick normally finds it ready; a plot built
 // before it lands rebuilds once it does (Stage/useLazyPlotParts.ts).
 
+import { plotRatio } from "./plotRatio";
 import type uPlot from "uplot";
 
 import { setActiveGestureCancel } from "./gestureCancel";
@@ -135,8 +136,8 @@ export function measurePlugin(
         ctx.save();
         ctx.strokeStyle = color;
         ctx.fillStyle = color;
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.5 * plotRatio(u);
+        ctx.setLineDash([4 * plotRatio(u), 3 * plotRatio(u)]);
         ctx.beginPath();
         ctx.moveTo(ax, ay);
         ctx.lineTo(bx, by);
@@ -147,7 +148,7 @@ export function measurePlugin(
           [bx, by],
         ]) {
           ctx.beginPath();
-          ctx.arc(px, py, 3, 0, Math.PI * 2);
+          ctx.arc(px, py, 3 * plotRatio(u), 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
@@ -244,8 +245,8 @@ export function statsPlugin(
         ctx.fillRect(x, top, w, height);
         ctx.globalAlpha = 1;
         ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
-        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = plotRatio(u);
+        ctx.setLineDash([4 * plotRatio(u), 3 * plotRatio(u)]);
         ctx.beginPath();
         ctx.moveTo(ax, top);
         ctx.lineTo(ax, top + height);

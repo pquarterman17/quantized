@@ -63,7 +63,7 @@ export function probExtent(payload: AxisExtrasContext["payload"], idx: number, u
  *  set after the ticks are chosen, so reading it left a resized plot's labels unthinned). */
 function axisRoom(u: uPlot, key: string): number {
   const px = u.scales?.[key]?.ori === 0 ? u.bbox?.width : u.bbox?.height;
-  return (px ?? 0) / plotRatio();
+  return (px ?? 0) / plotRatio(u);
 }
 
 function applyProb(axis: uPlot.Axis, idx: number, unit: ProbUnit, ctx: AxisExtrasContext): void {
@@ -237,7 +237,7 @@ export function drawCross(u: uPlot, idx: number, look: CrossLook, ink: string): 
   const key = keyOf(axis, idx);
   const other = idx === 0 ? "y" : "x";
   const os = u.scales[other];
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   const { left, top, width, height } = u.bbox;
   const side: number = axis.side ?? (idx === 0 ? 2 : idx === 2 ? 1 : 3);
   const horizontal = side === 0 || side === 2;

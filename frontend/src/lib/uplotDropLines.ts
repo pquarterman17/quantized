@@ -28,23 +28,24 @@ export function dropLinesPlugin(drops: Map<number, DropLines>, looks?: ReadonlyM
       draw: (u: uPlot) => {
         if (drops.size === 0) return;
         const { ctx } = u;
+        const dpr = plotRatio(u);
         const { left, top, width, height } = u.bbox;
         const xs = u.data[0];
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);
         ctx.clip();
-        ctx.setLineDash([3, 3]);
-        ctx.lineWidth = 1;
+        ctx.setLineDash([3 * dpr, 3 * dpr]);
+        ctx.lineWidth = dpr;
         for (const [col, mode] of drops) {
           const ys = u.data[col];
           if (!ys || u.series[col]?.show === false) continue;
           const look = looks?.get(col); // wave 53: a look; none = today's thin dotted line (same calls as before)
-          const dpr = plotRatio();
+          const dpr = plotRatio(u);
           ctx.strokeStyle = look?.color ?? seriesStrokeColor(u, col);
           if (look) {
-            ctx.lineWidth = look.width ? look.width * dpr : 1;
-            ctx.setLineDash(look.dash ? DROP_PATTERNS[look.dash].map((p) => p * dpr) : [3, 3]);
+            ctx.lineWidth = look.width ? look.width * dpr : dpr;
+            ctx.setLineDash(look.dash ? DROP_PATTERNS[look.dash].map((p) => p * dpr) : [3 * dpr, 3 * dpr]);
           }
           const scaleKey = u.series[col]?.scale ?? "y";
           ctx.beginPath();
@@ -64,7 +65,7 @@ export function dropLinesPlugin(drops: Map<number, DropLines>, looks?: ReadonlyM
             }
           }
           ctx.stroke();
-          if (look) { ctx.lineWidth = 1; ctx.setLineDash([3, 3]); } // the next curve starts from today's pen
+          if (look) { ctx.lineWidth = dpr; ctx.setLineDash([3 * dpr, 3 * dpr]); } // the next curve starts from today's pen
         }
         ctx.restore();
       },

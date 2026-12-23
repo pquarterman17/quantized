@@ -96,7 +96,7 @@ export interface LabelEdge {
 
 function drawSide(u: uPlot, axis: Held, plan: LabelPlan, e: LabelEdge, edge: number, inward: number, ink: string, font: string): void {
   const { ctx } = u;
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   const texts = axis._qzTexts ?? [];
   const splits = axis._splits ?? [];
   const { left, top, width, height } = u.bbox;
@@ -142,7 +142,7 @@ export function drawSpecialGrid(u: uPlot, idx: number, key: string, horizontal: 
   const axis = u.axes[idx] as Held;
   const splits = axis._splits ?? [];
   const { ctx } = u;
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   const { left, top, width, height } = u.bbox;
   const gs = axis.grid?.stroke as unknown;
   const dflt = typeof gs === "function" ? String((gs as (u: uPlot, i: number) => unknown)(u, idx)) : String(gs ?? "#888");

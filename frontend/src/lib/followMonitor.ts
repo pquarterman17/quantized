@@ -11,6 +11,7 @@ export function followMonitor(win: Window, doc: Document): () => void {
     const q = win.matchMedia(`(min-resolution: ${r - 0.001}dppx) and (max-resolution: ${r + 0.001}dppx)`);
     const on = (): void => {
       for (const el of doc.querySelectorAll<HTMLElement & { __qzPlot?: { syncPxRatio: () => void } }>(".uplot")) el.__qzPlot?.syncPxRatio(); // fonts again and the size forced, at the new ratio
+      win.dispatchEvent(new (win as Window & typeof globalThis).Event("qz-pxratio")); // the canvas stages (maps, polar, picture) draw again at it
       arm();
     };
     q.addEventListener("change", on);

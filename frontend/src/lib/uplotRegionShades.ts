@@ -103,11 +103,11 @@ export function drawOffScaleRefLine(
 }
 
 /** A line's own colour, width, dash and opacity (`lib/refLineLook.ts`); a line with no look is the dashed hairline in the plot's ink. */
-function applyRefStyle(ctx: CanvasRenderingContext2D, ln: RefLine, ink: string): void {
+function applyRefStyle(ctx: CanvasRenderingContext2D, ln: RefLine, ink: string, k = plotRatio()): void {
   const st = refLineStyle(ln, ink);
   ctx.strokeStyle = ctx.fillStyle = st.stroke;
-  ctx.lineWidth = st.width;
-  ctx.setLineDash(st.dash);
+  ctx.lineWidth = st.width * k; // CSS px
+  ctx.setLineDash(st.dash.map((d) => d * k));
   ctx.globalAlpha = st.alpha;
 }
 
@@ -261,13 +261,13 @@ export function refLinePlugin(
         const { left, top, width, height } = u.bbox;
         ctx.save();
         ctx.fillStyle = ctx.strokeStyle = color;
-        ctx.font = opts?.font ?? ctx.font;
-        ctx.lineWidth = 1;
-        ctx.setLineDash([5, 4]);
+        ctx.font = opts?.font ? opts.font.replace(/(\d+(?:\.\d+)?)px/, (_m, px: string) => `${parseFloat(px) * plotRatio(u)}px`) : ctx.font; // the option is a CSS font
+        ctx.lineWidth = plotRatio(u);
+        ctx.setLineDash([5 * plotRatio(u), 4 * plotRatio(u)]);
         // Set, not inherited: the axis numbers drawn before are right-aligned, which put every label across its line.
         ctx.textAlign = "left";
         ctx.textBaseline = "alphabetic";
-        const pr = plotRatio();
+        const pr = plotRatio(u);
         const fontPx = parseFloat(ctx.font);
         const reach = tickReach(u);
         labelReach.set(u, reach); // the ticks drawn after this plugin repaint the labels if they reach further (lib/noteFace.ts)
@@ -305,7 +305,7 @@ export function refLinePlugin(
             if (ln.stick) {
               if (!drawReferenceStick(ctx, ln, px, top, height)) continue;
             } else {
-              applyRefStyle(ctx, ln, color);
+              applyRefStyle(ctx, ln, color, plotRatio(u));
               ctx.moveTo(px, top);
               ctx.lineTo(px, top + height);
             }
@@ -325,7 +325,7 @@ export function refLinePlugin(
               }
             }
           } else {
-            applyRefStyle(ctx, ln, color);
+            applyRefStyle(ctx, ln, color, plotRatio(u));
             const py = u.valToPos(value, ln.axis, true);
             if (py < top || py > top + height || !Number.isFinite(py)) {
               drawOffScaleRefLine(ctx, ln, value, py < top ? "high" : "low", u.bbox);
@@ -340,7 +340,7 @@ export function refLinePlugin(
           }
           ctx.stroke();
           ctx.globalAlpha = 1;
-          ctx.lineWidth = 1;
+          ctx.lineWidth = plotRatio(u);
         }
         ctx.restore();
       },

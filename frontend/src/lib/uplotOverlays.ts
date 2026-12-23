@@ -3,6 +3,7 @@
 // Pixels are re-derived from data coords on every draw, so overlays stay pinned
 // across zoom/pan. refLinePlugin is optionally interactive (drag to move a line);
 // the rest are pure draw hooks. The active drag-gesture tools live in uplotTools.
+import { plotRatio } from "./plotRatio";
 import type uPlot from "uplot";
 import type { ErrorSpan } from "./errorbars";
 import type { ColorScatterSpec } from "./colorscatter";
@@ -22,7 +23,7 @@ export function axisBoxPlugin(color: string, topColor?: string): uPlot.Plugin {
         const { left, top, width, height } = u.bbox;
         ctx.save();
         ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
+        ctx.lineWidth = plotRatio(u);
         ctx.setLineDash([]); // a dashed series leaves its dash on the shared context
         ctx.strokeRect(left + 0.5, top + 0.5, width - 1, height - 1);
         if (topColor) { // a coloured second X axis owns the top edge: the frame must not paint over its line

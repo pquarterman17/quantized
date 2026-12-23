@@ -73,7 +73,6 @@ export { withUnit }; // eager callers import it here: ~260 B less first-paint JS
 import { readoutStacks, viewHistoryPlugin, wheelZoomPlugin, type PlotViewBounds, type Readout } from "./uplotTools";
 import { FIGURE_FAMILY } from "./figureFont";
 import { noteNumberBoxes } from "./pageLabelNumbers";
-import { plotRatio } from "./plotRatio";
 
 export type PlotTool =
   | "pointer"
@@ -697,9 +696,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // legibly bigger than its own ticks instead of a fixed size that would
   // look mismatched at those templates' more extreme fontSize choices.
   const fit = args.fontSize === PLOT_TEMPLATES[0].fontSize, tickPx = fitTickPx(args.fontSize ?? 12, fit ? width : 1e4); // the Screen text: larger by default, fitted to this plot's width (plotTemplates.fitTickPx)
-  const monoFamily = FIGURE_FAMILY, pxr = plotRatio();
+  const monoFamily = FIGURE_FAMILY;
   const font = `${tickPx}px ${monoFamily}`;
-  const canvasFont = `${tickPx * pxr}px ${monoFamily}`;
   const titleRatio = fit && pageTitleRatio(args.seriesStyles); // an imported page: the title keeps its ratio to Origin's tick size (lib/originTextSize.ts)
   const titlePx = titleRatio ? Math.round(tickPx * titleRatio) : tickPx + 2 + +fit;
   const uiFamily = FIGURE_FAMILY;
@@ -849,7 +847,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     // Dragging in the non-gesture tools (pointer/zoom/cursor); pan/measure/
     // region own the pointer-drag, so reference lines stay static there.
     const interactive = tool === "pointer" || tool === "zoom" || tool === "cursor";
-    plugins.push(decorMod.refLinePlugin(refLines, inkDimColor, { onMove: args.onRefLineMove, interactive, font: canvasFont, paper: axesBg }));
+    plugins.push(decorMod.refLinePlugin(refLines, inkDimColor, { onMove: args.onRefLineMove, interactive, font, paper: axesBg }));
     // The range tools' two edge lines get grip handles and a move bar once the tool-dock chunk is in (they then drag there).
     const handles = interactive ? toolPlugins()?.rangeHandlesFor(refLines, accentColor) : undefined;
     if (handles) plugins.push(handles);
@@ -1035,7 +1033,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // grows room for a bigger font, never takes it away.
   const xAxisSize = Math.max(50, tickPx + 42) - 20 * +fit;
   // Y-axis tick-value band: MEASURED from the drawn tick strings (lib/uplotAxisSize.ts).
-  const yAxisSize = measuredYAxisSize(tickPx, canvasFont, pxr, fit);
+  const yAxisSize = measuredYAxisSize(tickPx, font, 1, fit);
   const axes: uPlot.Axis[] = [
     {
       ...axis,

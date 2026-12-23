@@ -34,7 +34,7 @@ export function vectorPlugin(vecs: Map<number, One>): uPlot.Plugin {
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
         const xs = u.data[0] as ArrayLike<number | null>;
-        const k = plotRatio();
+        const k = plotRatio(u);
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);

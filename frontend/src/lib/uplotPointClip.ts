@@ -17,7 +17,7 @@ import { plotRatio } from "./plotRatio";
 export function edgeClip(r: uPlot.Series.Points.Paths | null, u: uPlot, size = 5): uPlot.Series.Points.Paths | null {
   if (!r || r.clip) return r;
   const { left, top, width, height } = u.bbox;
-  const m = (size / 2 + 1) * plotRatio(); // the bbox is in device px, and so is a glyph's radius
+  const m = (size / 2 + 1) * plotRatio(u); // the bbox is in device px, and so is a glyph's radius
   const clip = new Path2D();
   clip.rect(left - m, top - m, width + 2 * m, height + 2 * m);
   return { ...r, clip };

@@ -38,7 +38,7 @@ function fontOf(axis: uPlot.Axis): string {
 /** The boxes (device px) of the symbols that reach beyond the frame, from the series' own point sizes and text symbols. */
 function reaching(u: uPlot, texts: Map<number, ReturnType<typeof textSymbolSpec>>): Box[] {
   const { left, top, width, height } = u.bbox;
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   const xs = u.data[0] as readonly (number | null | undefined)[];
   const out: Box[] = [];
   for (let col = 1; col < u.series.length; col++) {
@@ -80,7 +80,7 @@ function numbersOf(u: uPlot, axis: uPlot.Axis, idx: number, gap: number, ink: st
   if (axis.show === false || !a._splits || !a._values) return null;
   const { ctx } = u;
   const { left, top, width, height } = u.bbox;
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   const font = fontOf(axis);
   const px = Number(/([\d.]+)px/.exec(font)?.[1] ?? 12);
   const shift = ((axis.ticks?.show === false ? 0 : axis.ticks?.size ?? 10) + gap) * pr;
@@ -129,7 +129,7 @@ function giveBackTitles(u: uPlot): void {
 /** The extra gap (css px) that clears the numbers of an axis of the symbols `syms` reach, the export's rule
  *  (`calc/figure_edge_symbols._clear_numbers`): null when no number is reached; above `MAX_MOVE_PX` the numbers are outlined, not moved. */
 function extraGap(u: uPlot, n: Numbers, syms: readonly Box[]): number | null {
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   let need = 0;
   for (const s of syms) if (n.nums.some((m) => hit(s, m.box))) need = Math.max(need, reachOf(s, n.side, u));
   return need > 0 ? need / pr + MOVE_GAP_PX - n.shift / pr : null;
@@ -176,7 +176,7 @@ function paintHalos(u: uPlot, texts: Map<number, ReturnType<typeof textSymbolSpe
   const syms = reaching(u, texts);
   if (!syms.length) return;
   const { ctx } = u;
-  const pr = plotRatio();
+  const pr = plotRatio(u);
   const { bg, ink } = keyPalette(u);
   ctx.save();
   ctx.lineJoin = "round";

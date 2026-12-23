@@ -203,7 +203,20 @@ stage, and every export. Rules:
 
 **Step 5a, Data and Analysis out.** The Data window (the worksheet) and the Analysis window
 go out like Style: one list of one-of-a-kind windows (`isSingleWindow`), the same button,
-Window menu command and "Bring back". The layout is untouched while they are out
+Window menu command and "Bring back".
+
+**5b, the pass on what the pixel proof named (hidpi).** Shapes, measures, notes with a halo or a box, their handles and
+selection outlines, dash patterns and reference-line labels were sized in canvas pixels, so on a 125/150/200 % screen they
+were small and thin in the main window too. They are sized in CSS px through `plotRatio(u)`: `scaledShapeStyle` (width, dash,
+head size) for shapes, the measure's own scaling, the annotation plugin's font and `size` (the geometry stays canvas px),
+the frame's pad and line, and the patched uPlot now scales a series' or grid's dash like its width. The y-axis size reads
+THIS plot's ratio when it is laid out (it used the ratio of whichever plot drew last). A window moved to another monitor
+also tells the canvas stages (`observeResize` observes again on `qz-pxratio`). `popout-pixel-ratio-objects.spec.ts`: notes with
+halo and box, one of every shape and measure with handles, bubbles, a map with its colour bar, and the Reflectometry R,
+residual and SLD plots with the strip and the SLD handles, each at 1, 1.5, 2 in a window with the main window at 1 and at 2, and
+the main window itself at 1, 1.25, 1.5, 2 and back. Besides the picture, a spy on the canvas records every text size, line
+width and dash it was told to draw: in CSS px they are the same set at every ratio (this fails on the old code: a 14 px note was
+9.3 px at 1.5). Not changed: the lasso and the statistics stages (their own scaling), the gaps of a few px between a note and its dot. The layout is untouched while they are out
 (`isShown`), the float layer draws the frame that moves, and the X out there closes the
 window. Shown in e2e (`popout-data.spec.ts`): the Data window out beside its plot, a row
 masked there is masked in the plot window at once, a second dataset chosen in the main
