@@ -13,7 +13,9 @@
 // enforcement itself is proven server-side, in
 // `tests/test_desktop_bridge_lock.py`.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
 
 import { fetchBookData } from "../lib/api";
 import { resetBookTransportForTests } from "../lib/bookData";
@@ -43,11 +45,8 @@ interface FakeApi {
   path_status?: (path: string) => Promise<Record<string, unknown>>;
 }
 
-function setShell(api: FakeApi | null): void {
-  const g = globalThis as { pywebview?: { api?: FakeApi } };
-  if (api === null) delete g.pywebview;
-  else g.pywebview = { api };
-}
+let shell: ShellKind = "pywebview";
+const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 const data: DataStruct = {
   time: [0, 1],
@@ -145,6 +144,12 @@ function sourceFromWriteCall(write: ReturnType<typeof vi.fn>): unknown {
   const content = write.mock.calls[0][1] as string;
   return (JSON.parse(content) as { datasets: { source?: unknown }[] }).datasets[0].source;
 }
+
+// Every spec below runs against both shells (test/shellImpls.ts).
+describe.each(SHELL_KINDS)("%s shell", (kind) => {
+beforeAll(() => {
+  shell = kind;
+});
 
 describe("saveWorkspaceToFile — browser (no desktop shell)", () => {
   it("downloads a blob, byte-identical to the pre-P1.1 behavior", async () => {
@@ -1051,4 +1056,5 @@ describe("an edit made during a slow native write leaves the project unsaved", (
     expect(useApp.getState().currentProject?.path).toBe("/proj/run3.dwk");
     expect(useApp.getState().projectDirty).toBe(true);
   });
+});
 });

@@ -7,7 +7,9 @@
 // cancel is a no-op (never a picker fallback), and a genuine native open
 // records a Recent Projects entry.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
 
 import { buildFileCommands } from "./fileCommands";
 import { askConfirm } from "../components/overlays/ConfirmDialog";
@@ -27,11 +29,8 @@ interface FakeApi {
   open_project_file?: (dir?: string) => Promise<Record<string, unknown>>;
 }
 
-function setShell(api: FakeApi | null): void {
-  const g = globalThis as { pywebview?: { api?: FakeApi } };
-  if (api === null) delete g.pywebview;
-  else g.pywebview = { api };
-}
+let shell: ShellKind = "pywebview";
+const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 const WS = JSON.stringify({ format: WORKSPACE_FORMAT, version: 3, datasets: [], folders: [] });
 
@@ -96,6 +95,12 @@ beforeEach(() => {
     currentProject: null,
     projectDirty: false,
   });
+});
+
+// Every spec below runs against both shells (test/shellImpls.ts).
+describe.each(SHELL_KINDS)("%s shell", (kind) => {
+beforeAll(() => {
+  shell = kind;
 });
 
 describe("open-workspace — native branch", () => {
@@ -316,4 +321,5 @@ describe("append-workspace — native branch", () => {
     await settle();
     expect(openFilePicker).toHaveBeenCalledTimes(1);
   });
+});
 });

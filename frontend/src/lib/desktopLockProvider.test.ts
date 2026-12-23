@@ -6,7 +6,9 @@
 // proven server-side (tests/test_desktop_project_lock.py) and the raw wire
 // calls are proven in desktopBridge.test.ts.
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
 
 import { createDesktopLockProvider } from "./desktopLockProvider";
 
@@ -18,11 +20,8 @@ interface FakeApi {
   project_lock_release?: (path: string, token: string) => Promise<Record<string, unknown>>;
 }
 
-function setShell(api: FakeApi | null): void {
-  const g = globalThis as { pywebview?: { api?: FakeApi } };
-  if (api === null) delete g.pywebview;
-  else g.pywebview = { api };
-}
+let shell: ShellKind = "pywebview";
+const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 beforeEach(() => setShell(null));
 afterEach(() => setShell(null));
@@ -43,6 +42,12 @@ const expectedLockRecord = {
   pid: "4242",
   token: "tok-1",
 };
+
+// Every spec below runs against both shells (test/shellImpls.ts).
+describe.each(SHELL_KINDS)("%s shell", (kind) => {
+beforeAll(() => {
+  shell = kind;
+});
 
 describe("createDesktopLockProvider — read", () => {
   it("returns null with no bridge", async () => {
@@ -263,4 +268,5 @@ describe("createDesktopLockProvider — release", () => {
     const provider = createDesktopLockProvider();
     expect(await provider.release("/p/w.dwk", "tok")).toBe(false);
   });
+});
 });

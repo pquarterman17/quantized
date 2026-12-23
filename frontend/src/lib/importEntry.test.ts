@@ -2,7 +2,9 @@
 // CANCELLATION: "no bridge" and "user cancelled" must not collapse, or backing
 // out of the native dialog pops the browser picker in the user's face.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
 
 import { chooseAndImport, parentDirectory } from "./importEntry";
 import { useWorkingPaths } from "../store/workingPaths";
@@ -17,11 +19,8 @@ interface FakeApi {
   pick_files?: (dir?: string, multiple?: boolean) => Promise<Record<string, unknown>>;
 }
 
-function setShell(api: FakeApi | null): void {
-  const g = globalThis as { pywebview?: { api?: FakeApi } };
-  if (api === null) delete g.pywebview;
-  else g.pywebview = { api };
-}
+let shell: ShellKind = "pywebview";
+const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 const store = { importFiles: vi.fn(async () => {}), importPaths: vi.fn(async () => {}) };
 
@@ -32,6 +31,12 @@ beforeEach(() => {
   useWorkingPaths.setState({ paths: [], current: "" });
 });
 afterEach(() => setShell(null));
+
+// Every spec below runs against both shells (test/shellImpls.ts).
+describe.each(SHELL_KINDS)("%s shell", (kind) => {
+beforeAll(() => {
+  shell = kind;
+});
 
 describe("chooseAndImport — browser (no desktop shell)", () => {
   it("uses the file picker", async () => {
@@ -124,4 +129,5 @@ describe("working paths (MAIN #31)", () => {
     await chooseAndImport(store);
     expect(useWorkingPaths.getState().paths).toHaveLength(0);
   });
+});
 });
