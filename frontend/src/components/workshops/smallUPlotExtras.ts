@@ -25,6 +25,9 @@ export interface PlotFrame {
   height: number;
   min: number;
   max: number;
+  /** The left (`y`) and right (`y2`) axes' ranges, for a handle laid over the plot (the SLD profile's). */
+  y?: readonly [number, number];
+  y2?: readonly [number, number];
 }
 
 /** A depth range (the selected layer) to shade softly behind the curves. */
@@ -118,7 +121,11 @@ export function reportFrame(report: (f: PlotFrame) => void): (u: uPlot) => void 
   let last = "";
   return (u) => {
     const dpr = uPlot.pxRatio;
-    const f: PlotFrame = { left: u.bbox.left / dpr, width: u.bbox.width / dpr, top: u.bbox.top / dpr, height: u.bbox.height / dpr, min: u.scales.x.min ?? 0, max: u.scales.x.max ?? 1 };
+    const range = (k: string): readonly [number, number] | undefined => {
+      const sc = u.scales[k];
+      return sc && sc.min != null && sc.max != null ? [sc.min, sc.max] : undefined;
+    };
+    const f: PlotFrame = { left: u.bbox.left / dpr, width: u.bbox.width / dpr, top: u.bbox.top / dpr, height: u.bbox.height / dpr, min: u.scales.x.min ?? 0, max: u.scales.x.max ?? 1, ...(range("y") ? { y: range("y") } : {}), ...(range("y2") ? { y2: range("y2") } : {}) };
     const key = JSON.stringify(f);
     if (key === last) return;
     last = key;

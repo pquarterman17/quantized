@@ -8,9 +8,10 @@ import { useRef, type CSSProperties, type KeyboardEvent } from "react";
 
 import type { PlotFrame } from "../SmallUPlot";
 import { bracketRects, neighbourLayer, stripRects, type Strip, type StripRect } from "./reflWsStrip";
+import StripGrips, { type StripDrag } from "./StripGrips";
 import "./reflWsStrip.css";
 
-function Row({ strip, frame, selectedId, onSelect, thin, label }: { strip: Strip; frame: PlotFrame; selectedId: string | null; onSelect: (id: string) => void; thin?: boolean; label: string }) {
+function Row({ strip, frame, selectedId, onSelect, thin, label, drag }: { strip: Strip; frame: PlotFrame; selectedId: string | null; onSelect: (id: string) => void; thin?: boolean; label: string; drag?: StripDrag }) {
   const host = useRef<HTMLDivElement>(null);
   const rects = stripRects(strip, frame);
   const brackets = bracketRects(strip, frame);
@@ -76,16 +77,17 @@ function Row({ strip, frame, selectedId, onSelect, thin, label }: { strip: Strip
             </button>
           );
         })}
+        {drag && <StripGrips rects={rects} selectedId={selectedId} frame={frame} drag={drag} />}
       </div>
     </div>
   );
 }
 
-export default function SampleStrip({ strip, second, frame, selectedId, onSelect }: { strip: Strip; second: Strip | null; frame: PlotFrame | null; selectedId: string | null; onSelect: (id: string) => void }) {
+export default function SampleStrip({ strip, second, frame, selectedId, onSelect, drag }: { strip: Strip; second: Strip | null; frame: PlotFrame | null; selectedId: string | null; onSelect: (id: string) => void; drag?: StripDrag }) {
   if (!frame || strip.layers.length === 0) return null;
   return (
     <div className="qzk-wss" data-testid="ws-strip" aria-label="Sample, drawn at true depth">
-      <Row strip={strip} frame={frame} selectedId={selectedId} onSelect={onSelect} label="Sample strip" />
+      <Row strip={strip} frame={frame} selectedId={selectedId} onSelect={onSelect} label="Sample strip" drag={drag} />
       {second ? <Row strip={second} frame={frame} selectedId={selectedId} onSelect={onSelect} thin label="Second stack strip" /> : <div className="qzk-wss-reserve" aria-hidden />}
     </div>
   );

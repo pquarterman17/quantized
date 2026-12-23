@@ -139,7 +139,7 @@ describe("SLD", () => {
     const axes = panel.payload.series.map((s) => s.axis ?? 0);
     // each data set has a +/- pair: its nuclear profile is their mean (left), its magnetic one half their difference (right)
     expect(axes.filter((a) => a === 1)).toHaveLength(2);
-    expect(panel.y2Title).toBe("Magnetic SLD (10⁻⁶ Å⁻²)");
+    expect(panel.y2Title).toBe("mSLD (10⁻⁶ Å⁻²)");
     const mag = panel.looks.filter((_, i) => panel.payload.series[i].axis === 1);
     expect(mag.map((l) => l.index)).toEqual([0, 1]);
     const chips = sldChips(input);
@@ -163,7 +163,7 @@ describe("SLD", () => {
     const a = (sld.payload.data[1 + at] as (number | null)[]).find((v) => v != null && v !== 0) as number;
     const b = (kam.payload.data[1 + at] as (number | null)[]).find((v) => v != null && v !== 0) as number;
     expect(b / a).toBeCloseTo(1 / 2.9104e-3, 1);
-    expect(kam.y2Title).toBe("Magnetic SLD (kA/m)");
+    expect(kam.y2Title).toBe("mSLD (kA/m)");
     expect(JSON.stringify(input)).toBe(before);
   });
 

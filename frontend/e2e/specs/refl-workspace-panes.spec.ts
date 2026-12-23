@@ -71,10 +71,10 @@ for (const layout of ["classic", "windows"] as const) {
     });
 
     test("the plots stay put while the left side scrolls, after a fit and with a mixture", async ({ page }) => {
-      // Before a fit there is no residual strip yet.
-      const before = await allInView(page, ["ws-r-plot", "ws-sld-plot"]);
+      // The residuals are drawn from the table's values, fit or no fit (the plots are live), so all three plots are there from the start.
+      const before = await allInView(page);
       await scrollLeftToEnd(page);
-      same(before, await allInView(page, ["ws-r-plot", "ws-sld-plot"]), ["ws-r-plot", "ws-sld-plot"]);
+      same(before, await allInView(page));
 
       await fit(page);
       const start = await allInView(page);
@@ -85,7 +85,7 @@ for (const layout of ["classic", "windows"] as const) {
       await expect(page.getByRole("button", { name: "Run fit", exact: true })).toBeInViewport();
       await expect(page.getByTestId("ws-status-chip")).toBeInViewport();
 
-      await page.getByLabel("second stack starts as").selectOption("copy");
+      await page.getByLabel("Second stack starts as").selectOption("copy");
       await page.getByRole("checkbox", { name: /Second domain/ }).check();
       await expect(page.getByLabel("Second stack layers", { exact: true })).toBeVisible();
       await scrollLeftToEnd(page);

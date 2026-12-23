@@ -123,7 +123,9 @@ describe("a saved fit redisplays its residuals", () => {
     useApp.setState({ datasets: parseWorkspace(stored).datasets });
     render(<Harness />);
     expect(await screen.findByText(/Saved fit #1/)).toBeTruthy();
-    expect(screen.getByRole("img", { name: "residuals" })).toBeTruthy();
+    // The reopened table holds its own values: the saved fit is drawn once it is picked.
+    fireEvent.change(screen.getByLabelText("Saved fits"), { target: { value: rec.id } });
+    expect(await screen.findByRole("img", { name: "residuals" })).toBeTruthy();
     expect(plot("residuals")!.data[1]).toEqual([-10, -10, -10]);
   });
 
@@ -132,6 +134,7 @@ describe("a saved fit redisplays its residuals", () => {
     const rec = { ...makeRecord(), curves: { channels: [legacy], sld: [] } };
     useApp.setState({ datasets: [xrrDataset("xrr", { reflFits: [encodeRecord(rec)] })] });
     render(<Harness />);
+    fireEvent.change(await screen.findByLabelText("Saved fits"), { target: { value: rec.id } });
     expect(await screen.findByText(RESIDUALS_NOT_STORED)).toBeTruthy();
     expect(screen.getByRole("img", { name: "data and model" })).toBeTruthy();
     expect(screen.queryByRole("img", { name: "residuals" })).toBeNull();

@@ -118,7 +118,7 @@ describe("a finished fit is stored and restored", () => {
     await fitOnce(fitResponse({ reduced_chi2: 1.02 }));
     render(<Harness />);
     const picker = (await screen.findByLabelText("Saved fits")) as HTMLSelectElement;
-    expect([...picker.options].map((o) => o.textContent?.slice(0, 2))).toEqual(["#2", "#1"]);
+    expect([...picker.options].map((o) => o.textContent?.slice(0, 2))).toEqual(["Th", "#2", "#1"]); // "The table's values" first: a saved fit is drawn when it is picked
     expect(screen.getByTestId("ws-objective").textContent).toBe("1.02");
     const first = recordsFor(useApp.getState().datasets[0])[1];
     fireEvent.change(picker, { target: { value: first.id } });
@@ -141,7 +141,7 @@ describe("a finished fit is stored and restored", () => {
     const second = makeRecord({ id: "fit-b", seq: 4 }, ["b"]);
     useApp.setState({ datasets: [xrrDataset("a", { reflFits: [encodeRecord(first)] }), xrrDataset("b", { reflFits: [encodeRecord(second)] })], activeId: "a", reflectivityFitRecordId: null });
     render(<Harness />);
-    expect(await screen.findByLabelText("Saved fits")).toHaveValue("fit-a");
+    expect(await screen.findByLabelText("Saved fits")).toHaveValue(""); // nothing picked: the plots draw the table's values
     act(() => {
       useApp.getState().setActive("b");
       useApp.getState().openReflectivityFitRecord("fit-b");

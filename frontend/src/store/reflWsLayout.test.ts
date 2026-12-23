@@ -31,3 +31,26 @@ describe("the left side's layout", () => {
     expect(m.useReflWsLayout.getState().tab).toBe("data");
   });
 });
+
+describe("the SLD part's height", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.resetModules();
+  });
+  it("is the default share until the divider is moved, then remembered; null puts the default back; never below its floor", async () => {
+    const a = await import("./reflWsLayout");
+    expect(a.useReflWsLayout.getState().sldHeight).toBeNull();
+    a.useReflWsLayout.getState().setSldHeight(333.4);
+    a.useReflWsLayout.getState().setSldHeight(20);
+    expect(a.useReflWsLayout.getState().sldHeight).toBe(a.SLD_MIN);
+    a.useReflWsLayout.getState().setSldHeight(333.4);
+    vi.resetModules();
+    const b = await import("./reflWsLayout");
+    expect(b.useReflWsLayout.getState().sldHeight).toBe(333);
+    b.useReflWsLayout.getState().setSldHeight(null);
+    expect(b.useReflWsLayout.getState().sldHeight).toBeNull();
+    localStorage.setItem("qz.reflWsLayout", JSON.stringify({ sldHeight: 5 }));
+    vi.resetModules();
+    expect((await import("./reflWsLayout")).useReflWsLayout.getState().sldHeight).toBeNull();
+  });
+});
