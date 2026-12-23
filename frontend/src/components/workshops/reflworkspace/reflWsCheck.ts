@@ -5,7 +5,7 @@
 import { create } from "zustand";
 
 import { layerCheck, type LayerCheckPart, type LayerCheckResult } from "../../../lib/api/reflectivityLayercheck";
-import { useApp } from "../../../store/useApp";
+import type { Dataset } from "../../../lib/types";
 import { effectiveWeighting, type FitDataSettings } from "../reflectivity/reflFitData";
 import { prepareRunChannels } from "../reflectivity/reflFitRunPrep";
 import { setNamesOf, wantsWavelength, wsFitBody } from "./reflWsBody";
@@ -52,7 +52,7 @@ export function cancelCheck(key: string): void {
 }
 
 /** Ask whether the data need `part`. `thorough` computes the evidence as well. */
-export async function runCheck(key: string, plan: ReflWsRunPlan, part: LayerCheckPart, thorough: boolean): Promise<void> {
+export async function runCheck(key: string, plan: ReflWsRunPlan, part: LayerCheckPart, thorough: boolean, datasets: readonly Dataset[], resolveDataset: (id: string) => Promise<Dataset | undefined>): Promise<void> {
   if (running.has(key)) return;
   const { put } = useReflWsChecks.getState();
   const stamp = stampOf(plan);
@@ -60,7 +60,6 @@ export async function runCheck(key: string, plan: ReflWsRunPlan, part: LayerChec
   running.set(key, controller);
   put(key, { phase: "running", progress: 0, message: "starting", stamp, thorough });
   try {
-    const { datasets, resolveDataset } = useApp.getState();
     const settings = plan.settings as FitDataSettings;
     const weighting = effectiveWeighting(settings.weighting, plan.bindings);
     const prepared = await prepareRunChannels(plan.bindings, datasets, resolveDataset, settings, weighting, wantsWavelength(plan.request), setNamesOf(plan.request));

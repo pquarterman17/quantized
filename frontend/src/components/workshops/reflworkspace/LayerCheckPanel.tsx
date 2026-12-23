@@ -4,6 +4,7 @@
 // table has changed. The explanations are on hover.
 
 import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { useApp } from "../../../store/useApp";
 import type { LayerCheckPart, LayerCheckResult } from "../../../lib/api/reflectivityLayercheck";
 import { useEffect, useState } from "react";
 
@@ -42,6 +43,8 @@ export default function LayerCheckPanel({
   tip?: string;
 }) {
   const { plan, reduced } = useCheckContext();
+  const datasets = useApp((s) => s.datasets);
+  const resolve = useApp((s) => s.resolveDataset);
   const [range, setRange] = useState<[number, number] | null>(null);
   useEffect(() => {
     let on = true;
@@ -58,7 +61,7 @@ export default function LayerCheckPanel({
   const names = { layerNames: model?.layers.map((l) => l.name) ?? [], secondLayerNames: model?.mixture?.layers.map((l) => l.name) ?? [] };
   const stale = entry?.phase === "done" && plan !== null && entry.stamp !== stampOf(plan);
   const go = (thorough: boolean): void => {
-    if (plan) void runCheck(key, plan, part, thorough);
+    if (plan) void runCheck(key, plan, part, thorough, datasets, resolve);
   };
   const anyFree = plan?.request.parameters.some((p) => (p as { vary?: boolean }).vary === true) ?? false;
   const why = !plan ? "The model cannot be fitted yet." : !anyFree ? "Tick the values the fit should move first." : tooPoor ? "Get a good fit first: the reduced chi-squared is far from 1." : null;
