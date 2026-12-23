@@ -108,9 +108,15 @@ test("the workspace in a window of its own: edit, fit, undo, close, and the main
   for (const id of ["ws-r-plot", "ws-residual-plot", "ws-sld-plot"]) {
     const over = popup.getByTestId(id).locator(".u-over").first();
     if ((await over.count()) === 0) continue;
-    const b = (await over.boundingBox())!;
-    await popup.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.5, { steps: 4 });
-    expect(await popup.getByTestId(id).locator(".u-cursor-x").first().evaluate((el) => (el as HTMLElement).style.transform), `${id}: hover after the fit`).not.toMatch(/-10px/);
+    // The plots are built again when the fit lands and when the live curves follow it (within about 1.5 s): one that is replaced
+    // between two of these steps has no box or no cursor yet, so the hover is tried until it holds.
+    await expect(async () => {
+      const b = await over.boundingBox();
+      if (!b) throw new Error(`${id}: being rebuilt`);
+      await popup.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.4);
+      await popup.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.5, { steps: 4 });
+      expect(await popup.getByTestId(id).locator(".u-cursor-x").first().evaluate((el) => (el as HTMLElement).style.transform, undefined, { timeout: 1000 }), `${id}: hover after the fit`).not.toMatch(/-10px/);
+    }).toPass({ timeout: 15_000 });
   }
   const grip = popup.getByRole("separator", { name: "Width of the data and sample side" });
   const before = Number(await grip.getAttribute("aria-valuenow"));
