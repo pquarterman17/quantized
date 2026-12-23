@@ -66,7 +66,7 @@ def one(kind: str, seed: int) -> dict[str, Any]:
     fit = fit_reflectivity(start, ch)
     got = {p["name"]: p["value"] for p in fit["parameters"]}
     start = [{**p, "value": got[p["name"]]} for p in start]
-    out = sample_reflectivity_nuts(start, ch, chains=4, warmup=250, draws=250, seed=seed,
+    out = sample_reflectivity_nuts(start, ch, chains=4, warmup=150, draws=200, seed=seed,
                                    band_draws=10, starts=1)
     row: dict[str, Any] = {"seed": seed, "kind": kind, "method": out["method"],
                            "seconds": time.perf_counter() - t0, "params": {}}
