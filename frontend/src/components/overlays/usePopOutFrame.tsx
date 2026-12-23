@@ -35,10 +35,16 @@ export function usePopOutFrame(id: string, title: string): { out: PopOut | undef
     const a = anchor.current;
     if (!a) return;
     const home = !out;
-    if (home ? host.previousSibling === a : host.parentNode === out.body) return;
+    if (home ? host.previousSibling === a : host.parentNode === out.body) {
+      if (out) out.holder = host;
+      return;
+    }
     const moved = host.parentNode !== null;
     if (home) a.after(host);
-    else out.body.appendChild(host);
+    else {
+      out.body.appendChild(host);
+      out.holder = host;
+    }
     // Giving the window the keyboard is the user's move: out, the new window; back, the main one.
     if (moved) {
       markFocused(host.ownerDocument);
@@ -58,7 +64,8 @@ export function usePopOutFrame(id: string, title: string): { out: PopOut | undef
       queueMicrotask(() => {
         if (alive.current) return;
         host.remove();
-        popOutOf(id)?.close();
+        const cur = popOutOf(id);
+        if (cur && cur.holder === host) cur.close(); // only the frame shown there closes it; a frame handing over does not
       });
     };
   }, [host, id]);

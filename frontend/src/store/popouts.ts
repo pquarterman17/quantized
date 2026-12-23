@@ -15,6 +15,8 @@ export interface PopOut {
   close: () => void;
   /** Run once the content is back in the main window (a layout window that was docked docks again). */
   onBack?: () => void;
+  /** The frame host standing in the window now (a floating frame that hands over to another must not close it). */
+  holder?: HTMLElement;
 }
 
 const out = new Map<string, PopOut>();

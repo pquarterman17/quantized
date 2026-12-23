@@ -12,6 +12,8 @@ import { canPopOut, popOutOf } from "../../store/popouts";
 import { useApp } from "../../store/useApp";
 import { useToasts } from "../../store/toasts";
 import ShortcutsDialog from "./ShortcutsDialog";
+import { defaultToolWindowLayout } from "../../lib/toolwindow";
+import { toolDockSnapshot } from "../../store/toolDock";
 import ToolWindow from "./ToolWindow";
 
 type OtherWin = Window & typeof globalThis;
@@ -146,6 +148,67 @@ describe("a tool moved to a window of its own", () => {
     await waitFor(() => expect(popOutOf("t1")).toBeUndefined());
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await waitFor(() => expect(seen.mock.calls.length).toBe(2));
+  });
+});
+
+describe("a tool's state out there", () => {
+  it("a collapsed tool is open while it is out and collapsed again where it was", async () => {
+    useApp.setState({ toolWindowLayout: { t1: { ...defaultToolWindowLayout(20, 20, 360), collapsed: true } } });
+    render(<Tool />);
+    expect(document.querySelector(".qzk-win-body")).toBeNull(); // collapsed: no body
+    await openOut("t1", "Curve fit");
+    await waitFor(() => expect(w.document.querySelector(".qzk-win-body")).not.toBeNull()); // out: open, not an empty window
+    expect(useApp.getState().toolWindowLayout.t1.collapsed).toBe(true); // what is stored is untouched
+    popOutOf("t1")?.close();
+    await waitFor(() => expect(document.querySelector(".qzk-win-body")).toBeNull());
+    useApp.setState({ toolWindowLayout: {} });
+  });
+
+  it("has no move hint on its title bar and offers Bring back, not Dock or Collapse, in its title menu", async () => {
+    render(<Tool />);
+    await openOut("t1", "Curve fit");
+    const bar = await waitFor(() => w.document.querySelector(".qzk-win-title") as HTMLElement);
+    expect(bar.getAttribute("title")).toBeNull();
+    w.document.dispatchEvent(new w.MouseEvent("pointerdown", { bubbles: true })); // the window is the focused one
+    fireEvent.contextMenu(bar, { clientX: 5, clientY: 5 });
+    await waitFor(() => expect(w.document.querySelector(".qzk-ctx")).not.toBeNull());
+    const item = w.document.querySelector(".qzk-ctx") as HTMLElement;
+    const labels = [...item.querySelectorAll("button")].map((b) => b.textContent);
+    expect(labels).toContain("Bring back");
+    expect(labels.join("|")).not.toMatch(/Collapse|Expand|Dock|Float/);
+  });
+
+  it("a tool docked in the side column leaves it when it goes out and docks again when it comes back", async () => {
+    useApp.setState({ layoutMode: "classic" });
+    vi.stubGlobal("innerWidth", 2400); // room for the side column
+    render(<ToolWindow id="t2" title="Docked tool" dockable onClose={() => undefined}><p>x</p></ToolWindow>);
+    expect(toolDockSnapshot().owner).toBe("t2");
+    await openOut("t2", "Docked tool");
+    await waitFor(() => expect(toolDockSnapshot().owner).not.toBe("t2"));
+    popOutOf("t2")?.close();
+    await waitFor(() => expect(toolDockSnapshot().owner).toBe("t2"));
+  });
+
+  it("says what its X does out there: closes the tool and its window", async () => {
+    render(<Tool />);
+    await openOut("t1", "Curve fit");
+    const x = await waitFor(() => w.document.querySelector(".qzk-win-close") as HTMLElement);
+    expect(x.getAttribute("title")).toBe("Close Curve fit and this window.");
+  });
+});
+
+describe("a frame that hands the window over", () => {
+  it("does not close it when it unmounts after another frame of the same tool took its place (a floating layout window going away)", async () => {
+    const closed = vi.spyOn(w, "close");
+    const { rerender } = render(<><Tool /></>);
+    await openOut("t1", "Curve fit");
+    // the second frame (the layout's classic frame) comes up, then the first (the layout's floating window) goes
+    rerender(<><Tool /><ToolWindow id="t1" title="Curve fit" onClose={() => undefined}><span>b</span></ToolWindow></>);
+    await waitFor(() => expect(popOutOf("t1")?.holder?.isConnected).toBe(true));
+    rerender(<ToolWindow id="t1" title="Curve fit" onClose={() => undefined}><span>b</span></ToolWindow>);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(popOutOf("t1")).toBeDefined();
+    expect(closed.mock.calls.length).toBe(0);
   });
 });
 

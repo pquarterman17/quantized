@@ -39,6 +39,7 @@ import { clearOfLibrary, floatingX } from "./floatingX";
 import { useNewToolPlacement } from "./useNewToolPlacement";
 import ToolWindowResizeGrip from "./ToolWindowResizeGrip";
 import ToolWindowTitleButtons from "./ToolWindowTitleButtons";
+import { titleHint, useRedockOnReturn } from "./useFrameOut";
 import { isElement, ownerDoc, ownerWin } from "../../lib/ownDocument";
 import { popOutOf, togglePopOut, type PopOut } from "../../store/popouts";
 import { useOpenerRestore } from "./useDialogFocus";
@@ -98,9 +99,11 @@ export default function FrameBody({
   // tool is a layout window instead, ./ToolWindow.tsx, plan P4).
   const noColumn = useApp((s) => s.layoutMode === "windows");
   const dock = useToolWindowDock(id, dockable && !noColumn, layout.width);
+  const popped = out !== undefined; // out: in a window of its own (no drag, no grip, fills the window)
+  useRedockOnReturn(popped, dock);
   const docked = dock.docked;
   // A docked window is never shown collapsed: the column would hold a bare bar.
-  const collapsed = layout.collapsed && !docked;
+  const collapsed = layout.collapsed && !docked && !popped; // out, a collapsed tool is shown open (the stored state is untouched)
   const undockDragRef = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
   // P3.1: registry-driven by default (lib/workshopHelp.ts) so no panel needs
   // its own edit; an explicit `helpTopic` still wins, including for a window
@@ -109,7 +112,6 @@ export default function FrameBody({
   // the search), so every tool window carries the same title-bar controls.
   const topic = helpTopic ?? workshopHelpTopic(id) ?? (typeof title === "string" ? title : undefined);
   const panelName = typeof title === "string" ? title : "this panel";
-  const popped = out !== undefined; // out: in a window of its own (no drag, no grip, fills the window)
 
   const [z, setZ] = useState(nextToolZ);
   const zHandle = useRef<ToolZHandle>({ z, set: setZ });
@@ -315,8 +317,9 @@ export default function FrameBody({
 
   const titleMenu = useToolWindowMenu({
     panelName,
-    dock: dock.dockable ? { docked, toggle: docked ? dock.undock : dock.dock } : undefined,
-    collapse: docked ? undefined : { collapsed, toggle: onCollapseToggle },
+    dock: dock.dockable && !popped ? { docked, toggle: docked ? dock.undock : dock.dock } : undefined,
+    collapse: docked || popped ? undefined : { collapsed, toggle: onCollapseToggle },
+    bringBack: popped ? () => togglePopOut(id, panelName) : undefined,
     onHelp: topic ? () => openHelpTopic(topic) : undefined,
     onCloseWindow: onClose && closeNow,
   });
@@ -345,11 +348,7 @@ export default function FrameBody({
         tabIndex={0}
         role="group"
         aria-label={`${panelName} title bar`}
-        title={
-          docked
-            ? "Docked in the side panel. Drag the title bar out, or double-click it, to float it."
-            : "Drag or press the arrow keys to move, Shift+arrow keys to resize, double-click to " + (dockable ? "dock." : "collapse.")
-        }
+        title={titleHint(popped, docked, dockable)}
         onKeyDown={popped ? undefined : onTitleKey}
         onPointerDown={popped ? undefined : onTitleDown}
         onPointerMove={popped ? undefined : onTitleMove}
@@ -359,7 +358,7 @@ export default function FrameBody({
         {onClose && (
           <button
             className="qzk-win-close"
-            title="Close"
+            title={popped ? `Close ${panelName} and this window.` : "Close"}
             // R4: name the panel, like Help below, so two open ✕s differ.
             aria-label={`Close ${panelName}`}
             onPointerDown={(e) => e.stopPropagation()}
