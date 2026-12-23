@@ -15,14 +15,18 @@ Answer = Callable[[dict[str, Any]], "dict[str, Any] | None"]
 
 class FakeShell:
     """``answer(request)`` returns the reply body (the id is filled in), or
-    None to leave the request pending for the test to ``send`` itself."""
+    None to leave the request pending for the test to ``send`` itself. Notices
+    (no id) are only recorded."""
 
     def __init__(self, answer: Answer | None = None) -> None:
         to_shell_r, to_shell_w = os.pipe()
         to_server_r, to_server_w = os.pipe()
         self.answer = answer
+        self._seen = 0
         self.requests: list[dict[str, Any]] = []
         self.arrived = threading.Semaphore(0)
+        self.notices: list[dict[str, Any]] = []
+        self.noticed = threading.Semaphore(0)
         self.closes: list[str] = []
         self.ended = threading.Event()
         self._in = os.fdopen(to_shell_r, "rb")
@@ -42,6 +46,10 @@ class FakeShell:
     def _serve(self) -> None:
         for line in self._in:
             request = json.loads(line)
+            if "id" not in request:
+                self.notices.append(request)
+                self.noticed.release()
+                continue
             self.requests.append(request)
             self.arrived.release()
             body = self.answer(request) if self.answer else None
@@ -50,6 +58,12 @@ class FakeShell:
 
     def wait_request(self) -> None:
         assert self.arrived.acquire(timeout=10), "no request reached the shell"
+
+    def wait_notice(self) -> dict[str, Any]:
+        """The next notice from the server, in order."""
+        assert self.noticed.acquire(timeout=10), "no notice reached the shell"
+        self._seen += 1
+        return self.notices[self._seen - 1]
 
     def send(self, message: dict[str, Any] | bytes) -> None:
         if not isinstance(message, bytes):
