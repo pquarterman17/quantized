@@ -27979,7 +27979,8 @@
             "default": "dream",
             "enum": [
               "dream",
-              "nuts"
+              "nuts",
+              "importance"
             ],
             "title": "Method",
             "type": "string"

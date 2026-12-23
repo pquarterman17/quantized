@@ -58,3 +58,13 @@ def test_method_nuts_runs_the_gradient_sampler_and_dream_stays_the_default() -> 
     assert plain.status_code == 200 and "method" not in _result(plain.json()["job_id"])
     bad = client.post("/api/reflectivity/dream", json=_body(method="hmc"))
     assert bad.status_code == 422
+
+
+def test_method_importance_answers_with_its_pareto_k_and_state() -> None:
+    got = client.post("/api/reflectivity/dream", json=_body(method="importance", seed=1))
+    assert got.status_code == 200 and got.json()["plan"]["method"] == "importance"
+    res = _result(got.json()["job_id"])
+    cv = res["convergence"]
+    assert res["method"] == "importance" and cv["converged"] and cv["state"] == "good"
+    assert cv["pareto_k"] < 0.7 and cv["ess"] > 400
+    assert res["r_bands"] and res["sld_bands"]

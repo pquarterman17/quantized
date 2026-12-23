@@ -27,15 +27,19 @@ from scipy.special import betaincinv
 
 from quantized.calc.refl_dream_check import finite
 from quantized.calc.refl_mcmc_diag import ess_bulk, ess_mean, ess_tail, split_rhat
+from quantized.calc.refl_psis import K_BAD, K_ROUGH
 
 __all__ = ["ESS_ROUGH", "R_HAT_BAD", "R_HAT_ROUGH", "Verdict", "end_errors",
-           "untrusted_warning", "verdict"]
+           "untrusted_warning", "verdict",
+           "weighted_verdict"]
 
 F64 = NDArray[np.float64]
 R_HAT_BAD = 1.2
 #: Above this split R-hat, or under this effective sample size, a run is "rough".
 R_HAT_ROUGH = 1.01
 ESS_ROUGH = 400.0
+#: An importance sample under this is not an answer.
+ESS_BAD = 100.0
 
 
 def end_errors(x: F64) -> F64:
@@ -65,6 +69,55 @@ def untrusted_warning(names: list[str]) -> str:
     """The sentence for values only the split R-hat calls untrustworthy."""
     return (f"the chains disagree (split R-hat above {R_HAT_BAD}) for: " + ", ".join(names)
             + ": these intervals are not trustworthy; sample longer or constrain the model")
+
+
+def weighted_verdict(x: F64, weights: F64, names: list[str], k: float) -> Verdict:
+    """The verdict of an importance sample (``calc.refl_posterior_is``): draws ``x``
+    (draws, n_free), smoothed ``weights`` summing to 1 and the Pareto shape ``k``. There are no
+    chains, so no R-hat; the effective size is Kish's, ``1 / sum(w^2)``, and the tail shape
+    stands where the chains' agreement does: above 0.7, or under 100 effective samples, the
+    sample is not an answer."""
+    n = len(names)
+    ess = float(1.0 / np.sum(weights**2)) if np.any(weights > 0) else 0.0
+    order = np.argsort(x, axis=0, kind="stable")
+    err = np.full(n, np.nan)
+    size = max(ess, 1.0)
+    for j in range(n):
+        col = x[order[:, j], j]
+        cum = np.cumsum(weights[order[:, j]]) - 0.5 * weights[order[:, j]]
+        ends = np.interp((0.025, 0.975), cum, col)
+        width = float(ends[1] - ends[0])
+        if width > 0.0:
+            worst = 0.0
+            for p in (0.025, 0.975):
+                lo, hi = betaincinv(size * p + 1.0, size * (1.0 - p) + 1.0, (0.1587, 0.8413))
+                a, b = np.interp((lo, hi), cum, col)
+                worst = max(worst, 0.5 * float(b - a))
+            err[j] = worst / width
+    bad = not k <= K_BAD or ess < ESS_BAD
+    rough = not bad and (k > K_ROUGH or ess < ESS_ROUGH)
+    state = "unreliable" if bad else "rough" if rough else "good"
+    worst_all = float(np.nanmax(err)) if np.isfinite(err).any() else float("nan")
+    sentence = None
+    if rough and np.isfinite(err).any():
+        sentence = (f"the sampling is rough: an end of a 95 % interval may be off by about "
+                    f"{100.0 * worst_all:.0f} % of the interval's width (Monte Carlo error, worst "
+                    f"for {names[int(np.nanargmax(err))]}); for numbers you will quote, ask for "
+                    "more samples or use DREAM")
+    per_value = {j: {"rhat_split": None, "ess_bulk": finite(ess), "ess_tail": finite(ess),
+                     "end_error95": finite(float(err[j]))} for j in range(n)}
+    short = list(names) if state != "good" else []
+    fields = {
+        "state": state,
+        "unreliable": list(names) if bad else [],
+        "rough": short,
+        "advice": sentence,
+        "rhat_split_max": None,
+        "ess_bulk_min": finite(ess),
+        "ess_tail_min": finite(ess),
+        "end_error95_max": finite(worst_all),
+    }
+    return Verdict(state, short, fields, per_value, sentence)
 
 
 class Verdict:

@@ -27,6 +27,7 @@ from quantized.calc.refl_dream import plan_sampling, sample_reflectivity
 from quantized.calc.refl_fit import check_model, fit_reflectivity
 from quantized.calc.refl_multistart import multistart_reflectivity
 from quantized.calc.refl_period import expand_rows, reflect_rows
+from quantized.calc.refl_posterior_is import sample_reflectivity_importance
 from quantized.calc.refl_posterior_nuts import sample_reflectivity_nuts
 from quantized.calc.refl_profile_grid import profile_points
 from quantized.calc.refl_repeat import (
@@ -322,11 +323,15 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
     }
     plan: dict[str, Any] = call_calc(plan_sampling, params, chans, **kwargs)
     nuts = req.method == "nuts"
-    if nuts:
+    dream = req.method == "dream"
+    if req.method == "importance":  # at most ``samples`` model evaluations; no chains
+        plan = {"method": "importance", "n_free": plan["n_free"], "n_chains": 1,
+                "n_generations": 1, "n_evaluations": req.samples}
+    elif nuts:
         plan = {"method": "nuts", "n_free": plan["n_free"], "n_chains": req.chains,
                 "n_generations": req.warmup + -(-req.samples // req.chains),
                 "n_evaluations": 0}
-    if not nuts and plan["n_chains"] * units > DREAM_MAX_GENERATION_UNITS:
+    if dream and plan["n_chains"] * units > DREAM_MAX_GENERATION_UNITS:
         raise HTTPException(
             status_code=422,
             detail=(
@@ -336,7 +341,7 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
                 "points or the layers"
             ),
         )
-    if not nuts and plan["n_evaluations"] > DREAM_MAX_EVALUATIONS:
+    if dream and plan["n_evaluations"] > DREAM_MAX_EVALUATIONS:
         raise HTTPException(
             status_code=422,
             detail=(
@@ -350,7 +355,16 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
             progress(fraction, "sampling posterior" if fraction < 0.95 else "computing bands")
 
         try:
-            if nuts:
+            if req.method == "importance":
+                out = sample_reflectivity_importance(
+                    params, chans, centre=req.centre, weighting=req.weighting,
+                    samples=max(500, req.samples), seed=req.seed, deadline_s=DREAM_DEADLINE_S,
+                    band_draws=band_draws, progress_callback=on_fraction,
+                    abort_check=abort_check, graded=kwargs["graded"],
+                    repeats=kwargs["repeats"], expect_chi2=req.expect_chi2,
+                    dream={"samples": req.samples, "burn": req.burn, "pop": req.pop,
+                           "thin": req.thin})
+            elif nuts:
                 out = sample_reflectivity_nuts(
                     params, chans, centre=req.centre, weighting=req.weighting,
                     chains=req.chains, warmup=req.warmup,

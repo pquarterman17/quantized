@@ -19301,7 +19301,7 @@ export interface components {
              * @default dream
              * @enum {string}
              */
-            method?: "dream" | "nuts";
+            method?: "dream" | "nuts" | "importance";
             /** Parameters */
             parameters: components["schemas"]["ReflFitParameter"][];
             /**
