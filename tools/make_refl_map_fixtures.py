@@ -22,6 +22,8 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     om = np.arange(0.1, 1.6, 0.025)
     simulate(OUT / "map_good.xrdml", 3, omega=om)
+    # The same film over higher angles, overlapping map_good: the two curves are joined.
+    simulate(OUT / "map_high.xrdml", 4, omega=np.arange(1.2, 2.4, 0.025))
     # A dead channel on the beam: the window must say "Do not use".
     simulate(OUT / "map_dead.xrdml", 3, omega=om, dead=(129,))
     # A wide-angle map: the window must not be offered.

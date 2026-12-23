@@ -12,11 +12,12 @@ import type { WsModel } from "./reflWsTypes";
 export type ScaleSeed =
   | { kind: "wait" } // a file is still loading: its header is not known yet
   | { kind: "none" } // no file states one
-  | { kind: "value"; value: number }
+  | { kind: "value"; value: number; estimate?: true } // estimate: read off the data, so the fit must vary it
   | { kind: "mixed" }; // they differ, or only some state one: the model has one shared scale
 
 export const SCALE_MIXED_NOTE = "The data files do not all state the same intensity, so the scale is not set from them.";
 export const SCALE_FROM_FILE_NOTE = "From the file.";
+export const SCALE_ESTIMATED_NOTE = "Estimated from the data, and fitted.";
 
 /** The intensity a file states: a finite positive number, else null. */
 export function fileIntensity(ds: Dataset): number | null {
@@ -38,7 +39,8 @@ export function scaleSeed(model: WsModel, datasets: readonly Dataset[]): ScaleSe
   const fitted = all.filter((v) => v !== 1);
   const some = fitted.length ? fitted : all;
   if (all.length < stated.length || !some.every((v) => same(v, some[0]))) return { kind: "mixed" };
-  return { kind: "value", value: some[0] };
+  const estimate = files.some((f) => f?.data.metadata?.intensity_estimate === true);
+  return estimate ? { kind: "value", value: some[0], estimate } : { kind: "value", value: some[0] };
 }
 
 /** True when a constraint sets the scale from an expression: then the number is not the user's to overwrite. */
@@ -51,13 +53,16 @@ export function reconcileScale(model: WsModel, datasets: readonly Dataset[]): Ws
   const seed = scaleSeed(model, datasets);
   if (seed.kind === "wait") return model;
   const [value, source] = seed.kind === "value" ? [seed.value, "file" as const] : [1, "default" as const];
-  if (g.scale.value === value && g.scaleSource === source) return model;
-  return { ...model, globals: { ...g, scale: { ...g.scale, value }, scaleSource: source } };
+  // An untouched scale is fitted exactly when its start is only an estimate (any edit by the user drops the source).
+  const vary = seed.kind === "value" && seed.estimate === true;
+  if (g.scale.value === value && g.scaleSource === source && g.scale.vary === vary) return model;
+  return { ...model, globals: { ...g, scale: { ...g.scale, value, vary }, scaleSource: source } };
 }
 
-/** The short note beside the scale: "From the file." while the value is the file's, else null. */
+/** The short note beside the scale while the value is the data's, else null. */
 export function scaleFromFile(model: WsModel | null): string | null {
-  return model?.globals.scaleSource === "file" && !constrained(model) ? SCALE_FROM_FILE_NOTE : null;
+  if (model?.globals.scaleSource !== "file" || constrained(model)) return null;
+  return model.globals.scale.vary ? SCALE_ESTIMATED_NOTE : SCALE_FROM_FILE_NOTE;
 }
 
 /** The sentence for the data notes when the files cannot set one shared scale, else null. */

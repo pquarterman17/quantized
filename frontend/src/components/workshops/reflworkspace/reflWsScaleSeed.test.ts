@@ -5,7 +5,8 @@ import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { xrrDataset } from "../reflectivity/reflFit.testkit";
 import { applyFitted } from "./reflWsModelOps";
 import { fromLegacy } from "./reflWsFromLegacy";
-import { fileIntensity, reconcileScale, SCALE_FROM_FILE_NOTE, SCALE_MIXED_NOTE, scaleFromFile, scaleMixedNote, scaleSeed } from "./reflWsScaleSeed";
+import { fileIntensity, reconcileScale, SCALE_ESTIMATED_NOTE, SCALE_FROM_FILE_NOTE, SCALE_MIXED_NOTE, scaleFromFile, scaleMixedNote, scaleSeed } from "./reflWsScaleSeed";
+import { patchSetValue } from "./reflWsSetValues";
 import type { WsModel } from "./reflWsTypes";
 
 const file = (id: string, intensity?: unknown, extra: Partial<Dataset> = {}): Dataset => {
@@ -130,4 +131,15 @@ describe("an edit makes the scale the user's", () => {
     const same = seeded();
     expect(applyFitted(same, { scale: 0.8 })).toBe(same);
   });
+});
+
+it("fits a scale that was only estimated from the data, until the user says otherwise", () => {
+  const m = bound(base(), "a");
+  const estimated = file("a", 2.7e6);
+  estimated.data.metadata["intensity_estimate"] = true;
+  const seeded = reconcileScale(m, [estimated]);
+  expect(seeded.globals.scale).toMatchObject({ value: 2.7e6, vary: true });
+  expect(scaleFromFile(seeded)).toBe(SCALE_ESTIMATED_NOTE);
+  const held = patchSetValue(seeded, "S1", "scale", { vary: false });
+  expect(reconcileScale(held, [estimated])).toBe(held);
 });

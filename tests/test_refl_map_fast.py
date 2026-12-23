@@ -181,5 +181,6 @@ def test_a_curve_in_counts_states_the_level_its_fit_starts_from(tmp_path: Path) 
     foot = {"footprint": True, "beam_width": T.beam_width, "sample_length": T.sample_length}
     counts, _ = extract_reflectivity(ds, MapOptions(**foot, use_estimated_offset=True))
     assert counts.metadata["intensity"] == pytest.approx(T.i0, rel=0.1)  # a start, not a fit
+    assert counts.metadata["intensity_estimate"] is True
     scaled, _ = extract_reflectivity(ds, MapOptions(**foot, incident_rate=T.i0))
     assert "intensity" not in scaled.metadata

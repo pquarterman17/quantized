@@ -97,12 +97,13 @@ def _pick_resolution(
     return "none", None, geo
 
 
-def _intensity_of(q: np.ndarray, r: np.ndarray, dr: np.ndarray) -> dict[str, float]:
+def _intensity_of(q: np.ndarray, r: np.ndarray, dr: np.ndarray) -> dict[str, Any]:
     """The level a curve in counts per second starts from: its plateau below the critical edge
     (the rule of Combine scans' "Normalise to 1"), else its highest point."""
     found = plateau_of({"x": q, "y": r, "err": dr}, Options(), [])
     level = float(found["value"]) if found else float(np.max(r, initial=0.0))
-    return {"intensity": level} if level > 0 else {}
+    # An estimate, unlike a fitted intensity a file states: the fit has to vary the scale.
+    return {"intensity": level, "intensity_estimate": True} if level > 0 else {}
 
 
 def extract_reflectivity(
