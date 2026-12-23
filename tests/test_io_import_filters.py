@@ -260,7 +260,9 @@ def test_registry_saved_filter_does_not_override_unambiguous_extension(tmp_path:
     assert resolve_parser(path) is _EXT_MAP[".jdx"]
 
 
-@pytest.mark.parametrize("content", [b'[{"name": "a", "gl', b"", b'{"not": "a list"}', b"\xff\xfe["])
+@pytest.mark.parametrize(
+    "content", [b'[{"name": "a", "gl', b"", b'{"not": "a list"}', b"\xff\xfe["]
+)
 def test_corrupt_file_is_kept_aside_not_overwritten(
     isolated_config_dir: Path, content: bytes, caplog: pytest.LogCaptureFixture
 ) -> None:

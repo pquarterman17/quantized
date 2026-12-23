@@ -57,6 +57,7 @@ from quantized import __version__
 from quantized.auth import ensure_launch_token, launch_url
 from quantized.heavy_import import heavy_imports
 from quantized.server_launch import (
+    _foreign_listener,
     _open_when_healthy,
     _resolve_port,
     _run_desktop,
@@ -176,6 +177,11 @@ def _serve(argv: list[str]) -> None:
         else:
             _run_desktop(args.host, port)
         return
+
+    # An explicit busy port never falls back: fail before the launch link (it
+    # carries the token) is printed or opened against someone else's server.
+    if explicit_port and (in_use := _foreign_listener(args.host, port, token)):
+        parser.error(in_use)
 
     # The launch URL carries the token once; the index trades it for the
     # HttpOnly cookie and redirects it out of the address bar.

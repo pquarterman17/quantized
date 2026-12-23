@@ -37,6 +37,8 @@ from collections.abc import Mapping, MutableMapping
 from urllib.parse import unquote_plus
 
 __all__ = [
+    "CHALLENGE_HEADER",
+    "server_proof",
     "COOKIE_PREFIX",
     "DEV_BOOTSTRAP_PATH",
     "TOKEN_ENV",
@@ -59,6 +61,11 @@ TOKEN_ENV = "QZ_API_TOKEN"
 DEV_BOOTSTRAP_PATH = "/api/auth/bootstrap"
 TOKEN_HEADER = "x-quantized-token"
 TOKEN_QUERY = "token"
+# A launcher that finds its port taken sends a nonce in this header to
+# /api/health; only a server holding the same token can answer it
+# (:func:`server_proof`), so the token never goes to a server that does not.
+CHALLENGE_HEADER = "x-quantized-challenge"
+_NONCE_RE = re.compile(r"[A-Za-z0-9_-]{16,64}")
 COOKIE_PREFIX = "qz_token_"
 
 # A user-supplied QZ_API_TOKEN must be URL- and cookie-safe as-is (it goes
@@ -103,6 +110,16 @@ def tokens_equal(presented: str | None, expected: str) -> bool:
     if not presented:
         return False
     return hmac.compare_digest(presented.encode(), expected.encode())
+
+
+def server_proof(token: str, address: str, port: int, nonce: str) -> str | None:
+    """HMAC of ``nonce`` under ``token``, bound to the listening address and port
+    so another server holding the token cannot be used to answer for this one.
+    ``None`` for a malformed nonce."""
+    if not _NONCE_RE.fullmatch(nonce):
+        return None
+    message = f"quantized-server-proof\n{address}\n{port}\n{nonce}".encode()
+    return hmac.new(token.encode(), message, "sha256").hexdigest()
 
 
 def cookie_name(port: int | None) -> str:

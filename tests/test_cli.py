@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import socket
 import sys
 from collections.abc import Iterator
 from unittest.mock import patch
@@ -280,3 +281,23 @@ def test_non_loopback_host_is_refused_without_allow_remote(capsys) -> None:
     assert exc.value.code == 2
     run.assert_not_called()
     assert "--allow-remote" in capsys.readouterr().err
+
+
+def test_explicit_port_held_by_a_stranger_exits_before_the_link_is_used(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as squatter:
+        squatter.bind(("127.0.0.1", 0))
+        squatter.listen()  # accepts connections but proves nothing
+        port = str(squatter.getsockname()[1])
+        with (
+            patch("uvicorn.run") as run,
+            patch("quantized.cli._open_when_healthy") as opener,
+            pytest.raises(SystemExit) as exc,
+        ):
+            cli.main(["--port", port])
+    assert exc.value.code == 2
+    run.assert_not_called()
+    opener.assert_not_called()
+    out = capsys.readouterr()
+    assert "already in use" in out.err and "token=" not in out.out + out.err

@@ -10,12 +10,14 @@ import socket
 import sys
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from quantized import server_launch
+from quantized.auth import CHALLENGE_HEADER, server_proof
 from quantized.desktop_bridge import DesktopApi
 from quantized.security import DEV_VITE_PORT_ENV
 
@@ -176,7 +178,7 @@ def test_open_when_healthy_opens_once_server_answers(
             self._target()
 
     monkeypatch.setattr(server_launch.threading, "Thread", _SyncThread)
-    monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)
+    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
     with patch("webbrowser.open") as wb:
         server_launch._open_when_healthy("http://x", "127.0.0.1", 8000)
     wb.assert_called_once_with("http://x")
@@ -365,6 +367,7 @@ def test_run_desktop_default_title_and_geometry_unchanged(
     monkeypatch.setitem(sys.modules, "webview", webview)
     monkeypatch.setattr(server_launch, "_bind", lambda *a: None)  # reuse-if-healthy path
     monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)  # our own instance
+    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
     server_launch._run_desktop("127.0.0.1", 8000)
     # MAIN_PLAN #31 added js_api (the native file-dialog bridge). Assert the
     # geometry positionally/by-kwarg as before, and the bridge separately, so
@@ -388,6 +391,7 @@ def test_run_desktop_calc_combo_uses_diraculator_title_and_geometry(
     monkeypatch.setitem(sys.modules, "webview", webview)
     monkeypatch.setattr(server_launch, "_bind", lambda *a: None)  # reuse-if-healthy path
     monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)  # our own instance
+    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
     server_launch._run_desktop(
         "127.0.0.1", 8000, title="DiraCulator", width=600, height=860, path="/?view=calc"
     )
@@ -413,6 +417,7 @@ def test_run_desktop_revokes_relink_directory_grants_on_exit(
     monkeypatch.setitem(sys.modules, "webview", webview)
     monkeypatch.setattr(server_launch, "_bind", lambda *a: None)
     monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)
+    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
     with patch.object(desktop_consent, "clear_dir_grants") as clear:
         server_launch._run_desktop("127.0.0.1", 8000)
     clear.assert_called_once()
@@ -448,6 +453,7 @@ def test_run_desktop_attaches_the_window_to_the_bridge(
     monkeypatch.setitem(sys.modules, "webview", webview)
     monkeypatch.setattr(server_launch, "_bind", lambda *a: None)
     monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)
+    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
     server_launch._run_desktop("127.0.0.1", 8000)
     api = webview.create_window.call_args.kwargs["js_api"]
     assert api.probe()["canPickFiles"] is True
@@ -463,3 +469,91 @@ def test_check_bind_host_refuses_non_loopback_without_opt_in(host: str) -> None:
     msg = server_launch.check_bind_host(host, allow_remote=False)
     assert msg is not None and "--allow-remote" in msg
     assert server_launch.check_bind_host(host, allow_remote=True) is None
+
+
+# ── the token never reaches a server that cannot prove it holds it ───────────
+
+
+def _fake_quantized(
+    token: str | None,
+) -> tuple[http.server.ThreadingHTTPServer, int, list[str]]:
+    """A responder claiming to be quantized; with ``token`` it answers the
+    challenge. ``seen`` records every request line and header it received."""
+    seen: list[str] = []
+
+    class _Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802
+            seen.append(f"{self.path} {self.headers}")
+            body = {"status": "ok", "app": "quantized"}
+            nonce = self.headers.get(CHALLENGE_HEADER)
+            if token and nonce:
+                address, port = self.server.server_address[:2]
+                body["proof"] = str(server_proof(token, str(address), port, nonce))
+            raw = json.dumps(body).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, srv.server_address[1], seen
+
+
+class _InlineThread:
+    def __init__(self, target: Any = None, daemon: bool = False) -> None:
+        self._target = target
+
+    def start(self) -> None:
+        self._target()
+
+
+@pytest.mark.parametrize("their_token", [None, "e" * 43])
+def test_foreign_responder_never_receives_the_token(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, their_token: str | None
+) -> None:
+    srv, port, seen = _fake_quantized(their_token)
+    webview = MagicMock()
+    monkeypatch.setattr(server_launch, "_WEB_DIR", tmp_path)
+    monkeypatch.setitem(sys.modules, "webview", webview)
+    monkeypatch.setattr(server_launch, "threading", SimpleNamespace(Thread=_InlineThread))
+    try:
+        with patch("webbrowser.open") as wb:
+            server_launch._open_when_healthy(
+                f"http://127.0.0.1:{port}/?token={TOKEN}", "127.0.0.1", port, timeout=0.1
+            )
+        wb.assert_not_called()
+        server_launch._run_desktop("127.0.0.1", port)
+        webview.create_window.assert_not_called()
+        assert server_launch._foreign_listener("127.0.0.1", port, TOKEN) is not None
+        assert seen and not any(TOKEN in line or _app_token() in line for line in seen)
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_a_server_holding_the_same_token_is_accepted() -> None:
+    srv, port, _seen = _fake_quantized(TOKEN)
+    try:
+        assert server_launch._proves_token("127.0.0.1", port, TOKEN) is True
+        assert server_launch._foreign_listener("127.0.0.1", port, TOKEN) is None
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_health_answers_the_challenge_for_its_own_address_only() -> None:
+    from fastapi.testclient import TestClient
+
+    from quantized.app import app
+
+    client = TestClient(app)
+    nonce = "n" * 32
+    body = client.get("/api/health", headers={CHALLENGE_HEADER: nonce}).json()
+    assert body["proof"] == server_proof(_app_token(), "testserver", 80, nonce)
+    assert body["proof"] != server_proof(_app_token(), "testserver", 81, nonce)
+    assert "proof" not in client.get("/api/health").json()
+    assert "proof" not in client.get("/api/health", headers={CHALLENGE_HEADER: "x"}).json()

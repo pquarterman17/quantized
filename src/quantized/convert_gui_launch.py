@@ -26,7 +26,12 @@ from pathlib import Path
 from quantized.auth import ensure_launch_token, launch_url
 from quantized.data_roots import is_inside_data_roots
 from quantized.io.convert_session import PREFILL_ENV
-from quantized.server_launch import _open_when_healthy, _resolve_port, _run_desktop
+from quantized.server_launch import (
+    _foreign_listener,
+    _open_when_healthy,
+    _resolve_port,
+    _run_desktop,
+)
 
 __all__ = ["CONVERT_PATH", "gui_command", "prepare_prefill"]
 
@@ -74,6 +79,9 @@ def gui_command(
     if desktop:
         _run_desktop(host, resolved, path=CONVERT_PATH, **_WINDOW)  # type: ignore[arg-type]
         return 0
+    if port is not None and (in_use := _foreign_listener(host, resolved, token)):
+        print(f"[qz] convert --gui: {in_use}", file=sys.stderr)
+        return 2
     os.environ.setdefault("QZ_AUTO_SHUTDOWN", "1")  # before quantized.app reads it
     url = launch_url(f"http://{host}:{resolved}", token, CONVERT_PATH)
     _open_when_healthy(url, host, resolved)

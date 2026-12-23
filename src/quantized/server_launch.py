@@ -18,7 +18,14 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from quantized.auth import DEV_BOOTSTRAP_PATH, ensure_launch_token, launch_url
+from quantized.auth import (
+    CHALLENGE_HEADER,
+    DEV_BOOTSTRAP_PATH,
+    ensure_launch_token,
+    launch_url,
+    server_proof,
+    tokens_equal,
+)
 
 if TYPE_CHECKING:
     import socket as _socket
@@ -69,6 +76,56 @@ def _health_ok(host: str, port: int, timeout: float = 0.4) -> bool:
             )
     except Exception:
         return False
+
+
+def _proves_token(host: str, port: int, token: str, timeout: float = 1.0) -> bool:
+    """True iff the server on ``host:port`` is a quantized server that shows,
+    without being sent it, that it holds ``token``. Nothing secret goes out:
+    a random nonce is sent and the HMAC answer is checked. Required before the
+    token is sent to a server this process is not itself holding the port for
+    (docs/api_auth.md)."""
+    import http.client
+    import json
+    import secrets
+
+    conn = http.client.HTTPConnection(host, port, timeout=timeout)
+    try:
+        conn.connect()
+        address = conn.sock.getpeername()[0]
+        nonce = secrets.token_urlsafe(24)
+        conn.request("GET", "/api/health", headers={CHALLENGE_HEADER: nonce})
+        response = conn.getresponse()
+        if response.status != 200:
+            return False
+        data = json.loads(response.read(4096))
+        expected = server_proof(token, address, port, nonce)
+        return bool(
+            expected
+            and data.get("app") == "quantized"
+            and tokens_equal(data.get("proof"), expected)
+        )
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+
+def _foreign_listener(host: str, port: int, token: str) -> str | None:
+    """For an explicit ``--port`` in browser mode: the error to show when
+    something already listens there that cannot prove it holds ``token``
+    (the launch link must then not even be printed), else ``None``."""
+    import socket
+
+    try:
+        socket.create_connection((host, port), timeout=0.4).close()
+    except OSError:
+        return None  # nothing listening
+    if _proves_token(host, port, token):
+        return None
+    return (
+        f"port {port} is already in use by a server that was not started with "
+        "this launch's token; close it or choose another --port"
+    )
 
 
 def check_bind_host(host: str, *, allow_remote: bool) -> str | None:
@@ -168,17 +225,25 @@ def _open_browser_later(url: str, delay: float = 2.0) -> None:
 def _open_when_healthy(url: str, host: str, port: int, timeout: float = 30.0) -> None:
     """Open the browser only once the server answers — a fixed delay races a
     cold numpy/scipy/matplotlib import and shows 'can't reach this page'.
-    Polls /api/health in a daemon thread; opens anyway after the timeout."""
+    Polls /api/health in a daemon thread. ``url`` carries the token, so it is
+    opened only when the answering server proves it holds that token: if our
+    own uvicorn failed to bind, whoever owns the port gets nothing. After the
+    timeout nothing is opened."""
     import webbrowser
+
+    token = ensure_launch_token()
 
     def _wait_then_open() -> None:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
-            if _health_ok(host, port):
+            if _proves_token(host, port, token):
                 webbrowser.open(url)
                 return
             time.sleep(0.25)
-        webbrowser.open(url)  # last resort: open anyway after the timeout
+        print(
+            f"[qz] the server on port {port} did not answer as this launch; no browser "
+            "opened. Use the printed link once it is running."
+        )
 
     threading.Thread(target=_wait_then_open, daemon=True).start()
 
@@ -276,10 +341,16 @@ def _run_desktop(
             if not _health_ok(host, port):
                 print(f"[qz] port {port} is in use by another app - close it and retry")
                 return
-            print(
-                f"[qz] reusing the Quantized server on port {port}; its window opens "
-                "only if both were launched with the same QZ_API_TOKEN"
-            )
+            # The window gets the token in its URL AND the native js_api, so a
+            # server this process did not start must prove it holds the token.
+            if not _proves_token(host, port, app.state.api_token):
+                print(
+                    f"[qz] port {port} has a Quantized server from another launch; "
+                    "close it, choose another --port, or launch both with the same "
+                    "QZ_API_TOKEN"
+                )
+                return
+            print(f"[qz] reusing the Quantized server on port {port}")
         else:
             server = uvicorn.Server(
                 uvicorn.Config(app, host=host, port=port, log_level="warning")

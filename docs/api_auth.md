@@ -13,7 +13,7 @@ Each launch has a random token (`secrets.token_urlsafe(32)`, 256 bits). Every
 paths are:
 
 - `/api/health`, which the launchers and the e2e harness poll before the app
-  is open.
+  is open (see "A port that is already taken" below).
 - CORS preflights (`OPTIONS` with `Access-Control-Request-Method`), which
   never carry credentials.
 - The static SPA assets, which hold no secrets.
@@ -56,6 +56,26 @@ token. A request to `/` with neither the token nor the cookie gets a short
 | `qz --desktop` | The pywebview window loads the launch URL. |
 | Tauri shell | The shell generates the token, passes it to the sidecar as `QZ_API_TOKEN`, and navigates to the launch URL. It never adopts a server that is already running, because it cannot know that server's token. |
 | `qz --dev` | See below. |
+
+### A port that is already taken
+
+The launch URL carries the token, and in `--desktop` mode the page it opens
+also gets the native file bridge. So `qz` sends neither to a server it is not
+itself holding the port for until that server proves it has the same token.
+The launcher sends a random nonce in `X-Quantized-Challenge` to `/api/health`,
+and the server answers `proof`, an HMAC-SHA256 under its token of the nonce and
+the address and port the request arrived on. The token itself is not sent.
+
+- `qz` and `qz convert --gui` open the browser only after a valid proof (their
+  own server gives one once it is up).
+- With an explicit `--port` that something else holds, they exit without
+  printing the link.
+- `qz --desktop` reuses a running server only with a valid proof, so both must
+  have been launched with the same `QZ_API_TOKEN`.
+
+`/api/health` is public, so anyone on the machine can ask for a proof. This
+reveals nothing about a random token; a hand-chosen `QZ_API_TOKEN` must be
+random for the same reason.
 
 A bookmark to `http://127.0.0.1:8000/` works for as long as the browser
 keeps the session cookie for that server. A new launch has a new token, so

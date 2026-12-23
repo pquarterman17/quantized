@@ -13,14 +13,14 @@ from collections.abc import Collection
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from quantized import __version__
-from quantized.auth import resolve_token
+from quantized.auth import CHALLENGE_HEADER, resolve_token, server_proof
 from quantized.body_limit import BodyLimitMiddleware
 from quantized.io.workbook_transfer_store import cleanup_transfer_dir
 from quantized.jobs import jobs
@@ -257,12 +257,20 @@ def create_app(
     application.middleware("http")(security_guard)
 
     @application.get("/api/health")
-    def health() -> dict[str, str]:
+    def health(request: Request) -> dict[str, str]:
         # "app" is the identity field the launchers key on: the sibling
         # fermiviewer serves the same {"status": "ok"} shape on the same
         # default port (8000), and a probe that checks status alone adopts
         # it — rendering the wrong app's UI in a Quantized window.
-        return {"status": "ok", "app": "quantized", "version": __version__}
+        body = {"status": "ok", "app": "quantized", "version": __version__}
+        # A launcher's challenge (quantized.auth.server_proof), answered for
+        # the socket this request actually arrived on.
+        nonce, server = request.headers.get(CHALLENGE_HEADER), request.scope.get("server")
+        if nonce and server:
+            proof = server_proof(application.state.api_token, server[0], server[1], nonce)
+            if proof:
+                body["proof"] = proof
+        return body
 
     application.include_router(parsers.router)
     application.include_router(books.router)
