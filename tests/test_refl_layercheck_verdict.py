@@ -50,7 +50,8 @@ def test_the_error_scale_is_given_rescaled_or_not_judged() -> None:
     assert mid["form"] == "marginal" and mid["judge"] and "error scale" in mid["note"]
     far = error_scale(900.0, 100, 10, "dr")
     assert not far["judge"] and "wrong by too much" in far["note"]
-    assert far["judge_range"] == [0.33, 3.0] and mid["judge_range"] == far["judge_range"]  # the screen's limit
+    # the limit the screen uses, sent with every answer
+    assert far["judge_range"] == [0.33, 3.0] and mid["judge_range"] == far["judge_range"]
     low = error_scale(9.0, 100, 10, "dr")
     assert not low["judge"]
     log = error_scale(0.4, 100, 10, "log")
