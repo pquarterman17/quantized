@@ -72,13 +72,14 @@ export default function ResultsPane({
     if (open) listRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [open]);
   const chipEl = <StatusChip chip={chip} open={open} count={messages.length} onToggle={() => setOpen((o) => !o)} />;
+  const OUT_OF_DATE = "The fit is out of date: its curves are not the values in the table. Run it again first.";
   const sendTo = [
     { label: "Report", on: actions.onAddToReport, off: stale || actions.reporting, tip: undefined },
     { label: actions.curvesAdded ? "Curves (added)" : "Curves", on: actions.onAddCurves, off: stale, tip: "Add the fit curves to the library as worksheets." },
     { label: "Figure page", on: actions.onSendToFigure, off: stale, tip: undefined },
     { label: "Plot (log Y)", on: actions.onOpenLogPlot, off: stale, tip: undefined },
     { label: "Overlay on data", on: actions.onOverlay, off: stale, tip: "Draw the fitted curve over the data on its plot." },
-  ];
+  ].map((b) => (stale ? { ...b, tip: OUT_OF_DATE } : b));
   return (
     <div className="qzk-wsp qzk-wsp-flow" aria-label="fit results" data-testid="ws-results">
       {chipHost === undefined ? (

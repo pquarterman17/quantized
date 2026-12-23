@@ -76,7 +76,7 @@ export default function MixturePane({
       {!mix && !hasStash && (
         <label className="qzk-wsd-note qzk-wsm">
           Second stack starts as
-          <Select aria-label="second stack starts as" options={START_OPTIONS} value={start} onChange={(e) => setStart(e.target.value as MixtureStart)} />
+          <Select aria-label="Second stack starts as" options={START_OPTIONS} value={start} onChange={(e) => setStart(e.target.value as MixtureStart)} />
         </label>
       )}
       {!mix && hasStash && <div className="qzk-wsd-note">Second stack kept for later.</div>}
@@ -105,12 +105,12 @@ export default function MixturePane({
             presets={presets}
             onBounds={(id, field, _s, bound, v) => edit((m) => ops.patchSecond(m, id, field, { [bound]: v }))}
           />}
-          {!domain && <div className="qzk-wsm" aria-label="share of the second stack">
+          {!domain && <div className="qzk-wsm" aria-label="Share of the second stack">
             <label className="qzk-field-lbl" htmlFor="ws-mix-fraction">Share of the beam on the second stack</label>
             <BufferedNumberField
               className="qzk-ws-num"
               id="ws-mix-fraction"
-              aria-label="mix.fraction"
+              aria-label="Share of the beam on the second stack"
               value={mix.fraction.value}
               min={0}
               max={1}
@@ -118,7 +118,7 @@ export default function MixturePane({
               width={PARAM_CELL_WIDTH}
               onValue={(v) => v !== undefined && edit((m) => ops.setFraction(m, { value: v }))}
             />
-            <FitToggle label="mix.fraction" vary={mix.fraction.vary} onToggle={() => edit((m) => ops.setFraction(m, { vary: !mix.fraction.vary }))} />
+            <FitToggle label="Share of the beam on the second stack" vary={mix.fraction.vary} onToggle={() => edit((m) => ops.setFraction(m, { vary: !mix.fraction.vary }))} />
           </div>}
         </>
       )}

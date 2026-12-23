@@ -11,6 +11,7 @@ import ValueCell from "./ValueCell";
 import ValueMenu from "./ValueMenu";
 import type { RowSharing } from "./rowSharing";
 import { exactShown } from "./reflWsCells";
+import { effectiveLimits } from "./reflWsLimits";
 import { layerColorVar, layerKind, tiedKey } from "./layerLook";
 import { BADGE_LABEL, FIELD_LABEL, fieldApplies, roleLabel, type RowBadge } from "./modelPaneView";
 import type { LayerField, SampleId, WsGradedProfile, WsLayer } from "./reflWsTypes";
@@ -224,6 +225,8 @@ export default function LayerRow({
                 limits={{
                   min: value.min,
                   max: value.max,
+                  usedMin: effectiveLimits(f, value).lo,
+                  usedMax: effectiveLimits(f, value).hi,
                   show: (v) => exactShown(f, v, unit),
                   store: (v) => Number((v / exactShown(f, 1, unit)).toPrecision(12)),
                 }}

@@ -111,7 +111,8 @@ export async function runCaptured(page: Page): Promise<FitCapture> {
 
 /** A value's menu: open it from its mark (once) and pick an option. */
 export async function chooseIn(page: Page, cell: string, option: string | RegExp): Promise<void> {
-  const mark = page.getByRole("button", { name: new RegExp(`^${cell} (fixed|fitted.*)$`) }).first();
+  const plain = cell.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const mark = page.getByRole("button", { name: new RegExp(`^${plain} (fixed|fitted.*)$`) }).first();
   if ((await mark.getAttribute("aria-expanded")) !== "true") await mark.click();
   await page.getByRole("group", { name: `How ${cell} is fitted` }).getByRole("button", { name: option }).click();
 }

@@ -9,11 +9,17 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Added
 
 - **Tools in windows of their own.** Any tool window, the worksheet (Data), Analysis and the Style panel have a button in the title bar that moves them to a separate desktop window, for example on a second monitor, and brings them back. A row excluded or a dataset picked in one window shows in the others at once, and columns can be dragged from the worksheet onto a plot in another window. What you typed, a running fit and Undo carry over; closing the window puts a tool's place back as it was. Plot windows can move out too, several at once, each drawn sharp at the scaling of the monitor it is on. Notices show only in the window you are working in (PR pending).
+- **Drag the selected layer** on the sample strip and on the SLD profile: an edge sideways for its thickness (the layers above move along, a neighbour never gives up thickness), a plateau up or down for its SLD or, for the chosen data set, its magnetic SLD, an interface's arrows for its roughness. A drag writes what typing the number would, is one Undo step, and Escape cancels it; every handle also moves with the arrow keys. A value a constraint sets, a graded SLD or a drifting period cannot be dragged and says why. The divider between R(Q) and the SLD profile moves, so the profile can have room to drag in. (#2002)
 
 ### Changed
 
 - **Waterfall and Stack curves keep the cross sections of one measurement together.** The ++, --, +- and -+ curves of one reflectometry measurement share one offset; only different fields, temperatures or samples are stepped apart, on screen and in exports. Other data stack as before (#2000).
 - **Waterfall on a log axis lifts by decades** instead of adding a constant, so every curve keeps its shape. Saved waterfalls with a log axis look different when reopened (#2000).
+- **The reflectometry plots always show the values in the table.** Curves, residuals and the reduced chi-squared follow every edit as it is made (a typed value, a drag, Undo, a layer added or removed, a data set switched on or off); the fit's errors, bands and results are not drawn against edited values, and the status chip says the fit is out of date. Undo brings the fit and its curves back. A fit picked in "Saved fits" still shows as saved. (#2002)
+
+### Fixed
+
+- **Limits nobody typed are shown.** A fitted value without limits of its own is still held inside a range around its starting value (thickness: half to one and a half times). The window did not say so; the limit boxes now show that range in grey, and "at limit" names the limit that stopped the fit (#2002).
 
 ## [0.58.0] - 2026-12-22
 
