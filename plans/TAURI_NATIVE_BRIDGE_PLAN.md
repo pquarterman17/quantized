@@ -2,7 +2,7 @@
 
 **Status:** PRIORITY (owner, 2026-12-23): next after the 2026-12-23 numeric-correctness
 fixes. Closes PRIMARY_SOFTWARE_AUDIT_PLAN P1.1. Design verified by reading the repo;
-nothing compiled or run yet. The design pass read a v0.39.0 checkout; the core premise (no bridge in
+the design pass compiled and ran nothing. The design pass read a v0.39.0 checkout; the core premise (no bridge in
 the Tauri shell, `hasDesktopShell()` = `window.pywebview` present) was rechecked on v0.59.0, but PR 1 must re-read
 `src-tauri/src/main.rs` and the new `popout.rs` before any code. **[A]** marks an assumption to confirm during implementation.
 
@@ -93,7 +93,7 @@ Tray Quit and Update & Restart go through the same guard. `close_guard.rs` is a 
 
 ## PR plan
 
-- [ ] **PR 1** `shell` CI job (Ubuntu + Windows): `cargo fmt --check`, `clippy -D warnings`, `cargo test --locked`. No behaviour change.
+- [x] **PR 1** `shell` CI job (Ubuntu + Windows): `cargo fmt --check`, `clippy -D warnings`, `cargo test --locked`. No behaviour change.
 - [x] **PR 2** `desktop_shell_channel.py`, CLI flag, `DesktopApi(shell=)`, EOF shutdown, real-subprocess test on the three-OS matrix. Dormant.
 - [ ] **PR 3** Bridge and pack routes, strict Origin, OpenAPI/types, invariant wording (`desktop_consent.py`, `desktop_bridge.py`, `routes/parsers.py`, `docs/api_auth.md`). 404 everywhere.
 - [ ] **PR 4** Rust channel + dialogs, graceful shutdown, capability-absence test, frozen-sidecar smoke in `release.yml`.
@@ -148,7 +148,13 @@ JS IPC, OS file associations / single instance, native file-drop paths.
 
 ## Completed
 
-- 2026-12-23 **PR 2** (Python side, dormant; PR 1 not done yet). Wire protocol is
+- 2026-12-23 PR 1: `shell` job in `ci.yml` (`shell-checks` on Ubuntu + Windows, aggregate `shell`).
+  No Rust source changes were needed. Verified locally on Linux (rustc 1.97.0 and 1.100.1):
+  fmt, clippy `-D warnings` and `cargo test --locked` (20 passed), with only an empty
+  `src/quantized/web/`; clippy also clean cross-compiled for `x86_64-pc-windows-gnu` (1.97.0).
+  Left for CI: the workflow itself, the MSVC build, and the tests on Windows. Left for the
+  owner: add `shell` to the required checks.
+- 2026-12-23 **PR 2** (Python side, dormant). Wire protocol is
   written in `desktop_shell_channel.py`'s docstring: the Rust side follows it.
   Differences from the design above: launcher and exit code are in new
   `desktop_shell_server.py` and `desktop_bridge_exit.py` (500-line ceiling); the
