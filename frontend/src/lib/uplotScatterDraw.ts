@@ -9,6 +9,7 @@ import type uPlot from "uplot";
 
 import { colorScatterFill, paintColorPoint, type ColorScatterSpec } from "./colorscatter";
 import { seriesStrokeColor } from "./uplotDropLines";
+import { plotRatio } from "./plotRatio";
 
 /** Default colour-mapped-scatter point diameter (CSS px) — matches the
  *  default marker size the regular per-series marker styling uses
@@ -21,7 +22,7 @@ export function drawColorScatter(u: uPlot, specs: Map<number, ColorScatterSpec>)
   const { ctx } = u;
   const { left, top, width, height } = u.bbox;
   const xs = u.data[0];
-  const k = window.devicePixelRatio || 1; // a chosen size is CSS px, as for the size-by points; the default disc is drawn as ever
+  const k = plotRatio(); // a chosen size is CSS px, as for the size-by points; the default disc is drawn as ever
   ctx.save();
   ctx.beginPath();
   ctx.rect(left, top, width, height);

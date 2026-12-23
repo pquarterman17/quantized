@@ -12,6 +12,7 @@ import { drawHead } from "./shapeDraw";
 import { seriesStrokeColor } from "./uplotDropLines";
 import { dataArrow, readVectors, screenArrow, vectorFactor, type VectorLook } from "./vectorGeometry";
 import { vectorRowColor, type VectorRowsStyle } from "./vectorRows";
+import { plotRatio } from "./plotRatio";
 
 /** Pixels in one point: heads and XYAM lengths are true points (96 dpi screen). */
 export const PX_PER_PT = 96 / 72;
@@ -33,7 +34,7 @@ export function vectorPlugin(vecs: Map<number, One>): uPlot.Plugin {
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
         const xs = u.data[0] as ArrayLike<number | null>;
-        const k = window.devicePixelRatio || 1;
+        const k = plotRatio();
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);

@@ -103,7 +103,9 @@ function harnessApplyWindows(
         // The stage's live plot, so a spec can measure what is drawn (peak labels against the curve and the legend).
         livePlot: typeof livePlot;
         // A plot rendered into a `window.open("")` window (the multi-window plan's step 2 e2e spec).
+        // Every plot built by mountUPlot, so a spec can read a plot's cursor and ratio in any window.
+        plots: (doc: Document) => unknown[];
         popoutPlot: (win: Window) => Promise<{ plotRef: { current: unknown }; stop: () => void }>;
       };
     }
-  ).__qz = { useApp, harnessResetWindows, harnessApplyWindows, spatialPanelsOf, requestDatasetRemoval, toast, livePlot, popoutPlot: (win) => import("./harnessPopout").then((m) => m.mountPlotIn(win)) };
+  ).__qz = { useApp, harnessResetWindows, harnessApplyWindows, spatialPanelsOf, requestDatasetRemoval, toast, livePlot, plots: (doc) => [...doc.querySelectorAll<HTMLElement & { __qzPlot?: unknown }>(".uplot")].map((e) => e.__qzPlot), popoutPlot: (win) => import("./harnessPopout").then((m) => m.mountPlotIn(win)) };

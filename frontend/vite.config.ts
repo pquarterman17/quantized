@@ -9,6 +9,7 @@ import { defineConfig } from "vite";
 import { configDefaults } from "vitest/config";
 
 import { preloadPrune } from "./scripts/preloadPrune.mjs";
+import { uplotPerWindowRatio } from "./scripts/uplotPerWindowRatio.mjs";
 
 // Build identity for the diagnostics bundle (see src/lib/buildInfo.ts). Read
 // here rather than imported from package.json so the bundle never depends on
@@ -61,7 +62,9 @@ const prune = preloadPrune();
 // Dev: proxy /api to the FastAPI backend (`qz` / uvicorn on :8000).
 // Build: emit into the backend package so `qz` can serve the SPA statically.
 export default defineConfig({
-  plugins: [react(), prune.plugin],
+  plugins: [uplotPerWindowRatio(), react(), prune.plugin],
+  // The transform above must see uPlot's source, so the dev server does not pre-bundle it.
+  optimizeDeps: { exclude: ["uplot"] },
   define: {
     __APP_VERSION__: JSON.stringify(pkgVersion()),
     __BUILD_SHA__: JSON.stringify(gitSha()),
@@ -163,5 +166,7 @@ export default defineConfig({
     // weakens no assertion — it only changes how long a genuinely hung test
     // takes to fail.
     testTimeout: 20_000,
+    // uPlot goes through the per-window pixel ratio transform (scripts/uplotPerWindowRatio.mjs), so it is not run as a bare node_modules file.
+    server: { deps: { inline: ["uplot"] } },
   },
 });

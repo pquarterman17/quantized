@@ -13,6 +13,7 @@ import { setActiveGestureCancel } from "./gestureCancel";
 import { pickMarksPlugin } from "./uplotPickMarks";
 import type { RawPixelPlugin } from "./uplotPointer";
 import { ownerDoc } from "./ownDocument";
+import { plotRatio } from "./plotRatio";
 
 /** Outline points closer than this (css px) are not recorded. */
 const STEP_PX = 3;
@@ -69,7 +70,7 @@ export function lassoPlugin(onLasso: LassoHandler, color: string): RawPixelPlugi
       draw: (u: uPlot) => {
         if (poly.length < 2) return;
         const { ctx } = u;
-        const pr = devicePixelRatio || 1;
+        const pr = plotRatio();
         const { left, top } = u.bbox;
         ctx.save();
         ctx.strokeStyle = color;

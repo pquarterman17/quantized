@@ -15,6 +15,7 @@
 import type uPlot from "uplot";
 
 import { uplotDefault as uplotDefaultRange } from "./uplotErrorRange";
+import { plotRatio } from "./plotRatio";
 
 /** `[lo, hi]` widened until every bubble centre in [dmin, dmax] has `radiusPx`
  *  of room, on a plot `sizePx` long. Unchanged when it cannot fit. */
@@ -72,7 +73,7 @@ export function padMarkerScales(scales: uPlot.Scales, fixed: { x?: boolean; y?: 
       if (!m || lo == null || hi == null) return base;
       const slack = 1e-9 * Math.max(Math.abs(lo), Math.abs(hi));
       if (lo > m.dmin + slack || hi < m.dmax - slack) return base; // a zoomed view
-      const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+      const dpr = plotRatio();
       const bb = u.bbox as { width?: number; height?: number } | undefined;
       const px = key === "x" ? (bb?.width ? bb.width / dpr : u.width - 80) : bb?.height ? bb.height / dpr : u.height - 70;
       if (!log) return padForRadius(lo, hi, m.dmin, m.dmax, m.r, px);

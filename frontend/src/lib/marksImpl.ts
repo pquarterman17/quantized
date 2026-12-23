@@ -52,6 +52,7 @@ import { tickHaloPlugins } from "./uplotTickHalo";
 import { stackTotalPlugins } from "./uplotStackTotals";
 import type uPlot from "uplot";
 import { figureFont } from "./figureFont";
+import { plotRatio } from "./plotRatio";
 
 /** The canvas draw of size-by series (the eager `colorScatterPlugin` skips them): each point at its
  *  own diameter, in its colour-by colour or the series' stroke. */
@@ -62,7 +63,7 @@ export function sizeScatterPlugin(specs: Map<number, ColorScatterSpec>): uPlot.P
         const { ctx } = u;
         const { left, top, width, height } = u.bbox;
         const xs = u.data[0];
-        const k = window.devicePixelRatio || 1; // a diameter is CSS px, as for uPlot's own points and the key
+        const k = plotRatio(); // a diameter is CSS px, as for uPlot's own points and the key
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);
@@ -95,7 +96,7 @@ export function sizeScatterPlugin(specs: Map<number, ColorScatterSpec>): uPlot.P
  *  the channel's label, then three discs at its min / middle / max with their values. */
 function drawSizeKey(u: uPlot, specs: ColorScatterSpec[]): void {
   const { ctx } = u;
-  const k = window.devicePixelRatio || 1;
+  const k = plotRatio();
   const { left, top, width, height } = u.bbox;
   const ink = getComputedStyle(document.documentElement).getPropertyValue("--text-faint").trim() || "#888";
   ctx.font = figureFont(11 * k);

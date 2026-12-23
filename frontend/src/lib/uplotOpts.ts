@@ -73,6 +73,7 @@ export { withUnit }; // eager callers import it here: ~260 B less first-paint JS
 import { readoutStacks, viewHistoryPlugin, wheelZoomPlugin, type PlotViewBounds, type Readout } from "./uplotTools";
 import { FIGURE_FAMILY } from "./figureFont";
 import { noteNumberBoxes } from "./pageLabelNumbers";
+import { plotRatio } from "./plotRatio";
 
 export type PlotTool =
   | "pointer"
@@ -696,7 +697,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // legibly bigger than its own ticks instead of a fixed size that would
   // look mismatched at those templates' more extreme fontSize choices.
   const fit = args.fontSize === PLOT_TEMPLATES[0].fontSize, tickPx = fitTickPx(args.fontSize ?? 12, fit ? width : 1e4); // the Screen text: larger by default, fitted to this plot's width (plotTemplates.fitTickPx)
-  const monoFamily = FIGURE_FAMILY, pxr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+  const monoFamily = FIGURE_FAMILY, pxr = plotRatio();
   const font = `${tickPx}px ${monoFamily}`;
   const canvasFont = `${tickPx * pxr}px ${monoFamily}`;
   const titleRatio = fit && pageTitleRatio(args.seriesStyles); // an imported page: the title keeps its ratio to Origin's tick size (lib/originTextSize.ts)

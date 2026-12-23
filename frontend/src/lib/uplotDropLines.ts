@@ -11,6 +11,7 @@ import type uPlot from "uplot";
 
 import { cleanDropLook, DROP_PATTERNS, dropKeeps, type DropLook } from "./symbolSanitize";
 import type { DropLines, SeriesStyle } from "./seriesStyleTypes";
+import { plotRatio } from "./plotRatio";
 
 /** A series' resolved stroke: uPlot turns the configured string into a function once initialised. */
 export function seriesStrokeColor(u: uPlot, col: number): string {
@@ -39,7 +40,7 @@ export function dropLinesPlugin(drops: Map<number, DropLines>, looks?: ReadonlyM
           const ys = u.data[col];
           if (!ys || u.series[col]?.show === false) continue;
           const look = looks?.get(col); // wave 53: a look; none = today's thin dotted line (same calls as before)
-          const dpr = window.devicePixelRatio || 1;
+          const dpr = plotRatio();
           ctx.strokeStyle = look?.color ?? seriesStrokeColor(u, col);
           if (look) {
             ctx.lineWidth = look.width ? look.width * dpr : 1;

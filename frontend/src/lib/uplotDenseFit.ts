@@ -12,6 +12,7 @@ import type uPlot from "uplot";
 
 import { placeDenseOverlay, type DenseCurve } from "./fitDense";
 import type { PlotPayload } from "./plotdata";
+import { plotRatio } from "./plotRatio";
 
 /** A dense curve as drawn, with the shade it makes with another series (a band's lower edge up to its upper edge, a peak
  *  down to the fitted baseline): `to` is that series' uPlot index. */
@@ -55,7 +56,7 @@ function drawDense(u: uPlot): void {
   if (!all.some((s) => s.qzDense && s.show !== false)) return;
   const { ctx } = u;
   const { left, top, width, height } = u.bbox;
-  const ratio = typeof devicePixelRatio === "number" && devicePixelRatio > 0 ? devicePixelRatio : 1;
+  const ratio = plotRatio();
   const xKey = all[0]?.scale ?? "x";
   const horizontal = (u.scales[xKey]?.ori ?? 0) === 0;
   const logOf = (key: string) => (u.scales[key]?.distr as number | undefined) === 3;

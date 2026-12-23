@@ -3,6 +3,7 @@
 
 import uPlot from "uplot";
 
+import { plotRatio } from "../../lib/plotRatio";
 import { seriesColor } from "../../lib/seriesStyleCycle";
 
 /** A name drawn in the margin right of the plot area, level with where its curve ends: in the curve's colour, never over the
@@ -73,7 +74,7 @@ function fit(ctx: CanvasRenderingContext2D, text: string, maxPx: number): string
 export function drawEdgeLabels(labels: readonly EdgeLabel[]): (u: uPlot) => void {
   return (u) => {
     const ctx = u.ctx;
-    const dpr = uPlot.pxRatio;
+    const dpr = plotRatio();
     const x = u.data[0] as ArrayLike<number | null>;
     const lo = u.scales.x.min ?? -Infinity;
     const hi = u.scales.x.max ?? Infinity;
@@ -120,7 +121,7 @@ export function drawEdgeLabels(labels: readonly EdgeLabel[]): (u: uPlot) => void
 export function reportFrame(report: (f: PlotFrame) => void): (u: uPlot) => void {
   let last = "";
   return (u) => {
-    const dpr = uPlot.pxRatio;
+    const dpr = plotRatio();
     const range = (k: string): readonly [number, number] | undefined => {
       const sc = u.scales[k];
       return sc && sc.min != null && sc.max != null ? [sc.min, sc.max] : undefined;

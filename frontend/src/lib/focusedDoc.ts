@@ -12,6 +12,12 @@
 import { listen } from "./ownDocument";
 
 const tracked = new Map<Document, () => void>();
+const seen = new Set<() => void>();
+const setCurrent = (doc: Document | null): void => {
+  if (current === doc) return;
+  current = doc;
+  for (const s of seen) s();
+};
 const watchers = new Set<(doc: Document, added: boolean) => void>();
 let current: Document | null = null;
 
@@ -22,12 +28,12 @@ export function trackDocument(doc: Document): () => void {
   if (doc !== document) trackDocument(document); // the first other window also starts noting the main one
   const had = tracked.get(doc);
   if (had) return had;
-  const note = (): void => void (current = doc);
+  const note = (): void => setCurrent(doc === document ? null : doc);
   const offs = NOTICED.map((t) => listen(doc, t, note, true));
   const off = (): void => {
     for (const o of offs) o();
     tracked.delete(doc);
-    if (current === doc) current = null;
+    if (current === doc) setCurrent(null);
     for (const w of watchers) w(doc, false);
   };
   tracked.set(doc, off);
@@ -37,12 +43,18 @@ export function trackDocument(doc: Document): () => void {
 
 /** Say which document the user is in (a host that has just moved focus to, or away from, a window of its own). */
 export function markFocused(doc: Document): void {
-  if (tracked.has(doc)) current = doc;
+  if (tracked.has(doc)) setCurrent(doc === document ? null : doc);
 }
 
 /** The document that was focused last (the main one until another is). */
 export function focusedDoc(): Document {
   return current && tracked.has(current) ? current : document;
+}
+
+/** Call `fn` whenever the focused document changes; returns the call that stops it (the subscription behind `useFocusedDoc`). */
+export function subscribeFocusedDoc(fn: () => void): () => void {
+  seen.add(fn);
+  return () => void seen.delete(fn);
 }
 
 /** Every document the app is shown in, the main one first. */

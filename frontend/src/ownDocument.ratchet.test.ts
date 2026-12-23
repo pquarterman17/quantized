@@ -14,7 +14,7 @@
 //   - a use that is main-window-only on purpose says so on its own line:
 //     `// own-document: main-only (reason)` (the reason is required).
 //
-// `lib/ownDocument.ts` is the only allowlisted file. To regenerate the numbers
+// `lib/ownDocument.ts` and `lib/plotRatio.ts` (the one place a plot's ratio is read) are the allowlisted files. To regenerate the numbers
 // after a migration: QZ_PRINT_OWN_DOC_PINS=<file> npx vitest run src/ownDocument.ratchet.test.ts
 // writes the new map to <file> (lower pins only; never raise one, use the helper instead).
 
@@ -72,7 +72,7 @@ const RULES: { name: string; re: RegExp; use: string }[] = [
 function uses(): Map<string, { line: number; rule: (typeof RULES)[number] }[]> {
   const out = new Map<string, { line: number; rule: (typeof RULES)[number] }[]>();
   for (const [path, raw] of Object.entries(modules)) {
-    if (/\.test\.tsx?$|\.testkit\.tsx?$|\/test\//.test(path) || path.endsWith("/lib/ownDocument.ts")) continue;
+    if (/\.test\.tsx?$|\.testkit\.tsx?$|\/test\//.test(path) || path.endsWith("/lib/ownDocument.ts") || path.endsWith("/lib/plotRatio.ts")) continue;
     // Marked lines are not counted; comments are blanked but newlines kept so
     // line numbers stay true.
     const code = raw
@@ -153,7 +153,6 @@ const LEGACY: Record<string, number> = {
   "./components/workshops/distribution/HistogramStrip.tsx": 2,
   "./components/workshops/figurebuilder/FigureBuilderView.tsx": 3,
   "./components/workshops/figurebuilder/previewSizing.ts": 2,
-  "./components/workshops/figurebuilder/usePreviewRender.ts": 1,
   "./components/workshops/namedranges/openManager.tsx": 1,
   "./components/workshops/originmigration/OriginBulkRecoveryWindow.tsx": 2,
   "./components/workshops/quickconvert/useFileDrop.ts": 4,
@@ -170,71 +169,31 @@ const LEGACY: Record<string, number> = {
   "./components/workshops/windowlayout/useLayoutKeyboard.ts": 6,
   "./components/workshops/windowlayout/useMoveMode.ts": 5,
   "./components/workshops/windowlayout/useNarrowTile.ts": 3,
-  "./lib/annotationNoteDraw.ts": 2,
-  "./lib/autoTickValues.ts": 2,
-  "./lib/axisBreakNote.ts": 1,
-  "./lib/axisExtras.ts": 1,
-  "./lib/axisLabelsDraw.ts": 2,
-  "./lib/axisLinesDraw.ts": 2,
-  "./lib/axisScaleExtras.ts": 2,
-  "./lib/axisStyleExtras.ts": 2,
-  "./lib/axisTitleFit.ts": 1,
-  "./lib/barLook.ts": 1,
   "./lib/browserLockProvider.ts": 2,
-  "./lib/bubblePad.ts": 1,
-  "./lib/bubbleScalePad.ts": 1,
-  "./lib/categoricalTicks.ts": 2,
   "./lib/currentViewport.ts": 2,
   "./lib/diagnostics.ts": 1,
   "./lib/exportPageCommand.ts": 1,
   "./lib/fitmodels.ts": 2,
   "./lib/lastPointerPress.ts": 1,
   "./lib/legendDrag.ts": 1,
-  "./lib/markers.ts": 1,
-  "./lib/marksImpl.ts": 2,
-  "./lib/noteFace.ts": 1,
-  "./lib/noteLeader.ts": 1,
   "./lib/originKeys.ts": 1,
-  "./lib/pageLabelNumbers.ts": 1,
   "./lib/pageOpenSign.ts": 1,
   "./lib/plotDecimate.ts": 1,
-  "./lib/plotLassoMask.ts": 1,
-  "./lib/plotOverlaysDraw.ts": 3,
   "./lib/plotWindows.ts": 2,
   "./lib/plotWindowsSanitize.ts": 2,
-  "./lib/pointLabelsDraw.ts": 3,
   "./lib/prefsServerSync.ts": 2,
   "./lib/revealInspectorCard.ts": 1,
   "./lib/reviewColumnRoles.ts": 6,
   "./lib/scrollOutFocus.ts": 2,
   "./lib/sessionMarker.ts": 4,
   "./lib/sourceWatch.ts": 1,
-  "./lib/symbolDetails.ts": 1,
-  "./lib/symbolPainter.ts": 1,
   "./lib/toolLoadFailure.tsx": 2,
   "./lib/toolwindow.ts": 3,
   "./lib/toolWindowPlacement.ts": 6,
   "./lib/unsavedGuard.ts": 3,
-  "./lib/uplotBarValues.ts": 1,
-  "./lib/uplotDenseFit.ts": 3,
-  "./lib/uplotDropLines.ts": 1,
-  "./lib/uplotGadgetMarkers.ts": 1,
-  "./lib/uplotLasso.ts": 1,
-  "./lib/uplotLineStyle.ts": 3,
-  "./lib/uplotOpts.ts": 1,
-  "./lib/uplotPixelThin.ts": 1,
-  "./lib/uplotPointClip.ts": 1,
-  "./lib/uplotRegionShades.ts": 1,
-  "./lib/uplotRichLabels.ts": 1,
-  "./lib/uplotScatterDraw.ts": 1,
-  "./lib/uplotSeries.ts": 1,
-  "./lib/uplotStackTotals.ts": 1,
-  "./lib/uplotTextSymbols.ts": 1,
-  "./lib/uplotTickHalo.ts": 4,
-  "./lib/uplotVectors.ts": 1,
   "./lib/windowLayout/template.ts": 1,
   "./main.tsx": 1,
-  "./store/diagnostics.ts": 4,
+  "./store/diagnostics.ts": 2,
   "./store/layoutToolActions.ts": 1,
   "./store/legendDragTargets.ts": 3,
   "./store/legendMoveDrop.ts": 4,

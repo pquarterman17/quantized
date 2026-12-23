@@ -8,6 +8,7 @@
 import type uPlot from "uplot";
 
 import type { ErrorBarPaint } from "./uplotErrorRange";
+import { plotRatio } from "./plotRatio";
 
 /** Bars closer than this many CSS px are crowded. */
 export const CROWD_PX = 3;
@@ -60,6 +61,6 @@ export function crowdedBars(u: uPlot, col: number): boolean {
     const x = xs[i];
     if (x != null && ys[i] != null && x >= min && x <= max) n++;
   }
-  const cssWidth = u.bbox.width / (globalThis.devicePixelRatio || 1);
+  const cssWidth = u.bbox.width / plotRatio(u);
   return n > 0 && cssWidth / n < CROWD_PX;
 }

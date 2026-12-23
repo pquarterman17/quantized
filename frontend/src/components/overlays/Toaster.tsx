@@ -20,10 +20,11 @@
 // re-targets a folded node's holds when its members change), and parks focus
 // that fell to <body> on the Delete-absorbing root.
 
-import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FocusEvent, type MouseEvent, type ReactNode } from "react";
 
 import { absorbStrayDeleteOnContainer } from "../../lib/focusGuard";
 import { fireToastAction, groupCount, useToasts, type Toast, type ToastAction } from "../../store/toasts";
+import { focusedDoc, subscribeFocusedDoc } from "../../lib/focusedDoc";
 import { ownerDoc } from "../../lib/ownDocument";
 
 /** What a rendered node holds: the toast ids under it, by pointer and focus. */
@@ -54,8 +55,13 @@ function entries(list: Toast[], shown: ReadonlySet<string>): Entry[] {
   return out;
 }
 
-export default function Toaster() {
-  const toasts = useToasts((s) => s.toasts);
+/** `doc`: the document this stack belongs to. One stack is shown at a time, in the window the user is in (lib/focusedDoc), so a
+ *  toast is neither lost, nor over the data of a window that is not in use, nor announced by two live regions. */
+export default function Toaster({ doc = document }: { doc?: Document }) {
+  const inUse = useSyncExternalStore(subscribeFocusedDoc, focusedDoc, () => document) === doc;
+  const out = doc !== document;
+  const all = useToasts((s) => s.toasts);
+  const toasts = inUse ? all : NONE;
   const dismiss = useToasts((s) => s.dismiss);
   const hold = useToasts((s) => s.hold);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -90,9 +96,9 @@ export default function Toaster() {
       holds.current.delete(node);
       lostFocus ||= h.focus;
     }
-    const doc = ownerDoc(rootRef.current);
-    const active = doc.activeElement;
-    if (lostFocus && (!active || active === doc.body)) rootRef.current?.focus();
+    const own = ownerDoc(rootRef.current);
+    const active = own.activeElement;
+    if (lostFocus && (!active || active === own.body)) rootRef.current?.focus();
   });
 
   // Where focus was before it entered each toast, to give it back after the
@@ -123,8 +129,8 @@ export default function Toaster() {
     const btn = e.currentTarget;
     const back = cameFrom.current.get(t.id);
     fireToastAction(t.id, a);
-    const doc = ownerDoc(btn);
-    const stranded = () => doc.activeElement === btn || doc.activeElement === doc.body;
+    const own = ownerDoc(btn);
+    const stranded = () => own.activeElement === btn || own.activeElement === own.body;
     if (stranded() && back instanceof HTMLElement && back.isConnected) back.focus();
     if (stranded()) rootRef.current?.focus();
   };
@@ -198,7 +204,7 @@ export default function Toaster() {
     // the entry chunk; modalInert.test.tsx pins the spelling.
     <div
       ref={rootRef}
-      className="qzk-toaster"
+      className={`qzk-toaster${out ? " qzk-toaster-out" : ""}`}
       aria-live="polite"
       data-live-region=""
       tabIndex={-1}
@@ -213,6 +219,9 @@ export default function Toaster() {
 }
 
 /** The × "action": dismisses, returning focus like any other action. */
+/** What a stack not in use shows. */
+const NONE: Toast[] = [];
+
 const CLOSE: ToastAction = { label: "Dismiss", onClick: () => undefined };
 
 /** A toast that wraps: a failure, one with buttons, or a long line. */

@@ -6,6 +6,7 @@ import type uPlot from "uplot";
 
 import { padForRadius } from "./bubblePad";
 import type { ColorScatterSpec } from "./colorscatter";
+import { plotRatio } from "./plotRatio";
 
 /** The largest bubble radius (CSS px) among `specs`. */
 export function maxBubbleRadius(specs: Iterable<ColorScatterSpec>): number {
@@ -52,7 +53,7 @@ export function padBubbleScales(scales: uPlot.Scales, sized: Map<number, ColorSc
         });
       }
       if (dmin > dmax || lo > dmin || hi < dmax) return base; // none drawn, or a zoomed view
-      const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+      const dpr = plotRatio();
       const bb = u.bbox as { width?: number; height?: number } | undefined;
       const px = key === "x" ? (bb?.width ? bb.width / dpr : u.width - 80) : bb?.height ? bb.height / dpr : u.height - 70;
       return padForRadius(lo, hi, dmin, dmax, radius, px);

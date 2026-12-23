@@ -215,6 +215,41 @@ that already had it the app's own "nothing added" notice appeared; there is noth
 refuse. Eager unchanged at 793.4 kB. 5b (plot windows, the pixel ratio per window, export
 parity) follows.
 
+**Step 5b, plot windows out.** Any plot window can go out (`isSingleWindow` covers `plot:<id>`;
+`PoppedPlot` in `FloatLayer` is the frame that moves), several at once, with the worksheet and
+the Reflectometry workspace out too (`popout-plots.spec.ts`: two plots, Data and Reflectometry,
+four windows beside the main one; a press in a plot in any window makes it THE focused plot;
+closing them all puts every window back). **Notices** show in the window in use only
+(`useFocusedDoc`; the stack of a window of its own is a strip under its content, so a notice is
+never over data) and move with the focus; the store holds the queue, so none is lost, and only
+one live region speaks. **Pixel ratio per window:** uPlot 1.6.32 keeps one module-wide ratio, so
+`scripts/uplotPerWindowRatio.mjs` (a build-time transform, every edit asserted to match once) gives
+each plot its own: `opts.pxRatio`, read live from the window its host is in; the pop-out host
+redraws that window's plots when its resolution query changes (`lib/followMonitor.ts`). Pinned in
+`lib/mountUPlot.pxRatio.test.ts` (canvas at 2x, hit-test, move 1 to 2 to 1.5 to 1) and e2e with a
+controllable ratio. Floating plot windows in the layout have a floor of 330px and drop their
+secondary title-bar buttons when narrow, so no button leaves the frame (`plot-window-titlebar.spec.ts`).
+
+**5b, the pixel ratio, done properly.** A plot's ratio is read in ONE place, `lib/plotRatio.ts`
+(`plotRatio(u)`, or `plotRatio()` inside one of its draw hooks or pointer handlers: the patched uPlot
+sets the plot's ratio as ambient on every entry: construct, `calcSize`, `initAxis`, commit, pointer move,
+`posToVal`). About 60 places had read the main window's `devicePixelRatio` or the static `uPlot.pxRatio`;
+they all ask the helper now, and `ownDocument.ratchet.test.ts` refuses a new direct read (the few that
+stay say why: diagnostics, a build-time line-width floor, the helper). A ratio change runs uPlot's own
+`syncPxRatio` (fonts again, size forced), which the patch exposes as `u.syncPxRatio()`. Error bars were
+drawn in device pixels and now scale. Proof by pixels, not by eye only (`popout-pixel-ratio.spec.ts`):
+six plots (log axis with legend, error bars, symbols and dashes; error bars on a decay; point labels;
+bars; a map file; peaks) at 1, 1.5, 2 and back in a window, with the main window at 1 and at 2: the plot
+area to 1 px, the ink box to 1 px (2 at 1.5), the ink of every column and row lines up with the 1x
+picture, the amount of ink agrees, and the cursor finds the same point at the same CSS position.
+Not covered by a picture yet: annotations with a halo, shapes and measures (drawn in device pixels with
+a literal width or font, so they do not scale on a denser screen in ANY window; the same on the main
+window before this work), bubble sizes, a real colour-bar map, the Reflectometry R and SLD plots.
+**Export parity:** Copy figure from a popped plot sends the same request and gets the same picture
+(`popout-export-parity.spec.ts`; it found `withLiveLegendCorner` reading the legend corner from the
+MAIN document, now every tracked document). The empty desk says "1 plot is in its own window" with
+"Bring back".
+
 **Step 4, the pop-out host and tool windows.** Every tool window (`ToolWindowFrame`,
 which also draws the layout's floating tools and the floating Style) and the layout's
 docked tool windows and Style have "Move to its own window" (a title-bar button with a

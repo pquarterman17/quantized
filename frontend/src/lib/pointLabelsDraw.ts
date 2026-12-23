@@ -13,8 +13,8 @@ import { DEFAULT_TICK_PX, EXPORT_TICK_PT, labelMetrics, tickPxOf } from "./point
 import { drawAvoiding, overlapNote, type AvoidAnchor } from "./pointLabelsAvoidDraw";
 import type { LabelLayout } from "./pointLabelText";
 import { FIGURE_FAMILY } from "./figureFont";
+import { plotRatio } from "./plotRatio";
 
-const ratio = (): number => (typeof devicePixelRatio === "number" && devicePixelRatio > 0 ? devicePixelRatio : 1);
 
 function ink(u: uPlot, col: number): string {
   const stroke = u.series[col]?.stroke;
@@ -48,7 +48,7 @@ export function drawPointLabels(u: uPlot, layout: LabelLayout, plotted: readonly
   if (layout.points.length === 0 && !message) return;
   const { ctx } = u;
   const { left, top, width, height } = u.bbox;
-  const px = ratio();
+  const px = plotRatio();
   const css = getComputedStyle(document.documentElement);
   ctx.save();
   const family = FIGURE_FAMILY;

@@ -8,6 +8,7 @@ import type uPlot from "uplot";
 
 import type { FrameRect } from "./panelLayout";
 import { isHtml } from "./ownDocument";
+import { plotRatio } from "./plotRatio";
 
 const hit = (a: FrameRect, b: FrameRect): boolean => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 
@@ -48,7 +49,7 @@ type Held = uPlot.Axis & { _splits?: number[]; _values?: (string | number | null
 
 /** The boxes of the tick numbers `u` has drawn, in the canvas's CSS px (where a number sits: `ticks.size + gap` off the plot, as uPlot draws it). */
 export function numberBoxesOf(u: uPlot): FrameRect[] {
-  const pr = devicePixelRatio || 1;
+  const pr = plotRatio();
   const left = u.bbox.left / pr;
   const top = u.bbox.top / pr;
   const width = u.bbox.width / pr;

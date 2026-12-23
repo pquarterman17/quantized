@@ -20,6 +20,7 @@ import {
   crossPosition, customTicksIn, drawableOn, inProbDomain, log2Label, log2Ticks, plainLabel,
   probAutoRange, probBackward, probForward, probLabel, probTicks, type ProbUnit,
 } from "./axisScales";
+import { plotRatio } from "./plotRatio";
 
 type ValuesFn = Extract<NonNullable<uPlot.Axis["values"]>, (...args: never[]) => unknown>;
 type SizeFn = Extract<NonNullable<uPlot.Axis["size"]>, (...args: never[]) => unknown>;
@@ -62,7 +63,7 @@ export function probExtent(payload: AxisExtrasContext["payload"], idx: number, u
  *  set after the ticks are chosen, so reading it left a resized plot's labels unthinned). */
 function axisRoom(u: uPlot, key: string): number {
   const px = u.scales?.[key]?.ori === 0 ? u.bbox?.width : u.bbox?.height;
-  return (px ?? 0) / (devicePixelRatio || 1);
+  return (px ?? 0) / plotRatio();
 }
 
 function applyProb(axis: uPlot.Axis, idx: number, unit: ProbUnit, ctx: AxisExtrasContext): void {
@@ -236,7 +237,7 @@ export function drawCross(u: uPlot, idx: number, look: CrossLook, ink: string): 
   const key = keyOf(axis, idx);
   const other = idx === 0 ? "y" : "x";
   const os = u.scales[other];
-  const pr = devicePixelRatio || 1;
+  const pr = plotRatio();
   const { left, top, width, height } = u.bbox;
   const side: number = axis.side ?? (idx === 0 ? 2 : idx === 2 ? 1 : 3);
   const horizontal = side === 0 || side === 2;

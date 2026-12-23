@@ -50,7 +50,9 @@ import { useMoveMode } from "./useMoveMode";
 import { useNarrowTile } from "./useNarrowTile";
 import "./windowlayout.css";
 import { observeResize } from "../../../lib/ownDocument";
-import { usePopOut } from "../../../store/popouts";
+import { isSingleWindow } from "../../../store/popouts";
+import { useOutIds } from "./useOutIds";
+import PlotsOutNote from "./PlotsOutNote";
 
 const EmptyProjectStage = lazyRegion(() => import("../../Stage/EmptyProjectStage"), "Empty workspace");
 
@@ -106,7 +108,7 @@ function Desk({ layout, titleOf }: { layout: WindowLayoutV1; titleOf: (ref: Wind
   const right = shown("right");
   const bottom = shown("bottom");
   const centre = shown("centre");
-  const anyOut = [usePopOut("style"), usePopOut("data"), usePopOut("analysis")].some((o, i) => o !== undefined && layout.placements[(["style", "data", "analysis"] as const)[i]]?.open === true); // out: not drawn by isShown, but its frame must stay mounted in the float layer
+  const anyOut = useOutIds().some((id) => isSingleWindow(id) && layout.placements[id as WindowRef]?.open === true); // out: not drawn by isShown, but its frame must stay mounted in the float layer
   const floatingShown = layout.z.some((r) => layout.placements[r]?.slot === null && isShown(layout, r, plotWindows)) || anyOut;
   const hasPlot = (refs: readonly WindowRef[]) => refs.some((r) => kindOf(r) === "plot");
   const sizes = edgeSizes(
@@ -145,7 +147,7 @@ function Desk({ layout, titleOf }: { layout: WindowLayoutV1; titleOf: (ref: Wind
           <DockRegion slot="centre" refs={centre} layout={layout} titleOf={titleOf} />
         ) : (
           // Under a floating window the hint would peek out around it: say nothing then.
-          <div className="qzk-wl-empty">{floatingShown ? null : "Nothing is docked in the center; press ▣ on a window title bar to dock it here."}</div>
+          <PlotsOutNote fallback={floatingShown ? null : "Nothing is docked in the center; press ▣ on a window title bar to dock it here."} />
         )}
         {bottom.length > 0 && (
           <>

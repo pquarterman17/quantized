@@ -9,7 +9,7 @@ import type { WindowRef } from "../lib/windowLayout/types";
 import type { Action } from "../store/commands";
 import { canPopOut, isSingleWindow, popOutOf, togglePopOut } from "../store/popouts";
 
-const FRAMES = "[data-tool-window], [data-wl-window^='tool:'], [data-wl-window='style'], [data-wl-window='data'], [data-wl-window='analysis']";
+const FRAMES = "[data-tool-window], [data-wl-window^='tool:'], [data-wl-window='style'], [data-wl-window='data'], [data-wl-window='analysis'], [data-wl-window^='plot:']";
 
 interface Last {
   id: string;
@@ -23,7 +23,7 @@ function note(e: Event): void {
   if (!frame) return;
   const win = frame.getAttribute("data-wl-window");
   const id = win ? (win.startsWith("tool:") ? win.slice(5) : win) : (frame.getAttribute("data-tool-window") ?? "");
-  if (!id || id.startsWith("plot:")) return;
+  if (!id) return;
   last = { id, ref: win ?? id, title: frame.querySelector(".qzk-win-title .grow, .qzk-wl-title-text")?.textContent ?? id };
 }
 if (typeof document !== "undefined") {

@@ -27,6 +27,7 @@ import { DROP_TITLE, framedBandPlan, panelBandInfo, scaledOuts, type BandFrame, 
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import type { PixelRect } from "../../lib/panelLayout";
 import { placeSpatialPanel } from "./spatialPanelDiv";
+import { plotRatio } from "../../lib/plotRatio";
 
 export type { Outsets };
 
@@ -50,7 +51,7 @@ export function statOutsets(plan: BandPlan | null, i: number): Outsets {
 export function plotOutsets(u: uPlot): Outsets {
   const bb = u.bbox;
   if (!bb) return { l: 0, t: 0, r: 0, b: 0 };
-  const pr = uPlot.pxRatio || 1;
+  const pr = plotRatio();
   const band = (v: number) => Math.max(0, Math.round(v) || 0);
   return {
     l: band(bb.left / pr),

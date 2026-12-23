@@ -7,6 +7,7 @@ import type uPlot from "uplot";
 
 import type { DefaultTrace, MarkerShape, SeriesStyle } from "./types";
 import { plotStyle } from "./plotStylePrefs";
+import { plotRatio } from "./plotRatio";
 
 // `MARKER_SHAPES` (the shape pickers' labelled list) lives in
 // lib/markerShapes.ts: only lazy menus and cards read it (bundle diet slice
@@ -72,7 +73,7 @@ export function markerPaths(
   if (shape === "circle") return undefined;
   const closed = FILLED_SHAPES.has(shape);
   return (u, sidx, i0, i1, filt) => {
-    const r = (size / 2) * (window.devicePixelRatio || 1); // positions are device px, and so is uPlot's own circle
+    const r = (size / 2) * plotRatio(); // positions are device px, and so is uPlot's own circle
     const path = new Path2D();
     const xd = u.data[0] as (number | null)[];
     const yd = u.data[sidx] as (number | null)[];
