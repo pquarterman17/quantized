@@ -1203,7 +1203,7 @@ def test_export_opj_writes_a_library_workbook_as_one_multi_sheet_book(tmp_path):
     out.write_bytes(resp.content)
     books = read_origin_books(out)
     assert [b.metadata["origin_book"] for b in books] == ["Book1", "Book1@2", "Other"]
-    assert books[1].metadata["origin_book_long"] == "Book1 (sheet 2)"
+    assert books[1].metadata["origin_book_long"] == "Book1 (Sheet2)"  # the file's tab name
     assert books[1].values[:, 0].tolist() == [5.0, 6.0]
 
 

@@ -1331,7 +1331,8 @@ def test_realdata_moke_fit_sheets_recovered() -> None:
     books = {b.metadata["origin_book"]: b for b in read_origin_books(_CORPUS / "Moke.opj")}
     assert "Book4@2" in books and "Book4@3" in books  # FitLinear sheets
     assert books["Book4@3"].values.shape[0] == 1000  # fit-curve table
-    assert "(sheet 2)" in books["Book4@2"].metadata["origin_book_long"]
+    # Origin's own tab name, not "sheet 2" (F-1523)
+    assert books["Book4@2"].metadata["origin_book_long"].endswith("(FitLinear1)")
 
 
 @pytest.mark.realdata

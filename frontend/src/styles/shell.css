@@ -483,7 +483,7 @@ body {
    originSheetGroups): a subtle indent + muted "sheet N" chip so the parent
    (sheet 1) / child relation reads at a glance, without a collapsible tree. */
 .qzk-ds.qzk-ds-sheet { margin-left: 14px; }
-.qzk-ds-sheet-chip { flex-shrink: 0; color: var(--text-dim); font-size: var(--font-size-sm); font-family: var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qzk-ds-sheet-chip { flex: 0 1 auto; min-width: 0; max-width: 18ch; overflow: hidden; text-overflow: ellipsis; color: var(--text-dim); font-size: var(--font-size-sm); font-family: var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .qzk-ds-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .qzk-ds-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 /* Help / hint / warning / meta text (UX audit 7, G1): readable size (one step

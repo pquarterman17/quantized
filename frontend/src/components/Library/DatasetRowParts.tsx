@@ -28,6 +28,7 @@ import RecomputedMark from "./RecomputedMark";
 import { isOriginBookDataset } from "../../lib/grouping";
 import { innerTabIndex, type TreeItemProps } from "../../lib/libraryTreeNav";
 import type { Dataset } from "../../lib/types";
+import { originSheetName } from "../../lib/grouping";
 import { splitNameTail, EXTENSION } from "../../lib/nameTail";
 import { MiddleEllipsis } from "../primitives/MiddleEllipsis";
 import { useApp } from "../../store/useApp";
@@ -107,8 +108,8 @@ export function DatasetRowControls({ dataset: d, stale, onRecalc, sheetNumber, o
       <RecomputedMark spec={d.fitSpec} stale={stale} />
       <DerivedWorksheetMark dataset={d} />
       {sheetNumber != null && (
-        <span className="qzk-ds-sheet-chip" title={`Sheet ${sheetNumber} of the same Origin workbook`}>
-          └ sheet {sheetNumber}
+        <span className="qzk-ds-sheet-chip" title={`${originSheetName(d) || `Sheet ${sheetNumber}`}: a sheet of the same Origin workbook`}>
+          └ {originSheetName(d) || `sheet ${sheetNumber}`}
         </span>
       )}
     </>
