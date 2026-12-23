@@ -27,22 +27,23 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from dataclasses import replace
 from typing import Any
 
 import numpy as np
 
 from quantized.calc.footprint_beam import beam_fraction
-from quantized.calc.refl_map_band import MapOptions, cut_strip
+from quantized.calc.refl_map_band import MapOptions
+from quantized.calc.refl_map_bands import cut_strips
 from quantized.calc.refl_map_checks import band_scale_check, build_checks
+from quantized.calc.refl_map_prepare import Prepared, prepare_map
 from quantized.calc.refl_map_resolution import (
     gauss_profile,
     q_sigma,
     sigma_theta_deg,
     tophat_profile,
 )
-from quantized.calc.refl_map_ridge import DirectBeam, Ridge, find_direct_beam, find_ridge
-from quantized.calc.refl_map_strips import Strip, read_strips
+from quantized.calc.refl_map_ridge import Ridge
+from quantized.calc.refl_map_strips import Strip
 from quantized.datastruct import DataStruct
 from quantized.io._refl_columns import refl_fit_role_metadata
 
@@ -95,37 +96,28 @@ def _pick_resolution(
     return "none", None, geo
 
 
-def _resolve_ridge(strips: list[Strip], opt: MapOptions, direct: DirectBeam | None) -> Ridge:
-    if opt.ridge_offset is None:
-        return find_ridge(strips, max_offset=opt.max_offset, direct=direct)
-    ridge = find_ridge(
-        strips, max_offset=max(opt.max_offset, abs(opt.ridge_offset) + 0.1), direct=direct
-    )
-    ridge.notes.append(
-        "The ridge offset was given, not taken from the map; the estimate is shown for comparison."
-    )
-    ridge.notes.append(f"Estimated from the map: {ridge.offset:.4f} deg.")
-    return replace(ridge, offset=opt.ridge_offset, offset_err=0.0)
-
-
 def extract_reflectivity(
-    ds: DataStruct, opt: MapOptions | None = None, *, checks: bool = True
+    ds: DataStruct,
+    opt: MapOptions | None = None,
+    *,
+    checks: bool = True,
+    prepared: Prepared | None = None,
 ) -> tuple[DataStruct, dict[str, Any]]:
     """The reflectivity curve of a detector map and the record behind it.
 
     ``ValueError`` (one plain sentence) when the map is not a low-angle strip map, has no ridge,
     or lacks what an error needs. ``checks=False`` leaves ``details["checks"]`` None and skips
-    the two extra passes over the map they need (for a live preview)."""
+    the two extra passes over the map they need (for a live preview). ``prepared`` is
+    ``prepare_map(ds, opt)`` kept from an earlier call with the same map and ``prepare_key``."""
     opt = opt or MapOptions()
     md = dict(ds.metadata)
-    sset = read_strips(ds, wavelength=opt.wavelength)
+    prepared = prepared or prepare_map(ds, opt)
+    sset, direct, ridge = prepared.strips, prepared.direct, prepared.ridge
     lam = _lam(opt, sset.wavelength)
     strips = sset.strips
     warnings: list[str] = list(sset.notes)
-    direct = find_direct_beam(strips) if opt.direct_beam else None
-    ridge = _resolve_ridge(strips, opt, direct)
     warnings += ridge.notes
-    pixel = float(np.median([np.median(s.width) for s in strips]))
+    pixel = float(np.median([s.median_width for s in strips]))
     half = opt.band_half_width if opt.band_half_width is not None else ridge.half_width
     if not half > 0:
         raise ValueError("the band half width must be positive")
@@ -141,19 +133,9 @@ def extract_reflectivity(
         )
 
     def run(scale: float) -> list[dict[str, Any]]:
-        return [
-            cut_strip(
-                s,
-                centre(s),
-                half * scale,
-                gap,
-                win,
-                opt,
-                direct,
-                (ridge.profile_x, ridge.profile_p),
-            )
-            for s in strips
-        ]
+        offs = [centre(s) for s in strips]
+        prof = (ridge.profile_x, ridge.profile_p)
+        return cut_strips(strips, offs, half * scale, gap, win, opt, direct, prof)
 
     recs = run(1.0)
     used = [(s, r) for s, r in zip(strips, recs, strict=True) if r["reason"] is None]

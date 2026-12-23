@@ -79,7 +79,7 @@ def cut_strip(
     if int(band.sum()) < 1:
         rec["reason"] = "no channel lies in the band"
         return rec
-    edge = 0.5 * float(np.median(s.width))
+    edge = 0.5 * s.median_width
     if d[0] - 0.5 * s.width[0] > -half + edge or d[-1] + 0.5 * s.width[-1] < half - edge:
         rec["reason"] = "the ridge is at the edge of the strip"
         return rec
@@ -189,7 +189,10 @@ def cut_strip(
         edges = np.concatenate(
             [d[band] - 0.5 * s.width[band], [d[band][-1] + 0.5 * s.width[band][-1]]]
         )
-        rec["centre_rel"] = float(np.interp(0.5 * cum[-1], np.concatenate([[0.0], cum]), edges))
+        # The nudge settles an exact tie (equal counts either side of empty channels), which
+        # rounding would otherwise decide.
+        half_tot = 0.5 * cum[-1] * (1.0 + 1e-9)
+        rec["centre_rel"] = float(np.interp(half_tot, np.concatenate([[0.0], cum]), edges))
     if (
         s.omega_pt is not None
     ):  # a coupled map: the points of one angle were measured at slightly different omega

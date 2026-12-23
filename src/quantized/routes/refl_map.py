@@ -11,13 +11,15 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from quantized.calc.refl_map_extract import MapOptions, extract_reflectivity
 from quantized.routes._datasetcache import CachedDatasetRequest, resolve_or_409
 from quantized.routes._errors import CALC_ERRORS
 from quantized.routes._payload import datastruct_payload, to_jsonable
+from quantized.routes._reflmapcache import cached_prepare
 
 router = APIRouter(prefix="/api/refl-map", tags=["refl-map"])
 
@@ -53,15 +55,18 @@ class ReflMapRequest(CachedDatasetRequest):
     options: ReflMapOptions = ReflMapOptions()
 
 
-@router.post("/extract")
-def extract(req: ReflMapRequest, response: Response) -> dict[str, Any]:
+@router.post("/extract", response_model=dict[str, Any])
+def extract(req: ReflMapRequest) -> JSONResponse:
     """The reflectivity curve of a low-angle detector map; 422 says plainly why not."""
     try:
         ds, handle = resolve_or_409(req)
         opt = MapOptions(**req.options.model_dump())
-        curve, details = extract_reflectivity(ds, opt, checks=not req.quick)
+        prepared = cached_prepare(handle, ds, opt)
+        curve, details = extract_reflectivity(ds, opt, checks=not req.quick, prepared=prepared)
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    if handle is not None:
-        response.headers["X-Dataset-Handle"] = handle
-    return {"curve": datastruct_payload(curve), "details": to_jsonable(details)}
+    # Already plain JSON values: returned as a response so FastAPI does not walk the 1.5 MB again.
+    return JSONResponse(
+        {"curve": datastruct_payload(curve), "details": to_jsonable(details)},
+        headers={"X-Dataset-Handle": handle} if handle is not None else None,
+    )

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from functools import cached_property
 
 import numpy as np
 from numpy.typing import NDArray
@@ -47,6 +48,11 @@ class Strip:
     index: NDArray[np.intp]  # position of each channel in the map's rows
     width: F = field(default_factory=lambda: np.empty(0))  # channel widths, deg
     omega_pt: F | None = None  # the sample angle of every point (a coupled map); None = ``omega``
+
+    @cached_property
+    def median_width(self) -> float:
+        """Kept: the widths never change once the strip is made."""
+        return float(np.median(self.width))
 
     @property
     def delta(self) -> F:
