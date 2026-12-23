@@ -4,8 +4,8 @@
 .qzk-wss-brackets { position: relative; height: 12px; }
 .qzk-wss-bracket { position: absolute; top: 3px; height: 7px; box-sizing: border-box; border: 1px solid var(--text-faint); border-bottom: 0; text-align: center; font-size: 10px; line-height: 7px; color: var(--text-dim); }
 .qzk-wss-count { position: relative; top: -7px; padding: 0 3px; background: var(--bg); }
-.qzk-wss-bar { position: relative; height: 34px; }
-.qzk-wss-thin .qzk-wss-bar { height: 14px; }
+.qzk-wss-bar { position: relative; height: 28px; }
+.qzk-wss-thin .qzk-wss-bar { height: 12px; }
 .qzk-wss-hit { position: absolute; top: 0; bottom: 0; padding: 0; margin: 0; border: 0; background: transparent; outline: none; }
 .qzk-wss-seg { position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden; --qzk-layer: var(--border-strong); border: 1px solid var(--qzk-layer); background: color-mix(in oklab, var(--qzk-layer) 55%, var(--surface-1)); }
 .qzk-wss-k-ambient { background: none; border: 1px dashed var(--text-faint); }
@@ -14,5 +14,5 @@
 .qzk-wss-thin .qzk-wss-name { display: none; }
 .qzk-wss-hit:focus-visible .qzk-wss-seg, .qzk-wss-sel .qzk-wss-seg { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 /* The second strip's room is kept free, so turning a second stack on never moves or shrinks the plot above. */
-.qzk-wss-reserve { height: 14px; }
+.qzk-wss-reserve { height: 12px; }
 .qzk-wss-dead { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, var(--bg) 0 2px, transparent 2px 5px); opacity: 0.75; pointer-events: none; border-left: 1px dashed var(--bg); border-right: 1px dashed var(--bg); }

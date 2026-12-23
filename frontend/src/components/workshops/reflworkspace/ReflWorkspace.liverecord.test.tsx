@@ -101,7 +101,7 @@ describe("the live fit and the stored history stay in step", () => {
     expect(screen.getByText(/Saved fit #1/)).toBeTruthy();
     expect(screen.getByTestId("ws-objective").textContent).toBe("3.5");
     const picker = screen.getByLabelText("Saved fits") as HTMLSelectElement;
-    expect([...picker.options].map((o) => o.textContent?.slice(0, 2))).toEqual(["#1"]);
+    expect([...picker.options].map((o) => o.textContent?.slice(0, 2))).toEqual(["Th", "#1"]);
   });
 
   it("numbers a fit from the library as it is when the fit returns, past any fit curve's number", async () => {

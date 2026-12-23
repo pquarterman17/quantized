@@ -51,6 +51,11 @@
 /* The plots: R(Q) with its residuals, and the SLD profile with its strip. Wide enough, side by side; else one over the other. */
 .qzk-wsw-rightbox { grid-column: 3; container-type: inline-size; container-name: wsright; min-width: 0; min-height: 0; }
 .qzk-wsw-right { height: 100%; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(320px, 1.4fr) minmax(210px, 0.75fr); gap: 1px; background: var(--border); }
+.qzk-wsw-vdiv { display: none; align-items: center; justify-content: center; background: var(--border); cursor: ns-resize; touch-action: none; user-select: none; outline: none; }
+.qzk-wsw-vdiv::after { content: ""; width: 36px; height: 3px; border-radius: 2px; background: var(--text-faint); opacity: 0.6; }
+.qzk-wsw-vdiv:hover::after, .qzk-wsw-vdiv:focus-visible::after { background: var(--accent); opacity: 1; }
+.qzk-wsw-vdiv:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.qzk-wsw-sld > .qzk-wsp { gap: 4px; padding: 4px 8px; }
 .qzk-wsw-plots, .qzk-wsw-sld { background: var(--bg); min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 /* A pane in the plot column takes the height of its box and scrolls when its floors do not fit. */
 .qzk-wsw-plots > .qzk-wsp, .qzk-wsw-sld > .qzk-wsp { flex: 1 1 0; height: auto; min-height: 0; }
@@ -100,13 +105,18 @@
 
 /* The plots one over the other when their side is too narrow for two columns; the side scrolls only when the host is shorter than the floors. */
 @container wsright (max-width: 780px) {
-  /* Fixed shares of the height, 60 and 40, each with a floor that leaves R(Q) 200 px and more; the side scrolls only when both floors cannot fit. */
-  .qzk-wsw-right { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(424px, 6fr) minmax(236px, 4fr); overflow-y: auto; overflow-x: hidden; }
-  .qzk-wsw-plots { min-height: 424px; }
-  .qzk-wsw-sld { min-height: 236px; }
-  /* With an angle strip under the profile, and a key of up to four curves, the pane needs more room; other fits keep theirs. */
-  .qzk-wsw-right:has(.qzk-wsp-plot-angle) { grid-template-rows: minmax(424px, 1.6fr) minmax(560px, 1.2fr); }
-  .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-sld { min-height: 560px; }
+  /* R(Q) with its residuals 360 px at least (the x axis is named once, on the residuals); the SLD part 290 px at least, which is 150 px
+     of plot area for dragging in. A divider between them moves the split (remembered; double-click for the default share). */
+  .qzk-wsw-right { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(345px, 1fr) 7px minmax(290px, 0.6fr); overflow-y: auto; overflow-x: hidden; }
+  .qzk-wsw-plots { min-height: 345px; --qzk-min-res: 84px; }
+  .qzk-wsw-sld .qzk-wsp-plot-sld { min-height: 190px; }
+  .qzk-wsw-sld { min-height: 290px; }
+  .qzk-wsw-vdiv { display: flex; }
+  .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-sld { min-height: 330px; }
+  /* What the user dragged the divider to wins over every floor above. */
+  .qzk-wsw-right[data-sldh] { grid-template-rows: minmax(345px, 1fr) 7px min(var(--qzk-sld-h), calc(100% - 352px)); }
+  .qzk-wsw-right[data-sldh] > .qzk-wsw-sld { min-height: 0; }
+  .qzk-wsw-right[data-sldh] .qzk-wsw-sld .qzk-wsp-plot-sld { min-height: 60px; }
 }
 /* One column: no room for two sides, so the page scrolls: the R(Q) plot with its residuals stays at the top of it (sticky), then the SLD
    profile, then the tabs. Nothing is drawn over anything: the content scrolls under the plot. */

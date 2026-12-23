@@ -13,7 +13,6 @@ import LayerTable from "./LayerTable";
 import type { RowEdits } from "./LayerRow";
 import { apply, clearOverride, renameLayer, setGraded, setKnotSetting, setKnotValue } from "./modelPaneEdits";
 import { tiedCells } from "./layerLook";
-import { showsAngle } from "./reflWsAngle";
 import { isPolarized, toFriendly, type RowBadges } from "./modelPaneView";
 import { repeatEditsFor } from "./repeatEdits";
 import { fitCells, setInfos } from "./reflWsCells";
@@ -27,13 +26,17 @@ import type { SldPreset } from "../../../lib/types";
 import "./reflModelPane.css";
 
 const NO_BADGES: RowBadges = {};
+const NO_BOUNDS: readonly { name: string; min: number | null; max: number | null }[] = [];
 
 export default function ModelPane({
   badges = NO_BADGES,
   validate,
   presets,
   onSlabs,
+  fitStale = false,
 }: {
+  /** The fit on show is out of date: its errors and marks belong to values that are not the table's any more, so none is shown. */
+  fitStale?: boolean;
   /** Row badges by layer id (R-hat poor, at a bound, not determined, derived, stale). */
   badges?: RowBadges;
   /** Checks a constraint's expression; null = fine, else the reason. */
@@ -50,10 +53,11 @@ export default function ModelPane({
   const unit = useReflWsView((s) => s.magUnit);
   const errors = useReflWsView((s) => s.errors);
   const live = useReflWsLive((s) => s.result);
+  const sent = useReflWsLive((s) => s.record?.request.parameters) ?? NO_BOUNDS;
   const [menu, setMenu] = useState<{ layerId: string; field: LayerField } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const store = useReflWorkspace.getState;
-  const fits = useMemo(() => fitCells(live?.parameters as WsParamResult[] | undefined, errors), [live, errors]);
+  const fits = useMemo(() => fitCells(fitStale ? undefined : (live?.parameters as WsParamResult[] | undefined), errors, sent), [live, errors, fitStale, sent]);
   const names = useMemo(() => new Map(datasets.map((d) => [d.id, d.name])), [datasets]);
   const sets = useMemo(() => (model ? setInfos(model, names) : []), [model, names]);
   if (!model) return null;
@@ -107,7 +111,6 @@ export default function ModelPane({
       <header className="qzk-ws-head">
         <h2>Sample</h2>
         <HelpButton topic="refl-model" label="the model" />
-        {showsAngle(model) && <HelpButton topic="refl-angle" label="the magnetisation angle" />}
       </header>
       <ShowValuesFor sets={sets} shown={shown} onPick={(id) => store().selectSample(id)} />
       <LayerTable

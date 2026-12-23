@@ -16,7 +16,7 @@ export interface ChiInput {
 }
 
 export interface ChiText {
-  kind: "fitted" | "starting";
+  kind: "fitted" | "starting" | "live";
   /** "reduced χ² 1.23" */
   text: string;
   /** One sentence for the tooltip. */
@@ -27,7 +27,8 @@ export interface ChiText {
 export function chiText(i: ChiInput): ChiText | null {
   if (i.running) return null;
   if (i.result) {
-    if (i.stale) return null;
+    // The fit is out of date: the number is the table's values against the data now, never the old fit's.
+    if (i.stale) return i.startingChi2 !== null && Number.isFinite(i.startingChi2) ? { kind: "live", text: `reduced χ² ${formatNum(i.startingChi2)}`, title: "The values in the table now against the data. The last fit is out of date: run it again." } : null;
     const o = objectiveSummary(i.result);
     if (o.value === null || !Number.isFinite(o.value)) return null;
     return { kind: "fitted", text: `${o.label} ${formatNum(o.value)}`, title: "How well the fitted values describe the data: 1 is a fit within the uncertainties." };

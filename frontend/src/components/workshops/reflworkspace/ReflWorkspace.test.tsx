@@ -81,17 +81,17 @@ describe("ReflWorkspace", () => {
     render(<ReflWorkspace onClose={() => undefined} />);
     await waitFor(() => expect(useReflWorkspace.getState().model?.data).toHaveLength(1));
     const box = screen.getByRole("checkbox", { name: /Second domain/ });
-    await user.selectOptions(screen.getByLabelText("second stack starts as"), "bare");
+    await user.selectOptions(screen.getByLabelText("Second stack starts as"), "bare");
     await user.click(box);
     expect(await screen.findByLabelText("Second stack layers")).toBeTruthy();
     // the second stack takes flat layers only: no graded toggle in its table
     expect(within(screen.getByLabelText("Second stack layers")).queryByRole("button", { name: /Make graded/ })).toBeNull();
     expect(screen.getAllByRole("button", { name: /Make graded/ }).length).toBeGreaterThan(0); // the first stack has them
-    const frac = screen.getByLabelText("mix.fraction") as HTMLInputElement;
+    const frac = screen.getByLabelText("Share of the beam on the second stack") as HTMLInputElement;
     await user.clear(frac);
     await user.type(frac, "0.35{Enter}");
     expect(useReflWorkspace.getState().model?.mixture?.fraction.value).toBe(0.35);
-    await user.click(screen.getByRole("button", { name: "mix.fraction fitted" }));
+    await user.click(screen.getByRole("button", { name: "Share of the beam on the second stack fitted" }));
     expect(useReflWorkspace.getState().model?.mixture?.fraction.vary).toBe(false);
     await user.click(box);
     expect(useReflWorkspace.getState().model?.mixture).toBeUndefined();

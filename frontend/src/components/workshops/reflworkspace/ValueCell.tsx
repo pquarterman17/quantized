@@ -38,7 +38,8 @@ export default function ValueCell({
   onMark: () => void;
 }) {
   const f = freshFit(fit, param.value);
-  const note = f ? (f.notDetermined ? "not determined" : f.atLimit ? "at limit" : null) : null;
+  // "at limit 300": the limit is named, so a default nobody typed is never a hidden stop.
+  const note = f ? (f.notDetermined ? "not determined" : f.atLimit ? (f.limit !== undefined ? `at limit ${Number(exactShown(field, f.limit, unit).toPrecision(5))}` : "at limit") : null) : null;
   return (
     <span className={`qzk-ws-cell qzk-ws-vcell${unset ? " qzk-ws-unset" : ""}`} title={unset ? "Not set: no dead layer is sent until you type a value" : undefined}>
       <span className="qzk-ws-vline">
