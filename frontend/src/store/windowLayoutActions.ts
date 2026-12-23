@@ -27,7 +27,7 @@ import { setStyleWindowToggle } from "./inspectorToggle";
 import { fitOpened } from "./windowLayoutFit";
 import { isToolMounted, layoutTool } from "./layoutTools";
 import { useApp } from "./useApp";
-import { popOutOf } from "./popouts";
+import { isSingleWindow, popOutOf } from "./popouts";
 
 /** The plot-window id of a `plot:*` ref, else null. */
 export const plotIdOf = (ref: WindowRef): string | null => (ref.startsWith("plot:") ? ref.slice(5) : null);
@@ -57,7 +57,7 @@ export function isHosted(ref: WindowRef): boolean {
  *  window, not minimized. `plotWindows` is the caller's (subscribed) list. */
 export function isShown(layout: WindowLayoutV1, ref: WindowRef, plotWindows: readonly PlotWindow[] = useApp.getState().plotWindows): boolean {
   if (!isHosted(ref) || layout.placements[ref]?.open !== true) return false;
-  if (ref === "style" && popOutOf("style")) return false; // out in a window of its own: the layout keeps its place, draws nothing
+  if (isSingleWindow(ref) && popOutOf(ref)) return false; // out in a window of its own: the layout keeps its place, draws nothing
   const id = plotIdOf(ref);
   return id === null || plotWindows.some((w) => w.id === id && w.winState !== "minimized");
 }
@@ -169,7 +169,7 @@ export function closeRef(ref: WindowRef): string | null {
 export const dockedSlotOf = (ref: WindowRef): Slot | undefined => useApp.getState().windowLayout?.placements[ref]?.slot ?? undefined;
 
 export function reopenRef(ref: WindowRef, remember = true): void {
-  const out = popOutOf(toolIdOf(ref) ?? (ref === "style" ? ref : ""));
+  const out = popOutOf(toolIdOf(ref) ?? (isSingleWindow(ref) ? ref : ""));
   if (out) return out.win.focus(); // out in its own window: bring that forward, do not open a second
   const id = plotIdOf(ref);
   const win = id === null ? undefined : useApp.getState().plotWindows.find((w) => w.id === id);

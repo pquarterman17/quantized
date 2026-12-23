@@ -106,8 +106,8 @@ function Desk({ layout, titleOf }: { layout: WindowLayoutV1; titleOf: (ref: Wind
   const right = shown("right");
   const bottom = shown("bottom");
   const centre = shown("centre");
-  const styleOut = usePopOut("style") !== undefined; // out: not drawn by isShown, but its frame must stay mounted in the float layer
-  const floatingShown = layout.z.some((r) => layout.placements[r]?.slot === null && isShown(layout, r, plotWindows)) || (styleOut && layout.placements.style?.open === true);
+  const anyOut = [usePopOut("style"), usePopOut("data"), usePopOut("analysis")].some((o, i) => o !== undefined && layout.placements[(["style", "data", "analysis"] as const)[i]]?.open === true); // out: not drawn by isShown, but its frame must stay mounted in the float layer
+  const floatingShown = layout.z.some((r) => layout.placements[r]?.slot === null && isShown(layout, r, plotWindows)) || anyOut;
   const hasPlot = (refs: readonly WindowRef[]) => refs.some((r) => kindOf(r) === "plot");
   const sizes = edgeSizes(
     layout,

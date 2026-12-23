@@ -8,7 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
-- **Tools in windows of their own.** Any tool window, and the Style panel, has a button in its title bar that moves it to a separate desktop window, for example on a second monitor, and brings it back. What you typed, a running fit and Undo carry over; closing the window puts a tool's place back as it was. Plots and worksheets cannot be moved out yet (#1999).
+- **Tools in windows of their own.** Any tool window, the worksheet (Data), Analysis and the Style panel have a button in the title bar that moves them to a separate desktop window, for example on a second monitor, and brings them back. A row excluded or a dataset picked in one window shows in the others at once, and columns can be dragged from the worksheet onto a plot in another window. What you typed, a running fit and Undo carry over; closing the window puts a tool's place back as it was. Plots cannot be moved out yet (#1999, #2001).
 
 ### Changed
 
@@ -24,7 +24,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
-- **A tool or the Style window in a desktop window of its own.** Every tool window and Style has a title-bar button, a Window menu entry and a palette command (Move this tool to its own window) that shows it in a separate window, for example on a second monitor; the same control brings it back where it was. What you typed stays, the window follows the theme and density, and closing it by its X puts the tool back (a dialog open in it is cancelled first). Plots, Data, Analysis and the Library are not offered yet (PR pending).
+- **A tool or the Style window in a desktop window of its own.** Every tool window and Style has a title-bar button, a Window menu entry and a palette command (Move this tool to its own window) that shows it in a separate window, for example on a second monitor; the same control brings it back where it was. What you typed stays, the window follows the theme and density, and closing it by its X puts the tool back (a dialog open in it is cancelled first). Plots, Data, Analysis and the Library are not offered yet (PR pending). The Data and Analysis windows can go out too: a worksheet beside its plot on a second monitor, a row masked in one window masked in the other, and a column dragged from one onto the plot in the other (PR pending).
 - **Reflectometry workspace.** One screen for reflectivity replaces the old floating window: data and layer model on the left, R(Q) with residuals and the SLD profile always in view on the right. Find it in the command palette, or from the SLD calculator, film stack and Analysis Results. Saved fits open in it unchanged (#1967, #1969, #1972, #1975).
 - **Fit several samples together** with shared layers, and a **constraints editor** that accepts expressions such as `2*Film.thickness` (#1965, #1966, #1968). Several data sets export as one figure, each offset by its own decade (#1972).
 - **Superlattices.** Enter one period and a repeat count from "+ Add layer", or group layers you already have. The fit has one thickness, SLD and roughness per layer of the period, and can start the period from the fringes (#1977, #1980).

@@ -5,11 +5,11 @@
 import { watchDocuments } from "../lib/focusedDoc";
 import { isElement } from "../lib/ownDocument";
 import { runLazy } from "../lib/runLazy";
+import type { WindowRef } from "../lib/windowLayout/types";
 import type { Action } from "../store/commands";
-import { canPopOut, popOutOf, togglePopOut } from "../store/popouts";
+import { canPopOut, isSingleWindow, popOutOf, togglePopOut } from "../store/popouts";
 
-const FRAMES = "[data-tool-window], [data-wl-window^='tool:'], [data-wl-window='style']";
-const EXCLUDED = new Set(["data", "analysis"]);
+const FRAMES = "[data-tool-window], [data-wl-window^='tool:'], [data-wl-window='style'], [data-wl-window='data'], [data-wl-window='analysis']";
 
 interface Last {
   id: string;
@@ -23,8 +23,8 @@ function note(e: Event): void {
   if (!frame) return;
   const win = frame.getAttribute("data-wl-window");
   const id = win ? (win.startsWith("tool:") ? win.slice(5) : win) : (frame.getAttribute("data-tool-window") ?? "");
-  if (!id || EXCLUDED.has(id) || id.startsWith("plot:")) return;
-  last = { id, ref: win ?? (frame.getAttribute("data-tool-window") === "style" ? "style" : id), title: frame.querySelector(".qzk-win-title .grow, .qzk-wl-title-text")?.textContent ?? id };
+  if (!id || id.startsWith("plot:")) return;
+  last = { id, ref: win ?? id, title: frame.querySelector(".qzk-win-title .grow, .qzk-wl-title-text")?.textContent ?? id };
 }
 if (typeof document !== "undefined") {
   watchDocuments((doc, added) => {
@@ -54,7 +54,7 @@ export function buildPopOutCommands(): Action[] {
         const l = last;
         // A layout window (Style, an analysis tool) steps aside in the layout chunk; any other frame goes out as it is.
         const inLayout = document.querySelector(`[data-wl-window="tool:${CSS.escape(l.id)}"]`) !== null; // own-document: main-only (the layout windows live in the main window)
-        if (l.ref === "style" || inLayout) void runLazy("Opening window…", () => import("../components/workshops/windowlayout/popOutRef")).then((m) => m.popOutRef(l.ref === "style" ? "style" : `tool:${l.id}`, l.title));
+        if (isSingleWindow(l.ref) || inLayout) void runLazy("Opening window…", () => import("../components/workshops/windowlayout/popOutRef")).then((m) => m.popOutRef((isSingleWindow(l.ref) ? l.ref : `tool:${l.id}`) as WindowRef, l.title));
         else togglePopOut(l.id, l.title);
       },
     },

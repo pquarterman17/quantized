@@ -1,0 +1,81 @@
+// Multi-window plan, step 5a: the Data window (the worksheet) in a desktop window of its own, beside the plot that stays in the
+// main window. A change made in one window shows in the other at once (the state is one store); the layout keeps the Data
+// window's place while it is out; closing the window brings it back where it was. Both consoles are read.
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { dropFileOnto } from "../utils/dnd";
+import { fixturePath } from "../utils/fixtures";
+import { gotoApp, waitForDatasetCount } from "../utils/harness";
+
+const SHOTS = process.env.QZ_SHOTS_DIR;
+test.use({ viewport: { width: 1440, height: 900 } });
+
+type Q = { __qz: { useApp: { getState: () => { datasets: { id: string; name: string; excludedRows?: number[] }[]; activeId: string | null; windowLayout: { placements: Record<string, unknown> } } } } };
+const state = (page: Page) => page.evaluate(() => { const s = (window as unknown as Q).__qz.useApp.getState(); return { names: s.datasets.map((d) => d.name), active: s.activeId, excluded: s.datasets.map((d) => d.excludedRows ?? []), data: JSON.stringify(s.windowLayout.placements.data) }; });
+
+test("the Data window out beside its plot: a row excluded there shows in the plot window, the layout keeps its place", async ({ page, context }) => {
+  const errors: string[] = [];
+  const watch = (p: Page, who: string) => {
+    p.on("console", (m) => { if (m.type() === "error") errors.push(`${who}: ${m.text()}`); });
+    p.on("pageerror", (e) => errors.push(`${who}: ${e.message}`));
+  };
+  watch(page, "main");
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
+  await waitForDatasetCount(page, 1);
+  await page.locator(".qzk-wl-toolbar").getByRole("button", { name: "Data", exact: true }).click();
+  const win = page.locator('[data-wl-window="data"]');
+  await expect(win.locator('[role="grid"]')).toBeVisible();
+  const placed = (await state(page)).data;
+
+  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  watch(popup, "popup");
+  await popup.waitForSelector(".qzk-win-popped");
+  await expect(popup.locator('[role="grid"]')).toBeVisible();
+  await expect(page.locator('[data-wl-window="data"]')).toHaveCount(0);
+  await expect(page.locator(".qzk-stage .u-over, .qzk-wl-frame .u-over").first()).toBeVisible(); // the plot stays
+  expect((await state(page)).data, "the layout keeps the Data window's place while it is out").toBe(placed);
+  expect(await popup.title()).toMatch(/data/i);
+
+  // A row excluded in the popup is excluded for the whole app, at once.
+  const row = popup.locator('[role="row"]').nth(3);
+  await row.locator('[role="rowheader"]').click();
+  await row.click({ button: "right" });
+  await popup.locator(".qzk-ctx").getByRole("menuitem", { name: "Mask row", exact: true }).click();
+  await expect.poll(async () => (await state(page)).excluded[0].length).toBeGreaterThan(0);
+  await expect(page.locator(".qzk-wl-frame").getByText(/\(left out\)/).first()).toBeVisible(); // the plot in the main window shows the masked row at once, and the selected row
+
+  // A second dataset chosen in the Library of the main window shows in the Data window out there.
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("Raman_Si_graphite.txt"));
+  await waitForDatasetCount(page, 2);
+  const second = (await state(page)).names.find((n) => /Raman/i.test(n))!;
+  await page.locator(".qzk-library").getByText(second, { exact: false }).first().click();
+  await expect(popup.getByText(second, { exact: false }).first()).toBeVisible();
+  if (SHOTS) await popup.screenshot({ path: `${SHOTS}/data-out.png` });
+
+  // The window closed: the Data window is back docked where it was.
+  await popup.close();
+  await expect(page.locator('[data-wl-window="data"]')).toBeVisible();
+  expect((await state(page)).data).toBe(placed);
+  expect(errors).toEqual([]);
+});
+
+test("the Analysis window goes out and comes back where it was", async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
+  await waitForDatasetCount(page, 1);
+  await page.locator(".qzk-wl-toolbar").getByRole("button", { name: "Analysis", exact: true }).click();
+  const win = page.locator('[data-wl-window="analysis"]');
+  await expect(win).toBeVisible();
+  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  await popup.waitForSelector(".qzk-win-popped");
+  await expect(page.locator('[data-wl-window="analysis"]')).toHaveCount(0);
+  expect(await popup.title()).toMatch(/analysis/i);
+  await popup.locator(".qzk-win-popout").click(); // Bring back (the guide has a button of its own that says back)
+  await expect(page.locator('[data-wl-window="analysis"]')).toBeVisible();
+  expect(errors).toEqual([]);
+});
