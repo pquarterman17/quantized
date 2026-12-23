@@ -2641,3 +2641,31 @@ def test_export_opj_names_a_workbook_by_its_short_name_and_carries_its_long_name
     assert [b.metadata["origin_book"] for b in books] == ["G3", "G3@2", "plain"]
     assert books[0].metadata["origin_book_long"] == "Growth run 3"
     assert books[2].metadata.get("origin_book_long", "plain") == "plain"
+
+
+def test_opj_export_drops_a_named_sheet_suffix_from_the_book_title(tmp_path):
+    """The reader titles a second sheet ``Sample (Beta)``: exported first in its workbook, the
+    book is ``Sample`` again. A title in brackets that is not that suffix stays."""
+    from quantized.io.origin_project import read_origin_books
+
+    def book_title(origin_book: str, long_name: str, tab: str) -> str:
+        meta = {"origin_book": origin_book, "origin_book_long": long_name, "origin_sheet_name": tab}
+        data = {
+            "time": [1.0, 2.0],
+            "values": [[3.0], [4.0]],
+            "labels": ["M"],
+            "units": [""],
+            "metadata": meta,
+        }
+        item = {"dataset": data, "group": "g1", "book": "Book1"}
+        r = client.post("/api/export/opj", json={"datasets": [item], "filename": "p"})
+        assert r.status_code == 200, r.text
+        path = tmp_path / "p.opj"
+        path.write_bytes(r.content)
+        (book,) = read_origin_books(path)
+        return str(book.metadata["origin_book_long"])
+
+    assert book_title("Book1@2", "Sample (Beta)", "Beta") == "Sample"
+    assert book_title("Book1@2", "Sample (sheet 2)", "") == "Sample"
+    assert book_title("Book1@2", "Sample (cold)", "Beta") == "Sample (cold)"
+    assert book_title("Book1", "Sample (Beta)", "Beta") == "Sample (Beta)"
