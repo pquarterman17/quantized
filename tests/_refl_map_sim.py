@@ -27,7 +27,7 @@ from quantized.calc.reflectivity import parratt_refl
 LAM = 1.540598
 PITCH = 0.0131  # deg per channel (55 um at 240 mm)
 N_CH = 255
-ATT_STEPS = (1.0, 10.0, 100.0, 1000.0)
+ATT_STEPS = (1.0, 10.0, 100.0, 1000.0, 1e4, 1e5)
 
 
 @dataclass
@@ -42,7 +42,11 @@ class Truth:
     sample_length: float = 10.0
     extra: dict[str, float] = field(default_factory=dict)
 
+    film: np.ndarray | None = None  # rows [thickness, sld, -isld, roughness]; None = one film
+
     def layers(self) -> np.ndarray:
+        if self.film is not None:
+            return self.film
         return np.array(
             [
                 [0, 0, 0, 0],

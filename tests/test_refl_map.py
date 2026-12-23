@@ -183,15 +183,22 @@ def test_direct_beam_is_found_and_masked(tmp_path: Path) -> None:
 
 
 def test_dead_and_hot_channels_are_left_out_and_reported(tmp_path: Path) -> None:
-    ds = build(tmp_path, dead=(128, 131), hot=(90, 126))
-    cur, det = extract_reflectivity(ds, opts())
+    cur, det = extract_reflectivity(build(tmp_path, dead=(60,), hot=(90, 126)), opts())
     ch = next(c for c in det["checks"]["checks"] if c["id"] == "channels")
     kinds = {(c["channel"], c["kind"]) for c in ch["value"]["channels"]}
-    assert {(91, "hot"), (127, "hot"), (129, "dead")} <= kinds
+    assert {(91, "hot"), (127, "hot")} <= kinds
     z = zscores(cur, det)
-    assert (
-        abs(float(np.mean(z))) < 0.3 and float(np.std(z)) < 1.6
-    )  # two ridge channels are guessed from the profile
+    assert abs(float(np.mean(z))) < 0.3 and float(np.std(z)) < 1.6
+
+
+def test_two_dead_channels_in_the_ridge_are_both_found_and_fail(tmp_path: Path) -> None:
+    _, det = extract_reflectivity(build(tmp_path, dead=(128, 131)), opts())
+    ch = next(c for c in det["checks"]["checks"] if c["id"] == "channels")
+    assert {(c["channel"], c["kind"]) for c in ch["value"]["channels"]} == {
+        (129, "dead"),
+        (132, "dead"),
+    }
+    assert ch["status"] == "fail" and not det["checks"]["usable"]
 
 
 def test_uneven_channel_spacing(tmp_path: Path) -> None:
@@ -469,3 +476,12 @@ def test_a_dead_channel_inside_the_ridge_fails_the_check(tmp_path: Path) -> None
     check = next(c for c in det["checks"]["checks"] if c["id"] == "channels")
     assert check["status"] == "fail" and check["value"]["missing_share"] > 0.05
     assert not det["checks"]["usable"]
+
+
+
+def test_the_incident_rate_error_is_not_in_dr(base_map: DataStruct) -> None:
+    a, _ = extract_reflectivity(base_map, opts())
+    b, det = extract_reflectivity(base_map, opts(incident_rate_err=0.05 * T.i0))
+    assert np.allclose(np.asarray(a.values)[:, 1], np.asarray(b.values)[:, 1])
+    assert det["scale_rel_err"] == pytest.approx(0.05)
+    assert b.metadata["scale_rel_err"] == pytest.approx(0.05)
