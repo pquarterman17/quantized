@@ -10,7 +10,10 @@ import type { PointerEvent } from "react";
 
 import type { Slot, WindowRef } from "../../../lib/windowLayout/types";
 import { toggleDockRef } from "../../../store/windowLayoutActions";
+import PopOutIcon from "../../overlays/PopOutIcon";
+import { popOutIdOf, popOutRef } from "./popOutRef";
 import { focusTitleBarSoon } from "./useLayoutKeyboard";
+import { useCanPopOut, usePopOut } from "../../../store/popouts";
 
 const BUTTONS: { slot: Slot; glyph: string; label: string; where: string }[] = [
   { slot: "centre", glyph: "▣", label: "Dock center", where: "in the center" },
@@ -22,6 +25,9 @@ const BUTTONS: { slot: Slot; glyph: string; label: string; where: string }[] = [
 const stop = (e: PointerEvent) => e.stopPropagation();
 
 export default function DockButtons({ refId, slot, title, marker = true }: { refId: WindowRef; slot: Slot | null; title: string; marker?: boolean }) {
+  const popId = popOutIdOf(refId);
+  const can = useCanPopOut();
+  const out = usePopOut(popId ?? undefined) !== undefined;
   return (
     <span className="qzk-wl-dock" role="group" aria-label={`${title} placement`} data-wl-focus={marker ? refId : undefined}>
       {BUTTONS.map((b) => (
@@ -43,6 +49,18 @@ export default function DockButtons({ refId, slot, title, marker = true }: { ref
           {b.glyph}
         </button>
       ))}
+      {popId !== null && (out || can) && (
+        <button
+          type="button"
+          className="qzk-wl-dockbtn qzk-wl-popout"
+          aria-label={out ? `Bring ${title} back` : `Move ${title} to its own window`}
+          title={out ? "Put the window back where it was." : "Show the window in a separate desktop window."}
+          onPointerDown={stop}
+          onClick={() => popOutRef(refId, title)}
+        >
+          <PopOutIcon out={out} />
+        </button>
+      )}
     </span>
   );
 }

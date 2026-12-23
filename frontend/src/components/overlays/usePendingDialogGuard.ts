@@ -16,8 +16,7 @@ import { useLayoutEffect } from "react";
 
 import { holdModal } from "../../lib/appShortcuts";
 import { useEscapeSurface } from "../../lib/escapeStack";
-import { watchDocuments } from "../../lib/focusedDoc";
-import { ownerWin } from "../../lib/ownDocument";
+import { listenEachWindow } from "../../lib/focusedDoc";
 
 export function usePendingDialogGuard(active: boolean, cancel: () => void): void {
   useEscapeSurface(
@@ -40,16 +39,9 @@ export function usePendingDialogGuard(active: boolean, cancel: () => void): void
       e.preventDefault();
       e.stopPropagation();
     };
-    const stop = watchDocuments((doc, added) => {
-      const win = ownerWin(doc);
-      if (added) {
-        win.addEventListener("keydown", swallowActivation, true);
-        win.addEventListener("keyup", swallowActivation, true);
-      } else {
-        win.removeEventListener("keydown", swallowActivation, true);
-        win.removeEventListener("keyup", swallowActivation, true);
-      }
-    });
+    const offKeys = [listenEachWindow("keydown", swallowActivation, true), listenEachWindow("keyup", swallowActivation, true)];
+    const stop = () => offKeys.forEach((o) => o());
+
     // R15: the pending ask counts as an open modal, so the app's shortcuts
     // stand down too (lib/appShortcuts.ts). The handler is this guard's key.
     holdModal(swallowActivation, true);

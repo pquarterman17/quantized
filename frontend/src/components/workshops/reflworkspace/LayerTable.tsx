@@ -26,6 +26,7 @@ import { FIELD_FULL, FIELD_HEAD, FIELD_LABEL, FIELD_UNIT, visibleFields, type Ro
 import { showsAngle } from "./reflWsAngle";
 import type { SampleId, WsModel } from "./reflWsTypes";
 import type { RowSharing } from "./rowSharing";
+import { observeResize } from "../../../lib/ownDocument";
 
 interface Geometry {
   top: number;
@@ -139,11 +140,7 @@ export default function LayerTable({
     };
     measure();
     if (typeof ResizeObserver === "undefined" || !wrap.current) return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(wrap.current);
-    const table = wrap.current.querySelector("table");
-    if (table) ro.observe(table);
-    return () => ro.disconnect();
+    return observeResize([wrap.current, wrap.current.querySelector("table")], measure); // as the plots: the window that shows the table
   });
   const stacked = geo.width > 0 && inlineNeed(fields.length) > geo.width;
   const nameW = geo.width > 0 && !stacked ? Math.min(NAME_COL_MAX, NAME_COL_W + Math.max(0, geo.width - inlineNeed(fields.length))) : NAME_COL_W;

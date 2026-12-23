@@ -13,6 +13,7 @@
 // so the drift can't silently return. `.0`-`.9` are Bruker OPUS's numbered
 // files (sample.0, sample.1, …; the backend sniffs any digit suffix) — an
 // accept list cannot say "any number", and a higher one needs "All files".
+import { focusedDoc } from "./focusedDoc";
 export const IMPORT_ACCEPT =
   ".dat,.csv,.tsv,.txt,.xy,.xye,.xrdml,.brml,.raw,.refl,.pnr,.ort,.datA,.datB,.datC,.datD," +
   ".jdx,.dx,.nc,.cdf,.cif,.xlsx,.xlsm,.xls,.spc,.opus,.0,.1,.2,.3,.4,.5,.6,.7,.8,.9,.opj,.opju," +
@@ -34,7 +35,7 @@ export const IMPORT_ACCEPT =
 // see openFilePicker.test.ts's audit note for the full call-site list this
 // was checked against.
 export function openFilePicker(onPick: (files: File[]) => void, accept = ""): void {
-  const input = document.createElement("input");
+  const input = focusedDoc().createElement("input"); // made in the window that was clicked: a picker needs that window's user gesture
   input.type = "file";
   input.multiple = true;
   if (accept) input.accept = accept;
