@@ -102,7 +102,7 @@ describe("runExportWorksheet", () => {
   });
 
   it("writes the values of cell formulas by default and the formulas only on the explicit choice, offered only when the sheet holds one", async () => {
-    const withFormula = sheet("f", { data: { ...sheet("f").data, values: [[10, 1], [20, 2], [30, 3]], labels: ["R", "S"], units: ["", ""], metadata: { x_column_name: "T", x_column_unit: "K", __quantized_cell_formulas: { "1": { "0": "=A1*2" } } } } });
+    const withFormula = sheet("f", { data: { ...sheet("f").data, values: [[10, 20], [20, 2], [30, 3]], labels: ["R", "S"], units: ["", ""], metadata: { x_column_name: "T", x_column_unit: "K", __quantized_cell_formulas: { "1": { "0": "=A1*2" } } } } });
     useApp.setState({ datasets: [withFormula, sheet("a")], activeId: "f", selectedIds: [] });
     vi.mocked(askParams).mockResolvedValue(answer("Excel workbook (.xlsx)"));
     await runExportWorksheet(useApp.getState);
@@ -113,11 +113,38 @@ describe("runExportWorksheet", () => {
     vi.mocked(askParams).mockResolvedValue(answer("Excel workbook (.xlsx)", { formulas: true }));
     await runExportWorksheet(useApp.getState);
     expect(vi.mocked(exportWorksheetTable).mock.calls[1][0].sheets[0].formulas).toEqual([{ row: 0, col: 2, text: "=B1*2" }]);
+    expect(useApp.getState().status).toContain("; 1 live formula");
     vi.mocked(askParams).mockClear();
     useApp.setState({ activeId: "a" });
     vi.mocked(askParams).mockResolvedValue(answer("Excel workbook (.xlsx)"));
     await runExportWorksheet(useApp.getState);
     expect((vi.mocked(askParams).mock.calls[0][1] as { key: string }[]).some((f) => f.key === "formulas")).toBe(false);
+  });
+
+  it("formulas are judged on the file's own cells, and the message says how many keep their value and why (SC1)", async () => {
+    const timed = sheet("t", {
+      columnProps: { 0: { format: { kind: "time", digits: 0, pattern: "HH:MM:SS" } } },
+      data: { ...sheet("t").data, values: [[3600, 7200], [20, 40], [30, 60]], labels: ["R", "S"], units: ["", ""], metadata: { __quantized_cell_formulas: { "1": { "0": "=A1*2", "1": "=2*20" } } } },
+    });
+    const before = JSON.stringify(timed);
+    useApp.setState({ datasets: [timed], activeId: "t", selectedIds: [] });
+    vi.mocked(askParams).mockResolvedValue(answer("Excel workbook (.xlsx)", { formulas: true }));
+    await runExportWorksheet(useApp.getState);
+    const sent = vi.mocked(exportWorksheetTable).mock.calls[0][0].sheets[0];
+    expect(sent.formulas).toEqual([{ row: 1, col: 2, text: "=2*20" }]);
+    expect(sent.columns[2].cells[0]).toBe(7200);
+    expect(useApp.getState().status).toContain("; 1 live formula, 1 written as a value (1: reads a column written as dates, times or text)");
+    expect(JSON.stringify(useApp.getState().datasets[0])).toBe(before);
+  });
+
+  it("formulas with merged cells: a formula over a cell the merge drops keeps its value only when cells are merged in the file", async () => {
+    const merged = sheet("m", { data: { ...sheet("m").data, values: [[1, 0], [2, 4], [3, 0]], labels: ["R", "S"], units: ["", ""], metadata: { __quantized_cell_formulas: { "1": { "1": "=A2*2" } }, __quantized_cell_merges: { 0: { 0: "m1", 1: "m1" } } } } });
+    useApp.setState({ datasets: [merged], activeId: "m", selectedIds: [] });
+    for (const [mergeCells, n] of [[true, 0], [false, 1]] as const) {
+      vi.mocked(askParams).mockResolvedValue(answer("Excel workbook (.xlsx)", { formulas: true, mergeCells }));
+      await runExportWorksheet(useApp.getState);
+      expect(vi.mocked(exportWorksheetTable).mock.lastCall![0].sheets[0].formulas).toHaveLength(n);
+    }
   });
 
   it("merged cells: the choice is offered only when the sheet has merges, off by default (every value is written), and sends the ranges only when ticked", async () => {

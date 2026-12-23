@@ -18,7 +18,7 @@ This pass reviewed committed source, tests, and vendor documentation. The exampl
 
 ## P0 — Protect numerical results
 
-### [ ] SC1. Keep Excel formulas equivalent to the worksheet
+### [x] SC1. Keep Excel formulas equivalent to the worksheet
 
 The formula translator checks finite source values and remapped addresses. The export table can turn category codes into labels and time values into Excel day fractions. Optional merges discard non-anchor values. A valid numeric input in memory can therefore have different meaning in the file. [Formula translator](../frontend/src/components/Stage/worksheet/worksheetFormulasWire.ts) · [Column conversion](../frontend/src/components/Stage/worksheet/worksheetTable.ts) · [Excel writer](../src/quantized/io/table_export.py)
 
@@ -107,6 +107,8 @@ These are suggested assignments. Use advanced reasoning for contracts and statis
 | Mechanical checks | Luna | Haiku | Hydrogen |
 
 ## Completed
+
+**SC1 (2026-12-23), reproduced and fixed.** Before: with "Formulas instead of values", LibreOffice recalculated `=A1*2` over a 3,600 s time of day to 0.0833 (worksheet: 7,200), over a category to `#VALUE!`, `sum` over a text-typed column to 0 and `sum` over a merged block to its first cell only. Also found: the writer shifted `1E5` in a formula as if it were a cell reference (`1E6` under one header row). After: a formula is judged on the final columns, rows and merged ranges, and stays live only when Excel's rules applied to those cells give the stored number within 1e-12 relative; otherwise the value is written and the export message counts it with its reason. The writer (`io/table_export_formulas.py`) refuses such a formula on its own as well. Evidence: `tests/fixtures/wire/excel_formulas.json`, checked by `worksheetFormulas.wire.test.ts` and `tests/test_excel_formula_fidelity.py` (structure with openpyxl, numbers recalculated by LibreOffice where it is installed; the recalculation is skipped on the Windows CI). Not checked in Excel itself.
 
 **SC2 (2026-12-23), reproduced and fixed.** Before: `10, blank, 12 | 20, blank, 22 | 30, blank, 32` in threes was sent as `10, 12, 20` and `22, 30, 32`; the same with exclusions and with a filter. After: fixed-size subgroups are counted along the worksheet rows from the start of the tool's row range; blank, excluded, filtered and unselected rows leave a gap (sent as null) and the variable-size estimator takes the smaller n. The panel previews the gaps; tables, chart, export and saved result carry each point's subgroup number, worksheet rows and n. A last subgroup cut short by the sheet is refused, not trimmed; capability from unequal subgroups is refused with the subgroups named. The old grouping is an explicit, saved choice. Owner decision: analyses and presets saved without the choice switch to worksheet rows, with a note where the subgroups differ. A saved chart with such gaps is written with a grouping mode that releases up to 0.59.0 do not know, so they show it but do not rerun it differently; no file version step was needed. Evidence: `tests/fixtures/wire/spc_subgroups.json`, checked by `statsTestsSpcSubgroups.test.ts` (membership) and `tests/test_spc_subgroup_membership.py` (centres, sigma, limits, run rules and baseline edges against plain arithmetic).
 

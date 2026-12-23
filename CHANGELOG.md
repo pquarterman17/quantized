@@ -21,6 +21,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Excel export with "Formulas instead of values" could write formulas that give other numbers than the worksheet.** A formula reading a time of day, a date, a category, a text column or a cell dropped by a merged block looked right but was computed by Excel from what the file holds: 3,600 s doubled came out as 0.083 instead of 7,200. Such a formula is now written as its value, and so is one whose stored result is out of date or that Excel may round differently. The message after the export counts live formulas and fixed values, with the reasons. If you exported a workbook with this option, export it again.
+- The same export turned a number such as `1E5` in a formula into `1E6` or more, depending on the header rows above the data.
 - **SPC subgroups of a fixed size follow the worksheet rows.** They are counted from the first row of the row range (row 1 without one); a blank, excluded, filtered or unselected row leaves a gap in its subgroup and moves nothing. The panel shows the gaps before the run, and the tables, chart, export and saved result name each point's own subgroup, worksheet rows and count. Subgroups with no usable value are left off and listed. Capability from subgroups that are no longer equal is refused, with the subgroups named and what to do. The old grouping is still there as "fixed size (consecutive usable rows)" and is saved with the analysis; analyses and presets saved before the choice existed use the worksheet rows. Older versions open a saved chart with such gaps but do not offer to rerun it.
 - The help of the sample table described the marks that the checkboxes replaced in 0.59.0 (#2012).
 
