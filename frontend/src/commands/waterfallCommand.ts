@@ -46,9 +46,14 @@ async function runWaterfall(): Promise<void> {
     toast("Select 2 or more datasets in the Library first.", "info");
     return;
   }
-  const curves = effectiveChannels(ds.data, s.yKeys, s.xKey, ds.channelRoles, s.seriesOrder).length;
-  if (curves < 2) {
+  const channels = effectiveChannels(ds.data, s.yKeys, s.xKey, ds.channelRoles, s.seriesOrder);
+  if (channels.length < 2) {
     toast("A waterfall stacks 2 or more curves: select 2 or more datasets in the Library first.", "info");
+    return;
+  }
+  const why = (await import("../lib/measurementSlots")).oneMeasurementNote(ds.data, channels);
+  if (why) {
+    toast(why, "info");
     return;
   }
   if (s.waterfall === 0) s.setWaterfall(DEFAULT_WATERFALL);

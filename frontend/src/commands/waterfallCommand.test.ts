@@ -2,7 +2,10 @@
 // write the same store field, and the palette finds the action for the words a
 // scientist types ("waterfall", "offset").
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const toasts = vi.hoisted(() => ({ toast: vi.fn() }));
+vi.mock("../store/toasts", async (orig) => ({ ...(await orig<typeof import("../store/toasts")>()), toast: toasts.toast }));
 
 import { rankActions } from "../lib/paletteRank";
 import type { Dataset } from "../lib/types";
@@ -88,4 +91,20 @@ describe("palette discovery", () => {
       expect(rankActions(actions, q)[0]?.a.id).toBe("waterfall");
     });
   }
+});
+
+describe("applyWaterfall with one measurement", () => {
+  const PNR: Dataset = {
+    id: "p",
+    name: "pnr.dat",
+    data: { time: [0, 1, 2], values: [[1, 0.9], [0.5, 0.4], [0.2, 0.1]], labels: ["1 T R++", "1 T R--"], units: ["", ""], metadata: {} },
+  };
+  it("says there is nothing to offset, and leaves the slider alone instead of arming a dead one", async () => {
+    toasts.toast.mockClear();
+    useApp.setState({ datasets: [PNR], activeId: "p", selectedIds: ["p"] });
+    await applyWaterfall();
+    expect(useApp.getState().waterfall).toBe(0);
+    expect(toasts.toast).toHaveBeenCalledTimes(1);
+    expect(String(toasts.toast.mock.calls[0][0])).toMatch(/all cross sections of one/);
+  });
 });

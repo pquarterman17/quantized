@@ -44,6 +44,7 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
   const yKeys = useApp((s) => s.yKeys);
   const setYKeys = useApp((s) => s.setYKeys);
   const y2Keys = useApp((s) => s.y2Keys);
+  const logY = useApp((s) => s.yScale === "log"); // a waterfall lifts by decades there
   const setY2Keys = useApp((s) => s.setY2Keys);
   const yAxes = useApp((s) => s.yAxes), yAxisOf = useApp((s) => s.yAxisOf);
   const exchanged = useApp((s) => s.exchangeXY); // Y3+ is not drawn on an exchanged plot (lib/exchangeXY.ts)
@@ -352,7 +353,7 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
         />
         {waterfall > 0 && (
           <div className="qzk-helptext" data-testid="waterfall-axis-hint">
-            Curves are stacked: the Y axis scale reads the offset values, not each curve&apos;s own.
+            Curves are stacked: the Y axis scale reads the offset values, not each curve&apos;s own.{logY ? " On a log axis a curve is lifted by a factor, so it keeps its shape." : ""}
           </div>
         )}
       </div>

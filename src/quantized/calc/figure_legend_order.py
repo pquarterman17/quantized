@@ -45,6 +45,7 @@ from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR, text_swatch
 
 __all__ = [
     "LEGEND_TOP_FIRST",
+    "LEGEND_TOP_RANK",
     "draw_legend",
     "preset_legend_kwargs",
     "tag_series_slots",
@@ -57,13 +58,20 @@ __all__ = [
 # trace first. Internal -- written by ``with_waterfall_legend`` only.
 LEGEND_TOP_FIRST = "legend_top_first"
 
+# Override-bag key: each series' offset, written only when the offsets do not rise with the series
+# (the cross sections of one measurement share an offset), so the rows can be ordered by height.
+LEGEND_TOP_RANK = "legend_top_rank"
+
 _SLOT_ATTR = "_qz_legend_slot"
 
 
-def waterfall_legend_rows(offsets: Sequence[float | None] | None) -> int:
+def waterfall_legend_rows(offsets: Sequence[float | None] | None, count: int | None = None) -> int:
     """How many leading series a waterfall staggers: one past the last finite,
     non-zero offset. ``0`` when nothing is lifted (no offsets, all zero, or
-    only non-finite entries -- which ``apply_waterfall_offsets`` skips too)."""
+    only non-finite entries -- which ``apply_waterfall_offsets`` skips too).
+    With ``count`` (the series the request draws) every one of them counts once
+    any is lifted: the cross sections of the first measurement are not lifted,
+    and a later curve can belong to it."""
     last = -1
     for i, raw in enumerate(offsets or ()):
         if raw is None:
@@ -71,18 +79,31 @@ def waterfall_legend_rows(offsets: Sequence[float | None] | None) -> int:
         dy = float(raw)
         if dy != 0.0 and math.isfinite(dy):
             last = i
+    if count is not None and last >= 0:
+        return min(count, len(offsets or ()))
     return last + 1
 
 
+def _lift(raw: float | None) -> float:
+    return float(raw) if raw is not None and math.isfinite(float(raw)) else 0.0
+
+
 def with_waterfall_legend(
-    overrides: dict[str, Any] | None, offsets: Sequence[float | None] | None
+    overrides: dict[str, Any] | None,
+    offsets: Sequence[float | None] | None,
+    count: int | None = None,
 ) -> dict[str, Any] | None:
     """``overrides`` with the waterfall legend order recorded, or ``overrides``
-    itself (same object, ``None`` included) when nothing is staggered."""
-    rows = waterfall_legend_rows(offsets)
+    itself (same object, ``None`` included) when nothing is staggered. The
+    offsets ride along when series share one (the cross sections of one
+    measurement), so the rows are ordered by height rather than by index."""
+    rows = waterfall_legend_rows(offsets, count)
     if rows < 2:
         return overrides
-    return {**(overrides or {}), LEGEND_TOP_FIRST: rows}
+    lifts = [_lift(raw) for raw in (offsets or ())[:rows]]
+    rising = all(a < b for a, b in zip(lifts, lifts[1:], strict=False))
+    out = {**(overrides or {}), LEGEND_TOP_FIRST: rows}
+    return out if rising else {**out, LEGEND_TOP_RANK: lifts}
 
 
 def preset_legend_kwargs(st: Any) -> dict[str, Any]:
@@ -100,13 +121,22 @@ def tag_series_slots(artists: Sequence[Any], slots: Sequence[int] | None = None)
         keep_name(artist)
 
 
-def top_first_order(slots: Sequence[int | None], rows: int) -> list[int]:
+def top_first_order(
+    slots: Sequence[int | None], rows: int, rank: Sequence[float] | None = None
+) -> list[int]:
     """The handle permutation that lists the staggered series (slot < ``rows``)
     top trace first: their positions keep the same set of places, filled in
-    descending slot order. Every other handle keeps its place."""
+    descending slot order (descending ``rank[slot]``, their offset, when the bag
+    carries one; series of one measurement tie and keep their order). Every
+    other handle keeps its place."""
     order = list(range(len(slots)))
     staggered = [k for k, slot in enumerate(slots) if slot is not None and slot < rows]
-    by_top = sorted(staggered, key=lambda k: -(slots[k] or 0))
+
+    def height(k: int) -> float:
+        slot = slots[k] or 0
+        return rank[slot] if rank is not None and slot < len(rank) else slot
+
+    by_top = sorted(staggered, key=lambda k: -height(k))
     for place, source in zip(staggered, by_top, strict=True):
         order[place] = source
     return order
@@ -202,7 +232,7 @@ def _draw_first(
         by_slot = sorted(range(len(listed)), key=lambda k: (slots[k] is None, slots[k] or 0, k))
         listed = [listed[k] for k in by_slot]
     elif rows >= 2:
-        listed = [listed[i] for i in top_first_order(slots, rows)]
+        listed = [listed[i] for i in top_first_order(slots, rows, ov.get(LEGEND_TOP_RANK))]
     if skip:
         listed = [h for h in listed if getattr(h, _SLOT_ATTR, None) not in skip]
         if not listed and not kw.get("title"):

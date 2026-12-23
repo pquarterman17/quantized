@@ -52,7 +52,7 @@ import { effectiveChannels } from "../../lib/plotdata";
 import type { PlotBg, PlotView } from "../../lib/plotview";
 import { canvasLineWidth, resolveTemplate } from "../../lib/plotTemplates";
 import { resolvePlotBg } from "../../lib/uplotOpts";
-import { waterfallStaggeredRows } from "../../lib/waterfallOffset";
+import { waterfallRowRank, waterfallStaggeredRows } from "../../lib/waterfallOffset";
 import type { Dataset } from "../../lib/types";
 import { LINEAR_PATHS, POINTS_PATHS, STEPPED_MID_PATHS, STEPPED_PATHS, STEPPED_PATHS_PRE } from "../../lib/uplotPaths";
 import { windowSyncKey, windowYSyncKey } from "../../lib/windowsync";
@@ -374,7 +374,7 @@ function BackgroundXYWindow({
           dataset={dataset} view={view} series={displayPayload.series} styleList={styleList} labels={legendLabels}
           seriesCycle={seriesCycle} plotted={plotted} hidden={hidden} colorByColumns={colorByColumns}
           isDarkBg={isDarkBg} inkColor={inkColor} defaultTrace={defaultTrace}
-          staggeredRows={waterfallStaggeredRows(displayPayload)} windowId={windowId}
+          staggeredRows={waterfallStaggeredRows(displayPayload)} rowShift={waterfallRowRank(displayPayload)} windowId={windowId}
         />
       )}
       {view.layers?.length > 0 && displayPayload && <GraphLayers plotRef={plotRef} view={view} windowId={windowId} bg={bg} />}

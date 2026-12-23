@@ -165,6 +165,8 @@ export function withExcludedGhosts(
     ...(spec.error_spans ? { error_spans: [...spec.error_spans, ...keys.map(() => null)] } : {}),
     ...(spec.waterfall_offsets ? { waterfall_offsets: repeat(spec.waterfall_offsets) } : {}),
     ...(spec.log_offsets ? { log_offsets: repeat(spec.log_offsets) } : {}),
+    ...(spec.curve_offsets ? { curve_offsets: repeat(spec.curve_offsets) } : {}), // a decade waterfall: a left-out row moves with its curve
+    ...(spec.waterfall_slots ? { waterfall_slots: repeat(spec.waterfall_slots) } : {}),
   };
 }
 

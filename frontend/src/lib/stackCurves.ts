@@ -36,6 +36,18 @@ export function curveRange(rows: readonly (readonly number[])[], ch: number, fac
   return min <= max ? { min, max } : { min: 0, max: 0 };
 }
 
+/** The extent of each measurement: curves that share a slot (the cross sections of one measurement, lib/measurementSlots.ts) count together, so a
+ *  stack has one step per MEASUREMENT. Slot k is entry k. */
+export function mergeBySlot(curves: readonly StackCurve[], slots: readonly number[]): StackCurve[] {
+  const out: StackCurve[] = [];
+  curves.forEach((c, i) => {
+    const k = slots[i] ?? i;
+    const have = out[k];
+    out[k] = have ? { min: Math.min(have.min, c.min), max: Math.max(have.max, c.max) } : c;
+  });
+  return out;
+}
+
 /** Parse "1, 2.5; 3" into finite numbers (null when any entry is not a number or none is given). */
 export function parseSteps(text: string): number[] | null {
   const parts = text.split(/[\s,;]+/).filter(Boolean);
