@@ -8,11 +8,13 @@ so this suite never reads or writes the real user config directory.
 from __future__ import annotations
 
 import json
+import threading
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
+from quantized.io import import_filters
 from quantized.io.import_filters import (
     ImportFilter,
     config_dir,
@@ -256,3 +258,55 @@ def test_registry_saved_filter_does_not_override_unambiguous_extension(tmp_path:
     path.write_text("dummy", encoding="utf-8")
     save_filter(ImportFilter(name="Hijack", glob="*.jdx", settings=_settings()))
     assert resolve_parser(path) is _EXT_MAP[".jdx"]
+
+
+@pytest.mark.parametrize("content", [b'[{"name": "a", "gl', b"", b'{"not": "a list"}', b"\xff\xfe["])
+def test_corrupt_file_is_kept_aside_not_overwritten(
+    isolated_config_dir: Path, content: bytes, caplog: pytest.LogCaptureFixture
+) -> None:
+    path = config_dir() / "import_filters.json"
+    path.write_bytes(content)
+    save_filter(ImportFilter(name="new", glob="*.dat", settings=_settings()))
+    assert path.with_name("import_filters.json.corrupt").read_bytes() == content
+    assert [f.name for f in load_filters()] == ["new"]
+    assert "corrupt" in caplog.text
+
+
+def test_failed_write_leaves_the_previous_file_whole(monkeypatch: pytest.MonkeyPatch) -> None:
+    save_filter(ImportFilter(name="keep", glob="*.dat", settings=_settings()))
+    path = config_dir() / "import_filters.json"
+    before = path.read_bytes()
+
+    def boom(*_a: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(import_filters.os, "fsync", boom)
+    with pytest.raises(OSError, match="disk full"):
+        save_filter(ImportFilter(name="lost", glob="*.csv", settings=_settings()))
+    assert path.read_bytes() == before
+    assert sorted(p.name for p in path.parent.iterdir()) == [path.name]
+
+
+def test_concurrent_saves_and_deletes_lose_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Forces the lost update: while the first writer sits between its read and
+    its write, a second save and a delete start. They must wait their turn."""
+    save_filter(ImportFilter(name="old", glob="*.old", settings=_settings()))
+    real = import_filters._write_filters
+    others: list[threading.Thread] = []
+
+    def racing_write(filters: list[ImportFilter]) -> None:
+        if not others:
+            second = ImportFilter(name="second", glob="*.b", settings=_settings())
+            others.append(threading.Thread(target=save_filter, args=(second,)))
+            others.append(threading.Thread(target=delete_filter, args=("old",)))
+            for t in others:
+                t.start()
+                t.join(timeout=0.5)
+        real(filters)
+
+    monkeypatch.setattr(import_filters, "_write_filters", racing_write)
+    save_filter(ImportFilter(name="first", glob="*.a", settings=_settings()))
+    for t in others:
+        t.join(timeout=10)
+        assert not t.is_alive()
+    assert sorted(f.name for f in load_filters()) == ["first", "second"]

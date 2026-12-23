@@ -174,8 +174,9 @@ WRITE_SITE_ALLOWLIST: dict[str, str] = {
         "creates itself -- never a caller-supplied filesystem path."
     ),
     "io/import_filters.py": (
-        "_write_filters: persists the saved import-filter list to this "
-        "app's own config-dir JSON file (`_filters_path()`), not a dataset."
+        "_write_filters / _read_filters: atomically replaces the saved import-filter "
+        "list in this app's own config-dir JSON file (`_filters_path()`), and renames "
+        "a corrupt one to its `.corrupt` sibling; never a dataset."
     ),
     "io/prefs_store.py": (
         "save_prefs / _move_aside: mkstemp/fdopen/os.replace write, and unlink "
