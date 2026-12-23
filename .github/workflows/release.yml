@@ -228,6 +228,16 @@ jobs:
           fi
           echo "sidecar healthy, SPA served, package data (elements/presets/demo) loaded"
 
+      # The installed app runs the sidecar with its stdio as a private channel
+      # to the shell (src-tauri/src/shell_channel.rs).
+      - name: Smoke-test the sidecar's shell channel
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          exe=dist-sidecar/qz-server/qz-server
+          if [ "$RUNNER_OS" = "Windows" ]; then exe="$exe.exe"; fi
+          uv run --no-sync python tools/bundle/smoke_shell_channel.py "$exe"
+
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
