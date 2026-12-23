@@ -44,6 +44,8 @@ tests/realdata/
 !tests/fixtures/**
 # Synthetic scans for the Combine scans e2e specs (made by tools/make_combine_xrr_fixtures.py; no instrument data).
 !frontend/e2e/fixtures/combine-xrr/*.xrdml
+# Synthetic detector maps for the refl-map e2e spec (made by tools/make_refl_map_fixtures.py; no instrument data).
+!frontend/e2e/fixtures/refl-map/*.xrdml
 # ...but that negation is broad enough to re-include build droppings under
 # tests/fixtures/, which is how tests/fixtures/__pycache__/*.pyc got COMMITTED
 # alongside the RSM synthetic-map fixture (2026-08-09, RSM_CUTS_PLAN item 1).

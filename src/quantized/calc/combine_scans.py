@@ -28,7 +28,14 @@ import numpy as np
 from quantized.calc.combine_pts import F, Options, Pts, ScanInput, prepare
 from quantized.calc.combine_scale import _step, fit_scale
 
-__all__ = ["Options", "ScanInput", "combine", "combine_by_curve", "looks_like_background"]
+__all__ = [
+    "Options",
+    "ScanInput",
+    "combine",
+    "combine_by_curve",
+    "looks_like_background",
+    "plateau_of",
+]
 
 _BG_NAME = re.compile(r"(^|[^a-z])(bg|bkg|background|blank|dark|empty|offset)([^a-z]|$)", re.I)
 
@@ -135,7 +142,7 @@ def _join(pts: list[Pts], opt: Options, tol: float) -> dict[str, F]:
     return {n: np.asarray(v, float) for n, v in out.items()}
 
 
-def _plateau(res: dict[str, F], opt: Options, notes: list[str]) -> dict[str, Any] | None:
+def plateau_of(res: dict[str, F], opt: Options, notes: list[str]) -> dict[str, Any] | None:
     x, y, e = res["x"], res["y"], res["err"]
     if opt.plateau is not None:
         m = (x >= opt.plateau[0]) & (x <= opt.plateau[1])
@@ -215,7 +222,7 @@ def combine(scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options) 
     steps = [_step(p.x) for p in pts if _step(p.x) > 0]
     tol = 0.5 * min(steps) if steps else 0.0
     res = _join(pts, opt, tol)
-    plateau = _plateau(res, opt, notes) if opt.normalize else None
+    plateau = plateau_of(res, opt, notes) if opt.normalize else None
     if plateau:
         res["y"], res["err"] = res["y"] / plateau["value"], res["err"] / plateau["value"]
     n_out = sum(i["nOutsideBackground"] for i in infos)

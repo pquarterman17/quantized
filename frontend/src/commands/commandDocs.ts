@@ -145,6 +145,10 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     description: "Join scans taken at different count times into one curve with error bars, subtract background scans, and correct the beam footprint.",
     keywords: "stitch join merge xrr scans count time background subtract footprint overlap scale reflectivity combine",
   },
+  "refl-map": {
+    description: "Turn a low-angle detector map into one reflectivity curve with error bars, taking the background from beside the beam.",
+    keywords: "xrr pixcel 2theta omega strip area detector map specular ridge background extract reflectometry",
+  },
   "dataset-math": {
     description: "Create a derived dataset by mathematically combining two existing datasets.",
     keywords: "subtract difference ratio algebra minus plus add divide multiply fc zfc background arithmetic Dataset math combine two datasets",

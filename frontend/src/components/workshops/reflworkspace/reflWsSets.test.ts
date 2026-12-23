@@ -104,7 +104,7 @@ describe("the values a data set has of its own", () => {
     const off: WsModel = { ...m, data: m.data.map((d, i) => (i === 3 ? { ...d, off: true as const, channel: { ...d.channel, qMin: 0.02, qMax: 0.15 } } : d)) };
     expect(needsWorkspaceRecord(compile(m))).toBe(true);
     const again = decodeWsModel(JSON.parse(JSON.stringify(off)));
-    const { scaleSource: _s, ...globals } = off.globals;
+    const { scaleSource: _s, offsetSource: _o, ...globals } = off.globals;
     expect(again).toEqual({ ...off, globals });
   });
 });
@@ -135,7 +135,7 @@ describe("old projects and saved fits", () => {
     // exactly what an earlier release wrote: no `off`, no windows, no own values, no instrument values, labels "Sample k"
     const stored = JSON.parse(JSON.stringify({ ...old, samples: old.samples.map((s, i) => ({ id: s.id, label: `Sample ${i + 1}` })) }));
     const again = decodeWsModel(stored);
-    const { scaleSource: _s, ...globals } = old.globals;
+    const { scaleSource: _s, offsetSource: _o, ...globals } = old.globals;
     expect(again).toEqual({ ...old, globals, samples: stored.samples });
     expect(compile(again)).toEqual(compile({ ...old, samples: stored.samples }));
     expect(compile(again).channels.every((c) => c.names === undefined && c.divergence === undefined && c.instrument === undefined)).toBe(true);

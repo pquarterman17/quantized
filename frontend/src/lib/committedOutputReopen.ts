@@ -67,6 +67,7 @@ export const REOPEN_TOOLS: Readonly<Record<string, string>> = {
   "time-series": "Time series",
   "fit-model-columns": "Fit model",
   "map-analysis": "Map analysis",
+  "refl-map": "Detector map to reflectivity",
 };
 
 /** Producers whose tool is another producer's tool: the editing session and

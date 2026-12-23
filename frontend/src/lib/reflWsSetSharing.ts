@@ -30,7 +30,9 @@ export function setFamily(field: SetField): Family {
       // An edit makes the scale the user's: the file's intensity no longer re-seeds it.
       const { scaleSource, ...rest } = m.globals;
       const moved = key === "scale" && p.value !== m.globals.scale.value;
-      return { ...m, globals: { ...(moved ? rest : { ...rest, ...(scaleSource ? { scaleSource } : {}) }), [key]: p } };
+      const globals: typeof m.globals = { ...(moved ? rest : { ...rest, ...(scaleSource ? { scaleSource } : {}) }), [key]: p };
+      if (key === "thetaOffset") delete globals.offsetSource;
+      return { ...m, globals };
     },
     drop: (m, id) =>
       mapSample(m, id, (s) => {

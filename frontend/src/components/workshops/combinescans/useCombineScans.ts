@@ -11,7 +11,7 @@ import type { CombineCurve } from "../../../lib/api/combineScans";
 import { commonColumns, computeCombine, footprintMissing, type CombineInput, type CombineOptions } from "../../../lib/transformCombine";
 import { commitTransformOutput } from "../../../store/commitTransformOutput";
 import { useApp } from "../../../store/useApp";
-import { buildParams, defaultOptions, initialRows, type Row } from "./combineModel";
+import { buildParams, defaultChannels, defaultOptions, initialRows, type Row } from "./combineModel";
 
 export interface CombineState {
   rows: Row[];
@@ -56,7 +56,7 @@ export function useCombineScans(): CombineState {
     () => commonColumns(picked.map((d): CombineInput => ({ name: d.name, data: d.data, errorRoles: d.errorRoles }))),
     [picked],
   );
-  const [channels, setChannels] = useState<string[]>(() => columns);
+  const [channels, setChannels] = useState<string[]>(() => defaultChannels(picked, columns));
   const [curves, setCurves] = useState<CombineState["curves"]>([]);
   const [shown, setShown] = useState(0);
   const [notes, setNotes] = useState<string[]>([]);

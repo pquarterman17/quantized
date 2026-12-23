@@ -51,10 +51,8 @@
 // unchanged — wrapping at the IMPORT site keeps it byte-identical for the
 // raw-source assertions in SplitDatasetDialog / TextFormatHelp /
 // ReductionsPanel tests (the App tree is too heavy to render in jsdom, so
-// those tests scan this file's text). `WhatIsThis` did NOT have a JSX flag
-// before (it was always mounted, self-hiding via its own `if (!on) return
-// null`), so its conversion adds one — a behavior-preserving change, not a
-// violation of that byte-identical rule.
+// those tests scan this file's text). `WhatIsThis` had no JSX flag before (it
+// self-hid), so its conversion added one without changing behaviour.
 
 import { useEffect, type ComponentType } from "react";
 import { useApp } from "./store/useApp";
@@ -109,6 +107,7 @@ const SqliteQueryDialog = lazyPanel(() => import("./components/workshops/databas
 const BaselinePanel = lazyPanel(() => import("./components/workshops/baseline/BaselinePanel"), "BaselinePanel");
 const CalculatorsPanel = lazyPanel(() => import("./components/workshops/calculators/CalculatorsPanel"), "CalculatorsPanel");
 const DatasetMathPanel = lazyPanel(() => import("./components/workshops/datasetmath/DatasetMathPanel"), "DatasetMathPanel");
+const ReflMapWindow = lazyPanel(() => import("./components/workshops/reflmap/ReflMapWindow"), "ReflMapWindow");
 const ResamplePanel = lazyPanel(() => import("./components/workshops/resample/ResamplePanel"), "ResamplePanel");
 const SimsPanel = lazyPanel(() => import("./components/workshops/sims/SimsPanel"), "SimsPanel");
 const ReshapePanel = lazyPanel(() => import("./components/workshops/transformPreview/ReshapePanel"), "ReshapePanel");
@@ -179,7 +178,6 @@ const AnnotationTextDialog = lazyPanel(() => import("./components/overlays/Annot
 const ShortcutsDialog = lazyPanel(() => import("./components/overlays/ShortcutsDialog"), "ShortcutsDialog");
 const TextFormatHelp = lazyPanel(() => import("./components/overlays/TextFormatHelp"), "TextFormatHelp");
 const PreferencesDialog = lazyPanel(() => import("./components/overlays/PreferencesDialog"), "PreferencesDialog");
-// No local state to preserve across toggles (purely `useHelp`-flag-driven): a plain lazyPanel.
 const WhatIsThis = lazyPanel(() => import("./components/overlays/WhatIsThis"), "WhatIsThis");
 // P1.2 box 5: the crash-recovery chooser. Rare (only when a startup autosave
 // candidate outdates the last-known named project — see
@@ -273,6 +271,7 @@ function MainPanels() {
   const digitizerOpen = useApp((s) => s.digitizerOpen);
   const magToolsOpen = useApp((s) => s.magToolsOpen);
   const datasetMathOpen = useApp((s) => s.datasetMathOpen);
+  const reflMapOpen = useApp((s) => s.reflMapFor !== null);
   const resampleOpen = useResampleDialog((s) => s.seed !== null);
   const simsOpen = useSimsDialog((s) => s.seed !== null);
   const reshapeOpen = useTransformPreviewDialog((s) => s.op !== null);
@@ -339,6 +338,7 @@ function MainPanels() {
       {reductionsOpen && <ReductionsPanel />}
       {digitizerOpen && <DigitizerView />}
       {datasetMathOpen && <DatasetMathPanel />}
+      {reflMapOpen && <ReflMapWindow />}
       {resampleOpen && <ResamplePanel />}
       {simsOpen && <SimsPanel />}
       {reshapeOpen && <ReshapePanel />}

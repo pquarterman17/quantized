@@ -43,6 +43,7 @@ const isToolOpen = (tool: string): boolean => {
     case "peak-batch": return app.peakWizardOpen;
     case "peak-batch-integrate": case "peak-align": return app.peaksOpen;
     case "spin-asymmetry": return app.spinAsymmetryOpen;
+    case "refl-map": return app.reflMapFor !== null;
     case "mag-normalization": case "mag-demag": case "curie-weiss": case "mag-transition": case "mag-background": return app.magToolsOpen;
     case "hysteresis-background": return app.hysteresisOpen;
     case "fit-band": return app.curveFitOpen;
@@ -156,6 +157,8 @@ function openPlannedResult(resultId: string): boolean {
     else useStatsTestsStore.getState().setOpen(true);
   } else if (plan.tool === "signal-spectrogram") {
     app.setSignalProcessingOpen(true);
+  } else if (plan.tool === "refl-map") {
+    if (plan.sourceId) app.setReflMapFor(plan.sourceId);
   } else if (plan.tool === "spin-asymmetry") {
     app.setSpinAsymmetryOpen(true);
   } else if (EXTRAS.includes(plan.tool)) {

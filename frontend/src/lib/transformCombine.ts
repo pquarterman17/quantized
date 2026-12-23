@@ -113,6 +113,8 @@ function wireScan(inp: CombineInput, label: string, spec: CombineScanSpec): Comb
     const ok = Number.isFinite(d.time[i]) && Number.isFinite(d.values[i]?.[ch]) && (!bind || Number.isFinite(d.values[i]?.[bind.channel]));
     if (ok) rows.push(i);
   }
+  const res = (inp.errorRoles ?? []).find((b) => b.axis === "x" && b.target === -1);
+  const dx = res && rows.every((i) => Number.isFinite(d.values[i][res.channel])) ? rows.map((i) => d.values[i][res.channel]) : null;
   const pick = <T,>(v: T | T[]): T | T[] => (Array.isArray(v) ? rows.map((i) => v[i]) : v);
   const exposure = spec.exposure ?? fileExposure(d.metadata, d.time.length);
   // A unit the file does not state is read as raw counts, and the window shows it.
@@ -125,6 +127,9 @@ function wireScan(inp: CombineInput, label: string, spec: CombineScanSpec): Comb
     exposure: exposure == null ? null : pick(exposure),
     err: bind ? rows.map((i) => d.values[i][bind.channel]) : null,
     attenuation: pick(fileAttenuation(d.metadata, d.time.length)),
+    ...(dx ? { dx } : {}),
+    // A second footprint correction is refused by the engine.
+    ...(d.metadata["footprint_corrected"] === true ? { footprintDone: true } : {}),
     xUnit: String(d.metadata["x_column_unit"] ?? ""),
     scale: spec.scale,
     bg: spec.bg,
@@ -169,13 +174,29 @@ export function wireOptions(o: CombineOptions): CombineWireOptions {
   return { ...wire, footprint: footprintReady(o), xMode: o.xMode || "two_theta" };
 }
 
+/** The joined x resolution per row of `xs`: every point needs one, and the curves must agree where they share
+ *  a point. null otherwise, so a worksheet never carries a resolution for only part of its points. */
+function joinedResolution(curves: CombineComputed["curves"], xs: readonly number[], at: ReadonlyMap<number, number>): number[] | null {
+  const out: number[] = xs.map(() => Number.NaN);
+  for (const { curve } of curves)
+    for (let i = 0; i < curve.x.length; i++) {
+      const [row, v] = [at.get(curve.x[i])!, curve.dx?.[i]];
+      if (typeof v !== "number" || !Number.isFinite(v)) return null;
+      if (Number.isFinite(out[row]) && Math.abs(out[row] - v) > 1e-6 * Math.abs(v)) return null;
+      out[row] = v;
+    }
+  return out;
+}
+
 /** THE compute for the window's preview, the commit and the replay: `inputs[0]` is the primary. */
 export async function computeCombine(p: CombineParams, inputs: readonly CombineInput[], opts: { signal?: AbortSignal } = {}): Promise<CombineComputed> {
   if (inputs.length !== p.specs.length) throw new Error("the recorded settings do not match the inputs");
   const labels = p.channels.length ? p.channels : [inputs[0].data.labels[0] ?? ""];
   const curves: CombineComputed["curves"] = [];
+  let someResolution = false;
   for (const label of labels) {
     const wire = inputs.map((inp, i) => wireScan(inp, label, p.specs[i]));
+    someResolution ||= wire.slice(0, p.nScans).some((w) => w.dx);
     const res = await combineScans(
       { scans: wire.slice(0, p.nScans), backgrounds: wire.slice(p.nScans).map((w) => ({ ...w, bg: [] })), options: wireOptions(p.options) },
       opts.signal,
@@ -192,6 +213,9 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
   const fp = footprintReady(p.options);
   meta["combine_scans"] = { curves: labels, scans: first.scans.map((s) => ({ name: s.name, scale: s.scale, scaleErr: s.scaleErr, scaleSource: s.scaleSource })), footprint: fp, overlap: p.options.overlap, reference: first.reference };
   if (fp) meta["footprint_corrected"] = true;
+  // The angle offset error of detector-map curves (not in dR): the joined curve keeps the largest.
+  const offsetErrors = inputs.map((i) => i.data.metadata["theta_offset_uncertainty_deg"]).filter((v): v is number => typeof v === "number" && v > 0);
+  if (offsetErrors.length) meta["theta_offset_uncertainty_deg"] = Math.max(...offsetErrors);
   // One row per distinct x; a curve is blank where it has no point (its own grid is never bent onto another's).
   const xs = [...new Set(curves.flatMap((c) => c.curve.x))].sort((a, b) => a - b);
   const at = new Map(xs.map((x, i) => [x, i]));
@@ -212,14 +236,18 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
     labelsOut.push("Source scan", "Points pooled");
   }
   const unit = p.options.normalize || div !== 1 ? "" : "counts/s";
+  const dq = someResolution ? joinedResolution(curves, xs, at) : null;
+  const dqCol = dq ? cols.push(dq) - 1 : -1;
+  if (dq) labelsOut.push("dQ");
   const data: DataStruct = {
     time: xs,
     values: xs.map((_, r) => cols.map((c) => c[r])),
     labels: labelsOut,
-    units: labelsOut.map((_, i) => (i < curves.length * 2 ? unit : "")),
+    units: labelsOut.map((_, i) => (i < curves.length * 2 ? unit : i === dqCol ? String(primary.data.metadata["x_column_unit"] ?? "") : "")),
     metadata: meta,
   };
   const warnings: TransformWarning[] = curves.flatMap((c) => c.curve.notes.map((text): TransformWarning => ({ code: "rows-dropped", text: single ? text : `${c.label}: ${text}`, info: true })));
+  if (someResolution && !dq) warnings.push({ code: "rows-dropped", text: "The x resolution is left out: not every point has one.", info: true });
   const designations: Record<number, string> = {};
   labelsOut.forEach((_, i) => { designations[i] = i < curves.length * 2 ? (i % 2 ? "Y-error" : "Y") : "disregard"; });
   return {
@@ -228,7 +256,10 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
     warnings,
     curves,
     datasetPatch: {
-      errorRoles: curves.map((_, k) => ({ channel: 2 * k + 1, target: 2 * k, axis: "y" as const, side: "both" as const })),
+      errorRoles: [
+        ...curves.map((_, k): ErrorBinding => ({ channel: 2 * k + 1, target: 2 * k, axis: "y", side: "both" })),
+        ...(dq ? [{ channel: dqCol, target: -1, axis: "x", side: "both" } satisfies ErrorBinding] : []),
+      ],
       columnDesignations: designations as never,
     },
   };

@@ -12,6 +12,9 @@ export interface CombineWireScan {
   exposure?: number | number[] | null;
   err?: number[] | null;
   attenuation?: number | number[];
+  /** The x resolution of each point, in the x unit. */
+  dx?: number[];
+  footprintDone?: boolean;
   xUnit: string;
   scale?: number | null;
   bg?: number[];
