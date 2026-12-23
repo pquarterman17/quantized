@@ -14,9 +14,14 @@ export const EXTENSION = /(?!(?<=\d)\.\d)\.[^.\s/\\]{1,10}$/;
 export const SPLIT_MIN = 24;
 export const TAIL_MAX = 16;
 const TAIL_MIN = 8;
+const BRACKET_MIN = 12;
 const DECIMAL_POINT = /^\d\.\d/;
 
 export function splitNameTail(name: string): { head: string; tail: string } {
+  // "Book (Cooling)" differs from its sibling sheets only inside the brackets, and a tree
+  // row is narrow enough to cut even a short name: keep the bracket whole.
+  const bracket = name.endsWith(")") ? name.lastIndexOf(" (") : -1;
+  if (bracket > 0 && name.length >= BRACKET_MIN && name.length - bracket <= TAIL_MAX) return { head: name.slice(0, bracket), tail: name.slice(bracket) };
   if (name.length < SPLIT_MIN) return { head: name, tail: "" };
   const limit = name.length - TAIL_MAX;
   const sheet = name.lastIndexOf(":");

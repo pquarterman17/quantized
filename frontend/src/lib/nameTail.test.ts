@@ -27,6 +27,10 @@ describe("splitNameTail", () => {
     }
   });
 
+  it("keeps a short name's bracket, which is all that tells sheets apart", () => {
+    expect(splitNameTail("FitBook (Beta)")).toEqual({ head: "FitBook", tail: " (Beta)" });
+    expect(splitNameTail("Book1 (ZFC)")).toEqual({ head: "Book1 (ZFC)", tail: "" }); // fits any row
+  });
   it("never cuts a label at a decimal point", () => {
     expect(splitNameTail("same3:FitLine — R²=0.99986 (overlay)").tail).toBe(" (overlay)");
     expect(splitNameTail("film_annealed_field_cooled_0.5T").tail).toBe("_cooled_0.5T");
