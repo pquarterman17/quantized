@@ -15,13 +15,15 @@ data sets too), groups, graded layers, repeats and drift are all covered as the 
 them. Each free value is moved in turn from two points (the start, and a fixed pseudo-random
 one) and a channel group depends on it if anything it reads changes bit for bit, or its
 structure changes. A change that exists at neither point (a dependence that is conditional on the
-values) would be missed, which is why a model with a single group is not probed at all (every
-column is kept) and why ``tests/test_refl_grad_sparse.py`` compares the sparse path with the full
-one for every feature.
+values: ``min`` or ``max`` in an expression) would be missed, and a missed one is a slope of 0
+where the fit needs one. A model whose expressions use them is therefore not probed (every column
+is kept), nor is one with a single group; ``tests/test_refl_grad_sparse.py`` compares the sparse
+path with the full one for every feature.
 """
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import numpy as np
@@ -37,6 +39,7 @@ F64 = NDArray[np.float64]
 #: Size of the probing step (normalised units) and the seed of the second probing point.
 STEP = 0.08
 SEED = 20261224
+_CONDITIONAL = re.compile(r"\b(min|max)\b")
 
 
 def dependencies(params: ReflParams, chans: list[ReflChannel], stack: ReflStack, x: F64
@@ -48,7 +51,8 @@ def dependencies(params: ReflParams, chans: list[ReflChannel], stack: ReflStack,
         st = stack.for_channel(c)
         reps.setdefault(group_key(c, st), (c, st))
     everything = np.arange(n, dtype=np.intp)
-    if len(reps) <= 1 or n == 0:
+    conditional = any(e and _CONDITIONAL.search(e) for e in params.expr)
+    if len(reps) <= 1 or n == 0 or conditional:
         return {k: everything for k in reps}
     rng = np.random.default_rng(SEED)
     points = [np.clip(np.asarray(x, dtype=float), 0.1, 0.9), rng.uniform(0.15, 0.85, n)]

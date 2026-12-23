@@ -212,3 +212,17 @@ def test_a_fit_with_sparse_differences_equals_the_old_fit() -> None:
     assert new["gradient"]["method"] == "finite_difference"
     assert new["chi2"] == pytest.approx(old["chi2"], rel=1e-6, abs=1e-9)
     assert new["n_evaluations"] <= old["n_evaluations"]
+
+
+def test_a_dependence_that_only_starts_to_matter_during_the_fit_is_kept() -> None:
+    """``max`` hides one of its arguments: where L1.msld is the smaller one at every probing
+    point, the map would call field 2 independent of it, and its slope would be a silent 0."""
+    p, ch = fields(3)
+    for x in p:
+        if x["name"] == "S2.L1.msld":
+            x.update(vary=False, expr="max(L1.msld, 1e-3 * L1.sld + 9e-7)")
+    obj = gradient_objective(p, _data(p, ch))
+    deps = obj.model.deps(obj.params.x0())
+    free = [obj.params.names[i] for i in obj.params.free]
+    assert "L1.msld" in free
+    assert all(free.index("L1.msld") in d for d in deps.values())
