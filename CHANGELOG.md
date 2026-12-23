@@ -10,6 +10,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 - **Tools in windows of their own.** Any tool window, and the Style panel, has a button in its title bar that moves it to a separate desktop window, for example on a second monitor, and brings it back. What you typed, a running fit and Undo carry over; closing the window puts a tool's place back as it was. Plots and worksheets cannot be moved out yet (#1999).
 
+### Changed
+
+- **Waterfall and Stack curves keep the cross sections of one measurement together.** The ++, --, +- and -+ curves of one reflectometry measurement share one offset; only different fields, temperatures or samples are stepped apart, on screen and in exports. Other data stack as before (#2000).
+- **Waterfall on a log axis lifts by decades** instead of adding a constant, so every curve keeps its shape. Saved waterfalls with a log axis look different when reopened (#2000).
+
 ## [0.58.0] - 2026-12-22
 
 ### Recheck results made with earlier versions
