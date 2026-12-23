@@ -59,7 +59,7 @@ export default function RightDivider({ rightRef }: { rightRef: RefObject<HTMLEle
       aria-orientation="horizontal"
       aria-label="Height of the SLD profile"
       aria-valuenow={Math.round(height ?? 0)}
-      title="Drag or use the up and down arrows to resize. Double-click for the default."
+      title="Drag to resize, double-click to reset."
       data-testid="ws-vdivider"
       onPointerDown={down}
       onPointerMove={move}

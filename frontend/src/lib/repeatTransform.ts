@@ -31,7 +31,7 @@ import { refsOf } from "./transformStepText";
 import type { DatasetRef, TransformParams } from "./transformRun";
 
 const SINGLE_OPS: ReadonlySet<string> = new Set(["signal", "resample", "sigop", "dedupe", "fillmissing", "standardize", "spectrogram", "sims", "transpose", "stack"]);
-const MULTI_OPS: ReadonlySet<string> = new Set(["join", "merge", "algebra", "average", "simscompare", "simsalign"]);
+const MULTI_OPS: ReadonlySet<string> = new Set(["join", "merge", "algebra", "average", "combine", "simscompare", "simsalign"]);
 
 type Runner = (
   s: () => AppState,
@@ -52,6 +52,7 @@ export function withInputs(p: TransformParams, refs: DatasetRef[]): TransformPar
       return { ...p, with: refs[0] };
     case "merge":
     case "average":
+    case "combine":
     case "simscompare":
     case "simsalign":
       return { ...p, with: refs };

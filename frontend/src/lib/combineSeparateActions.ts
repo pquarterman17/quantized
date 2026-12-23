@@ -30,6 +30,13 @@ export const datasetCombineSeparateActions: ContextAction<DatasetActionTarget>[]
     run: (t) => openCombineDialog({ workbookIds: [], worksheetIds: actionIds(t) }),
   },
   {
+    // A different thing from the workbook above: joins scans into ONE curve (Data > Combine scans).
+    id: "dataset.combine-scans",
+    label: () => "Combine scans…",
+    hidden: (t) => !multiSelected(t),
+    run: () => useApp.getState().setDatasetMathOpen(true, "combine-scans"),
+  },
+  {
     id: "dataset.separate",
     label: (t) => (multiSelected(t) ? `Separate ${t.selectedIds.length} selected into new workbook…` : "Separate into new workbook…"),
     run: (t) => void useApp.getState().previewSeparateWorksheets(actionIds(t)),

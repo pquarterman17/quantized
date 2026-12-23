@@ -33,6 +33,7 @@ from quantized.routes import (
     baseline,
     books,
     calc,
+    combine_scans,
     composition,
     convert_quick,
     corrections,
@@ -363,6 +364,7 @@ def create_app(
     application.include_router(sims.router)
     application.include_router(surface_fit.router)
     application.include_router(optical_gap.router)
+    application.include_router(combine_scans.router)
     application.include_router(force_curve.router)
     application.include_router(sans.router)
     application.include_router(curve_measure.router)

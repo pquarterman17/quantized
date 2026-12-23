@@ -1,0 +1,79 @@
+// `/api/combine-scans/combine`: its only consumers are the lazy Combine scans
+// window and the transform runner (lib/transformCombine.ts); NOT re-exported
+// by lib/api.ts.
+
+import { postJSON } from "./http";
+
+export interface CombineWireScan {
+  name: string;
+  x: number[];
+  y: number[];
+  yUnit: "counts" | "rate";
+  exposure?: number | number[] | null;
+  err?: number[] | null;
+  attenuation?: number | number[];
+  xUnit: string;
+  scale?: number | null;
+  bg?: number[];
+}
+
+export interface CombineWireOptions {
+  bgFactor: number;
+  outsideBg: "drop" | "hold";
+  footprint: boolean;
+  xMode: "theta" | "two_theta" | "q";
+  wavelength: number | null;
+  beamWidth: number;
+  sampleLength: number;
+  profile: "tophat" | "gaussian";
+  overlap: "join" | "first" | "last" | "both";
+  normalize: boolean;
+  plateau: [number, number] | null;
+}
+
+export interface CombineScanInfo {
+  name: string;
+  n: number;
+  scale: number;
+  scaleErr: number;
+  scaleSource: "reference" | "fitted" | "typed" | "none";
+  nOutsideBackground: number;
+  nOneSided: number;
+  nNegative: number;
+}
+
+export interface CombineSeam {
+  between: [string, string];
+  nPairs: number;
+  nSlopeDropped: number;
+  factor: number | null;
+  err: number;
+  /** [x, ratio] of each point used, after the factor: 1 means a clean join. */
+  seam: [number, number][];
+}
+
+export interface CombineCurve {
+  x: number[];
+  y: number[];
+  err: number[];
+  source: number[];
+  nPooled: number[];
+  dx: (number | null)[];
+  scans: CombineScanInfo[];
+  order: number[];
+  seams: CombineSeam[];
+  reference: string;
+  notes: string[];
+  nNegative: number;
+  nOutsideBackground: number;
+  /** Each scan after background, footprint and scale: what the joined curve is made of. */
+  scanCurves: { name: string; x: number[]; y: number[] }[];
+  plateau: { lo: number; hi: number; n: number; value: number; err: number } | null;
+}
+
+export function combineScans(
+  body: { scans: CombineWireScan[]; backgrounds: CombineWireScan[]; options: CombineWireOptions },
+  signal?: AbortSignal,
+): Promise<{ curves: Record<string, CombineCurve> }> {
+  return postJSON("/api/combine-scans/combine", body, signal);
+}

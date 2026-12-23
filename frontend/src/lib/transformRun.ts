@@ -49,6 +49,7 @@ import {
   type SignalTransformParams,
 } from "./signalTransform";
 import { computeAverage, type AverageParams } from "./transformAverage";
+import { combineTransform, type CombineParams } from "./transformCombine";
 import { cleanLabel, computeClean, type CleanParams } from "./transformClean";
 import { computeResampleRanged, type ResampleParams } from "./transformResample";
 import { rememberRepeat } from "./lastAction";
@@ -111,6 +112,7 @@ export type TransformParams =
   | SimsCompareParams
   | SimsAlignParams
   | AverageParams
+  | CombineParams
   | CleanParams
   | SignalTransformParams
   // In place, no output (lib/metadataRun.ts): a metadata factor / cleanup.
@@ -299,6 +301,7 @@ async function computeTransformRaw(
       const r = await computeAverage(p, all, { signal });
       return { data: r.data, name: r.name, preview: preview("Average curves", r.data, r.warnings, all.map((d) => [d.name, d.data])), datasetPatch: r.datasetPatch };
     }
+    case "combine": return combineTransform(p, [primary, ...others].map((d) => ({ name: d.name, data: rowsOf(d), errorRoles: d.errorRoles })), preview, signal);
     case "signal": {
       // Signal Processing reads the full worksheet unless its recipe says
       // `inputRows: "analysis-view"` (the "Use excluded/filtered rows" option

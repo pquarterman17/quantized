@@ -1,0 +1,273 @@
+// Combine scans as a recordable transform (the `combine` op of lib/transformRun).
+// Scans taken at different count times (or one scan plus a background) become
+// ONE curve with honest error bars: rate = counts / count time, each scan's own
+// background scans subtracted, footprint, scaled to the previous scan over the
+// overlap, joined (calc.combine_scans). The primary dataset is the first scan;
+// `with` lists every other input, the scans first and then the background
+// scans, so the recalc graph marks the output out of date when ANY of them
+// changes. `specs` (same order as [primary, ...with]) hold what the user typed.
+// Lazy: only the Combine scans window and the transform runner import this.
+
+import { combineScans, type CombineCurve, type CombineWireOptions, type CombineWireScan } from "./api/combineScans";
+import type { ErrorBinding } from "./errorRoles";
+import type { DatasetRef, TransformPreview } from "./transformRun";
+import type { TransformWarning } from "./transformWarnings";
+import type { DataStruct, Dataset } from "./types";
+
+export interface CombineScanSpec {
+  /** Seconds (or monitor counts) typed by the user; null = read it from the file. */
+  exposure: number | null;
+  /** Typed absolute scale factor (locked); null = fit it to the previous scan. */
+  scale: number | null;
+  /** Indices into the BACKGROUND list: this scan's own background scans. */
+  bg: number[];
+}
+
+/** `xMode` is "" until the user (or the file) says what x is: no footprint is applied before. */
+export type CombineOptions = Omit<CombineWireOptions, "xMode"> & {
+  xMode: "" | CombineWireOptions["xMode"];
+  /** The direct beam (or any reference rate) the joined curve is divided by: reflectivity R instead of counts per second. */
+  divideBy?: number | null;
+};
+
+/** The footprint is applied only when it is on AND x is named AND both lengths are typed. */
+export function footprintReady(o: Pick<CombineOptions, "footprint" | "xMode" | "beamWidth" | "sampleLength" | "wavelength">): boolean {
+  return o.footprint && o.xMode !== "" && o.beamWidth > 0 && o.sampleLength > 0 && (o.xMode !== "q" || (o.wavelength ?? 0) > 0);
+}
+
+/** What a footprint that is switched on still lacks, in plain words ("" when nothing). */
+export function footprintMissing(o: Pick<CombineOptions, "footprint" | "xMode" | "beamWidth" | "sampleLength" | "wavelength">): string {
+  if (!o.footprint) return "";
+  if (o.xMode === "") return "Choose what x is.";
+  if (!(o.beamWidth > 0) || !(o.sampleLength > 0)) return "Type the beam width and the sample length.";
+  if (o.xMode === "q" && !((o.wavelength ?? 0) > 0)) return "Type the wavelength.";
+  return "";
+}
+
+export interface CombineParams {
+  op: "combine";
+  /** The curves (y columns, by name) joined, each with its own: ++ and -- are never mixed. Empty = the first column. */
+  channels: string[];
+  /** The first `nScans` of [primary, ...with] are scans, the rest backgrounds. */
+  nScans: number;
+  specs: CombineScanSpec[];
+  options: CombineOptions;
+  with: DatasetRef[];
+}
+
+export interface CombineInput {
+  name: string;
+  data: DataStruct;
+  errorRoles?: ErrorBinding[];
+}
+
+export const DEFAULT_COMBINE_OPTIONS: CombineOptions = {
+  bgFactor: 1, outsideBg: "drop", footprint: false, xMode: "", wavelength: null,
+  beamWidth: 0, sampleLength: 0, profile: "tophat", overlap: "join", normalize: false, plateau: null,
+};
+
+const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
+
+/** Count time the file recorded: one number, or one per point; null when it did not. */
+export function fileExposure(meta: Record<string, unknown>, rows: number): number | number[] | null {
+  for (const key of ["counting_time", "time_per_step"]) {
+    const v = meta[key];
+    if (typeof v === "number" && Number.isFinite(v) && v > 0) return v;
+  }
+  const many = meta["counting_times"];
+  if (Array.isArray(many) && many.length === rows && many.every((v) => typeof v === "number" && v > 0)) return many as number[];
+  return null;
+}
+
+/** The attenuator factors the importer multiplied into the counts (per point). */
+export function fileAttenuation(meta: Record<string, unknown>, rows: number): number | number[] {
+  const a = meta["attenuation_factors"];
+  return Array.isArray(a) && a.length === rows && a.every((v) => typeof v === "number" && v > 0) ? (a as number[]) : 1;
+}
+
+/** A column in counts per second (or a normalised rate) rather than raw counts. */
+export function isRateUnit(unit: string): boolean {
+  return /\/\s*s\b|cps|per\s*s|rate|norm|^r$|^1$/i.test(unit.trim());
+}
+
+/** The measured (y) columns a dataset offers: not an error column, not a category. Cross sections (++ and --), detectors, counts and rates. */
+export function candidateColumns(d: DataStruct, errorRoles: readonly ErrorBinding[] = []): string[] {
+  const errCols = new Set(errorRoles.map((b) => b.channel));
+  return d.labels.filter((_, i) => !errCols.has(i) && !d.cat_levels?.[i]);
+}
+
+/** The curves a set of scans can all join: the columns every one of them has. */
+export function commonColumns(inputs: readonly CombineInput[]): string[] {
+  const lists = inputs.map((i) => candidateColumns(i.data, i.errorRoles));
+  return (lists[0] ?? []).filter((l) => lists.every((x) => x.includes(l)));
+}
+
+function wireScan(inp: CombineInput, label: string, spec: CombineScanSpec): CombineWireScan {
+  const d = inp.data;
+  const ch = label ? d.labels.indexOf(label) : 0;
+  if (ch < 0) throw new Error(`${inp.name} has no column "${label}"`);
+  const bind = (inp.errorRoles ?? []).find((b) => b.axis === "y" && b.target === ch);
+  const rows: number[] = [];
+  for (let i = 0; i < d.time.length; i++) {
+    const ok = Number.isFinite(d.time[i]) && Number.isFinite(d.values[i]?.[ch]) && (!bind || Number.isFinite(d.values[i]?.[bind.channel]));
+    if (ok) rows.push(i);
+  }
+  const pick = <T,>(v: T | T[]): T | T[] => (Array.isArray(v) ? rows.map((i) => v[i]) : v);
+  const exposure = spec.exposure ?? fileExposure(d.metadata, d.time.length);
+  // A unit the file does not state is read as raw counts, and the window shows it.
+  const unitIsRate = isRateUnit(d.units[ch] ?? "") && !(d.metadata["intensity_tag"] === "counts" && /count/i.test(d.units[ch] ?? ""));
+  return {
+    name: inp.name,
+    x: rows.map((i) => d.time[i]),
+    y: rows.map((i) => d.values[i][ch]),
+    yUnit: unitIsRate ? "rate" : "counts",
+    exposure: exposure == null ? null : pick(exposure),
+    err: bind ? rows.map((i) => d.values[i][bind.channel]) : null,
+    attenuation: pick(fileAttenuation(d.metadata, d.time.length)),
+    xUnit: String(d.metadata["x_column_unit"] ?? ""),
+    scale: spec.scale,
+    bg: spec.bg,
+  };
+}
+
+export interface CombineComputed {
+  data: DataStruct;
+  name: string;
+  warnings: TransformWarning[];
+  /** One joined curve per column joined, in order (the window shows one at a time). */
+  /** The curves as plotted AND saved: divided, normalised, footprint-corrected; `yTitle` is their axis title. */
+  curves: { label: string; curve: CombineCurve; yTitle: string }[];
+  datasetPatch: Partial<Dataset>;
+}
+
+/** The direct beam the curve is divided by (1 = not divided). */
+export const divisor = (o: Pick<CombineOptions, "divideBy">): number => (o.divideBy != null && o.divideBy > 0 ? o.divideBy : 1);
+
+/** Divide a joined curve (and every scan drawn with it) by `d`, in ONE place: the plot and the saved worksheet read the result. */
+function divided(c: CombineCurve, d: number): CombineCurve {
+  if (d === 1) return c;
+  return { ...c, y: c.y.map((v) => v / d), err: c.err.map((v) => v / d), scanCurves: c.scanCurves.map((s) => ({ ...s, y: s.y.map((v) => v / d) })) };
+}
+
+/** Whether the scan's column is a rate already (cps) rather than raw counts. */
+function wire0Rate(inp: CombineInput, ch: number): boolean {
+  const u = inp.data.units[Math.max(ch, 0)] ?? "";
+  return isRateUnit(u) && !(inp.data.metadata["intensity_tag"] === "counts" && /count/i.test(u));
+}
+
+/** The y axis title the plot shows and the saved column carries. */
+function yTitleOf(o: CombineOptions, label: string, unit: string, rate: boolean): string {
+  if (divisor(o) !== 1) return "R";
+  if (o.normalize) return `${label} (normalised)`;
+  return `${label} (${rate ? unit || "counts/s" : "counts/s"})`;
+}
+
+/** The options as the backend gets them: the footprint only when it is complete. */
+export function wireOptions(o: CombineOptions): CombineWireOptions {
+  const { divideBy: _d, ...wire } = o;
+  return { ...wire, footprint: footprintReady(o), xMode: o.xMode || "two_theta" };
+}
+
+/** THE compute for the window's preview, the commit and the replay: `inputs[0]` is the primary. */
+export async function computeCombine(p: CombineParams, inputs: readonly CombineInput[], opts: { signal?: AbortSignal } = {}): Promise<CombineComputed> {
+  if (inputs.length !== p.specs.length) throw new Error("the recorded settings do not match the inputs");
+  const labels = p.channels.length ? p.channels : [inputs[0].data.labels[0] ?? ""];
+  const curves: CombineComputed["curves"] = [];
+  for (const label of labels) {
+    const wire = inputs.map((inp, i) => wireScan(inp, label, p.specs[i]));
+    const res = await combineScans(
+      { scans: wire.slice(0, p.nScans), backgrounds: wire.slice(p.nScans).map((w) => ({ ...w, bg: [] })), options: wireOptions(p.options) },
+      opts.signal,
+    );
+    const curve = Object.values(res.curves)[0];
+    if (!curve) throw new Error("nothing to combine");
+    const ch = inputs[0].data.labels.indexOf(label);
+    curves.push({ label, curve: divided(curve, divisor(p.options)), yTitle: yTitleOf(p.options, label, inputs[0].data.units[Math.max(ch, 0)] ?? "", wire0Rate(inputs[0], ch)) });
+  }
+  const primary = inputs[0];
+  const meta: Record<string, unknown> = {};
+  for (const k of ["wavelength_a", "x_column_name", "x_column_unit"]) if (primary.data.metadata[k] !== undefined) meta[k] = primary.data.metadata[k];
+  const first = curves[0].curve;
+  const fp = footprintReady(p.options);
+  meta["combine_scans"] = { curves: labels, scans: first.scans.map((s) => ({ name: s.name, scale: s.scale, scaleErr: s.scaleErr, scaleSource: s.scaleSource })), footprint: fp, overlap: p.options.overlap, reference: first.reference };
+  if (fp) meta["footprint_corrected"] = true;
+  // One row per distinct x; a curve is blank where it has no point (its own grid is never bent onto another's).
+  const xs = [...new Set(curves.flatMap((c) => c.curve.x))].sort((a, b) => a - b);
+  const at = new Map(xs.map((x, i) => [x, i]));
+  const single = curves.length === 1;
+  const div = divisor(p.options);
+  const cols: number[][] = [];
+  const labelsOut: string[] = [];
+  for (const { label, curve } of curves) {
+    const y: number[] = xs.map(() => Number.NaN);
+    const e: number[] = xs.map(() => Number.NaN);
+    curve.x.forEach((x, i) => { y[at.get(x)!] = curve.y[i]; e[at.get(x)!] = curve.err[i]; });
+    cols.push(y, e);
+    labelsOut.push(label, `${label} error`);
+  }
+  if (single) {
+    const c = first;
+    cols.push(c.x.map((_, i) => (p.nScans > 1 ? c.source[i] : 0)), c.nPooled);
+    labelsOut.push("Source scan", "Points pooled");
+  }
+  const unit = p.options.normalize || div !== 1 ? "" : "counts/s";
+  const data: DataStruct = {
+    time: xs,
+    values: xs.map((_, r) => cols.map((c) => c[r])),
+    labels: labelsOut,
+    units: labelsOut.map((_, i) => (i < curves.length * 2 ? unit : "")),
+    metadata: meta,
+  };
+  const warnings: TransformWarning[] = curves.flatMap((c) => c.curve.notes.map((text): TransformWarning => ({ code: "rows-dropped", text: single ? text : `${c.label}: ${text}`, info: true })));
+  const designations: Record<number, string> = {};
+  labelsOut.forEach((_, i) => { designations[i] = i < curves.length * 2 ? (i % 2 ? "Y-error" : "Y") : "disregard"; });
+  return {
+    data,
+    name: `${stem(primary.name)} combined (${p.nScans} scan${p.nScans === 1 ? "" : "s"})`,
+    warnings,
+    curves,
+    datasetPatch: {
+      errorRoles: curves.map((_, k) => ({ channel: 2 * k + 1, target: 2 * k, axis: "y" as const, side: "both" as const })),
+      columnDesignations: designations as never,
+    },
+  };
+}
+
+/** The `combine` case of transformRun's compute: each scan's ANALYSIS rows in, the error bound as the joined curve's error. */
+export async function combineTransform(
+  p: CombineParams,
+  all: readonly CombineInput[],
+  preview: (title: string, data: DataStruct, warnings: TransformWarning[], inputs: [string, DataStruct][]) => TransformPreview,
+  signal?: AbortSignal,
+): Promise<{ data: DataStruct; name: string; preview: TransformPreview; datasetPatch: Partial<Dataset> }> {
+  const r = await computeCombine(p, all, { signal });
+  return { data: r.data, name: r.name, preview: preview("Combine scans", r.data, r.warnings, all.map((d) => [d.name, d.data])), datasetPatch: r.datasetPatch };
+}
+
+export function combineLabel(p: CombineParams, primaryName: string): string {
+  const bgs = p.with.length + 1 - p.nScans;
+  return `Combine ${p.nScans} scan${p.nScans === 1 ? "" : "s"} (${primaryName}${p.nScans > 1 ? ", …" : ""})${bgs ? ` minus ${bgs} background${bgs === 1 ? "" : "s"}` : ""}`;
+}
+
+/** Validate a recorded `combine` step (user-editable JSON), or throw. */
+export function combineParamsOf(raw: Record<string, unknown>): CombineParams {
+  const w = raw.with ?? [];
+  if (!Array.isArray(w)) throw new Error('combine "with" must list the other datasets');
+  const refs = w.map((v) => {
+    const o = (v ?? {}) as Record<string, unknown>;
+    if (typeof o.id !== "string" || !o.id) throw new Error("combine has a recorded dataset with no id");
+    return { id: o.id, name: typeof o.name === "string" ? o.name : o.id };
+  });
+  const nScans = Number(raw.nScans);
+  if (!Number.isInteger(nScans) || nScans < 1 || nScans > refs.length + 1) throw new Error('combine needs "nScans" of at least 1');
+  const specsRaw = Array.isArray(raw.specs) ? raw.specs : [];
+  if (specsRaw.length !== refs.length + 1) throw new Error('combine "specs" must hold one entry per input');
+  const specs = specsRaw.map((v) => {
+    const o = (v ?? {}) as Record<string, unknown>;
+    const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
+    return { exposure: num(o.exposure), scale: num(o.scale), bg: Array.isArray(o.bg) ? o.bg.filter((n): n is number => Number.isInteger(n)) : [] };
+  });
+  const o = { ...DEFAULT_COMBINE_OPTIONS, ...((raw.options ?? {}) as Partial<CombineOptions>) };
+  const channels = Array.isArray(raw.channels) ? raw.channels.filter((c): c is string => typeof c === "string") : typeof raw.channel === "string" && raw.channel ? [raw.channel] : [];
+  return { op: "combine", channels, nScans, specs, options: o, with: refs };
+}

@@ -79,6 +79,7 @@ class BoundedFit:
     best_x: NDArray[np.float64] = field(default_factory=lambda: np.zeros(0))
     abort: Callable[[], bool] | None = None
     on_evaluation: Callable[[int], None] | None = None
+    n_jacobians: int = 0  # analytic Jacobians asked for (``jac``), not model evaluations
 
     def tracked(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
         if self.abort is not None and self.abort():
@@ -112,8 +113,10 @@ def solve_bounded(
 ) -> BoundedFit:
     """Minimise ``sum(fun(x)**2)`` within ``bounds`` (TRF, ``x_scale="jac"``).
 
-    ``jac`` (optional) is an analytic Jacobian of ``fun``; it is deadline-checked like ``fun``.
-    Without it scipy differences ``fun`` (``2-point``)."""
+    ``jac`` (optional) is an analytic Jacobian of ``fun``; it is deadline- and abort-checked
+    like ``fun`` and counted in ``n_jacobians`` (NOT in ``n_evaluations``, which then counts
+    the evaluations of ``fun`` and whatever ``jac`` reports itself). Without it scipy differences
+    ``fun`` (``2-point``), ``n_free`` evaluations per Jacobian, all counted."""
     fit = BoundedFit(fun=fun, x=x0, success=True, message="no free parameters",
                      status="no_free", best_x=np.array(x0, dtype=float), abort=abort_check,
                      on_evaluation=on_evaluation)
@@ -123,9 +126,12 @@ def solve_bounded(
     try:
         with single_thread_blas():  # see the module doc and calc._blas_pin
             def tracked_jac(v: NDArray[np.float64]) -> NDArray[np.float64]:
+                if fit.abort is not None and fit.abort():
+                    raise FitAborted("the fit was cancelled")
                 if fit.t_end is not None and time.monotonic() >= fit.t_end:
                     raise _Deadline
                 assert jac is not None
+                fit.n_jacobians += 1
                 return jac(v)
 
             sol = least_squares(fit.tracked, x0, bounds=bounds, method="trf", x_scale="jac",
@@ -136,6 +142,7 @@ def solve_bounded(
     else:
         # scipy: success is status > 0; status 0 is the max_nfev budget running out.
         fit.x, fit.success, fit.message = sol.x, bool(sol.success), str(sol.message)
+        fit.n_jacobians = fit.n_jacobians or int(getattr(sol, "njev", 0) or 0)
         fit.jac = sol.jac
         fit.status = "converged" if fit.success else "not_converged"
     # The caller's final pass (``residuals``) runs unbudgeted and unabortable:
