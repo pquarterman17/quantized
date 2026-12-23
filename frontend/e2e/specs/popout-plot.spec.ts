@@ -50,6 +50,9 @@ test("a plot in a second window draws, zooms and resizes there", async ({ page, 
     const u = (window as unknown as { __r: { plotRef: { current: { width: number; scales: { x: { min: number; max: number } } } } } }).__r.plotRef.current;
     return { width: u.width, min: u.scales.x.min, max: u.scales.x.max };
   });
+  // Under load the plot may still be fitting the new window size: drag only once it stands still.
+  const area = () => popup.locator("#qz-popout-root .u-over").boundingBox();
+  await expect.poll(async () => { const a = await area(); await popup.waitForTimeout(150); return JSON.stringify(a) === JSON.stringify(await area()); }).toBe(true);
   const before = await state();
 
   // Box zoom, with a real mouse in the popup window; the release lands in the popup's own document.

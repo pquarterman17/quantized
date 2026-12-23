@@ -37,8 +37,9 @@ export default function HistoryBar({
         <label htmlFor="ws-history-pick" className="qzk-field-lbl" style={{ margin: 0 }}>
           Saved fits
         </label>
-        <select id="ws-history-pick" className="qz-select" value={selected?.id ?? ""} onChange={(e) => history.pick(e.target.value || null)}>
-          {!selected && <option value="">Choose a saved fit…</option>}
+        <select id="ws-history-pick" className="qz-select" value={history.pickedId ?? ""} onChange={(e) => history.pick(e.target.value || null)}>
+          {/* The plots draw the values in the table; a saved fit is drawn only when it is picked (or while the table holds exactly its values). */}
+          <option value="">{selected ? "The table's values" : "Choose a saved fit…"}</option>
           {records.map((r) => (
             <option key={r.id} value={r.id}>
               #{r.seq} · {when(r.fittedAt)} · {r.result.objective.label} {formatNum(r.result.objective.value)}

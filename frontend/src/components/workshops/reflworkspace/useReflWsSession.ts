@@ -9,6 +9,7 @@ import { reflPresets } from "../../../lib/api/reflectivity";
 import type { Dataset, SldPreset } from "../../../lib/types";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { useReflWsView } from "../../../store/reflWsView";
+import { shownFit } from "./reflWsShownFit";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import {
   channelLambda,
@@ -236,7 +237,9 @@ export function useReflWsSession() {
   const badges = useMemo(() => (resultParams ? resultBadges(resultParams, ctx) : {}), [resultParams, ctx]);
 
   const bands = run.liveRecord ? run.dream.bandsFor(run.liveRecord) : null;
-  const fitted = shownPlotInput(showingLive ? run.result : null, bands, run.history.selected);
+    // The plots always draw the values in the table: the fit only while it still is the table (see reflWsShownFit).
+  const shownFitNow = shownFit({ showingLive, stale: run.stale, picked: run.history.pickedId !== null, selected: run.history.selected, request: plan?.request.parameters ?? null, curveCount: plan?.bindings.length ?? 0 });
+  const fitted = shownPlotInput(shownFitNow.live ? run.result : null, bands, shownFitNow.saved);
   const grid = useReflWsSettings((s) => s.grid);
   const preview = useReflWsPreview({ plan, weighting, datasets, resolve: resolveDataset, grid });
   const plotInput = fitted ?? preview;
@@ -287,6 +290,8 @@ export function useReflWsSession() {
     /** The starting model's reduced chi-squared while no fit is on show (1/dR weighting only), else null. */
     startingChi2: fitted ? null : (preview?.startingReducedChi2 ?? null),
     showingLive,
+    /** The plots draw the model as it stands (a fit of it, or the preview), not an older saved fit: only then can they be dragged. */
+    modelOnShow: shownFitNow.saved === null,
     plan,
     resolveDataset,
     dataEdits,

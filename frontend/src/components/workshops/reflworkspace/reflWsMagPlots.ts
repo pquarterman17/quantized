@@ -90,6 +90,15 @@ export function anglePanel(input: WsPlotInput): PanelSpec | null {
   return { payload: { data: [z.x, ...acc.cols], series: acc.series, xLabel: DEPTH_NAME, xUnit: "Å", yTitle: "angle (°)" }, looks: acc.looks, bands: acc.bands };
 }
 
+/** The one angle every magnetic layer has, in degrees, when the angle is the same everywhere (a second domain's, or none at all:
+ *  null), or undefined when it changes along the depth or between data sets: only then is a plot of it worth the room. */
+export function constantAngle(input: WsPlotInput): number | null | undefined {
+  const values = magneticKeys(input).flatMap((m) => m.profile.angle.filter((v): v is number => v != null && Number.isFinite(v)));
+  if (values.length === 0) return null;
+  const lo = Math.min(...values);
+  return Math.max(...values) - lo < 1e-6 ? Number(lo.toPrecision(6)) : undefined;
+}
+
 /** DREAM bands exist for a sample drawn as magnetic profiles (its two spin profiles are replaced) but none of them is a
  *  magnetic band: the pane then says the bands are not drawn. */
 export function magneticBands(

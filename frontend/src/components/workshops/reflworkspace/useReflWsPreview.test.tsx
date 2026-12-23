@@ -62,7 +62,8 @@ describe("the live preview", () => {
     expect(body.weighting).toBe("dr");
     const input = result.current.session.plotInput!;
     expect(input.preview).toBe(true);
-    expect(input.curves[0].residual).toBeUndefined();
+    // With data bound the residuals are the answer's own, of the table's values: the plots are live, residuals included.
+    expect(input.curves[0].residual).toEqual([0, 0]);
     expect(input.magnetic).toHaveLength(1);
     expect(input.sld).toHaveLength(0); // the magnetic profile replaces the sample's two spin profiles
     expect(input.startingReducedChi2).toBe(34.2);

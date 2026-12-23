@@ -16,15 +16,28 @@ export interface FitCell {
   value: number;
   stderr: number | null;
   atLimit: boolean;
+  /** The limit the fit stopped at (from the request it ran with), when it stopped at one. */
+  limit?: number;
   notDetermined: boolean;
 }
 
+/** The request's own limits by wire name (what the fit really used, defaults included). */
+export type SentBounds = readonly { name: string; min: number | null; max: number | null }[];
+
 /** The fitted parameters by wire name (the ones the fit moved). */
-export function fitCells(params: readonly WsParamResult[] | undefined | null, errors: ErrorConvention = "scaled"): ReadonlyMap<string, FitCell> {
+export function fitCells(params: readonly WsParamResult[] | undefined | null, errors: ErrorConvention = "scaled", sent: SentBounds = []): ReadonlyMap<string, FitCell> {
   const out = new Map<string, FitCell>();
+  const bounds = new Map(sent.map((b) => [b.name, b]));
+  const stoppedAt = (name: string, v: number): number | undefined => {
+    const b = bounds.get(name);
+    if (!b) return undefined;
+    const near = (x: number | null): boolean => x !== null && Math.abs(x - v) <= 1e-6 * Math.max(Math.abs(x), Math.abs(v), 1e-300);
+    return near(b.max) ? (b.max as number) : near(b.min) ? (b.min as number) : undefined;
+  };
   for (const p of params ?? []) {
     if (!p.vary || p.tie || p.derived) continue;
-    out.set(p.name, { value: p.value, stderr: stderrOf(p, errors), atLimit: !!p.at_bound, notDetermined: !!p.not_determined });
+    const limit = p.at_bound ? stoppedAt(p.name, p.value) : undefined;
+    out.set(p.name, { value: p.value, stderr: stderrOf(p, errors), atLimit: !!p.at_bound, ...(limit !== undefined ? { limit } : {}), notDetermined: !!p.not_determined });
   }
   return out;
 }
