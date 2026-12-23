@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.refl_map_channels import find_bad_channels
 from quantized.datastruct import DataStruct
 
 F = NDArray[np.float64]
@@ -64,6 +65,7 @@ class StripSet:
     bad_channels: list[tuple[int, str]] = field(
         default_factory=list
     )  # (channel number, "dead" | "hot")
+    unsure_channels: list[int] = field(default_factory=list)  # kept: may be hot, may be ridge
 
 
 def _widths(x: F) -> F:
@@ -115,40 +117,6 @@ def _coupled_bins(omega: F, rows: list[NDArray[np.intp]]) -> list[NDArray[np.int
     allrows, key = allrows[order], key[order]
     cuts = np.nonzero(np.diff(key))[0] + 1
     return [np.asarray(g, dtype=np.intp) for g in np.split(allrows, cuts)]
-
-
-def find_bad_channels(strips: list[Strip]) -> list[tuple[int, str]]:
-    """Channels that are dead or hot in nearly every angle (same position in every strip).
-
-    Each channel is compared with the median of its six neighbours in the same strip, in counts:
-    ``z = (n - neighbours) / sqrt(n + neighbours + 1)``. Hot: z above 4 in at least half of the
-    FAINTEST third of the strips (the ridge sits on the same channels in every strip of a snapshot
-    map, so in bright strips it looks like a hot channel; where the ridge is gone, a hot one is
-    still there). Dead: no count in 98 % of the strips where the neighbours hold 10 or more, and
-    such
-    strips are at least 20. Only for maps whose strips are the detector's own channels in order."""
-    if len({s.counts.size for s in strips}) != 1 or len(strips) < 20:
-        return []
-    n = np.array([s.counts for s in strips])
-    total = np.nansum(n, axis=1)
-    faint = total <= np.percentile(total, 100.0 / 3.0)
-    out: list[tuple[int, str]] = []
-    k = 3
-    for j in range(n.shape[1]):
-        idx = [i for i in range(j - k, j + k + 1) if i != j and 0 <= i < n.shape[1]]
-        nb = np.nanmedian(n[:, idx], axis=1)
-        col = n[:, j]
-        ok = np.isfinite(col) & np.isfinite(nb)
-        if ok.sum() < 20:
-            continue
-        zf = (col[ok & faint] - nb[ok & faint]) / np.sqrt(col[ok & faint] + nb[ok & faint] + 1.0)
-        if zf.size >= 20 and float(np.mean(zf > 4.0)) >= 0.5:
-            out.append((j, "hot"))
-            continue
-        busy = ok & (nb >= 10.0)
-        if busy.sum() >= 20 and float(np.mean(col[busy] == 0)) >= 0.98:
-            out.append((j, "dead"))
-    return out
 
 
 def read_strips(ds: DataStruct, *, wavelength: float | None = None) -> StripSet:
@@ -243,8 +211,9 @@ def read_strips(ds: DataStruct, *, wavelength: float | None = None) -> StripSet:
             "the strips"
         )
     bad: list[tuple[int, str]] = []
+    unsure: list[int] = []
     if kind != "coupled":
-        bad = find_bad_channels(strips)
+        bad, unsure = find_bad_channels(strips)
         for j, _ in bad:
             for s in strips:
                 s.counts[j] = np.nan
@@ -253,4 +222,4 @@ def read_strips(ds: DataStruct, *, wavelength: float | None = None) -> StripSet:
                 f"{len(bad)} dead or hot channels were left out of every angle "
                 f"(channel numbers {', '.join(str(j + 1) + ' ' + w for j, w in bad[:8])})."
             )
-    return StripSet(strips, lam_f, kind, notes, unit, bad)
+    return StripSet(strips, lam_f, kind, notes, unit, bad, unsure)
