@@ -158,7 +158,8 @@ export function spcSubgroups(
     return { ...cut, trace: emptyNamedTrace(blank.map((c) => String(groupLevelName(naming, c)))) };
   }
   const cut = fixedSubgroups(col(data, sel.x), rows ?? wholeSheet(data.time.length), p.subgroupSize, p.subgroupRows ?? "worksheet");
-  if (typeof cut === "string" || !cut.trace || p.subgroupRows !== undefined || !gapsMoveSubgroups(cut.trace)) return cut;
+  if (typeof cut === "string") return p.subgroupRows === undefined ? `${cut} The grouping changed since this setup was saved: it used to close the gaps up.` : cut;
+  if (!cut.trace || p.subgroupRows !== undefined || !gapsMoveSubgroups(cut.trace)) return cut;
   return { groups: cut.groups, trace: { ...cut.trace, regrouped: true } };
 }
 

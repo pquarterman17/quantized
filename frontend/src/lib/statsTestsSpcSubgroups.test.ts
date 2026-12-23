@@ -123,6 +123,11 @@ describe("settings saved before the rule was recorded", () => {
     expect(means(b)).toEqual([11, 21, 31]);
     expect(subgroupNotes(trace(b)!).join(" ")).toMatch(/grouping changed since this setup was saved/);
   });
+  it("say so too when the worksheet rows no longer divide (9 of 10 rows usable: it ran before)", () => {
+    const ten = [1, null, 3, 4, 5, 6, 7, 8, 9, 10];
+    expect(run(ten)).toEqual({ ok: false, error: expect.stringMatching(/Rows 1-10 do not divide.*grouping changed since this setup was saved/) });
+    expect(build(sheet(ten), {})).toEqual({ ok: false, error: expect.not.stringMatching(/grouping changed/) });
+  });
   it("say nothing where both rules agree", () => {
     expect(trace(run([1, 2, 3, 4, 5, 6]))).toBeUndefined();
     expect(trace(run([1, 2, 3, null, null, null, 4, 5, 6]))?.regrouped).toBeUndefined();
