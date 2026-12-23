@@ -48,13 +48,6 @@ const STEPS = 400;
 
 export default function SliderLine(p: SliderLineProps) {
   const showLimits = p.showLimits ?? true;
-  if (p.open === false) {
-    return (
-      <div className="qzk-wsl qzk-wsl-bare" data-lead="true" title={p.name}>
-        <span className="qzk-wsl-lead">{p.lead}</span>
-      </div>
-    );
-  }
   // The range holds still while the slider is used (the defaults follow the value) and is taken again on release.
   const [held, setHeld] = useState<[number, number] | null>(null);
   const release = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -79,6 +72,13 @@ export default function SliderLine(p: SliderLineProps) {
     p.onSlide(clamp(p.value + dir * 10 * step));
     letGo(900);
   };
+  if (p.open === false) {
+    return (
+      <div className="qzk-wsl qzk-wsl-bare" data-lead="true" title={p.name}>
+        <span className="qzk-wsl-lead">{p.lead}</span>
+      </div>
+    );
+  }
   const edge = (side: "lo" | "hi", v: number | null): void => {
     const why = p.onLimit(side, v);
     setMessage(why);
