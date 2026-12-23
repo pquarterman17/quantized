@@ -9,6 +9,14 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Recheck results made with earlier versions
 
 - **X-bar control charts and grouped capability with a fixed subgroup size, where the sheet had blank, excluded or filtered rows.** The gaps were closed up before the subgroups were cut, so values from different batches could share a subgroup: `10, blank, 12 | 20, blank, 22 | 30, blank, 32` in threes gave two mixed subgroups instead of means 11, 21 and 31. Reopen the result and run it again; a note says where the grouping changed. Full data and subgroups named by a column are not affected.
+- **Field converted to tesla or millitesla in Corrections.** Oe or A/m to T or mT came out 1000 times too large (1000 Oe gave 100 T). Re-apply any correction that converted the field to T or mT.
+- **Depairing current density** (Superconductor) was about 7.96 times too high.
+- **Single-point Hall** (Electrical): the Hall coefficient was 10⁴ too small and the carrier density 10⁴ too large. The field-sweep Hall analysis was already right.
+- **Kiessig thickness with an SLD entered** (Thin Film) applied a refraction "correction" that could inflate the thickness several times over. It now returns 2π/ΔQ and says so; a proper correction needs the two fringe positions.
+- **Thermal-mismatch strain and stress** (Thin Film) had the wrong sign: a film that should be in tension was reported compressive.
+- **Polynomial regression on large or offset x** (years, timestamps) could fit badly without warning.
+- **Paired t-test with missing values** dropped them per column, so the remaining values were paired with the wrong partners. Whole pairs are now dropped.
+- **ROC AUC with tied scores** depended on row order.
 
 ### Added
 
@@ -21,6 +29,14 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Corrections: after a magnetometry conversion the unit labels now match the values, and an unsupported moment unit is refused instead of ignored.
+- The Friedman test skips incomplete blocks instead of returning NaN.
+- Pipe-delimited files with thousands separators (`1,234.5`) import as numbers.
+- **Desktop: every workbook of an Origin project picked from a network share or another drive loads**, not just the first.
+- Saved import filters are no longer lost after an interrupted write or simultaneous saves; a damaged file is kept aside.
+- Editing or replacing an Origin project no longer serves its old workbooks, and a rare server error on loading a workbook is gone.
+- **`qz` no longer hands its launch link to another server on the requested port.** A server already on that port is reused only if it proves it was started with the same token; `qz --dev` checks the same for the Vite port and opens the browser when Vite is ready. The browser no longer opens "anyway" after 30 s.
+- The app stays responsive while large imports and statistical or map figure exports are uploaded.
 - **Excel export with "Formulas instead of values" could write formulas that give other numbers than the worksheet.** A formula reading a time of day, a date, a category, a text column or a cell dropped by a merged block looked right but was computed by Excel from what the file holds: 3,600 s doubled came out as 0.083 instead of 7,200. Such a formula is now written as its value, and so is one whose stored result is out of date or that Excel may round differently. The message after the export counts live formulas and fixed values, with the reasons. If you exported a workbook with this option, export it again.
 - The same export turned a number such as `1E5` in a formula into `1E6` or more, depending on the header rows above the data.
 - **Frozen control limits stay with their measurement.** Limits frozen for a thickness in nm could be applied to a thickness in µm, or to another column, without a word. A frozen set now records the column, its unit, the data, the row range and the subgroups, and the panel shows them beside the current run. The same name and unit apply as before; another name (or a default one such as "Col2") waits until you confirm it is the same measurement; another unit has to be converted (the frozen values are kept) or needs a new baseline. The chart, its export, the tables and the report name the limits and say when they were matched or converted. Limits frozen earlier do not record their measurement, so a rerun asks you to confirm it once. Older versions show results with the new limits but do not offer to rerun them.
