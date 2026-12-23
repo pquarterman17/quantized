@@ -155,3 +155,61 @@ def test_top_first_order_reverses_only_the_staggered_slots() -> None:
     assert top_first_order([0, 1, 2, 3], 3) == [2, 1, 0, 3]
     assert top_first_order([0, 2, None, 3], 3) == [1, 0, 2, 3]
     assert top_first_order([0, 1], 0) == [0, 1]
+
+
+def test_cross_sections_of_one_measurement_share_a_height_and_keep_their_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two files, ++ and -- each: the offsets are [0, 0, s, s]. The top measurement lists first,
+    and ++ stays above -- inside one; a trailing overlay column is not a stagger row."""
+    x = np.linspace(0.0, 1.0, 5)
+    series = [("a++", x), ("a--", x), ("b++", x + 1.0), ("b--", x + 1.0), ("fit", x)]
+    offsets = [0.0, 0.0, 5.0, 5.0, 0.0]
+    ov = with_waterfall_legend({"legend": {"show": True}}, offsets, count=4)
+    assert ov is not None and ov["legend_top_first"] == 4
+
+    def render() -> None:
+        render_figure(x, series, fmt="svg", overrides=ov)
+
+    assert _legend_rows(_saved_figure(monkeypatch, render)) == ["b++", "b--", "a++", "a--", "fit"]
+
+
+def test_a_later_curve_of_the_first_measurement_still_counts_as_staggered() -> None:
+    assert waterfall_legend_rows([0, 5, 0], count=3) == 3
+    assert waterfall_legend_rows([0, 5, 0]) == 2  # without the count, as before
+    assert waterfall_legend_rows([0, 0, 0], count=3) == 0
+    assert top_first_order([0, 1, 2], 3, [0.0, 5.0, 0.0]) == [1, 0, 2]
+
+
+def test_rising_offsets_leave_the_bag_exactly_as_before() -> None:
+    assert with_waterfall_legend(None, [0.0, 1.0, 2.0], count=3) == {"legend_top_first": 3}
+
+
+def test_a_decade_waterfall_exports_the_shape_and_lists_the_top_measurement_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A waterfall on a log axis lifts curve k by a factor (``curve_offsets``): each curve keeps its
+    shape (drawn / true is one constant), the first measurement does not move, and the legend and
+    the order follow ``waterfall_slots`` (the factors cannot say who is above whom)."""
+    q = [0.01, 0.02, 0.03, 0.04]
+    true = [[10.0 ** -(r * 0.5) * k for k in (1.0, 0.9, 0.01, 0.009)] for r in range(4)]
+    factor = 10.0**1.5
+    body = {
+        "dataset": {
+            "time": q, "values": true, "labels": ["1T++", "1T--", "5T++", "5T--"],
+            "units": ["", "", "", ""], "metadata": {},
+        },
+        "y_keys": [0, 1, 2, 3], "y_scale": "log", "fmt": "svg",
+        "curve_offsets": [{}, {}, {"y_factor": factor}, {"y_factor": factor}],
+        "waterfall_slots": [0, 0, 1, 1],
+        "overrides": {"legend": {"show": True}},
+    }
+    fig = _posted(monkeypatch, body)
+    assert [r.split()[0] for r in _legend_rows(fig)] == ["5T++", "5T--", "1T++", "1T--"]
+    lines = [ln for ln in fig.axes[0].get_lines() if len(ln.get_ydata()) == 4]
+    by_name = {ln.get_label(): np.asarray(ln.get_ydata(), dtype=float) for ln in lines}
+    cases = (("1T++", 0, 1.0), ("1T--", 1, 1.0), ("5T++", 2, factor), ("5T--", 3, factor))
+    for name, col, f in cases:
+        drawn = next(v for k, v in by_name.items() if k.startswith(name))
+        ratio = drawn / np.array([r[col] for r in true])
+        assert np.allclose(ratio, f)

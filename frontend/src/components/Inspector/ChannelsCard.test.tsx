@@ -242,5 +242,14 @@ describe("ChannelsCard waterfall slider labelling (UX9-D)", () => {
     expect(screen.getByText("30% of range")).toBeInTheDocument();
     expect(screen.getByTestId("waterfall-axis-hint")).toHaveTextContent(/offset values/);
   });
-});
 
+  it("says a log axis lifts by a factor, and only there", () => {
+    useApp.setState({ yScale: "log", waterfall: 0.3 });
+    const { unmount } = render(<ChannelsCard active={dataset} />);
+    expect(screen.getByTestId("waterfall-axis-hint")).toHaveTextContent(/log axis a curve is lifted by a factor/);
+    unmount();
+    useApp.setState({ yScale: "linear", waterfall: 0.3 });
+    render(<ChannelsCard active={dataset} />);
+    expect(screen.getByTestId("waterfall-axis-hint")).not.toHaveTextContent(/log axis/);
+  });
+});

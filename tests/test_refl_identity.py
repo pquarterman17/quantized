@@ -7,8 +7,11 @@ values frozen in ``golden/refl_identity_origin_main.json``. Everything that does
 matrix engine (plain, collinear polarised, mixtures of those, samples, graded, repeats) gives
 every number bit for bit on the machine that froze them (checked 2026-12-22); the matrix
 engine was rewritten element by element on 2026-12-22 and equals the old one to 1e-12
-(tests/test_refl_spinflip_fast.py), so the test allows 1e-11 for curves, and for fitted values
-1e-6 (atol 1e-10: SLDs are 1e-6 in size), since a fit stops where rounding lets it.
+(tests/test_refl_spinflip_fast.py), so the test allows 1e-11 for curves. A fit is held to its
+objective (1e-7), not to its values: these fits stop after 25 evaluations, and along a direction
+the data barely constrain they stop where rounding lets them. The same code with OpenBLAS' Haswell
+kernels instead of SkylakeX moves 13 fits' values (up to half of a badly determined roughness)
+and no objective by more than 3e-9, so frozen values passed or failed by the CPU of the runner.
 """
 
 from __future__ import annotations
@@ -78,6 +81,5 @@ def test_fit_is_what_origin_main_gave(name: str) -> None:
         # moves by 0.3 % with a 1e-16 change of the arithmetic: the objective is what holds.
         assert obj == pytest.approx(ref["fit_objective"], rel=1e-3)
         return
-    np.testing.assert_allclose([p["value"] for p in ft["parameters"]], ref["fit_values"],
-                               rtol=1e-6, atol=1e-10)
-    assert obj == pytest.approx(ref["fit_objective"], rel=1e-6)
+    assert len(ft["parameters"]) == len(ref["fit_values"])
+    assert obj == pytest.approx(ref["fit_objective"], rel=1e-7)

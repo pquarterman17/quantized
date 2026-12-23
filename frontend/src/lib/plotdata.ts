@@ -362,6 +362,7 @@ export function clampPlottedRange(
 export interface DisplayCompose {
   id: string | null;
   waterfall: number;
+  stagger?: (payload: PlotPayload) => PlotPayload; // the lazy plan's own stagger (lib/waterfallPlan.ts: cross sections of one measurement share a step); absent = one step per curve
   dropped: Set<number>;
   /** Filter-dropped rows drawn nowhere (a subset of `dropped`, `rowstate.hiddenOnPlot`); absent = none. */
   hidden?: Set<number>;
@@ -383,7 +384,7 @@ export interface DisplayCompose {
  *  selection brush (#50). The x-length is preserved throughout so every
  *  overlay stays index-aligned with the base series. */
 export function composeDisplayPayload(payload: PlotPayload, o: DisplayCompose): PlotPayload {
-  const base = applyWaterfall(payload, o.waterfall);
+  const base = o.stagger ? o.stagger(payload) : applyWaterfall(payload, o.waterfall);
   const masked = maskExcludedPayload(base, o.dropped, o.excludedDisplay, o.hidden);
   const withFit = withFitOverlay(masked, o.fitOverlay, o.id, o.plotted, o.dropped);
   const withBase = withBaselineOverlay(withFit, o.baselineOverlay, o.id, o.plotted);

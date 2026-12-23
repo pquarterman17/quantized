@@ -24,6 +24,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type Mou
 
 import { absorbStrayDeleteOnContainer } from "../../lib/focusGuard";
 import { fireToastAction, groupCount, useToasts, type Toast, type ToastAction } from "../../store/toasts";
+import { ownerDoc } from "../../lib/ownDocument";
 
 /** What a rendered node holds: the toast ids under it, by pointer and focus. */
 interface NodeHold {
@@ -89,8 +90,9 @@ export default function Toaster() {
       holds.current.delete(node);
       lostFocus ||= h.focus;
     }
-    const active = document.activeElement;
-    if (lostFocus && (!active || active === document.body)) rootRef.current?.focus();
+    const doc = ownerDoc(rootRef.current);
+    const active = doc.activeElement;
+    if (lostFocus && (!active || active === doc.body)) rootRef.current?.focus();
   });
 
   // Where focus was before it entered each toast, to give it back after the
@@ -121,7 +123,8 @@ export default function Toaster() {
     const btn = e.currentTarget;
     const back = cameFrom.current.get(t.id);
     fireToastAction(t.id, a);
-    const stranded = () => document.activeElement === btn || document.activeElement === document.body;
+    const doc = ownerDoc(btn);
+    const stranded = () => doc.activeElement === btn || doc.activeElement === doc.body;
     if (stranded() && back instanceof HTMLElement && back.isConnected) back.focus();
     if (stranded()) rootRef.current?.focus();
   };

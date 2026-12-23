@@ -6,8 +6,9 @@
 import { useMemo, useState } from "react";
 
 import { offsetViewRefusal } from "../../../lib/curveOffsets";
+import { channelSlots } from "../../../lib/measurementSlots";
 import { effectiveChannels } from "../../../lib/plotdata";
-import { curveRange, stackOffsets, parseSteps, type StackCurve, type StackMode, type StackUnit } from "../../../lib/stackCurves";
+import { curveRange, mergeBySlot, stackOffsets, parseSteps, type StackCurve, type StackMode, type StackUnit } from "../../../lib/stackCurves";
 import { useApplySession } from "../../../lib/useApplySession";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
@@ -47,6 +48,9 @@ export default function StackCurvesDialog({ onClose }: { onClose: () => void }) 
       channels.map((ch) => curveRange(active?.data.values ?? [], ch, view.seriesStyles[ch]?.yFactor ?? 1, log)),
     [channels, active, view.seriesStyles, log],
   );
+  // The cross sections of one measurement are never offset from each other: one extent and one step per measurement (lib/measurementSlots.ts).
+  const slots = useMemo(() => (active ? channelSlots(active.data, channels) : []), [active, channels]);
+  const measures = useMemo(() => mergeBySlot(curves, slots), [curves, slots]);
   const steps = parseSteps(list);
   const stepNum = Number(step);
   const bad = mode === "constant" ? step.trim() === "" || !Number.isFinite(stepNum) : mode === "list" ? steps === null : false;
@@ -54,15 +58,16 @@ export default function StackCurvesDialog({ onClose }: { onClose: () => void }) 
     offsetViewRefusal(view) ??
     (view.yFmt.prob === "probit" || view.yFmt.prob === "logit" ? "A Probit or Logit axis is not linear: a step has no fixed size there." : null) ??
     (view.waterfall !== 0 || view.waterfallDx !== 0 ? "The waterfall is in charge: set its offsets to 0 to stack the curves with their own offsets." : null) ??
-    (channels.length < 2 ? "Stacking needs two or more curves on the left Y axis." : null);
+    (channels.length < 2 ? "Stacking needs two or more curves on the left Y axis." : null) ??
+    (measures.length < 2 ? "These curves are all cross sections of one measurement, so there is nothing to offset." : null);
   const offsets = useMemo(
-    () => (bad || refusal ? [] : stackOffsets(curves, { mode, unit, step: stepNum, steps: steps ?? [], log })),
-    [bad, refusal, curves, mode, unit, stepNum, steps, log],
+    () => (bad || refusal ? [] : stackOffsets(measures, { mode, unit, step: stepNum, steps: steps ?? [], log })),
+    [bad, refusal, measures, mode, unit, stepNum, steps, log],
   );
 
   const write = () =>
     inSession(() => {
-      channels.forEach((ch, i) => view.setSeriesStyle(ch, { yOffset: offsets[i] || undefined }));
+      channels.forEach((ch, i) => view.setSeriesStyle(ch, { yOffset: offsets[slots[i]] || undefined }));
     });
 
   return (
@@ -87,7 +92,7 @@ export default function StackCurvesDialog({ onClose }: { onClose: () => void }) 
         </div>
       )}
       <div className="qzk-helptext" role="status">
-        {refusal ?? (bad ? "Type a number (or numbers separated by commas)." : `${channels.length} curves: the first stays, each next sits above the one before it. Only the drawing moves; the data keep their values.`)}
+        {refusal ?? (bad ? "Type a number (or numbers separated by commas)." : `${channels.length} curves${measures.length < channels.length ? ` in ${measures.length} measurements` : ""}: the first stays, each next sits above the one before it. Only the drawing moves; the data keep their values.`)}
       </div>
       <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", marginTop: 4 }}>
         <ApplyButtons onOk={() => { write(); onClose(); }} onApply={write} onCancel={onClose} disabled={!!refusal || bad} />

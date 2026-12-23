@@ -31,6 +31,9 @@ import { isLayoutTool } from "../../../lib/windowLayout/toolCatalog";
 import { patchLayoutTool, registerLayoutTool, useLayoutHostMounted } from "../../../store/layoutTools";
 import type { ToolWindowProps } from "../../overlays/ToolWindowFrame";
 import ToolSlot from "./ToolSlot";
+import { popOutOf, usePopOut } from "../../../store/popouts";
+import { SurfaceDoc } from "../../../lib/surfaceDoc";
+import { isElement } from "../../../lib/ownDocument";
 
 const node = (className: string): HTMLElement | null => {
   if (typeof document === "undefined") return null;
@@ -54,6 +57,10 @@ function ToolLayoutWindow({ id, title, x, y, width = 360, onClose, helpTopic, he
   // tool shows in the classic floating frame, adopting the SAME nodes: nothing remounts, and the
   // registry entry (and a run's pin) stays as it was for when the host comes back.
   const hosted = useLayoutHostMounted();
+  // Out in a window of its own: the layout window is gone (its place is remembered, as when the tool closes) and the
+  // classic frame, adopting the SAME nodes, is drawn in that window; coming back registers the tool again.
+  const out = usePopOut(id);
+  const popped = out !== undefined;
   const [head] = useState(() => node("qzk-wl-tool-node"));
   const [body] = useState(() => node("qzk-wl-tool-node"));
   const text = typeof title === "string" ? title : id;
@@ -71,11 +78,12 @@ function ToolLayoutWindow({ id, title, x, y, width = 360, onClose, helpTopic, he
   // Register once per mount; the fields that change are patched below. The host
   // (./ToolWindowsSync) opens, focuses and closes the window from the registry.
   useLayoutEffect(() => {
-    if (!body) return;
+    if (!body || popped) return;
     opener.current = document.activeElement;
     const unregister = registerLayoutTool({ id, title: text, onClose: hasClose ? close : undefined, helpTopic, width, x, y, head: hasHead ? head : null, body, busy, autoPin: null, pinRestored: false });
     return () => {
       // Focus in the tool, on its window's own chrome (its ✕), or already lost: give it back to the opener.
+      if (popOutOf(id)) return unregister(); // moving out: the new window takes the keyboard
       const at = document.activeElement;
       const frame = at?.closest(`[data-wl-window="${CSS.escape(`tool:${id}`)}"], [data-tool-window="${CSS.escape(id)}"]`);
       const lost = body.contains(at) || !!head?.contains(at) || !!frame || at === document.body;
@@ -96,7 +104,7 @@ function ToolLayoutWindow({ id, title, x, y, width = 360, onClose, helpTopic, he
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one registration per mounted tool
-  }, [id, body]);
+  }, [id, body, popped]);
 
   useLayoutEffect(() => {
     patchLayoutTool(id, { title: text, onClose: hasClose ? close : undefined, helpTopic, width, x, y, head: hasHead ? head : null, busy });
@@ -104,7 +112,7 @@ function ToolLayoutWindow({ id, title, x, y, width = 360, onClose, helpTopic, he
 
   useEscapeSurface("window", (e) => {
     const at = e.target;
-    if (!(at instanceof Element) || !at.closest(`[data-wl-window="${CSS.escape(`tool:${id}`)}"], [data-tool-window="${CSS.escape(id)}"]`)) return false;
+    if (!isElement(at) || !at.closest(`[data-wl-window="${CSS.escape(`tool:${id}`)}"], [data-tool-window="${CSS.escape(id)}"]`)) return false;
     const ref = toolRef(id);
     if (!at.closest(".qzk-wl-title, .qzk-win-title")) {
       focusTitleBar(ref);
@@ -116,14 +124,14 @@ function ToolLayoutWindow({ id, title, x, y, width = 360, onClose, helpTopic, he
     focusTitleBar(plot);
     announce(`${text} is still open; its Close button closes it.`);
     return true;
-  });
+  }, true, out?.doc);
 
   if (!body) return null;
   return (
     <>
-      {hasHead && head && createPortal(header, head)}
-      {createPortal(children, body)}
-      {!hosted && (
+      {hasHead && head && createPortal(<SurfaceDoc.Provider value={out?.doc ?? null}>{header}</SurfaceDoc.Provider>, head)}
+      {createPortal(<SurfaceDoc.Provider value={out?.doc ?? null}>{children}</SurfaceDoc.Provider>, body)}
+      {(!hosted || popped) && (
         <Frame
           id={id}
           title={title}

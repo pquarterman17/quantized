@@ -16,6 +16,7 @@ import type { WindowLayoutV1, WindowRef } from "../../../lib/windowLayout/types"
 import { canPlotBesideData, focusRef, isShown, plotBesideDataWindows, plotIdOf, plotWindowOf } from "../../../store/windowLayoutActions";
 import { closeFromChrome } from "./chromeActions";
 import { cycleTarget, readingOrder } from "./layoutGeometry";
+import { isSingleWindow, popOutOf } from "../../../store/popouts";
 
 type Stop = WindowRef | "library";
 
@@ -36,6 +37,12 @@ const TITLE_BARS = ".qzk-wl-title, .qzk-plotwin-titlebar, .qzk-win-title";
  *  bar, a floating plot or tool window's dock-button group sits inside theirs.
  *  A bar that is not a tab stop yet becomes a programmatic one (tabindex -1). */
 export function focusTitleBar(ref: WindowRef): boolean {
+  // A window that is out is brought to the front instead (never a second one).
+  const out = popOutOf(ref.startsWith("tool:") ? ref.slice(5) : isSingleWindow(ref) ? ref : "");
+  if (out) {
+    out.win.focus();
+    return true;
+  }
   const mark = document.querySelector<HTMLElement>(`[data-wl-focus="${CSS.escape(ref)}"]`);
   const bar = mark?.closest<HTMLElement>(TITLE_BARS) ?? mark;
   if (!bar) return false;

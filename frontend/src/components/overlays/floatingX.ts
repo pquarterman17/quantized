@@ -45,3 +45,12 @@ export function floatingX(width: number, self?: string): number {
   if (typeof window === "undefined" || typeof document === "undefined") return 120;
   return placeFloatingX(window.innerWidth, sideColumnWidth(self), width, plotBodyLeft());
 }
+
+/** A window with no saved position opens clear of the Library panel, not over
+ *  it: the Library is where the user picks what the window acts on (and was
+ *  widened for Origin book names, so the old fixed x=120 covered its rows).
+ *  The usual clamp still keeps a narrow viewport's window on screen. */
+export function clearOfLibrary(x: number): number {
+  const right = typeof document === "undefined" ? 0 : (document.querySelector(".qzk-library")?.getBoundingClientRect().right ?? 0); // own-document: main-only (a window with no saved place opens in the main window)
+  return right > 0 ? Math.max(x, Math.round(right) + 8) : x;
+}

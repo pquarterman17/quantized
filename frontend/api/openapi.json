@@ -10721,7 +10721,7 @@
                 "type": "null"
               }
             ],
-            "description": "Per-plotted-series offset and factor, aligned to `y_keys` (Origin's Offset tab): curve i is drawn at x * x_factor + x_offset and y * y_factor + y_offset. RESOLVED client-side (`frontend/src/lib/curveOffsets.ts`): on a log axis the user's decades are already folded into the factor and the offset is 0. `dataset` keeps the true values; error spans scale with the factor. Never sent with a waterfall, a group split, facets or an encoding. A missing or non-finite entry is the identity. See `calc.plot_curve_offsets`.",
+            "description": "Per-plotted-series offset and factor, aligned to `y_keys` (Origin's Offset tab): curve i is drawn at x * x_factor + x_offset and y * y_factor + y_offset. RESOLVED client-side (`frontend/src/lib/curveOffsets.ts`): on a log axis the user's decades are already folded into the factor and the offset is 0. `dataset` keeps the true values; error spans scale with the factor. Never sent with a group split, facets or an encoding; with a waterfall only as its decade lift of the curves on a LOG axis (a factor per curve, `waterfall_slots` naming the measurements). A missing or non-finite entry is the identity. See `calc.plot_curve_offsets`.",
             "title": "Curve Offsets"
           },
           "dataset": {
@@ -11000,6 +11000,21 @@
             ],
             "description": "Per-plotted-series vertical offset in Y data units, aligned to `y_keys`: the stagger a waterfall view draws on screen, which used to reach no export path at all (the exported figure overlaid the curves the canvas had separated). RESOLVED client-side (`frontend/src/lib/waterfallOffset.ts`) rather than re-derived here, because the fraction the user sets is a share of the CANVAS y-range -- a range that includes hidden series and excluded rows this request never receives, and that a zoomed canvas measures over only the rows it fetched. `dataset` keeps the true, un-shifted values; None/absent renders exactly as it did before the field existed. UNUSED on the `group_col` branch (the per-level series it synthesizes do not align 1:1 with `y_keys`, so a single offset per channel cannot say how far to stagger each level -- unlike `series_styles`, which every level of a channel shares and which IS expanded there, BUG-016) and on the `facets` branch (which renders from its own panel payloads); the client omits it for both rather than sending an offset the renderer would mis-apply. See `calc.plotting.apply_waterfall_offsets`.",
             "title": "Waterfall Offsets"
+          },
+          "waterfall_slots": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Per-plotted-series waterfall slot, aligned to `y_keys`, sent only when a waterfall lifts curves on a log axis by decades (a factor per curve in `curve_offsets`, which cannot say who is above whom): the cross sections of one measurement share a slot, a higher slot is a higher trace. It orders the legend (top trace first) and the fill under the curves; it moves nothing. See `frontend/src/lib/waterfallPlan.ts`.",
+            "title": "Waterfall Slots"
           },
           "waterfall_x_offsets": {
             "anyOf": [

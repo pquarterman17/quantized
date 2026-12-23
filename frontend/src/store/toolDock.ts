@@ -137,6 +137,13 @@ export function undockToolWindow(id: string): void {
   publish();
 }
 
+/** Forget that `id` was floated (it was floated only to go out in a window of its own, and the tool closed there), so
+ *  it opens docked again as before. No claim is made: nothing of it is mounted. */
+export function forgetFloat(id: string): void {
+  if (!floating.delete(id)) return;
+  saveFloating();
+}
+
 /** Dock `id` into the side column, displacing (floating) the current owner
  *  for as long as `id` holds it. */
 export function dockToolWindow(id: string): void {

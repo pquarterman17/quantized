@@ -6,6 +6,17 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Added
+
+- **Tools in windows of their own.** Any tool window, the worksheet (Data), Analysis and the Style panel have a button in the title bar that moves them to a separate desktop window, for example on a second monitor, and brings them back. A row excluded or a dataset picked in one window shows in the others at once, and columns can be dragged from the worksheet onto a plot in another window. What you typed, a running fit and Undo carry over; closing the window puts a tool's place back as it was. Plots cannot be moved out yet (#1999, #2001).
+
+### Changed
+
+- **Waterfall and Stack curves keep the cross sections of one measurement together.** The ++, --, +- and -+ curves of one reflectometry measurement share one offset; only different fields, temperatures or samples are stepped apart, on screen and in exports. Other data stack as before (#2000).
+- **Waterfall on a log axis lifts by decades** instead of adding a constant, so every curve keeps its shape. Saved waterfalls with a log axis look different when reopened (#2000).
+
+## [0.58.0] - 2026-12-22
+
 ### Recheck results made with earlier versions
 
 - **Reflectivity fits with a resolution, simulated curves and DREAM runs.** The resolution average was too coarse at a sharp critical edge: the curve was up to 1.4 % off in R on a nickelate film and 5 % on a Nb/Au polarised sample, chi-squared per point 2 % and 31 % too high, and fitted values up to 1.1 and 9.9 standard errors away. Curves without a sharp edge (X-ray films, thick or rough stacks) change by less than 1e-5. Refit, or re-run the DREAM, where the data start below the substrate's critical edge. The average is now the converged integral, with fewer evaluations than before on most data. Still approximate: thick stacks with very sharp guided-mode dips below the critical edge, where a point can be off by about 0.5 %, or 20 % in a weak spin-flip channel (#1993).
@@ -13,6 +24,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **A tool or the Style window in a desktop window of its own.** Every tool window and Style has a title-bar button, a Window menu entry and a palette command (Move this tool to its own window) that shows it in a separate window, for example on a second monitor; the same control brings it back where it was. What you typed stays, the window follows the theme and density, and closing it by its X puts the tool back (a dialog open in it is cancelled first). Plots, Data, Analysis and the Library are not offered yet (PR pending). The Data and Analysis windows can go out too: a worksheet beside its plot on a second monitor, a row masked in one window masked in the other, and a column dragged from one onto the plot in the other (PR pending).
 - **Reflectometry workspace.** One screen for reflectivity replaces the old floating window: data and layer model on the left, R(Q) with residuals and the SLD profile always in view on the right. Find it in the command palette, or from the SLD calculator, film stack and Analysis Results. Saved fits open in it unchanged (#1967, #1969, #1972, #1975).
 - **Fit several samples together** with shared layers, and a **constraints editor** that accepts expressions such as `2*Film.thickness` (#1965, #1966, #1968). Several data sets export as one figure, each offset by its own decade (#1972).
 - **Superlattices.** Enter one period and a repeat count from "+ Add layer", or group layers you already have. The fit has one thickness, SLD and roughness per layer of the period, and can start the period from the fringes (#1977, #1980).
@@ -20,7 +32,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Spin-flip fits.** All four neutron cross sections (++, +-, -+, --) with an in-plane magnetisation angle per layer, checked against refl1d. Data must be polarisation-corrected (#1974, #1978).
 - **Two magnetic domains with spin flip.** Choose "a magnetic domain" for the second stack: it is the first stack with its magnetisation scaled and turned as a whole, so it has three numbers: the share of the area, one moment factor from -1 to 1 (negative reverses it) and one angle from the field. The factor starts at 0.9 and is fitted; the angle starts at 90 degrees and is fixed. A fit says plainly when the data cannot tell the share, the factor and the angles apart. Graded layers work with spin flip too (#1979, #1982, #1988).
 - **The model is drawn before you fit.** Every curve and SLD profile follows the layer table as you type, for polarised data, mixtures, graded layers and several samples too, with the starting model's reduced chi-squared. Fit messages name layers instead of `L1.roughness` (#1983).
-- **Fit one film measured at several fields together**, up to 8 data sets of 4 cross sections: thickness, SLD and roughness shared, and per data set its own magnetism, second domain, scale, background, angle offset and sample broadening. X-ray and neutron data of one film can share a fit. (#1990).
+- **Fit one film measured at several fields together**, up to 8 data sets of 4 cross sections: thickness, SLD and roughness shared, and per data set its own magnetism, second domain, scale, background, angle offset and sample broadening. X-ray and neutron data of one film can share a fit through the API; the window uses one radiation for all data sets (#1990).
 - **Reflectometry (alpha): a new layout from data to finished fit.** It is testable, not final. Two tabs, Data and Sample, sit beside the plots; drag the divider or fold them away. (#1997)
   - **Data:** each field or sample is one data set with its cross sections under it. Switch a data set or a single curve off and on, give each curve its own Q range, and set scale, background, angle offset and broadening per data set.
   - **Sample:** the layer table and the fit results are one table. Click the mark beside a value to keep it fixed, fit one value for all data, fit one per data set, or fit it in groups.

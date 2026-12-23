@@ -8,14 +8,14 @@
 // `relatedTarget` null.)
 
 import { useEffect } from "react";
+import { listenEachDocument } from "../../lib/focusedDoc";
 
 /** While `active`, call `reset` when the drag ends or is cancelled. `reset` only calls state
  *  setters (stable), so the one captured when `active` turned true is always the right one. */
 export function useDragEndReset(active: boolean, reset: () => void): void {
   useEffect(() => {
     if (!active) return;
-    document.addEventListener("dragend", reset, true);
-    return () => document.removeEventListener("dragend", reset, true);
+    return listenEachDocument("dragend", reset, true); // a drag begun in a tool's own window ends in that window's document
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 }
