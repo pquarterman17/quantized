@@ -35,9 +35,9 @@ describe("control chart request", () => {
   it("subgroups by column keep first-appearance order; by size refuse an uneven split", () => {
     const byCol = buildTestRequest("control-chart", data, sel({ x: 0, byCol: 1 }), params({ chart: "xbar-r", subgroupMode: "column" }));
     expect(byCol.ok && (byCol.request.body as { subgroups: number[][] }).subgroups).toEqual([[5, 6], [7, 8], [9, 4, 3]]);
-    const bySize = buildTestRequest("control-chart", data, sel({ x: 0 }), params({ chart: "xbar-s", subgroupMode: "size", subgroupSize: 3 }));
+    const bySize = buildTestRequest("control-chart", data, sel({ x: 0 }), params({ chart: "xbar-s", subgroupMode: "size", subgroupRows: "usable", subgroupSize: 3 }));
     expect(bySize).toEqual({ ok: false, error: expect.stringMatching(/7 usable rows do not divide into subgroups of 3/) });
-    const ok = buildTestRequest("control-chart", data, sel({ x: 0 }), params({ chart: "xbar-r", subgroupSize: 7 }));
+    const ok = buildTestRequest("control-chart", data, sel({ x: 0 }), params({ chart: "xbar-r", subgroupRows: "usable", subgroupSize: 7 }));
     expect(ok.ok && (ok.request.body as { subgroups: number[][] }).subgroups).toEqual([[5, 6, 7, 8, 9, 4, 3]]);
   });
 
@@ -71,9 +71,12 @@ describe("capability request", () => {
     });
   });
 
-  it("sends subgroups when asked", () => {
-    const r = buildTestRequest("capability", data, sel({ x: 0, byCol: 1 }), params({ lsl: 0, usl: 12, useSubgroups: true, subgroupMode: "column", sigmaMethod: "sd" }));
-    expect(r.ok && r.request.body).toMatchObject({ sigma_method: "sd", subgroups: [[5, 6], [7, 8], [9, 4, 3]] });
+  it("sends equal subgroups when asked; unequal ones (which the calculation refuses) are named", () => {
+    const uneven = buildTestRequest("capability", data, sel({ x: 0, byCol: 1 }), params({ lsl: 0, usl: 12, useSubgroups: true, subgroupMode: "column", sigmaMethod: "sd" }));
+    expect(uneven).toEqual({ ok: false, error: expect.stringMatching(/subgroups 1, 2 have fewer than 3 values/) });
+    const even = { ...data, values: data.values.slice(0, 7) };
+    const r = buildTestRequest("capability", even, sel({ x: 0, byCol: 1 }), params({ lsl: 0, usl: 12, useSubgroups: true, subgroupMode: "column", sigmaMethod: "sd" }));
+    expect(r.ok && r.request.body).toMatchObject({ sigma_method: "sd", subgroups: [[5, 6], [7, 8], [9, 4]] });
   });
 });
 

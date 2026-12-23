@@ -6,6 +6,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Recheck results made with earlier versions
+
+- **X-bar control charts and grouped capability with a fixed subgroup size, where the sheet had blank, excluded or filtered rows.** The gaps were closed up before the subgroups were cut, so values from different batches could share a subgroup: `10, blank, 12 | 20, blank, 22 | 30, blank, 32` in threes gave two mixed subgroups instead of means 11, 21 and 31. Reopen the result and run it again; a note says where the grouping changed. Full data and subgroups named by a column are not affected.
+
 ### Added
 
 - **Reflectometry: "Do I need this layer?"** Click a layer and ask: the app fits the model again without it and answers Needed, Not needed or Can't tell, with both fits side by side and what changes without the layer. Remove it is one Undo step. Dead layers, a graded layer and a second domain can be asked about too, and Check thoroughly computes the evidence of both models. "Not needed" does not say the layer is absent: one thinner than about 10 Å is often beyond the data (#2012).
@@ -19,6 +23,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 - **Excel export with "Formulas instead of values" could write formulas that give other numbers than the worksheet.** A formula reading a time of day, a date, a category, a text column or a cell dropped by a merged block looked right but was computed by Excel from what the file holds: 3,600 s doubled came out as 0.083 instead of 7,200. Such a formula is now written as its value, and so is one whose stored result is out of date or that Excel may round differently. The message after the export counts live formulas and fixed values, with the reasons. If you exported a workbook with this option, export it again.
 - The same export turned a number such as `1E5` in a formula into `1E6` or more, depending on the header rows above the data.
+- **SPC subgroups of a fixed size follow the worksheet rows.** They are counted from the first row of the row range (row 1 without one); a blank, excluded, filtered or unselected row leaves a gap in its subgroup and moves nothing. The panel shows the gaps before the run, and the tables, chart, export and saved result name each point's own subgroup, worksheet rows and count. Subgroups with no usable value are left off and listed. Capability from subgroups that are no longer equal is refused, with the subgroups named and what to do. The old grouping is still there as "fixed size (consecutive usable rows)" and is saved with the analysis; analyses and presets saved before the choice existed use the worksheet rows. Older versions open a saved chart with such gaps but do not offer to rerun it.
 - **Origin: a saved fit reopens on the worksheet it was fitted on.** A fit on a second or later sheet was not listed, and a renamed sheet could not be told apart. Most single fits now appear, with their rows, weights, held and bounded parameters; where the project does not prove the worksheet, the app says why and lets you choose (#2016).
 - The help of the sample table described the marks that the checkboxes replaced in 0.59.0 (#2012).
 

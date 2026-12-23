@@ -1,0 +1,12 @@
+{
+  "about": "Fixed-size SPC subgroups counted along the worksheet rows (SC2). Read by frontend/src/lib/statsTestsSpcSubgroups.test.ts (the sheet must give these groups) and tests/test_spc_subgroup_membership.py (these groups against an independent calculation). Rows are worksheet rows, 1-based. Hand-made: rows 1-2 lie before the row range; subgroup 3 is wholly excluded, 5 keeps one value.",
+  "size": 3,
+  "range": [3, 20],
+  "values": [500, 600, 10, null, 12, 20, 99, 22, 7, 8, 9, 30, 31, 32, null, 40, null, 50, 51, null],
+  "excluded_rows": [7, 9, 10, 11],
+  "groups": [[10, null, 12], [20, null, 22], [null, null, null], [30, 31, 32], [null, 40, null], [50, 51, null]],
+  "rows": ["3, 5", "6, 8", "", "12-14", "16", "18-19"],
+  "n": [2, 2, 0, 3, 1, 2],
+  "short": [1, 2, 5, 6],
+  "empty": [3]
+}
