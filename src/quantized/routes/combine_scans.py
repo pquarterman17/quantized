@@ -19,6 +19,7 @@ from quantized.calc.combine_scans import (
     looks_like_background,
 )
 from quantized.routes._errors import CALC_ERRORS
+from quantized.routes._payload import to_jsonable
 
 router = APIRouter(prefix="/api/combine-scans", tags=["combine-scans"])
 
@@ -103,7 +104,7 @@ def combine(req: CombineRequest) -> dict[str, Any]:
         )
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return {"curves": res}
+    return {"curves": to_jsonable(res)}
 
 
 @router.post("/suggest-backgrounds")

@@ -1,0 +1,87 @@
+// Combine scans window: the pure model (rows the user edits -> the recorded
+// params, and what to show for each row). No React, no network.
+
+import type { CombineOptions, CombineParams, CombineScanSpec } from "../../../lib/transformCombine";
+import { DEFAULT_COMBINE_OPTIONS, fileExposure } from "../../../lib/transformCombine";
+import type { Dataset } from "../../../lib/types";
+
+export type Role = "scan" | "background";
+
+export interface Row {
+  id: string;
+  name: string;
+  role: Role;
+  /** Typed count time text; "" = read it from the file. */
+  exposure: string;
+  /** Typed scale text; "" = fit it to the previous scan. */
+  scale: string;
+  /** "none", "all" (every background, averaged) or the id of one background row. */
+  bg: string;
+}
+
+const BG_NAME = /(^|[^a-z])(bg|bkg|background|blank|dark|empty|offset)([^a-z]|$)/i;
+
+/** A name that looks like a background. Only ever a suggestion. */
+export const looksLikeBackground = (name: string): boolean => BG_NAME.test(name);
+
+export function xRange(d: Dataset): [number, number] {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const v of d.data.time) if (Number.isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  return [lo, hi];
+}
+
+/** Rows for the picked datasets, sorted by where their x range starts. */
+export function initialRows(picked: readonly Dataset[]): Row[] {
+  return [...picked]
+    .sort((a, b) => xRange(a)[0] - xRange(b)[0])
+    .map((d) => ({ id: d.id, name: d.name, role: "scan" as Role, exposure: "", scale: "", bg: "none" }));
+}
+
+/** What the file says about the count time, as text ("" when it says nothing). */
+export function fileTimeText(d: Dataset | undefined): string {
+  if (!d) return "";
+  const t = fileExposure(d.data.metadata, d.data.time.length);
+  return typeof t === "number" ? String(t) : Array.isArray(t) ? "varies" : "";
+}
+
+const num = (t: string): number | null => {
+  const v = Number(t);
+  return t.trim() !== "" && Number.isFinite(v) ? v : null;
+};
+
+/** The recorded params: the first scan is the primary, `with` lists the other scans then the backgrounds. */
+export function buildParams(rows: readonly Row[], options: CombineOptions): { params: CombineParams; primaryId: string } | null {
+  const scans = rows.filter((r) => r.role === "scan");
+  const bgs = rows.filter((r) => r.role === "background");
+  if (!scans.length) return null;
+  const bgIndex = (r: Row): number[] => (r.bg === "all" ? bgs.map((_, i) => i) : r.bg === "none" ? [] : bgs.some((b) => b.id === r.bg) ? [bgs.findIndex((b) => b.id === r.bg)] : []);
+  const spec = (r: Row): CombineScanSpec => ({ exposure: num(r.exposure), scale: num(r.scale), bg: r.role === "scan" ? bgIndex(r) : [] });
+  const ordered = [...scans, ...bgs];
+  return {
+    primaryId: scans[0].id,
+    params: {
+      op: "combine", channel: "", nScans: scans.length, specs: ordered.map(spec), options,
+      with: ordered.slice(1).map((r) => ({ id: r.id, name: r.name })),
+    },
+  };
+}
+
+/** Geometry defaults read from the data: which x the scans are in, and the wavelength. */
+export function geometryDefaults(d: Dataset | undefined): Pick<CombineOptions, "xMode" | "wavelength"> & { angular: boolean } {
+  const unit = String(d?.data.metadata["x_column_unit"] ?? "");
+  const name = String(d?.data.metadata["x_column_name"] ?? "");
+  const q = /å|a\^?-1|1\/a|nm/i.test(unit) && !/deg/i.test(unit);
+  const angular = q || /deg|°/i.test(unit);
+  const wl = d?.data.metadata["wavelength_a"];
+  return {
+    angular,
+    xMode: q ? "q" : /^theta|^omega/i.test(name) ? "theta" : "two_theta",
+    wavelength: typeof wl === "number" && wl > 0 ? wl : null,
+  };
+}
+
+export const defaultOptions = (d: Dataset | undefined): CombineOptions => {
+  const g = geometryDefaults(d);
+  return { ...DEFAULT_COMBINE_OPTIONS, xMode: g.xMode, wavelength: g.wavelength };
+};

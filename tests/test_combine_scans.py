@@ -374,6 +374,15 @@ def test_reduced_chi_squared_fixed_vs_fitted_scales():
     assert out[True] < out[False] < 1.15
 
 
+def test_scan_curves_are_returned_scaled_for_plotting():
+    x = np.arange(1.0, 20.0)
+    a = ScanInput("a", x, 1e4 * np.exp(-x / 6), exposure=1.0)
+    b = ScanInput("b", x + 8.0, 2e4 * np.exp(-(x + 8) / 6), exposure=1.0)
+    r = combine([a, b], [], Options())
+    assert [c["name"] for c in r["scanCurves"]] == ["a", "b"]
+    assert r["scanCurves"][1]["y"][0] == pytest.approx(1e4 * math.exp(-9 / 6), rel=1e-6)
+
+
 def test_route_round_trip_and_422():
     from fastapi.testclient import TestClient
 

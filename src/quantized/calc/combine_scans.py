@@ -240,6 +240,9 @@ def combine(scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options) 
         "nOutsideBackground": n_out,
         "plateau": plateau,
         "scaleErrorIsCommon": True,
+        "scanCurves": [
+            {"name": p.name, "x": p.x.tolist(), "y": (p.f * p.k0 * p.y).tolist()} for p in pts
+        ],
     }
 
 

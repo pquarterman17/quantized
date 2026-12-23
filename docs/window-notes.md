@@ -695,3 +695,21 @@ Resampling is never automatic. For correlation, different worksheet grids need t
 ### Where the workflow comes from
 
 The workflow follows the technique recorded when the worksheet was imported. A worksheet with no recorded technique shows general-purpose tools instead of a guess. Every action stays optional and editable, and Browse analysis tools lists everything else.
+
+## Combine scans
+
+Data > Combine scans (also in the palette). Joins scans taken at different count times into one curve with error bars, and subtracts background scans. It works for any data; the footprint block shows only for angle or Q data.
+
+### What it does, in order
+
+Each scan is turned into a rate (counts over count time), then its own background scans are subtracted, then the footprint is corrected, then each scan is scaled to the one before it over their overlap, then the scans are joined. The result is a new worksheet (x, rate, error, source scan, points pooled) that recalculates when a source changes.
+
+- **Count time** is read from the file (XRDML, Rigaku, Bruker raw, BRML). When the file has none, the box says "enter" and nothing is assumed. Data with an error column (reduced data) needs no count time.
+- **Errors.** A counted point has sigma = sqrt(N) / count time; N = 0 gets the error of one count, never zero. An attenuator factor the importer already multiplied in (XRDML, BRML) is used to recover the counts really detected. A measured error column wins.
+- **Background.** Each scan names its own background scans. Several in one list (an offset scan on each side) are averaged; points covered by only some of them are counted and reported. Points outside the background's range are left out (with a count) unless you hold its end value. Negative results are kept and counted, because a log plot hides them. Use a background scan only where one makes sense: counting experiments (XRD, reflectivity, SANS, Raman). Not for magnetometry sweeps.
+- **Footprint.** Top-hat beam: fraction = min(1, L sin(theta) / w). Gaussian beam (w is the FWHM): fraction = erf(L sin(theta) / (2 sqrt(2) sigma)). The background is subtracted first. A second footprint on data already corrected is refused.
+- **Scale.** Fitted from points both scans see well above background, picked from the pooled signal. The factor and its error are shown for each seam, with the ratio in the overlap. The error is common to a whole scan; it is not added to each point. Type a scale to lock it.
+- **Join.** Shared points are pooled: sum of counts over sum of effective exposure (count time over attenuation, scale and footprint factor). This is not biased at few counts. Reduced points combine by inverse variance; a mix pools the counted points first, then takes the inverse-variance mean with the measured ones. Overlap can instead keep the earlier scan, the later scan, or both.
+- **Send to Reflectometry** saves the result and opens Reflectometry on it (x in 2theta or Q, wavelength from the file).
+
+Grids that differ in step on a steep slope are not matched: a pair is left out when slope times its x difference would bias the ratio by more than 1%.

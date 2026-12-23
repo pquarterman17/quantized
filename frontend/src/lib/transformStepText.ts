@@ -7,6 +7,7 @@
 
 import { lit } from "./macro";
 import { averageLabel } from "./transformAverage";
+import { combineLabel } from "./transformCombine";
 import { cleanLabel } from "./transformClean";
 import { IN_PLACE_OPS, metaStepText, type MetaStepParams } from "./metadataRun";
 import { resampleLabel } from "./transformResample";
@@ -24,7 +25,7 @@ export const ALGEBRA_SYMBOL: Record<string, string> = {
 
 export function refsOf(p: TransformParams): DatasetRef[] {
   if (p.op === "join" || p.op === "algebra") return [p.with];
-  if (p.op === "merge" || p.op === "simscompare" || p.op === "simsalign" || p.op === "average") return p.with;
+  if (p.op === "merge" || p.op === "simscompare" || p.op === "simsalign" || p.op === "average" || p.op === "combine") return p.with;
   if (p.op === "resample") return p.with ? [p.with] : [];
   if (p.op === "signal" && p.recipe.kind === "spectral" && p.recipe.secondarySource) {
     return [{ id: p.recipe.secondarySource.datasetId, name: p.recipe.secondarySource.datasetName }];
@@ -61,6 +62,7 @@ export function transformStepText(p: TransformParams, primaryName: string): { la
     case "simscompare": label = simsCompareLabel(p, primaryName); break;
     case "simsalign": label = simsAlignLabel(p, primaryName); break;
     case "average": label = averageLabel(p, primaryName); break;
+    case "combine": label = combineLabel(p, primaryName); break;
     case "dedupe": case "fillmissing": case "standardize": label = cleanLabel(p, primaryName); break;
     case "signal": return signalTransformStepText(p);
     default: label = `${op[0].toUpperCase()}${op.slice(1)} ${primaryName}`;

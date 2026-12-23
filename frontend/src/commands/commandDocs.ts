@@ -141,6 +141,10 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   "sqlite-query": { description: "Run a read-only query against a SQLite database and import the result as a dataset." },
   "find-in-project": { description: "Search dataset names, columns, notes, and metadata across the entire project, or a folder of saved projects.", keywords: "search find folder saved projects dwk grep text" },
   trash: { description: "Review, restore, or permanently purge datasets moved to project trash." },
+  "combine-scans": {
+    description: "Join scans taken at different count times into one curve with error bars, subtract background scans, and correct the beam footprint.",
+    keywords: "stitch join merge xrr scans count time background subtract footprint overlap scale reflectivity combine",
+  },
   "dataset-math": {
     description: "Create a derived dataset by mathematically combining two existing datasets.",
     keywords: "subtract difference ratio algebra minus plus add divide multiply fc zfc background arithmetic Dataset math combine two datasets",
