@@ -133,6 +133,19 @@ export async function recomputeStaleDatasets(set: SliceSet, get: SliceGet): Prom
   // output stays stale afterwards (they cannot bring it up to date with a
   // changed source).
   const held = committedOutputIds(get().analysisResults);
+  // A Combine scans output is the exception: its recipe is recorded, so it is re-run in place (store/recalcCombine.ts).
+  if (get().analysisResults.some((r) => r.producer.id === "transform-combine")) {
+    const cs = await import("./recalcCombine");
+    for (const r of cs.staleCombineResults(get().analysisResults, get().staleDatasets)) {
+      const out = r.outputs[0].datasetId;
+      try {
+        await cs.recalcCombineOutput(get, r);
+        set((st) => ({ staleDatasets: st.staleDatasets.filter((x) => x !== out) }));
+      } catch (e) {
+        failed.set(out, `combine scans recalculation failed: ${message(e)}`);
+      }
+    }
+  }
   const recomputable = get().staleDatasets.filter((id) => {
     const d = held.has(id) ? get().datasets.find((x) => x.id === id) : undefined;
     return !d || (!d.derivedFrom && !!d.corrections);

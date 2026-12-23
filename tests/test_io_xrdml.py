@@ -524,3 +524,12 @@ def test_schema1_intensities_are_not_multiplied_again(fixtures_dir: Path, tmp_pa
     expected = np.arange(10, 101, 10, dtype=float)  # [100..1000] / countingTime 10
     assert_allclose(ds.values[:, 0], expected, rtol=1e-12)
     assert ds.metadata["n_scans_att_corrected"] == 0
+
+
+def test_xrdml_keeps_per_point_attenuation_for_combine_scans(fixtures_dir: Path) -> None:
+    """Counts are already multiplied by the attenuator factor; the factors are kept so a
+    later error bar can use the counts really detected."""
+    ds = import_xrdml(fixtures_dir / "xrdml_attenuation.xrdml")
+    fac = np.asarray(ds.metadata["attenuation_factors"], dtype=float)
+    assert fac.size == ds.values.shape[0] and fac.max() > 1.0 and fac.min() >= 1.0
+    assert ds.metadata["counting_time"] == pytest.approx(10.0)

@@ -4499,6 +4499,46 @@
         "title": "CoincidenceRequest",
         "type": "object"
       },
+      "CombineRequest": {
+        "properties": {
+          "backgrounds": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ScanModel"
+            },
+            "title": "Backgrounds",
+            "type": "array"
+          },
+          "options": {
+            "$ref": "#/components/schemas/OptionsModel",
+            "default": {
+              "beamWidth": 0.0,
+              "bgFactor": 1.0,
+              "footprint": false,
+              "minPairs": 3,
+              "minSnr": 3.0,
+              "normalize": false,
+              "outsideBg": "drop",
+              "overlap": "join",
+              "profile": "tophat",
+              "sampleLength": 0.0,
+              "xMode": "theta"
+            }
+          },
+          "scans": {
+            "items": {
+              "$ref": "#/components/schemas/ScanModel"
+            },
+            "title": "Scans",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scans"
+        ],
+        "title": "CombineRequest",
+        "type": "object"
+      },
       "CompareEquation": {
         "properties": {
           "equation": {
@@ -21813,6 +21853,119 @@
         "title": "OptimizeResponse",
         "type": "object"
       },
+      "OptionsModel": {
+        "properties": {
+          "beamWidth": {
+            "default": 0.0,
+            "title": "Beamwidth",
+            "type": "number"
+          },
+          "bgFactor": {
+            "default": 1.0,
+            "title": "Bgfactor",
+            "type": "number"
+          },
+          "footprint": {
+            "default": false,
+            "title": "Footprint",
+            "type": "boolean"
+          },
+          "minPairs": {
+            "default": 3,
+            "minimum": 1.0,
+            "title": "Minpairs",
+            "type": "integer"
+          },
+          "minSnr": {
+            "default": 3.0,
+            "title": "Minsnr",
+            "type": "number"
+          },
+          "normalize": {
+            "default": false,
+            "title": "Normalize",
+            "type": "boolean"
+          },
+          "outsideBg": {
+            "default": "drop",
+            "enum": [
+              "drop",
+              "hold"
+            ],
+            "title": "Outsidebg",
+            "type": "string"
+          },
+          "overlap": {
+            "default": "join",
+            "enum": [
+              "join",
+              "first",
+              "last",
+              "both"
+            ],
+            "title": "Overlap",
+            "type": "string"
+          },
+          "plateau": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plateau"
+          },
+          "profile": {
+            "default": "tophat",
+            "enum": [
+              "tophat",
+              "gaussian"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
+          "sampleLength": {
+            "default": 0.0,
+            "title": "Samplelength",
+            "type": "number"
+          },
+          "wavelength": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wavelength"
+          },
+          "xMode": {
+            "default": "theta",
+            "enum": [
+              "theta",
+              "two_theta",
+              "q"
+            ],
+            "title": "Xmode",
+            "type": "string"
+          }
+        },
+        "title": "OptionsModel",
+        "type": "object"
+      },
       "OriginComRequest": {
         "properties": {
           "datasets": {
@@ -30926,6 +31079,149 @@
           "equation"
         ],
         "title": "ScanEquationCandidate",
+        "type": "object"
+      },
+      "ScanModel": {
+        "properties": {
+          "attenuation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              }
+            ],
+            "default": 1.0,
+            "title": "Attenuation"
+          },
+          "bg": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg"
+          },
+          "curve": {
+            "default": "",
+            "title": "Curve",
+            "type": "string"
+          },
+          "dx": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dx"
+          },
+          "err": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Err"
+          },
+          "exposure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exposure"
+          },
+          "footprintDone": {
+            "default": false,
+            "title": "Footprintdone",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "default": "intensity",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "scale": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scale"
+          },
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "title": "X",
+            "type": "array"
+          },
+          "xUnit": {
+            "default": "deg",
+            "title": "Xunit",
+            "type": "string"
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Y",
+            "type": "array"
+          },
+          "yUnit": {
+            "default": "counts",
+            "enum": [
+              "counts",
+              "rate"
+            ],
+            "title": "Yunit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "x",
+          "y"
+        ],
+        "title": "ScanModel",
         "type": "object"
       },
       "ScanRequest": {
@@ -41966,6 +42262,94 @@
         "summary": "Describe",
         "tags": [
           "calc"
+        ]
+      }
+    },
+    "/api/combine-scans/combine": {
+      "post": {
+        "description": "Join the scans (one result per curve) with honest error bars.",
+        "operationId": "combine_api_combine_scans_combine_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CombineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Combine Api Combine Scans Combine Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Combine",
+        "tags": [
+          "combine-scans"
+        ]
+      }
+    },
+    "/api/combine-scans/suggest-backgrounds": {
+      "post": {
+        "description": "Indices of scans that look like backgrounds (a suggestion only).",
+        "operationId": "suggest_api_combine_scans_suggest_backgrounds_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CombineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Suggest Api Combine Scans Suggest Backgrounds Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suggest",
+        "tags": [
+          "combine-scans"
         ]
       }
     },

@@ -18,6 +18,7 @@ import { OPERATIONS, useDatasetMath } from "./useDatasetMath";
 
 const INTERP = ["pchip", "linear", "spline"];
 const FunctionPlotPanel = lazy(() => import("../functionplot/FunctionPlotPanel"));
+const CombineScansPanel = lazy(() => import("../combinescans/CombineScansPanel"));
 
 export default function DatasetMathPanel() {
   const setOpen = useApp((s) => s.setDatasetMathOpen);
@@ -30,6 +31,14 @@ export default function DatasetMathPanel() {
     return (
       <Suspense fallback={null}>
         <FunctionPlotPanel />
+      </Suspense>
+    );
+  }
+
+  if (mode === "combine-scans") {
+    return (
+      <Suspense fallback={null}>
+        <CombineScansPanel />
       </Suspense>
     );
   }
