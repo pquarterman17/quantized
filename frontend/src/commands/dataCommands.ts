@@ -97,6 +97,13 @@ export function buildDataCommands(s: StoreGet): Action[] {
       run: () => s().setTrashOpen(true),
     },
     {
+      id: "combine-scans",
+      group: "Data",
+      section: "Combine & split",
+      label: "Combine scans…",
+      run: () => s().setDatasetMathOpen(true, "combine-scans"),
+    },
+    {
       id: "dataset-math",
       group: "Data",
       section: "Combine & split",

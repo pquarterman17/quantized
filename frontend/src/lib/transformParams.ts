@@ -5,6 +5,7 @@ import { signalTransformParamsOf } from "./signalTransform";
 import type { TransformParams, DatasetRef } from "./transformRun";
 import { cleanParamsOf } from "./transformClean";
 import { averageParamsOf } from "./transformAverage";
+import { combineParamsOf } from "./transformCombine";
 import { resampleParamsOf } from "./transformResample";
 import { sigopParamsOf } from "./transformSigop";
 import { spectrogramParamsOf } from "./transformSpectrogram";
@@ -16,7 +17,7 @@ import type { JoinKey, JoinKeyMode } from "./worksheetJoin";
 
 const OPS = new Set([
   "transpose", "stack", "unstack", "join", "merge", "algebra", "split",
-  "resample", "sigop", "spectrogram", "sims", "simscompare", "simsalign", "signal", "promote", "metaclean", "average",
+  "resample", "sigop", "spectrogram", "sims", "simscompare", "simsalign", "signal", "promote", "metaclean", "average", "combine",
   "dedupe", "fillmissing", "standardize",
 ]);
 
@@ -99,6 +100,7 @@ export function transformParamsOf(raw: Record<string, unknown>): TransformParams
     case "simscompare": return simsCompareParamsOf(raw);
     case "simsalign": return simsAlignParamsOf(raw);
     case "average": return averageParamsOf(raw);
+    case "combine": return combineParamsOf(raw);
     case "dedupe":
     case "fillmissing":
     case "standardize":

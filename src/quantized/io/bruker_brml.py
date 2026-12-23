@@ -221,6 +221,7 @@ def import_bruker_brml(filepath: str | Path) -> DataStruct:
         "scan_axes": [a.get("VisibleName") or a.get("AxisName") for a in axes],
         **_tube_meta(root),
         **(absorber or {}),
+        **_time_meta(route, data),
     }
     # The name stays "Intensity" with an absorber too (as ``io.xrdml`` does for its attenuator):
     # presets, recipes and batches find the column by it, and a series often mixes both kinds of
@@ -257,6 +258,8 @@ def _absorber_note(route: ET.Element, data: np.ndarray) -> dict[str, Any] | None
             "absorber_corrected": True,
             "absorber_factor_range": [float(factor.min()), float(factor.max())],
             "absorber_corrected_points": hit,
+            # Per point: the recorded counter is already counts x this (Combine scans).
+            "attenuation_factors": factor.tolist(),
             "notes": [
                 f"{hit} of {factor.size} points were measured through an absorber and are "
                 f"multiplied by its factor (up to {float(factor.max()):g}): corrected counts, "
@@ -264,6 +267,29 @@ def _absorber_note(route: ET.Element, data: np.ndarray) -> dict[str, Any] | None
             ],
         }
     return None
+
+
+def _time_meta(route: ET.Element, data: np.ndarray) -> dict[str, Any]:
+    """``counting_time`` (s) from the ``MeasuredTime`` field, when the file records it.
+
+    A constant time is one number; a varying one is kept per point as ``counting_times``.
+    """
+    for view in route.findall("DataViews/RawDataView"):
+        if view.get("LogicName") != "MeasuredTime":
+            continue
+        try:
+            col = int(view.get("Start", "-1"))
+        except ValueError:
+            return {}
+        if not 0 <= col < data.shape[1] - 1:
+            return {}
+        t = data[:, col]
+        if not np.all(np.isfinite(t) & (t > 0)):
+            return {}
+        if float(t.max()) - float(t.min()) <= 1e-9 * float(t.max()):
+            return {"counting_time": float(t[0])}
+        return {"counting_times": t.tolist()}
+    return {}
 
 
 def _member_index(name: str) -> tuple[str, int]:
