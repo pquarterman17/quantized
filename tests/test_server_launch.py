@@ -28,6 +28,9 @@ def _isolate_dev_origin_env(monkeypatch: pytest.MonkeyPatch) -> None:
     variable so monkeypatch removes it afterwards and no later test in this
     worker builds an app that admits the dev origin."""
     monkeypatch.setenv(DEV_VITE_PORT_ENV, "")
+    # _run_dev refuses when the Vite port is held; a developer's own dev
+    # server must not decide these tests.
+    monkeypatch.setattr(server_launch.dev_vite, "port_in_use", lambda port: False)
 
 
 @pytest.fixture(autouse=True)
@@ -206,7 +209,7 @@ def test_run_dev_spawns_vite_and_reloading_uvicorn(
         patch("subprocess.Popen", return_value=vite) as popen,
         patch("subprocess.run") as sprun,
         patch("uvicorn.run") as run,
-        patch.object(server_launch, "_open_browser_later"),
+        patch.object(server_launch, "_open_dev_ui"),
     ):
         server_launch._run_dev("127.0.0.1", 9001)
     argv = popen.call_args.args[0]
@@ -254,7 +257,7 @@ def test_run_dev_exports_vite_origin_before_uvicorn_starts(
         patch("uvicorn.run", side_effect=lambda *a, **k: seen.append(
             os.environ.get(DEV_VITE_PORT_ENV)
         )),
-        patch.object(server_launch, "_open_browser_later"),
+        patch.object(server_launch, "_open_dev_ui"),
     ):
         server_launch._run_dev("127.0.0.1", 9001)
     assert seen == [str(server_launch._VITE_PORT)]
@@ -272,12 +275,12 @@ def test_run_dev_default_opens_plain_dev_url(
         patch("subprocess.Popen", return_value=vite),
         patch("subprocess.run"),
         patch("uvicorn.run"),
-        patch.object(server_launch, "_open_browser_later") as opener,
+        patch.object(server_launch, "_open_dev_ui") as opener,
     ):
         server_launch._run_dev("127.0.0.1", 9001)
     # the dev-only bootstrap (proxied to the API) trades the token for the
     # cookie on the Vite origin, then redirects to the Vite-served index
-    opener.assert_called_once_with(f"http://localhost:5173/api/auth/bootstrap?token={TOKEN}")
+    opener.assert_called_once_with(vite, f"http://localhost:5173/api/auth/bootstrap?token={TOKEN}")
 
 
 def test_run_dev_calc_combo_opens_calc_url(
@@ -292,11 +295,11 @@ def test_run_dev_calc_combo_opens_calc_url(
         patch("subprocess.Popen", return_value=vite),
         patch("subprocess.run"),
         patch("uvicorn.run"),
-        patch.object(server_launch, "_open_browser_later") as opener,
+        patch.object(server_launch, "_open_dev_ui") as opener,
     ):
         server_launch._run_dev("127.0.0.1", 9001, calc=True)
     opener.assert_called_once_with(
-        f"http://localhost:5173/api/auth/bootstrap?view=calc&token={TOKEN}"
+        vite, f"http://localhost:5173/api/auth/bootstrap?view=calc&token={TOKEN}"
     )
 
 
@@ -310,7 +313,7 @@ def test_run_dev_stops_vite_when_uvicorn_dies(
         patch("subprocess.Popen", return_value=vite),
         patch("subprocess.run") as sprun,
         patch("uvicorn.run", side_effect=KeyboardInterrupt),
-        patch.object(server_launch, "_open_browser_later"),
+        patch.object(server_launch, "_open_dev_ui"),
         pytest.raises(KeyboardInterrupt),
     ):
         server_launch._run_dev("127.0.0.1", 8000)
@@ -321,6 +324,42 @@ def test_run_dev_stops_vite_when_uvicorn_dies(
     else:
         vite.terminate.assert_called_once()
     vite.wait.assert_called_once()
+
+
+def test_run_dev_refuses_a_held_vite_port_before_spawning(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The dev link carries the token and targets the Vite port: when that
+    port is already held, nothing is spawned and no link is printed."""
+    monkeypatch.setattr(server_launch, "_frontend_dir", lambda: tmp_path)
+    monkeypatch.setattr(server_launch.dev_vite, "port_in_use", lambda port: True)
+    with (
+        patch("subprocess.Popen") as popen,
+        patch("uvicorn.run") as run,
+        pytest.raises(SystemExit) as exc,
+    ):
+        server_launch._run_dev("127.0.0.1", 9001)
+    assert exc.value.code == 2
+    popen.assert_not_called()
+    run.assert_not_called()
+    assert TOKEN not in capsys.readouterr().out
+
+
+def test_run_dev_reads_vite_output_through_a_pipe(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The ready line can only be trusted if it comes from our own child."""
+    import subprocess as _sp
+
+    monkeypatch.setattr(server_launch, "_frontend_dir", lambda: tmp_path)
+    with (
+        patch("subprocess.Popen", return_value=MagicMock(pid=1)) as popen,
+        patch("subprocess.run"),
+        patch("uvicorn.run"),
+        patch.object(server_launch, "_open_dev_ui"),
+    ):
+        server_launch._run_dev("127.0.0.1", 9001)
+    assert popen.call_args.kwargs["stdout"] == _sp.PIPE
 
 
 # ── --desktop ────────────────────────────────────────────────────────────────

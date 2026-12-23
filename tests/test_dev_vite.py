@@ -1,0 +1,74 @@
+"""``qz --dev``: the token link is released only by our own Vite's ready line."""
+
+from __future__ import annotations
+
+import io
+import socket
+
+import pytest
+
+from quantized import dev_vite
+
+URL = "http://localhost:5173/api/auth/bootstrap?token=SECRET"
+READY = b"  \x1b[32m\xe2\x9e\x9c\x1b[39m  \x1b[1mLocal\x1b[22m:   \x1b[36mhttp://localhost:\x1b[1m5173\x1b[22m/\x1b[39m\n"
+
+
+class _Vite:
+    def __init__(self, output: bytes) -> None:
+        self.stdout: io.BytesIO | None = io.BytesIO(output)
+
+    def poll(self) -> int | None:
+        return None
+
+
+def _run(output: bytes) -> list[str]:
+    opened: list[str] = []
+    dev_vite.open_when_vite_ready(_Vite(output), URL, 5173, opener=opened.append).join(5)
+    return opened
+
+
+def test_ready_line_is_recognised_through_colour_codes() -> None:
+    assert dev_vite.is_ready_line(READY.decode(), 5173)
+    assert dev_vite.is_ready_line("  ➜  Local:   http://127.0.0.1:5173/", 5173)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "  ➜  Local:   http://localhost:5174/",  # drifted port
+        "  ➜  Local:   http://localhost:51730/",  # prefix of another port
+        "  ➜  Network: http://192.168.1.4:5173/",
+        "Error: Port 5173 is already in use",
+    ],
+)
+def test_other_lines_are_not_ready(line: str) -> None:
+    assert not dev_vite.is_ready_line(line, 5173)
+
+
+def test_link_is_printed_and_opened_once_on_the_ready_line(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert _run(b"VITE v8 ready in 300 ms\n" + READY + READY) == [URL]
+    out = capsys.readouterr().out
+    assert out.count(URL) == 1
+    assert out.index("VITE v8") < out.index(URL)  # child output is echoed
+
+
+def test_vite_that_exits_without_binding_gets_no_link(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """--strictPort makes Vite exit when someone else holds the port: the
+    token must then be neither printed nor opened."""
+    assert _run(b"Error: Port 5173 is already in use\n") == []
+    out = capsys.readouterr().out
+    assert "SECRET" not in out
+    assert "no link printed" in out
+
+
+def test_port_in_use_sees_a_loopback_listener() -> None:
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        port = listener.getsockname()[1]
+        assert dev_vite.port_in_use(port)
+    assert not dev_vite.port_in_use(port)

@@ -98,6 +98,13 @@ Vite forwards it on every proxied `/api` call. The route exists only when
 `QZ_DEV_VITE_PORT` is set, which only `qz --dev` does. Everywhere else it
 returns 401 like any other unauthenticated `/api` path.
 
+That link points at the Vite port, not the API port, so the API's proof cannot
+vouch for it: whatever held `:5173` could relay the challenge to the real API.
+Instead `qz --dev` trusts only its own Vite child. It refuses to start when
+`:5173` is already in use, runs Vite with `--strictPort`, and prints and opens
+the link only when that child's own output reports `Local: http://localhost:5173/`.
+If Vite exits first, no link is printed and no browser opens.
+
 The token is exported as `QZ_API_TOKEN` before uvicorn starts. The `--reload`
 subprocess inherits it, so a backend reload keeps the token the browser
 already holds.

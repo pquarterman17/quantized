@@ -1,0 +1,100 @@
+"""``qz --dev``: prove the Vite port is OUR Vite before the token URL leaves.
+
+The dev launch link carries the API token and points at the Vite port, not
+the API port, so the API's own challenge (``auth.server_proof``) cannot vouch
+for it: anything squatting on the Vite port could relay that challenge to the
+real API. What can be trusted is our own child process: Vite is started with
+``--strictPort``, so it prints its ``Local:`` line only after it has bound
+the port itself, and exits instead when someone else holds it. The link is
+therefore printed and opened only on that line, read from the child's own
+stdout pipe (docs/api_auth.md).
+"""
+
+from __future__ import annotations
+
+import re
+import socket
+import sys
+import threading
+from collections.abc import Callable
+from typing import IO, Protocol
+
+__all__ = ["is_ready_line", "open_when_vite_ready", "port_in_use"]
+
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
+class _Child(Protocol):
+    stdout: IO[bytes] | None
+
+    def poll(self) -> int | None: ...
+
+
+def port_in_use(port: int, timeout: float = 0.4) -> bool:
+    """True when anything accepts connections on ``port`` on this machine's
+    loopback (IPv4 or IPv6: Vite's ``localhost`` may resolve to either)."""
+    for host in ("127.0.0.1", "::1"):
+        try:
+            socket.create_connection((host, port), timeout=timeout).close()
+        except OSError:
+            continue
+        return True
+    return False
+
+
+def is_ready_line(line: str, port: int) -> bool:
+    """Vite's ``➜  Local:   http://localhost:<port>/`` line (colour codes
+    stripped), printed once it has bound ``port`` itself."""
+    plain = _ANSI.sub("", line)
+    return re.search(rf"Local:\s+https?://\S*:{port}(?:/|\s|$)", plain) is not None
+
+
+def _echo(raw: bytes) -> None:
+    """Pass the child's output through unchanged (bytes: Vite prints glyphs a
+    legacy Windows console encoding cannot round-trip as text)."""
+    buffer = getattr(sys.stdout, "buffer", None)
+    if buffer is not None:
+        buffer.write(raw)
+        buffer.flush()
+    else:  # a replaced text-only stdout (tests, some IDE consoles)
+        sys.stdout.write(raw.decode("utf-8", "replace"))
+        sys.stdout.flush()
+
+
+def open_when_vite_ready(
+    vite: _Child,
+    url: str,
+    port: int,
+    *,
+    opener: Callable[[str], object] | None = None,
+) -> threading.Thread:
+    """Echo ``vite``'s stdout and, on its ready line for ``port``, print and
+    open ``url`` (which carries the token). If Vite exits first (its port was
+    taken, or it crashed) nothing is printed or opened. Returns the daemon
+    reader thread, which keeps echoing until the pipe closes."""
+    if opener is None:
+        import webbrowser
+
+        opener = webbrowser.open
+
+    def _pump() -> None:
+        stream = vite.stdout
+        if stream is None:
+            return
+        opened = False
+        for raw in iter(stream.readline, b""):
+            _echo(raw)
+            if not opened and is_ready_line(raw.decode("utf-8", "replace"), port):
+                opened = True
+                print(f"[qz] dev UI -> {url}", flush=True)
+                opener(url)
+        if not opened:
+            print(
+                f"[qz] Vite stopped before it was serving port {port}; no link "
+                "printed and no browser opened.",
+                flush=True,
+            )
+
+    thread = threading.Thread(target=_pump, name="qz-vite-output", daemon=True)
+    thread.start()
+    return thread

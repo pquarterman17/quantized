@@ -16,8 +16,9 @@ from __future__ import annotations
 import threading
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
+from quantized import dev_vite
 from quantized.auth import (
     CHALLENGE_HEADER,
     DEV_BOOTSTRAP_PATH,
@@ -212,14 +213,9 @@ def _resolve_port(host: str, port: int, *, explicit: bool) -> int:
     return fallback
 
 
-def _open_browser_later(url: str, delay: float = 2.0) -> None:
-    """Fixed-delay browser open — used only for the dev path, where the
-    target is the Vite server (no /api/health to poll)."""
-    import webbrowser
-
-    timer = threading.Timer(delay, webbrowser.open, [url])
-    timer.daemon = True  # don't keep the process alive on Ctrl+C in --dev
-    timer.start()
+def _open_dev_ui(vite: Any, url: str) -> None:
+    """Print and open the dev link once OUR Vite reports it holds its port."""
+    dev_vite.open_when_vite_ready(vite, url, _VITE_PORT)
 
 
 def _open_when_healthy(url: str, host: str, port: int, timeout: float = 30.0) -> None:
@@ -424,10 +420,21 @@ def _run_dev(host: str, port: int, *, calc: bool = False) -> None:
     # QZ_BACKEND_PORT; review 2026-07-11: it was hardcoded to 8000, so
     # `qz --dev --port 9000` silently proxied /api to the WRONG server).
     env = dict(os.environ, QZ_BACKEND_PORT=str(port))
+    # The launch link carries the token and points at the Vite port, so that
+    # port must be ours (quantized.dev_vite): refuse when it is already held,
+    # and release the link only on our own Vite child's ready line.
+    if dev_vite.port_in_use(_VITE_PORT):
+        print(
+            f"[qz] port {_VITE_PORT} (the dev UI) is already in use; stop whatever "
+            "holds it and run qz --dev again"
+        )
+        raise SystemExit(2)
+    env.setdefault("FORCE_COLOR", "1")  # stdout is a pipe now; keep Vite's colours
     vite = subprocess.Popen(
         [npm, "run", "dev", "--", "--port", str(_VITE_PORT), "--strictPort"],
         cwd=frontend,
         env=env,
+        stdout=subprocess.PIPE,
     )
     # The Vite server, not the API, serves the index here, so the browser
     # opens the dev-only bootstrap instead: Vite proxies it to the API, which
@@ -436,8 +443,7 @@ def _run_dev(host: str, port: int, *, calc: bool = False) -> None:
     calc_query = "?view=calc" if calc else ""
     token = ensure_launch_token()
     bootstrap = launch_url(f"http://localhost:{_VITE_PORT}", token, DEV_BOOTSTRAP_PATH + calc_query)
-    print(f"[qz] dev UI -> {bootstrap}")
-    _open_browser_later(bootstrap)
+    _open_dev_ui(vite, bootstrap)
     # BUG-030: admit the Vite origin in the API's Origin guard -- dev mode
     # only. Via os.environ because reload=True builds the app in a reloader
     # subprocess that inherits the environment, not our arguments.
