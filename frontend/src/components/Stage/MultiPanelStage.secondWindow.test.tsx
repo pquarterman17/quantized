@@ -12,17 +12,17 @@ import type { DataStruct } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import MultiPanelStage from "./MultiPanelStage";
 
-const { sizes, made, MockUPlot } = vi.hoisted(() => {
+const { sizes, live, MockUPlot } = vi.hoisted(() => {
   const sizes: { width: number; height: number }[] = [];
-  const made: number[] = [];
+  const live = new Set<object>(); // plots built and not destroyed: a rebuild swaps them, it adds none
   class MockUPlot {
-    constructor() { made.push(1); }
+    constructor() { live.add(this); }
     scales = { x: { min: 0, max: 1 } };
-    destroy(): void {}
+    destroy(): void { live.delete(this); }
     setSize(s: { width: number; height: number }): void { sizes.push(s); }
     setScale(): void {}
   }
-  return { sizes, made, MockUPlot };
+  return { sizes, live, MockUPlot };
 });
 vi.mock("uplot", () => ({ default: MockUPlot }));
 
@@ -33,7 +33,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   sizes.length = 0;
-  made.length = 0;
+  live.clear();
   useApp.setState({ stackMode: false });
 });
 
@@ -56,7 +56,7 @@ describe("MultiPanelStage in a second window", () => {
     });
     const container = w.document.getElementById("host") as HTMLElement;
     render(<MultiPanelStage composition={null} />, { container });
-    await waitFor(() => expect(made.length).toBe(2)); // one plot per panel
+    await waitFor(() => expect(live.size).toBe(2)); // one plot per panel
     expect(mainRO).not.toHaveBeenCalled();
     const watched = watchers.flatMap((x) => x.els);
     for (const el of watched) expect(el.ownerDocument).toBe(w.document); // every watch is of the other window's elements
