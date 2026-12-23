@@ -50,7 +50,9 @@ async function answer(api: FakeApi, method: string, init: RequestInit): Promise<
     const out = await fn(...(ARGS[method] ?? []).map((k) => body[k]));
     return new Response(JSON.stringify(out ?? null), { status: 200 });
   } catch (e) {
-    return new Response(JSON.stringify({ detail: String(e) }), { status: 500 });
+    // The message only, never the error object: no stack reaches the body.
+    const detail = e instanceof Error ? `${e.name}: ${e.message}` : "shell method failed";
+    return new Response(JSON.stringify({ detail }), { status: 500 });
   }
 }
 
