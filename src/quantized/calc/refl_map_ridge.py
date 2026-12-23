@@ -20,6 +20,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
+from quantized.calc.refl_map_offset import exit_angle_offset
 from quantized.calc.refl_map_strips import F, Strip
 
 __all__ = ["DirectBeam", "Ridge", "find_direct_beam", "find_ridge", "weighted_median"]
@@ -385,12 +386,22 @@ def find_ridge(
     e = np.maximum(np.array([c[2] for c in centres]), 1e-6)
     w = 1.0 / e**2
     off = weighted_median(v, w)
-    off_fine = off
     se_w = float(1.0 / np.sqrt(np.sum(w)))
     mad = 1.4826 * float(np.median(np.abs(v - np.median(v))))
     se_r = 1.253 * mad / np.sqrt(v.size)
     chi = float(np.sum(((v - off) / e) ** 2) / max(v.size - 1, 1))
-    err = max(se_w, se_r)
+    sig = float(np.sqrt(max(_beam_variance(np.array(variances), np.array(weights)), 0.0)))
+    # The number reported: read at fixed exit angle, where no slope of the curve can move it.
+    exact = exit_angle_offset(strips, off, half, sig, direct)
+    if exact is None or abs(exact.offset - off) > half:
+        err = max(se_w, se_r, float(np.max(np.abs(shift))), 0.25 * step)
+        notes.append(
+            "The angles of this map do not share a range of exit angle, so the falling curve may "
+            "still pull the found angle offset low."
+        )
+    else:
+        off = exact.offset
+        err = exact.error
     if mad > 0.5 * step:
         notes.append(
             f"The ridge position changes from angle to angle (spread {mad:.3f} deg, more than half "
@@ -404,9 +415,8 @@ def find_ridge(
     co = np.array([(s.omega, c) for s, c in bright])
     if co.shape[0] >= 6:
         sl_c, se_c, om0, _ = _line(co[:, 0], co[:, 1])
-        trend = (sl_c, se_c, float(np.mean(om_l)), float(off_fine))
+        trend = (sl_c, se_c, float(np.mean(om_l)), float(off))
     del kept
-    sig = float(np.sqrt(max(_beam_variance(np.array(variances), np.array(weights)), 0.0)))
     rng = (float(np.percentile(sg, 16)), float(np.percentile(sg, 84)))
     return Ridge(
         off,

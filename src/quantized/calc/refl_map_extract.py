@@ -32,7 +32,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc.combine_scans import Options, plateau_of
-from quantized.calc.footprint_beam import beam_fraction
+from quantized.calc.footprint_beam import beam_fraction, reflected_footprint
 from quantized.calc.refl_map_band import MapOptions
 from quantized.calc.refl_map_bands import cut_strips
 from quantized.calc.refl_map_checks import band_scale_check, build_checks
@@ -174,7 +174,7 @@ def extract_reflectivity(
     q = 4.0 * math.pi * np.sin(np.radians(theta)) / lam
     net = np.array([r["net"] for _, r in used])
     err = np.array([r["err"] for _, r in used])
-    fp = np.ones(theta.size)
+    fp, fp_unc = np.ones(theta.size), np.zeros(theta.size)
     if opt.footprint:
         if opt.beam_width <= 0 or opt.sample_length <= 0:
             raise ValueError("the footprint correction needs a beam width and a sample length")
@@ -202,7 +202,17 @@ def extract_reflectivity(
         for (_, r), sp, f_ in zip(used, spread, fp, strict=True):
             if abs(float(sp)) / (2.0 * float(f_)) > 0.01:
                 r["flags"].append("footprint_varies")
-    r_val, r_err = net / fp, err / fp
+    if opt.footprint and sig_t is not None:
+        fp, fp_unc = reflected_footprint(
+            theta,
+            net,
+            sig_t,
+            beam_width=opt.beam_width,
+            sample_length=opt.sample_length,
+            profile=opt.profile,
+        )
+    r_val = net / fp
+    r_err = np.hypot(err / fp, r_val * fp_unc)
     normalized = opt.incident_rate is not None
     if normalized:
         i0 = float(opt.incident_rate or 0.0)
@@ -314,6 +324,9 @@ def extract_reflectivity(
         ],
         **refl_fit_role_metadata(labels),
     }
+    if opt.theta_offset is None and opt.use_estimated_offset and ridge.theta_offset_err > 0:
+        # One shift shared by every point, so it is not in dR: a fit starts with it free.
+        meta["theta_offset_uncertainty_deg"] = ridge.theta_offset_err
     if opt.footprint:
         meta["footprint_corrected"] = True  # Combine scans must not correct it again
     if not normalized:
