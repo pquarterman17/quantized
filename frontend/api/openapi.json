@@ -1978,6 +1978,26 @@
         "title": "Body_convert_stage_api_convert_stage_post",
         "type": "object"
       },
+      "Body_pack_preview_api_desktop_pack_preview_post": {
+        "properties": {
+          "args": {
+            "title": "Args",
+            "type": "string"
+          },
+          "content": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Content",
+            "type": "string"
+          }
+        },
+        "required": [
+          "args",
+          "content"
+        ],
+        "title": "Body_pack_preview_api_desktop_pack_preview_post",
+        "type": "object"
+      },
       "Body_upload_file_api_parsers_upload_post": {
         "properties": {
           "file": {
@@ -2021,6 +2041,26 @@
           "file"
         ],
         "title": "Body_upload_template_api_import_template_upload_post",
+        "type": "object"
+      },
+      "Body_write_project_file_api_desktop_write_project_file_post": {
+        "properties": {
+          "args": {
+            "title": "Args",
+            "type": "string"
+          },
+          "content": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Content",
+            "type": "string"
+          }
+        },
+        "required": [
+          "args",
+          "content"
+        ],
+        "title": "Body_write_project_file_api_desktop_write_project_file_post",
         "type": "object"
       },
       "BohrMagnetonRequest": {
@@ -8649,6 +8689,18 @@
           "cp"
         ],
         "title": "DiffusivityRequest",
+        "type": "object"
+      },
+      "DirectoryBody": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "default": "",
+            "title": "Directory",
+            "type": "string"
+          }
+        },
+        "title": "DirectoryBody",
         "type": "object"
       },
       "DixonQRequest": {
@@ -17519,6 +17571,25 @@
         "title": "LineCutRequest",
         "type": "object"
       },
+      "LockTokenBody": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "token"
+        ],
+        "title": "LockTokenBody",
+        "type": "object"
+      },
       "LogRankGroupsRequest": {
         "description": "Request for the log-rank test across k >= 2 groups (parallel lists).",
         "properties": {
@@ -23125,6 +23196,20 @@
         "title": "PartialCorrelationRequest",
         "type": "object"
       },
+      "PathBody": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "PathBody",
+        "type": "object"
+      },
       "PatternIn": {
         "properties": {
           "formula": {
@@ -24848,6 +24933,23 @@
           "p"
         ],
         "title": "PercentileMark",
+        "type": "object"
+      },
+      "PickFilesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "default": "",
+            "title": "Directory",
+            "type": "string"
+          },
+          "multiple": {
+            "default": true,
+            "title": "Multiple",
+            "type": "boolean"
+          }
+        },
+        "title": "PickFilesBody",
         "type": "object"
       },
       "PictureFigureRequest": {
@@ -31035,6 +31137,23 @@
           "f0"
         ],
         "title": "SauerbreyRequest",
+        "type": "object"
+      },
+      "SaveDialogBody": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "default": "",
+            "title": "Directory",
+            "type": "string"
+          },
+          "suggested_name": {
+            "default": "",
+            "title": "Suggested Name",
+            "type": "string"
+          }
+        },
+        "title": "SaveDialogBody",
         "type": "object"
       },
       "SaveFilterRequest": {
@@ -37281,6 +37400,25 @@
         "title": "TafelRequest",
         "type": "object"
       },
+      "TakeoverBody": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_token": {
+            "title": "Expected Token",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "expected_token"
+        ],
+        "title": "TakeoverBody",
+        "type": "object"
+      },
       "TaucRequest": {
         "description": "Spectrum + optional conversions. ``x`` is photon energy (eV) or\nwavelength (nm); ``y`` is alpha (1/cm), or transmittance when\n``signal='transmittance'`` (then ``thickness_nm`` is required).",
         "properties": {
@@ -43293,6 +43431,811 @@
         "summary": "Patch Dataset",
         "tags": [
           "datasets"
+        ]
+      }
+    },
+    "/api/desktop/open_project_file": {
+      "post": {
+        "operationId": "open_project_file_api_desktop_open_project_file_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectoryBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Open Project File Api Desktop Open Project File Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Project File",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/pack_cancel": {
+      "post": {
+        "operationId": "pack_cancel_api_desktop_pack_cancel_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pack Cancel Api Desktop Pack Cancel Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Pack Cancel",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/pack_preview": {
+      "post": {
+        "description": "Multipart: ``args`` is ``{\"project_name\", \"destination_parent\"}`` JSON,\n``content`` the project. ``destination_parent`` grants nothing: the bridge\nrefuses one the folder dialog did not return.",
+        "operationId": "pack_preview_api_desktop_pack_preview_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_pack_preview_api_desktop_pack_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pack Preview Api Desktop Pack Preview Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pack Preview",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/pack_reset": {
+      "post": {
+        "operationId": "pack_reset_api_desktop_pack_reset_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pack Reset Api Desktop Pack Reset Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Pack Reset",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/pack_status": {
+      "post": {
+        "operationId": "pack_status_api_desktop_pack_status_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pack Status Api Desktop Pack Status Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Pack Status",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/path_status": {
+      "post": {
+        "operationId": "path_status_api_desktop_path_status_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Path Status Api Desktop Path Status Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Path Status",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/pick_directory": {
+      "post": {
+        "operationId": "pick_directory_api_desktop_pick_directory_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectoryBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pick Directory Api Desktop Pick Directory Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pick Directory",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/pick_files": {
+      "post": {
+        "operationId": "pick_files_api_desktop_pick_files_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickFilesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pick Files Api Desktop Pick Files Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pick Files",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/pick_pack_destination": {
+      "post": {
+        "operationId": "pick_pack_destination_api_desktop_pick_pack_destination_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectoryBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pick Pack Destination Api Desktop Pick Pack Destination Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pick Pack Destination",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/pick_relink_directory": {
+      "post": {
+        "operationId": "pick_relink_directory_api_desktop_pick_relink_directory_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectoryBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Pick Relink Directory Api Desktop Pick Relink Directory Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pick Relink Directory",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/probe": {
+      "post": {
+        "operationId": "probe_api_desktop_probe_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Probe Api Desktop Probe Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Probe",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/probe_source": {
+      "post": {
+        "operationId": "probe_source_api_desktop_probe_source_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Probe Source Api Desktop Probe Source Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Probe Source",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/project_lock_acquire": {
+      "post": {
+        "operationId": "project_lock_acquire_api_desktop_project_lock_acquire_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Project Lock Acquire Api Desktop Project Lock Acquire Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Project Lock Acquire",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/project_lock_read": {
+      "post": {
+        "operationId": "project_lock_read_api_desktop_project_lock_read_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Project Lock Read Api Desktop Project Lock Read Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Project Lock Read",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/project_lock_refresh": {
+      "post": {
+        "operationId": "project_lock_refresh_api_desktop_project_lock_refresh_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockTokenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Project Lock Refresh Api Desktop Project Lock Refresh Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Project Lock Refresh",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/project_lock_release": {
+      "post": {
+        "operationId": "project_lock_release_api_desktop_project_lock_release_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockTokenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Project Lock Release Api Desktop Project Lock Release Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Project Lock Release",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/project_lock_takeover": {
+      "post": {
+        "operationId": "project_lock_takeover_api_desktop_project_lock_takeover_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeoverBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Project Lock Takeover Api Desktop Project Lock Takeover Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Project Lock Takeover",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/read_project_file": {
+      "post": {
+        "operationId": "read_project_file_api_desktop_read_project_file_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Read Project File Api Desktop Read Project File Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Project File",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/revoke_relink_dir": {
+      "post": {
+        "operationId": "revoke_relink_dir_api_desktop_revoke_relink_dir_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Revoke Relink Dir Api Desktop Revoke Relink Dir Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Revoke Relink Dir",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/save_file_dialog": {
+      "post": {
+        "operationId": "save_file_dialog_api_desktop_save_file_dialog_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDialogBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Save File Dialog Api Desktop Save File Dialog Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save File Dialog",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/write_project_file": {
+      "post": {
+        "description": "Multipart: ``args`` is ``{\"path\", \"lock_token\"}`` JSON, ``content`` the\nproject file, so a large workspace is not JSON-escaped past the body cap.",
+        "operationId": "write_project_file_api_desktop_write_project_file_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_write_project_file_api_desktop_write_project_file_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Write Project File Api Desktop Write Project File Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write Project File",
+        "tags": [
+          "desktop"
         ]
       }
     },

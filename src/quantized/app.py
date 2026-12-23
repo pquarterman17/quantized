@@ -42,6 +42,7 @@ from quantized.routes import (
     curve_measure,
     database,
     datasets,
+    desktop_pack,
     diffusion,
     doe,
     electrical,
@@ -141,6 +142,7 @@ from quantized.routes import (
     workbook_transfer,
     xray,
 )
+from quantized.routes import desktop_bridge as desktop_bridge_routes
 from quantized.routes._errors import validation_error_handler
 from quantized.security import dev_origins_from_env, host_allowed
 from quantized.web_guard import authorized, origin_ok, security_guard
@@ -244,7 +246,8 @@ def create_app(
 
     ``desktop_bridge`` is stored at ``app.state.desktop_bridge``. It is None
     except in a sidecar started with ``--shell-channel``
-    (``desktop_shell_server``); no route uses it yet."""
+    (``desktop_shell_server``); without it the ``/api/desktop`` routes are
+    404."""
     allowed_dev = frozenset(dev_origins_from_env() if dev_origins is None else dev_origins)
     application = FastAPI(title="quantized", version=__version__, lifespan=_app_lifespan)
     application.state.dev_origins = allowed_dev
@@ -394,6 +397,8 @@ def create_app(
     application.include_router(fit_implicit.router)
     application.include_router(calc.router)
     application.include_router(workbook_transfer.router)
+    application.include_router(desktop_bridge_routes.router)
+    application.include_router(desktop_pack.router)
 
     # Client-presence WebSocket (registered before the SPA mount so the
     # catch-all StaticFiles route never shadows it).

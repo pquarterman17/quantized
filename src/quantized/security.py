@@ -183,3 +183,21 @@ def origin_allowed(
     if o_scheme != req_scheme or o_port != h_port:
         return False
     return o_host == h_host or (o_host in _LOOPBACK_ALIASES and h_host in _LOOPBACK_ALIASES)
+
+
+def is_own_origin(
+    origin: str | None, *, host_header: str | None, scheme: str, server_port: int | None
+) -> bool:
+    """True only for a PRESENT ``Origin`` naming this server itself: the
+    desktop-bridge routes' check, stricter than the general guard.
+
+    ``origin_allowed`` with no extra origins, except that the Tauri shell
+    origins are refused too, and the port must also be ``server_port``, the
+    port of the socket the request arrived on. ``localhost``/``127.0.0.1``
+    pair up and ``[::1]`` passes only with an ``[::1]`` Host, as there."""
+    if not origin or server_port is None or not host_allowed(host_header):
+        return False
+    parsed = _parse_origin(origin)
+    if parsed is None or parsed[2] != server_port or origin in _TAURI_ORIGINS:
+        return False
+    return origin_allowed(origin, host_header=host_header, scheme=scheme)
