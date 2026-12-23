@@ -48,12 +48,11 @@ export default function SimulatePane({ model, presets }: { model: WsModel; prese
         <button type="button" className="qz-btn" disabled={busy} onClick={() => void go(() => simulateToLibrary(model, presets, grid))}>
           Simulate R(Q)
         </button>
-        <button type="button" className="qz-btn" disabled={busy} onClick={() => void go(() => sldProfileToLibrary(model, presets))}>
+        <button type="button" className="qz-btn" data-tip="SLD profile" data-tip-desc="Adds the model to the library as a new dataset; view it on a log-Y axis." disabled={busy} onClick={() => void go(() => sldProfileToLibrary(model, presets))}>
           SLD profile
         </button>
       </div>
       {error && <div className="qzk-wsd-note qzk-wsd-bad" role="alert">{error}</div>}
-      <div className="qzk-wsd-note">Adds the model to the library as a new dataset; view it on a log-Y axis.</div>
     </section>
   );
 }

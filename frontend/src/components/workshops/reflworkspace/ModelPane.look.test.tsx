@@ -14,27 +14,24 @@ const model = () => useReflWorkspace.getState().model!;
 beforeEach(() => loadModel());
 afterEach(cleanup);
 
-describe("the dot after a number", () => {
-  it("is a real button with a state, and the state is the shape not the colour", async () => {
+describe("the box before a number", () => {
+  it("is a real checkbox: ticked is fitted, and Space toggles it", async () => {
     const user = userEvent.setup();
     render(<ModelPane />);
-    const mark = screen.getByRole("button", { name: "Film thickness fixed" });
-    expect(mark).toHaveAttribute("data-state", "fixed");
-    expect(mark).toHaveAttribute("aria-expanded", "false");
-    expect(mark).toHaveTextContent("○");
-    await user.click(mark);
-    await user.click(screen.getByRole("button", { name: /^Fit$/ }));
-    const free = screen.getByRole("button", { name: "Film thickness fitted" });
-    expect(free).toHaveAttribute("data-state", "shared");
-    expect(free).toHaveTextContent("●");
+    const box = screen.getByRole("checkbox", { name: "Fit Film thickness" });
+    expect(box).not.toBeChecked();
+    box.focus();
+    await user.keyboard(" ");
+    expect(box).toBeChecked();
+    expect(model().layers[1].thickness.vary).toBe(true);
   });
 
-  it("gives a value a constraint sets its own mark, not a dot", () => {
+  it("gives a value a constraint sets a link mark, not a box", () => {
     useReflWorkspace.getState().setConstraint({ id: "c1", target: "L2.thickness", expr: "L1.thickness * 2" });
     render(<ModelPane />);
-    expect(screen.queryByRole("button", { name: /^Cap thickness (fixed|fitted)/ })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Fit Cap thickness" })).toBeNull();
     expect(screen.getByRole("img", { name: "Cap thickness tied to Film.thickness * 2" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Film thickness fixed" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Fit Film thickness" })).toBeInTheDocument();
   });
 });
 

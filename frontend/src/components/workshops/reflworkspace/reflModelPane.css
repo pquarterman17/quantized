@@ -57,15 +57,15 @@
 .qzk-ws-cell { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 70px; }
 .qzk-ws-table thead th.qzk-ws-head-num { padding-right: 20px; }
 .qzk-ws-na { display: inline-block; min-width: 70px; text-align: right; padding-right: 22px; box-sizing: border-box; color: var(--text-faint); }
-/* The free/fixed dot: about 9 px drawn, a 20 px button. Filled = free, hollow = fixed. */
-.qzk-ws-dot { flex: none; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
-.qzk-ws-dot-mark { box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--text-dim); background: transparent; }
-.qzk-ws-dot[aria-pressed="true"] .qzk-ws-dot-mark, .qzk-ws-free-mark { background: var(--accent); border-color: var(--accent); }
-.qzk-ws-dot:hover .qzk-ws-dot-mark { border-color: var(--accent); }
-.qzk-ws-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-/* Tied (a constraint sets it): a diamond, neither free nor fixed. */
-.qzk-ws-tie { flex: none; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; }
-.qzk-ws-tie-mark { box-sizing: border-box; display: inline-block; width: 7px; height: 7px; transform: rotate(45deg); background: var(--text-dim); }
+/* The box beside a number: ticked = the fit moves it. About 12 px drawn, a 24 px target (a transparent border carries the target). */
+.qzk-ws-fit { appearance: none; -webkit-appearance: none; flex: none; box-sizing: border-box; width: 24px; height: 24px; margin: 0; border: 6px solid transparent; border-radius: 0; background-color: var(--surface-1); background-clip: padding-box; box-shadow: inset 0 0 0 1.5px var(--text-faint); cursor: default; }
+.qzk-ws-fit:hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.qzk-ws-fit:checked { background-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.4 2.4 4.6-5' fill='none' stroke='white' stroke-width='1.8'/%3E%3C/svg%3E"); background-size: 100% 100%; }
+.qzk-ws-fit:indeterminate { background-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' stroke='white' stroke-width='1.8'/%3E%3C/svg%3E"); background-size: 100% 100%; }
+.qzk-ws-fit:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+/* Tied (a constraint sets it): a small "=", neither fitted nor fixed. */
+.qzk-ws-tie { flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; }
+.qzk-ws-tie-mark { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 12px; height: 12px; border-radius: 3px; background: var(--text-dim); color: var(--bg); font-size: 11px; line-height: 12px; font-weight: 700; }
 /* Row actions: a reserved column, drawn only on the selected, hovered or focused row (still focusable and named when not). */
 .qzk-ws-act { width: 72px; min-width: 72px; max-width: 72px; }
 .qzk-ws-actions { display: grid; grid-template-columns: repeat(4, 18px); justify-content: end; align-items: center; opacity: 0; }
@@ -99,7 +99,6 @@
 .qzk-ws-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .qzk-ws-key { display: inline-flex; gap: 8px; flex: 1; justify-content: center; color: var(--text-dim); font-size: 11px; }
 .qzk-ws-key-i { display: inline-flex; align-items: center; gap: 3px; }
-.qzk-ws-key .qzk-ws-tie-mark { width: 6px; height: 6px; }
 .qzk-ws-colmenu { display: flex; gap: 8px; padding: 0 2px; }
 
 /* A pane too narrow for the dots beside the numbers (LayerTable measures it) puts each dot under its number: the row is
@@ -107,7 +106,7 @@
 .qzk-ws-table[data-dots="stacked"] thead th.qzk-ws-head-num { padding-right: 3px; }
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-cell { flex-direction: column; align-items: flex-end; min-width: 52px; }
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-na { min-width: 52px; padding-right: 3px; }
-.qzk-ws-table[data-dots="stacked"] .qzk-ws-dot, .qzk-ws-table[data-dots="stacked"] .qzk-ws-tie { height: 14px; width: 24px; }
+.qzk-ws-table[data-dots="stacked"] .qzk-ws-fit, .qzk-ws-table[data-dots="stacked"] .qzk-ws-tie { height: 16px; width: 24px; }
 /* The rows are taller here, so the row's buttons pack two by two and leave the width to the values. */
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-act { width: 44px; min-width: 44px; max-width: 44px; }
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-actions { grid-template-columns: repeat(2, 18px); }
@@ -169,3 +168,14 @@
 .qzk-ws-table[data-dots="stacked"] .qzk-ws-verr { padding-right: 3px; }
 .qzk-ws-vlim { display: inline-flex; align-items: center; gap: 4px; }
 .qzk-ws-unset .qz-input.qzk-ws-num { color: var(--text-faint); } .qzk-ws-unset .qzk-ws-vmark { opacity: 0.5; }
+.qzk-ws-vline[data-set="true"] .qzk-ws-num { color: var(--qzk-set); font-weight: 600; }
+/* The box and the number are one unit, right-aligned in the column: the number starts right after the box. */
+.qzk-ws-vcell .qz-input.qzk-ws-num, .qzk-ws-cell .qz-input.qzk-ws-num { text-align: left; padding-left: 2px; }
+.qzk-ws-chev { flex: none; width: 16px; height: 20px; padding: 0; border: 0; background: transparent; color: var(--text-dim); cursor: default; font-size: 10px; }
+.qzk-ws-chev:hover { color: var(--text); }
+.qzk-ws-verr { padding-right: 4px; }
+/* In the table the box is square (24 x 24 target, 12 x 12 drawn); its negative margin keeps a row at 26 px. */
+.qzk-ws-table .qzk-ws-fit, .qzk-ws-table .qzk-ws-tie { height: 24px; margin: -1px -2px; }
+/* The choice of how the second stack starts: a small chevron beside the tick, the list opens natively. */
+.qzk-ws-head select[aria-label="Second stack starts as"] { appearance: none; -webkit-appearance: none; width: 18px; padding: 0; border-color: transparent; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23888' stroke-width='1.4'/%3E%3C/svg%3E") center / 10px no-repeat; color: transparent; }
+.qzk-ws-head select[aria-label="Second stack starts as"] option { color: var(--text); background: var(--surface-1); }

@@ -11,7 +11,7 @@ import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
-import { chooseRadiation, openDetails, selectTab } from "../utils/reflWs";
+import { chooseRadiation, openDetails, selectTab, chooseIn } from "../utils/reflWs";
 
 interface Wire {
   name: string;
@@ -38,9 +38,7 @@ const header = (page: Page) => page.locator(".qzk-wsw-head");
 
 /** A value's menu: open it from its mark and pick an option. */
 async function choose(page: Page, cell: string, option: string | RegExp): Promise<void> {
-  const mark = page.getByRole("button", { name: new RegExp(`^${cell} (fixed|fitted.*)$`) }).first();
-  if ((await mark.getAttribute("aria-expanded")) !== "true") await mark.click();
-  await page.getByRole("group", { name: `How ${cell} is fitted` }).getByRole("button", { name: option }).click();
+  await chooseIn(page, cell, option);
 }
 
 async function runFit(page: Page): Promise<Sent> {
@@ -115,13 +113,13 @@ test.describe("the joined workspace: one film at four fields", () => {
     await page.getByLabel("Group of R2").selectOption("A");
     await page.getByLabel("Group of R3").selectOption("B");
     await page.getByLabel("Group of R4").selectOption("B");
-    await page.getByLabel("Nickel mSLD maximum").fill("3");
-    await page.getByLabel("Nickel mSLD maximum").press("Enter");
+    await page.getByLabel("Nickel mSLD upper limit").fill("3");
+    await page.getByLabel("Nickel mSLD upper limit").press("Enter");
 
     // Each field its own scale, fitted: on the Data tab, in the data set's own header line.
     await selectTab(page, "Data");
     await choose(page, "R1 scale", "Fit, separate for each data set");
-    await expect(page.getByRole("button", { name: /^R3 scale fitted/ })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Fit R3 scale" })).toBeChecked();
 
     // Switch the fourth field off: it leaves the plots, nothing of it is lost.
     const chips = page.getByRole("group", { name: "Data sets" }).getByTestId("ws-plot-chip");
@@ -189,7 +187,7 @@ test.describe("the joined workspace: one film at four fields", () => {
     for (const n of NAMES) await expect(fresh.getByRole("button", { name: n, exact: true }).first()).toBeVisible();
     await selectTab(fresh, "Sample");
     await fresh.getByRole("button", { name: "Restore setup" }).click();
-    await fresh.getByRole("button", { name: /^Nickel mSLD fitted/ }).click();
+    await fresh.getByLabel("Name of Nickel", { exact: true }).click();
     await expect(fresh.getByLabel("Group of R2")).toHaveValue("A");
     await expect(fresh.getByLabel("Group of R3")).toHaveValue("B");
     await expect(fresh.getByLabel("Group of R4")).toHaveValue("B");
@@ -204,8 +202,8 @@ test.describe("the joined workspace: one film at four fields", () => {
     await selectTab(page, "Sample");
     await choose(page, "Nickel thickness", "Fit, one value for all data");
     await choose(page, "Nickel mSLD", "Fit, separate for each data set");
-    await page.getByLabel("Nickel mSLD maximum").fill("3");
-    await page.getByLabel("Nickel mSLD maximum").press("Enter");
+    await page.getByLabel("Nickel mSLD upper limit").fill("3");
+    await page.getByLabel("Nickel mSLD upper limit").press("Enter");
     await selectTab(page, "Data");
     await choose(page, "R1 scale", "Fit, separate for each data set");
     await page.getByRole("switch", { name: "R1 on" }).click();

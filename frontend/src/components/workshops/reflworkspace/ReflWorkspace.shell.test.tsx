@@ -191,8 +191,8 @@ describe("the Data tab", () => {
     await user.type(scale, "0.9{Enter}");
     expect(model().samples[1].scale?.value).toBe(0.9); // its own: separate is where a new data set starts
     expect(model().globals.scale.value).toBe(1);
-    await user.click(within(sets()[1]).getByRole("button", { name: /^R2 scale (fixed|fitted)/ }));
-    await user.click(screen.getByRole("button", { name: /Fit, one value for all data/ }));
+    await user.click(within(sets()[1]).getByRole("checkbox", { name: "Fit R2 scale" }));
+    await user.selectOptions(within(sets()[1]).getByLabelText("Sharing of R2 scale"), "shared");
     expect(model().samples[1].scale).toBeUndefined();
     const again = within(sets()[1]).getByLabelText("R2 scale") as HTMLInputElement;
     await user.clear(again);

@@ -52,3 +52,11 @@
 .qzk-wsw-sld .qzk-wsp-head-row .qzk-wsp-chip { flex: 0 1 auto; min-width: 0; }
 .qzk-wsp-angle { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: var(--font-size-sm); color: var(--text-dim); white-space: nowrap; }
 .qzk-wsp-angle-btn { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); color: var(--text-dim); padding: 0 7px; line-height: 18px; cursor: default; }
+/* One row, never cut: a key too long for the pane scrolls sideways; the chips keep their words. */
+.qzk-wsp-head-row { flex-wrap: nowrap; min-width: 0; }
+.qzk-wsp-head-row > .qzk-wsp-head { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.qzk-wsp-head-row .qzk-wsp-chip { flex: none; max-width: none; white-space: nowrap; }
+.qzk-wsp-head-row .qzk-wsp-chip > span:nth-child(2) { overflow: visible; text-overflow: clip; }
+.qzk-wsp-head-row .qzk-wsp-resnote { flex: none; }
+.qzk-wsw-sld .qzk-wsp-head-row .qzk-wsp-chip { flex: none; }
+.qzk-wsw-sld .qzk-wsp-head-row .qzk-wsp-chip > span:nth-child(2) { overflow: visible; text-overflow: clip; }

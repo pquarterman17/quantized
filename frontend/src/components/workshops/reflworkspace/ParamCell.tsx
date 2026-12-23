@@ -40,6 +40,7 @@ export default function ParamCell({
   const vary = param?.vary ?? false;
   return (
     <span className="qzk-ws-cell">
+      {param && (tied !== undefined ? <TiedMark label={label} expr={tied} derived={tiedByDomain} /> : <FitToggle label={label} vary={vary} onToggle={() => onVary(!vary)} />)}
       <BufferedNumberField
         className="qzk-ws-num"
         aria-label={label}
@@ -50,7 +51,6 @@ export default function ParamCell({
         onValue={(v) => (v === undefined ? onClear?.() : onValue(fromShown(field, v)))}
         required={onClear === undefined}
       />
-      {param && (tied !== undefined ? <TiedMark label={label} expr={tied} derived={tiedByDomain} /> : <FitToggle label={label} vary={vary} onToggle={() => onVary(!vary)} />)}
     </span>
   );
 }

@@ -45,7 +45,7 @@ describe("the note beside the scale", () => {
 });
 
 describe("the value of a data set", () => {
-  it("typing edits the shared value and makes it the user's; the mark says fixed until the menu fits it", async () => {
+  it("typing edits the shared value and makes it the user's; the box stays unticked until the user ticks it", async () => {
     const user = userEvent.setup();
     render(<Row />);
     const field = screen.getByLabelText("1 T scale");
@@ -53,7 +53,7 @@ describe("the value of a data set", () => {
     await user.type(field, "1.3{Enter}");
     expect(useReflWorkspace.getState().model?.globals.scale.value).toBe(1.3);
     expect(useReflWorkspace.getState().model?.globals.scaleSource).toBeUndefined();
-    expect(screen.getByRole("button", { name: "1 T scale fixed" })).toHaveAttribute("data-state", "fixed");
+    expect(screen.getByRole("checkbox", { name: "Fit 1 T scale" })).not.toBeChecked();
   });
 
   it("a second data set starts with a scale of its own, and typing edits that one", async () => {

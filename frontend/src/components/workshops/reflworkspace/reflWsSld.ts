@@ -198,8 +198,8 @@ export function sldChips(input: WsPlotInput, view: SldView = { unit: "sld" }): H
     const chosen = lines.find((l) => l.axis === 1 && l.heavy);
     const key: HeaderChip[] = nuclear.map((l) => ({ key: l.key, index: 0, name: l.name, exponent: null, text: l.name, ink: true, ...(l.dash ? { dash: true } : {}) }));
     if (lines.some((l) => l.axis === 1)) {
-      key.push({ key: "mag-chosen", index: chosen?.index ?? 0, name: "magnetic, chosen data set", exponent: null, text: "magnetic, chosen data set" });
-      key.push({ key: "mag-others", index: 0, name: "magnetic, other data sets", exponent: null, text: "magnetic, other data sets", dash: true, ink: true });
+      key.push({ key: "mag-chosen", index: chosen?.index ?? 0, name: "magnetic", exponent: null, text: "magnetic SLD of the chosen data set" });
+      key.push({ key: "mag-others", index: 0, name: "others", exponent: null, text: "magnetic SLD of the other data sets", dash: true, ink: true });
     }
     const rest = lines.filter((l) => l.axis === 0 && l.index !== null);
     return [...key, ...rest.map((l) => ({ key: l.key, index: l.index ?? 0, name: l.name, exponent: null, text: l.name, ...(l.dash || l.muted ? { dash: true } : {}), ...(l.muted ? { muted: true, dotted: true } : {}) }))];

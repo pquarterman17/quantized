@@ -74,8 +74,7 @@ test.describe("magnetic dead layers", () => {
     // Giving one up sends nothing for it again.
     await type(page, "Nickel dead layer above", "12");
     await type(page, "Nickel dead layer below", "20");
-    await page.getByRole("button", { name: /^Nickel dead layer above (fixed|fitted)/ }).click();
-    await page.getByRole("group", { name: "How Nickel dead layer above is fitted" }).getByRole("button", { name: "Not used" }).click();
+    await page.getByRole("button", { name: "Give up Nickel dead layer above" }).click();
     const last = await runCaptured(page);
     expect(last.request.some((p) => p.name === "L1.dead_above")).toBe(false);
     expect(last.request.some((p) => p.name === "L1.dead_below")).toBe(true);

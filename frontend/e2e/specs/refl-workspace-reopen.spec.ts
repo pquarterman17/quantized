@@ -13,7 +13,7 @@ import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
-import { sampleTabFirst, expectSpins, selectTab, splitOffCrossSection } from "../utils/reflWs";
+import { sampleTabFirst, expectSpins, selectTab, splitOffCrossSection, chooseIn } from "../utils/reflWs";
 
 type Qz = { __qz: { useApp: { getState: () => { datasets: { reflFits?: { version: number; request: { channels: { sample?: string }[] } }[] }[] } } } };
 
@@ -98,8 +98,7 @@ for (const layout of ["windows", "classic"] as const) {
       await splitOffCrossSection(page, 1); // the -- curve is a data set of its own
       await setNumber(page, "Nickel thickness", "250");
       // Each data set its own thickness: the menu's "separate", then the second data set's number.
-      await page.getByRole("button", { name: "Nickel thickness fixed" }).click();
-      await page.getByRole("group", { name: "How Nickel thickness is fitted" }).getByRole("button", { name: /separate for each data set/ }).click();
+      await chooseIn(page, "Nickel thickness", /separate for each data set/);
       await page.getByRole("group", { name: "Show values for" }).getByRole("button").nth(1).click();
       await setNumber(page, "Nickel thickness", "150");
       await runFit(page);

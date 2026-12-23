@@ -155,11 +155,11 @@ test.describe("the limits a fit uses are the ones on the screen", () => {
   test("grey limits before the fit, the stop named after it", async ({ page }) => {
     await open(page, "synthetic-domains.refl", [1440, 900]);
     await selectTab(page, "Sample");
-    await page.getByRole("button", { name: /^Nickel thickness fixed/ }).click();
-    await page.getByRole("group", { name: "How Nickel thickness is fitted" }).getByRole("button", { name: "Fit, one value for all data" }).click();
+    await page.getByRole("checkbox", { name: "Fit Nickel thickness" }).check();
     // No limit was typed: the boxes show, in grey, the limits the fit will use (0.5 and 1.5 times the value).
-    await expect(page.getByLabel("Nickel thickness minimum", { exact: true })).toHaveAttribute("placeholder", "100");
-    await expect(page.getByLabel("Nickel thickness maximum", { exact: true })).toHaveAttribute("placeholder", "300");
+    await page.getByTestId("ws-strip-layer").filter({ hasText: "Nickel" }).first().click();
+    await expect(page.getByLabel("Nickel thickness lower limit", { exact: true })).toHaveAttribute("placeholder", "100");
+    await expect(page.getByLabel("Nickel thickness upper limit", { exact: true })).toHaveAttribute("placeholder", "300");
     let sent: { name: string; min: number; max: number }[] = [];
     page.on("request", (r) => {
       if (r.method() === "POST" && r.url().endsWith("/api/reflectivity/fit/job")) sent = (JSON.parse(r.postData() ?? "{}") as { parameters: typeof sent }).parameters;
@@ -171,4 +171,34 @@ test.describe("the limits a fit uses are the ones on the screen", () => {
     // The truth is 300: the fit runs into the upper limit, and the cell names it.
     await expect(page.locator(".qzk-ws-verr", { hasText: /at limit 300/ }).first()).toBeVisible();
   });
+});
+
+test("in a window of its own the two plots still share one Q axis, and a handle stands on its value", async ({ page, context }) => {
+  test.setTimeout(240_000);
+  await open(page, "synthetic-domains.refl", [1440, 900]);
+  const win = page.locator('[data-wl-window="tool:refl-workspace"], [data-tool-window="refl-workspace"]');
+  await expect(win).toBeVisible();
+  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  await popup.waitForSelector(".qzk-win-popped");
+  await expect(popup.getByTestId("ws-r-plot")).toBeVisible();
+  await popup.waitForTimeout(1500);
+  await sameQ(popup, "popped out");
+  await popup.setViewportSize({ width: 1200, height: 800 }).catch(() => undefined);
+  await popup.waitForTimeout(900);
+  await sameQ(popup, "popped out, resized");
+  await selectTab(popup, "Sample");
+  await popup.getByTestId("ws-strip-layer").filter({ hasText: "Nickel" }).first().click();
+  const h = popup.locator('[data-testid="ws-handle"][data-kind="sld"]').first();
+  await h.scrollIntoViewIfNeeded();
+  const at = await centre(h);
+  await popup.mouse.move(at.x, at.y);
+  await popup.mouse.down();
+  await popup.mouse.move(at.x, at.y - 25, { steps: 5 });
+  await popup.waitForTimeout(500);
+  const d = await drawn(popup, "ws-sld-plot");
+  const [lo, hi] = d.y as [number, number];
+  const v = Number(await h.getAttribute("aria-valuenow"));
+  const got = await centre(h);
+  expect(Math.abs(got.y - (d.box.y + ((hi - v) / (hi - lo)) * d.box.h)), "handle on its value in the popped window").toBeLessThanOrEqual(1.6);
+  await popup.mouse.up();
 });

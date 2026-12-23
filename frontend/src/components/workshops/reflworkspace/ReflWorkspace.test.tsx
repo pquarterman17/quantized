@@ -91,7 +91,7 @@ describe("ReflWorkspace", () => {
     await user.clear(frac);
     await user.type(frac, "0.35{Enter}");
     expect(useReflWorkspace.getState().model?.mixture?.fraction.value).toBe(0.35);
-    await user.click(screen.getByRole("button", { name: "Share of the beam on the second stack fitted" }));
+    await user.click(screen.getByRole("checkbox", { name: "Fit Share of the beam on the second stack" }));
     expect(useReflWorkspace.getState().model?.mixture?.fraction.vary).toBe(false);
     await user.click(box);
     expect(useReflWorkspace.getState().model?.mixture).toBeUndefined();

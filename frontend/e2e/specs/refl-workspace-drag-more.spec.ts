@@ -63,7 +63,7 @@ test.describe("more dragging", () => {
       }, name.source);
     };
     // The first layer of the period (the table's first superlattice row).
-    const names = await page.locator('input[aria-label$=" thickness"]').evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") as string));
+    const names = await page.locator('input:not([type="checkbox"])[aria-label$=" thickness"]').evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") as string));
     const layer = names.map((n) => n.replace(/ thickness$/, "")).find((n) => n !== "Substrate" && n !== "Ambient") as string;
     await segments.filter({ has: page.locator(`xpath=self::*[contains(@aria-label, "${layer},")]`) }).first().click();
     // The strip shows the inserted periods once the live profile has caught up: wait for as many as the table says, not for "some".

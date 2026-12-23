@@ -179,8 +179,8 @@ describe("SLD", () => {
     };
     const chips = sldChips(many).map((c) => c.text);
     expect(chips.length).toBeLessThanOrEqual(4);
-    expect(chips).toContain("magnetic, chosen data set");
-    expect(chips).toContain("magnetic, other data sets");
+    expect(chips).toContain("magnetic SLD of the chosen data set");
+    expect(chips).toContain("magnetic SLD of the other data sets");
     // the plot still has every line: one shared nuclear line and five magnetic ones
     expect(sldPanel(many)!.payload.series.filter((s) => s.axis === 1)).toHaveLength(5);
   });
@@ -230,5 +230,17 @@ describe("SLD", () => {
     // with a band on the spin profiles they stay the spin profiles the bands belong to
     expect(panel.bands).toHaveLength(8);
     expect(panel.payload.series).toHaveLength(4 * 5);
+  });
+});
+
+describe("R(Q) model far below the data", () => {
+  it("a model curve more than two decades under the smallest data point is not drawn, so the axis follows the data", () => {
+    const first = input.curves[0];
+    const n = first.q.length;
+    const low = { ...input, curves: [{ ...first, model: first.model.map((_, i) => (i === 0 ? 1e-30 : first.r[i] ?? first.model[i])) }, ...input.curves.slice(1)] };
+    const panel = rPanel(low)!;
+    const model = panel.payload.data[2] as (number | null)[];
+    expect(model[0]).toBeNull();
+    expect(model.filter((v) => v !== null).length).toBeGreaterThan(n / 2);
   });
 });

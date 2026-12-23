@@ -69,16 +69,11 @@ export default function MixturePane({
           onChange={(on) => onToggle(on, start)}
           title="The two stacks cover different parts of the beam footprint and do not interfere: their reflectivities add, weighted by the share of the area each covers."
         >
-          Second domain (a second stack that does not interfere)
+          Second domain
         </Checkbox>
+        {!mix && !hasStash && <Select aria-label="Second stack starts as" title="Second stack starts as" options={START_OPTIONS} value={start} onChange={(e) => setStart(e.target.value as MixtureStart)} />}
         {domain ? <HelpButton topic="Magnetic domains" label="the magnetic domain" /> : <HelpButton topic="refl-mixture" label="the mixture of two stacks" />}
       </div>
-      {!mix && !hasStash && (
-        <label className="qzk-wsd-note qzk-wsm">
-          Second stack starts as
-          <Select aria-label="Second stack starts as" options={START_OPTIONS} value={start} onChange={(e) => setStart(e.target.value as MixtureStart)} />
-        </label>
-      )}
       {!mix && hasStash && <div className="qzk-wsd-note">Second stack kept for later.</div>}
       {mix && view && (
         <>

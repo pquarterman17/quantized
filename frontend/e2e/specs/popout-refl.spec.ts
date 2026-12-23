@@ -9,15 +9,13 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
-import { chooseRadiation, openDetails, selectTab } from "../utils/reflWs";
+import { chooseRadiation, openDetails, selectTab, chooseIn } from "../utils/reflWs";
 
 const SHOTS = process.env.QZ_SHOTS_DIR;
 const WIN = '[data-wl-window="tool:refl-workspace"], [data-tool-window="refl-workspace"]';
 
 async function choose(page: Page, cell: string, option: string | RegExp): Promise<void> {
-  const mark = page.getByRole("button", { name: new RegExp(`^${cell} (fixed|fitted.*)$`) }).first();
-  if ((await mark.getAttribute("aria-expanded")) !== "true") await mark.click();
-  await page.getByRole("group", { name: `How ${cell} is fitted` }).getByRole("button", { name: option }).click();
+  await chooseIn(page, cell, option);
 }
 
 /** Run the fit in `ui` (the window the user is looking at); the request is the main page's, which makes every fetch. */

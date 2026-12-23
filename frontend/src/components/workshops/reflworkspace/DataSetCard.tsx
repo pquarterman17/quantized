@@ -11,7 +11,8 @@ import { IconButton } from "../../primitives/IconButton";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import ColumnsEditor from "./ColumnsEditor";
 import CrossSectionRow, { spinText } from "./CrossSectionRow";
-import SetValueMenu from "./SetValueMenu";
+import { readSetSharing } from "../../../lib/reflWsSetSharing";
+import SetValueLine from "./SetValueLine";
 import SetValueRow from "./SetValueRow";
 import { isDifferentFilm, moveRow, removeSet, rename, rowOff, rowWindow, setDifferentFilm, setOff, type DataSetView } from "./reflWsDataOps";
 import { chipColour } from "./reflWsPlots";
@@ -46,15 +47,9 @@ export default function DataSetCard({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [more, setMore] = useState(false);
-  // The value menu that is open under a line of this card (one at a time).
-  const [menu, setMenu] = useState<SetField | null>(null);
-  const toggle = (f: SetField) => () => setMenu((cur) => (cur === f ? null : f));
   const names = useMemo(() => new Map(datasets.map((d) => [d.id, d.name])), [datasets]);
-  const valueMenu = (f: SetField) => menu === f && (
-    <div className="qzk-wsd-menu">
-      <SetValueMenu model={model} field={f} id={view.id} names={names} edit={edit} />
-    </div>
-  );
+  // A ticked value has its line under it: limits, a slider, and how it is shared.
+  const valueLine = (f: SetField) => readSetSharing(model, f).free && <SetValueLine model={model} field={f} id={view.id} names={names} edit={edit} />;
   const [renaming, setRenaming] = useState(false);
   const colour = paletteIndex(Number(view.id.slice(1)) - 1);
   const name = view.name;
@@ -90,7 +85,7 @@ export default function DataSetCard({
         )}
         <span className="qzk-wsd-sp" />
         {view.on === "some" && <span className="qzk-wsd-dim">{nOn} of {view.rows.length} on</span>}
-        <SetValueRow model={model} id={view.id} field="scale" name={name} edit={edit} compact open={menu === "scale"} onToggle={toggle("scale")} />
+        <SetValueRow model={model} id={view.id} field="scale" name={name} edit={edit} compact />
         <button type="button" className="qzk-wsd-more" aria-expanded={more} onClick={() => setMore(!more)}>
           {more ? "Less ▴" : "More ▾"}
         </button>
@@ -98,7 +93,7 @@ export default function DataSetCard({
           ✎
         </IconButton>
       </div>
-      {valueMenu("scale")}
+      {valueLine("scale")}
       {open && (
         <div className="qzk-wsd-setbody">
           {view.rows.map((r) => {
@@ -120,8 +115,8 @@ export default function DataSetCard({
             <div className="qzk-wsd-morebody">
               {(["background", "theta_offset", "sample_broadening"] as const).map((f) => (
                 <Fragment key={f}>
-                  <SetValueRow model={model} id={view.id} field={f} name={name} edit={edit} open={menu === f} onToggle={toggle(f)} />
-                  {valueMenu(f)}
+                  <SetValueRow model={model} id={view.id} field={f} name={name} edit={edit} />
+                  {valueLine(f)}
                 </Fragment>
               ))}
               {(broad.value !== 0 || broad.vary) && (

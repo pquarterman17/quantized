@@ -25,15 +25,15 @@ export const infoOf = (wire: SetField): FieldInfo => SET_FIELDS.find((f) => f.wi
 /** The wire name of a data set's own value of `wire`. */
 export const setWire = (id: SampleId, wire: SetField): string => `${id}.${wire}`;
 
-/** [min, max] around a start value: the two instrument values are small angles in degrees. */
-function bounds(wire: SetField, value: number): [number, number] {
+/** [min, max] around a start value when none is typed: the two instrument values are small angles in degrees. */
+export function setDefaultLimits(wire: SetField, value: number): [number, number] {
   if (wire === "theta_offset") return [Math.min(-0.2, value), Math.max(0.2, value)];
   if (wire === "sample_broadening") return [Math.min(0, value), Math.max(0.2, 2 * value)];
   return defaultBounds(wire, value);
 }
 
 function wireRow(name: string, wire: SetField, p: WsParam): WireParam {
-  const [lo, hi] = bounds(wire, p.value);
+  const [lo, hi] = setDefaultLimits(wire, p.value);
   return { name, value: p.value, vary: p.vary, min: p.min ?? lo, max: p.max ?? hi, tie: null };
 }
 

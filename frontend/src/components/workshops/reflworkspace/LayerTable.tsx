@@ -10,7 +10,6 @@ import { Button, Select } from "../../primitives";
 import { useReflWsView } from "../../../store/reflWsView";
 import { Checkbox } from "../../primitives/Checkbox";
 import AddLayerControl, { type SlabsLoad } from "./AddLayerControl";
-import BoundsEditor from "./BoundsEditor";
 import LayerRow, { type RowEdits } from "./LayerRow";
 import { DEAD_FIELDS } from "../../../lib/reflWsDead";
 import type { DeadField, LayerField } from "../../../lib/reflWsModel";
@@ -106,6 +105,10 @@ export default function LayerTable({
   const selectedGroup = selectedLayerId ? groupOf(model.repeats, selectedLayerId) : undefined;
   const rowEdits: RowEdits = {
     ...edits,
+    limits: (id, f, p) => {
+      if ("min" in p) onBounds(id, f, "S1", "min", p.min ?? null);
+      if ("max" in p) onBounds(id, f, "S1", "max", p.max ?? null);
+    },
     select: (id) => {
       setSpan({ from: id, to: id });
       edits.select(id);
@@ -187,6 +190,7 @@ export default function LayerTable({
                   fields={fields}
                   sharing={sharing}
                   selected={picked.has(layer.id)}
+                  primary={layer.id === selectedLayerId}
                   badges={badges[layer.id] ?? []}
                   open={open.has(layer.id)}
                   onToggleOpen={toggle}
@@ -208,22 +212,6 @@ export default function LayerTable({
             slabs={slabs}
           />
         )}
-        <span className="qzk-ws-key">
-          {sharing ? (
-            <>
-              <span className="qzk-ws-key-i">○ fixed</span>
-              <span className="qzk-ws-key-i">● one value</span>
-              <span className="qzk-ws-key-i">◆ separate</span>
-              <span className="qzk-ws-key-i">◐ groups</span>
-            </>
-          ) : (
-            <>
-              <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark qzk-ws-free-mark" aria-hidden="true" /> free</span>
-              <span className="qzk-ws-key-i"><span className="qzk-ws-dot-mark" aria-hidden="true" /> fixed</span>
-              <span className="qzk-ws-key-i"><span className="qzk-ws-tie-mark" aria-hidden="true" /> tied</span>
-            </>
-          )}
-        </span>
         {sharing && polarized && (
           <Select
             aria-label="Magnetic unit"
@@ -275,7 +263,6 @@ export default function LayerTable({
           </Checkbox>
         </div>
       )}
-      {selected && !sharing && <BoundsEditor layer={selected} fields={fields} samples={[]} onBound={onBounds} />}
     </>
   );
 }

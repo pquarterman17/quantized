@@ -150,11 +150,9 @@ for (const layout of ["classic", "windows"] as const) {
       const film = page.getByLabel(/^Name of /).nth(1);
       await film.click();
       await expect(page.locator(".qzk-wss-sel")).not.toHaveCount(0);
-      // The key draws the states as the marks do: hollow is fixed, filled is fitted.
-      await page.getByRole("button", { name: "Nickel thickness fixed" }).click();
-      await page.getByRole("group", { name: "How Nickel thickness is fitted" }).getByRole("button", { name: "Fit", exact: true }).click();
-      await expect(page.getByRole("button", { name: "Nickel thickness fitted" })).toHaveText("●");
-      await expect(page.getByRole("button", { name: "Nickel roughness fixed" })).toHaveText("○");
+      await page.getByRole("checkbox", { name: "Fit Nickel thickness" }).check();
+      await expect(page.getByRole("checkbox", { name: "Fit Nickel thickness" })).toBeChecked();
+      await expect(page.getByRole("checkbox", { name: "Fit Nickel roughness" })).not.toBeChecked();
       await page.screenshot({ path: test.info().outputPath("block.png") });
     });
 

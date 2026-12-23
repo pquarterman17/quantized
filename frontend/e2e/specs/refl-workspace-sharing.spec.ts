@@ -7,7 +7,7 @@ import { expect, test, type Page, type Response } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { chooseFiles } from "../utils/fileChooser";
-import { chooseRadiation, openDetails, selectTab } from "../utils/reflWs";
+import { chooseRadiation, openDetails, selectTab, chooseIn } from "../utils/reflWs";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
 
@@ -66,10 +66,8 @@ async function fit(page: Page): Promise<Done> {
 /** What the request itself asks the engine to move: free, not tied, not an expression. */
 const freeCells = (w: Wire[], field: string): string[] => w.filter((p) => p.vary && !p.tie && !p.expr && p.name.endsWith(`.${field}`)).map((p) => p.name).sort();
 
-async function choose(page: Page, cell: string, option: string): Promise<void> {
-  const mark = page.getByRole("button", { name: new RegExp(`^${cell} (fixed|fitted.*)$`) });
-  if ((await mark.getAttribute("aria-expanded")) !== "true") await mark.click();
-  await page.getByRole("group", { name: `How ${cell} is fitted` }).getByRole("button", { name: option }).click();
+async function choose(page: Page, cell: string, option: string | RegExp): Promise<void> {
+  await chooseIn(page, cell, option);
 }
 
 test.describe("value menu against the engine", () => {
@@ -88,8 +86,8 @@ test.describe("value menu against the engine", () => {
 
     await choose(page, "Nickel mSLD", "Fit, separate for each data set");
     // The engine's default upper limit of a magnetic SLD is 1e-6: the strongest field needs more room (limits are in the menu).
-    await page.getByLabel("Nickel mSLD maximum").fill("3");
-    await page.getByLabel("Nickel mSLD maximum").press("Enter");
+    await page.getByLabel("Nickel mSLD upper limit").fill("3");
+    await page.getByLabel("Nickel mSLD upper limit").press("Enter");
     const sep = await fit(page);
     expect(sep.request.filter((p) => p.name.endsWith("L1.msld")).map((p) => (p as Wire & { max: number }).max)).toEqual([3e-6, 3e-6, 3e-6, 3e-6]);
     expect(freeCells(sep.request, "msld")).toEqual(["L1.msld", "S2.L1.msld", "S3.L1.msld", "S4.L1.msld"]);
@@ -153,8 +151,8 @@ test.describe("the path a user takes", () => {
     await page.getByLabel("Group of R2").selectOption("A");
     await page.getByLabel("Group of R3").selectOption("B");
     await page.getByLabel("Group of R4").selectOption("B");
-    await page.getByLabel("Nickel mSLD maximum").fill("3");
-    await page.getByLabel("Nickel mSLD maximum").press("Enter");
+    await page.getByLabel("Nickel mSLD upper limit").fill("3");
+    await page.getByLabel("Nickel mSLD upper limit").press("Enter");
 
     // What the screen shows is what is sent: each data set's cell against the request's row of that data set.
     const before = await shownAll(page, "Nickel mSLD");
@@ -196,7 +194,7 @@ test.describe("the path a user takes", () => {
     if (await apply.count()) await apply.click();
     const again = await shownAll(fresh, "Nickel mSLD");
     again.forEach((v, k) => expect(v, `data set ${k + 1} after reopening`).toBeCloseTo(after[k], 3));
-    await fresh.getByRole("button", { name: /Nickel mSLD fitted in groups$/ }).click();
+    await fresh.getByLabel("Name of Nickel", { exact: true }).click();
     await expect(fresh.getByLabel("Group of R2")).toHaveValue("A");
     await expect(fresh.getByLabel("Group of R3")).toHaveValue("B");
     await expect(fresh.getByLabel("Group of R4")).toHaveValue("B");

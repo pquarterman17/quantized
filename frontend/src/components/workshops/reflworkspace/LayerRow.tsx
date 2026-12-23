@@ -1,22 +1,27 @@
 // Model pane: one row of the layer table (and, when open, the graded editor
 // under it). Stateless: every edit goes back through the callbacks.
 
-import { Fragment, type CSSProperties } from "react";
+import { Fragment, useState, type CSSProperties } from "react";
 
 import { IconButton } from "../../primitives/IconButton";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import KnotRows, { type KnotEdits } from "./KnotRows";
 import ParamCell from "./ParamCell";
+import LayerSliders, { type SliderSource } from "./LayerSliders";
 import ValueCell from "./ValueCell";
-import ValueMenu from "./ValueMenu";
 import type { RowSharing } from "./rowSharing";
-import { exactShown } from "./reflWsCells";
-import { effectiveLimits } from "./reflWsLimits";
+import { effectiveLimits, outside as outsideLimits } from "./reflWsLimits";
 import { layerColorVar, layerKind, tiedKey } from "./layerLook";
 import { BADGE_LABEL, FIELD_LABEL, fieldApplies, roleLabel, type RowBadge } from "./modelPaneView";
 import type { LayerField, SampleId, WsGradedProfile, WsLayer } from "./reflWsTypes";
 
 const GradedLayerEditor = lazyRegion(() => import("../reflectivity/GradedLayerEditor"), "Graded layer");
+
+/** What a data set's colour on a number means (hover). */
+function scopeText(structure: string, name: string | undefined): string {
+  const who = name ?? "this data set";
+  return structure === "groups" ? `${who}'s group has its own value here.` : `${who} has its own value here.`;
+}
 
 const MARK_GLYPH: Record<RowBadge["kind"], string> = { rhat: "R", bound: "|", undetermined: "?", derived: "=", stale: "!" };
 
@@ -36,6 +41,8 @@ export interface RowEdits {
   graded: (id: string, graded: WsGradedProfile | undefined) => void;
   /** Fit controls of a graded layer's knots (absent: none are offered). */
   knots?: KnotEdits;
+  /** The limits of a value of the first data set, for the plain rows of the second stack (the sharing rows have the value menu's). */
+  limits?: (id: string, field: LayerField, p: { min?: number | null; max?: number | null }) => void;
 }
 
 export default function LayerRow({
@@ -45,6 +52,7 @@ export default function LayerRow({
   fields,
   sharing,
   selected,
+  primary = false,
   badges,
   open,
   onToggleOpen,
@@ -60,6 +68,8 @@ export default function LayerRow({
   /** How values are shared between data sets; absent (the second stack): plain cells. */
   sharing?: RowSharing;
   selected: boolean;
+  /** The one selected layer (not a layer inside a selected span): its row opens into slider lines. */
+  primary?: boolean;
   badges: ReadonlyArray<RowBadge>;
   open: boolean;
   onToggleOpen: (id: string) => void;
@@ -85,6 +95,38 @@ export default function LayerRow({
     if (!open) onToggleOpen(layer.id);
   };
 
+  const [fixedOpen, setFixedOpen] = useState(false);
+  const sliders = (() => {
+    if (!primary || locked) return null;
+        const lines = fields.filter((f) => fieldApplies(f, index, count) && !(graded !== undefined && (f === "sld" || f === "isld")) && !((f === "dead_above" || f === "dead_below") && layer[f] === undefined && !Object.values(layer.perSample).some((c) => c?.[f] !== undefined)));
+        const CONSTRAINT = "A constraint you wrote sets this value, so it cannot be moved.";
+        const source: SliderSource = sharing
+          ? {
+              unit: sharing.unit,
+              shown: sharing.shown,
+              param: (f) => sharing.param(layer.id, f),
+              sharing: (f) => sharing.read(layer.id, f),
+              sets: sharing.onSets,
+              share: (f, c) => sharing.share(layer.id, f, c),
+              unset: (f) => sharing.unset?.(layer.id, f),
+              lock: (f) => (tied?.get(tiedKey(layer.id, sharing.shown, f)) !== undefined ? CONSTRAINT : (sharing.lock?.(layer.id, f) ?? null)),
+              fit: (f) => sharing.fits.get(sharing.cell(layer.id, f) ?? ""),
+              write: (f, v) => sharing.value(layer.id, f, v),
+              setLimits: (f, p) => sharing.limits(layer.id, f, p),
+            }
+          : {
+              unit: "sld",
+              shown: "S1",
+              param: (f) => layer[f] ?? null,
+              lock: (f) => (tied?.get(tiedKey(layer.id, "S1", f)) !== undefined ? CONSTRAINT : null),
+              fit: () => undefined,
+              write: (f, v) => edits.value(layer.id, f, v, "S1"),
+              setLimits: (f, p) => edits.limits?.(layer.id, f, p),
+            };
+    if (lines.length === 0) return null;
+    return { lines, source };
+  })();
+  const hasFixed = sliders !== null && sliders.lines.some((f) => !sliders.source.param(f)?.vary);
   return (
     <Fragment>
       <tr aria-selected={selected} data-layer-id={layer.id} onMouseDownCapture={(e) => {
@@ -126,6 +168,11 @@ export default function LayerRow({
                 })}
               </span>
             )}
+            {hasFixed && (
+              <button type="button" className="qzk-ws-chev" aria-expanded={fixedOpen} aria-label={`Sliders for the fixed values of ${layer.name}`} data-tip="Fixed values" data-tip-desc="Show sliders for the values the fit leaves alone." onClick={(e) => { e.stopPropagation(); setFixedOpen((o) => !o); }}>
+                {fixedOpen ? "▴" : "▾"}
+              </button>
+            )}
           </span>
         </th>
         {fields.map((f) => {
@@ -139,14 +186,17 @@ export default function LayerRow({
                   field={f}
                   label={`${layer.name} ${FIELD_LABEL[f]}`}
                   param={value}
-                  state={info.state}
+                  fitted={info.free}
+                  mixed={info.free && !info.allFree}
                   unset={(f === "dead_above" || f === "dead_below") && layer[f] === undefined && !Object.values(layer.perSample).some((c) => c?.[f] !== undefined)}
                   fit={sharing.fits.get(sharing.cell(layer.id, f) ?? "")}
                   unit={sharing.unit}
-                  open={sharing.menu?.layerId === layer.id && sharing.menu.field === f}
+                  outside={(value.min !== null || value.max !== null) && outsideLimits(effectiveLimits(f, value), value.value)}
                   tied={tied?.get(tiedKey(layer.id, sharing.shown, f)) ?? tied?.get(tiedKey(layer.id, info.leaders[sharing.shown] ?? "S1", f))}
                   onValue={(v) => sharing.value(layer.id, f, v)}
-                  onMark={() => sharing.toggleMenu(layer.id, f)}
+                  colour={info.sets.length > 1 && info.structure !== "shared" ? sharing.sets.find((x) => x.id === sharing.shown)?.colour : undefined}
+                  scopeTip={info.sets.length > 1 ? scopeText(info.structure, sharing.sets.find((x) => x.id === sharing.shown)?.name) : undefined}
+                  onFit={() => sharing.setFree(layer.id, f, !info.free)}
                 />
               ) : (
                 <ParamCell
@@ -209,36 +259,13 @@ export default function LayerRow({
           </span>}
         </td>
       </tr>
-      {sharing?.menu?.layerId === layer.id && (() => {
-        const f = sharing.menu.field;
-        const info = sharing.read(layer.id, f);
-        const value = sharing.param(layer.id, f);
-        if (!info || !value) return null;
-        const unit = sharing.unit;
-        return (
-          <tr className="qzk-ws-vrow">
-            <td colSpan={span}>
-              <ValueMenu
-                label={`${layer.name} ${FIELD_LABEL[f]}`}
-                sharing={info}
-                sets={sharing.sets}
-                limits={{
-                  min: value.min,
-                  max: value.max,
-                  usedMin: effectiveLimits(f, value).lo,
-                  usedMax: effectiveLimits(f, value).hi,
-                  show: (v) => exactShown(f, v, unit),
-                  store: (v) => Number((v / exactShown(f, 1, unit)).toPrecision(12)),
-                }}
-                message={sharing.message}
-                onUnset={f === "dead_above" || f === "dead_below" ? () => sharing.unset?.(layer.id, f) : undefined}
-                onChoose={(c) => sharing.choose(layer.id, f, c)}
-                onLimits={(p) => sharing.limits(layer.id, f, p)}
-              />
-            </td>
-          </tr>
-        );
-      })()}
+      {sliders && (
+        <tr className="qzk-ws-srow" hidden={!sliders.lines.some((f) => sliders.source.param(f)?.vary) && !fixedOpen}>
+          <td colSpan={span}>
+            <LayerSliders layer={layer} fields={sliders.lines} source={sliders.source} showFixed={fixedOpen} />
+          </td>
+        </tr>
+      )}
       {graded && open && (
         <tr className="qzk-ws-graded">
           <td colSpan={span}>
