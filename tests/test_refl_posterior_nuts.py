@@ -107,3 +107,32 @@ def test_a_misfit_is_not_given_to_a_gradient_sampler() -> None:
     out = sample_reflectivity_nuts(pars, ch, band_draws=10,
                                    dream={"samples": 400, "burn": 5, "pop": 2})
     assert out["method"] == "dream" and "reduced chi-squared" in out["fallback"]
+
+
+def test_two_separate_solutions_are_reported_and_never_averaged_into_one_answer() -> None:
+    """Two stacks that can trade places (share f and 1 - f): the posterior has two equal modes.
+    Chains started on both do not agree, R-hat says so, and the result recommends DREAM."""
+    def model(a: float, b: float, f: float, vary: bool = True) -> list[dict[str, Any]]:
+        lim = {"vary": vary, "min": 3e-6, "max": 5e-6}
+        return [_p("L0.sld", 0.0), _p("L1.thickness", 200.0), _p("L1.sld", a, **lim),
+                _p("L1.roughness", 3.0), _p("L2.sld", 2.07e-6), _p("L2.roughness", 3.0),
+                _p("B.L0.sld", 0.0), _p("B.L1.thickness", 200.0), _p("B.L1.sld", b, **lim),
+                _p("B.L1.roughness", 3.0), _p("B.L2.sld", 2.07e-6), _p("B.L2.roughness", 3.0),
+                _p("mix.fraction", f, vary=vary, min=0.0, max=1.0)]
+
+    q = np.linspace(0.01, 0.2, 50)
+    ch = [{"q": q.tolist(), "r": [1.0] * 50, "dr": [1.0] * 50}]
+    m = np.array(evaluate_reflectivity(model(3.5e-6, 4.5e-6, 0.3, False), ch)["curves"][0]["model"])
+    sig = 0.03 * m + 1e-7
+    ch[0]["r"] = (m + np.random.default_rng(1).normal(0, sig)).tolist()
+    ch[0]["dr"] = sig.tolist()
+    fit = fit_reflectivity(model(3.6e-6, 4.4e-6, 0.35), ch)
+    got = {p["name"]: p["value"] for p in fit["parameters"]}
+    start = [{**p, "value": got[p["name"]]} for p in model(3.6e-6, 4.4e-6, 0.35)]
+    out = sample_reflectivity_nuts(start, ch, chains=4, warmup=150, draws=150, seed=2,
+                                   band_draws=10, starts=6)
+    assert out["method"] == "nuts" and out["convergence"]["converged"] is False
+    assert out["convergence"]["solutions_at_start"] >= 2
+    text = " ".join(out["warnings"])
+    assert "separate solutions" in text and "use DREAM" in text
+    assert out["convergence"]["rhat_max"] > 1.1
