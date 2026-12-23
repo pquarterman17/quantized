@@ -50,6 +50,8 @@ __all__ = [
     "new_token",
     "resolve_token",
     "set_cookie_value",
+    "set_shell_cookie_value",
+    "shell_cookie_name",
     "strip_token_query",
     "tokens_equal",
 ]
@@ -67,6 +69,8 @@ TOKEN_QUERY = "token"
 CHALLENGE_HEADER = "x-quantized-challenge"
 _NONCE_RE = re.compile(r"[A-Za-z0-9_-]{16,64}")
 COOKIE_PREFIX = "qz_token_"
+# Not the token: the readable marker of an attached native bridge (web_guard).
+SHELL_COOKIE_PREFIX = "qz_shell_"
 
 # A user-supplied QZ_API_TOKEN must be URL- and cookie-safe as-is (it goes
 # into a query string and a Set-Cookie value unescaped) and long enough not
@@ -130,6 +134,22 @@ def cookie_name(port: int | None) -> str:
 def set_cookie_value(name: str, token: str) -> str:
     """A ``Set-Cookie`` value: session-only, HttpOnly, SameSite=Strict, Path=/."""
     return f"{name}={token}; HttpOnly; SameSite=Strict; Path=/"
+
+
+def shell_cookie_name(port: int | None) -> str:
+    """The per-port name of the native-shell marker cookie (``qz_shell_8000``)."""
+    return f"{SHELL_COOKIE_PREFIX}{port if port is not None else 0}"
+
+
+def set_shell_cookie_value(name: str, shell: str | None) -> str:
+    """A ``Set-Cookie`` value telling the page a native shell's bridge is
+    attached, or, for ``shell=None``, clearing that marker. Not a secret and
+    deliberately readable by the page (no HttpOnly): it only selects which
+    client the page uses, and every bridge route is still token- and
+    Origin-checked."""
+    if shell is None:
+        return f"{name}=; Max-Age=0; SameSite=Strict; Path=/"
+    return f"{name}={shell}; SameSite=Strict; Path=/"
 
 
 def strip_token_query(query: str) -> str:

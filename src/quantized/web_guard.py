@@ -14,7 +14,9 @@ Order per request:
    which never carry cookies. Under ``qz --dev`` only,
    ``/api/auth/bootstrap?token=...`` sets the cookie on the Vite origin.
 3. The SPA index (``/``, ``/index.html``): ``?token=`` matching the server's
-   token sets the cookie and redirects to strip it; a request with neither a
+   token sets the cookie and redirects to strip it (and sets or clears the
+   readable ``qz_shell_<port>`` marker of an attached native bridge); a request
+   with neither a
    valid token nor the cookie gets a short 401 page instead of an app that
    cannot reach its API. Static assets are served to anyone (no secrets).
 4. Every non-API response carries the Content-Security-Policy.
@@ -35,6 +37,8 @@ from quantized.auth import (
     TOKEN_QUERY,
     cookie_name,
     set_cookie_value,
+    set_shell_cookie_value,
+    shell_cookie_name,
     strip_token_query,
     tokens_equal,
 )
@@ -95,6 +99,21 @@ def origin_ok(conn: HTTPConnection) -> bool:
 
 def _cookie_name(conn: HTTPConnection) -> str:
     return cookie_name(host_port(conn.headers.get("host"), conn.url.scheme))
+
+
+def _shell_cookie_name(conn: HTTPConnection) -> str:
+    return shell_cookie_name(host_port(conn.headers.get("host"), conn.url.scheme))
+
+
+def _mark_shell(request: Request, response: Response) -> None:
+    """Set this port's shell marker from the attached bridge (never from the
+    request), or clear it when there is none, so a plain ``qz`` on a port an
+    installed app once used does not leave the page believing it has a shell."""
+    api = request.app.state.desktop_bridge
+    shell = None if api is None else str(api.probe()["shell"])
+    response.headers.append(
+        "Set-Cookie", set_shell_cookie_value(_shell_cookie_name(request), shell)
+    )
 
 
 def authorized(conn: HTTPConnection) -> bool:
@@ -163,7 +182,9 @@ def _bootstrap(request: Request, target: str) -> Response:
         "<!doctype html><html lang=en><meta charset=utf-8><title>Quantized</title>"
         f'<meta http-equiv="refresh" content="0; url={location}"></html>'
     )
-    return HTMLResponse(page, headers={"Set-Cookie": cookie, **_NO_STORE})
+    response = HTMLResponse(page, headers={"Set-Cookie": cookie, **_NO_STORE})
+    _mark_shell(request, response)
+    return response
 
 
 def _locked() -> HTMLResponse:
@@ -180,7 +201,12 @@ async def _index(request: Request, call_next: CallNext) -> Response:
         return _bootstrap(request, request.url.path) if _launch_token_ok(request) else _locked()
     if not authorized(request):
         return _locked()
-    return await call_next(request)
+    response = await call_next(request)
+    # A kept QZ_API_TOKEN keeps the token cookie valid without a new
+    # bootstrap; drop a marker that outlived its shell.
+    if request.app.state.desktop_bridge is None and _shell_cookie_name(request) in request.cookies:
+        _mark_shell(request, response)
+    return response
 
 
 async def _api(request: Request, call_next: CallNext) -> Response:

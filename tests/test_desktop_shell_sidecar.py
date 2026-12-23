@@ -66,10 +66,11 @@ def _free_port() -> int:
 
 
 class Sidecar:
-    def __init__(self, tmp_path: Path) -> None:
+    def __init__(self, tmp_path: Path, *, plugin: bool = True) -> None:
         plugins = tmp_path / "config" / "plugins"
         plugins.mkdir(parents=True)
-        (plugins / "shell_probe.py").write_text(PLUGIN, encoding="utf-8")
+        if plugin:
+            (plugins / "shell_probe.py").write_text(PLUGIN, encoding="utf-8")
         self.result = tmp_path / "result.json"
         self.port = _free_port()
         env = dict(
