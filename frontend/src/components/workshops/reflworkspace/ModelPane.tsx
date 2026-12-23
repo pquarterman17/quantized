@@ -16,6 +16,7 @@ import { tiedCells } from "./layerLook";
 import { isPolarized, toFriendly, type RowBadges } from "./modelPaneView";
 import { repeatEditsFor } from "./repeatEdits";
 import { fitCells, setInfos } from "./reflWsCells";
+import { dragTarget } from "./reflWsDrag";
 import { applySharing, cellOf, isGroupTie, undeclareDead, readSharing, setSharedLimits, setSharedValue, valueOf } from "./reflWsSharing";
 import type { RowSharing } from "./rowSharing";
 import ShowValuesFor from "./ShowValuesFor";
@@ -75,6 +76,10 @@ export default function ModelPane({
     param: (layerId, field) => valueOf(model, layerId, field, shown),
     cell: (layerId, field) => cellOf(model, layerId, field, shown),
     value: (layerId, field, value) => apply((m) => setSharedValue(m, layerId, field, shown, { value })),
+    lock: (layerId, field) => {
+      const t = dragTarget(model, layerId, field, shown);
+      return t.ok ? null : t.why;
+    },
     choose: (layerId, field, choice) => {
       const r = applySharing(model, layerId, field, choice);
       if ("refused" in r) {

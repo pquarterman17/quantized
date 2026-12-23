@@ -18,6 +18,9 @@ export interface FitCell {
   atLimit: boolean;
   /** The limit the fit stopped at (from the request it ran with), when it stopped at one. */
   limit?: number;
+  /** Which end it was, and the limits the fit ran between: what a widening starts from (the defaults have moved on with the value since). */
+  side?: "lo" | "hi";
+  range?: readonly [number, number];
   notDetermined: boolean;
 }
 
@@ -28,16 +31,16 @@ export type SentBounds = readonly { name: string; min: number | null; max: numbe
 export function fitCells(params: readonly WsParamResult[] | undefined | null, errors: ErrorConvention = "scaled", sent: SentBounds = []): ReadonlyMap<string, FitCell> {
   const out = new Map<string, FitCell>();
   const bounds = new Map(sent.map((b) => [b.name, b]));
-  const stoppedAt = (name: string, v: number): number | undefined => {
+  const stoppedAt = (name: string, v: number): { limit: number; side: "lo" | "hi"; range: readonly [number, number] } | undefined => {
     const b = bounds.get(name);
-    if (!b) return undefined;
-    const near = (x: number | null): boolean => x !== null && Math.abs(x - v) <= 1e-6 * Math.max(Math.abs(x), Math.abs(v), 1e-300);
-    return near(b.max) ? (b.max as number) : near(b.min) ? (b.min as number) : undefined;
+    if (!b || b.min === null || b.max === null) return undefined;
+    const near = (x: number): boolean => Math.abs(x - v) <= 1e-6 * Math.max(Math.abs(x), Math.abs(v), 1e-300);
+    return near(b.max) ? { limit: b.max, side: "hi", range: [b.min, b.max] } : near(b.min) ? { limit: b.min, side: "lo", range: [b.min, b.max] } : undefined;
   };
   for (const p of params ?? []) {
     if (!p.vary || p.tie || p.derived) continue;
-    const limit = p.at_bound ? stoppedAt(p.name, p.value) : undefined;
-    out.set(p.name, { value: p.value, stderr: stderrOf(p, errors), atLimit: !!p.at_bound, ...(limit !== undefined ? { limit } : {}), notDetermined: !!p.not_determined });
+    const stop = p.at_bound ? stoppedAt(p.name, p.value) : undefined;
+    out.set(p.name, { value: p.value, stderr: stderrOf(p, errors), atLimit: !!p.at_bound, ...(stop ? { limit: stop.limit, side: stop.side, range: stop.range } : {}), notDetermined: !!p.not_determined });
   }
   return out;
 }

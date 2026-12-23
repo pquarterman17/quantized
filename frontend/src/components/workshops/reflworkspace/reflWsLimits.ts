@@ -45,10 +45,12 @@ export function checkLimits(lo: number, hi: number): string | null {
 /** Is the value outside the limits it would be fitted between? */
 export const outside = (l: Limits, value: number): boolean => value < l.lo || value > l.hi;
 
-/** A limit moved out by half the range, one side only, for the one-click "Widen" (never below 0 where the value cannot be negative). */
-export function widenedLimit(field: LayerField | GlobalField, l: Limits, side: "lo" | "hi"): number {
-  const span = l.hi - l.lo;
-  const v = side === "lo" ? l.lo - 0.5 * span : l.hi + 0.5 * span;
+/** The limit a "Widen" types, for a fit that stopped at `side` of the limits `range` it ran between: that end moved out by the whole
+ *  range, from the value (never below 0 where the value cannot be negative). The defaults have moved on with the value since the fit,
+ *  so the widening starts from what the fit used. */
+export function widenedLimit(field: LayerField | GlobalField, range: readonly [number, number], side: "lo" | "hi", value: number): number {
+  const span = range[1] - range[0];
+  const v = side === "lo" ? value - span : value + span;
   const nonNegative = field === "thickness" || field === "roughness" || field === "isld" || field === "dead_above" || field === "dead_below";
   return side === "lo" && nonNegative ? Math.max(0, v) : v;
 }

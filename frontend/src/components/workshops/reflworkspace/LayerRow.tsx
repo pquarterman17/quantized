@@ -7,11 +7,12 @@ import { IconButton } from "../../primitives/IconButton";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import KnotRows, { type KnotEdits } from "./KnotRows";
 import ParamCell from "./ParamCell";
+import LayerSliders, { type SliderSource } from "./LayerSliders";
 import ValueCell from "./ValueCell";
 import ValueMenu from "./ValueMenu";
 import type { RowSharing } from "./rowSharing";
 import { exactShown } from "./reflWsCells";
-import { effectiveLimits } from "./reflWsLimits";
+import { effectiveLimits, outside as outsideLimits } from "./reflWsLimits";
 import { layerColorVar, layerKind, tiedKey } from "./layerLook";
 import { BADGE_LABEL, FIELD_LABEL, fieldApplies, roleLabel, type RowBadge } from "./modelPaneView";
 import type { LayerField, SampleId, WsGradedProfile, WsLayer } from "./reflWsTypes";
@@ -36,6 +37,8 @@ export interface RowEdits {
   graded: (id: string, graded: WsGradedProfile | undefined) => void;
   /** Fit controls of a graded layer's knots (absent: none are offered). */
   knots?: KnotEdits;
+  /** The limits of a value of the first data set, for the plain rows of the second stack (the sharing rows have the value menu's). */
+  limits?: (id: string, field: LayerField, p: { min?: number | null; max?: number | null }) => void;
 }
 
 export default function LayerRow({
@@ -45,6 +48,7 @@ export default function LayerRow({
   fields,
   sharing,
   selected,
+  primary = false,
   badges,
   open,
   onToggleOpen,
@@ -60,6 +64,8 @@ export default function LayerRow({
   /** How values are shared between data sets; absent (the second stack): plain cells. */
   sharing?: RowSharing;
   selected: boolean;
+  /** The one selected layer (not a layer inside a selected span): its row opens into slider lines. */
+  primary?: boolean;
   badges: ReadonlyArray<RowBadge>;
   open: boolean;
   onToggleOpen: (id: string) => void;
@@ -143,6 +149,7 @@ export default function LayerRow({
                   unset={(f === "dead_above" || f === "dead_below") && layer[f] === undefined && !Object.values(layer.perSample).some((c) => c?.[f] !== undefined)}
                   fit={sharing.fits.get(sharing.cell(layer.id, f) ?? "")}
                   unit={sharing.unit}
+                  outside={(value.min !== null || value.max !== null) && outsideLimits(effectiveLimits(f, value), value.value)}
                   open={sharing.menu?.layerId === layer.id && sharing.menu.field === f}
                   tied={tied?.get(tiedKey(layer.id, sharing.shown, f)) ?? tied?.get(tiedKey(layer.id, info.leaders[sharing.shown] ?? "S1", f))}
                   onValue={(v) => sharing.value(layer.id, f, v)}
@@ -209,6 +216,38 @@ export default function LayerRow({
           </span>}
         </td>
       </tr>
+      {primary && !locked && (() => {
+        const lines = fields.filter((f) => fieldApplies(f, index, count) && !(graded !== undefined && (f === "sld" || f === "isld")) && !((f === "dead_above" || f === "dead_below") && layer[f] === undefined && !Object.values(layer.perSample).some((c) => c?.[f] !== undefined)));
+        if (lines.length === 0) return null;
+        const CONSTRAINT = "A constraint you wrote sets this value, so it cannot be moved.";
+        const source: SliderSource = sharing
+          ? {
+              unit: sharing.unit,
+              shown: sharing.shown,
+              param: (f) => sharing.param(layer.id, f),
+              sharing: (f) => sharing.read(layer.id, f),
+              lock: (f) => (tied?.get(tiedKey(layer.id, sharing.shown, f)) !== undefined ? CONSTRAINT : (sharing.lock?.(layer.id, f) ?? null)),
+              fit: (f) => sharing.fits.get(sharing.cell(layer.id, f) ?? ""),
+              write: (f, v) => sharing.value(layer.id, f, v),
+              setLimits: (f, p) => sharing.limits(layer.id, f, p),
+            }
+          : {
+              unit: "sld",
+              shown: "S1",
+              param: (f) => layer[f] ?? null,
+              lock: (f) => (tied?.get(tiedKey(layer.id, "S1", f)) !== undefined ? CONSTRAINT : null),
+              fit: () => undefined,
+              write: (f, v) => edits.value(layer.id, f, v, "S1"),
+              setLimits: (f, p) => edits.limits?.(layer.id, f, p),
+            };
+        return (
+          <tr className="qzk-ws-srow">
+            <td colSpan={span}>
+              <LayerSliders layer={layer} fields={lines} source={source} />
+            </td>
+          </tr>
+        );
+      })()}
       {sharing?.menu?.layerId === layer.id && (() => {
         const f = sharing.menu.field;
         const info = sharing.read(layer.id, f);

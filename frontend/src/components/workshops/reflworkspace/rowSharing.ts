@@ -16,6 +16,8 @@ export interface RowSharing {
   /** The wire name of the cell the shown data set's value is fitted in. */
   cell: (layerId: string, field: LayerField) => string | null;
   value: (layerId: string, field: LayerField, stored: number) => void;
+  /** Why this value cannot be moved by a slider or a drag (a constraint, a graded SLD, a drifting period), or null. */
+  lock?: (layerId: string, field: LayerField) => string | null;
   /** Returns why it was refused, or null. */
   choose: (layerId: string, field: LayerField, choice: Choice) => string | null;
   /** A dead layer given up (the layer declares none again). */

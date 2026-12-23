@@ -16,8 +16,8 @@
 import { perAngstromSq, type MagUnit } from "../../../lib/reflMagUnit";
 import { orderedGroups } from "../../../lib/reflWsRepeat";
 import type { PlotFrame } from "../SmallUPlot";
-import { isPolarized } from "./modelPaneView";
-import { readSharing, setSharedValue, valueOf } from "./reflWsSharing";
+import { fieldApplies, isPolarized } from "./modelPaneView";
+import { readSharing, setSharedValue, valueOf, type Sharing } from "./reflWsSharing";
 import { shownValue, storedValue } from "./reflWsCells";
 import type { LayerField, SampleId, WsModel, WsParam } from "./reflWsTypes";
 
@@ -38,18 +38,19 @@ export type Target = { ok: true; field: LayerField; param: WsParam } | { ok: fal
 const LOCKED = "A constraint you wrote sets this value, so it cannot be dragged.";
 
 /** Can this layer's `kind` be dragged for data set `sample`, and what is its value now? */
-export function dragTarget(model: WsModel, layerId: string, kind: DragKind, sample: SampleId): Target {
+export function dragTarget(model: WsModel, layerId: string, kind: DragKind | LayerField, sample: SampleId): Target {
   const at = model.layers.findIndex((l) => l.id === layerId);
   if (at < 0) return { ok: false, why: "That layer is gone." };
   const layer = model.layers[at];
   const n = model.layers.length;
-  const field = KIND_FIELD[kind];
+  const field = (KIND_FIELD as Record<string, LayerField>)[kind] ?? (kind as LayerField);
   if (kind === "thickness" && !(at > 0 && at < n - 1)) return { ok: false, why: "The ambient and the substrate have no thickness." };
   if (kind === "roughness" && at === 0) return { ok: false, why: "The ambient has no roughness." };
-  if (kind === "msld" && !isPolarized(model)) return { ok: false, why: "Only polarised data has a magnetic SLD." };
-  if (kind === "sld" && layer.graded) return { ok: false, why: "This layer's SLD is graded: change its knots in the table." };
+  if (!fieldApplies(field, at, n)) return { ok: false, why: "That value does not exist for this layer." };
+  if ((kind === "msld" || kind === "mangle") && !isPolarized(model)) return { ok: false, why: "Only polarised data has a magnetic SLD." };
+  if ((kind === "sld" || kind === "isld") && layer.graded) return { ok: false, why: "This layer's SLD is graded: change its knots in the table." };
   const group = orderedGroups(model.layers, model.repeats).find(({ span }) => at >= span.first && at <= span.last)?.group;
-  if (group?.drift?.on && (kind === "thickness" || kind === "roughness")) return { ok: false, why: "The periods of this superlattice drift, so the layer has no single " + KIND_WORD[kind] + ": change the drift in the table." };
+  if (group?.drift?.on && (kind === "thickness" || kind === "roughness")) return { ok: false, why: "The periods of this superlattice drift, so the layer has no single " + (KIND_WORD as Record<string, string>)[kind] + ": change the drift in the table." };
   if (group?.topRoughness && kind === "roughness" && at === orderedGroups(model.layers, model.repeats).find((g) => g.group === group)?.span.first) return { ok: false, why: "This interface's roughness is the superlattice's top roughness: change it in the table." };
   const sharing = readSharing(model, layerId, field);
   if (sharing?.locked) return { ok: false, why: LOCKED };
@@ -60,7 +61,11 @@ export function dragTarget(model: WsModel, layerId: string, kind: DragKind, samp
 /** Whom a drag of this value reaches, for the readout: "" with one data set, else " · all data sets", " · its group" or
  *  " · this data set only" (a value of its own). */
 export function scopeNote(model: WsModel, layerId: string, kind: DragKind, sample: SampleId): string {
-  const s = readSharing(model, layerId, KIND_FIELD[kind]);
+  return scopeOfSharing(readSharing(model, layerId, KIND_FIELD[kind]), sample);
+}
+
+/** The same, from how a value is already read (see `readSharing`). */
+export function scopeOfSharing(s: Sharing | null, sample: SampleId): string {
   if (!s || s.sets.length < 2) return "";
   if (s.structure === "shared") return " · all data sets";
   const mates = s.sets.filter((x) => s.leaders[x] === s.leaders[sample]).length;

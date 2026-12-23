@@ -3,6 +3,7 @@
 
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import { errorText, exactShown, freshFit, shownValue, storedValue, type FitCell } from "./reflWsCells";
+import { OUTSIDE_RULE } from "./reflWsLimits";
 import { PARAM_CELL_WIDTH } from "./modelPaneView";
 import { TiedMark } from "./FitToggle";
 import { ValueMark } from "./ValueMenu";
@@ -20,6 +21,7 @@ export default function ValueCell({
   open,
   tied,
   unset = false,
+  outside = false,
   onValue,
   onMark,
 }: {
@@ -34,6 +36,8 @@ export default function ValueCell({
   tied?: string;
   /** A dead layer nobody has declared: it shows 0 in a muted face, and nothing is sent until a value is typed. */
   unset?: boolean;
+  /** A limit nobody moved leaves this value outside its limits: marked, with what the fit does about it. */
+  outside?: boolean;
   onValue: (stored: number) => void;
   onMark: () => void;
 }) {
@@ -41,7 +45,7 @@ export default function ValueCell({
   // "at limit 300": the limit is named, so a default nobody typed is never a hidden stop.
   const note = f ? (f.notDetermined ? "not determined" : f.atLimit ? (f.limit !== undefined ? `at limit ${Number(exactShown(field, f.limit, unit).toPrecision(5))}` : "at limit") : null) : null;
   return (
-    <span className={`qzk-ws-cell qzk-ws-vcell${unset ? " qzk-ws-unset" : ""}`} title={unset ? "Not set: no dead layer is sent until you type a value" : undefined}>
+    <span className={`qzk-ws-cell qzk-ws-vcell${unset ? " qzk-ws-unset" : ""}${outside ? " qzk-ws-outside" : ""}`} data-outside={outside ? "true" : undefined} title={unset ? "Not set: no dead layer is sent until you type a value" : outside ? OUTSIDE_RULE : undefined}>
       <span className="qzk-ws-vline">
         <BufferedNumberField
           className="qzk-ws-num"

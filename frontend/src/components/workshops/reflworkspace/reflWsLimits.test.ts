@@ -50,11 +50,10 @@ describe("checking a limit", () => {
     expect(outside(l, 200)).toBe(true);
     expect(outside(effectiveLimits("thickness", p(200)), 200)).toBe(false);
   });
-  it("widening moves one side by half the range, never a thickness below zero", () => {
-    const l = effectiveLimits("thickness", p(300, null, null)); // [150, 450]
-    expect(widenedLimit("thickness", l, "hi")).toBe(600);
-    expect(widenedLimit("thickness", { lo: 10, hi: 30, typedLo: false, typedHi: false }, "lo")).toBe(0);
-    expect(widenedLimit("sld", { lo: 2e-6, hi: 6e-6, typedLo: false, typedHi: false }, "lo")).toBeCloseTo(0, 12);
+  it("widening moves the stopped end out by the range the fit ran between, from the value, never a thickness below zero", () => {
+    expect(widenedLimit("thickness", [100, 300], "hi", 300)).toBe(500);
+    expect(widenedLimit("thickness", [10, 30], "lo", 10)).toBe(0);
+    expect(widenedLimit("sld", [2e-6, 6e-6], "lo", 2e-6)).toBeCloseTo(-2e-6, 12);
   });
 });
 
@@ -62,7 +61,7 @@ describe("the limit a fit stopped at is named", () => {
   const params = [{ name: "L1.thickness", value: 300, stderr: null, vary: true, tie: null, at_bound: true }] as never;
   it("from the request it ran with, defaults included", () => {
     const cells = fitCells(params, "scaled", [{ name: "L1.thickness", min: 100, max: 300 }]);
-    expect(cells.get("L1.thickness")).toMatchObject({ atLimit: true, limit: 300 });
+    expect(cells.get("L1.thickness")).toMatchObject({ atLimit: true, limit: 300, side: "hi", range: [100, 300] });
     expect(fitCells(params, "scaled", []).get("L1.thickness")?.limit).toBeUndefined();
   });
 });
