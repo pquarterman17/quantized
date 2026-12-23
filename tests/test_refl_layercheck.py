@@ -125,3 +125,53 @@ def test_doubling_the_limits_of_the_part_moves_the_evidence_by_ln_two_per_value(
         m = build(params, data, weighting="dr", graded=None, repeats=None, form="given")
         zs.append(importance(m, m.x0, n=4000, seed=2))
     assert zs[1].log_z - zs[0].log_z == pytest.approx(-3 * np.log(2), abs=0.5)
+
+
+_Dicts = list[dict[str, Any]]
+
+
+def _superlattice(interlayer: float) -> tuple[_Dicts, _Dicts, _Dicts]:
+    """[Ni 40 / interlayer / Ti 30] x 10 on Si, neutrons: the model (layer 2 is the interlayer),
+    noisy data of the TRUTH (interlayer thickness ``interlayer``), and the repeat block."""
+    def stack(has: float, free: bool) -> list[dict[str, Any]]:
+        v = {"vary": free}
+        p = [_p("L0.sld", 0.0),
+             _p("L1.thickness", 40.0, min=30.0, max=50.0, **v),
+             _p("L1.sld", 9.4e-6, vary=False),
+             _p("L1.roughness", 3.0, min=0.0, max=8.0, **v),
+             _p("L2.thickness", has, min=0.0, max=20.0, **v),
+             _p("L2.sld", 3.0e-6, min=1e-6, max=5e-6, **v),
+             _p("L2.roughness", 3.0, min=0.0, max=8.0, **v),
+             _p("L3.thickness", 30.0, min=20.0, max=40.0, **v), _p("L3.sld", -1.95e-6, vary=False),
+             _p("L3.roughness", 3.0, min=0.0, max=8.0, **v),
+             _p("L4.sld", 2.073e-6), _p("L4.roughness", 3.0, vary=False)]
+        return p
+    truth = stack(interlayer, False)
+    block = [{"first": 1, "last": 3, "count": 10}]
+    q = np.linspace(0.008, 0.2, 160)
+    ch = [{"q": q.tolist(), "r": [1.0] * q.size, "dr": [1.0] * q.size, "resolution": 0.02}]
+    m = np.array(evaluate_reflectivity(truth, ch, repeats=block)["curves"][0]["model"])
+    rng = np.random.default_rng(3)
+    dr = 0.03 * m + 2e-7
+    ch[0]["r"] = (m + rng.normal(0, dr)).tolist()
+    ch[0]["dr"] = dr.tolist()
+    return stack(6.0, True), ch, block
+
+
+def test_a_layer_inside_a_repeat_block_goes_from_every_period() -> None:
+    model, data, block = _superlattice(6.0)
+    out = check_part(model, data, {"kind": "layer", "layer": 2}, repeats=block, hints=False)
+    # The block shrinks to two layers (the interlayer goes from every one of the ten periods)
+    # and its three values go with it.
+    assert out["with"]["n_free"] - out["without"]["n_free"] == 3
+    assert out["part"]["values_removed"] == 3
+    names = {p["name"] for p in out["fits"]["without"]["parameters"]}
+    assert {"L2.thickness", "L2.roughness"} <= names  # the Ti layer is L2 now
+    assert out["verdict"]["state"] in ("supported", "better_without", "cannot_tell")
+    assert "no layer" not in out["verdict"]["message"].lower()
+
+
+def test_data_without_the_interlayer_do_not_support_it_in_every_period() -> None:
+    model, data, block = _superlattice(0.0)
+    out = check_part(model, data, {"kind": "layer", "layer": 2}, repeats=block, hints=False)
+    assert out["verdict"]["state"] in ("better_without", "cannot_tell")

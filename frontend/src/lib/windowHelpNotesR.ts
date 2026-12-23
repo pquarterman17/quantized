@@ -24,7 +24,23 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
     window: "reflectivity",
     windowTitle: "Reflectivity",
     topic: "Layer model",
-    detail: "Rows run from the incident medium to the substrate; Show values for picks the data set whose numbers are shown, the mark after a number says how it is fitted (hollow fixed, filled one value for all data sets, a diamond separate, half filled in groups) and opens its choices and limits, and the absorption column appears when a value uses it.",
+    detail: "Rows run from the incident medium at the top to the substrate at the bottom. Tick the box before a number to fit it; an unticked value stays fixed. Click a layer to see one line for each fitted value: the lower limit, a slider and the upper limit. Grey limits are the app's own, taken around the value; typed ones replace them, and both hold the fit. With several data sets each line also says how the value is shared: Same is one value for all of them, Per data set gives each its own, and Groups shares it among the sets with the same letter. Show values for picks the data set whose numbers are shown. An = instead of a box means a constraint sets the value.",
+  },
+  {
+    id: "refl-layercheck",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Is a layer needed",
+    detail:
+      "Do I need this layer? fits the model again without the layer and compares the two fits. Needed means the data support the layer. Not needed means the fit is as good without it; the layer may still be there, because one thinner than about 10 Å is often beyond what the data can show. Can't tell means the data do not decide. The quick answer weighs the better fit against the extra values. Check thoroughly computes the evidence of both models, which takes 10 to 30 seconds and depends on the limits you set. The limits between the answers come from simulated data, not from a table. A fit that does not describe the data cannot answer the question, so fit well first. Dead layers, a graded layer and a second domain can be asked about in the same way.",
+  },
+  {
+    id: "refl-compare",
+    window: "reflectivity",
+    windowTitle: "Reflectivity",
+    topic: "Compare fits",
+    detail:
+      "Tick two or more saved fits of the same data to see which is the simplest one the data support. Each fit is fitted again from its own saved values; one that does not come back to its saved chi-squared is left out. As good, but N more fitted values means the extra values bring nothing. Fits of other data, another Q range or another weighting cannot be compared.",
   },
   {
     id: "refl-repeat",

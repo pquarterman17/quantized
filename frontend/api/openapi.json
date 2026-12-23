@@ -27948,6 +27948,18 @@
             "title": "Channels",
             "type": "array"
           },
+          "expect_chi2": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expect Chi2"
+          },
           "graded": {
             "items": {
               "$ref": "#/components/schemas/ReflGradedLayer"
@@ -51720,6 +51732,30 @@
           }
         },
         "summary": "Check Job Route",
+        "tags": [
+          "reflectivity"
+        ]
+      }
+    },
+    "/api/reflectivity/layercheck/limits": {
+      "get": {
+        "description": "The reduced chi-squared range a check can judge in (the screen waits outside it).",
+        "operationId": "limits_route_api_reflectivity_layercheck_limits_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Limits Route Api Reflectivity Layercheck Limits Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Limits Route",
         "tags": [
           "reflectivity"
         ]

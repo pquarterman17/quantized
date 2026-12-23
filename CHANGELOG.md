@@ -6,6 +6,19 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Added
+
+- **Reflectometry: "Do I need this layer?"** Click a layer and ask: the app fits the model again without it and answers Needed, Not needed or Can't tell, with both fits side by side and what changes without the layer. Remove it is one Undo step. Dead layers, a graded layer and a second domain can be asked about too, and Check thoroughly computes the evidence of both models. "Not needed" does not say the layer is absent: one thinner than about 10 Å is often beyond the data (#2012).
+- **Reflectometry: compare saved fits** of the same data and see the simplest one the data support (#2012).
+
+### Changed
+
+- DREAM first checks that it starts from the chi-squared of the fit it is asked about, and says so if it cannot (#2012).
+
+### Fixed
+
+- The help of the sample table described the marks that the checkboxes replaced in 0.59.0 (#2012).
+
 ## [0.59.0] - 2026-12-23
 
 ### Recheck results made with earlier versions
@@ -14,6 +27,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **Reflectometry: "Do I need this layer?"** A small button on the open layer's row (and for its dead layers, its gradient and the second domain) refits the model without it in a couple of seconds and shows with and without side by side: fitted values, reduced chi-squared, the values that move to make up for it, and a one-sentence answer (needed, not needed, or can't tell; "Check thoroughly" weighs the evidence in 10 to 30 seconds). Remove it puts the smaller refitted model into the table as one Undo step. A fit too poor to judge says "Get a good fit first". Under Saved fits, Compare ranks two or more fits of the same data, the simplest supported first.
 - **Reflectometry: sliders and limits under the selected layer.** Click a layer and each value the fit moves gets one line: lower limit, a slider, upper limit and, with two or more data sets, how it is shared (Same, Per data set, Groups). The slider's ends are the limits the fit really uses (grey when none is typed), a fit that stops at one says "at limit 300" and offers Widen, and sliding is one Undo step that Escape cancels. The same line serves a data set's scale, background, angle offset and broadening and the second domain's share, moment and angle. (#2009)
 - **Windows of their own.** Any plot, tool window, the worksheet (Data), Analysis and the Style panel have a button in the title bar that moves them to a separate desktop window, for example on a second monitor, and brings them back. Several plots can be out at once, each drawn sharp at its own monitor's scaling. There is one active plot, the one you clicked last in any window; menus, tools and exports act on it. A row excluded or a dataset picked in one window shows in the others at once, and columns can be dragged from the worksheet onto a plot in another window. What you typed, a running fit and Undo carry over, and closing a window puts it back where it was. Notifications show in the window in use (#1999, #2001, #2006).
 - **Drag the selected layer** on the sample strip and on the SLD profile: an edge sideways for its thickness (the layers above move along, a neighbour never gives up thickness), a plateau up or down for its SLD or, for the chosen data set, its magnetic SLD, an interface's arrows for its roughness. A drag writes what typing the number would, is one Undo step, and Escape cancels it; every handle also moves with the arrow keys. A value a constraint sets, a graded SLD or a drifting period cannot be dragged and says why. The divider between R(Q) and the SLD profile moves, so the profile can have room to drag in. (#2002)

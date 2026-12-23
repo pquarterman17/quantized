@@ -173,7 +173,7 @@ export default function LayerTable({
                   const unit = f === "msld" && sharing ? MAG_UNIT_LABEL[sharing.unit] : FIELD_UNIT[f];
                   return (
                     <th key={f} scope="col" className="qzk-ws-head-num" aria-label={`${FIELD_LABEL[f]} (${unit})`} title={`${FIELD_FULL[f]} (${unit})`}>
-                      {f === "msld" && sharing ? `mSLD (${unit})` : FIELD_HEAD[f]}
+                      {f === "msld" && sharing ? "mSLD" : FIELD_HEAD[f]}
                     </th>
                   );
                 })}

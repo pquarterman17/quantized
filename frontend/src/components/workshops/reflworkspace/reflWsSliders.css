@@ -32,3 +32,5 @@
 .qzk-wsl-more:hover { color: var(--text); }
 .qzk-wsl-bare { grid-template-columns: 1fr !important; }
 .qzk-wsmo-lbl { min-width: 46px; color: var(--text-dim); }
+.qzk-wsl-off { width: 18px; height: 18px; padding: 0; border: 0; background: transparent; color: var(--text-dim); font-size: 14px; line-height: 1; cursor: default; }
+.qzk-wsl-off:hover { color: var(--text); }

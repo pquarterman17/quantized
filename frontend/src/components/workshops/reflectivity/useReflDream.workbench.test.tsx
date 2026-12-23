@@ -58,7 +58,7 @@ describe("reflectivity DREAM is scoped to its stored record", () => {
     expect(result.current.fit.stale).toBe(true); // the live fit result is out of date...
     await act(async () => { await result.current.fit.dream.run(record); });
     // ...but the run re-sent the RECORD's parameters, not the edited table.
-    expect(vi.mocked(reflDream).mock.calls[0]![0].parameters).toEqual(record.request.parameters);
+    expect(vi.mocked(reflDream).mock.calls[0]![0].parameters).toEqual(record.request.parameters.map((p) => ({ ...p, value: (record.result.parameters as { name: string; value: number }[]).find((q) => q.name === p.name)?.value ?? p.value })));
     const stored = recordsFor(useApp.getState().datasets[0])[0]!;
     expect(stored.posterior).toBeDefined();
     expect(result.current.fit.dream.hasBands(stored)).toBe(true);

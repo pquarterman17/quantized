@@ -460,3 +460,17 @@ def test_a_polarised_pair_gets_a_band_per_spin() -> None:
     assert sorted(str(b["spin"]) for b in out["sld_bands"]) == ["+", "-"]
     p = by_name(out)
     assert p["L1.msld"]["interval95"][0] < 0.5e-6 < p["L1.msld"]["interval95"][1]
+
+
+def test_a_model_that_does_not_reproduce_the_saved_chi_squared_is_refused_before_sampling() -> None:
+    from quantized.calc.refl_dream import sample_reflectivity as run
+
+    params, chans = bilayer(), [xrr_channel()]
+    ok = run(params, chans, samples=600, burn=20, pop=5, seed=1, band_draws=10)
+    start = ok["start_chi2"]
+    assert start is not None and start > 0
+    # The chi-squared the saved fit reported, reproduced: the run goes ahead.
+    run(params, chans, samples=600, burn=20, pop=5, seed=1, band_draws=10, expect_chi2=start)
+    with pytest.raises(ValueError, match="does not reproduce the saved fit"):
+        run(params, chans, samples=600, burn=20, pop=5, seed=1, band_draws=10,
+            expect_chi2=start * 1.01)

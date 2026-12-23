@@ -57,14 +57,14 @@ def decide(stat: float, kind: str, *, judge: bool, refit_ok: bool, what: str,
     cut = cuts["support"] if stat >= 0 else cuts["without"] * max(n_values, 1)
     strength = _strength(stat, cut, cuts["strong"] if stat >= 0 else 2.0 * cut)
     if state == "supported":
-        msg = f"The data support {what} ({strength})."
+        msg = f"Your data support {what} ({strength})."
     elif state == "better_without":
         # "do not need", never "is not there": a thin layer below the data's reach lands here too
-        msg = f"The data do not need {what} ({strength}); it may still be there."
+        msg = f"Your data don't need {what} ({strength}). It may still be there."
         if help_text:
             msg += " " + help_text
     else:
-        msg = f"The data cannot tell whether {what} is needed."
+        msg = f"Your data can't tell whether {what} is needed."
         if why:
             msg += " " + why
         if help_text:

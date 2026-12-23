@@ -114,7 +114,6 @@ def thickness_ceiling(parameters: list[dict[str, Any]], channels: list[dict[str,
         d = (obj - objective) / max(scale2, 1e-300)
         if d >= 4.0:
             at = prev_t + (t - prev_t) * (4.0 - prev_d) / max(d - prev_d, 1e-9)
-            return (f"The data would still allow layer {layer} up to about {at:.0f} A thick "
-                    "(chi-squared 4 worse).")
+            return f"It could be up to about {at:.0f} Å thick."
         prev_t, prev_d = float(t), d
-    return f"The data do not limit the thickness of layer {layer} within its range (to {top:g} A)."
+    return "They also can't limit its thickness."

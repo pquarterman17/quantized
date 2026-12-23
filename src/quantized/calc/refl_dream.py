@@ -72,6 +72,7 @@ from quantized.calc.dream_seed import DreamCancelled, seed_reproducible, seeded_
 from quantized.calc.refl_domain import moment_notes, sign_notes, swap_notes
 from quantized.calc.refl_domain_moment import moment_degeneracies, moment_factor_sign_notes
 from quantized.calc.refl_dream_bands import PERCENTILES, derived_posteriors, posterior_bands
+from quantized.calc.refl_dream_check import check_reproduces, finite, interval
 from quantized.calc.refl_fit import channel_model, channel_residuals
 from quantized.calc.refl_grad import exact_jacobian
 from quantized.calc.refl_graded import ReflStack, model_stack
@@ -174,15 +175,6 @@ def _start_ball(target: _Posterior, x0: NDArray[np.float64], n_chains: int,
     pop = np.asarray(np.clip(pop, 0.0, 1.0), dtype=float)
     pop[0] = x0
     return pop
-
-
-def _finite(x: float) -> float | None:
-    return float(x) if math.isfinite(float(x)) else None
-
-
-def _interval(col: NDArray[np.float64], lo: float, hi: float) -> list[float]:
-    a, b = np.percentile(col, [lo, hi])
-    return [float(a), float(b)]
 
 
 class _Setup:
@@ -290,6 +282,7 @@ def sample_reflectivity(
     abort_check: AbortFn | None = None,
     graded: list[dict[str, Any]] | None = None,
     repeats: list[dict[str, Any]] | None = None,
+    expect_chi2: float | None = None,
 ) -> dict[str, Any]:
     """Sample the posterior of a layer-model fit with DREAM.
 
@@ -326,6 +319,7 @@ def sample_reflectivity(
     n_free, n_points, x0, n_chains, steps = s.n_free, s.n_points, s.x0, s.n_chains, s.steps
     total_gens = burn + steps
     target = _Posterior(params, chans, masks, stack)
+    start_chi2 = check_reproduces(target.residuals(x0), expect_chi2)
     stopped = {"why": "completed"}
     clock: dict[str, float | None] = {"end": None}
 
@@ -420,15 +414,15 @@ def sample_reflectivity(
     edge: list[str] = []
     for k, i in enumerate(params.free):
         col = draws[:, k]
-        i95 = _interval(col, 2.5, 97.5)
+        i95 = interval(col, 2.5, 97.5)
         width = i95[1] - i95[0]
         gap = min(i95[0] - params.lo[k], params.lo[k] + params.span[k] - i95[1])
         reaches = gap <= _NEAR * width or width > _WIDE * params.span[k]
         if reaches:
             edge.append(params.names[i])
         stats[i] = {
-            "median": float(np.median(col)), "interval68": _interval(col, 16.0, 84.0),
-            "interval95": i95, "map": float(best[k]), "rhat": _finite(rhat[k]),
+            "median": float(np.median(col)), "interval68": interval(col, 16.0, 84.0),
+            "interval95": i95, "map": float(best[k]), "rhat": finite(rhat[k]),
             "rhat_flag": params.names[i] in flagged or params.names[i] in unmeasured,
             "at_bound": reaches,
         }
@@ -444,7 +438,7 @@ def sample_reflectivity(
     with np.errstate(invalid="ignore", divide="ignore"):
         corr = np.corrcoef(draws.T) if draws.shape[0] > 1 else np.full((n_free, n_free), np.nan)
     corr = np.atleast_2d(corr)
-    correlation = [[_finite(val) for val in row] for row in corr]
+    correlation = [[finite(val) for val in row] for row in corr]
 
     pool = kept.reshape(-1, n_free)
     pick = np.sort(np.random.default_rng(seed).choice(
@@ -469,13 +463,14 @@ def sample_reflectivity(
         "parameters": out_params,
         "free": target.labels,
         "correlation": correlation,
-        "map_chi2": _finite(-2.0 * float(best_logp)),
+        "map_chi2": finite(-2.0 * float(best_logp)),
+        "start_chi2": finite(start_chi2),
         "n_points": n_points,
         "convergence": {
             "converged": (completed and not short and not flagged and not unmeasured
                           and not burn_incomplete),
             "rhat_threshold": RHAT_FLAG,
-            "rhat_max": _finite(float(np.nanmax(rhat))) if np.isfinite(rhat).any() else None,
+            "rhat_max": finite(float(np.nanmax(rhat))) if np.isfinite(rhat).any() else None,
             "flagged": flagged,
             "unmeasured": unmeasured,
             "stopped": stopped["why"],

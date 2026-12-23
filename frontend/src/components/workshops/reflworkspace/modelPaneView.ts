@@ -25,8 +25,8 @@ export const FIELD_HEAD: Record<LayerField, string> = {
   roughness: "σ (Å)",
   msld: "mSLD (10⁻⁶)",
   mangle: "angle (°)",
-  dead_above: "dead ↑ (Å)",
-  dead_below: "dead ↓ (Å)",
+  dead_above: "dead ↑",
+  dead_below: "dead ↓",
 };
 
 export const FIELD_FULL: Record<LayerField, string> = {

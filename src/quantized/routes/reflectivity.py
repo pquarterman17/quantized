@@ -346,7 +346,8 @@ def dream_route(req: ReflDreamRequest) -> dict[str, Any]:
         try:
             out = sample_reflectivity(
                 params, chans, seed=req.seed, deadline_s=DREAM_DEADLINE_S,
-                progress_callback=on_fraction, abort_check=abort_check, **kwargs,
+                progress_callback=on_fraction, abort_check=abort_check,
+                expect_chi2=req.expect_chi2, **kwargs,
             )
         except DreamCancelled as exc:  # gave up waiting for another DREAM run
             raise JobCancelled(str(exc)) from exc

@@ -40,6 +40,7 @@ export interface SliderSource {
   unset?: (field: LayerField) => void;
 }
 
+const SHORT_LABEL: Partial<Record<LayerField, string>> = { dead_above: "dead ↑", dead_below: "dead ↓" };
 const unitText = (f: LayerField, unit: MagUnit): string => (f === "msld" ? MAG_UNIT_LABEL[unit] : FIELD_UNIT[f]);
 
 export default function LayerSliders({ layer, fields, source, showFixed = false }: { layer: WsLayer; fields: LayerField[]; source: SliderSource; showFixed?: boolean }) {
@@ -68,7 +69,7 @@ export default function LayerSliders({ layer, fields, source, showFixed = false 
         return (
           <SliderLine
             key={f}
-            label={FIELD_LABEL[f]}
+            label={SHORT_LABEL[f] ?? FIELD_LABEL[f]}
             name={name}
             value={Number(shownValue(f, p.value, unit))}
             lo={show(l.lo)}
@@ -83,8 +84,8 @@ export default function LayerSliders({ layer, fields, source, showFixed = false 
             groups={several && info ? <GroupLetters info={info} sets={source.sets ?? []} onChoose={(c) => setRefused(source.share?.(f, c) ?? null)} /> : undefined}
             fit={
               (f === "dead_above" || f === "dead_below") && source.unset ? (
-                <button type="button" className="qzk-wsl-widen" aria-label={`Give up ${name}`} data-tip="Not used" data-tip-desc="The layer declares no dead layer again, and none is sent." onClick={() => source.unset?.(f)}>
-                  Not used
+                <button type="button" className="qzk-wsl-off" aria-label={`Give up ${name}`} data-tip="Give it up" data-tip-desc="The layer declares no dead layer again, and none is sent." onClick={() => source.unset?.(f)}>
+                  ×
                 </button>
               ) : fit ? (
                 <>

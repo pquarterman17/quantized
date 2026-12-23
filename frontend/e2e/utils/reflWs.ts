@@ -133,3 +133,23 @@ export async function chooseIn(page: Page, cell: string, option: string | RegExp
   }
   await pick.selectOption(word);
 }
+
+/** Add a layer after Nickel and give it a name and numbers (the neutron oxide of the layer-check data); ends with it selected. */
+export async function addOxideAfterNickel(page: Page, name: string, thickness: number, sld: number, roughness: number): Promise<void> {
+  await page.getByTestId("ws-strip-layer").filter({ hasText: "Nickel" }).first().click();
+  await page.getByRole("button", { name: /^\+ Add layer/ }).click();
+  await page.getByRole("menuitem", { name: "Layer", exact: true }).click();
+  const box = page.getByLabel("Name of New layer", { exact: true });
+  await box.fill(name);
+  for (const [field, value] of [["thickness", thickness], ["SLD", sld], ["roughness", roughness]] as const) {
+    const cell = page.getByLabel(`${name} ${field}`, { exact: true });
+    await cell.fill(String(value));
+    await cell.press("Enter");
+  }
+  await page.getByLabel(`Name of ${name}`, { exact: true }).click();
+}
+
+/** Tick the box before a value (it is fitted from now on). */
+export async function fitIt(page: Page, label: string): Promise<void> {
+  await page.getByRole("checkbox", { name: `Fit ${label}`, exact: true }).check();
+}

@@ -42,17 +42,12 @@ import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
 import { useReflWsEntry } from "./useReflWsEntry";
 import { useReflWsPreview } from "./useReflWsPreview";
 import { useReflWsRun, type ReflWsRunPlan } from "./useReflWsRun";
+import { requestTemplate } from "./reflWsTemplate";
 import { useReflWsSettings } from "./useReflWsSettings";
 import { clearBase, silently } from "./reflWsUndo";
 
 /** The spin a second data set takes after the first (the other half of the pair). */
 const blank = (datasetId: string): ChannelBinding => ({ datasetId, rCol: 0, drCol: null, dqCol: null, dqIsFwhm: false, spin: "none" });
-
-/** The name the user gave a data set; a name the app made up ("Sample 1", from before data sets had names) is not one. */
-const namedSet = (m: WsModel, id: string): string | null => {
-  const label = m.samples.find((s) => s.id === id)?.label.trim();
-  return label && !/^Sample \d+$/.test(label) ? label : null;
-};
 
 export function useReflWsSession() {
   const model = useReflWorkspace((s) => s.model);
@@ -162,18 +157,7 @@ export function useReflWsSession() {
   const plan = useMemo<ReflWsRunPlan | null>(() => {
     if (!model || !compiled || !presets) return null;
     return {
-      request: {
-        parameters: compiled.params as unknown as ReflWsRunPlan["request"]["parameters"],
-        ...(compiled.graded.length ? { graded: compiled.graded as unknown as ReflWsRunPlan["request"]["graded"] } : {}),
-        ...(compiled.repeats.length ? { repeats: compiled.repeats } : {}),
-        channels: compiled.channels.map((c) => ({
-          stack: c.stack,
-          ...(c.names ?? {}),
-          ...(c.divergence !== undefined ? { angular_divergence: c.divergence } : {}),
-          ...(c.instrument ? { wavelength: true as const } : {}),
-          ...(namedSet(model, c.stack ?? "S1") ? { setName: namedSet(model, c.stack ?? "S1") as string } : {}),
-        })),
-      },
+      request: requestTemplate(model, compiled),
       bindings: channels,
       settings,
       model: {

@@ -98,7 +98,9 @@ describe("estimating a live fit's uncertainty", () => {
     expect(result.current.fit.dream.message).toBe("sampling posterior");
 
     const body = vi.mocked(reflDream).mock.calls[0][0];
-    expect(body.parameters).toEqual(record.request.parameters);
+    if (typeof record.result.chi2 === "number") expect(body.expect_chi2).toBe(record.result.chi2); // the guard: the server checks it reproduces the fit
+    // The request is rebuilt from the record's own model, starting at the values the fit found.
+    expect(body.parameters).toEqual(record.request.parameters.map((p) => ({ ...p, value: (record.result.parameters as { name: string; value: number }[]).find((q) => q.name === p.name)?.value ?? p.value })));
     expect(body.channels).toEqual(vi.mocked(reflFit).mock.calls[0][0].channels);
     expect(body.centre).toEqual({ "L1.thickness": 187.5, "L1.roughness": 15, scale: 0.97 });
     expect(body).toMatchObject({ weighting: "dr", samples: 10_000, burn: 200, pop: 4, seed: 1 });
@@ -153,7 +155,7 @@ describe("estimating a live fit's uncertainty", () => {
     await act(async () => {
       await result.current.fit.dream.run(stored()[0]);
     });
-    expect(result.current.fit.dream.error).toMatch(/channel 1: the data of "film.refl" changed since this fit/);
+    expect(result.current.fit.dream.error).toMatch(/The data of channel 1 changed since this fit/);
     expect(result.current.fit.dream.errorFor).toBe(stored()[0].id); // shown under THIS record only
     expect(reflDream).not.toHaveBeenCalled();
   });

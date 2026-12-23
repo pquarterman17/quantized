@@ -17,6 +17,7 @@ import ReflWsHeader from "./ReflWsHeader";
 import SampleTab from "./SampleTab";
 import SldPane from "./SldPane";
 import WsNotices from "./WsNotices";
+import { LayerCheckContext } from "./LayerCheckContext";
 import { undo } from "./reflWsUndo";
 import { useDreamEstimate } from "./useDreamEstimate";
 import { useReflWsStrip } from "./useReflWsStrip";
@@ -77,6 +78,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
   };
 
   return (
+    <LayerCheckContext.Provider value={{ plan: s.plan, reduced: run.result && !run.stale ? (run.result.reduced_chi2 ?? null) : s.startingChi2, fitReduced: run.result && !run.stale ? (run.result.reduced_chi2 ?? null) : null }}>
     <section className="qzk-wsw" aria-labelledby="refl-ws-title" onKeyDown={onKey}>
       <ReflWsHeader
         hosted={hosted}
@@ -136,5 +138,6 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
         </div>
       )}
     </section>
+    </LayerCheckContext.Provider>
   );
 }

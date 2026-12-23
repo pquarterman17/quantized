@@ -88,7 +88,7 @@ export default function DomainMomentRows({ model, edit }: { model: WsModel; edit
                     className="qzk-ws-num"
                     id={`ws-${r.id}`}
                     aria-label={r.label}
-                    value={p.value}
+                    value={Number(p.value.toPrecision(4))}
                     min={r.range[0]}
                     max={r.range[1]}
                     required
