@@ -44,7 +44,8 @@ Bodies, by storage class (header byte 0x17 + element width):
 
 The *used-row extent* comes from the header, not the body: Origin allocates
 rows ahead of the data (a 3-row column is stored as 32), so the decoded cells
-are cut at ``used_rows`` and an unfilled tail never becomes data.
+are cut at ``used_rows`` and an unfilled tail never becomes data. Which rows
+those are is the window record's say (``opju_window_rows``).
 """
 
 from __future__ import annotations
@@ -70,7 +71,7 @@ from quantized.io.origin_project.opju_codec import (
     _read_varint,
     _zigzag,
 )
-from quantized.io.origin_project.opju_display_range import before_begin_missing
+from quantized.io.origin_project.opju_display_range import decode_rows
 from quantized.io.origin_project.opju_values import read_segments
 
 __all__ = ["BUDGET_REASON", "DatasetRecord", "decode_record", "orphan_records", "scan_records"]
@@ -268,7 +269,7 @@ def decode_record(b: bytes, h: DatasetHeader, budget: DecodeBudget | None = None
     its stored checksum (``opju_blocks.record_checksum``). A failed checksum
     never refuses the record: it is decoded as usual and flagged
     (``checksum_ok=False``) so the import can say its values may be corrupt."""
-    rec = before_begin_missing(_decode_record(b, h, budget))  # Origin's display range
+    rec = decode_rows(b, h, budget, _decode_record)  # Origin's display range
     p = h.end
     if b[p : p + 9] != _B18 or b[p + 9 : p + 17] == _NO_LEN:
         return rec

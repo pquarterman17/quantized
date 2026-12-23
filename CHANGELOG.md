@@ -8,6 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Origin `.opju`: rows lost after a fit or another operation on a row range.** Origin can save that range in the column's header, and the import took it for the column's own: after a fit on rows 45 to 55, a 100-row column came in with 11 values and its plot drew only those. All rows now come in, as Origin shows them. Re-import a project whose columns or curves looked short (#NNNN).
 - **X-bar control charts and grouped capability with a fixed subgroup size, where the sheet had blank, excluded or filtered rows.** The gaps were closed up before the subgroups were cut, so values from different batches could share a subgroup: `10, blank, 12 | 20, blank, 22 | 30, blank, 32` in threes gave two mixed subgroups instead of means 11, 21 and 31. Reopen the result and run it again; a note says where the grouping changed. Full data and subgroups named by a column are not affected.
 
 ### Added

@@ -47,6 +47,7 @@ _BLOCKING_LOSSES = {
     "matrix_coordinates": "matrix X/Y coordinates not recovered (axes would be cell indices)",
 }
 _NOTED_LOSSES = {
+    "outside_saved_range": "column(s) include rows outside their saved range",
     "grammar_only": "column(s) read from an older Origin format without a length check",
     "stale_cells": "column(s) with cells past Origin's last used row dropped",
 }
@@ -61,6 +62,7 @@ _OPJU_CODES: dict[str, str | None] = {
     "complex_imaginary_omitted": "complex_imaginary",
     "text_unresolved": "text_unresolved",
     "columns_without_header": "no_header",
+    "rows_outside_saved_range": "outside_saved_range",
     "matrices_not_imported": None,
     "records_without_header": None,
 }

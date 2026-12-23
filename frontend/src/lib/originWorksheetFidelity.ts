@@ -23,6 +23,10 @@ const WORKSHEET_LOSSES: Record<string, [string, string]> = {
     "column had cells past its last used row (dropped)",
     "columns had cells past their last used row (dropped)",
   ],
+  rows_outside_saved_range: [
+    "column has rows outside its saved range (imported too)",
+    "columns have rows outside their saved range (imported too)",
+  ],
   text_unresolved: ["column's text cells could not be read", "columns' text cells could not be read"],
   columns_without_header: ["column was found without its header", "columns were found without their header"],
   records_without_header: ["damaged record could not be read", "damaged records could not be read"],
@@ -60,6 +64,7 @@ const BOOK_LOSSES: Record<string, string> = {
   unread_dataset: "Attached datasets not read",
   complex_imaginary: "Complex — imaginary part not imported",
   stale_cells: "Cells past the last used row dropped",
+  outside_saved_range: "Rows outside the saved range are included",
   text_unresolved: "Text cells could not be read",
   no_header: "Found without a column header",
   grammar_only: "Read from an older Origin format, without a length check",

@@ -186,7 +186,9 @@ class DatasetHeader:
     used_rows: int
     value_size: int
     flags: int  # header byte 0x3F
-    first_row: int = 0  # 0x1D: Origin's display begin, 0-based (opju_display_range)
+    first_row: int = 0  # Origin's display begin, 0-based (opju_window_rows)
+    # the rows are narrowed and no window record says so: keep what is stored
+    range_unproven: bool = False
 
     @property
     def is_column(self) -> bool:
@@ -237,7 +239,10 @@ def find_headers(
             _scans.append(cached)  # most recently used goes last
     if cached is None:
         found_unread: list[tuple[str, int]] = []
-        cached = (b, _scan_headers(b, found_unread), found_unread)
+        # the window walk reads blocks of this module, so it is imported here
+        from quantized.io.origin_project.opju_window_rows import with_window_rows
+
+        cached = (b, with_window_rows(b, _scan_headers(b, found_unread)), found_unread)
         with _scans_lock:
             _scans.append(cached)
             # Evict the smallest other entry (the cheapest to rescan), so a burst
