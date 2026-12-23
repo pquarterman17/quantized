@@ -130,7 +130,7 @@ for (const [mainDpr, ratios] of [[1, [1, 1.5, 2, 1]], [2, [1, 2, 1]]] as const) 
         const tag = `ratio ${o.r} vs ${base.r}`;
         expect(o.s.w, `${tag}: canvas CSS width`).toBe(base.s.w);
         expect(o.s.h, `${tag}: canvas CSS height`).toBe(base.s.h);
-        o.s.ink.forEach((v, i) => expect(Math.abs(v - base.s.ink[i]!), `${tag}: ink box edge ${i}`).toBeLessThanOrEqual(Number.isInteger(o.r) ? 1 : 2)); // 1.5 puts a glyph edge on half a device pixel
+        o.s.ink.forEach((v, i) => expect(Math.abs(v - base.s.ink[i]!), `${tag}: ink box edge ${i}`).toBeLessThanOrEqual(2)); // the edge of a glyph: hinting rounds it differently at each ratio and on each system (1.25 px on Linux at 2x); the frame and curves below stay within 1
         o.s.over.forEach((v, i) => expect(Math.abs(v - base.s.over[i]!), `${tag}: plot area ${i}`).toBeLessThanOrEqual(1));
         // The picture is in the same place and the same size: the ink of every CSS column (and row) lines up with the 1x picture
         // (the best shift within 3 px is 0 or 1, and the profiles correlate at 0.88 or better (dotted lines differ between 1x and 2x): a drawing at half size, or
