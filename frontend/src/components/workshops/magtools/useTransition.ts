@@ -23,6 +23,7 @@ import { currentRequestDataset, requestView, resolveCurrentRequest, resolvedSour
 import {
   TRANSITION_PRODUCER, transitionCurves, transitionMarks, transitionProblem, transitionTable,
 } from "./transitionData";
+import { EXTENSION } from "../../../lib/nameTail";
 
 export type MethodChoice = "auto" | Exclude<TransitionMethod, "auto">;
 export const ALL_METHODS: Exclude<TransitionMethod, "auto">[] = ["steepest", "chi_peak", "fisher", "two_tangent", "sc_step"];
@@ -98,7 +99,7 @@ export function useTransition() {
     const yLabel = active.data.labels[yKey] ?? "M";
     const data = kind === "table" ? transitionTable(shown.res, file) : transitionCurves(shown.res, yLabel, active.data.units[yKey] ?? "");
     if (!data) return;
-    const name = `${file.replace(/\.[^.]+$/, "")} (${kind === "table" ? "transition table" : "smoothed M and dM/dT"})`;
+    const name = `${file.replace(EXTENSION, "")} (${kind === "table" ? "transition table" : "smoothed M and dM/dT"})`;
     const outcome = commitComputedOutput({
       producer: { ...TRANSITION_PRODUCER, id: kind === "table" ? TRANSITION_PRODUCER.id : `${TRANSITION_PRODUCER.id}-curve` },
       sources: [{ id: active.id, computedOn: analysisDataFingerprint(active) }],

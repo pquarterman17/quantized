@@ -11,6 +11,7 @@ import type { FitModelRecipe } from "../lib/fitModelRecipe";
 import { fitModelQuestion } from "../lib/snapshotResultKey";
 import type { DataStruct, Dataset } from "../lib/types";
 import { commitComputedOutput } from "./commitComputedOutput";
+import { EXTENSION } from "../lib/nameTail";
 
 export const FIT_MODEL_COLUMNS_PRODUCER = { id: "fit-model-columns", label: "Fit Model columns", version: 1 } as const;
 
@@ -27,7 +28,7 @@ export function commitFitModelColumns(
     producer: FIT_MODEL_COLUMNS_PRODUCER,
     sources: [{ id: source.id, computedOn: analysisDataFingerprint(source) }],
     settings: { ...fitModelQuestion(recipe), ...opts },
-    name: `${source.name.replace(/\.[^.]+$/, "")} (${input.responseLabel} fit model columns)`,
+    name: `${source.name.replace(EXTENSION, "")} (${input.responseLabel} fit model columns)`,
     data: fitModelColumnsData(input, opts),
     status: `saved ${input.responseLabel} fit model columns`,
     quiet: true,

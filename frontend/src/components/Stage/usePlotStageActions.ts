@@ -29,6 +29,7 @@ import { waterfallSourceRows } from "../../lib/waterfallOffset";
 import { viewBounds } from "../../lib/uplotTools";
 import { toast } from "../../store/toasts";
 import { useApp } from "../../store/useApp";
+import { EXTENSION } from "../../lib/nameTail";
 
 // resetView/smartScale/savePng/copyData/copyFigure/snapshot — the fields the
 // "actions" bag threaded through to PlotStageMenus/PlotStageOverlays as a
@@ -128,7 +129,7 @@ export function usePlotStageActions(
 
   function savePng() {
     if (!plotRef.current) return;
-    const stem = active?.name.replace(/\.[^.]+$/, "") ?? "plot";
+    const stem = active?.name.replace(EXTENSION, "") ?? "plot";
     exportPlotPng(plotRef.current, `${stem}.png`);
   }
 

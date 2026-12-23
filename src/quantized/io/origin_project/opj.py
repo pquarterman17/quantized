@@ -90,6 +90,7 @@ from quantized.io.origin_project.opj_sheets import (
     sole_sheet_books,
     window_sheets,
 )
+from quantized.io.origin_project.sheet_names import add_opj_sheet_names
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta, window_metadata
 
 __all__ = [
@@ -320,6 +321,7 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
     books_meta = window_metadata(b)
     if header_driven:
         _drop_unbacked_columns(books_meta, scan.names)
+        add_opj_sheet_names(books_meta, scan.headers, worksheets)
     inventory = _inventory(books, books_meta, report_books)
     if header_driven:  # a book whose columns are all text is a book too
         inventory += [

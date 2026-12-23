@@ -72,6 +72,7 @@ import type {
   originComStatus,
   sendToOrigin,
 } from "../lib/api";
+import { EXTENSION } from "../lib/nameTail";
 
 export async function runExportXrdCsv(s: StoreGet, exportXrdCsvFn: typeof exportXrdCsv): Promise<void> {
   await exportActive(s, (stem, ds, signal) => exportXrdCsvFn({ dataset: unmaskedForExport(ds.data, ds.columnProps), filename: stem }, signal));
@@ -130,7 +131,7 @@ export async function runSendToOrigin(
         // The live error bindings + Set As map, as the .ogs/.opj exports send
         // them: the COM writer now sets designations from them (plan item 9).
         dataset: withLiveErrorRoles(d),
-        name: d.name.replace(/\.[^.]+$/, ""),
+        name: d.name.replace(EXTENSION, ""),
       })),
     });
     const msg = `sent to Origin: ${r.books.join(", ")}`;

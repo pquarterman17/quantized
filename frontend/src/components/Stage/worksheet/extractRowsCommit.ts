@@ -14,6 +14,7 @@ import { installSourceIdentities } from "../../../store/sourceRowLink";
 import { describeExtract, type ExtractPlan } from "./extractRows";
 import { intervalOf, intervalOfSlice } from "../../../lib/samplingInterval";
 import { patchColumnProps } from "../../../lib/columnProps";
+import { EXTENSION } from "../../../lib/nameTail";
 
 /** `patch` with the extracted rows' sampling interval, when the source's X was written from one and the rows keep an even step. */
 function extractedInterval(patch: Partial<Dataset>, source: Dataset, time: readonly number[]): Partial<Dataset> {
@@ -34,7 +35,7 @@ export function commitExtract(
 ): { status: string; tone: "danger" | "ok" } | null {
   const linkPlan = planSourceLink(source, plan.rows);
   const data = stampSourceLink(plan.data, linkPlan.kind === "linked" ? linkPlan.link : null);
-  const name = `${source.name.replace(/\.[^.]+$/, "")} (subset)`;
+  const name = `${source.name.replace(EXTENSION, "")} (subset)`;
   // The rows keep the columns: a bound error follows its column (dropped, and said, when it cannot be placed).
   const errors = carryRolesByLabel(source, plan.data);
   const outcome = commitComputedOutput({

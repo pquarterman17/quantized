@@ -42,6 +42,7 @@ import { parseDatasetSource } from "./datasetSource";
 import { originSheetNumber, importStem } from "./grouping";
 import { orderBetween } from "./order";
 import type { Dataset, FolderNode } from "./types";
+import { EXTENSION } from "./nameTail";
 
 /** A first-class workbook (L0.1's middle hierarchy layer). Membership is
  *  recorded on the DATASET (`Dataset.workbookId`), the same design as
@@ -113,7 +114,7 @@ function pathBasename(path: string): string {
  *  name is deliberately NOT read off `d.name`, only off `d.source.path`. */
 function pathStemName(path: string): string {
   const base = pathBasename(path);
-  const stem = base.replace(/\.[^.]+$/, "");
+  const stem = base.replace(EXTENSION, "");
   return stem || base;
 }
 

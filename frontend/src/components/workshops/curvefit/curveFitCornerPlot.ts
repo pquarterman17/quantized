@@ -9,6 +9,7 @@ import { exportCornerFigure } from "../../../lib/api/figures";
 import type { Dataset } from "../../../lib/types";
 import { trackJob } from "../../../store/pendingOpActions";
 import { toast } from "../../../store/toasts";
+import { EXTENSION } from "../../../lib/nameTail";
 
 export interface CornerPlotInput {
   dataset: Dataset;
@@ -48,7 +49,7 @@ export async function exportCornerPlot(i: CornerPlotInput): Promise<boolean> {
     }
     const paramNames =
       i.paramNames.length === boot.params.length ? [...i.paramNames] : boot.params.map((_, k) => `p${k}`);
-    const stem = i.dataset.name.replace(/\.[^.]+$/, "");
+    const stem = i.dataset.name.replace(EXTENSION, "");
     await exportCornerFigure({
       samples: boot.boot_samples,
       param_names: paramNames,

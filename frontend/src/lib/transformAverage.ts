@@ -19,6 +19,7 @@ import type { ErrorBinding } from "./errorRoles";
 import type { DatasetRef } from "./transformRun";
 import type { TransformWarning, TransformWarningCode } from "./transformWarnings";
 import type { DataStruct, Dataset } from "./types";
+import { EXTENSION } from "./nameTail";
 
 export type AverageGrid = "union" | "step";
 
@@ -44,7 +45,7 @@ export interface AverageComputed {
   datasetPatch: Partial<Dataset>;
 }
 
-const stem = (name: string): string => name.replace(/\.[^.]+$/, "");
+const stem = (name: string): string => name.replace(EXTENSION, "");
 
 /** SEM (column 2) bound as the mean's (column 0) symmetric Y error. */
 export const AVERAGE_SEM_BINDING: ErrorBinding = { channel: 2, target: 0, axis: "y", side: "both" };
