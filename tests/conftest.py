@@ -199,3 +199,12 @@ def assert_golden(
 # CI sharding hook (ci.yml backend-tests): a no-op unless QZ_PYTEST_SHARD is
 # set. Re-exported here so pytest registers it; the logic lives in _ci_shard.
 from _ci_shard import pytest_collection_modifyitems  # noqa: E402,F401
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    # Seeded random order (ci.yml's nightly random-order job): a no-op unless
+    # QZ_PYTEST_RANDOM_ORDER is set. Registered as its own plugin because the
+    # sharding hook above already holds this module's modifyitems name.
+    import _ci_order
+
+    config.pluginmanager.register(_ci_order, "qz_ci_order")
