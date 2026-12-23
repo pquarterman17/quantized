@@ -23,6 +23,9 @@ const out = new Map<string, PopOut>();
 const subs = new Set<() => void>();
 let unsupported = typeof window === "undefined" || typeof window.open !== "function" || "pywebview" in window;
 
+/** The layout's one-of-a-kind windows that can go out: Style, Data and Analysis (the pop-out id is the ref). */
+export const isSingleWindow = (ref: string): boolean => ref === "style" || ref === "data" || ref === "analysis";
+
 export const popOutOf = (id: string): PopOut | undefined => out.get(id);
 
 export function setPopOut(id: string, p: PopOut | null): void {

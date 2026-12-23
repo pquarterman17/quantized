@@ -86,9 +86,10 @@ describe("a tool moved to a window of its own", () => {
     expect(btn.getAttribute("data-tip-desc")).toMatch(/^[^.]+\.$/);
   });
 
-  it("is not offered on the Data and Analysis windows", () => {
-    render(<ToolWindow id="data" title="Data" onClose={() => undefined}>x</ToolWindow>);
-    expect(screen.queryByLabelText(/to its own window/)).toBeNull();
+  it("is offered on the Data and Analysis windows too (step 5a)", () => {
+    render(<><ToolWindow id="data" title="Data" onClose={() => undefined}>x</ToolWindow><ToolWindow id="analysis" title="Analysis" onClose={() => undefined}>x</ToolWindow></>);
+    expect(screen.getByLabelText("Move Data to its own window")).toBeTruthy();
+    expect(screen.getByLabelText("Move Analysis to its own window")).toBeTruthy();
   });
 
   it("follows the theme and later changes, loads the page's styles, and shows tooltips in its own document", async () => {

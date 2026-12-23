@@ -201,6 +201,20 @@ stage, and every export. Rules:
 5. Exports render from the plot's state, never from the window that shows it: the
    same plot exports the same bytes in either place.
 
+**Step 5a, Data and Analysis out.** The Data window (the worksheet) and the Analysis window
+go out like Style: one list of one-of-a-kind windows (`isSingleWindow`), the same button,
+Window menu command and "Bring back". The layout is untouched while they are out
+(`isShown`), the float layer draws the frame that moves, and the X out there closes the
+window. Shown in e2e (`popout-data.spec.ts`): the Data window out beside its plot, a row
+masked there is masked in the plot window at once, a second dataset chosen in the main
+window's Library shows in the Data window out there, the layout keeps the window's place,
+and closing the window docks it back. **Drag and drop between windows works**, proven with
+a real OS drag in the debug shell: the header of a column dragged from the Data window onto
+the plot in the main window added the channel (`yKeys [0]` to `[0,1]`), and onto a plot
+that already had it the app's own "nothing added" notice appeared; there is nothing to
+refuse. Eager unchanged at 793.4 kB. 5b (plot windows, the pixel ratio per window, export
+parity) follows.
+
 **Step 4, the pop-out host and tool windows.** Every tool window (`ToolWindowFrame`,
 which also draws the layout's floating tools and the floating Style) and the layout's
 docked tool windows and Style have "Move to its own window" (a title-bar button with a
