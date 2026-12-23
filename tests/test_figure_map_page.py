@@ -184,3 +184,28 @@ def test_contour_lines_run_where_the_values_are(frame) -> None:  # type: ignore[
     assert np.allclose(pts.sum(axis=1), 3.5)  # every vertex is on x + y = 3.5, in data coordinates
     assert ax.get_ylim() == (frame[2], frame[3])
     plt.close(fig)
+
+
+def test_a_banded_page_scale_paints_each_cell_its_bands_colour() -> None:
+    """Uneven levels: cells on a level take the band above it, the top level takes the last."""
+    from matplotlib.figure import Figure
+
+    from quantized.calc.figure_map_page import band_mesh, page_cmap
+
+    page = {"palette": ["#ff0000", "#00ff00", "#0000ff"], "band_edges": [0.0, 0.01, 0.5, 1.0]}
+    z = np.array([[0.0, 0.5], [1.0, 50.0], [99.0, 100.0]])
+    ax = Figure().subplots()
+    mesh = ax.pcolormesh(z, cmap=page_cmap(page))
+    band_mesh(mesh, page, (0.0, 100.0))
+    drawn = [tuple(round(float(v)) for v in c[:3]) for c in mesh.to_rgba(z.ravel())]
+    red, green, blue = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+    assert drawn == [red, red, green, blue, blue, blue]
+    assert mesh.qz_band  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("edges", [[0.0, 1.0], [0.0, 0.5, 0.5, 1.0], [0.1, 0.5, 0.6, 1.0]])
+def test_band_edges_that_do_not_fit_the_palette_are_refused(edges: list[float]) -> None:
+    from quantized.calc.figure_map_page import page_cmap
+
+    with pytest.raises(ValueError, match="band_edges"):
+        page_cmap({"palette": ["#ff0000", "#00ff00", "#0000ff"], "band_edges": edges})

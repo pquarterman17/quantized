@@ -6,7 +6,7 @@ import { formatCellValue } from "../../lib/cellLabels";
 import { type CmapSpec, normalize } from "../../lib/colormap";
 import { type ResolvedBar, rampColour, rampPosition } from "../../lib/mapLook";
 import type { MapPayload } from "../../lib/mapdataFetch";
-import { pageTicks } from "../../lib/mapPageView";
+import { pageTicks, paintStepBar, stepBandsOf } from "../../lib/mapPageView";
 import { withUnit } from "../../lib/unitDisplay";
 import { barGeometry } from "./mapBarLayout";
 import { type BarBands, bandTicks, paintBands } from "./mapBarBands";
@@ -52,14 +52,17 @@ export function drawColorbarLook(
   const len = g.vertical ? h : w;
   if (lo !== null && hi !== null) {
     const grad = g.vertical ? ctx.createLinearGradient(0, y + h, 0, y) : ctx.createLinearGradient(x, 0, x + w, 0);
-    if (bands) paintBands(ctx, bands, lo, hi, logZ, (f0, f1) => (g.vertical ? [x, y + h - f1 * h, w, (f1 - f0) * h] : [x + f0 * w, y, (f1 - f0) * w, h]));
+    const steps = centre === null ? stepBandsOf(cmap) : undefined; // a centre value bends the ramp: the gradient follows it
+    const part = (f0: number, f1: number): [number, number, number, number] => (g.vertical ? [x, y + h - f1 * h, w, (f1 - f0) * h] : [x + f0 * w, y, (f1 - f0) * w, h]);
+    if (bands) paintBands(ctx, bands, lo, hi, logZ, part);
+    else if (steps) paintStepBar(ctx, steps, part);
     else for (let s = 0; s <= 32; s++) {
       const f = s / 32;
       const v = logZ ? Math.exp(Math.log(lo) + f * (Math.log(hi) - Math.log(lo))) : lo + f * (hi - lo);
       const t = Math.min(1, Math.max(0, rampPosition(v, lo, hi, logZ, centre) ?? f));
       grad.addColorStop(f, `rgb(${rampColour(cmap, t).join(", ")})`);
     }
-    if (!bands) {
+    if (!bands && !steps) {
       ctx.fillStyle = grad;
       ctx.fillRect(x, y, w, h);
     }

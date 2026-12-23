@@ -12,6 +12,7 @@ import type { CellLabelFormat } from "./cellLabelOptions";
 import { type CmapSpec, COLORMAPS, type ColormapName, type RGB, sampleColormap } from "./colormap";
 import { MORE_PALETTES } from "./colormapMore";
 import { cleanKind, cleanLevels, cleanLines, type MapKind, type MapLevelsLook, type MapLinesLook } from "./mapLookContour";
+import { reverseBands, stepBandsOf, stepStops } from "./mapPageView";
 
 export interface PaletteStop {
   /** Position along the ramp, 0 (low end) to 1 (high end). */
@@ -198,7 +199,8 @@ export const stopsOfName = (name: string): readonly RGB[] | undefined => (name i
 export function resolveCmap(colormap: ColormapName, page: readonly RGB[] | null, look: MapPaletteLook | undefined): CmapSpec {
   const base: CmapSpec = look?.stops ? expandStops(look.stops) : look?.name && stopsOfName(look.name) ? [...(stopsOfName(look.name) as RGB[])] : page && colormap === "viridis" ? page : colormap;
   if (!look?.reverse) return base;
-  return [...(typeof base === "string" ? COLORMAPS[base] : base)].reverse();
+  const bands = stepBandsOf(base);
+  return bands ? stepStops(reverseBands(bands)) : [...(typeof base === "string" ? COLORMAPS[base] : base)].reverse();
 }
 
 /** The colour at ramp position `t` as the canvas paints it. */
@@ -266,8 +268,13 @@ export function resolveBar(b: MapBarLook | undefined): ResolvedBar | undefined {
 
 /** The imported page's own colour list when the map draws it: while the default colormap is chosen and the look names no
  *  palette, no stops of its own and no reversal (then the list is rebuilt reversed or replaced, not drawn as it is). */
-export const pagePaletteInUse = (colormap: ColormapName, page: readonly RGB[] | null | undefined, look: MapLook | undefined): readonly RGB[] | undefined =>
-  page && colormap === "viridis" && !look?.palette?.name && !look?.palette?.stops && !look?.palette?.reverse ? page : undefined;
+export function pagePaletteInUse(colormap: ColormapName, page: readonly RGB[] | null | undefined, look: MapLook | undefined): readonly RGB[] | undefined {
+  if (!page || colormap !== "viridis" || look?.palette?.name || look?.palette?.stops) return undefined;
+  // a reversed ramp goes out as the look's own stops; reversed bands stay the page's scale (their stops are too many)
+  const bands = stepBandsOf(page);
+  if (!look?.palette?.reverse) return page;
+  return bands ? stepStops(reverseBands(bands)) : undefined;
+}
 
 /** The colour the canvas paints for value `v` over [lo, hi]: the ramp at its position (centre applied), the under / over
  *  colour beyond an end, the missing colour for a value a log scale cannot place; null = no colour (transparent). */

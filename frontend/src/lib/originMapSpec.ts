@@ -18,6 +18,8 @@ export interface OriginMapSpec {
 export interface OriginMapScale {
   range: [number, number];
   colors: string[];
+  /** The N + 1 levels of the N colours (bands, `lib/mapPageView.ts`); absent in a figure saved before bands were read. */
+  levels?: number[];
 }
 
 /** An Origin ternary plot: its A, B, C column letters, in axis order. */

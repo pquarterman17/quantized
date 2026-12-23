@@ -53,8 +53,15 @@ import { lookBody, lookEnds } from "./mapLookExport";
 import { FIGURE_STYLES } from "../workshops/figurebuilder/figureOutputConstants";
 import { presetLabels } from "../../lib/figurePresets";
 import { withUnit } from "../../lib/unitDisplay";
+import { stepBandsOf } from "../../lib/mapPageView";
 
 /** The route's `page`: the page's axis ends, increments, notes and colour scale, as the canvas draws them (`mapPageDraw.ts`). */
+/** A banded scale goes out as its own colours and edges, not as the canvas's long stop list. */
+function pageColours(palette: readonly RGB[], hex: (c: number) => string): { palette: string[]; band_edges?: number[] } {
+  const bands = stepBandsOf(palette);
+  return { palette: (bands?.colors ?? palette).map(([r, g, b]) => `#${hex(r)}${hex(g)}${hex(b)}`), ...(bands ? { band_edges: bands.edges } : {}) };
+}
+
 /** The isoline levels the canvas draws over a framed heatmap (`mapRender.drawContours`), in the exported grid's units. */
 function pageContour(p: MapPayload, view: MapExportView): number[] | undefined {
   if (view.look?.kind || !view.contour.on || !p.page?.frame) return undefined;
@@ -69,7 +76,7 @@ function pageBody(page: NonNullable<MapPayload["page"]>, palette: readonly RGB[]
     ...(page.frame ? { frame: [...page.frame] } : {}),
     ...(page.steps[0] !== null ? { x_step: page.steps[0] } : {}),
     ...(page.steps[1] !== null ? { y_step: page.steps[1] } : {}),
-    ...(palette ? { palette: palette.map(([r, g, b]) => `#${hex(r)}${hex(g)}${hex(b)}`) } : {}),
+    ...(palette ? pageColours(palette, hex) : {}),
     ...(contour ? { contour_levels: contour } : {}),
     notes: page.notes,
   };

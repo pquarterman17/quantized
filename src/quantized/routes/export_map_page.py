@@ -32,6 +32,8 @@ class MapPageStyle(BaseModel):
     x_step: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     y_step: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     palette: list[Hex] | None = Field(default=None, min_length=2, max_length=_MAX_COLORS)
+    # a banded scale: the len(palette) + 1 rising ramp positions of its colours, 0 to 1
+    band_edges: list[float] | None = Field(default=None, min_length=2, max_length=_MAX_COLORS + 1)
     # the isolines drawn over the cells (the canvas' contour overlay), in the exported grid's units
     contour_levels: list[float] | None = Field(default=None, max_length=_MAX_LEVELS)
     notes: list[MapPageNote] = Field(default=[], max_length=_MAX_NOTES)

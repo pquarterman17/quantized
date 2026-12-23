@@ -6,7 +6,9 @@ text objects; this module gives the matplotlib figure the same, so the export
 equals the screen (``tests/fixtures/wire/map_page_view.json`` pins both).
 
 ``page`` is ``{"frame": [left, right, bottom, top] | None, "x_step", "y_step",
-"palette": ["#RRGGBB", ...] | None, "notes": [{"x", "y", "text"}]}``. A frame with
+"palette": ["#RRGGBB", ...] | None, "band_edges": [...] | None, "notes": [{"x", "y", "text"}]}``.
+With ``band_edges`` (``len(palette) + 1`` rising positions from 0 to 1 over the colour range)
+colour k fills [edge k, edge k+1), the last one including 1 (``lib/mapPageView.ts``). A frame with
 ``bottom > top`` is a reversed axis. Ticks land on the multiples of the step, not
 on ``from + k * step``. A note is drawn with its box's top-left corner at its
 data position, in the ink that reads on the cell under it.
@@ -20,11 +22,16 @@ from typing import Any
 
 import numpy as np
 from matplotlib import colormaps
-from matplotlib.colors import Colormap, LinearSegmentedColormap
+from matplotlib.colors import (
+    BoundaryNorm,
+    Colormap,
+    LinearSegmentedColormap,
+    ListedColormap,
+)
 
 from quantized.calc.cell_labels import contrast_text_color
 
-__all__ = ["apply_page", "page_cmap", "page_ticks"]
+__all__ = ["apply_page", "band_mesh", "page_cmap", "page_ticks"]
 
 _MAX_TICKS = 60
 
@@ -35,7 +42,35 @@ def page_cmap(page: Mapping[str, Any] | None) -> Colormap | None:
     palette = (page or {}).get("palette")
     if not palette or len(palette) < 2:
         return None
+    edges = _band_edges(page)
+    if edges is not None:  # sampled, for the notes' ink; the mesh itself takes the exact norm
+        at = np.clip(np.searchsorted(edges, np.linspace(0, 1, 4097), side="right") - 1, 0, None)
+        return ListedColormap([palette[min(int(k), len(palette) - 1)] for k in at])
     return LinearSegmentedColormap.from_list("origin_page", list(palette), N=256)
+
+
+def _band_edges(page: Mapping[str, Any] | None) -> list[float] | None:
+    edges = (page or {}).get("band_edges")
+    if edges is None:
+        return None
+    out = [float(v) for v in edges]
+    n = len((page or {}).get("palette") or [])
+    if len(out) != n + 1 or out[0] != 0.0 or out[-1] != 1.0 or not np.all(np.diff(out) > 0):
+        raise ValueError("band_edges must rise from 0 to 1, one more than the palette's colours")
+    return out
+
+
+def band_mesh(mappable: Any, page: Mapping[str, Any] | None, span: tuple[float, float]) -> None:
+    """Give a banded page's heatmap its exact bands over ``span`` (nothing for any other)."""
+    edges = _band_edges(page)
+    if edges is None or mappable is None or not span[1] > span[0]:
+        return
+    palette = list((page or {})["palette"])
+    bounds = [span[0] + e * (span[1] - span[0]) for e in edges]
+    bounds[-1] = span[1]
+    mappable.set_cmap(ListedColormap(palette).with_extremes(under=palette[0], over=palette[-1]))
+    mappable.set_norm(BoundaryNorm(bounds, len(palette)))
+    mappable.qz_band = True  # the colour bar's bands are as wide as their values
 
 
 def page_ticks(lo: float, hi: float, step: float | None) -> list[float] | None:
