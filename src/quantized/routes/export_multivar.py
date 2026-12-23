@@ -27,8 +27,9 @@ from quantized.routes._export_common import (
     _attachment,
     _safe_name,
 )
+from quantized.routes._offloop import OffloopJSONRoute
 
-router = APIRouter(prefix="/api/export", tags=["export"])
+router = APIRouter(prefix="/api/export", tags=["export"], route_class=OffloopJSONRoute)
 
 
 def _clamp_dpi(dpi: int | None) -> int | None:
