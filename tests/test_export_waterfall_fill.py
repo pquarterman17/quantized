@@ -114,3 +114,22 @@ def test_a_fit_overlay_is_drawn_above_every_fill() -> None:
     assert fit.get_zorder() > max(a.get_zorder() for a in ln)
     assert fit.get_zorder() < 2.0  # reference lines stay above it
     plt.close(fig)
+
+
+def test_curves_of_one_measurement_are_filled_behind_both(monkeypatch: pytest.MonkeyPatch) -> None:
+    """++ and -- of one measurement share an offset (a request that carries the series' offsets,
+    so the legend order has them): neither's fill may lie over the other's line."""
+    body = _body(waterfall_offsets=[0, 0, 5, 5])
+    body["dataset"] = {
+        "time": [1, 2, 3], "values": [[1, 1, 4, 4], [2, 2, 5, 5], [3, 3, 6, 6]],
+        "labels": ["A", "B", "C", "D"], "units": ["", "", "", ""], "metadata": {},
+    }
+    body["y_keys"] = [0, 1, 2, 3]
+    ax = _rendered(monkeypatch, body).axes[0]
+    lines = ax.get_lines()
+    fills = [c for c in ax.collections if hasattr(c, "get_facecolor")]
+    assert len(lines) == len(fills) == 4
+    first = [a.get_zorder() for a in (lines[0], lines[1], fills[0], fills[1])]
+    second = [a.get_zorder() for a in (lines[2], lines[3], fills[2], fills[3])]
+    assert first == sorted(first, reverse=True) and min(first) > max(second)
+    assert max(f.get_zorder() for f in fills[:2]) < min(ln.get_zorder() for ln in lines[:2])

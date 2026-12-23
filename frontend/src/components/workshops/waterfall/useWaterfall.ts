@@ -60,7 +60,7 @@ export interface WaterfallState {
 
 /** One series per dataset; the files of one measurement (refl1d .datA to .datD) share a slot, so they share a step, on screen and in the baked CSV. */
 function stackSeries(sets: readonly Dataset[], channel: string): WaterfallSeries[] {
-  const slots = nameSlots(sets.map((d) => d.name));
+  const slots = nameSlots(sets.map((d) => ({ name: d.name, pol: typeof d.data.metadata?.polarization === "string" ? d.data.metadata.polarization : undefined })));
   return sets.map((d, i) => ({ ...extractSeries(d.data, d.id, d.name, channel), slot: slots[i] }));
 }
 

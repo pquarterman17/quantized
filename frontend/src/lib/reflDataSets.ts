@@ -74,7 +74,8 @@ export function refl1dPart(fileName: string): { stem: string; letter: string } |
 
 /** "film.refl.datA" gives "film"; a name that is not one of the four gives null. */
 export function refl1dStem(fileName: string): string | null {
-  return refl1dPart(fileName)?.stem ?? null;
+  const m = REFL1D_PART.exec(fileName.trim());
+  return m && m[1] ? m[1] : null;
 }
 
 /** Group measured curves into data sets, in the order the first member appears.

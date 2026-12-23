@@ -124,6 +124,7 @@ export default function PlotLegend(props: PlotLegendProps) {
   const legendTitle = useApp((s) => s.legendTitle)?.trim() || null;
   // Under a waterfall the rows list the TOP trace first (figures audit #19).
   const up = staggeredRows >= 2 ? 1 : -1;
+  const rowOrder = waterfallLegendOrder(series.length, staggeredRows, rowShift);
   const titleId = useId();
   const tool = useApp((s) => s.plotTool);
   const legendBox = useLegendBox(tool);
@@ -198,7 +199,7 @@ export default function PlotLegend(props: PlotLegendProps) {
           <RichText text={legendTitle} />
         </div>
       ) : null}
-      {cols((lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows, rowShift)) : waterfallLegendOrder(series.length, staggeredRows, rowShift)).filter((i) => series[i] !== undefined).map((i) => { // an order naming a row that is not drawn is skipped, never read (TEA Graph13)
+      {cols((lm ? lm.legendRowOrder(look, plotted, rowOrder) : rowOrder).filter((i) => series[i] !== undefined).map((i) => { // an order naming a row that is not drawn is skipped, never read (TEA Graph13)
         const s = series[i];
         // Swatch + sample: shared with the background window's read-only
         // legend (`legendRowStyle`), so focus never changes how a row looks.

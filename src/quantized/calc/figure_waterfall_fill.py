@@ -44,14 +44,25 @@ def apply_waterfall_fill(ax: Any, overrides: Mapping[str, Any] | None) -> None:
     bottom = ax.get_ylim()[0]  # the visual bottom, also on a reversed axis
     face = ax.get_facecolor()
     step = _SPAN / (2 * len(lines) + 1)
-    for i, ln in enumerate(lines):
-        z = _TOP - 2 * i * step
-        ln.set_zorder(z)
-        x = np.asarray(ln.get_xdata(), dtype=float)
-        y = np.asarray(ln.get_ydata(), dtype=float)
-        ok = np.isfinite(x) & np.isfinite(y)
-        if ok.sum() > 1:
-            ax.fill_between(x, y, bottom, where=ok, color=face, linewidth=0, zorder=z - step)
+    rank = overrides.get("legend_top_rank")  # offsets, when series share one (a measurement)
+    groups: dict[float, list[Any]] = {}
+    for ln in lines:  # one height: filled after the last of them
+        slot = int(getattr(ln, _SLOT_ATTR))
+        groups.setdefault(rank[slot] if rank and slot < len(rank) else slot, []).append(ln)
+    level = 0
+    for members in groups.values():
+        for ln in members:
+            ln.set_zorder(_TOP - level * step)
+            level += 1
+        for ln in members:
+            x = np.asarray(ln.get_xdata(), dtype=float)
+            y = np.asarray(ln.get_ydata(), dtype=float)
+            ok = np.isfinite(x) & np.isfinite(y)
+            if ok.sum() > 1:
+                ax.fill_between(
+                    x, y, bottom, where=ok, color=face, linewidth=0, zorder=_TOP - level * step
+                )
+            level += 1
     over = [ln for ln in tagged if is_overlay(ln)]
     for j, ln in enumerate(over):
         ln.set_zorder(_OVERLAY_Z + 0.04 * j / max(len(over), 1))

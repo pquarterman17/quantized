@@ -45,8 +45,15 @@ const THEORY = /\s+(fit|theory|model|calc|calculated|simulated|simulation|sim)$/
 const SIGNS = /\s*(\+\+|--|\+-|-\+)$/;
 const LETTERS = /(^|[^a-z])r?(pp|po|mm|mo|pm|mp)$/i;
 
+/** refl1d's name for a cross section, only where the name or the file says it is one: `.datA` to `.datD`, a `.refl` name, or a declared
+ *  polarization. A bare `run.A` / `run.B` (XRD, M(H)) is an ordinary pair of files. */
+function crossSectionName(name: string, polarized: boolean): ReturnType<typeof refl1dPart> {
+  const part = refl1dPart(name);
+  return part && (polarized || /\.dat[A-D]$/i.test(name.trim()) || /\.refl\b/i.test(name)) ? part : null;
+}
+
 function itemOf(c: CurveSource): SlotItem {
-  const part = refl1dPart(c.name);
+  const part = crossSectionName(c.name, c.pol !== undefined);
   const theory = THEORY.exec(c.label)?.[1].toLowerCase() ?? "";
   const bare = c.label.replace(THEORY, "").trim();
   const spin = declaredSpin(c.pol ? { polarization: c.pol } : undefined, bare);
@@ -68,13 +75,18 @@ export function channelSlots(data: DataStruct, channels: readonly number[]): num
   );
 }
 
-/** The slot of each named dataset (the Waterfall workshop stacks whole datasets): the files of one refl1d stem, film.refl.datA to .datD, are one
- *  measurement; any other name is a measurement of its own. */
-export function nameSlots(names: readonly string[]): number[] {
+/** The slot of each dataset (the Waterfall workshop stacks whole datasets): the files of one refl1d stem, film.refl.datA to .datD, are one
+ *  measurement; any other name is a measurement of its own. `pol`: the dataset's declared polarization, when it has one. */
+export function nameSlots(sets: readonly { name: string; pol?: string }[]): number[] {
   return assignSlots(
-    names.map((n) => {
-      const part = refl1dPart(n);
+    sets.map((d) => {
+      const part = crossSectionName(d.name, d.pol !== undefined);
       return part ? { key: `stem:${part.stem}`, role: part.letter } : { key: null, role: "" };
     }),
   );
+}
+
+/** What the waterfall command tells the user when everything plotted is one measurement, else null (the message lives here, in the lazy chunk). */
+export function oneMeasurementNote(data: DataStruct, channels: readonly number[]): string | null {
+  return channelSlots(data, channels).some(Boolean) ? null : "A waterfall stacks 2 or more measurements: these curves are all cross sections of one, so there is nothing to offset.";
 }

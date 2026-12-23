@@ -50,6 +50,8 @@ import type { PlotPayload } from "./plotdata";
 import { curveStage, place, slotsOf, type CurveOpts } from "./curveStage";
 import { waterfallSpan, waterfallXApplies } from "./waterfallOffset";
 
+export { waterfallPlan } from "./waterfallPlan"; // the Y stagger plan rides this chunk (Stage/useWaterfallX loads one lib)
+
 type Col = (number | null)[];
 
 export interface WaterfallXCompanions {

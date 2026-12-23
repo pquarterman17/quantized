@@ -57,6 +57,7 @@ export default function BackgroundLegend({
   dataset, view, series, styleList, labels, seriesCycle, plotted, hidden, colorByColumns,
   isDarkBg, inkColor, defaultTrace, staggeredRows, rowShift, noMore, polar, windowId,
 }: BackgroundLegendProps) {
+  const rowOrder = waterfallLegendOrder(series.length, staggeredRows, rowShift);
   const nonCurves = useMemo(() => legendNonCurves(dataset, view.errKeys), [dataset, view.errKeys]);
   // The box look and rows, as the live legend reads them (through the marks chunk a view with a look loads).
   useMarksVersion();
@@ -93,7 +94,7 @@ export default function BackgroundLegend({
             <RichText text={legendTitle} />
           </div>
         ) : null}
-        {cols((lm ? lm.legendRowOrder(look, plotted, waterfallLegendOrder(series.length, staggeredRows, rowShift)) : waterfallLegendOrder(series.length, staggeredRows, rowShift)).map((i) => {
+        {cols((lm ? lm.legendRowOrder(look, plotted, rowOrder) : rowOrder).map((i) => {
           const s = series[i];
           if (omitted(i)) return null;
           const text = rowText(s, i);

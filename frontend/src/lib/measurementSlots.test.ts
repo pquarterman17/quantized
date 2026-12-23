@@ -11,6 +11,7 @@ import { mergeBySlot, stackOffsets, type StackCurve } from "./stackCurves";
 import type { Dataset, DataStruct, LinkedCurve } from "./types";
 import { buildWaterfall, extractSeries } from "./waterfall";
 import { waterfallLegendOrder, waterfallStaggeredRows } from "./waterfallOffset";
+import { waterfallPlan } from "./waterfallPlan";
 import { waterfallWire } from "./waterfallWire";
 import { expandWaterfallX } from "./waterfallX";
 
@@ -27,8 +28,8 @@ const OFF: DisplayCompose = { id: "g", waterfall: 0, dropped: new Set(), exclude
 
 /** What the canvas draws (compose with the slots the hook computes) and what the wire carries, for the same graph. */
 function both(data: DataStruct, channels: number[], fraction: number, xFraction = 0) {
-  const slots = channelSlots(data, channels);
-  const payload = composeDisplayPayload(buildColumns(data, null, null, channels), { ...OFF, waterfall: fraction, slots, plotted: channels });
+  const { slots, stagger } = waterfallPlan(data, channels, fraction);
+  const payload = composeDisplayPayload(buildColumns(data, null, null, channels), { ...OFF, waterfall: fraction, stagger, plotted: channels });
   const wire = waterfallWire({ data, canvasChannels: channels, positions: channels.map((_, i) => i), fraction, view: VIEW, xFraction, groupCol: null });
   return { slots, payload, wire };
 }
@@ -131,11 +132,30 @@ describe("(b) refl1d .datA to .datD of one stem", () => {
     expect(channelSlots(g2, [0, 1, 2, 3, 4, 5, 6, 7])).toEqual([0, 0, 0, 0, 1, 1, 1, 1]);
   });
   it("names of a stem share a step in the workshop, on screen and in the baked series", () => {
-    expect(nameSlots(["a.refl.datA", "x.txt", "a.refl.datB", "a.refl.datC"])).toEqual([0, 1, 0, 0]);
-    const series = ["a.refl.datA", "x.txt", "a.refl.datB"].map((n, i) => ({ ...extractSeries(file(n, n, ["R"]).data, n, n, "R"), slot: nameSlots(["a.refl.datA", "x.txt", "a.refl.datB"])[i] }));
+    const named = (...names: string[]) => names.map((name) => ({ name }));
+    expect(nameSlots(named("a.refl.datA", "x.txt", "a.refl.datB", "a.refl.datC"))).toEqual([0, 1, 0, 0]);
+    const slots = nameSlots(named("a.refl.datA", "x.txt", "a.refl.datB"));
+    const series = ["a.refl.datA", "x.txt", "a.refl.datB"].map((n, i) => ({ ...extractSeries(file(n, n, ["R"]).data, n, n, "R"), slot: slots[i] }));
     const t = buildWaterfall(series, { spacing: 10, mode: "add", reverse: false });
     expect(t.map((x) => x.offset)).toEqual([0, 10, 0]);
     expect(buildWaterfall(series, { spacing: 10, mode: "add", reverse: true }).map((x) => x.offset)).toEqual([10, 0, 10]);
+  });
+});
+
+describe("(b2) a bare .A to .D ending is not a cross section by itself", () => {
+  const pair = (pol?: [string, string]) => ["A", "B"].map((l, i) => file(`r${l}`, `run.${l}`, ["R"], pol ? { polarization: pol[i] } : {}));
+  it("run.A and run.B keep their own slots (XRD, M(H)) unless they declare a polarization", () => {
+    const plain = pair();
+    const g = assembleLinkedCurves(plain.map((d) => cur(d.id, 0, d.name)), plain);
+    expect(channelSlots(g, [0, 1])).toEqual([0, 1]);
+    expect(nameSlots(plain.map((d) => ({ name: d.name })))).toEqual([0, 1]);
+    const declared = pair(["++", "--"]);
+    const g2 = assembleLinkedCurves(declared.map((d) => cur(d.id, 0, d.name)), declared);
+    expect(channelSlots(g2, [0, 1])).toEqual([0, 0]);
+    expect(nameSlots(declared.map((d) => ({ name: d.name, pol: String(d.data.metadata.polarization) })))).toEqual([0, 0]);
+  });
+  it("a .refl name and a .datA name still are", () => {
+    expect(nameSlots([{ name: "f.refl.A" }, { name: "f.refl.B" }, { name: "g.datA" }, { name: "g.datB" }])).toEqual([0, 0, 1, 1]);
   });
 });
 

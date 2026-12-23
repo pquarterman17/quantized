@@ -5,7 +5,6 @@
 // only exports the stacked data (CSV / 3-D) -- "waterfall-export".
 
 import { plotSelectedTogether } from "../lib/plotSelectedTogether";
-import { channelSlots } from "../lib/measurementSlots";
 import { effectiveChannels } from "../lib/plotdata";
 import { snapshotOf } from "../store/historySnapshot";
 import { toast } from "../store/toasts";
@@ -52,8 +51,9 @@ async function runWaterfall(): Promise<void> {
     toast("A waterfall stacks 2 or more curves: select 2 or more datasets in the Library first.", "info");
     return;
   }
-  if (!channelSlots(ds.data, channels).some(Boolean)) {
-    toast("A waterfall stacks 2 or more measurements: these curves are all cross sections of one, so there is nothing to offset.", "info");
+  const why = (await import("../lib/measurementSlots")).oneMeasurementNote(ds.data, channels);
+  if (why) {
+    toast(why, "info");
     return;
   }
   if (s.waterfall === 0) s.setWaterfall(DEFAULT_WATERFALL);
