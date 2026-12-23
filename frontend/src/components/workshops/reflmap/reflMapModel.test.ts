@@ -126,6 +126,14 @@ describe("check wording", () => {
     expect(r?.lines[0].hover).toContain("52 dead");
   });
 
+  it("says the angle offset may be off by more than its error, and why", () => {
+    const report = (value: Record<string, boolean>) =>
+      checkReport(details([{ id: "angle_offset", status: "warn", value }], "check"), { deadTime: false, footprint: true, intensityTag: "" })?.lines[0];
+    expect(report({ lopsided: true, bent: false })?.text).toBe("The angle offset may be off by more than its error");
+    expect(report({ lopsided: true, bent: false })?.hover).toContain("lopsided");
+    expect(report({ lopsided: false, bent: true })?.hover).toContain("bent sample");
+  });
+
   it("never drops a check it does not know, and never shows its id", () => {
     const r = checkReport(details([{ id: "new_thing", status: "warn", value: null }], "check"), { deadTime: false, footprint: true, intensityTag: "" });
     expect(r?.headline).toBe("Check 1 thing");
