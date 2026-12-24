@@ -452,3 +452,16 @@ def test_an_undetermined_bounded_parameter_has_no_small_error_either(sx: float) 
                         lower=[-np.inf, -np.inf, 0, 0])
         err = out["errors"][3] / sx
         assert np.isnan(err) or err > 10  # five times tau itself
+
+
+def test_a_band_of_a_tiny_drift_on_a_large_baseline_is_unchanged() -> None:
+    # 5 MHz read for a day: a slope of 1e-9 +- 1e-8 needs no narrower step, and a step
+    # relative to it drowns in the round-off of the baseline.
+    t = np.linspace(0, 86400, 200)
+    for seed in range(5):
+        y = 5e6 + 0.01 * _noise(200, seed)
+        out = curve_fit(t, y, _line, [0.0, 5e6])
+        new, old = (f(t, _line, out["params"], out["covar"], 200, 2, mse=out["MSE"])
+                    for f in (fit_bands, frozen_stats.fit_bands))
+        for key in ("ciLo", "ciHi", "piLo", "piHi"):
+            assert np.array_equal(new[key], old[key])

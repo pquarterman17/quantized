@@ -163,12 +163,12 @@ The wide step and the probe may leave a strict model's domain; NaN or an excepti
 discards them. The other steps are no wider than before. Every search for a step ends
 after 24 tries.
 
-`fit_bands` keeps its forward step `max(1e-7 |p|, 1e-10)`, parameter by parameter, with two
-exceptions. Where the parameter and its standard error are both below 1e-7 the step is
-1e-7 of the larger: the same rule without the absolute floor. Where the step is seen to
-be too wide (the curvature test at `2^-9`; one evaluation, only for a step above 1/64 of the
-standard error) it is shrunk. A band's step never grows. If a trial step is undefined or
-raises (a band has no bounds to stay inside) the forward step stands.
+`fit_bands` keeps its forward step `max(1e-7 |p|, 1e-10)`, parameter by parameter, unless that
+step is seen to be too wide (the curvature test at `2^-9`; one evaluation, only for a step
+above 1/64 of the standard error). Then it is shrunk. That covers a position far from
+zero and a time constant for which 1e-10 is wide, and leaves a slope of 1e-9, for which it
+is not, alone. A band's step never grows. If a trial step is undefined or raises (a band
+has no bounds to stay inside) the forward step stands.
 
 **Far from x = 0** (`2^13` spans, or a single point beyond `x = 2^13`) `J cov Jᵀ` cancels. A limit is NaN
 where a bound on its round-off exceeds 10 % of the variance (in practice an error of
@@ -299,3 +299,7 @@ Round 5: the rank test on normalised columns and other rules that applied only t
 scaled data hid that a parameter was undetermined, which unit-scale data showed; they
 now apply on large offsets only. A NaN or a single point in a band's grid no longer
 switches its checks off.
+
+Round 6: a separate step rule for tiny parameters in bands lost a drift of 1e-9 on a
+baseline of 5e6 in round-off (up to 12 times too wide); the curvature test alone is enough,
+so the rule is gone.

@@ -36,7 +36,6 @@ _LINEAR = 1e-9
 _HESSIAN_STEPS = (0.05, 0.0125)  # standard deviations
 _HESSIAN_AGREE = 0.03
 _DISTINCT = 1e-6  # least independent part of a non-linear column on offset x
-_TINY = 1e-7  # below it the band's 1e-10 step floor is over 0.1 % of the parameter
 _TRIES = 24
 _NOISE = 1e5 * _EPS  # an effect this far above round-off gives a usable difference
 
@@ -252,11 +251,11 @@ def band_jacobian(
     """``forward`` (a band's forward differences, one column per parameter, taken with
     ``steps``) with the columns replaced whose step is wrong for the parameter.
 
-    A parameter and standard error both below 1e-7 get a step of 1e-7 of the larger:
-    the usual rule without its absolute floor. A step the model curves across is
-    shrunk, at the cost of one evaluation for each parameter whose step is not small
-    against its standard error. No step ever grows, so a parameter without effect on
-    the grid keeps a column of zeros."""
+    A step the model curves across (it is wide for a position far from zero, and its
+    floor of 1e-10 is wide for a time constant of 1e-9) is shrunk, at the cost of one
+    evaluation for each parameter whose step is not small against its standard error.
+    No step ever grows, so a parameter without effect on the grid keeps a column of
+    zeros."""
     out = forward.copy()
     ok = np.isfinite(x) & np.isfinite(y)
     base = y[ok]
@@ -268,12 +267,8 @@ def band_jacobian(
         return np.asarray(model(q), dtype=float)
 
     for k in map(int, np.flatnonzero(sigma > 0)):
-        h, natural = float(steps[k]), max(abs(float(p[k])), float(sigma[k]))
+        h, column = float(steps[k]), forward[:, k]
         try:
-            column = forward[:, k]
-            if natural < _TINY:
-                h = 1e-7 * natural
-                column = (at(k, h) - y) / ((p[k] + h) - p[k])
             if h > sigma[k] / 64:
                 up, dn = y + column * h, at(k, -h)
                 bent = float(np.linalg.norm((up - 2 * y + dn)[ok]))
