@@ -12,6 +12,7 @@ import { useProjectLock } from "./projectLock";
 import { noteProjectLockRelease } from "./projectLockLifecycle";
 import { useToasts } from "./toasts";
 import { useApp } from "./useApp";
+import { setShell } from "../test/fakeShell";
 
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn().mockResolvedValue(true) }));
 
@@ -205,7 +206,7 @@ describe("Undo back to a project this process only opened", () => {
   ])("makes no claim about another instance (%s)", async (_, record) => {
     await removeAll();
     const read = vi.fn(async () => ({ record, writable: false }));
-    vi.stubGlobal("pywebview", { api: { project_lock_read: read } });
+    setShell({ project_lock_read: read });
     const tryAcquire = vi.spyOn(useProjectLock.getState().provider, "tryAcquire");
     try {
       await undoClick();
@@ -213,7 +214,7 @@ describe("Undo back to a project this process only opened", () => {
       expect(tryAcquire).not.toHaveBeenCalled();
       expect(useToasts.getState().toasts.filter((t) => /another|Take Over/.test(t.msg))).toEqual([]);
     } finally {
-      vi.unstubAllGlobals();
+      setShell(null);
     }
   });
 });

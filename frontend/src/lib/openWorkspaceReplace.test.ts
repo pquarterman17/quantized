@@ -20,6 +20,7 @@ import { closeProjectLock } from "../store/projectLockLifecycle";
 import type { LockRecord } from "./lockState";
 import { useRecentProjects } from "../store/recentProjects";
 import { useRelink } from "../store/relink";
+import { setShell } from "../test/fakeShell";
 
 // `toast` alone is mocked (asserted directly by the lock-registration tests
 // below); `notifyMigrationWarnings` stays the REAL implementation so the
@@ -373,14 +374,14 @@ describe("opening a project this process may not write", () => {
     const tryAcquire = vi.spyOn(provider, "tryAcquire");
     useProjectLock.setState({ provider, path: null, record: null, status: "unlocked" });
     const read = vi.fn(async () => ({ record, writable: false }));
-    vi.stubGlobal("pywebview", { api: { project_lock_read: read } });
+    setShell({ project_lock_read: read });
     vi.mocked(toast).mockClear();
     replaceWorkspace(useApp.getState, emptyWorkspace(), { name: "p.dwk", path: "/data/p.dwk" });
     await vi.waitFor(() => expect(read.mock.calls).toEqual([["/data/p.dwk"]]));
     await new Promise((r) => setTimeout(r, 0));
     expect(useProjectLock.getState().path).toBe("/data/p.dwk");
     expect(tryAcquire).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
+    setShell(null);
     return useProjectLock.getState().status;
   }
   const holder = (heartbeatAt: number) => ({ token: "", instanceId: "other", pid: 1, acquiredAt: heartbeatAt, heartbeatAt });
@@ -410,7 +411,7 @@ describe("reopening the current project, then opening another before the lock re
     const read = vi.fn((path: string) =>
       slow && path === "/data/x.dwk" ? new Promise((r) => (answer = r)) : Promise.resolve({ record: null }),
     );
-    vi.stubGlobal("pywebview", { api: { project_lock_read: read } });
+    setShell({ project_lock_read: read });
     const open = (name: string) => replaceWorkspace(useApp.getState, emptyWorkspace(), { name, path: `/data/${name}` });
     open("x.dwk");
     await vi.waitFor(() => expect(useProjectLock.getState().status).toBe("held-by-me"));
@@ -423,7 +424,7 @@ describe("reopening the current project, then opening another before the lock re
     await new Promise((r) => setTimeout(r, 0));
     expect(useProjectLock.getState()).toMatchObject({ path: "/data/y.dwk", status: "held-by-me" });
     expect(useProjectLock.getState().record).not.toBeNull();
-    vi.unstubAllGlobals();
+    setShell(null);
   });
 });
 
@@ -431,7 +432,7 @@ describe("reopening a project this window holds, after the file changed", () => 
   it("keeps the lock it has, and marks Ctrl+S to ask", async () => {
     useProjectLock.setState({ provider: pathKeyedProvider(), path: null, record: null, status: "unlocked" });
     let writable = true;
-    vi.stubGlobal("pywebview", { api: { project_lock_read: async () => ({ record: null, ...(writable ? {} : { writable }) }) } });
+    setShell({ project_lock_read: async () => ({ record: null, ...(writable ? {} : { writable }) }) });
     const open = () => replaceWorkspace(useApp.getState, emptyWorkspace(), { name: "x.dwk", path: "/data/x.dwk" });
     open();
     await vi.waitFor(() => expect(useProjectLock.getState().status).toBe("held-by-me"));
@@ -440,6 +441,6 @@ describe("reopening a project this window holds, after the file changed", () => 
     open();
     await vi.waitFor(() => expect(useProjectLock.getState().needsSaveDialog).toBe(true));
     expect(useProjectLock.getState()).toMatchObject({ status: "held-by-me", record: held });
-    vi.unstubAllGlobals();
+    setShell(null);
   });
 });
