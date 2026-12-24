@@ -104,6 +104,7 @@ function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, 
   const bannerId = useId();
   const reason = bannerReason(items);
   const banner = reason === undefined ? undefined : { reason, id: bannerId };
+  let headerId: string | undefined;
   const gutter = items.some((it) => "checked" in it && it.checked !== undefined);
   const itemRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const containerRef = useRef<HTMLDivElement>(null);
@@ -140,7 +141,7 @@ function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, 
           e.preventDefault();
           e.stopPropagation();
           if (openSub) {
-            itemRefs.current[openSub.i]?.focus();
+            itemRefs.current[items.findIndex((it) => "label" in it && it.label === openSub.row)]?.focus();
             hover.close();
           } else onCollapse!();
         }
@@ -173,7 +174,7 @@ function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, 
         if (it && "submenu" in it && !it.disabled) {
           e.preventDefault();
           e.stopPropagation();
-          hover.open(idx);
+          hover.open(it.label);
         } else if (onNavigateRoot) {
           e.preventDefault();
           e.stopPropagation();
@@ -221,10 +222,13 @@ function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, 
         </div>
       )}
       {items.map((it, i) => {
+        if ("header" in it) headerId = `${bannerId}h${i}`;
+        else if ("separator" in it) headerId = undefined;
+        const group = "radio" in it && it.radio ? headerId : undefined; // the header a radio row answers to
         if ("separator" in it) return <div key={`sep-${i}`} className="qzk-ctx-sep" role="separator" />;
         if ("header" in it)
           return (
-            <div key={`h-${i}`} className="qzk-ctx-header" role="presentation">
+            <div key={`h-${i}`} id={headerId} className="qzk-ctx-header" role="presentation">
               {it.header}
             </div>
           );
@@ -256,9 +260,9 @@ function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, 
           itemRefs.current[i] = el;
         };
         if ("submenu" in it) {
-          const expanded = openSub?.i === i;
+          const expanded = openSub?.row === it.label;
           return (
-            <div key={it.label} className="qzk-ctx-subwrap" onMouseEnter={(e) => hover.enter(it.disabled ? null : i, e)}>
+            <div key={it.label} className="qzk-ctx-subwrap" onMouseEnter={(e) => hover.enter(it.disabled ? null : it.label, e)}>
               <ContextMenuRow
                 item={it}
                 gutter={gutter}
@@ -270,7 +274,7 @@ function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, 
                 // here shut the submenu the user was reaching for. Enter/Space
                 // on the focused parent arrives here too and opens it with
                 // focus on its first item; ArrowLeft collapses it.
-                onActivate={() => hover.open(i)}
+                onActivate={() => hover.open(it.label)}
               />
               {expanded && (
                 <FlyoutBox boxRef={hover.flyout} onPointerEnter={hover.hold}>
@@ -295,6 +299,7 @@ function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, 
           <ContextMenuRow
             key={it.label}
             item={it}
+            group={group}
             gutter={gutter}
             banner={banner}
             buttonRef={ref}

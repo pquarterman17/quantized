@@ -12,7 +12,8 @@ export const OPEN_DELAY_MS = 120;
 export const AIM_GRACE_MS = 250;
 
 export interface OpenSub {
-  i: number;
+  /** The row's label (not its index: rows can arrive while a delay runs). */
+  row: string;
   via: "mouse" | "key";
 }
 
@@ -22,7 +23,7 @@ export function useSubmenuHover() {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const last = useRef<Point | null>(null);
   /** The row waiting behind an aim (undefined: none waiting; null: a plain row). */
-  const waiting = useRef<number | null | undefined>(undefined);
+  const waiting = useRef<string | null | undefined>(undefined);
   const openRef = useRef(openSub);
   openRef.current = openSub;
 
@@ -32,11 +33,11 @@ export function useSubmenuHover() {
   }, []);
   useEffect(() => hold, [hold]);
 
-  const apply = (row: number | null) => {
+  const apply = (row: string | null) => {
     waiting.current = undefined;
-    setOpenSub((s) => (row === null ? null : s?.i === row ? s : { i: row, via: "mouse" }));
+    setOpenSub((s) => (row === null ? null : s?.row === row ? s : { row, via: "mouse" }));
   };
-  const later = (row: number | null, ms: number) => {
+  const later = (row: string | null, ms: number) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => apply(row), ms);
   };
@@ -46,10 +47,10 @@ export function useSubmenuHover() {
     openSub,
     /** Attach to the open flyout's box. */
     flyout,
-    /** The pointer entered a row: `row` is its index when it has a flyout to open, else null. */
-    enter(row: number | null, e: { clientX: number; clientY: number }) {
+    /** The pointer entered a row: `row` is its label when it has a flyout to open, else null. */
+    enter(row: string | null, e: { clientX: number; clientY: number }) {
       hold();
-      if (openRef.current?.i === row) return;
+      if (openRef.current?.row === row) return;
       if (row === null && !openRef.current) return;
       if (aiming({ x: e.clientX, y: e.clientY })) {
         waiting.current = row;
@@ -71,9 +72,9 @@ export function useSubmenuHover() {
     },
     /** Cancel any pending change (the pointer reached the flyout, or a key was pressed). */
     hold,
-    open(i: number) {
+    open(row: string) {
       hold();
-      setOpenSub((s) => (s?.i === i ? s : { i, via: "key" }));
+      setOpenSub((s) => (s?.row === row ? s : { row, via: "key" }));
     },
     close() {
       hold();

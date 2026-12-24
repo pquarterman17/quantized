@@ -180,7 +180,8 @@ body {
 
 /* Right-click context menu: a fixed-position variant of the menubar popup. */
 .qzk-ctx { position: fixed; top: auto; left: auto; min-width: 180px; font-family: inherit; }
-.qzk-menu-pop.qzk-ctx { background: var(--surface-1); backdrop-filter: none; }
+:root .qzk-menu-pop.qzk-ctx { background: var(--surface-1); backdrop-filter: none; }
+.qzk-ctx .qzk-menu-item.danger[aria-disabled="true"] { color: var(--menu-disabled); }
 .qzk-ctx .qzk-menu-item { font-family: inherit; }
 .qzk-ctx-sep { height: 1px; margin: 4px 6px; background: var(--glass-border); }
 /* A menu taller than the window (ContextMenuBoxes.tsx, UX menus M7): rows tighten to a readable 22 px floor and never

@@ -6,6 +6,7 @@ import { recentAnalysisActions, resultsForDataset } from "../../lib/analysisNavi
 import { useAnalysisCenter } from "../../store/analysisCenter";
 import { jumpBackInHistory, undoHistoryRows } from "../../lib/undoHistory";
 import { runAction, type Action } from "../../store/commands";
+import { menuState } from "../../commands/menuState";
 import { withHookDocs } from "../../commands/hookCommandDocs";
 import { useApp } from "../../store/useApp";
 import { loadMenuRecents, recordMenuUse } from "../../lib/menuRecents";
@@ -18,8 +19,8 @@ import {
   BROWSER_RESERVED,
   FLYOUT_ALIAS,
   FLYOUT_GROUPS,
-  EXTRA_SHORTCUT,
   LISTED_UNDER_FILE,
+  MENU_SHORTCUT,
   PLACEMENT,
   ROOT_ORDER,
   SECTION_ORDER,
@@ -90,8 +91,8 @@ export function undoHistoryMenuItems(): ContextMenuItem[] {
       submenu: rows.map((r) => ({
         label: r.label,
         checked: r.current,
+        radio: true,
         title: r.current ? "Current state" : `Jump back ${r.stepsBack} step${r.stepsBack === 1 ? "" : "s"} (Redo returns)`,
-        shortcutLabel: r.current ? "current" : undefined,
         run: () => void jumpBackInHistory(useApp.getState, r.stepsBack, r.seq),
       })),
     },
@@ -112,7 +113,7 @@ function analyzeNavigatorItems(
   const rows: ContextMenuItem[] = [];
   if (recent.length) {
     rows.push({ header: "Recent analyses" });
-    for (const action of recent) rows.push(leaf(action, action.shortcut ? formatShortcut(action.shortcut) : undefined));
+    for (const action of recent) rows.push(leaf(action, chordOf(action, formatShortcut)));
   }
   if (results.length) {
     const open = (id: string) => () => useApp.setState({ openAnalysisResultId: id });
@@ -136,6 +137,7 @@ export function windowListItems(): ContextMenuItem[] {
   const rows: ContextMenuItem[] = plotWindows.slice(0, MAX_LISTED_WINDOWS).map((w) => ({
     label: displayedWindowTitle(w, datasets),
     checked: w.id === focusedWindowId,
+    radio: true,
     title: w.kind === "plot" ? "Bring this window to the front" : `Bring this ${w.kind} window to the front`,
     run: () => {
       setStageTab("plot");
@@ -263,21 +265,45 @@ function withNote(title: string | undefined, note: string): string {
 
 type LeafItem = Extract<ContextMenuItem, { run: () => void }>;
 
+const noteUse = (menu: string | undefined, action: Action) => {
+  if (menu && !action.danger && !action.perEntity) recordMenuUse(menu, action.id); // the menu's recent commands
+};
+
 function leaf(action: Action, shortcut: string | undefined, menu?: string): LeafItem {
   const disabled = value(action.disabled) ?? false;
   const reason = value(action.disabledReason);
+  const state = menuState(action.id);
+  const check = state && "check" in state ? state.check : undefined;
   return {
-    label: action.labelFn ? action.labelFn() : action.label,
+    label: check?.label ?? (action.labelFn ? action.labelFn() : action.label),
     run: () => {
-      if (menu && !action.danger && !action.perEntity) recordMenuUse(menu, action.id); // the menu's recent commands
+      noteUse(menu, action);
       runAction(action);
     },
-    checked: value(action.checked),
+    checked: check ? check.checked : value(action.checked),
     disabled,
     danger: action.danger,
     title: disabled && reason ? reason : action.description,
     shortcutLabel: shortcut,
   };
+}
+
+/** A radio group's rows carry the command's own disabled state and reason. */
+function gated(items: ContextMenuItem[], disabled: boolean, reason: string | undefined): ContextMenuItem[] {
+  return items.map((it) => ("label" in it ? { ...it, disabled, ...(disabled ? { title: reason } : {}) } : it));
+}
+
+/** What `menu` lists for one command: its row, or the radio group that stands for it (commands/menuState.ts). */
+function menuRows(action: Action, shortcut: string | undefined, menu: string): ContextMenuItem[] {
+  const state = menuState(action.id, shortcut);
+  if (!state || !("rows" in state)) return [leaf(action, shortcut, menu)];
+  return gated(state.rows, value(action.disabled) ?? false, value(action.disabledReason));
+}
+
+/** The chord a row shows (one, or none: a browser tab never delivers a reserved one). */
+function chordOf(action: Action, format: (shortcut: string) => string): string | undefined {
+  const chord = MENU_SHORTCUT[action.id] ?? action.shortcut;
+  return chord ? format(chord) : undefined;
 }
 
 /** Preferences > Interaction > "Recent commands in menus": the last few commands run from
@@ -291,7 +317,7 @@ function recentCommandItems(
   if (group === "Help" || loadInteractionPrefs().menuRecents !== true) return []; // Help appends its own tail (MenuBar)
   const rows = (loadMenuRecents()[group] ?? []).flatMap((id) => {
     const action = listed.get(id);
-    return action ? [leaf(action, action.shortcut ? formatShortcut(action.shortcut) : undefined, group)] : [];
+    return action ? [leaf(action, chordOf(action, formatShortcut), group)] : [];
   });
   return rows.length ? [{ separator: true }, { header: "Recent commands" }, ...rows] : [];
 }
@@ -307,7 +333,7 @@ export function buildAppMenuItems(
 ): ContextMenuItem[] {
   const common = COMMON_IDS[group] ?? new Set<string>();
   const crossListed = CROSS_LISTED[group] ?? {};
-  const roots: { id: string; item: LeafItem }[] = [];
+  const roots: { id: string; item: ContextMenuItem }[] = [];
   const sections = new Map<string, ContextMenuItem[]>();
   const destructive: ContextMenuItem[] = [];
   const idOf = new Map<ContextMenuItem, string>();
@@ -321,16 +347,14 @@ export function buildAppMenuItems(
     const guest = home !== group ? crossListed[action.id] : undefined;
     if (home !== group && guest === undefined) continue;
     if (home === group && group !== "File" && LISTED_UNDER_FILE.has(action.id)) continue;
-    const item = leaf(action, action.shortcut ? formatShortcut(action.shortcut) : undefined, group);
-    idOf.set(item, action.id);
-    if (!action.danger && !action.perEntity) listed.set(action.id, action);
-    const extra = EXTRA_SHORTCUT[action.id];
-    if (extra && item.shortcutLabel) item.shortcutLabel = `${item.shortcutLabel}, ${formatShortcut(extra)}`;
-    if (browser && BROWSER_RESERVED.has(action.id) && item.shortcutLabel) {
-      const reserved = item.shortcutLabel;
-      item.shortcutLabel = `${reserved} (desktop app)`;
-      item.title = withNote(item.title, `Desktop app only: browsers reserve ${reserved}.`);
-    }
+    const chord = chordOf(action, formatShortcut);
+    const reserved = browser && BROWSER_RESERVED.has(action.id) && chord !== undefined;
+    const made = menuRows(action, reserved ? undefined : chord, group);
+    if (!made.length) continue;
+    const item = made[0] as LeafItem; // a radio group is never a root or a destructive row
+    for (const it of made) idOf.set(it, action.id);
+    if (!action.danger && !action.perEntity && !menuState(action.id)) listed.set(action.id, action);
+    if (reserved) item.title = withNote(item.title, `${chord} works in the desktop app only: browsers reserve it.`);
     // A bare-letter shortcut (F, Y, P, A, ?) is ignored while a text field has focus (UX menus audit N18).
     if (!item.disabled && action.shortcut && /^[A-Za-z?]$/.test(action.shortcut)) {
       item.title = withNote(item.title, "The bare-key shortcut works when no text field has focus.");
@@ -341,19 +365,20 @@ export function buildAppMenuItems(
     }
     const sectionName = guest ?? (place && "section" in place ? (place.section ?? undefined) : defaultSection(action));
     const section = sectionName === undefined ? undefined : (FLYOUT_ALIAS[`${group}/${sectionName}`] ?? sectionName);
-    const addTo = (name: string, it: ContextMenuItem) => {
-      idOf.set(it, action.id);
+    const addTo = (name: string, rows: ContextMenuItem[]) => {
+      for (const it of rows) idOf.set(it, action.id);
       const bucket = sections.get(name);
-      if (bucket) bucket.push(it);
-      else sections.set(name, [it]);
+      if (bucket) bucket.push(...rows);
+      else sections.set(name, [...rows]);
     };
+    const copy = () => made.map((it) => ({ ...it }));
     const also = ALSO_LISTED[group]?.[action.id];
-    if (also) addTo(also, { ...item });
+    if (also) addTo(also, copy());
     if (common.has(action.id) || !section) {
-      roots.push({ id: action.id, item });
+      roots.push(...made.map((it) => ({ id: action.id, item: it })));
       if (!section || !ALSO_IN_SECTION[group]?.has(action.id)) continue;
     }
-    addTo(section, common.has(action.id) ? { ...item } : item);
+    addTo(section, common.has(action.id) ? copy() : made);
   }
 
   const order = ROOT_ORDER[group] ?? [];

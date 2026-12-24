@@ -31,8 +31,15 @@ export function resolveWorksheetTarget(st: FigureTargetState): WorksheetTarget {
 /** A toggle returns the reason it did nothing, or null once it has toggled. */
 const toggles = new Map<string, Array<() => string | null>>();
 
-/** Register a worksheet's Show formulas toggle under `key`; the returned function unregisters it. */
-export function registerFormulaToggle(key: string, run: () => string | null): () => void {
+const views = new Map<string, () => boolean>();
+
+/** Is the worksheet under `key` showing formulas? (The menu's check mark.) */
+export const formulaViewOn = (key: string): boolean =>
+  (views.get(key) ?? (key === DATA_PANE_KEY ? views.get(STAGE_SHEET_KEY) : undefined))?.() ?? false;
+
+/** Register a worksheet's Show formulas toggle (and its state) under `key`; the returned function unregisters it. */
+export function registerFormulaToggle(key: string, run: () => string | null, on?: () => boolean): () => void {
+  if (on) views.set(key, on);
   toggles.set(key, [...(toggles.get(key) ?? []), run]);
   return () => {
     const left = (toggles.get(key) ?? []).filter((fn) => fn !== run);

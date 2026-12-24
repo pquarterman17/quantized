@@ -14,6 +14,13 @@ async function travel(page: Page, from: { x: number; y: number }, to: { x: numbe
   }
 }
 
+/** Open File once its late-registered rows are all there, so none shifts under the pointer. */
+async function openFile(page: Page): Promise<void> {
+  await page.getByRole("menuitem", { name: "File", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Project", exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Save workspace", exact: true })).toBeVisible();
+}
+
 const centre = async (page: Page, name: string) => {
   const r = (await page.getByRole("menuitem", { name, exact: true }).boundingBox())!;
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
@@ -26,7 +33,7 @@ for (const size of [
   test(`a diagonal move from File > Export to its last row keeps it open at ${size.width}x${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
     await gotoApp(page);
-    await page.getByRole("menuitem", { name: "File", exact: true }).click();
+    await openFile(page);
     const parent = await centre(page, "Export");
     await page.mouse.move(parent.x, parent.y);
     const flyout = page.getByRole("menu", { name: "Export" });
@@ -43,7 +50,7 @@ for (const size of [
 test("resting on a sibling row switches flyouts, and Escape closes one level at a time", async ({ page }) => {
   await gotoApp(page);
   const file = page.getByRole("menuitem", { name: "File", exact: true });
-  await file.click();
+  await openFile(page);
   await page.getByRole("menuitem", { name: "Export", exact: true }).hover();
   await expect(page.getByRole("menu", { name: "Export" })).toBeVisible();
   await page.getByRole("menuitem", { name: "Import", exact: true }).hover();

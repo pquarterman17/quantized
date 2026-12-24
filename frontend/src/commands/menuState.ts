@@ -1,44 +1,132 @@
-// Menu state on toggles and cycles (UX menus audit N3): "Toggle grid lines",
-// "Toggle legend" and "Toggle statistics view" show a check like the plot
-// context menu does; the cycle commands show the value they are on NOW in
-// their menu label ("Cycle Y axis scale (now log)"), so the menu answers
-// "what is it set to" before the click. The palette keeps the static labels
-// (`labelFn` is menu-only, store/commands.ts).
+// How the menus show STATE (GUI_REDESIGN_PLAN principle 2): a boolean command
+// is a check row named for the thing, a cycle command is a radio group of its
+// values. The commands themselves keep their ids, palette labels and
+// shortcuts; only their menu rows differ. One table here
+// (`menuStateRows`, read by components/Shell/appMenuModel.ts, so it also covers
+// the commands published outside `buildAppActions`), rather than a field on
+// each command module, several of which sit at their line ceilings.
 //
-// One table over the built registry (the commands/menuAvailability.ts pattern),
-// so plotCommands.ts / dataCommands.ts / uiCommands.ts, which sit at their line
-// ceilings, do not grow. A command that declares its own `checked` / `labelFn`
-// keeps it. Lazy-only: appCommands.ts is the one importer. Evaluated when a
-// menu opens, never at build time.
-//
-// Provisional, owner to confirm: the "(now …)" wording, versus radio flyouts of
-// the values (the audit's alternative).
+// Lazy-only. Evaluated when a menu opens, never at build time.
 
+import type { ContextMenuItem } from "../components/overlays/contextMenuTypes";
 import type { StoreGet } from "../lib/exportActive";
+import { MAX_LINK_GROUP } from "../lib/plotWindows";
 import { plotGridOn } from "../lib/statGridSwitch";
+import { formulaViewOn, resolveWorksheetTarget } from "../lib/worksheetTarget";
 import type { Action } from "../store/commands";
+import { stackLayoutOn } from "../store/plotViewSettings";
+import { useApp } from "../store/useApp";
 
 type State = ReturnType<StoreGet>;
+const now = () => useApp.getState();
+const focused = (s: State) => s.plotWindows.find((w) => w.id === s.focusedWindowId);
+const activeSheet = (s: State) => s.datasets.find((d) => d.id === (s.worksheetId ?? s.activeId));
 
-/** id -> checked state. */
-const CHECKED: Readonly<Partial<Record<string, (st: State) => boolean>>> = {
-  grid: plotGridOn, // a statistics plot's grid lives on its axes
-  legend: (st) => st.showLegend,
-  statMode: (st) => st.statMode,
+/** id -> the check row's name and state. */
+const CHECKS: Readonly<Partial<Record<string, { label: string; on: (s: State) => boolean }>>> = {
+  grid: { label: "Grid lines", on: plotGridOn }, // a statistics plot's grid lives on its axes
+  legend: { label: "Legend", on: (s) => s.showLegend },
+  statMode: { label: "Statistics view", on: (s) => s.statMode },
+  stacked: { label: "Stacked layout", on: stackLayoutOn },
+  "protect-sheet": { label: "Protect sheet", on: (s) => !!activeSheet(s)?.protectedSheet },
+  "show-formulas": {
+    label: "Show formulas",
+    on: (s) => {
+      const t = resolveWorksheetTarget(s);
+      return t.kind === "worksheet" && formulaViewOn(t.key);
+    },
+  },
 };
 
-/** id -> the menu label with the current value. */
-const LABELS: Readonly<Partial<Record<string, (st: State) => string>>> = {
-  yLog: (st) => `Cycle Y axis scale (now ${st.yScale})`,
-  xLog: (st) => `Cycle X axis scale (now ${st.xScale})`,
-  yTickFormat: (st) => `Cycle Y tick format (now ${st.yFmt.mode})`,
-  xTickFormat: (st) => `Cycle X tick format (now ${st.xFmt.mode})`,
-  "panel-fit": (st) => `Multi-panel fit (now ${st.panelFit})`,
-  "recalc-mode": (st) => `Recalc mode (now ${st.recalcMode === "off" ? "none" : st.recalcMode})`,
-  density: (st) => `Cycle density (now ${st.density})`,
-  accent: (st) => `Cycle accent color (now ${st.accent})`,
+/** One radio group under its header; `values` are [value, label] pairs. */
+function radios<T>(header: string, values: readonly (readonly [T, string])[], current: T, pick: (v: T) => void): ContextMenuItem[] {
+  return [
+    { header },
+    ...values.map(([v, label]): ContextMenuItem => ({ label, radio: true, checked: v === current, run: () => pick(v) })),
+  ];
+}
+
+const SCALES = [["linear", "Linear"], ["log", "Log"], ["reciprocal", "Reciprocal"]] as const;
+const TICKS = [["auto", "Auto"], ["fixed", "Fixed"], ["sci", "Scientific"], ["eng", "Engineering"]] as const;
+const RECALC = [["auto", "Automatic"], ["manual", "Manual"], ["off", "Off"]] as const;
+const DENSITY = [["compact", "Compact"], ["regular", "Regular"], ["comfy", "Comfortable"]] as const;
+const ACCENTS = [["violet", "Violet"], ["teal", "Teal"], ["ocean", "Ocean"], ["amber", "Amber"], ["rose", "Rose"]] as const;
+const THEMES = [["system", "System"], ["light", "Light"], ["dark", "Dark"]] as const;
+const BACKGROUNDS = [["theme", "Theme"], ["light", "Light"], ["dark", "Dark"]] as const;
+const LINKS = [[null, "None"], ...Array.from({ length: MAX_LINK_GROUP }, (_, i) => [i + 1, `Group ${i + 1}`] as const)] as const;
+
+/** Edit one field of the focused window as one undo step. */
+function patchWindow(what: string, patch: { linkGroup: number | null }): void {
+  const s = now();
+  s.recordHistory(what);
+  useApp.setState({ plotWindows: s.plotWindows.map((w) => (w.id === s.focusedWindowId ? { ...w, ...patch } : w)) });
+}
+
+/** id -> the rows the menu shows in place of the command ([] = none: another row covers it). */
+const GROUPS: Readonly<Partial<Record<string, (chord: string | undefined) => ContextMenuItem[]>>> = {
+  xLog: () => radios("X axis scale", SCALES, now().xScale, (v) => now().setXScale(v)),
+  yLog: () => radios("Y axis scale", SCALES, now().yScale, (v) => now().setYScale(v)),
+  "scale-x-log": () => [],
+  "scale-x-linear": () => [],
+  "scale-y-log": () => [],
+  "scale-y-linear": () => [],
+  xTickFormat: () => [
+    {
+      label: "Tick format",
+      submenu: [
+        ...radios("X axis", TICKS, now().xFmt.mode, (mode) => now().setXFmt({ ...now().xFmt, mode })),
+        ...radios("Y axis", TICKS, now().yFmt.mode, (mode) => now().setYFmt({ ...now().yFmt, mode })),
+      ],
+    },
+  ],
+  yTickFormat: () => [],
+  "panel-fit": () => [
+    {
+      label: "Panel fit",
+      submenu: radios(
+        "Multi-panel fit",
+        [["frames", "Letterbox"], ["window", "Fill the window"], ...(now().pageSetup ? [["page", "Origin page"] as const] : [])] as const,
+        now().panelFit,
+        (v) => now().setPanelFit(v),
+      ),
+    },
+  ],
+  "recalc-mode": () =>
+    radios("Recalculation mode", RECALC, now().recalcMode, (v) => {
+      now().setRecalcMode(v);
+      now().setStatus(`recalc mode: ${v === "off" ? "off (nothing is tracked)" : v}`);
+    }),
+  theme: (chord) => {
+    const rows = radios("Theme", THEMES, now().themeMode, (v) => now().setThemeMode(v));
+    // The chord flips light / dark: it sits on the row it would pick.
+    const next = now().theme === "dark" ? "Light" : "Dark";
+    return rows.map((r) => ("label" in r && r.label === next && chord ? { ...r, shortcutLabel: chord } : r));
+  },
+  density: () => radios("Density", DENSITY, now().density, (v) => now().setDensity(v)),
+  accent: () => [{ label: "Accent color", submenu: radios("Accent color", ACCENTS, now().accent, (v) => now().setAccent(v)) }],
+  "window-bg-cycle": () =>
+    radios("Window background", BACKGROUNDS, focused(now())?.bg ?? "theme", (v) => {
+      const id = now().focusedWindowId;
+      if (id) now().setWindowBg(id, v);
+    }),
+  "window-link-cycle": () =>
+    radios<number | null>("Link window group", LINKS, focused(now())?.linkGroup ?? null, (linkGroup) => patchWindow("change window link", { linkGroup })),
 };
 
+/** Every command whose menu rows differ from its palette entry. */
+export const MENU_STATE_IDS: readonly string[] = [...Object.keys(CHECKS), ...Object.keys(GROUPS)];
+
+/** The menu presentation of command `id`: a renamed check row, a radio group
+ *  in its place, or undefined for an ordinary command row. */
+export function menuState(
+  id: string,
+  chord?: string,
+): { check: { label: string; checked: boolean } } | { rows: ContextMenuItem[] } | undefined {
+  const check = CHECKS[id];
+  if (check) return { check: { label: check.label, checked: check.on(now()) } };
+  const group = GROUPS[id];
+  return group ? { rows: group(chord) } : undefined;
+}
 
 /** Old menu labels of non-core commands (shortened, UX menus audit N5): kept as search terms. Lazy here,
  *  not in the eager legacyLabels.ts. */
@@ -62,21 +150,10 @@ const OLD_LABELS: Readonly<Record<string, string>> = {
   calculators: "DiraCulator materials calculators",
 };
 
-/** `actions` with the toggles' `checked` and the cycles' menu `labelFn` merged in. */
-export function withMenuState(actions: Action[], s: StoreGet): Action[] {
+/** `actions` with the old menu labels as search terms. */
+export function withMenuState(actions: Action[]): Action[] {
   return actions.map((a) => {
-    const checked = CHECKED[a.id];
-    const label = LABELS[a.id];
     const old = OLD_LABELS[a.id];
-    if (!checked && !label && !old) return a;
-    return {
-      ...a,
-      ...(old ? { keywords: a.keywords ? `${a.keywords} ${old}` : old } : {}),
-      ...(checked && a.checked === undefined ? { checked: () => checked(s()) } : {}),
-      ...(label && !a.labelFn ? { labelFn: () => label(s()) } : {}),
-    };
+    return old ? { ...a, keywords: a.keywords ? `${a.keywords} ${old}` : old } : a;
   });
 }
-
-/** The ids this table covers, for the test that each names a real command. */
-export const MENU_STATE_IDS: readonly string[] = [...Object.keys(CHECKED), ...Object.keys(LABELS)];

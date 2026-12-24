@@ -1,0 +1,49 @@
+// Menus show state (GUI_REDESIGN_PLAN 2.2): over every command the app lists,
+// no menu row is a "Toggle…", a "Cycle…" or a "(now …)" label, and every state
+// entry names a real command.
+
+import { renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { buildAppActions } from "../../appCommands";
+import { MENU_STATE_IDS } from "../../commands/menuState";
+import { useProjectLockCommands } from "../../commands/projectLockCommands";
+import { useRelinkCommands } from "../../commands/relinkCommands";
+import type { Dataset } from "../../lib/types";
+import { mergeCommands, useCommands } from "../../store/commands";
+import { useApp } from "../../store/useApp";
+import type { ContextMenuItem } from "../overlays/ContextMenu";
+import { useWindowCommands } from "../windows/useWindowCommands";
+import { layoutCommands } from "../workshops/windowlayout/useLayoutCommands";
+import { buildAppMenuItems } from "./appMenuModel";
+
+const MENUS = ["File", "Edit", "Data", "Plot", "Insert", "Analyze", "Tools", "View", "Window", "Help"];
+const ds = { id: "d1", name: "a.csv", data: { time: [0, 1], values: [[1], [2]], labels: ["A"], units: [""], metadata: {} } } as unknown as Dataset;
+
+function published() {
+  renderHook(() => {
+    useWindowCommands();
+    useProjectLockCommands();
+    useRelinkCommands();
+  });
+  return mergeCommands(buildAppActions(useApp.getState), [...useCommands.getState().menuCommands, ...layoutCommands()]);
+}
+
+const labels = (items: ContextMenuItem[]): string[] =>
+  items.flatMap((i) => ("label" in i ? [i.label, ...("submenu" in i ? labels(i.submenu) : [])] : []));
+
+describe("no menu label cycles or toggles", () => {
+  beforeEach(() => useApp.setState({ datasets: [ds], activeId: "d1" }));
+
+  it("over every menu", () => {
+    const actions = published();
+    const all = MENUS.flatMap((m) => labels(buildAppMenuItems(m, actions, (s) => s)));
+    expect(all.length).toBeGreaterThan(150);
+    expect(all.filter((l) => /^(Toggle|Cycle)\b|\(now /i.test(l))).toEqual([]);
+  });
+
+  it("every state entry names a real command", () => {
+    const ids = new Set(published().map((a) => a.id));
+    expect(MENU_STATE_IDS.filter((id) => !ids.has(id))).toEqual([]);
+  });
+});

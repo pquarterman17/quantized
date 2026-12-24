@@ -31,6 +31,8 @@ interface Props {
   /** The list has at least one check or radio row, so every row keeps the gutter. */
   gutter: boolean;
   banner?: { reason: string; id: string };
+  /** Id of the header that names this radio row's group ("X axis scale"). */
+  group?: string;
   buttonRef: (el: HTMLButtonElement | null) => void;
   /** Flyout rows: whether theirs is open. */
   expanded?: boolean;
@@ -38,7 +40,7 @@ interface Props {
   onMouseEnter?: React.MouseEventHandler<HTMLButtonElement>;
 }
 
-export default function ContextMenuRow({ item, gutter, banner, buttonRef, expanded, onActivate, onMouseEnter }: Props) {
+export default function ContextMenuRow({ item, gutter, banner, group, buttonRef, expanded, onActivate, onMouseEnter }: Props) {
   const id = useId();
   const sub = "submenu" in item;
   const leaf = sub ? undefined : (item as Leaf);
@@ -59,7 +61,7 @@ export default function ContextMenuRow({ item, gutter, banner, buttonRef, expand
       aria-expanded={sub ? expanded : undefined}
       aria-disabled={item.disabled || undefined}
       aria-labelledby={reason ? `${id}l` : undefined}
-      aria-describedby={reason ? (inBanner ? banner!.id : `${id}r`) : undefined}
+      aria-describedby={[group, reason ? (inBanner ? banner!.id : `${id}r`) : undefined].filter(Boolean).join(" ") || undefined}
       aria-keyshortcuts={keyShortcutsOf(leaf?.shortcutLabel)}
       onMouseEnter={onMouseEnter}
       onClick={(e) => {

@@ -69,7 +69,7 @@ export function useShowFormulas(ds: Dataset, windowId?: string): ShowFormulas {
         if (!now && Object.keys(formulaTextByColumn(sheet)).length === 0 && !sheet.colFormulas) return `Show formulas: "${sheet.name}" has no formula columns`;
         setOn((v) => !v);
         return null;
-      }),
+      }, () => latest.current.on),
     [windowId],
   );
   return { on, toggle: () => setOn((v) => !v), cells, fx: useCellFx(ds, on) };
