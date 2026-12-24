@@ -65,6 +65,7 @@ from quantized.calc.figure_legend_order import (
     tag_series_slots,
 )
 from quantized.calc.figure_legend_outside import fit_outside_legend
+from quantized.calc.figure_legend_seat import seat_row_legend, span_row
 from quantized.calc.figure_marks import BREAK_MARKS_NOT_DRAWN, warn_marks_not_drawn
 from quantized.calc.figure_overlay_scale import tag_overlay
 from quantized.calc.figure_overrides import (
@@ -350,6 +351,8 @@ def render_breaks_impl(
             style_legend(drawn, fonts)
             if drawn is not None and (legend_ov or {}).get("loc") in (None, "auto"):
                 drawn._qz_app_placed = True  # the app's corner, not the user's
+            if getattr(drawn, "_qz_above", None) is not None:
+                span_row(drawn, axes)
     mark_break_row(fig, axes)  # a table beside the row narrows every segment in proportion
     draw_panel_layers(axes, ov)  # layers on the segments they name (calc.figure_panel_layers)
     # Page setup margins (calc.figure_layout): a broken figure never laid
@@ -362,6 +365,7 @@ def render_breaks_impl(
         fit_outside_legend(fig, dragged, placed=True)
         if not ov.get("margins"):
             make_room(fig, dragged)
+    seat_row_legend(fig, sup, placed=bool(ov.get("margins")))  # a legend above the whole row
     keep_ylabel_clear(fig, axes[0].yaxis.label, sup)  # a gap under the plot title
     keep_xlabel_clear(fig, axes, x_title)  # a title over the tick labels is raised clear of them
     return savefig_bytes(fig, fmt, dpi=dpi, transparent=transparent)

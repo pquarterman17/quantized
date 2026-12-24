@@ -113,7 +113,7 @@ export function placeFramedPanels(
     placeSpatialPanel(div, outer, over[i], bg);
     // a panel standing past the page edge is cut there, axis bands and all (lib/panelLayout)
     const cut = page ? pageCutPx(outer, { left: page.left + ml, top: page.top + mt, width: page.width, height: page.height }) : null;
-    div.style.clipPath = cut && (cut.r > 0 || cut.b > 0) ? `inset(0px ${cut.r}px ${cut.b}px 0px)` : "";
+    div.style.clipPath = cut && (cut.r > 0 || cut.b > 0) ? `inset(-9999px ${cut.r}px ${cut.b}px -9999px)` : ""; // only right and bottom cut: a legend stands above
     if (rank) div.style.zIndex = String(rank[i]);
     if (over[i]) {
       // An inset hides its parent only behind its OWN plot area: its axis bands are transparent, or the opaque

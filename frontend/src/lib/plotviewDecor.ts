@@ -48,9 +48,10 @@ export function legendPlaceOrNull(v: unknown): LegendXY | null {
  *  position. Exported so `lib/plotspec2.ts`'s `decor.legend.xy` validator
  *  reuses this exact clamp instead of a second copy. */
 export function legendXYOrNull(v: unknown, above?: boolean): [number, number] | null {
-  if (!isRange(v)) return null;
+  const xy: unknown = above && Array.isArray(v) && v.length === 3 && (v[1] as number) <= -1 ? v.slice(0, 2) : v; // the saved form
+  if (!isRange(xy)) return null;
   const clamp = (n: number) => Math.min(1, Math.max(0, n));
-  return [clamp(v[0]), above && v[1] <= -1 ? v[1] : clamp(v[1])]; // above: `legendFrameXY`'s [align, -columns]
+  return [clamp(xy[0]), above && xy[1] <= -1 ? xy[1] : clamp(xy[1])]; // above: `legendFrameXY`'s [align, -1]
 }
 
 /** One text font from a persisted view: the same subset (size clamped 6..96 px, italic, bold), undefined when nothing valid

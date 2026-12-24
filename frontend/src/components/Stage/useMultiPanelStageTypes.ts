@@ -88,6 +88,8 @@ export interface MultiPanelStageParams {
   xFmt: AxisFormat;
   yFmt: AxisFormat;
   showGrid: boolean;
+  /** The view's Show legend: a hidden legend is given no room above a panel. */
+  showLegend: boolean;
   showAxisBox: boolean; xReversed?: boolean; // x high-to-low: the stack and facet panels, as the flat plot (dir -1)
   /** The plot title's font (`PlotView.titleFont`), applied to the facet panels' titles (the facet level labels, the one title
    *  this grid draws on screen); the export applies the same field to those titles and to the figure title. */

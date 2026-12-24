@@ -1249,6 +1249,9 @@ body {
 :is(.qzk-stage, .qzk-bg-stage):not([data-lg-in]):has(> .qzk-legend[style*="--lg-a"]) .u-title { transform: translateY(calc(-4px - var(--qz-out-h, 32px))); }
 /* No room above: inside the frame's top. */
 [data-lg-in] > .qzk-legend[style*="--lg-a"], .qzk-legend.qzk-spatial-legend[data-lg-in][style*="--lg-a"] { margin-top: 0; top: calc(var(--qz-frame-top, 0px) + 4px) !important; transform: translateX(calc(var(--lg-a) * -100%)); }
+:is([data-lg-wrap] > .qzk-legend, .qzk-legend[data-lg-wrap])[style*="--lg-a"] { width: calc(var(--qz-frame-width, 100%) - 8px); } /* even one small column is wider than the frame: the names wrap */
+:is([data-lg-wrap] > .qzk-legend, .qzk-legend[data-lg-wrap])[style*="--lg-a"] .qzk-legend-grid { grid-template-columns: minmax(0, 1fr); }
+:is([data-lg-wrap] > .qzk-legend, .qzk-legend[data-lg-wrap])[style*="--lg-a"] .it { white-space: normal; overflow-wrap: anywhere; }
 .qzk-spatial-legend-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .qzk-spatial-legend { pointer-events: none; max-width: calc(100% - 16px); }
 .qzk-panel-cell-body .qzk-spatial-legend { background: color-mix(in srgb, var(--glass) 78%, transparent); } /* a panel window's cell legend sits over its own curves and error bars: a see-through face let them cross the text */

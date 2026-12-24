@@ -11,11 +11,12 @@ Pure layer: mutates the passed matplotlib figure.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from quantized.calc.figure_legend_hand import seat_by_hand
 from quantized.calc.figure_legend_row import reflow
-from quantized.calc.figure_legend_seat import seat_above_legend
+from quantized.calc.figure_legend_seat import seat_before_layout
 from quantized.calc.figure_title_fit import MIN_PT
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.heavy_import import heavy_imports
@@ -35,9 +36,12 @@ _TOO_MANY = (
 )
 
 
-def fit_outside_legends(fig: Any, *, placed: bool = False) -> None:
+def fit_outside_legends(
+    fig: Any, *, placed: bool = False, lay: Callable[[], None] | None = None
+) -> None:
     """Fit every legend ``legend_kwargs`` hung outside the right or the top of its axes.
-    ``placed``: the axes stand where typed margins put them and no layout follows."""
+    ``placed``: the axes stand where typed margins put them and no layout follows. ``lay`` runs
+    the layout that will follow, for the legends above their frames to be measured against."""
     for ax in fig.axes:
         leg = ax.get_legend()
         if leg is None or not leg.get_visible() or leg._bbox_to_anchor is None:
@@ -46,8 +50,7 @@ def fit_outside_legends(fig: Any, *, placed: bool = False) -> None:
             fit_outside_legend(fig, leg, placed=True)
             continue
         if getattr(leg, "_qz_above", None) is not None:
-            seat_above_legend(fig, leg)  # before the layout, which then leaves it room
-            continue
+            continue  # seated below, after the legends beside have their size
         at = leg.get_bbox_to_anchor().transformed(ax.transAxes.inverted())
         # hung from a point INSIDE the frame (dragged there, or an Origin page's) and leaving the
         # page: held on it, and reflowed, as a hand placement is. One that fits is not touched.
@@ -60,6 +63,8 @@ def fit_outside_legends(fig: Any, *, placed: bool = False) -> None:
             fit_outside_legend(fig, leg, placed=placed)
         elif leg._loc in _LOWER and at.y0 >= 1.0:
             fit_outside_legend(fig, leg, above=True, placed=placed)
+    if not any(getattr(a.get_legend(), "_qz_row", None) for a in fig.axes):  # figure_break's own
+        seat_before_layout(fig, lay)
 
 
 def _on_page(fig: Any, leg: Any) -> bool:
