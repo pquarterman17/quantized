@@ -102,7 +102,7 @@ describe("ThinFilmTab", () => {
   it("omits the stress term when no film modulus is supplied", async () => {
     vi.mocked(thinFilmThermalMismatch).mockResolvedValue({
       strain: -0.007,
-      stress_MPa: NaN,
+      stress_MPa: null as unknown as number, // NaN serializes as null
       description: "compressive",
     });
     render(<ThinFilmTab />);
