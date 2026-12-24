@@ -1,6 +1,7 @@
 """Audit 2 regressions: Excel cell types and CIF structure selection."""
 
 import datetime as dt
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -133,3 +134,28 @@ def test_xlsx_elapsed_time_past_a_day_is_one_column(tmp_path: Path) -> None:
 def test_real_dates_stay_dates(tmp_path: Path) -> None:
     rows = [["When", "V"], [dt.datetime(2026, 1, 1, 12), 1], [dt.datetime(2026, 1, 2), 2]]
     assert import_excel(_xlsx(tmp_path / "a.xlsx", rows)).metadata["time_is_datetime"]
+
+
+def _patch_sheet(path: Path, old: str, new: str) -> Path:
+    with zipfile.ZipFile(path) as zf:
+        parts = {name: zf.read(name) for name in zf.namelist()}
+    sheet = "xl/worksheets/sheet1.xml"
+    assert old.encode() in parts[sheet]
+    parts[sheet] = parts[sheet].replace(old.encode(), new.encode())
+    with zipfile.ZipFile(path, "w") as zf:
+        for name, data in parts.items():
+            zf.writestr(name, data)
+    return path
+
+
+@pytest.mark.parametrize("result", ["<v></v>", "<v/>", "<v />"])
+def test_a_saved_empty_string_result_is_not_a_lost_formula(tmp_path: Path, result: str) -> None:
+    rows = [["x", "flag", "y"], [1, '=IF(A2>100,"big","")', 5], [2, '=IF(A3>100,"big","")', 6]]
+    path = _xlsx(tmp_path / "a.xlsx", rows)
+    for row in (2, 3):  # what Excel saves for an empty-string result
+        _patch_sheet(
+            path,
+            f'<c r="B{row}"><f>IF(A{row}&gt;100,"big","")</f><v></v></c>',
+            f'<c r="B{row}" t="str"><f>IF(A{row}&gt;100,"big","")</f>{result}</c>',
+        )
+    assert "notes" not in import_excel(path).metadata

@@ -7,10 +7,10 @@ Pure layer.
 from __future__ import annotations
 
 import datetime as dt
+import xml.etree.ElementTree as ET
 import zipfile
-from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 __all__ = ["has_formulas", "times_to_seconds", "uncached_formulas"]
 
@@ -78,14 +78,21 @@ def has_formulas(path: Path) -> bool:
     return False
 
 
-def uncached_formulas(
-    values: Sequence[Sequence[Any]], formulas: Sequence[Sequence[Any]]
-) -> int:
-    """Cells that hold a formula in ``formulas`` but no result in ``values``."""
+def uncached_formulas(sheet_xml: IO[bytes]) -> int:
+    """Formula cells in a worksheet part that were saved without a result (a
+    script wrote the workbook and nothing has calculated it).
+
+    A ``t="str"`` cell with an empty ``<v>`` is a saved result: Excel's form of
+    ``=IF(..., "")``. A value reader reports both as blank, so only the XML can
+    tell them apart."""
     count = 0
-    for i, row in enumerate(formulas):
-        have = values[i] if i < len(values) else []
-        for c, cell in enumerate(row):
-            if cell is not None and (c >= len(have) or have[c] is None):
-                count += 1
+    for _, element in ET.iterparse(sheet_xml):  # noqa: S314 (openpyxl parsed it first)
+        tag = element.tag.rsplit("}", 1)[-1]
+        if tag == "c":
+            children = {child.tag.rsplit("}", 1)[-1]: child for child in element}
+            value = children.get("v")
+            if "f" in children and element.get("t") != "str":
+                count += value is None or not value.text
+        if tag in ("c", "row"):
+            element.clear()
     return count
