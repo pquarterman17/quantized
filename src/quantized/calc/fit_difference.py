@@ -44,18 +44,15 @@ _NOISE = 1e5 * _EPS  # an effect this far above round-off gives a usable differe
 @dataclass(frozen=True)
 class StepRules:
     """``ref``: norm a step's effect is judged against. ``armed``: check curvature.
-    ``wide``: x is far from zero, linear parameters get a wide step. ``unit_columns``:
-    normalise the columns before the rank test."""
+    ``wide``: x is far from zero, linear parameters get a wide step and the columns
+    are normalised before the rank test. ``scaled``: data far from order 1, where a
+    step that grew past the parameter itself is checked as well."""
 
     ref: float
     full: float
     armed: bool
     wide: bool
-    unit_columns: bool
-
-    @property
-    def active(self) -> bool:
-        return self.armed or self.wide or self.unit_columns
+    scaled: bool
 
 
 @dataclass
@@ -85,8 +82,8 @@ def step_rules(
     xs = [x[w > 0] for x, _, w in data]
     wide = any(far_offset(x) for x in xs)
     return StepRules(
-        ref=ref, full=full, wide=wide, unit_columns=wide or not ordinary,
-        armed=baseline or wide or not ordinary or any(finely_spaced(x) for x in xs),
+        ref=ref, full=full, wide=wide, scaled=not ordinary,
+        armed=baseline or wide or any(finely_spaced(x) for x in xs),
     )
 
 
@@ -131,12 +128,15 @@ def careful_jacobian(
                 continue
         sign = -1.0 if pk + _EPS ** (1 / 3) * max(abs(pk), 1e-300) > hi else 1.0
         h = _resolved_step(resid, p, k, r0, ref, sign)
+        # A step grown past the parameter itself (one with next to no effect) is suspect
+        # too; ordinary data keep the previous result (design note, section 6).
+        check = rules.armed or (rules.scaled and h > abs(pk) > 0)
         one_sided = (pk + h > hi and pk - h >= lo) or (pk - h < lo and pk + h <= hi)
         if one_sided:
             back = pk + h > hi
             out.jac[:, j] = (r0 - at(k, -h)) / h if back else (at(k, h) - r0) / h
-            h = min(pk - lo, hi - pk)  # the widest central step the box allows
-            if not rules.armed or not h > 0 or pk + h == pk:
+            wanted, h = h, min(pk - lo, hi - pk)  # the widest central step the box allows
+            if not check or h < 1e-3 * wanted or pk + h == pk:
                 continue
             up, dn = at(k, h), at(k, -h)
             size, off = float(np.linalg.norm(up - dn)), (up - dn) / (2 * h) - out.jac[:, j]
@@ -147,7 +147,7 @@ def careful_jacobian(
         else:
             up, dn = at(k, h), at(k, -h)
             out.jac[:, j] = (up - dn) / (2 * h)
-        if not rules.armed:
+        if not check:
             continue
         # Too wide a step is shrunk well past the first acceptable one, while its effect
         # stays above round-off: these columns must be good enough for the rank test.
@@ -165,6 +165,11 @@ def careful_jacobian(
             up, dn = at(k, h), at(k, -h)
             size = max(float(np.linalg.norm(up - r0)), float(np.linalg.norm(dn - r0)))
             if not size >= floor or pk + h == pk:
+                if math.isfinite(size) and pk + h != pk:
+                    # Hardly any effect at all: the narrowest difference says so, the
+                    # over-wide one would invent some.
+                    out.jac[:, j] = (up - dn) / ((pk + h) - (pk - h))
+                    out.reduced = True
                 break
     return out
 
@@ -213,9 +218,10 @@ def _hessian_along(cost: Callable[[Arr], float], x0: Arr, axes: Arr, f0: float) 
     return hess
 
 
-def careful_covariance(got: Jacobian, s2: float, rules: StepRules) -> Arr | None:
-    """``jtj_covariance`` with the columns brought to unit length first, so
-    parameters in very different units are not a rank deficiency."""
+def careful_covariance(got: Jacobian, s2: float) -> Arr | None:
+    """``jtj_covariance`` for x far from zero: the columns are brought to unit length
+    first, so a slope beside an intercept 1e9 times smaller in effect is not a rank
+    deficiency, and non-linear columns must differ by more than their own error."""
     jac = got.jac
     if jac.size == 0 or not np.all(np.isfinite(jac)):
         return None
@@ -224,7 +230,7 @@ def careful_covariance(got: Jacobian, s2: float, rules: StepRules) -> Arr | None
         return None
     a = jac / norms
     lin = np.asarray(got.linear, dtype=bool)
-    if rules.wide and not bool(lin.all()):
+    if not bool(lin.all()):
         # Non-linear columns are good to 1e-8 or so: what the linear ones leave of them
         # must stand above that, or the errors would be noise.
         rest = a[:, ~lin]
@@ -247,13 +253,14 @@ def band_jacobian(
     ``steps``) with the columns replaced whose step is wrong for the parameter.
 
     A parameter and standard error both below 1e-7 get a step of 1e-7 of the larger:
-    the usual rule without its absolute floor. On a grid far from zero or finely
-    spaced, a step the model curves across is shrunk. No step ever grows, so a
-    parameter without effect on the grid keeps a column of zeros. One evaluation per
-    parameter whose step is not small against its standard error."""
+    the usual rule without its absolute floor. A step the model curves across is
+    shrunk, at the cost of one evaluation for each parameter whose step is not small
+    against its standard error. No step ever grows, so a parameter without effect on
+    the grid keeps a column of zeros."""
     out = forward.copy()
-    armed = far_offset(x) or finely_spaced(x)
-    floor = _NOISE * float(np.linalg.norm(y))
+    ok = np.isfinite(x) & np.isfinite(y)
+    base = y[ok]
+    floor = _NOISE * float(np.linalg.norm(base))
 
     def at(k: int, h: float) -> Arr:
         q = p.copy()
@@ -263,25 +270,39 @@ def band_jacobian(
     for k in map(int, np.flatnonzero(sigma > 0)):
         h, natural = float(steps[k]), max(abs(float(p[k])), float(sigma[k]))
         try:
+            column = forward[:, k]
             if natural < _TINY:
                 h = 1e-7 * natural
                 column = (at(k, h) - y) / ((p[k] + h) - p[k])
-            else:
-                column = forward[:, k]
-            if armed and h > sigma[k] / 64:
+            if h > sigma[k] / 64:
                 up, dn = y + column * h, at(k, -h)
-                bent = float(np.linalg.norm(up - 2 * y + dn))
-                for _ in range(_TRIES if bent > floor or not math.isfinite(bent) else 0):
-                    if not too_wide(up, y, dn, _CURVED_FORWARD):
-                        break
-                    h /= 8
-                    up, dn = at(k, h), at(k, -h)
-                    if not max(np.linalg.norm(up - y), np.linalg.norm(dn - y)) >= floor:
-                        break  # no step is both narrow and resolved: keep the first
-                    if not too_wide(up, y, dn, _CURVED_FORWARD):
-                        column = (up - dn) / ((p[k] + h) - (p[k] - h))
+                bent = float(np.linalg.norm((up - 2 * y + dn)[ok]))
+                if bent > floor or not math.isfinite(bent):
+                    column = _shrunk(lambda d, k=k: at(k, d), float(p[k]), h, column,  # type: ignore[misc]
+                                     (up, y, dn), ok, floor)
         except (ValueError, ArithmeticError):
             continue  # the model is undefined beside the solution: a band has no bounds
-        if bool(np.all(np.isfinite(column))):
+        if bool(np.all(np.isfinite(column[ok]))):
             out[:, k] = column
     return out
+
+
+def _shrunk(
+    at: Callable[[float], Arr], pk: float, h: float, column: Arr,
+    values: tuple[Arr, Arr, Arr], ok: NDArray[np.bool_], floor: float,
+) -> Arr:
+    """``column``, or the central difference of the first narrower step the model does
+    not curve across (or that has hardly any effect left)."""
+    up, mid, dn = values
+    base = mid[ok]
+    for _ in range(_TRIES):
+        if not too_wide(up[ok], base, dn[ok], _CURVED_FORWARD):
+            break
+        h /= 8
+        if pk + h == pk:
+            break
+        up, dn = at(h), at(-h)
+        column = (up - dn) / ((pk + h) - (pk - h))
+        if max(np.linalg.norm(up[ok] - base), np.linalg.norm(dn[ok] - base)) < floor:
+            break
+    return column

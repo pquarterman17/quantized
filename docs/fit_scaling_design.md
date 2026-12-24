@@ -135,18 +135,20 @@ Parameters and flag are never affected; only errors, covariance and bands.
   locates. The central difference already has `r(p+h)`, `r(p)`, `r(p-h)`; the ratio
   of second to first difference measures curvature with no new evaluation. Above
   `2^-6` (a derivative error above 4e-5) the step is divided by 8 until it is well
-  below that (`2^-12`), while its effect stays above round-off. Armed only when `max|x|` exceeds `2^10` median
-  point spacings (a resolved feature cannot be narrow enough otherwise), on a
-  large baseline, or on non-ordinary data. Where a bound is nearer than one step, the
+  below that (`2^-12`), while its effect stays above round-off. Where no step
+  is both narrow and resolved, the narrowest is used: a parameter with next to no
+  effect must not get an invented one. Armed when `max|x|` exceeds `2^10` median point
+  spacings (a resolved feature cannot be narrow enough otherwise) and on a large
+  baseline; on non-ordinary data also for a step that grew past the parameter itself.
+  Where a bound is nearer than one step, the
   one-sided difference is compared with the widest central one the box allows, and
   replaced if they disagree. A parameter exactly on its bound keeps the one-sided step.
 * **Large offset** (`max|x| > 2^13 span`). A parameter whose response is linear to
   1e-9 over a step of `|p|/4` (slope, intercept) gets that wide step: at x = 1.7e9
   such columns agree to 1e-10 and need every digit.
-* **Rank.** On non-ordinary or large-offset data the columns are brought to unit
-  length before the singular-value test, so units alone are never a rank
-  deficiency. The threshold stays `eps max(shape)`. On a large offset, columns from
-  non-linear differences (good to about 1e-8) must also keep more than 1e-6 of
+* **Rank.** On a large offset the columns are brought to unit
+  length before the singular-value test (elsewhere the units `S` see to that). The
+  threshold stays `eps max(shape)`. Columns from non-linear differences (good to about 1e-8) must also keep more than 1e-6 of
   their length after the linear columns are projected out, else the errors stay
   undefined.
 * **Hessian** (`errorsHessian`): on a large offset, or when a Jacobian step was
@@ -164,10 +166,9 @@ after 24 tries.
 `fit_bands` keeps its forward step `max(1e-7 |p|, 1e-10)`, parameter by parameter, with two
 exceptions. Where the parameter and its standard error are both below 1e-7 the step is
 1e-7 of the larger: the same rule without the absolute floor. Where the step is seen to
-be too wide (the curvature test at `2^-9`, on a finely spaced or far-offset grid, one
-evaluation, only for a step above 1/64 of the standard error) it is shrunk. A band's step
-never grows. If a trial step is undefined or raises (a band has no bounds to stay
-inside) the forward step stands.
+be too wide (the curvature test at `2^-9`; one evaluation, only for a step above 1/64 of the
+standard error) it is shrunk. A band's step never grows. If a trial step is undefined or
+raises (a band has no bounds to stay inside) the forward step stands.
 
 **Far from x = 0** (`2^13` spans, or a single point beyond `x = 2^13`) `J cov Jᵀ` cancels. A limit is NaN
 where a bound on its round-off exceeds 10 % of the variance (in practice an error of
@@ -221,6 +222,10 @@ No guard is removed or relaxed.
   often burnt its budget;
 * a start that fails at unit scale fails in other units too, even where the old
   engine was lucky (a Hill amplitude started at 0 on data of 1e-9);
+* **a parameter without effect on ordinary data** (a decay over before the first point)
+  can still get a small invented error, because its difference step grows past the
+  parameter. Checking those steps too changed one registered model's errors and cost
+  six others up to 13 % more evaluations, so it is done on non-ordinary data only;
 * a small peak on a steep slope sampled coarsely (the slope is the data's spread);
 * `surface_fit`, `peak_fit` and `auto_guess`, which do not use this engine;
 * **a fit on x far from zero.** Its parameters and flag are what they were, and the
@@ -289,3 +294,8 @@ Round 4: bands borrowed the fit's step search, which grows a step until it has a
 on a grid of only the plateau, a decay time of 1e-9 made them 1e5 times too wide. They now
 have their own rule (section 4). Wording of the claims narrowed; failures of ordinary
 size listed in section 6.
+
+Round 5: the rank test on normalised columns and other rules that applied only to
+scaled data hid that a parameter was undetermined, which unit-scale data showed; they
+now apply on large offsets only. A NaN or a single point in a band's grid no longer
+switches its checks off.

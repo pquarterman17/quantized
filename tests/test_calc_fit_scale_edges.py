@@ -269,7 +269,7 @@ def test_a_band_on_a_fine_ordinary_grid_costs_what_it_did(name: str) -> None:
 def test_a_shrunk_step_gives_an_accurate_column() -> None:
     x, p = 1e6 + np.linspace(-1, 1, 200), np.array([20.0, 1e6 + 0.02, 0.05])
     y = _gauss(x, p)
-    rules = step_rules([(x, y, np.ones(200))], False, float(np.linalg.norm(y)))
+    rules = step_rules([(x, y, np.ones(200))], True, float(np.linalg.norm(y)))
     box = np.full(3, np.inf)
     got = careful_jacobian(lambda q: _gauss(x, q), p, [0, 1, 2], -box, box, rules)
     exact = y * (x - p[1]) / p[2] ** 2
@@ -403,3 +403,52 @@ def test_a_band_where_a_tiny_parameter_has_no_effect(name: str, sx: float, sy: f
         ref = frozen_stats.fit_bands(grid, fcn, p, cov, 50, 3)
         out = fit_bands(sx * grid, fcn, p * unit, cov * np.outer(unit, unit), 50, 3)
         assert_allclose((out["ciHi"] - out["yFit"]) / sy, ref["ciHi"] - ref["yFit"], rtol=1e-5)
+
+
+def _decay_on_a_line(x: Arr, p: Arr) -> Arr:
+    return np.asarray(p[0] + p[1] * x + p[2] * np.exp(-x / p[3]), dtype=float)
+
+
+@pytest.mark.parametrize("sx", [1.0, 1e-9, 1e-6, 1e9])
+def test_an_undetermined_parameter_has_no_small_error_at_any_scale(sx: float) -> None:
+    # The decay (tau = 2) is over before the first point at 80.
+    x, unit = np.linspace(80, 180, 40), np.array([1, 1 / sx, 1, sx])
+    for seed in range(4):
+        y = 1 + 0.5 * x + 0.05 * _noise(40, seed)
+        out = curve_fit(sx * x, y, _decay_on_a_line, list(unit * [1.03, 0.51, 3.1, 2.06]))
+        err = out["errors"][3] / sx
+        assert np.isnan(err) or err > 10  # five times tau itself
+
+
+def test_a_missing_x_in_the_grid_does_not_switch_the_offset_rules_off() -> None:
+    u = np.linspace(0, 1, 50)
+    y = 3 + 2 * u + 0.02 * _noise(50)
+    line = curve_fit(1.7e9 + u, y, _line, [2.05, 3 - 2.05 * 1.7e9])
+    peak = [20.0, 1e6, 0.05]
+    cov = np.diag([0.2, 5e-4, 5e-4]) ** 2
+    near = np.linspace(-0.2, 0.2, 41)
+    with np.errstate(invalid="ignore"):
+        lost = fit_bands(np.r_[1.7e9 + u, np.nan], _line, line["params"], line["covar"], 50, 2)
+        band = fit_bands(np.r_[1e6 + near, np.nan], _gauss, peak, cov, 50, 3)
+    want = fit_bands(near, _gauss, [20, 0, 0.05], cov, 50, 3)
+    assert np.isnan(lost["ciHi"]).all()
+    assert_allclose((band["ciHi"] - band["yFit"])[:-1], want["ciHi"] - want["yFit"], rtol=1e-2)
+
+
+@pytest.mark.parametrize("points", [[0.0], [0.03], [0.1], [0.05, 0.05], [-1e6, 0.035]])
+def test_a_band_at_a_few_points_beside_a_narrow_far_peak(points: list[float]) -> None:
+    cov, at = np.diag([0.2, 5e-4, 5e-4]) ** 2, np.array(points)
+    band = fit_bands(1e6 + at, _gauss, [20, 1e6, 0.05], cov, 50, 3)
+    want = fit_bands(at, _gauss, [20, 0, 0.05], cov, 50, 3)
+    assert_allclose(band["ciHi"] - band["yFit"], want["ciHi"] - want["yFit"], rtol=1e-2)
+
+
+@pytest.mark.parametrize("sx", [1e-9, 1e9])
+def test_an_undetermined_bounded_parameter_has_no_small_error_either(sx: float) -> None:
+    x, unit = np.linspace(80, 180, 40), np.array([1, 1 / sx, 1, sx])
+    for seed in range(4):
+        y = 1 + 0.5 * x + 0.05 * _noise(40, seed)
+        out = curve_fit(sx * x, y, _decay_on_a_line, list(unit * [1.03, 0.51, 3.1, 2.06]),
+                        lower=[-np.inf, -np.inf, 0, 0])
+        err = out["errors"][3] / sx
+        assert np.isnan(err) or err > 10  # five times tau itself

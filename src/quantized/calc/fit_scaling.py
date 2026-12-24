@@ -83,6 +83,7 @@ def r_squared(ss_res: float, ss_tot: float, y: Arr, w: Arr) -> float:
 
 def far_offset(x: Arr) -> bool:
     """x is more than 2^13 spans from zero."""
+    x = x[np.isfinite(x)]
     span = float(np.ptp(x)) if x.size else 0.0
     return bool(span > 0 and float(np.max(np.abs(x))) > _OFFSET * span)
 

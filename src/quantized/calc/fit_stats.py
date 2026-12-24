@@ -282,7 +282,8 @@ def fit_bands(
     var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
     # Far from x = 0 the terms cancel; a width that may be their round-off is unknown.
     noise = np.zeros(m)
-    if far_offset(xg) or (m and np.ptp(xg) == 0 and abs(xg[0]) > _FAR_POINT):
+    seen = np.unique(xg[np.isfinite(xg)])
+    if far_offset(xg) or (seen.size == 1 and abs(seen[0]) > _FAR_POINT):
         noise = _EPS * np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
     lost = noise > _LOST * var_ci
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))
