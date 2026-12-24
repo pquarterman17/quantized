@@ -15,6 +15,7 @@ import { ownerDoc } from "../../lib/ownDocument";
 /** A gesture burst ends after this long with no further event. */
 export const BURST_MS = 200;
 const DRAG_PX = 3;
+const MODIFIERS: ReadonlySet<string> = new Set(["Control", "Meta", "Shift", "Alt"]);
 
 export interface AxisAdapter {
   /** The plots whose axes take gestures (not insets or other plots on the stage). */
@@ -227,9 +228,13 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     focused = { plot: adapter.plots().indexOf(a.u), key: a.key };
     label(a.u, a.key, a.el);
   };
-  // A press or a shortcut anywhere commits a pending burst FIRST: it may switch the dataset, or undo.
+  // A press or a key anywhere commits a pending burst FIRST: it may switch the dataset, autoscale, or undo. Not the
+  // keys that continue the burst: a held modifier repeats its keydown, and the burst's own axis takes plain keys.
   const settle = (e: Event) => {
-    if ((e as KeyboardEvent).ctrlKey || (e as KeyboardEvent).metaKey || e.type === "pointerdown") flush();
+    if (e.type === "pointerdown") return flush();
+    const k = e as KeyboardEvent;
+    if (MODIFIERS.has(k.key)) return;
+    if (k.ctrlKey || k.metaKey || k.target !== burst?.a.el) flush();
   };
   // A focus or press anywhere else forgets the remembered axis (a rebuilt plot then steals nothing).
   const forget = (e: Event) => {

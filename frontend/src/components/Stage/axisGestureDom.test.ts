@@ -65,4 +65,30 @@ describe("a wheel burst on an axis", () => {
     expect(commit).toHaveBeenCalledTimes(1);
     detach();
   });
+
+  it("stays one step while Ctrl is held down and repeats", () => {
+    vi.useFakeTimers();
+    const { el, commit, detach } = setup();
+    for (let n = 0; n < 4; n++) {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Control", ctrlKey: true, repeat: n > 0, bubbles: true }));
+      el.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, ctrlKey: true, bubbles: true, cancelable: true }));
+    }
+    expect(commit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(500);
+    expect(commit).toHaveBeenCalledTimes(1);
+    detach();
+  });
+
+  it("commits before a plain shortcut elsewhere runs, but not on a key for its own axis", () => {
+    vi.useFakeTimers();
+    const { el, commit, detach } = setup();
+    wheel(el);
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+    expect(commit).not.toHaveBeenCalled();
+    let seen = -1;
+    document.body.addEventListener("keydown", () => (seen = commit.mock.calls.length), { once: true });
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    expect(seen).toBe(1);
+    detach();
+  });
 });
