@@ -5,7 +5,7 @@ import type { AxisFormat } from "./axisFormat";
 import { applyAxisExtras } from "./axisExtras";
 import { hiddenFrameSides, limitFrame } from "./axisFrameSides";
 import { figureTickMarks, originTicksFmt } from "./originTickMarks";
-import { originDividePatch, figureDivides, originPanelFmt } from "./originTickDivide";
+import { originDividePatch, figureDivides, originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { OriginFigure } from "./types";
 
 const AUTO: AxisFormat = { mode: "auto", digits: 2 };
@@ -64,6 +64,20 @@ describe("the axis lines an Origin layer draws (F-1527)", () => {
       x: { lines: { opposite: { line: false, ticks: false } } }, y: { lines: { opposite: { line: false, ticks: false } } }, y2: {},
     });
   });
+
+  it("a merged double-Y panel has the sides of both layers, as a two-layer page has", () => {
+    const panel = (host: OriginFigure, upper: OriginFigure) => {
+      const f = withY2PanelFmt(originPanelFmt(host, upper), upper, host);
+      const full = (p?: Partial<AxisFormat>): AxisFormat => ({ ...AUTO, ...p });
+      return [...hiddenFrameSides(full(f?.x), full(f?.y), full(f?.y2))].sort();
+    };
+    const base = fig(["bottom", "left"]);
+    for (const [upper, open] of [[["top", "right"], []], [["right"], ["top"]], [["left"], ["top"]], [[], ["right", "top"]]] as [Side[], string[]][]) {
+      expect(panel(base, fig(upper))).toEqual(open);
+      expect(hidden(base, fig(upper))).toEqual(open);
+    }
+    expect(panel(base, fig())).toEqual([]);
+  });
 });
 
 describe("the canvas frame", () => {
@@ -104,5 +118,33 @@ describe("the canvas frame", () => {
     const off: AxisFormat = { ...AUTO, lines: { opposite: { line: false, ticks: false } } };
     applyAxisExtras(axes, [off, AUTO], ["linear", "linear"], "#000", { payload: {}, scales: {}, steps: [], typed: [], box } as never);
     expect(box.hooks.draw).not.toBe(draw);
+  });
+
+  /** The sides of the box a plot built with these formats draws. */
+  const drawn = (axes: Partial<uPlot.Axis>[], fmts: (AxisFormat | null)[]): string[] => {
+    const { rects, u } = plot();
+    const box: uPlot.Plugin = { hooks: { draw: vi.fn() } };
+    applyAxisExtras(axes as uPlot.Axis[], fmts, fmts.map(() => "linear"), "#000", { payload: {}, scales: {}, steps: [], typed: [], box } as never);
+    (box.hooks.draw as (u: uPlot) => void)(u);
+    const at = (r: number[]) => (r[2] > r[3] ? (r[1] < 50 ? "top" : "bottom") : r[0] < 50 ? "left" : "right");
+    return rects.length ? rects.map(at) : ["whole"];
+  };
+  const X = { scale: "x", side: 2 }, Y = { scale: "y", side: 3 };
+  const noLine: AxisFormat = { ...AUTO, lines: { line: { show: false } } };
+
+  it("keeps the right line of a Y axis mirrored to the right (a user's plot, not Origin's)", () => {
+    const mirrored: AxisFormat = { ...AUTO, lines: { line: { show: false }, opposite: { ticks: true, labels: true } } };
+    expect(drawn([X, Y], [AUTO, mirrored, mirrored])).toEqual(["top", "bottom", "right"]);
+    // a real Y2 with its own line off is another matter
+    expect(drawn([X, Y, { scale: "y2", side: 1 }], [AUTO, AUTO, noLine])).toEqual(["top", "bottom", "left"]);
+    // the line of a Y3 is its own
+    const far: AxisFormat = { ...AUTO, lines: { opposite: { line: false } } };
+    expect(drawn([X, Y, { scale: "y3", side: 1 }], [far, far, AUTO])).toEqual(["bottom", "left", "right"]);
+  });
+
+  it("keeps the box's line under an axis moved outward with its own line off", () => {
+    expect(drawn([X, Y], [noLine, AUTO])).toEqual(["top", "left", "right"]);
+    expect(drawn([X, Y], [{ ...noLine, offset: 10 }, AUTO])).toEqual(["whole"]);
+    expect(drawn([X, Y], [AUTO, { ...noLine, offset: 10 }])).toEqual(["whole"]);
   });
 });

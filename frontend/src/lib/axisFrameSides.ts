@@ -16,16 +16,17 @@ export type FrameSide = "bottom" | "top" | "left" | "right";
 
 type Fmt = AxisFormat | null | undefined;
 
-/** The sides whose line an axis turns off. `y2` is the right axis' format, absent when the plot has none. An axis that
- *  crosses the other keeps its own look, as in the export. */
+/** The sides whose line an axis turns off (`calc/figure_side_owner.py` is the export's half). `y2` is the right axis'
+ *  format, absent when the plot has none. An axis that crosses the other keeps its own look, and an axis moved outward
+ *  leaves the box's line where it was: hiding it hides the moved line only. */
 export function hiddenFrameSides(x: Fmt, y: Fmt, y2: Fmt | undefined): Set<FrameSide> {
   const out = new Set<FrameSide>();
   const lines = (f: Fmt) => (f && typeof f.cross !== "number" ? cleanLines(f.lines) : undefined);
-  const [lx, ly, l2] = [lines(x), lines(y), lines(y2)];
-  if (lx?.line?.show === false) out.add("bottom");
-  if (lx?.opposite?.line === false && !x?.top) out.add("top");
-  if (ly?.line?.show === false) out.add("left");
-  if (y2 === undefined ? ly?.opposite?.line === false : l2?.line?.show === false) out.add("right");
+  const off = (f: Fmt) => lines(f)?.line?.show === false && !f?.offset;
+  if (off(x)) out.add("bottom");
+  if (lines(x)?.opposite?.line === false && !x?.top) out.add("top");
+  if (off(y)) out.add("left");
+  if (y2 === undefined ? lines(y)?.opposite?.line === false : off(y2)) out.add("right");
   return out;
 }
 
