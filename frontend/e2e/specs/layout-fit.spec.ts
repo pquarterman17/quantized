@@ -48,6 +48,8 @@ test("application menus and their flyouts stay compact and inside scaled viewpor
     expect(rootBox.y + rootBox.height).toBeLessThanOrEqual(size.height);
 
     await root.getByRole("menuitem", { name: "XRD & reflectivity", exact: true }).hover();
+    // Hover opens after a delay: wait for the second menu, or `last()` is still the root.
+    await expect(page.getByRole("menu")).toHaveCount(2);
     const flyout = page.getByRole("menu").last();
     await expect(flyout).toBeVisible();
     const flyoutBox = (await flyout.locator("xpath=..").boundingBox())!;
@@ -55,6 +57,8 @@ test("application menus and their flyouts stay compact and inside scaled viewpor
     expect(flyoutBox.y).toBeGreaterThanOrEqual(0);
     expect(flyoutBox.x + flyoutBox.width).toBeLessThanOrEqual(size.width);
     expect(flyoutBox.y + flyoutBox.height).toBeLessThanOrEqual(size.height);
+    await page.keyboard.press("Escape"); // one level at a time: the flyout, then the menu
+    await expect(page.getByRole("menu")).toHaveCount(1);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
   }
