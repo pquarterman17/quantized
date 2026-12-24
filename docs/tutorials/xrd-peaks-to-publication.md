@@ -187,8 +187,8 @@ exporting them all.
   See `docs/theory/xrd.md`'s "Uncertainty" section.
 - **Reading a phase match as proof.** Identify phases ranks the candidates it
   was given. A phase that is not among them cannot be found, a figure of merit
-  is not an amount, and an "Ambiguous" match means other phases explain the
-  same peaks about as well (`calc/phase_match.py` states the method).
+  is not an amount, and an "Ambiguous" match means other phases also account for the
+  same peaks within the tolerance (`calc/phase_match.py` states the method).
 - **A zero- or near-zero-count point under √Y weighting.** Without the
   `max(Y, 1)` clamp a zero-count point would get $\sigma=0$ and dominate a
   weighted fit; the clamp is there specifically to prevent that, not an

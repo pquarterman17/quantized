@@ -46,7 +46,7 @@ function PhaseCard({ p, result }: { p: XrdIdentifiedPhase; result: XrdMatchResul
       </div>
       {(p.alternatives.length > 0 || p.reasons.length > 0) && (
         <ul className="qz-phid-reasons">
-          {p.alternatives.length > 0 && <li>Could also be {orList(p.alternatives)}: the same peaks fit about as well.</li>}
+          {p.alternatives.length > 0 && <li>Could also be {orList(p.alternatives)}: the same peaks fit within the tolerance.</li>}
           {p.reasons.map((why) => <li key={why}>{why}</li>)}
         </ul>
       )}

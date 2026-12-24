@@ -228,7 +228,7 @@ Textured film matches each phase on one family of planes at a time, so missing l
 
 ### Identify phases: figure of merit and confidence
 
-FOM (0 to 1) = peaks explained × strong reference lines seen × position agreement; intensities can lower it by at most 15 %, because texture makes them unreliable. The definition is provisional. Supported means at least three lines, no rival and no likely coincidence; Ambiguous means other candidates explain the same peaks about as well. A phase that is not among the candidates cannot be found, and the FOM is not an amount.
+FOM (0 to 1) = peaks explained × strong reference lines seen × position agreement; intensities can lower it by at most 15 %, because texture makes them unreliable. The definition is provisional. Supported means at least three lines, no rival and no likely coincidence; Ambiguous means other candidates also account for the same peaks within the tolerance. A phase that is not among the candidates cannot be found, and the FOM is not an amount.
 
 ## Fit Model
 

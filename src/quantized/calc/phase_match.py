@@ -65,10 +65,12 @@ candidates (and shift trials / plane families) that had the opportunity.
 CONFIDENCE of an accepted phase (``confidence``, with ``reasons`` in words):
 
 * ``cannot_discriminate``: one peak matched. Any phase with a line there does as well.
-* ``ambiguous``: other candidates explain the same peaks about as well. ``ties`` are those
-  within 0.02 in FOM on exactly the same peaks; ``alternatives`` also those reaching 80 %
-  of the FOM while covering at least 80 % of the peaks. The same compound twice (a CIF
-  and the built-in entry) is reported under ``duplicates`` instead.
+* ``ambiguous``: other candidates account for the same peaks within the windows.
+  ``alternatives`` are those covering at least 80 % of the peaks and reaching 80 % of the
+  FOM, either as it stands or with the position term divided out (a line anywhere inside
+  the window is a match, so a calibration offset cannot hide a rival); ``ties`` are those
+  within 0.02 in FOM on exactly the same peaks. The same compound twice (a CIF and the
+  built-in entry) is reported under ``duplicates`` instead.
 * ``tentative``: fewer than three lines, under half of the strong lines, a chance match
   not excluded (> 1 %), or a single orientation.
 * ``supported``: none of the above.
@@ -204,6 +206,11 @@ def _peak_set(s: Scored) -> set[int]:
     return {int(m["peak_index"]) for m in s["matches"]}
 
 
+def _coverage(s: Scored) -> float:
+    """The FOM with the position term divided out (it is between 0.5 and 1)."""
+    return float(s["fom"]) / float(s["position_term"])
+
+
 def _rivals(top: Scored, others: Sequence[Scored]) -> tuple[list[str], list[str], list[str]]:
     """(ties, alternatives, duplicates) of the accepted phase; ties are alternatives too."""
     mine = _peak_set(top)
@@ -213,7 +220,10 @@ def _rivals(top: Scored, others: Sequence[Scored]) -> tuple[list[str], list[str]
     duplicates: list[str] = []
     for o in others:
         theirs = _peak_set(o)
-        if o["fom"] < _ALTERNATIVE_FOM * top["fom"]:
+        # A line inside the window is a match: how far inside it sits (a calibration
+        # offset looks exactly like that) must not be what removes a rival.
+        if (o["fom"] < _ALTERNATIVE_FOM * top["fom"]
+                and _coverage(o) < _ALTERNATIVE_FOM * _coverage(top)):  # fmt: skip
             continue
         if len(mine & theirs) < _ALTERNATIVE_PEAKS * len(mine):
             continue
@@ -257,7 +267,8 @@ def _confidence(s: Scored) -> tuple[str, list[str]]:
     if s["alternatives"]:
         level = "ambiguous"
         if s["finer"]:
-            reasons.insert(0, "Its lines are the closest: a smaller tolerance may settle it.")
+            reasons.insert(0, "Its lines are the closest: if the 2θ calibration is good, "
+                              "a smaller tolerance may settle it.")  # fmt: skip
     return level, reasons
 
 

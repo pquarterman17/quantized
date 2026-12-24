@@ -55,7 +55,7 @@ def _match(peaks: list[Peak], **kw: Any) -> dict[str, Any]:
     return match_phases([p[0] for p in peaks], **{**args, **kw})
 
 
-SINGLE = ["Silicon", "MgO", "Tungsten", "ZnO (wurtzite)", "Gold", "SrTiO3", "TiO2 rutile",
+SINGLE = ["Silicon", "MgO", "Tungsten", "ZnO (wurtzite)", "SrTiO3", "TiO2 rutile",
           "Iron (BCC)", "NaCl (halite)", "BaTiO3"]  # fmt: skip
 
 
@@ -69,10 +69,20 @@ def test_single_phase_wins_clearly(name: str) -> None:
     assert r["phases"][0]["confidence"] == "supported", r["phases"][0]["reasons"]
 
 
+def test_gold_and_silver_are_told_apart_only_by_a_tight_window() -> None:
+    """Their lines are 0.1-0.2 deg apart: at 0.2 deg tolerance both account for the peaks."""
+    loose = _match(_powder("Gold"))["phases"][0]
+    assert loose["name"] == "Gold" and loose["alternatives"] == ["Silver"]
+    assert loose["confidence"] == "ambiguous"
+    tight = _match(_powder("Gold"), tolerance=0.05)["phases"][0]
+    assert tight["name"] == "Gold" and tight["confidence"] == "supported", tight["reasons"]
+
+
 def test_two_phase_mixture_with_a_minority_phase() -> None:
     r = _match(_powder("SrTiO3") + _powder("Gold", scale=150, weakest=10, seed=2))
     assert [p["name"] for p in r["phases"]] == ["SrTiO3", "Gold"]
-    assert all(p["confidence"] == "supported" for p in r["phases"])
+    assert r["phases"][0]["confidence"] == "supported"
+    assert r["phases"][1]["alternatives"] == ["Silver"]  # see the gold/silver test above
     first = {m["peak_index"] for m in r["phases"][0]["matches"]}
     assert not first & {m["peak_index"] for m in r["phases"][1]["matches"]}
 
@@ -348,3 +358,17 @@ def test_refusals(kw: dict[str, Any], msg: str) -> None:
 def test_all_peaks_set_aside_gives_an_empty_answer_not_an_error() -> None:
     r = _match(SUBSTRATE, substrates=["SrTiO3(100)"])
     assert r["phases"] == [] and r["ranked"] == [] and r["n_peaks"] == 0
+
+
+@pytest.mark.parametrize(
+    "true,rival,offset",
+    [("Gold", "Silver", -0.12), ("Gold", "Silver", -0.15), ("Gold", "Silver", -0.18),
+     ("Silver", "Gold", 0.15)],
+)  # fmt: skip
+def test_a_calibration_offset_inside_the_window_cannot_hide_the_rival(
+    true: str, rival: str, offset: float
+) -> None:
+    """The offset puts the isostructural neighbour closer to the peaks than the truth."""
+    top = _match(_powder(true, zero=offset))["phases"][0]
+    assert {true, rival} <= {top["name"], *top["alternatives"]}
+    assert top["confidence"] == "ambiguous"
