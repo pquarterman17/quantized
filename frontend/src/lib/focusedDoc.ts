@@ -57,6 +57,26 @@ export function subscribeFocusedDoc(fn: () => void): () => void {
   return () => void seen.delete(fn);
 }
 
+/** The clipboard of the window in use. The browser refuses a read or a write from a document that does not have the
+ *  focus, so the main window's `navigator.clipboard` fails for a key or a button pressed in another window. */
+export function clipboardHere(): Clipboard {
+  return (current?.defaultView?.navigator ?? navigator).clipboard; // no DOM is asked in one window
+}
+
+/** The first match of `selector` in any document the app is shown in, the main one first. */
+export function queryAnywhere<E extends Element = HTMLElement>(selector: string): E | null {
+  for (const d of trackedDocs()) {
+    const el = d.querySelector<E>(selector);
+    if (el) return el;
+  }
+  return null;
+}
+
+/** Every match of `selector` in every document the app is shown in. */
+export function queryAllAnywhere<E extends Element = HTMLElement>(selector: string): E[] {
+  return trackedDocs().flatMap((d) => Array.from(d.querySelectorAll<E>(selector)));
+}
+
 /** Every document the app is shown in, the main one first. */
 export function trackedDocs(): Document[] {
   return [document, ...[...tracked.keys()].filter((d) => d !== document)];
@@ -77,7 +97,7 @@ export function watchDocuments(fn: (doc: Document, added: boolean) => void): () 
 
 /** Listen for `type` on the WINDOW of every document the app is shown in. The window is remembered at the add: a window
  *  that has closed has no view any more, and asking it again would answer the main window and strip ITS listener. */
-export function listenEachWindow(type: string, fn: (e: KeyboardEvent) => void, capture = false): () => void {
+export function listenEachWindow<E extends Event = KeyboardEvent>(type: string, fn: (e: E) => void, capture = false): () => void {
   const wins = new Map<Document, Window>();
   return watchDocuments((doc, added) => {
     if (added) {
@@ -92,10 +112,10 @@ export function listenEachWindow(type: string, fn: (e: KeyboardEvent) => void, c
 }
 
 /** Listen for `type` on every document the app is shown in, now and later; returns the call that stops it. */
-export function listenEachDocument(type: string, fn: (e: Event) => void, capture = false): () => void {
+export function listenEachDocument<E extends Event = Event>(type: string, fn: (e: E) => void, capture = false): () => void {
   return watchDocuments((doc, added) => {
-    if (added) doc.addEventListener(type, fn, capture);
-    else doc.removeEventListener(type, fn, capture);
+    if (added) doc.addEventListener(type, fn as EventListener, capture);
+    else doc.removeEventListener(type, fn as EventListener, capture);
   });
 }
 

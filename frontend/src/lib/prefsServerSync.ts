@@ -117,7 +117,7 @@ export async function startPrefsServerSync(): Promise<HydrateOutcome> {
     stop: () => {},
   };
   state = s;
-  const synced = new Set([...syncedPrefSlots(), "qz.numberPrefs"]); // its lazy module may not have declared the slot yet
+  const synced = new Set([...syncedPrefSlots(), "qz.numberPrefs", "qz.popoutPrefs", "qz.windowPlaces.v1"]); // their lazy modules may not have declared them yet
   // A write before the GET answers is the user's newer choice only if it
   // CHANGED the slot: boot code re-writes `qz.prefs` with the same content
   // (syncPrefs on every apply), and that must not beat the server.

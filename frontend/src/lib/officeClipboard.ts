@@ -39,6 +39,7 @@
 // the browser performs the write, is not observable from JS; see
 // `copyImageAsync`'s doc in lib/clipboard.ts and `lib/exportActive.ts`.
 
+import { clipboardHere } from "./focusedDoc";
 import { clipboardImageSupported, clipboardSvgSupported, copyImage, SVG_MIME } from "./clipboard";
 
 export interface OfficeGraphicCopy {
@@ -109,7 +110,7 @@ async function officeHtml(png: Blob, dpi: number, alt: string): Promise<Blob> {
 
 async function tryWrite(values: Record<string, Blob | Promise<Blob>>): Promise<boolean> {
   try {
-    await navigator.clipboard.write([new ClipboardItem(values)]);
+    await clipboardHere().write([new ClipboardItem(values)]);
     return true;
   } catch {
     return false;
