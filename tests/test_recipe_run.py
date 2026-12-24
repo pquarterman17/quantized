@@ -337,3 +337,39 @@ def test_qz_run_usage_errors(tmp_path: Path) -> None:
         run_command([str(tmp_path / "r.json"), str(tmp_path / "*.nothing"), "--out", str(tmp_path)])
         == 2
     )
+
+
+_TIED = {
+    "model": "Gaussian", "yKey": 0, "xKey": None, "p0": [1.0, 0.0, 1.0],
+    "lower": [None, None, None], "upper": [None, None, None], "fixed": [False, False, False],
+    "constraints": ["", "", "A/2"], "statsVersion": 2,
+}  # fmt: skip
+
+
+def test_a_tied_fit_step_is_fitted_with_its_tie() -> None:
+    x = np.linspace(-4.0, 4.0, 81)
+    y = 3.0 * np.exp(-0.5 * (x - 0.3) ** 2)
+    data = qz.DataStruct.create(x, y)
+    _, fit = run_recipe(parse_recipe(_recipe(_step("fit", "Tied", dict(_TIED)))), data).fits[0]
+    params = fit["params"]
+    assert params[2] == pytest.approx(params[0] / 2)
+    want = qz.fit_model("Gaussian", x, y, p0=[1, 0, 1], constraints=["", "", "A/2"])
+    assert params == pytest.approx(want["params"])
+
+
+@pytest.mark.parametrize(
+    ("kind", "params", "why"),
+    [
+        ("fit", {**_TIED, "robust": "huber"}, "unsupported parameter.*robust"),
+        ("fit", {**_TIED, "constraints": "A/2"}, "must be a list"),
+        ("fit", {**_TIED, "p0": None}, "without the channels and start values"),
+        ("correction", {"params": {}, "bg": None, "mask": [1]}, "unsupported parameter.*mask"),
+        ("expression", {"name": "t", "expr": "A", "where": "A>0"}, "unsupported parameter.*where"),
+    ],
+)
+def test_a_step_parameter_the_runner_does_not_know_fails_the_run(
+    kind: str, params: dict[str, Any], why: str
+) -> None:
+    recipe = parse_recipe(_recipe(_step(kind, "Step", params)))
+    with pytest.raises(ValueError, match=why):
+        run_recipe(recipe, qz.DataStruct.create([0.0, 1.0, 2.0], [1.0, 2.0, 3.0]))

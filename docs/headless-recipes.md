@@ -44,12 +44,13 @@ pins all three on one pipeline):
 | correction | `apply_corrections` on the uncorrected base, formula columns recomputed after; a background subtraction needs `--background` |
 | reset | back to the base |
 | expression | a formula column, for the element-wise formula subset (below) |
-| fit | `fit_model` on the recorded channels, X window, starts, bounds and held parameters |
+| fit | `fit_model` on the recorded channels, X window, starts, bounds, held and tied parameters |
 | transform | resample onto n points / a step / a range; median, despike, LOWESS, (de)convolution, Hilbert, inverse FFT, Reduce XY |
 | ui | not replayed (the app's batch skips it too); one that can change data is reported as a warning |
 
 It FAILS CLOSED: a recipe with any step it cannot replay exactly is refused
-before a file is read, every such step named. That covers formulas outside the
+before a file is read, every such step named. That covers a step parameter the
+runner does not know (a recipe from a newer app), formulas outside the
 subset, derived columns with units or error propagation, weighted fits, Curve
 Fit template steps, fits on an explicit row selection, and transforms with a
 second input (join, merge, dataset math, a resample onto another dataset) or
