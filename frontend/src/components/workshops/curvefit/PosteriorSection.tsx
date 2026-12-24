@@ -92,6 +92,7 @@ export default function PosteriorSection({ active, model, result, fitData, stale
               <div className="qzk-ds-meta">
                 Acceptance rate {run.accept_rate.toFixed(2)}; {run.diagnostic.n_steps} steps; noise σ {show(run.noise_sigma, 3)}.
               </div>
+              <div className="qzk-ds-meta">The noise is held fixed, so with few points these intervals can be narrower than the fit table's limits.</div>
               {run.warnings.map((w) => <div key={w} role="alert" className="qzk-ds-meta" style={{ color: "var(--danger)" }}>{w}</div>)}
               <div role="region" aria-label="posterior intervals" className="qzk-nowrap-table qzk-dense-table" style={{ overflowX: "auto", marginTop: 4 }}>
                 <DataTable

@@ -39,6 +39,7 @@ describe("PosteriorSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sample posterior" }));
     expect((await screen.findByRole("alert")).textContent).toContain("acceptance rate 0.05");
     expect(screen.getByText("1.8 to 2.2")).toBeTruthy();
+    expect(screen.getByText(/^The noise is held fixed/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add samples to Library" }));
     const added = useApp.getState().datasets.find((d) => d.data.metadata["source"] === "posterior");
     expect(added?.data.labels).toEqual(["m", "b"]);
