@@ -46,6 +46,7 @@
           },
           "max_iter": {
             "default": 20,
+            "maximum": 10000.0,
             "title": "Max Iter",
             "type": "integer"
           },
@@ -4998,6 +4999,7 @@
           },
           "n_points": {
             "default": 0,
+            "maximum": 500000.0,
             "title": "N Points",
             "type": "integer"
           }
@@ -6373,6 +6375,8 @@
                 "type": "string"
               },
               {
+                "maximum": 10000.0,
+                "minimum": 1.0,
                 "type": "integer"
               }
             ],
@@ -11892,6 +11896,8 @@
           },
           "grid_points": {
             "default": 2000,
+            "maximum": 1000000.0,
+            "minimum": 2.0,
             "title": "Grid Points",
             "type": "integer"
           },
@@ -20728,6 +20734,7 @@
           },
           "max_iter": {
             "default": 100,
+            "maximum": 10000.0,
             "title": "Max Iter",
             "type": "integer"
           },
@@ -32686,6 +32693,7 @@
           },
           "max_iter": {
             "default": 50,
+            "maximum": 10000.0,
             "title": "Max Iter",
             "type": "integer"
           },
@@ -34879,6 +34887,7 @@
           },
           "zero_pad": {
             "default": 0,
+            "maximum": 4194304.0,
             "minimum": 0.0,
             "title": "Zero Pad",
             "type": "integer"
@@ -35117,6 +35126,8 @@
                 "type": "string"
               },
               {
+                "maximum": 10000.0,
+                "minimum": 1.0,
                 "type": "integer"
               }
             ],
@@ -36182,6 +36193,8 @@
                 "type": "string"
               },
               {
+                "maximum": 10000.0,
+                "minimum": 1.0,
                 "type": "integer"
               }
             ],
@@ -42142,6 +42155,7 @@
           },
           "max_iter": {
             "default": 100,
+            "maximum": 10000.0,
             "title": "Max Iter",
             "type": "integer"
           },
