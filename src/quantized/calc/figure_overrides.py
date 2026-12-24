@@ -28,6 +28,7 @@ from quantized.calc.figure_frame import apply_frame, validate_frame
 from quantized.calc.figure_inset import validate_inset
 from quantized.calc.figure_layers import validate_layers
 from quantized.calc.figure_layout import validate_page_pad
+from quantized.calc.figure_legend_above import above_columns, above_kwargs
 from quantized.calc.figure_legend_order import draw_legend
 from quantized.calc.figure_note_attach import attach_shapes
 from quantized.calc.figure_note_look import validate_note_looks
@@ -203,6 +204,8 @@ def legend_kwargs(
             bbox_to_anchor=(float(anchor[0]), float(anchor[1])),
             bbox_transform=fig.transFigure,
         )
+    elif above_columns(legend):
+        kw.update(above_kwargs(legend))  # over the frame (``figure_legend_above``)
     elif loc == "axes":
         # decode-plan #52: a frame-anchored Origin legend. The anchor is
         # an AXES fraction -- Origin's legend frame fraction IS the axes

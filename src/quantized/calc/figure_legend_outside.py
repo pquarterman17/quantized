@@ -20,7 +20,8 @@ from quantized.heavy_import import heavy_imports
 
 __all__ = ["clear_tick_labels", "fit_outside_legend", "fit_outside_legends", "keep_on_page"]
 
-_CENTER_LEFT, _LOWER_CENTER = 6, 8  # matplotlib's codes: "outside right" and "outside top"
+_CENTER_LEFT = 6  # matplotlib's code: "outside right"
+_LOWER = (3, 4, 8)  # lower left, right, center: "outside top" and a legend above its frame
 _PAD = 1.3  # the layout's own pad on each side (1.08) and a little, in font sizes
 # (text size, the share of the page the legend may take beside or above the plot)
 _STEPS = ((1.0, 0.42), (0.9, 0.42), (0.8, 0.45), (0.7, 0.5), (0.6, 0.55), (0.5, 0.55), (0.4, 0.55))
@@ -41,7 +42,7 @@ def fit_outside_legends(fig: Any, *, placed: bool = False) -> None:
         at = leg.get_bbox_to_anchor().transformed(ax.transAxes.inverted())
         if leg._loc == _CENTER_LEFT and at.x0 >= 1.0:
             fit_outside_legend(fig, leg, placed=placed)
-        elif leg._loc == _LOWER_CENTER and at.y0 >= 1.0:
+        elif leg._loc in _LOWER and at.y0 >= 1.0:
             fit_outside_legend(fig, leg, above=True, placed=placed)
 
 

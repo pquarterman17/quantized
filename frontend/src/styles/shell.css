@@ -1198,6 +1198,13 @@ body {
    positions stay faithful through resize/zoom instead of drifting against
    the full multi-panel page. */
 .qzk-spatial-panel { overflow: visible; }
+/* A legend above the frame (`legend_above`, `frameAnchorStyle`): Origin's rows, filled row by row; a single plot makes room for it. */
+.qzk-legend[style*="--lg-n"]:not(.qzk-spatial-legend) .qzk-legend-content, .qzk-spatial-legend[style*="--lg-n"] { display: grid; grid-template-columns: repeat(var(--lg-n), auto); column-gap: 1em; }
+.qzk-legend[style*="--lg-n"] { transform: translate(calc(var(--lg-a) * -100%), -100%); width: max-content; }
+/* over the frame there is nothing to hide: no card face, and tight rows, so the box keeps clear of the panel above */
+.qzk-legend.qzk-spatial-legend[style*="--lg-n"] { padding-block: 0; row-gap: 0; line-height: 1.1; background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; }
+.qzk-legend[style*="--lg-n"] .qzk-legend-title { grid-column: 1 / -1; }
+:is(.qzk-stage, .qzk-bg-stage):has(> .qzk-legend[style*="--lg-n"]) > div:has(> .uplot) { top: calc(var(--qz-dock-clear, 8px) + var(--qz-out-h, 32px) + 4px) !important; }
 .qzk-spatial-legend-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .qzk-spatial-legend { pointer-events: none; max-width: calc(100% - 16px); }
 .qzk-panel-cell-body .qzk-spatial-legend { background: color-mix(in srgb, var(--glass) 78%, transparent); } /* a panel window's cell legend sits over its own curves and error bars: a see-through face let them cross the text */

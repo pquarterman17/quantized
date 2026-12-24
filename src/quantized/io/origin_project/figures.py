@@ -160,6 +160,7 @@ from quantized.io.origin_project.container import walk_blocks
 from quantized.io.origin_project.figure_geometry import layer_off_page, opj_page_size
 from quantized.io.origin_project.figure_layers import _build_layer, _is_layer_block
 from quantized.io.origin_project.figure_text import distribute_legend_layers
+from quantized.io.origin_project.legend_place import note_legend_place
 from quantized.io.origin_project.opj_curve_sheets import curve_sheet_keys, layer_sheet_notes
 from quantized.io.origin_project.opj_curves import (
     book_column_designations,
@@ -245,6 +246,7 @@ def extract_figures(b: bytes) -> list[dict[str, Any]]:
         # Composite (multi-layer) legends: dotted ``\l(layer.plot)`` entries
         # live in ONE legend object but caption every layer's curves —
         # distribute them across this window's dicts (item 41).
+        note_legend_place(window_figs)  # a legend above its frame (legend_place)
         distribute_legend_layers(window_figs)
         # Free text onto the panel Origin draws it on (page-attached labels,
         # titles placed beside another layer): opj_page_marks.

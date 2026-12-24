@@ -66,7 +66,7 @@ export function originLegendFrameXY(
  *  `set({...})` in place of the bare `legendPos` conditional — one call site
  *  per apply branch, so the coupled legend fields never drift apart. */
 export function originLegendState(
-  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "show_legend" | "legend_boxes" | "legend_order">,
+  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "show_legend" | "legend_boxes" | "legend_order" | "legend_above" | "legend_columns">,
   curveChannels?: Record<number, number>,
 ): {
   /** The decoded plot title, only when the file proves one (F-141); absent leaves the plot's own. */
@@ -88,7 +88,10 @@ export function originLegendState(
     showLegend: fig.show_legend !== false, // a page Origin draws no legend on (F-149) hides it; else shown, clearing a stale hide
     ...(pos ? { legendPos: pos } : {}),
     legendTitle: fig.legend_title ? fig.legend_title : null,
-    legendFrameXY: originLegendFrameXY(fig),
+    // above the frame: how it aligns (left, centre, right) and its columns (`frameAnchorStyle`)
+    legendFrameXY: fig.legend_above === undefined
+      ? originLegendFrameXY(fig)
+      : [Math.round(fig.legend_above * 2) / 2, -(fig.legend_columns ?? 1)],
     legendSize: null,
     ...boxes,
     legendLook: rows ? { ...boxes.legendLook, order: rows } : boxes.legendLook,

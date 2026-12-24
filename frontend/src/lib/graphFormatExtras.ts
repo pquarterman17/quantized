@@ -84,7 +84,7 @@ export function sanitizeExtras(v: unknown): FormatExtras | undefined {
     yStep: step(o.yStep),
     y2Step: step(o.y2Step),
     legendXY: legendXYOrNull(o.legendXY),
-    legendFrameXY: legendXYOrNull(o.legendFrameXY),
+    legendFrameXY: legendXYOrNull(o.legendFrameXY, true),
     legendSize: sanitizeLegendSize(o.legendSize),
     legendFont: fontStyleOrNull(o.legendFont) ?? null,
     titleFont: fontStyleOrNull(o.titleFont) ?? null,

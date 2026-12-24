@@ -38,10 +38,10 @@ export const LEGEND_POS: readonly LegendPos[] = ["auto", "ne", "nw", "se", "sw"]
  *  [0, 1] — a hand-edited or stale `.dwk` can't smuggle in an off-canvas
  *  position. Exported so `lib/plotspec2.ts`'s `decor.legend.xy` validator
  *  reuses this exact clamp instead of a second copy. */
-export function legendXYOrNull(v: unknown): [number, number] | null {
+export function legendXYOrNull(v: unknown, above?: boolean): [number, number] | null {
   if (!isRange(v)) return null;
   const clamp = (n: number) => Math.min(1, Math.max(0, n));
-  return [clamp(v[0]), clamp(v[1])];
+  return [clamp(v[0]), above && v[1] <= -1 ? v[1] : clamp(v[1])]; // above: `legendFrameXY`'s [align, -columns]
 }
 
 /** One text font from a persisted view: the same subset (size clamped 6..96 px, italic, bold), undefined when nothing valid

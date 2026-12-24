@@ -60,7 +60,7 @@ export function sanitizePlotView(v: unknown): PlotView {
     legendXY: legendXYOrNull(o.legendXY),
     legendSize: sanitizeLegendSize(o.legendSize),
     // Same fraction shape + clamp-not-drop convention as `legendXY` (decode #52).
-    legendFrameXY: legendXYOrNull(o.legendFrameXY),
+    legendFrameXY: legendXYOrNull(o.legendFrameXY, true),
     legendTitle: typeof o.legendTitle === "string" ? o.legendTitle : null,
     // Graph layers: every reader validates each in full (lib/graphLayers.sanitizeLayers).
     inset: sanitizeInset(o.inset), layers: Array.isArray(o.layers) ? o.layers : [],

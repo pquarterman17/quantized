@@ -279,6 +279,7 @@ def _build_layer(
     # The Legend object's own header carries the SAME position fields
     # every text object does (§13.2 #3, 2026-07-06) — box top-left.
     legend_fracs: tuple[float, float] | None = None
+    legend_box: tuple[int, int, int, int] | None = None  # its page box (legend_place)
     # The Legend object's own text, read exactly (the block is `<text>\0`): kept apart from the
     # heuristic legend bucket, because a legend with no `\l(n)` swatch entry IS a text label.
     legend_exact: list[str] = []
@@ -361,6 +362,7 @@ def _build_layer(
                     mark_geom = {"anchor": anchor, "box": opj_object_box(payload), "rotation": turn}
             if bucket == "legend" and legend_fracs is None:
                 legend_fracs = opj_object_fractions(payload, frame, page)
+                legend_box = opj_object_box(payload)
             # Never text-scan the header block itself: its geometry floats can
             # contain printable accidents that would land in the just-set
             # bucket (hc2convert's Graph13-18 all surfaced a bogus y_title
@@ -461,6 +463,7 @@ def _build_layer(
         # (`distribute_legend_layers` — dotted ``\\l(layer.plot)`` entries
         # belong to other layers' dicts); popped before figures ship.
         "_legend_raw": list(bucket_texts["legend"]),
+        "_legend_box": legend_box,
         # Legend box top-left in data coords, or None (never guessed).
         "legend_pos": (
             dict(
