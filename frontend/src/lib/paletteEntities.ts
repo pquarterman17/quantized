@@ -6,6 +6,7 @@ import type { Action } from "../store/commands";
 import { useApp, type AppState } from "../store/useApp";
 import { fuzzy } from "./fuzzy";
 import { displayedWindowTitle } from "./plotWindows";
+import { plotIntentStageTab } from "./stagetab";
 
 export function entityActions(s: AppState = useApp.getState()): Action[] {
   const item = (id: string, group: string, label: string, description: string, run: () => void): Action => ({
@@ -22,7 +23,9 @@ export function entityActions(s: AppState = useApp.getState()): Action[] {
     ...s.datasets.map((d) =>
       item(`dataset.${d.id}`, "Datasets", d.name, d.data.labels.length === 1 ? "1 data column" : `${d.data.labels.length} data columns`, () => {
         app().setActive(d.id);
-        showPlot();
+        // Plot intent, from the live record: a 2-D map opens in the Map view (lib/stagetab).
+        const live = app().datasets.find((x) => x.id === d.id);
+        if (live) app().setStageTab(plotIntentStageTab(live));
         app().requestReveal(d.id);
       }),
     ),
