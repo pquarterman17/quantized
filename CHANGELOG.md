@@ -97,6 +97,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Desktop window: Save As into a folder that takes no new files says so. Before, it said the project was open for editing in another instance. (#@@PR@@)
 - Desktop window: file dialogs open in the nearest folder that still exists when the remembered folder is gone. (#@@PR@@)
 - `qz` shows its launch link at once when its output is sent to a file or another program. Before, the link appeared only when the server stopped. (#@@PR@@)
+- Desktop window: opening another project while a large save is still running no longer loses that save. Before, the save was refused with "the project lock was lost". (#@@PR@@)
+- `qz --desktop`: a second window always gets its own server and its own native file features. When port 8000 is taken it starts on a free port and says which. Before, a second launch could open a window that overwrote a project the first window had locked, closed without asking about unsaved work, and stopped working when the first window closed. (#@@PR@@)
+- `qz --desktop --port N` with a port that is taken now stops at once with a plain message. Before, it took up to 40 seconds to say so. (#@@PR@@)
+- `qz --desktop`: after the window closes, the program ends within a few seconds even if a fit or import was still running, and no longer prints a connection error on the way out. (#@@PR@@)
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.

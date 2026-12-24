@@ -148,6 +148,16 @@ JS IPC, OS file associations / single instance, native file-drop paths.
 
 ## Completed
 
+- 2026-12-24 **After the packaged-app trial** (branch `claude/save-leftovers`). `qz --desktop` no longer
+  reuses a running server: every window is served by its own process with its own bridge
+  (`desktop_window_process.py`); a taken default port moves to a free one, an explicit `--port` that is
+  taken is an error said before the heavy imports. This replaces PR 7's `?bridge=0` window (the page still
+  honours the parameter; no launcher sets it). The process ends within 3 s of its window closing. A
+  project's lock is released only after its running write has landed (page: `lib/projectWrites.ts`;
+  server: `DesktopExitBridge._no_write_running`). A deleted project folder, a slow drive, a Save dialog
+  that cannot open and the causes of a failed write are each said as what they are.
+  **Unverified until run by hand:** all of it in the packaged app and in a real `qz --desktop` window.
+
 - 2026-12-24 **PR 7** (`qz --desktop` on the routes, `js_api` removed, Python
   close guard `desktop_close_guard.py` + `desktop_pywebview.py`,
   `routes/desktop_clipboard.py`; Linux shutdown fix `src-tauri/src/shutdown.rs`).
