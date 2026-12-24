@@ -16,6 +16,7 @@ import { computeMeasurement, type Measurement } from "./measure";
 import { readAff } from "./hostedOwnY";
 import { nearestIndex } from "./plotHitTest";
 import type { PlotPayload } from "./plotdata";
+import { trueColumn } from "./integrate";
 import { computeRegionStats, type RegionStats } from "./regionStats";
 import { pointerVal, scaleVertical } from "./uplotPointerPx";
 import { shown, stackBase } from "./uplotStack";
@@ -169,7 +170,8 @@ export function measurePlugin(
 export function statsPlugin(
   onStats: (s: RegionStats | null) => void,
   color: string,
-  series?: readonly { aff?: [number, number]; hosted?: [number, number, string] }[], // per-curve Y offsets (lib/curveOffsets.ts): the statistics are of the true values
+  series?: readonly { aff?: [number, number]; hosted?: [number, number, string]; muted?: boolean }[], // per-curve Y offsets (lib/curveOffsets.ts): the statistics are of the true values
+  yShift?: readonly number[], // the waterfall lift, taken back off the same way
 ): uPlot.Plugin {
   // Live band in DATA x-coords (null = nothing selected yet).
   let band: { x0: number; x1: number } | null = null;
@@ -187,10 +189,9 @@ export function statsPlugin(
       visible.push(u.series[s]?.show !== false);
     }
     const raw = u.data as unknown as (number | null)[][];
-    const data = raw.map((col, s) => {
-      const a = readAff(series?.[s - 1]);
-      return a ? col.map((v) => (v == null ? v : (v - a[1]) / a[0])) : col;
-    });
+    const data = raw.map((col, s) =>
+      s === 0 ? col : (trueColumn(raw, s, readAff(series?.[s - 1]), yShift, series?.[s - 1]?.muted) as (number | null)[]),
+    );
     onStats(computeRegionStats(data, labels, band.x0, band.x1, visible));
   };
 

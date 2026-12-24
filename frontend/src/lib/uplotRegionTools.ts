@@ -9,7 +9,9 @@ import { plotRatio } from "./plotRatio";
 import type uPlot from "uplot";
 
 import { setActiveGestureCancel } from "./gestureCancel";
-import { trapz } from "./integrate";
+import { readAff } from "./hostedOwnY";
+import { trapz, trueColumn } from "./integrate";
+import type { PlotPayload } from "./plotdata";
 import { resolvePeakDirection } from "./peakDirection";
 import { fwhm, type FwhmResult } from "./peakwidth";
 import { pointerVal } from "./uplotPointerPx";
@@ -23,6 +25,23 @@ function firstVisibleCol(u: uPlot): number {
     if (u.series[s]?.show !== false) return s;
   }
   return u.series.length > 1 ? 1 : 0;
+}
+
+/** The area of drawn column `col` over the dragged band [x0, x1] (screen x), in the data's own values: the curve's
+ *  Y lift / offset / factor and, in a per-curve X-offset layout, its X map are undone first (lib/curveStage.ts). */
+function trueArea(
+  data: readonly (readonly (number | null | undefined)[])[],
+  col: number,
+  x0: number,
+  x1: number,
+  drawn?: Pick<PlotPayload, "series" | "yShift" | "xAff" | "blockRows">,
+): number {
+  const ys = trueColumn(data, col, readAff(drawn?.series[col - 1]), drawn?.yShift);
+  const block = drawn?.blockRows ? Math.floor(Math.max(0, ys.findIndex((v) => v != null)) / drawn.blockRows) : 0;
+  const [f, o] = drawn?.xAff?.[block] ?? [1, 0];
+  const xs = data[0] as (number | null)[];
+  const own = f === 1 && o === 0 ? xs : xs.map((v) => (v == null ? v : (v - o) / f));
+  return trapz(own, ys, (x0 - o) / f, (x1 - o) / f);
 }
 
 /**
@@ -42,6 +61,8 @@ export function integratePlugin(
   opts?: {
     onIntegrate?: (r: { xlo: number; xhi: number; area: number }) => void;
     interactive?: boolean;
+    /** The drawn payload: its waterfall lift and curve offsets/factors are taken back off before integrating. */
+    drawn?: Pick<PlotPayload, "series" | "yShift" | "xAff" | "blockRows">;
   },
 ): uPlot.Plugin {
   // Live band in DATA x-coords while dragging (null = not dragging).
@@ -76,16 +97,14 @@ export function integratePlugin(
                     u.valToPos(x1, "x", true) - u.valToPos(x0, "x", true),
                   );
                   const col = firstVisibleCol(u);
-                  const xs = u.data[0] as (number | null)[];
-                  const ys = (col ? u.data[col] : null) as (number | null)[] | null;
-                  if (!ys || dpx < 6) {
+                  if (!col || dpx < 6) {
                     u.redraw(); // a click, not a region
                     return;
                   }
                   onIntegrate({
                     xlo: Math.min(x0, x1),
                     xhi: Math.max(x0, x1),
-                    area: trapz(xs, ys, x0, x1),
+                    area: trueArea(u.data as never, col, x0, x1, opts.drawn),
                   });
                 };
                 ownerDoc(u.over).addEventListener("mousemove", onMove);

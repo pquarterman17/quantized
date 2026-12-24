@@ -6,6 +6,21 @@
 // The result is ∫ y dx relative to y = 0 (signed: y < 0 subtracts) — distinct
 // from the filled-to-baseline drawing, which is only illustrative.
 
+/** Column `s` (1-based) of a drawn payload in the data's own values: a waterfall lift (`yShift`) or a curve offset/factor
+ *  (`aff`) taken back off, as the cursor read-out does. A greyed excluded-row column (`muted`, appended after the lifted
+ *  ones) carries the lift of its own curve. Missing cells stay `null` / `undefined`. */
+export function trueColumn(
+  cols: readonly (readonly (number | null | undefined)[])[],
+  s: number,
+  a: readonly [number, number] | undefined,
+  yShift?: readonly number[],
+  muted?: boolean,
+): readonly (number | null | undefined)[] {
+  const shift = a ? 0 : (yShift?.[s] ?? (muted && yShift ? yShift[s - yShift.length + 1] : 0) ?? 0);
+  if (!a && !shift) return cols[s];
+  return Array.from(cols[s], (v) => (v == null ? v : a ? (v - a[1]) / a[0] : v - shift));
+}
+
 /** Signed trapezoidal integral of (x, y) over [xlo, xhi]. Order of xlo/xhi is
  *  irrelevant (normalised). Returns 0 when nothing overlaps the range. */
 export function trapz(

@@ -783,7 +783,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   }
   if (t) plugins.push(...t.gesturePlugins(tool, args, accentColor)); // Lasso Mask and Pick points
   if (t && tool === "stats" && args.onStats && !payload.decimated) { // never summarise a min/max envelope; the full-row refetch rebuilds
-    plugins.push(t.statsPlugin(args.onStats, accentColor, payload.series));
+    plugins.push(t.statsPlugin(args.onStats, accentColor, payload.series, payload.yShift));
   }
   // Integrate / FWHM: when the tool is active, the plugin owns the drag AND draws
   // the committed result; otherwise a draw-only instance keeps a prior result
@@ -793,6 +793,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       t.integratePlugin(args.integral ?? null, accentColor, accentSoftColor, {
         onIntegrate: payload.decimated ? undefined : args.onIntegrate,
         interactive: true,
+        drawn: payload,
       }),
     );
   } else if (t && args.integral) {

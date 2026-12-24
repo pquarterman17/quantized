@@ -236,28 +236,28 @@ def smooth_data(
     return out.ravel() if was_1d else out
 
 
+def savgol_basis(half_width: int, poly_ord: int) -> NDArray[np.float64]:
+    """Orthonormal basis ``Q`` of the polynomials up to ``poly_ord`` on the
+    ``2*half_width + 1`` window rows: ``Q @ Q.T @ y`` is the least-squares fit.
+
+    Legendre columns on [-1, 1] plus QR. The normal equations on raw offsets lose
+    every digit for a wide window or a high order (500 rows, order 5: off by a
+    third of the signal)."""
+    t = np.linspace(-1.0, 1.0, 2 * half_width + 1)
+    q, _ = np.linalg.qr(np.polynomial.legendre.legvander(t, poly_ord))
+    return np.asarray(q, dtype=float)
+
+
 def _savgol_column(col: NDArray[np.float64], hwc: int, poly_ord: int) -> NDArray[np.float64]:
-    """One column of Savitzky-Golay smoothing (interior kernel + polynomial edges)."""
+    """One column of Savitzky-Golay smoothing (interior kernel + polynomial edges).
+
+    The column holds at least one window (:func:`check_savgol_window`)."""
     n = col.size
     w_len = 2 * hwc + 1
-    t = np.arange(-hwc, hwc + 1, dtype=float)
-    vand = np.vander(t, poly_ord + 1, increasing=True)
-    # SG smoothing kernel = first row of the normal-equations pseudoinverse.
-    coeff_mat = np.linalg.solve(vand.T @ vand, vand.T)
-    int_kernel = coeff_mat[0, :]
-
-    out = col.copy()
-    if n > 2 * hwc:
-        out = np.convolve(col, int_kernel[::-1], mode="same")
-
+    q = savgol_basis(hwc, poly_ord)
+    int_kernel = q @ q[hwc]
+    out = np.convolve(col, int_kernel[::-1], mode="same")
     # Edges: one polynomial fit over the boundary window, evaluated per point.
-    n_pts = min(w_len, n)
-    t_local = np.arange(n_pts, dtype=float)
-    vand_local = np.vander(t_local, poly_ord + 1, increasing=True)
-    powers = np.arange(poly_ord + 1)
-    left_coeffs = np.linalg.lstsq(vand_local, col[:n_pts], rcond=None)[0]
-    right_coeffs = np.linalg.lstsq(vand_local, col[n - n_pts : n], rcond=None)[0]
-    for i in range(1, hwc + 1):
-        out[i - 1] = float(np.sum(left_coeffs * (i - 1.0) ** powers))
-        out[n - i] = float(np.sum(right_coeffs * float(n_pts - 1 - (i - 1)) ** powers))
-    return out
+    out[:hwc] = q[:hwc] @ (q.T @ col[:w_len])
+    out[n - hwc :] = q[hwc + 1 :] @ (q.T @ col[n - w_len :])
+    return np.asarray(out, dtype=float)
