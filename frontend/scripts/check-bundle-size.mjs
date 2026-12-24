@@ -2002,6 +2002,19 @@ const eagerRefs = [
   ...html.matchAll(/<link[^>]+rel="modulepreload"[^>]+href="([^"]+\.js)"/g),
 ].map((m) => m[1]);
 
+// The stamp `qz` and About read to say a build is stale (vite.config.ts
+// buildStamp): a build that stops writing it must fail here.
+let stamp = {};
+try {
+  stamp = JSON.parse(readFileSync(join(distDir, "build-stamp.json"), "utf8"));
+} catch {
+  /* reported below */
+}
+if (!stamp.built || !stamp.commit) {
+  console.error("bundle-size: the build wrote no usable build-stamp.json (vite.config.ts buildStamp).");
+  process.exit(1);
+}
+
 if (eagerRefs.length === 0) {
   console.error("bundle-size: parsed index.html but found no eager JS — has Vite's output format changed?");
   process.exit(1);

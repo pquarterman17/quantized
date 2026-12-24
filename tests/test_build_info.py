@@ -66,6 +66,18 @@ def test_newer_source_warns_but_files_outside_the_bundle_do_not(tmp_path: Path) 
     assert "changed after" in (build_info.stale_warning(web, root) or "")
 
 
+@pytest.mark.parametrize(
+    "name", ["index.html", "package-lock.json", "vite.config.ts", "public/icon.svg"]
+)
+def test_bundle_inputs_outside_src_warn(tmp_path: Path, name: str) -> None:
+    root, web = _checkout(tmp_path)
+    path = root / "frontend" / name
+    path.parent.mkdir(exist_ok=True)
+    path.write_text("t")
+    warning = build_info.stale_warning(web, root) or ""
+    assert "may be OUT OF DATE" in warning and "changed after" in warning
+
+
 def test_unstamped_bundle_warns(tmp_path: Path) -> None:
     root, web = _checkout(tmp_path)
     (web / build_info.STAMP_NAME).unlink()

@@ -16,7 +16,7 @@ export interface AboutInfo {
  *  The checkout's commit alone proves nothing either (a commit that leaves the
  *  frontend sources alone changes no bundle): `stale` is the server's answer. */
 export function buildMismatch(info: AboutInfo, version: string, dev = false): string | null {
-  if (info.stale && !dev) return `This interface is out of date: ${info.stale}. Rebuild with: cd frontend && npm run build, then reload.`;
+  if (info.stale && !dev) return `This interface may be out of date: ${info.stale}. Rebuild with: cd frontend && npm run build, then reload.`;
   if (version !== "dev" && version !== info.version) {
     return `This interface is version ${version} but the server is ${info.version}. Reload the page; if that does not help, rebuild it.`;
   }

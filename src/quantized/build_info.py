@@ -3,7 +3,7 @@
 ``src/quantized/web`` is git-ignored build output, so a checkout can serve a
 bundle many commits old without a word. The Vite build writes a stamp beside it
 (``build-stamp.json``: version, commit, build time); from a source checkout this
-compares it with the newest bundle input under ``frontend/src``. A commit that
+compares it with the newest bundle input under ``frontend/``. A commit that
 touches none of them leaves the bundle current, so HEAD alone never warns; it is
 named in the warning. Git is never run: HEAD and refs are read directly.
 Standard library only, so the launcher can use it without slowing a cold start.
@@ -28,6 +28,8 @@ __all__ = [
 
 STAMP_NAME = "build-stamp.json"
 _REBUILD = "cd frontend && npm run build"
+# Bundle inputs under ``frontend/`` beside ``src/`` and ``public/``.
+_INPUT_FILES = ("index.html", "package-lock.json", "vite.config.ts")
 
 
 def checkout_root(package_dir: Path | None = None) -> Path | None:
@@ -110,8 +112,18 @@ def _source_newer_than(src: Path, when: float) -> bool:
     return False
 
 
+def _inputs_newer_than(frontend: Path, when: float) -> bool:
+    for name in _INPUT_FILES:
+        try:
+            if (frontend / name).stat().st_mtime > when:
+                return True
+        except OSError:
+            continue
+    return any(_source_newer_than(frontend / sub, when) for sub in ("src", "public"))
+
+
 def stale_reason(web_dir: Path, root: Path | None) -> str | None:
-    """Why the bundle in ``web_dir`` is out of date for checkout ``root``, as
+    """Why the bundle in ``web_dir`` may be out of date for checkout ``root``, as
     one plain sentence; None when it is current, absent, or not a checkout."""
     if root is None or not web_dir.is_dir():
         return None
@@ -122,9 +134,10 @@ def stale_reason(web_dir: Path, root: Path | None) -> str | None:
         when = datetime.fromisoformat(stamp.get("built", "").replace("Z", "+00:00")).timestamp()
     except ValueError:
         return "its build stamp has no readable build time"
-    if not _source_newer_than(root / "frontend" / "src", when):
+    if not _inputs_newer_than(root / "frontend", when):
         return None
-    reason = "files under frontend/src changed after it was built"
+    # File times only: a branch switch and back rewrites them, hence "may be".
+    reason = "frontend source files changed after it was built"
     built = stamp.get("commit", "")
     head = head_commit(root)
     if head and built and built != "unknown" and not head.startswith(built):
@@ -137,4 +150,4 @@ def stale_warning(web_dir: Path, root: Path | None) -> str | None:
     reason = stale_reason(web_dir, root)
     if reason is None:
         return None
-    return f"[qz] WARNING: the web UI is OUT OF DATE: {reason}. Rebuild it: {_REBUILD}"
+    return f"[qz] WARNING: the web UI may be OUT OF DATE: {reason}. Rebuild it: {_REBUILD}"
