@@ -68,6 +68,9 @@ const key = async (el: Element, k: string, init: KeyboardEventInit = {}) => {
   });
 };
 
+// The text description's builder is a lazy chunk too.
+const described = () => act(async () => { await vi.dynamicImportSettled(); });
+
 beforeEach(() => {
   vi.useFakeTimers();
   u = fakePlot();
@@ -97,6 +100,7 @@ describe("usePlotKeyboard", () => {
     const counted: PlotPayload = { ...LOOP, get xUnit() { built++; return "Oe"; } };
     render(<Harness payload={counted} />);
     const host = screen.getByTestId("host");
+    await described();
     const once = built;
     expect(once).toBeGreaterThan(0);
     for (let n = 0; n < 3; n++) await key(host, "ArrowRight");
@@ -238,8 +242,9 @@ describe("usePlotKeyboard", () => {
   });
 });
 
-it("describes the drawn series and their ranges as the plot's text alternative", () => {
+it("describes the drawn series and their ranges as the plot's text alternative", async () => {
   u = fakePlot();
   render(<Harness />);
+  await described();
   expect(screen.getByTestId("host").getAttribute("aria-description")).toContain("2 series over 5 points. X from 0 to 4 Oe. up, 1 to 5; down, 1 to 5.");
 });

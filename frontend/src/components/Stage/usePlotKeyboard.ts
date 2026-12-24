@@ -13,10 +13,9 @@
 // for events not on the host itself, and with Ctrl/Meta/Alt held (Alt+arrows are
 // the global view back/forward).
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 
 import { isEditingTarget } from "../../lib/editingTarget";
-import { describePlot } from "../../lib/plotDescription";
 import type { PlotPayload } from "../../lib/plotdata";
 import type { PlotViewBounds, Readout } from "../../lib/uplotTools";
 import type { KbCtx } from "./plotKeyboardCore";
@@ -60,7 +59,13 @@ export function usePlotKeyboard({ plotRef, payload, hidden, onViewChange, onRead
   };
 
   // Walks every point: only on new data or a series toggle, not per cursor step.
-  const description = useMemo(() => describePlot(payload, hidden), [payload, hidden]);
+  // The text builder loads after first paint (bundle budget).
+  const [description, setDescription] = useState<string>();
+  useEffect(() => {
+    let current = true;
+    void import("../../lib/plotDescription").then((m) => { if (current) setDescription(m.describePlot(payload, hidden)); }, () => {});
+    return () => { current = false; };
+  }, [payload, hidden]);
 
   const name = `Plot: ${yLabel || payload?.series.find((s) => !s.muted)?.label || "y"} vs ${xLabel || payload?.xLabel || "x"}`;
   return {
