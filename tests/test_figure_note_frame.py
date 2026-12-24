@@ -95,7 +95,7 @@ def test_a_legend_in_a_named_corner_gives_way_to_notes_that_fit() -> None:
     for k in range(4):
         ax.plot([0, 1], [0, k], label="4 mT")
     ax.legend(loc="upper right")
-    names = {"Ru": 0.87, "Air": 0.94}
+    names = {"Ru": 0.85, "Air": 0.92}
     notes = [{"x": x, "y": 0.96, "text": t, "corner": True} for t, x in names.items()]
     apply_annotations(fig, ax, notes, 10.0)
     fig.canvas.draw()
@@ -106,6 +106,27 @@ def test_a_legend_in_a_named_corner_gives_way_to_notes_that_fit() -> None:
     assert [t.xyann for t in ax.texts] == at
     assert not any(t.get_window_extent(r).overlaps(legend) for t in ax.texts)
     assert ax.get_window_extent(r).y0 <= legend.y0 and legend.x1 <= ax.get_window_extent(r).x1
+
+
+def test_a_note_over_the_edge_stays_near_its_own_place() -> None:
+    """"Air" is moved in and meets "Ru": it goes under it, and the legend gives way to both. It
+    went to the far side of the names, over another band."""
+    fig = plt.figure(figsize=(6, 3), dpi=100)
+    ax = fig.add_axes((0.1, 0.1, 0.8, 0.8))
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    for k in range(4):
+        ax.plot([0, 1], [0, k], label="4 mT")
+    ax.legend(loc="upper right")
+    names = {"Py": 0.9, "Ru": 0.94, "Air": 0.98}
+    notes = [{"x": x, "y": 0.96, "text": t, "corner": True} for t, x in names.items()]
+    apply_annotations(fig, ax, notes, 10.0)
+    fig.canvas.draw()
+    keep_notes_in_frame(fig)
+    r = fig.canvas.get_renderer()
+    _py, ru, air = (t.get_window_extent(r) for t in ax.texts)
+    assert air.x0 > ru.x0 and air.y1 < ru.y0
+    assert not air.overlaps(ax.get_legend().get_window_extent(r))
 
 
 def test_a_note_and_the_legend_in_one_corner_do_not_overlap() -> None:

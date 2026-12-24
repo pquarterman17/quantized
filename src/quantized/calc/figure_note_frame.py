@@ -125,12 +125,41 @@ def _stand_legend(ax: Any, frame: Any, at: tuple[float, float], height: float) -
     ax.get_legend().set_loc((gx / frame.width, gy / frame.height))
 
 
-def _clear_cornered_legend(ax: Any, renderer: Any, frame: Any, notes: list[Box], pad: float) -> int:
-    """A legend in a named corner has no place of its own (Origin's stands off the frame): it
-    gives way to the notes, which have one. Returns 1 when it moved, else 0."""
+def _others(done: list[Any], still: list[Box], i: int) -> list[Box]:
+    return still + [d[3] for k, d in enumerate(done) if k != i]
+
+
+def _settle_note(
+    done: list[Any], i: int, frame: Any, obstacles: list[Box], pad: float, scale: float
+) -> bool:
+    """Move note ``i`` clear of ``obstacles`` and keep its new box; ``False``: no place is free."""
+    note, old_xy, old_size, mine = done[i]
+    edge: Box = (float(frame.x0), 0.0, float(frame.width), float(frame.height))
+    at = settle_box(mine, edge, obstacles, pad)
+    if at is None:
+        return False
+    ddx, ddy = at[0] - mine[0], at[1] - mine[1]
+    if ddx or ddy:
+        x0, y0 = note.xyann
+        note.xyann = (x0 + ddx * scale, y0 - ddy * scale)
+        # the next note keeps clear of where this one stands now
+        done[i] = (note, old_xy, old_size, (at[0], at[1], mine[2], mine[3]))
+    return True
+
+
+def _clear_cornered_legend(
+    ax: Any, renderer: Any, frame: Any, done: list[Any], still: list[Box], pad: float
+) -> int:
+    """A legend in a named corner has no place of its own (Origin's stands off the frame): the
+    moved notes settle among the notes alone, then it gives way to all of them. Returns 1 when
+    it moved, else 0."""
     legend = ax.get_legend()
     if legend is None or not legend.get_visible() or not isinstance(legend._loc, int):
         return 0
+    scale = 72.0 / ax.figure.dpi
+    for i in range(len(done)):
+        _settle_note(done, i, frame, _others(done, still, i), pad, scale)
+    notes = still + [d[3] for d in done]
     box = _top_down(legend.get_window_extent(renderer), frame)
     edge: Box = (float(frame.x0), 0.0, float(frame.width), float(frame.height))
     at = settle_box(box, edge, notes, pad)
@@ -176,31 +205,23 @@ def keep_notes_in_frame(fig: Any) -> int:
             x0, y0 = note.xyann
             note.xyann = (x0 + dx * scale, y0 - dy * scale)  # y of the box is DOWN, the offset UP
             done.append((note, before[0], size, _top_down(note.get_window_extent(renderer), frame)))
-        moved += _clear_cornered_legend(ax, renderer, frame, still + [d[3] for d in done], pad)
+        moved += _clear_cornered_legend(ax, renderer, frame, done, still, pad)
         legend = ax.get_legend()
         for i, (note, old_xy, old_size, mine) in enumerate(done):
-            others = still + [d[3] for d in done if d[0] is not note]
+            others = _others(done, still, i)
             legend_box: Box | None = None
             if legend is not None and legend.get_visible():
                 legend_box = _top_down(legend.get_window_extent(renderer), frame)
             obstacles = others + ([legend_box] if legend_box else [])
-            at = settle_box(mine, edge, obstacles, pad)
-            if at is None and legend_box is not None:  # rule 2: the legend moves clear of the note
-                lg = settle_box(legend_box, edge, others + [mine], pad)
-                if lg is not None:
-                    _stand_legend(ax, frame, lg, legend_box[3])
-                    at = (mine[0], mine[1])
-            if at is None:  # rule 3: where Origin put it
-                note.xyann = old_xy
-                note.set_fontsize(old_size)
-                refused += 1
-                continue
-            ddx, ddy = at[0] - mine[0], at[1] - mine[1]
-            if ddx or ddy:
-                x0, y0 = note.xyann
-                note.xyann = (x0 + ddx * scale, y0 - ddy * scale)
-                # the next note keeps clear of where this one stands now
-                done[i] = (note, old_xy, old_size, (at[0], at[1], mine[2], mine[3]))
+            if not _settle_note(done, i, frame, obstacles, pad, scale):
+                # rule 2: the legend moves clear of the note
+                lg = settle_box(legend_box, edge, others + [mine], pad) if legend_box else None
+                if lg is None or legend_box is None:  # rule 3: where Origin put it
+                    note.xyann = old_xy
+                    note.set_fontsize(old_size)
+                    refused += 1
+                    continue
+                _stand_legend(ax, frame, lg, legend_box[3])
             moved += 1
     fig._qz_notes_refused = refused
     return moved
