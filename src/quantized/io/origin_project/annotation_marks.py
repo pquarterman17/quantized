@@ -74,19 +74,27 @@ _INTERNAL_ANN_RE = re.compile(
     r"|(?i:STYLEHOLDER|OriginStorage|AxesDlgSettings|UseSameOptions)"
 )
 _SHEETREF_ANN_RE = re.compile(r"^Sheet\d+<?$")  # internal sheet source reference, not a title
+# An entry of an object's property table (`146="Fitted Curve"`, `127="10385 {GUID} 0"`), which the
+# scan meets behind the text; Origin draws none of them (F-1534).
+_PROPERTY_ANN_RE = re.compile(r'^\d{2,4}="[^"]*"$')
 
 
 def _clean_annotations(titles: list[str]) -> list[str]:
     """Drop internal Origin storage/style markers and bare sheet references
-    from recovered floating-text lines. Shared by BOTH containers' figure
-    decoders (``figures.py`` re-exports it; ``figures_opju.py`` additionally
+    and property-table entries from recovered floating-text lines. Shared by BOTH
+    containers' figure decoders (``figures.py`` re-exports it; ``figures_opju.py`` additionally
     truncates at its embedded PNG thumbnail first) and by ``build_mark``
     below, so the flat ``annotations`` list and the positioned marks can
     never disagree on what counts as user text."""
     out: list[str] = []
     for t in titles:
         s = t.strip()
-        if not s or _INTERNAL_ANN_RE.search(s) or _SHEETREF_ANN_RE.match(s):
+        if (
+            not s
+            or _INTERNAL_ANN_RE.search(s)
+            or _SHEETREF_ANN_RE.match(s)
+            or _PROPERTY_ANN_RE.match(s)
+        ):
             continue
         out.append(s)
     return out

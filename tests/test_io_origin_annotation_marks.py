@@ -557,3 +557,26 @@ def test_internal_noise_filter_is_word_anchored() -> None:
     assert _clean_annotations(["blah SYSTEM blah"]) == []
     assert _clean_annotations(["OriginStorage blob"]) == []
     assert _clean_annotations(["originstorage blob"]) == []  # still case-insensitive
+
+
+def test_a_property_table_entry_is_not_a_note() -> None:
+    """``NNN="value"`` lines behind a text object are Origin's own property table (F-1534)."""
+    from quantized.io.origin_project.annotation_marks import _clean_annotations
+
+    entries = ['146="Fitted Curve"', '127="10385 {9A9AF7C1-4B77-4E47-920A-A540CB6A445E} 0"']
+    assert _clean_annotations(["(b)", *entries]) == ["(b)"]
+    user = ['T="cold"', '5="five"', 'at 146="x"', '146="open', "146 = 2"]
+    assert _clean_annotations(user) == user
+
+
+@pytest.mark.realdata
+def test_realdata_the_panel_letter_stands_alone() -> None:
+    path = _TD / "hc2convert.opj"
+    if not path.is_file():
+        pytest.skip("hc2convert.opj not in the corpus")
+    figs = [f for f in extract_figures(path.read_bytes()) if f["name"] == "Graph34"]
+    assert [m["text"] for f in figs for m in f["annotation_marks"] if "(" in m["text"]] == [
+        "(a)",
+        "(b)",
+    ]
+    assert not [a for f in figs for a in f["annotations"] if '="' in a]
