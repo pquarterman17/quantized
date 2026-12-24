@@ -115,7 +115,7 @@ export default function XrayTab({ c }: { c: CalculatorsState }) {
               <span className="qzk-field-lbl" style={{ margin: 0 }}>
                 or from E
               </span>
-              <NumberField aria-label="or from E" value={fromEnergy} width={72} onChange={onFromEnergyChange} />
+              <NumberField aria-label="or from E (photon energy, keV)" value={fromEnergy} width={72} onChange={onFromEnergyChange} />
               <span style={{ color: "var(--text-faint)" }}>keV</span>
               <Button variant="ghost" size="sm" disabled={energyBusy} onClick={() => void applyEnergyAsWavelength()}>
                 → λ
