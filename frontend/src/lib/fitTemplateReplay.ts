@@ -110,8 +110,9 @@ export async function templateFitRequest(
     });
     request.lower = boundsForWire(lower);
     request.upper = boundsForWire(upper);
-    if (t.rows.some((r) => r.fixed)) request.fixed = t.rows.map((r) => r.fixed);
   }
+  // Every row's flag, also when all are free: the model may hold one by default.
+  if (t.rows.length) request.fixed = t.rows.map((r) => r.fixed);
   if (pairs.n !== pairs.keep.length) notes.push(`${pairs.n - pairs.keep.length} gap rows excluded`);
   return { request, notes };
 }

@@ -9,6 +9,7 @@ import { dropGapRows } from "../../../lib/api/finitePairs";
 import { analysisSelectionData, type AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import { partitionByColumn } from "../../../lib/byPartition";
 import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
+import { holdsChosen } from "../../../lib/fitHolds";
 import { parseFitParams, rowsAreDefault, type FitParamRow } from "../../../lib/fitParams";
 import { dyForFit } from "../../../lib/fitweights";
 import type { InputX } from "../../../lib/resultInputsRecord";
@@ -93,7 +94,7 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
       if (!custom) return {};
       const p = await parseFitStarts(paramRows, model, modelName, x, y, source, rows);
       if (p.error) throw new Error(p.error);
-      return { p0: p.p0, lower: p.lower, upper: p.upper, ...(p.fixed.some(Boolean) ? { fixed: p.fixed } : {}) };
+      return { p0: p.p0, lower: p.lower, upper: p.upper, ...(holdsChosen(p.fixed, model?.hold) ? { fixed: p.fixed } : {}) };
     };
     const factor = selection.factorKeys[0];
     const warnings: string[] = [];

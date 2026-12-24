@@ -284,7 +284,7 @@ export function describeResult(result: StatsTestResult, labels: string[], alpha:
       const sentence =
         kept.length === 0
           ? `${how} keeps none of the ${r.n_candidates} predictors: the model is the intercept alone${r.model ? `, ${labels[0] ?? "the response"} = ${num(r.model.coeffs[0])}` : ""}.`
-          : `${how} keeps ${kept.length} of ${r.n_candidates} predictors: ${listOf(kept)} (R² = ${num(r.model.R2)}).`;
+          : `${how} keeps ${kept.length} of ${r.n_candidates} predictors: ${listOf(kept)} (R² = ${num(r.model?.R2)}).`;
       return {
         sentence,
         tables: [

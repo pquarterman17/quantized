@@ -21,6 +21,7 @@ import { activeCorrectionNames, fitSpecFrom, fullPlottedX } from "../../../lib/f
 import { bindFitRowIdentity } from "../../../lib/fitRowIdentity";
 import { autoStartRows, boundsForWire, rowsAreDefault, type FitParamRow } from "../../../lib/fitParams";
 import { dyForFit, weightRequestFields } from "../../../lib/fitweights";
+import { holdsChosen } from "../../../lib/fitHolds";
 import { fitResolution, smearingSentence } from "../../../lib/fitResolution";
 import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { rememberCurveFitOverlay } from "../../../store/curveFitOverlay";
@@ -134,7 +135,7 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
           p0: parsed.p0,
           lower: parsed.lower,
           upper: parsed.upper,
-          ...(parsed.fixed.some(Boolean) ? { fixed: parsed.fixed } : {}),
+          ...(holdsChosen(parsed.fixed, model?.hold) ? { fixed: parsed.fixed } : {}),
         }
       : {}),
   }, modelName, rows, source, finiteDy ? weight : undefined);
@@ -188,6 +189,8 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
       ? { p0: parsed.p0, lower: boundsForWire(parsed.lower), upper: boundsForWire(parsed.upper), fixed: parsed.fixed }
       : undefined,
   );
+  // All-free flags too when the model holds by default (fitSpecFrom keeps only a held set).
+  if (custom && holdsChosen(parsed.fixed, model?.hold)) spec.fixed = parsed.fixed;
   // Same recipe into the typed step (#6) so a template/pipeline batch replays
   // THESE channels + weighting, and the pipeline view can edit the model
   // without losing the provenance.

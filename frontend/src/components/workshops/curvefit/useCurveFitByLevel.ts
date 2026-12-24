@@ -145,7 +145,7 @@ export function useCurveFitByLevel(
                   p0: start.p0,
                   lower: start.lower,
                   upper: start.upper,
-                  ...(start.fixed.some(Boolean) ? { fixed: start.fixed } : {}),
+                  fixed: start.fixed, // explicit even when all free: the model may hold by default
                 }
               : {}),
           }, controller.signal);
