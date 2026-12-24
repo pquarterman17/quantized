@@ -189,17 +189,24 @@ const rectOf = (l: Locator) => l.evaluate((e) => e.getBoundingClientRect().toJSO
  *  point derived from it lies off-screen, which Playwright reports as "<html>
  *  intercepts pointer events". Settled = uPlot's root is as wide as its host
  *  (the observer has applied the new size), the frame fits the viewport, and
- *  two consecutive reads agree. */
+ *  two consecutive reads agree. A test that delays the observers also counts
+ *  its undelivered callbacks in `__roPending`, and then settled needs none:
+ *  one resize starts a chain (plot rebuilt, dock folds, host grows, rebuilt
+ *  again), and two agreeing reads can fall between two of its links. */
 async function settledFrame(over: Locator, size: { width: number; height: number }): Promise<DOMRect> {
   let prev: DOMRect | null = null;
   await expect
     .poll(
       async () => {
-        const { r, synced } = await over.evaluate((o) => {
+        const { r, synced } = await over.evaluate(async (o) => {
+          // Two frames: a layout change just applied has been observed by now.
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
           const root = o.closest<HTMLElement>(".uplot")!;
           return {
             r: o.getBoundingClientRect().toJSON() as DOMRect,
-            synced: root.offsetWidth === root.parentElement?.clientWidth, // no parent: the plot was just rebuilt for its new text size
+            synced:
+              !(window as unknown as { __roPending?: number }).__roPending &&
+              root.offsetWidth === root.parentElement?.clientWidth, // no parent: the plot was just rebuilt for its new text size
           };
         });
         const same =
@@ -265,12 +272,22 @@ test("the data-cursor readout stays inside the plot frame @core", async ({ page 
   // Hold the resize race open on every run: deliver ResizeObserver callbacks
   // 400 ms late, so the frame read right after setViewportSize is ALWAYS the
   // previous size's (unpatched, that happened in ~1 run in 4). The hover below
-  // must therefore wait on the settled frame (state), never on luck.
+  // must therefore wait on the settled frame (state), never on luck. That
+  // includes every later delivery: a rebuild after the hover draws a new plot
+  // with no cursor, so the readout is gone until the pointer moves again.
   await page.addInitScript(() => {
+    const w = window as unknown as { __roPending: number };
+    w.__roPending = 0;
     const Native = window.ResizeObserver;
     window.ResizeObserver = class extends Native {
       constructor(cb: ResizeObserverCallback) {
-        super((entries, obs) => void setTimeout(() => cb(entries, obs), 400));
+        super((entries, obs) => {
+          w.__roPending++;
+          setTimeout(() => {
+            w.__roPending--;
+            cb(entries, obs);
+          }, 400);
+        });
       }
     };
   });
