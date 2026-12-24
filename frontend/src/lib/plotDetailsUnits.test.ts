@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
 
 import { equalAspectPlugin, equalAspectRange } from "./axisEqualAspect";
-import { inheritedAxisFormat, sanitizeAxisExtras } from "./axisFormat";
+import { inheritedAxisFormat } from "./axisFormat";
+import { sanitizeAxisExtras } from "./axisFormatRead";
 import { cleanSymbols, validText } from "./symbolSanitize";
 import { stackTotalLabel } from "./uplotStackTotals";
 import { TEXT_SYMBOL_MAX, textSymbolRows, textSymbolSpec } from "./uplotTextSymbols";

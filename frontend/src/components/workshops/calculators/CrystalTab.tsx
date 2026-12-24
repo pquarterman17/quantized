@@ -115,13 +115,13 @@ export default function CrystalTab({ c }: { c: CalculatorsState }) {
         <span className="qzk-field-lbl" style={{ margin: 0 }}>
           a
         </span>
-        <NumberField value={c.crystal.a} width={64} onChange={(v) => editLattice({ a: v })} />
+        <NumberField aria-label="Lattice a (Å)" value={c.crystal.a} width={64} onChange={(v) => editLattice({ a: v })} />
         {lengths.includes("b") && (
           <>
             <span className="qzk-field-lbl" style={{ margin: 0 }}>
               b
             </span>
-            <NumberField value={c.crystal.b} width={64} onChange={(v) => editLattice({ b: v })} />
+            <NumberField aria-label="Lattice b (Å)" value={c.crystal.b} width={64} onChange={(v) => editLattice({ b: v })} />
           </>
         )}
         {lengths.includes("c") && (
@@ -129,7 +129,7 @@ export default function CrystalTab({ c }: { c: CalculatorsState }) {
             <span className="qzk-field-lbl" style={{ margin: 0 }}>
               c
             </span>
-            <NumberField value={c.crystal.c} width={64} onChange={(v) => editLattice({ c: v })} />
+            <NumberField aria-label="Lattice c (Å)" value={c.crystal.c} width={64} onChange={(v) => editLattice({ c: v })} />
           </>
         )}
         <span style={{ color: "var(--text-faint)" }}>Å</span>
@@ -143,7 +143,7 @@ export default function CrystalTab({ c }: { c: CalculatorsState }) {
               <span className="qzk-field-lbl" style={{ margin: 0 }}>
                 {ANGLE_GLYPH[ang]}
               </span>
-              <NumberField
+              <NumberField aria-label={`${ANGLE_GLYPH[ang]}`}
                 value={c.crystal[ang]}
                 width={64}
                 onChange={(v) => editLattice({ [ang]: v })}
@@ -245,7 +245,7 @@ export default function CrystalTab({ c }: { c: CalculatorsState }) {
         <span className="qzk-field-lbl" style={{ margin: 0 }}>
           Z
         </span>
-        <NumberField value={c.crystal.z} width={44} onChange={(v) => c.updCrystal({ z: v })} />
+        <NumberField aria-label="Formula units Z" value={c.crystal.z} width={44} onChange={(v) => c.updCrystal({ z: v })} />
         <Button aria-label="Calculate" variant="primary" size="sm" disabled={c.cellBusy} onClick={() => void c.cellCompute()}>
           =
         </Button>

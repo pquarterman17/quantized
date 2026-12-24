@@ -72,7 +72,7 @@ export default function ReflectivityFftSection() {
       <ReopenBanner tool="reflectivity-fft" />
       <ReflectivityFftPresetBar t={t} />
       <label className="qzk-field-lbl">Reflectivity channel</label>
-      <Select
+      <Select aria-label="Reflectivity channel"
         options={columns.map((c) => ({ value: String(c.index), label: c.label }))}
         value={String(col)}
         onChange={(e) => setCol(Number(e.target.value))}
@@ -100,7 +100,7 @@ export default function ReflectivityFftSection() {
             <label className="qzk-field-lbl" style={{ margin: 0 }}>
               Wavelength (Å)
             </label>
-            <NumberField
+            <NumberField aria-label="Wavelength (Å)"
               value={wavelength}
               width={88}
               step={0.0001}
@@ -111,7 +111,7 @@ export default function ReflectivityFftSection() {
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
           {isNeutron ? "Q min" : "2θ min"}
         </label>
-        <NumberField
+        <NumberField aria-label={isNeutron ? "Q min" : "2θ min"}
           value={xMin ?? ""}
           width={88}
           placeholder="auto"
@@ -120,7 +120,7 @@ export default function ReflectivityFftSection() {
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
           {isNeutron ? "Q max" : "2θ max"}
         </label>
-        <NumberField
+        <NumberField aria-label={isNeutron ? "Q max" : "2θ max"}
           value={xMax ?? ""}
           width={88}
           placeholder="auto"
@@ -129,7 +129,7 @@ export default function ReflectivityFftSection() {
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
           Preprocess
         </label>
-        <Select
+        <Select aria-label="Preprocess"
           options={[...REFLECTIVITY_FFT_PREPROCESS]}
           value={preprocess}
           onChange={(e) => setPreprocess(e.target.value as ReflFftPreprocess)}
@@ -137,15 +137,15 @@ export default function ReflectivityFftSection() {
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
           Window
         </label>
-        <Select options={[...REFLECTIVITY_FFT_WINDOWS]} value={windowFn} onChange={(e) => setWindowFn(e.target.value)} />
+        <Select aria-label="Window" options={[...REFLECTIVITY_FFT_WINDOWS]} value={windowFn} onChange={(e) => setWindowFn(e.target.value)} />
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
           Max thickness (nm)
         </label>
-        <NumberField value={maxThicknessNm} width={88} onChange={(v) => setMaxThicknessNm(Number(v) || 0)} />
+        <NumberField aria-label="Max thickness (nm)" value={maxThicknessNm} width={88} onChange={(v) => setMaxThicknessNm(Number(v) || 0)} />
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
           Peak prominence
         </label>
-        <NumberField
+        <NumberField aria-label="Peak prominence"
           value={peakProminence}
           width={88}
           step={0.01}
@@ -157,7 +157,7 @@ export default function ReflectivityFftSection() {
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
           Refraction correction
         </label>
-        <Select
+        <Select aria-label="Refraction correction"
           options={[{ value: "auto", label: "Auto (critical edge from the data)" }, { value: "set", label: "Set Qc" }, { value: "off", label: "Off" }]}
           value={qcMode}
           onChange={(e) => setQcMode(e.target.value as "auto" | "set" | "off")}
@@ -167,7 +167,7 @@ export default function ReflectivityFftSection() {
             <label className="qzk-field-lbl" style={{ margin: 0 }}>
               Qc (Å⁻¹)
             </label>
-            <NumberField value={qcText} width={88} placeholder="e.g. 0.0201" onChange={(v) => setQcText(v)} />
+            <NumberField aria-label="Qc (Å⁻¹)" value={qcText} width={88} placeholder="e.g. 0.0201" onChange={(v) => setQcText(v)} />
           </>
         )}
       </div>

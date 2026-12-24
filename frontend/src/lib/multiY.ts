@@ -30,7 +30,8 @@
 //     encoding draw every series on Y1/Y2 with a status note (`multiYNote`),
 //     in the export too (lib/figureSpec.ts sends no `y_axes` there).
 
-import { inheritedAxisFormat, sanitizeAxisExtras, type AxisFormat } from "./axisFormat";
+import { inheritedAxisFormat, type AxisFormat } from "./axisFormat";
+import { sanitizeAxisExtras } from "./axisFormatRead";
 import type { AxisScale, Dataset } from "./types";
 import type { FigureEncoding } from "./figureEncoding";
 import type { ExtraYAxis } from "./multiYModel";

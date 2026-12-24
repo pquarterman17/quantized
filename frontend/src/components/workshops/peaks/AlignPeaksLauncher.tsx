@@ -5,12 +5,13 @@
 // that panel's corner and opened off the right edge of the screen.
 
 import { lazyRegion } from "../../../lib/lazyRegion";
+import { useAnalysisExtras } from "../../../store/analysisExtras";
 import { Button } from "../../primitives";
 
 // Opened on demand only: its chunk loads on the first click.
 export const AlignPeaksWindow = lazyRegion(() => import("./AlignPeaksWindow"), "Align to peak");
 
-/** The row of buttons that open the panel's two windows (Batch integrate, Align to peak). */
+/** The row of buttons that open the panel's windows (Batch integrate, Align to peak, Peak tracking). */
 export default function PeakWindowButtons({ onBatch, onAlign }: { onBatch: () => void; onAlign: () => void }) {
   return (
     <div style={{ marginTop: 6 }}>
@@ -18,6 +19,10 @@ export default function PeakWindowButtons({ onBatch, onAlign }: { onBatch: () =>
       <Button size="sm" title="Shift the X of several datasets so a chosen peak lines up." onClick={onAlign}
         style={{ marginLeft: 6 }}>
         Align to peak…
+      </Button>
+      <Button size="sm" title="Follow one peak through a series of datasets." onClick={() => useAnalysisExtras.getState().show("peak-track")}
+        style={{ marginLeft: 6 }}>
+        Track peak…
       </Button>
     </div>
   );

@@ -27,7 +27,7 @@ export default function PhotonEnergyPanel({ c }: { c: CalculatorsState }) {
   return (
     <div style={{ marginTop: 12 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <NumberField value={c.peValue} width={84} onChange={c.setPeValue} />
+        <NumberField aria-label="Value to convert" value={c.peValue} width={84} onChange={c.setPeValue} />
         <Select
           options={units}
           value={c.peFrom}

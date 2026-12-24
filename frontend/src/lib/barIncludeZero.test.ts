@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 
 import { axisDraft, axisPatch } from "./axisDialogModel";
-import { axisFmtParam, hasAxisExtras, inheritedAxisFormat, sanitizeAxisExtras } from "./axisFormat";
+import { axisFmtParam, hasAxisExtras, inheritedAxisFormat } from "./axisFormat";
+import { sanitizeAxisExtras } from "./axisFormatRead";
 import { axisHasPlainBars, zeroOptional } from "./barZeroOff";
 import { createFigureDocument } from "./figureDocument";
 import { buildFigureSpecFromDocument } from "./figureSpec";

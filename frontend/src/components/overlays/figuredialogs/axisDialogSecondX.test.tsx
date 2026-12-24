@@ -7,7 +7,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import FigureDialogs from "./FigureDialogs";
 import { axisDraft, axisDraftErrors, axisPatch } from "../../../lib/axisDialogModel";
-import { axisFmtParam, sanitizeAxisExtras } from "../../../lib/axisFormat";
+import { axisFmtParam } from "../../../lib/axisFormat";
+import { sanitizeAxisExtras } from "../../../lib/axisFormatRead";
 import { captureGraphFormat, graphFormatPatch, sanitizeGraphFormat } from "../../../lib/graphFormat";
 import { defaultPlotView } from "../../../lib/plotview";
 import { probOutside, probOutsideNote } from "../../../lib/probOutside";

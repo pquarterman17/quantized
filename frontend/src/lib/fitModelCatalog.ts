@@ -78,11 +78,29 @@ const DISPLAY: Record<string, string> = {
 export interface ModelOption {
   value: string;
   label: string;
+  /** Shown under the name in the picker, and searched. */
+  formula?: string;
+  nParams?: number;
 }
 
 export interface ModelGroup {
   group: string;
   options: ModelOption[];
+}
+
+/** The custom-equation entries as the picker's last heading. */
+export const CUSTOM_GROUP = "Custom equations";
+
+/** `groups` cut to `options` (by value), with any option no group holds (saved
+ *  equations) under its own heading. For lists that offer only some models. */
+export function restrictGroups(groups: readonly ModelGroup[], options: readonly ModelOption[]): ModelGroup[] {
+  const wanted = new Set(options.map((o) => o.value));
+  const grouped = groups
+    .map((g) => ({ group: g.group, options: g.options.filter((o) => wanted.delete(o.value)) }))
+    .filter((g) => g.options.length > 0);
+  const rest = options.filter((o) => wanted.has(o.value));
+  const heading = rest.every((o) => o.value.startsWith("custom:")) ? CUSTOM_GROUP : "Models";
+  return rest.length ? [...grouped, { group: heading, options: rest }] : grouped;
 }
 
 /** The picker label for a registry model name. */
@@ -98,7 +116,7 @@ export function groupFitModels(models: readonly FitModel[]): ModelGroup[] {
   for (const m of models) {
     const group = GROUP_OF[m.category] ?? m.category ?? "Other";
     if (!groups.has(group)) groups.set(group, []);
-    groups.get(group)!.push({ value: m.name, label: fitModelLabel(m.name) });
+    groups.get(group)!.push({ value: m.name, label: fitModelLabel(m.name), formula: m.formula, nParams: m.nParams });
   }
   const rank = (g: string) => (GROUP_ORDER.includes(g) ? GROUP_ORDER.indexOf(g) : GROUP_ORDER.length);
   return [...groups.entries()]

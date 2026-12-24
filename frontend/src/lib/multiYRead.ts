@@ -1,6 +1,7 @@
 // Reading stored multi-Y axes (a `.dwk`, a template). Split out of `multiYModel.ts`: only lazy readers call it.
 
-import { sanitizeAxisExtras, type AxisFormat } from "./axisFormat";
+import type { AxisFormat } from "./axisFormat";
+import { sanitizeAxisExtras } from "./axisFormatRead";
 import type { ExtraYAxis } from "./multiYModel";
 import { isAxisScale } from "./plotviewAxis";
 import { isRange } from "./plotviewDecor";

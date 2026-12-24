@@ -42,6 +42,11 @@ describe("XrayTab", () => {
     expect(screen.getByLabelText("neutron input quantity")).toBeInTheDocument();
   });
 
+  it("names the energy box by its quantity and unit", () => {
+    openXrayTab();
+    expect(screen.getByRole("textbox", { name: "or from E (photon energy, keV)" })).toBeInTheDocument();
+  });
+
   it("computes the default d → 2θ Bragg conversion and shows the unit", async () => {
     vi.mocked(xrayCalc).mockResolvedValue({
       result: 28.44,

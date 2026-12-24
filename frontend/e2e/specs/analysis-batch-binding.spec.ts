@@ -10,6 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
+import { pickModel } from "../utils/pickModel";
 import { runPaletteCommand } from "../utils/palette";
 
 test.use({ viewport: { width: 1280, height: 720 } });
@@ -52,7 +53,7 @@ test("Curve Fit batch: noise-first fits its signal; kcts and the line are refuse
   await runPaletteCommand(page, "Curve fit…");
   const panel = page.locator(".qzk-win").filter({ has: page.getByText("Curve fit", { exact: true }) });
   await expect(panel).toBeVisible();
-  await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Gaussian" });
+  await pickModel(panel, "Gaussian");
   await panel.getByRole("button", { name: "Fit 4 worksheets" }).click();
   await expect(panel.getByRole("combobox", { name: /Match columns by/ })).toHaveValue("name");
   await panel.screenshot({ path: test.info().outputPath("curvefit-batch-before-run.png") });

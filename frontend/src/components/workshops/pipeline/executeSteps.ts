@@ -280,7 +280,7 @@ export async function executeSteps(
             // Curve Fit sent them (useCurveFit), so this run and the exported
             // script fit the same thing (tests/test_pipeline_fit_parity.py).
             ...(spec.p0
-              ? { p0: await replayStarts(spec, pairs.x, pairs.y), lower: spec.lower, upper: spec.upper, ...(spec.fixed?.some(Boolean) ? { fixed: spec.fixed } : {}) }
+              ? { p0: await replayStarts(spec, pairs.x, pairs.y), lower: spec.lower, upper: spec.upper, ...(spec.fixed?.some(Boolean) || spec.constraints ? { fixed: spec.fixed } : {}), ...(spec.constraints ? { constraints: spec.constraints } : {}) }
               : {}),
             // A step recorded under the old statistics replays under them.
             ...statsVersionField(spec),
