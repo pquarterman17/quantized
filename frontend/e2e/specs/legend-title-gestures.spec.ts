@@ -91,7 +91,8 @@ test("@core a row dropped on the Y2 band re-plots the curve there, though the ba
   await expect.poll(async () => (await view(page)).y2Keys).toEqual([1]); // the import put Voltage on the right axis
   const framed = (await frameOf(page)).width;
   await page.evaluate(() => (window as never as { __qz: { useApp: { getState: () => { setY2Keys: (k: null) => void } } } }).__qz.useApp.getState().setY2Keys(null));
-  await expect.poll(async () => (await frameOf(page)).width).toBeGreaterThan(framed); // the Y2 axis is gone
+  // The plot is rebuilt: for a moment there is no frame to measure.
+  await expect.poll(async () => (await frameOf(page))?.width ?? 0).toBeGreaterThan(framed); // the Y2 axis is gone
   const stage = (await page.locator(".qzk-stage").first().boundingBox())!;
   const f = await frameOf(page);
   const x = f.x + f.width - 3; // inside the frame: with no Y2 axis the gutter is a few px
