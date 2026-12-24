@@ -65,7 +65,8 @@ describe("ConfirmDialog / askConfirm", () => {
     const { container } = render(<ConfirmDialog />);
     const result = open("Delete it?", "gone forever", "Delete", true);
     expect(container.querySelector(".qz-dialog-footer .qz-danger")).not.toBeNull();
-    expect(screen.getByTestId("destructive-gap")).toBeInTheDocument();
+    const row = [...container.querySelector(".qz-dialog-footer")!.children].map((c) => c.getAttribute("data-testid") ?? c.textContent);
+    expect(row).toEqual(["Cancel", "destructive-gap", "Delete"]); // the gap is between them, not before both
     fireEvent.keyDown(window, { key: "Escape" });
     await expect(result).resolves.toBe(false);
   });

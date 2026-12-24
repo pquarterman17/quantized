@@ -1,6 +1,6 @@
 // A dialog's button row (plan 2.4): tertiary actions on the left, then a
-// right-aligned cluster with the safe action first and the one primary (or
-// destructive) action last.
+// right-aligned cluster with the safe action first and the one primary action
+// last. A destructive action stands alone at the far right, apart from Cancel.
 
 import type { ReactNode } from "react";
 
@@ -24,12 +24,14 @@ export function DialogFooter(p: DialogFooterProps) {
   return (
     <div className="qz-dialog-footer">
       {p.tertiary}
-      <span className="qz-dialog-footer-gap" data-testid={p.destructive ? "destructive-gap" : undefined} aria-hidden="true" />
+      {!p.destructive && <span className="qz-dialog-footer-gap" aria-hidden="true" />}
       {p.onCancel && (
         <Button type="button" onClick={p.onCancel}>
           {p.cancelLabel ?? "Cancel"}
         </Button>
       )}
+      {/* A destructive confirm keeps the flexible gap BETWEEN Cancel and the action (GUI_INTERACTION #17). */}
+      {p.destructive && <span className="qz-dialog-footer-gap" data-testid="destructive-gap" aria-hidden="true" />}
       <Button
         type="button"
         variant={p.destructive ? "danger" : "primary"}
