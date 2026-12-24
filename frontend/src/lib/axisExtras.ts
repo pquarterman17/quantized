@@ -35,6 +35,7 @@ import { hasNumberLook, numberLookValues } from "./tickFormats";
 import { axisTimeOf } from "./axisTimeOf";
 import { fitDateAxis } from "./dateLabelAxis";
 import { timePatternValues } from "./timeTickLabels";
+import type { RawPixelPlugin } from "./uplotPointer";
 import { hasAxisExtras, type AxisFormat, type AxisScale } from "./types";
 import { rememberTicks } from "./noteFace";
 import type { Box } from "./noteKeepInFrame";
@@ -114,6 +115,7 @@ export function applyAxisExtras(
   ctx?: AxisExtrasContext,
 ): uPlot.Plugin | null {
   const extras: Extra[] = [];
+  const xBand = ctx?.turned ? axes[0]?.size : undefined; // a turned top axis is a side axis: measured, like X's own
   // The axis on the right, if the plot has one: Y2's format (an inherited one has no line of its own), or null for a Y3+,
   // whose line is its own. Asked here, before a mirrored Y axis (`oppositeAxis`) stands there too: it has no say in the box.
   const right = Number(axes[2]?.side) === 1 ? (axes[2].scale === "y2" && fmts[2] ? lookFormat(fmts[2], 2, ctx) : null) : undefined;
@@ -155,7 +157,7 @@ export function applyAxisExtras(
     // Labels drawn here turn themselves: uPlot's own rotation (bottom X only) is left off.
     const labels = cross ? null : labelPlan(own.lines, own.rotate, idx, !!pen?.opposite?.labels);
     const look = applyAxisLook(axis, idx, { ...own, ...(cross ? { offset: undefined } : {}), ...(labels ? { rotate: undefined } : {}) }, scale, ink, ctx);
-    if (labels) applyLabelsToAxis(axis, labels, idx, idx === 0);
+    if (labels) applyLabelsToAxis(axis, labels, idx, (idx === 0) !== !!ctx?.turned);
     // A value drawn inside a Y break's elided stretch is named once, over the outer Y axis (`lib/axisBreakNote.ts`).
     const refused = !breaks && idx === 0 && fmt.breakLook?.one === true && fmt.breaks?.length ? xBreakRefusal(scale, ctx) : null; // asked for, not drawn: say why
     const note = breaks && ctx && idx < 3 && ctx.breakMarks !== false ? (idx ? lineCutNote(ctx.cutParts ?? [ctx], breaks, idx === 2 ? 1 : 0) : xCutNote(ctx, breaks)) : refused ? `X break not drawn: ${refused}.` : null;
@@ -176,7 +178,7 @@ export function applyAxisExtras(
   }
   if (typeof ctx?.box === "object") limitFrame(ctx.box, hiddenFrameSides(fmts[0], fmts[1], right));
   const top = fmts[0]?.top;
-  if (top && axes[0]) axes.push(topAxis(top, axes[0]));
+  if (top && axes[0]) axes.push({ ...topAxis(top, axes[0]), ...(xBand ? { size: xBand } : {}) });
   const base = extras.length ? axisExtrasPlugin(extras, ink) : null;
   // Plan item 24: 1 X unit = 1 Y unit, on linear X and Y only (`lib/axisEqualAspect.ts`).
   if (!fmts[1]?.equal || scales[0] !== "linear" || scales[1] !== "linear") return base;
@@ -184,9 +186,12 @@ export function applyAxisExtras(
   return base ? { ...base, hooks: { ...base.hooks, ...eq.hooks } } : eq;
 }
 
-function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
+/** `rawPixels`: everything here stands on the axis' own canvas side (`axis.side`, `u.bbox`), so a turned plot (X and Y exchanged)
+ *  must hand it the plot itself. Through the upright view the X ticks, line and factor were drawn on the Y axis (F-1547). */
+function axisExtrasPlugin(extras: readonly Extra[], ink: string): RawPixelPlugin {
   const dividedAxes = extras.filter((e) => e.fmt.divide && e.fmt.divide > 0 && e.fmt.divide !== 1 && e.fmt.divideMark !== false).map((e) => e.idx);
   return {
+    rawPixels: true,
     // A band above the frame for a Y / Y2 factor, so it is never clipped.
     ...(dividedAxes.length || extras.some((e) => e.note)
       ? { opts: (_u: uPlot, o: uPlot.Options) => { const r = dividedAxes.length ? reserveDivideBand(o, dividedAxes) : o; const n = extras.filter((e) => e.note).length; return n ? reserveNoteBand(r, n) : r; } }

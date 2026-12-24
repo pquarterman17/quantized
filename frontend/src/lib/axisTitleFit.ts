@@ -123,6 +123,14 @@ export function titleEm(text: string | undefined, font: unknown): number | undef
 const band = (a: uPlot.Axis | undefined): number =>
   !a || a.show === false ? 0 : (typeof a.size === "number" ? a.size : 50) + (a.label ? (a.labelSize ?? 30) : 0);
 
+/** The longest title that stays on the canvas when it is centred on the plot: upright on a canvas `length` px high, or
+ *  (`flat`) lying on one `length` px wide. */
+export function centredRoom(axes: uPlot.Axis[], length: number, flat = false): number {
+  const on = (side: number): number => axes.reduce((n, a, i) => (Number(a.side ?? (i ? 3 : 2)) === side ? n + band(a) : n), 0);
+  const centre = ((flat ? on(3) : Math.max(on(0), 17)) + length - on(flat ? 1 : 2)) / 2; // 17: uPlot's own top margin
+  return 2 * Math.min(centre, length - centre) - 8;
+}
+
 /** Before uPlot lays out: wrap / shrink the first three axes' plain titles (x, y, y2) that are longer than the plot is wide or high.
  *  `sized` says per axis whether the user set the title's size. */
 export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number, sized: (boolean | undefined)[], titleRooms?: readonly [number, number]): void {
@@ -138,25 +146,30 @@ export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number
     const px = Number(/([\d.]+)px/.exec(font)?.[1]);
     if (typeof label !== "string" || !label || !px) return;
     (axis as Planned)._qzFull = label;
-    const room = rooms[i === 0 ? 0 : 1];
+    const side: number = axis.side ?? (i === 0 ? 2 : 3); // the side it stands on: a turned plot's X is at the left
+    const upright = side % 2 === 1;
+    // (the upright top X axis keeps the height as its room, as it always had)
+    let room = rooms[upright || (side === 0 && axis.scale === "x") ? 1 : 0];
+    // a turned plot made low by its Y axes: X's title may run past the plot, not off the canvas
+    if (i === 0 && upright && !titleRooms && room < height / 2) room = Math.max(room, centredRoom(axes, height));
     (axis as Planned)._qzRoom = room;
     ctx.font = font;
     const measure = (s: string) => ctx.measureText(s).width;
     let plan = planTitle(label, room, measure, !!sized[i]);
     if (!plan) return;
     // a Y title of a panel under 80 px that would need more than two lines stays ONE line at 70 %, shortened with an ellipsis
-    if (i > 0 && height < 80 && plan.lines.length > 2 && !sized[i] && !label.includes("$")) {
+    if (upright && height < 80 && plan.lines.length > 2 && !sized[i] && !label.includes("$")) {
       let n = label.length;
       while (n > 3 && measure(ellipsize(label, n)) * 0.7 > room) n--;
       plan = { lines: [ellipsize(label, n)], scale: 0.7 };
     }
     const lines = plan.lines;
     if (plan.scale < 1) axis.labelFont = font.replace(/([\d.]+)px/, `${Math.max(5, Math.floor(px * plan.scale))}px`);
-    // the line nearest the ticks is uPlot's; the rest stand further out (a Y title: the first line is the outer one)
-    const inner = i === 0 ? lines[0] : lines[lines.length - 1];
+    // the line nearest the ticks is uPlot's; the rest stand further out (below the plot the first line is the nearest, on the other sides the last)
+    const inner = side === 2 ? lines[0] : lines[lines.length - 1];
     axis.label = inner;
     if (lines.length > 1) {
-      (axis as Planned)._qzLines = i === 0 ? lines.slice(1) : lines.slice(0, -1).reverse();
+      (axis as Planned)._qzLines = side === 2 ? lines.slice(1) : lines.slice(0, -1).reverse();
       axis.labelSize = (axis.labelSize ?? 30) + Math.ceil((lines.length - 1) * Math.max(5, Math.floor(px * plan.scale)) * LINE_EM);
     }
   });

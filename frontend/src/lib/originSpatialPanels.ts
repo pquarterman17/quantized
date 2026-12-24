@@ -24,6 +24,8 @@ import { overlayCurveLabels, overlayCurveStyles, overlayErrorState } from "./ori
 import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, framesCoincide, pageNormalizedRect } from "./originPanels";
+import { pairShapes } from "./originPanelPairs";
+import { pairColumns } from "./originPanelPairs";
 import { pageLabelsFor, pageValidRects } from "./panelLayout";
 import { omittedCurveLines } from "./originCurveOmissions";
 import { statLayerPicks } from "./originStatLayer";
@@ -54,7 +56,7 @@ export function resolveFigurePanels(
     const ds = datasets.find((d) => d.id === entry.datasetId);
     // B1: a layer re-pointed at its own overlay (`store/originApplyPanels`)
     // plots every overlay column; book letters do not apply there.
-    const found = !ds ? null : ds.data.metadata?.origin_overlay ? overlaySelection(ds) : figureChannelSelection(entry.figure, ds);
+    const found = !ds ? null : ds.data.metadata?.origin_overlay ? overlaySelection(ds, entry.id) : figureChannelSelection(entry.figure, ds);
     const statPicks = statLayerPicks(entry.figure, ds); // a violin layer: a statistics panel (F-560)
     const empty = !found && !statPicks && figureHasCurveEvidence(entry.figure);
     const datasetId = ds?.id ?? (empty ? fallbackId : undefined);
@@ -142,11 +144,11 @@ const EMPTY_SELECTION: NonNullable<ReturnType<typeof figureChannelSelection>> = 
   xKey: null, yKeys: [], styles: {}, labels: {}, errKeys: {}, hiddenChannels: [],
 };
 
-/** An overlay dataset's panel selection: every column, its stamped looks and
+/** An overlay dataset's panel selection: every column (of a pair's overlay the layer's own, `pairColumns`), its stamped looks and
  *  captions, error columns as whiskers (`buildOverlayDataset`). */
-function overlaySelection(ds: Dataset): NonNullable<ReturnType<typeof figureChannelSelection>> | null {
+function overlaySelection(ds: Dataset, id: string): NonNullable<ReturnType<typeof figureChannelSelection>> | null {
   const errs = overlayErrorState(ds.data);
-  const yKeys = ds.data.labels.map((_, i) => i).filter((i) => !errs.errorColumns.includes(i));
+  const yKeys = ds.data.labels.map((_, i) => i).filter((i) => !errs.errorColumns.includes(i) && (pairColumns(ds.data, id)?.(i) ?? true));
   if (!yKeys.length) return null;
   return {
     xKey: null,
@@ -183,8 +185,8 @@ function rangesEqual(aFrom: number, aTo: number, bFrom: number, bTo: number): bo
  *     from the partial/one-sided overlap that still means "untrusted
  *     geometry");
  *   - both resolved to the SAME dataset and both carry at least one curve
- *     (`doubleYPartner`'s own checks — a genuine double-Y always shares a
- *     book);
+ *     (`doubleYPartner`'s own checks; a pair from different books arrives here
+ *     on its one overlay dataset, `originPanelPairs.crossBookPairs`);
  *   - their Y ranges are genuinely DIFFERENT (an overlay reads a different
  *     scale than its host; two real panels that happen to decode with
  *     identical frames but the SAME y-range are not a double-Y pair); and
@@ -281,8 +283,11 @@ function mergePanelWithY2(
   const legendTitle = host.legendTitle ?? y2.legendTitle;
   const legendFrameXY = host.legendFrameXY ?? y2.legendFrameXY;
   const { fmt: _alone, ...rest } = host; // the host's sides alone: the pair's are in `fmt`
+  const shapes = pairShapes(host, y2);
   return {
     ...rest,
+    ...(shapes.length ? { shapes } : {}),
+    xAxisLabel: host.xAxisLabel || y2.xAxisLabel || host.xAxisLabel, // the upper layer's X title when the lower has none
     ...(fmt ? { fmt } : {}),
     sourceFigureIds: [...(host.sourceFigureIds ?? []), ...(y2.sourceFigureIds ?? [])],
     yKeys: [...host.yKeys, ...y2.yKeys.filter((k) => !host.yKeys.includes(k))],

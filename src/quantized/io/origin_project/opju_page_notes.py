@@ -17,7 +17,9 @@ panel when the stage is stretched, letterboxed or exported at another size.
 A layer parked wholly off the page (``off_page``, F-370) is no panel and owns no label; a label it
 hosts itself is still on the page and goes to the nearest panel. A HIDDEN layer (F-1526) draws
 nothing: it owns no label and a label it hosts is not drawn, but its frame still says that the page
-has several panels.
+has several panels, so a label of a shown layer keeps its place. **The limit:** only a page of
+panels draws a pinned label. Where the layers left over open as ONE plot (one shown layer, or a
+double-Y pair) the label is not drawn, and the apply says so in a notice (F-1548).
 
 **Fail closed.** A page of one panel has no panels to pin to: its notes stay listed (the corpus has
 no proven one-layer case). A note whose nearest frame is further than ``_REACH`` of the page away,

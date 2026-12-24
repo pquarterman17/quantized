@@ -971,10 +971,11 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       ...(yLim ? fixedYScale(yLim) : loopY ? { range: () => loopY } : errorRange(reach, 0, isPositiveOnlyScale(yScale))),
     },
   };
+  const turned = isTurned(args.seriesStyles, args.exchangeXY); // an axis' band is sized for the side it will stand on
   // A categorical x-axis (gap #20) overrides a numeric xFmt: the plotted
   // x values are ordinal positions, not physical quantities, so a fixed/sci
   // number format would show "1.0"/"2.0" instead of the real category names.
-  const xCat = payload.xCategories ? categoricalXAxis(payload.xCategories, payload.xCategoryBase ?? 0, tickPx, false, isTurned(args.seriesStyles, args.exchangeXY) ? height - 80 : 0) : clockAxis()?.(xFmt, xScale, args.xStep, tickPx); // a clock X: lib/clockTicks.ts
+  const xCat = payload.xCategories ? categoricalXAxis(payload.xCategories, payload.xCategoryBase ?? 0, tickPx, false, turned ? height - 80 : 0) : clockAxis()?.(xFmt, xScale, args.xStep, tickPx); // a clock X: lib/clockTicks.ts
   const xValues = xCat ? xCat.values : tickFormatter(xFmt, xScale);
   const yCat = payload.yCategories ? categoricalXAxis(payload.yCategories, 0, tickPx, true) : null; // P6: a category Y
   const yValues = yCat ? yCat.values : tickFormatter(yDate, yScale); // a time-of-day Y reads as a clock through the axis extras (lib/axisExtras.ts)
@@ -1036,7 +1037,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const axes: uPlot.Axis[] = [
     {
       ...axis,
-      size: xCat && "extra" in xCat && xCat.extra ? (u: uPlot) => xAxisSize + xCat.extra!(u) : xAxisSize,
+      size: turned ? yAxisSize : xCat && "extra" in xCat && xCat.extra ? (u: uPlot) => xAxisSize + xCat.extra!(u) : xAxisSize,
       ...(xCat && "rotate" in xCat && xCat.rotate ? { rotate: xCat.rotate } : {}),
       // Blank uPlot's own draw only when the plugin draws this title (rich or
       // moved); the labelSize band stays reserved either way.
@@ -1049,7 +1050,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     },
     {
       ...axis,
-      size: yAxisSize,
+      size: turned ? xAxisSize : yAxisSize,
       label: yDrawn ? "" : clipAxisTitle(yLabelText),
       ...(yValues ? { values: yValues } : {}),
       ...(ySplits ? { splits: ySplits } : {}),
@@ -1070,7 +1071,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       ...axis,
       scale: "y2",
       side: 1,
-      size: yAxisSize,
+      size: turned ? xAxisSize : yAxisSize,
       label: y2Drawn ? "" : clipAxisTitle(y2LabelText),
       grid: { show: false },
       ...(y2Values ? { values: y2Values } : {}),
@@ -1088,16 +1089,17 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // inherits yFmt exactly as its tick formatter above does. The per-axis
   // lists follow `axes` (`look`, above: Y3+ append theirs).
   // The module loads on demand (axisExtrasHook.ts): absent = none drawn yet.
-  const extrasPlugin = axisExtrasApplier()?.(axes, look[0] as AxisFormat[], look[1] as AxisScale[], axisColor, { scales, payload, typed: look[2] as boolean[], steps: look[3] as (number | null | undefined)[], scan: !xAscending, y2Own: !!y2Fmt || !hasY2, hidden: args.hidden, extent: args.yBreakExtent, breakMarks: args.yBreakMarks, errorBars: args.errorBars, errorSpans: args.errorSpans, cutParts: args.yBreakParts, styles: args.seriesStyles, box });
+  const extrasPlugin = axisExtrasApplier()?.(axes, look[0] as AxisFormat[], look[1] as AxisScale[], axisColor, { turned, scales, payload, typed: look[2] as boolean[], steps: look[3] as (number | null | undefined)[], scan: !xAscending, y2Own: !!y2Fmt || !hasY2, hidden: args.hidden, extent: args.yBreakExtent, breakMarks: args.yBreakMarks, errorBars: args.errorBars, errorSpans: args.errorSpans, cutParts: args.yBreakParts, styles: args.seriesStyles, box });
   if (extrasPlugin) plugins.push(extrasPlugin);
   fitSlots?.(); // after the extras: a grown (offset) Y2 still takes one slot
-  richLabels()?.planAxisTitles(axes, width, height, [sty.x?.size, sty.y?.size, sty.y2?.size].map((v) => v != null), args.titleRooms); // a title longer than its axis: wrapped, then smaller
+  const oriented = orientAxes(scales, axes, args.seriesStyles, args.exchangeXY); // horizontal bars: uplotOrient
+  richLabels()?.planAxisTitles(oriented.axes, width, height, [sty.x?.size, sty.y?.size, sty.y2?.size].map((v) => v != null), args.titleRooms); // a title longer than its axis: wrapped, then smaller
 
   // The same colour read a live repaint uses (seriesColorsFor), so the two agree.
   const { series: seriesArr, bands } = buildSeriesDefs(payload, args, labels, xAscending, seriesColorsFor(args.bg));
 
   if (t && (tool === "pointer" || tool === "cursor")) plugins.push(t.hoverPlugin(tool, payload.yShift, payload)); // last: the hover tip / the snapped Data cursor guides
-  padMarkerScales(scales, { x: !!xLim, y: !!yLim, y2: !!args.y2Lim }, seriesArr); // an autoscaled axis leaves room for the marker radius at each extreme (lib/bubblePad.ts)
+  padMarkerScales(oriented.scales, { x: !!xLim, y: !!yLim, y2: !!args.y2Lim }, seriesArr); // an autoscaled axis leaves room for the marker radius at each extreme (lib/bubblePad.ts)
   return {
     width,
     height,
@@ -1141,8 +1143,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     // exact (it follows DST per timestamp) and far cheaper than uPlot.tzDate,
     // which builds an Intl formatter per call.
     ...(Object.values(scales).some((sc) => sc.time) ? { tzDate: utcTzDate } : {}),
-    ...orientAxes(scales, axes, args.seriesStyles, args.exchangeXY), // horizontal bars: uplotOrient
-    padding: [autoFactorTopPad(null, factorAxes), hasY2 || args.yAxes?.length ? null : xLabelRightPad(tickPx), null, null],
+    ...oriented,
+    padding: [autoFactorTopPad(null, factorAxes), hasY2 || args.yAxes?.length || (turned && oriented.axes.some((a) => (a.side as number) === 1)) ? null : xLabelRightPad(tickPx), null, null],
     series: seriesArr,
     ...(bands.length > 0 ? { bands } : {}),
   };

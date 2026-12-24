@@ -147,7 +147,7 @@ export function spatialPanelOpts(
   // shared-x neighbor directly below it (only the run's bottom panel
   // keeps them) — same idiom the plain per-channel stack mode already
   // uses for its own bottom-panel-only x labels.
-  if (suppressedX && opts.axes?.[0]) {
+  if ((suppressedX || band?.lost?.includes(i)) && opts.axes?.[0]) {
     opts.axes[0] = { ...opts.axes[0], label: undefined, values: (_u, splits) => splits.map(() => "") };
   }
   return { opts, legendEntries, yTitle };

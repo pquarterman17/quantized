@@ -222,7 +222,8 @@ def draw_secondary_axes(
     )
     if y_label:
         ax2.set_ylabel(y_label)
-        read_downward(ax2.yaxis.label)  # as the canvas draws a right title, and Origin
+        if not isinstance(ax2, TransposedAxes):  # turned, it lies along the top
+            read_downward(ax2.yaxis.label)  # as the canvas draws a right title, and Origin
     # Mirrors calc.figure_overrides._apply_overrides's `if ticks.get("minor"):
     # ax.minorticks_on()` for the primary axes -- the secondary axes gets
     # NO other override, per this function's own "NO overrides sweep" doc.
