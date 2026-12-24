@@ -18,8 +18,10 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from .fit_conditioning import OFFSET_NOTE, large_offset, refine_offset, shifted_residual
 from .fit_covariance import (
     COVARIANCE_METHODS,
+    RANK_TOL,
     UNDETERMINED_WARNING,
     hessian_covariance,
     jtj_covariance,
@@ -320,6 +322,17 @@ def curve_fit(
             p_opt = polished
             x_opt = np.array(
                 [_bound_to_free(float(p_opt[k]), lb[k], ub[k]) for k in free_idx]) / unit
+    # x far from zero makes the columns look dependent: look closer (fit_conditioning).
+    offset = n_free > 0 and large_offset(xv[w > 0])
+    refined: tuple[NDArray[np.float64], float] | None = None
+    if offset:
+        p_new, refined, done = refine_offset(resid_bound, p_opt, free_idx, lb, ub, y_scale)
+        if done:
+            exit_flag = 1
+            if not np.array_equal(p_new, p_opt):
+                p_opt = p_new
+                x_opt = np.array([_bound_to_free(float(p_opt[k]), lb[k], ub[k])
+                                  for k in free_idx]) / unit
     y_fit = np.asarray(model_fcn(xv, p_opt), dtype=float)
     residuals = yv - y_fit
     metrics = fit_metrics(residuals, n_free, None if weights is None else w,
@@ -336,8 +349,10 @@ def curve_fit(
     scaled = scale_errors or weights is None
     s2 = chi_sq_red if scaled else 1.0
     est = calc_errors and n_free > 0 and dof > 0
-    jac = None
-    if n_free and (calc_errors or classify_redundancy):
+    jac, tol = None, RANK_TOL
+    if refined is not None:
+        jac, tol = refined
+    elif n_free and (calc_errors or classify_redundancy):
         try:
             jac = residual_jacobian(resid_bound, p_opt, free_idx, lb, ub, y_scale)
         except (ValueError, ArithmeticError):  # a model undefined beside the solution
@@ -370,18 +385,24 @@ def curve_fit(
             "-- try Auto-guess or better start values"
         )
     redundant: list[str] = []
-    if jac is not None and rank_deficient(jac):
+    if jac is not None and rank_deficient(jac, tol):
         if not warnings and classify_redundancy:
             redundant = redundant_parameters(
                 resid_bound, p_opt, free_idx, lb, ub, y_scale, jac, p0_arr,
                 param_names or [f"parameter {k + 1}" for k in range(m)],
-                budget=n_calls[0])
+                generic=shifted_residual([(model_fcn, xv)], [sqrt_w]) if offset else None,
+                budget=n_calls[0], tol=tol)
         if not redundant:
             warnings.append(UNDETERMINED_WARNING)
+            if offset:
+                warnings.append(OFFSET_NOTE)
         elif est:  # errors from the determined subspace; NaN where undetermined
-            err_jtj, cov_jtj = determined_errors(jac, free_idx, m, s2)
+            err_jtj, cov_jtj = determined_errors(jac, free_idx, m, s2, tol)
             err_hess, cov_hess = err_jtj, cov_jtj  # a singular Hessian says nothing
             errors, covar = err_jtj, cov_jtj
+    elif refined is not None:  # nor does a Hessian differenced on offset x
+        err_hess, cov_hess = err_jtj, cov_jtj
+        errors, covar = err_jtj, cov_jtj
     if warnings:
         exit_flag = 0  # never report a stalled or degenerate fit as converged
     warnings += redundant

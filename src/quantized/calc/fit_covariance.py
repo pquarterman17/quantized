@@ -53,9 +53,9 @@ UNDETERMINED_WARNING = (
 )
 
 
-def rank_deficient(jac: NDArray[np.float64]) -> bool:
+def rank_deficient(jac: NDArray[np.float64], tol: float = RANK_TOL) -> bool:
     """True when ``jac``'s columns, each scaled to unit length, are linearly
-    dependent to within ``RANK_TOL`` (an all-zero column included). A
+    dependent to within ``tol`` (an all-zero column included). A
     non-finite Jacobian says nothing either way and is False."""
     if jac.ndim != 2 or jac.shape[1] == 0 or not np.all(np.isfinite(jac)):
         return False
@@ -63,7 +63,7 @@ def rank_deficient(jac: NDArray[np.float64]) -> bool:
     if jac.shape[0] < jac.shape[1] or not np.all(norms > 0):
         return True
     sv = np.linalg.svd(jac / norms, compute_uv=False)
-    return bool(sv[-1] <= RANK_TOL * sv[0])
+    return bool(sv[-1] <= tol * sv[0])
 
 
 # A step grows until its effect stands this far above the round-off of the data

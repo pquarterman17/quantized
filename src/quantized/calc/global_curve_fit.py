@@ -25,8 +25,10 @@ from numpy.typing import NDArray
 
 from quantized.datastruct import DataStruct
 
+from .fit_conditioning import OFFSET_NOTE, large_offset, refine_offset, shifted_residual
 from .fit_covariance import (
     COVARIANCE_METHODS,
+    RANK_TOL,
     UNDETERMINED_WARNING,
     hessian_covariance,
     jtj_covariance,
@@ -293,6 +295,18 @@ def global_curve_fit(
             sp_opt = polished
             pf_opt = np.array([_bound_to_free(float(sp_opt[s]), super_lb[s], super_ub[s])
                                for s in slots]) / unit
+    # x far from zero makes the columns look dependent: look closer (fit_conditioning).
+    offset = bool(slots) and any(large_offset(x_all[i][w_all[i] > 0]) for i in range(k))
+    refined: tuple[NDArray[np.float64], float] | None = None
+    if offset:
+        sp_new, refined, done = refine_offset(
+            resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
+        if done:
+            exit_flag, stop_message = 1, ""
+            if not np.array_equal(sp_new, sp_opt):
+                sp_opt = sp_new
+                pf_opt = np.array([_bound_to_free(float(sp_opt[s]), super_lb[s], super_ub[s])
+                                   for s in slots]) / unit
     plist_opt = expand(sp_opt)
 
     ss_res_total = cost_super(sp_opt)
@@ -304,8 +318,10 @@ def global_curve_fit(
     err_jtj = np.full(n_super, np.nan)
     err_hess = np.full(n_super, np.nan)
     covar: NDArray[np.float64] | None = None
-    jac = None
-    if n_free:
+    jac, tol = None, RANK_TOL
+    if refined is not None:
+        jac, tol = refined
+    elif n_free:
         try:
             jac = residual_jacobian(resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
         except (ValueError, ArithmeticError):  # a model undefined beside the solution
@@ -338,17 +354,27 @@ def global_curve_fit(
         warnings = [*unconverged_reasons(stop_message, param_names, sp_opt, lo_all, hi_all,
                                          super_idx, len(sharing), slots, super_p0), *warnings]
     redundant: list[str] = []
-    if jac is not None and rank_deficient(jac):
+    if jac is not None and rank_deficient(jac, tol):
         if not warnings:
             redundant = redundant_parameters(
                 resid_super, sp_opt, slots, super_lb, super_ub, y_scale, jac, super_p0,
                 slot_names(param_names, super_idx, n_super),
-                budget=n_calls[0])
+                generic=shifted_residual(blocks, sqrt_w) if offset else None,
+                budget=n_calls[0], tol=tol)
         if not redundant:
             warnings.append(UNDETERMINED_WARNING)
+            if offset:
+                warnings.append(OFFSET_NOTE)
         elif dof > 0:  # as in curve_fit: determined subspace only
-            err_jtj, covar = determined_errors(jac, slots, n_super, chi_sq_red)
+            err_jtj, covar = determined_errors(jac, slots, n_super, chi_sq_red, tol)
             err_hess, super_err = err_jtj, err_jtj
+    elif refined is not None:  # as in curve_fit: no Hessian on offset x
+        err_hess, super_err = err_jtj, err_jtj
+        if covariance == "hessian" and jac is not None and dof > 0:
+            cov_j = jtj_covariance(jac, chi_sq_red)
+            if cov_j is not None:
+                covar = np.zeros((n_super, n_super))
+                covar[np.ix_(slots, slots)] = cov_j
     if warnings:
         exit_flag = 0
     warnings += redundant

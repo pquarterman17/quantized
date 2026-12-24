@@ -72,13 +72,13 @@ _DATA_SET = re.compile(r"^(.*) \(data set (\d+)\)$")
 
 
 def _svd(
-    jac: NDArray[np.float64]
+    jac: NDArray[np.float64], tol: float = RANK_TOL
 ) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64], NDArray[np.float64], int]:
     """``(u, s, vt, column norms, rank)`` of the unit-column Jacobian."""
     norms = np.linalg.norm(jac, axis=0)
     norms[norms == 0] = 1.0
     u, s, vt = np.linalg.svd(jac / norms, full_matrices=False)
-    rank = int(np.sum(s > RANK_TOL * s[0])) if s.size and s[0] > 0 else 0
+    rank = int(np.sum(s > tol * s[0])) if s.size and s[0] > 0 else 0
     return u, s, vt, norms, rank
 
 
@@ -87,16 +87,14 @@ def determined_step(
 ) -> NDArray[np.float64]:
     """Minimum-norm Gauss-Newton step with the directions whose singular value is
     at or below ``cutoff`` (relative) dropped."""
-    u, s, vt, norms, rank = _svd(jac)
-    if s.size and s[0] > 0:
-        rank = min(rank, int(np.sum(s > cutoff * s[0])))
+    u, s, vt, norms, rank = _svd(jac, cutoff)
     step = vt[:rank].T @ ((u[:, :rank].T @ r) / s[:rank])
     return np.asarray(-step / norms, dtype=float)
 
 
-def undetermined_mask(jac: NDArray[np.float64]) -> NDArray[np.bool_]:
+def undetermined_mask(jac: NDArray[np.float64], tol: float = RANK_TOL) -> NDArray[np.bool_]:
     """Columns (parameters) with a material share of a null vector."""
-    _, s, vt, norms, rank = _svd(jac)
+    _, s, vt, norms, rank = _svd(jac, tol)
     share = np.zeros(jac.shape[1])
     if rank < vt.shape[0]:
         share = np.linalg.norm(vt[rank:], axis=0)
@@ -108,19 +106,19 @@ def undetermined_mask(jac: NDArray[np.float64]) -> NDArray[np.bool_]:
 
 
 def determined_errors(
-    jac: NDArray[np.float64], free_idx: Sequence[int], m: int, s2: float
+    jac: NDArray[np.float64], free_idx: Sequence[int], m: int, s2: float, tol: float = RANK_TOL
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """``(errors, covar)`` over all ``m`` parameters at a redundancy. The
     covariance is the pseudo-inverse ``(JᵀJ)⁺ · s2``: exact for every parameter
     outside the null space and for the variance of the fitted curve. The errors
     of the parameters in the null space (``undetermined_mask``) are NaN."""
-    _, s, vt, norms, rank = _svd(jac)
+    _, s, vt, norms, rank = _svd(jac, tol)
     vs = vt[:rank].T / s[:rank] / norms[:, None]
     idx = list(free_idx)
     covar = np.zeros((m, m))
     covar[np.ix_(idx, idx)] = vs @ vs.T * s2
     errors = np.full(m, np.nan)
-    errors[idx] = np.where(undetermined_mask(jac), np.nan, np.sqrt(np.diag(covar)[idx]))
+    errors[idx] = np.where(undetermined_mask(jac, tol), np.nan, np.sqrt(np.diag(covar)[idx]))
     return errors, covar
 
 
@@ -144,14 +142,14 @@ def redundancy_warning(names: Sequence[str], hold: int = 1, data_sets: Sequence[
 
 
 def redundancy_warnings(
-    jac: NDArray[np.float64], names: Sequence[str]
+    jac: NDArray[np.float64], names: Sequence[str], tol: float = RANK_TOL
 ) -> list[str]:
     """One warning per independent group of dependent columns (``names`` covers
     the columns). A group repeated in several data sets of a global fit is one
     warning naming them."""
-    _, _, vt, _, rank = _svd(jac)
+    _, _, vt, _, rank = _svd(jac, tol)
     proj = vt[rank:].T @ vt[rank:]  # projector on the null space: block diagonal by group
-    left = np.flatnonzero(undetermined_mask(jac)).tolist()
+    left = np.flatnonzero(undetermined_mask(jac, tol)).tolist()
     groups: list[tuple[list[str], int, list[str]]] = []
     while left:
         group = [left.pop(0)]
@@ -350,13 +348,16 @@ def at_minimum(
     jac: NDArray[np.float64],
     p0: NDArray[np.float64],
     *,
+    generic: Resid | None = None,
     budget: int = CAP_FLOOR,
+    tol: float = RANK_TOL,
 ) -> bool:
     """Is the rank-deficient point ``p`` nevertheless a minimum of the cost, with
     a deficiency that is the model's own?
 
     ``jac`` is the residual Jacobian at ``p`` over ``free_idx`` and ``p0`` the
-    start values.
+    start values. ``generic`` is what the generic points are judged on (``resid``
+    unless x has to be re-based, ``fit_conditioning.shifted_residual``).
     ``budget`` caps the residual calls (see the module docstring).
     """
     free = list(free_idx)
@@ -372,9 +373,9 @@ def at_minimum(
             return False
         if not perfect and _descends(probe, p, free, jac, r, lower, upper):
             return False
-        deficit = len(free) - _svd(jac)[4]
+        deficit = len(free) - _svd(jac, tol)[4]
         return _structural(
-            probe,
+            probe if generic is None else _capped(generic, left),
             _generic_points(p, p0, free, lower, upper), free, lower, upper, y_scale, deficit,
         )
     except (ValueError, ArithmeticError, np.linalg.LinAlgError):
@@ -392,11 +393,14 @@ def redundant_parameters(
     p0: NDArray[np.float64],
     names: Sequence[str],
     *,
+    generic: Resid | None = None,
     budget: int = CAP_FLOOR,
+    tol: float = RANK_TOL,
 ) -> list[str]:
     """For a rank-deficient ``jac`` at ``p``: the warnings naming the redundant
     parameters (``names`` covers all of ``p``) when the fit is at a minimum,
     else ``[]`` (not determined, not converged)."""
-    if not at_minimum(resid, p, free_idx, lower, upper, y_scale, jac, p0, budget=budget):
+    if not at_minimum(resid, p, free_idx, lower, upper, y_scale, jac, p0,
+                      generic=generic, budget=budget, tol=tol):
         return []
-    return redundancy_warnings(jac, [str(names[k]) for k in free_idx])
+    return redundancy_warnings(jac, [str(names[k]) for k in free_idx], tol)
