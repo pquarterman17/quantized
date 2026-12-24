@@ -52,7 +52,7 @@ const count = (o: ModelOption) => (o.nParams === undefined ? null : `${o.nParams
 export default function ModelPopover({ id, anchor, groups, value, active, query, onQuery, onKeyDown, onHover, onPick, onDismiss }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [style] = useState(() => place(anchor.current));
+  const [style, setStyle] = useState(() => place(anchor.current));
   const doc = ownerDoc(anchor.current);
 
   useLayoutEffect(() => {
@@ -61,6 +61,8 @@ export default function ModelPopover({ id, anchor, groups, value, active, query,
   useLayoutEffect(() => {
     ownerDoc(boxRef.current).getElementById(`${id}-${active}`)?.scrollIntoView?.({ block: "nearest" });
   }, [active, id, groups]);
+  // A window (or a dock in it) that changes size moves the button.
+  useEffect(() => listen(ownerWin(anchor.current), "resize", () => setStyle(place(anchor.current))), [anchor]);
   // A press anywhere else closes it (the button toggles by its own click).
   useEffect(
     () =>
@@ -73,7 +75,7 @@ export default function ModelPopover({ id, anchor, groups, value, active, query,
 
   let i = 0;
   return createPortal(
-    <div ref={boxRef} className="qzk-glass qz-model-pop" style={style}>
+    <div ref={boxRef} className="qzk-glass qz-model-pop" style={style} data-modal-layer="">
       <input
         ref={inputRef}
         className="qz-input"

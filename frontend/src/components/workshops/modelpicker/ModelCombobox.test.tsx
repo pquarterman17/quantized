@@ -79,6 +79,19 @@ describe("ModelCombobox", () => {
     expect(active()).toBe("Linear"); // opens on the chosen model
   });
 
+  it("follows its button when the window is resized, and is a modal layer", () => {
+    const { button } = picker();
+    const at = (left: number) => vi.spyOn(button, "getBoundingClientRect").mockReturnValue({ left, right: left + 100, top: 40, bottom: 60 } as DOMRect);
+    at(30);
+    fireEvent.click(button);
+    const pop = screen.getByRole("listbox").parentElement!;
+    expect(pop).toHaveAttribute("data-modal-layer");
+    expect(pop.style.left).toBe("30px");
+    at(200);
+    act(() => void window.dispatchEvent(new Event("resize")));
+    expect(pop.style.left).toBe("200px");
+  });
+
   it("lists recently fitted models first, each model once", () => {
     act(() => recordRecentModel("Gaussian"));
     const { button } = picker();
