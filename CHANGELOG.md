@@ -18,8 +18,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
-- Curve and global fits of very small or very large data (about 1e-6 and below, or 1e9 and above) could return the start values, or stop far from the best fit, and still say converged. Fits started from values in the data's own units now give the same answer in any units.
-- Parameter errors were wrong or missing for a narrow peak far from zero, a small peak on a large baseline and a line against epoch seconds. Confidence bands were wrong in the same cases.
+- Curve and global fits of very small or very large data (below about 1e-4 or above about 1e5 in y, below 0.01 or above 1e5 in x) could return the start values, or stop far from the best fit, and still say converged. Fits started from values in the data's own units now give the same answer there as at ordinary size. Between those limits fits are unchanged.
+- Parameter errors were wrong or missing for a narrow peak far from zero, a small peak on a large baseline and a line against epoch seconds. Confidence bands were wrong in the same cases; they are now right, or blank where double precision cannot give them.
 - R² of fits to data of about 1e-8 and smaller was wrong, and a fit worse than a constant was not reported there.
 - The integration centroid is unbiased and no longer noisy or blank for weak peaks.
 - RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.

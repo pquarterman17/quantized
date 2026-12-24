@@ -10085,5 +10085,7 @@ bounded at 0 on ordinary axes).
 - [x] Sweep of every registered model against the previous engine, and of 14 models at x and y scales 1e-9 to 1e9
 - [ ] Independent review before merge
 - [ ] A parameter of 1e-23 bounded at 0 on ordinary axes is still moved to 1e-3 before the fit
+- [ ] Owner decision: lower the upper limit of the unchanged range (y spread 1.3e5) so zero-started parameters on
+  y of 1e3 to 1e5 get units too; it changes such fits
 - [ ] Warning for inseparable parameters: separate design
 - [ ] Surface fits without bounds at 1e-6 and 1e-9 x/y scale

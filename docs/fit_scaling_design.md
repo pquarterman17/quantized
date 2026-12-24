@@ -12,7 +12,7 @@ On the current engine, own-start fits of a line, a decay and a peak (2 % noise):
 |---|---|
 | y about 1e-9 or smaller | the start values come back, `exitFlag` 1 |
 | y about 1e9 or larger | budget burnt (20 000 evaluations), `exitFlag` 0 at the optimum; a zero start can stop 76 standard errors away, `exitFlag` 1 |
-| y or x between about 1e-3 and 1e6 | correct |
+| y or x between about 1e-3 and 1e5 | correct for these three; zero-started parameters on y of 1e3 to 1e5 can stop early (section 6) |
 | line on x = 1.7e9 + 0..1 | parameters right to 0.002 standard errors; errors NaN |
 | peak, width 0.05, at 1550 / 1e4 / 1e5 / 1e6 | parameters right; position error wrong by 0.9 % / 37 % / 12 times / NaN |
 | peak of 20 on a baseline of 1e5 / 1e6 | parameters right; errors wrong by 28 % / NaN |
@@ -114,8 +114,11 @@ model's own round-off, which no unit helps, and stays as it was.
 
 Then `S = 1`, `G = 1` (unless tiny weights put `q` below `2^-28`), no probe is
 evaluated, the caller's model is called directly, and each multiplication by 1.0
-is exact, so **every returned bit and the number of model evaluations are those
-of the previous engine**. A global fit is ordinary when every data set is.
+is exact, so the solve is the previous one: **parameters, flag, iteration count and
+every statistic are bit-identical**. So are errors, covariance, bands and evaluation
+counts, unless a gate of section 4 finds the previous difference step wrong (a peak at
+1550 of width 0.05 is ordinary data; its position error changes by 0.9 %). A global
+fit is ordinary when every data set is.
 
 A consequence, on purpose: on ordinary data an odd start behaves exactly as before.
 See the tiny bounded parameter in section 6.
@@ -204,6 +207,11 @@ No guard is removed or relaxed.
   of 1e-9): `nudge_inside` still moves its start to 1e-3. Probing such starts was tried
   and changed ordinary fits (`Asym2Sig` from its automatic start), because guesses
   leave round-off values beside bounds too. Without the bound such a fit works;
+* **ordinary data are not improved either.** `Ms tanh(H/H0) + chi H + c` with chi and c
+  started at 0, field to 7e4 Oe: at y of 1e4 to 1e5 some fits (3 of 20 single, 4 of 5
+  shared global) stop 7 to 9 standard errors away with flag 1, as they always did; at
+  1e6, where units apply, none do. Lowering the upper limit of the ordinary range
+  would extend that to y above 1e3, at the price of changing such fits;
 * **evaluations on small data.** Below the ordinary range the old tolerances were loose
   (1e-10 absolute on a parameter of 1e-6), so fits stopped early; they now meet the
   same relative tolerance as data of order 1 and cost what those cost. Against the
@@ -233,7 +241,8 @@ No guard is removed or relaxed.
 2. x and y scales 1e-9 to 1e9: parameters, errors, R², flag equal to the
    transformed unit-scale result; no fit goes from failed to converged unless it is
    at the reference optimum, including starts 1e±6 and 1e±9 away.
-3. Every BUG-047 case against scipy on a problem rescaled by hand.
+3. Every fixed BUG-047 case, against scipy on a problem rescaled by hand where it has a
+   numerical answer.
 4. Evaluation counts against the frozen engine: fit, bootstrap, batch, global.
 
 ## 8. Design review log
@@ -274,3 +283,5 @@ error 9 times too large, as before); constant tiny data returned their start; on
 demanded a settled flag that the last bits decide; and the Hessian along the covariance
 axes, used on all scaled data, was up to 5 times too small for strongly correlated
 parameters. It is now confined to offsets and reduced steps, and checked. All fixed.
+
+Round 4: wording of the claims narrowed; failures of ordinary size listed in section 6.
