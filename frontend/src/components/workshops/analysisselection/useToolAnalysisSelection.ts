@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import type { AnalysisSelection } from "../../../lib/analysisSelection";
 import { RANGE_TOOLS } from "../../../store/analysisRangeSeed";
@@ -42,7 +42,7 @@ export function useToolAnalysisSelection(toolId: string): AnalysisSelection | nu
   }));
   // Seeded by THIS mount (not a stale slot from an earlier open of the tool).
   const [seeded, setSeeded] = useState(false);
-  useEffect(() => {
+  const capture = useEffectEvent(() => {
     const current = useAnalysisSelection.getState();
     if (!seeded) {
       // A direct-launch seed is only valid for that panel mount. Reopening a
@@ -60,7 +60,8 @@ export function useToolAnalysisSelection(toolId: string): AnalysisSelection | nu
       // window another tool has since taken the slot from refreshes its own copy.
       seedAnalysisSelection(toolId, "tool-default", false, current.toolId !== toolId);
     }
-  }, [captureSignature, toolId]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => capture(), [captureSignature, toolId]);
   // An open window keeps its own selection (and range) while another window owns the slot.
   return owner === toolId ? selection : seeded ? parked : null;
 }

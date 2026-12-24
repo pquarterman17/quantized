@@ -8,7 +8,7 @@
 // in the tool's window makes it the focused range tool: its edge lines are the ones
 // drawn on the main plot and its selection is the shared one.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "../../primitives";
 import type { Dataset } from "../../../lib/types";
@@ -17,6 +17,7 @@ import { useApp } from "../../../store/useApp";
 import { useRangeDrag } from "../../../store/rangeDragLive";
 import { lastEdgeMove, undoRangeEdgeMove, useRangeEdgeUndo } from "../../../store/rangeEdgeMove";
 import { columnName } from "./plotXGuard";
+import { focusRangeTool } from "./rangeEdgeLines";
 import { useAnalysisRange, type RangeOptions } from "./useAnalysisRange";
 
 const box = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 4 } as const;
@@ -84,7 +85,6 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
   const [xHi, setXHi] = useState(text(r.range?.hi));
   const [rowFrom, setRowFrom] = useState(text(r.rowRange?.from, 1));
   const [rowTo, setRowTo] = useState(text(r.rowRange?.to, 1));
-  const focus = r.focus;
   // A range written from the boxes with an end left empty: that end stays empty in its box (it means the data's edge).
   const typed = useRef<{ lo: number; hi: number; blankLo: boolean; blankHi: boolean } | null>(null);
   const boxes = (): [string, string] => {
@@ -98,10 +98,10 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
   // The window last clicked or typed in is the focused range tool (a new window is the newest). Listening on
   // the document survives the window being re-parented (docking, a portal) after this section mounts.
   useEffect(() => {
-    focus();
+    focusRangeTool(toolId);
     const inside = (e: Event) => {
       // The classic frame carries data-tool-window, the windowed layout's frame data-wl-window="tool:<id>".
-      if (e.target instanceof Element && e.target.closest(`[data-tool-window="${CSS.escape(toolId)}"], [data-wl-window="${CSS.escape(`tool:${toolId}`)}"]`)) focus();
+      if (e.target instanceof Element && e.target.closest(`[data-tool-window="${CSS.escape(toolId)}"], [data-wl-window="${CSS.escape(`tool:${toolId}`)}"]`)) focusRangeTool(toolId);
     };
     document.addEventListener("mousedown", inside, true);
     document.addEventListener("focusin", inside);
@@ -109,38 +109,46 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
       document.removeEventListener("mousedown", inside, true);
       document.removeEventListener("focusin", inside);
     };
-  }, [toolId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [toolId]);
   // A drag of the plot's range handles shows in the boxes as it goes, and they go back to the stored range when it ends (Esc leaves it as it was).
   const live = useRangeDrag((state) => (state.live?.toolId === toolId ? state.live : null));
-  useEffect(() => {
-    if (live) {
-      setXLo(text(Number(live.lo.toPrecision(6))));
-      setXHi(text(Number(live.hi.toPrecision(6))));
-    } else {
-      const [a, b] = boxes();
-      setXLo(a);
-      setXHi(b);
-    }
-  }, [!live, live?.lo, live?.hi]); // eslint-disable-line react-hooks/exhaustive-deps
-  // A change from outside the boxes (a drag, an offer, a template, Whole data) shows in them.
-  useEffect(() => {
+  const showStored = useEffectEvent(() => {
     const [a, b] = boxes();
     setXLo(a);
     setXHi(b);
-  }, [r.range?.lo, r.range?.hi]); // eslint-disable-line react-hooks/exhaustive-deps -- `boxes` only reads the latest range and the typed ref
+  });
+  const liveLo = live?.lo;
+  const liveHi = live?.hi;
   useEffect(() => {
-    setRowFrom(text(r.rowRange?.from, 1));
-    setRowTo(text(r.rowRange?.to, 1));
-    if (r.rowRange) setMode("rows");
-  }, [r.rowRange?.from, r.rowRange?.to]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (liveLo !== undefined && liveHi !== undefined) {
+      setXLo(text(Number(liveLo.toPrecision(6))));
+      setXHi(text(Number(liveHi.toPrecision(6))));
+    } else showStored();
+  }, [liveLo, liveHi]);
+  // A change from outside the boxes (a drag, an offer, a template, Whole data) shows in them.
+  const storedLo = r.range?.lo;
+  const storedHi = r.range?.hi;
+  useEffect(() => showStored(), [storedLo, storedHi]);
+  const storedFrom = r.rowRange?.from;
+  const storedTo = r.rowRange?.to;
   useEffect(() => {
-    if (r.range && !r.rowRange && !rowsOnly) setMode("x");
-  }, [r.range?.lo, r.range?.hi]); // eslint-disable-line react-hooks/exhaustive-deps
+    setRowFrom(text(storedFrom, 1));
+    setRowTo(text(storedTo, 1));
+    if (storedFrom !== undefined) setMode("rows");
+  }, [storedFrom, storedTo]);
+  const hasRows = !!r.rowRange;
+  useEffect(() => {
+    if (storedLo !== undefined && !hasRows && !rowsOnly) setMode("x");
+  }, [storedLo, storedHi, hasRows, rowsOnly]);
 
   // A tool that gains an X role after it opened (Fit model once it has a continuous predictor) starts on X values.
+  // Only then: emptying the row boxes later must not switch them away.
+  const startOnX = useEffectEvent(() => {
+    if (!hasRows) setMode("x");
+  });
   useEffect(() => {
-    if (!rowsOnly && !r.rowRange) setMode("x");
-  }, [rowsOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!rowsOnly) startOnX();
+  }, [rowsOnly]);
 
   if (!active || !r.item) return null;
   const sheetRows = active.data.time.length;

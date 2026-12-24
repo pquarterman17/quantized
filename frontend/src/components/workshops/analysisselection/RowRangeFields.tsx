@@ -19,10 +19,15 @@ export default function RowRangeFields({ range, rows, onChange }: Props) {
   const [from, setFrom] = useState(asText(range, "from"));
   const [to, setTo] = useState(asText(range, "to"));
   // A row insert or delete moves the window: show where it is now.
+  const start = range?.from;
+  const end = range?.to;
+  const was = range?.was;
+  const refused = range?.refused;
   useEffect(() => {
-    setFrom(asText(range, "from"));
-    setTo(asText(range, "to"));
-  }, [range?.from, range?.to, range?.was, range?.refused]); // eslint-disable-line react-hooks/exhaustive-deps
+    const shown = was === undefined && refused === undefined;
+    setFrom(shown && start !== undefined ? String(start + 1) : "");
+    setTo(shown && end !== undefined ? String(end + 1) : "");
+  }, [start, end, was, refused]);
   const apply = (nextFrom: string, nextTo: string): void => {
     setFrom(nextFrom);
     setTo(nextTo);
