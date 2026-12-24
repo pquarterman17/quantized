@@ -252,7 +252,7 @@ export default function PlotObjectsCard() {
           >{a.text}</button>
           <IconButton aria-label={`Duplicate annotation ${ai + 1}`} title="Duplicate" onClick={() => duplicateAnnotation(a)}>⧉</IconButton>
           <IconButton aria-label={`Annotation ${ai + 1} properties`} title="Properties" onClick={() => { setSelectedAnnotationId(a.id); setStatus("Annotation selected; edit it in Annotations below"); }}>⚙</IconButton>
-          <IconButton aria-label={`Delete annotation ${ai + 1}`} title="Delete" onClick={() => removeAnnotation(a.id)}>×</IconButton>
+          <IconButton aria-label={`Delete annotation ${ai + 1}`} title="Delete" onClick={() => removeAnnotation(a.id, true)}>×</IconButton>
         </div>
       ))}
 
@@ -273,7 +273,7 @@ export default function PlotObjectsCard() {
           >{shape.kind}</button>
           <IconButton aria-label={`Duplicate shape ${si + 1}`} title="Duplicate" onClick={() => { const { id: _id, ...copy } = shape; addShape(copy); }}>⧉</IconButton>
           <IconButton aria-label={`Shape ${si + 1} properties`} title="Properties" onClick={() => { setSelectedShapeId(shape.id); setStatus("Shape selected; edit it in Shapes below"); }}>⚙</IconButton>
-          <IconButton aria-label={`Delete shape ${si + 1}`} title="Delete" onClick={() => removeShape(shape.id)}>×</IconButton>
+          <IconButton aria-label={`Delete shape ${si + 1}`} title="Delete" onClick={() => removeShape(shape.id, true)}>×</IconButton>
         </div>
       ))}
     </Card>

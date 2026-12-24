@@ -48,9 +48,9 @@ export interface ShapesSlice {
    *  live preview, store commits on release" pattern. No-op for an unknown
    *  id. */
   updateShape: (id: string, patch: Partial<Omit<Shape, "id">>) => void;
-  removeShape: (id: string) => void;
+  removeShape: (id: string, announce?: boolean) => void;
   /** Inspector "Shapes" card bulk action. */
-  clearShapes: () => void;
+  clearShapes: (announce?: boolean) => void;
   /** Commit a cross-type Object Manager bulk edit as one undo step. */
   editPlotObjects: (
     label: string,
@@ -87,16 +87,16 @@ export function createShapesSlice(set: SliceSet, get: SliceGet): ShapesSlice {
       get().recordHistory(`edit ${noun(id)}`);
       set((s) => ({ shapes: s.shapes.map((sh) => (sh.id === id ? { ...sh, ...patch } : sh)) }));
     },
-    removeShape: (id) => {
+    removeShape: (id, announce) => {
       const what = noun(id);
       get().recordHistory(`delete ${what}`);
       set((s) => ({ shapes: s.shapes.filter((sh) => sh.id !== id) }));
-      announceDeleted(get().history, what);
+      if (announce) announceDeleted(get().history, what);
     },
-    clearShapes: () => {
+    clearShapes: (announce) => {
       get().recordHistory("clear shapes");
       set({ shapes: [], selectedShapeId: null });
-      announceDeleted(get().history, "all shapes");
+      if (announce) announceDeleted(get().history, "all shapes");
     },
     editPlotObjects: (label, annotationPatches, shapePatches) => {
       if (!Object.keys(annotationPatches).length && !Object.keys(shapePatches).length) return;

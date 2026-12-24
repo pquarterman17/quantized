@@ -1,6 +1,8 @@
 // "Deleted <thing> · Undo" after a one-click delete of a plot object. Call right
 // after the action that recorded the history entry; the toast code (lib/undoToast)
-// loads on demand so the slices that call this stay small.
+// loads on demand so the slices that call this stay small. The plot-object
+// actions announce only when their `announce` argument is set: a user's delete
+// does, a program clearing decorations (applying a spec, unticking a label) not.
 
 import type { HistoryEntry } from "./history";
 
