@@ -108,6 +108,7 @@ def apply_annotations(
             **note_look_kwargs(ann),
             **ann_kw,
         )
+        note._qz_note = True  # a curve of a further Y axis goes under it (figure_interleave)
         if corner:
             mark_corner_note(note)
             note._qz_framed = bool(frame)  # a note with a box of its own keeps it

@@ -16,6 +16,10 @@ Y1's margin). What stays on its own twin: region shades, reference lines, graph 
 written on bars, drop lines and axis fills (they belong to a scale, not to a curve's place in the
 order). A figure whose curves are already in axis order is not touched (the PNG is byte-identical).
 
+A note belongs to the host axes, so the curves of a twin would also paint over it. Where a note is
+crossed by one, the same move is made, but only when the file is written
+(:func:`seat_curves_under_notes`): every step before it still finds each curve on its own axis.
+
 Pure layer: matplotlib objects only through duck typing.
 """
 
@@ -24,9 +28,10 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from quantized.calc.figure_curve_hits import crosses_box
 from quantized.calc.figure_paint_order import TOP, body_zorder, curve_step, curve_zorder
 
-__all__ = ["interleave_curves", "needs_interleave"]
+__all__ = ["interleave_curves", "needs_interleave", "seat_curves_under_notes"]
 
 
 def needs_interleave(axis_of: Sequence[int]) -> bool:
@@ -43,9 +48,49 @@ def interleave_curves(axes: Mapping[int, Any], axis_of: Sequence[int]) -> bool:
 
     ``axis_of`` is each curve's axis in display order. Returns ``False`` (nothing touched) when the
     curves are already in axis order, or when an axes did not record the curves it was drawn with.
+    A figure in axis order with a further axis is remembered for :func:`seat_curves_under_notes`.
     """
-    if not needs_interleave(axis_of) or 0 not in axes:
+    if 0 not in axes or not any(axis_of):
         return False
+    if not needs_interleave(axis_of):
+        _real(axes[0])._qz_under_notes = ({k: _real(a) for k, a in axes.items()}, list(axis_of))
+        return False
+    return _seat(axes, axis_of)
+
+
+def seat_curves_under_notes(fig: Any) -> int:
+    """Move the curves of the further Y axes under the notes they cross (the file is about to be
+    written). Returns how many host axes were changed; a figure with no such note is not touched."""
+    moved = 0
+    for host in fig.axes:
+        axes, axis_of = getattr(host, "_qz_under_notes", ({}, []))
+        notes = [t for t in host.texts if getattr(t, "_qz_note", False) and t.get_visible()]
+        if not (axes and notes):
+            continue
+        renderer = fig.canvas.get_renderer()
+        boxes = [t.get_window_extent(renderer) for t in notes]
+        twins = [a for k, a in axes.items() if k != 0]
+        if any(_crossed(box, twins) for box in boxes):
+            moved += _seat(axes, axis_of)
+    return moved
+
+
+def _crossed(box: Any, twins: Sequence[Any]) -> bool:
+    """Whether a curve or a bar of ``twins`` runs through ``box`` (pixels)."""
+    corners = (float(box.x0), float(box.y0), float(box.x1), float(box.y1))
+    for ax in twins:
+        for ln in ax.lines:
+            if ln.get_visible() and crosses_box(
+                ln.get_transform().transform(ln.get_xydata()), corners
+            ):
+                return True
+        if any(p.get_visible() and p.get_window_extent().overlaps(box) for p in ax.patches):
+            return True
+    return False
+
+
+def _seat(axes: Mapping[int, Any], axis_of: Sequence[int]) -> bool:
+    """:func:`interleave_curves`' move, for curves in any order."""
     orders: dict[int, Any] = {}
     for k in set(axis_of):
         order = getattr(_real(axes.get(k)), "_qz_curve_order", None) if k in axes else None

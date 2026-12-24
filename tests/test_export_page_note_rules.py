@@ -109,3 +109,32 @@ def test_an_outside_legend_keeps_its_place_when_a_note_touches_it(
     else:
         assert frame[2] - frame[0] > 280.0
         assert legend[0] >= frame[2] - 1.0
+
+
+def _note_and_right_curve(fig: Any) -> tuple[float, float]:
+    """(zorder of the note's text, highest zorder of the right axis' curve) as drawn."""
+    host = fig.axes[0]
+    (note,) = [t for t in host.texts if t.get_text() == "Py"]
+    curves = [a for ax in fig.axes for a in [*ax.lines, *ax.artists]]
+    (curve,) = [a for a in curves if a.get_label() == "curve 1"]
+    assert curve.axes is host, "the right axis' curve still paints over the note"
+    return note.get_zorder(), curve.get_zorder()
+
+
+def test_a_note_stands_above_a_right_axis_curve_that_crosses_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    note = {"x": 4.0, "y": 0.45, "text": "Py", "corner": True}
+    figure = _figure([0 * _X - 1.0, 0 * _X + 0.4], [note], y2=[1])
+    fig, _ = _page(monkeypatch, [figure], [[0.1, 0.1, 0.75, 0.75]], fmt="png", dpi=100)
+    above, below = _note_and_right_curve(fig)
+    assert above > below
+
+
+def test_a_double_y_plot_whose_note_no_curve_crosses_is_painted_as_before(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    note = {"x": 4.0, "y": 1.3, "text": "Py", "corner": True}
+    figure = _figure([0 * _X - 1.0, 0 * _X + 0.4], [note], y2=[1])
+    fig, _ = _page(monkeypatch, [figure], [[0.1, 0.1, 0.75, 0.75]], fmt="png", dpi=100)
+    assert [a.get_label() for a in fig.axes[1].lines] == ["curve 1"]
