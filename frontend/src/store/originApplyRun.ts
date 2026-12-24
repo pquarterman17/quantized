@@ -304,7 +304,7 @@ export function runOriginFigureApply(
         // as annotations (figures without shades clear the plot's bands).
         regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades(layers, entry.id, axisTags)),
         ...marks(main), // the lower layer's own lines (its axes are the plot's)
-        refLines: own(get().refLines, FIGURE_REF_PREFIX, originRefLines(layers, entry.id, axisTags)), // Origin's reference lines (F-1550); after `marks`, which clears the old view's
+        refLines: own(get().refLines, FIGURE_REF_PREFIX, originRefLines(layers, entry.id, axisTags)), // Origin's reference lines (F-1560); after `marks`, which clears the old view's
         // Origin's legend placement -> nearest corner preset + decoded title
         // header (decode #52; position only when decoded, never guessed).
         // an overlay holds one column per curve, in curve order: legend plot p is column p (else the boxes stay merged)

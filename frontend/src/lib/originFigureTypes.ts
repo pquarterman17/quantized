@@ -316,7 +316,7 @@ export interface OriginFigure {
    *  coordinates, `.opj` only (`opj_shapes.py`). `fill` is "#RRGGBB" or null
    *  (undecoded: skipped by `originRegionShades`, never guessed). */
   region_shades?: { x1: number; x2: number; y1: number; y2: number; fill?: string | null }[];
-  /** The reference lines the layer draws at a typed value (Axis dialog > Reference Lines; `opju_ref_lines.py`, F-1550): the axis,
+  /** The reference lines the layer draws at a typed value (Axis dialog > Reference Lines; `opju_ref_lines.py`, F-1560): the axis,
    *  the value in that axis' data units, and the look the file states (`width` in points); `edge`: the axis begin or end, a line on the
    *  frame's own edge. `lib/originRefLines.ts` applies them. */
   ref_lines?: { axis: "x" | "y"; value: number; color?: string; width?: number; dash?: "solid" | import("./objectLookRead").DashKind; edge?: true }[];

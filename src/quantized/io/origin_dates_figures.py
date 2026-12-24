@@ -281,7 +281,7 @@ def convert_figure(fig: Mapping[str, Any], cand: Mapping[Col, str]) -> dict[str,
     for key in ("annotation_marks", "region_shades", "data_marks", "drawn_shapes", "stat_brackets"):
         if out.get(key):
             out[key] = _map(((m, "") for m in out[key]), px, py)
-    if out.get("ref_lines"):  # a line stands at one value of its own axis (F-1550)
+    if out.get("ref_lines"):  # a line stands at one value of its own axis (F-1560)
         out["ref_lines"] = [
             {**ln, "value": (px if ln.get("axis") == "x" else py)(float(ln["value"]))}
             for ln in out["ref_lines"]

@@ -1,5 +1,5 @@
 // The reference lines an Origin layer draws (Axis dialog > Reference Lines), as the plot's own `RefLine`s.
-// The backend decodes them per layer (`io/origin_project/opju_ref_lines.py`, F-1550): the axis, the value in the
+// The backend decodes them per layer (`io/origin_project/opju_ref_lines.py`, F-1560): the axis, the value in the
 // axis' data units, and the colour, width (points) and dash the file states. A line Origin places by a formula, and
 // the filled band between two lines, are not decoded and are named in the fidelity panel (`ref_lines_not_drawn`).
 //

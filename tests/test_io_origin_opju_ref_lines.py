@@ -1,4 +1,4 @@
-"""Reference lines of a ``.opju`` layer, read from its ``_cart_object`` (F-1550)."""
+"""Reference lines of a ``.opju`` layer, read from its ``_cart_object`` (F-1560)."""
 
 from __future__ import annotations
 

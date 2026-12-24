@@ -1,4 +1,4 @@
-"""Reference lines of a ``.opju`` layer (Axis dialog, Reference Lines tab), F-1550.
+"""Reference lines of a ``.opju`` layer (Axis dialog, Reference Lines tab), F-1560.
 
 **Where.** A layer's axis format is the unpacked ``_cart_object`` attachment
 (``opju_right_axis_range``: a root of two groups, the X axis and the Y axis). The GROUP item of an

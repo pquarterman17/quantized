@@ -198,7 +198,7 @@ def _recovered_groups(fig: dict[str, Any]) -> list[str]:
         recovered.append("positioned_annotations")
     if fig.get("region_shades"):
         recovered.append("region_shades")
-    if fig.get("ref_lines"):  # opju_ref_lines (F-1550)
+    if fig.get("ref_lines"):  # opju_ref_lines (F-1560)
         recovered.append("reference_lines")
     if fig.get("drawn_shapes"):  # opju_drawn_shapes: lines, arrows, rectangles, ellipses
         recovered.append("drawn_objects")

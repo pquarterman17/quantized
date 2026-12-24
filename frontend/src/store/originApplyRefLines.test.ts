@@ -1,4 +1,4 @@
-// Origin's reference lines (F-1550) reach the plot through the real apply (single window), the spatial panel
+// Origin's reference lines (F-1560) reach the plot through the real apply (single window), the spatial panel
 // resolver (a page of panels, a merged right axis) and the page export wire; the user's own lines stay.
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";

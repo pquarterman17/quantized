@@ -118,7 +118,7 @@ def axis_flags(b: bytes, start: int, end: int) -> dict[str, Any]:
         **tick_decimals_of_records(recs),
         **label_refs_of_records(recs),  # F-1321, resolved by apply_label_datasets
         **cart_tick_names(b, start, end),  # F-1470, the layer's own typed tick table
-        **layer_ref_lines(b, start, end),  # F-1550, the reference lines the layer draws
+        **layer_ref_lines(b, start, end),  # F-1560, the reference lines the layer draws
     }
 
 
