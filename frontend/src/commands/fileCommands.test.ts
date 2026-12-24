@@ -55,12 +55,12 @@ function e2eSaveDownloadLocatorText(): string {
   const specPath = resolve(here, "../../e2e/specs/quick-figure-lifecycle.spec.ts");
   const src = readFileSync(specPath, "utf-8");
   const match =
-    /page\.waitForEvent\("download"\),\s*\n\s*page\.getByText\("([^"]+)",\s*\{\s*exact:\s*true\s*\}\)\.click\(\)/.exec(
+    /page\.waitForEvent\("download"\),\s*\n\s*page\.getByRole\("menuitem",\s*\{\s*name:\s*"([^"]+)"\s*\}\)\.click\(\)/.exec(
       src,
     );
   if (!match) {
     throw new Error(
-      "could not find the download-triggering getByText(...).click() in " +
+      "could not find the download-triggering getByRole(...).click() in " +
         "e2e/specs/quick-figure-lifecycle.spec.ts — did its shape change? update this pin's regex",
     );
   }
