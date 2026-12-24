@@ -226,3 +226,31 @@ def test_a_note_whose_edge_runs_into_its_neighbour_steps_clear(
     width = far[0][2] - far[0][0]
     one, two = place(3.0 + (width - (2.0 if sliver else 9.0)) / unit)
     assert (two[0] >= one[2]) == sliver
+
+
+def test_a_note_off_the_frame_stays_there_though_it_runs_into_its_neighbour(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def place(x2: float) -> dict[str, tuple[float, float, float, float]]:
+        spots = (("Sample A", 3.0, 1.9), ("(b)", x2, 1.9), ("T = 5 K", 1.0, 0.0))
+        notes = [{"x": x, "y": y, "text": t, "corner": True} for t, x, y in spots]
+        fig, _ = _page(monkeypatch, [_figure([np.full(_X.shape, 1.2)], notes)])
+        return {t.get_text(): _points(fig, t) for t in fig.axes[0].texts}
+
+    far = place(8.0)
+    unit = (far["(b)"][0] - far["Sample A"][0]) / 5.0
+    width = far["Sample A"][2] - far["Sample A"][0]
+    near = place(3.0 + (width - 2.0) / unit)
+    assert near["Sample A"] == pytest.approx(far["Sample A"], abs=0.1)
+
+
+def test_a_page_with_narrow_gaps_keeps_its_text_size_and_leaves_shared_x_numbers_below(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    figures = [_figure([np.sin(_X)]) for _ in range(3)]
+    rects = [[0.12, 0.04 + i * 0.29, 0.8, 0.27] for i in range(3)]
+    fig, _ = _page(monkeypatch, figures, rects, fmt="png", dpi=60, width_in=6, height_in=4)
+    fig.canvas.draw()
+    assert [a.xaxis.label.get_fontsize() for a in fig.axes] == [10.0, 10.0, 10.0]
+    shown = [any(t.get_visible() and t.get_text() for t in a.get_xticklabels()) for a in fig.axes]
+    assert shown == [False, False, True]

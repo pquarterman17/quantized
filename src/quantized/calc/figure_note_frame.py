@@ -15,6 +15,8 @@ import math
 from collections.abc import Callable
 from typing import Any
 
+from quantized.heavy_import import heavy_imports
+
 __all__ = [
     "MIN_PX",
     "keep_in_frame",
@@ -73,6 +75,15 @@ Box = tuple[float, float, float, float]  # left, top, width, height (y down)
 
 def _hits(a: Box, b: Box) -> bool:
     return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+def _starts_in(box: Box, edge: Box, size_px: float) -> bool:
+    """Whether ``box``'s corner stands in ``edge``, with the slack :func:`keep_in_frame` gives."""
+    slack = _EPS + EDGE_SLACK_EM * size_px
+    return (
+        edge[0] - slack <= box[0] <= edge[0] + edge[2] + slack
+        and edge[1] - slack <= box[1] <= edge[1] + edge[3] + slack
+    )
 
 
 def _crowds(a: Box, b: Box, size_px: float) -> bool:
@@ -176,10 +187,15 @@ def _clear_cornered_legend(
     moved notes settle among the notes alone, then it gives way to all of them. Returns 1 when
     it moved, else 0."""
     # here, not above: the app reads this module when it starts, and must not load matplotlib then
-    from matplotlib.transforms import Bbox
+    with heavy_imports(
+        "matplotlib.transforms",
+        "quantized.calc.figure_curve_hits",
+        "quantized.calc.figure_ink_hits",
+    ):
+        from matplotlib.transforms import Bbox
 
-    from quantized.calc.figure_curve_hits import curve_hits
-    from quantized.calc.figure_ink_hits import marker_hits
+        from quantized.calc.figure_curve_hits import curve_hits
+        from quantized.calc.figure_ink_hits import marker_hits
 
     legend = ax.get_legend()
     if legend is None or not legend.get_visible() or not _cornered(legend):
@@ -226,6 +242,8 @@ def _part_pulled(
     for i, note in enumerate(notes):
         others = still[:i] + still[i + 1 :]
         size_px = float(note.get_fontsize()) * ax.figure.dpi / 72.0
+        if not _starts_in(still[i], edge, size_px):
+            continue  # off the frame: Origin's place, or out of view
         pulled = getattr(note, "_qz_pulled", False) and any(_hits(still[i], o) for o in others)
         if not pulled and not any(_crowds(still[i], o, size_px) for o in others):
             continue

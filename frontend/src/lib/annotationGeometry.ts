@@ -20,7 +20,7 @@ import { noteRatio } from "./originTextSize";
 import { cornerFrac, notePivot, noteRotation } from "./noteRotate";
 import { offsetLayout } from "./noteOffset";
 import { annotationFont, annotationRichFont, fontFamily, fontPx } from "./annotationFont";
-import { keepInFrame, settleBox, type Box } from "./noteKeepInFrame";
+import { keepInFrame, startsIn, settleBox, type Box } from "./noteKeepInFrame";
 import { OVER_LIFT, annotationLabelX, labelOver } from "./annotationSide";
 import type { Annotation, Shape } from "./types";
 
@@ -210,7 +210,9 @@ type NotePlot = Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">;
 /** An imported corner note that crosses its plot frame, drawn moved back inside it (smaller only when it is larger than the frame): drawing only.
  *  `peers` (the plot's notes) and the panel's legend are what the moved note must not land on: it then goes beside them, or stays where Origin put
  *  it. The notes settle in list order, each clear of where the earlier ones stand NOW: two that leave one legend for the same side do not meet. */
-export function annotationLayout(u: NotePlot, a: Annotation, baseFont: string, peers?: readonly Annotation[]): AnnotationLayout | null {
+export function annotationLayout(u: NotePlot, a: Annotation, baseFont: string, given?: readonly Annotation[]): AnnotationLayout | null {
+  // `a` may be a copy of its peer (dragged, resized, scaled): it is found by id, as it is now
+  const peers = given?.map((p) => (p.id === a.id ? a : p));
   const alone = settledLayout(u, a, baseFont);
   const raw = peers && a.id.startsWith("figann-") ? rawLayout(u, a, baseFont) : null;
   if (!peers || !alone || !raw) return alone;
@@ -218,6 +220,7 @@ export function annotationLayout(u: NotePlot, a: Annotation, baseFont: string, p
   if (fits(alone, raw) && !readNoteLook(a.look)?.pulled && !boxCrowds(u, a, alone, peers, baseFont)) return alone; // it fits its frame
   const notes = distinctNotes(peers);
   const at = notes.findIndex((p) => sameNote(p, a));
+  if (at < 0) return alone; // not among its peers: nothing to stand beside
   const legends = legendBoxes(u);
   const free = notes.map((p) => settledLayout(u, p, baseFont));
   const boxes = free.map(boxOf);
@@ -229,6 +232,7 @@ export function annotationLayout(u: NotePlot, a: Annotation, baseFont: string, p
     const l = settledLayout(u, notes[n], baseFont, obstacles);
     if (!l?.rows || !rest[n] || l.rot) return l;
     const box = annotationBox(l), met = others(n, (i) => rest[i]);
+    if (!startsIn(box, u.bbox, l.size ?? 12)) return l; // off the frame: Origin's place, or out of view
     if (!readNoteLook(notes[n].look)?.pulled && !met.some((o) => crowds(box, o, l.size ?? fontPx(baseFont)))) return l;
     const move = partNote(box, u.bbox, met, obstacles);
     return move ? { ...l, px: l.px + move.dx, py: l.py + move.dy, tx: l.tx + move.dx, ty: l.ty + move.dy } : l;

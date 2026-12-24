@@ -26,12 +26,19 @@ Pure layer: matplotlib objects only through duck typing.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 from typing import Any
 
 from quantized.calc.figure_curve_hits import crosses_box
+from quantized.calc.figure_edge_symbols import note_marked_line, note_marked_scatter
+from quantized.calc.figure_ink_hits import scatter_hits
 from quantized.calc.figure_paint_order import TOP, body_zorder, curve_step, curve_zorder
 
 __all__ = ["interleave_curves", "needs_interleave", "seat_curves_under_notes"]
+
+
+#: Colour- and size-mapped symbols are drawn at 3, a note's own level: once moved they stand here.
+_UNDER_NOTES = 2.9
 
 
 def needs_interleave(axis_of: Sequence[int]) -> bool:
@@ -76,7 +83,8 @@ def seat_curves_under_notes(fig: Any) -> int:
 
 
 def _crossed(box: Any, twins: Sequence[Any]) -> bool:
-    """Whether a curve or a bar of ``twins`` runs through ``box`` (pixels)."""
+    """Whether a curve, a symbol or a bar of ``twins`` runs through ``box`` (pixels). A region
+    shade (zorder 0) does not count: it lies under every curve."""
     corners = (float(box.x0), float(box.y0), float(box.x1), float(box.y1))
     for ax in twins:
         for ln in ax.lines:
@@ -84,7 +92,12 @@ def _crossed(box: Any, twins: Sequence[Any]) -> bool:
                 ln.get_transform().transform(ln.get_xydata()), corners
             ):
                 return True
-        if any(p.get_visible() and p.get_window_extent().overlaps(box) for p in ax.patches):
+        if any(
+            p.get_visible() and p.get_zorder() > 0 and p.get_window_extent().overlaps(box)
+            for p in ax.patches
+        ):
+            return True
+        if scatter_hits(SimpleNamespace(axes=[ax], dpi=ax.figure.dpi), box):
             return True
     return False
 
@@ -111,13 +124,17 @@ def _seat(axes: Mapping[int, Any], axis_of: Sequence[int]) -> bool:
         seen[k] += 1
         line = curve_zorder(i, n)
         for art in group:
-            art.set_zorder(body_zorder(order.first_z[id(art)], line, step))
+            first = order.first_z[id(art)]
+            art.set_zorder(_UNDER_NOTES if first == 3.0 else body_zorder(first, line, step))
             _move(art, host, k != 0)
     for k, order in orders.items():
         for art in order.tail:  # error bars stand over every curve, bands and boxes under all
             if order.first_z[id(art)] <= 2.0 and type(art).__name__ != "PathPatch":
                 art.set_zorder(TOP)
             _move(art, host, k != 0)
+    for k, ax in axes.items():  # a region shade of a further axis stays under every curve
+        for patch in [p for p in _real(ax).patches if k and p.get_zorder() == 0]:
+            _move(patch, host, True)
     return True
 
 
@@ -125,6 +142,11 @@ def _move(art: Any, host: Any, off_host: bool) -> None:
     """Seat ``art`` of a twin in the host axes; it keeps its transform (its own axis' data)."""
     if not off_host:
         return
+    twin = art.axes
     art.remove()
     host.add_artist(art)
     art.set_clip_path(host.patch)
+    if any(art is known for known in getattr(twin, "_qz_edge_lines", ())):
+        # its symbols on the frame stay whole on the host too
+        note = note_marked_scatter if hasattr(art, "get_offsets") else note_marked_line
+        note(art)

@@ -106,3 +106,32 @@ describe("a note whose corner stands just outside the frame line", () => {
     expect(keepInFrame({ left: 60, top: 60, width: 30, height: 14 }, edge, 14)).toBeNull(); // well outside: left alone
   });
 });
+
+describe("annotationLayout of the note being drawn when its copy differs from the one among its peers", () => {
+  const two = (x: number, look?: Annotation["look"]) => [
+    { id: "figann-x-0-0", x, y: 0, text: "30 nm As deposited", corner: true, ...(look ? { look } : {}) } as Annotation,
+    { id: "figann-x-0-1", x: 20, y: 0, text: "Ru", corner: true } as Annotation,
+  ];
+  it("a dragged note (moved copy) over the frame edge is laid out, at its new place", () => {
+    const notes = two(100);
+    for (const x of [290, 8]) expect(() => annotationLayout(u(10), { ...notes[0], x }, "12px monospace", notes)).not.toThrow();
+  });
+  it("a pulled note with a size of its own, drawn scaled", () => {
+    const notes = two(100, { pulled: true }).map((n) => ({ ...n, size: 12 }));
+    expect(() => annotationLayout(u(10), { ...notes[0], size: 15 }, "12px monospace", notes)).not.toThrow();
+  });
+  it("a note that is not among its peers is laid out alone", () => {
+    const notes = two(100);
+    const ghost = { ...notes[0], id: "figann-x-0-9", x: 290 };
+    expect(annotationLayout(u(10), ghost, "12px monospace", notes)).toEqual(annotationLayout(u(10), ghost, "12px monospace"));
+  });
+});
+
+describe("a note that stands off the frame, or is zoomed out of view, stays there", () => {
+  const plot = { ...u(0), valToPos: (v: number) => v } as unknown as Parameters<typeof annotationLayout>[0];
+  it.each([[false], [true]])("though it runs into its neighbour (pulled: %s)", (pulled) => {
+    const notes = ([["Sample A", 40, -60], ["(b)", 93, -60], ["T = 5 K", 40, 50]] as const).map(([text, x, y], i) =>
+      ({ id: `figann-x-0-${i}`, x, y, text, corner: true, ...(pulled && i === 0 ? { look: { pulled: true } } : {}) }) as Annotation);
+    expect(notes.map((n) => annotationLayout(plot, n, "12px monospace", notes)!.py)).toEqual([-60, -60, 50]);
+  });
+});
