@@ -11,6 +11,7 @@
 // Pure builders (`escapeHtml`, `tableToHtml`) plus one capability-guarded
 // writer. Lazy-only: the worksheet's block ops are its one caller.
 
+import { clipboardHere } from "./focusedDoc";
 import { clipboardImageSupported, copyText } from "./clipboard";
 
 export function escapeHtml(text: string): string {
@@ -53,7 +54,7 @@ export type TableCopyResult = "html" | "text" | false;
 export async function copyTableAsync(html: string, text: string): Promise<TableCopyResult> {
   if (clipboardImageSupported()) {
     try {
-      await navigator.clipboard.write([
+      await clipboardHere().write([
         new ClipboardItem({
           "text/html": new Blob([html], { type: "text/html" }),
           "text/plain": new Blob([text], { type: "text/plain" }),

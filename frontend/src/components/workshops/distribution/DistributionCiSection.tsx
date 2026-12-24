@@ -5,6 +5,7 @@
 // count. The level is a percent field (default 95). "Copy table" puts the rows
 // on the clipboard. Whole-column mode only; By mode has no CI section.
 
+import { clipboardHere } from "../../../lib/focusedDoc";
 import { fmtNum } from "../../../lib/format";
 import { useApp } from "../../../store/useApp";
 import { Button } from "../../primitives";
@@ -21,7 +22,7 @@ export default function DistributionCiSection({ ci, label }: { ci: DistributionC
   const setStatus = useApp((s) => s.setStatus);
   const rows = ci.result?.rows ?? [];
   const copy = () => {
-    void navigator.clipboard.writeText(ciTableText(rows, ci.percent)).then(
+    void clipboardHere().writeText(ciTableText(rows, ci.percent)).then(
       () => setStatus("copied the confidence intervals"),
       () => setStatus("could not copy the table", "danger"),
     );
