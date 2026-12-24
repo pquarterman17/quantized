@@ -33,14 +33,16 @@ beforeEach(() => {
 describe.each(SHELL_KINDS)("%s shell: a save that lands after another project was opened", (kind) => {
   async function run(start: () => Promise<void>) {
     let land!: () => void;
-    const write = vi.fn((path: string) => new Promise((resolve) => (land = () => resolve({ ok: true, path }))));
+    let started!: () => void;
+    const writing = new Promise<void>((resolve) => (started = resolve));
+    const write = vi.fn((path: string) => (started(), new Promise((resolve) => (land = () => resolve({ ok: true, path })))));
     setShellOf(kind, {
       save_file_dialog: async () => ({ path: "/old/copy.dwk" }),
       write_project_file: write,
       path_status: async () => ({ state: "available" }),
     });
     const saving = start();
-    await vi.waitFor(() => expect(write).toHaveBeenCalled());
+    await writing;
     openAnother();
     useApp.getState().markProjectDirty(); // the new project has an edit of its own
     land();
@@ -55,11 +57,13 @@ describe.each(SHELL_KINDS)("%s shell: a save that lands after another project wa
   it("quick Save writes nothing when another project opened before its content was taken", async () => {
     const write = vi.fn(async (path: string) => ({ ok: true, path }));
     let answer!: () => void;
-    setShellOf(kind, { write_project_file: write, path_status: () => new Promise((r) => (answer = () => r({ state: "available" }))) });
+    let started!: () => void;
+    const asking = new Promise<void>((resolve) => (started = resolve));
+    setShellOf(kind, { write_project_file: write, path_status: () => (started(), new Promise((r) => (answer = () => r({ state: "available" })))) });
     useApp.setState({ currentProject: { name: "old.dwk", path: "/old/old.dwk" } });
     useProjectLock.setState({ status: "held-by-me", path: "/old/old.dwk", record: { instanceId: useProjectLock.getState().instanceId, token: "o", acquiredAt: Date.now(), heartbeatAt: Date.now() } });
     const saving = useApp.getState().saveWorkspace();
-    await vi.waitFor(() => expect(answer).toBeDefined());
+    await asking;
     openAnother();
     answer();
     await saving;

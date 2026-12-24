@@ -76,14 +76,16 @@ describe("Peaks point, per dataset", () => {
   it("drops the Automatic search's answer when it lands after the switch to Up (BUG-046)", async () => {
     useColumn(1);
     let answerAuto!: (r: Awaited<ReturnType<typeof findPeaks>>) => void;
+    let asked!: () => void;
+    const autoAsked = new Promise<void>((resolve) => (asked = resolve));
     vi.mocked(findPeaks)
-      .mockReturnValueOnce(new Promise((resolve) => (answerAuto = resolve)))
+      .mockImplementationOnce(() => (asked(), new Promise((resolve) => (answerAuto = resolve))))
       .mockResolvedValueOnce({ peaks: [{ ...dip(1, 4), bg: 1, prominence: 4 }], background: [] });
     const { result, rerender } = renderHook(
       ({ point, seq }: { point: "auto" | "up"; seq: number }) => usePeaks({ params: { ...DEFAULT_PEAK_FIND, point }, seq }),
       { initialProps: { point: "auto" as "auto" | "up", seq: 0 } },
     );
-    await waitFor(() => expect(findPeaks).toHaveBeenCalledTimes(1));
+    await act(() => autoAsked);
     rerender({ point: "up", seq: 1 });
     await waitFor(() => expect(result.current.direction?.direction).toBe("up"));
     await act(async () => answerAuto({ peaks: [dip(2, -40), dip(5, -30)], background: [] }));
