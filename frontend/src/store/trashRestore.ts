@@ -23,6 +23,21 @@ import type { AppState } from "./useApp";
 import { refreshRestoredReaders, restoreNamedRanges } from "./trashNamedRanges";
 import { nextWorkbookId } from "./workbookIds";
 
+/** Where something that sat at `order[index]` goes back into `live`: after the nearest earlier neighbour still here,
+ *  else before the nearest later one, else at the end. Any restore order rebuilds the original order. */
+function slotFor(live: readonly { id: string }[], order: readonly string[], index: number): number {
+  const at = new Map(live.map((x, i) => [x.id, i]));
+  for (let i = index - 1; i >= 0; i--) {
+    const found = at.get(order[i]);
+    if (found !== undefined) return found + 1;
+  }
+  for (let i = index + 1; i < order.length; i++) {
+    const found = at.get(order[i]);
+    if (found !== undefined) return found;
+  }
+  return live.length;
+}
+
 /** Shared by the standalone `dataset`-kind restore AND the dependency-aware
  *  restore a bound `editableFigure`/`figureDoc` triggers when ITS dataset is
  *  also in the trash (P3.7) — one self-heal implementation, not two copies
@@ -62,7 +77,7 @@ export function restoreDatasetInto(
   const gone = home?.workbook;
   if (gone && gone.id === restored.workbookId && !workbooks.some((w) => w.id === gone.id)) {
     // The delete took the workbook with it: the same one goes back, in its folder (or the root) and position.
-    const at = home.wbIndex;
+    const at = slotFor(workbooks, home.wbOrder, home.wbIndex);
     workbooks = [...workbooks.slice(0, at), { ...gone, folderId: folderLive(gone.folderId) }, ...workbooks.slice(at)];
     expandedWorkbookIds = [...new Set([...expandedWorkbookIds, gone.id])];
   }
@@ -83,9 +98,7 @@ export function restoreDatasetInto(
   }
   const mapViews =
     mapView && !(dataset.id in s.mapViews) ? { ...s.mapViews, [dataset.id]: mapView } : s.mapViews;
-  // After the nearest dataset that preceded it and is still here, else first; no record = last.
-  const prev = home && [...home.after].reverse().find((id) => s.datasets.some((d) => d.id === id));
-  const at = !home ? s.datasets.length : prev ? s.datasets.findIndex((d) => d.id === prev) + 1 : 0;
+  const at = home ? slotFor(s.datasets, home.order, home.index) : s.datasets.length;
   const withSheet = [...s.datasets.slice(0, at), restored, ...s.datasets.slice(at)];
   const ranges = restoreNamedRanges(s.namedRanges, namedRanges, restored, withSheet, workbooks);
   // The formulas of OTHER sheets that errored when these ranges went read them again, in this same transaction.

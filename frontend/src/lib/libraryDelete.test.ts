@@ -114,6 +114,57 @@ describe("delete to Trash", () => {
     expect(ids()).toEqual(["a", "b", "c"]);
   });
 
+  describe.each([1, 250, 1000])("round trip of %i items: delete, Undo, Redo, restore", (n) => {
+    // Two survivors around the doomed block; each doomed sheet is tagged, filed, and linked to the one before it.
+    const library = () => {
+      const doomed = Array.from({ length: n }, (_, i) =>
+        ds(`m${i}`, {
+          folderId: "f",
+          order: i,
+          tags: ["t", `t${i}`],
+          ...(i > 0
+            ? { versionOf: `m${i - 1}`, derivedFrom: { datasetId: `m${i - 1}`, pipeline: "p" }, formulas: [{ name: "y", expr: "1", sheets: [{ id: `m${i - 1}`, name: `m${i - 1}.csv` }] }] }
+            : {}),
+        }),
+      );
+      const datasets = [ds("first"), ...doomed, ds("last")];
+      const workbooks = datasets.map((d) => ({ id: d.workbookId!, name: d.id, folderId: d.folderId }));
+      useApp.setState({ datasets, workbooks, activeId: "first", history: [], future: [], trash: [] });
+      useToasts.setState({ toasts: [] });
+      return { datasets, workbooks, doomed };
+    };
+
+    it.each(["rows", "folder", "rows, restored last first", "rows, restored shuffled"] as const)("%s", async (how) => {
+      const before = library();
+      if (how === "folder") requestLibraryDelete({ kind: "folder", id: "f", withContents: true });
+      else requestDatasetRemoval(before.doomed.map((d) => d.id));
+      await toastUndo();
+      expect(app().datasets).toEqual(before.datasets);
+      app().redo();
+      expect(ids()).toEqual(["first", "last"]);
+      expect(listed().filter((id) => id.startsWith("dataset:"))).toHaveLength(n);
+      if (how === "folder") {
+        await app().restoreFromTrash("folder:f");
+      } else {
+        const order = before.doomed.map((d) => `dataset:${d.id}`);
+        if (how === "rows, restored last first") order.reverse();
+        if (how === "rows, restored shuffled") order.sort((a, b) => ((Number(a.slice(9)) * 7919) % 1009) - ((Number(b.slice(9)) * 7919) % 1009));
+        for (const id of order) await app().restoreFromTrash(id);
+      }
+      expect(app().datasets).toEqual(before.datasets);
+      expect(app().workbooks).toEqual(before.workbooks);
+      expect(listed()).toEqual([]);
+    }, 60_000);
+  });
+
+  it("restores a sheet between survivors when far more than fifty before it were deleted", async () => {
+    const many = Array.from({ length: 120 }, (_, i) => ds(`m${i}`, { workbookId: "w-a" }));
+    useApp.setState({ datasets: many });
+    requestDatasetRemoval(many.slice(1, 119).map((d) => d.id));
+    await app().restoreFromTrash("dataset:m100");
+    expect(ids()).toEqual(["m0", "m100", "m119"]);
+  });
+
   it("asks once for N items when the preference is on, and deletes nothing on Cancel", async () => {
     useApp.setState({ confirmRemove: true });
     vi.mocked(askParams).mockResolvedValueOnce(null);

@@ -111,10 +111,12 @@ interface TrashEntryBase {
 }
 /** Where a trashed dataset sat, so Restore can put it back. */
 export interface DatasetHome {
-  /** Ids of the datasets just before it, nearest last. */
-  after: string[];
-  /** Its workbook as it stood (recreated when the delete removed it), and its position among workbooks. */
+  /** Every dataset id in list order at the delete (one array, shared by the entries of one call), and its place. */
+  order: readonly string[];
+  index: number;
+  /** Its workbook as it stood (recreated when the delete removed it); the workbook ids in order, and its place. */
   workbook?: WorkbookNode;
+  wbOrder: readonly string[];
   wbIndex: number;
 }
 
@@ -329,6 +331,8 @@ export function createTrashSlice(set: SliceSet, get: SliceGet): TrashSlice {
       // (`removeDatasets`, `deleteWorkbook`, the Delete key), and the removal
       // patch that runs straight after it drops the live entry.
       const { mapViews: views, datasets: all, workbooks } = get();
+      const order = all.map((d) => d.id);
+      const wbOrder = workbooks.map((w) => w.id);
       get().sendEntriesToTrash(
         datasets.map((dataset): TrashEntry => {
           const mapView = views[dataset.id];
@@ -341,7 +345,7 @@ export function createTrashSlice(set: SliceSet, get: SliceGet): TrashSlice {
             dataset,
             ...(mapView ? { mapView } : {}),
             namedRanges: get().namedRanges.filter((r) => r.target.datasetId === dataset.id),
-            home: { after: all.slice(Math.max(0, i - 50), Math.max(0, i)).map((d) => d.id), workbook: workbooks[wbIndex], wbIndex },
+            home: { order, index: i, workbook: workbooks[wbIndex], wbOrder, wbIndex },
           };
         }),
         now,
