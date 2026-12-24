@@ -30,7 +30,7 @@ _TILT_AXES = ("Psi", "Chi")
 class _Scan:
     """Per-scan data collected during the parse (1D concat + 2D classification)."""
 
-    __slots__ = ("tt_range", "tt_list", "counts", "sec_value", "sec_ranges", "att")
+    __slots__ = ("tt_range", "tt_list", "counts", "sec_value", "sec_ranges", "sec_lists", "att")
 
     def __init__(
         self,
@@ -47,6 +47,8 @@ class _Scan:
         # (start, end) per present secondary axis — start == end means the
         # axis was held fixed for this scan.
         self.sec_ranges = sec_ranges
+        # Explicit listPositions per secondary axis (overrides start/end).
+        self.sec_lists: dict[str, NDArray[np.float64]] = {}
         # Per-pixel attenuator factor already multiplied into ``counts`` (None = none).
         self.att: NDArray[np.float64] | None = None
 
@@ -59,6 +61,8 @@ class _Scan:
     def axis_vector(self, axis: str) -> NDArray[np.float64]:
         """The secondary axis as a per-pixel vector: constant when fixed,
         linspace(start, end) when the axis moved during the scan (coupled)."""
+        if axis in self.sec_lists:
+            return self.sec_lists[axis]
         start, end = self.sec_ranges[axis]
         if start == end:
             return np.full(self.counts.size, start)
