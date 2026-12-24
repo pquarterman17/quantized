@@ -140,6 +140,11 @@ def curie_weiss_data_fit(
         with np.errstate(divide="ignore", invalid="ignore"):
             fit_values[in_range] = 1.0 / (
                 fitted["C"] / (t[in_range] - fitted["theta"]) + fitted["chi0"])
+        # R2 of the model reported, on the same 1/chi rows as the plain line's.
+        inv = 1.0 / chi[fit_mask]
+        total = float(np.sum((inv - inv.mean()) ** 2))
+        left = float(np.sum((inv - fit_values[fit_mask]) ** 2))
+        result["r2"] = 1.0 - left / total if total > 0 else float("nan")
     elif include_chi0:
         note = "The fit with chi0 did not converge on these points; the plain fit is shown."
 

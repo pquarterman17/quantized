@@ -301,6 +301,18 @@ describe("useMagTools background — a no-op is reported as a no-op", () => {
     expect(useApp.getState().status).toContain("no high-field background found");
   });
 
+  it("says only the offset was removed when the tails gave no slope", async () => {
+    load(mvh, "loop.dat");
+    vi.mocked(subtractHysteresisBackground).mockResolvedValue({ corrected: [-1, 0, 1], slope: 0, offset: 4e-4 });
+    const { result } = renderHook(() => useMagTools());
+    await act(async () => {
+      await result.current.subtractBackground();
+    });
+    expect(result.current.warning).toContain("only the vertical offset was removed");
+    expect(useApp.getState().status).toContain("no background slope found");
+    expect(useApp.getState().status).not.toContain("χ·H");
+  });
+
   it("a gap notice and a no-op notice both survive — neither replaces the other", async () => {
     load(
       {

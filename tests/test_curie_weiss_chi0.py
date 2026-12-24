@@ -85,3 +85,14 @@ def test_bent_note_false_alarm_rate_on_straight_lines_is_at_most_one_percent(
 def test_bent_note_still_fires_on_real_curvature(chi0: float) -> None:
     # a temperature-independent term of 10 % (3e-4) or more of chi at 300 K bends 1/chi
     assert _bent_note_rate(50, 0.003, 40, chi0=chi0, seed=7) >= 0.95
+
+
+def test_r2_belongs_to_the_model_that_is_reported() -> None:
+    t = np.linspace(100.0, 400.0, 61)
+    chi = 1.0 / (t + 20.0) + 1e-3  # exactly C = 1, theta = -20, chi0 = 1e-3
+    kwargs = {"response_basis": "molar_susceptibility", "fit_range": (100.0, 400.0)}
+    plain = curie_weiss_data_fit(t.tolist(), chi.tolist(), **kwargs)
+    fitted = curie_weiss_data_fit(t.tolist(), chi.tolist(), include_chi0=True, **kwargs)
+    assert fitted["chi0_used"]
+    assert plain["r2"] < 0.999  # the straight line through a bent 1/chi
+    assert fitted["r2"] == pytest.approx(1.0, abs=1e-9)
