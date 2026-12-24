@@ -1,6 +1,11 @@
 // Ported from fermiviewer frontend/src/components/overlays/CommandPalette.tsx.
 // ⌘K fuzzy command palette. Curated actions come from App; menu commands are
 // published by the MenuBar into the commands store and merged on open.
+// Modes by first character (lib/paletteModes): commands (default, or ">"),
+// "@" datasets/graphs/results, "?" help topics. Rows: lib/paletteRows. Keys:
+// arrows, Home/End, PageUp/Down, Enter runs, Ctrl+Enter runs and stays open,
+// Escape closes and gives focus back.
+//
 // quantized-only divergence from the fermiviewer original: also merges
 // GUI_INTERACTION #8's context-action registry entries
 // (`lib/paletteContextActions`) for the active dataset / selected annotation
@@ -13,41 +18,37 @@
 // "this component is eager" notes below date from before that; their rules
 // were kept unchanged rather than re-derived for a lazy body.
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { BROWSER_RESERVED } from "../Shell/appMenuPlacement";
-import { menuName, menuPath } from "../Shell/menuPaths";
-import { hasDesktopShell } from "../../lib/desktopBridge";
-import { rankActions } from "../../lib/paletteRank";
-import { loadUsage, recentIds, recordUse, type UsageMap } from "../../lib/paletteUsage";
-import { formatShortcut, isMacPlatform } from "../../lib/shortcutFormat";
+import { rankEntities, entityActions } from "../../lib/paletteEntities";
+import { menuPaths } from "./paletteMenuPath";
+import { parsePaletteQuery } from "../../lib/paletteModes";
+import { commandRows, ROW_LIMIT, UNAVAILABLE, RESULTS, type PaletteRow } from "./paletteRows";
+import { suggestedIds } from "../../lib/paletteSuggest";
+import { loadUsage, recordUse, type UsageMap } from "../../lib/paletteUsage";
+import { ownerDoc } from "../../lib/ownDocument";
 import { mergeSearchable } from "../../commands/hookCommandDocs";
 import { PALETTE_LABEL, runAction, useCommands, type Action } from "../../store/commands";
 import { useApp } from "../../store/useApp";
 import { useOpenerCapture } from "./openerCapture";
 import { DialogSurface } from "./DialogSurface";
+import PaletteOption from "./PaletteOption";
+import { useHelpRows } from "./usePaletteHelp";
+import { foreignDialog, watchForDialog } from "./paletteStayOpen";
 
 export type { Action };
 
-/** One row: the command, the label characters to highlight, and the group
- *  header it sits under (a real group, "Recent", or the ranked "Results"). */
-interface Match {
-  a: Action;
-  hits: number[];
-  group: string;
-}
+/** The footer option that reveals or hides the unavailable matches. */
+const TOGGLE_ID = "palette.unavailable";
+/** The row that lists every command under an empty query. */
+const ALL_ID = "palette.all";
+const isFooter = (id: string) => id === TOGGLE_ID || id === ALL_ID;
+const PAGE = 8;
 
 /** Give focus back to the captured opener, if it is still on screen. */
 function focusOpener(opener: { readonly current: HTMLElement | null }): void {
   if (opener.current?.isConnected) opener.current.focus();
 }
-
-const RECENT = "Recent";
-const RESULTS = "Results";
-const RECENT_LIMIT = 5;
-
-// Resolved once at module load — the host platform does not change.
-const IS_MAC = isMacPlatform();
 
 // The background-`inert` registry every other modal uses (lib/modalInert.ts,
 // via the lazy `useDialogFocus`), loaded with `import()`: this component is
@@ -55,25 +56,28 @@ const IS_MAC = isMacPlatform();
 // close can lift the inert synchronously before focus goes back.
 let modalInert: typeof import("../../lib/modalInert") | undefined;
 
-/** A disabled row says WHY it is unavailable and still WHAT it does (UX menus audit N15), so a user who
- *  cannot enable it yet can learn whether it is the tool they want. */
-function rowDescription(a: Action, reason: string | undefined): string | undefined {
-  if (reason === undefined) return a.description;
-  return a.description ? `${reason} · ${a.description}` : reason;
-}
-
 export default function CommandPalette({ actions }: { actions: Action[] }) {
   const open = useApp((s) => s.cmdkOpen);
   const setCmdk = useApp((s) => s.setCmdk);
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
+  const [showUnavailable, setShowUnavailable] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [menuCmds, setMenuCmds] = useState<Action[]>([]);
-  // Per-user run counts (lib/paletteUsage.ts), re-read on every open: they
-  // feed the empty-query "Recent" group and the ranker's tie-breaking boost.
-  const [usage, setUsage] = useState<UsageMap>({});
+  // Per-open snapshot: run counts, the clock the ranking boost decays by (fixed,
+  // so equal scores never reorder while typing) and the context's suggestions.
+  const [session, setSession] = useState<{ usage: UsageMap; now: number; suggested: string[] }>({ usage: {}, now: 0, suggested: [] });
+  /** Bumped after Ctrl+Enter, to re-read what can run now. */
+  const [ran, setRan] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const listId = useId();
+  /** Stops the watch for a late dialog that a kept-open run started. */
+  const unwatch = useRef<() => void>(undefined);
+  useEffect(() => {
+    if (!open) return;
+    return () => unwatch.current?.();
+  }, [open]);
   // R2 (PRIMARY_SOFTWARE_AUDIT_PLAN): give focus back to whatever opened the
   // palette. Without it every close dropped focus on <body>, where the global
   // Delete binding removes the active dataset. This is `useOpenerRestore`'s
@@ -121,9 +125,11 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
     let live = true;
     setQuery("");
     setCursor(0);
+    setShowUnavailable(false);
+    setShowAll(false);
     const menu = useCommands.getState().menuCommands;
     setMenuCmds(menu);
-    setUsage(loadUsage());
+    setSession({ usage: loadUsage(), now: Date.now(), suggested: suggestedIds(opener.current) });
     // Context-selection commands (the active dataset / selected annotation
     // / selected shape's registry actions) are computed fresh each open —
     // non-reactive by design, same snapshot discipline as menuCommands. Their
@@ -139,38 +145,20 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
     return () => {
       live = false;
     };
-  }, [open]);
+  }, [open, opener]);
 
   const allActions = useMemo(
     () => mergeSearchable(actions, menuCmds),
     [actions, menuCmds],
   );
+  const paths = useMemo(() => (open ? menuPaths(allActions) : new Map<string, string>()), [allActions, open]);
 
-  // Ranked best-first (lib/paletteRank.ts: whole word, prefix, synonym,
-  // keyword, description, fuzzy last; every typed word must match). An empty
-  // query lists the recently run commands first, then everything else.
-  const matches = useMemo((): Match[] => {
-    if (query.trim()) {
-      return rankActions(allActions, query, usage).map(({ a, hits }) => ({ a, hits, group: RESULTS }));
-    }
-    const byId = new Map(allActions.map((a) => [a.id, a]));
-    const recent = recentIds(usage, RECENT_LIMIT).flatMap((id) => {
-      const a = byId.get(id);
-      // A destructive command is never offered as "repeat last": Ctrl+K, Enter would be one key from it.
-      return a && !a.perEntity && !a.danger ? [a] : [];
-    });
-    const seen = new Set(recent.map((a) => a.id));
-    return [
-      ...recent.map((a) => ({ a, hits: [], group: RECENT })),
-      ...allActions.filter((a) => !seen.has(a.id)).map((a) => ({ a, hits: [], group: menuName(a.id, a.group) })),
-    ];
-  }, [allActions, query, usage]);
-
-  // Disabled commands stay listed (never hidden) with the menu's own reason,
-  // evaluated once per open/list change rather than per row per render.
+  // Why a command cannot run now, with the menu's own reason; read once per
+  // open / list change / Ctrl+Enter run rather than per row per render.
   const unavailable = useMemo(() => {
     const out = new Map<string, string>();
     if (!open) return out; // re-read on every open
+    void ran; // and after every kept-open (Ctrl+Enter) run
     for (const a of allActions) {
       const off = typeof a.disabled === "function" ? a.disabled() : a.disabled === true;
       if (!off) continue;
@@ -178,40 +166,104 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
       out.set(a.id, why ?? "Unavailable right now");
     }
     return out;
-  }, [allActions, open]);
+  }, [allActions, open, ran]);
 
-  useEffect(() => {
-    setCursor(0);
-  }, [query]);
+  const { mode, text } = parsePaletteQuery(query);
+  const entities = useMemo(
+    () => (open && mode === "entity" ? entityActions() : []),
+    [open, mode],
+  );
+  const helpRows = useHelpRows(mode === "help" && open, text, allActions);
+
+  const { rows, hidden, truncated } = useMemo(() => {
+    if (mode === "command") {
+      const found = commandRows({
+        actions: allActions,
+        query: text,
+        usage: session.usage,
+        now: session.now,
+        suggested: session.suggested,
+        isOff: (id) => unavailable.has(id),
+        showUnavailable,
+        showAll,
+      });
+      const list: PaletteRow[] = [...found.rows];
+      if (found.more) list.push({ a: { id: ALL_ID, group: "More", label: "All commands — show", run: () => setShowAll(true) }, hits: [], group: "More" });
+      if (found.unavailable > 0) {
+        const label = `${found.unavailable} unavailable — ${showUnavailable ? "hide" : "show"}`;
+        const toggle: Action = { id: TOGGLE_ID, group: UNAVAILABLE, label, run: () => setShowUnavailable((v) => !v) };
+        list.push({ a: toggle, hits: [], group: showUnavailable ? UNAVAILABLE : "More" });
+      }
+      return { rows: list, hidden: found.unavailable, truncated: found.truncated };
+    }
+    const found =
+      mode === "entity"
+        ? rankEntities(entities, text).map((a) => ({ a, hits: [] as number[], group: a.group }))
+        : helpRows;
+    // Grouped by kind, groups in the order their best match appears.
+    const groups = new Map<string, PaletteRow[]>();
+    for (const r of found) groups.set(r.group, [...(groups.get(r.group) ?? []), r]);
+    const list = [...groups.values()].flat();
+    return { rows: list.slice(0, ROW_LIMIT), hidden: 0, truncated: Math.max(0, list.length - ROW_LIMIT) };
+  }, [mode, text, allActions, session, unavailable, showUnavailable, showAll, entities, helpRows]);
+
+  const at = Math.min(cursor, Math.max(0, rows.length - 1));
+  const activeRow = rows[at];
+  useLayoutEffect(() => {
+    if (open) ownerDoc(dialogRef.current).getElementById(`${listId}-${at}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, at, listId, rows]);
 
   if (!open) return null;
 
-  const run = (a: Action) => {
+  const run = (a: Action, keepOpen: boolean) => {
+    if (isFooter(a.id)) return a.run();
     if (unavailable.has(a.id)) return;
-    close();
-    if (!a.perEntity) recordUse(a.id);
+    if (!keepOpen) close();
+    else {
+      // The command must see the opener focused, as after a normal run.
+      modalInert?.releaseModal(dialogRef);
+      focusOpener(opener);
+    }
+    if (!a.perEntity && !a.id.startsWith("help.")) recordUse(a.id);
     // P3.4 slice 2: routes through the shared chokepoint so an async
     // command (every File-menu export) registers an in-flight signal
     // StatusBar can show instead of firing untracked.
     runAction(a);
+    if (keepOpen) requestAnimationFrame(resume);
   };
 
+  /** After Ctrl+Enter: take the keyboard back, unless the command opened a dialog. */
+  const resume = () => {
+    const mine = dialogRef.current;
+    if (foreignDialog(mine)) return setCmdk(false);
+    unwatch.current?.();
+    unwatch.current = watchForDialog(mine, () => {
+      // Not `close`: the dialog has the keyboard now, so focus is left where it is.
+      modalInert?.releaseModal(dialogRef);
+      setCmdk(false);
+    });
+    modalInert?.registerModal(dialogRef);
+    inputRef.current?.focus();
+    setRan((n) => n + 1);
+  };
+
+  const move = (to: number) => setCursor(Math.max(0, Math.min(rows.length - 1, to)));
+
   const onKey = (e: React.KeyboardEvent) => {
+    const steps: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + PAGE, PageUp: at - PAGE, Home: 0, End: rows.length - 1 };
     if (e.key === "Escape") {
       e.preventDefault();
       close();
-    } else if (e.key === "ArrowDown") {
+    } else if (e.key in steps) {
       e.preventDefault();
-      setCursor((c) => Math.min(matches.length - 1, c + 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setCursor((c) => Math.max(0, c - 1));
-    } else if (e.key === "Enter" && matches[cursor]) {
+      move(steps[e.key]);
+    } else if (e.key === "Enter" && activeRow) {
       // Consume the key: the command may open a dialog that focuses a button
       // before this key's keypress fires, and the browser would then "click"
       // that button (Plot > Break y-axis... landed on the dialog's X tab).
       e.preventDefault();
-      run(matches[cursor].a);
+      // Not on key repeat: held Ctrl+Enter would run the command 30 times a second.
+      if (!e.repeat) run(activeRow.a, e.ctrlKey || e.metaKey);
     } else if (e.key === "Tab") {
       // The input is the palette's only Tab stop, so trapping Tab means
       // staying put rather than walking into the page behind the backdrop.
@@ -220,13 +272,14 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
     e.stopPropagation();
   };
 
-  // Consecutive matches of one group form a labelled `group` (the header is
-  // its name, not an option); a group can recur after a better-scoring match.
-  const runs: (Match & { i: number })[][] = [];
-  matches.forEach((x, i) => {
-    if (x.group !== matches[i - 1]?.group) runs.push([]);
+  // Consecutive rows of one group form a labelled `group` (the header is its
+  // name, not an option); rows are built grouped, so each header appears once.
+  const runs: (PaletteRow & { i: number })[][] = [];
+  rows.forEach((x, i) => {
+    if (x.group !== rows[i - 1]?.group) runs.push([]);
     runs[runs.length - 1].push({ ...x, i });
   });
+  const count = rows.filter((r) => !isFooter(r.a.id)).length;
 
   return (
     <DialogSurface>
@@ -243,7 +296,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
           ARIA 1.2 combobox driving the listbox by aria-activedescendant. */}
       <div
         ref={dialogRef}
-        className="qzk-glass qz-cmdk"
+        className="qzk-glass qz-cmdk qz-cmdk-commands"
         role="dialog"
         aria-label={PALETTE_LABEL.replace("…", "")}
         onMouseDown={(e) => e.stopPropagation()}
@@ -257,74 +310,54 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
           aria-expanded="true"
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={matches[cursor] ? `${listId}-${cursor}` : undefined}
+          aria-activedescendant={activeRow ? `${listId}-${at}` : undefined}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setCursor(0);
+          }}
           onKeyDown={onKey}
         />
         <div className="qz-cmdk-list" id={listId} role="listbox" aria-label="Commands">
-          {matches.length === 0 && (
-            <div className="qz-cmdk-empty">No matching commands</div>
+          {rows.length === 0 && (
+            <div className="qz-cmdk-empty">{mode === "entity" ? "No matching datasets, graphs or results" : mode === "help" ? "No matching topics" : "No matching commands"}</div>
           )}
-          {runs.map((grp, r) => (
-            <div key={r} role="group" aria-labelledby={`${listId}-g${r}`}>
+          {runs.map((grp) => (
+            <div key={grp[0].group} role="group" aria-labelledby={`${listId}-g${grp[0].i}`}>
               <div
-                id={`${listId}-g${r}`}
-                className={grp[0].group === RESULTS ? "qz-sr-only" : "qz-cmdk-group"}
+                id={`${listId}-g${grp[0].i}`}
+                className={grp[0].group === RESULTS || grp[0].group === "More" ? "qz-sr-only" : "qz-cmdk-group"}
                 role="presentation"
               >
                 {grp[0].group}
               </div>
-              {grp.map(({ a, hits, group, i }) => (
-                <div
+              {grp.map(({ a, hits, i }) => (
+                <PaletteOption
                   key={a.id}
                   id={`${listId}-${i}`}
-                  role="option"
-                  // The name is the label alone; the outcome, category and shortcut are
-                  // the description (otherwise every span was run together into the name).
-                  aria-label={a.label}
-                  aria-describedby={`${listId}-${i}-d ${listId}-${i}-m`}
-                  aria-selected={i === cursor}
-                  aria-disabled={unavailable.has(a.id) || undefined}
-                  className={`qz-cmdk-item${i === cursor ? " active" : ""}${unavailable.has(a.id) ? " disabled" : ""}`}
-                  onMouseEnter={() => setCursor(i)}
-                  onMouseDown={(e) => {
-                    // A disabled row is inert: keep focus in the input (a blur would strand Escape/Enter).
-                    if (unavailable.has(a.id)) e.preventDefault();
-                    else run(a);
-                  }}
-                >
-                  <span className="qz-cmdk-copy">
-                    <span>{highlight(a.label, hits)}</span>
-                    {rowDescription(a, unavailable.get(a.id)) && (
-                      <span id={`${listId}-${i}-d`} className="qz-cmdk-desc">{rowDescription(a, unavailable.get(a.id))}</span>
-                    )}
-                  </span>
-                  <span id={`${listId}-${i}-m`} className="qz-cmdk-meta">
-                    {group !== menuPath(a.id, a.group) && <span className="qz-cmdk-cat">{menuPath(a.id, a.group)}</span>}
-                    {a.shortcut && <span className="qz-shortcut">{formatShortcut(a.shortcut, IS_MAC)}{BROWSER_RESERVED.has(a.id) && !hasDesktopShell() ? " (desktop app)" : ""}</span>}
-                  </span>
-                </div>
+                  a={a}
+                  hits={hits}
+                  path={mode === "command" && !isFooter(a.id) ? paths.get(a.id) : undefined}
+                  reason={unavailable.get(a.id)}
+                  active={i === at}
+                  onHover={() => setCursor(i)}
+                  onPick={(keepOpen) => run(a, keepOpen)}
+                />
               ))}
             </div>
           ))}
+          {truncated > 0 && <div className="qz-cmdk-more" role="presentation">{truncated} more — keep typing</div>}
+        </div>
+        <div className="qz-sr-only" role="status">{text ? `${count + truncated} results${hidden && !showUnavailable ? `, ${hidden} unavailable` : ""}` : ""}</div>
+        <div className="qz-cmdk-hints" aria-hidden="true">
+          <span><kbd>Enter</kbd> run</span>
+          <span><kbd>Ctrl Enter</kbd> run, stay open</span>
+          <span><kbd>@</kbd> data and graphs</span>
+          <span><kbd>?</kbd> help</span>
+          <span><kbd>Esc</kbd> close</span>
         </div>
       </div>
     </div>
     </DialogSurface>
-  );
-}
-
-function highlight(label: string, hits: number[]): ReactNode {
-  if (hits.length === 0) return label;
-  const set = new Set(hits);
-  return label.split("").map((ch, i) =>
-    set.has(i) ? (
-      <mark key={i} className="qz-cmdk-hit">
-        {ch}
-      </mark>
-    ) : (
-      ch
-    ),
   );
 }

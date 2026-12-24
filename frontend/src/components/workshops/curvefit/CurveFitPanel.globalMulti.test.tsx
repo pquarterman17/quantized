@@ -4,6 +4,7 @@
 // cannot honour, and reopen the saved report.
 
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { chooseModel } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listFitModels } from "../../../lib/api/curvefit";
@@ -91,7 +92,7 @@ async function openGlobalWithBOnProportional() {
   render(<CurveFitPanel />);
   fireEvent.click(await screen.findByRole("button", { name: "Global fit" }));
   await screen.findByLabelText("Fit A");
-  fireEvent.change(await screen.findByLabelText("Model for B"), { target: { value: "Proportional" } });
+  await chooseModel("Proportional", "Model for B");
 }
 
 beforeEach(() => {

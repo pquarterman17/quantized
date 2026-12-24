@@ -423,16 +423,16 @@ export interface FolderNode {
   /** Folder Properties: the analysis template (`lib/template.ts`) that
    *  "Run analysis template on folder…" (folderOps.runTemplateOnFolder)
    *  pre-selects for this folder. A name, not an id — templates are
-   *  user-named and stored by name (`loadTemplates`); a stale name (the
-   *  template was renamed/deleted) just falls back to the picker's normal
-   *  default. Additive-optional; round-trips through .dwk. */
+   *  user-named and stored by name (`loadTemplates`); a stale name (renamed or
+   *  deleted) falls back to the picker's default. Optional; round-trips .dwk. */
   defaultTemplate?: string;
 }
 
-/** A registered fit model's metadata (from GET /api/fitting/models). */
+/** A registered fit model's metadata (GET /api/fitting/models); `formula` is calc/fit_model_formulas.py's. */
 export interface FitModel {
   name: string;
   category: string;
+  formula?: string;
   paramNames: string[];
   nParams: number;
   p0: number[];

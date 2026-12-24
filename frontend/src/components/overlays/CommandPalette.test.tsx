@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CommandPalette from "./CommandPalette";
 import { useApp } from "../../store/useApp";
+import { useHelp } from "../../store/help";
 
 const action = {
   id: "break-x-axis",
@@ -165,7 +166,7 @@ describe("CommandPalette as a modal listbox", () => {
     const listbox = screen.getByRole("listbox");
     expect(within(listbox).getAllByRole("option")).toHaveLength(3);
     const file = within(listbox).getByRole("group", { name: "File" });
-    expect(within(file).getAllByRole("option").map((o) => o.textContent)).toEqual(["Export figure", "Export page"]);
+    expect(within(file).getAllByRole("option").map((o) => o.getAttribute("aria-label"))).toEqual(["Export figure", "Export page"]);
     expect(within(listbox).getByRole("group", { name: "Plot" })).toBeInTheDocument();
     // The header text is the group's name, not a stray item in the listbox.
     for (const header of listbox.querySelectorAll(".qz-cmdk-group")) {
@@ -185,9 +186,12 @@ describe("CommandPalette ranked search and recents", () => {
   const fit = { id: "curvefit", group: "Analyze", label: "Curve fit…", description: "Fit a model to active data.", shortcut: "mod+shift+f", run: vi.fn() };
   const other = { id: "grid", group: "Plot", label: "Toggle grid lines", description: "Show or hide the plot grid.", run: vi.fn() };
   const type = (value: string) => fireEvent.change(screen.getByPlaceholderText("Type a command…"), { target: { value } });
-  const labels = () => screen.getAllByRole("option").map((o) => o.querySelector(".qz-cmdk-copy > span")?.textContent);
+  const labels = () => screen.getAllByRole("option").map((o) => o.getAttribute("aria-label"));
 
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    useApp.setState({ datasets: [], activeId: null });
+  });
 
   it("puts the whole-word match first, not the scattered subsequence (the 'fit' bug)", () => {
     render(<CommandPalette actions={[fft, fit, other]} />);
@@ -204,16 +208,26 @@ describe("CommandPalette ranked search and recents", () => {
     expect(option.querySelector(".qz-shortcut")).not.toBeNull();
   });
 
-  it("an empty query lists recently run commands first, once each", () => {
+  it("an empty query shows Recent (latest first) then Suggested, not the whole list", () => {
     localStorage.setItem("qz.paletteUsage", JSON.stringify({ grid: { n: 1, t: 5 }, curvefit: { n: 4, t: 9 }, gone: { n: 1, t: 99 } }));
-    render(<CommandPalette actions={[fft, fit, other]} />);
-    const recent = screen.getByRole("group", { name: "Recent" });
-    expect(within(recent).getAllByRole("option").map((o) => o.querySelector(".qz-cmdk-copy > span")?.textContent)).toEqual(["Curve fit…", "Toggle grid lines"]);
-    expect(screen.getAllByRole("option")).toHaveLength(3); // fft follows; none repeated
-    expect(labels()[2]).toBe("Film thickness (FFT)…");
+    const open = { id: "import", group: "File", label: "Import data…", run: vi.fn() };
+    render(<CommandPalette actions={[fft, fit, other, open]} />);
+    expect(labels()).toEqual(["Curve fit…", "Toggle grid lines", "Import data…", "All commands — show"]);
+    expect(within(screen.getByRole("group", { name: "Recent" })).getAllByRole("option")).toHaveLength(2);
+    expect(within(screen.getByRole("group", { name: "Suggested" })).getAllByRole("option")).toHaveLength(1);
   });
 
-  it("with nothing run yet, an empty query is the plain grouped list (no empty Recent)", () => {
+  it('"All commands — show" lists the rest by menu, with the unavailable ones counted', () => {
+    const open = { id: "import", group: "File", label: "Import data…", run: vi.fn() };
+    const off = { id: "merge", group: "Data", label: "Merge…", disabled: true, run: vi.fn() };
+    render(<CommandPalette actions={[fft, fit, other, open, off]} />);
+    fireEvent.mouseDown(screen.getByRole("option", { name: "All commands — show" }));
+    expect(labels()).toEqual(["Import data…", "Film thickness (FFT)…", "Curve fit…", "Toggle grid lines", "1 unavailable — show"]);
+    expect(open.run).not.toHaveBeenCalled();
+    expect(useApp.getState().cmdkOpen).toBe(true);
+  });
+
+  it("with nothing recent or suggested, an empty query is the plain grouped list", () => {
     render(<CommandPalette actions={[fft, fit, other]} />);
     expect(screen.queryByRole("group", { name: "Recent" })).toBeNull();
     expect(screen.getByRole("group", { name: "Analyze" })).toBeInTheDocument();
@@ -263,11 +277,37 @@ describe("CommandPalette ranked search and recents", () => {
 describe("CommandPalette disabled commands", () => {
   const blocked = { ...action, id: "blocked", label: "Blocked tool…", disabled: () => true, disabledReason: () => "Needs 2 or more worksheets" };
 
-  it("lists them with the reason, and neither Enter nor a click runs them", async () => {
-    render(<CommandPalette actions={[blocked]} />);
+  it("the best match stays on top with its reason: Enter and a click do nothing, and nothing else runs", async () => {
+    useApp.setState({ datasets: [], activeId: null });
+    const del = { id: "edit-delete", group: "Edit", label: "Delete", disabled: true, disabledReason: "Nothing to delete", run: vi.fn() };
+    const detrend = { id: "signal-detrend", group: "Analyze", label: "Detrend…", description: "Remove a baseline trend.", run: vi.fn() };
+    render(<CommandPalette actions={[detrend, del]} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "remove" } });
+    const option = screen.getAllByRole("option")[0];
+    expect(option).toHaveAccessibleName("Delete");
+    expect(option).toHaveAttribute("aria-disabled", "true");
+    expect(option).toHaveTextContent("Nothing to delete");
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.mouseDown(option);
+    expect(del.run).not.toHaveBeenCalled();
+    expect(detrend.run).not.toHaveBeenCalled();
+    expect(useApp.getState().cmdkOpen).toBe(true);
+  });
+
+  it("hides lower-ranked ones behind a footer row, then lists them with the reason; neither Enter nor a click runs them", async () => {
+    useApp.setState({ datasets: [], activeId: null });
+    const usable = { ...action, id: "usable", label: "Blocked nowhere", run: vi.fn() };
+    render(<CommandPalette actions={[usable, { ...blocked, label: "Another blocked tool…" }]} />);
     const input = screen.getByPlaceholderText("Type a command…");
     await waitFor(() => expect(input).toHaveFocus());
-    const option = screen.getByRole("option", { name: "Blocked tool…" });
+    fireEvent.change(input, { target: { value: "blocked" } });
+    expect(screen.queryByRole("option", { name: "Another blocked tool…" })).toBeNull();
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" }); // the footer row: reveals
+    expect(screen.getByRole("option", { name: "1 unavailable — hide" })).toBeInTheDocument();
+    expect(useApp.getState().cmdkOpen).toBe(true);
+    const option = screen.getByRole("option", { name: "Another blocked tool…" });
     expect(option).toHaveAttribute("aria-disabled", "true");
     expect(option).toHaveTextContent("Needs 2 or more worksheets");
     fireEvent.keyDown(input, { key: "Enter" });
@@ -279,5 +319,109 @@ describe("CommandPalette disabled commands", () => {
     expect(input).toHaveFocus();
     fireEvent.keyDown(input, { key: "Escape" });
     expect(useApp.getState().cmdkOpen).toBe(false);
+  });
+});
+
+describe("CommandPalette keyboard", () => {
+  const commands = Array.from({ length: 20 }, (_, i) => ({ id: `c${i}`, group: "Plot", label: `Command ${i}`, run: vi.fn() }));
+  const open = () => {
+    useApp.setState({ datasets: [], activeId: null });
+    render(<CommandPalette actions={commands} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "command" } });
+    return input;
+  };
+  const active = (input: HTMLElement) => document.getElementById(input.getAttribute("aria-activedescendant") ?? "")?.getAttribute("aria-label");
+
+  it("moves with arrows, PageUp/Down and Home/End, clamped to the list", () => {
+    const input = open();
+    const press = (key: string) => fireEvent.keyDown(input, { key });
+    expect(active(input)).toBe("Command 0");
+    press("ArrowDown");
+    expect(active(input)).toBe("Command 1");
+    press("PageDown");
+    expect(active(input)).toBe("Command 9");
+    press("End");
+    expect(active(input)).toBe("Command 19");
+    press("ArrowDown");
+    expect(active(input)).toBe("Command 19");
+    press("PageUp");
+    expect(active(input)).toBe("Command 11");
+    press("Home");
+    expect(active(input)).toBe("Command 0");
+  });
+
+  it("Ctrl+Enter runs and stays open; Enter runs and closes", async () => {
+    const input = open();
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+    expect(commands[0].run).toHaveBeenCalledTimes(1);
+    expect(useApp.getState().cmdkOpen).toBe(true);
+    await waitFor(() => expect(input).toHaveFocus());
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(commands[1].run).toHaveBeenCalledTimes(1);
+    expect(useApp.getState().cmdkOpen).toBe(false);
+  });
+
+  it("a held Ctrl+Enter or Cmd+Enter runs the command once, not on key repeat", async () => {
+    const input = open();
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true, repeat: true });
+    await waitFor(() => expect(input).toHaveFocus());
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true, repeat: true });
+    fireEvent.keyDown(input, { key: "Enter", metaKey: true, repeat: true });
+    fireEvent.keyDown(input, { key: "Enter", repeat: true });
+    expect(commands[0].run).toHaveBeenCalledTimes(1);
+    expect(useApp.getState().cmdkOpen).toBe(true);
+  });
+
+  it("Ctrl+Enter closes once the command's dialog arrives, however late its chunk", async () => {
+    const dialog = document.createElement("div");
+    dialog.className = "qz-overlay-backdrop";
+    const late = { id: "late", group: "File", label: "Command late", run: vi.fn(() => void setTimeout(() => document.body.appendChild(dialog), 60)) };
+    useApp.setState({ datasets: [], activeId: null });
+    render(<CommandPalette actions={[late]} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "late" } });
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+    expect(useApp.getState().cmdkOpen).toBe(true);
+    await waitFor(() => expect(useApp.getState().cmdkOpen).toBe(false));
+    dialog.remove();
+  });
+
+  it("announces the result count", () => {
+    open();
+    expect(screen.getByRole("status")).toHaveTextContent("20 results");
+  });
+});
+
+describe("CommandPalette modes", () => {
+  const dataset = (id: string, name: string) => ({ id, name, data: { time: [1], values: [[1]], labels: ["m"], units: [""], metadata: {} } });
+  const type = (value: string) => fireEvent.change(screen.getByRole("combobox"), { target: { value } });
+
+  it('"@" lists data by name and Enter activates it', () => {
+    useApp.setState({ datasets: [dataset("d1", "Alpha scan"), dataset("d2", "Beta loop")], activeId: "d1", plotWindows: [] });
+    render(<CommandPalette actions={[action]} />);
+    type("@beta");
+    expect(screen.getAllByRole("option").map((o) => o.getAttribute("aria-label"))).toEqual(["Beta loop"]);
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+    expect(useApp.getState().activeId).toBe("d2");
+    expect(localStorage.getItem("qz.paletteUsage")).toBeNull();
+  });
+
+  it('"?" lists help topics and Enter opens Help on the topic', () => {
+    useApp.setState({ datasets: [], activeId: null });
+    render(<CommandPalette actions={[action]} />);
+    type("?break x-axis");
+    expect(screen.getAllByRole("option")[0]).toHaveAccessibleName("Break x-axis at gaps");
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+    expect(useHelp.getState()).toMatchObject({ open: true, query: "Break x-axis at gaps" });
+    useHelp.getState().closeHelp();
+  });
+
+  it('">" searches commands, as no prefix does', () => {
+    render(<CommandPalette actions={[action]} />);
+    type(">break");
+    expect(screen.getByRole("option", { name: action.label })).toBeInTheDocument();
   });
 });

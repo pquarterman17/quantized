@@ -16,6 +16,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Help has a new "What moved" topic that shows where every renamed or moved menu command is now, and command search shows each command's menu path.
 - Help > About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
 - A graph with no data in view offers Back and Show all data.
+- **Peak tracking** follows one peak through a series of scans and adds its position, width, height and area per scan to the Library. A linear baseline through each search window's ends is subtracted by default, and a width that stops at the window limit is flagged.
+- **Relaxation time fits** compare the Arrhenius and Vogel-Fulcher-Tammann laws on temperature and relaxation-time columns.
+- **Tied curve-fit parameters.** A parameter can be tied to others with an expression (Start values & bounds > Ties).
+- **Error propagation** combines quantities with uncertainties through an expression and shows each input's contribution. Inputs are treated as independent; combining two parameters of one fit shows a warning that their correlation is ignored.
+- **Curve-fit posterior sampling** (MCMC) gives parameter intervals, traces, correlations and warnings about the chain.
 
 ### Recheck results made with earlier versions
 
@@ -94,6 +99,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The Window menu is shorter: opening, arranging and per-window settings each have their own submenu, and open windows are listed at the bottom.
 - Hints, tips and docs name the current menu places.
 - Export PNG, Copy data and Copy figure stay on the plot toolbar however narrow the graph is; the quick export dialog greys DPI for vector formats.
+- The command palette now opens on your recent and suggested commands, shows where each command sits in the menus, finds things by nicknames ("settings", "save as png", "vsm"), searches your data with "@" and help with "?", and keeps a second command ready with Ctrl+Enter. Commands that cannot run now are listed on request, and one you name stays in view with the reason.
+- Choosing a fit model is now one searchable list: recently used models first, each with its formula and number of parameters; type "gauss", "exp decay" or part of a formula to find it.
 
 ### Fixed
 
@@ -176,6 +183,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Installed app, Linux.** Closing the app no longer leaves a frozen window while the local server stops.
 - View > Layout > Docked windows no longer switches the layout off when it is already in use.
 - Pasting text with no numbers no longer creates a dataset.
+- `qz run` honours tied fit parameters, and refuses a recipe whose fit, correction or formula step has a parameter it cannot replay instead of ignoring it.
+- `qz run`, exported scripts, fit templates and re-runs match the app for automatic start values and smeared fits.
 
 ## [0.61.0] - 2026-12-24
 

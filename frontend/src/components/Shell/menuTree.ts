@@ -344,7 +344,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     },
     {
       flyout: "Peaks and baseline",
-      items: ["peaks", "baseline", "peak-wizard", "-", "curve-measure"],
+      items: ["peaks", "baseline", "peak-wizard", "peak-track", "-", "curve-measure"],
     },
     {
       flyout: "Signal processing",
@@ -379,6 +379,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
         "stats-power",
         "prob-calc",
         "doe",
+        "error-propagation",
       ],
     },
     {
@@ -389,7 +390,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     { header: "Techniques" },
     {
       flyout: "Magnetometry",
-      items: ["hysteresis", "magtools"],
+      items: ["hysteresis", "magtools", "relaxation"],
     },
     {
       flyout: "XRD",

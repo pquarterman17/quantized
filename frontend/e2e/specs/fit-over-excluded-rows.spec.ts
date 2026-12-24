@@ -9,6 +9,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { exportView } from "../utils/exportView";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
+import { pickModel } from "../utils/pickModel";
 import { runPaletteCommand } from "../utils/palette";
 
 type Store = { getState: () => { activeId: string | null; setRowsExcluded: (id: string, rows: number[]) => void; setYKeys: (k: number[]) => void } };
@@ -30,7 +31,7 @@ test("the fit curve is drawn across excluded rows, on screen and in the export",
   });
   await runPaletteCommand(page, "Curve fit…");
   const panel = page.locator(".qzk-win").filter({ has: page.getByText("Curve fit", { exact: true }) });
-  await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Exponential Decay" });
+  await pickModel(panel, "Exponential Decay");
   await panel.getByRole("button", { name: "Fit", exact: true }).click();
   await expect(panel.getByRole("cell", { name: "reduced χ²", exact: true })).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(600);

@@ -38,7 +38,7 @@ export const OPENS_INPUT = ids(`
   combine-scans refl-map dataset-math resample meta-factors transpose stack-columns unstack-columns
   remove-duplicate-rows fill-missing-values standardize-columns join-by-key tabulate row-statistics
   frequency-count sort-worksheet data-filter merge split set-column-values mirror-column named-ranges
-  column-list time-series-pivot insert-column-similar rename-dataset reopen-last-dialog reductions-identify
+  column-list time-series-pivot insert-column-similar rename-dataset reopen-last-dialog  reductions-identify peak-track relaxation error-propagation
 `);
 
 /** Commands that open a panel or view with nothing to answer first. */

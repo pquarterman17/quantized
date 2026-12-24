@@ -4,6 +4,7 @@
 // app status line.
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { modelPicker, modelsListed, pickModel } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { lastUsedSlot } from "../../../lib/presetLastUsed";
@@ -58,11 +59,7 @@ beforeEach(() => {
 // Without this, under load the first gesture lands on an empty registry and
 // every save/apply below silently does nothing.
 
-async function modelsLoaded(): Promise<HTMLElement> {
-  const select = await screen.findByLabelText("Model");
-  await within(select).findByRole("option", { name: "Quadratic" });
-  return select;
-}
+const modelsLoaded = () => modelsListed("Quadratic");
 
 const press = (name: RegExp | string) => fireEvent.click(screen.getByRole("button", { name }));
 const source = () => screen.getByText(/^Settings: /).textContent ?? "";
@@ -83,7 +80,7 @@ describe("Curve Fit preset bar, acceptance 6 C3", () => {
 
   it("a preset whose error column is missing applies without (edited), naming the skip for the user", async () => {
     render(<CurveFitPanel />);
-    fireEvent.change(await modelsLoaded(), { target: { value: "Quadratic" } });
+    pickModel("Quadratic", await modelsLoaded());
     fireEvent.change(screen.getByLabelText("Weighting"), { target: { value: "manual" } });
     fireEvent.change(await screen.findByLabelText("Manual error column"), { target: { value: "1" } });
     press("Save as…");
@@ -102,15 +99,15 @@ describe("Curve Fit preset bar, acceptance 6 C3", () => {
 
   it("a preset saved from the panel applies on a fresh sheet without (edited); a later edit shows it", async () => {
     render(<CurveFitPanel />);
-    fireEvent.change(await modelsLoaded(), { target: { value: "Quadratic" } });
+    pickModel("Quadratic", await modelsLoaded());
     await screen.findByRole("region", { name: "Curve Fit presets" });
     press("Save as…");
     fireEvent.change(screen.getByLabelText("Preset name"), { target: { value: "quad" } });
     press("Save");
     await waitFor(() => expect(barStatus()).toBe("Saved preset 'quad'"));
-    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Linear" } });
+    pickModel("Linear");
     press("Apply");
-    await waitFor(() => expect(screen.getByLabelText("Model")).toHaveValue("Quadratic"));
+    await waitFor(() => expect(modelPicker()).toHaveAttribute("data-value", "Quadratic"));
     await waitFor(() => expect(source()).toBe("Settings: Preset 'quad'"));
     fireEvent.change(screen.getByLabelText("Weighting"), { target: { value: "poisson" } });
     await waitFor(() => expect(source()).toBe("Settings: Preset 'quad' (edited)"));

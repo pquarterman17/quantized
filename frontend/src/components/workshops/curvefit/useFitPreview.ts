@@ -91,7 +91,8 @@ export function useFitPreview(enabled: boolean, rows: readonly FitParamRow[], in
   }, [landed]);
   const cleared = dismissed === key;
 
-  const params = parsed && !parsed.error && entry && parsed.p0.length === entry.params.length ? parsed.p0 : null;
+  // A tie is evaluated by the server only: drawing the placeholder value would show another curve.
+  const params = parsed && !parsed.error && !parsed.constraints && entry && parsed.p0.length === entry.params.length ? parsed.p0 : null;
   const onPlotAxis = !!xy && xy.xKey === plotXKey;
   const drawable = onPlotAxis && !shifted;
   const curve = useMemo<FitPreviewCurve | null>(
@@ -113,6 +114,7 @@ export function useFitPreview(enabled: boolean, rows: readonly FitParamRow[], in
     else if (needGuess && guess.error) message = `No preview: could not estimate the auto start values (${guess.error}).`;
     else if (needGuess && !guess.current) message = "Estimating start values…";
     else if (parsed?.error) message = `No preview: ${parsed.error}`;
+    else if (parsed?.constraints) message = "No preview while parameters are tied.";
     else if (cleared) message = "A fit landed and replaced the preview. Edit a start value to preview again.";
     else if (shifted) message = "Not drawn: a waterfall or decade offset is shifting the plotted data.";
     else if (!onPlotAxis) message = "Not drawn: the graph's X is not the X channel being fitted.";

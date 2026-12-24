@@ -112,6 +112,8 @@ export interface FitSpec {
   upper?: (number | null)[];
   /** Parameters held at their start value instead of being fitted. */
   fixed?: boolean[];
+  /** Ties, one per parameter ("" = free): replayed with the fit. A release before it drops it, and refits untied. */
+  constraints?: string[];
   /** How the reported parameter errors were derived. `covariance` = from the
    *  fitter's covariance matrix (`calc_errors`); `none` = not computed. The
    *  audit asked for the uncertainty METHOD because "±0.02" means different

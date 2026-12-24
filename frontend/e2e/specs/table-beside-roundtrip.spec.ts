@@ -11,6 +11,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, restoreLastSession, waitForDatasetCount } from "../utils/harness";
+import { pickModel } from "../utils/pickModel";
 import { runPaletteCommand } from "../utils/palette";
 
 test.beforeEach(async ({ page }) => {
@@ -88,7 +89,7 @@ test("a results table beside the graph survives autosave, a saved .dwk and a dra
   // ── A Curve fit on dense data, then its results table ──
   await runPaletteCommand(page, "Curve fit…");
   const panel = page.locator(".qzk-win").filter({ has: page.getByText("Curve fit", { exact: true }) });
-  await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Linear" });
+  await pickModel(panel, "Linear");
   await panel.getByRole("button", { name: "Fit", exact: true }).click();
   await expect(panel.getByRole("cell", { name: "reduced χ²", exact: true })).toBeVisible({ timeout: 15_000 });
   await panel.getByText("Results table on graph", { exact: true }).click();

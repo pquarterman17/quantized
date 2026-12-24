@@ -76,6 +76,9 @@ export const PALETTE_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   size: ["publication preview"],
   annotate: ["text box", "arrow"],
   annotation: ["text box", "arrow"],
+  // What people call Delete. A synonym, not an alias: Delete acts at once, so it
+  // must stay under every command actually named "Remove …".
+  remove: ["delete"],
   // Data in
   open: ["import"],
   load: ["import"],
@@ -104,6 +107,31 @@ export function synonymPhrases(term: string): string[] {
  *  Provisional, owner to confirm: the mapping is a UX judgement, one line each.
  *  A key that names a command absent from the palette changes nothing. */
 export const PALETTE_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  "save as png": ["export-png"],
+  "save png": ["export-png"],
+  "save as pdf": ["export-pdf"],
+  "save pdf": ["export-pdf"],
+  "save as svg": ["export-svg"],
+  "save svg": ["export-svg"],
+  "save image": ["export-figure"],
+  "save as image": ["export-figure"],
+  "reset zoom": ["autoscale"],
+  "zoom out": ["autoscale"],
+  "fit to window": ["autoscale"],
+  hotkeys: ["shortcuts"],
+  keybindings: ["shortcuts"],
+  // Technique nicknames.
+  vsm: ["hysteresis"],
+  "mh loop": ["hysteresis"],
+  "m h loop": ["hysteresis"],
+  coercivity: ["hysteresis"],
+  xrr: ["reflectivity"],
+  "neutron reflectivity": ["reflectivity"],
+  parratt: ["reflectivity"],
+  saxs: ["sans"],
+  scherrer: ["reductions-wh"],
+  "w h plot": ["reductions-wh"],
+  afm: ["force-curve"],
   settings: ["preferences"],
   setting: ["preferences"],
   options: ["preferences"],

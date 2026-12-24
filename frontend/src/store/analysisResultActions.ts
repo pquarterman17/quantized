@@ -383,6 +383,7 @@ export async function recalculateFitAnalysisResult(
       ...(spec.lower ? { lower: boundsFromWire(spec.lower, -1) } : {}),
       ...(spec.upper ? { upper: boundsFromWire(spec.upper, 1) } : {}),
       ...(spec.fixed ? { fixed: spec.fixed } : {}),
+      ...(spec.constraints ? { constraints: spec.constraints } : {}),
       ...statsVersionField(spec, opts.updateStatistics === true),
     });
     if (!Array.isArray(fitted.params) ||

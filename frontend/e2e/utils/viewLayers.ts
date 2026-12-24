@@ -10,6 +10,7 @@ import { dropFileOnto } from "./dnd";
 import { fixturePath } from "./fixtures";
 import { gotoApp, waitForDatasetCount } from "./harness";
 import { runPaletteCommand } from "./palette";
+import { pickModel } from "./pickModel";
 
 export type View = "single" | "stack" | "breakx" | "breaky" | "facet" | "grid";
 
@@ -75,7 +76,8 @@ export async function fitWithLayers(
   await expect(page.locator(".qzk-stage .u-over").first()).toBeVisible();
   await runPaletteCommand(page, "Curve fit…");
   const panel = page.locator(".qzk-win").filter({ has: page.getByText("Curve fit", { exact: true }) });
-  await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Linear" });
+  await pickModel(panel, "Linear");
+  await expect(panel.getByRole("combobox", { name: "Model", exact: true })).toHaveAttribute("data-value", "Linear");
   await panel.getByRole("button", { name: "Fit", exact: true }).click();
   await expect(panel.getByRole("cell", { name: "reduced χ²", exact: true })).toBeVisible({ timeout: 15_000 });
   await panel.getByText("Results table on graph", { exact: true }).click();

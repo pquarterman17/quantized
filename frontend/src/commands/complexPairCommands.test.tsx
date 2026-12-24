@@ -74,6 +74,7 @@ describe("the command palette", () => {
 
   it("is off, with its reason, on a worksheet that has no pair", async () => {
     const input = palette("argand plot");
+    // The command the query names stays listed, off and with its reason, so Enter runs nothing else.
     const row = await screen.findByRole("option", { name: ARGAND });
     expect(row).toHaveAttribute("aria-disabled", "true");
     expect(within(row).getByText(/Needs a real \/ imaginary column pair/)).toBeInTheDocument();
