@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { annotationLayout } from "./annotationGeometry";
+import { annotationBox, annotationLayout } from "./annotationGeometry";
 import { keepInFrame, NOTE_PAD_PX } from "./noteKeepInFrame";
 import type { Annotation } from "./types";
 
@@ -61,6 +61,17 @@ describe("annotationLayout among the plot's other notes", () => {
     const [ru, py] = notes.map((n) => annotationLayout(plot, n, "12px monospace", notes)!.px);
     expect(ru + 14).toBeLessThanOrEqual(200);
     expect(py + 14).toBeLessThanOrEqual(ru);
+  });
+  it("a note the import pulled inside stands beside a note it lies on; notes Origin put there stay", () => {
+    const plot = u(20);
+    const pair = (pulled: boolean) => ([["SiO2", 60], ["(h)", 75]] as const).map(([text, x], i) =>
+      ({ id: `figann-x-0-${i}`, x, y: 0, text, corner: true, ...(pulled && i === 1 ? { look: { pulled: true } } : {}) }) as Annotation);
+    const at = (notes: Annotation[]) => notes.map((n) => annotationLayout(plot, n, "12px monospace", notes)!);
+    expect(at(pair(false)).map((l) => l.px)).toEqual([60, 75]);
+    const [sio, h] = at(pair(true));
+    expect(sio.px).toBe(60);
+    const [a, b] = [annotationBox(sio), annotationBox(h)];
+    expect(b.left >= a.left + a.width || a.left >= b.left + b.width || b.top >= a.top + a.height || a.top >= b.top + b.height).toBe(true);
   });
   it("the same note twice on one spot stays one: over a legend edge, and over the frame's edge", () => {
     const at = (left: number, top: number, width: number, height: number) => ({ getBoundingClientRect: () => ({ left, top, width, height, right: left + width, bottom: top + height }) });

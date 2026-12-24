@@ -147,6 +147,10 @@ def _settle_note(
     return True
 
 
+def _cornered(legend: Any) -> bool:
+    return isinstance(legend._loc, int) and legend._bbox_to_anchor is None
+
+
 def _clear_cornered_legend(
     ax: Any, renderer: Any, frame: Any, done: list[Any], still: list[Box], pad: float
 ) -> int:
@@ -154,10 +158,8 @@ def _clear_cornered_legend(
     moved notes settle among the notes alone, then it gives way to all of them. Returns 1 when
     it moved, else 0."""
     legend = ax.get_legend()
-    if legend is None or not legend.get_visible():
-        return 0
-    if not isinstance(legend._loc, int) or legend._bbox_to_anchor is not None:
-        return 0  # it has a place: Origin's, or one the user gave it
+    if legend is None or not legend.get_visible() or not _cornered(legend):
+        return 0  # no legend, or one with a place: Origin's, or one the user gave it
     scale = 72.0 / ax.figure.dpi
     for i in range(len(done)):
         _settle_note(done, i, frame, _others(done, still, i), pad, scale)
@@ -169,6 +171,40 @@ def _clear_cornered_legend(
         return 0
     _stand_legend(ax, frame, at, box[3])
     return 1
+
+
+def _part_pulled(
+    ax: Any,
+    renderer: Any,
+    frame: Any,
+    notes: list[Any],
+    still: list[Box],
+    done: list[Any],
+    pad: float,
+) -> int:
+    """A note the import had to pull inside its frame (``pulled``) has no place of Origin's to
+    keep: where it lies on another note that fits, it stands beside it; when no place is free it
+    stays. Two notes Origin itself put on one another are left so. Returns how many moved."""
+    edge: Box = (float(frame.x0), 0.0, float(frame.width), float(frame.height))
+    scale = 72.0 / ax.figure.dpi
+    legend = ax.get_legend()
+    placed: list[Box] = []  # a legend with a place of its own; a cornered one gives way later
+    if legend is not None and legend.get_visible() and not _cornered(legend):
+        placed = [_top_down(legend.get_window_extent(renderer), frame)]
+    moved = 0
+    for i, note in enumerate(notes):
+        others = still[:i] + still[i + 1 :]
+        if not getattr(note, "_qz_pulled", False) or not any(_hits(still[i], o) for o in others):
+            continue
+        at = settle_box(still[i], edge, others + [d[3] for d in done] + placed, pad)
+        if at is None:
+            continue
+        dx, dy = at[0] - still[i][0], at[1] - still[i][1]
+        x0, y0 = note.xyann
+        note.xyann = (x0 + dx * scale, y0 - dy * scale)
+        still[i] = (at[0], at[1], still[i][2], still[i][3])
+        moved += 1
+    return moved
 
 
 def keep_notes_in_frame(fig: Any) -> int:
@@ -187,6 +223,7 @@ def keep_notes_in_frame(fig: Any) -> int:
         edge: Box = (float(frame.x0), 0.0, float(frame.width), float(frame.height))
         done: list[tuple[Any, tuple[float, float], float, Box]] = []  # note, xyann, size, box
         still: list[Box] = []  # the notes that stand where Origin put them
+        resting: list[Any] = []  # the artists of ``still``
         firsts: dict[Any, tuple[Any, tuple[float, float]]] = {}
         copies: list[tuple[Any, Any, tuple[float, float]]] = []  # note, its first, first's start
         for note in ax.texts:
@@ -206,6 +243,7 @@ def keep_notes_in_frame(fig: Any) -> int:
             )
             if fit is None:
                 still.append(_top_down(box, frame))
+                resting.append(note)
                 continue
             dx, dy, k = fit
             before = (tuple(note.xyann), size)
@@ -214,6 +252,7 @@ def keep_notes_in_frame(fig: Any) -> int:
             x0, y0 = note.xyann
             note.xyann = (x0 + dx * scale, y0 - dy * scale)  # y of the box is DOWN, the offset UP
             done.append((note, before[0], size, _top_down(note.get_window_extent(renderer), frame)))
+        moved += _part_pulled(ax, renderer, frame, resting, still, done, pad)
         moved += _clear_cornered_legend(ax, renderer, frame, done, still, pad)
         legend = ax.get_legend()
         for i, (note, old_xy, old_size, mine) in enumerate(done):

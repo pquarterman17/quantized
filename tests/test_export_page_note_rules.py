@@ -160,3 +160,16 @@ def test_two_identical_notes_on_one_spot_stay_one(
     fig, _ = _page(monkeypatch, [figure], [[0.1, 0.1, 0.75, 0.75]], fmt="png", dpi=100)
     first, second = _boxes(fig, "(a)")
     assert first == pytest.approx(second, abs=0.1)
+
+
+@pytest.mark.parametrize("pulled", [True, False])
+def test_a_note_the_import_pulled_inside_stands_beside_the_note_it_lies_on(
+    monkeypatch: pytest.MonkeyPatch, pulled: bool
+) -> None:
+    other = {"x": 4.0, "y": 0.0, "text": "SiO2", "corner": True}
+    note = {"x": 4.3, "y": 0.0, "text": "(h)", "corner": True, "pulled": pulled}
+    figure = _figure([0 * _X - 1.0], [other, note])
+    fig, _ = _page(monkeypatch, [figure], [[0.1, 0.1, 0.75, 0.75]], fmt="png", dpi=100)
+    ((a,), (b,)) = _boxes(fig, "SiO2"), _boxes(fig, "(h)")
+    # notes Origin itself put on one another are left so
+    assert bool(_overlap(a, b)) == (not pulled)

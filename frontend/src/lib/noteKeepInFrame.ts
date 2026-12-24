@@ -37,7 +37,7 @@ export function keepInFrame(box: Box, edge: Box, px: number): KeepIn | null {
   return dx || dy || k < 1 ? { dx, dy, k: Math.min(1, k) } : null;
 }
 
-const hits = (a: Box, b: Box): boolean => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+export const hits = (a: Box, b: Box): boolean => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 const inside = (a: Box, f: Box): boolean => a.left >= f.left - 0.01 && a.top >= f.top - 0.01 && a.left + a.width <= f.left + f.width + 0.01 && a.top + a.height <= f.top + f.height + 0.01;
 
 /** Where `box` (a note already moved into `edge`) stands when it must also keep clear of `obstacles` (a legend, other notes): itself when it

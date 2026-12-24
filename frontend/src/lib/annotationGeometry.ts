@@ -14,7 +14,7 @@ import { richLines } from "./richSpansEdit";
 import { richLabelAst, type RichNode } from "./richtext";
 import { measureRich } from "./richtextCanvas";
 import { cornerRows, type CornerRow } from "./annotationCorner";
-import { distinctNotes, sameNote } from "./noteApart";
+import { distinctNotes, partNote, sameNote } from "./noteApart";
 import { readNoteLook } from "./objectLookRead";
 import { noteRatio } from "./originTextSize";
 import { cornerFrac, notePivot, noteRotation } from "./noteRotate";
@@ -213,14 +213,26 @@ type NotePlot = Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">;
 export function annotationLayout(u: NotePlot, a: Annotation, baseFont: string, peers?: readonly Annotation[]): AnnotationLayout | null {
   const alone = settledLayout(u, a, baseFont);
   const raw = peers && a.id.startsWith("figann-") ? rawLayout(u, a, baseFont) : null;
-  if (!peers || !alone || !raw || (raw.px === alone.px && raw.py === alone.py && raw.size === alone.size)) return alone; // it fits its frame
+  if (!peers || !alone || !raw) return alone;
+  const fits = (l: AnnotationLayout, r: AnnotationLayout): boolean => r.px === l.px && r.py === l.py && r.size === l.size;
+  if (fits(alone, raw) && !readNoteLook(a.look)?.pulled) return alone; // it fits its frame
   const notes = distinctNotes(peers);
   const at = notes.findIndex((p) => sameNote(p, a));
   const legends = legendBoxes(u);
-  const boxes = notes.map((p) => boxOf(settledLayout(u, p, baseFont)));
-  const clear = (n: number): Box[] => [...boxes.filter((b, i): b is Box => !!b && i !== n), ...legends];
-  for (let i = 0; i < at; i++) boxes[i] = boxOf(settledLayout(u, notes[i], baseFont, clear(i)));
-  return settledLayout(u, a, baseFont, clear(at));
+  const free = notes.map((p) => settledLayout(u, p, baseFont));
+  const boxes = free.map(boxOf);
+  // the notes that stand where Origin put them; a pulled one among them makes room for the rest
+  const rest = notes.map((p, i) => { const r = rawLayout(u, p, baseFont); return !!free[i] && !!r && fits(free[i], r); });
+  const others = (n: number, of: (i: number) => boolean): Box[] => boxes.filter((b, i): b is Box => !!b && i !== n && of(i));
+  const place = (n: number): AnnotationLayout | null => {
+    const obstacles = [...others(n, () => true), ...legends];
+    const l = settledLayout(u, notes[n], baseFont, obstacles);
+    if (!l?.rows || !rest[n] || l.rot || !readNoteLook(notes[n].look)?.pulled) return l;
+    const move = partNote(annotationBox(l), u.bbox, others(n, (i) => rest[i]), obstacles);
+    return move ? { ...l, px: l.px + move.dx, py: l.py + move.dy, tx: l.tx + move.dx, ty: l.ty + move.dy } : l;
+  };
+  for (let i = 0; i < at; i++) boxes[i] = boxOf(place(i));
+  return place(at);
 }
 
 const boxOf = (l: AnnotationLayout | null): Box | null => (l?.rows ? annotationBox(l) : null);

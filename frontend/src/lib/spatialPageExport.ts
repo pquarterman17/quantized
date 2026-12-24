@@ -152,6 +152,7 @@ function panelOverrides(
       // a size the user set is the user's; an imported note's is Origin's points, scaled by the backend (F-471)
       ...(ann.size ? { size: annotationSizePt(ann.size) } : readNoteLook(ann.look)?.pt && appearance?.originRef ? { size: readNoteLook(ann.look)!.pt, origin_pt: true } : {}),
       ...(readNoteLook(ann.look)?.color ? { color: readNoteLook(ann.look)!.color } : {}),
+      ...(readNoteLook(ann.look)?.pulled ? { pulled: true as const } : {}),
       ...(ann.anchor === "page" ? { anchor: "page" as const } : {}),
       ...(ann.frame ? { frame: ann.frame } : {}),
       ...(ann.dot === false ? { dot: false as const } : {}),
