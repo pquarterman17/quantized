@@ -25,6 +25,7 @@ export const WORKSHOP_HELP: Readonly<Record<string, string>> = {
   curvefit: "Curve fit",
   datasetmath: "Dataset math",
   distribution: "Distribution",
+  "fit-y-by-x": "Fit Y by X",
   digitizer: "Graph digitizer",
   fieldplot: "Vector field",
   graphbuilder: "Graph builder",
