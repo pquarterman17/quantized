@@ -96,8 +96,15 @@ test("@core a row dropped on the Y2 band re-plots the curve there, though the ba
   const f = await frameOf(page);
   const x = f.x + f.width - 3; // inside the frame: with no Y2 axis the gutter is a few px
   expect(x).toBeGreaterThan(stage.x + stage.width - 88); // and on the band
-  await drag(page, await centre(labels(page).filter({ hasText: "Voltage" })), [x, f.y + f.height * 0.4]);
+  await page.mouse.move(...(await centre(labels(page).filter({ hasText: "Voltage" }))));
+  await page.mouse.down();
+  await page.mouse.move(x, f.y + f.height * 0.4, { steps: 10 });
+  // The lit band says what the drop will do.
+  await expect.poll(() => page.locator(".qzk-axis-zone.y2.active").evaluate((el) => getComputedStyle(el, "::after").content)).toBe('"Plot on Y2"');
+  await shot(page, "legend-row-on-y2-band");
+  await page.mouse.up();
   await expect.poll(async () => (await view(page)).y2Keys).toEqual([1]);
+  await expect(page.getByText("Voltage is now plotted on Y2")).toBeVisible();
   expect((await view(page)).legendFrameXY).toBeNull();
 });
 

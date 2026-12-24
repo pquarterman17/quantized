@@ -2,6 +2,7 @@
 // curves = draw order, with an insertion line); the PLOT itself (move the legend box there, previewed as an outline; the
 // same snapping and clamping as dragging the box, store/legendMove); and, via `armMoveDrop`, another plot/panel window
 // (move or copy the curve). The axis bands lie along the stage's edges and win over a legend move.
+// A drop that moved the box or re-plotted the curve says which in the status line.
 // The row is also a CHANNEL_DND source (a drop on an axis band re-axes it); a drop on a row carries `data-qz-row-drop` until
 // the event has finished bubbling, which AxisDropZones reads to stand aside. The ▲/▼ buttons stay the keyboard path.
 // One undo step: `setSeriesOrder` is one. Document-level (every window the app is shown in, so a graph in a desktop
@@ -69,6 +70,20 @@ function showOutline(at: Element, rect: { left: number; top: number; width: numb
   Object.assign(outline.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
 }
 
+/** Say in the status line what a row drop did, since one gesture can move the legend or re-plot the curve. `was` is
+ *  the state before any drop handler ran. */
+function sayDrop(d: { datasetId: string; channel: number }, was: ReturnType<typeof useApp.getState>): void {
+  const s = useApp.getState();
+  const name = s.datasets.find((x) => x.id === d.datasetId)?.data.labels[d.channel] ?? "The curve";
+  const did =
+    s.xKey !== was.xKey ? `${name} is now the X axis`
+    : s.y2Keys?.includes(d.channel) && !was.y2Keys?.includes(d.channel) ? `${name} is now plotted on Y2`
+    : s.yKeys !== was.yKeys ? `${name} is now plotted on Y`
+    : s.legendPos !== was.legendPos || s.legendXY !== was.legendXY || s.legendFrameXY !== was.legendFrameXY ? "Legend moved"
+    : null;
+  if (did) s.setStatus(`${did} (Ctrl+Z undoes it)`);
+}
+
 export function armLegendDragTargets(): void {
   const d = legendDrag();
   if (d) d.windowId ??= useApp.getState().focusedWindowId ?? undefined; // the window whose legend this row is in: the focused one
@@ -103,6 +118,7 @@ export function armLegendDragTargets(): void {
       const t = rowAt(e);
       const d = legendDrag();
       const to = t ? null : moveAt(e);
+      const was = useApp.getState();
       hideOutline();
       if (to) {
         e.preventDefault();
@@ -114,7 +130,11 @@ export function armLegendDragTargets(): void {
         const next = moveInOrder(d.plotted, d.channel, t.channel, t.below !== !!d.flip);
         if (next) useApp.getState().setSeriesOrder(next);
       }
-      setTimeout(unmark, 0); // after AxisDropZones has read the mark
+      // After AxisDropZones has read the mark and done its own drop.
+      setTimeout(() => {
+        unmark();
+        if (d && !t) sayDrop(d, was);
+      }, 0);
     },
     true,
   );

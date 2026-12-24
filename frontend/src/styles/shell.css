@@ -1262,6 +1262,11 @@ body {
 .qzk-axis-zone.y { top: 0; left: 0; bottom: 0; width: clamp(32px, 16%, 88px); }
 .qzk-axis-zone.y2 { top: 0; right: 0; bottom: 0; width: clamp(32px, 16%, 88px); }
 .qzk-axis-zone.y2.top { left: 0; bottom: auto; width: auto; height: clamp(32px, 22%, 88px); }
+/* The lit band says what a drop there does (a legend row dragged a little too far re-plots instead of moving the box). */
+.qzk-axis-zone.active::after { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--text); font-size: 12px; font-weight: 600; pointer-events: none; }
+.qzk-axis-zone.x.active::after, .qzk-axis-drop-zones:has(.top) .qzk-axis-zone.y.active::after { content: "Use as X"; }
+.qzk-axis-zone.y.active::after, .qzk-axis-drop-zones:has(.top) .qzk-axis-zone.x.active::after { content: "Plot on Y"; }
+.qzk-axis-zone.y2.active::after { content: "Plot on Y2"; }
 
 /* ── Graph Builder wells + preview (gap #51) ── */
 .qzk-zone-wells { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
