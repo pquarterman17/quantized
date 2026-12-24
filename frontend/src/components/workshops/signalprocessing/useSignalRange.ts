@@ -2,7 +2,7 @@
 // through the tool's OWN selection slot, and the analysis-view subset it keeps (lib/signalRange). One hook for the
 // recipe bodies, the filters and the spectrogram, which all sit in the one window.
 
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 
 import { rangeAsItem, rangedInput, signalRangeOf, signalRangeSet, type RangedInput, type SignalRange } from "../../../lib/signalRange";
 import type { Dataset } from "../../../lib/types";
@@ -37,14 +37,19 @@ export function useSignalRange(active: Dataset | null, need: number): SignalRang
   const update = useAnalysisSelection((state) => state.updateItem);
   const item = active ? selection?.items.find((entry) => entry.datasetId === active.id) ?? null : null;
   // The tool's X is the worksheet's own X column, whatever the plot shows.
+  const itemId = item?.datasetId;
+  const itemXKey = item?.xKey;
   useEffect(() => {
-    if (item && item.xKey !== null) update(item.datasetId, { xKey: null }, SIGNAL_TOOL);
-  }, [item?.datasetId, item?.xKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const range = useMemo(() => signalRangeOf(item), [item?.range, item?.rowRange, item?.rowIds]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (itemId !== undefined && itemXKey !== null) update(itemId, { xKey: null }, SIGNAL_TOOL);
+  }, [itemId, itemXKey, update]);
+  const xRange = item?.range ?? null;
+  const rowRange = item?.rowRange ?? null;
+  const rowIds = item?.rowIds ?? null;
+  const range = useMemo(() => signalRangeOf({ range: xRange, rowRange, rowIds }), [xRange, rowRange, rowIds]);
   const ready = item !== null;
-  const restore = (saved: SignalRange) => {
-    if (item) update(item.datasetId, rangeAsItem(saved), SIGNAL_TOOL);
-  };
+  const restore = useCallback((saved: SignalRange) => {
+    if (itemId !== undefined) update(itemId, rangeAsItem(saved), SIGNAL_TOOL);
+  }, [itemId, update]);
   return useMemo(() => {
     if (!active || !signalRangeSet(range)) return { range, ranged: null, refusal: "", ready, restore };
     try {
@@ -52,5 +57,5 @@ export function useSignalRange(active: Dataset | null, need: number): SignalRang
     } catch (error) {
       return { range, ranged: null, refusal: error instanceof Error ? error.message : "The signal range cannot be applied.", ready, restore };
     }
-  }, [active, range, need, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active, range, need, ready, restore]);
 }

@@ -11,6 +11,7 @@ import { plainNumber } from "../../lib/statOptionRules";
 import { NumberField } from "../primitives/NumberField";
 import { useCommitDraft } from "../primitives/useCommitDraft";
 import { isHtml } from "../../lib/ownDocument";
+import { listenEachDocument } from "../../lib/focusedDoc";
 
 export default function StatOptionField({
   value, onValue, refusal, label, width = 56, disabled, required = false, placeholder,
@@ -35,8 +36,7 @@ export default function StatOptionField({
       const t = e.target;
       if (isHtml(t, "input") && t.dataset.statOption && t.getAttribute("aria-label") !== label) setReason(null);
     };
-    document.addEventListener("focusin", away);
-    return () => document.removeEventListener("focusin", away);
+    return listenEachDocument("focusin", away);
   }, [reason, label]);
   const commit = (text: string): string | null => {
     if (text.trim() === "") {

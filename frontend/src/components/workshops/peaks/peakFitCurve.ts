@@ -4,7 +4,7 @@
 
 import { withDensePeaks } from "../../../lib/peakDense";
 import type { KaLines } from "../../../lib/xrdWavelength";
-import { compositeCurve, isCompositeModel, ka2Of, peakFitName } from "../../../lib/peakComposite";
+import { bgOf, compositeCurve, isCompositeModel, ka2Of, peakFitName } from "../../../lib/peakComposite";
 import { peakComponents, peakParts } from "../../../lib/peakComponents";
 import { droppedRows } from "../../../lib/rowstate";
 import type { Dataset, FitOverlay, MultiFitResult } from "../../../lib/types";
@@ -19,15 +19,15 @@ export function togetherOverlay(ds: Dataset, res: MultiFitResult, used: Used, li
   if (!isCompositeModel(res.model) || res.peaks.length === 0 || used.x.length === 0) return null;
   const range = { lo: Math.min(...used.x), hi: Math.max(...used.x) };
   const dropped = droppedRows(ds);
-  const y = compositeCurve(res.model, res.peaks, res.bgCoeffs, used.fullX, range, ka).map((v, i) => (dropped.has(i) ? null : v));
+  const y = compositeCurve(res.model, res.peaks, bgOf(res), used.fullX, range, ka).map((v, i) => (dropped.has(i) ? null : v));
   const n = res.peaks.length;
   // The components always ride along (as band entries with a `part`); the plot shows them only while "Show peak components" is on (store/peakFitCurve).
-  const parts = peakParts(peakComponents(res.model, res.peaks, res.bgCoeffs, used.fullX, range, ka), (i) => !dropped.has(i));
+  const parts = peakParts(peakComponents(res.model, res.peaks, bgOf(res), used.fullX, range, ka), (i) => !dropped.has(i));
   const plain: FitOverlay = {
     datasetId: ds.id, binding: peakBinding(used), y, curveFit: true, band: parts,
     name: peakFitName(res.model, n),
   };
-  return withDensePeaks(plain, used.fullX, res.model, res.peaks, res.bgCoeffs, range, ka); // smooth curve (lib/fitDense.ts)
+  return withDensePeaks(plain, used.fullX, res.model, res.peaks, bgOf(res), range, ka); // smooth curve (lib/fitDense.ts)
 }
 
 /** Where each fitted peak's marker stands. A joint fit: on the fitted curve at the sample the marker snaps to, since
@@ -36,7 +36,7 @@ export function togetherOverlay(ds: Dataset, res: MultiFitResult, used: Used, li
 export function fittedMarkers(res: MultiFitResult, fullX: readonly number[], lines: KaLines | null = null): { center: number; height: number }[] {
   const joint = isCompositeModel(res.model) && (res.bgCoeffs.length > 0 || res.R2 !== null);
   const xs = joint ? res.peaks.map((p) => nearestX(fullX, p.center)) : [];
-  const on = joint ? compositeCurve(res.model, res.peaks, res.bgCoeffs, xs, undefined, ka2Of(lines)) : [];
+  const on = joint ? compositeCurve(res.model, res.peaks, bgOf(res), xs, undefined, ka2Of(lines)) : [];
   return res.peaks.map((p, i) => ({ center: p.center, height: on[i] ?? p.height + p.bg }));
 }
 

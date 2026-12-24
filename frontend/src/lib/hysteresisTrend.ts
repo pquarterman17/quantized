@@ -1,5 +1,6 @@
 import type { AnalysisResult, AnalysisResultTable } from "./analysisResult";
 import { defaultPlotView } from "./plotview";
+import { analysisData } from "./rowstate";
 import type { StatisticalResultFigureDraft } from "./statisticalResultFigures";
 import type { DataStruct, Dataset } from "./types";
 
@@ -39,7 +40,8 @@ function internalMetadataKey(key: string): boolean {
 
 function stableColumnValue(dataset: Dataset, column: number): number | null {
   let count = 0, sum = 0, lo = Number.POSITIVE_INFINITY, hi = Number.NEGATIVE_INFINITY;
-  for (const row of dataset.data.values) {
+  const rows = (analysisData(dataset) ?? dataset.data).values; // the rows the loop analysis reads
+  for (const row of rows) {
     const value = row[column];
     if (!finite(value)) continue;
     count += 1;
@@ -47,7 +49,7 @@ function stableColumnValue(dataset: Dataset, column: number): number | null {
     if (value < lo) lo = value;
     if (value > hi) hi = value;
   }
-  if (count < 2 || count < dataset.data.values.length * 0.8) return null;
+  if (count < 2 || count < rows.length * 0.8) return null;
   const mean = sum / count;
   const tolerance = Math.max(0.1, Math.max(Math.abs(mean), Math.abs(lo), Math.abs(hi)) * 1e-3);
   return hi - lo <= tolerance ? mean : null;

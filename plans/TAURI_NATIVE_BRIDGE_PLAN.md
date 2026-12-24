@@ -98,7 +98,7 @@ Tray Quit and Update & Restart go through the same guard. `close_guard.rs` is a 
 - [x] **PR 3** Bridge and pack routes, strict Origin, OpenAPI/types, invariant wording (`desktop_consent.py`, `desktop_bridge.py`, `routes/parsers.py`, `docs/api_auth.md`). 404 everywhere.
 - [x] **PR 4** Rust channel + dialogs, graceful shutdown, capability-absence test, frozen-sidecar smoke in `release.yml`.
 - [x] **PR 5** Shell cookie, HTTP adapter, fake-shell Playwright e2e, `QZ_NATIVE_BRIDGE=0` off switch, docs. **Bridge goes live**; cut an rc.
-- [ ] **PR 6** Close guard (Rust + page).
+- [x] **PR 6** Close guard (Rust + page).
 - [ ] **PR 7** pywebview onto the same routes; drop `js_api`; same close guard. Disable the bridge in `_run_desktop`'s reuse-a-running-server branch.
 
 Tests that must exist: every public `DesktopApi` method has a route or an explicit
@@ -147,6 +147,21 @@ JS IPC, OS file associations / single instance, native file-drop paths.
 - RELEASE.md says the shell reuses a dev server on :8000; `main.rs` never does.
 
 ## Completed
+
+- 2026-12-23 **PR 6** (close guard: `close_guard.rs`, `close_flow.rs`,
+  `routes/desktop_window.py`, `lib/closeGuard.ts`). Deviations: the routes are
+  `window/close_guard`, `close_ack` and `close_decision`; the update is
+  downloaded first and the page is asked right before `install`; a second close
+  request after an acknowledgement restarts the 3 s timer, so a page that froze
+  mid-question cannot trap the user; the page does not release the project lock
+  (the sidecar releases its locks when stopped), because a late page whose
+  decision is ignored must keep it; macOS gets a replacement Quit menu item;
+  the existing "Warn before closing" preference also turns this prompt off.
+  A late page can still show the question (or close pop-outs) after "Keep open".
+  **Unverified until an rc:** the real close button, tray Quit, Update & Restart
+  on Windows, macOS Cmd+Q and the replaced app menu, the "not responding" box,
+  and that the autosave written while closing is there at the next launch.
+  OS shutdown and logoff, and macOS Dock Quit, are not covered.
 
 - 2026-12-23 **PR 5** (bridge live in the installed app; `qz_shell_<port>` cookie,
   `lib/desktopHttpBridge.ts`, `QZ_NATIVE_BRIDGE=0`, `e2e/specs/desktop-shell.spec.ts`).

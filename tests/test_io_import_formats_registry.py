@@ -21,7 +21,8 @@ from quantized.io import registry
 ROOT = Path(__file__).resolve().parents[1]
 FX = Path(__file__).parent / "fixtures" / "import_formats"
 NEW_EXTS = (
-    ".h5", ".hdf5", ".nxs", ".mat", ".ibw", ".curves", ".png", ".tif", ".tiff", ".jpg", ".jpeg",
+    ".h5", ".hdf5", ".nxs", ".mat", ".ibw", ".curves", ".3ds", ".gsi", ".axz", ".msa",
+    ".png", ".tif", ".tiff", ".jpg", ".jpeg",
 )
 client = TestClient(app)
 
@@ -51,6 +52,7 @@ def test_multi_book_parsers_are_registered_parsers() -> None:
         "import_hdf5",
         "import_jcamp", "import_mat",
         "import_image",
+        "import_nanonis_3ds", "import_wsxm_gsi", "import_anasys_axz",
     }
 
 

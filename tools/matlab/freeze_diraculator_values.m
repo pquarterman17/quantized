@@ -306,16 +306,10 @@ function freeze_diraculator_values()
     writeJson(struct('input', struct('thicknesses', thk.', 'kappas', kap.'), ...
         'output', r), fullfile(goldenDir, 'calc_dira_thinfilm_multilayer_k.json'));
 
-    % NOTE: MATLAB projectedRange.m has unit errors in both stopping terms
-    % (Rp ~2e-5 nm here). The committed golden holds the corrected Python value;
-    % do not overwrite it from MATLAB.
-    % projected_range('Ar', 'Si', 100 keV) — projectedRange.m, Card 8 defaults.
-    % (result.warning text is identical to the Python ion_range.projected_range
-    % string, so it is kept and compared too.)
-    r = calc.thinFilm.projectedRange('Ar', 'Si', 100);
-    r = rmfield(r, 'latex');
-    writeJson(struct('input', struct('ion', 'Ar', 'target', 'Si', 'energy', 100), ...
-        'output', r), fullfile(goldenDir, 'calc_dira_thinfilm_projected_range.json'));
+    % NOT FROZEN HERE: calc_dira_thinfilm_projected_range.json. MATLAB
+    % projectedRange.m has unit errors in both stopping terms (Rp ~2e-5 nm), so
+    % the fixture holds Python output, pinned independently in
+    % tests/test_calc_thin_film_golden.py.
 
     % sputter_rate(Y=2.0, J=1.0 mA/cm^2, rho=10.5 g/cm^3, M=107.87 g/mol) —
     % sputterRate.m, Card 7 defaults (silver-like target).
@@ -725,8 +719,9 @@ function freeze_diraculator_values()
     %% ── Optics ──────────────────────────────────────────────────────────────
     % Python module: src/quantized/calc/optics.py (registry domain "optics")
     %
-    % class (a) — all seven Python ops are direct verbatim ports of the seven
-    % +calc/+optics/*.m files (confirmed by source comparison: formulas match
+    % class (a) — all seven Python ops were ported verbatim from the seven
+    % +calc/+optics/*.m files (penetrationDepth's absLength has since departed,
+    % see below) (confirmed by source comparison: formulas match
     % term-for-term, including the k=0 -> Inf branch in penetrationDepth.m and
     % the n2>=n1 -> NaN branch in criticalAngle.m).
 
@@ -757,11 +752,10 @@ function freeze_diraculator_values()
     writeJson(struct('input', struct('n1', 1.0, 'n2', 1.5), ...
         'output', struct('thetaB', r.thetaB)), fullfile(goldenDir, 'calc_dira_optics_brewster.json'));
 
-    % -- penetration_depth: Si @ 400 nm (finite, k>0 branch) -- calc.optics.penetrationDepth --
-    r = calc.optics.penetrationDepth(5.6, 0.39, 400);
-    writeJson(struct('input', struct('n', 5.6, 'k', 0.39, 'lambda', 400), ...
-        'output', struct('depth', r.depth, 'absCoeff', r.absCoeff, 'absLength', r.absLength)), ...
-        fullfile(goldenDir, 'calc_dira_optics_penetration_depth.json'));
+    % NOT FROZEN HERE: calc_dira_optics_penetration_depth.json. MATLAB
+    % penetrationDepth.m returns absLength = 1/(2 alpha); Python returns 1/alpha
+    % and wrote the fixture, pinned analytically in
+    % tests/test_calc_optics_golden.py.
 
     % -- skin_depth: Cu @ 1 GHz -- calc.optics.skinDepth --
     r = calc.optics.skinDepth(1.68e-8, 1e9);

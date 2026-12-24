@@ -409,3 +409,10 @@ def test_from_stats_table_keeps_cells_of_rows_with_other_keys() -> None:
 def test_from_stats_table_refuses_keys_that_are_not_columns() -> None:
     with pytest.raises(ValueError, match="not columns"):
         from_stats_table([{"a": 1, "b": 2}], title="t", columns=["a"])
+
+
+def test_from_multipeak_fit_says_which_areas_cover_the_window_only() -> None:
+    peak = {"center": 1.0, "fwhm": 0.5, "height": 2.0, "area": 3.0}
+    rep = from_multipeak_fit({"peaks": [peak, {**peak, "areaWindowed": True}]})
+    notes = [b["text"] for b in rep.iter_blocks() if b["type"] == "text"]
+    assert any(n.startswith("Area of peak(s) 2 covers the fit window only") for n in notes)

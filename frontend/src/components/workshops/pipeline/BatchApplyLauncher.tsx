@@ -52,8 +52,7 @@ export default function BatchApplyLauncher({
     } catch (e) {
       return { recipe: null, error: e instanceof Error ? e.message : "this setup cannot be applied to other sheets" };
     }
-    // `setup` IS the dependency: a new setup means a new recipe.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `setup` stands for `build`: a new setup means a new recipe
   }, [open, disabledReason, setup]);
   // While the setup is invalid the panel stays (picks and bindings kept) on
   // the last valid recipe, with Apply disabled and the reason on it.

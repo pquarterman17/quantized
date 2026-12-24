@@ -136,6 +136,16 @@ describe("batchIntegrateRows + CSV", () => {
     expect(csv[3]).toBe('broken,1,10,20,error,,,,,,,"no column named ""I"""');
     expect(csv).toHaveLength(7);
   });
+
+  it("says a spectrum was not aligned instead of reporting a zero shift", () => {
+    const why = "not aligned: no feature matching the reference was found within the shift limit";
+    const res: IntegrateBatchResponse = {
+      ...RES, aligned: true, n_failed: 0,
+      results: [RES.results[0]!, { ...RES.results[0]!, index: 1, aligned: false, align_note: why }],
+    };
+    const out = batchIntegrateRows(OUTCOMES, res, WINDOWS).filter((r) => r.datasetId === OUTCOMES[2]!.datasetId);
+    expect(out.map((r) => [r.status, r.shiftX, r.note])).toEqual([["ok", null, why], ["ok", null, why]]);
+  });
 });
 
 describe("trendStruct", () => {

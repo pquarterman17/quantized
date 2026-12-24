@@ -18,7 +18,7 @@ import {
   defaultGlob,
   DELIMITER_OPTIONS,
 } from "../../../lib/importwizard";
-import { highlightDelimiter, inWizard, countLines, rawLines, RAW_LINE_LIMIT } from "../../../lib/importRawLines";
+import { highlightDelimiter, inWizard, countLines, looksBinary, rawLines, RAW_LINE_LIMIT } from "../../../lib/importRawLines";
 import { offersUnwrap } from "../../../lib/importTimeFormats";
 import type { ImportDecimal } from "../../../lib/importTypes";
 import type { ImportColumnRole } from "../../../lib/types";
@@ -47,6 +47,8 @@ export default function ImportWizardPanel() {
   // The file's own lines, for when the preview request failed (UX audit 8 #7:
   // the wizard used to show only the error, exactly when the lines mattered).
   const { text } = w;
+  // A binary file gets a plain statement, never a preview of garbage (UX-019).
+  const binary = useMemo(() => !!text && looksBinary(text), [text]);
   const fallback = useMemo(() => {
     if (!text) return null;
     const lines = rawLines(text);
@@ -149,6 +151,10 @@ export default function ImportWizardPanel() {
         <div className="qzk-helptext" style={faint}>
           Pick a delimited text file to preview and import — delimiter, header/units lines,
           and per-column name / unit / role.
+        </div>
+      ) : binary ? (
+        <div role="alert" className="qzk-msg" style={{ color: "var(--danger)" }}>
+          This does not look like a text file, so there is nothing to preview.
         </div>
       ) : (
         <>

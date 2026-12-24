@@ -70,11 +70,11 @@ export function useMapOps(): MapOpsState {
   const defaults = useMemo(() => mapDefaults(active ?? null), [active]);
   const picks: [number, number, number] = userPicks ?? defaults ?? [-1, -1, -1];
   const maps = datasets.filter((d) => d.id !== active?.id && isMap(d.data)).map((d) => ({ id: d.id, name: d.name }));
+  const [px, py] = picks;
   const ranges = useMemo(() => {
-    if (!data || !map || picks[0] < 0 || picks[1] < 0) return null;
-    return { x: rangeText(data, picks[0]), y: rangeText(data, picks[1]) };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, map, picks[0], picks[1]]);
+    if (!data || !map || px < 0 || py < 0) return null;
+    return { x: rangeText(data, px), y: rangeText(data, py) };
+  }, [data, map, px, py]);
 
   const applyDrawnBox = (): void => {
     if (!data) return;

@@ -5,7 +5,7 @@
 // so the window can sit exactly over it. The column is real grid space, so the
 // stage reflows beside it and nothing overlaps the status bar.
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useState } from "react";
 
 import {
   dockToolWindow,
@@ -83,10 +83,9 @@ export interface ToolWindowDock {
 export function useToolWindowDock(id: string, dockable: boolean, width: number): ToolWindowDock {
   const { owner } = useToolDock();
   // Claimed before paint, so a docked window never shows one floating frame.
-  useLayoutEffect(() => (dockable ? registerDockable(id, width) : undefined),
-    // Width changes go through setDockWidth: re-registering would re-claim.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [id, dockable]);
+  // Width changes go through setDockWidth: re-registering would re-claim.
+  const register = useEffectEvent((windowId: string) => registerDockable(windowId, width));
+  useLayoutEffect(() => (dockable ? register(id) : undefined), [id, dockable]);
   useEffect(() => {
     if (dockable) setDockWidth(id, width);
   }, [id, dockable, width]);

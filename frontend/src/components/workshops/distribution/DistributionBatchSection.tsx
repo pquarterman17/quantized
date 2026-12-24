@@ -15,7 +15,7 @@ import { columnByNameUnit, columnValues, statsBatchData, unitOfColumn } from "..
 import type { Dataset } from "../../../lib/types";
 import type { AnalysisBatchOutcome } from "../analysisselection/AnalysisBatchControls";
 import StatsBatchSection from "../analysisselection/StatsBatchSection";
-import { normalityNote } from "./useDistributionByLevels";
+import { normalityFallback } from "./useDistributionByLevels";
 
 export const DISTRIBUTION_BATCH_HEADERS = ["N", "Mean", "Median", "SD", "Min", "Max", "Shapiro W", "Shapiro p"] as const;
 
@@ -34,7 +34,7 @@ export async function distributionBatchItem(dataset: Dataset, column: string, un
   const p = norm.status === "fulfilled" ? num(Number(norm.value.p)) : null;
   return {
     values: [values.length, num(d.mean), num(d.median), num(d.std), num(d.min), num(d.max), W, p],
-    warnings: p === null ? [`Normality: ${normalityNote(values.length)}.`] : [],
+    warnings: p === null ? [`Normality: ${await normalityFallback(values)}.`] : [],
   };
 }
 

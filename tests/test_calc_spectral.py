@@ -1,4 +1,5 @@
-"""fftSpectral + fftFilter: golden parity vs MATLAB +utilities."""
+"""fftSpectral + fftFilter: golden parity vs MATLAB +utilities (the band-pass
+fixture is a Python snapshot; see its test)."""
 
 from __future__ import annotations
 
@@ -64,13 +65,41 @@ def test_fftfilter_lowpass_matches_matlab(
 
 
 @pytest.mark.golden
-def test_fftfilter_bandpass_matches_matlab(
+def test_fftfilter_bandpass_python_snapshot(
     load_golden: Callable[[str], dict[str, Any]], compare_calc: Callable[..., None]
 ) -> None:
+    """Regression snapshot of the PYTHON output, not MATLAB parity: this filter
+    departs from utilities.fftFilter, so yFiltered/transfer/powerFilt in the
+    fixture were written by the code under test (inputs and the other keys are
+    MATLAB's). The independent reference is the from-scratch test below."""
     g = load_golden("calc_fftfilter_bandpass.json")
     x, y = _xy(g)
     out = fft_filter(x, y, filter_type="bandpass", cutoff=[8, 15], window="hanning")
     compare_calc(out, g["output"])
+
+
+@pytest.mark.golden
+def test_fftfilter_bandpass_golden_agrees_with_independent_computation(
+    load_golden: Callable[[str], dict[str, Any]],
+) -> None:
+    """Independent reference for the departed keys, computed here from numpy:
+    linear detrend, symmetric Hann window, gain 1/(1 + q^8) with
+    q = (f^2 - f1 f2) / (f (f2 - f1)), window divided back out, no trend."""
+    g = load_golden("calc_fftfilter_bandpass.json")
+    x, y = _xy(g)
+    n = x.size
+    detrended = y - np.polyval(np.polyfit(x, y, 1), x)
+    window = np.hanning(n)
+    f = np.abs(np.fft.fftfreq(n, d=(x[-1] - x[0]) / (n - 1)))
+    gain = np.zeros(n)
+    nz = f > 0
+    gain[nz] = 1.0 / (1.0 + ((f[nz] ** 2 - 8 * 15) / (f[nz] * (15 - 8))) ** 8)
+    spectrum = np.fft.fft(detrended * window) * gain
+    filtered = np.fft.ifft(spectrum).real / np.maximum(window, 0.01)
+    out = g["output"]
+    np.testing.assert_allclose(out["transfer"], gain, rtol=1e-9, atol=1e-12)
+    np.testing.assert_allclose(out["yFiltered"], filtered, rtol=1e-9, atol=1e-9)
+    np.testing.assert_allclose(out["powerFilt"], np.abs(spectrum) ** 2 / n, rtol=1e-8, atol=1e-9)
 
 
 def test_fft_psd_peak_at_dominant_tone() -> None:

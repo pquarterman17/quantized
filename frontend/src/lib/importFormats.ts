@@ -72,6 +72,18 @@ export const IMPORT_FORMATS: readonly ImportFormat[] = [
     category: "Spectroscopy",
     note: "FTIR / NIR / Raman binary, including numbered sample.0, sample.1 … files.",
   },
+  {
+    exts: [".axz"],
+    name: "Anasys AFM-IR",
+    category: "Spectroscopy",
+    note: "Each infrared spectrum is a dataset. The file gives no units for its channels. Images are not read.",
+  },
+  {
+    exts: [".msa"],
+    name: "EMSA / MAS spectrum",
+    category: "Spectroscopy",
+    note: "EDS, EELS and other spectra in the ISO 22029 text format.",
+  },
   // ── Chromatography ───────────────────────────────────────────────────
   { exts: [".nc", ".cdf"], name: "NetCDF (ANDI / AIA)", category: "Chromatography", note: "Generic NetCDF-3/4 too." },
   // ── Array containers & images ────────────────────────────────────────
@@ -92,14 +104,14 @@ export const IMPORT_FORMATS: readonly ImportFormat[] = [
     exts: [".ibw"],
     name: "Igor Pro binary wave",
     category: "Array containers & images",
-    note: "Versions 2 and 5. Units and x scaling (x0, dx) are kept; a 2-D wave is a map.",
+    note: "Versions 2 and 5. Units and x scaling (x0, dx) are kept; a 2-D wave is a map. A scan with a spectrum at every pixel is one table; filter on Point to see one curve.",
   },
   {
     exts: [".curves"],
     name: "WSxM force curves",
     category: "Array containers & images",
     note:
-      "Each curve's forward and backward line is a column (signal against Z, units kept). Lines with their own Z keep it; nothing is resampled. A conversion factor other than 1 is refused. The scan image is skipped; WSxM image files (.top, .stp, .gsi, .adh) are not read.",
+      "Each curve's forward and backward line is a column (signal against Z, units kept). Lines with their own Z keep it; nothing is resampled. A conversion factor other than 1 is refused. The scan image is skipped; WSxM image files (.top, .stp, .adh) are not read.",
   },
   {
     exts: [".nid"],
@@ -107,6 +119,20 @@ export const IMPORT_FORMATS: readonly ImportFormat[] = [
     category: "Array containers & images",
     note:
       "Force curves: a Z sensor and a deflection column per curve, in time order (forward, then backward), in nm and nN. A thermal tune is a spectrum table. Scan images are not read; open them in FermiViewer.",
+  },
+  {
+    exts: [".gsi"],
+    name: "WSxM force volume",
+    category: "Array containers & images",
+    note:
+      "A force curve at every pixel, all in one table: filter on the Point column to see one curve. A second table lists the pixels with their height.",
+  },
+  {
+    exts: [".3ds"],
+    name: "Nanonis grid spectroscopy",
+    category: "Array containers & images",
+    note:
+      "A spectrum at every grid point, all in one table: filter on the Point column to see one curve. A second table lists the points with their position and settings.",
   },
   {
     exts: [".png", ".tif", ".tiff", ".jpg", ".jpeg"],

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import HistogramStrip from "./HistogramStrip";
@@ -78,5 +78,15 @@ describe("HistogramStrip", () => {
   it("omits the SVG overlay when there is no fit curve", () => {
     render(<HistogramStrip hist={HIST} fitCurve={null} brushedBins={null} onBrush={vi.fn()} />);
     expect(screen.queryByLabelText("distribution fit overlay")).not.toBeInTheDocument();
+  });
+
+  it("labels a count axis and a value axis with ticks and titles", () => {
+    render(<HistogramStrip hist={HIST} fitCurve={null} brushedBins={null} onBrush={vi.fn()} xTitle="Moment (emu)" />);
+    const y = screen.getByRole("group", { name: "count axis" });
+    expect(y).toHaveTextContent("Count");
+    for (const tick of ["0", "1", "2", "3", "4"]) expect(within(y).getByText(tick)).toBeInTheDocument();
+    const x = screen.getByRole("group", { name: "value axis" });
+    for (const tick of ["20", "40", "60"]) expect(within(x).getByText(tick)).toBeInTheDocument();
+    expect(screen.getByText("Moment (emu)")).toBeInTheDocument();
   });
 });

@@ -88,6 +88,20 @@ def test_the_shells_reply_lines_are_understood(case: dict[str, Any], shell: Fake
         assert result == (None if case["paths"] is None else tuple(case["paths"]))
 
 
+@pytest.mark.parametrize("case", _cases("notice"))
+def test_notices_are_what_the_server_sends(case: dict[str, Any], shell: FakeShell) -> None:
+    fields = {k: v for k, v in case["want"].items() if k != "op"}
+    getattr(sc.ShellWindow(shell.channel), case["want"]["op"])(**fields)
+    assert shell.wait_notice() == json.loads(case["line"]) == case["want"]
+    assert json.dumps(shell.notices[0]) == case["line"]
+
+
+def test_a_notice_on_a_closed_channel_raises(shell: FakeShell) -> None:
+    shell.channel.close()
+    with pytest.raises(sc.ShellChannelError):
+        sc.ShellWindow(shell.channel).close_ack()
+
+
 @pytest.mark.parametrize("case", _cases("shutdown"))
 def test_the_shells_shutdown_line_ends_the_session(
     case: dict[str, Any], shell: FakeShell

@@ -11,7 +11,9 @@
 // Pure builders (`escapeHtml`, `tableToHtml`) plus one capability-guarded
 // writer. Lazy-only: the worksheet's block ops are its one caller.
 
+import { clipboardHere } from "./focusedDoc";
 import { clipboardImageSupported, copyText } from "./clipboard";
+import { neutralizeFormula, tsvCell } from "./csvCell";
 
 export function escapeHtml(text: string): string {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -30,18 +32,17 @@ const CELL_STYLE = "border:1px solid #808080;padding:2px 8px";
 export function tableToHtml(headers: readonly string[] | null, rows: readonly (readonly string[])[]): string {
   const cell = (tag: "th" | "td", text: string): string => {
     const align = tag === "td" && NUMERIC.test(text.trim()) ? ";text-align:right" : tag === "th" ? ";text-align:left" : "";
-    return `<${tag} style="${CELL_STYLE}${align}">${escapeHtml(text)}</${tag}>`;
+    return `<${tag} style="${CELL_STYLE}${align}">${escapeHtml(neutralizeFormula(text))}</${tag}>`;
   };
   const head = headers && headers.length ? `<thead><tr>${headers.map((h) => cell("th", h)).join("")}</tr></thead>` : "";
   const body = rows.map((r) => `<tr>${r.map((c) => cell("td", c)).join("")}</tr>`).join("");
   return `<!doctype html><html><body><!--StartFragment--><table style="${TABLE_STYLE}">${head}<tbody>${body}</tbody></table><!--EndFragment--></body></html>`;
 }
 
-/** The plain-text flavour: TSV, with a tab or line break inside a cell turned
- *  into a space so the grid cannot be broken by its own content. */
+/** The plain-text flavour: TSV, every cell through
+ *  `tsvCell` so the grid cannot be broken by its own content. */
 export function tableToPlain(headers: readonly string[] | null, rows: readonly (readonly string[])[]): string {
-  const clean = (t: string) => t.replace(/[\t\r\n]+/g, " ");
-  const lines = (headers && headers.length ? [headers, ...rows] : rows).map((r) => r.map(clean).join("\t"));
+  const lines = (headers && headers.length ? [headers, ...rows] : rows).map((r) => r.map(tsvCell).join("\t"));
   return lines.join("\n");
 }
 
@@ -53,7 +54,7 @@ export type TableCopyResult = "html" | "text" | false;
 export async function copyTableAsync(html: string, text: string): Promise<TableCopyResult> {
   if (clipboardImageSupported()) {
     try {
-      await navigator.clipboard.write([
+      await clipboardHere().write([
         new ClipboardItem({
           "text/html": new Blob([html], { type: "text/html" }),
           "text/plain": new Blob([text], { type: "text/plain" }),

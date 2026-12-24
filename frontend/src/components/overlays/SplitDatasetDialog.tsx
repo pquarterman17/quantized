@@ -9,7 +9,7 @@
 // anything commits). All grouping math is lib/datasetsplit.ts (unit-tested
 // there); this file only renders it and calls the store action on confirm.
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 
 import {
   autoTolerance,
@@ -52,12 +52,11 @@ export default function SplitDatasetDialog() {
   // Re-seed the column every time the dialog opens for a (possibly different)
   // dataset — never carry a stale pick from the last time it was open on some
   // other row. The tolerance follows the COLUMN, in the effect below.
-  useEffect(() => {
-    if (!dataset) return;
-    setCol(pickDefaultSplitColumn(dataset));
-    // Only re-seed on a genuine open (targetId change), not every dataset edit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetId]);
+  // Only on a genuine open (targetId change), not every dataset edit.
+  const seedColumn = useEffectEvent(() => {
+    if (dataset) setCol(pickDefaultSplitColumn(dataset));
+  });
+  useEffect(() => seedColumn(), [targetId]);
 
   // A tolerance is a distance in the CHOSEN COLUMN's own units, so it is
   // meaningless the moment the column changes and has to be re-derived (found
@@ -89,12 +88,12 @@ export default function SplitDatasetDialog() {
   // dataset as well would fix that but re-seed on EVERY edit, wiping a
   // tolerance the user typed while a recalc lands — the worse of the two, so
   // this is a deliberate trade, not an oversight.
-  useEffect(() => {
+  const seedTolerance = useEffectEvent((column: number) => {
     if (!dataset) return;
-    setToleranceText(String(autoTolerance(columnValues(withTextGroupChannels(dataset).data, col))));
-    // Keyed on the column (and the open), not on every dataset edit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetId, col]);
+    setToleranceText(String(autoTolerance(columnValues(withTextGroupChannels(dataset).data, column))));
+  });
+  // Keyed on the column (and the open), not on every dataset edit.
+  useEffect(() => seedTolerance(col), [targetId, col]);
 
   // Esc closes even when focus isn't inside the dialog. R1 (P3.3): a `modal`
   // surface in `lib/escapeStack.ts` — a true backdrop modal outranks every

@@ -283,6 +283,17 @@ describe("Peak analyzer — model fit results (step 4)", () => {
     expect(s.status).not.toMatch(/fitted/);
   });
 
+  it("states convergence in plain words and keeps the solver's text behind a disclosure (UX-014)", async () => {
+    await findTwoPeaks();
+    await fitWith(modelFitResponse());
+    const headline = await screen.findByTitle("Solver message: ftol termination condition is satisfied.");
+    expect(headline).toHaveTextContent(/^converged$/);
+    expect(screen.getByText("Solver message").closest("details")).not.toHaveAttribute("open");
+    for (const name of ["Range & baseline", "Find peaks", "Model", "Fit & review", "Report"]) {
+      expect(screen.getByRole("button", { name: new RegExp(name) })).toHaveTextContent(name);
+    }
+  });
+
   it("a converged fit still says fitted, with no warn marker", async () => {
     await findTwoPeaks();
     await fitWith(modelFitResponse());

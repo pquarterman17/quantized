@@ -1,6 +1,8 @@
 // Build uPlot options from live design tokens, so the plot restyles for free
 // when theme/accent change. The plot canvas stays dark in both themes.
 
+import { reciprocalTransform } from "./reciprocal";
+export { reciprocalTransform };
 import { bareSecondsUnit } from "./dateAxisUnit";
 import type { ShapePluginArgs } from "./uplotShapePlugins";
 import { thinnedStep } from "./thinFixedStep";
@@ -35,7 +37,7 @@ export { logMajorTickFilter };
 import { decimalsForIncrement, pow10 } from "./ticks";
 import { zeroOffAxes } from "./barZeroOff";
 import { padMarkerScales } from "./bubblePad";
-import { ERROR_CAP_HALF_PX, emptyLogRange, errorRange, errorReach, fullYExtents, withXBarRows } from "./uplotErrorRange";
+import { ERROR_CAP_HALF_PX, emptyLogRange, errorRange, errorReach, fullYExtents, positiveRule, withXBarRows } from "./uplotErrorRange";
 import { marks } from "./marksLoader";
 import { categoryPadRange } from "./categoryXRange";
 import { fixedXScale, fixedYScale, fullXExtents, scannedXRange, xIsAscending, xSortedFast } from "./uplotXRange";
@@ -360,18 +362,6 @@ export function fixedLogAxisSplits(min: number, max: number, step?: number | nul
 // exactly the desired Arrhenius-plot effect (tick density piles up at one
 // end). This is why `scale.min`/`scale.max` stay plain data-space extents,
 // same as any other axis: no separate "reciprocal range" convention needed.
-
-/** The reciprocal transform: `fwd` AND `bwd` for a uPlot `distr: 100` scale
- *  (self-inverse). Non-positive input degrades gracefully to `NaN` (uPlot /
- *  the browser canvas simply skip a NaN pixel position) rather than `Infinity`
- *  — the SAME domain restriction the log scale already has (see
- *  `fullXExtents`/`fullYExtents`'s `log && v <= 0` guard, reused verbatim for
- *  `reciprocal`): physically this covers the Arrhenius case (T in Kelvin is
- *  always positive) without needing to reason about a pole-in-range sign
- *  flip for data that legitimately straddles zero. */
-export function reciprocalTransform(v: number): number {
-  return v > 0 ? 1 / v : NaN;
-}
 
 /** Reciprocal-axis tick positions for a `[min, max]` data-space range: pick
  *  "nice" round values EVENLY SPACED IN 1/x SPACE (mirroring
@@ -950,15 +940,15 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // A row window over an ascending x ranges as any ascending plot does (the export holds only its rows): uPlot's own
   // autoscale rule (`exact`) over the drawn rows only (uPlot cannot scan past the blank first x); its x is the window's rows, unpadded.
   const windowAscending = !!payload.rowWindow && xIsAscending((payload.data[0] as (number | null)[]).filter((v) => v != null && Number.isFinite(v)));
-  const loopY = (!xAscending || windowAscending) && !yLim ? fullYExtents(payload, args.hidden, 0, isPositiveOnlyScale(yScale), reach, windowAscending) : null;
-  const loopY2 = !xAscending || windowAscending ? fullYExtents(payload, args.hidden, 1, isPositiveOnlyScale(y2ScaleEff), reach, windowAscending) : null;
+  const loopY = (!xAscending || windowAscending || yScale === "reciprocal") && !yLim ? fullYExtents(payload, args.hidden, 0, positiveRule(yScale), reach, windowAscending) : null;
+  const loopY2 = !xAscending || windowAscending || y2ScaleEff === "reciprocal" ? fullYExtents(payload, args.hidden, 1, positiveRule(y2ScaleEff), reach, windowAscending) : null;
   // …and its x auto-range collapses to a sliver for the same reason — scan the
   // x column for the true sweep width. uPlot calls X's range on a zoom too: `scannedXRange` keeps it.
   // A waterfall X-offset layout always scans (its drawn points, `fullXExtents`), as does an x
   // column whose end rows no series draws (uPlot ranges over the whole column, the export the points).
   const blank = (r: number) => payload.data.every((c, k) => !k || c[r] == null);
   const loopX = (!xAscending || payload.blockRows || blank(0) || blank(payload.data[0].length - 1)) && !xLim
-    ? fullXExtents(withXBarRows(payload, reach, args.hidden), args.hidden, isPositiveOnlyScale(xScale), windowAscending)
+    ? fullXExtents(withXBarRows(payload, reach, args.hidden), args.hidden, positiveRule(xScale), windowAscending)
     : null;
   const scales: uPlot.Scales = {
     x: {

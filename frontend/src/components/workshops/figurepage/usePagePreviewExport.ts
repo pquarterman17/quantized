@@ -93,11 +93,16 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
   // those inputs actually changes, so it can key the preview effect below.
   exportPrefsSlot.use(); // "Peak markers" is not store state: re-read the inputs when it changes
   const renderInputs = useApp(useShallow((s) => panelRenderInputs(slots, s)));
+  // A statistics panel of the focused window also draws its live picks and marks, which no document holds yet.
+  const onFocused = (s: { focusedWindowId: string | null }) => slots.some((x) => x.source?.kind === "window" && x.source.id === s.focusedWindowId);
+  const statPicks = useApp((s) => (onFocused(s) ? s.statPicks : null));
+  const statMarks = useApp((s) => (onFocused(s) ? s.statMarks : null));
 
   /** The page spec (sans format/dpi — each consumer below chooses its own).
    *  null when nothing is assigned or nothing can render anymore. The ONE
    *  spec-derivation path (F3.6) — see the module header. */
-  async function buildSpec(greyExcluded?: ExcludedRowsGhoster): Promise<FigurePageSpec | null> {
+  async function buildSpec(greyExcluded?: ExcludedRowsGhoster, live: () => boolean = () => true): Promise<FigurePageSpec | null> {
+    const refuse = (message: string): void => { if (live()) setError(message); }; // a replaced preview build says nothing
     if (filledCount(slots) === 0) return null;
     const panels: PagePanelSpec[] = [];
     // Free placement: each panel at its own rect, the page at the size the window draws (lib/pageFreePlace.ts)
@@ -107,7 +112,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
     if (pinning) {
       const issue = size ? freePlacementIssue(slots, rows, cols, free) : `the "${style}" style has no page size to place panels on`;
       if (issue) {
-        setError(issue);
+        refuse(issue);
         return null;
       }
     }
@@ -119,7 +124,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
         // A snapshot block (picture / values table): its content rides the page, never looked up
         const block = blockSlotPanel(slot);
         if (!block) {
-          setError(`slot ${i + 1}: block "${slot.source.name}" cannot be read - clear it`);
+          refuse(`slot ${i + 1}: block "${slot.source.name}" cannot be read - clear it`);
           return null;
         }
         panels.push({ ...block, ...place, ...(slot.label !== null ? { label: slot.label } : {}), ...(slot.title !== null ? { title: slot.title } : {}) });
@@ -129,7 +134,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
       const statDoc = statDocumentOf(slot.source);
       const stat = statDoc ? await statPagePanel(i, statDoc) : null;
       if (stat && "refusal" in stat) {
-        setError(`slot ${i + 1}: "${slot.source.name}" ${stat.refusal}`);
+        refuse(`slot ${i + 1}: "${slot.source.name}" ${stat.refusal}`);
         return null;
       }
       const figure = stat ? stat.panel.figure : await panelFigure(slot.source, greyExcluded);
@@ -137,7 +142,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
         // A dead source (window closed, dataset gone) must FAIL the build,
         // not silently drop the panel and re-letter the rest (review
         // 2026-07-11: export no longer matched the last-rendered preview).
-        setError(`slot ${i + 1}: source "${slot.source.name}" no longer exists - clear or reassign it`);
+        refuse(`slot ${i + 1}: source "${slot.source.name}" no longer exists - clear or reassign it`);
         return null;
       }
       panels.push({
@@ -174,7 +179,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
     );
     // Page-wide Link X / Link Y join only panels showing the same quantity (lib/pageLinkByQuantity.ts); the rest are named
     const linked = withLinksByQuantity(built);
-    setLinkNote(linked.notes.length ? linked.notes.join(" ") : null);
+    if (live()) setLinkNote(linked.notes.length ? linked.notes.join(" ") : null);
     return linked.spec;
   }
 
@@ -193,7 +198,7 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
     const timer = setTimeout(() => {
       void (async () => {
         try {
-          const spec = await buildSpec(ghosterFor(excludedDisplay));
+          const spec = await buildSpec(ghosterFor(excludedDisplay), () => !cancelled);
           if (cancelled) return;
           if (!spec) {
             // F3.2: past the filledCount===0 guard above, buildSpec() can
@@ -235,8 +240,8 @@ export function usePagePreviewExport(slots: PageSlot[], output: PagePreviewExpor
     // the same way a style/label change already does. P3.3: `greyscale` joins
     // it for the same reason — the preview must show the print-safe page the
     // export will produce, not the coloured one it came from.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slots, rows, cols, style, labelFormat, labelPos, layout, greyscale, excludedDisplay, renderInputs]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- buildSpec is new each render; what it reads is listed or in renderInputs
+  }, [slots, rows, cols, style, labelFormat, labelPos, layout, greyscale, excludedDisplay, renderInputs, statPicks, statMarks]);
 
   /** Export/copy's spec: the F4.2c (a) question first when a panel has
    *  excluded rows. `undefined` = the user dismissed it (the caller stops). */

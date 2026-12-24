@@ -10,6 +10,7 @@
 // one undo entry, one recompute, one macro line. A paste that took N presses of
 // Ctrl+Z to reverse would not be a usable undo model.
 
+import { clipboardHere } from "../../../lib/focusedDoc";
 import { copyText } from "../../../lib/clipboard";
 import { columnTypeOf, copiedText } from "../../../lib/cellText";
 import { columnTimeKind } from "../../../lib/columnKind";
@@ -235,7 +236,7 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
       src.setStatus("select the top-left cell to paste into");
       return;
     }
-    void navigator.clipboard
+    void clipboardHere()
       ?.readText()
       .then((text) => {
         const parsed = parseClipboardGrid(text);

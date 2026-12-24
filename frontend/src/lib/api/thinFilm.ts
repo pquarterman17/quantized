@@ -93,7 +93,7 @@ export function thinFilmProjectedRange(
   ion: string,
   target: string,
   energy: number,
-): Promise<{ Rp: number; deltaRp: number; warning: string }> {
+): Promise<{ Rp: number; deltaRp: number; inRange: boolean; warning: string }> {
   return postJSON("/api/thin-film/projected-range", { ion, target, energy });
 }
 

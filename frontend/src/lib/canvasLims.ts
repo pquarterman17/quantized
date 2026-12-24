@@ -18,7 +18,7 @@ import { fixedLim, resolveHalfLim, type HalfLim, type ResolvedLim } from "./axis
 import type { ErrorSpan } from "./errorbars";
 import type { PlotPayload } from "./plotdata";
 import type { AxisScale } from "./types";
-import { errorReach, fullYExtents, withXBarRows } from "./uplotErrorRange";
+import { errorReach, fullYExtents, withXBarRows, positiveRule } from "./uplotErrorRange";
 import { fullXExtents } from "./uplotXRange";
 
 export interface LimResolveInputs {
@@ -57,7 +57,7 @@ export function resolveCanvasLims(
   const openY = !!payload && !!yLim && !fixedLim(yLim);
   const reach = openX || openY ? errorReach(payload!, errorBars, errorSpans) : null;
   return {
-    x: { ...resolveHalfLim(xLim, openX ? fullXExtents(withXBarRows(payload!, reach, hidden), hidden, positiveOnly(xScale)) : null), dropped: xLim !== xTyped },
-    y: { ...resolveHalfLim(yLim, openY ? fullYExtents(payload!, hidden, 0, positiveOnly(yScale), reach) : null), dropped: yLim !== yTyped },
+    x: { ...resolveHalfLim(xLim, openX ? fullXExtents(withXBarRows(payload!, reach, hidden), hidden, positiveRule(xScale)) : null), dropped: xLim !== xTyped },
+    y: { ...resolveHalfLim(yLim, openY ? fullYExtents(payload!, hidden, 0, positiveRule(yScale), reach) : null), dropped: yLim !== yTyped },
   };
 }

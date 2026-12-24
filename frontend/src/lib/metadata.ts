@@ -2,6 +2,7 @@
 // sample, temperature, comments, raw header keys…) for the Inspector card. Pure
 // + testable; the card just renders these rows.
 
+import { tsvCell } from "./csvCell";
 import { PREVIEW_SOURCE_ROWS } from "./rowSidecars";
 
 /** Format a metadata value for display: scalars as-is, objects/arrays as compact
@@ -75,6 +76,6 @@ export function metadataRows(metadata: Record<string, unknown>): [string, string
 /** Tab-separated `key\tvalue` lines for the "Copy metadata" button. */
 export function metadataToTSV(metadata: Record<string, unknown>): string {
   return metadataRows(metadata)
-    .map(([k, v]) => `${k}\t${v}`)
+    .map(([k, v]) => `${tsvCell(k)}\t${tsvCell(String(v))}`)
     .join("\n");
 }

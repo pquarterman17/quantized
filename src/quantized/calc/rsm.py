@@ -101,6 +101,7 @@ def rsm_strain(
     fracture limit -- from Qx values each barely above the noise floor).
     When degenerate, a human-readable reason is appended to ``warnings`` so
     callers (the RSM panel) can say *why*, not just print a blank.
+    ``relaxation`` is built from the same Qx values and is NaN with it.
     ``eps_perp`` is unaffected -- it depends only on ``Qz``, which is
     well-conditioned for any real reflection. Raises ``ValueError`` if
     either ``Qz`` is zero.
@@ -149,7 +150,7 @@ def rsm_strain(
 
     # Relaxation (only when a bulk position is supplied).
     relaxation = math.nan
-    if bulk is not None:
+    if bulk is not None and not math.isnan(eps_par):  # same Qx, same degeneracy
         qx_bulk = float(bulk[0])
         denom = qx_bulk - qx_sub
         relaxation = math.nan if denom == 0 else (qx_film - qx_sub) / denom

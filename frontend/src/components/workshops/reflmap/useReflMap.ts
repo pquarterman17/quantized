@@ -88,9 +88,7 @@ export function useReflMap(mapId: string, data: DataStruct | undefined) {
     }
     const timer = setTimeout(pump, dragging ? 0 : 200);
     return () => clearTimeout(timer);
-    // `key` stands for `options`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, key, dragging, pump]);
+  }, [data, options, key, dragging, pump]);
 
   const patch = useCallback((p: Partial<Form>) => setForm((f) => ({ ...f, ...p })), []);
   const current = result && result.data === data ? result : null;

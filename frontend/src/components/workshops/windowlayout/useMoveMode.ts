@@ -106,8 +106,7 @@ export function useMoveMode(layout: WindowLayoutV1 | null, titleOf: (ref: Window
   const slot = mode && layout ? (layout.placements[mode.ref]?.slot ?? "float") : null;
   useEffect(() => {
     if (mode) focusTitleBar(mode.ref);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slot]);
+  }, [slot, mode]); // `mode` is a new object only on entering and leaving
 
   return mode;
 }

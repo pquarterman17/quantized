@@ -265,6 +265,7 @@ function autosavePausedCause(): { key: string; message: string } {
  *  its own quick-save gate). Exported for direct testing. */
 /** Saves started and not yet settled: a page closing mid-save stashes too. */
 let savesInFlight = 0;
+export const autosaveBusy = (): boolean => savesInFlight > 0;
 
 export async function flushAutosaveNow(): Promise<void> {
   if (autosaveGateBlocked()) {

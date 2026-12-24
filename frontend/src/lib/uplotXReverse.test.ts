@@ -46,3 +46,12 @@ describe("buildOpts with a descending xLim", () => {
     expect(buildOpts(payload, { ...base, yScale: "linear", tool: "zoom", xReversed: true }).scales?.x?.dir).toBe(-1);
   });
 });
+
+describe("buildOpts with a reciprocal y", () => {
+  it("autoscales by the data's ratio, never down to 0 where the axis has no ticks", () => {
+    const opts = buildOpts(payload, { ...base, yScale: "reciprocal", tool: "zoom" });
+    const [lo, hi] = call(opts.scales?.y?.range) as [number, number];
+    expect(lo).toBeGreaterThan(0);
+    expect(hi).toBeGreaterThan(lo);
+  });
+});

@@ -54,7 +54,7 @@ anything over the size caps.
 
 A standalone FZ curve file (``.cur``, the same block without the image) is NOT
 read: no sample was available to check it against. The WSxM image files
-(``.top``, ``.stp``, ``.gsi``, ``.adh``) are not read here either.
+(``.top``, ``.stp``, ``.adh``) are not read either; ``.gsi`` is ``io/wsxm_gsi.py``.
 
 Pure layer.
 """

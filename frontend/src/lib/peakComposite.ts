@@ -75,10 +75,21 @@ export function peakAt(model: string, p: CompositePeak, x: number, ka?: Ka2 | nu
 /** The joint fit's legend entry ("fit: Lorentzian, 2 peaks"), on the plot and in every export. */
 export const peakFitName = (model: string, n: number): string => `fit: ${model}, ${n} peak${n === 1 ? "" : "s"}`;
 
-/** The background polynomial (`bgCoeffs` = [c0, c1, ...], lowest order first) at `x`. */
-export function polyAt(bgCoeffs: readonly number[], x: number): number {
+/** A background polynomial, lowest order first: coefficients in raw x, or in `(x - xCenter) / xScale`. */
+export type Background = readonly number[] | { coeffs: readonly number[]; xCenter: number; xScale: number };
+
+/** The background of a fit result or saved provenance: the frame it was solved in when recorded,
+ *  else (older records) the raw-x coefficients. */
+export function bgOf(fit: { bgCoeffs: readonly number[]; xCenter?: number; xScale?: number; bgCoeffsScaled?: readonly number[] }): Background {
+  const { bgCoeffsScaled: coeffs, xCenter, xScale } = fit;
+  return coeffs && xCenter !== undefined && xScale ? { coeffs, xCenter, xScale } : fit.bgCoeffs;
+}
+
+/** The background polynomial at `x`. */
+export function polyAt(bg: Background, x: number): number {
+  const [c, t] = "coeffs" in bg ? [bg.coeffs, (x - bg.xCenter) / bg.xScale] : [bg, x];
   let y = 0;
-  for (let i = bgCoeffs.length - 1; i >= 0; i--) y = y * x + bgCoeffs[i]!;
+  for (let i = c.length - 1; i >= 0; i--) y = y * t + c[i]!;
   return y;
 }
 
@@ -87,14 +98,14 @@ export function polyAt(bgCoeffs: readonly number[], x: number): number {
 export function compositeCurve(
   model: string,
   peaks: readonly CompositePeak[],
-  bgCoeffs: readonly number[],
+  bg: Background,
   xs: readonly number[],
   range?: { lo: number; hi: number },
   ka?: Ka2 | null,
 ): (number | null)[] {
   return xs.map((x) => {
     if (!Number.isFinite(x) || (range && (x < range.lo || x > range.hi))) return null;
-    let y = polyAt(bgCoeffs, x);
+    let y = polyAt(bg, x);
     for (const p of peaks) y += peakAt(model, p, x, ka);
     return Number.isFinite(y) ? y : null;
   });

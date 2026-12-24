@@ -112,13 +112,22 @@ export function api(): PyWebviewApi | null {
 
 let http: PyWebviewApi | undefined;
 
+function shellCookie(): boolean {
+  if (typeof document === "undefined") return false;
+  const port = location.port || (location.protocol === "https:" ? "443" : "80");
+  return document.cookie.split("; ").includes(`qz_shell_${port}=tauri`);
+}
+
+/** The installed app (not pywebview, not a browser tab). */
+export function isTauriShell(): boolean {
+  return !(globalThis as { pywebview?: { api?: unknown } }).pywebview?.api && shellCookie();
+}
+
 /** The HTTP bridge, only when the server has set this port's `qz_shell_<port>`
  *  cookie (web_guard: a native bridge is attached). Each method loads
  *  lib/desktopHttpBridge.ts on first use, so a browser tab never pays for it. */
 function httpBridge(): PyWebviewApi | null {
-  if (typeof document === "undefined") return null;
-  const port = location.port || (location.protocol === "https:" ? "443" : "80");
-  if (!document.cookie.split("; ").includes(`qz_shell_${port}=tauri`)) return null;
+  if (!shellCookie()) return null;
   return (http ??= new Proxy({} as PyWebviewApi, {
     get:
       (_, name: keyof PyWebviewApi) =>

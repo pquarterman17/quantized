@@ -13,7 +13,7 @@ import { infoOf } from "./reflWsSetValues";
 import { orderedGroups } from "../../../lib/reflWsRepeat";
 import { fromLegacy } from "./reflWsFromLegacy";
 import { resolveLayer } from "../reflectivity/reflFitModel";
-import type { ModelLayer } from "../reflectivity/reflModelTypes";
+import { defaultLayerName, type ModelLayer } from "../reflectivity/reflModelTypes";
 
 /** A sensible starter stack: vacuum / 200 Å nickel film / silicon substrate. */
 export const STARTER_LAYERS: ModelLayer[] = [
@@ -75,9 +75,11 @@ export function withRadiation(m: WsModel, radiation: Radiation, presets: SldPres
 
 /** The primary stack as the legacy layer rows a saved record keeps. */
 export function toModelLayers(layers: readonly WsLayer[], presets: SldPreset[], radiation: Radiation): ModelLayer[] {
-  return layers.map((l) => {
+  return layers.map((l, i) => {
     const preset = materialOf(l, presets, radiation);
+    const name = l.name.trim();
     return {
+      ...(name && name !== defaultLayerName(preset, i, layers.length) ? { name } : {}),
       preset,
       thickness: l.thickness.value,
       roughness: l.roughness.value,

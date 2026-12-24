@@ -2,7 +2,7 @@
 
 **Status:** Active working checklist  
 **Created:** 2026-09-08  
-**Updated:** 2026-12-23 (audit findings booked: UX-010 to UX-021, BUG-036 to BUG-046, FEATURE-002, FEATURE-003); earlier 2026-11-26 (UX-009 and BUG-035 booked from the Origin feature-gap lanes); earlier 2026-11-15 (the three PR #679 follow-ups closed: Export/Copy report a dropped overlay, legacy no-X fits get a figure card with Re-fit, an X column is never recorded as a fitted Y); earlier that day (PR #679 overlay X binding booked: Completed entry, three follow-ups, one owner gate); earlier 2026-09-28 (BUG-009's structural box closed: the last refuse-only pending guard, P2.5's derived-column commit, now resolves then applies; one `withResolved` policy under `resolvePendingEdit`; a failed load says what failed and offers Re-import, Relink re-points the book's fetch, Save names the book; the booked `.dwk` exclusion-clamp item closed as correct; earlier 2026-09-25: P3.3 residual R15 closed: an open modal gates the app's window-level shortcuts except `?` and Ctrl/Cmd+,, see the change log; BUG-030 filed and fixed: the local API Origin guard now admits only its own origin, plus the Vite origin in `qz --dev`; earlier that day P3.3 residual R12 closed: `aria-modal` replaced by a per-element `inert` background with the live regions exempt, see the change log; earlier 2026-09-21: BUG-012 facet-plus-break no-op now surfaced and removable in Publication Preview; screen/export break-panel residual and large-column crash fixed; BUG-009 final queued-analysis race fixes merged in PR #398;
+**Updated:** 2026-12-23 (audit findings booked: UX-010 to UX-021, BUG-036 to BUG-047, FEATURE-002, FEATURE-003); earlier 2026-11-26 (UX-009 and BUG-035 booked from the Origin feature-gap lanes); earlier 2026-11-15 (the three PR #679 follow-ups closed: Export/Copy report a dropped overlay, legacy no-X fits get a figure card with Re-fit, an X column is never recorded as a fitted Y); earlier that day (PR #679 overlay X binding booked: Completed entry, three follow-ups, one owner gate); earlier 2026-09-28 (BUG-009's structural box closed: the last refuse-only pending guard, P2.5's derived-column commit, now resolves then applies; one `withResolved` policy under `resolvePendingEdit`; a failed load says what failed and offers Re-import, Relink re-points the book's fetch, Save names the book; the booked `.dwk` exclusion-clamp item closed as correct; earlier 2026-09-25: P3.3 residual R15 closed: an open modal gates the app's window-level shortcuts except `?` and Ctrl/Cmd+,, see the change log; BUG-030 filed and fixed: the local API Origin guard now admits only its own origin, plus the Vite origin in `qz --dev`; earlier that day P3.3 residual R12 closed: `aria-modal` replaced by a per-element `inert` background with the live regions exempt, see the change log; earlier 2026-09-21: BUG-012 facet-plus-break no-op now surfaced and removable in Publication Preview; screen/export break-panel residual and large-column crash fixed; BUG-009 final queued-analysis race fixes merged in PR #398;
 earlier: BUG-024 through BUG-028 merged in PR #385;
 BUG-002 FIXED — declared-source write protection now
 compares filesystem identity as well as canonical path, so hard-link and
@@ -135,16 +135,16 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-035 | P3 | E2E reliability | `e2e/specs/window-file-drop.spec.ts:36` fails intermittently on CI, on PRs that do not touch file drop (seen on #1044) | — | **Open** 2026-11-26. Not reproduced yet; a fix needs the forced-race evidence in `docs/testing.md`, not reruns |
 | UX-010 | P2 | Overlay a second dataset | Overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | UX-011 | P2 | Text import | A prose or junk `.csv` with no numeric column imports as success | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-012 | P2 | Statistics > Distribution | The histogram has no axes, ticks or labels | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| UX-012 | P2 | Statistics > Distribution | The histogram has no axes, ticks or labels | — | **Fixed** 2026-12-24 |
 | UX-013 | P2 | Library context menu | The multi-select context menu is overloaded and ambiguous | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-014 | P3 | Peak wizard | The peak wizard shows raw solver text | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-015 | P2 | Normality tests | A normality check for n > 5000 still calls Shapiro and offers no alternative | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-016 | P3 | Library rows | Row icons are unlabelled or misread | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-017 | P3 | Status bar and axis labels | Long status messages push status-bar items off screen; a tick label is clipped | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-018 | P3 | Export figure | The text says "Cancel discards them" but the button is "Close" | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-019 | P3 | Import Wizard | A binary file previews as garbled text with no warning | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-020 | P3 | CSV export | CSV exports give no completion message | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-021 | P2 | Accessibility | Several hit targets are under 24 px | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| UX-014 | P3 | Peak wizard | The peak wizard shows raw solver text | — | **Fixed** 2026-12-24 |
+| UX-015 | P2 | Normality tests | A normality check for n > 5000 still calls Shapiro and offers no alternative | — | **Fixed** 2026-12-24: Anderson-Darling above the Shapiro limit |
+| UX-016 | P3 | Library rows | Row icons are unlabelled or misread | — | **Fixed** 2026-12-24 |
+| UX-017 | P3 | Status bar and axis labels | Long status messages push status-bar items off screen; a tick label is clipped | — | **Fixed** 2026-12-24 for the status bar; the clipped tick label is separate and still open |
+| UX-018 | P3 | Export figure | The text says "Cancel discards them" but the button is "Close" | — | **No longer exists** (checked 2026-12-24) |
+| UX-019 | P3 | Import Wizard | A binary file previews as garbled text with no warning | — | **Fixed** 2026-12-24 |
+| UX-020 | P3 | CSV export | CSV exports give no completion message | — | **Fixed** 2026-12-24 |
+| UX-021 | P2 | Accessibility | Several hit targets are under 24 px | — | **Fixed** 2026-12-24, with stacked 22 px rows still slightly under 24 px |
 | BUG-036 | P1 | Desktop shell (Tauri) | No native file bridge, and the window closes with no unsaved-changes prompt | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | BUG-037 | P1 | `qz` auto-shutdown | Auto-shutdown can kill a running job or a session whose tab is asleep | — | **Partly fixed** 2026-12-24: no shutdown while a job is queued or running; a sleeping tab can still trigger it |
 | BUG-038 | P2 | Job limits | DREAM `samples`/`burn`/`pop` are unbounded and finished results linger | — | **Fixed** 2026-12-24: DREAM limits and bounded job-result retention |
@@ -158,6 +158,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-044 | P3 | Corrections (magnetometry) | Dividing by mass or volume scales every numeric column, so a temperature column is labelled `K/g`; `emu/g` with no mass entered is a silent no-op; the conversion assumes Oe and emu input | — | **Open** 2026-12-23. Owner: leave as is for now |
 | BUG-045 | P3 | Save As | Opening another project while a slow Save As is still writing leaves the current project pointing at the saved path | — | **Fixed** 2026-12-24: a save landing after a project switch leaves the open project alone |
 | BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Fixed** 2026-12-24: the test raced, the app was correct; the spec now holds the first search and waits on state |
+| BUG-047 | P2 | Curve fit engine | The general fitter is sensitive to the scale of the data and parameters: fits of very small data can return the start values as converged, a collapsed fit can be reported converged, errors and bands are wrong or missing in several scaled cases, and inseparable parameters get no warning | — | Open: a fix chain was written, failed three independent reviews and was backed out of PR #2023 (2026-12-24); it is preserved at `b45748d15` for a redesign |
 
 ---
 
@@ -10036,3 +10037,43 @@ again. That would be a late-answer race in the app, not only in the test.
 
 - [ ] Force the order (hold the first search's response until after the switch) and see whether the note returns
 - [ ] Fix whichever side is wrong; do not just lengthen the wait
+
+## BUG-047 — the curve-fit engine depends on the scale of data and parameters
+
+**Priority:** P2 — wrong or missing numbers on data far from unit scale; ordinary data is unaffected  
+**State:** Open  
+**Reported:** 2026-12-24, from the calc audit and its reviews on PR #2023
+
+**Where:** `src/quantized/calc/fitting.py`, `global_curve_fit.py`, `fit_simplex.py`, `fit_covariance.py`,
+`fit_stats.py` (bands).
+
+**Known cases (each reproduced during the audit):**
+
+- Curve and global fits of data around 1e-10 can return the start values with exit flag 1.
+- A zero-started offset on large (1e6) data can end far from the optimum, reported converged.
+- A tiny real start (1e-9) above a zero bound is nudged to 1e-3.
+- Errors are far too small for a peak on a large baseline, and missing for a narrow line at a large position.
+- Parameters in very different units can get NaN errors.
+- R-squared from `curve_fit` and the global fit is wrong for small-magnitude data, and can disagree with
+  `fit_compare`.
+- A collapsed fit (a flat line) can be reported converged.
+- Inseparable parameters (x0 and amplitude of a shifted exponential) get no warning.
+- Fits started decades above the optimum converge less tightly than fits started near it.
+- Line fits against large-offset x (epoch seconds) can report no errors.
+- Confidence bands are wrong for tiny parameters (about 15 % at a 1e-12 time constant).
+- The stalled-parameter check can miss parameters far below 1.
+
+**History:** a fix chain (solver scaling, a Gauss-Newton finish, a redundancy classification) was merged into
+PR #2023 and then backed out after three independent reviews in a row each found regressions introduced by the
+previous round of fixes (a flat fit reported converged on nanosecond axes; legitimate large location parameters
+flagged; 5 to 30 times the model evaluations in bootstrap and global fits). The chain is preserved in history
+at `b45748d15`; the review briefs name every failing case.
+
+**Lessons for the redesign:** scale by the data and the parameters once, at the boundary, and prove the scaled
+problem equals the unscaled one for ordinary data bit for bit; keep every existing collapse guard until its
+replacement is shown to catch the same cases at every data scale; classify redundancy from the model's
+structure, never from thresholds on raw parameter magnitudes; count model evaluations in tests.
+
+- [ ] Design note first (what is scaled, where, and how it is undone in every returned quantity)
+- [ ] Land as its own PR with a base-versus-new sweep over every registered model at x and y scales 1e-9, 1, 1e9
+- [ ] Independent review before merge

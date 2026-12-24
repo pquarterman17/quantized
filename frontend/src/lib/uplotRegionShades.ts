@@ -281,15 +281,23 @@ export function refLinePlugin(
         const rowH = base.height + 2 * REF_PAD_EM * fontPx;
         const rowBox = (row: number, at: number, w: number) => ({ left: at, top: top + reach.top + top1.dy * pr + row * (rowH + REF_ROW_GAP * pr), width: w, height: rowH });
         // A place on a drawn curve or its markers is skipped while another side or row is free (the export's twin: calc/figure_refline_curves.py).
-        const hits = u.data
+        // So is a label whose place the user chose: that one stays, the automatic ones keep off it.
+        const placed: Rect[] = lines.flatMap((ln) => {
+          const text = !ln.stick && hasLabelLook(ln) && onThisPlot(u, ln) ? refLabelText(ln) : undefined;
+          if (!text) return [];
+          const at = u.valToPos(ln.id === dragId ? dragValue : liveEdge(ln.id, ln.value), ln.axis, true);
+          const [lo, size] = ln.axis === "x" ? [left, width] : [top, height];
+          return at >= lo && at <= lo + size ? [refLabelAt(ctx, ln, text, refLabelSpec(ln.axis, ln.look?.lp, ln.look?.la), at, u.bbox, fontPx, reach).box] : [];
+        });
+        const hits = u.data || placed.length
           ? (i: number, at: number, row: number): boolean => {
               const b = rowBox(row, at, named[i].width);
-              return b.top + b.height > top + height || noteCrossed(u, b);
+              return b.top + b.height > top + height || placed.some((o) => overlapsBox(b, o)) || (!!u.data && noteCrossed(u, b));
             }
           : undefined;
         const spots = refLabelRows(named, [left + gap / 2, left + width - gap / 2], gap, hits);
         const boxes: Rect[] = []; // every label drawn: the automatic legend keeps off them (lib/legendAutoPlace)
-        const flat: Rect[] = []; // the labels of horizontal lines placed so far
+        const flat: Rect[] = [...placed, ...spots.map((s, i) => rowBox(s.row, s.left, named[i].width))]; // what the next horizontal line's label keeps off
         refLabelBoxes.set(u, boxes);
         for (const ln of lines) {
           // Use the live drag value for the line under the cursor.
