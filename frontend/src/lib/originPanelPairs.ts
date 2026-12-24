@@ -5,10 +5,13 @@
 // the upper layer's (`origin_overlay_y2`). `originSpatialPanels` then merges the two into one panel by its own rule.
 // Lazy with the Origin apply (`store/originApplyPanels.ts`).
 
+import type { SpatialPanel } from "./multipanel";
 import type { OriginFigureEntry } from "./originFigures";
 import { overlayDoubleYPair, overlayY2Columns } from "./originOverlayFigure";
 import { framesCoincide } from "./originPanels";
 import type { DataStruct, OriginFigure } from "./types";
+
+type PanelPart = Pick<SpatialPanel, "shapes" | "yLim" | "yLog">;
 
 const books = (f: OriginFigure): string[] => (f.curves ?? []).map((c) => c.book);
 /** A layer that is no plain XY plot (a map, a violin, a pie, bars over text categories): it draws by its own reading. */
@@ -40,6 +43,22 @@ export function pairColumns(data: DataStruct, id: string): ((column: number) => 
   return (column) => y2.has(column) === (right === id);
 }
 
+/** The drawn lines of a double-Y pair's one panel: the lower layer's, then the upper layer's, whose ends are read on the upper
+ *  Y axis and drawn on the left one (the same height in the frame). */
+export function pairShapes(host: PanelPart, up: PanelPart): NonNullable<SpatialPanel["shapes"]> {
+  const scaled = (v: number, log: boolean): number => (log ? Math.log10(v) : v);
+  const onLeft = (v: number): number => {
+    const [a, b] = up.yLim.map((e) => scaled(e, up.yLog));
+    const [c, d] = host.yLim.map((e) => scaled(e, host.yLog));
+    const t = c + ((scaled(v, up.yLog) - a) / (b - a)) * (d - c);
+    return host.yLog ? 10 ** t : t;
+  };
+  const moved = (up.shapes ?? []).map((s) => ({
+    ...s, y1: onLeft(s.y1), y2: onLeft(s.y2), ...(s.pts ? { pts: s.pts.map(([x, y]) => [x, onLeft(y)] as [number, number]) } : {}),
+  }));
+  return [...(host.shapes ?? []), ...moved];
+}
+
 /** One line when layers of a page still share a rectangle: a panel is opaque, so the lower one cannot be seen. */
 export function coveredLayerNotice(panels: readonly { sourceFigureIds?: string[] }[], family: readonly OriginFigureEntry[]): string | null {
   const figs = panels.map((p) => family.find((e) => e.id === p.sourceFigureIds?.[0])?.figure);
@@ -47,5 +66,5 @@ export function coveredLayerNotice(panels: readonly { sourceFigureIds?: string[]
     const over = figs.slice(i + 1).filter((up) => low?.frame && up?.frame && framesCoincide(low.frame, up.frame)).at(-1);
     return over ? [`layer ${over.layer ?? 1} covers layer ${low!.layer ?? 1}`] : [];
   });
-  return under.length ? `${figs[0]?.name || "this page"}: ${under.join(", ")}. They have no shared axes to draw on.` : null;
+  return under.length ? `${figs[0]?.name || "this page"}: ${under.join(", ")}.` : null;
 }

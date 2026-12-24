@@ -106,11 +106,54 @@ describe("a double-Y pair from different books on a page of three layers", () =>
   it("different X ranges stay two panels, and one notice says which layer is covered", () => {
     const got = apply([low(), up([curve("UpA"), curve("UpB")], { x_to: 9 }), third]);
     expect(got).toHaveLength(3);
-    expect(toasts()).toEqual(["Graph1: layer 2 covers layer 1. They have no shared axes to draw on."]);
+    expect(toasts()).toEqual(["Graph1: layer 2 covers layer 1."]);
   });
 
   it("a third layer on the same frame is no pair", () => {
     apply([low(), up([curve("UpA")]), layer(3, { frame: TOP, curves: [curve("Other")], y_to: 4000 })]);
     expect(useApp.getState().datasets.some((d) => d.data.metadata?.origin_overlay_right)).toBe(false);
+  });
+});
+
+describe("what only one layer of the pair carries stays on the one panel", () => {
+  const two = [curve("UpA"), curve("UpB")];
+
+  it("a fill between two plots of the upper layer", () => {
+    const filled = [{ ...curve("UpA"), fillBetween: { above: "#ff0000", below: "#0000ff", alpha: 0.5, offset: 1 } }, curve("UpB")];
+    const [pair] = apply([low(), up(filled), third]);
+    const [first, second] = pair.y2Keys!;
+    expect(pair.seriesStyles![first].fill).toMatchObject({ vs: second });
+  });
+
+  it("its drawn lines, read on the right axis and drawn on the left one", () => {
+    const line = { name: "Line", kind: "line" as const, x1: 1, y1: 100, x2: 2, y2: 300 };
+    const [pair] = apply([low(), up(two, { drawn_shapes: [line] }), third]);
+    expect(pair.shapes).toMatchObject([{ kind: "line", x1: 1, y1: 1, x2: 2, y2: 3 }]);
+  });
+
+  it("its X title, when the lower layer has none", () => {
+    const [pair] = apply([low({ x_title: "" }), up(two, { x_title: "Depth up" }), third]);
+    expect(pair.xAxisLabel).toBe("Depth up");
+  });
+
+  it("the rows the user excluded in a source book", () => {
+    useApp.setState({ datasets: books.map((d) => (d.id === "d2" ? { ...d, excludedRows: [1] } : d)) });
+    const [pair] = apply([low(), up(two), third]);
+    const ds = useApp.getState().datasets.find((d) => d.id === pair.datasetId)!;
+    // the overlay holds Low's rows, then UpA's, then UpB's
+    expect(ds.excludedRows).toEqual([4]);
+  });
+
+  it.each(["d1", "d2"])("a reopened page keeps both curves after a source book is gone (%s)", async (gone) => {
+    const figs = [layer(1, { frame: BOTTOM, curves: [curve("Other")], y_to: 4000 }), layer(2, { ...low().figure, layer: 2 }), layer(3, { ...up([curve("UpA")]).figure, layer: 3 })];
+    figs[0].datasetId = "d4";
+    figs[1].datasetId = "d1";
+    figs[2].datasetId = "d2";
+    apply(figs);
+    const libs = await loadOriginApplyLibs();
+    const kept = useApp.getState().datasets.filter((d) => d.id !== gone);
+    const page = rebuildPage({ originFigures: figs, datasets: kept }, "L1", libs);
+    const got = "composition" in page ? page.composition.panels.find((p) => p.y2Keys?.length) : undefined;
+    expect(got?.sourceFigureIds).toEqual(["L2", "L3"]);
   });
 });

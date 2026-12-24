@@ -24,6 +24,7 @@ import { overlayCurveLabels, overlayCurveStyles, overlayErrorState } from "./ori
 import { originPanelFmt, withY2PanelFmt } from "./originTickDivide";
 import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, framesCoincide, pageNormalizedRect } from "./originPanels";
+import { pairShapes } from "./originPanelPairs";
 import { pairColumns } from "./originPanelPairs";
 import { pageLabelsFor, pageValidRects } from "./panelLayout";
 import { omittedCurveLines } from "./originCurveOmissions";
@@ -282,8 +283,11 @@ function mergePanelWithY2(
   const legendTitle = host.legendTitle ?? y2.legendTitle;
   const legendFrameXY = host.legendFrameXY ?? y2.legendFrameXY;
   const { fmt: _alone, ...rest } = host; // the host's sides alone: the pair's are in `fmt`
+  const shapes = pairShapes(host, y2);
   return {
     ...rest,
+    ...(shapes.length ? { shapes } : {}),
+    xAxisLabel: host.xAxisLabel || y2.xAxisLabel || host.xAxisLabel, // the upper layer's X title when the lower has none
     ...(fmt ? { fmt } : {}),
     sourceFigureIds: [...(host.sourceFigureIds ?? []), ...(y2.sourceFigureIds ?? [])],
     yKeys: [...host.yKeys, ...y2.yKeys.filter((k) => !host.yKeys.includes(k))],

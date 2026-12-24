@@ -40,7 +40,11 @@ function pairOverlays(family: OriginFigureEntry[], siblings: Dataset[], datasets
   const out = new Map<string, Dataset>();
   for (const [low, up] of crossBookPairs(family)) {
     const existing = ownOverlay(low, datasets);
-    if (saved && existing?.data.metadata?.origin_overlay_right !== up.id) continue;
+    // a reopened page takes the overlay the project holds as it is: a source book may be gone since
+    if (saved) {
+      if (existing?.data.metadata?.origin_overlay_right === up.id) out.set(low.id, existing).set(up.id, existing);
+      continue;
+    }
     const win = pairWindow([low.figure, up.figure], datasets.find((d) => d.id === low.datasetId));
     const data = win.refusal ? null : buildOverlayDataset(low.figure, siblings, up.figure, false, undefined, win.rowRange);
     if (!data || !(overlayY2Columns(data)[0] > 0)) continue;

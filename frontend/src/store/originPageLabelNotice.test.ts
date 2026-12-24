@@ -36,12 +36,12 @@ beforeEach(() => {
 
 describe("page labels of an Origin page that opens as one plot", () => {
   it("one shown layer: names the label it does not draw", () => {
-    expect(apply([layer(1, 500, "B", { page_notes: [note("(b)")] })])).toEqual(['Graph1: page label "(b)" is not shown. This page opens as one plot.']);
+    expect(apply([layer(1, 500, "B", { page_notes: [note("(b)")] })])).toEqual(['Graph1: page label "(b)" is not shown. Only a page of plot panels draws them.']);
   });
 
   it("a double-Y pair: names them all, in one notice", () => {
     expect(apply([layer(1, 500, "B", { page_notes: [note("Before")] }), layer(2, 500, "C", { page_notes: [note("After")] })]))
-      .toEqual(['Graph1: page labels "Before", "After" are not shown. This page opens as one plot.']);
+      .toEqual(['Graph1: page labels "Before", "After" are not shown. Only a page of plot panels draws them.']);
     expect(useApp.getState().composition).toBeNull();
   });
 

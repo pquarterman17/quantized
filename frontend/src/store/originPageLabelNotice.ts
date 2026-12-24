@@ -15,5 +15,5 @@ export function pageLabelNotice(family: readonly OriginFigureEntry[], compositio
   const texts = shown ? [] : [...new Set(pageLabelsFor(ids, family).map((l) => `"${l.text}"`))];
   if (!texts.length) return null;
   const what = texts.length === 1 ? `page label ${texts[0]} is` : `page labels ${texts.join(", ")} are`;
-  return `${family[0].figure.name}: ${what} not shown. This page opens as one plot.`;
+  return `${family[0].figure.name}: ${what} not shown. Only a page of plot panels draws them.`;
 }
