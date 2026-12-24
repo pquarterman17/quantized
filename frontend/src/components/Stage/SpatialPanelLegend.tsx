@@ -40,6 +40,15 @@ function swatchColor(
   return resolveDrawColor(override, isDarkBg, inkColor);
 }
 
+/** A row too wide for its panel takes fewer columns, as the export's does: an entry never breaks inside a word. */
+function fitColumns(el: HTMLElement, columns: number): void {
+  const wraps = () => [...el.querySelectorAll<HTMLElement>(".it")].some((it) => it.offsetHeight > 1.7 * parseFloat(getComputedStyle(it).fontSize));
+  for (let n = columns; n > 0; n--) {
+    el.style.setProperty("--lg-n", String(n));
+    if (!wraps()) return;
+  }
+}
+
 export default function SpatialPanelLegend({
   entries: allEntries,
   title,
@@ -52,6 +61,15 @@ export default function SpatialPanelLegend({
   const entries = allEntries.filter((entry) => entry.label !== "");
   const ref = useRef<HTMLDivElement>(null);
   const seen = useRef("");
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const n = frameXY && frameXY[1] < 0 ? -frameXY[1] : columns; // above the frame the place carries the columns
+    if (!el || !n) return;
+    const run = () => fitColumns(el, n);
+    run();
+    const ro = observeResize([el], run); // the panel may be laid out, and the legend narrowed, after this
+    return () => ro();
+  });
   // an Origin legend that starts inside the plot frame and runs over its edge is drawn moved back inside (drawing only)
   useLayoutEffect(() => {
     const el = ref.current;
