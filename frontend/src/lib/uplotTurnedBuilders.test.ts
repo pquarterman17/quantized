@@ -142,7 +142,7 @@ describe("line builders of ours on a turned plot", () => {
   });
 
   it("a doubled line runs beside the points, across the canvas from each", () => {
-    const spec = { gap: 0, sep: 4, front: false, kind: "thin-thin" };
+    const spec = { gap: 0, sep: 4, front: false, kind: "thin-thin" as const };
     const pieces = strokesOf(plot(true), 1, 0, 3, spec, true);
     expect(pieces).toHaveLength(2);
     for (const piece of pieces) {
