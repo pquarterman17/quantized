@@ -8,10 +8,8 @@
 //   the workshop);
 // - reports its `busy` prop (a run in progress);
 // - gives focus back to whatever opened the tool when it closes;
-// - Escape NEVER closes a tool window (UX pass 3 M5; PROVISIONAL, owner to confirm: it dropped the
-//   workshop's typed state without a word, and was inconsistent with fields, where Escape only
-//   closes a dropdown). From the body it steps back to the window's title bar, from the title bar
-//   to the focused plot, and says the tool is still open; the Close button closes it.
+// - Escape cancels a running job, else closes the tool (from a field it first
+//   steps out to the title bar, so one keystroke never drops a typed value).
 // The host side (./ToolWindowsSync, lazy under the layout host) reacts to the
 // registry: it opens the `tool:<id>` window where it was (one window per tool),
 // closes it when the tool closes, restores a saved pin, pins a following tool
@@ -22,8 +20,7 @@ import { useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { createPortal } from "react-dom";
 
 import { useEscapeSurface } from "../../../lib/escapeStack";
-import { currentFocusedPlot, focusRef } from "../../../store/windowLayoutActions";
-import { announce } from "./layoutAnnounce";
+import { cancelRunningIn } from "../../overlays/toolFooterRegistry";
 import { clearFocusReturn, setFocusReturn } from "./focusReturn";
 import { focusTitleBar } from "./useLayoutKeyboard";
 import { toolRef } from "../../../lib/windowLayout/refs";
@@ -110,19 +107,20 @@ function ToolLayoutWindow({ id, title, x, y, width = 360, onClose, helpTopic, he
     patchLayoutTool(id, { title: text, onClose: hasClose ? close : undefined, helpTopic, width, x, y, head: hasHead ? head : null, busy });
   }, [id, text, hasClose, close, helpTopic, width, x, y, hasHead, head, busy]);
 
+  // Escape: cancel a running job first. From a field it only steps out to the window's title bar (a
+  // typed value is never dropped by one keystroke); from anywhere else in the window it closes the tool.
   useEscapeSurface("window", (e) => {
     const at = e.target;
-    if (!isElement(at) || !at.closest(`[data-wl-window="${CSS.escape(`tool:${id}`)}"], [data-tool-window="${CSS.escape(id)}"]`)) return false;
-    const ref = toolRef(id);
-    if (!at.closest(".qzk-wl-title, .qzk-win-title")) {
-      focusTitleBar(ref);
+    if (!isElement(at)) return false;
+    const frame = at.closest(`[data-wl-window="${CSS.escape(`tool:${id}`)}"], [data-tool-window="${CSS.escape(id)}"]`);
+    if (!frame) return false;
+    if (cancelRunningIn(frame)) return true;
+    if (!at.closest(".qzk-wl-title, .qzk-win-title") && at.matches("input, select, textarea, [contenteditable=true]")) {
+      focusTitleBar(toolRef(id));
       return true;
     }
-    const plot = currentFocusedPlot();
-    if (!plot) return false;
-    focusRef(plot);
-    focusTitleBar(plot);
-    announce(`${text} is still open; its Close button closes it.`);
+    if (!closeRef.current) return false;
+    closeRef.current();
     return true;
   }, true, out?.doc);
 

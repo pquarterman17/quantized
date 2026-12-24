@@ -193,7 +193,7 @@ describe("ToolWindow close button", () => {
         body
       </ToolWindow>,
     );
-    fireEvent.click(screen.getByTitle("Close"));
+    fireEvent.click(screen.getByTitle("Close (Esc)"));
     expect(closed).toBe(true);
   });
 
@@ -203,7 +203,7 @@ describe("ToolWindow close button", () => {
         body
       </ToolWindow>,
     );
-    expect(screen.queryByTitle("Close")).not.toBeInTheDocument();
+    expect(screen.queryByTitle("Close (Esc)")).not.toBeInTheDocument();
   });
 
   // Residual R4 (PRIMARY_SOFTWARE_AUDIT_PLAN): the ✕'s name came from

@@ -1,0 +1,142 @@
+// The one footer of every tool window: Reset on the far left, secondary
+// actions, then exactly one primary (the tool's verb) on the far right, with
+// the reason printed beside it when it cannot run. It also owns the tool's run
+// keys: Enter in a field and Ctrl/⌘+Enter anywhere in the window run the
+// primary. A run shows elapsed time, cannot be submitted twice, and offers
+// Cancel when the work can be cancelled. Sticky at the bottom of the window.
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+import { Button } from "../primitives";
+import { setFooterCancel } from "./toolFooterRegistry";
+import "./toolFooter.css";
+
+export interface ToolPrimary {
+  /** The tool's verb: "Fit", "Find peaks", "Run test". */
+  label: string;
+  run: () => void;
+  /** Why it cannot run now (null/"" = it can). */
+  disabledReason?: string | null;
+  busy?: boolean;
+  /** Shown while busy; default `<label>…`. */
+  busyLabel?: string;
+  /** Stops a running job; a Cancel button appears while busy. */
+  cancel?: () => void;
+  title?: string;
+}
+
+const WINDOW = "[data-wl-window], [data-tool-window]";
+/** Controls that already act on a plain Enter (or need it). */
+const OWN_ENTER = "button, a[href], textarea, [contenteditable=true], [role=tab], [role=button], [role=menuitem], [role=option], [role=combobox], [role=listbox], summary, [data-enter=own]";
+
+function useElapsed(running: boolean): number {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    const started = Date.now();
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => {
+      clearInterval(timer);
+      setSeconds(0);
+    };
+  }, [running]);
+  return seconds;
+}
+
+export default function ToolFooter({ primary, reset, live = false, status, children }: {
+  primary?: ToolPrimary;
+  reset?: { run: () => void; label?: string; disabled?: boolean };
+  /** A live tool (it recomputes as you edit) has no primary; say so. */
+  live?: boolean;
+  status?: ReactNode;
+  /** Secondary actions, left of the primary. */
+  children?: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const busy = primary?.busy ?? false;
+  const why = busy ? null : primary?.disabledReason || null;
+  const seconds = useElapsed(busy);
+  const latest = useRef(primary);
+  useEffect(() => {
+    latest.current = primary;
+  });
+  const hadFocus = useRef(false);
+
+  const run = () => {
+    const p = latest.current;
+    if (!p || p.busy || p.disabledReason) return;
+    hadFocus.current = !!ref.current?.contains(ref.current.ownerDocument.activeElement);
+    p.run();
+  };
+  const runRef = useRef(run);
+  useEffect(() => {
+    runRef.current = run;
+  });
+
+  // Focus stays on the primary after a run (disabling it drops focus to <body>).
+  useEffect(() => {
+    if (busy || !hadFocus.current) return;
+    hadFocus.current = false;
+    const el = ref.current;
+    if (el && el.ownerDocument.activeElement === el.ownerDocument.body) el.querySelector<HTMLElement>("[data-tool-primary]")?.focus({ preventScroll: true });
+  }, [busy]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const unregister = setFooterCancel(el, () => (latest.current?.busy ? latest.current.cancel : undefined));
+    const doc = el.ownerDocument;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || e.defaultPrevented || e.repeat || e.isComposing || e.altKey || e.shiftKey) return;
+      const at = e.target as Element | null;
+      // Read at key time: the window adopts this node wherever it is docked or floating.
+      const own = el.closest(WINDOW) ?? el.parentElement;
+      if (!at?.closest || !own || !own.contains(at) || el.closest("[hidden]")) return;
+      if (!(e.ctrlKey || e.metaKey) && (at.closest(OWN_ENTER) || !at.matches("input, select"))) return;
+      e.preventDefault();
+      // After the field's own Enter handling has committed its value.
+      setTimeout(() => runRef.current(), 0);
+    };
+    doc.addEventListener("keydown", onKey);
+    return () => {
+      unregister();
+      doc.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  return (
+    <div ref={ref} className="qz-tool-footer" data-tool-footer="">
+      {(status || why) && (
+        <div className="qz-tool-status">
+          {status}
+          {why && <span className="qz-tool-why" role="status">{why}</span>}
+        </div>
+      )}
+      <div className="qz-tool-actions">
+        {reset && (
+          <Button size="sm" variant="ghost" className="qz-tool-reset" disabled={busy || reset.disabled} onClick={reset.run}>
+            {reset.label ?? "Reset to defaults"}
+          </Button>
+        )}
+        <span className="qz-tool-gap" />
+        {children}
+        {busy && primary?.cancel && <Button size="sm" onClick={primary.cancel}>Cancel</Button>}
+        {live && <span className="qz-tool-live" title="Recomputes as you edit.">Live</span>}
+        {primary && (
+          <Button
+            variant="primary"
+            data-tool-primary=""
+            aria-busy={busy || undefined}
+            disabled={busy || Boolean(why)}
+            title={why ?? primary.title}
+            onClick={run}
+          >
+            {busy && <span className="qz-tool-spin" aria-hidden="true" />}
+            {busy ? (primary.busyLabel ?? `${primary.label}…`) : primary.label}
+            {busy && seconds > 0 && <span className="qz-tool-elapsed" aria-hidden="true">{seconds} s</span>}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -229,35 +229,32 @@ describe("tools open as layout windows", () => {
     await expect.poll(() => document.activeElement).toBe(launch);
   });
 
-  // UX pass 3 M5 (PROVISIONAL, owner to confirm): Escape never closes a tool window. It used to, and the
-  // workshop's typed state went with it without a word. Body -> title bar -> focused plot; Close closes.
-  it("Escape in a docked tool never closes it: it steps back to the title bar, then to the plot", async () => {
+  // One rule for every tool (GUI redesign step 2.5): Escape closes. Only from a
+  // field does it first step out to the title bar, so a typed value is not lost.
+  it("Escape closes a docked tool", async () => {
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
     const btn = within(frame("Curve Fit")).getByRole("button", { name: "count 0" });
     btn.focus();
     fireEvent.keyDown(btn, { key: "Escape" });
-    await expect.poll(() => document.activeElement?.closest('[data-wl-window="tool:peaks"]') !== null && document.activeElement?.className).toBe("qzk-wl-title");
-    expect(isToolMounted("peaks")).toBe(true);
-    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
-    await expect.poll(() => document.activeElement?.closest('[data-wl-window="plot:w1"]') !== null).toBe(true);
-    expect(isToolMounted("peaks")).toBe(true);
-    expect(live()).toBe("Curve Fit is still open; its Close button closes it.");
+    await expect.poll(() => isToolMounted("peaks")).toBe(false);
+    await expect.poll(() => live()).toBe("Curve Fit closed");
   });
 
-  it("Escape in a FLOATING tool never closes it either, and closing it says its display name", async () => {
+  it("Escape in a tool's field steps out to the title bar first, floating too", async () => {
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
     fireEvent.click(within(frame("Curve Fit")).getByRole("button", { name: "Dock right" }));
     await expect.poll(() => document.querySelector('[data-tool-window="peaks"]')).not.toBeNull();
     const float = document.querySelector('[data-tool-window="peaks"]') as HTMLElement;
-    const btn = within(float).getByRole("button", { name: "count 0" });
-    btn.focus();
-    fireEvent.keyDown(btn, { key: "Escape" });
+    const field = document.createElement("input");
+    float.querySelector(".qzk-wl-tool-node")!.appendChild(field);
+    field.focus();
+    fireEvent.keyDown(field, { key: "Escape" });
     await expect.poll(() => document.activeElement?.closest(".qzk-win-title") !== null).toBe(true);
     expect(isToolMounted("peaks")).toBe(true);
-    // The announcement for the close names the tool by its title, not its id (UX pass 3 M5).
-    fireEvent.click(within(float).getByRole("button", { name: "Close Curve Fit" }));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await expect.poll(() => isToolMounted("peaks")).toBe(false);
     await expect.poll(() => live()).toBe("Curve Fit closed");
   });
 

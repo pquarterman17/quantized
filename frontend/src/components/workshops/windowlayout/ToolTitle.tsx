@@ -11,9 +11,11 @@ import { pinTool, unpinTool } from "../../../store/layoutToolActions";
 import { useApp } from "../../../store/useApp";
 import { announce } from "./layoutAnnounce";
 import { useSeenName } from "./useSeenName";
+import { workshopHelpTopic } from "../../../lib/workshopHelp";
+import { ToolWindowHelpButton } from "../../overlays/ToolWindowTitleButtons";
 
 /** The tool's pin, with what it follows. Pressed = pinned. */
-export default function ToolTitle({ id }: { id: string }) {
+export default function ToolTitle({ id, help = true }: { id: string; help?: boolean }) {
   const tool = useLayoutTools().get(id);
   const ref = toolRef(id);
   const pinned = useApp((s) => pinOf(s.windowLayout, ref));
@@ -28,6 +30,7 @@ export default function ToolTitle({ id }: { id: string }) {
   const press = () => announce(shown !== null ? unpinTool(id) : pinTool(id));
   return (
     <>
+      {help && <ToolWindowHelpButton panelName={tool.title} topic={tool.helpTopic ?? workshopHelpTopic(id) ?? tool.title} />}
       {shown && (
         <span className="qzk-wl-data-src" data-testid={`tool-pin-${id}`} title={`${tool.title} ${mode}`}>
           <span className="qzk-wl-data-mode">· {mode}</span>

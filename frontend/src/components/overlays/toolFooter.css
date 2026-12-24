@@ -1,0 +1,13 @@
+/* The tool windows' footer (ToolFooter.tsx): sticky at the bottom of the scrolling body. */
+.qz-tool-footer { position: sticky; bottom: calc(-1 * var(--pad-lg)); z-index: 3; margin: auto calc(-1 * var(--pad-lg)) calc(-1 * var(--pad-lg)); display: flex; flex-direction: column; gap: 4px; padding: 8px var(--pad-lg); background: var(--surface-1); border-top: 1px solid var(--border-soft); }
+.qzk-wl-tool-body > .qzk-wl-tool-node { min-height: 100%; }
+.qz-tool-status { font-size: var(--font-size-sm); color: var(--text-dim); overflow-wrap: anywhere; }
+.qz-tool-why { display: block; }
+.qz-tool-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+.qz-tool-gap { flex: 1 1 0; }
+.qz-tool-actions .qz-btn { flex: none; }
+.qz-tool-live { font-size: var(--font-size-sm); color: var(--text-dim); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 2px 8px; }
+.qz-tool-spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: qz-tool-spin 0.8s linear infinite; }
+.qz-tool-elapsed { font-family: var(--font-mono); font-size: var(--font-size-sm); }
+@keyframes qz-tool-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .qz-tool-spin { animation: none; } }
