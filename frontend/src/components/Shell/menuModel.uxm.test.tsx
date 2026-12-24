@@ -5,7 +5,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { buildAppActions } from "../../appCommands";
-import { MENU_STATE_IDS } from "../../commands/menuState";
 import { AUX_VIEW_HAS_OWN_EXPORT, AUX_VIEW_IS_NOT_XY } from "../../lib/auxFigureView";
 import { runExportFigureCommand } from "../../lib/exportFigureCommand";
 import { buildStageFigureSpec, POLAR_MAP_EXPORT_REFUSAL } from "../../lib/figureSpecStage";
@@ -51,7 +50,7 @@ afterEach(() => {
   useApp.setState({ polarMode: false });
 });
 
-const XY_ONLY = ["Toggle legend", "Toggle grid lines", "Log Y scale", "X axis settings…", "Autoscale / reset view"];
+const XY_ONLY = ["Legend", "Grid lines", "Log", "X axis settings…", "Autoscale / reset view"];
 const EXPORTS = ["Export PDF…", "Export SVG…", "Export PNG…", "Export figure…", "Export figure (quick dialog)…"];
 
 describe("M1: aux-figure views disable the XY-only commands", () => {
@@ -82,14 +81,14 @@ describe("M1: aux-figure views disable the XY-only commands", () => {
 
   it("a polar LINES plot (not the map) keeps the XY menu", () => {
     useApp.setState({ polarMode: true });
-    expect(find("Plot", "Toggle legend")?.disabled).toBe(false);
+    expect(find("Plot", "Legend")?.disabled).toBe(false);
   });
 
   it("a stale view flag with no active dataset disables nothing (the stage is not mounted)", () => {
     setPlots2Mode("hexbin");
     useApp.setState({ activeId: null });
     expect(find("Plot", "Plot type…")?.disabled).toBe(true); // nothing to act on: the ordinary reason
-    expect(find("Plot", "Toggle legend")?.title).toBe("Import or select a dataset first");
+    expect(find("Plot", "Legend")?.title).toBe("Import or select a dataset first");
   });
 
   it("the palette's Export PDF refuses before any dialog (no format question, no XY export)", async () => {
@@ -148,8 +147,9 @@ describe("M3: SPC and life tests have direct commands and an Analyze flyout", ()
 });
 
 describe("M9: Ctrl+N cannot reach a browser tab", () => {
-  it("New workbook carries the desktop-app note like the window chords", () => {
-    expect(find("File", "New workbook")?.shortcutLabel).toContain("(desktop app)");
+  it("New workbook shows no chord in a browser and says why, like the window chords", () => {
+    expect(find("File", "New workbook")?.shortcutLabel).toBeUndefined(); // no chord a tab cannot deliver
+    expect(find("File", "New workbook")?.title).toContain("desktop app only");
   });
 });
 
@@ -164,34 +164,53 @@ describe("N2: one phrase for 'no dataset'", () => {
   });
 });
 
-describe("N3: toggles and cycles show their state", () => {
-  it("checks grid / legend / statistics view and names the current cycle value", () => {
+describe("N3: state is shown, not cycled", () => {
+  const axes = () => (menu("Plot").find((i) => "label" in i && i.label === "Axes") as { submenu: ContextMenuItem[] }).submenu;
+  /** The checked radio under `header`. */
+  const picked = (items: ContextMenuItem[], header: string): string | undefined => {
+    const from = items.findIndex((i) => "header" in i && i.header === header);
+    return rows(items.slice(from + 1)).find((r) => r.checked)?.label;
+  };
+
+  it("checks grid / legend and marks each axis scale in a radio group", () => {
     useApp.setState({ showGrid: true, showLegend: false, yScale: "log" });
-    expect(find("Plot", "Toggle grid lines")?.checked).toBe(true);
-    expect(find("Plot", "Toggle legend")?.checked).toBe(false);
-    expect(find("Plot", "Cycle Y axis scale (now log)")).toBeDefined();
-    expect(find("Plot", "Cycle X axis scale (now linear)")).toBeDefined();
-    // The palette keeps the stable name.
+    expect(find("Plot", "Grid lines")?.checked).toBe(true);
+    expect(find("Plot", "Legend")?.checked).toBe(false);
+    expect(picked(axes(), "Y axis scale")).toBe("Log");
+    expect(picked(axes(), "X axis scale")).toBe("Linear");
+    // The palette keeps the command and its name.
     expect(all().find((a) => a.id === "yLog")?.label).toBe("Cycle Y axis scale");
   });
 
-  it("every state-table id is a real command", () => {
-    const ids = new Set(all().map((a) => a.id));
-    expect(MENU_STATE_IDS.filter((id) => !ids.has(id))).toEqual([]);
+  it("picking a radio sets that value", () => {
+    useApp.setState({ yScale: "linear", recalcMode: "auto", density: "regular" });
+    const run = (group: string, label: string) => (find(group, label) as unknown as { run: () => void }).run();
+    run("Data", "Manual");
+    run("View", "Compact");
+    run("Plot", "Reciprocal"); // the first one: X
+    expect(state()).toMatchObject({ recalcMode: "manual", density: "compact", xScale: "reciprocal" });
+  });
+
+  it("disables a whole group with the command's reason", () => {
+    useApp.setState({ datasets: [], activeId: null });
+    expect(find("Plot", "Log")).toMatchObject({ disabled: true, title: "Import or select a dataset first" });
   });
 });
 
 describe("N4: Plot > Axes and Display grouping", () => {
-  it("Axes lists X, then Y, then both, with separators; view history is at the Plot root", () => {
+  it("Axes lists the X scale, the Y scale, the settings, then exchange; view history is at the Plot root", () => {
     const axes = (menu("Plot").find((i) => "label" in i && i.label === "Axes") as { submenu: ContextMenuItem[] }).submenu;
     const groups: string[][] = [[]];
     for (const i of axes) {
       if ("separator" in i) groups.push([]);
       else if ("label" in i) groups[groups.length - 1]!.push(i.label);
     }
-    expect(groups.map((g) => g.length)).toEqual([4, 4, 1, 4]);
-    expect(groups[0]!.every((l) => /X /.test(l))).toBe(true);
-    expect(groups[1]!.every((l) => /Y /.test(l))).toBe(true);
+    expect(groups).toEqual([
+      ["Linear", "Log", "Reciprocal"],
+      ["Linear", "Log", "Reciprocal"],
+      ["Tick format", "X axis settings…", "Link X axis with…", "Y axis settings…", "Link Y axis with…"],
+      ["Exchange X–Y axes"],
+    ]);
     const root = rows(menu("Plot")).map((r) => r.label);
     expect(root).toEqual(expect.arrayContaining(["Back to previous view", "Forward to next view"]));
     expect(flyout("Plot", "Axes")).not.toContain("Back to previous view");
@@ -200,7 +219,9 @@ describe("N4: Plot > Axes and Display grouping", () => {
   it("templates and the format painter have their own flyout; the view toggles joined Curves & legend", () => {
     expect(flyout("Plot", "Templates & format")).toEqual(expect.arrayContaining(["Save graph template…", "Copy format", "Paste format"]));
     expect(menu("Plot").some((i) => "label" in i && i.label === "Display")).toBe(false); // a 3-item flyout cost a root row
-    expect(flyout("Plot", "Curves & legend")).toEqual(expect.arrayContaining(["Toggle statistics view", "Magnifier inset", "Plot type…", "Legend…"]));
+    expect(flyout("Plot", "Curves & legend")).toEqual(expect.arrayContaining(["Statistics view", "Magnifier inset", "Plot type…", "Legend…"]));
+    expect(flyout("Plot", "Curves & legend")).not.toContain("Add curve from…");
+    expect(rows(menu("Edit")).map((r) => r.label)).not.toContain("Command palette…");
   });
 });
 
