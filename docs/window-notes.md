@@ -434,6 +434,10 @@ A leverage plot shows one effect of the model. The solid line is the fitted effe
 
 A sub-test such as Tukey HSD or Levene does not run when a group has fewer observations than it needs. Every group needs at least the stated number of observations, and one group has fewer (see n in the group table). Exclude or merge that level to run the test.
 
+### Powers of x cannot rebuild this curve
+
+When X is far from zero (years, timestamps), a polynomial written in powers of x needs coefficients so large that they cancel almost exactly, and rounding makes the equation useless even though the fitted curve is right. The fit is solved in a centred, scaled variable u = (x - x0) / s instead, and the window gives the equation in u with full-precision coefficients. Use that form to reproduce the curve elsewhere.
+
 ## Graph browser
 
 ### Stepping columns and sheets

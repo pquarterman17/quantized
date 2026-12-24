@@ -21,6 +21,14 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
       "A sub-test such as Tukey HSD or Levene does not run when a group has fewer observations than it needs. Every group needs at least the stated number of observations, and one group has fewer (see n in the group table). Exclude or merge that level to run the test.",
   },
   {
+    id: "fit-y-by-x-centred-form",
+    window: "fit-y-by-x",
+    windowTitle: "Fit Y by X",
+    topic: "Powers of x cannot rebuild this curve",
+    detail:
+      "When X is far from zero (years, timestamps), a polynomial written in powers of x needs coefficients so large that they cancel almost exactly, and rounding makes the equation useless even though the fitted curve is right. The fit is solved in a centred, scaled variable u = (x - x0) / s instead, and the window gives the equation in u with full-precision coefficients. Use that form to reproduce the curve elsewhere.",
+  },
+  {
     id: "graph-browser-keys",
     window: "graph-browser",
     windowTitle: "Graph browser",
