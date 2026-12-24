@@ -16,6 +16,7 @@ import {
   buildRunRequest,
   groupsByCategory,
   groupsFromColumns,
+  pairedGroups,
   reportRecord,
   type GroupSpec,
   type Recommendation,
@@ -144,15 +145,20 @@ export function useStatsChooser(): StatsChooserState {
 
   const data = inputs.ok ? inputs.data : null;
 
-  const groups = useMemo<GroupSpec[]>(() => {
+  const unpaired = useMemo<GroupSpec[]>(() => {
     if (!data) return [];
     return mode === "columns"
       ? groupsFromColumns(data, cols)
       : groupsByCategory(data, valueCol, byCol);
   }, [data, mode, cols, valueCol, byCol]);
 
-  const pairable =
-    groups.length === 2 && groups[0].values.length === groups[1].values.length;
+  // A paired test reads whole pairs, never each column's own finite values.
+  const pairs = useMemo(
+    () => (data ? pairedGroups(data, mode, cols, valueCol, byCol) : null),
+    [data, mode, cols, valueCol, byCol],
+  );
+  const pairable = pairs !== null;
+  const groups = paired && pairs ? pairs : unpaired;
   const byIsCategorical =
     !!grouped && byCol >= 0 && isCategorical(channelModelingType(grouped, byCol));
 
