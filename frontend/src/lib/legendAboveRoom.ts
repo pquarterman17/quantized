@@ -4,6 +4,7 @@
 
 import type { Outsets } from "./framedLayout";
 import type { SpatialPanel } from "./multipanel";
+import { ownerDoc } from "./ownDocument";
 
 /** Write on a panel's element the height its above-frame legend needs (`lines` of text at `fs` px), 0 for any other legend. */
 export function reserveAbove(div: HTMLElement, p: Pick<SpatialPanel, "legendFrameXY" | "legendColumns" | "legendTitle">, entries: readonly { label: string }[], fs: number, width: number): void {
@@ -29,7 +30,7 @@ function clear(el: HTMLElement): boolean {
   const b = el.getBoundingClientRect();
   let box: HTMLElement | null = host; // the panels' host can be 0 wide (they are all absolute): the page is what holds it
   while (box && !(box.getBoundingClientRect().width > 0)) box = box.parentElement;
-  const s = (box ?? document.body).getBoundingClientRect();
+  const s = (box ?? ownerDoc(host).body).getBoundingClientRect();
   if (b.left < s.left - 1 || b.right > s.right + 1 || b.top < s.top - 1) return false;
   return ![...host.querySelectorAll<HTMLElement>(":scope > .qzk-spatial-panel")].some((other) => {
     const o = other.getBoundingClientRect();

@@ -301,8 +301,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
               target,
               entries: legendEntries,
               ...(p.legendTitle ? { title: p.legendTitle } : {}),
-              ...(p.legendFrameXY ? { frameXY: p.legendFrameXY } : {}),
-              columns: p.legendColumns,
+              ...(p.legendFrameXY ? { frameXY: p.legendFrameXY } : {}), columns: p.legendColumns,
             });
           }
         });
