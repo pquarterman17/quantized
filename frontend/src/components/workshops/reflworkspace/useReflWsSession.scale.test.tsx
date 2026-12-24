@@ -10,6 +10,7 @@ import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { useApp } from "../../../store/useApp";
 import { TEST_PRESETS, xrrDataset } from "../reflectivity/reflFit.testkit";
 import { decodeWsModel } from "../reflectivity/reflFitWsCodec";
+import { setSetFree } from "../../../lib/reflWsSetSharing";
 import { useBoth } from "./reflWsHarness.testkit";
 import { removeSet } from "./reflWsDataOps";
 import type { LibraryGroup } from "./reflWsGroups";
@@ -126,6 +127,38 @@ describe("the starting scale", () => {
     // a saved fit that ran at the file's own value stays there when a different file is bound after
     act(() => useReflWorkspace.getState().setModel(decodeWsModel(JSON.parse(JSON.stringify(model())))));
     expect(scale()).toBe(2.2);
+  });
+});
+
+describe("a scale estimated from counts", () => {
+  /** A scan in counts per second with a plateau of `level`. */
+  const cps = (id: string, level: number): Dataset => {
+    const d = xrrDataset(id);
+    return { ...d, data: { ...d.data, units: ["cps", "cps", ""], values: d.data.values.map((r, i) => [i < 4 ? level * (1 - i / 20) : level / 100, 1, r[2]]) } } as Dataset;
+  };
+
+  it("the user holds it: excluding a point neither moves it nor sets it to fit again", async () => {
+    useApp.setState({ datasets: [cps("c", 1000)] });
+    const { result } = await mount("c");
+    await waitFor(() => expect(model().globals.scale).toMatchObject({ vary: true }));
+    const start = scale();
+    expect(start).toBeCloseTo(925, 9);
+    act(() => result.current.session.dataEdits.edit((m) => setSetFree(m, "scale", false))); // the Fit box
+    act(() => useApp.getState().setRowsExcluded("c", [0]));
+    expect(model().globals.scale).toMatchObject({ value: start, vary: false });
+    // Fitted again, it follows the data again.
+    act(() => result.current.session.dataEdits.edit((m) => setSetFree(m, "scale", true)));
+    act(() => useApp.getState().setRowsExcluded("c", [1]));
+    await waitFor(() => expect(scale()).not.toBe(start));
+    expect(model().globals.scale.vary).toBe(true);
+  });
+
+  it("a normalised file that states 1 beside a scan in counts per second: the scale stays 1 and it is said", async () => {
+    useApp.setState({ datasets: [withIntensity("one", 1), cps("c", 3e6)] });
+    const { result } = await mount("one");
+    act(() => result.current.session.dataEdits.addGroup(group("c")));
+    await waitFor(() => expect(result.current.session.scaleNote).toMatch(/not all state the same intensity/));
+    expect(scale()).toBe(1);
   });
 });
 

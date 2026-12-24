@@ -18,7 +18,7 @@ import CurvePlot from "./CurvePlot";
 import { mapFrames, nearest } from "./mapFrames";
 import MapView from "./MapView";
 import { checkReport } from "./reflMapChecks";
-import { dragEdge, footprintMissing, geometry, PRODUCER, withSmallestError } from "./reflMapModel";
+import { dragEdge, footprintMissing, formProblem, geometry, PRODUCER, withSmallestError } from "./reflMapModel";
 import SettingsPanel from "./SettingsPanel";
 import StripPlot from "./StripPlot";
 import { useReflMap } from "./useReflMap";
@@ -78,7 +78,8 @@ function Extract({ map, others, onMap }: { map: Dataset; others: Dataset[]; onMa
   const curve = useMemo(() => (raw ? withSmallestError(raw, m.form.minError) : null), [raw, m.form.minError]);
   const angle = picked !== null && details ? details.angles[nearest(details.angles.map((a) => a.omega), picked)] : null;
   const frame = angle ? frames.frames[nearest(frames.frames.map((f) => f.omega), angle.omega)] : null;
-  const ready = m.fresh && !!report;
+  const problem = formProblem(m.form);
+  const ready = m.fresh && !!report && !problem;
   const save = (then: SaveThen): void => {
     if (ready && m.result && report) saveCurve(map, m.result, m.form, report, then);
   };
@@ -103,7 +104,7 @@ function Extract({ map, others, onMap }: { map: Dataset; others: Dataset[]; onMa
         </span>
       </div>
       {open && report && <ChecksPanel report={report} />}
-      {m.error && <div role="alert" className="qzk-rm-warn">{m.error}</div>}
+      {(problem ?? m.error) && <div role="alert" className="qzk-rm-warn">{problem ?? m.error}</div>}
       <div className="qzk-rm-cols">
         <div className="qzk-rm-left">
           <div className="qzk-rm-maphead">

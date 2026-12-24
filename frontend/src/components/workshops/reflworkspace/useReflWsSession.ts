@@ -41,11 +41,12 @@ import { reconcileScale, scaleMixedNote } from "./reflWsScaleSeed";
 import { applyBlockedReason } from "../reflectivity/reflFitModel";
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
 import { useReflWsEntry } from "./useReflWsEntry";
+import { measuredFor, missingData, useReflWsOrphans } from "./useReflWsOrphans";
 import { useReflWsPreview } from "./useReflWsPreview";
 import { useReflWsRun, type ReflWsRunPlan } from "./useReflWsRun";
 import { requestTemplate } from "./reflWsTemplate";
 import { useReflWsSettings } from "./useReflWsSettings";
-import { clearBase, silently } from "./reflWsUndo";
+import { clearBase, dataChosen, silently } from "./reflWsUndo";
 
 /** The spin a second data set takes after the first (the other half of the pair). */
 const blank = (datasetId: string): ChannelBinding => ({ datasetId, rCol: 0, drCol: null, dqCol: null, dqIsFwhm: false, spin: "none" });
@@ -72,13 +73,13 @@ export function useReflWsSession() {
     };
   }, []);
 
-  // The first visit builds the starter model; later visits find the store's.
+  // The first visit builds the starter model (and the first one in another project); later visits find the store's.
   useEffect(() => {
     if (presets && !useReflWorkspace.getState().model) {
       setModel(starterModel(presets, probeRadiation(active?.data.metadata) ?? "xray"));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the presets arrive
-  }, [presets]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the presets arrive, or the model went with its project
+  }, [presets, model === null]);
 
   const bindDataset = useCallback(
     (id: string, given?: Dataset) => {
@@ -116,9 +117,12 @@ export function useReflWsSession() {
 
   // An empty data list follows the library's active data set (a file just imported or selected).
   const empty = model !== null && model.data.length === 0;
+  // A curve or a profile that a fit made is not a measurement: the data it was fitted to are (after "Send to" it is the active one).
+  const from = measuredFor(active, datasets);
   useEffect(() => {
-    if (empty && active && presets) bindDataset(active.id);
-  }, [empty, active?.id, active?.data.labels.length, presets, bindDataset]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Read again: a saved fit handed over in this same pass has bound its own data.
+    if (empty && from && presets && useReflWorkspace.getState().model?.data.length === 0) bindDataset(from.id);
+  }, [empty, from?.id, from?.data.labels.length, presets, bindDataset]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The scale starts at the intensity the bound file states, on every way data get bound (import, choice, Add data set,
   // a lazy file arriving). Only an untouched scale moves: see reflWsScaleSeed.
@@ -144,6 +148,7 @@ export function useReflWsSession() {
       if (graded) out.push(graded);
     }
     if (data.length === 0) out.push("Choose the data to fit.");
+    for (const name of missingData(model, datasets)) out.push(`The data of ${name} are not in the library any more. Remove this data set on the Data tab.`);
     // A channel whose spin contradicts its file is refused by the run: said here, so the chip and the button say so first.
     for (const c of channels) {
       const ds = datasets.find((d) => d.id === c.datasetId);
@@ -174,6 +179,7 @@ export function useReflWsSession() {
   const restoreRef = useRef<() => void>(() => undefined);
   const fittedRef = useRef<(values: Record<string, number>) => void>(() => undefined);
   const run = useReflWsRun(plan, () => restoreRef.current(), (values) => fittedRef.current(values));
+  useReflWsOrphans(run.cancel);
 
   /** "Restore setup": the saved fit's model, samples, constraints and data, back in the workspace. */
   restoreRef.current = () => {
@@ -224,7 +230,11 @@ export function useReflWsSession() {
   const bands = run.liveRecord ? run.dream.bandsFor(run.liveRecord) : null;
     // The plots always draw the values in the table: the fit only while it still is the table (see reflWsShownFit).
   const shownFitNow = shownFit({ showingLive, stale: run.stale, picked: run.history.pickedId !== null, selected: run.history.selected, request: plan?.request.parameters ?? null, curveCount: plan?.bindings.length ?? 0 });
-  const fitted = shownPlotInput(shownFitNow.live ? run.result : null, bands, shownFitNow.saved);
+  // The same fit is the same object on every render: a new one makes all three plots start over (after a fit, once more for the
+  // background evaluation nobody draws).
+  const liveFit = shownFitNow.live ? run.result : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `bands` is a fresh wrapper each render; its three arrays are the content
+  const fitted = useMemo(() => shownPlotInput(liveFit, bands, shownFitNow.saved), [liveFit, shownFitNow.saved, bands?.r_bands, bands?.sld_bands, bands?.magnetic_bands]);
   const grid = useReflWsSettings((s) => s.grid);
   const preview = useReflWsPreview({ plan, weighting, datasets, resolve: resolveDataset, grid });
   const plotInput = fitted ?? preview;
@@ -252,7 +262,10 @@ export function useReflWsSession() {
         if (added.skipped) setStatus(`${added.skipped} data sets do not fit: the fit takes at most 8 data sets and 32 cross sections`, "warn");
         return added.model;
       }),
-    pickDataset: bindDataset,
+    pickDataset: (id: string) => {
+      dataChosen();
+      bindDataset(id);
+    },
     settings: (patch: Partial<FitDataSettings>) => useReflWsSettings.getState().patch(patch),
     setRadiation: (r: Radiation) => keepSelection((m) => withRadiation(m, r, presets ?? [])),
   };
@@ -277,6 +290,8 @@ export function useReflWsSession() {
     showingLive,
     /** The plots draw the model as it stands (a fit of it, or the preview), not an older saved fit: only then can they be dragged. */
     modelOnShow: shownFitNow.saved === null,
+    /** The fit the plots draw (the live one, or a saved one), so what stands under them is of the same stack. */
+    drawn: { live: liveFit, saved: shownFitNow.saved },
     plan,
     resolveDataset,
     dataEdits,
