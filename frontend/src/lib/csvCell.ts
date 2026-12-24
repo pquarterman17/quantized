@@ -39,18 +39,24 @@ export function csvTextCell(text: string): string {
 const HAZARD = /^"+[=+\-@]/; // quoted: a paste unwraps the quotes first
 const hazardous = (s: string): boolean => neutralizeFormula(s) !== s || HAZARD.test(core(s));
 
+/** Would the guard mark this clipboard cell? Leading apostrophes are read past,
+ *  so a text that already looks guarded is marked again and survives the round
+ *  trip. */
+const marked = (s: string): boolean => hazardous(s.replace(/^'+/, ""));
+
 /** One TAB-separated TEXT cell for the clipboard (a spreadsheet paste runs
  *  formulas too): tabs and line breaks become spaces, so a cell cannot open a
  *  further cell or row, then the formula guard. */
 export function tsvCell(text: string): string {
   const s = text.replace(/[\t\r\n]+/g, " ");
-  return hazardous(s) ? `'${s}` : s;
+  return marked(s) ? `'${s}` : s;
 }
 
-/** The inverse of the guard for the app's own paste: drops the `'` only where
- *  `tsvCell` would have added it. */
+/** The exact inverse of the guard, for the app's own paste: drops one `'` only
+ *  where `tsvCell` would have added it, so `unguardCell(tsvCell(s)) === s`.
+ *  Text from elsewhere that has that very shape (`'=x`) reads the same way. */
 export function unguardCell(text: string): string {
-  return text.startsWith("'") && hazardous(text.slice(1)) ? text.slice(1) : text;
+  return text.startsWith("'") && marked(text.slice(1)) ? text.slice(1) : text;
 }
 
 /** `text` with a UTF-8 BOM in front when it holds a non-ASCII character, so

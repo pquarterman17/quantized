@@ -37,9 +37,14 @@ describe("clipboard tables", () => {
     expect(tableToHtml(null, [[F]])).toContain(">&#39;=1+1<".replace("&#39;", "'"));
   });
 
+  it("leaves an apostrophe the guard would not have added", () => {
+    for (const s of ["'quoted'", "'-1.5", "'-3 + 4i", "'", "''", "it's"]) expect(unguardCell(s)).toBe(s);
+  });
+
   it("round-trips through the app's own paste", () => {
-    for (const s of [F, "-ve", "@x", '"=1+1', "'quoted'", "plain", "-3"]) {
-      expect(unguardCell(tsvCell(s))).toBe(s);
+    const own = [F, "-ve", "@x", '"=1+1', "'quoted'", "plain", "-3", "'=x", "'-abc", "'+H", "''=x", "'-1.5", "' =x", "\uFEFF=x", "'\uFEFF=x"];
+    for (const s of own) {
+      expect(unguardCell(tsvCell(s)), s).toBe(s);
       expect(parseClipboardGrid(gridToClipboardText([[s]]))).toEqual([[s]]);
     }
   });
