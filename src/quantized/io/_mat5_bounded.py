@@ -92,7 +92,13 @@ def bounded_mat5(path: Path, budget: Budget) -> tuple[io.BytesIO, list[str]]:
                 out.write(struct.pack(prefix + "II", kind, nbytes) + chunk)
                 pos = body_start + len(chunk)
         fh.seek(pos)
-        if pos < size and fh.read(8).strip(b"\x00"):
-            raise ValueError(f"not a readable MATLAB MAT-file (truncated element): {path.name}")
+        tail = fh.read(8) if pos < size else b""
+        if tail.strip(b"\x00"):
+            # A cut-off variable starts like a variable's tag; a stray newline
+            # or end-of-file mark left by a transfer does not.
+            tags = (struct.pack(prefix + "I", k) for k in (_MI_MATRIX, _MI_COMPRESSED))
+            if any(tail[:4] == tag[: len(tail)] for tag in tags):
+                raise ValueError(f"not a readable MATLAB MAT-file (truncated element): {path.name}")
+            notes.append(f"Ignored {len(tail)} stray byte(s) after the last variable.")
     out.seek(0)
     return out, notes
