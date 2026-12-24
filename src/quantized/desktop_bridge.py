@@ -153,6 +153,7 @@ from quantized.desktop_consent import (
     consented_path,
     consented_write_path,
     is_declared_source,
+    normalize_path,
     record_page_project,
 )
 from quantized.desktop_project_file import (
@@ -369,7 +370,7 @@ class DesktopApi(
         it may be another instance's. An opened, not yet saved, project may look
         too (`writable: False`), without the token."""
         granted = self._consented_write_or_none(path)
-        target = granted or consented_path(os.path.realpath(path))
+        target = granted or consented_path(normalize_path(path) or "")
         if target is None:
             return {"record": None, "error": "path not consented for writing"}
         out = _lock_result(lockmod.read(target), outcome_key="acquired", outcome_value=None)
@@ -444,11 +445,7 @@ class DesktopApi(
         return out
 
     def _consented_write_or_none(self, path: str) -> str | None:
-        try:
-            resolved = os.path.realpath(path)
-        except (OSError, ValueError):
-            return None
-        return consented_write_path(resolved)
+        return consented_write_path(normalize_path(path) or "")
 
     def _remember(self, granted: str, ok: bool, record: object) -> None:
         """Cache `record` for `granted` ONLY when `ok` is `True` — i.e.

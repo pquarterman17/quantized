@@ -583,3 +583,11 @@ def test_an_opened_project_can_see_who_holds_it_but_gets_no_token(tmp_path: Path
     assert seen["record"]["token"] == ""
     assert other.project_lock_acquire(path)["acquired"] is False
     assert other.write_project_file(path, _workspace_json("y"))["ok"] is False
+
+
+def test_lock_read_refuses_a_path_that_cannot_be_resolved() -> None:
+    """A malformed path is refused like any other, not raised into the page."""
+    assert DesktopApi().project_lock_read("bad\x00path") == {
+        "record": None,
+        "error": "path not consented for writing",
+    }
