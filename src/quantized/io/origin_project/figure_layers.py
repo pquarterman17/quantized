@@ -36,6 +36,7 @@ from quantized.io.origin_project.annotation_marks import (
     opj_text_rotation,
     opj_turned_note_centre,
     page_point_fractions,
+    without_property_entries,
 )
 from quantized.io.origin_project.element_scale import opj_element_scale
 from quantized.io.origin_project.figure_geometry import opj_layer_frame
@@ -380,7 +381,7 @@ def _build_layer(
             if exact is not None:
                 found = [line for line in exact.split("\n") if line.strip()]
             else:
-                found = _texts_in(payload)
+                found = without_property_entries(_texts_in(payload))
             all_texts.extend(found)
             if bucket.endswith("_title"):
                 visibility.text(bucket, _object_text(payload))

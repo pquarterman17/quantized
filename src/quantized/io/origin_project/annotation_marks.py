@@ -74,27 +74,29 @@ _INTERNAL_ANN_RE = re.compile(
     r"|(?i:STYLEHOLDER|OriginStorage|AxesDlgSettings|UseSameOptions)"
 )
 _SHEETREF_ANN_RE = re.compile(r"^Sheet\d+<?$")  # internal sheet source reference, not a title
-# An entry of an object's property table (`146="Fitted Curve"`, `127="10385 {GUID} 0"`), which the
-# scan meets behind the text; Origin draws none of them (F-1542).
-_PROPERTY_ANN_RE = re.compile(r'^\d{2,4}="[^"]*"$')
+# An entry of an object's property table (`146="Fitted Curve"`, `127="10385 {GUID} 0"`): only the
+# numbers the corpus has, because a user can type `300="cooldown 2"` (F-1542).
+_PROPERTY_ENTRY_RE = re.compile(r'^(?:127|146|156)="[^"]*"$')
+
+
+def without_property_entries(lines: list[str]) -> list[str]:
+    """``lines`` a printable-run SCAN found, without the entries of the property table it meets
+    behind a text object; Origin draws none of them. Text read with an exact length has no such
+    lines and never comes here: what stands in it, the user typed."""
+    return [t for t in lines if not _PROPERTY_ENTRY_RE.match(t.strip())]
 
 
 def _clean_annotations(titles: list[str]) -> list[str]:
     """Drop internal Origin storage/style markers and bare sheet references
-    and property-table entries from recovered floating-text lines. Shared by BOTH
-    containers' figure decoders (``figures.py`` re-exports it; ``figures_opju.py`` additionally
+    from recovered floating-text lines. Shared by BOTH containers' figure
+    decoders (``figures.py`` re-exports it; ``figures_opju.py`` additionally
     truncates at its embedded PNG thumbnail first) and by ``build_mark``
     below, so the flat ``annotations`` list and the positioned marks can
     never disagree on what counts as user text."""
     out: list[str] = []
     for t in titles:
         s = t.strip()
-        if (
-            not s
-            or _INTERNAL_ANN_RE.search(s)
-            or _SHEETREF_ANN_RE.match(s)
-            or _PROPERTY_ANN_RE.match(s)
-        ):
+        if not s or _INTERNAL_ANN_RE.search(s) or _SHEETREF_ANN_RE.match(s):
             continue
         out.append(s)
     return out
