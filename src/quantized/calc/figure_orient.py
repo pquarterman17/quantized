@@ -19,7 +19,8 @@ are addressed by side, so the Y axis's spine is the bottom one, and
 Applied when any series asks for horizontal bars, as on screen: Origin
 rotates the whole layer, not one curve. The same turn serves
 Plot > Axes > "Exchange X and Y axes" (``overrides["exchange_xy"]``,
-``PlotView.exchangeXY``) for any curve type: the layer is turned when EITHER asks, never turned twice.
+``PlotView.exchangeXY``) for any
+curve type: the layer is turned when EITHER asks, never turned twice.
 """
 
 from __future__ import annotations

@@ -78,7 +78,7 @@ def _validate_overrides(ov: Mapping[str, Any]) -> None:
             v = margins.get(side)
             if v is not None and not 0.0 <= float(v) <= 1.0:
                 raise ValueError("margins are figure fractions in [0, 1]")
-    if ov.get("exchange_xy") is not None:  # Plot > Axes > Exchange X and Y axes (calc.figure_orient)
+    if ov.get("exchange_xy") is not None:  # Plot > Axes: exchange X and Y (calc.figure_orient)
         if not isinstance(ov["exchange_xy"], bool):
             raise ValueError("exchange_xy must be true or false")
         if ov["exchange_xy"] and ov.get("x_breaks"):
