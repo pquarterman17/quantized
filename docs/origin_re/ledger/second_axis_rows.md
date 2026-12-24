@@ -1,0 +1,11 @@
+# Origin decode ledger: curves on a layer's second Y axis (`origin-axis2`)
+
+Rows F-1600 to F-1603, split out at the 450-line ceiling of [DECODE_LEDGER.md](../DECODE_LEDGER.md). Row IDs are
+unique across the ledger and this folder. All COM reads are Origin 2026b.
+
+| ID | Field / offset | Meaning | Evidence | Code | Guard |
+|---|---|---|---|---|---|
+| F-1600 | an `.opju` curve's format object | bit `0x10` of the byte 230 + L past the tag `51111111` (L = the u32 at tag + 8, the length of a label format or comment) says the plot is on the layer's SECOND Y axis (`AttachedAxis`). The object is the next one after the curve record that starts `01 58 80 09 98 03 40 b3`, behind `00` or `0a` and its length (a group's first plot has other blocks between). F-965 reads the same bit of box plots from a float anchor | specimens differing in that one setting. Corpus: all 10 drawn curves COM calls attached are flagged, none COM calls detached; 13,154 curve records have exactly one object each. COM has no answer for column and box plots: those flagged were judged on Origin's own pictures. A first version read a fixed offset (379) and was wrong on 27 layers | `opju_second_axis.py` | `test_io_origin_second_axis.py` |
+| F-1601 | second scale of the right-axis leaf (F-970) | From, To, step, then the scale type: 0 linear, 1 log10, anything else unread | specimens; all corpus attached layers are linear | `opju_second_axis.py` | `test_io_origin_second_axis.py` |
+| F-1602 | side of the two scales | with the X axis REVERSED by its switch (layer record byte 45 bit `0x08`) Origin draws the first Y axis on the RIGHT and the second on the LEFT. A range typed from high to low does not move them | specimens; `SOP_meas` Graph2 and Graph5 pictures | `opju_second_axis.py` | `test_io_origin_second_axis.py` |
+| F-1603 | what the app draws | a layer with attached curves becomes one layer per scale, so the double-Y paths draw it. An automatic right title names the first attached plot. `.opj` is NOT decoded (no corpus `.opj` plot is attached, and Origin 2026b saved none for a specimen). The first axis of a reversed X axis is still drawn on the left when nothing is attached | screen and export of 8 graphs beside Origin's | `opju_second_axis.py`, `opju_auto_titles.py` | `test_io_origin_second_axis.py` |
