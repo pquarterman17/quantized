@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFigureDocument } from "../lib/figureDocument";
 import { buildFigureSpecFromDocument } from "../lib/figureSpec";
-import type { OriginFigureEntry } from "../lib/originFigures";
+import { otherHalf, type OriginFigureEntry } from "../lib/originFigures";
 import { defaultPageSetup } from "../lib/pageGeometry";
 import { defaultPlotView, snapshotView } from "../lib/plotview";
 import { buildSpatialPageRequest } from "../lib/spatialPageExport";
@@ -111,11 +111,43 @@ describe("a split layer is one layer to the app", () => {
   });
 });
 
+// RunTime_TEP Graph4: coincident layers, each with its own Y numbers, are ONE plot (Y, Y2, Y3 ...), not panels
+describe.each(Object.keys(SHAPES))("%s on a page drawn as one multi-axis plot", (shape) => {
+  const [host, other] = SHAPES[shape];
+  const above = (id: string, layer: number, to: number) => entry(id, layer, [curve("Book2", "A", "B")], { y_to: to });
+  const figures = () => [entry("host", 1, host, { second_y_pair: true }), above("third", 2, 300), entry("other", 3, other, { second_y_pair: true, y_to: 0.05 }), above("fourth", 4, 400)];
+  const want = [...host, ...other, curve("Book2", "A", "B"), curve("Book2", "A", "B")].map((c) => JSON.stringify(points(c))).sort();
+
+  it.each(["host", "other", "third", "fourth"])("opened from %s draws every curve with its own X", (open) => {
+    useApp.setState({ ...defaultPlotView(), datasets: books, activeId: null, composition: null, originFigures: figures() });
+    useApp.getState().applyOriginFigure(open);
+    const [p, ...rest] = drawn();
+    expect(rest).toEqual([]);
+    expect(p.yKeys.map((k) => finite(p.dataset, p.xKey, k)).sort()).toEqual(want);
+  });
+});
+
+describe("two split layers on one frame", () => {
+  it("pairs the k-th host half with the k-th attached one", () => {
+    const half = (id: string, layer: number) => entry(id, layer, [curve("Book1", "A", "B")], { second_y_pair: true });
+    const all = [half("h1", 1), half("h2", 2), half("a1", 5), half("a2", 6)];
+    expect(all.map((e) => otherHalf(e, all)?.id)).toEqual(["a1", "a2", "h1", "h2"]);
+  });
+});
+
 describe("Remake in Graph Builder on a split layer", () => {
-  it("seeds the curves of both halves", async () => {
-    useApp.setState({ ...defaultPlotView(), datasets: books, activeId: null, composition: null, originFigures: page("one X", 1, true) });
-    await useApp.getState().remakeOriginFigure("host");
-    const wells = JSON.parse(JSON.stringify(useApp.getState().graphBuilderSeed)) as { zones: { y: { channel: number }[] } };
-    expect(wells.zones.y.map((w) => w.channel)).toEqual([0, 3]);
+  const cases = Object.keys(SHAPES).flatMap((shape) => [1, 2, 3].flatMap((layers) => ["host", "other"].map((open) => ({ shape, layers, open }))));
+
+  it.each(cases)("$shape, $layers layers, from the $open half: seeds the curves of both halves", async ({ shape, layers, open }) => {
+    useApp.setState({ ...defaultPlotView(), datasets: books, activeId: null, composition: null, originFigures: page(shape, layers, true), history: [], future: [] });
+    await useApp.getState().remakeOriginFigure(open);
+    const s = useApp.getState();
+    const seed = JSON.parse(JSON.stringify(s.graphBuilderSeed)) as { zones: { y: { datasetId: string; channel: number }[] } };
+    const ys = (rows: [number, number][]) => JSON.stringify(rows.map((r) => r[1]));
+    const seeded = seed.zones.y.map((w) => {
+      const d = s.datasets.find((x) => x.id === w.datasetId)!;
+      return JSON.stringify(d.data.values.map((r) => r[w.channel]).filter((v) => Number.isFinite(v)));
+    });
+    expect([...seeded].sort()).toEqual(SHAPES[shape].flat().map((c) => ys(points(c))).sort());
   });
 });

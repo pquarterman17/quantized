@@ -135,12 +135,14 @@ export function createOriginFallbackSlice(set: SliceSet, get: SliceGet): OriginF
       const manuallySelected = requestedId
         ? get().datasets.find((ds) => ds.id === requestedId && entry.siblingIds.includes(ds.id))
         : undefined;
+      const half = otherHalf(entry, get().originFigures);
+      const layer = half ? [entry, half] : [entry]; // a split layer is one
       const manualSource = manuallySelected
         ? resolveOriginSourceManually(entry, [entry], manuallySelected, { requireFinite: true })
         : null;
       const layerResolution = manualSource
         ? { sources: [manualSource], unresolved: [] }
-        : resolveOriginFigureSources(entry, [entry, ...[otherHalf(entry, get().originFigures)].flatMap((half) => half ?? [])] /* a split layer is one */, get().datasets);
+        : resolveOriginFigureSources(entry, layer, get().datasets);
       if (layerResolution.sources.length === 0) {
         toast(`No decoded curve bindings; use the raw Origin hint ${entry.figure.source_hint || "unknown"}`, "info");
         return false;
@@ -186,7 +188,8 @@ export function createOriginFallbackSlice(set: SliceSet, get: SliceGet): OriginF
       });
       if (overlayDataset) {
         datasetId = overlayDataset.id;
-        yColumns = overlayDataset.data.labels.map((_, index) => index).filter(pairColumns(overlayDataset.data, entry.id) ?? (() => true));
+        const mine = layer.map((member) => pairColumns(overlayDataset.data, member.id));
+        yColumns = overlayDataset.data.labels.map((_, index) => index).filter((index) => mine.some((own) => own?.(index) ?? true));
         xColumn = null;
       } else if (layerResolution.sources.length === 1) {
         const source = layerResolution.sources[0];
