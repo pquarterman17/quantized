@@ -1,5 +1,5 @@
 // The lock on a Save As destination, taken before anything is written there.
-// Moved unchanged out of store/workspaceIO.ts (the 500-line ceiling).
+// Moved out of store/workspaceIO.ts (the 500-line ceiling).
 
 import { classifyLock, type LockRecord, type LockStatus } from "../lib/lockState";
 import { statusFromRefusal, type LockProvider } from "./projectLock";
@@ -34,6 +34,11 @@ export async function acquireDestinationLock(
   }
   const status = classifyLock(current, instanceId, now);
   if (status === "held-by-other-live") return { ok: false, status };
+  // The lock on disk is this window's own, and the store lost track of it (a
+  // drive that was away for a while, a folder renamed and renamed back): use
+  // it as it is. The backend refuses to take a live lock twice, and that
+  // refusal read as "locked by another instance". The write checks the token.
+  if (status === "held-by-me" && current?.token) return { ok: true, record: current };
   try {
     const result =
       status === "held-by-other-stale"

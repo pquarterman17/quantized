@@ -190,3 +190,53 @@ describe("Save As into a folder that takes no new files", () => {
     expect(api.write_project_file).not.toHaveBeenCalled();
   });
 });
+
+describe("Save As onto this window's own lock after the store lost track of it", () => {
+  it("writes with the lock that is on disk instead of calling it another instance's", async () => {
+    const mine = { version: 1, token: "on-disk", instanceId: "this-process", hostname: "h", pid: 1, acquiredAt: Date.now(), heartbeatAt: Date.now() };
+    const api = {
+      save_file_dialog: vi.fn(async () => ({ path: P.path })),
+      path_status: vi.fn(async () => ({ state: "ok", path: P.path })),
+      project_lock_read: vi.fn(async () => ({ record: mine })),
+      // The backend refuses to take a live lock twice, and hands back the holder: this window.
+      project_lock_acquire: vi.fn(async () => ({ acquired: false, record: mine })),
+      write_project_file: vi.fn(async (path: string, _content: string, token?: string) => (token === "on-disk" ? { ok: true, path } : { ok: false, error: "lock lost" })),
+    };
+    setShell(api);
+    useApp.getState().setCurrentProject(P);
+    // The drive was away: three heartbeats could not ask, and the window was demoted.
+    useProjectLock.setState({
+      path: P.path,
+      status: "held-by-other-live",
+      needsSaveDialog: true,
+      instanceId: "this-process",
+      record: { instanceId: "this-process", token: "on-disk", acquiredAt: Date.now(), heartbeatAt: Date.now() },
+    });
+    useApp.getState().markProjectDirty();
+
+    await useApp.getState().saveWorkspace(); // the drive is back: Ctrl+S asks, and the same file is chosen
+
+    expect(toasts().some((t) => /another instance/.test(t.msg))).toBe(false);
+    expect(api.project_lock_acquire).not.toHaveBeenCalled();
+    expect(api.write_project_file).toHaveBeenCalledWith(P.path, expect.any(String), "on-disk", false);
+    expect(status()).toBe(`saved workspace to ${P.path} — 1 dataset`);
+    expect(useApp.getState().projectDirty).toBe(false);
+    expect(useProjectLock.getState()).toMatchObject({ path: P.path, status: "held-by-me", needsSaveDialog: false });
+  });
+
+  it("never does so for a record with no token (a file this window may not write)", async () => {
+    const mine = { version: 1, token: "", instanceId: "this-process", hostname: "h", pid: 1, acquiredAt: Date.now(), heartbeatAt: Date.now() };
+    const api = {
+      save_file_dialog: vi.fn(async () => ({ path: P.path })),
+      project_lock_read: vi.fn(async () => ({ record: mine })),
+      project_lock_acquire: vi.fn(async () => ({ acquired: false, record: mine })),
+      write_project_file: vi.fn(async (path: string) => ({ ok: true, path })),
+    };
+    setShell(api);
+    useProjectLock.setState({ instanceId: "this-process" });
+    useApp.getState().markProjectDirty();
+    await useApp.getState().saveWorkspaceToFile();
+    expect(api.project_lock_acquire).toHaveBeenCalledTimes(1);
+    expect(api.write_project_file).not.toHaveBeenCalled();
+  });
+});
