@@ -14,6 +14,7 @@ from numpy.typing import NDArray
 from _frozen_fit_engine import fit_stats as frozen_stats
 from _frozen_fit_engine.fitting import curve_fit as old_curve_fit
 from quantized.calc import global_curve_fit
+from quantized.calc.fit_difference import careful_jacobian, step_rules
 from quantized.calc.fit_models import FIT_MODELS
 from quantized.calc.fit_scaling import Units
 from quantized.calc.fit_stats import fit_bands
@@ -215,3 +216,14 @@ def test_a_band_on_a_fine_ordinary_grid_costs_what_it_did(name: str) -> None:
     assert runs[0] == runs[1]
 
 
+
+
+def test_a_shrunk_step_gives_an_accurate_column() -> None:
+    x, p = 1e6 + np.linspace(-1, 1, 200), np.array([20.0, 1e6 + 0.02, 0.05])
+    y = _gauss(x, p)
+    rules = step_rules([(x, y, np.ones(200))], False, float(np.linalg.norm(y)))
+    box = np.full(3, np.inf)
+    got = careful_jacobian(lambda q: _gauss(x, q), p, [0, 1, 2], -box, box, rules)
+    exact = y * (x - p[1]) / p[2] ** 2
+    assert got.reduced
+    assert np.max(np.abs(got.jac[:, 1] - exact)) < 2e-8 * np.max(np.abs(exact))

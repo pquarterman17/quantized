@@ -130,8 +130,8 @@ Parameters and flag are never affected; only errors, covariance and bands.
 * **Position.** A step of `6e-6 |p|` may be wider than the feature a parameter
   locates. The central difference already has `r(p+h)`, `r(p)`, `r(p-h)`; the ratio
   of second to first difference measures curvature with no new evaluation. Above
-  `2^-6` (a derivative error above 4e-5) the step is divided by 8 and re-measured, while
-  its effect stays above round-off. Armed only when `max|x|` exceeds `2^10` median
+  `2^-6` (a derivative error above 4e-5) the step is divided by 8 until it is well
+  below that (`2^-12`), while its effect stays above round-off. Armed only when `max|x|` exceeds `2^10` median
   point spacings (a resolved feature cannot be narrow enough otherwise), on a
   large baseline, or on non-ordinary data.
 * **Large offset** (`max|x| > 2^13 span`). A parameter whose response is linear to
@@ -140,7 +140,7 @@ Parameters and flag are never affected; only errors, covariance and bands.
 * **Rank.** On non-ordinary or large-offset data the columns are brought to unit
   length before the singular-value test, so units alone are never a rank
   deficiency. The threshold stays `eps max(shape)`. On a large offset, columns from
-  non-linear differences (good to about 1e-9) must also keep more than 1e-9 of
+  non-linear differences (good to about 1e-8) must also keep more than 1e-6 of
   their length after the linear columns are projected out, else the errors stay
   undefined.
 * **Hessian** (`errorsHessian`): on non-ordinary or large-offset data, or when a
