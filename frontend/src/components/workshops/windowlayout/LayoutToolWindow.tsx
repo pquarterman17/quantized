@@ -115,6 +115,7 @@ function ToolLayoutWindow({ id, title, x, y, width = 360, onClose, helpTopic, he
     const frame = at.closest(`[data-wl-window="${CSS.escape(`tool:${id}`)}"], [data-tool-window="${CSS.escape(id)}"]`);
     if (!frame) return false;
     if (cancelRunningIn(frame)) return true;
+    if (popped) return false; // Escape never closes a tool that is out (as the classic frame)
     if (!at.closest(".qzk-wl-title, .qzk-win-title") && at.matches("input, select, textarea, [contenteditable=true]")) {
       focusTitleBar(toolRef(id));
       return true;

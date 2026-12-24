@@ -9,6 +9,7 @@
 // Every assertion reads the store or the DOM, never a mock call count.
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { JSDOM } from "jsdom";
 import { useState } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,6 +21,7 @@ import { checkInvariants } from "../../../test/windowLayoutInvariants";
 import { clearSelectionForTool, seedAnalysisSelection, useAnalysisSelection } from "../../../store/analysisSelection";
 import { isToolMounted, layoutTool, resetLayoutToolsForTests, setLayoutHostMounted } from "../../../store/layoutTools";
 import { resetToolDockForTests, toolDockSnapshot } from "../../../store/toolDock";
+import { popOutOf, setPopOut } from "../../../store/popouts";
 import { useApp } from "../../../store/useApp";
 import ToolWindow from "../../overlays/ToolWindow";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
@@ -239,6 +241,21 @@ describe("tools open as layout windows", () => {
     fireEvent.keyDown(btn, { key: "Escape" });
     await expect.poll(() => isToolMounted("peaks")).toBe(false);
     await expect.poll(() => live()).toBe("Curve Fit closed");
+  });
+
+  it("Escape does not close a tool that is out in a window of its own", async () => {
+    const win = new JSDOM("<!doctype html><html><head></head><body></body></html>").window as unknown as Window & typeof globalThis;
+    const out = win.document;
+    render(<><LayoutHost /><Workshop /></>);
+    await mounted("peaks");
+    act(() => setPopOut("peaks", { doc: out, body: out.body, win, close: () => setPopOut("peaks", null) }));
+    await expect.poll(() => out.querySelector("[data-tool-window] button")).not.toBeNull();
+    const btn = [...out.querySelectorAll("button")].find((b) => b.textContent === "count 0")!;
+    fireEvent.keyDown(btn, { key: "Escape" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(isToolMounted("peaks") || popOutOf("peaks") !== undefined).toBe(true);
+    expect(out.querySelector("[data-tool-window] button")).not.toBeNull();
+    act(() => setPopOut("peaks", null));
   });
 
   it("Escape in a tool's field steps out to the title bar first, floating too", async () => {
