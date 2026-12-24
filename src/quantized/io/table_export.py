@@ -30,6 +30,7 @@ from datetime import UTC, datetime
 
 from quantized.csv_safe import neutralize_formula, safe_comment_line
 from quantized.heavy_import import heavy_imports
+from quantized.io.table_export_exact import keep_full_precision, write_row
 from quantized.io.table_export_formulas import ExportFormula, live_formulas
 from quantized.io.table_export_time import check_pattern, clock_text, excel_format
 from quantized.io.table_looks import ExportLooks, apply_looks, apply_merges
@@ -223,7 +224,10 @@ def _date_text(value: float | str | None) -> str:
     if stamp is None:
         return ""
     text = stamp.strftime("%Y-%m-%d %H:%M:%S")
-    return f"{text}.{stamp.microsecond // 1000:03d}" if stamp.microsecond else text
+    ms, sub_ms = divmod(stamp.microsecond, 1000)
+    if sub_ms:  # keep the microseconds rather than truncate to milliseconds
+        return f"{text}.{stamp.microsecond:06d}"
+    return f"{text}.{ms:03d}" if ms else text
 
 
 def _date_only(column: ExportColumn) -> bool:
@@ -274,11 +278,12 @@ def format_delimited(sheet: ExportSheet, delimiter: str = ",", *, header: bool =
     for line in sheet.preamble if header else ():
         out.write(safe_comment_line(line, delimiter) + "\n")  # carries file-derived text
     if header:
-        writer.writerows(_header_rows(sheet))
+        for row in _header_rows(sheet):
+            write_row(out, writer, row, delimiter)
     only = [_date_only(c) for c in sheet.columns]
     for r in range(n_rows):
         cols = zip(sheet.columns, only, strict=True)
-        writer.writerow([_cell_text(c, c.cells[r], d) for c, d in cols])
+        write_row(out, writer, [_cell_text(c, c.cells[r], d) for c, d in cols], delimiter)
     return out.getvalue()
 
 
@@ -341,6 +346,8 @@ def format_xlsx(sheets: Sequence[ExportSheet], *, header: bool = True) -> bytes:
                     row_cells[0].number_format = excel_format(c.kind, c.pattern)
         if sheet.looks and sheet.looks.merges:
             apply_merges(ws, sheet.looks, first)
+    for ws in wb.worksheets:
+        keep_full_precision(ws)  # last: everything above reads the cells as numbers
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

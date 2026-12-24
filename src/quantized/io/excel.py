@@ -21,6 +21,7 @@ import openpyxl
 from openpyxl.utils.exceptions import InvalidFileException
 
 from quantized.datastruct import DataStruct
+from quantized.io import _single_column as sc
 from quantized.io._column_marker import apply_marker, find_marker
 from quantized.io._date_columns import describe_date_columns
 from quantized.io._delimited_layout import (
@@ -29,7 +30,12 @@ from quantized.io._delimited_layout import (
     _to_float,
     _walk_back_gappy_rows,
 )
-from quantized.io._excel_cells import has_formulas, times_to_seconds, uncached_formulas
+from quantized.io._excel_cells import (
+    has_formulas,
+    is_date_column,
+    times_to_seconds,
+    uncached_formulas,
+)
 from quantized.io._origin_ascii_header import origin_ascii_rows
 from quantized.io.base import CORRUPT_ARCHIVE_ERRORS, resolve_column
 from quantized.io.delimited import _extract_units
@@ -376,13 +382,19 @@ def import_grid(
     if data.shape[0] == 0:
         raise ValueError(f"no numeric data rows in {path.name}")
     n_rows = data.shape[0]
+    date_like = [is_date_column([grid[i][c] for i in keep]) for c in range(n_cols)]
 
     if isinstance(time_column, int) and time_column < 0:
         time_idx = -1
     else:
         time_idx = resolve_column(time_column, col_headers)
     time_vec = np.arange(1, n_rows + 1, dtype=float) if time_idx < 0 else data[:, time_idx]
-    time_is_datetime = time_idx >= 0 and bool(dates[keep, time_idx].mean() >= 0.8)
+    time_is_datetime = time_idx >= 0 and date_like[time_idx]
+    single = sc.is_single_column(time_idx, n_cols, time_column, data_columns)
+    single = single and bool(np.isfinite(time_vec).any())  # one column: X is the row number
+    if single:
+        time_idx, time_vec = -1, np.arange(1, n_rows + 1, dtype=float)
+        time_is_datetime = False
     # A text first column (sample names) is not an axis: index the rows and
     # keep the names as text, rather than an all-NaN x with the names gone.
     if (
@@ -400,14 +412,16 @@ def import_grid(
         )
 
     # A second date column (real date cells) is a date channel, by the X column's own rule.
-    date_cols = {c for c in range(n_cols) if c != time_idx and dates[keep, c].mean() >= 0.8}
+    date_cols = {c for c in range(n_cols) if c != time_idx and date_like[c]}
     for c in date_cols:
         data[:, c] = [_epoch(grid[i][c]) if dates[i, c] else np.nan for i in keep]
 
     if data_columns is None:
         candidates = [c for c in range(n_cols) if c != time_idx]
         data_idx = [
-            c for c in candidates if (np.count_nonzero(~np.isnan(data[:, c])) / n_rows) > 0.1
+            c
+            for c in candidates
+            if c in date_cols or (np.count_nonzero(~np.isnan(data[:, c])) / n_rows) > 0.1
         ]
     else:
         data_idx = [resolve_column(s, col_headers) for s in data_columns]
@@ -441,10 +455,10 @@ def import_grid(
     }
     if time_is_datetime:
         metadata.update({"time_is_datetime": True, "time_timezone": "UTC"})
-    date_notes: list[str] = []
-    describe_date_columns(date_cols, data_idx, labels, metadata, date_notes)
-    if date_notes:
-        metadata["notes"] = date_notes
+    notes: list[str] = []
+    describe_date_columns(date_cols, data_idx, labels, metadata, notes)
+    if single:
+        notes.append(sc.single_column_note(col_headers[0]))
     # Text columns are kept as text, as CSV import keeps
     # them (`text_columns`), not dropped with no word (audit #11). A column
     # is text when most of its filled cells are not numbers -- a sparse
@@ -459,6 +473,20 @@ def import_grid(
             text_columns[col_headers[c]] = cells
     if text_columns:
         metadata["text_columns"] = text_columns
+    sparse = [  # numbers, but in too few rows to be a channel: say so, do not drop silently
+        col_headers[c]
+        for c in range(n_cols)
+        if data_columns is None
+        and c != time_idx
+        and c not in data_idx
+        and col_headers[c] not in text_columns
+        and np.isfinite(data[:, c]).any()
+    ]
+    if sparse:
+        names = ", ".join(f"'{n}'" for n in sparse)
+        notes.append(f"Not imported (numbers in 10% of rows or fewer): {names}.")
+    if notes:
+        metadata["notes"] = notes
     if comments_row >= 0:  # kept, as CSV import keeps it: one searchable comment line
         cells = [_text_cell(v) for v in grid[comments_row][:n_cols]]
         metadata["comments"] = ["\t".join(cells).rstrip("\t")]
