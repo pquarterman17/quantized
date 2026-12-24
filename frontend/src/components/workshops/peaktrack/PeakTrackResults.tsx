@@ -10,7 +10,7 @@ import { DataTable } from "../../primitives/DataTable";
 import { xyPayload } from "../seriesshared/xyPayload";
 import SmallUPlot from "../SmallUPlot";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
-import { baselineNote } from "./peakTrack";
+import { baselineNote, widthAtLimit } from "./peakTrack";
 import type { PeakTrackState } from "./usePeakTrack";
 
 // Five figures: the columns fit the window, and the Library table keeps every digit.
@@ -28,7 +28,11 @@ export default function PeakTrackResults({ c }: { c: PeakTrackState }) {
   );
   if (!run || !plot) return null;
   const found = run.res.found.filter(Boolean).length;
-  const problems = [...run.skipped, ...run.scans.flatMap((s, i) => (run.res.found[i] ? [] : [`${s.name}: ${run.res.reason[i]}`]))];
+  const problems = [
+    ...run.skipped,
+    ...run.scans.flatMap((s, i) => (run.res.found[i] ? [] : [`${s.name}: ${run.res.reason[i]}`])),
+    ...widthAtLimit(run.scans, run.res, run.settings),
+  ];
   const withUnit = (label: string, unit: string) => (unit ? `${label} (${unit})` : label);
   return (
     <div style={{ marginTop: 10 }}>
@@ -48,7 +52,7 @@ export default function PeakTrackResults({ c }: { c: PeakTrackState }) {
         />
       </div>
       {problems.length > 0 && (
-        <ul aria-label="scans without a peak" style={{ margin: "4px 0 0", paddingLeft: 16, userSelect: "text" }}>
+        <ul aria-label="scan problems" style={{ margin: "4px 0 0", paddingLeft: 16, userSelect: "text" }}>
           {problems.map((p) => <li key={p}>{p}</li>)}
         </ul>
       )}

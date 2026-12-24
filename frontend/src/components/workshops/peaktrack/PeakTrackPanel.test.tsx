@@ -37,10 +37,10 @@ describe("PeakTrackPanel", () => {
     expect((screen.getByLabelText("Start position") as HTMLInputElement).value).toBe("45");
     fireEvent.click(screen.getByRole("button", { name: "Track peak" }));
     expect(await screen.findByText("Peak found in 2 of 2 scans.")).toBeTruthy();
-    // The calculation's own default: no baseline, and the panel says so.
+    // The panel's default: a linear baseline, so a background is not read as peak.
     const sent = vi.mocked(fetch).mock.calls[0]![1] as RequestInit;
-    expect(JSON.parse(sent.body as string)).toMatchObject({ baseline: "none" });
-    expect(screen.getByText(/^No baseline subtracted/)).toBeTruthy();
+    expect(JSON.parse(sent.body as string)).toMatchObject({ baseline: "linear" });
+    expect(screen.getByText(/^Linear baseline/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add to Library" }));
     const added = useApp.getState().datasets.find((d) => d.data.metadata["source"] === "peak-track");
     expect(added?.data.values.map((r) => r[0])).toEqual([45, 46]);
@@ -54,6 +54,20 @@ describe("PeakTrackPanel", () => {
     fireEvent.change(screen.getByLabelText("Start position"), { target: { value: "44" } });
     expect(screen.getByText(/Out of date/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Add to Library" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("names a scan whose width stopped at the window limit, on screen and in the table", async () => {
+    // Auto half-width 0.5 on this axis: a Gaussian FWHM cannot exceed 2.355 * 0.5.
+    const pinned = { ...response, fwhm: [2.355 * 0.5, 0.4] };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(pinned), { status: 200 })));
+    render(<PeakTrackPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Track peak" }));
+    const list = await screen.findByRole("list", { name: "scan problems" });
+    expect(list.textContent).toContain("a.csv: width at the window limit");
+    expect(list.textContent).not.toContain("b.csv");
+    fireEvent.click(screen.getByRole("button", { name: "Add to Library" }));
+    const added = useApp.getState().datasets.find((d) => d.data.metadata["source"] === "peak-track");
+    expect((added?.data.metadata["peakTrack"] as { widthAtLimit: string[] }).widthAtLimit).toHaveLength(1);
   });
 
   it("shows the backend's refusal", async () => {

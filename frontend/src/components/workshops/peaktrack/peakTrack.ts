@@ -80,6 +80,20 @@ export function baselineNote(scans: readonly Scan[], res: TrackPeakResponse, set
     : "Linear baseline through each window's ends subtracted before fitting.";
 }
 
+/** Scans whose fitted width stopped at the fit's upper limit (the Gaussian σ or
+ *  Lorentzian γ equal to the window half-width): the width, height and area
+ *  there are the window's, not the peak's. */
+export function widthAtLimit(scans: readonly Scan[], res: TrackPeakResponse, settings: Record<string, unknown>): string[] {
+  const perHalf = settings["shape"] === "lorentzian" ? 2 : 2.355;
+  const half = Number(settings["window"]);
+  return scans.flatMap((s, i) => {
+    const limit = perHalf * (half > 0 ? half : autoWindow(s.x));
+    return limit > 0 && (res.fwhm[i] ?? 0) >= 0.99 * limit
+      ? [`${s.name}: width at the window limit, so height, FWHM and area are not reliable`]
+      : [];
+  });
+}
+
 export interface TrackContext {
   xLabel: string;
   xUnit: string;
@@ -109,6 +123,7 @@ export function trackStruct(scans: readonly OrderedScan[], res: TrackPeakRespons
         tracked: ctx.xLabel,
         sources: scans.map((s) => ({ id: s.id, name: s.name })),
         notFound: scans.flatMap((s, i) => (res.found[i] ? [] : [`${s.name}: ${res.reason[i]}`])),
+        widthAtLimit: widthAtLimit(scans, res, ctx.settings),
       },
     },
   };
