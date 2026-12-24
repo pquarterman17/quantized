@@ -69,6 +69,22 @@ describe("useStatStagePicks default columns", () => {
     rerender({ active: after });
     expect(result.current.groupCol).toBe(0);
   });
+
+  it("stay on their columns after a type override, then a rename or an added column", () => {
+    const before = sheet(["y", "g1", "g2"], (i) => [i, i % 2, i % 2], { channelTypes: { 1: "nominal", 2: "nominal" } });
+    const { result, rerender } = renderHook(
+      ({ active }) => useStatStagePicks({ active, categoricalCols: [], seed: null, onSeedConsumed: () => {} }),
+      { initialProps: { active: before } },
+    );
+    const overridden: Dataset = { ...before, channelTypes: { 1: "continuous", 2: "nominal" } };
+    rerender({ active: overridden });
+    expect([result.current.groupCol, result.current.valueCol]).toEqual([1, 0]);
+    const renamed = { ...overridden, data: { ...overridden.data, labels: ["signal", "g1", "g2"] } };
+    rerender({ active: renamed });
+    expect([result.current.groupCol, result.current.valueCol]).toEqual([1, 0]);
+    rerender({ active: sheet(["signal", "g1", "g2", "f"], (i) => [i, i % 2, i % 2, i], { channelTypes: overridden.channelTypes }) });
+    expect([result.current.groupCol, result.current.valueCol]).toEqual([1, 0]);
+  });
 });
 
 describe("useMapColumnPicks", () => {
