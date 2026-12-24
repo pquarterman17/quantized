@@ -378,7 +378,7 @@ class DesktopApi(
         out = _lock_result(lockmod.read(target), outcome_key="acquired", outcome_value=None)
         if granted is None and out["record"]:
             out["record"]["token"] = ""
-        reason = identity.save_state(target) if granted else identity.NOT_SAVED_HERE
+        reason = identity.save_state(target, quick=True) if granted else identity.NOT_SAVED_HERE
         return out if reason is None else {**out, "writable": False, "reason": reason}
 
     def project_lock_refresh(self, path: str, token: str) -> dict[str, Any]:

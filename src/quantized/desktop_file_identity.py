@@ -9,8 +9,10 @@ desktop shells pass through here; the page cannot widen it.
 
 Content is compared by SHA-256, not by time and size: FAT and SMB times are too
 coarse to see a same-size rewrite, and a sync program that only touches the
-time should cause no question. Hashing costs far less than the JSON parse every
-save already does. Cleared with the rest of the consent.
+time should cause no question. The write itself always compares the hash. The
+page's look beforehand trusts an unchanged time and size, so a save reads the
+file once, not twice: a wrong "writable" there only ends in a refused write.
+Cleared with the rest of the consent.
 """
 
 from __future__ import annotations
@@ -37,6 +39,8 @@ CHANGED_ON_DISK = "changed on disk"
 
 # path -> (digest last read or written, whether this process wrote that content)
 _known: dict[str, tuple[str, bool]] = {}
+# path -> (mtime_ns, size) of the file this process last wrote.
+_stamps: dict[str, tuple[int, int]] = {}
 # Save dialogs answered and not yet used: path -> which answer.
 _answered: dict[str, int] = {}
 _answers = itertools.count()
@@ -59,6 +63,7 @@ def _file_digest(path: str) -> str:
 
 def clear() -> None:
     _known.clear()
+    _stamps.clear()
     _answered.clear()
 
 
@@ -82,6 +87,14 @@ def spend_answer(path: str, answer: int | None) -> None:
         dialog_unused(path)
 
 
+def _stamp(path: str) -> tuple[int, int] | None:
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return st.st_mtime_ns, st.st_size
+
+
 def note_read(path: str, data: bytes) -> None:
     key, digest = os.path.normcase(path), _digest(data)
     # Reading other content means someone else wrote it: no longer ours.
@@ -91,15 +104,25 @@ def note_read(path: str, data: bytes) -> None:
 def note_written(path: str, data: bytes) -> None:
     """``data`` is what the writer wrote, not a read-back: a change made since
     then by another program must not count as ours."""
-    _known[os.path.normcase(path)] = (_digest(data), True)
+    key = os.path.normcase(path)
+    _known[key] = (_digest(data), True)
+    stamp = _stamp(path)
+    if stamp is not None and stamp[1] == len(data):
+        _stamps[key] = stamp
+    else:
+        _stamps.pop(key, None)
 
 
-def save_state(path: str) -> str | None:
+def save_state(path: str, *, quick: bool = False) -> str | None:
     """``None`` when ``path`` may be saved without asking, else why not. A file
-    that has vanished or cannot be read counts as changed."""
-    entry = _known.get(os.path.normcase(path))
+    that has vanished or cannot be read counts as changed. ``quick`` is the
+    look before a save: an unchanged time and size is enough for it."""
+    key = os.path.normcase(path)
+    entry = _known.get(key)
     if entry is None or not entry[1]:
         return NOT_SAVED_HERE
+    if quick and key in _stamps and _stamp(path) == _stamps[key]:
+        return None
     try:
         return None if _file_digest(path) == entry[0] else CHANGED_ON_DISK
     except OSError:
