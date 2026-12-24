@@ -161,14 +161,32 @@ describe("an answer that lands after a dataset switch is dropped", () => {
     expect(useApp.getState().annotations).toEqual([]);
   });
 
+  const loop = () => data([-2, -1, 0, 1, 2, ...N.slice(3)], [["M", "emu"]], { x_column_name: "Magnetic Field", x_column_unit: "Oe" });
+
   it("hysteresis background subtraction offers no 'Subtract anyway' on B", async () => {
-    load(data([-2, -1, 0, 1, 2, ...N.slice(3)], [["M", "emu"]], { x_column_name: "Magnetic Field", x_column_unit: "Oe" }));
+    load(loop());
     const { result } = renderHook(() => useHysteresis());
     await start(() => result.current.subtractBackground());
     await asked("subtract");
     switchToB();
     await answer("subtract", { tails_open: true, tail_message: "A is open", slope: 1, offset: 0, corrected: [] });
     expect(result.current.openTails).toBeNull();
+    expect(result.current.bgBusy).toBe(false);
+    expect(useApp.getState().status).toMatch(/of "A\.dat" was not applied: A is open/);
+  });
+
+  it("a subtracted background is still added for A, without leaving B", async () => {
+    load(loop());
+    const { result } = renderHook(() => useHysteresis());
+    await start(() => result.current.subtractBackground());
+    await asked("subtract");
+    switchToB();
+    await answer("subtract", { tails_open: false, slope: 1, offset: 0, corrected: loop().time.map(() => 1) });
+    const s = useApp.getState();
+    expect(s.datasets.map((d) => d.name)).toContain("A (bg-sub)");
+    expect(s.activeId).toBe("b");
+    expect(s.status).toMatch(/added "A \(bg-sub\)" from "A\.dat"/);
+    expect(result.current.error).toBeNull();
     expect(result.current.bgBusy).toBe(false);
   });
 });

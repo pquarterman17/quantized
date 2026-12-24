@@ -253,6 +253,12 @@ export function useHysteresis(): HysteresisState {
     setError(null);
     setWarning(null);
     setOpenTails(null);
+    // Another dataset may be up by the time this answers: then the panel's error
+    // and "Subtract anyway" are not this run's, and the reason goes to the status line.
+    const fail = (reason: string) => {
+      if (current()) setError(reason);
+      else useApp.getState().setStatus(`background subtraction of "${active.name}" was not applied: ${reason}`, "danger");
+    };
     try {
       // #38 deferred edge: resolve the active dataset's full data first.
       const ds = await startApp.resolveDataset(sourceId);
@@ -308,23 +314,23 @@ export function useHysteresis(): HysteresisState {
         );
       }
       const res = await subtractHysteresisBackground({ h: pairs.x, m: pairs.y });
-      // Another dataset is up: its "Subtract anyway" and errors must not come from this answer.
-      if (!current()) return;
       // A background read from tails where the two branches have not merged removes real moment:
       // refused unless the user says go on (the button then offers "Subtract anyway").
       if (res.tails_open && !force) {
-        setOpenTails(res.tail_message ?? "The loop is still open at the field ends.");
+        const open = res.tail_message ?? "The loop is still open at the field ends.";
+        if (current()) setOpenTails(open);
+        else fail(open);
         return;
       }
       if (ranged && res.slope === 0 && res.offset === 0) {
-        setError("The hysteresis range holds no high-field tail to estimate the background from: widen it to include the field ends.");
+        fail("The hysteresis range holds no high-field tail to estimate the background from: widen it to include the field ends.");
         return;
       }
       let time = h;
       let column: number[] = restoreGapRows(res.corrected, pairs);
       if (ranged) {
         const whole = hysteresisInputs(ds, currentXKey, startYKeys, startSeriesOrder);
-        if (!whole.ok) { setError(whole.reason); return; }
+        if (!whole.ok) { fail(whole.reason); return; }
         const rows = analysisSubsetRows(ds, { ...ranged, xKey: ownKey });
         const placed = placeOnSourceRows(ds.data.time.length, rows, column);
         const view = analysisView(ds).rowIds ?? ds.data.time.map((_v, i) => i);
@@ -348,6 +354,9 @@ export function useHysteresis(): HysteresisState {
       // The source's bound error columns ride along on the same rows (a shift leaves them unchanged).
       const { data, errorRoles, note } = carryHysteresisErrors(ds, ownKey, yKey, base);
       const stem = ds.name.replace(EXTENSION, "");
+      // The result is its own worksheet, so it is added even after a switch,
+      // beside the source and without pulling the user back to it.
+      const away = useApp.getState().activeId !== sourceId;
       // One undo step with its Library result; the same subtraction of the same
       // loop adds nothing; the output goes out of date when the source changes.
       const outcome = commitComputedOutput({
@@ -360,15 +369,16 @@ export function useHysteresis(): HysteresisState {
         name: `${stem} (bg-sub)`,
         data,
         errorRoles,
-        status: (res.slope === 0 && res.offset === 0
+        quiet: away,
+        status: (away ? `added "${stem} (bg-sub)" from "${ds.name}": ` : "") + (res.slope === 0 && res.offset === 0
           ? "no high-field background found (too few tail points)"
           : `removed background (slope ${res.slope.toExponential(2)}` +
               `, offset ${res.offset.toExponential(2)}) + centered loop`) + (note ? `; ${note}` : "")
           + (res.tails_open ? "; WARNING: the loop was still open at the field ends, so this background is not reliable" : ""),
       });
-      if (outcome.kind === "refused") setError(outcome.reason);
+      if (outcome.kind === "refused" && current()) setError(outcome.reason); // the status line has it too
     } catch (e) {
-      if (current()) setError(e instanceof Error ? e.message : "background subtraction failed");
+      fail(e instanceof Error ? e.message : "background subtraction failed");
     } finally {
       setBgBusy(false);
     }
