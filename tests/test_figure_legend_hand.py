@@ -47,8 +47,25 @@ def boxes(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[dict[str, Any]]]:
         x0, x1 = min(f.x0 for f in frames), max(f.x1 for f in frames)
         y0, y1 = min(f.y0 for f in frames), max(f.y1 for f in frames)
         b, page = self.get_window_extent(renderer), self.figure.bbox
+        texts = [*self.figure.texts]
+        for ax in self.figure.axes:
+            texts += [ax.title, ax.xaxis.label, ax.yaxis.label]
+            texts += [*ax.get_xticklabels(), *ax.get_yticklabels()] if ax.axison else []
+        covered = [
+            t.get_text()
+            for t in texts
+            if t.get_visible()
+            and t.get_text().strip()
+            and t.get_window_extent(renderer).overlaps(b)
+        ]
+        angles = self.axes.get_xticklabels() if self.axes.name == "polar" else []
         seen.append(
             {
+                "covered": covered,
+                "angles": [t.get_text() for t in angles if t.get_text() in covered],
+                "frame_h": (y1 - y0) / page.height,
+                "frame_x0": x0 / page.width,
+                "x0": b.x0 / page.width,
                 "left": (b.x0 - x0) / (x1 - x0),
                 "right": (b.x1 - x0) / (x1 - x0),
                 "top": (y1 - b.y1) / (y1 - y0),
@@ -139,7 +156,8 @@ def test_inside_placements(
         renderer(_hand(left, top), series, page)
         box = boxes[-1]
         assert box["on_page"], (left, top)
-        _check_axis(box["left"], box["right"], left, SIZE[0], box["on_page"])
+        if renderer is not _polar:  # a polar box steps sideways off the angle labels
+            _check_axis(box["left"], box["right"], left, SIZE[0], box["on_page"])
         _check_axis(box["top"], box["bottom"], top, SIZE[1], box["on_page"])
 
 
@@ -176,6 +194,98 @@ def test_the_old_wire_put_a_top_placement_at_the_bottom(boxes: list[dict[str, An
     "bad",
     [{"anchor": [0.1, 0.1]}, {"anchor": [0.1], "pin": [0, 0]}, {"anchor": [0, 0], "pin": [2, 0]}],
 )
-def test_a_hand_place_without_anchor_and_pin_is_refused(bad: dict[str, Any]) -> None:
-    with pytest.raises(ValueError, match="hand-placed"):
-        _single({"show": True, "loc": "hand", **bad}, TWO, PAGES[1])
+def test_a_hand_place_without_anchor_and_pin_gets_the_automatic_place(
+    boxes: list[dict[str, Any]], bad: dict[str, Any]
+) -> None:
+    for renderer in (_single, _polar):
+        renderer({"show": True, "loc": "auto"}, TWO, PAGES[1])
+        auto = boxes[-1]
+        renderer({"show": True, "loc": "hand", **bad}, TWO, PAGES[1])
+        assert boxes[-1]["left"] == pytest.approx(auto["left"])
+        assert boxes[-1]["top"] == pytest.approx(auto["top"])
+
+
+@pytest.mark.parametrize("renderer", [_single, _y2, _bars, _broken], ids=lambda f: f.__name__)
+@pytest.mark.parametrize(
+    ("anchor", "pin", "side"),
+    [
+        ([0.3, 0.0], [0, 1], "above"),
+        ([0.3, 1.0], [0, 0], "below"),
+        ([1.0, 0.3], [0, 0], "right"),
+        ([0.0, 0.3], [1, 0], "left"),
+    ],
+)
+def test_a_box_standing_on_the_frame_line_stays_outside(
+    boxes: list[dict[str, Any]], renderer: Any, anchor: list[float], pin: list[int], side: str
+) -> None:
+    if renderer is _broken and side == "left":  # left of the last segment is the row itself
+        return
+    renderer({"show": True, "loc": "hand", "anchor": anchor, "pin": pin}, TWO, PAGES[1])
+    box = boxes[-1]
+    assert box["on_page"]
+    edge = {"above": "bottom", "below": "top", "right": "left", "left": "right"}[side]
+    line = 1.0 if side in ("below", "right") else 0.0
+    assert (box[edge] - line) * (1 if side in ("below", "right") else -1) >= -_TOL
+
+
+MANY = [(f"channel {i:02d}", np.sin(X + i) + 2) for i in range(25)]
+
+
+@pytest.mark.parametrize("page", [(6.0, 4.0), (7.0, 4.5), (3.4, 3.0)], ids=lambda p: f"{p[0]}in")
+@pytest.mark.parametrize(
+    ("anchor", "pin"),
+    [([0.98, 0.02], [1, 0]), ([0.7, -0.01], [0, 0]), ([1.056, 0.014], [0, 0]), ([1.02, 0], [0, 0])],
+    ids=["inside", "straddling", "right", "beside"],
+)
+def test_a_tall_hand_legend_is_reflowed_and_leaves_the_plot_its_size(
+    boxes: list[dict[str, Any]], page: tuple[float, float], anchor: list[float], pin: list[int]
+) -> None:
+    _single({"show": True, "loc": "auto"}, MANY, page)
+    auto = boxes[-1]
+    _single({"show": True, "loc": "hand", "anchor": anchor, "pin": pin}, MANY, page)
+    assert boxes[-1]["on_page"]
+    assert boxes[-1]["frame_h"] >= 0.9 * auto["frame_h"]
+
+
+@pytest.mark.parametrize("page", [(3.4, 3.0), (7.0, 4.5), (10.0, 7.0)], ids=lambda p: f"{p[0]}in")
+@pytest.mark.parametrize(
+    ("anchor", "pin"),
+    [([0.3, -0.04], [0, 1]), ([0.3, 1.05], [0, 0]), ([1.02, 0.3], [0, 0])],
+    ids=["above", "below", "right"],
+)
+def test_a_broken_axis_makes_room_for_a_legend_outside(
+    boxes: list[dict[str, Any]], page: tuple[float, float], anchor: list[float], pin: list[int]
+) -> None:
+    legend = {"show": True, "loc": "hand", "anchor": anchor, "pin": pin}
+    _broken(legend, TWO, page)
+    render_figure(
+        X, TWO, fmt="png", width_in=page[0], height_in=page[1], title="A title",
+        x_label="Field (Oe)", y_label="Moment (emu)",
+        overrides={"legend": legend, "x_breaks": [[4.0, 6.0]]},
+    )
+    assert boxes[-1]["covered"] == []
+    assert boxes[-1]["on_page"]
+
+
+def test_a_broken_axis_measures_against_the_last_segment(boxes: list[dict[str, Any]]) -> None:
+    _broken({"show": True, "loc": "hand", "anchor": [0.02, 0.02], "pin": [0, 0]}, TWO, PAGES[1])
+    assert boxes[-1]["x0"] > 0.5  # the screen draws it in the last panel
+    assert boxes[-1]["left"] == pytest.approx(0.02, abs=_TOL)
+
+
+# The running app's own polar places (screen box 0.275 x 0.088 of the circle's square)
+POLAR = [
+    (-0.11, 0.018), (0.71, 0.017), (0.014, 0.894), (0.71, 0.894), (0.363, 0.0), (0.217, -0.087),
+]
+
+
+@pytest.mark.parametrize(
+    "page", [(6.0, 4.0), (3.4, 3.0), (7.0, 4.5), (10.0, 7.0)], ids=lambda p: f"{p[0]}in"
+)
+@pytest.mark.parametrize("place", POLAR, ids=["nw", "ne", "sw", "se", "n", "above"])
+def test_a_polar_legend_covers_no_angle_label(
+    boxes: list[dict[str, Any]], page: tuple[float, float], place: tuple[float, float]
+) -> None:
+    _polar(_hand(*place, 0.275, 0.088), TWO, page)
+    assert boxes[-1]["angles"] == []
+    assert boxes[-1]["on_page"]

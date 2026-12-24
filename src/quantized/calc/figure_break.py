@@ -58,11 +58,13 @@ from quantized.calc.figure_break_title import keep_xlabel_clear, keep_ylabel_cle
 from quantized.calc.figure_cut_note import apply_line_cut_note
 from quantized.calc.figure_errorbars import apply_error_bars
 from quantized.calc.figure_layout import apply_figure_layout
+from quantized.calc.figure_legend_hand import make_room
 from quantized.calc.figure_legend_order import (
     draw_legend,
     preset_legend_kwargs,
     tag_series_slots,
 )
+from quantized.calc.figure_legend_outside import fit_outside_legend
 from quantized.calc.figure_marks import BREAK_MARKS_NOT_DRAWN, warn_marks_not_drawn
 from quantized.calc.figure_overlay_scale import tag_overlay
 from quantized.calc.figure_overrides import (
@@ -346,8 +348,6 @@ def render_breaks_impl(
         if legend_kw is not None:
             drawn = draw_legend(axes[-1], ov, legend_kw, handles)
             style_legend(drawn, fonts)
-            if drawn is not None:
-                drawn._qz_frame_axes = list(axes)  # a hand place is against the whole row
             if drawn is not None and (legend_ov or {}).get("loc") in (None, "auto"):
                 drawn._qz_app_placed = True  # the app's corner, not the user's
     mark_break_row(fig, axes)  # a table beside the row narrows every segment in proportion
@@ -357,6 +357,11 @@ def render_breaks_impl(
     apply_figure_layout(fig, ov, default_tight=False)
     if not ov.get("margins"):
         reserve_title_room(fig, sup, fonts)  # a big plot title shrinks the plot, never overlaps it
+    dragged = axes[-1].get_legend()
+    if hasattr(dragged, "_qz_hand"):  # above, below or right of the plot: it gets room there
+        fit_outside_legend(fig, dragged, placed=True)
+        if not ov.get("margins"):
+            make_room(fig, dragged)
     keep_ylabel_clear(fig, axes[0].yaxis.label, sup)  # a gap under the plot title
     keep_xlabel_clear(fig, axes, x_title)  # a title over the tick labels is raised clear of them
     return savefig_bytes(fig, fmt, dpi=dpi, transparent=transparent)

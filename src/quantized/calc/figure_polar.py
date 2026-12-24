@@ -50,6 +50,7 @@ from quantized.calc.figure import _plot_kwargs, style_rc
 from quantized.calc.figure_axis_titles import apply_axis_titles
 from quantized.calc.figure_greyscale import apply_greyscale
 from quantized.calc.figure_labels import safe_mathtext_label
+from quantized.calc.figure_legend_hand import shrink_off_labels, usable_legend
 from quantized.calc.figure_legend_name import plain_legend
 from quantized.calc.figure_legend_order import draw_legend, tag_series_slots
 from quantized.calc.figure_legend_outside import (
@@ -184,6 +185,7 @@ def _draw_legend(
             plain_legend(ax, frameon=st.legend_box, fontsize=st.legend_font_size, loc="upper left",
                          bbox_to_anchor=(1.05, 1.0))
         return
+    legend = usable_legend(legend)
     spec = {**legend, "loc": "best" if legend.get("loc", "auto") == "auto" else legend["loc"]}
     kw = legend_kwargs(fig, ax, st, spec, n_series=len(lines))
     if kw is None:
@@ -318,10 +320,15 @@ def render_polar_figure(
         apply_axis_titles(fig, {"x": ax, "y": ax}, axis_titles)
         leg = ax.get_legend()
         # right of the circle (a dragged one places itself: figure_legend_hand)
-        beside = getattr(leg, "_bbox_to_anchor", None) is not None and not hasattr(leg, "_qz_hand")
+        dragged = hasattr(leg, "_qz_hand")
+        if dragged:
+            fit_outside_legend(fig, leg, placed=True)
+        beside = getattr(leg, "_bbox_to_anchor", None) is not None and not dragged
         if beside:
             fit_outside_legend(fig, leg)
         fig.tight_layout()
+        if dragged:
+            shrink_off_labels(fig, leg)
         if beside:
             if clear_tick_labels(fig, leg):
                 fig.tight_layout()

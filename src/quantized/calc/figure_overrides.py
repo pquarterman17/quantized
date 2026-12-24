@@ -30,7 +30,7 @@ from quantized.calc.figure_inset import validate_inset
 from quantized.calc.figure_layers import validate_layers
 from quantized.calc.figure_layout import validate_page_pad
 from quantized.calc.figure_legend_above import above_kwargs, is_above
-from quantized.calc.figure_legend_hand import hand_kwargs, validate_hand
+from quantized.calc.figure_legend_hand import hand_kwargs, usable_legend
 from quantized.calc.figure_legend_order import draw_legend
 from quantized.calc.figure_note_attach import attach_shapes
 from quantized.calc.figure_note_look import validate_note_looks
@@ -62,8 +62,6 @@ def _validate_overrides(ov: Mapping[str, Any]) -> None:
         loc = legend.get("loc")
         if loc is not None and loc not in _LEGEND_LOCS:
             raise ValueError(f"legend loc must be one of {sorted(_LEGEND_LOCS)}")
-        if loc == "hand":
-            validate_hand(legend)
     ticks = ov.get("ticks")
     if ticks is not None:
         tdir = ticks.get("dir")
@@ -180,6 +178,7 @@ def legend_kwargs(
     """The ``ax.legend`` keyword arguments a ``legend`` override asks for, or
     ``None`` when it asks for no legend. Shared with ``calc.figure_y2``, which
     rebuilds ONE legend over both axes with this same placement and title."""
+    legend = usable_legend(legend)
     show = legend.get("show")
     # A legend TITLE (Origin's bold legend header, decode-plan #52) forces
     # the legend on even for a single series — the header is the point.

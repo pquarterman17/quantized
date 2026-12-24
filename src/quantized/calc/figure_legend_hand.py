@@ -11,8 +11,9 @@ grows away from that edge and keeps its distance to it. A pinned point inside th
 whole box was inside, so it is held inside while it fits. A box outside the frame stays outside,
 moves past tick labels and axis titles it would cover, and stays on the page.
 
-The frame is the legend's axes (a polar plot's circle square); a broken axis sets
-``_qz_frame_axes`` to its segments. Pure layer.
+The frame is the legend's axes: a polar plot's circle square, a broken axis' last segment (the
+screen's). On a polar circle a box over an angle label steps sideways, away from the circle, and
+its text shrinks when the page has no width for that. Pure layer.
 """
 
 from __future__ import annotations
@@ -22,11 +23,21 @@ from collections.abc import Mapping
 from functools import cache
 from typing import Any
 
+from quantized.calc.figure_legend_row import reflow
+from quantized.calc.figure_title_fit import MIN_PT
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["HandAnchor", "hand_kwargs", "seat_by_hand", "validate_hand"]
+__all__ = [
+    "HandAnchor",
+    "hand_kwargs",
+    "make_room",
+    "seat_by_hand",
+    "shrink_off_labels",
+    "usable_legend",
+]
 
 _GAP_PT = 2.0  # between a box outside the frame and the labels it steps past
+_EDGE = 0.005  # frame fractions: a screen pixel or so of rounding
 
 
 class HandAnchor(tuple):  # type: ignore[type-arg]
@@ -40,17 +51,22 @@ class HandAnchor(tuple):  # type: ignore[type-arg]
         return self
 
 
-def validate_hand(legend: Mapping[str, Any]) -> None:
-    """Raise ``ValueError`` on a ``hand`` placement without a usable anchor and pin."""
+def usable_legend(legend: Mapping[str, Any]) -> Mapping[str, Any]:
+    """``legend`` as it can be drawn: a ``hand`` placement without a usable anchor and pin (a
+    file saved without them) gets the automatic place instead of failing the export."""
+    if legend.get("loc") != "hand":
+        return legend
     anchor, pin = legend.get("anchor"), legend.get("pin")
-    if not (
+    if (
         isinstance(anchor, (list, tuple))
         and len(anchor) == 2
         and all(isinstance(v, (int, float)) and math.isfinite(v) for v in anchor)
+        and isinstance(pin, (list, tuple))
+        and len(pin) == 2
+        and all(v in (0, 1) for v in pin)
     ):
-        raise ValueError("a hand-placed legend needs an `anchor` pair")
-    if not (isinstance(pin, (list, tuple)) and len(pin) == 2 and all(v in (0, 1) for v in pin)):
-        raise ValueError("a hand-placed legend needs a `pin` pair of 0 or 1")
+        return legend
+    return {**legend, "loc": "auto"}
 
 
 def hand_kwargs(ax: Any, legend: Mapping[str, Any]) -> dict[str, Any]:
@@ -66,61 +82,100 @@ def hand_kwargs(ax: Any, legend: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _inside(v: float) -> bool:
-    return -1e-6 <= v <= 1.0 + 1e-6
+    return -_EDGE <= v <= 1.0 + _EDGE
+
+
+def _sides(place: tuple[float, float, int, int]) -> tuple[bool, bool, bool, bool]:
+    """Which side of the frame the box stands wholly outside: (left, right, below, above). Its far
+    edge is then pinned on that side of the frame line, or on it. THE test for "outside"."""
+    x, y, px, py = place
+    return (
+        x <= _EDGE and px == 1,
+        x >= 1.0 - _EDGE and px == 0,
+        y >= 1.0 - _EDGE and py == 0,
+        y <= _EDGE and py == 1,
+    )
 
 
 def _clamp(v: float, lo: float, hi: float) -> float:
     return min(max(v, lo), hi)
 
 
+def _over(box: tuple[float, float, float, float], others: list[Any]) -> list[Any]:
+    x0, y0, width, height = box
+    return [
+        o for o in others
+        if x0 < o.x1 and o.x0 < x0 + width and y0 < o.y1 and o.y0 < y0 + height
+    ]
+
+
+def _tick_boxes(labels: list[Any], renderer: Any) -> list[Any]:
+    return [t.get_window_extent(renderer) for t in labels if t.get_text().strip()]
+
+
 @cache
 def _hand_class() -> Any:
-    with heavy_imports("matplotlib.legend"):
+    with heavy_imports("matplotlib.legend", "matplotlib.transforms"):
         from matplotlib.legend import Legend
+        from matplotlib.transforms import Bbox
 
     class HandLegend(Legend):
         _qz_hand: tuple[float, float, int, int]
-        _qz_frame_axes: list[Any] | None = None
         _qz_measuring = False
+        _qz_stepping = True  # False: the box where the frame puts it, before any polar step
 
         def get_tightbbox(self, renderer: Any = None) -> Any:
-            # For the layout: not held on the page, so the layout makes room for what hangs out
+            # For the layout: not held on the page, so the layout makes room for a box outside the
+            # frame; along an axis it is not outside on, what overhangs is no reason to shrink.
             self._qz_measuring = True
             try:
-                return super().get_tightbbox(renderer)
+                box = super().get_tightbbox(renderer)
             finally:
                 self._qz_measuring = False
+            if box is None:
+                return box
+            left, right, below, above = _sides(self._qz_hand)
+            frame = self.axes.get_window_extent(renderer)
+            x0, y0, x1, y1 = box.extents
+            if not (below or above):
+                y0, y1 = max(y0, frame.y0), min(y1, frame.y1)
+            if not (left or right):
+                x0, x1 = max(x0, frame.x0), min(x1, frame.x1)
+            return Bbox.from_extents(x0, y0, max(x0, x1), max(y0, y1))
 
         def _findoffset(
             self, width: float, height: float, xdescent: float, ydescent: float, renderer: Any
         ) -> tuple[float, float]:
             x, y, px, py = self._qz_hand
-            boxes = [a.get_window_extent(renderer) for a in self._qz_frame_axes or [self.axes]]
-            left, right = min(b.x0 for b in boxes), max(b.x1 for b in boxes)
-            bottom, top = min(b.y0 for b in boxes), max(b.y1 for b in boxes)
-            x0 = left + x * (right - left) - px * width
-            y0 = top - y * (top - bottom) - (1 - py) * height
-            if _inside(x) and width <= right - left:
-                x0 = _clamp(x0, left, right - width)
-            if _inside(y) and height <= top - bottom:
-                y0 = _clamp(y0, bottom, top - height)
+            left, right, below, above = _sides(self._qz_hand)
+            frame = self.axes.get_window_extent(renderer)
+            x0 = frame.x0 + x * frame.width - px * width
+            y0 = frame.y1 - y * frame.height - (1 - py) * height
+            if not (left or right) and _inside(x) and width <= frame.width:
+                x0 = _clamp(x0, frame.x0, frame.x1 - width)
+            if not (below or above) and _inside(y) and height <= frame.height:
+                y0 = _clamp(y0, frame.y0, frame.y1 - height)
             gap = _GAP_PT / 72.0 * self.figure.dpi
-            # Wholly outside one side of the frame (its far edge pinned there): past the labels
-            sides = (x <= 0 and px == 1, x >= 1 and px == 0, y >= 1 and py == 0, y <= 0 and py == 1)
-            if any(sides):
+            if left or right or below or above:  # past the tick labels and titles
                 for o in _labels(self.figure, renderer):
-                    if not (
-                        x0 < o.x1 and o.x0 < x0 + width and y0 < o.y1 and o.y0 < y0 + height
-                    ):
+                    if not _over((x0, y0, width, height), [o]):
                         continue
-                    if sides[0]:
+                    if left:
                         x0 = min(x0, o.x0 - gap - width)
-                    elif sides[1]:
+                    elif right:
                         x0 = max(x0, o.x1 + gap)
-                    elif sides[2]:
+                    elif below:
                         y0 = min(y0, o.y0 - gap - height)
                     else:
                         y0 = max(y0, o.y1 + gap)
+            if self._qz_stepping and self.axes.name == "polar":
+                angles = _tick_boxes(self.axes.get_xticklabels(), renderer)
+                hit = _over((x0, y0, width, height), angles)
+                if hit:  # sideways, away from the circle
+                    if x0 + width / 2 >= (frame.x0 + frame.x1) / 2:
+                        x0 = max(o.x1 for o in hit) + gap
+                    else:
+                        x0 = min(o.x0 for o in hit) - gap - width
             if not self._qz_measuring:
                 page = self.figure.bbox
                 x0 = _clamp(x0, 0.0, max(0.0, page.width - width))
@@ -132,7 +187,8 @@ def _hand_class() -> Any:
 
 def _labels(fig: Any, renderer: Any) -> list[Any]:
     """The boxes of every axis' tick labels and title, and of the plot titles."""
-    boxes: list[Any] = []
+    top = getattr(fig, "_suptitle", None)
+    boxes: list[Any] = [top.get_window_extent(renderer)] if top is not None else []
     for ax in fig.axes:
         if not (ax.get_visible() and ax.axison):
             continue
@@ -150,6 +206,54 @@ def seat_by_hand(legend: Any, place: tuple[float, float, int, int]) -> None:
     legend.__class__ = _hand_class()
     legend._qz_hand = place
     legend._legend_box.set_offset(legend._findoffset)
-    # A box inside the frame takes no room from the plot, whatever its width here
-    if _inside(place[0]) and _inside(place[1]):
-        legend.set_in_layout(False)
+    # Only a box wholly outside the frame takes room from the plot
+    legend.set_in_layout(any(_sides(place)))
+
+
+def make_room(fig: Any, legend: Any) -> None:
+    """For a figure ``tight_layout`` does not lay out (a broken axis): shrink the plot area by what
+    a hand legend above, below or right of its frame needs."""
+    if not hasattr(legend, "_qz_hand"):
+        return
+    _, right, below, above = _sides(legend._qz_hand)
+    if not (right or below or above):
+        return
+    renderer = fig.canvas.get_renderer()
+    box = legend.get_tightbbox(renderer)
+    frame = legend.axes.get_window_extent(renderer)
+    gap = 2 * _GAP_PT / 72.0 * fig.dpi
+    pars, wide, high = fig.subplotpars, float(fig.bbox.width), float(fig.bbox.height)
+    if above:
+        fig.subplots_adjust(top=pars.top - (box.y1 - frame.y1 + gap) / high)
+    if below:
+        fig.subplots_adjust(bottom=pars.bottom + (frame.y0 - box.y0 + gap) / high)
+    if right:
+        fig.subplots_adjust(right=pars.right - max(0.0, box.x1 - frame.x1 + gap) / wide)
+
+
+def shrink_off_labels(fig: Any, legend: Any) -> None:
+    """After a polar plot's layout: smaller legend text (to ``MIN_PT``) while the box, stepped
+    aside, still covers an angle label, or a radial number it did not cover where the screen's
+    place puts it (the page had no width for the step)."""
+    if not hasattr(legend, "_qz_hand"):
+        return
+    renderer, ax = fig.canvas.get_renderer(), legend.axes
+    ax.apply_aspect()
+
+    def covered(labels: list[Any]) -> set[int]:
+        box = legend.get_window_extent(renderer)
+        return {
+            i for i, t in enumerate(labels)
+            if t.get_text().strip() and box.overlaps(t.get_window_extent(renderer))
+        }
+
+    angles, radii = ax.get_xticklabels(), ax.get_yticklabels()
+    legend._qz_stepping = False
+    before = covered(radii)
+    legend._qz_stepping = True
+    while covered(angles) or covered(radii) - before:
+        size = float(legend._fontsize)
+        if size <= MIN_PT:
+            return
+        reflow(legend, max(MIN_PT, size * 0.9), int(legend._ncols))
+        legend.set_loc(legend._loc)
