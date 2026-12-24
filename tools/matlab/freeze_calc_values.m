@@ -159,10 +159,10 @@ function freeze_calc_values()
     flp = utilities.fftFilter(xf, yf, 'Type', 'lowpass', 'Cutoff', 8);
     writeJson(struct('input', spIn, 'params', struct('type', 'lowpass', 'cutoff', 8), ...
         'output', flp), fullfile(goldenDir, 'calc_fftfilter_lowpass.json'));
-    fbp = utilities.fftFilter(xf, yf, 'Type', 'bandpass', 'Cutoff', [8 15], 'Window', 'hanning');
-    writeJson(struct('input', spIn, 'params', struct('type', 'bandpass', ...
-        'window', 'hanning'), 'output', fbp), ...
-        fullfile(goldenDir, 'calc_fftfilter_bandpass.json'));
+    % NOT FROZEN HERE: calc_fftfilter_bandpass.json. Python fft_filter departs
+    % from utilities.fftFilter (Butterworth band mapping, no trend add-back), so
+    % the fixture's yFiltered/transfer/powerFilt were written by the Python code
+    % and are pinned independently in tests/test_calc_spectral.py.
 
     % ── crossCorrelation (shifted sine -> peak at lag 5) ──────────────────
     tcc = (0:63).';
