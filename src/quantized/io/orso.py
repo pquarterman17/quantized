@@ -143,6 +143,28 @@ def _matrix(block: _Block, width: int, name: str) -> tuple[np.ndarray, dict[str,
     return matrix, meta
 
 
+def _to_first_q_unit(
+    matrix: np.ndarray,
+    specs: Sequence[dict[str, Any]],
+    units: list[str],
+    target: str,
+    name: str,
+) -> str | None:
+    """Convert a later data set's Qz (and its errors), in place, to the first
+    data set's unit: they share one x axis. Returns the note, or None."""
+    source = units[0]
+    if not source or not target or source == target:
+        return None
+    per_angstrom = {"Å⁻¹": 1.0, "nm⁻¹": 0.1}
+    if source not in per_angstrom or target not in per_angstrom:
+        raise ValueError(f"{name}: ORSO data sets give Qz in both {target!r} and {source!r}")
+    for j, spec in enumerate(specs):
+        if j == 0 or _text(spec.get("error_of")) == "Qz":
+            matrix[:, j] *= per_angstrom[source] / per_angstrom[target]
+            units[j] = target
+    return f"Qz of a data set was converted from {source} to {target}."
+
+
 def _set_id(block: _Block) -> str:
     return _text(block.header.get("data_set"))
 
@@ -310,6 +332,8 @@ def import_orso(filepath: str | Path) -> DataStruct:
         matrix, row_meta = _matrix(block, len(specs), path.name)
         converted, notes = fwhm_to_sigma(matrix, specs, labels, _set_id(block))
         fwhm_cols += converted
+        note = _to_first_q_unit(matrix, specs, units, layouts[0][1][0], path.name)
+        notes += [note] if note else []
         row_meta = {**row_meta, "notes": [*row_meta.get("notes", []), *notes]}
         parts.append((matrix, row_meta))
 
