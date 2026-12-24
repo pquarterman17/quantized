@@ -20,6 +20,7 @@ from quantized.calc.fit_simplex import nudge_inside
 from quantized.calc.fit_stats import fit_bands, fit_compare, residual_diagnostics
 from quantized.calc.fitting import curve_fit
 from quantized.calc.global_curve_fit import global_curve_fit
+from quantized.calc.surface_fit import surface_fit
 
 Arr = NDArray[np.float64]
 
@@ -169,3 +170,15 @@ def test_bands_follow_the_delta_method_at_any_parameter_scale(sx: float) -> None
     var = np.sum((jac @ out["covar"]) * jac, axis=1)
     half = stats.t.ppf(0.975, 37) * np.sqrt(var)
     assert_allclose(band["ciHi"] - band["yFit"], half, rtol=1e-6)
+
+
+def test_surface_fit_moves_a_parameter_started_mid_bounds() -> None:
+    # A start a rounding error off the middle of its box maps to ~1e-16 in the
+    # logit space: 5 % of that is no step, and x0 / y0 stayed at 5 with exit 1.
+    x, y = (a.ravel() for a in np.meshgrid(np.linspace(0, 10, 15), np.linspace(0, 10, 15)))
+    z = 5 * np.exp(-((x - 6) ** 2 / 4.5 + (y - 4) ** 2 / 8)) + 1
+    z = z + 0.01 * np.random.default_rng(0).standard_normal(x.size)
+    mid = 5 + 1e-15
+    out = surface_fit(x, y, z, "2D Gaussian", p0=[4, mid, 1, mid, 1, 0],
+                      lower=[0, 0, 0.1, 0, 0.1, -10], upper=[20, 10, 10, 10, 10, 10])
+    assert_allclose(out["params"], [5, 6, 1.5, 4, 2, 1], rtol=0.01)

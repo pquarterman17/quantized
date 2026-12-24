@@ -23,6 +23,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import minimize
 
+from quantized.calc.fit_simplex import initial_simplex, nudge_inside
 from quantized.calc.surface_models import SurfaceModel, get_surface_model
 
 __all__ = ["surface_fit", "surface_auto_guess"]
@@ -238,7 +239,9 @@ def surface_fit(
         p_free_opt = np.empty(0)
         cost = None
     else:
-        p0_arr = np.clip(p0_arr, lb, ub)
+        # A free start on a bound would freeze there (fit_simplex.nudge_inside).
+        p0_arr = nudge_inside(np.asarray(np.clip(p0_arr, lb, ub), dtype=float), lb, ub,
+                              [int(k) for k in free])
         lbf, ubf = lb[free], ub[free]
 
         def expand(pf: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -255,6 +258,10 @@ def surface_fit(
             [_bound_to_free(float(p0_arr[k]), float(lb[k]), float(ub[k])) for k in free]
         )
         if n_f:
+            # A start mid-way between its bounds maps to ~0 in the free space,
+            # where the default 5 % simplex step is nil and the parameter never
+            # moved; fit_simplex gives such a coordinate an absolute step.
+            bounded = [bool(np.isfinite(lb[k]) or np.isfinite(ub[k])) for k in free]
             res = minimize(
                 cost,
                 p_free0,
@@ -264,6 +271,7 @@ def surface_fit(
                     "fatol": 1e-12,
                     "maxiter": max_iter,
                     "maxfev": max_iter * 2,
+                    "initial_simplex": initial_simplex(p_free0, bounded),
                 },
             )
             p_free_opt = np.asarray(res.x, dtype=float)
