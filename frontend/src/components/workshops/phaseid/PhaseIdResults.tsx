@@ -44,9 +44,10 @@ function PhaseCard({ p, result }: { p: XrdIdentifiedPhase; result: XrdMatchResul
         {p.n_matched} of {plural(p.n_peaks, p.step === 1 ? "peak" : "remaining peak")} · {p.n_strong_observed} of {plural(p.n_strong_lines, "strong line")} · FOM {p.fom.toFixed(2)}
         {result.shift_kind === "none" ? "" : ` · shift ${signed(p.shift, 3)}°`}
       </div>
-      {(p.alternatives.length > 0 || p.reasons.length > 0) && (
+      {(p.alternatives.length > 0 || p.duplicates.length > 0 || p.reasons.length > 0) && (
         <ul className="qz-phid-reasons">
           {p.alternatives.length > 0 && <li>Could also be {orList(p.alternatives)}: the same peaks fit within the tolerance.</li>}
+          {p.duplicates.length > 0 && <li>Same structure as {p.duplicates.join(", ")}.</li>}
           {p.reasons.map((why) => <li key={why}>{why}</li>)}
         </ul>
       )}

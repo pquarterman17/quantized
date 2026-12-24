@@ -77,6 +77,15 @@ describe("the answer", () => {
     expect(card).toHaveTextContent("Could also be LaB6 (standard) or BaTiO3");
   });
 
+  it("names a second copy of the same structure", async () => {
+    vi.mocked(xrdMatch).mockResolvedValue(answerOf({ phases: [phase("SrTiO3", { duplicates: ["my.cif"] })] }));
+    render(<PhaseIdentifySection />);
+    typePeaks("22.75, 32.4");
+    identify();
+    const card = await screen.findByRole("region", { name: "Phase 1: SrTiO3" });
+    expect(card).toHaveTextContent("Same structure as my.cif.");
+  });
+
   it("does not name a phase from one peak", async () => {
     vi.mocked(xrdMatch).mockResolvedValue(answerOf({ phases: [], n_peaks: 1, n_candidates: 4 }));
     render(<PhaseIdentifySection />);

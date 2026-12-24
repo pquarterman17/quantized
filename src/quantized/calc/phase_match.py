@@ -71,8 +71,9 @@ CONFIDENCE of an accepted phase (``confidence``, with ``reasons`` in words):
   ``alternatives`` are those covering at least 80 % of the peaks and reaching 80 % of the
   FOM, either as it stands or with the position term divided out (a line anywhere inside
   the window is a match, so a calibration offset cannot hide a rival); ``ties`` are those
-  within 0.02 in FOM on exactly the same peaks. The same compound twice (a CIF and the
-  built-in entry) is reported under ``duplicates`` instead.
+  within 0.02 in FOM on exactly the same peaks. The same STRUCTURE twice (a CIF and the
+  built-in entry: same formula and same lines over the scan) is reported under
+  ``duplicates`` instead; a polymorph is an alternative.
 * ``tentative``: fewer than three lines, under half of the strong lines, a chance match
   not excluded (> 1 %), or a single orientation.
 * ``supported``: none of the above.
@@ -96,10 +97,10 @@ from quantized.calc.phase_candidates import (
     build_candidates,
     d_to_two_theta,
     finite_positive,
-    formula_counts,
     keep_elements,
     two_theta_to_d,
 )
+from quantized.calc.phase_rivals import confidence, peak_set, rivals_of
 from quantized.calc.phase_score import MIN_SHIFT_LINES, Peaks, Settings, score_candidate
 from quantized.calc.phase_screen import screen_peaks
 from quantized.calc.xrd_search import MAX_SEARCH_PEAKS
@@ -122,10 +123,6 @@ SHIFT_KINDS = ("none", "zero", "displacement")
 TEXTURES = ("powder", "single_family")
 #: Widest a peak's own error can make its window, in tolerances.
 _WINDOW_CAP = 3.0
-_TIE_FOM = 0.02
-_ALTERNATIVE_FOM = 0.80
-_ALTERNATIVE_PEAKS = 0.80
-_CHANCE_LIMIT = 0.01
 
 Scored = dict[str, Any]
 
@@ -193,87 +190,6 @@ def _read_peaks(
             raise ValueError("peak intensities must be finite and non-negative")
         out.append(f)
     return tts, out, windows
-
-
-def _formula_key(text: str) -> tuple[tuple[str, float], ...] | None:
-    """The same key for 'Sr Ti O3' and 'SrTiO3'; None when it is not a plain formula."""
-    counts = formula_counts(text)
-    if counts is None:
-        return None
-    least = min(counts.values())
-    return tuple(sorted((el, round(n / least, 3)) for el, n in counts.items()))
-
-
-def _peak_set(s: Scored) -> set[int]:
-    return {int(m["peak_index"]) for m in s["matches"]}
-
-
-def _coverage(s: Scored) -> float:
-    """The FOM with the position term divided out (it is between 0.5 and 1)."""
-    return float(s["fom"]) / float(s["position_term"])
-
-
-def _rivals(top: Scored, others: Sequence[Scored]) -> tuple[list[str], list[str], list[str]]:
-    """(ties, alternatives, duplicates) of the accepted phase; ties are alternatives too."""
-    mine = _peak_set(top)
-    key = _formula_key(str(top["formula"]))
-    ties: list[str] = []
-    alternatives: list[str] = []
-    duplicates: list[str] = []
-    for o in (f for c in others for f in (c, *c.get("others", ()))):
-        if o["name"] in alternatives or o["name"] in duplicates:
-            continue  # named already, through its better family
-        theirs = _peak_set(o)
-        # A line inside the window is a match: how far inside it sits (a calibration
-        # offset looks exactly like that) must not be what removes a rival.
-        if (o["fom"] < _ALTERNATIVE_FOM * top["fom"]
-                and _coverage(o) < _ALTERNATIVE_FOM * _coverage(top)):  # fmt: skip
-            continue
-        if len(mine & theirs) < _ALTERNATIVE_PEAKS * len(mine):
-            continue
-        if key is not None and mine == theirs and _formula_key(str(o["formula"])) == key:
-            duplicates.append(o["name"])
-            continue
-        alternatives.append(o["name"])
-        if mine == theirs and abs(o["fom"] - top["fom"]) <= _TIE_FOM:
-            ties.append(o["name"])
-    return ties, alternatives, duplicates
-
-
-def _confidence(s: Scored) -> tuple[str, list[str]]:
-    reasons: list[str] = []
-    if s["n_matched"] == 1:
-        return "cannot_discriminate", [
-            "Only one peak matches: any phase with a line there fits as well."
-        ]
-    level = "supported"
-    if s["orientation"]:
-        level = "tentative"
-        reasons.append(
-            f"Orders of {s['orientation']} only: they measure one lattice spacing, "
-            "which other phases can share."
-        )
-    if s["n_matched"] < 3:
-        level = "tentative"
-        reasons.append("Fewer than three lines match.")
-    if s["f_ref"] < 0.5:
-        level = "tentative"
-        reasons.append("More than half of the strong reference lines are absent.")
-    if s["chance"] > _CHANCE_LIMIT:
-        level = "tentative"
-        reasons.append("A match this good can happen by chance with this many candidates.")
-    if s["n_hidden"]:
-        n = s["n_hidden"]
-        reasons.append(
-            f"{n} strong line{'' if n == 1 else 's'} would lie under a peak that is already "
-            "explained or set aside, so could not be checked."
-        )
-    if s["alternatives"]:
-        level = "ambiguous"
-        if s["finer"]:
-            reasons.insert(0, "Its lines are the closest: if the 2θ calibration is good, "
-                              "a smaller tolerance may settle it.")  # fmt: skip
-    return level, reasons
 
 
 def match_phases(
@@ -369,6 +285,9 @@ def match_phases(
             s["_order"] = order
         return [s for _o, s in out]
 
+    lines_of: dict[str, list[list[dict[str, Any]]]] = {}  # names need not be unique
+    for c in cands:
+        lines_of.setdefault(str(c["name"]), []).append(c["lines"])
     used: set[int] = set()  # phases taken (powder mode)
     retired: dict[int, set[int]] = {}  # plane families taken (single-orientation mode)
     hidden = [tts[i] for i in in_range if i in excluded]
@@ -391,26 +310,30 @@ def match_phases(
             break
         top = dict(scored[pick])
         top.pop("others", None)
+        order = int(top["_order"])
         if cfg.textured:  # the same phase may still explain peaks with another orientation
-            retired.setdefault(int(top["_order"]), set()).add(int(top.pop("family")))
+            retired.setdefault(order, set()).add(int(top.pop("family")))
         else:
-            used.add(int(top["_order"]))
-        ties, alternatives, duplicates = _rivals(top, [s for s in scored if s is not scored[pick]])
+            used.add(order)
+        ties, alternatives, duplicates = rivals_of(
+            top, [s for s in scored if s is not scored[pick]],
+            cands[order]["lines"], lines_of, lo, hi,
+        )  # fmt: skip
         top |= {"step": step + 1, "ties": ties, "alternatives": alternatives,
                 "duplicates": duplicates}  # fmt: skip
         rivals = [
             f["mean_abs_delta"] for s in scored for f in (s, *s.get("others", ()))
             if s is not scored[pick] and f["name"] in alternatives
-            and _peak_set(f) & _peak_set(top)
+            and peak_set(f) & peak_set(top)
         ]  # fmt: skip
         # The rivals sit clearly further off: the window is what lets them in.
         top["finer"] = bool(rivals) and min(rivals) > 2.0 * top["mean_abs_delta"] + 0.01
-        top["confidence"], top["reasons"] = _confidence(top)
+        top["confidence"], top["reasons"] = confidence(top)
         del top["finer"]
         accepted.append(top)
         if fixed is None and shift != "none" and top["n_matched"] >= MIN_SHIFT_LINES:
             fixed = float(top["shift"])
-        got = _peak_set(top)
+        got = peak_set(top)
         hidden = hidden + [tts[i] for i in remaining if i in got]
         remaining = [i for i in remaining if i not in got]
     for s in (*first, *accepted):

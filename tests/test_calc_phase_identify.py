@@ -426,3 +426,16 @@ def test_a_substrate_of_unknown_centering_is_refused_not_guessed(
     monkeypatch.setattr("quantized.calc.phase_screen._CENTERING", {})
     with pytest.raises(ValueError, match="centering is unknown"):
         substrate_lines("YSZ(100)", WL, 10, 100)
+
+
+def test_a_polymorph_with_the_same_formula_is_a_rival_not_a_duplicate() -> None:
+    """Zincblende GaN (111) and wurtzite (001) share a spacing and a formula only."""
+    atoms = [["Ga", x, y, z, 1] for x, y, z in ((0, 0, 0), (0, .5, .5), (.5, 0, .5), (.5, .5, 0))]
+    atoms += [["N", x + .25, y + .25, z + .25, 1] for _e, x, y, z, _o in atoms]
+    zb = {"name": "zb.cif", "formula": "Ga N", "cell": {"a": 4.5, "b": 4.5, "c": 4.5},
+          "atoms": atoms}  # fmt: skip
+    r = _match([(34.52, 100.0), (72.80, 10.0)], structures=[zb], texture="single_family",
+               sigmas=None)  # fmt: skip
+    top = r["phases"][0]
+    assert {"zb.cif", "GaN (wurtzite)"} <= {top["name"], *top["alternatives"]}
+    assert top["duplicates"] == [] and top["confidence"] == "ambiguous"
