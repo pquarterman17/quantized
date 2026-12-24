@@ -55,6 +55,7 @@ export default function AxisGestures(props: AxisGesturesProps) {
         return typeof title === "string" && title.trim() ? `${name}, ${title.trim()}` : name;
       },
       wheelEnabled: () => useApp.getState().wheelZoom,
+      imported: (u) => args.current.mode === "spatial" && panelKey(u) !== undefined,
       commit: (u, key, range, verb) => {
         const { mode } = args.current;
         const panel = mode === "spatial" ? panelKey(u) : undefined;

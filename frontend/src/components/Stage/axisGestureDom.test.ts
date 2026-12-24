@@ -19,9 +19,10 @@ function setup() {
   };
   const commit = vi.fn();
   const wheelPref = { on: true };
+  const page = { imported: false };
   const announce = vi.fn();
-  const adapter = { plots: () => [u], enabled: () => true, domain: () => "any", name: () => "X axis", wheelEnabled: () => wheelPref.on, commit, open: vi.fn(), announce } as unknown as AxisAdapter;
-  return { el, commit, announce, wheelPref, detach: attachAxisGestures(stage, adapter) };
+  const adapter = { plots: () => [u], enabled: () => true, domain: () => "any", name: () => "X axis", wheelEnabled: () => wheelPref.on, imported: () => page.imported, commit, open: vi.fn(), announce } as unknown as AxisAdapter;
+  return { el, commit, announce, wheelPref, page, detach: attachAxisGestures(stage, adapter) };
 }
 
 const wheel = (el: Element) => el.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true }));
@@ -29,6 +30,23 @@ const wheel = (el: Element) => el.dispatchEvent(new WheelEvent("wheel", { deltaY
 afterEach(() => {
   document.body.replaceChildren();
   vi.useRealTimers();
+});
+
+describe("Home on a focused axis", () => {
+  const home = (el: Element) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+
+  it("announces what the commit says where 'autoscaled' would be wrong", () => {
+    const { el, commit, announce, page, detach } = setup();
+    home(el);
+    expect(announce).toHaveBeenLastCalledWith("X axis autoscaled");
+    page.imported = true;
+    commit.mockReturnValue("X axis back to the imported range");
+    home(el);
+    expect(announce).toHaveBeenLastCalledWith("X axis back to the imported range");
+    el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    expect(el.getAttribute("aria-label")).toContain("Home returns to the imported range");
+    detach();
+  });
 });
 
 describe("a wheel burst on an axis", () => {

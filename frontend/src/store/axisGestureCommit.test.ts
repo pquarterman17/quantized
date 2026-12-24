@@ -70,8 +70,9 @@ describe("commitSpatialAxis (an imported page's panel)", () => {
     commitSpatialAxis(B, "y", [0.25, 0.75]);
     expect(s().panelViews).toEqual({ [B]: { yLim: [0.25, 0.75] } });
     expect(s().history).toHaveLength(1);
-    commitSpatialAxis(B, "y", null);
+    expect(commitSpatialAxis(B, "y", null)).toBe("Y axis back to the imported range");
     expect(s().panelViews).toBeUndefined();
+    expect(commitSpatialAxis(B, "y", null)).toBe("Y axis already at the imported range");
   });
 
   it("moves the source of a followed axis, back through the link", () => {

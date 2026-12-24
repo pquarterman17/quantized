@@ -86,8 +86,10 @@ export function commitViewAxis(key: string, range: Range, verb: AxisVerb, held: 
 }
 
 /** Commit on one panel of an imported page, through the panel Axis popup's own action. A panel that FOLLOWS another on
- *  this axis moves its source (the range is taken back through the link), so the linked panels stay together. */
-export function commitSpatialAxis(panelKey: string, axis: "x" | "y", range: Range): void {
+ *  this axis moves its source (the range is taken back through the link), so the linked panels stay together.
+ *  Returns what to announce where the caller's own words would be wrong: a panel has no autoscale, its auto is the
+ *  import's range. */
+export function commitSpatialAxis(panelKey: string, axis: "x" | "y", range: Range): string | undefined {
   let key = panelKey;
   let next = range;
   for (let hops = 0; hops < 16; hops++) {
@@ -102,7 +104,12 @@ export function commitSpatialAxis(panelKey: string, axis: "x" | "y", range: Rang
   }
   const ctx = panelContext(useApp.getState(), key);
   if (!ctx) return;
+  const had = ctx.own?.[`${axis}Lim`] !== undefined;
   const draft = { ...axisDraft(ctx.view, axis), from: next ? String(next[0]) : "", to: next ? String(next[1]) : "" };
   const done = commitPanelAxes(key, { [axis]: draft }, ctx.grid);
-  if (!done.ok) useApp.getState().setStatus(done.reason);
+  if (!done.ok) {
+    useApp.getState().setStatus(done.reason);
+    return done.reason;
+  }
+  return range ? undefined : `${AXIS_NAME(axis)} axis ${had ? "back to" : "already at"} the imported range`;
 }

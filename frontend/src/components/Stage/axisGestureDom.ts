@@ -27,8 +27,11 @@ export interface AxisAdapter {
   wheelEnabled(): boolean;
   /** "X axis, Temperature (K)". */
   name(u: uPlot, key: string): string;
-  /** Save the range as ONE undo step; null returns the axis to auto. */
-  commit(u: uPlot, key: string, range: [number, number] | null, verb: "pan" | "zoom" | "autoscale"): void;
+  /** Save the range as ONE undo step; null returns the axis to auto. A string returned is announced instead of the
+   *  usual words. */
+  commit(u: uPlot, key: string, range: [number, number] | null, verb: "pan" | "zoom" | "autoscale"): string | void;
+  /** An imported page's panel: its "auto" is the import's range, not a fit to the data. */
+  imported(u: uPlot): boolean;
   /** Open the axis' settings (Enter on a focused axis). */
   open(u: uPlot, key: string): void;
   announce(text: string): void;
@@ -101,7 +104,8 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     return `${adapter.name(u, key)}, ${valueText(u, key, lim[0])} to ${valueText(u, key, lim[1])}`;
   };
   const label = (u: uPlot, key: string, el: HTMLElement) => {
-    const text = `${describe(u, key)}. Arrows pan, plus and minus zoom, Home autoscales, Enter opens its settings`;
+    const home = adapter.imported(u) ? "Home returns to the imported range" : "Home autoscales";
+    const text = `${describe(u, key)}. Arrows pan, plus and minus zoom, ${home}, Enter opens its settings`;
     if (el.getAttribute("aria-label") !== text) el.setAttribute("aria-label", text);
   };
 
@@ -110,8 +114,8 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     const { a, verb, range, timer } = burst;
     burst = null;
     window.clearTimeout(timer);
-    adapter.commit(a.u, a.key, range, verb);
-    adapter.announce(`${adapter.name(a.u, a.key)}, ${valueText(a.u, a.key, range[0])} to ${valueText(a.u, a.key, range[1])}`);
+    const said = adapter.commit(a.u, a.key, range, verb);
+    adapter.announce(said ?? `${adapter.name(a.u, a.key)}, ${valueText(a.u, a.key, range[0])} to ${valueText(a.u, a.key, range[1])}`);
   };
   /** One step of a wheel / key burst. A step on another axis commits the previous burst first. */
   const step = (a: Axis, verb: "pan" | "zoom", px: PxSpan) => {
@@ -215,8 +219,8 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     e.stopPropagation();
     if (intent === "auto") {
       flush();
-      adapter.commit(a.u, a.key, null, "autoscale");
-      adapter.announce(`${adapter.name(a.u, a.key)} autoscaled`);
+      const said = adapter.commit(a.u, a.key, null, "autoscale");
+      adapter.announce(said ?? `${adapter.name(a.u, a.key)} autoscaled`);
       return;
     }
     step(a, e.key.startsWith("Arrow") ? "pan" : "zoom", intent);
