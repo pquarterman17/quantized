@@ -54,7 +54,7 @@ import matplotlib as mpl
 from matplotlib.patches import Rectangle
 
 from quantized.calc.axis_breaks import is_broken_axis
-from quantized.calc.figure_refline_flat import flat_labels
+from quantized.calc.figure_refline_flat import flat_labels, plot_labels
 from quantized.calc.figure_refline_labels import default_label, stand_in_rows
 from quantized.calc.figure_refline_look import (
     draw_ref_label,
@@ -199,7 +199,7 @@ def _outside_autoscale(ax: Any) -> Iterator[None]:
 
 
 def _apply_ref_lines(
-    ax: Any, ref_lines: Sequence[Mapping[str, Any]] | None, *, y2: bool = False
+    ax: Any, ref_lines: Sequence[Mapping[str, Any]] | None, *, y2: bool = False, first: Any = None
 ) -> None:
     """Draw dashed reference lines at fixed X/Y DATA values on ``ax`` -- the
     export counterpart of ``refLinePlugin``. Always the PRIMARY axes (see
@@ -210,12 +210,13 @@ def _apply_ref_lines(
     the data via matplotlib's add-order tiebreak, matching the screen: the
     screen's `refLinePlugin` draws in uPlot's `draw` hook, which fires AFTER
     every series is painted (unlike `regionShadePlugin`'s `drawClear`) --
-    verified against the plugin source, not assumed."""
+    verified against the plugin source, not assumed. ``first``: the plot's first axes when ``ax``
+    is its twin, so the labels of both keep off each other."""
     if not ref_lines:
         return
-    placed: list[Any] = []  # labels whose place the user chose: the others keep off them
+    labels = plot_labels(first or ax)
     standing: list[Any] = []  # labels of vertical lines, beside each other along the top
-    flat: list[Any] = []  # labels of horizontal lines, at either end of the plot
+    flat: list[tuple[int, Any]] = []  # labels of horizontal lines, at either end of the plot
     for index, rl in enumerate(ref_lines):
         if (rl["axis"] == "y2") != y2:
             continue  # a y2 line is ``figure_y2``'s, drawn on the twin
@@ -272,12 +273,14 @@ def _apply_ref_lines(
             fs = float(mpl.rcParams["font.size"])
             note = draw_ref_label(ax, rl, value, str(line_kw["color"]), fs)
             if note is not None and _in_view(ax, str(rl["axis"]), value):
-                placed.append(note)
+                labels.placed.append(note)  # the user chose its place: the others keep off it
         elif _in_view(ax, "x" if rl["axis"] == "x" else "y", value):
             fs = float(mpl.rcParams["font.size"])
             note, upright = default_label(ax, rl, value, str(line_kw["color"]), fs)
-            if note is not None:
-                (standing if upright else flat).append(note)
+            if note is not None and upright:
+                standing.append(note)
+            elif note is not None:
+                flat.append((index, note))
         # An off-scale line draws nothing; say so (audit #11) rather than
         # export a figure silently missing the marker the user added.
         label = rl.get("label")
@@ -285,8 +288,10 @@ def _apply_ref_lines(
             f"Reference line '{label}'" if label else f"Reference line {rl['axis']} = {_fmt(value)}"
         )
         _warn_if_outside(ax, str(rl["axis"]), value, value, name, named=not label)
-    stand_in_rows(standing, placed)
-    flat_labels(flat, [*placed, *standing])
+    # The list itself on the first axes (the twin adds to it); the twin's rows come after its rows.
+    stand_in_rows(standing, [*labels.placed, *labels.standing] if y2 else labels.placed)
+    labels.standing.extend(standing)
+    flat_labels(flat, labels)
 
 
 def _in_view(ax: Any, axis: str, value: float) -> bool:

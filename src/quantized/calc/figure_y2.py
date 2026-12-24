@@ -369,7 +369,7 @@ def render_with_secondary_axis(
     # off-scale warning read the FINAL secondary range.
     _apply_region_shades(ax2, secondary_shades)
     if y2_series:
-        _apply_ref_lines(ax2, ov.get("ref_lines"), y2=True)
+        _apply_ref_lines(ax2, ov.get("ref_lines"), y2=True, first=ax)
     y2_drops: list[DropLine] = []
     specs = y2_styles or [None] * len(y2_series)
     for (_, y), spec, art in zip(y2_series, specs, y2_artists, strict=False):

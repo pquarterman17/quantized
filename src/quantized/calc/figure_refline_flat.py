@@ -12,6 +12,7 @@ halo. The canvas twin is ``flatLabelPlace`` (``lib/refLabelRows.ts``);
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 from matplotlib.text import Text
@@ -27,7 +28,7 @@ from quantized.calc.figure_refline_curves import crosses, curves_of
 from quantized.calc.figure_refline_labels import first_free
 from quantized.calc.figure_refline_look import label_spec
 
-__all__ = ["ENDS", "SIDES", "flat_labels", "flat_place"]
+__all__ = ["ENDS", "SIDES", "PlotLabels", "flat_labels", "flat_place", "plot_labels"]
 
 #: The plot's ends a label tries, the preferred one first (``label_pos``: start, end).
 ENDS = ("s", "e")
@@ -50,48 +51,74 @@ def _set(note: Any, value: float, pos: str, side: str, renderer: Any) -> None:
     note.set_va(sp["va"])
 
 
+@dataclass
+class PlotLabels:
+    """The reference-line labels of one plot, those of its twin axes too: a label keeps off the
+    others whichever Y axis its line reads, as on the canvas. Read each time the figure is drawn,
+    so the first axes' labels know the ones the twin adds later."""
+
+    placed: list[Any] = field(default_factory=list)  # the user chose their place
+    standing: list[Any] = field(default_factory=list)  # of vertical lines, along the top
+    flat: list[_Settle] = field(default_factory=list)  # of horizontal lines, in the lines' order
+    key: Any = None  # the layout the flat labels are settled for
+
+    def settle_flat(self, renderer: Any) -> None:
+        """Find every flat label's place, in the lines' order. The search (every curve point, four
+        candidates per label) runs again only when something a place depends on has changed, not on
+        each of the legend's scorings of the same layout."""
+        before = label_boxes([*self.placed, *self.standing], renderer)
+        axes = {id(s.note.axes): s.note.axes for s in self.flat}
+        key = (
+            renderer.points_to_pixels(1.0), tuple(b.bounds for b in before),
+            tuple((ax.get_window_extent(renderer).bounds, ax.get_xlim(), ax.get_ylim(),
+                   len(ax.lines), len(ax.collections)) for ax in axes.values()),
+            tuple((s.note.get_text(), s.note.get_fontsize()) for s in self.flat),
+        )
+        if key == self.key:
+            return
+        for s in self.flat:
+            s.search(before, renderer)
+            before.append(s.box(renderer))
+        self.key = key
+
+
+def plot_labels(ax: Any) -> PlotLabels:
+    """The labels of the plot whose first axes is ``ax``. Kept on the axes itself, so the copy of
+    the figure the export measures on (``figure_probe``) has its own."""
+    held: PlotLabels = getattr(ax, "real", ax).__dict__.setdefault("_qz_ref_labels", PlotLabels())
+    return held
+
+
 class _Settle:
     """A label's ``update_positions``: a plain object (not a closure), so the copy of the figure
     the export measures on (``figure_probe``) settles its own labels, not the original's."""
 
-    def __init__(
-        self, group: list[Any], index: int, value: float, place: Any, placed: list[Any]
-    ) -> None:
-        self.group, self.index, self.value, self.place = group, index, value, place
-        self.placed = placed
-        self.memo: tuple[Any, tuple[str, str]] | None = None
+    def __init__(self, note: Any, order: int, labels: PlotLabels) -> None:
+        self.note, self.order, self.labels = note, order, labels
+        self.value, self.place = float(note.xy[1]), note.update_positions
+        self.spot = (ENDS[0], SIDES[0])
 
     def box(self, renderer: Any) -> Any:
-        note = self.group[self.index]
-        pad = PAD_EM * note.get_fontsize() * renderer.points_to_pixels(1.0)
-        return Text.get_window_extent(note, renderer).padded(pad)
+        pad = PAD_EM * self.note.get_fontsize() * renderer.points_to_pixels(1.0)
+        return Text.get_window_extent(self.note, renderer).padded(pad)
 
     def __call__(self, renderer: Any) -> None:
-        note = self.group[self.index]
-        ax, k = note.axes, renderer.points_to_pixels(1.0)
-        frame = ax.get_window_extent(renderer)
-        before = label_boxes(self.placed, renderer)
-        before += [s.box(renderer) for s in (n.update_positions for n in self.group[: self.index])
-                  if isinstance(s, _Settle)]
-        # Every input the place depends on: the search (every curve point, four candidates) runs
-        # again only when one changes, not on each of the legend's scorings of the same layout.
-        key = (frame.bounds, k, ax.get_xlim(), ax.get_ylim(), len(ax.lines), len(ax.collections),
-               note.get_text(), note.get_fontsize(), tuple(b.bounds for b in before))
-        if self.memo is not None and self.memo[0] == key:
-            pos, side = self.memo[1]
-        else:
-            pos, side = self._search(note, frame, before, curves_of(ax, k), renderer)
-            self.memo = (key, (pos, side))
-        _set(note, self.value, pos, side, renderer)
-        refresh_halo(note)
+        self.labels.settle_flat(renderer)
+        self._stand(self.spot, renderer)
+        refresh_halo(self.note)
+
+    def _stand(self, spot: tuple[str, str], renderer: Any) -> None:
+        _set(self.note, self.value, *spot, renderer)
         self.place(renderer)
 
-    def _search(
-        self, note: Any, frame: Any, before: list[Any], curves: Any, renderer: Any
-    ) -> tuple[str, str]:
+    def search(self, before: list[Any], renderer: Any) -> None:
+        """Stand at the first place clear of the curves, the frame and the boxes ``before``."""
+        ax = self.note.axes
+        frame = ax.get_window_extent(renderer)
+        curves = curves_of(ax, renderer.points_to_pixels(1.0))
+
         def blocked(pos: str, side: str) -> bool:
-            _set(note, self.value, pos, side, renderer)
-            self.place(renderer)
+            self._stand((pos, side), renderer)
             b = self.box(renderer)
             if b.x0 < frame.x0 or b.x1 > frame.x1 or b.y0 < frame.y0 or b.y1 > frame.y1:
                 return True
@@ -99,14 +126,16 @@ class _Settle:
                 return True
             return bool(curves) and crosses(curves, b.x0, b.y0, b.x1, b.y1)
 
-        return flat_place(blocked)
+        self.spot = flat_place(blocked)
+        self._stand(self.spot, renderer)
 
 
-def flat_labels(notes: Sequence[Any], placed: Sequence[Any] = ()) -> None:
-    """Place ``notes`` (each an ``Annotation`` of a horizontal line, as ``default_label`` drew it)
-    by :func:`flat_place` every time the figure is drawn, in drawing order, off ``placed`` (every
-    other reference-line label)."""
-    group, others = list(notes), list(placed)
-    for i, note in enumerate(group):
-        note.update_positions = _Settle(group, i, float(note.xy[1]), note.update_positions, others)
+def flat_labels(notes: Sequence[tuple[int, Any]], labels: PlotLabels) -> None:
+    """Place ``notes`` (each the index of a horizontal line and its ``Annotation``, as
+    ``default_label`` drew it) by :func:`flat_place` every time the figure is drawn, in the order of
+    the lines, off every other reference-line label of the plot."""
+    for order, note in notes:
+        note.update_positions = settle = _Settle(note, order, labels)
         note.set_in_layout(False)  # as on the canvas: a label never makes the plot smaller
+        labels.flat.append(settle)
+    labels.flat.sort(key=lambda s: s.order)

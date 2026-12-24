@@ -72,6 +72,14 @@ describe("a horizontal reference line's label with no place of its own", () => {
     const two = stage();
     draw(two.u, [line(50), { id: "p", axis: "y", value: 55, label: "Mr", look: { lp: "s", la: "a" } }]);
     expect(apart(two.halos[0], two.halos[1])).toBe(true);
+    // The placed label's line reads the second Y axis (the stub gives both one scale), either way round.
+    for (const [auto, held] of [["y", "y2"], ["y2", "y"]] as const) {
+      const s = stage();
+      Object.assign(s.u.scales, { y2: {} });
+      draw(s.u, [{ ...line(50), axis: auto }, { id: "q", axis: held, value: 55, label: "Mr", look: { lp: "s", la: "a" } }]);
+      expect(s.halos).toHaveLength(2);
+      expect(apart(s.halos[0], s.halos[1])).toBe(true);
+    }
   });
 
   it("a label with a place of its own is a box the legend keeps off too", () => {
