@@ -80,6 +80,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Fit Y by X, the test chooser, Statistical tests and Outlier screening can be docked, and now open docked beside the plot on a wide screen; Float takes them out.
 - New floating tool windows cascade instead of opening on top of each other.
 - A single pasted column imports with the row number as X, taken from its place in the copied block, and the paste message counts rows and columns correctly.
+- The command palette now opens on your recent and suggested commands, shows where each command sits in the menus, finds things by nicknames ("settings", "save as png", "vsm"), searches your data with "@" and help with "?", and keeps a second command ready with Ctrl+Enter. Commands that cannot run now are listed on request, and one you name stays in view with the reason.
+- Choosing a fit model is now one searchable list: recently used models first, each with its formula and number of parameters; type "gauss", "exp decay" or part of a formula to find it.
 
 ### Fixed
 

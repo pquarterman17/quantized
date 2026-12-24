@@ -1,6 +1,7 @@
 // Curve Fit: a small-angle model is smeared by the data's bound X uncertainty (Qdev, the pinhole dQ; dQl, the slit),
 // the result says by which column, and with none bound it says it was not smeared. Through the real panel and request.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { chooseModel } from "../../../test/pickModel";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { autoGuess, listFitModels } from "../../../lib/api/curvefit";
@@ -57,7 +58,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 async function fitSphere(): Promise<void> {
   render(<CurveFitPanel />);
-  fireEvent.change(await screen.findByRole("combobox", { name: "Model" }), { target: { value: "SANS sphere" } });
+  await chooseModel("SANS sphere");
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Fit" })); });
   await waitFor(() => expect(fetchMock.mock.calls.some(([p]) => p === "/api/fitting/fit")).toBe(true));
 }

@@ -3,6 +3,7 @@
 // real panel: the Advanced tab's line fit runs, the header must say a fit exists.
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listFitModels } from "../../../lib/api/curvefit";
@@ -55,7 +56,7 @@ beforeEach(() => {
 
 async function openLineFit(): Promise<void> {
   render(<CurveFitPanel />);
-  await screen.findByRole("option", { name: "Linear" });
+  await modelsListed("Linear");
   expect(screen.getByText("Not fitted yet")).toBeInTheDocument();
   fireEvent.click(await screen.findByRole("tab", { name: "Advanced" }));
 }
