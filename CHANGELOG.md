@@ -52,7 +52,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Origin pages with a double-Y graph whose curves come from different books (#2031).** The left curve, its coloured regions, their names and the left axis were hidden behind the right-hand layer. Both are now drawn as one graph. Projects saved before keep their two panels: open the graph again from the Origin list to get the new one.
 - When one layer of an Origin page still covers another, or a page label has no place in the graph, a notice says so (#2031).
 - Origin text: arrows and signs typed in the Symbol font, such as the up and down arrows of spin states, are drawn instead of empty boxes (#2031).
-- With X and Y exchanged, an axis' own tick style, its formatted title, a crossing axis and the "x10" factor were drawn on the other axis (#2031).
+- With X and Y exchanged, an axis' own tick style, a crossing axis and the "x10" factor were drawn on the other axis (#2031).
+- With X and Y exchanged or with horizontal bars, numbers and names were cut off or printed over the axis titles, and long titles were out of order or ran off the plot (#2031).
+- On such a plot, titles keep their font, size and colour on screen as in the export. A title you moved on the upright plot starts from its usual place here, and moves again when you turn the plot back (#2031).
+- Horizontal bars with a top X axis can be exported again, and that axis no longer covers its own title on screen (#2031).
+- Export of a turned plot: the numbers on the opposite side are drawn, hidden numbers stay hidden, and the title of a second Y axis is readable (#2031).
 - Export of a page: the legend was crossed by the left curve of a double-Y panel, a legend in a corner covered notes, two notes could be printed on one another, and two panels on one place lost their tick numbers (#2031).
 - Export of an Origin graph at 150 dpi or more: a legend that touched something stood lower and further left than in Origin, over the axis numbers (#2031).
 - **Combine scans with a count time per point.** When a point was excluded, or rows were trimmed, sorted or deleted, the count times and attenuator factors no longer matched the rows and were ignored, so the scan was joined as if every point had been counted for one second, and with attenuators its error bars came out too small. They now follow their points (#2028). **Please check again** combined scans made after such a step.
