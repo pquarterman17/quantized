@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from quantized.calc.boxcut import box_cut
+from quantized.calc.boxcut import box_cut, box_stats
 from quantized.calc.linecut import line_cut, projection
 from quantized.calc.qspace import compute_qspace
 from quantized.calc.rsm_analyze import rsm_analyze, rsm_grids_from_datastruct
@@ -90,3 +90,30 @@ def test_q_projection_puts_an_off_centre_peak_at_its_own_q() -> None:
         proj = projection(ds, axis=axis, space="q")
         assert proj.time[np.nanargmax(proj.values[:, 0])] == pytest.approx(true, abs=0.02)
         assert np.nansum(proj.values[:, 0]) == pytest.approx(ds.column("Intensity").sum())
+
+
+def _points(x: list[float], y: list[float], i: list[float], x_name: str = "2Theta") -> DataStruct:
+    return DataStruct.create(
+        np.asarray(x),
+        np.column_stack([x, y, i]),
+        labels=[x_name, "Omega" if x_name == "2Theta" else "Psi", "Intensity"],
+        units=["deg", "deg", "cps"],
+        metadata={"is2D": True, "axis1_name": "Omega" if x_name == "2Theta" else "Psi"},
+    )
+
+
+def test_rotated_box_stats_are_reported_in_map_coordinates() -> None:
+    """They came back in the box's rotated frame: a point at (41, 20) read as
+    peak (40.707, 19.293) for a 45 degree box centred on (40, 20)."""
+    ds = _points([41.0, 40.0, 41.0], [20.0, 20.0, 20.2], [10.0, 0.0, 0.0])
+    st = box_stats(ds, x_min=38, x_max=42, y_min=18, y_max=22, angle=45.0)
+    assert (st["peak_x"], st["peak_y"]) == pytest.approx((41.0, 20.0))
+    assert (st["centroid_x"], st["centroid_y"]) == pytest.approx((41.0, 20.0))
+
+
+def test_wrapped_box_centroid_averages_across_the_seam() -> None:
+    """Equal intensity at phi 355 and 5 has its centroid at 0, not 180."""
+    ds = _points([355.0, 5.0, 180.0], [30.0, 30.0, 30.0], [10.0, 10.0, 0.0], x_name="Phi")
+    st = box_stats(ds, x_min=350, x_max=10, y_min=0, y_max=60, wrap="x")
+    assert st["centroid_x"] == pytest.approx(0.0, abs=1e-9)
+    assert st["peak_x"] == 355.0

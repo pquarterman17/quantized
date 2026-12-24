@@ -62,7 +62,6 @@ fastapi/pydantic imports.
 
 from __future__ import annotations
 
-import math
 import warnings
 from typing import Any
 
@@ -70,13 +69,13 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.stats import binned_statistic
 
+from quantized.calc._box_frame import axis_mask, into_turn, rotate
 from quantized.calc._rsm_grid import (
     SPACES,
     cut_result,
     full_grids,
     require_finite,
     scatter_columns,
-    wrap_mask,
 )
 from quantized.datastruct import DataStruct
 
@@ -111,52 +110,6 @@ def _validate_bounds(
         raise ValueError(f"require x_max > x_min, got x_min={x_min!r}, x_max={x_max!r}")
     if wrap != "y" and y_max <= y_min:
         raise ValueError(f"require y_max > y_min, got y_min={y_min!r}, y_max={y_max!r}")
-
-
-def _rotate(
-    xs: NDArray[np.float64],
-    ys: NDArray[np.float64],
-    x_min: float,
-    x_max: float,
-    y_min: float,
-    y_max: float,
-    angle: float,
-) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """Rotate points by ``-angle`` degrees about the ROI's own centre.
-
-    The cut-ruler backend: a box rotated by ``angle`` in the ORIGINAL frame
-    is an axis-aligned box in a frame rotated by ``-angle``, so rotating the
-    data (not the box) lets the rest of the cloud path run unmodified.
-    """
-    if angle == 0.0:
-        return xs, ys
-    cx, cy = (x_min + x_max) / 2.0, (y_min + y_max) / 2.0
-    rad = math.radians(-angle)
-    c, s = math.cos(rad), math.sin(rad)
-    dx, dy = xs - cx, ys - cy
-    xr = cx + dx * c - dy * s
-    yr = cy + dx * s + dy * c
-    return np.asarray(xr, dtype=float), np.asarray(yr, dtype=float)
-
-
-def _axis_mask(
-    coord: NDArray[np.float64], lo: float, hi: float, wrapped: bool
-) -> tuple[NDArray[np.bool_], NDArray[np.float64], float]:
-    """One axis's selection mask + the coordinate to bin against -> ``(mask,
-    coord_for_binning, span)``.
-
-    Non-wrapped: a plain ``[lo, hi]`` range mask, coordinate unchanged,
-    ``span = hi - lo``. Wrapped: :func:`quantized.calc._rsm_grid.wrap_mask`'s
-    rebase -- the REBASED coordinate (in ``[0, span)``) is what gets
-    returned/binned, the same trick ``chi_profile`` uses to keep a wrapping
-    axis monotonic across the seam instead of jumping from 360 back to 0
-    mid-profile.
-    """
-    if wrapped:
-        mask, span, rebased = wrap_mask(coord, lo, hi)
-        return mask, rebased, span
-    mask = np.asarray((coord >= lo) & (coord <= hi), dtype=bool)
-    return mask, coord, hi - lo
 
 
 def _reduce_lines(
@@ -278,10 +231,10 @@ def _cloud_box(
     xs = np.asarray(xs, dtype=float)
     ys = np.asarray(ys, dtype=float)
     intensity = np.asarray(intensity, dtype=float)
-    xs, ys = _rotate(xs, ys, x_min, x_max, y_min, y_max, angle)
+    xs, ys = rotate(xs, ys, x_min, x_max, y_min, y_max, angle)
 
-    x_mask, x_coord, x_span = _axis_mask(xs, x_min, x_max, wrap == "x")
-    y_mask, y_coord, y_span = _axis_mask(ys, y_min, y_max, wrap == "y")
+    x_mask, x_coord, x_span = axis_mask(xs, x_min, x_max, wrap == "x")
+    y_mask, y_coord, y_span = axis_mask(ys, y_min, y_max, wrap == "y")
     mask = x_mask & y_mask & np.isfinite(intensity)
     if not np.any(mask):
         raise ValueError("box selects no data")
@@ -440,6 +393,9 @@ def box_stats(
     same rotation/periodic-axis rules as :func:`box_cut` (see its
     docstring).
 
+    Positions are map coordinates: a rotated box does not report them in its
+    rotated frame, and a wrapped axis does not average 355 with 5 to 180.
+
     Returns a dict (not a ``DataStruct`` -- scalars, the ``rsm_strain``
     precedent): ``n_points``, ``integrated_intensity`` (raw sum, see the
     module docstring's uncertainty note for when ``sqrt`` of it is a valid
@@ -460,31 +416,41 @@ def box_stats(
     xs = np.asarray(xs, dtype=float)
     ys = np.asarray(ys, dtype=float)
     intensity = np.asarray(intensity, dtype=float)
-    xs, ys = _rotate(xs, ys, x_min, x_max, y_min, y_max, angle)
+    xr, yr = rotate(xs, ys, x_min, x_max, y_min, y_max, angle)
 
-    x_mask, _x_coord, _x_span = _axis_mask(xs, x_min, x_max, wrap == "x")
-    y_mask, _y_coord, _y_span = _axis_mask(ys, y_min, y_max, wrap == "y")
+    x_mask, x_coord, _x_span = axis_mask(xr, x_min, x_max, wrap == "x")
+    y_mask, y_coord, _y_span = axis_mask(yr, y_min, y_max, wrap == "y")
     mask = x_mask & y_mask & np.isfinite(intensity)
     if not np.any(mask):
         raise ValueError("box selects no data")
 
-    xv, yv, iv = xs[mask], ys[mask], intensity[mask]
+    # Averaged in the box's own frame (an angle continuous across the seam),
+    # then reported in the MAP's coordinates: rotated back / folded into range.
+    xc = x_min + x_coord[mask] if wrap == "x" else x_coord[mask]
+    yc = y_min + y_coord[mask] if wrap == "y" else y_coord[mask]
+    iv = intensity[mask]
     peak_idx = int(np.argmax(iv))
     weight_sum = float(np.sum(iv))
-    if weight_sum != 0.0:
-        centroid_x = float(np.sum(xv * iv) / weight_sum)
-        centroid_y = float(np.sum(yv * iv) / weight_sum)
-    else:
-        centroid_x = float(np.mean(xv))
-        centroid_y = float(np.mean(yv))
+    weights = iv if weight_sum != 0.0 else None
+    centroid_x = float(np.average(xc, weights=weights))
+    centroid_y = float(np.average(yc, weights=weights))
+    if angle != 0.0:  # -angle about the same centre undoes _rotate
+        back = rotate(
+            np.asarray(centroid_x), np.asarray(centroid_y), x_min, x_max, y_min, y_max, -angle
+        )
+        centroid_x, centroid_y = float(back[0]), float(back[1])
+    if wrap == "x":
+        centroid_x = into_turn(centroid_x, xs)
+    if wrap == "y":
+        centroid_y = into_turn(centroid_y, ys)
 
     return {
         "n_points": int(iv.size),
         "integrated_intensity": float(np.sum(iv)),
         "mean_intensity": float(np.mean(iv)),
         "max_intensity": float(iv[peak_idx]),
-        "peak_x": float(xv[peak_idx]),
-        "peak_y": float(yv[peak_idx]),
+        "peak_x": float(xs[mask][peak_idx]),
+        "peak_y": float(ys[mask][peak_idx]),
         "centroid_x": centroid_x,
         "centroid_y": centroid_y,
         "x_min": x_min,
