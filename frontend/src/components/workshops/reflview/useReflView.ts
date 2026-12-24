@@ -26,7 +26,7 @@ export function useReflView(): ReflViewState {
   const profileOptions = datasets.filter((d) => isProfile(d.data)).map((d) => ({ id: d.id, name: d.name }));
 
   // Seed the pickers from a stem-matched pair (once).
-  const seed = useMemo(() => autoPair(datasets), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [seed] = useState(() => autoPair(datasets));
   const [reflId, setReflId] = useState<string | null>(seed.reflId);
   const [profileId, setProfileId] = useState<string | null>(seed.profileId);
   const [logY, setLogY] = useState(true);

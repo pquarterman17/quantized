@@ -44,6 +44,5 @@ export function useFollowColumnPicks(
       return next;
     });
     if (lost !== undefined) toast(`Column "${lost}" is gone, so its pick was reset.`, "info");
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `apply` is read fresh from this render
-  }, [active]);
+  }, [active, apply]); // `apply` is new each render; unchanged labels return early
 }

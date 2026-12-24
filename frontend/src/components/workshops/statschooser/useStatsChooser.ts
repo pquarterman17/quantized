@@ -254,7 +254,7 @@ export function useStatsChooser(): StatsChooserState {
     setQueuedRecommendation(null);
     void recommend();
     // `recommendationKey` captures every user choice that can change groups.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `recommend` (new each render): it runs from the render whose deps changed
   }, [active, inputs, recommendationKey, queuedRecommendation]);
 
   async function runRecommended(): Promise<void> {
