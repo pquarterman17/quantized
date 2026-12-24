@@ -187,6 +187,8 @@ def keep_notes_in_frame(fig: Any) -> int:
         edge: Box = (float(frame.x0), 0.0, float(frame.width), float(frame.height))
         done: list[tuple[Any, tuple[float, float], float, Box]] = []  # note, xyann, size, box
         still: list[Box] = []  # the notes that stand where Origin put them
+        firsts: dict[Any, tuple[Any, tuple[float, float]]] = {}
+        copies: list[tuple[Any, Any, tuple[float, float]]] = []  # note, its first, first's start
         for note in ax.texts:
             if not getattr(note, "_qz_corner", False) or not note.get_visible():
                 continue
@@ -194,6 +196,11 @@ def keep_notes_in_frame(fig: Any) -> int:
             if not all(math.isfinite(v) for v in (box.x0, box.x1, box.y0, box.y1)):
                 continue
             size = float(note.get_fontsize())
+            spot = (note.get_text(), size, round(float(box.x0), 1), round(float(box.y0), 1))
+            if spot in firsts:  # the same note twice on one place stays one to see
+                copies.append((note, *firsts[spot]))
+                continue
+            firsts[spot] = (note, note.xyann)
             fit = keep_in_frame(
                 _top_down(box, frame), edge, size * 96.0 / 72.0, pad
             )
@@ -225,5 +232,9 @@ def keep_notes_in_frame(fig: Any) -> int:
                     continue
                 _stand_legend(ax, frame, lg, legend_box[3])
             moved += 1
+        for note, first, start in copies:  # it goes where the first one went
+            x0, y0 = note.xyann
+            note.xyann = (x0 + first.xyann[0] - start[0], y0 + first.xyann[1] - start[1])
+            note.set_fontsize(first.get_fontsize())
     fig._qz_notes_refused = refused
     return moved

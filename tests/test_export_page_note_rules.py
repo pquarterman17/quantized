@@ -138,3 +138,25 @@ def test_a_double_y_plot_whose_note_no_curve_crosses_is_painted_as_before(
     figure = _figure([0 * _X - 1.0, 0 * _X + 0.4], [note], y2=[1])
     fig, _ = _page(monkeypatch, [figure], [[0.1, 0.1, 0.75, 0.75]], fmt="png", dpi=100)
     assert [a.get_label() for a in fig.axes[1].lines] == ["curve 1"]
+
+
+def _boxes(fig: Any, text: str) -> list[tuple[float, float, float, float]]:
+    return [_points(fig, t) for t in fig.axes[0].texts if t.get_text() == text]
+
+
+def _overlap(a: tuple[float, ...], b: tuple[float, ...]) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+@pytest.mark.parametrize("place", ["beside the legend", "over the frame's edge"])
+def test_two_identical_notes_on_one_spot_stay_one(
+    monkeypatch: pytest.MonkeyPatch, place: str
+) -> None:
+    # hanging over the frame's right edge: onto a placed legend, or onto clear paper
+    x, y = (9.9, 1.3) if place == "beside the legend" else (9.9, 0.2)
+    note = {"x": x, "y": y, "text": "(a)", "corner": True}
+    legend = {"show": True, "loc": "axes", "anchor": [0.84, 0.04]}
+    figure = _figure([0 * _X - 1.0], [note, dict(note)], legend)
+    fig, _ = _page(monkeypatch, [figure], [[0.1, 0.1, 0.75, 0.75]], fmt="png", dpi=100)
+    first, second = _boxes(fig, "(a)")
+    assert first == pytest.approx(second, abs=0.1)

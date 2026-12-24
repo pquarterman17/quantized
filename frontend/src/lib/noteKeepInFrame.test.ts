@@ -62,6 +62,16 @@ describe("annotationLayout among the plot's other notes", () => {
     expect(ru + 14).toBeLessThanOrEqual(200);
     expect(py + 14).toBeLessThanOrEqual(ru);
   });
+  it("the same note twice on one spot stays one: over a legend edge, and over the frame's edge", () => {
+    const at = (left: number, top: number, width: number, height: number) => ({ getBoundingClientRect: () => ({ left, top, width, height, right: left + width, bottom: top + height }) });
+    const root = { parentElement: { parentElement: { querySelectorAll: () => [at(230, 0, 70, 98)] } } };
+    for (const [y, x] of [[0, 290], [92, 40]] as const) {
+      const plot = { ...u(y), root, over: at(0, 0, 300, 100) } as unknown as Parameters<typeof annotationLayout>[0];
+      const notes = [0, 1].map((i) => ({ id: `figann-x-0-${i}`, x, y: 0, text: "(a)", corner: true }) as Annotation);
+      const [one, two] = notes.map((n) => annotationLayout(plot, n, "12px monospace", notes)!);
+      expect([two.px, two.py]).toEqual([one.px, one.py]);
+    }
+  });
 });
 
 import { settleBox } from "./noteKeepInFrame";

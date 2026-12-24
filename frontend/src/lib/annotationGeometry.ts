@@ -14,6 +14,7 @@ import { richLines } from "./richSpansEdit";
 import { richLabelAst, type RichNode } from "./richtext";
 import { measureRich } from "./richtextCanvas";
 import { cornerRows, type CornerRow } from "./annotationCorner";
+import { distinctNotes, sameNote } from "./noteApart";
 import { readNoteLook } from "./objectLookRead";
 import { noteRatio } from "./originTextSize";
 import { cornerFrac, notePivot, noteRotation } from "./noteRotate";
@@ -213,8 +214,8 @@ export function annotationLayout(u: NotePlot, a: Annotation, baseFont: string, p
   const alone = settledLayout(u, a, baseFont);
   const raw = peers && a.id.startsWith("figann-") ? rawLayout(u, a, baseFont) : null;
   if (!peers || !alone || !raw || (raw.px === alone.px && raw.py === alone.py && raw.size === alone.size)) return alone; // it fits its frame
-  const notes = peers.filter((p) => p.id.startsWith("figann-"));
-  const at = notes.findIndex((p) => p.id === a.id);
+  const notes = distinctNotes(peers);
+  const at = notes.findIndex((p) => sameNote(p, a));
   const legends = legendBoxes(u);
   const boxes = notes.map((p) => boxOf(settledLayout(u, p, baseFont)));
   const clear = (n: number): Box[] => [...boxes.filter((b, i): b is Box => !!b && i !== n), ...legends];
