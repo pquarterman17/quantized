@@ -11855,6 +11855,8 @@ export interface components {
             isMag?: boolean | null;
             /** Isneutron */
             isNeutron?: boolean | null;
+            /** Momentcolumns */
+            momentColumns?: string | null;
             /** Momentunit */
             momentUnit?: string | null;
             /** Normmethod */

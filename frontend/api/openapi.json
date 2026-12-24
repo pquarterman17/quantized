@@ -6710,6 +6710,17 @@
             ],
             "title": "Isneutron"
           },
+          "momentColumns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Momentcolumns"
+          },
           "momentUnit": {
             "anyOf": [
               {
