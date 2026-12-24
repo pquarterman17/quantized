@@ -35,6 +35,7 @@ from quantized.routes._export_common import (
     _DPI_MAX,
     _DPI_MIN,
     _FIGURE_MIME,
+    DrawnBins,
     _attachment,
     _safe_name,
 )
@@ -112,7 +113,7 @@ class StatplotFigureRequest(StatInsetAxesFields):
     fmt: str = "pdf"
     style: str = "default"
     dist: str = "norm"
-    bins: str | int = "fd"
+    bins: DrawnBins = "fd"
     fit: str | None = None
     title: str = ""
     x_label: str = ""

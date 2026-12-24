@@ -24,6 +24,7 @@ from quantized.routes._export_common import (
     _DPI_MAX,
     _DPI_MIN,
     _FIGURE_MIME,
+    DrawnBins,
     _attachment,
     _safe_name,
 )
@@ -85,7 +86,7 @@ class SplomFigureRequest(BaseModel):
     fmt: str = "pdf"
     style: str = "default"
     dpi: int | None = None
-    bins: str | int = "fd"
+    bins: DrawnBins = "fd"
     width_in: float | None = None
     height_in: float | None = None
     filename: str = "splom"

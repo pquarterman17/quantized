@@ -14,7 +14,7 @@ from typing import Any, Literal
 import numpy as np
 from fastapi import APIRouter, HTTPException, Response
 from numpy.typing import NDArray
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_collapse import flag_pole_collapse
@@ -408,7 +408,7 @@ class FindXYRequest(BaseModel):
     # Exactly one of x (find Y) / y (find X, all crossings) must be set.
     x: float | None = None
     y: float | None = None
-    grid_points: int = 2000
+    grid_points: int = Field(2000, ge=2, le=1_000_000)
 
 
 @router.post("/find-xy")

@@ -33,6 +33,9 @@ __all__ = ["EDGE_MODES", "KINDS", "image_filter"]
 
 EDGE_MODES = ("reflect", "nearest", "mirror", "wrap", "constant")
 KINDS = ("gaussian", "median", "uniform", "sobel", "laplacian")
+# The filter cost grows with the window, so both are bounded.
+MAX_SIGMA_PX = 1000.0
+MAX_SIZE_PX = 201
 
 
 def image_filter(
@@ -66,6 +69,8 @@ def image_filter(
     if kind == "gaussian":
         if not np.isfinite(sigma) or sigma <= 0:
             raise ValueError("Gaussian sigma must be a positive number of pixels")
+        if sigma > MAX_SIGMA_PX:
+            raise ValueError(f"Gaussian sigma must be at most {MAX_SIGMA_PX:g} pixels")
         out = ndimage.gaussian_filter(z, sigma, **kw)
         info["sigma_px"] = sigma
     elif kind in ("median", "uniform"):
@@ -75,6 +80,8 @@ def image_filter(
                 f"{kind} window size must be an integer >= {lo}"
                 + (" and odd" if kind == "median" else "")
             )
+        if size > MAX_SIZE_PX:
+            raise ValueError(f"{kind} window size must be at most {MAX_SIZE_PX}")
         f = ndimage.median_filter if kind == "median" else ndimage.uniform_filter
         out = f(z, size=int(size), **kw)
         info["size_px"] = int(size)

@@ -90,6 +90,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Very large request settings are now refused with a message instead of tying up the app: confidence-band points (500,000), curve search grid (1,000,000), FFT zero padding (4,194,304), baseline iterations (10,000), histogram bins in a drawn figure (10,000), map filter window (201 pixels) and Gaussian sigma (1,000 pixels), equation length (2,000 characters), figure preview size (400 megapixels) and dataset metadata nesting (100 levels).
+- Cancelling a job that has not started yet now releases it at once.
+- Exporting or importing very long text cells and column headers is no longer slow.
 - On Windows, network (UNC) and device paths sent to the API are refused before the system resolves them, unless picked in a file dialog or inside an allowed network folder.
 - HDF5/NeXus and MATLAB v7.3 import refuses an external link without opening the file it points to.
 - Quick Convert asks for an output folder when an input is in a folder outside your data folders.

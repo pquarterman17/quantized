@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import re
+from typing import Annotated
 from urllib.parse import quote
+
+from pydantic import Field
 
 from quantized.io._origin_names import ascii_fold
 
@@ -14,6 +17,8 @@ _FIGURE_MIME = {
     "png": "image/png",
     "tiff": "image/tiff",
 }
+#: Histogram bins of a DRAWN figure (every bin is a patch); the computation routes allow more.
+DrawnBins = str | Annotated[int, Field(ge=1, le=10_000)]
 _DPI_MIN, _DPI_MAX = 50, 1200  # clamp: guards against absurd allocations
 
 
