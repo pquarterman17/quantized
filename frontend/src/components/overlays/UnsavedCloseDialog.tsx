@@ -46,7 +46,7 @@ export function UnsavedCloseDialog({ name, onChoose }: { name: string | null; on
 
 /** Show the question. `focus` brings the keyboard back to it. */
 export function openUnsavedCloseDialog(name: string | null): { choice: Promise<CloseChoice>; focus: () => void } {
-  const host = document.body.appendChild(document.createElement("div"));
+  const host = document.body.appendChild(document.createElement("div")); // own-document: main-only (asked about the main window closing)
   const root = createRoot(host);
   const choice = new Promise<CloseChoice>((resolve) => {
     const choose = (c: CloseChoice) => {
