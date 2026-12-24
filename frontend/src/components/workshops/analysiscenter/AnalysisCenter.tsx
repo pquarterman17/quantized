@@ -46,7 +46,7 @@ export default function AnalysisCenter({ onClose, onBack }: { onClose: () => voi
   // Map-requiring tools (RSM, ROI cuts) read the lazy grid gate: warm it and
   // recompute when it resolves, so they are not shown unavailable on first open.
   const mapGate = useMapGate(dataset?.data);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- mapGate is the recompute signal
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- mapGate is not read but re-runs this once the lazy grid gate resolves
   const tools = useMemo(() => analysisTools(actions, dataset, datasets), [actions, dataset, datasets, mapGate]);
 
   useEscapeSurface("workspace", () => {

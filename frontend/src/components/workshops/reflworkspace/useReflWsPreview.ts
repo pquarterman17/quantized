@@ -50,8 +50,9 @@ export function useReflWsPreview(args: {
 }): WsPlotInput | null {
   const { plan, weighting, datasets, resolve, grid } = args;
   const [out, setOut] = useState<WsPlotInput | null>(null);
-  const live = useRef({ datasets, resolve });
-  live.current = { datasets, resolve };
+  // What the effect reads; it re-runs only on `key` and `boundNow`.
+  const live = useRef({ plan, weighting, grid, datasets, resolve });
+  live.current = { plan, weighting, grid, datasets, resolve };
   const lastAsk = useRef(0);
   const asked = useRef(0);
   const noData = plan !== null && plan.bindings.length === 0;
@@ -60,9 +61,12 @@ export function useReflWsPreview(args: {
   const bound = datasets.filter((d) => plan?.bindings.some((b) => b.datasetId === d.id));
   const boundRef = useRef(bound);
   if (bound.length !== boundRef.current.length || bound.some((d, i) => d !== boundRef.current[i])) boundRef.current = bound;
+  const boundNow = boundRef.current;
   const key = plan ? JSON.stringify([plan.request, plan.bindings, settings, weighting, plan.blocked ?? null, noData ? grid : null]) : "";
 
   useEffect(() => {
+    const { plan, weighting, grid } = live.current;
+    const noData = plan !== null && plan.bindings.length === 0;
     if (!plan) {
       setOut(null);
       return;
@@ -122,7 +126,6 @@ export function useReflWsPreview(args: {
       if (!useReflDrag.getState().active) ctl.abort();
       clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the content of every input
-  }, [key, boundRef.current]);
+  }, [key, boundNow]);
   return out;
 }

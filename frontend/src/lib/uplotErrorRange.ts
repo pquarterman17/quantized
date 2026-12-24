@@ -99,6 +99,11 @@ export function uplotDefault(u: uPlot, min: number, max: number, key: string, is
   return isX ? [min, max] : statics.rangeNum(min, max, 0.1, true);
 }
 
+/** A scale's domain rule for the full-scan paths: `true` (log) and `"reciprocal"` count positive values only;
+ *  reciprocal never takes `rangeLog`'s decades (the export pads it by ratio, `calc/figure_autoscale.py`). */
+export type Positive = boolean | "reciprocal";
+export const positiveRule = (scale: string): Positive => (scale === "reciprocal" ? "reciprocal" : scale === "log");
+
 /** A FLAT [v, v] as uPlot's own autoscale views it (`rangeNum`/`rangeLog`:
  *  1000 reads 0..2000 linear, 100..10000 log), for the full-scan paths. The
  *  export's rule too: `lib/flatAutoscaleFixture.test.ts`. */
@@ -169,7 +174,7 @@ export function fullYExtents(
   payload: PlotPayload,
   hidden: boolean[] | undefined,
   axis: number,
-  positiveOnly: boolean,
+  positiveOnly: Positive,
   reach: BarEnds[] | null = null,
   exact = false, // a row window over an ascending x: uPlot's own snapped range of the drawn rows, as the export lands on
 ): [number, number] | null {
@@ -188,11 +193,12 @@ export function fullYExtents(
       if (v > max) max = v;
     }
   });
-  const floor = barFloor(min, positiveOnly);
+  const floor = barFloor(min, !!positiveOnly);
   for (const e of reach ?? []) {
     if (e.on === axis && !hidden?.[e.series]) [min, max] = widen(e, min, max, 0, Infinity, floor, (k) => !!hidden?.[k]);
   }
   if (min > max) return null;
+  if (positiveOnly === "reciprocal") return [min / 1.1, max * 1.1];
   if (exact && statics) return (positiveOnly ? statics.rangeLog(min, max, 10, false) : statics.rangeNum(min, max, 0.1, true)) as [number, number];
   const flat = min === max && flatView(min, positiveOnly);
   if (flat) return flat;

@@ -309,8 +309,8 @@ export function boxStatsClient(
     const hiFence = q3 + whis * iqr;
     const below = sorted.filter((x) => x >= loFence);
     const above = sorted.filter((x) => x <= hiFence);
-    whislo = below.length ? below[0] : q1;
-    whishi = above.length ? above[above.length - 1] : q3;
+    whislo = below.length ? Math.min(below[0], q1) : q1; // never inside the box (matplotlib)
+    whishi = above.length ? Math.max(above[above.length - 1], q3) : q3;
   }
   const fliers = r && (r.whisker === "range" || r.whisker === "none") ? [] : sorted.filter((x) => x < whislo || x > whishi);
   // Mean +/- 95% CI (JMP_GAP J5 #2): mirrors calc.statplots.box_stats's sem/

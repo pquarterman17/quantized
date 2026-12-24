@@ -52,7 +52,15 @@ from typing import Any
 
 import numpy as np
 
-from quantized.calc._rsm_grid import SPACES, cut_result, full_grids, require_q, scatter_columns
+from quantized.calc._rsm_grid import (
+    SPACES,
+    bin_cloud,
+    cut_result,
+    full_grids,
+    require_q,
+    scatter_columns,
+    step_edges,
+)
 from quantized.calc.interp2d import interpolate2d
 from quantized.datastruct import DataStruct
 
@@ -74,13 +82,20 @@ def line_cut(
     Qz). ``direction='v'``: intensity vs the vertical axis at fixed
     ``value`` on the horizontal axis (2Theta, or Qx).
 
-    **Angular space** (``space='angular'``, unchanged): the (frames x
-    pixels) grid is axis-aligned -- rows genuinely ARE constant-omega and
-    columns constant-2Theta -- so a cut is an EXACT grid-line selection.
+    **Angular space** (``space='angular'``): on a mesh the (frames x
+    pixels) grid is axis-aligned -- rows ARE constant-omega and columns
+    constant-2Theta -- so a cut is an EXACT grid-line selection. Where the
+    grid lines are not (``_rsm_grid.grid_alignment``: a snapshot map's
+    columns, a coupled map's rows) the cut is instead the band mask + bin
+    over the cloud described for Q space below, in degrees, with a default
+    band of one grid step.
     ``width=0`` reproduces MATLAB ``extract2DLineCut``'s single
     nearest-line cut; ``width>0`` averages every line whose axis value
     lies within +-width/2 of ``value`` (falls back to the nearest single
-    line when none do).
+    line when none do). Where the band mask applies but cannot (no point in
+    the band, or a single-line grid with no step to size it) the nearest grid
+    line is returned, with ``metadata.cut_fallback = "nearest_line"`` and the
+    label saying so.
 
     **Q space** (``space='q'``, RSM_CUTS_PLAN item 2): the (2Theta, Omega)
     grid is curvilinear in reciprocal space, so unlike angular space a
@@ -128,24 +143,31 @@ def line_cut(
         require_q(g)
         return _q_band_cut(ds, g, direction=direction, value=value, width=width)
 
+    along = g["sec"] if direction == "h" else g["tt"]
+    sel = np.mean(along, axis=1 if direction == "h" else 0)
+    pick = np.abs(sel - value) <= width / 2.0
+    if not pick.any():
+        pick = np.zeros(sel.size, dtype=bool)
+        pick[int(np.argmin(np.abs(sel - value)))] = True
+    mine = g["sec_by_row"] if direction == "h" else g["tt_by_column"]
+    other = g["tt_by_column"] if direction == "h" else g["sec_by_row"]
+    fallback = False
+    if not (mine and (other or int(pick.sum()) == 1)):
+        band = _angular_band_cut(ds, g, direction=direction, value=value, width=width)
+        if band is not None:
+            return band
+        fallback = True  # nothing to band: the nearest grid line, flagged
+        pick = np.zeros(sel.size, dtype=bool)
+        pick[int(np.argmin(np.abs(sel - value)))] = True
+
     if direction == "h":
-        sel = np.mean(g["sec"], axis=1)
         x_grid = g["tt"]
-        pick = np.abs(sel - value) <= width / 2.0
-        if not pick.any():
-            pick = np.zeros(sel.size, dtype=bool)
-            pick[int(np.argmin(np.abs(sel - value)))] = True
         x = np.mean(x_grid[pick, :], axis=0)
         y = np.mean(g["i"][pick, :], axis=0)
         fixed_name = g["sec_name"]
         x_name = g["tt_name"]
     else:
-        sel = np.mean(g["tt"], axis=0)
         x_grid = g["sec"]
-        pick = np.abs(sel - value) <= width / 2.0
-        if not pick.any():
-            pick = np.zeros(sel.size, dtype=bool)
-            pick[int(np.argmin(np.abs(sel - value)))] = True
         x = np.mean(x_grid[:, pick], axis=1)
         y = np.mean(g["i"][:, pick], axis=1)
         fixed_name = g["tt_name"]
@@ -155,12 +177,49 @@ def line_cut(
     centre = float(np.mean(sel[pick]))
     tag = "H-cut" if direction == "h" else "V-cut"
     label = f"{tag} {fixed_name}≈{centre:.6g} {unit_ax}"
-    if width > 0:
+    if fallback:
+        label += " (nearest line)"
+    elif width > 0:
         label += f" ±{width / 2:.4g}"
+    extra = {"cut_direction": direction, "cut_value": centre,
+             "cut_width": width, "cut_space": space, "n_lines": int(pick.sum())}
+    if fallback:
+        extra["cut_fallback"] = "nearest_line"
     return cut_result(
-        x, y, label=label, x_name=x_name, x_unit=unit_ax, unit=g["unit"], ds=ds,
-        extra={"cut_direction": direction, "cut_value": centre,
-               "cut_width": width, "cut_space": space, "n_lines": int(pick.sum())},
+        x, y, label=label, x_name=x_name, x_unit=unit_ax, unit=g["unit"], ds=ds, extra=extra,
+    )
+
+
+def _angular_band_cut(
+    ds: DataStruct,
+    g: dict[str, Any],
+    *,
+    direction: str,
+    value: float,
+    width: float,
+) -> DataStruct | None:
+    """Fixed-angle cut of a map whose grid lines do not hold that angle fixed,
+    or None when there is no band to take (no step, or no point inside it)."""
+    coord = (g["sec"] if direction == "h" else g["tt"]).ravel()
+    free = (g["tt"] if direction == "h" else g["sec"]).ravel()
+    coord_step, free_step = (
+        (g["sec_step"], g["tt_step"]) if direction == "h" else (g["tt_step"], g["sec_step"])
+    )
+    fixed_name, free_name = (
+        (g["sec_name"], g["tt_name"]) if direction == "h" else (g["tt_name"], g["sec_name"])
+    )
+    intensity = g["i"].ravel()
+    w = width if width > 0 else coord_step
+    mask = np.abs(coord - value) <= w / 2.0 * (1.0 + 1e-9)
+    if not (coord_step > 0 and mask.any()):
+        return None
+    x, profile = bin_cloud(free[mask], intensity[mask], step_edges(free, free_step), mean=True)
+    tag = "H-cut" if direction == "h" else "V-cut"
+    label = f"{tag} {fixed_name}≈{value:.6g} deg (band ±{w / 2:.4g})"
+    return cut_result(
+        x, profile, label=label, x_name=free_name, x_unit="deg", unit=g["unit"], ds=ds,
+        extra={"cut_direction": direction, "cut_value": value, "cut_width": width,
+               "cut_width_used": w, "cut_space": "angular", "n_points": int(mask.sum())},
     )
 
 
@@ -288,12 +347,23 @@ def projection(
     axis: str = "pixels",
     space: str = "angular",
 ) -> DataStruct:
-    """Integrate the whole map onto one axis.
+    """Collapse the whole map onto one axis.
 
     ``axis='pixels'``: sum over frames → intensity vs 2Theta (or Qx) — exactly
     MATLAB importXRDML's integrated 1-D fallback for a mesh.
     ``axis='frames'``: sum over pixels → intensity vs the secondary motor
     (or Qz) — a rocking-curve-like profile.
+
+    In angular space where the grid lines do not hold that angle fixed, the
+    sum is taken by binning every point on its own angle.
+
+    **Q space returns the MEAN intensity per Qx (Qz) bin, not a sum**
+    (``metadata.quantity`` says which). The angular mesh is not uniform in Q,
+    so a sum per bin imprints the point density on the profile (a flat map
+    came out as a sawtooth). The mean does not depend on it. Every point is
+    binned on its own Q; bins are never narrower than the data fill
+    (``_q_edges``); a bin with no points (outside the footprint) is NaN, and
+    non-finite intensities are left out of the mean.
     """
     if axis not in ("pixels", "frames"):
         raise ValueError(f'axis must be "pixels" or "frames", got "{axis}"')
@@ -302,19 +372,45 @@ def projection(
     g = full_grids(ds)
     if space == "q":
         require_q(g)
-
-    if axis == "pixels":
-        x = np.mean(g["tt"] if space == "angular" else g["qx"], axis=0)
-        y = np.sum(g["i"], axis=0)
-        x_name = g["tt_name"] if space == "angular" else "Qx"
-    else:
-        x = np.mean(g["sec"] if space == "angular" else g["qz"], axis=1)
-        y = np.sum(g["i"], axis=1)
-        x_name = g["sec_name"] if space == "angular" else "Qz"
-
+    pixels = axis == "pixels"
+    sum_axis = 0 if pixels else 1
     unit_ax = "deg" if space == "angular" else "Ang^-1"
-    label = f"Projection Σ{'frames' if axis == 'pixels' else 'pixels'} → I vs {x_name}"
+    if space == "q":
+        x_name = "Qx" if pixels else "Qz"
+        coord = g["qx"] if pixels else g["qz"]
+        x, y = bin_cloud(coord.ravel(), g["i"].ravel(), _q_edges(coord), mean=True)
+    else:
+        x_name = g["tt_name"] if pixels else g["sec_name"]
+        grid = g["tt"] if pixels else g["sec"]
+        kept_step = g["tt_step" if pixels else "sec_step"]
+        if g["tt_by_column" if pixels else "sec_by_row"] or not kept_step > 0:
+            x = np.mean(grid, axis=sum_axis)
+            y = np.sum(g["i"], axis=sum_axis)
+        else:
+            edges = step_edges(grid, kept_step)
+            x, y = bin_cloud(grid.ravel(), g["i"].ravel(), edges, mean=False)
+
+    quantity = "mean" if space == "q" else "sum"
+    what = f"mean per {x_name} bin" if space == "q" else f"Σ{'frames' if pixels else 'pixels'}"
+    label = f"Projection {what} → I vs {x_name}"
     return cut_result(
         x, y, label=label, x_name=x_name, x_unit=unit_ax, unit=g["unit"], ds=ds,
-        extra={"cut_axis": axis, "cut_space": space},
+        extra={"cut_axis": axis, "cut_space": space, "quantity": quantity},
     )
+
+
+def _q_edges(coord: np.ndarray) -> np.ndarray:
+    """Bin edges over a (frames x pixels) Q coordinate: as fine as the longer
+    grid side while every bin holds a point, and never finer than needed by the
+    largest step between neighbouring points (which cannot leave a gap inside
+    the footprint)."""
+    flat = coord[np.isfinite(coord)]
+    lo, hi = float(np.min(flat)), float(np.max(flat))
+    steps = [np.abs(np.diff(coord, axis=a)) for a in (0, 1) if coord.shape[a] > 1]
+    step = max((float(np.nanmax(s)) for s in steps), default=0.0)
+    finest = max(coord.shape)
+    coarsest = max(1, min(finest, int((hi - lo) / step))) if step > 0 else 1
+    n = finest
+    while n > coarsest and not np.histogram(flat, bins=n, range=(lo, hi))[0].all():
+        n = max(coarsest, int(n * 0.95))
+    return np.linspace(lo, hi, n + 1)

@@ -26,8 +26,8 @@ export default function SansBatch({ s }: { s: SansState }) {
     nFixed: n !== null && Number.isFinite(n) ? n : null, bgMode: s.bgMode, bgValue: b !== null && Number.isFinite(b) ? b : null,
   };
   const key = JSON.stringify(settings);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the settings' value
-  const runItem = useCallback((dataset: Parameters<typeof sansBatchItem>[0]) => sansBatchItem(dataset, settings!), [key]);
+  // Read back from `key`, the settings' value (never run while they are null: nothing renders).
+  const runItem = useCallback((dataset: Parameters<typeof sansBatchItem>[0]) => sansBatchItem(dataset, JSON.parse(key) as SansBatchSettings), [key]);
   if (!settings) return null;
   const blocked = settings.mode === "power" && settings.bgMode === "hold" && settings.bgValue === null ? "Give the background value to hold." : null;
   return (

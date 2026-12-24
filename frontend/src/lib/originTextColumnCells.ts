@@ -1,3 +1,4 @@
+import { isRecord } from "./rowSidecars";
 import type { DataStruct } from "./types";
 
 /** Raw Origin text-column entries, in stable short-name order. This small
@@ -5,8 +6,8 @@ import type { DataStruct } from "./types";
 export function textColumnEntries(ds: Pick<DataStruct, "metadata">): [string, unknown[]][] {
   const metadata = ds.metadata ?? {};
   const raw = metadata["text_columns"] ?? metadata["origin_text_columns"];
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
-  return Object.entries(raw as Record<string, unknown>)
+  if (!isRecord(raw)) return [];
+  return Object.entries(raw)
     .filter((entry): entry is [string, unknown[]] => Array.isArray(entry[1]))
     .sort(([a], [b]) => a.length - b.length || a.localeCompare(b));
 }

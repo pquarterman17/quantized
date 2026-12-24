@@ -4,6 +4,7 @@
 
 import { useMemo } from "react";
 
+import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
 import { namedRangeDependants } from "../../../store/namedRanges";
 import ToolWindowFrame from "../../overlays/ToolWindowFrame";
@@ -20,9 +21,19 @@ export default function NamedRangesManager({ onClose, selection }: Props) {
   const ranges = useApp((s) => s.namedRanges);
   const datasets = useApp((s) => s.datasets);
   const workbooks = useApp((s) => s.workbooks);
-  // "Used by" is recomputed whenever a range or a worksheet (where the formulas live) changes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const counts = useMemo(() => new Map(ranges.map((r) => [r.id, namedRangeDependants(r.id).length])), [ranges, datasets]);
+  // "Used by" counts formulas, plots, saved figures and analysis inputs; each is read from the stores, so subscribe to all.
+  const rowRange = useApp((s) => s.rowRange);
+  const activeId = useApp((s) => s.activeId);
+  const plotWindows = useApp((s) => s.plotWindows);
+  const focused = useApp((s) => s.focusedWindowId);
+  const figures = useApp((s) => s.editableFigures);
+  const analysisInput = useAnalysisSelection((s) => s.selection);
+  const parked = useAnalysisSelection((s) => s.parked);
+  const counts = useMemo(
+    () => new Map(ranges.map((r) => [r.id, namedRangeDependants(r.id).length])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- namedRangeDependants reads these from the stores
+    [ranges, datasets, rowRange, activeId, plotWindows, focused, figures, analysisInput, parked],
+  );
   const workbookName = (id: string) => workbooks.find((w) => w.id === id)?.name ?? "(deleted)";
   return (
     <ToolWindowFrame id="named-ranges" title="Named ranges" width={760} onClose={onClose}>

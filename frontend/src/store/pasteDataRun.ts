@@ -4,6 +4,7 @@
 // action, in the gesture's own task; this runs once the text is in hand.
 
 import { guessImportSettings, parseImportText } from "../lib/api";
+import { unguardText } from "../lib/csvCell";
 import { lit } from "../lib/macro";
 import { hasNoNumbers, hasNumericCell, indexSingleColumn, pastedColumns } from "../lib/pasteTable";
 import { count } from "../lib/plural";
@@ -17,12 +18,13 @@ type SliceGet = () => AppState;
 // Names successive clipboard pastes "pasted data 1", "pasted data 2", … (gap #47).
 let _pasteSeq = 0;
 
-export async function pasteDataRun(text: string, set: SliceSet, get: SliceGet): Promise<void> {
+export async function pasteDataRun(clipboard: string, set: SliceSet, get: SliceGet): Promise<void> {
   const refuse = (): void => {
     const msg = "Clipboard has no numeric table";
     get().setStatus(msg, "danger");
     toast(msg, "danger");
   };
+  const text = unguardText(clipboard); // the app's own copy marks would-be formulas
   if (!hasNumericCell(text)) return refuse();
   try {
     const indexed = indexSingleColumn(text);

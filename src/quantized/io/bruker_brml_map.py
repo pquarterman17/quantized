@@ -48,7 +48,15 @@ from quantized.calc.qspace import compute_qspace
 from quantized.datastruct import DataStruct
 from quantized.io._map_schema import map_datastruct
 
-__all__ = ["BrmlFrame", "assemble_map", "measured_route", "read_frame"]
+__all__ = [
+    "BrmlFrame",
+    "assemble_map",
+    "datum_table",
+    "detector_line",
+    "detector_view",
+    "measured_route",
+    "read_frame",
+]
 
 FloatArray = NDArray[np.float64]
 
@@ -108,16 +116,22 @@ def _drive_position(root: ET.Element, axis_id: str) -> float:
     return float("nan")
 
 
-def _datum_rows(route: ET.Element) -> list[list[float]]:
+def datum_table(datums: list[ET.Element], name: str) -> FloatArray:
+    """The ``<Datum>`` rows as a 2-D array. A garbled or short row is an error:
+    the counter is read as the LAST column, which a short row would move."""
     rows: list[list[float]] = []
-    for datum in route.findall("Datum"):
+    for datum in datums:
         if not datum.text:
             continue
         try:
             rows.append([float(v) for v in datum.text.split(",")])
         except ValueError:
-            continue
-    return rows
+            raise ValueError(f"non-numeric Datum row in scan document: {name}") from None
+    if not rows:
+        raise ValueError(f"scan document has no data points: {name}")
+    if len({len(r) for r in rows}) > 1:
+        raise ValueError(f"Datum rows differ in length (damaged scan): {name}")
+    return np.array(rows, dtype=float)
 
 
 def _view_field(route: ET.Element, logic_name: str, fields: list[float]) -> float:
@@ -128,7 +142,7 @@ def _view_field(route: ET.Element, logic_name: str, fields: list[float]) -> floa
     return float("nan")
 
 
-def _detector_view(route: ET.Element) -> tuple[int, int] | None:
+def detector_view(route: ET.Element) -> tuple[int, int] | None:
     """``(Start, Length)`` of a recorded counter spanning more than one field."""
     for view in route.findall("DataViews/RawDataView"):
         if view.find("Recording") is None:
@@ -147,26 +161,26 @@ def read_frame(root: ET.Element, name: str) -> BrmlFrame:
     tt_axis = _axis(route, "TwoTheta")
     if tt_axis is None:
         raise ValueError(f"no TwoTheta scan axis in scan document: {name}")
-    rows = _datum_rows(route)
-    if not rows:
-        raise ValueError(f"scan document has no data points: {name}")
-    detector = _detector_view(route)
+    data = datum_table(route.findall("Datum"), name)
+    detector = detector_view(route)
     if detector is not None:
-        return _psd_frame(root, route, tt_axis, rows, detector, name)
-    return _point_frame(root, route, tt_axis, rows, name)
+        return _psd_frame(root, route, tt_axis, data, detector, name)
+    return _point_frame(root, route, tt_axis, data, name)
 
 
-def _psd_frame(
-    root: ET.Element,
+def detector_line(
     route: ET.Element,
     tt_axis: ET.Element,
-    rows: list[list[float]],
+    data: FloatArray,
     detector: tuple[int, int],
     name: str,
-) -> BrmlFrame:
-    if len(rows) != 1:
-        raise ValueError(f"detector scan with {len(rows)} steps per frame is not supported: {name}")
-    fields = rows[0]
+) -> tuple[FloatArray, FloatArray, bool, float]:
+    """One still detector frame -> ``(2theta, counts, attenuated, counting_time)``."""
+    if data.shape[0] != 1:
+        raise ValueError(
+            f"detector scan with {data.shape[0]} steps per frame is not supported: {name}"
+        )
+    fields = data[0].tolist()
     start, length = detector
     if start + length > len(fields):
         raise ValueError(f"detector counter overruns its Datum ({start}+{length}): {name}")
@@ -180,16 +194,29 @@ def _psd_frame(
         inc = (hi - lo) / length
     if not np.isfinite(lo) or not np.isfinite(inc):
         raise ValueError(f"detector 2Theta window is undefined: {name}")
+    two_theta = np.asarray(lo + inc * np.arange(length), dtype=float)
+    return two_theta, counts, attenuated, _view_field(route, "MeasuredTime", fields)
+
+
+def _psd_frame(
+    root: ET.Element,
+    route: ET.Element,
+    tt_axis: ET.Element,
+    data: FloatArray,
+    detector: tuple[int, int],
+    name: str,
+) -> BrmlFrame:
+    two_theta, counts, attenuated, time = detector_line(route, tt_axis, data, detector, name)
     omega = _drive_position(root, "Theta")
     if not np.isfinite(omega):
         raise ValueError(f"no omega (Theta drive) position in scan document: {name}")
     return BrmlFrame(
         kind="psd",
-        two_theta=np.asarray(lo + inc * np.arange(length), dtype=float),
-        omega=np.full(length, omega),
+        two_theta=two_theta,
+        omega=np.full(counts.size, omega),
         counts=counts,
         attenuated=attenuated,
-        counting_time=_view_field(route, "MeasuredTime", fields),
+        counting_time=time,
     )
 
 
@@ -205,10 +232,8 @@ def _match_column(cols: FloatArray, lo: float, hi: float) -> FloatArray | None:
 
 
 def _point_frame(
-    root: ET.Element, route: ET.Element, tt_axis: ET.Element, rows: list[list[float]], name: str
+    root: ET.Element, route: ET.Element, tt_axis: ET.Element, data: FloatArray, name: str
 ) -> BrmlFrame:
-    n_cols = min(len(r) for r in rows)
-    data = np.array([r[:n_cols] for r in rows], dtype=float)
     axis_cols = data[:, :-1]
     n = data.shape[0]
     lo, hi, _ = _axis_span(tt_axis)

@@ -36,7 +36,7 @@ import sys
 import time
 from typing import IO
 
-__all__ = ["_open_locked", "_unlock"]
+__all__ = ["_acquire_os_lock", "_open_locked", "_unlock"]
 
 # Two INDEPENDENT retry budgets (a code-review finding on the first R1
 # cut: one shared constant governed both the OS-lock ACQUIRE loop below

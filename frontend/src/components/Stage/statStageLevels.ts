@@ -36,7 +36,9 @@ import {
   type GroupAxis,
   type GroupNotice,
 } from "../../lib/groupAxis";
+import { blankFilledCells } from "../../lib/measuredCut";
 import { droppedRows } from "../../lib/rowstate";
+import type { RowRange } from "../../lib/rowRange";
 import { groupColorLevels, slotColorLevel, type StatColor } from "../../lib/statColor";
 import type { StatMode } from "../../lib/statstage";
 import type { DataStruct, Dataset } from "../../lib/types";
@@ -47,6 +49,8 @@ export interface LevelsInput {
   active: Dataset | null;
   /** The analysis view (exclusion + Data Filter pruned). */
   data: DataStruct | null;
+  /** The plot's row window that `data` was cut to (useStatRows), or null: a row outside it is no row of this plot. */
+  window?: RowRange | null;
   mode: StatMode;
   groupCol: number | null;
   /** The mode-gated nested factor (null outside box/violin/strip). */
@@ -115,7 +119,8 @@ export function levelAxes(p: LevelsInput): LevelAxes | null {
   const valueCols = bar ? p.barValueChannels : [p.valueCol];
   const flatRows: number[][] = [];
   const dropped = droppedRows(p.active);
-  const flat = countGroupAxis(plan, full, dropped, valueCols, flatRows);
+  // A cell only filled for a SIMS element is blank; a row outside the plot's window is neither counted nor called excluded.
+  const flat = countGroupAxis(plan, blankFilledCells(full, full, null), dropped, valueCols, flatRows, p.window);
   const rows = { flatRows, valueCols, fallbackCols: plan.fallbackCols, facetCol: p.facetCol, groupCol: plan.groupCol };
   if (p.facetCol == null || !p.slices) {
     return { flat, panels: null, facetGone: [], facetCodeOf: null, panelRows: null, ...rows };

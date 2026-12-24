@@ -118,6 +118,12 @@ R² (`n = 80`, `p = 3`: 0.99962052 instead of MATLAB's 0.99961553) and checks
 statsmodels (`test_adjusted_r2_matches_statsmodels_and_the_fit_report`).
 `fitCompare.m` is not changed on the MATLAB side.
 
+**MATLAB divergence (constraint references).** `applyConstraints.m` rewrites
+parameter references in two passes and assigns values by order of appearance:
+with `b = 5` and `c = 7` free, `a = "b + c"` gave 10, `a = "c"` gave 5 and
+`a = "c - b"` gave 0. `calc.fit_constraints` rewrites once and binds each
+reference to its own parameter; one golden case was changed from `a = 4` to 5.
+
 **MATLAB bug #10 (Deming root for decreasing data).** `odrFit.m`/`demingFit`
 multiplies the Deming square-root term by `sign(sxy)`. The minimising slope is
 always `(a + sqrt(a^2 + 4*lambda*sxy^2)) / (2*sxy)` with `a = syy - lambda*sxx`;

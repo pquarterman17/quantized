@@ -26,7 +26,7 @@
 //   ready       — cached or freshly generated image
 //   error       — generation failed (E-c2 owns the visual treatment)
 
-import { useEffect, useMemo, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useMemo, useState, type RefObject } from "react";
 
 import type { LibraryNode } from "../../lib/libraryHierarchy";
 import {
@@ -88,7 +88,7 @@ export function useThumbnail(node: LibraryNode, ref: RefObject<HTMLElement | nul
   // previous fingerprint simply doesn't match and is ignored below.
   const [outcome, setOutcome] = useState<{ key: string; fingerprint: string; state: ThumbnailState } | null>(null);
 
-  useEffect(() => {
+  const generate = useEffectEvent(() => {
     if (!generator || !request || !visible) return;
     if (getCachedThumbnail(request.node.key, request.fingerprint)) return; // sync path below serves it
     const controller = new AbortController();
@@ -107,11 +107,11 @@ export function useThumbnail(node: LibraryNode, ref: RefObject<HTMLElement | nul
       },
     );
     return () => controller.abort();
-    // Keyed by (key, fingerprint), NOT the request object: a hierarchy
-    // rebuild wraps the same entities in a fresh node/request, and an
-    // unchanged fingerprint must not abort-and-restart a mid-flight run.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [generator, visible, request?.node.key, request?.fingerprint]);
+  });
+  // Keyed by (key, fingerprint), NOT the request object: a hierarchy
+  // rebuild wraps the same entities in a fresh node/request, and an
+  // unchanged fingerprint must not abort-and-restart a mid-flight run.
+  useEffect(() => generate(), [generator, visible, request?.node.key, request?.fingerprint]);
 
   // Late-result guard belt: render whatever matches the CURRENT request.
   const current =

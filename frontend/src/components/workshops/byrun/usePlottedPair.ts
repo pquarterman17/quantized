@@ -5,7 +5,6 @@ import { useMemo } from "react";
 
 import { plottedYKey } from "../../../lib/fitselectionActions";
 import { measuredAnalysisData } from "../../../lib/measuredCut";
-import { rowStateIdentity } from "../../../lib/rowstate";
 import type { Dataset, DataStruct } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import type { ByColumnOption } from "../useByPartition";
@@ -19,11 +18,9 @@ export interface PlottedPair {
   columns: ByColumnOption[];
 }
 
-/** The analysis view of `active` (never the raw data; a SIMS element's filled rows are blank cells), memoised on the row-state identity. */
+/** The analysis view of `active` (never the raw data; a SIMS element's filled rows are blank cells), memoised on the worksheet (an exclusion or filter edit replaces it). */
 export function useAnalysisView(active: Dataset | null): DataStruct | null {
-  const [excluded, filter, raw] = rowStateIdentity(active); // exclusions/filter change the analysis view
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the row-state identity IS the dependency
-  return useMemo(() => (active ? measuredAnalysisData(active) : null), [active, excluded, filter, raw]);
+  return useMemo(() => (active ? measuredAnalysisData(active) : null), [active]);
 }
 
 /** By for a tool that picks its own columns (surface fit, optical gap,
@@ -32,9 +29,11 @@ export function useAnalysisView(active: Dataset | null): DataStruct | null {
 export function usePickedBy(picks: readonly number[]): Omit<PlottedPair, "xKey" | "yKey"> {
   const active = useActiveDataset();
   const data = useAnalysisView(active);
-  const key = picks.join(",");
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the picks' identity
-  const columns = useMemo(() => (active ? active.data.labels.map((label, index) => ({ index, label })).filter((c) => !picks.includes(c.index)) : []), [active, key]);
+  const key = picks.join(","); // the picks' identity (callers pass a new array each render)
+  const columns = useMemo(() => {
+    const picked = new Set(key.split(",").map(Number));
+    return active ? active.data.labels.map((label, index) => ({ index, label })).filter((c) => !picked.has(c.index)) : [];
+  }, [active, key]);
   return { active, data, columns };
 }
 

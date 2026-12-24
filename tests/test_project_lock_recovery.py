@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import errno
 import os
+import threading
 import time
 from pathlib import Path
 
 import pytest
 
 from quantized import desktop_project_lock as lockmod
+from quantized import desktop_project_lock_create as createmod
 
 
 def _lock_file(path: Path) -> Path:
@@ -98,3 +100,91 @@ def test_a_hostile_lock_file_is_reported_not_raised(tmp_path: Path, content: str
 
     assert isinstance(lockmod.read(str(project)), lockmod.UnverifiableLock)
     assert not lockmod.acquire(str(project), "b", now=time.time())[0]
+
+
+def _race_a_paused_creator(
+    project: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    pause_at: tuple[object, str],
+    *,
+    creator_write_fails: bool = False,
+) -> tuple[lockmod.CasResult, lockmod.CasResult]:
+    """Forced order: creator A does O_EXCL and stops at `pause_at`; B then
+    acquires with a clock 200 s ahead of the file's mtime (a skewed share),
+    so A's empty file looks abandoned; only then does A continue."""
+    reached, resume = threading.Event(), threading.Event()
+    module, name = pause_at
+    real = getattr(module, name)
+    real_write = os.write
+
+    def paused(*args: object) -> object:
+        if threading.current_thread().name == "creator" and not reached.is_set():
+            reached.set()
+            assert resume.wait(30)
+        return real(*args)
+
+    def write(fd: int, data: bytes) -> int:
+        if creator_write_fails and threading.current_thread().name == "creator":
+            raise OSError(errno.EIO, "write failed")
+        return real_write(fd, data)
+
+    results: list[lockmod.CasResult] = []
+    with monkeypatch.context() as patch:
+        if creator_write_fails and name != "write":
+            patch.setattr(os, "write", write)
+        if creator_write_fails and name == "write":
+            real = write
+        patch.setattr(module, name, paused)
+        creator = threading.Thread(
+            name="creator",
+            target=lambda: results.append(lockmod.acquire(str(project), "a", now=time.time())),
+        )
+        creator.start()
+        assert reached.wait(30)
+        second = lockmod.acquire(str(project), "b", now=time.time() + 200)
+        resume.set()
+        creator.join(30)
+    return results[0], second
+
+
+def test_a_live_creator_mid_write_is_not_reclaimed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = tmp_path / "p.dwk"
+
+    first, second = _race_a_paused_creator(project, monkeypatch, (os, "write"))
+
+    assert first[0] and not second[0]
+    assert isinstance(second[1], lockmod.Contended)
+    assert lockmod.read(str(project)) == first[1]
+
+
+def test_a_creator_overtaken_before_it_locks_stands_down(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = tmp_path / "p.dwk"
+
+    first, second = _race_a_paused_creator(
+        project, monkeypatch, (createmod, "_acquire_os_lock")
+    )
+
+    assert second[0] and not first[0]
+    assert lockmod.read(str(project)) == second[1]
+
+
+@pytest.mark.parametrize("pause_at", [(os, "write"), (createmod, "_acquire_os_lock")])
+def test_a_failing_creator_never_removes_someone_elses_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pause_at: tuple[object, str]
+) -> None:
+    project = tmp_path / "p.dwk"
+
+    first, second = _race_a_paused_creator(
+        project, monkeypatch, pause_at, creator_write_fails=True
+    )
+
+    assert not first[0]
+    if second[0]:
+        assert lockmod.read(str(project)) == second[1]
+        assert not lockmod.acquire(str(project), "c", now=time.time())[0]
+    else:
+        assert not _lock_file(project).exists()

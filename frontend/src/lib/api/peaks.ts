@@ -175,6 +175,9 @@ export interface IntegrateBatchRow {
   error?: string;
   shift_samples: number;
   shift_x: number;
+  /** Present when alignment was asked for; false = no trustworthy shift, integrated unshifted. */
+  aligned?: boolean;
+  align_note?: string;
   total_area: number | null;
   peaks?: IntegrateBatchPeak[];
 }

@@ -107,10 +107,11 @@ _KNOWN_GAPS: dict[str, str] = {
     # stacks layer-by-layer is a named follow-up.
     "asylum/afm/pycroscopy_IgorIBWReader_P0089OP0027.ibw": "3-D wave refused: layer choice",
     "asylum/afm/afmreader_sample_0.ibw": "3-D wave refused: layer choice",
-    (
-        "asylum/afm/pycroscopy_20230110-152047_ScV6Sn6-2023-01-10-STM_NANOPROBE_"
-        "AtomManipulation--37_1-Aux2(V)_3_Forward_Down_Trace.ibw"
-    ): "3-D wave refused: layer choice",
+    # (The STM bias map .ibw was registered here; its third dimension is a bias in V, so it is
+    # a curve per pixel and imports since the curve-grid table -- test_io_curve_grids.py.)
+    "4dstem/twinned_nanowire.hdf5": "HyperSpy file with only a 4-D dataset",
+    "anasys/afm-ir/pycroscopy_AnasysReader_Images.axz": "images only: refused, open in FermiViewer",
+    "jeol/eds/rosettasciio/InvalidFrame/readme.txt": "prose, not a table: refused",
     "asylum/afm/pycroscopy_IgorIBWReader_ImageStack_BTFO_DSO.ibw": "3-D wave refused: layer choice",
     "4dstem/test_data.h5": "only a 3-D dataset: slice choice",
     # Nanosurf scan images: refused by contract (images belong in FermiViewer); the

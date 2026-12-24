@@ -141,7 +141,9 @@ def import_bruker_raw(
         raise ValueError(f"implausible range header length ({header_len}): {path.name}")
     if steps < 1:
         raise ValueError(f"range has no data points: {path.name}")
-    if step_size <= 0 or step_size > 10:
+    if not math.isfinite(start_2theta):
+        raise ValueError(f"implausible start angle ({start_2theta}): {path.name}")
+    if not 0 < step_size <= 10:
         raise ValueError(f"implausible step size ({step_size:.6g} deg): {path.name}")
 
     data_start = range_start + header_len + supp_len

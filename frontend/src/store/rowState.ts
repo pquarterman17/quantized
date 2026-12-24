@@ -163,10 +163,10 @@ export function createRowStateSlice(
       // "a filter NON-change invalidates redo".
       if (sameFilter(ds.filter, next)) return;
       get().recordHistoryCoalesced("data filter", `filter:${id}`);
+      // A table of curves (io/_curve_grid.py) starts with its filtered rows hidden: 4095 grey curves would cover the one picked.
+      const filterHide = (next[0] && ds.filterHide) || (!ds.filter && !!ds.data.metadata.curve_grid) || undefined;
       set((s) => ({
-        datasets: s.datasets.map((d) =>
-          d.id === id ? { ...d, filter: next.length ? next : undefined, ...(next.length ? {} : { filterHide: undefined }) } : d,
-        ),
+        datasets: s.datasets.map((d) => (d.id === id ? { ...d, filter: next[0] ? next : undefined, filterHide } : d)),
       }));
       get().touchDataset(id);
     },

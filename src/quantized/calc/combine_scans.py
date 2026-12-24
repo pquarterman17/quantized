@@ -131,7 +131,9 @@ def _join(pts: list[Pts], opt: Options, tol: float) -> dict[str, F]:
                 bvar += coef**2 * float(np.sum(wgt * c["bs"][j][ga]) / np.sum(wgt)) ** 2
         dxg = c["dx"][ga]
         fin = np.isfinite(dxg)
-        out["x"].append(float(np.sum(om * c["x"][ga])) if len(g) > 1 else float(c["x"][g[0]]))
+        # Within the group: points at one x stay at exactly that x, not a rounding step off.
+        xg = c["x"][ga]
+        out["x"].append(float(np.clip(np.sum(om * xg), xg.min(), xg.max())))
         out["y"].append(num / wsum)
         out["err"].append(float(np.sqrt(1.0 / wsum + bvar)))
         out["source"].append(float(c["src"][ga][int(np.argmax(om))]))
@@ -174,6 +176,9 @@ def combine(scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options) 
     """Join ONE curve. Raises ValueError (one sentence) when it cannot."""
     if not scans:
         raise ValueError("no scans to combine")
+    for s in scans:
+        if s.scale is not None and not (np.isfinite(s.scale) and s.scale > 0):
+            raise ValueError(f"{s.name}: the scale must be a number above 0")
     for s in [*scans, *backgrounds]:
         if s.x_unit != scans[0].x_unit:
             raise ValueError(f"{s.name} has x in {s.x_unit}, not {scans[0].x_unit}")

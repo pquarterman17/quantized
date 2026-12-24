@@ -84,12 +84,15 @@ export const colValues = (data: DataStruct, index: number): number[] =>
 export const numArr = (v: unknown): number[] =>
   Array.isArray(v) ? v.map((x) => Number(x)) : [];
 
-/** The normality-unavailable line, derived from the finite N the backend
- *  keys its Shapiro range off (n<3 or n>5000). Shared by both the
+const isConstant = (values: readonly number[]): boolean => values.every((v) => v === values[0]);
+
+/** The normality-unavailable line, derived from the finite values the backend
+ *  keys its refusals off (n<3, a constant column, or n>5000). Shared by the
  *  un-partitioned view and each By level so the wording can't drift. */
-export function normalityNote(n: number): string {
-  if (n < 3) return "need ≥ 3 values";
-  if (n > SHAPIRO_MAX_N) return `n > ${SHAPIRO_MAX_N} is over the Shapiro–Wilk limit`;
+export function normalityNote(values: readonly number[]): string {
+  if (values.length < 3) return "need ≥ 3 values";
+  if (isConstant(values)) return "undefined, every value is the same";
+  if (values.length > SHAPIRO_MAX_N) return `n > ${SHAPIRO_MAX_N} is over the Shapiro–Wilk limit`;
   return "normality test unavailable";
 }
 
@@ -98,17 +101,18 @@ export function normalityNote(n: number): string {
  *  critical value), and the line says which test this is and why. */
 export async function normalityFallback(values: number[]): Promise<string> {
   const n = values.length;
-  if (n <= SHAPIRO_MAX_N) return normalityNote(n);
+  // A constant column has no normality test at any size.
+  if (n <= SHAPIRO_MAX_N || isConstant(values)) return normalityNote(values);
   try {
     const r = await statsAnderson(values);
     const levels = numArr(r.significance_levels_pct);
     const critical = numArr(r.critical_values)[levels.indexOf(5)];
     const a2 = Number(r.A2);
-    if (!Number.isFinite(a2) || !Number.isFinite(critical)) return normalityNote(n);
+    if (!Number.isFinite(a2) || !Number.isFinite(critical)) return normalityNote(values);
     const verdict = r.reject_at_5pct ? "not normal" : "consistent with normal";
     return `${verdict} · Anderson–Darling A²=${fmtNum(a2)}, 5% critical value ${fmtNum(critical)} (Shapiro–Wilk stops at n = ${SHAPIRO_MAX_N})`;
   } catch {
-    return `${normalityNote(n)}, and the Anderson–Darling test failed`;
+    return `${normalityNote(values)}, and the Anderson–Darling test failed`;
   }
 }
 
@@ -136,7 +140,7 @@ export function useDistributionByLevels(
   const { byCol, setByCol } = byPartition;
   useEffect(() => {
     if (byCol === col) setByCol(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- byCol/setByCol omitted: By's options exclude `col`, only a `col` change collides
   }, [col]);
 
   // One histogram/descriptive/Shapiro fetch per By level, the SAME trio the

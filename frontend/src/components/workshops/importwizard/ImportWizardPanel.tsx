@@ -154,8 +154,7 @@ export default function ImportWizardPanel() {
         </div>
       ) : binary ? (
         <div role="alert" className="qzk-msg" style={{ color: "var(--danger)" }}>
-          This does not look like a text file; choose UTF-8 delimited text, or use File ▸ Import
-          data for instrument formats.
+          This does not look like a text file, so there is nothing to preview.
         </div>
       ) : (
         <>

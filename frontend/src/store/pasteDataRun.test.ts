@@ -1,9 +1,13 @@
 // Paste intake over the clipboard shapes people have: what is refused, what is
-// imported, and what the result message counts.
+// imported, what the result message counts, and that the app's own copy reads
+// the way the grid paste does (the guard's apostrophe is not part of a name).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { guessImportSettings, parseImportText } from "../lib/api";
+import { payloadToTSV } from "../lib/clipboardExtras";
+import { parseTableText } from "../lib/graphLayers";
+import type { PlotPayload } from "../lib/plotdata";
 import type { DataStruct } from "../lib/types";
 import { pasteDataRun } from "./pasteDataRun";
 import { useToasts } from "./toasts";
@@ -76,5 +80,30 @@ describe("paste intake", () => {
   ])("hands %s to the parser as pasted", async (_name, text) => {
     await run(text);
     expect(parseImportText).toHaveBeenCalledWith(text, {});
+  });
+});
+
+describe("pasted text intake", () => {
+  const sent = (): string[] => [
+    ...vi.mocked(guessImportSettings).mock.calls.map((c) => c[0]),
+    ...vi.mocked(parseImportText).mock.calls.map((c) => c[0]),
+  ];
+  beforeEach(() => {
+    vi.mocked(guessImportSettings).mockClear();
+  });
+
+  it("keeps a copied column name as it was", async () => {
+    const payload = { xLabel: "T", xUnit: "K", series: [{ label: "-dM/dT", unit: "emu/K" }], data: [[1, 3], [2, -4]] };
+    const copied = payloadToTSV(payload as unknown as PlotPayload);
+    expect(copied).toContain("'-dM/dT"); // what a spreadsheet gets
+    await run(copied.replace(/\n/g, "\r\n"));
+    expect(sent()).toHaveLength(2);
+    for (const text of sent()) expect(text).toBe("T (K)\t-dM/dT (emu/K)\r\n1\t2\r\n3\t-4");
+  });
+
+  it("does the same for a single copied column and for a table layer's cells", async () => {
+    await run("'+H (Oe)\n1\n2");
+    expect(sent()[0]).toBe("Row\t+H (Oe)\n1\t1\n2\t2"); // one column gets its row numbers
+    expect(parseTableText("'-ve\t'quoted'\n-1\tx")).toEqual([["-ve", "'quoted'"], ["-1", "x"]]);
   });
 });
