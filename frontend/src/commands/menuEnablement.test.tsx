@@ -94,6 +94,20 @@ describe("enabled means it works now", () => {
     useApp.setState({ windowLayout: null, layoutMode: "classic" });
   });
 
+  it("dock all stays on while docked windows are out of their places (Tile all grid, a moved panel)", () => {
+    const at = (slot: "centre" | "right" | "left", order = 0, share = 1) => ({ open: true, slot, lastSlot: slot, order, share });
+    const layout = (data: ReturnType<typeof at>, centre: "row" | "grid") => ({ v: 1, placements: { data }, z: [], edges: { left: 0, right: 0, bottom: 0 }, centre });
+    useApp.setState({ layoutMode: "windows", datasets: [ds], activeId: "d1", windowLayout: layout(at("right"), "row") } as never);
+    expect(value(byId("layout-dock-all").disabledReason)).toBe("Every window is already docked in its place");
+    useApp.setState({ windowLayout: layout(at("centre"), "grid") } as never); // what Tile all leaves
+    expect(off("layout-dock-all")).toBe(false);
+    useApp.setState({ windowLayout: layout(at("left"), "row") } as never);
+    expect(off("layout-dock-all")).toBe(false);
+    byId("layout-dock-all").run();
+    expect(off("layout-dock-all")).toBe(true);
+    useApp.setState({ windowLayout: null, layoutMode: "classic" });
+  });
+
   it("paste format waits for a copy", () => {
     useApp.setState({ datasets: [ds], activeId: "d1" });
     expect(value(byId("paste-format").disabledReason)).toBe("Copy a graph's format first");
