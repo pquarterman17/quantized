@@ -43,7 +43,6 @@ const READERS: Record<string, [Kind, string]> = {
   "./components/workshops/pipeline/executeSteps.ts": ["door", "pipeline fit steps, the legacy {model}-only one included"],
 
   "./components/workshops/waterfall/useWaterfall.ts": ["door", "waterfall preview, 3-D view and data exports (drawnRows)"],
-  "./components/workshops/doe/DoeEffects.tsx": ["rows", "a designed experiment's runs: never a SIMS profile"],
   "./lib/hysteresisTrend.ts": ["rows", "the mean of a companion column that hardly changes (a filled value lies between its neighbours)"],
   "./components/Stage/useFacetEncoding.ts": ["rows", "splits by a facet column's categories"],
   "./components/workshops/curvefit/useGlobalFit.ts": ["rows", "which channels are plotted (a list of columns)"],
