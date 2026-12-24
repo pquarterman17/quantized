@@ -249,7 +249,7 @@ def _extra_metrics(result: dict[str, Any], k: int) -> dict[str, Any]:
         "BIC": float(result["BIC"]),
         "converged": int(result["exitFlag"]) == 1,
         # A converged fit with redundant parameters says which (calc.fit_degeneracy).
-        "note": next((w for w in result["warnings"] if "cannot be determined" in w), None),
+        "note": "; ".join(w for w in result["warnings"] if "cannot be determined" in w) or None,
     }
 
 
