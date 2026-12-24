@@ -4,10 +4,7 @@ Origin can draw some curves of ONE layer against the layer's second Y scale (Plo
 "attach to the second axis"; format tree ``Curves/All/Misc/AttachedAxis`` = 1). Drawn on the
 first scale their values are read wrong (ledger F-1600).
 
-**The flag.** A curve's 519-byte record (``opju_style_record``) is followed by a second packed
-object of the same curve, ``00 <clen: varint> <run tokens>``. Byte 379 of the expanded object,
-bit ``0x10``, is AttachedAxis (controlled pairs on Origin 2026b that differ in that setting alone,
-and Origin's read-back of the corpus). Bit ``0x40`` of the same byte is another flag.
+**The flag** is read with each curve (``opju_attached_axis``, as ``curve["secondY"]``).
 
 **The scale** is the layer's right-hand leaf of ``_cart_object`` (``opju_right_axis_range``, F-970):
 From, To, step, then one ``00`` byte (the first of the values) and the scale type: ``00`` linear,
@@ -27,54 +24,20 @@ import math
 import re
 from typing import Any
 
-from quantized.io.origin_project.opju_blocks import rle_expand
-from quantized.io.origin_project.opju_style_record import packed_extent
+from quantized.io.origin_project.opju_layer_record import authenticated_record
+from quantized.io.origin_project.opju_right_axis_range import (
+    cart_objects,
+    parse_cart,
+    right_axis_range,
+)
 from quantized.io.origin_project.opju_values import read_value
 
-__all__ = ["attached_fields", "second_axis_fields", "split_second_axis"]
+__all__ = ["second_axis_fields", "split_second_axis"]
 
-# a curve record's format object: its raw start, the tag in it that precedes a string (a label
-# format or a comment), and where the flag byte sits after that tag for a string of length 0.
-# The tag itself moves too (byte 148 in most objects, 156 in some), so it is searched for.
-_SIG = bytes.fromhex("01588009980340b3")
-_STR_TAG, _TAG_FROM, _TAG_TO = bytes.fromhex("51111111"), 140, 200
-_STR_LEN_OFF, _FLAG_OFF, _FLAG_BIT = 8, 230, 0x10  # both from the tag
-_SEPARATORS = (0x00, 0x0A)
-_MAX_GAP, _MAX_OBJECT = 4096, 20_000
 # the right-axis leaf of a layer whose second scale is the first one (no IndividualRescale)
 _LINKED = (bytes.fromhex("0d04078c"), bytes.fromhex("0d041d8001"))
 _X_REVERSE_OFF, _REVERSE_BIT = 45, 0x08
 _TYPES = {0: False, 1: True}  # Scale2/Type -> log10
-
-
-def attached_fields(b: bytes, tag_pos: int) -> dict[str, bool]:
-    """``{"secondY": True}`` when the curve whose record starts at ``tag_pos`` is attached to the
-    layer's second Y axis, else ``{}`` (also when no format object follows the record).
-
-    The object is the next one after the record that starts with ``_SIG``: most follow at once,
-    the first plot of a group has other property blocks in between."""
-    extent = packed_extent(b, tag_pos)
-    if extent is None:
-        return {}
-    end = extent[0] + extent[1]
-    at = b.find(_SIG, end, end + _MAX_GAP)
-    if at < end + 2:
-        return {}
-    if b[at - 2] & 0x80:  # a two-byte length, low bits first
-        clen, lead = (b[at - 2] & 0x7F) | (b[at - 1] << 7), at - 3
-    else:
-        clen, lead = b[at - 1], at - 2
-    if lead < end or b[lead] not in _SEPARATORS:
-        return {}
-    obj = rle_expand(b, at, clen, _MAX_OBJECT)
-    tag = -1 if obj is None else obj.find(_STR_TAG, _TAG_FROM, _TAG_TO)
-    if obj is None or tag < 0:
-        return {}
-    length = obj[tag + _STR_LEN_OFF : tag + _STR_LEN_OFF + 4]
-    flag = tag + _FLAG_OFF + int.from_bytes(length, "little")
-    if flag >= len(obj) or not obj[flag] & _FLAG_BIT:
-        return {}
-    return {"secondY": True}
 
 
 def _scale(leaf: bytes) -> bool | None:
@@ -103,14 +66,6 @@ def second_axis_fields(
     ``{}`` when no curve is attached."""
     if not any(c.get("secondY") for c in curves):
         return {}
-    # imported here: both modules reach the curve reader, which imports this one
-    from quantized.io.origin_project.opju_layer_record import authenticated_record
-    from quantized.io.origin_project.opju_right_axis_range import (
-        cart_objects,
-        parse_cart,
-        right_axis_range,
-    )
-
     unread = {"second_y_unread": True}
     objs = cart_objects(b, anchor, end)
     cart = parse_cart(objs[0]) if len(objs) == 1 else None

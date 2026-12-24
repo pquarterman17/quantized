@@ -113,6 +113,7 @@ from typing import NamedTuple
 from quantized.io.origin_project.curve_style_color import apply_increment_colors, style_fields
 from quantized.io.origin_project.curve_style_drawless import drawless_reason, with_drop_lines
 from quantized.io.origin_project.opj_plot3d import plot_3d_reason, z_column_read
+from quantized.io.origin_project.opju_attached_axis import attached_fields
 from quantized.io.origin_project.opju_codec import curve_plot_style
 from quantized.io.origin_project.opju_column_fixed import fixed_column_record, record_code
 from quantized.io.origin_project.opju_column_interval import INTERVAL_UNREAD, interval_fields
@@ -156,7 +157,6 @@ from quantized.io.origin_project.opju_plot_kinds import (
     stat_x_reason,
     token_modifiers,
 )
-from quantized.io.origin_project.opju_second_axis import attached_fields
 from quantized.io.origin_project.opju_sheet_signals import SheetGates, newly_proven_reason
 from quantized.io.origin_project.opju_style_record import opju_style_record
 from quantized.io.origin_project.opju_unread_x import (

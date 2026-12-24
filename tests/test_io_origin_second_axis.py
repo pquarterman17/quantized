@@ -11,12 +11,12 @@ from typing import Any
 import pytest
 
 from origin_corpus import has_project, origin_corpus_dir
-from quantized.io.origin_project import opju_layer_record, read_origin_project_all
+from quantized.io.origin_project import opju_second_axis, read_origin_project_all
 from quantized.io.origin_project.fidelity import assess_origin_figures
 from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
+from quantized.io.origin_project.opju_attached_axis import attached_fields
 from quantized.io.origin_project.opju_auto_titles import apply_auto_titles
 from quantized.io.origin_project.opju_second_axis import (
-    attached_fields,
     second_axis_fields,
     split_second_axis,
 )
@@ -72,7 +72,7 @@ def test_a_record_with_no_format_object_is_not_attached() -> None:
 def _scale_fields(monkeypatch: pytest.MonkeyPatch, leaf: bytes, *, reverse: bool) -> dict[str, Any]:
     record = bytearray(100)
     record[45] = 0x08 if reverse else 0
-    monkeypatch.setattr(opju_layer_record, "authenticated_record", lambda b, a: bytes(record))
+    monkeypatch.setattr(opju_second_axis, "authenticated_record", lambda b, a: bytes(record))
     b = _packed(_tree(leaf))
     return second_axis_fields(b, 0, len(b), [{"secondY": True}])
 
